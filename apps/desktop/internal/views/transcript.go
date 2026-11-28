@@ -125,6 +125,9 @@ type Block struct {
 	// News is a partner block's (D677): what Ducter's PR watch told it, as
 	// facts (the owned_news logged after it).
 	News *RelayNews `json:"news,omitempty"`
+	// Said is a report's (D680): the agent's last words when the report
+	// follows directly, one tap away on the card (saidOnce).
+	Said *Block `json:"said,omitempty"`
 }
 
 // RelayNews (D677) is what Ducter's PR watch told a task, as facts: the PR,

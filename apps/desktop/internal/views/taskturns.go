@@ -80,7 +80,9 @@ func workEnd(tu *Turn, live bool) int {
 func turnFold(tu *Turn) int {
 	end := len(tu.Body)
 	for i := len(tu.Body) - 1; i >= 0; i-- {
-		if tu.Body[i].K == "voice" {
+		// D680: a report that directly follows the agent's last words is
+		// still the turn's answer (its words are on the card).
+		if tu.Body[i].K == "voice" || tu.Body[i].K == "report" && tu.Body[i].Said != nil {
 			end = i
 			break
 		}
@@ -173,7 +175,7 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 	took := a.turnTook(task, tu)
 	a.tpage.took, a.tpage.answer = "", -1
 	for i := len(tu.Body) - 1; i >= 0 && !live; i-- {
-		if tu.Body[i].K == "voice" {
+		if tu.Body[i].K == "voice" || tu.Body[i].K == "report" && tu.Body[i].Said != nil {
 			a.tpage.answer = tu.Body[i].Seq
 			break
 		}

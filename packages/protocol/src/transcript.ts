@@ -95,7 +95,7 @@ export type Block =
    *  clients say it as one line in the person's words, the text opening under it. */
   | { k: "partner"; seq: number; text: string; full?: number; media?: MediaRef[]; news?: RelayNews }
   /** An earlier report to the partner (the latest is the outcome, said above the transcript). */
-  | { k: "report"; seq: number; state: Bodies["report"]["state"]; text: string; full?: number; media?: MediaRef[]; /** D439: what the page check still found. */ docLeft?: string[] }
+  | { k: "report"; seq: number; state: Bodies["report"]["state"]; text: string; full?: number; media?: MediaRef[]; /** D439: what the page check still found. */ docLeft?: string[]; /** D680: the agent's last words, when the report directly follows them (saidOnce); one tap away on the card. */ said?: { seq: number; text: string; full?: number } }
   /**
    * A runner's or harness's note that says something to a person (D207): `say` is what the clients
    * word in their i18n (`note.<say>`, `name` filled in), never the English it was logged in; `text`
