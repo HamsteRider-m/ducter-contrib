@@ -34,7 +34,10 @@ describe("the composer shows how it is steered (D677)", () => {
   test("the chip is there before the live list: the agent, its model, its effort", async () => {
     const { tune, ...s } = { ...(await setup(card({ model: "opus", effort: "high" }))), tune: await import("../src/composer-tune.tsx") };
     expect(tune.composerTune(s.task())).toBeUndefined();
-    expect(tune.tuneStill(s.task())).toEqual({ agent: "Claude Code", model: "Opus", effort: "高" });
+    // The model's display name follows the model catalog where the test runs ("Opus" or "Opus 5.5"): the chip names it, whichever.
+    const still = tune.tuneStill(s.task())!;
+    expect({ agent: still.agent, effort: still.effort }).toEqual({ agent: "Claude Code", effort: "高" });
+    expect(still.model).toMatch(/^Opus\b/);
     const bare = await setup(card({ harness: "codex" }), "en");
     expect(tune.tuneStill(bare.task())).toEqual({ agent: "Codex", model: "Default", effort: "" });
     const gone = await setup(card({ attention: "dropped" }));
