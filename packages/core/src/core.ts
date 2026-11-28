@@ -1,6 +1,6 @@
 // Assembles the control plane: Log, registry, decisions, living message, MCP hub, WS server.
 import { createPreviews, loopbackOf } from "./preview.ts";
-import { actingPersona } from "./acting.ts";
+import { actAs, actingPersona } from "./acting.ts";
 import { createAlways, type Always } from "./always.ts";
 import { createBackgroundIndex } from "./background.ts";
 import { createWbFrames } from "./workbench.ts";
@@ -1309,7 +1309,9 @@ export function startCore(opts: CoreOptions = {}): Core {
   const early: LogEvent[] = []; // triggers that arrive before the partner is wired
   const trigger = (e: LogEvent) => {
     try {
-      partner!.onTrigger(e);
+      // #268: the turn runs as the default partner, never as another partner whose tool call
+      // happened to wake it: AsyncLocalStorage would route its lines into that partner's conversation.
+      actAs(undefined, () => partner!.onTrigger(e));
     } catch (err) {
       console.error(`[core] partner.onTrigger failed on ${e.kind}#${e.seq}:`, err);
     }
@@ -1353,7 +1355,8 @@ export function startCore(opts: CoreOptions = {}): Core {
       return void starting.get(id)?.push(e);
     }
     try {
-      p.onTrigger(asSeenBy(id, e));
+      // #268: its turn runs as itself, not as whoever caused the wake (a pass from the default).
+      actAs(id, () => p.onTrigger(asSeenBy(id, e)));
     } catch (err) {
       console.error(`[core] partner ${id} onTrigger failed on ${e.kind}#${e.seq}:`, err);
     }

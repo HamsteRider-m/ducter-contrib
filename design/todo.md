@@ -1015,8 +1015,10 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 
 ## Several partners (D309, D312, D486, `personas.md`)
 
-- A live run with two real partner sessions on one home (make by talking, pass, remove). Trigger: the
-  author's next session on a real home.
+- A live run with two real partner sessions on one home (make by talking, pass, remove), including
+  the two turns that only fakes have seen: a staged write's Go wakes the partner that staged it, and
+  a pass is answered under the right partner's name in both directions (D682, #267, #268).
+  Trigger: the author's next session on a real home.
 - Bridge, forgetting and correcting per partner; per-partner talk, memory and accounts; the CLI's partner (`ducter say --partner`). Trigger: a person asks for one of
   these on a home with several partners.
 - The stone's comprehension test with naive raters, then a clay character per partner. Trigger: the

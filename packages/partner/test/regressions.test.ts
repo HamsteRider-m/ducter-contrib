@@ -229,6 +229,19 @@ describe("live-run regressions", () => {
     expect(fc.events.filter((e) => e.kind === "ai_msg").map((e) => (e.body as any).text)).toEqual(["顺便问一下：要不要同时更新 README？"]);
   });
 
+  test("after task_open said write nothing more, a long line after the ack is dropped too", async () => {
+    const { fc, partner, user } = setup(async (_i, s) => {
+      s.say("I'll add values() in foo.");
+      await fc.callTool("task_open", { title: "t", brief: "b" });
+      s.emit({ role: "tool", tool: { name: "mcp__ducter__task_open", output: "{}", ok: true } });
+      s.say("The task is now running in the background and I will let you know as soon as it finishes, so you do not need to wait here or check anything yourself for now; I will send you a short note the moment it is done and you can carry on with what you were doing.");
+      s.end();
+    });
+    user("add values()");
+    await partner.idle();
+    expect(fc.events.filter((e) => e.kind === "ai_msg")).toEqual([]);
+  });
+
   test("handing work to an existing task: the line before task_send is the ack, filler after it is dropped", async () => {
     const { fc, partner, user } = setup(async (_i, s) => {
       s.say("我给 slugify 加上可选的分隔符参数。");

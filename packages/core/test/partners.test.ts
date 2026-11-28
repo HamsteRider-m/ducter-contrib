@@ -413,3 +413,48 @@ test("push: with more than one partner a notification says whose; with one it re
   expect(decisionMessage({ ...d, taskId: undefined }, { ...base, who: "Mia" }).title).toBe("Mia");
   expect(doneMessage({ taskId: "t1", title: "Book the dentist" }, { persona: "Ducter", locale: "en", who: "Mia" }).title).toBe("Mia: Book the dentist");
 });
+
+test("#268: a woken partner's turn runs as itself, both directions, with an async reply", async () => {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const core = startCore({ dataDir: t.dir, port: 0, batchMs: 5, partners: true });
+  stops.push(() => core.stop());
+  const wait = async (pred: () => boolean) => {
+    for (let i = 0; i < 300; i++) {
+      if (pred()) return;
+      await Bun.sleep(10);
+    }
+    expect(pred()).toBe(true);
+  };
+  // A real session's turn lands a moment later, after awaits: the turn's own async context.
+  const reply = (who: "default" | "p2", ack: string, msg: string) => {
+    void (async () => {
+      await Bun.sleep(5);
+      core.log.append({ stream: "channel", origin: "partner", kind: "ack", body: { jobId: `j_${who}`, text: ack, replyTo: 1 } as Bodies["ack"] });
+      core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: msg } as Bodies["ai_msg"] });
+    })();
+  };
+  const says = (e: LogEvent) => e.kind === "user_msg";
+  core.setPartner({ onTrigger: (e) => void (says(e) && reply("default", "好，我看看。", "Release 发了。")) });
+  core.setPartnerFactory(() => ({ onTrigger: (e) => void (says(e) && reply("p2", "记下了。", "周六上午提醒你。")) }));
+  core.partners.add({ name: "小家" });
+  const call = (args: object, persona?: string) => core.mcp.call({ role: "partner", ...(persona ? { persona } : {}) }, "partner", args) as Promise<Record<string, unknown>>;
+
+  // The second partner passes the person's words to the default: the default answers in its own conversation.
+  expect(await call({ do: "pass", to: "Ducter", text: "release 发了吗" }, "p2")).toMatchObject({ ok: true });
+  await wait(() => core.log.read({ stream: "channel", kinds: ["ai_msg"] }).length === 1);
+  expect(core.log.read({ stream: "channel", kinds: ["ack", "ai_msg"] }).map((e) => [e.persona, (e.body as { text: string }).text])).toEqual([
+    ["default", "好，我看看。"],
+    ["default", "Release 发了。"],
+  ]);
+  expect(core.log.read({ stream: "channel:p2", kinds: ["ack", "ai_msg"] })).toEqual([]);
+
+  // And back: the default passes to the second partner, whose answer lands under its own name.
+  expect(await call({ do: "pass", to: "小家", text: "周六提醒我带孩子打疫苗" })).toMatchObject({ ok: true });
+  await wait(() => core.log.read({ stream: "channel:p2", kinds: ["ai_msg"] }).length === 1);
+  expect(core.log.read({ stream: "channel:p2", kinds: ["ack", "ai_msg"] }).map((e) => [e.persona, (e.body as { text: string }).text])).toEqual([
+    ["p2", "记下了。"],
+    ["p2", "周六上午提醒你。"],
+  ]);
+  expect(core.log.read({ stream: "channel", kinds: ["ack", "ai_msg"] }).map((e) => e.persona)).toEqual(["default", "default"]);
+});

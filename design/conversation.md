@@ -486,6 +486,15 @@ another agent, another computer) and says nothing about the failure; a fix that 
 word. Only when no way can work, or the task comes back a second time, it asks once, in one line,
 with the one real fix. No error text and no list of what failed ever reach the conversation.
 
+A staged write's outcome wakes the partner too (D659, D682 #267): when the person's Go runs
+the write, its `connection_call` done/failed/held line is the turn's trigger, written into the same
+conversation; the partner's own ordinary output still never wakes it, and a restart re-reads a
+staged outcome that landed while it was down. A woken turn runs as the partner it woke (D682
+#268): words another partner passed are answered in the conversation they were addressed to, under
+that partner's name, never under the sender's. The same structure ends a turn whose `task_open`
+answered "write nothing more": after the ack, a further line is dropped whatever its length (a
+question still gets out, D120), so a long English line cannot slip under a Chinese ack.
+
 ## A question answered anywhere is answered everywhere (D481)
 
 **Who and what they feel.** The heavy developer has the Mac app, the phone and a chat app open on
