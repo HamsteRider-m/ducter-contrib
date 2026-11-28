@@ -16,6 +16,7 @@ interface Machine {
   writable?: boolean;
   compiled?: boolean;
   bunVersion?: string;
+  platform?: string;
 }
 
 const ALL = ["git", "claude", "codex", "nmem", "cua-driver"];
@@ -48,6 +49,7 @@ function fake(m: Machine = {}): Host & { calls: string[] } {
     writable: () => m.writable ?? true,
     compiled: m.compiled ?? false,
     bunVersion: m.bunVersion ?? "1.3.1",
+    ...(m.platform ? { platform: m.platform } : {}),
   };
 }
 
@@ -73,6 +75,25 @@ describe("doctor", () => {
     expect(warns).toHaveLength(1); // codex 0.167.0 is the verified one
     expect(warns[0]).toMatchObject({ status: "warn", required: false, label: "Claude Code 2.1.400" });
     expect(warns[0]!.detail).toContain("2.1.319");
+  });
+
+  test("Windows (D684, #270): PowerShell and npm lines, no curl | bash, no cua, the worker task read", async () => {
+    const h = fake({
+      tools: ["git", "schtasks", "reg"],
+      platform: "win32",
+      out: {
+        "git --version": { code: 0, stdout: "git version 2.51.2.windows.1\n" },
+        "schtasks /Query /TN Ducter\\Worker /FO LIST /V": { code: 1, stdout: "" },
+        "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v DucterWorker": { code: 1, stdout: "" },
+      },
+    });
+    const r = await runDoctor(h, en, opts);
+    expect(byId(r, "claude")).toMatchObject({ status: "missing", fix: 'powershell -c "irm https://claude.ai/install.ps1 | iex"' });
+    expect(byId(r, "codex").fix).toBe("npm install -g @openai/codex");
+    expect(byId(r, "git")).toMatchObject({ status: "ok", detail: "2.51.2" });
+    expect(byId(r, "service")).toMatchObject({ status: "missing", fix: "ducter service install --worker" });
+    expect(r.checks.some((c) => c.id === "cua")).toBe(false);
+    for (const c of r.checks) expect(c.fix ?? "").not.toContain("curl");
   });
 
   test("a fresh Mac: nothing installed, every missing item has one fix", async () => {

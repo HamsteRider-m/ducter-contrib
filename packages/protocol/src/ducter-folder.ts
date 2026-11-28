@@ -21,6 +21,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
+import { expandTilde, type OsPlatform } from "./os-env.ts";
 
 /** The file that says a folder is Ducter's. */
 export const FOLDER_MARKER = ".ducter-folder";
@@ -73,12 +74,10 @@ export interface DucterFolder {
   why: "env" | "chosen" | "data" | "default" | "fallback";
 }
 
-/** `~/…` and `~` in a folder path, against `home`; anything else as given. */
-export function expandFolderPath(raw: string, home: string): string {
+/** `~/…`, `~\…` (Windows) and `~` in a folder path, against `home`; anything else as given. */
+export function expandFolderPath(raw: string, home: string, platform?: OsPlatform): string {
   const s = raw.trim();
-  if (s === "~") return resolve(home);
-  if (s.startsWith("~/")) return resolve(join(home, s.slice(2)));
-  return resolve(s);
+  return resolve(expandTilde(s, home, platform));
 }
 
 /** The path chosen for this computer, from `<dataDir>/folder.json`; undefined with none or an unreadable file. */

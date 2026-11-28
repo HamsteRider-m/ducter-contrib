@@ -163,6 +163,22 @@ jobs:
           done
           ls -l "$RUNNER_TEMP/upload"
 
+      - name: Build the Windows x64 binary (cross-compiled on ubuntu)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: sh scripts/install.sh --windows "$RUNNER_TEMP/win" --windows-version "$VERSION.0"
+
+      - name: Pack the Windows zip
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -eu
+          exe="$RUNNER_TEMP/win/windows-x64/ducter.exe"
+          file "$exe" | grep -q 'PE32+'
+          mkdir -p "$RUNNER_TEMP/upload"
+          (cd "$(dirname "$exe")" && zip -q "$RUNNER_TEMP/upload/ducter-$VERSION-windows-x64.zip" ducter.exe)
+          ls -l "$RUNNER_TEMP/upload"
+
       - uses: actions/upload-artifact@v5
         with:
           name: linux

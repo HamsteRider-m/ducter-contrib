@@ -27,6 +27,7 @@ import { rank } from "@ducter/protocol/src/mentions.ts";
 import { forkPoint } from "./fork-point.ts";
 import { git } from "./places.ts";
 import { createSims, holdsApp, type Sims } from "./sim.ts";
+import { killTree } from "@ducter/protocol/src/which.ts";
 
 let sims: Sims | undefined;
 /** This computer's simulators (one per process: their list is cached for a moment). */
@@ -375,7 +376,7 @@ async function revertRepo(ctx: WbCtx, path: string): Promise<WbAnswer> {
 async function run(cmd: string[], ms = 3000): Promise<string> {
   try {
     const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
-    const timer = setTimeout(() => p.kill(), ms);
+    const timer = setTimeout(() => killTree(p), ms);
     const out = await new Response(p.stdout).text();
     clearTimeout(timer);
     await p.exited;
@@ -483,7 +484,17 @@ export async function probePage(port: number, ms = 1500): Promise<{ ok: boolean;
   return { ok: false };
 }
 
+let saidNoPortsOnWindows = false;
 export async function portsOf(ctx: WbCtx): Promise<WbAnswer> {
+  // D684 (#270): lsof and /proc are not on Windows; a netstat -ano reader is phase 1b.
+  // Say it once in the worker's log rather than calling a missing tool on every look.
+  if (process.platform === "win32") {
+    if (!saidNoPortsOnWindows) {
+      saidNoPortsOnWindows = true;
+      console.log("[workbench] preview ports aren't detected on Windows yet (phase 1b: netstat -ano)");
+    }
+    return { op: "ports", ports: [] };
+  }
   const root = rootOf(ctx);
   const exclude = new Set(ctx.exclude ?? []);
   let listening = parseLsofListen(await run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"]));

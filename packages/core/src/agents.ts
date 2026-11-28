@@ -123,7 +123,8 @@ export function updatePlan(h: HarnessId, a: AgentInstall, to: string, o: { lates
       const inst = ch.installer;
       if (!inst) return undefined;
       const own = (argv: string[]) => (a.path && argv[0] === HARNESS_FACTS[h].version.command[0] ? [a.path, ...argv.slice(1)] : argv);
-      if (inst.pin && (!o.latest || cmp(to, o.latest) !== 0)) return { argv: own(inst.pin.map((x) => x.replaceAll("{v}", to))), pinned: true };
+      const pin = o.platform === "win32" && inst.pinWindows ? inst.pinWindows : inst.pin;
+      if (pin && (!o.latest || cmp(to, o.latest) !== 0)) return { argv: own(pin.map((x) => x.replaceAll("{v}", to))), pinned: true };
       return { argv: own(inst.update), pinned: false };
     }
     default:
@@ -363,7 +364,7 @@ export async function updateAgent(sys: AgentSys, i: AgentRunInput): Promise<Agen
     const cutReason: AgentReason | undefined = r.stopped ? "stopped" : r.timedOut ? "timeout" : undefined;
     const back = async (reason: AgentReason, detail?: string): Promise<AgentOutcome> => {
       // Back to the version that worked, where the channel can name it.
-      const undo = canPin(h, before.how) ? updatePlan(h, before, from, { exists: i.exists }) : undefined;
+      const undo = canPin(h, before.how) ? updatePlan(h, before, from, { exists: i.exists, ...(i.platform ? { platform: i.platform } : {}) }) : undefined;
       if (!undo?.pinned) return { ok: false, reason, from, to: i.to, rolledBack: false, ...(detail ? { detail } : {}) };
       await sys.run(undo.argv, { timeoutMs: AGENT_UPDATER_MS, ...(undo.env ? { env: undo.env } : {}) });
       const again = await i.detect();

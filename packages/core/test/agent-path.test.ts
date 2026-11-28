@@ -2,7 +2,7 @@
 // the usual per-user folders (nvm, npm's prefix, ~/.local/bin, Homebrew on Linux), then Ducter's
 // own tools folder; and a cheap fingerprint that moves when one is installed or signed in by hand.
 import { expect, test } from "bun:test";
-import { agentPath, agentSignature, captureLoginPath, parseLoginPath, userAgentDirs, type AgentPathFs } from "../src/agent-path.ts";
+import { agentPath, agentSignature, captureLoginPath, parseLoginPath, savedLoginPath, userAgentDirs, type AgentPathFs } from "../src/agent-path.ts";
 
 function fakeFs(files: Record<string, string | true>, dirs: Record<string, string[]> = {}): AgentPathFs {
   return {
@@ -58,4 +58,41 @@ test("a Mac app's own command line: DeepSeek Harness.app's dsh, in /Applications
   const own = "/Users/w/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin";
   expect(userAgentDirs({ home: "/Users/w", env: {}, fs: fakeFs({ "/opt/homebrew/bin": true, [sys]: true }) })).toEqual(["/opt/homebrew/bin", sys]);
   expect(userAgentDirs({ home: "/Users/w", env: {}, fs: fakeFs({ [own]: true }) })).toEqual([own]);
+});
+
+test("Windows (D684, #270): the person's own agent folders, joined with ';', never a ':' glue", () => {
+  const home = "C:\\Users\\u";
+  const fs = fakeFs({
+    "C:\\Users\\u\\.local\\bin": true,
+    "C:\\Users\\u\\.bun\\bin": true,
+    "C:\\Users\\u\\AppData\\Roaming\\npm": true,
+    "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter": true,
+    "C:\\Program Files\\Git\\cmd": true,
+    "C:\\Program Files\\nodejs": true,
+  });
+  const env = { Path: "C:\\Windows;C:\\Tools", APPDATA: "C:\\Users\\u\\AppData\\Roaming", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", ProgramFiles: "C:\\Program Files" };
+  expect(userAgentDirs({ home, env, fs, platform: "win32" })).toEqual([
+    "C:\\Users\\u\\.local\\bin", "C:\\Users\\u\\.bun\\bin", "C:\\Users\\u\\AppData\\Roaming\\npm",
+    "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter", "C:\\Program Files\\Git\\cmd", "C:\\Program Files\\nodejs",
+  ]);
+  const p = agentPath({ dataDir: "C:\\Users\\u\\.ducter", env, home, fs, login: ["C:\\login\\bin"], platform: "win32" }).split(";");
+  expect(p[0]).toBe("C:\\Windows");
+  expect(p).toContain("C:\\Users\\u\\.local\\bin");
+  expect(p).toContain("C:\\login\\bin");
+  expect(p).toContain("C:\\Users\\u\\.ducter\\tools\\bin");
+  expect(p.join(";")).not.toContain(":C:");
+});
+
+test("Windows: a saved login PATH is split with ';' and its drive paths are kept", () => {
+  const fs = fakeFs({ "/d/login-path": "C:\\Users\\u\\.local\\bin;C:\\Tools\n" });
+  expect(savedLoginPath("/d", fs, "win32")).toEqual(["C:\\Users\\u\\.local\\bin", "C:\\Tools"]);
+  expect(parseLoginPath("__DUCTER_PATH__C:\\A;/b__DUCTER_END__", "win32")).toEqual(["C:\\A", "/b"]);
+  expect(parseLoginPath("__DUCTER_PATH__/a:/usr/bin__DUCTER_END__", "linux")).toEqual(["/a", "/usr/bin"]);
+});
+
+test("Windows: the login shell is never run (System32's bash.exe is WSL's)", async () => {
+  let ran = false;
+  const got = await captureLoginPath({ platform: "win32", run: async () => ((ran = true), { code: 0, out: "" }) });
+  expect(got).toBeUndefined();
+  expect(ran).toBe(false);
 });

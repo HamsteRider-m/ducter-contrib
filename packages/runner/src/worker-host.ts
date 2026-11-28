@@ -14,6 +14,7 @@ import { branchRules } from "./branch-name.ts";
 import { createFolderStore } from "./folder.ts";
 import { browserSidecar, sidecarWire, type BrowserOptions, type BrowserSidecar, type SidecarInput } from "./browser.ts";
 import { basename, join } from "node:path";
+import { expandTilde } from "@ducter/protocol/src/os-env.ts";
 import { homedir } from "node:os";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { readShown } from "./shown.ts";
@@ -278,7 +279,7 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
     // D455: a computer that set DUCTER_FOLDER_ROOTS lets nothing outside them be added.
     folderInfo: async (a: { path?: unknown }) => {
       const path = String(a.path ?? "");
-      if (roots.explicit && path && !insideRoots(path.startsWith("~/") ? join(o.home ?? homedir(), path.slice(2)) : path, roots.roots, o.fs ?? realFs)) return { exists: false };
+      if (roots.explicit && path && !insideRoots(expandTilde(path, o.home ?? homedir()), roots.roots, o.fs ?? realFs)) return { exists: false };
       return folderInfo(path, o.git ?? realGit);
     },
     // D204: this computer's Ducter folder and the projects in it (`<folder>/projects/*`), most

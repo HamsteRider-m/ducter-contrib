@@ -1,13 +1,13 @@
 // Server-mode helpers: the systemd unit, the tunnel line, the pair link, the devices list. No systemd, no network.
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { plainStyle } from "../src/doctor.ts";
 import { translator } from "../src/i18n.ts";
 import { openDeviceAuth } from "@ducter/core/src/auth.ts";
 import type { Tailnet } from "../src/tailscale.ts";
-import { cmdDevices, cmdPair, cmdService, ducterCommand, formatDevices, isLoopback, launchAgentPath, launchdWorkerPlist, pairLink, publicUrl, servicePath, systemdUnit, tunnelCommand, WORKER_LABEL } from "../src/remote.ts";
+import { cmdDevices, cmdPair, cmdService, ducterCommand, formatDevices, isLoopback, launchAgentPath, launchdWorkerPlist, pairLink, publicUrl, servicePath, systemdUnit, taskXml, tunnelCommand, WORKER_LABEL } from "../src/remote.ts";
 import { refusedExit, EXIT_REFUSED } from "../src/worker.ts";
 import type { Host } from "../src/doctor.ts";
 
@@ -263,6 +263,8 @@ describe("service install --worker on a Mac (launchd)", () => {
     expect(launchdWorkerPlist({ execStart: ["/a&b"], dataDir: "/d", path: "/p", home: "/h" })).toContain("<string>/a&amp;b</string>");
     // Refused by the main: exit 0 under launchd (not started again), 3 under systemd.
     expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "launchd" })).toBe(0);
+    expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "task" })).toBe(0); // the Windows task
+    expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "run" })).toBe(0); // the Run-key loop
     expect(refusedExit(EXIT_REFUSED, {})).toBe(EXIT_REFUSED);
     expect(refusedExit(1, { DUCTER_SUPERVISOR: "launchd" })).toBe(1);
   });
@@ -316,6 +318,105 @@ describe("service install --worker on a Mac (launchd)", () => {
     } finally {
       console.log = log;
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+test("Windows worker PATH (D684, #270): ';'-joined, no ':' glue, Git and the user's agent folders", () => {
+  const p = servicePath({ Path: "C:\\Windows;C:\\Tools", APPDATA: "C:\\Users\\u\\AppData\\Roaming", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", ProgramFiles: "C:\\Program Files" }, "C:\\Users\\u", ["C:\\login\\bin"], "win32");
+  expect(p).toBe("C:\\Windows;C:\\Tools;C:\\login\\bin;C:\\Users\\u\\.local\\bin;C:\\Users\\u\\.bun\\bin;C:\\Users\\u\\AppData\\Roaming\\npm;C:\\Users\\u\\AppData\\Local\\Programs\\Ducter;C:\\Program Files\\Git\\cmd;C:\\Program Files\\nodejs");
+  expect(p).not.toContain(":C:");
+});
+
+describe("Windows worker service (D684, #270)", () => {
+  const tmpData = () => {
+    const d = mkdtempSync(join(tmpdir(), "ducter-win-task-"));
+    writeFileSync(join(d, "worker.json"), JSON.stringify({ url: "https://h.example.com", token: "t", deviceId: "d", persona: "Ducter", name: "pc" }));
+    return d;
+  };
+
+  test("taskXml: a logon trigger for this user, least privilege, restart, conhost --headless, no HighestAvailable", () => {
+    const xml = taskXml({ exe: "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter\\ducter.exe", dataDir: "C:\\Users\\u\\.ducter", user: "PC\\u", systemRoot: "C:\\Windows" });
+    expect(xml).toContain("<LogonTrigger>");
+    expect(xml).toContain("<UserId>PC\\u</UserId>");
+    expect(xml).toContain("<LogonType>InteractiveToken</LogonType>");
+    expect(xml).toContain("<RunLevel>LeastPrivilege</RunLevel>");
+    expect(xml).not.toContain("HighestAvailable");
+    expect(xml).toContain("<RestartOnFailure>");
+    expect(xml).toContain("<Interval>PT1M</Interval>");
+    expect(xml).toContain("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>");
+    expect(xml).toContain("<Hidden>true</Hidden>");
+    expect(xml).toContain("<Command>C:\\Windows\\System32\\conhost.exe</Command>");
+    expect(xml).toContain("--headless");
+    expect(xml).toContain('--log "C:\\Users\\u\\.ducter\\worker.log"');
+    expect(xml).toContain('worker --data-dir "C:\\Users\\u\\.ducter" --supervisor task');
+    expect(xml).toContain("--log");
+  });
+
+  test("install registers the task and runs it; status reads schtasks", async () => {
+    const dir = tmpData();
+    const calls: string[][] = [];
+    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      run: async (argv: string[]) => (calls.push(argv), { code: 0, stdout: "" }) } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u" });
+      expect(code).toBe(0);
+      expect(calls.map((c) => c.slice(0, 3))).toContainEqual(["schtasks", "/Create", "/TN"]);
+      expect(calls.map((c) => c.slice(0, 3))).toContainEqual(["schtasks", "/Run", "/TN"]);
+      expect(existsSync(join(dir, "worker-task.xml"))).toBe(true);
+      expect(out.join("\n")).toContain("This PC does tasks");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("status reads the task, or the Run key when the task is absent", async () => {
+    const dir = tmpData();
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const running = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4", run: async (argv: string[]) => ({ code: 0, stdout: argv[0] === "schtasks" ? "Status: Running\n" : "" }) } as unknown as Host;
+      expect(await cmdService({ t: en, style: plainStyle, host: running, dataDir: dir, port: 7777, worker: true, rest: ["status"], platform: "win32" })).toBe(0);
+      expect(out.join("\n")).toContain("Worker: Running");
+      const fallback = { ...running, run: async (argv: string[]) => argv[0] === "schtasks" ? { code: 1, stdout: "" } : { code: 0, stdout: "DucterWorker    REG_SZ    ..." } } as unknown as Host;
+      out.length = 0;
+      expect(await cmdService({ t: en, style: plainStyle, host: fallback, dataDir: dir, port: 7777, worker: true, rest: ["status"], platform: "win32" })).toBe(0);
+      expect(out.join("\n")).toContain("Run key");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a refused task falls back to the per-user Run key, with --keep (detected, not assumed)", async () => {
+    const dir = tmpData();
+    const calls: string[][] = [];
+    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      run: async (argv: string[]) => {
+        calls.push(argv);
+        if (argv[0] === "schtasks" && argv[1] === "/Create") return { code: 1, stdout: "ERROR: Access is denied." };
+        return { code: 0, stdout: "" };
+      } } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u" });
+      expect(code).toBe(0);
+      const reg = calls.find((c) => c[0] === "reg" && c[1] === "add");
+      expect(reg).toBeDefined();
+      expect(reg!.join(" ")).toContain("DucterWorker");
+      expect(reg!.join(" ")).toContain("--keep");
+      expect(reg!.join(" ")).toContain("--supervisor task");
+      expect(out.join("\n")).toContain("Run key");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

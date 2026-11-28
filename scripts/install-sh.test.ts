@@ -11,6 +11,7 @@ const root = join(import.meta.dir, "..");
 const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
 const installer = readFileSync(join(root, "apps/site/public/install.sh"), "utf8");
 const bundler = readFileSync(join(root, "scripts/install.sh"), "utf8");
+const windowsInstaller = readFileSync(join(root, "apps/site/public/install.ps1"), "utf8");
 
 test("release.yml still names the files the installer downloads", () => {
   expect(release).toContain('version="${GITHUB_REF_NAME#v}"'); // tag v<version>
@@ -20,6 +21,13 @@ test("release.yml still names the files the installer downloads", () => {
   expect(release).toMatch(/for arch in arm64 x64; do/);
   expect(release).toContain("sha256sum -- * >SHA256SUMS.txt");
   expect(bundler).toContain('cp "$0" "$LINUX/linux-$arch/install.sh"'); // the folder holds install.sh
+  // D684 (#270): the Windows zip is built by the same script and downloaded by install.ps1.
+  expect(release).toContain('ducter-$VERSION-windows-x64.zip');
+  expect(release).toContain("scripts/install.sh --windows");
+  expect(windowsInstaller).toContain('ducter-$Version-windows-x64.zip');
+  expect(windowsInstaller).toContain("Get-FileHash -Algorithm SHA256");
+  expect(windowsInstaller).toContain("SHA256SUMS.txt");
+  expect(windowsInstaller).toContain("winget install --id Git.Git -e");
 });
 
 // The bundle's own install.sh refuses flags it doesn't know, so the Mac-only --no-cli is dropped

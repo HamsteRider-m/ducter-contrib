@@ -5,6 +5,7 @@
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { expandTilde, type OsPlatform } from "./os-env.ts";
 
 /** `git -C cwd …`: ok and the trimmed stdout. Injected in tests. */
 export type GitRun = (cwd: string, args: string[]) => Promise<{ ok: boolean; out: string }>;
@@ -19,8 +20,8 @@ export const realGit: GitRun = async (cwd, args) => {
   }
 };
 
-/** ~ and ~/… as this computer's home folder. */
-export const expandHome = (p: string) => (p === "~" ? homedir() : p.startsWith("~/") ? join(homedir(), p.slice(2)) : p);
+/** ~, ~/… and (on Windows) ~\… as this computer's home folder. */
+export const expandHome = (p: string, platform?: OsPlatform) => expandTilde(p, homedir(), platform);
 
 /** A repo's local branches, most recently committed first (at most 30), and its default one. One round of calls, run together. */
 export async function repoBranches(repoPath: string, run: GitRun = realGit): Promise<{ defaultBranch?: string; branches: string[] }> {

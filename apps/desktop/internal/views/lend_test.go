@@ -93,10 +93,10 @@ func TestLendEntriesAndCopy(t *testing.T) {
 	// Every lend key is in both languages, and no text is joined with " · " (D291).
 	zh, en := i18n.New(i18n.ZH), i18n.New(i18n.EN)
 	for _, k := range []string{"add.row", "add.row.sub", "add.title", "add.question", "add.talk", "add.talk.sub", "add.work", "add.work.sub",
-		"lend.kind.linux.sub", "lend.kind.mac.sub", "lend.step.copy", "lend.step.paste.linux", "lend.step.paste.mac", "lend.step.joins", "lend.loading",
-		"lend.entry", "lend.entry.why", "lend.question", "lend.kind.mac", "lend.kind.linux", "lend.mac.app", "lend.linux.paste",
-		"lend.does", "lend.left", "lend.samenet", "lend.agent", "lend.agent.ask", "lend.waiting", "lend.joined", "lend.here", "lend.agents.none",
-		"lend.noaddress", "lend.expired", "lend.newcode", "lend.help", "lend.help.reach.do", "lend.help.curl.do", "lend.help.arch.do", "lend.card.go", "lend.fail.timeout", "lend.fail.error", "lend.retry"} {
+		"lend.kind.linux.sub", "lend.kind.mac.sub", "lend.kind.windows.sub", "lend.step.copy", "lend.step.paste.linux", "lend.step.paste.mac", "lend.step.paste.windows", "lend.step.joins", "lend.loading",
+		"lend.entry", "lend.entry.why", "lend.question", "lend.kind.mac", "lend.kind.linux", "lend.kind.windows", "lend.title.windows", "lend.mac.app", "lend.linux.paste",
+		"lend.does", "lend.windows.does", "lend.windows.git", "lend.left", "lend.samenet", "lend.agent", "lend.agent.ask", "lend.waiting", "lend.joined", "lend.here", "lend.agents.none",
+		"lend.noaddress", "lend.expired", "lend.newcode", "lend.help", "lend.help.reach.do", "lend.help.curl.do", "lend.help.curl.windows.do", "lend.help.arch.do", "lend.card.go", "lend.fail.timeout", "lend.fail.error", "lend.retry", "lend.os.windows"} {
 		for _, L := range []*i18n.Strings{zh, en} {
 			s := L.T(k)
 			if s == "" || s == k || strings.Contains(s, " · ") {
@@ -180,6 +180,45 @@ func TestLendFlow(t *testing.T) {
 	lendFrame(tt)
 	if app.lend.open {
 		t.Fatal("Done didn't close the sheet")
+	}
+}
+
+// D684 (#270): a Windows PC is its own kind: PowerShell, Git for Windows, and once it is
+// here, Windows in the system line.
+func TestLendWindows(t *testing.T) {
+	app, tt, _ := lendApp(t, i18n.EN, 1440, 900)
+	app.openLend()
+	app.lend.kind = "windows"
+	app.askLend()
+	line := `& ([scriptblock]::Create((irm https://ducter.ai/install.ps1))) worker https://hel.example.com --code K7QM-4XPA`
+	f := lendWaitingFrame(false)
+	f.LendLineWindows = line
+	f.CheckWindows = "curl.exe -sS -m 10 https://hel.example.com/health"
+	app.Receive(f)
+	lendFrame(tt)
+	for _, w := range []string{"Add a Windows PC", "Paste it in its PowerShell", "Git for Windows", line, "It installs Ducter in your user folder"} {
+		if !hasText(tt, w) {
+			t.Errorf("windows: no %q in %q", w, tt.Texts())
+		}
+	}
+	if hasText(tt, "Paste it in its Terminal") {
+		t.Errorf("windows says Terminal: %q", tt.Texts())
+	}
+	if err := tt.Click("Didn't connect?"); err != nil {
+		t.Fatal(err)
+	}
+	lendFrame(tt)
+	if !hasText(tt, "curl.exe -sS -m 10 https://hel.example.com/health") || !hasText(tt, "Windows 10 and 11 include curl.exe") {
+		t.Errorf("windows help: %q", tt.Texts())
+	}
+	win := protocol.DeviceView{ID: "a1b2c3d4e5", Name: "thinkpad", Kind: "worker", State: protocol.DeviceAwake, Platform: "win32-x64"}
+	app.Receive(protocol.ServerFrame{T: "devices", Devices: []protocol.DeviceView{lendHome(), win}})
+	app.Receive(protocol.ServerFrame{T: "lend", Code: "K7QM-4XPA", State: "here", Device: "a1b2c3d4e5", Name: "thinkpad"})
+	lendFrame(tt)
+	for _, w := range []string{"thinkpad is here", "Windows", "x64", "No AI agent is on that PC yet", "irm https://claude.ai/install.ps1 | iex", "npm install -g @openai/codex"} {
+		if !hasText(tt, w) {
+			t.Errorf("windows here: no %q in %q", w, tt.Texts())
+		}
 	}
 }
 

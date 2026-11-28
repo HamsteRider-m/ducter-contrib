@@ -126,7 +126,7 @@ function Help({ address, check, kind }: { address: string; check?: string; kind:
         </dd>
         <dt>{t("lend.help.curl")}</dt>
         <dd>
-          <span>{t("lend.help.curl.do")}</span>
+          <span>{t(kind === "windows" ? "lend.help.curl.windows.do" : "lend.help.curl.do")}</span>
         </dd>
         <dt>{t("lend.help.arch")}</dt>
         <dd>
@@ -158,6 +158,7 @@ function Pick() {
       <div class="lend-kinds">
         <ClayCard arts={["dev_server_awake"]} title={t("lend.kind.linux")} sub={t("lend.kind.linux.sub")} onClick={() => A.lendAsk("linux")} />
         <ClayCard arts={["dev_laptop_awake"]} title={t("lend.kind.mac")} sub={t("lend.kind.mac.sub")} onClick={() => A.lendAsk("mac")} />
+        <ClayCard arts={["dev_server_awake"]} title={t("lend.kind.windows")} sub={t("lend.kind.windows.sub")} onClick={() => A.lendAsk("windows")} />
       </div>
     </div>
   );
@@ -235,6 +236,7 @@ function Here() {
   const f = A.lend!.frame!;
   const d = arrived(f, A.devices);
   const dv = d.id ? A.devices?.find((x) => x.id === d.id) : undefined;
+  const win = d.os === "windows";
   const [draft, setDraft] = useState<string | null>(null);
   // D363: 以后再说 or 装上 pressed: the question is answered (its own buttons end the sheet until then).
   const [done, setDone] = useState(false);
@@ -268,6 +270,8 @@ function Here() {
                 </span>
               ))}
             </div>
+          ) : win ? (
+            <WinAgents />
           ) : (
             <p class="lend-note">{t("lend.agents.none")}</p>
           )}
@@ -309,6 +313,7 @@ function lendAsks(dv: DeviceView, done: boolean): boolean {
 }
 
 function LendAgents({ dv, done, setDone }: { dv: DeviceView; done: boolean; setDone: (v: boolean) => void }) {
+  const win = (dv.platform ?? "").toLowerCase().startsWith("win32");
   const offer = offerable(dv.harnesses);
   const [picked, setPicked] = useState<Record<string, boolean> | undefined>(undefined);
   const skipped = done;
@@ -350,13 +355,24 @@ function LendAgents({ dv, done, setDone }: { dv: DeviceView; done: boolean; setD
           {ordered.map((h) => (
             <AgentRow key={h.harness} dv={dv} h={h} />
           ))}
-          {!ordered.length && <p class="lend-note">{t("lend.agents.none")}</p>}
+          {!ordered.length && (win ? <WinAgents /> : <p class="lend-note">{t("lend.agents.none")}</p>)}
           {skipped && !ordered.length && <p class="lend-note">{t("lend.setup.later", dv.name)}</p>}
           <SetupAnswer dv={dv} />
           {/* D366: once it can take tasks, Nowledge Mem there too, so its tasks remember you. */}
           {lendShowsMem(dv) && <MemOnDevice dv={dv} />}
         </>
       )}
+    </div>
+  );
+}
+
+/** D684 (#270): Ducter can't install agents on Windows yet; the person runs their own line. */
+function WinAgents() {
+  return (
+    <div class="lend-win-agents">
+      <p class="lend-note">{t("lend.windows.agents")}</p>
+      <CopyLine text="irm https://claude.ai/install.ps1 | iex" kind="line" />
+      <CopyLine text="npm install -g @openai/codex" kind="line" />
     </div>
   );
 }
@@ -423,25 +439,31 @@ export function LendSheet() {
           </div>
         </div>
       )}
-      {step === "line" && f && (
-        <div class="lend-body">
-          <Hero kind={kind} phase="waiting" say={t("lend.waiting")} dots />
-          {l.kind === "mac" && <p class="lend-note">{t("lend.mac.app", home, t("lend.mac.toggle", A.S.personaName))}</p>}
-          <Steps kind={l.kind!} />
-          <CopyLine text={f.line!} kind="line" />
-          <div class="lend-facts">
-            <small class="lend-muted">{t("lend.left", minutesLeft(f, now))}</small>
-            <small class="lend-muted">{t("lend.does")}</small>
-            {f.sameNetwork && <small class="lend-same">{t("lend.samenet", home)}</small>}
+      {step === "line" && f && (() => {
+        const win = l.kind === "windows";
+        const line = win ? (f.lineWindows ?? f.line!) : f.line!;
+        const check = win ? (f.checkWindows ?? f.check) : f.check;
+        return (
+          <div class="lend-body">
+            <Hero kind={kind} phase="waiting" say={t("lend.waiting")} dots />
+            {l.kind === "mac" && <p class="lend-note">{t("lend.mac.app", home, t("lend.mac.toggle", A.S.personaName))}</p>}
+            {win && <p class="lend-note">{t("lend.windows.git")}</p>}
+            <Steps kind={l.kind!} />
+            <CopyLine text={line} kind="line" />
+            <div class="lend-facts">
+              <small class="lend-muted">{t("lend.left", minutesLeft(f, now))}</small>
+              <small class="lend-muted">{t(win ? "lend.windows.does" : "lend.does")}</small>
+              {f.sameNetwork && <small class="lend-same">{t("lend.samenet", home)}</small>}
+            </div>
+            <details class="lend-agent">
+              <summary>{t("lend.agent")}</summary>
+              <small>{t("lend.agent.how")}</small>
+              <CopyLine text={t("lend.agent.ask", line)} kind="ask" />
+            </details>
+            <Help address={f.address!} check={check} kind={l.kind!} />
           </div>
-          <details class="lend-agent">
-            <summary>{t("lend.agent")}</summary>
-            <small>{t("lend.agent.how")}</small>
-            <CopyLine text={t("lend.agent.ask", f.line!)} kind="ask" />
-          </details>
-          <Help address={f.address!} check={f.check} kind={l.kind!} />
-        </div>
-      )}
+        );
+      })()}
       {step === "joined" && (
         <div class="lend-body">
           <Hero kind={kind} phase="joined" say={t("lend.joined")} dots />

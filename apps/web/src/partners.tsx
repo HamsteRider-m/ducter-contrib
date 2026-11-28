@@ -21,6 +21,7 @@ import { phoneNow } from "./wide.ts";
 import { currentSplit } from "./fold.ts";
 import { harnessName, modelName } from "./format.ts";
 import { Select } from "./menu.tsx";
+import { IS_APPLE } from "./keys-label.ts";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
 // D565: each figure's optical size (tools/art/figures.py's one table): every figure is fitted into the
@@ -374,8 +375,14 @@ export function RailToggle() {
 }
 
 /** D497: ⌥⌘1–⌥⌘4 show the first to fourth partner, in Settings' order (the default first). */
+export function partnerKeyOn(e: Pick<KeyboardEvent, "ctrlKey" | "altKey" | "metaKey" | "shiftKey">, isApple = IS_APPLE): boolean {
+  // D684 (#270): Ctrl+Alt+digit is AltGr on many European layouts and types a character, so
+  // off a Mac partners are Ctrl+Shift+1–4; on a Mac it stays ⌥⌘1–⌥⌘4.
+  return isApple ? (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey : e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
+}
+
 export function partnerKey(e: KeyboardEvent) {
-  if (!A.manyPartners() || !(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey) return;
+  if (!A.manyPartners() || !partnerKeyOn(e)) return;
   const n = /^Digit([1-4])$/.exec(e.code)?.[1];
   const p = n ? A.partners![Number(n) - 1] : undefined;
   if (!p) return;

@@ -1275,8 +1275,10 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   workbench's header): On hand's board and the conversation stay comfortable. Trigger: someone asks
   for compact there too. **⌘⇧D walked in Safari** (the page's keydown taking it from Add to Reading
   List is INFERRED). Trigger: the next Safari pass.
-- **Ctrl in the key hints off a Mac** (L5): ⌘K's foot, 键盘 and the tooltips say ⌘ in a Windows or Linux
-  browser, where the keys are Ctrl. Trigger: the first person on Windows or Linux with a keyboard.
+- [x] **Ctrl in the key hints off a Mac** (L5; D684, #270): the web's hints are said in the viewer's own
+  words (Ctrl, Alt, Enter, Backspace), the 键盘 sheet, the palette, tooltips and the i18n sentences all
+  go through `keys-label.ts`, and the two colliding keys are handled, not relabelled: ⌃1–9 is Alt+1–9 and
+  ⌥⌘1–4 is Ctrl+Shift+1–4 off a Mac. `keys-label.test.ts` covers the words and both handlers.
 - **Mark the word a slip found** (L6): ⌘K and On hand's Find mark the words typed, not the word one
   letter off that matched. Trigger: someone asks why a row came up.
 - **⌘K's peek on a phone** (L4): a long press shows it as a sheet. Trigger: a phone user who opens
@@ -3897,3 +3899,41 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **A theme's shape, depth and motion, overlaid (D673, research/248 phase 1).** Phase 1 validates and carries a theme's radii, depth personality and motion personality/press/enter, but both clients apply only the colours (plus every surface and the clay's ledges derived from them). Overlay the rest on the web (`--r-*`, `--t-press`, the personality's easing) and the Mac (`theme.Tokens`' radii and animations) once the shared token table is the one source. *Trigger:* the first theme that needs a distinct shape or motion to read as itself.
 - [ ] **A v2 importer installed and run (D673, research/248 phase 1).** `ducter-plugin/2` with `kind: importer` is parsed and its consent lines are the closed vocabulary, but install/run still reads the v1 (`ducter-plugin/1`, D668/D670) shape; a v2 importer is refused at `ducter plugin add` with a clear message. Normalise it to the importer runtime (`importerAsV1` already maps it) and let it install. *Trigger:* the first v2 importer someone writes.
 - [ ] **The full theme check's real-client render (research/248 §6.2).** `ducter plugin check` for a theme runs the manifest, token and contrast gates; the render of the actual clients with the theme applied (web at 390/1180, the Mac's test renderer) and the "a token changes nothing" Pebble diff land with the shared token table. *Trigger:* a curated look is submitted.
+
+
+## Windows (#270)
+
+Phase 1 (D684) is the native worker: the platform module, the Windows half of the env
+allowlists and PATH, Windows paths and tree kills, the per-user logon task with its Run-key
+fallback, the PowerShell installer, the release zip, the third lend kind, and the Ctrl hints.
+The live check on the real PC is the lead's. What waits:
+
+- [ ] **Phase 1b: Ducter installs the AI agents on Windows.** `agent-setup.ts` has no win32 Node
+  asset, so `installable` is false there and the lend sheet shows each agent's own line instead
+  of 装上. Add `node-v24.22.3-win-x64.zip`, npm's Windows prefix layout (`<node>\npm.cmd`, the
+  shims in the prefix root) and the `nmem.exe` copy. *Trigger:* the first Windows user who wants
+  the one-tap install.
+- [ ] **Preview ports on Windows.** The workbench's `portsOf` returns none there (one log line
+  says so); a `netstat -ano -p tcp` reader plus the pid's cwd would find a task's dev server.
+  *Trigger:* the first Windows task with a preview page.
+- [ ] **A standard user's task registration, measured.** The live check registers from the SSH
+  session, which is elevated; a normal unelevated logon must be tried, and the Run-key fallback
+  confirmed when it is refused. *Trigger:* the lead's live check.
+- [ ] **Windows updates and uninstall.** `updateHow` is `source` on win32 (no self-update), the
+  installer replaces a running exe only after stopping the task, and `ducter uninstall` knows
+  launchd/systemd only. Add the swap (rename the running exe away, move the new one in) and the
+  task/Run-key removal. *Trigger:* the first release after phase 1.
+- [ ] **Windows on ARM.** x64 runs under emulation; no arm64 asset in phase 1. *Trigger:* a person
+  on an ARM PC asks for a native build.
+- [ ] **Phase 2a: the native Windows desktop app as a client of a home elsewhere** (research/250
+  §3.1: about 2–3 weeks). `apps/desktop` links with eight platform lines stubbed; the app's
+  Windows chrome (title bar, DPI, Segoe/CJK fallback), tray, update and Authenticode signing are
+  the work. *Trigger:* a Windows user who wants the app, not the browser.
+- [ ] **Phase 2b: the full app with a local Windows home** (another 3–4 weeks): the home's own
+  POSIX spots (`domain.ts`, `anywhere.ts`, `tailscale.ts`, `uninstall.ts`, `cloudflared`'s `ps`
+  kill, the importer sandbox). *Trigger:* after 2a.
+- [ ] **Phase 3: 用电脑 / Use the computer on Windows.** It waits on phase 1 and a cua-driver
+  spike (research/250 §3.2: 2–3 days, then 1–2 weeks if its Windows build covers Ducter's eleven
+  tools); Windows has no Accessibility/Screen Recording switches, so that flow becomes "nothing
+  to switch, or UAC for elevated apps". *Trigger:* the first Windows worker whose tasks need a
+  native app.

@@ -19,6 +19,11 @@ describe("which links name a file", () => {
     expect(fileLinkPath(`file://${PATH}`)).toBe(PATH);
     expect(fileLinkPath("file:///tmp/a%20b.md#L3")).toBe("/tmp/a b.md");
     expect(fileLinkPath("~/notes/x.md")).toBe("~/notes/x.md");
+    // D684 (#270): a Windows worker's file path and link are files too.
+    expect(fileLinkPath("C:\\Users\\u\\report.md")).toBe("C:\\Users\\u\\report.md");
+    expect(fileLinkPath("file:///C:/Users/u/my%20report.md")).toBe("C:/Users/u/my report.md");
+    expect(fileLinkPath("~\\notes\\x.md")).toBe("~\\notes\\x.md");
+    expect(fileLinkName("C:\\Users\\u\\report.md")).toBe("report.md");
     for (const no of ["https://example.com/a.md", "mailto:a@b.c", "#install", "review.md", "//cdn.example.com/x.js", "/", ""]) expect(fileLinkPath(no)).toBeUndefined();
     expect(fileLinkName(PATH)).toBe("review-10419-restart-round59.md");
   });

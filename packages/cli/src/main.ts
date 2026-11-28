@@ -2,9 +2,9 @@
 // `ducter`: the one command a person runs. up · open · doctor · status · version.
 import { keyRoutes } from "@ducter/protocol/src/key-routes.ts";
 import { preparePi } from "./key-cmd.ts";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { parseArgs, type Args } from "./args.ts";
 import { launchDesktop, planDesktop, sourceRepoRoot, type Launched } from "./desktop.ts";
@@ -22,7 +22,7 @@ import { cmdProactive } from "./proactive-cmd.ts";
 import { cmdRepairs } from "./repairs-cmd.ts";
 import { cmdUsage } from "./usage-cmd.ts";
 import { cmdWorktrees } from "./worktrees-cmd.ts";
-import { cmdDevices, cmdPair, cmdService, ducterCommand, fetchPublicIp, isLoopback, publicUrl } from "./remote.ts";
+import { cmdDevices, cmdPair, cmdService, ducterCommand, fetchPublicIp, isLoopback, publicUrl, selfCommand } from "./remote.ts";
 import { cmdAnywhere } from "./anywhere-cmd.ts";
 import { stopSavedTunnel } from "@ducter/core/src/anywhere.ts";
 import { caddyfileFor, cmdDomain, realDomainSys, removeDucterSite } from "./domain.ts";
@@ -133,11 +133,53 @@ export function helpText(t: T): string {
 
 /** Bun's os.userInfo() reads $SHELL/$USER; under launchd or a stripped env they may be unset (research/18). */
 function fixEnv() {
+  // D684 (#270): Windows has no POSIX login shell and no /usr/bin/id. A normal Windows logon
+  // sets USERNAME (and maybe USERPROFILE), not USER; leave SHELL alone rather than point it at a
+  // /bin/sh that isn't there (and never run a login shell from the worker there).
+  if (process.platform === "win32") {
+    if (!process.env.USER) process.env.USER = process.env.LOGNAME = process.env.USERNAME ?? "";
+    return;
+  }
   if (!process.env.SHELL?.startsWith("/")) process.env.SHELL = process.platform === "darwin" ? "/bin/zsh" : "/bin/sh";
   if (!process.env.USER) {
     const r = Bun.spawnSync(["/usr/bin/id", "-un"], { stdout: "pipe", stderr: "ignore" });
     const u = r.stdout.toString().trim();
     if (u) process.env.USER = process.env.LOGNAME = u;
+  }
+}
+
+/** D684 (#270): a Scheduled Task has no console; append everything it prints to a file. */
+function redirectOutput(file: string) {
+  mkdirSync(dirname(file), { recursive: true });
+  const fd = openSync(file, "a");
+  const write = (chunk: unknown) => {
+    if (typeof chunk === "string") writeSync(fd, chunk);
+    else if (chunk instanceof Uint8Array) writeSync(fd, chunk);
+    return true;
+  };
+  (process.stdout as unknown as { write: typeof write }).write = write;
+  (process.stderr as unknown as { write: typeof write }).write = write;
+}
+
+/**
+ * D684 (#270): the HKCU Run-key fallback has no task to restart it. This parent restarts the
+ * worker after a non-zero exit (10 s backoff) and stops on 0, which is how a refused worker exits.
+ */
+async function keepWorker(compiled: boolean, argv: string[]): Promise<number> {
+  const childArgv = argv.filter((a) => a !== "--keep");
+  for (;;) {
+    const child = Bun.spawn([...selfCommand(compiled), ...childArgv], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+    const pump = async (s: ReadableStream<Uint8Array>, out: NodeJS.WriteStream) => {
+      const r = s.getReader();
+      for (;;) {
+        const { done, value } = await r.read();
+        if (done) break;
+        out.write(value);
+      }
+    };
+    const [code] = await Promise.all([child.exited, pump(child.stdout, process.stdout), pump(child.stderr, process.stderr)]);
+    if (code === 0) return 0;
+    await Bun.sleep(10_000);
   }
 }
 
@@ -583,11 +625,16 @@ export async function run(argv: string[]): Promise<number | "running"> {
     return 2;
   }
   const { args } = parsed;
+  // D684 (#270): the Windows task's flags. --log catches anything printed before a command
+  // (a refused worker, a bad flag); --supervisor says who restarts it; --keep is the Run key's loop.
+  if (args.supervisor) process.env.DUCTER_SUPERVISOR = args.supervisor;
+  if (args.log) redirectOutput(args.log);
   // Every hint names the commands with the --port / --data-dir given here.
   const t = translator(detectLocale(), commandsFor({ port: args.port, dataDir: args.dataDir ? resolve(args.dataDir) : undefined }));
   if (args.command === "help") return console.log(helpText(t)), 0;
   const host = realHost();
   if (args.command === "version") return console.log(versionLine(host.compiled)), 0;
+  if (args.keep && args.command === "worker") return keepWorker(host.compiled, argv);
 
   // Flags win over env; core reads the env, so set it once here.
   if (args.port) process.env.DUCTER_PORT = String(args.port);

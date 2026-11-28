@@ -10,6 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strings } from "../src/i18n.ts";
+import { keyWords } from "../src/keys-label.ts";
 
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 const now = Date.now();
@@ -147,8 +148,8 @@ describe("D662: many at once", () => {
       expect(en.t(k)).not.toBe(k);
     }
     // ⌫ is not a glyph a phone draws as text (D211): the key is said in words.
-    expect(zh.t("onhand.keys.drop.cap")).toBe("⌘ 退格");
-    expect(en.t("onhand.keys.drop.cap")).toBe("⌘ Delete");
+    expect(zh.t("onhand.keys.drop.cap")).toBe(keyWords("⌘ 退格"));
+    expect(en.t("onhand.keys.drop.cap")).toBe(keyWords("⌘ Delete"));
   });
 });
 

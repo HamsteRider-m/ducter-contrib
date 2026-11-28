@@ -32,12 +32,13 @@
 // changed; the row says how they'd update it. Once theirs works again, the link goes away and theirs
 // is used, as before. A sign-in that still meets an nmem that can't take it puts Ducter's in first.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MEM_CONNECT_TOOLS, memHealthOf, nmemTooOld, type DeviceMemReason, type DeviceMemView } from "@ducter/protocol";
 import { toolsOwnBin, toolsPreferBin } from "./agent-path.ts";
 import { realAgentSetupSys } from "./agent-setup.ts";
 import { connectLinkFrom } from "./mem-cli.ts";
+import { isInside, joinPathDirs, pathDirs } from "@ducter/protocol/src/os-env.ts";
 
 /** uv, the one tool Ducter brings to put Mem's command line in (a release at least two weeks old). */
 export const UV_RELEASE = {
@@ -187,29 +188,32 @@ export function createWorkerMem(o: {
   /** D386: the nmem Ducter uses here, as the last look found it (one whose doctor answers), or undefined. */
   let usable: string | undefined;
 
-  const inTools = (p: string) => p === tools || p.startsWith(tools + "/");
+  const inTools = (p: string) => isInside(p, tools, sys.platform);
+  /** D684 (#270): Windows names the command nmem.exe and has no symlinks for an ordinary user. */
+  const nm = sys.platform === "win32" ? "nmem.exe" : "nmem";
   /** Ducter's own copy, when it is there. */
   const oursNow = () => {
-    const p = join(bin, "nmem");
+    const p = join(bin, nm);
     if (exists(p)) return p;
     const w = sys.which("nmem");
-    return w && w.startsWith(bin + "/") ? w : undefined;
+    return w && isInside(w, bin, sys.platform) ? w : undefined;
   };
   /** The person's own: the first `nmem` on PATH outside Ducter's tools folder. */
   const theirsNow = () => {
-    const outside = (sys.env().PATH ?? process.env.PATH ?? "").split(":").filter((d) => d && !inTools(d)).join(":");
+    const outside = joinPathDirs(pathDirs(sys.env(), sys.platform).filter((d) => !inTools(d)), sys.platform);
     const w = sys.which("nmem", outside);
     return w && !inTools(w) ? w : undefined;
   };
   /** D386: Ducter's nmem first on PATH (tasks, Mem's plugins in them) only while the person's is too old. */
   const preferOurs = (on: boolean) => {
-    const link = join(prefer, "nmem");
+    const link = join(prefer, nm);
     const had = existsSync(link);
     try {
       if (on && !had) {
         rmSync(prefer, { recursive: true, force: true });
         mkdirSync(prefer, { recursive: true });
-        symlinkSync(join(bin, "nmem"), link);
+        if (sys.platform === "win32") copyFileSync(join(bin, nm), link);
+        else symlinkSync(join(bin, nm), link);
       } else if (!on && existsSync(prefer)) rmSync(prefer, { recursive: true, force: true });
     } catch {
       return; // a read-only tools folder: Ducter's own steps still use its copy by its path

@@ -30,6 +30,7 @@ import { driverFor, screenFor } from "./workbench-screens.ts";
 import { ask, wbSender } from "./workbench-ask.ts";
 import { Select } from "./menu.tsx";
 import { scaledRow } from "./text-scale.ts";
+import { keyHint } from "./keys-label.ts";
 
 wbSender((f) => A.send(f));
 
@@ -315,7 +316,7 @@ export function BenchToggle({ task }: { task: Task }) {
   const on = benchShown.taskId === task.id;
   if (!benchable(task) && !on) return null;
   return (
-    <button class={`bench-toggle${on ? " on" : ""}`} aria-pressed={on} aria-label={t("wb.toggle")} title={`${spoken(A.L, t("wb.toggle"), t("wb.toggle.about"))}${coarseNow() ? "" : " (⌥⌘B)"}`} onClick={() => toggleBench(task.id)}>
+    <button class={`bench-toggle${on ? " on" : ""}`} aria-pressed={on} aria-label={t("wb.toggle")} title={`${spoken(A.L, t("wb.toggle"), t("wb.toggle.about"))}${coarseNow() ? "" : ` (${keyHint("⌥⌘B")})`}`} onClick={() => toggleBench(task.id)}>
       <PanelMark on={on} />
     </button>
   );
@@ -401,7 +402,7 @@ export function Workbench({ task, sheet }: { task: Task; sheet?: boolean }) {
       <Resizer />
       <header class="bench-head">
         {strip}
-        <button class="bench-x" aria-label={t("wb.close")} title={`${t("wb.close")} (⌥⌘B)`} onClick={() => toggleBench(task.id, false)}>
+        <button class="bench-x" aria-label={t("wb.close")} title={`${t("wb.close")} (${keyHint("⌥⌘B")})`} onClick={() => toggleBench(task.id, false)}>
           <Close />
         </button>
       </header>
@@ -513,7 +514,7 @@ function Launcher({ task, sheet }: { task: Task; sheet?: boolean }) {
     </div>
   );
   const close = (
-    <button class="bench-x" aria-label={t("wb.close")} title={`${t("wb.close")}${sheet ? "" : " (⌥⌘B)"}`} onClick={() => toggleBench(task.id, false)}>
+    <button class="bench-x" aria-label={t("wb.close")} title={`${t("wb.close")}${sheet ? "" : ` (${keyHint("⌥⌘B")})`}`} onClick={() => toggleBench(task.id, false)}>
       <Close />
     </button>
   );

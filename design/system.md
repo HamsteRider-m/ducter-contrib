@@ -758,6 +758,23 @@ the worker only holds the place (disk, checkouts, worktrees) and runs the harnes
   keeps the token in `~/.ducter/worker.json` (0600) and holds one outbound WebSocket to
   `<main>/worker`, reconnecting with backoff. A client token can't open `/worker` (403, which
   `ducter worker` reports as "joined as an app" and stops), a worker token can't open `/ws`.
+- **Staying up on Windows (D684, #270; research/250).** `ducter service install --worker`
+  registers a per-user Scheduled Task (`Ducter\Worker`): a logon trigger for that account,
+  `InteractiveToken`, `LeastPrivilege`, no console window (`conhost.exe --headless`), restarted on
+  failure, no execution time limit. The action passes `--data-dir`, `--supervisor task` and
+  `--log <dataDir>\worker.log` (a task has no environment and no terminal). The XML is UTF-16LE
+  with a BOM, which `schtasks /XML` expects. If Windows refuses to register it, Ducter detects the
+  refusal (never assumes) and writes the same command to the per-user Run key with `--keep`; that
+  parent restarts the worker after a non-zero exit with a 10 s backoff. A worker the main refused
+  exits 0 under either supervisor, so neither loops. `status` reads `schtasks /Query` first, then
+  the Run key; `uninstall` ends and deletes both.
+- **One platform module (D684, #270).** The worker's POSIX assumptions are fixed through
+  `packages/protocol/src/os-env.ts`: env names matched case-insensitively (`Path`, `SystemRoot`,
+  `USERPROFILE`, `ComSpec`, `PATHEXT`), `;` as the PATH delimiter, `\` paths and `isAbsolute`,
+  `~\`, and `core.longpaths=true` handed to every git through `GIT_CONFIG_*`. The allowlists
+  (D102) gain Windows' basics rather than loosening; `killTree` uses `taskkill /T /F`, because a
+  bare `p.kill()` orphans grandchildren. No login shell is captured on Windows (System32's
+  `bash.exe` is WSL's).
 - **The Mac app's one tap (D155).** With the app connected to a home elsewhere, **让这台 Mac 也替
   {home} 做事 / Let this Mac do tasks for {home}** (this Mac's card, Settings › 在哪儿运行) asks the
   home for a code over the app's authenticated socket (`pair_code`, as for the CLI in D147),

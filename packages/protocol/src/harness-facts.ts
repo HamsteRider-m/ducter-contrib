@@ -215,6 +215,8 @@ export interface AgentChannels {
     mark: string;
     update: string[];
     pin?: string[];
+    /** D684 (#270): the pinned install on Windows, when its installer is POSIX-only (Codex's). */
+    pinWindows?: string[];
     /** Where the installer's latest version is read: a URL answering a bare version or JSON {version}. */
     latest: string;
   };
@@ -613,6 +615,7 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
           mark: "/packages/standalone/",
           update: ["codex", "update"],
           pin: ["sh", "-c", "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh -s -- --release {v}"],
+          pinWindows: ["npm", "install", "-g", "@openai/codex@{v}"],
           latest: "https://registry.npmjs.org/@openai/codex/latest",
         },
         app: { marks: ["/Codex.app/Contents/", ".app/Contents/"], name: "Codex" },

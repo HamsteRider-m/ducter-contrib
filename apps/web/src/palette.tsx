@@ -19,6 +19,7 @@ import { shortTitle } from "./transcript.tsx";
 import { stateLabel } from "./views.tsx";
 import { computerName, manyComputers } from "./where.ts";
 import { entryPane, entryTitle, jumpTo, setFind, type SetEntry } from "./setfind.ts";
+import { IS_APPLE, keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -295,8 +296,9 @@ export function Palette() {
   }, [at, words]);
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape") return e.preventDefault(), e.stopPropagation(), close();
-    if (e.key === "ArrowDown" || (e.key === "n" && e.ctrlKey)) return e.preventDefault(), setI(Math.min(at + 1, rows.length - 1));
-    if (e.key === "ArrowUp" || (e.key === "p" && e.ctrlKey)) return e.preventDefault(), setI(Math.max(at - 1, 0));
+    const nav = IS_APPLE ? e.ctrlKey : e.altKey;
+    if (e.key === "ArrowDown" || (e.key === "n" && nav)) return e.preventDefault(), setI(Math.min(at + 1, rows.length - 1));
+    if (e.key === "ArrowUp" || (e.key === "p" && nav)) return e.preventDefault(), setI(Math.max(at - 1, 0));
     if (e.key !== "Enter" || e.isComposing || !cur) return;
     e.preventDefault();
     if (cur.k === "task") {
@@ -521,7 +523,7 @@ function RowView({ r, on, q, hover, touch, peek }: { r: Row; on: boolean; q: str
           </svg>
         </span>
         <span class="t">{r.label}</span>
-        {r.keys && !touch && <kbd>{r.keys}</kbd>}
+        {r.keys && !touch && <kbd>{keyHint(r.keys)}</kbd>}
       </button>
     );
   }
@@ -545,11 +547,12 @@ function RowView({ r, on, q, hover, touch, peek }: { r: Row; on: boolean; q: str
 
 /** A key or keys as the keyboard shows them; Return drawn (D211: no symbol that may turn emoji). */
 function Kbd({ keys }: { keys: string }) {
-  const mods = keys.replace(/enter$/, "");
+  const shown = keyHint(keys);
+  const mods = shown.replace(/enter$/, "");
   return (
     <kbd>
       {mods}
-      {keys.endsWith("enter") && (
+      {shown.endsWith("enter") && (
         <svg class="k-ret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M10 2.5v4H3M5 4.5 3 6.5l2 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
         </svg>

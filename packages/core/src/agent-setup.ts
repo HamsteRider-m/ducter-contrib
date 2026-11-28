@@ -45,6 +45,7 @@ import { spawnNow } from "@ducter/protocol/src/which.ts";
 import { toolsNodeBin } from "./agent-path.ts";
 import { checkDeepSeekKey } from "./api-key.ts";
 import { agyPaths, agyVersion, compareVersions, pickAgy } from "./harness-probe.ts";
+import { joinPathDirs } from "@ducter/protocol/src/os-env.ts";
 
 /** Node.js Ducter puts in its tools folder for the agents' npm packages (an LTS line every agent supports). */
 export const NODE_RELEASE = {
@@ -362,7 +363,7 @@ export function createAgentSetup(o: {
     const base = sys.env("npm");
     const env: Record<string, string> = {
       ...base,
-      PATH: [nodeBin, base.PATH ?? ""].filter(Boolean).join(":"),
+      PATH: joinPathDirs([nodeBin, base.PATH ?? ""].filter(Boolean), sys.platform),
       npm_config_prefix: nodeDir,
       npm_config_update_notifier: "false",
       npm_config_fund: "false",
@@ -528,7 +529,7 @@ export function createAgentSetup(o: {
     } catch {
       return env;
     }
-    return { ...env, PATH: [dir, env.PATH ?? ""].filter(Boolean).join(":") };
+    return { ...env, PATH: joinPathDirs([dir, env.PATH ?? ""].filter(Boolean), sys.platform) };
   };
 
   /** D523: one line per sign-in step in this computer's log (never its link, never a pasted code). */

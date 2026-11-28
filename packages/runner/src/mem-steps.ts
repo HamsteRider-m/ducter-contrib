@@ -17,6 +17,8 @@
 // Nothing is logged but that a step ran; the bundle's text and the key never are.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { killTree } from "@ducter/protocol/src/which.ts";
+import { envGet } from "@ducter/protocol/src/os-env.ts";
 
 /** Runs one nmem command: its exit code and stdout. A test passes a fake. */
 export type MemStepsExec = (argv: string[], env: Record<string, string>, timeoutMs: number) => Promise<{ code: number; out: string }>;
@@ -33,7 +35,7 @@ export const CONTEXT_MAX = 32_000;
 export const realExec: MemStepsExec = async (argv, env, timeoutMs) => {
   try {
     const p = Bun.spawn(argv, { stdout: "pipe", stderr: "ignore", stdin: "ignore", env });
-    const timer = setTimeout(() => p.kill(), timeoutMs);
+    const timer = setTimeout(() => killTree(p), timeoutMs);
     const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
     clearTimeout(timer);
     return { code, out };
@@ -46,7 +48,7 @@ export const realExec: MemStepsExec = async (argv, env, timeoutMs) => {
 export function nmemOf(env: Record<string, string>): string | undefined {
   const named = env.NMEM_CLI_PATH?.trim();
   if (named && existsSync(named)) return named;
-  return Bun.which("nmem", { PATH: env.PATH ?? "" }) ?? undefined;
+  return Bun.which("nmem", { PATH: envGet(env, "PATH") ?? "" }) ?? undefined;
 }
 
 const MANIFESTS = ["plugin.json", ".antigravity-plugin/plugin.json", ".gemini-plugin/plugin.json"];

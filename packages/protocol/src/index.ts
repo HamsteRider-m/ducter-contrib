@@ -3956,6 +3956,9 @@ export interface LendFrame {
   line?: string;
   /** curl -sS -m 10 <address>/health: does that computer reach the home at all? */
   check?: string;
+  /** D684 (#270): the PowerShell line a Windows PC pastes (and its curl.exe check). */
+  lineWindows?: string;
+  checkWindows?: string;
   device?: string;
   name?: string;
 }

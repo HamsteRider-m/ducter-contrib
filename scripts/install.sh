@@ -9,6 +9,7 @@
 #                                           #   DIR/ducter, DIR/ducter-desktop, DIR/install.sh, DIR/README.txt
 #   scripts/install.sh --linux DIR          # build Linux bundles DIR/linux-arm64 and DIR/linux-x64
 #                                           #   (copy one to the server, run its install.sh there)
+#   scripts/install.sh --windows DIR        # cross-build DIR/windows-x64/ducter.exe (x64 only)
 #   scripts/install.sh --service            # Linux: also run Ducter as a systemd user service
 #   scripts/install.sh --as-root            # Linux, run as root: install for root itself (not advised)
 #
@@ -32,6 +33,10 @@ PREFIX_SAID=""
 FROM=""
 BUNDLE=""
 LINUX=""
+WINDOWS=""
+WINDOWS_TITLE="Ducter"
+WINDOWS_PUBLISHER="Nowledge"
+WINDOWS_VERSION=""
 SERVICE=0
 AS_ROOT="${DUCTER_AS_ROOT:-0}"
 while [ $# -gt 0 ]; do
@@ -45,8 +50,16 @@ while [ $# -gt 0 ]; do
     --bundle=*) BUNDLE="${1#*=}"; shift ;;
     --linux) LINUX="$2"; shift 2 ;;
     --linux=*) LINUX="${1#*=}"; shift ;;
+    --windows) WINDOWS="$2"; shift 2 ;;
+    --windows=*) WINDOWS="${1#*=}"; shift ;;
+    --windows-title) WINDOWS_TITLE="$2"; shift 2 ;;
+    --windows-title=*) WINDOWS_TITLE="${1#*=}"; shift ;;
+    --windows-publisher) WINDOWS_PUBLISHER="$2"; shift 2 ;;
+    --windows-publisher=*) WINDOWS_PUBLISHER="${1#*=}"; shift ;;
+    --windows-version) WINDOWS_VERSION="$2"; shift 2 ;;
+    --windows-version=*) WINDOWS_VERSION="${1#*=}"; shift ;;
     --service) SERVICE=1; shift ;;
-    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -119,6 +132,21 @@ if [ -n "$LINUX" ]; then
   step "按服务器的 CPU 拷对应的文件夹（uname -m：aarch64 → linux-arm64，x86_64 → linux-x64）：" \
     "Copy the folder for your server's CPU (uname -m: aarch64 -> linux-arm64, x86_64 -> linux-x64):"
   printf '  scp -r %s/linux-x64 you@server:ducter && ssh you@server '\''sh ducter/install.sh --service'\''\n' "$LINUX"
+  exit 0
+fi
+
+if [ -n "$WINDOWS" ]; then
+  ROOT="$(cd "$HERE/.." && pwd)"
+  [ -f "$ROOT/packages/cli/build.sh" ] || { m "请在 Ducter 仓库里运行。" "Run this from a Ducter checkout."; exit 1; }
+  command -v bun >/dev/null 2>&1 || { m "构建需要 Bun。" "Bun is needed to build Ducter."; exit 1; }
+  (cd "$ROOT" && bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null)
+  step "正在构建 windows-x64 版 ducter.exe…" "Building ducter.exe for windows-x64…"
+  mkdir -p "$WINDOWS/windows-x64"
+  FLAGS="--windows-title $WINDOWS_TITLE --windows-publisher $WINDOWS_PUBLISHER"
+  [ -n "$WINDOWS_VERSION" ] && FLAGS="$FLAGS --windows-version $WINDOWS_VERSION"
+  DUCTER_TARGET=bun-windows-x64 DUCTER_BUILD_FLAGS="$FLAGS" sh "$ROOT/packages/cli/build.sh" "$WINDOWS/windows-x64/ducter.exe"
+  ok "ducter.exe" "ducter.exe"
+  printf '  %s\n' "$WINDOWS/windows-x64/ducter.exe"
   exit 0
 fi
 

@@ -6,6 +6,7 @@
 // would do (jq) is the predicate's `path`. Only commands that read are allowed, and for the few
 // that can also write (gh, curl, git) only their reading forms.
 import type { CheckSpec, Predicate } from "./index.ts";
+import { currentPlatform, expandTilde, isAbs, isInside, normalizePath, pathRoot, resolvePath, type OsPlatform } from "./os-env.ts";
 
 export const CHECK_TIMEOUT_MS = 20_000;
 /** What a check's output may carry on (a judge, a change watch, the Log): never what it reads. */
@@ -64,9 +65,12 @@ export interface CheckContext {
   home?: string;
   dataDir?: string;
   cwd?: string;
+  /** The platform whose path rules apply (default process.platform; tests pass "win32"). */
+  platform?: OsPlatform;
 }
 
-const norm = (p: string): string => {
+const norm = (p: string, platform: OsPlatform = currentPlatform()): string => {
+  if (platform === "win32") return normalizePath(p, platform);
   const out: string[] = [];
   for (const s of p.split("/")) {
     if (!s || s === ".") continue;
@@ -77,12 +81,24 @@ const norm = (p: string): string => {
 };
 /** A path argument made absolute (~ and cwd-relative), for the secret and recursion rules. */
 const absolute = (p: string, ctx: CheckContext): string => {
+  const platform = ctx.platform ?? currentPlatform();
+  if (platform === "win32") {
+    const home = ctx.home ?? "";
+    const expanded = expandTilde(p, home, platform);
+    return resolvePath(expanded, ctx.cwd ?? home, platform);
+  }
   if (ctx.home && (p === "~" || p.startsWith("~/"))) return norm(ctx.home + p.slice(1));
   if (p.startsWith("/")) return norm(p);
   return norm(`${ctx.cwd ?? ctx.home ?? ""}/${p}`);
 };
-const within = (p: string, root: string) => p === root || p.startsWith(root.endsWith("/") ? root : root + "/");
-const inData = (p: string, ctx: CheckContext) => !!ctx.dataDir && within(p, norm(ctx.dataDir)) && !within(p, norm(ctx.dataDir) + "/worktrees");
+const within = (p: string, root: string, platform: OsPlatform = currentPlatform()) => isInside(p, root, platform);
+const inData = (p: string, ctx: CheckContext) => {
+  const platform = ctx.platform ?? currentPlatform();
+  const data = norm(ctx.dataDir ?? "", platform);
+  if (!ctx.dataDir) return false;
+  const worktrees = (platform === "win32" ? "\\worktrees" : "/worktrees");
+  return within(p, data, platform) && !within(p, data + worktrees, platform);
+};
 
 interface Opt {
   name: string;
@@ -182,9 +198,11 @@ function checkGrep(rest: string[], ctx: CheckContext): Verdict {
   if (!recursive) return OK;
   const patternGiven = opts.some((o) => ["-e", "--regexp", "-f", "--file"].includes(o.name));
   const targets = patternGiven ? operands : operands.slice(1);
+  const platform = ctx.platform ?? currentPlatform();
   for (const t of targets.length ? targets : ["."]) {
     const p = absolute(t, ctx);
-    if (p === "/" || (ctx.home && within(norm(ctx.home), p)) || inData(p, ctx) || (ctx.dataDir && within(norm(ctx.dataDir), p)) || SECRET_PATH.test(p))
+    const root = platform === "win32" ? pathRoot(p, platform) : "/";
+    if (p === root || (ctx.home && within(norm(ctx.home, platform), p, platform)) || inData(p, ctx) || (ctx.dataDir && within(norm(ctx.dataDir, platform), p, platform)) || SECRET_PATH.test(p))
       return no("a recursive grep in a check stays inside the task's place: never home, a folder above it, or Ducter's data folder");
   }
   return OK;
@@ -221,7 +239,8 @@ export function validateCheck(spec: CheckSpec | undefined, ctx: CheckContext = {
   if (cmd === "git") return checkGit(rest);
   if (cmd === "grep") return checkGrep(rest, c);
   if (cmd === "nc") return parseOpts(rest, () => false).opts.some((o) => o.name === "-z") ? OK : no("nc only as a port check (-z)");
-  if (cmd === "ping") return parseOpts(rest, (n) => n === "-c").opts.some((o) => o.name === "-c") ? OK : no("ping needs -c (a count)");
+  // Windows ping counts with -n, everywhere else with -c.
+  if (cmd === "ping") return parseOpts(rest, (n) => n === "-c" || n === "-n").opts.some((o) => o.name === "-c" || o.name === "-n") ? OK : no("ping needs -c (or -n on Windows): a count");
   if (PLAIN.has(cmd)) return OK;
   const signin = SIGNIN_READ[cmd];
   if (signin) return signin.every((w, i) => rest[i] === w) && rest.slice(signin.length).every((a) => a.startsWith("--")) ? OK : no(`${cmd} only as its sign-in status (${cmd} ${signin.join(" ")})`);

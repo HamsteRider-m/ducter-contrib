@@ -82,6 +82,8 @@ These pages are for using Ducter. If you want to build it or change it, start wi
   in your Mac's apps, and Ducter's own phone for apps.
 - **[Add a computer](add-a-computer.md):** lend a server at home, a NAS, a cloud machine or
   another Mac to your Ducter with one line, so tasks can run there.
+- **[A Windows PC](windows-worker.md):** add a Windows PC for tasks, with Git for Windows and one
+  PowerShell line, and have it start when you log in.
 - **[Move Ducter to another computer](move.md):** see what moving Ducter to a new Mac or a
   server would carry over, make one encrypted bundle or send it over your network, receive it on
   the new computer, and know what to sign in to again; the switch-over is coming soon.

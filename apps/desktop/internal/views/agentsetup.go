@@ -682,7 +682,14 @@ func (a *App) lendAgents(c *ui.Context, dv *protocol.DeviceView) (asking bool) {
 		}
 		n := byOrder(func(h protocol.DeviceHarness) bool { return h.Installed || h.Setup != nil || h.Login != nil }, func(h protocol.DeviceHarness) { a.agentRow(c, dv, h, nil) })
 		if n == 0 {
-			a.infoText(c, a.L.T("lend.agents.none"))
+			// D684 (#270): Ducter can't install agents on Windows yet; the person runs their own line.
+			if strings.HasPrefix(strings.ToLower(dv.Platform), "win32") {
+				a.infoText(c, a.L.T("lend.windows.agents"))
+				a.lendCopy(c, "win-claude", "irm https://claude.ai/install.ps1 | iex", "line")
+				a.lendCopy(c, "win-codex", "npm install -g @openai/codex", "line")
+			} else {
+				a.infoText(c, a.L.T("lend.agents.none"))
+			}
 			if a.ag.skipped[dv.ID] && !anySetup(dv.Harnesses, "installing", "queued") {
 				a.infoText(c, a.L.T("lend.setup.later", name))
 			}

@@ -9,6 +9,7 @@ import { Btn, Facts } from "./controls.tsx";
 import { harnessName } from "./format.ts";
 import { tidyWords } from "@ducter/protocol/src/tidy.ts";
 import { Menu, MenuHead, MenuItem } from "./menu.tsx";
+import { keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -336,7 +337,7 @@ export function RedoSheet({ dateOf }: { dateOf: (iso: string) => string }) {
           </div>
         )}
         <div class="redo-foot">
-          {r.step && <Btn kind="primary" size="sm" label={t(r.busy ? "redo.busy" : "redo.go")} about="⌘ Enter" disabled={!!r.busy || !r.words.trim()} onClick={go} />}
+          {r.step && <Btn kind="primary" size="sm" label={t(r.busy ? "redo.busy" : "redo.go")} about={keyHint("⌘ enter")} disabled={!!r.busy || !r.words.trim()} onClick={go} />}
           <Btn kind="text" size="sm" label={t("redo.cancel")} onClick={close} />
         </div>
       </div>

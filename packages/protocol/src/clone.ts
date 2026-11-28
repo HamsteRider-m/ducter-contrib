@@ -14,6 +14,7 @@ import { ducterFolder, ensureDucterFolder, type DucterFolderOpts } from "./ducte
 import { normalizeRemote } from "./folder-info.ts";
 import { defaultBranchOf, originOf, realFs, type FsLike } from "./repos.ts";
 import { ghEnv } from "./tool-env.ts";
+import { killTree } from "./which.ts";
 
 /** D204: how long a clone may take before it is stopped. */
 export const CLONE_TIMEOUT_MS = 10 * 60_000;
@@ -69,7 +70,7 @@ export type GitSpawn = (args: string[], o: { env: Record<string, string>; timeou
 export const realGitSpawn: GitSpawn = async (args, o) => {
   const p = Bun.spawn(["git", ...args], { env: o.env, stdout: "ignore", stderr: "pipe", stdin: "ignore" });
   let timedOut = false;
-  const timer = setTimeout(() => ((timedOut = true), p.kill()), o.timeoutMs);
+  const timer = setTimeout(() => ((timedOut = true), killTree(p)), o.timeoutMs);
   try {
     const [err, code] = await Promise.all([new Response(p.stderr).text(), p.exited]);
     return { code, err: err.slice(-4000), ...(timedOut ? { timedOut } : {}) };

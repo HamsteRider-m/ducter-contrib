@@ -3370,6 +3370,9 @@ type ServerFrame struct {
 	SameNetwork bool   `json:"sameNetwork,omitempty"`
 	LendLine    string `json:"line,omitempty"`
 	Check       string `json:"check,omitempty"`
+	// D684 (#270): the PowerShell line and curl.exe check for a Windows PC.
+	LendLineWindows string `json:"lineWindows,omitempty"`
+	CheckWindows    string `json:"checkWindows,omitempty"`
 	// partners (D309): every partner on the home, the default first, and
 	// the one this socket shows; a refused add or set says why in WbError.
 	Partners []PartnerInfo `json:"partners,omitempty"`

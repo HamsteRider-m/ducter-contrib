@@ -10,8 +10,9 @@
 // origin and default branch. It never runs git and sends nothing by itself.
 import { readdirSync, readFileSync, realpathSync, statSync, lstatSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, posix, win32 } from "node:path";
 import { normalizeRemote } from "./folder-info.ts";
+import { delimiterOf, expandTilde, isAbs, isInside, type OsPlatform } from "./os-env.ts";
 
 /** D204: how many projects a computer reports for the New task card (most recently touched first). */
 export const REPOS_REPORTED = 50;
@@ -173,8 +174,11 @@ export type BrowseResult =
   | { ok: true; path: string; home: string; parent?: string; folders: BrowseFolder[]; more?: true; inRepo?: BrowseRepo; roots?: string[] }
   | { ok: false; reason: "outside" | "not_found"; message: string };
 
-/** `inner` is `outer` or inside it (both real paths). */
-const within = (outer: string, inner: string) => inner === outer || inner.startsWith(outer.endsWith("/") ? outer : outer + "/");
+const pathOf = (platform: OsPlatform) => (platform === "win32" ? win32 : posix);
+const resolveOn = (p: string, platform: OsPlatform) => pathOf(platform).resolve(p);
+
+/** `inner` is `outer` or inside it (both real paths), by the platform's own rules. */
+const within = (outer: string, inner: string, platform: OsPlatform = process.platform) => isInside(inner, outer, platform);
 
 /**
  * D455: the folders this computer lets Ducter look through and add, set on the computer itself
@@ -182,21 +186,21 @@ const within = (outer: string, inner: string) => inner === outer || inner.starts
  * Unset or empty: the home folder alone (D203). `explicit` says whether it was set, so adding a
  * folder is confined too only where the person asked for it.
  */
-export function folderRoots(env: Record<string, string | undefined> = process.env, home = homedir()): { roots: string[]; explicit: boolean } {
+export function folderRoots(env: Record<string, string | undefined> = process.env, home = homedir(), platform: OsPlatform = process.platform): { roots: string[]; explicit: boolean } {
   const roots = String(env.DUCTER_FOLDER_ROOTS ?? "")
-    .split(":")
+    .split(delimiterOf(platform))
     .map((r) => r.trim())
     .filter(Boolean)
-    .map((r) => (r === "~" ? home : r.startsWith("~/") ? join(home, r.slice(2)) : r))
-    .filter((r) => r.startsWith("/"))
-    .map((r) => resolve(r));
+    .map((r) => expandTilde(r, home, platform))
+    .filter((r) => isAbs(r, platform))
+    .map((r) => resolveOn(r, platform));
   return roots.length ? { roots: [...new Set(roots)], explicit: true } : { roots: [home], explicit: false };
 }
 
 /** D455: the path, links resolved, is inside one of the roots (links resolved too). */
-export function insideRoots(path: string, roots: string[], fs: FsLike = realFs): boolean {
-  const real = fs.real(resolve(path));
-  return roots.some((r) => within(fs.real(r), real));
+export function insideRoots(path: string, roots: string[], fs: FsLike = realFs, platform: OsPlatform = process.platform): boolean {
+  const real = fs.real(resolveOn(path, platform));
+  return roots.some((r) => within(fs.real(r), real, platform));
 }
 
 /**
@@ -208,27 +212,28 @@ export function insideRoots(path: string, roots: string[], fs: FsLike = realFs):
  * .git/config (the repo's own metadata, never a file of the person's), and the repo the listed
  * folder is in, so adding can say it adds the whole repo.
  */
-export function listFolders(path: string | undefined, home = homedir(), fs: FsLike = realFs, max = BROWSE_MAX, roots: string[] = [home]): BrowseResult {
+export function listFolders(path: string | undefined, home = homedir(), fs: FsLike = realFs, max = BROWSE_MAX, roots: string[] = [home], platform: OsPlatform = process.platform): BrowseResult {
+  const path_rules = pathOf(platform);
   const realHome = fs.real(home);
   const realRoots = (roots.length ? roots : [home]).map((r) => fs.real(r));
-  const inside = (p: string) => realRoots.some((r) => within(r, p));
+  const inside = (p: string) => realRoots.some((r) => within(r, p, platform));
   const outside = { ok: false as const, reason: "outside" as const, message: "Only folders inside the allowed folders can be listed." };
   const raw = String(path ?? "").trim();
   // The start: the home folder when it is allowed, else the first root.
   const start = inside(realHome) ? home : realRoots[0]!;
-  const given = !raw || raw === "~" ? start : raw.startsWith("~/") ? join(home, raw.slice(2)) : raw;
-  if (!given.startsWith("/")) return outside;
-  const asked = resolve(given);
+  const given = !raw || raw === "~" ? start : expandTilde(raw, home, platform);
+  if (!isAbs(given, platform)) return outside;
+  const asked = resolveOn(given, platform);
   if (!fs.isDir(asked)) return { ok: false, reason: "not_found", message: `There's no folder at ${raw}.` };
   const dir = fs.real(asked);
   if (!inside(dir)) return outside;
   const folders: BrowseFolder[] = [];
   let more = false;
   const names = fs.readdir(dir).filter((n) => !n.startsWith(".")).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  const isRepo = (p: string) => (fs.exists ? fs.exists(join(p, ".git")) : fs.isDir(join(p, ".git")));
-  const remoteOf = (p: string) => (fs.isDir(join(p, ".git")) ? originOf(fs.readText?.(join(p, ".git", "config"))) : undefined);
+  const isRepo = (p: string) => (fs.exists ? fs.exists(path_rules.join(p, ".git")) : fs.isDir(path_rules.join(p, ".git")));
+  const remoteOf = (p: string) => (fs.isDir(path_rules.join(p, ".git")) ? originOf(fs.readText?.(path_rules.join(p, ".git", "config"))) : undefined);
   for (const name of names) {
-    let p = join(dir, name);
+    let p = path_rules.join(dir, name);
     if (!fs.isDir(p)) continue; // files (and links to files) are never listed
     if (fs.isLink?.(p)) {
       const to = fs.real(p);
@@ -246,15 +251,15 @@ export function listFolders(path: string | undefined, home = homedir(), fs: FsLi
   folders.sort((a, b) => Number(!!b.repo) - Number(!!a.repo));
   // D455: the repo this folder is in: itself, or the nearest folder above it inside the roots.
   let inRepo: BrowseRepo | undefined;
-  for (let p = dir; inside(p); p = dirname(p)) {
+  for (let p = dir; inside(p); p = path_rules.dirname(p)) {
     if (isRepo(p)) {
       const remote = remoteOf(p);
-      inRepo = { root: p, name: p.split("/").filter(Boolean).pop() ?? p, ...(remote ? { remote } : {}) };
+      inRepo = { root: p, name: path_rules.basename(p) || p, ...(remote ? { remote } : {}) };
       break;
     }
-    if (dirname(p) === p) break;
+    if (path_rules.dirname(p) === p) break;
   }
-  const up = dirname(dir);
+  const up = path_rules.dirname(dir);
   const homeOnly = realRoots.length === 1 && realRoots[0] === realHome;
   return {
     ok: true,

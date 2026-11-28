@@ -11,8 +11,8 @@
 //
 // Layout: <root>/<taskId>/meta.json, copy/ (the folder as it was), end.json (what the folder
 // looked like when the task last finished: an undo after someone else changed it asks first).
-import { copyFileSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, statfsSync, symlinkSync, unlinkSync, utimesSync, chmodSync, writeFileSync, renameSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { copyFileSync, cpSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, statfsSync, symlinkSync, unlinkSync, utimesSync, chmodSync, writeFileSync, renameSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import type { FolderChange, FolderChanges, FolderSummary, UndoConfirm } from "@ducter/protocol";
 import { isDucterData } from "@ducter/protocol/src/ducter-folder.ts";
@@ -212,6 +212,8 @@ export function mountOf(path: string, table: MountInfo[]): MountInfo | undefined
 /** The mount table: `mount` on macOS ("/dev/disk3s5 on /System/Volumes/Data (apfs, local, …)"), /proc/self/mounts on Linux. */
 export function readMounts(platform = process.platform): MountInfo[] {
   try {
+    // Windows has no POSIX mount table; a folder there is an ordinary local folder.
+    if (platform === "win32") return [];
     if (platform === "linux") {
       return readFileSync("/proc/self/mounts", "utf8")
         .split("\n")
@@ -346,6 +348,15 @@ export function createFolderStore(o: { root: string; now?: () => number; assess?
   };
 
   async function copyTree(folder: string, dst: string, method: Method): Promise<boolean> {
+    // D684 (#270): no cp and no APFS/reflink. A plain recursive copy, timestamps kept.
+    if (process.platform === "win32") {
+      try {
+        cpSync(folder, dst, { recursive: true, preserveTimestamps: true });
+        return true;
+      } catch {
+        return false;
+      }
+    }
     const argv =
       method === "clone"
         ? ["cp", "-c", "-R", "-p", folder, dst]
@@ -487,12 +498,26 @@ export function createFolderStore(o: { root: string; now?: () => number; assess?
 
 // ---------- putting it back ----------
 
-const depth = (p: string) => p.split("/").length;
+const depth = (p: string) => p.split(/[\\/]/).length;
 
 function putFile(src: string, dst: string, e: Entry) {
   mkdirSync(dirname(dst), { recursive: true });
   if (existsSync(dst) || safe(() => lstatSync(dst))) rmSync(dst, { recursive: true, force: true });
   if (e.t === "l") {
+    // D684 (#270): an ordinary logon may not create a symlink (needs Developer Mode or a
+    // privilege). A folder link is restored as a junction, which needs none; a file link as a copy.
+    if (process.platform === "win32") {
+      try {
+        if (statSync(src).isDirectory()) {
+          symlinkSync(resolve(dirname(dst), e.target ?? ""), dst, "junction");
+          return;
+        }
+        copyFileSync(src, dst, constants.COPYFILE_FICLONE);
+        chmodSync(dst, e.mode);
+        utimesSync(dst, new Date(e.mtime), new Date(e.mtime));
+        return;
+      } catch {}
+    }
     symlinkSync(e.target ?? "", dst);
     return;
   }

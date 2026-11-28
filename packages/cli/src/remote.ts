@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { homedir, hostname, userInfo } from "node:os";
 import { sameComputer } from "@ducter/protocol";
 import { thisComputer, thisHost } from "@ducter/core/src/this-computer.ts";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, win32 } from "node:path";
+import { fileURLToPath } from "node:url";
 import QR from "qrcode";
 import { openDeviceAuth, CODE_TTL_MS, type Device } from "@ducter/core/src/auth.ts";
 import { migrateKeys } from "@ducter/protocol/src/keys.ts";
@@ -16,6 +17,7 @@ import { homeIdentity } from "@ducter/core/src/home-key.ts";
 import { pairFragment } from "@ducter/protocol/src/reach.ts";
 import { captureLoginPath, saveLoginPath } from "@ducter/core/src/agent-path.ts";
 import { managedLines } from "@ducter/core/src/unit-refresh.ts";
+import { envGet, joinPathDirs, pathDirs, type OsPlatform } from "@ducter/protocol/src/os-env.ts";
 
 export const UNIT_NAME = "ducter.service";
 export const unitPath = (home = homedir()) => join(home, ".config", "systemd", "user", UNIT_NAME);
@@ -379,14 +381,27 @@ export function systemdUnit(u: UnitSpec): string {
 /** What starts this same `ducter`: the compiled binary itself, or bun + this source file. */
 export function selfCommand(compiled: boolean): string[] {
   if (compiled) return [process.execPath];
-  return [process.execPath, resolve(dirname(new URL(import.meta.url).pathname), "main.ts")];
+  // fileURLToPath, not URL.pathname: on Windows the latter is /C:/Users/…/main.ts.
+  return [process.execPath, resolve(dirname(fileURLToPath(import.meta.url)), "main.ts")];
 }
 
-export function servicePath(env: Record<string, string | undefined> = process.env, home = homedir(), login: string[] = []): string {
+export function servicePath(env: Record<string, string | undefined> = process.env, home = homedir(), login: string[] = [], platform: OsPlatform = process.platform): string {
   // D363: the login shell's PATH too (nvm, fnm, mise, a custom npm prefix live there), so a worker
   // finds the agents the person installed themselves; the worker widens it again on every probe.
-  const parts = [...(env.PATH ?? "").split(":"), ...login, join(home, ".local", "bin"), join(home, ".bun", "bin"), "/usr/local/bin", "/usr/bin", "/bin"];
-  return [...new Set(parts.filter(Boolean))].join(":");
+  // D684 (#270): Windows' own places, in place of Homebrew and /usr/bin.
+  if (platform === "win32") {
+    const w = win32.join;
+    const appData = envGet(env, "APPDATA", platform) || w(home, "AppData", "Roaming");
+    const localAppData = envGet(env, "LOCALAPPDATA", platform) || w(home, "AppData", "Local");
+    const programFiles = envGet(env, "ProgramFiles", platform) || "C:\\Program Files";
+    return joinPathDirs([
+      ...pathDirs(env, platform), ...login,
+      w(home, ".local", "bin"), w(home, ".bun", "bin"), w(appData, "npm"),
+      w(localAppData, "Programs", "Ducter"), w(programFiles, "Git", "cmd"), w(programFiles, "nodejs"),
+    ], platform);
+  }
+  const parts = [...pathDirs(env, platform), ...login, join(home, ".local", "bin"), join(home, ".bun", "bin"), "/usr/local/bin", "/usr/bin", "/bin"];
+  return joinPathDirs(parts, platform);
 }
 
 /** D363: the person's login shell's PATH, captured as the worker service is installed and kept for its starts. */
@@ -415,6 +430,163 @@ async function waitHealthy(port: number, ms: number): Promise<boolean> {
 export async function lingerOn(host: Host, user: string): Promise<boolean> {
   const r = await sh(host, ["loginctl", "show-user", user, "-p", "Linger"]);
   return /Linger=yes/.test(r.stdout);
+}
+
+
+// ---------- Windows: a per-user Scheduled Task (a PC doing tasks, D684 #270) ----------
+
+export const WIN_TASK_NAME = "Ducter\\Worker";
+export const WIN_RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+export const WIN_RUN_VALUE = "DucterWorker";
+
+const winQuote = (s: string) => `"${s.replace(/"/g, '\\"')}"`;
+
+/** The worker's arguments under conhost: what the task and the Run key both run. */
+export function windowsWorkerArgs(o: { exe: string; dataDir: string; entry?: string; keep?: boolean; log?: string }): string {
+  const log = o.log ?? win32.join(o.dataDir, "worker.log");
+  return [
+    "--headless", winQuote(o.exe), ...(o.entry ? [winQuote(o.entry)] : []),
+    "worker", "--data-dir", winQuote(o.dataDir), "--supervisor", "task", "--log", winQuote(log),
+    ...(o.keep ? ["--keep"] : []),
+  ].join(" ");
+}
+
+/** The HKCU Run fallback's whole command (no task: a parent loop keeps the worker up). */
+export function windowsRunCommand(o: { exe: string; dataDir: string; entry?: string; systemRoot?: string }): string {
+  const conhost = win32.join(o.systemRoot ?? "C:\\Windows", "System32", "conhost.exe");
+  return `${winQuote(conhost)} ${windowsWorkerArgs({ ...o, keep: true })}`;
+}
+
+/**
+ * Task Scheduler 1.2 XML: at logon for this user, interactive token, least privilege, no console
+ * window (conhost --headless), restart on failure, no execution time limit. Written as UTF-16LE
+ * with a BOM because `schtasks /XML` expects that.
+ */
+export function taskXml(o: { exe: string; dataDir: string; user: string; entry?: string; systemRoot?: string }): string {
+  const systemRoot = o.systemRoot ?? "C:\\Windows";
+  const conhost = win32.join(systemRoot, "System32", "conhost.exe");
+  const log = win32.join(o.dataDir, "worker.log");
+  const esc = xmlEsc;
+  return [
+    '<?xml version="1.0" encoding="UTF-16"?>',
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
+    "  <RegistrationInfo>",
+    "    <Description>Ducter worker: runs tasks for your Ducter.</Description>",
+    "  </RegistrationInfo>",
+    "  <Triggers>",
+    "    <LogonTrigger>",
+    "      <Enabled>true</Enabled>",
+    `      <UserId>${esc(o.user)}</UserId>`,
+    "    </LogonTrigger>",
+    "  </Triggers>",
+    "  <Principals>",
+    '    <Principal id="Author">',
+    `      <UserId>${esc(o.user)}</UserId>`,
+    "      <LogonType>InteractiveToken</LogonType>",
+    "      <RunLevel>LeastPrivilege</RunLevel>",
+    "    </Principal>",
+    "  </Principals>",
+    "  <Settings>",
+    "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>",
+    "    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>",
+    "    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>",
+    "    <AllowHardTerminate>true</AllowHardTerminate>",
+    "    <StartWhenAvailable>true</StartWhenAvailable>",
+    "    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>",
+    "    <IdleSettings>",
+    "      <StopOnIdleEnd>false</StopOnIdleEnd>",
+    "      <RestartOnIdle>false</RestartOnIdle>",
+    "    </IdleSettings>",
+    "    <AllowStartOnDemand>true</AllowStartOnDemand>",
+    "    <Enabled>true</Enabled>",
+    "    <Hidden>true</Hidden>",
+    "    <RunOnlyIfIdle>false</RunOnlyIfIdle>",
+    "    <WakeToRun>false</WakeToRun>",
+    "    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>",
+    "    <Priority>7</Priority>",
+    "    <RestartOnFailure>",
+    "      <Interval>PT1M</Interval>",
+    "      <Count>999</Count>",
+    "    </RestartOnFailure>",
+    "  </Settings>",
+    '  <Actions Context="Author">',
+    "    <Exec>",
+    `      <Command>${esc(conhost)}</Command>`,
+    `      <Arguments>${esc(windowsWorkerArgs({ exe: o.exe, dataDir: o.dataDir, ...(o.entry ? { entry: o.entry } : {}), log }))}</Arguments>`,
+    "    </Exec>",
+    "  </Actions>",
+    "</Task>",
+    "",
+  ].join("\n");
+}
+
+/** `ducter service install|status|uninstall --worker` on Windows: a Scheduled Task, else the Run key. */
+export async function cmdTaskWorker(o: {
+  t: T; style: Style; host: Host; dataDir: string; verb: string; user?: string; systemRoot?: string;
+}): Promise<number> {
+  const { t, style, host } = o;
+  const log = join(o.dataDir, "worker.log");
+  const task = WIN_TASK_NAME;
+  const user = o.user ?? ([process.env.USERDOMAIN, process.env.USERNAME].filter(Boolean).join("\\") || userInfo().username);
+  if (o.verb === "status") {
+    const r = await host.run(["schtasks", "/Query", "/TN", task, "/FO", "LIST", "/V"]);
+    if (r.code === 0) {
+      const state = /^(?:Status|状态):\s*(.+)$/im.exec(r.stdout)?.[1]?.trim() || "?";
+      console.log(`  ${/running/i.test(state) ? style.ok("●") : "○"} ${t("service.win.state", { state })}`);
+      console.log("  " + style.dim(t("service.win.logs", { log })));
+      return /running|正在运行/i.test(state) ? 0 : 1;
+    }
+    const run = await host.run(["reg", "query", WIN_RUN_KEY, "/v", WIN_RUN_VALUE]);
+    if (run.code === 0 && run.stdout.includes(WIN_RUN_VALUE)) {
+      console.log(`  ${style.ok("●")} ${t("service.win.runState")}`);
+      console.log("  " + style.dim(t("service.win.logs", { log })));
+      return 0;
+    }
+    return console.log(t("service.win.off")), 1;
+  }
+  if (o.verb === "uninstall") {
+    await host.run(["schtasks", "/End", "/TN", task]);
+    await host.run(["schtasks", "/Delete", "/TN", task, "/F"]);
+    await host.run(["reg", "delete", WIN_RUN_KEY, "/v", WIN_RUN_VALUE, "/f"]);
+    console.log(t("service.win.removed", { dir: o.dataDir }));
+    return 0;
+  }
+  if (!existsSync(join(o.dataDir, "worker.json"))) return console.log(t("service.win.joinFirst")), 1;
+  migrateKeys(o.dataDir);
+  const exec = selfCommand(host.compiled);
+  const exe = exec[0]!;
+  const entry = exec[1];
+  const systemRoot = o.systemRoot ?? process.env.SystemRoot ?? process.env.windir;
+  const file = join(o.dataDir, "worker-task.xml");
+  try {
+    const xml = taskXml({ exe, dataDir: o.dataDir, user, ...(entry ? { entry } : {}), ...(systemRoot ? { systemRoot } : {}) });
+    writeFileSync(file, Buffer.from("\ufeff" + xml, "utf16le"));
+  } catch (e) {
+    return console.log(`can't write ${file}: ${String((e as Error).message ?? e)}`), 1;
+  }
+  const made = await host.run(["schtasks", "/Create", "/TN", task, "/XML", file, "/F"]);
+  if (made.code !== 0) {
+    const why = (made.stdout || made.stderr || "").trim().split("\n")[0] || `exit ${made.code}`;
+    console.log("  " + t("service.win.taskRefused", { reason: why }));
+    const cmd = windowsRunCommand({ exe, dataDir: o.dataDir, ...(entry ? { entry } : {}), ...(systemRoot ? { systemRoot } : {}) });
+    const reg = await host.run(["reg", "add", WIN_RUN_KEY, "/v", WIN_RUN_VALUE, "/t", "REG_SZ", "/d", cmd, "/f"]);
+    if (reg.code !== 0) {
+      console.log(`reg add: ${(reg.stdout || reg.stderr || "").trim() || `exit ${reg.code}`}`);
+      return 1;
+    }
+    console.log(t("service.win.runFallback", { reason: why }));
+    console.log("  " + style.dim(t("service.win.logs", { log })));
+    return 0;
+  }
+  console.log(style.dim(t("service.win.installed", { name: task })));
+  const started = await host.run(["schtasks", "/Run", "/TN", task]);
+  if (started.code !== 0) {
+    console.log(`schtasks /Run: ${(started.stdout || started.stderr || "").trim() || `exit ${started.code}`}`);
+    return 1;
+  }
+  console.log(`\n  ${style.ok("●")} ${t("service.win.started")}`);
+  console.log("  " + style.dim(t("service.win.logs", { log })));
+  return 0;
 }
 
 // ---------- launchd (a Mac doing tasks for a Ducter elsewhere, D155) ----------
@@ -503,12 +675,16 @@ export async function cmdService(o: {
   uid?: number;
   /** Tests: where a system unit goes (default /etc/systemd/system). */
   systemDir?: string;
+  /** Tests: the Windows account the task runs as (default USERDOMAIN\USERNAME). */
+  user?: string;
 }): Promise<number> {
   const { t, style, host } = o;
   const verb = o.rest[0] ?? "status";
   const platform = o.platform ?? process.platform;
   if (!["install", "uninstall", "status"].includes(verb)) return console.log(t("service.usage")), 2;
   if (platform === "darwin" && o.worker) return cmdLaunchdWorker({ t, style, host, dataDir: o.dataDir, verb, home: o.home, uid: o.uid });
+  if (platform === "win32" && o.worker) return cmdTaskWorker({ t, style, host, dataDir: o.dataDir, verb, ...(o.user ? { user: o.user } : {}) });
+  if (platform === "win32") return console.log(t("service.win.homeOnly")), 1;
   if (platform !== "linux") return console.log(t("service.linuxOnly")), 1;
   // D347: root's worker is a system service (root often has no user manager: sudo, a container).
   if (o.worker && (o.uid ?? process.getuid?.()) === 0) return cmdSystemWorker({ t, style, host, dataDir: o.dataDir, verb, dir: o.systemDir ?? "/etc/systemd/system" });

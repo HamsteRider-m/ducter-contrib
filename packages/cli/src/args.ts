@@ -50,6 +50,12 @@ export interface Args {
   listen?: boolean; // move --receive --listen: wait once for the old home (D627)
   unfreeze?: boolean; // move --unfreeze: lift a frozen home (D627)
   passphraseStdin?: boolean; // move --bundle/--receive: read the passphrase from stdin, never an argument
+  /** Hidden: who supervises a Windows worker (task | run), so a refused worker exits 0 instead of looping. */
+  supervisor?: string;
+  /** Hidden: append stdout and stderr here (a Scheduled Task has no terminal). */
+  log?: string;
+  /** Hidden: the Run-key fallback's parent loop, restarting the worker after a non-zero exit. */
+  keep?: boolean;
 }
 
 export type ParseResult = { ok: true; args: Args } | { ok: false; error: { key: "err.unknownCommand" | "err.unknownFlag" | "err.missingValue" | "err.badPort" | "err.badTimeout" | "err.badCount"; vars: Record<string, string> } };
@@ -123,6 +129,21 @@ export function parseArgs(argv: string[]): ParseResult {
         args[a.slice(2) as "host" | "name" | "join" | "code"] = v.trim();
         continue;
       }
+      case "--supervisor": {
+        const v = value();
+        if (v === undefined || !v.trim()) return { ok: false, error: { key: "err.missingValue", vars: { flag: a } } };
+        args.supervisor = v.trim();
+        continue;
+      }
+      case "--log": {
+        const v = value();
+        if (v === undefined || !v.trim()) return { ok: false, error: { key: "err.missingValue", vars: { flag: a } } };
+        args.log = v.trim();
+        continue;
+      }
+      case "--keep":
+        args.keep = true;
+        continue;
       case "--json":
         args.json = true;
         continue;
