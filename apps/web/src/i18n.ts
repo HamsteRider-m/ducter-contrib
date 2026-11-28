@@ -4,6 +4,7 @@
 // the glossary (通知 / Notifications, 添加到主屏幕 / Add to Home Screen, 这台手机 / This phone).
 // Strings use printf verbs (%s, %d, %[n]s).
 
+import { keyWords } from "./keys-label.ts";
 import { starts } from "./i18n-starts.ts";
 import { phone } from "./i18n-phone.ts";
 import { onhandWords } from "./i18n-onhand.ts";
@@ -3991,6 +3992,8 @@ export function strings(locale: Lang, handheld: Handheld = "phone"): Strings {
   } catch {}
   const t = (key: string, ...args: unknown[]): string => {
     let v = table[key] ?? en[key] ?? key; // a missing key shows itself, so it gets fixed
+    // D684 (#270): a drawn shortcut in a sentence is said in this viewer's own words.
+    v = keyWords(v);
     if (handheld === "ipad") v = onIpad(v);
     else if (handheld === "computer") v = onComputer(v);
     if (onMissingArg) {

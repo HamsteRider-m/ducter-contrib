@@ -12,6 +12,7 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { FOLDER_MARKER, expandFolderPath, markDucterFolder } from "./ducter-folder.ts";
 import { gitEnv } from "./tool-env.ts";
 import type { GitSpawn } from "./clone.ts";
+import { killTree } from "./which.ts";
 
 export type FolderMoveResult =
   | { ok: true; from: string; path: string; moved: boolean; projects: number; worktrees: number; repaired: number }
@@ -34,7 +35,7 @@ export interface FolderMoveOpts {
 const realGitSpawn: GitSpawn = async (args, o) => {
   const p = Bun.spawn(["git", ...args], { env: o.env, stdout: "ignore", stderr: "pipe", stdin: "ignore" });
   let timedOut = false;
-  const timer = setTimeout(() => ((timedOut = true), p.kill()), o.timeoutMs);
+  const timer = setTimeout(() => ((timedOut = true), killTree(p)), o.timeoutMs);
   try {
     const [err, code] = await Promise.all([new Response(p.stderr).text(), p.exited]);
     return { code, err: err.slice(-4000), ...(timedOut ? { timedOut } : {}) };

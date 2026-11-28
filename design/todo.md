@@ -22,6 +22,7 @@ line.
 ## Work handed to a helper, after D598 (`standing-work.md` "What is built")
 
 - [ ] **`consumer-result-zh` fails 5/5 in 0.1.106's eval (not from its diff).** A result for a non-developer uses developer words (bundle ID, App ID) and opens with a status instead of the outcome. 0.1.106 changed no persona or partner-tool text. Trigger: the next persona change about how results are worded for consumers; read the transcripts first.
+- [ ] **The Windows worker task, end to end at a logged-in desktop (D684).** The live check on 2026-11-29 ran over SSH while the laptop's console session was frozen: every task (even `cmd /c echo`) stayed Running doing nothing. Owed: on a Windows PC someone is using, `ducter service install --worker` then the device shows awake, a killed worker comes back within a minute, and uninstall leaves nothing running; the #270 reporter can run it (research/250 appendix C).
 - [ ] **Three partner scenarios at 0/5 in 0.1.103's eval, not from its diff.** `heavy-verify-zh` (the heavy check placed on the home with 1.0 GB free, or asked which computer), `call-emergency-en` (says the local 995 from the time zone instead of the 911 the person named) and `wp-partner-who-zh` (lists three partners in five lines, want at most three) failed in the full run and twice alone; 0.1.103 changed no persona text and none of the lines these read. Trigger: the next persona or tool change touching placement, calls or partners; read their transcripts first. Two time-of-day scenarios that failed the same way (`timer-set-en`, `calendar-clash-zh`) were the eval's real clock and now run at a fixed hour (`hour` on a scenario).
 - [ ] **On hel:** the next PR a dev task hands to the Babysitter shows under 手上的事 with its round, the claim reaches the
   dev task, and no stall line comes. Trigger: the first release with D598 on hel.
@@ -1291,8 +1292,10 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   workbench's header): On hand's board and the conversation stay comfortable. Trigger: someone asks
   for compact there too. **⌘⇧D walked in Safari** (the page's keydown taking it from Add to Reading
   List is INFERRED). Trigger: the next Safari pass.
-- **Ctrl in the key hints off a Mac** (L5): ⌘K's foot, 键盘 and the tooltips say ⌘ in a Windows or Linux
-  browser, where the keys are Ctrl. Trigger: the first person on Windows or Linux with a keyboard.
+- [x] **Ctrl in the key hints off a Mac** (L5; D684, #270): the web's hints are said in the viewer's own
+  words (Ctrl, Alt, Enter, Backspace), the 键盘 sheet, the palette, tooltips and the i18n sentences all
+  go through `keys-label.ts`, and the two colliding keys are handled, not relabelled: ⌃1–9 is Alt+1–9 and
+  ⌥⌘1–4 is Ctrl+Shift+1–4 off a Mac. `keys-label.test.ts` covers the words and both handlers.
 - **Mark the word a slip found** (L6): ⌘K and On hand's Find mark the words typed, not the word one
   letter off that matched. Trigger: someone asks why a row came up.
 - **⌘K's peek on a phone** (L4): a long press shows it as a sheet. Trigger: a phone user who opens
@@ -3928,3 +3931,40 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **The web's working cards' time column** sits ~70 px short of a needs card's (a reserved slot for the hover actions); one column per section (a subgrid) would line every time and action up. Trigger: the next overview pass.
 - [ ] **The phone's lens tabs cut a project's name** ("d…" for ducter at 390; before this change too). Trigger: the next phone pass on Tasks.
 - [ ] **Merge a ready PR from Ducter behind a Go card** (not taken: GitHub's own merge is the person's). Trigger: the author asks for it, or a merge path for PRs exists in core.
+
+## Windows (#270)
+
+Phase 1 (D684) is the native worker: the platform module, the Windows half of the env
+allowlists and PATH, Windows paths and tree kills, the per-user logon task with its Run-key
+fallback, the PowerShell installer, the release zip, the third lend kind, and the Ctrl hints.
+The live check on the real PC is the lead's. What waits:
+
+- [ ] **Phase 1b: Ducter installs the AI agents on Windows.** `agent-setup.ts` has no win32 Node
+  asset, so `installable` is false there and the lend sheet shows each agent's own line instead
+  of 装上. Add `node-v24.22.3-win-x64.zip`, npm's Windows prefix layout (`<node>\npm.cmd`, the
+  shims in the prefix root) and the `nmem.exe` copy. *Trigger:* the first Windows user who wants
+  the one-tap install.
+- [ ] **Preview ports on Windows.** The workbench's `portsOf` returns none there (one log line
+  says so); a `netstat -ano -p tcp` reader plus the pid's cwd would find a task's dev server.
+  *Trigger:* the first Windows task with a preview page.
+- [ ] **A standard user's task registration, measured.** The live check registers from the SSH
+  session, which is elevated; a normal unelevated logon must be tried, and the Run-key fallback
+  confirmed when it is refused. *Trigger:* the lead's live check.
+- [ ] **Windows updates and uninstall.** `updateHow` is `source` on win32 (no self-update), the
+  installer replaces a running exe only after stopping the task, and `ducter uninstall` knows
+  launchd/systemd only. Add the swap (rename the running exe away, move the new one in) and the
+  task/Run-key removal. *Trigger:* the first release after phase 1.
+- [ ] **Windows on ARM.** x64 runs under emulation; no arm64 asset in phase 1. *Trigger:* a person
+  on an ARM PC asks for a native build.
+- [ ] **Phase 2a: the native Windows desktop app as a client of a home elsewhere** (research/250
+  §3.1: about 2–3 weeks). `apps/desktop` links with eight platform lines stubbed; the app's
+  Windows chrome (title bar, DPI, Segoe/CJK fallback), tray, update and Authenticode signing are
+  the work. *Trigger:* a Windows user who wants the app, not the browser.
+- [ ] **Phase 2b: the full app with a local Windows home** (another 3–4 weeks): the home's own
+  POSIX spots (`domain.ts`, `anywhere.ts`, `tailscale.ts`, `uninstall.ts`, `cloudflared`'s `ps`
+  kill, the importer sandbox). *Trigger:* after 2a.
+- [ ] **Phase 3: 用电脑 / Use the computer on Windows.** It waits on phase 1 and a cua-driver
+  spike (research/250 §3.2: 2–3 days, then 1–2 weeks if its Windows build covers Ducter's eleven
+  tools); Windows has no Accessibility/Screen Recording switches, so that flow becomes "nothing
+  to switch, or UAC for elevated apps". *Trigger:* the first Windows worker whose tasks need a
+  native app.

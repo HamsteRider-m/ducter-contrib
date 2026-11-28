@@ -216,3 +216,43 @@ describe("the allowlist", () => {
     expect(o).toEqual({ OPENAI_API_KEY: null, CLAUDE_CODE_OAUTH_TOKEN: "t" });
   });
 });
+
+describe("a Windows harness child (D684, #270)", () => {
+  const win = {
+    Path: "C:\\Windows\\System32;C:\\Users\\u\\.local\\bin", SystemRoot: "C:\\Windows", SystemDrive: "C:",
+    USERPROFILE: "C:\\Users\\u", HOMEDRIVE: "C:", HOMEPATH: "\\Users\\u", APPDATA: "C:\\Users\\u\\AppData\\Roaming",
+    LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", ComSpec: "C:\\Windows\\system32\\cmd.exe", PATHEXT: ".COM;.EXE;.BAT;.CMD",
+    ProgramFiles: "C:\\Program Files", USERNAME: "u", COMPUTERNAME: "PC", TEMP: "C:\\Users\\u\\AppData\\Local\\Temp",
+    ANTHROPIC_API_KEY: "sk-ant-fake-win", RANDOM_SETTING: "x",
+  };
+
+  test("the Windows basics a program needs stay; the key stays out unless granted", () => {
+    const env = childEnvironment("codex", { inherited: win, platform: "win32" });
+    for (const k of ["Path", "SystemRoot", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "ComSpec", "PATHEXT", "ProgramFiles", "USERNAME", "COMPUTERNAME", "TEMP"]) {
+      expect(env[k]).toBe((win as Record<string, string>)[k]!);
+    }
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.RANDOM_SETTING).toBeUndefined();
+    // Claude Code signs in with its own key, so its grant still applies on Windows.
+    expect(childEnvironment("claude-code", { inherited: win, platform: "win32" }).ANTHROPIC_API_KEY).toBe("sk-ant-fake-win");
+  });
+
+  test("the overlay keeps Path once and never nulls it; a POSIX run is unchanged", () => {
+    const overlay = childEnvOverlay("codex", { inherited: win, platform: "win32" });
+    expect(overlay.Path).toBeUndefined(); // kept unchanged, so not repeated
+    expect(overlay.ANTHROPIC_API_KEY).toBeNull();
+    const posix = childEnvironment("codex", { inherited: { PATH: "/bin", Path: "C:\\x", HOME: "/h", ANTHROPIC_API_KEY: "a" }, platform: "linux" });
+    expect(posix).toEqual({ PATH: "/bin", HOME: "/h" }); // the old, exact-name rule
+    expect(allowedFor("codex", "Path", "linux")).toBe(false);
+    expect(allowedFor("codex", "Path", "win32")).toBe(true);
+    expect(allowedFor("codex", "path", "win32")).toBe(true);
+  });
+});
+
+test("Windows harness children get core.longpaths for their own git (D684, #270)", () => {
+  const env = childEnvironment("codex", { inherited: { Path: "C:\\Windows", GIT_CONFIG_COUNT: "1" }, platform: "win32" });
+  expect(env.GIT_CONFIG_COUNT).toBe("2");
+  expect(env.GIT_CONFIG_KEY_1).toBe("core.longpaths");
+  expect(env.GIT_CONFIG_VALUE_1).toBe("true");
+  expect(childEnvironment("codex", { inherited: { PATH: "/bin" }, platform: "linux" }).GIT_CONFIG_COUNT).toBeUndefined();
+});

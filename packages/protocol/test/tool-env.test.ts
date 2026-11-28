@@ -34,3 +34,31 @@ test("gh: git's plus gh's own token", () => {
   expect(e).toMatchObject({ GH_TOKEN: "ghp", GITHUB_TOKEN: "ght", GH_HOST: "github.com", GIT_AUTHOR_NAME: "Wei" });
   for (const k of [...SECRETS, "NMEM_API_KEY"]) expect(e[k]).toBeUndefined();
 });
+
+test("Windows: the basics Ducter's helpers need stay, a key still doesn't (D684, #270)", () => {
+  const win = {
+    Path: "C:\\Windows\\System32;C:\\Users\\u\\.local\\bin", SystemRoot: "C:\\Windows", ComSpec: "C:\\Windows\\system32\\cmd.exe",
+    USERPROFILE: "C:\\Users\\u", APPDATA: "C:\\Users\\u\\AppData\\Roaming", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local",
+    PATHEXT: ".COM;.EXE", GIT_AUTHOR_NAME: "Wei", ANTHROPIC_API_KEY: "sk-ant", RANDOM_SETTING: "1",
+  };
+  const e = toolEnv({ inherited: win, platform: "win32" });
+  expect(e).toMatchObject({ Path: win.Path, SystemRoot: win.SystemRoot, ComSpec: win.ComSpec, USERPROFILE: win.USERPROFILE, APPDATA: win.APPDATA, LOCALAPPDATA: win.LOCALAPPDATA, PATHEXT: win.PATHEXT });
+  for (const k of ["ANTHROPIC_API_KEY", "RANDOM_SETTING"]) expect(e[k]).toBeUndefined();
+  const g = gitEnv(win, "win32");
+  expect(g).toMatchObject({ Path: win.Path, SystemRoot: win.SystemRoot, GIT_AUTHOR_NAME: "Wei" });
+  expect(g.ANTHROPIC_API_KEY).toBeUndefined();
+  // POSIX is byte-for-byte the old rule: "Path" and "SystemRoot" are not names it knows.
+  expect(toolEnv({ inherited: { PATH: "/bin", Path: "C:\\x", SYSTEMROOT: "C:\\W" }, platform: "linux" })).toEqual({ PATH: "/bin", SYSTEMROOT: "C:\\W" });
+});
+
+test("Windows git gets core.longpaths, continuing a count already set (D684, #270)", () => {
+  const g = gitEnv({ Path: "C:\\Windows", GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.name", GIT_CONFIG_VALUE_0: "Wei" }, "win32");
+  expect(g.GIT_CONFIG_COUNT).toBe("2");
+  expect(g.GIT_CONFIG_KEY_1).toBe("core.longpaths");
+  expect(g.GIT_CONFIG_VALUE_1).toBe("true");
+  expect(g.GIT_CONFIG_KEY_0).toBe("user.name");
+  const fresh = gitEnv({ Path: "C:\\Windows" }, "win32");
+  expect(fresh.GIT_CONFIG_COUNT).toBe("1");
+  expect(fresh.GIT_CONFIG_KEY_0).toBe("core.longpaths");
+  expect(gitEnv({ PATH: "/bin" }, "linux").GIT_CONFIG_COUNT).toBeUndefined();
+});

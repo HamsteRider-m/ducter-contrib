@@ -10,14 +10,20 @@ import { publicAddress } from "./devices.ts";
 /** Where the install script lives (the site serves apps/site/public/install.sh there). */
 export const INSTALL_URL = "https://ducter.ai/install.sh";
 
-/** The one line for the other computer: install, join with the code, keep it running. */
-export function lendLine(address: string, code: string): string {
+/**
+ * The one line for the other computer: install, join with the code, keep it running.
+ * D684 (#270): Windows gets PowerShell. The script is run as a string (`[scriptblock]::Create`),
+ * because a downloaded .ps1 file needs a signature under the default execution policy.
+ */
+export function lendLine(address: string, code: string, os: "posix" | "windows" = "posix"): string {
+  if (os === "windows") return `& ([scriptblock]::Create((irm https://ducter.ai/install.ps1))) worker ${address} --code ${code}`;
   return `curl -fsSL ${INSTALL_URL} | sh -s -- worker ${address} --code ${code}`;
 }
 
 /** A one-liner the other computer runs to see whether it reaches the home at all. */
-export function lendCheck(address: string): string {
-  return `curl -sS -m 10 ${address}/health`;
+export function lendCheck(address: string, os: "posix" | "windows" = "posix"): string {
+  // Windows PowerShell 5.1's `curl` is Invoke-WebRequest: name curl.exe.
+  return `${os === "windows" ? "curl.exe" : "curl"} -sS -m 10 ${address}/health`;
 }
 
 const LOOP = /^(127\.\d+\.\d+\.\d+|localhost|::1|\[::1\])$/i;
@@ -80,7 +86,7 @@ export function createLend(o: {
         code,
         expiresAt: new Date(expiresAt).toISOString(),
         state: "waiting",
-        ...(address ? { address, line: lendLine(address, code), check: lendCheck(address) } : {}),
+        ...(address ? { address, line: lendLine(address, code), check: lendCheck(address), lineWindows: lendLine(address, code, "windows"), checkWindows: lendCheck(address, "windows") } : {}),
         ...(lan ? { sameNetwork: true } : {}),
       };
       open.set(normalizeCode(code), { ...f, at: now() });

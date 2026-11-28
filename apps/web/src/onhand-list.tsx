@@ -18,6 +18,7 @@ import { computerName, computers } from "./where.ts";
 import { firstSentence } from "./onhand-brief.tsx";
 import { shortTitle } from "./transcript.tsx";
 import { holderFacts, sourceGroups } from "./onhand.tsx";
+import { keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -354,11 +355,11 @@ function KeysFoot() {
     <KeyCaps
       items={[
         { keys: "j k", words: t("onhand.keys.walk") },
-        { keys: "⏎", words: t("onhand.keys.open") },
+        { keys: keyHint("⏎"), words: t("onhand.keys.open") },
         { keys: "esc", words: t("onhand.keys.back") },
         { keys: "x", words: t("onhand.keys.pick") },
-        { keys: "⇧", words: t("onhand.keys.extend") },
-        { keys: "⌘A", words: t("onhand.keys.all") },
+        { keys: keyHint("⇧"), words: t("onhand.keys.extend") },
+        { keys: keyHint("⌘A"), words: t("onhand.keys.all") },
         { keys: "/", words: t("onhand.keys.find") },
         { keys: "f", words: t("onhand.keys.filter") },
         { keys: "g p", words: t("onhand.keys.project") },
@@ -368,7 +369,7 @@ function KeysFoot() {
         { keys: "m", words: t("onhand.keys.move") },
         { keys: "a", words: t("onhand.keys.agent") },
         { keys: t("onhand.keys.drop.cap"), words: t("onhand.keys.drop") },
-        { keys: "⌘K", words: t("onhand.keys.act") },
+        { keys: keyHint("⌘K"), words: t("onhand.keys.act") },
       ]}
     />
   );

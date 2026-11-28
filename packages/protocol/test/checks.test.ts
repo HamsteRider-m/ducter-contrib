@@ -2,7 +2,7 @@
 // refused ones are the ways around "only reading commands" that a review found.
 import { expect, test } from "bun:test";
 import { validateCheck, type CheckContext } from "../src/checks.ts";
-import { resolveOnPath, runCheck } from "../src/checks-run.ts";
+import { checkEnv, resolveOnPath, runCheck } from "../src/checks-run.ts";
 
 const ctx: CheckContext = { home: "/Users/me", dataDir: "/Users/me/.ducter", cwd: "/Users/me/dev/app" };
 const ok = (argv: string[], cwd?: string) => validateCheck({ argv, succeedWhen: {}, ...(cwd ? { cwd } : {}) }, ctx).ok;
@@ -128,10 +128,27 @@ const allowed: [string, string[], string?][] = [
 for (const [name, argv, cwd] of refused) test(`refused: ${name}`, () => expect(ok(argv, cwd)).toBe(false));
 for (const [name, argv, cwd] of allowed) test(`allowed: ${name}`, () => expect(ok(argv, cwd)).toBe(true));
 
+test("a Windows ping counts with -n; every ping still needs a count", () => {
+  expect(validateCheck({ argv: ["ping", "-n", "3", "a.example"], succeedWhen: {} }, { platform: "win32" }).ok).toBe(true);
+  expect(validateCheck({ argv: ["ping", "-c", "3", "a.example"], succeedWhen: {} }, { platform: "win32" }).ok).toBe(true);
+  expect(validateCheck({ argv: ["ping", "a.example"], succeedWhen: {} }, { platform: "win32" }).ok).toBe(false);
+});
+
 test("bare names resolve only from PATH's absolute entries", () => {
   expect(resolveOnPath("./ls", "/bin:/usr/bin")).toBeNull();
   expect(resolveOnPath("ls", ".:bin")).toBeNull();
   expect(resolveOnPath("ls", "/bin:/usr/bin")).toMatch(/\/ls$/);
+});
+
+test("a Windows check keeps Path, SystemRoot and the profile, never a key; PATH splits on ';'", () => {
+  const env = checkEnv({ Path: "C:\\Windows;C:\\Tools", SystemRoot: "C:\\Windows", USERPROFILE: "C:\\Users\\u", APPDATA: "C:\\Users\\u\\AppData", ComSpec: "C:\\Windows\\system32\\cmd.exe", ANTHROPIC_API_KEY: "sk-a", RANDOM_SETTING: "x" }, "win32");
+  expect(env).toMatchObject({ Path: "C:\\Windows;C:\\Tools", SystemRoot: "C:\\Windows", USERPROFILE: "C:\\Users\\u", APPDATA: "C:\\Users\\u\\AppData", ComSpec: "C:\\Windows\\system32\\cmd.exe", GH_PROMPT_DISABLED: "1" });
+  expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+  expect(env.RANDOM_SETTING).toBeUndefined();
+  // On Windows a `/`-rooted or drive path is a path, never a name looked up on PATH.
+  expect(resolveOnPath("C:\\Tools\\node.exe", "C:\\Tools", "win32")).toBeNull();
+  expect(resolveOnPath("node", "C:\\Tools;C:\\Windows", "win32")).toBeNull(); // no such binary here: the argv parsing is what this asserts
+  expect(resolveOnPath("node", ".", "win32")).toBeNull(); // never the cwd
 });
 
 test("runCheck refuses before running, and expands ~ in what it runs", async () => {

@@ -19,6 +19,8 @@
 // not repeated, so OAR's own removals (Claude Code's parent-session markers) still apply.
 import { HARNESS_KEYS, type HarnessId } from "@ducter/protocol";
 import { isSecretName } from "@ducter/protocol/src/keys.ts";
+import { WINDOWS_BASICS, nameIn, type OsPlatform } from "@ducter/protocol/src/os-env.ts";
+import { withGitLongPaths } from "@ducter/protocol/src/tool-env.ts";
 
 type Env = Record<string, string | null | undefined>;
 
@@ -60,8 +62,14 @@ const HARNESS_CONFIG: Record<HarnessId, RegExp> = {
 };
 
 /** Whether a name a harness inherited may stay in its process (keys excepted: see grants). */
-export function allowedFor(harness: HarnessId, name: string): boolean {
+export function allowedFor(harness: HarnessId, name: string, platform: OsPlatform = process.platform): boolean {
   if (BASE.has(name)) return true;
+  // Windows names its basics its own way and in its own case (Path, SystemRoot, USERPROFILE…);
+  // the same principle (only what a program needs), matched the way Windows matches.
+  if (platform === "win32" && nameIn(WINDOWS_BASICS, name, platform)) return true;
+  // git's GIT_CONFIG_KEY_n is a config name, not a credential (D684's core.longpaths and
+  // anything the person set); the secret-shaped rule would drop it.
+  if (/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+)$/.test(name)) return true;
   if (isSecretName(name)) return false;
   if (BASE_PREFIX.test(name)) return true;
   if (name.startsWith("DUCTER_")) return name !== "DUCTER_PARENT_PID";
@@ -79,6 +87,8 @@ export interface ChildEnvInput {
   grants?: readonly string[];
   /** Set by Ducter for this session (spec.env, DSH_HOME, ...): passed as is. */
   explicit?: Env;
+  /** The platform whose environment names are matched (default process.platform; tests pass "win32"). */
+  platform?: OsPlatform;
 }
 
 /** The full environment a harness child ends up with (what OAR's overlay produces). */
@@ -89,15 +99,17 @@ export function childEnvironment(harness: HarnessId, i: ChildEnvInput = {}): Rec
     if (v === null) delete merged[k];
     else if (typeof v === "string") merged[k] = v;
   }
+  const platform = i.platform ?? process.platform;
   const grants = new Set([...HARNESS_KEYS[harness], ...(i.grants ?? [])].filter((k) => !k.startsWith("DUCTER_")));
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(merged)) if (allowedFor(harness, k) || grants.has(k)) out[k] = v;
+  for (const [k, v] of Object.entries(merged)) if (allowedFor(harness, k, platform) || grants.has(k)) out[k] = v;
   for (const k of grants) if (!out[k] && i.keys?.[k]) out[k] = i.keys[k]!;
   for (const [k, v] of Object.entries(i.explicit ?? {})) {
     if (v === null) delete out[k];
     else if (typeof v === "string") out[k] = v;
   }
-  return out;
+  // D684 (#270): agents run their own git in a worktree; a Windows child needs long paths.
+  return platform === "win32" ? withGitLongPaths(out, platform) : out;
 }
 
 /** The same, as an OAR SessionOptions.env overlay on top of `inherited`. */

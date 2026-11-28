@@ -456,8 +456,8 @@ Where a task can run is only as wide as the computers Ducter has. Adding one is 
 "handed over, no longer yours", research/128).
 
 **Who.** The author: the home is hel, a public server; a Linux box on the home network has no
-public address and no Tailscale. The consumer: a NAS, an old Mac. The fresh user never reads
-"worker". **Felt before:** possible (a worker dials out, so it only needs outbound access to the
+public address and no Tailscale. The consumer: a NAS, an old Mac. The heavy developer whose beefy
+machine is a Windows PC (issue #270). The fresh user never reads "worker". **Felt before:** possible (a worker dials out, so it only needs outbound access to the
 home's address) but four manual steps and no sign it arrived. **After:** one line, the app
 waiting for it, the computer arriving with its name, system and signed-in agents.
 
@@ -470,9 +470,9 @@ on demand).
 
 **The flow** (web and Mac, the same): 你的设备 › **加一台设备 / Add a device** › **让 {name} 在上面做事 /
 For {name} to do tasks on** (D358), or Settings, or the partner's card → **是哪种电脑？/ What kind of computer?** (A Mac:
-the app's own switch on that Mac first, else the line; A Linux server: the line) → the line with
-Copy, what it does, the code's minutes left, the same-network note, **让你的 AI agent 来装 / Let
-your AI agent do it** → **在等它连上… / Waiting for it to connect…** (`lend` `waiting`) →
+the app's own switch on that Mac first, else the line; A Linux server: the line; A Windows PC: the
+PowerShell line, after Git for Windows) → the line with Copy, what it does, the code's minutes
+left, the same-network note, **让你的 AI agent 来装 / Let your AI agent do it** → **在等它连上… / Waiting for it to connect…** (`lend` `waiting`) →
 **连上了，正在开好… / Joined. Starting up…** (`joined`: the code was traded) → **{name} 来了 /
 {name} is here** (`here`: its worker said hello) with 改名字 / Rename. **没连上？/ Didn't connect?**
 folds the four failures. A code that lapses while waiting shows **这个码过期了。/ This code
@@ -484,7 +484,21 @@ block) when the person asks to add a computer. The partner says nothing as it ar
 
 **The line** (`apps/site/public/install.sh` `worker` mode → `ducter worker … --service`): reach
 check, install unless this version is there, join (kept if the saved one still works), the
-service (a system unit as root). Safe to paste twice.
+service (a system unit as root; on Windows, a per-user Scheduled Task, with the per-user Run key
+as the fallback when Windows refuses the task). Safe to paste twice.
+
+**A Windows PC (D684, #270; research/250).** The third kind, 一台 Windows 电脑 / A Windows PC,
+is native Windows (not WSL): tasks run in the person's Windows folders with their Windows tools.
+It needs Git for Windows (`winget install --id Git.Git -e`) and one AI agent installed the normal
+way; the sheet says both. The line is PowerShell, run as a string so no execution-policy change is
+needed: `& ([scriptblock]::Create((irm https://ducter.ai/install.ps1))) worker <address> --code
+<code>`. It installs under `%LOCALAPPDATA%\Programs\Ducter`, checks SHA-256, adds that folder to
+the user's PATH once, and joins. The worker starts at logon from a per-user Scheduled Task
+(LeastPrivilege, InteractiveToken, `conhost --headless`, restarted on failure); if Windows refuses
+to register it, Ducter detects that and writes the per-user Run key instead, starts it at once
+(hidden) and records its pid; its `--keep` parent restarts the worker. `ducter service status --worker` and `uninstall --worker` read and remove
+both. Because Ducter cannot install agents on Windows yet (no win32 Node asset), the sheet shows
+each agent's own install line rather than 装上; the agent is found within seconds once installed.
 
 
 **Its AI agents (D363, research/132).** A computer that just joined usually has none. The sheet's

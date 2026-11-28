@@ -123,6 +123,8 @@ test("plans: npm pins under the same prefix, Homebrew upgrades the cask, an inst
   expect(updatePlan("claude-code", claude, "2.1.321", { latest: "2.1.321" })).toMatchObject({ argv: ["/home/u/.local/bin/claude", "update"], pinned: false });
   expect(updatePlan("claude-code", claude, "2.1.319", { latest: "2.1.321" })).toMatchObject({ argv: ["/home/u/.local/bin/claude", "install", "2.1.319"], pinned: true });
   expect(updatePlan("codex", { how: "installer", version: "0.166.0", path: "/home/u/.local/bin/codex" }, "0.166.0", { latest: "0.167.0" })!.argv.at(-1)).toContain("--release 0.166.0");
+  // D684 (#270): Codex's installer is POSIX-only; on Windows the pinned update is npm's.
+  expect(updatePlan("codex", { how: "installer", version: "0.166.0", path: "C:\\Users\\u\\.local\\bin\\codex.exe" }, "0.166.0", { latest: "0.167.0", platform: "win32" })!.argv).toEqual(["npm", "install", "-g", "@openai/codex@0.166.0"]);
   expect(updatePlan("pi", { how: "installer", version: "1.4.0", path: "/home/u/.local/bin/pi" }, "1.5.0", { latest: "1.5.0" })!.argv).toEqual(["/home/u/.local/bin/pi", "update", "--self"]);
   expect(updatePlan("codex", { how: "app", version: "0.167.0" }, "0.168.0")).toBeUndefined();
   expect(updatePlan("pi", { how: "ducter", version: "1.5.0" }, "1.6.0")).toBeUndefined();

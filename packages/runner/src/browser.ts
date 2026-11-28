@@ -45,6 +45,7 @@ import { CLAUDE_CHROME_NOT_CONNECTED, claudeInChromeConnected, codexNative } fro
 import { applyBrowserIdentity, closeBrowserGracefully } from "./cdp.ts";
 import { createFocusGuard, macFocusProbe, type FocusGuard, type FocusProbe } from "./focus-guard.ts";
 import { whichNow } from "@ducter/protocol/src/which.ts";
+import { killTree } from "@ducter/protocol/src/which.ts";
 
 export { closeBrowserGracefully } from "./cdp.ts";
 
@@ -382,7 +383,7 @@ export function computerUseGuard(o: { chromeOnly?: boolean } = {}): (tool: Brows
 
 const defaultExec: Exec = async (argv, opts = {}) => {
   const p = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe", stdin: "ignore", env: { ...process.env, ...opts.env } });
-  const timer = setTimeout(() => p.kill(), opts.timeoutMs ?? 20_000);
+  const timer = setTimeout(() => killTree(p), opts.timeoutMs ?? 20_000);
   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   clearTimeout(timer);
   return { code, out: out.trim(), err: err.trim() };

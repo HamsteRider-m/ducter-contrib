@@ -129,6 +129,18 @@ export const SERVER_FIX = {
   devices: "ducter pair",
 };
 
+/** D684 (#270): Windows' own install lines. PowerShell runs the downloaded script as a string
+ *  (a .ps1 file needs a signature there); Codex comes from npm; Git for Windows is the one
+ *  prerequisite a Windows worker needs. Nothing here is a POSIX shell line. */
+export const WINDOWS_FIX = {
+  bun: 'powershell -c "irm bun.sh/install.ps1 | iex"',
+  git: "winget install --id Git.Git -e",
+  claudeInstall: 'powershell -c "irm https://claude.ai/install.ps1 | iex"',
+  codexInstall: "npm install -g @openai/codex",
+  nmemInstall: "https://mem.nowledge.co",
+  service: "ducter service install --worker",
+};
+
 /** D549: the way off root: the install line run as root makes an ordinary user and installs there. */
 export const ROOT_FIX = "https://ducter.ai/docs/install#signed-in-as-root";
 
@@ -154,6 +166,7 @@ function parseJson(s: string): any {
 
 export async function runDoctor(host: Host, t: T, opts: DoctorOptions): Promise<DoctorReport> {
   const server = host.platform === "linux";
+  const windows = host.platform === "win32";
   const c = (id: CheckId, labelKey: MsgKey, status: CheckStatus, required: boolean, detailKey: MsgKey, vars: Record<string, string | number> = {}, fix?: string, action?: Check["action"]): Check => ({
     id,
     label: t(labelKey, vars),
@@ -165,7 +178,7 @@ export async function runDoctor(host: Host, t: T, opts: DoctorOptions): Promise<
     ...(status !== "ok" && fix && action && !server ? { action } : {}),
   });
 
-  const fix = server ? { ...FIX, ...SERVER_FIX } : FIX;
+  const fix = server ? { ...FIX, ...SERVER_FIX } : windows ? { ...FIX, ...WINDOWS_FIX } : FIX;
   const loggedOut = (id: "claude" | "codex"): MsgKey => (server ? `check.${id}.loggedOut.headless` : `check.${id}.loggedOut`);
   // The slow probes (CLIs that may hit the network or keychain) run in parallel.
   const [git, claude, codex, nmem, cua, port] = await Promise.all([
@@ -236,7 +249,7 @@ export async function runDoctor(host: Host, t: T, opts: DoctorOptions): Promise<
     ? c("claude", "check.claude", "ok", true, claude.token ? "check.claude.token" : "check.claude.ok", { version: claude.version })
     : claude.installed
       ? c("claude", "check.claude", "missing", !harnessReady, loggedOut("claude"), {}, fix.claudeLogin, "signin")
-      : c("claude", "check.claude", "missing", !harnessReady, "check.claude.missing", {}, FIX.claudeInstall, "install");
+      : c("claude", "check.claude", "missing", !harnessReady, "check.claude.missing", {}, fix.claudeInstall, "install");
   const codexCheck = codex.loggedIn
     ? c("codex", "check.codex", "ok", false, "check.codex.ok")
     : codex.installed
@@ -291,9 +304,26 @@ export async function runDoctor(host: Host, t: T, opts: DoctorOptions): Promise<
     extra.push(c("facts", "check.facts", "warn", false, "check.facts.unverified", { harness: harnessName(h), version, verified: f.from === f.to ? f.from : `${f.from}–${f.to}` }));
   }
 
-  const checks = [bun, git, claudeCheck, codexCheck, ...extra, nmem, cua, portCheck, dataCheck];
+  const checks = [bun, git, claudeCheck, codexCheck, ...extra, nmem, ...(windows ? [] : [cua]), portCheck, dataCheck];
   if (server) checks.push(...(await serverChecks(host, c, opts)));
+  if (windows) checks.push(...(await windowsChecks(host, c)));
   return { checks, ok: checks.every((k) => !k.required || k.status === "ok"), harnessReady: anyReady };
+}
+
+/** Windows-only rows: the worker's Scheduled Task (or its Run-key fallback) and the Git prerequisite. */
+async function windowsChecks(host: Host, c: Mk): Promise<Check[]> {
+  const task = await host.run(["schtasks", "/Query", "/TN", "Ducter\\Worker", "/FO", "LIST", "/V"]);
+  let service: Check;
+  if (task.code === 0) {
+    const state = /^(?:Status|状态):\s*(.+)$/im.exec(task.stdout)?.[1]?.trim() || "?";
+    service = c("service", "check.service", "ok", false, "check.service.winTaskOk", { state });
+  } else {
+    const run = await host.run(["reg", "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "DucterWorker"]);
+    service = run.code === 0 && run.stdout.includes("DucterWorker")
+      ? c("service", "check.service", "ok", false, "check.service.winRunOk")
+      : c("service", "check.service", "missing", false, "check.service.off", {}, "ducter service install --worker");
+  }
+  return [service];
 }
 
 type Mk = (id: CheckId, labelKey: MsgKey, status: CheckStatus, required: boolean, detailKey: MsgKey, vars?: Record<string, string | number>, fix?: string, action?: Check["action"]) => Check;

@@ -5,7 +5,7 @@ import type { DeviceView, LendFrame, ServerFrame } from "@ducter/protocol";
 /** D358: the one-time code a phone, a tablet or another window connects with (the Mac shows it on a sign in its scene). */
 export type PairFrame = Extract<ServerFrame, { t: "pair_code" }>;
 
-export type LendKind = "mac" | "linux";
+export type LendKind = "mac" | "linux" | "windows";
 
 /** The sheet's state on the page: open while defined. */
 export interface LendState {
@@ -80,10 +80,10 @@ export function lendError(l: LendState | undefined, message: string): LendState 
 }
 
 /** The lent computer as Devices shows it now: its name, OS word key, and the agents signed in there. */
-export function arrived(f: LendFrame, devices: readonly DeviceView[] | undefined): { id?: string; name: string; os?: "linux" | "mac"; arch?: string; agents: string[] } {
+export function arrived(f: LendFrame, devices: readonly DeviceView[] | undefined): { id?: string; name: string; os?: "linux" | "mac" | "windows"; arch?: string; agents: string[] } {
   const d = f.device ? devices?.find((x) => x.id === f.device) : undefined;
   const p = (d?.platform ?? "").toLowerCase();
-  const os = p.startsWith("linux") ? "linux" : p.startsWith("darwin") || p.includes("mac") ? "mac" : undefined;
+  const os = p.startsWith("linux") ? "linux" : p.startsWith("win32") || p.startsWith("windows") ? "windows" : p.startsWith("darwin") || p.includes("mac") ? "mac" : undefined;
   const arch = /-(x64|arm64)$/.exec(p)?.[1];
   return {
     ...(f.device ? { id: f.device } : {}),

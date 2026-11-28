@@ -878,6 +878,10 @@ and `TestEveryWindowRemembersItsPlace` (apps/desktop), `TestDialogsCloseWithCmdW
 **Web**
 - One key, one step: Esc closes the top layer only (a sheet, the live view, a viewer, an open menu
   hold the place still); ⌘/Ctrl+K finds; ⌘/Ctrl+↩ sends or starts.
+- Off a Mac the drawn hints are words, not glyphs (D684, #270): Ctrl, Alt, Enter, Backspace,
+  and the 键盘 sheet, the palette, tooltips and sentences all say them (`keys-label.ts`). Two keys
+  are handled, not relabelled: ⌃1–9 becomes Alt+1–9 (Ctrl+1/2 are the places and the browser's
+  tabs) and ⌥⌘1–4 becomes Ctrl+Shift+1–4 (Ctrl+Alt+digit is AltGr on many European layouts).
 - The browser's Back with a layer up closes it and keeps the place; otherwise it goes up a level.
   A sheet, the live view or a viewer is a history entry of its own (D578, `layer-history.ts`), so
   Back from the tab's first page closes it and stays in Ducter; closed any other way, its entry goes.

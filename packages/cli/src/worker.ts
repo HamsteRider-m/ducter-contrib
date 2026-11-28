@@ -414,7 +414,9 @@ export async function cmdWorker(o: {
  * (RestartPreventExitStatus).
  */
 export function refusedExit(code: number, env: Record<string, string | undefined>): number {
-  return code === EXIT_REFUSED && env.DUCTER_SUPERVISOR === "launchd" ? 0 : code;
+  // D684 (#270): the Windows task (and the Run key's loop) also restarts a non-zero exit, so a
+  // refused worker exits 0 there too; systemd keeps exit 3 (RestartPreventExitStatus).
+  return code === EXIT_REFUSED && (env.DUCTER_SUPERVISOR === "launchd" || env.DUCTER_SUPERVISOR === "task" || env.DUCTER_SUPERVISOR === "run") ? 0 : code;
 }
 
 /** D293: the way to dial now: the best way that proves it is the home, else the one in use. */

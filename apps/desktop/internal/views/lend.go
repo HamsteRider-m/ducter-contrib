@@ -108,6 +108,8 @@ func (a *App) lendOS(platform string) (string, string) {
 		return a.L.T("lend.os.linux"), arch
 	case "darwin":
 		return a.L.T("lend.os.mac"), arch
+	case "win32", "windows":
+		return a.L.T("lend.os.windows"), arch
 	}
 	return platform, ""
 }
@@ -472,7 +474,7 @@ func (a *App) lendBody(c *ui.Context) {
 	if a.lend.kind == "" {
 		uiText(c, a.L.T("lend.question")).FontSize(t.MD).FontWeight(700).TextColor(t.InkSoft)
 		ui.Row(c.Key("lend-kinds")).Gap(t.S3).AlignItems(ui.Stretch).Children(func() {
-			for _, k := range []struct{ id, art string }{{"linux", "server_awake"}, {"mac", "laptop_awake"}} {
+			for _, k := range []struct{ id, art string }{{"linux", "server_awake"}, {"mac", "laptop_awake"}, {"windows", "server_awake"}} {
 				if a.clayCard(c, "kind:"+k.id, []string{k.art}, a.L.T("lend.kind."+k.id), a.L.T("lend.kind."+k.id+".sub")) {
 					a.lend.kind = k.id
 					a.askLend()
@@ -556,21 +558,45 @@ func (a *App) lendSteps(c *ui.Context) {
 	})
 }
 
+// lendLineFor is the line this kind of computer pastes: the PowerShell one for Windows, the sh
+// one everywhere else (a home from before D684 sends only the sh one; the client falls back).
+func (a *App) lendLineFor(l *protocol.ServerFrame) string {
+	if a.lend.kind == "windows" && l.LendLineWindows != "" {
+		return l.LendLineWindows
+	}
+	return l.LendLine
+}
+
+func (a *App) lendCheckFor(l *protocol.ServerFrame) string {
+	if a.lend.kind == "windows" && l.CheckWindows != "" {
+		return l.CheckWindows
+	}
+	return l.Check
+}
+
 func (a *App) lendWaiting(c *ui.Context, l *protocol.ServerFrame, home string) {
 	t := a.T
+	line := a.lendLineFor(l)
 	a.lendCaption(c, "waiting", a.L.T("lend.waiting"), true, t.Working.Ink)
 	if a.lend.kind == "mac" {
 		uiText(c, a.L.T("lend.mac.app", home, a.L.T("work.mac.title", a.personaName()))).FontSize(t.SM).LineHeight(1.55).TextColor(t.InkSoft)
 	}
+	if a.lend.kind == "windows" {
+		uiText(c, a.L.T("lend.windows.git")).FontSize(t.SM).LineHeight(1.55).TextColor(t.InkSoft)
+	}
 	a.lendSteps(c)
-	a.commandBoxSized(c, l.LendLine, t.SM)
+	a.commandBoxSized(c, line, t.SM)
 	facts := ui.Column(c.Key("lend-facts")).Gap(t.S1)
 	facts.Children(func() {
 		if left := store.ParseTime(l.ExpiresAt).Sub(a.Now()); left > 0 {
 			uiText(c.Key("lend-left"), a.L.T("lend.left", int(math.Ceil(left.Minutes())))).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkMuted)
 			c.After(min(left, time.Minute))
 		}
-		uiText(c, a.L.T("lend.does")).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkMuted)
+		does := "lend.does"
+		if a.lend.kind == "windows" {
+			does = "lend.windows.does"
+		}
+		uiText(c, a.L.T(does)).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkMuted)
 		if l.SameNetwork {
 			uiText(c.Key("lend-samenet"), a.L.T("lend.samenet", home)).FontSize(t.SM).LineHeight(1.5).TextColor(t.Ink)
 		}
@@ -578,7 +604,7 @@ func (a *App) lendWaiting(c *ui.Context, l *protocol.ServerFrame, home string) {
 	a.lendFold(c, "agent", a.L.T("lend.agent"), &a.lend.agentOpen)
 	if a.lend.agentOpen {
 		uiText(c, a.L.T("lend.agent.how")).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft)
-		a.lendCopy(c, "agent", a.L.T("lend.agent.ask", l.LendLine), "ask")
+		a.lendCopy(c, "agent", a.L.T("lend.agent.ask", line), "ask")
 	}
 	a.lendFold(c, "help", a.L.T("lend.help"), &a.lend.helpOpen)
 	if a.lend.helpOpen {
@@ -599,11 +625,15 @@ func (a *App) lendWaiting(c *ui.Context, l *protocol.ServerFrame, home string) {
 			})
 		})
 		item("reach", a.L.T("lend.help.reach", home), a.L.T("lend.help.reach.do", l.Address), func() {
-			if l.Check != "" {
-				a.lendCopy(c, "check", l.Check, "check")
+			if check := a.lendCheckFor(l); check != "" {
+				a.lendCopy(c, "check", check, "check")
 			}
 		})
-		item("curl", a.L.T("lend.help.curl"), a.L.T("lend.help.curl.do"), nil)
+		curlDo := "lend.help.curl.do"
+		if a.lend.kind == "windows" {
+			curlDo = "lend.help.curl.windows.do"
+		}
+		item("curl", a.L.T("lend.help.curl"), a.L.T(curlDo), nil)
 		item("arch", a.L.T("lend.help.arch"), a.L.T("lend.help.arch.do"), nil)
 	}
 }

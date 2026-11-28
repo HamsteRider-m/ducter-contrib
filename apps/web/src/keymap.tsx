@@ -8,6 +8,7 @@ import { Btn } from "./controls.tsx";
 import { walk, walkOrder } from "./onhand.tsx";
 import { SheetFrame } from "./sheet-frame.tsx";
 import { useSheetMotion } from "./sheetmotion.ts";
+import { keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -109,7 +110,7 @@ export function KeysSheet() {
             {rows.map(([w, k]) => (
               <li key={w}>
                 <span>{t(w)}</span>
-                <Keys keys={k} />
+                <Keys keys={keyHint(k)} />
               </li>
             ))}
           </ul>
@@ -128,7 +129,7 @@ export function TaskNav({ id }: { id: string }) {
   if (i < 0 || o.length < 2) return null;
   return (
     <span class="tv-nav" role="group" aria-label={t("tv.pos", i + 1, o.length)}>
-      <button class="tv-step" disabled={i === 0} aria-label={t("tv.prev")} title={`${t("tv.prev")} (⌘⇧[)`} onClick={() => walk(-1)}>
+      <button class="tv-step" disabled={i === 0} aria-label={t("tv.prev")} title={`${t("tv.prev")} (${keyHint("⌘⇧[")})`} onClick={() => walk(-1)}>
         <StepMark by={-1} />
       </button>
       <span class="tv-pos" aria-hidden="true">
@@ -136,7 +137,7 @@ export function TaskNav({ id }: { id: string }) {
         <span>/</span>
         <span>{o.length}</span>
       </span>
-      <button class="tv-step" disabled={i === o.length - 1} aria-label={t("tv.next")} title={`${t("tv.next")} (⌘⇧])`} onClick={() => walk(1)}>
+      <button class="tv-step" disabled={i === o.length - 1} aria-label={t("tv.next")} title={`${t("tv.next")} (${keyHint("⌘⇧]")})`} onClick={() => walk(1)}>
         <StepMark by={1} />
       </button>
     </span>

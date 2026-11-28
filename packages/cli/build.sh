@@ -20,9 +20,12 @@ OUT="${1:-dist/ducter}"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 mkdir -p "$(dirname "$OUT")"
 
+# D684 (#270): extra bun --compile flags (the Windows exe's title, publisher and version)
+# come from scripts/install.sh --windows through DUCTER_BUILD_FLAGS.
 # shellcheck disable=SC2086
 $BUN build --compile src/main.ts --outfile "$OUT" \
   --define "DUCTER_COMMIT=\"$COMMIT\"" \
-  ${DUCTER_TARGET:+--target=$DUCTER_TARGET}
+  ${DUCTER_TARGET:+--target=$DUCTER_TARGET} \
+  ${DUCTER_BUILD_FLAGS:-}
 
 echo "built $(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT") ($COMMIT)"

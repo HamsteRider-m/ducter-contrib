@@ -33,6 +33,7 @@ import { taskCredentials } from "./task-credentials.ts";
 import { CODEX_NATIVE_MCP, CODEX_NATIVE_PLUGINS } from "@ducter/protocol/src/native-browser.ts";
 import { whichNow } from "@ducter/protocol/src/which.ts";
 import { dshCredentialKey as ownDshKey, dshCredentialsFile, dshModel, dshOwnSignIns } from "@ducter/protocol/src/dsh.ts";
+import { killTree } from "@ducter/protocol/src/which.ts";
 
 export type { HarnessId };
 
@@ -597,7 +598,7 @@ function fullEnv(overlay: Record<string, string | null>): Record<string, string>
 async function readCodexCatalog(command: string, env: Record<string, string>): Promise<string> {
   try {
     const p = Bun.spawn([command, "debug", "models"], { stdout: "pipe", stderr: "ignore", stdin: "ignore", env });
-    const timer = setTimeout(() => p.kill(), 10_000);
+    const timer = setTimeout(() => killTree(p), 10_000);
     const [out] = await Promise.all([new Response(p.stdout).text(), p.exited]);
     clearTimeout(timer);
     return out;

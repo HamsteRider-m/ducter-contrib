@@ -2,9 +2,9 @@
 // `ducter`: the one command a person runs. up · open · doctor · status · version.
 import { keyRoutes } from "@ducter/protocol/src/key-routes.ts";
 import { preparePi } from "./key-cmd.ts";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { parseArgs, type Args } from "./args.ts";
 import { launchDesktop, planDesktop, sourceRepoRoot, type Launched } from "./desktop.ts";
@@ -22,7 +22,7 @@ import { cmdProactive } from "./proactive-cmd.ts";
 import { cmdRepairs } from "./repairs-cmd.ts";
 import { cmdUsage } from "./usage-cmd.ts";
 import { cmdWorktrees } from "./worktrees-cmd.ts";
-import { cmdDevices, cmdPair, cmdService, ducterCommand, fetchPublicIp, isLoopback, publicUrl } from "./remote.ts";
+import { cmdDevices, cmdPair, cmdService, ducterCommand, fetchPublicIp, isLoopback, publicUrl, selfCommand } from "./remote.ts";
 import { cmdAnywhere } from "./anywhere-cmd.ts";
 import { stopSavedTunnel } from "@ducter/core/src/anywhere.ts";
 import { caddyfileFor, cmdDomain, realDomainSys, removeDucterSite } from "./domain.ts";
@@ -133,11 +133,117 @@ export function helpText(t: T): string {
 
 /** Bun's os.userInfo() reads $SHELL/$USER; under launchd or a stripped env they may be unset (research/18). */
 function fixEnv() {
+  // D684 (#270): Windows has no POSIX login shell and no /usr/bin/id. A normal Windows logon
+  // sets USERNAME (and maybe USERPROFILE), not USER; leave SHELL alone rather than point it at a
+  // /bin/sh that isn't there (and never run a login shell from the worker there).
+  if (process.platform === "win32") {
+    if (!process.env.USER) process.env.USER = process.env.LOGNAME = process.env.USERNAME ?? "";
+    // A Task Scheduler process may have no HOME at all (an SSH session does): give it the usual
+    // profile folder, so a tool that reads HOME finds the person instead of failing silently.
+    if (!process.env.HOME) process.env.HOME = process.env.USERPROFILE ?? "";
+    return;
+  }
   if (!process.env.SHELL?.startsWith("/")) process.env.SHELL = process.platform === "darwin" ? "/bin/zsh" : "/bin/sh";
   if (!process.env.USER) {
     const r = Bun.spawnSync(["/usr/bin/id", "-un"], { stdout: "pipe", stderr: "ignore" });
     const u = r.stdout.toString().trim();
     if (u) process.env.USER = process.env.LOGNAME = u;
+  }
+}
+
+/**
+ * D684 (#270): a Scheduled Task and the Run key have no console, so everything this process
+ * prints must also land in the log, flushed. Bun's console writes past a patched
+ * process.stdout.write (VERIFIED live: the log file appeared but stayed empty), so the console
+ * methods themselves are replaced too. The first line names the version, pid, argv, cwd and
+ * which of Windows' own environment variables are present — so a worker that exits at once under
+ * the task says why instead of dying silent. The `exit` and uncaught handlers flush the reason.
+ */
+function setupLog(file: string): (s: string) => void {
+  mkdirSync(dirname(file), { recursive: true });
+  const fd = openSync(file, "a");
+  const append = (s: string) => {
+    try {
+      writeSync(fd, s);
+    } catch {}
+  };
+  const line = (s: string) => append(s.endsWith("\n") ? s : s + "\n");
+  const textOf = (a: unknown): string =>
+    a instanceof Error ? (a.stack ?? String(a))
+    : typeof a === "string" ? a
+    : (() => {
+        try {
+          return JSON.stringify(a);
+        } catch {
+          return String(a);
+        }
+      })();
+  const wrap = (orig?: (...a: unknown[]) => void) => (...a: unknown[]) => {
+    append(a.map(textOf).join(" ") + "\n");
+    try {
+      orig?.(...a);
+    } catch {}
+  };
+  line(`ducter ${pkg.version} (${process.platform}-${process.arch}, pid ${process.pid}) ${process.argv.join(" ")}`);
+  line(`cwd ${process.cwd()}`);
+  for (const k of ["USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH", "Path", "SystemRoot", "COMSPEC", "PATHEXT", "USERNAME", "COMPUTERNAME", "USERDOMAIN", "HOME", "SHELL", "TEMP", "TMP"]) {
+    line(`${k}=${process.env[k] === undefined ? "<unset>" : process.env[k]}`);
+  }
+  console.log = wrap(console.log);
+  console.info = wrap(console.info);
+  console.warn = wrap(console.warn);
+  console.error = wrap(console.error);
+  const streamWrite = (stream: { write(c: unknown): boolean }) => (chunk: unknown) => {
+    append(typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? new TextDecoder().decode(chunk) : textOf(chunk));
+    try {
+      return stream.write(chunk);
+    } catch {
+      return true;
+    }
+  };
+  (process.stdout as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stdout);
+  (process.stderr as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stderr);
+  process.on("unhandledRejection", (r) => line(`unhandled rejection: ${textOf(r)}`));
+  process.on("uncaughtException", (e) => {
+    line(`uncaught exception: ${textOf(e)}`);
+    process.exit(1);
+  });
+  process.on("exit", (code) => line(`exit ${code}`));
+  return line;
+}
+
+/**
+ * D684 (#270): the HKCU Run-key fallback has no task to restart it. This parent restarts the
+ * worker after a non-zero exit (10 s backoff) and stops on 0, which is how a refused worker exits.
+ */
+async function keepWorker(compiled: boolean, argv: string[]): Promise<number> {
+  const childArgv = argv.filter((a) => a !== "--keep");
+  // D684: the Run-key fallback records the supervisor's own pid here, so `service status` can
+  // say whether the worker is running now and `service uninstall` can taskkill /T the tree it
+  // started (the child alone would be restarted by this loop).
+  const at = childArgv.indexOf("--data-dir");
+  const dataDir = process.env.DUCTER_DATA_DIR ?? (at >= 0 && childArgv[at + 1] ? childArgv[at + 1]! : join(homedir(), ".ducter"));
+  const pidFile = join(dataDir, "worker.pid");
+  const writePid = () => {
+    try {
+      mkdirSync(dirname(pidFile), { recursive: true });
+      writeFileSync(pidFile, String(process.pid) + "\n");
+    } catch {}
+  };
+  for (;;) {
+    writePid();
+    const child = Bun.spawn([...selfCommand(compiled), ...childArgv], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+    const pump = async (s: ReadableStream<Uint8Array>, out: NodeJS.WriteStream) => {
+      const r = s.getReader();
+      for (;;) {
+        const { done, value } = await r.read();
+        if (done) break;
+        out.write(value);
+      }
+    };
+    const [code] = await Promise.all([child.exited, pump(child.stdout, process.stdout), pump(child.stderr, process.stderr)]);
+    if (code === 0) return 0;
+    await Bun.sleep(10_000);
   }
 }
 
@@ -583,11 +689,16 @@ export async function run(argv: string[]): Promise<number | "running"> {
     return 2;
   }
   const { args } = parsed;
+  // D684 (#270): the Windows task's flags. --log catches anything printed before a command
+  // (a refused worker, a bad flag); --supervisor says who restarts it; --keep is the Run key's loop.
+  if (args.supervisor) process.env.DUCTER_SUPERVISOR = args.supervisor;
+  if (args.log) setupLog(args.log);
   // Every hint names the commands with the --port / --data-dir given here.
   const t = translator(detectLocale(), commandsFor({ port: args.port, dataDir: args.dataDir ? resolve(args.dataDir) : undefined }));
   if (args.command === "help") return console.log(helpText(t)), 0;
   const host = realHost();
   if (args.command === "version") return console.log(versionLine(host.compiled)), 0;
+  if (args.keep && args.command === "worker") return keepWorker(host.compiled, argv);
 
   // Flags win over env; core reads the env, so set it once here.
   if (args.port) process.env.DUCTER_PORT = String(args.port);

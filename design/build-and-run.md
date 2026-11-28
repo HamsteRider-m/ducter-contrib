@@ -161,6 +161,8 @@ server, install them as a service; then connect the Mac app.
 # on your Mac
 scripts/install.sh --linux ducter-linux            # ducter-linux/linux-x64 and linux-arm64
 scp -r ducter-linux/linux-x64 you@server:ducter    # pick the server's CPU (uname -m)
+# Windows x64, cross-compiled from the same checkout (the release builds it on ubuntu)
+scripts/install.sh --windows ducter-windows        # ducter-windows/windows-x64/ducter.exe
 
 # on the server
 sh ducter/install.sh --service   # systemd user service on 127.0.0.1:7777; ends with what's next: `ducter tailscale` in a tailnet, else a domain, Tailscale, the tunnel
@@ -233,7 +235,7 @@ it's back.
 | Command | What it does |
 |---|---|
 | `ducter up --headless` | Run as a server: no window. Binds 127.0.0.1 unless `--host` says otherwise |
-| `ducter service install \| uninstall \| status` | systemd user service with restart on failure; logs in `journalctl --user -u ducter`. With `--worker` on a Mac: the LaunchAgent `co.nowledge.ducter.worker` running `ducter worker` (login start, KeepAlive, `<dataDir>/worker.log`; D155) |
+| `ducter service install \| uninstall \| status` | systemd user service with restart on failure; logs in `journalctl --user -u ducter`. With `--worker` on a Mac: the LaunchAgent `co.nowledge.ducter.worker` running `ducter worker` (login start, KeepAlive, `<dataDir>/worker.log`; D155). With `--worker` on Windows: the per-user Scheduled Task `Ducter\Worker` (logon, LeastPrivilege, `conhost --headless`, restarted on failure; `<dataDir>\worker.log`), or the per-user Run key when Windows refuses the task, started at once and tracked by `<dataDir>\worker.pid`; status says whether it is running now (D684, #270) |
 | `ducter pair` | One-time pairing code (10 min) for any device: address, link and QR for a phone or app, and the `ducter worker` command for another computer (D83). With no public address on a server it leads with `ducter tailscale` when the machine is in a tailnet, else Cloudflare (`ducter anywhere`), `ducter domain` with the public IP and Tailscale, then the SSH tunnel; `--json` adds `reachable`, `publicIp`, `tailnet`, `tunnel` and `steps` |
 | `ducter tailscale [--remove] [--json]` | HTTPS at this machine's Tailscale name through `tailscale serve`, private to the tailnet, then a pair code (D265) |
 | `ducter domain <name> [--remove \| --print \| --no-dns-check] [--json]` | HTTPS at that name with Caddy, DNS checked first, then a pair code |

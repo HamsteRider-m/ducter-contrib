@@ -7,8 +7,8 @@ order: 3.1
 # Add a computer
 
 Your Ducter runs on one computer: your Mac, or a server. You can add more that do its tasks: a Linux server
-in the closet, a NAS, a cloud machine, another Mac. Tasks can then run there, with that
-computer's own files and its own AI agents, and you just say where: *"run it on the NAS"*.
+in the closet, a NAS, a cloud machine, another Mac, a Windows PC. Tasks can then run there, with
+that computer's own files and its own AI agents, and you just say where: *"run it on the NAS"*.
 
 A computer added this way only does tasks. It can't read your conversation or decide anything for you.
 
@@ -18,7 +18,8 @@ A computer added this way only does tasks. It can't read your conversation or de
    **For Ducter to do tasks on**. (**Add a computer for tasks** is also in
    **Settings › Where it runs**. Or just tell your partner, *"add my NAS"*, and it shows you
    the same card.)
-2. Say what kind of computer it is: **A Mac** or **A Linux server**.
+2. Say what kind of computer it is: **A Mac**, **A Linux server** or **A Windows PC**. (For a
+   Windows PC, see [A Windows PC](windows-worker.md) for Git for Windows and the PowerShell line.)
 3. Ducter shows one line. Copy it, open a terminal on that computer, paste it and press
    Return:
 
@@ -36,6 +37,8 @@ A computer added this way only does tasks. It can't read your conversation or de
 5. **Which AIs should it have?** Codex and Claude Code are already checked; tap **Install**.
    Ducter puts them in its own folder on that computer: no administrator password, nothing else
    on it changes. They arrive one by one, which takes a few minutes on a slow connection.
+   (On a Windows PC, Ducter can't install them yet: the sheet shows each one's own PowerShell
+   line, and finds it on that PC once it's installed.)
 6. Tap **Sign in** beside each one. It shows two steps. Codex: open the link on any device, then
    enter the code there; the card turns ready by itself. Claude Code: open the link and sign in
    with Claude, then paste the code that page gives you and tap **Confirm**. While it waits, the
@@ -151,7 +154,7 @@ what to do:
 | The code was already used | Choose **New code** and paste the new line. |
 | That computer can't reach your Ducter | It only needs to reach your Ducter's address, outbound. Run the check the card shows on that computer (`curl -sS -m 10 <address>/health`); if it fails, that computer's network or firewall is in the way. |
 | `curl: not found` | Install curl (on Debian or Ubuntu: `sudo apt install curl`) and paste the line again. |
-| This computer isn't supported | Ducter runs on Linux (Intel, AMD or ARM) and on a Mac with Apple silicon (M1 or later). |
+| This computer isn't supported | Ducter runs on Linux (Intel, AMD or ARM), on a Mac with Apple silicon (M1 or later), and on Windows 10/11 (x64). |
 
 To take a computer back, open its card in **Your devices** and choose **Disconnect**.
 

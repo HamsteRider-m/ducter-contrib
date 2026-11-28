@@ -19,6 +19,7 @@ import { SeedChip } from "./past.tsx";
 import { computerApart, computerOf, computers, manyComputers } from "./where.ts";
 import { TodoPick, TS } from "./todos.tsx";
 import { GhSignIn } from "./gh-signin.tsx";
+import { IS_APPLE } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -625,7 +626,8 @@ export function FolderBrowser() {
             </span>
             <span>
               <kbd>
-                ⌘<Chev cls="k-up" />
+                {IS_APPLE ? "⌘" : "Ctrl+"}
+                <Chev cls="k-up" />
               </kbd>
               {t("addfolder.keys.up")}
             </span>

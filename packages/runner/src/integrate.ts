@@ -1,7 +1,7 @@
 // Integrating a task's branch outside its worktree: merge into the base branch in the user's
 // checkout (local, reversible with git) and open a draft PR (push + gh: an outside effect).
 // Never forces anything; every refusal says what to do in plain words.
-import { existsSync, readdirSync, rmdirSync } from "node:fs";
+import { existsSync, readdirSync, rmdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { BranchChanges, CopyFacts, Place } from "@ducter/protocol";
 import { ghEnv } from "@ducter/protocol/src/tool-env.ts";
@@ -253,6 +253,27 @@ export async function unpushedCommits(wt: string, branch: string, base?: string)
 
 /** A folder's size on disk in bytes (`du -sk`), undefined when it can't be read. */
 export async function sizeOnDisk(path: string): Promise<number | undefined> {
+  // D684 (#270): Windows has no du. A bounded walk of the folder's own files, never a link's
+  // target and never more than SIZE_WALK_MAX entries (a runaway tree says "unknown", not a hang).
+  if (process.platform === "win32") {
+    let bytes = 0;
+    let seen = 0;
+    const walk = (dir: string) => {
+      for (const d of readdirSync(dir, { withFileTypes: true })) {
+        if (++seen > 50_000) throw new Error("too many");
+        const f = join(dir, d.name);
+        if (d.isSymbolicLink()) continue;
+        if (d.isDirectory()) walk(f);
+        else if (d.isFile()) bytes += statSync(f).size;
+      }
+    };
+    try {
+      walk(path);
+      return bytes;
+    } catch {
+      return undefined;
+    }
+  }
   try {
     const p = Bun.spawn(["du", "-sk", path], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
     const out = await new Response(p.stdout).text();

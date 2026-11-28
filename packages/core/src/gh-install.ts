@@ -17,6 +17,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { join } from "node:path";
 import type { GhInstallPlan } from "@ducter/protocol";
 import { toolEnv } from "@ducter/protocol/src/tool-env.ts";
+import { envGet, envSet, joinPathDirs, pathDirs } from "@ducter/protocol/src/os-env.ts";
 
 /** The gh Ducter downloads: GitHub CLI's own release, pinned, each archive's SHA-256 checked. */
 export const GH_RELEASE = {
@@ -37,9 +38,9 @@ export const toolsBin = (dataDir: string) => join(dataDir, "tools", "bin");
 export function useOwnTools(dataDir: string, env: Record<string, string | undefined> = process.env): void {
   const dir = toolsBin(dataDir);
   if (!existsSync(join(dir, "gh"))) return;
-  const parts = (env.PATH ?? "").split(":").filter(Boolean);
+  const parts = pathDirs(env);
   if (parts[0] === dir) return;
-  env.PATH = [dir, ...parts.filter((p) => p !== dir)].join(":");
+  envSet(env, "PATH", joinPathDirs([dir, ...parts.filter((p) => p !== dir)]));
 }
 
 export type GhInstallResult = { ok: true; how: GhInstallPlan["how"]; where: string; version?: string } | { ok: false; how: GhInstallPlan["how"]; where: string; reason: "network" | "install" | "unsupported"; message: string };
@@ -69,7 +70,7 @@ export function realGhInstallSys(env: Record<string, string | undefined> = proce
   return {
     platform: process.platform,
     arch: process.arch,
-    which: (cmd) => Bun.which(cmd, { PATH: env.PATH ?? "" }) ?? undefined,
+    which: (cmd) => Bun.which(cmd, { PATH: envGet(env, "PATH") ?? "" }) ?? undefined,
     async exec(argv, extra) {
       const p = Bun.spawn(argv, { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...toolEnv({ own: /^HOMEBREW_/, inherited: env }), ...(extra ?? {}) } });
       const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);

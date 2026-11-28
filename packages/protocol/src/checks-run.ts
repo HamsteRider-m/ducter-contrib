@@ -2,10 +2,12 @@
 // The child gets a small allowlisted environment (D102: no key enters it wholesale): the basics,
 // proxies and CA bundles, and nothing secret-shaped. gh and git read their own config files.
 import { homedir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import { CHECK_MAX_OUTPUT, CHECK_READ_MAX, CHECK_TIMEOUT_MS, type CheckContext, evaluate, validateCheck } from "./checks.ts";
 import type { CheckSpec } from "./index.ts";
 import { isSecretName } from "./keys.ts";
+import { WINDOWS_BASICS, delimiterOf, envGet, expandTilde, isAbs, nameIn, type OsPlatform } from "./os-env.ts";
+import { killTree } from "./which.ts";
 
 export interface CheckResult {
   ok: boolean; // it ran (a non-zero exit still counts as ran)
@@ -53,9 +55,12 @@ export async function readUpTo(stream: ReadableStream<Uint8Array>, max: number):
 const KEEP = new Set(["PATH", "HOME", "USER", "LOGNAME", "LANG", "TZ", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "CURL_CA_BUNDLE",
   "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "no_proxy", "all_proxy", "XDG_CONFIG_HOME", "GH_HOST", "GH_CONFIG_DIR"]);
 
-export function checkEnv(inherited: Record<string, string | undefined> = process.env): Record<string, string> {
+export function checkEnv(inherited: Record<string, string | undefined> = process.env, platform: OsPlatform = process.platform): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(inherited)) if (v !== undefined && (KEEP.has(k) || k.startsWith("LC_")) && !isSecretName(k)) env[k] = v;
+  for (const [k, v] of Object.entries(inherited)) {
+    if (v === undefined || isSecretName(k)) continue;
+    if (KEEP.has(k) || k.startsWith("LC_") || (platform === "win32" && nameIn(WINDOWS_BASICS, k, platform))) env[k] = v;
+  }
   env.GH_PROMPT_DISABLED = "1";
   env.NO_COLOR = "1";
   env.GIT_TERMINAL_PROMPT = "0";
@@ -63,23 +68,25 @@ export function checkEnv(inherited: Record<string, string | undefined> = process
 }
 
 /** A bare command found on PATH's absolute entries only: never the cwd, never a relative entry. */
-export function resolveOnPath(cmd: string, path: string | undefined): string | null {
+export function resolveOnPath(cmd: string, path: string | undefined, platform: OsPlatform = process.platform): string | null {
   if (/[\\/]/.test(cmd)) return null;
-  const sep = process.platform === "win32" ? ";" : ":";
-  const dirs = (path ?? "").split(sep).filter((d) => d && isAbsolute(d));
+  const sep = delimiterOf(platform);
+  const dirs = (path ?? "").split(sep).filter((d) => d && isAbs(d, platform));
   return dirs.length ? Bun.which(cmd, { PATH: dirs.join(sep) }) : null;
 }
 
 export const realExec: Exec = async (argv, { cwd, env, timeoutMs }) => {
-  const bin = resolveOnPath(argv[0]!, env.PATH);
+  // Windows spells it Path: env.PATH alone would be undefined and every check "not found".
+  const bin = resolveOnPath(argv[0]!, envGet(env, "PATH"), process.platform);
   if (!bin) throw new Error(`${argv[0]} not found`);
   const p = Bun.spawn([bin, ...argv.slice(1)], { cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-  const timer = setTimeout(() => p.kill(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => ((timedOut = true), killTree(p)), timeoutMs);
   try {
     // D483: the whole answer is read and evaluated (up to CHECK_READ_MAX); only what is passed on is cut.
     const [out, err] = await Promise.all([readUpTo(p.stdout, CHECK_READ_MAX), readUpTo(p.stderr, CHECK_MAX_OUTPUT)]);
     const exitCode = await p.exited;
-    if (p.signalCode) throw new Error(`timed out after ${Math.round(timeoutMs / 1000)} s`);
+    if (timedOut || p.signalCode) throw new Error(`timed out after ${Math.round(timeoutMs / 1000)} s`);
     // A failing command's reason is on stderr; the predicate reads stdout.
     if (out.text) return { exitCode, stdout: out.text, ...(out.truncated ? { truncated: true } : {}) };
     return { exitCode, stdout: exitCode !== 0 ? err.text : "" };
@@ -89,12 +96,12 @@ export const realExec: Exec = async (argv, { cwd, env, timeoutMs }) => {
 };
 
 /** Where checks run on this device: home and Ducter's data folder, for the path rules. */
-export function checkContext(env: Record<string, string | undefined> = process.env): CheckContext {
+export function checkContext(env: Record<string, string | undefined> = process.env, platform: OsPlatform = process.platform): CheckContext {
   const home = homedir();
-  return { home, dataDir: env.DUCTER_DATA_DIR || join(home, ".ducter") };
+  return { home, dataDir: env.DUCTER_DATA_DIR || join(home, ".ducter"), platform };
 }
 
-const tilde = (a: string, home: string) => (a === "~" ? home : a.startsWith("~/") ? home + a.slice(1) : a);
+const tilde = (a: string, home: string, platform: OsPlatform = process.platform) => expandTilde(a, home, platform);
 
 export async function runCheck(spec: CheckSpec, opts: { cwd?: string; exec?: Exec; timeoutMs?: number; ctx?: CheckContext; outputMax?: number } = {}): Promise<CheckResult> {
   const ctx: CheckContext = { ...(opts.ctx ?? checkContext()), cwd: opts.cwd };
@@ -102,9 +109,10 @@ export async function runCheck(spec: CheckSpec, opts: { cwd?: string; exec?: Exe
   if (!v.ok) return { ok: false, met: false, summary: v.error, error: v.error };
   // No shell, so nothing expands ~: do it here, as the partner wrote it (test -f ~/out/x.pdf).
   const home = ctx.home ?? homedir();
-  const argv = spec.argv.map((a, i) => (i === 0 ? a : tilde(a, home)));
+  const platform = ctx.platform ?? process.platform;
+  const argv = spec.argv.map((a, i) => (i === 0 ? a : tilde(a, home, platform)));
   try {
-    const r = await (opts.exec ?? realExec)(argv, { cwd: spec.cwd ? tilde(spec.cwd, home) : opts.cwd, env: checkEnv(), timeoutMs: opts.timeoutMs ?? CHECK_TIMEOUT_MS });
+    const r = await (opts.exec ?? realExec)(argv, { cwd: spec.cwd ? tilde(spec.cwd, home, platform) : opts.cwd, env: checkEnv(process.env, platform), timeoutMs: opts.timeoutMs ?? CHECK_TIMEOUT_MS });
     const e = evaluate(spec.succeedWhen, r.exitCode, r.stdout, r.truncated);
     const failed = !e.met && spec.failWhen ? evaluate(spec.failWhen, r.exitCode, r.stdout, r.truncated).met : false;
     return { ok: true, met: e.met, ...(failed ? { failed } : {}), summary: e.summary, ...(e.unreadable && !failed ? { unreadable: e.unreadable } : {}), exitCode: r.exitCode, output: r.stdout.slice(0, opts.outputMax ?? 4096) };

@@ -24,6 +24,7 @@ export const GIT_LOGIN_CODE_MS = 45_000;
 
 import type { GitLoginState, GitLoginWhy } from "./index.ts";
 import { spawnNow } from "./which.ts";
+import { killTree } from "./which.ts";
 export type { GhInstallPlan, GitLoginState, GitLoginWhere, GitLoginWhy } from "./index.ts";
 export { TOKEN_NEW_URL } from "./index.ts";
 
@@ -46,7 +47,7 @@ export const realGhRun: GhRun = async (args, o) => {
     p.stdin.end();
   }
   let timedOut = false;
-  const stop = () => p.kill();
+  const stop = () => killTree(p);
   const timer = setTimeout(() => ((timedOut = true), stop()), o.timeoutMs);
   o.signal?.addEventListener("abort", stop, { once: true });
   const read = async (s: ReadableStream<Uint8Array>, each?: (c: string) => void) => {

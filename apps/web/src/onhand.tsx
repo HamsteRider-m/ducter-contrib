@@ -48,6 +48,7 @@ import { prOf } from "@ducter/protocol/src/pr-state.ts";
 import { ListBoard, BoardViews, LIST_FROM, listRows, listTasks, readMode, truthState, writeMode, type BulkAsk } from "./onhand-list.tsx";
 import { cutAtWord } from "@ducter/protocol";
 import { DEFAULT_PARTNER } from "@ducter/protocol/src/partners.ts";
+import { IS_APPLE } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -1335,8 +1336,14 @@ export function walk(by: number) {
 }
 
 /** D456: ⌃1–⌃9 open the first to ninth task of On hand, from anywhere (the composer included). */
+export function nthKeyOn(e: Pick<KeyboardEvent, "ctrlKey" | "altKey" | "metaKey" | "shiftKey">, isApple = IS_APPLE): boolean {
+  // D684 (#270): off a Mac Ctrl+1/2 belong to the app's levels (and the browser's tabs), so
+  // the nth task is Alt+1–9; on a Mac it stays ⌃1–⌃9.
+  return isApple ? e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey : e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+}
+
 export function nthKey(e: KeyboardEvent) {
-  if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || A.sheet || A.live) return;
+  if (!nthKeyOn(e) || A.sheet || A.live) return;
   const n = /^Digit([1-9])$/.exec(e.code)?.[1];
   if (!n) return;
   const id = walkOrder("")[Number(n) - 1];

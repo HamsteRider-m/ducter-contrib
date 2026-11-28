@@ -17,6 +17,7 @@ import { currentLens, lensGroups, lensName, lensOn, LensColumn, OnHandList, Peek
 import type { Task } from "./store.ts";
 import { closeKeep, K, KeepRail } from "./keep.tsx";
 import { cutAtWord } from "@ducter/protocol";
+import { keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -43,7 +44,7 @@ export function FillButton({ level }: { level: "onhand" | "task" }) {
   if (!can) return null;
   const label = fill ? t("pane.beside") : t("pane.fill");
   return (
-    <button class="plus fill" aria-label={label} title={level === "onhand" ? `${label} (⌘2)` : label} onClick={() => A.fill(!fill)}>
+    <button class="plus fill" aria-label={label} title={level === "onhand" ? `${label} (${keyHint("⌘2")})` : label} onClick={() => A.fill(!fill)}>
       <Spread out={!fill} />
     </button>
   );
@@ -152,7 +153,7 @@ export function Board() {
     <>
       <FullTop>
         {/* 新建 / New task: a quiet text button, never a floating one (D128). */}
-        <NavBtn label={t("newtask.button")} about={`${t("newtask.button")} (⌘N)`} glyph={<PlusMark />} onClick={() => A.openNewTask()} />
+        <NavBtn label={t("newtask.button")} about={`${t("newtask.button")} (${keyHint("⌘N")})`} glyph={<PlusMark />} onClick={() => A.openNewTask()} />
       </FullTop>
       <main class="scroll board">
         {nothing ? (

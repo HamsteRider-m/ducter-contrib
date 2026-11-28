@@ -6,6 +6,8 @@
 // pixel size and a ~16 px preview), and the key that lets an <img> fetch it without a header
 // (GET /media/<id>?k=<key>; a key is an HMAC of the id with the home's own secret).
 
+import { isAbs } from "./os-env.ts";
+
 /** The image types every client shows and every agent that sees images reads. */
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
@@ -530,16 +532,18 @@ export function fileLinkPath(href: unknown): string | undefined {
   if (!s || s.length > 4096) return undefined;
   if (/^file:/i.test(s)) {
     s = s.replace(/^file:(\/\/(localhost)?)?/i, "");
-    if (!s.startsWith("/")) return undefined;
-  } else if (!s.startsWith("/") && !s.startsWith("~/")) return undefined;
+    // file:///C:/x is a Windows drive with the URL's own leading slash.
+    if (/^\/[A-Za-z]:[\\/]/.test(s)) s = s.slice(1);
+    if (!s.startsWith("/") && !isAbs(s, "win32")) return undefined;
+  } else if (!s.startsWith("/") && !s.startsWith("~/") && !s.startsWith("~\\") && !isAbs(s, "win32")) return undefined;
   if (s.startsWith("//")) return undefined; // a protocol-relative web address
   s = s.replace(/[?#].*$/, "");
   try {
     s = decodeURIComponent(s);
   } catch {}
-  if (s.includes("\0") || s === "/" || s === "~/") return undefined;
+  if (s.includes("\0") || s === "/" || s === "~/" || s === "~\\") return undefined;
   return s;
 }
 
-/** The name a linked file goes by before the home answers (its last path segment). */
-export const fileLinkName = (path: string): string => path.replace(/\/+$/, "").split("/").pop() || path;
+/** The name a linked file goes by before the home answers (its last path segment, either separator). */
+export const fileLinkName = (path: string): string => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path;

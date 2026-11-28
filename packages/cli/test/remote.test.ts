@@ -1,13 +1,13 @@
 // Server-mode helpers: the systemd unit, the tunnel line, the pair link, the devices list. No systemd, no network.
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { plainStyle } from "../src/doctor.ts";
 import { translator } from "../src/i18n.ts";
 import { openDeviceAuth } from "@ducter/core/src/auth.ts";
 import type { Tailnet } from "../src/tailscale.ts";
-import { cmdDevices, cmdPair, cmdService, ducterCommand, formatDevices, isLoopback, launchAgentPath, launchdWorkerPlist, pairLink, publicUrl, servicePath, systemdUnit, tunnelCommand, WORKER_LABEL } from "../src/remote.ts";
+import { cmdDevices, cmdPair, cmdService, ducterCommand, formatDevices, isLoopback, launchAgentPath, launchdWorkerPlist, pairLink, publicUrl, servicePath, systemdUnit, taskXml, tunnelCommand, WIN_RUN_KEY, WIN_RUN_VALUE, winPidFile, windowsTaskUser, WORKER_LABEL } from "../src/remote.ts";
 import { refusedExit, EXIT_REFUSED } from "../src/worker.ts";
 import type { Host } from "../src/doctor.ts";
 
@@ -263,6 +263,8 @@ describe("service install --worker on a Mac (launchd)", () => {
     expect(launchdWorkerPlist({ execStart: ["/a&b"], dataDir: "/d", path: "/p", home: "/h" })).toContain("<string>/a&amp;b</string>");
     // Refused by the main: exit 0 under launchd (not started again), 3 under systemd.
     expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "launchd" })).toBe(0);
+    expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "task" })).toBe(0); // the Windows task
+    expect(refusedExit(EXIT_REFUSED, { DUCTER_SUPERVISOR: "run" })).toBe(0); // the Run-key loop
     expect(refusedExit(EXIT_REFUSED, {})).toBe(EXIT_REFUSED);
     expect(refusedExit(1, { DUCTER_SUPERVISOR: "launchd" })).toBe(1);
   });
@@ -318,4 +320,240 @@ describe("service install --worker on a Mac (launchd)", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+test("Windows worker PATH (D684, #270): ';'-joined, no ':' glue, Git and the user's agent folders", () => {
+  const p = servicePath({ Path: "C:\\Windows;C:\\Tools", APPDATA: "C:\\Users\\u\\AppData\\Roaming", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", ProgramFiles: "C:\\Program Files" }, "C:\\Users\\u", ["C:\\login\\bin"], "win32");
+  expect(p).toBe("C:\\Windows;C:\\Tools;C:\\login\\bin;C:\\Users\\u\\.local\\bin;C:\\Users\\u\\.bun\\bin;C:\\Users\\u\\AppData\\Roaming\\npm;C:\\Users\\u\\AppData\\Local\\Programs\\Ducter;C:\\Program Files\\Git\\cmd;C:\\Program Files\\nodejs");
+  expect(p).not.toContain(":C:");
+});
+
+describe("Windows worker service (D684, #270)", () => {
+  const tmpData = () => {
+    const d = mkdtempSync(join(tmpdir(), "ducter-win-task-"));
+    writeFileSync(join(d, "worker.json"), JSON.stringify({ url: "https://h.example.com", token: "t", deviceId: "d", persona: "Ducter", name: "pc" }));
+    return d;
+  };
+  // A host whose task's worker "came up": the --log first line names pid 4242 and tasklist finds it.
+  const upHost = (over: Record<string, unknown> = {}) =>
+    ({ which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      read: (path: string) => (path.endsWith("worker.log") ? "ducter 0.1.105 (win32-x64, pid 4242)\n" : undefined),
+      run: async (argv: string[]) => {
+        if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+        if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+        return { code: 0, stdout: "" };
+      },
+      ...over }) as unknown as Host;
+
+  test("taskXml: a logon trigger for this user, least privilege, restart, conhost --headless, no HighestAvailable", () => {
+    const xml = taskXml({ exe: "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter\\ducter.exe", dataDir: "C:\\Users\\u\\.ducter", user: "PC\\u", systemRoot: "C:\\Windows" });
+    expect(xml).toContain("<LogonTrigger>");
+    expect(xml).toContain("<UserId>PC\\u</UserId>");
+    expect(xml).toContain("<LogonType>InteractiveToken</LogonType>");
+    expect(xml).toContain("<RunLevel>LeastPrivilege</RunLevel>");
+    expect(xml).not.toContain("HighestAvailable");
+    expect(xml).toContain("<RestartOnFailure>");
+    expect(xml).toContain("<Interval>PT1M</Interval>");
+    expect(xml).toContain("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>");
+    expect(xml).toContain("<Hidden>true</Hidden>");
+    expect(xml).toContain("<Command>C:\\Windows\\System32\\conhost.exe</Command>");
+    expect(xml).toContain("--headless");
+    expect(xml).toContain('--log "C:\\Users\\u\\.ducter\\worker.log"');
+    expect(xml).toContain('worker --data-dir "C:\\Users\\u\\.ducter" --supervisor task');
+    expect(xml).toContain("--log");
+  });
+
+  test("install registers the task, runs it, and verifies the worker came up (never claims Ready)", async () => {
+    const dir = tmpData();
+    const calls: string[][] = [];
+    const host = {
+      ...upHost({
+        run: async (argv: string[]) => {
+          calls.push(argv);
+          if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u" });
+      expect(code).toBe(0);
+      expect(calls.map((c) => c.slice(0, 3))).toContainEqual(["schtasks", "/Create", "/TN"]);
+      expect(calls.map((c) => c.slice(0, 3))).toContainEqual(["schtasks", "/Run", "/TN"]);
+      expect(existsSync(join(dir, "worker-task.xml"))).toBe(true);
+      expect(out.join("\n")).toContain("This PC does tasks");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("install says plainly when the task registered but the worker did not come up (267011)", async () => {
+    const dir = tmpData();
+    const host = {
+      ...upHost({
+        read: () => undefined, // the worker's --log first line never appears
+        run: async (argv: string[]) => {
+          if (argv[0] === "tasklist") return { code: 1, stdout: "" };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Ready\nLast Result: 267011\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u", upWaitMs: 300 });
+      expect(code).toBe(1);
+      expect(out.join("\n")).toContain("didn't come up");
+      expect(out.join("\n")).toContain("267011");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("status reads the task, or says whether the Run-key worker is running now", async () => {
+    const dir = tmpData();
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    const host = (task: { code: number; stdout: string }, pid: string | undefined) =>
+      ({ which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+        run: async (argv: string[]) => {
+          if (argv[0] === "schtasks") return task;
+          if (argv[0] === "reg") return { code: 0, stdout: `${WIN_RUN_VALUE}    REG_SZ    ...` };
+          if (argv[0] === "tasklist") return pid ? { code: 0, stdout: `"conhost.exe","${pid}","Console","1","8,202 K"\n` } : { code: 1, stdout: "" };
+          return { code: 0, stdout: "" };
+        } }) as unknown as Host;
+    try {
+      expect(await cmdService({ t: en, style: plainStyle, host: host({ code: 0, stdout: "Status: Running\n" }, undefined), dataDir: dir, port: 7777, worker: true, rest: ["status"], platform: "win32" })).toBe(0);
+      expect(out.join("\n")).toContain("Worker: Running");
+      out.length = 0;
+      writeFileSync(winPidFile(dir), "4242\n");
+      expect(await cmdService({ t: en, style: plainStyle, host: host({ code: 1, stdout: "" }, "4242"), dataDir: dir, port: 7777, worker: true, rest: ["status"], platform: "win32" })).toBe(0);
+      expect(out.join("\n")).toContain("running now");
+      out.length = 0;
+      expect(await cmdService({ t: en, style: plainStyle, host: host({ code: 1, stdout: "" }, undefined), dataDir: dir, port: 7777, worker: true, rest: ["status"], platform: "win32" })).toBe(1);
+      expect(out.join("\n")).toContain("not running now");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("windowsTaskUser: whoami's SID, never WORKGROUP\\user; COMPUTERNAME is the fallback", async () => {
+    const sid = '"thinkpad-amd\\weygu","S-1-5-21-1234567890-1234-1001"\n';
+    const sidHost = { run: async (argv: string[]) => (argv[0] === "whoami" ? { code: 0, stdout: sid } : { code: 1, stdout: "" }) } as unknown as Host;
+    expect(await windowsTaskUser(sidHost)).toBe("S-1-5-21-1234567890-1234-1001");
+    const seen: string[][] = [];
+    const failed = { run: async (argv: string[]) => (seen.push(argv), { code: 1, stdout: "" }) } as unknown as Host;
+    const saved = { d: process.env.USERDOMAIN, n: process.env.USERNAME, c: process.env.COMPUTERNAME };
+    try {
+      process.env.USERDOMAIN = "WORKGROUP";
+      process.env.USERNAME = "weygu";
+      process.env.COMPUTERNAME = "thinkpad-amd";
+      expect(await windowsTaskUser(failed)).toBe("thinkpad-amd\\weygu");
+      process.env.USERDOMAIN = "corp";
+      expect(await windowsTaskUser(failed)).toBe("corp\\weygu");
+      expect(seen[0]).toEqual(["whoami", "/user", "/fo", "csv", "/nh"]);
+    } finally {
+      if (saved.d === undefined) delete process.env.USERDOMAIN; else process.env.USERDOMAIN = saved.d;
+      if (saved.n === undefined) delete process.env.USERNAME; else process.env.USERNAME = saved.n;
+      if (saved.c === undefined) delete process.env.COMPUTERNAME; else process.env.COMPUTERNAME = saved.c;
+    }
+  });
+
+  test("install writes the account's SID into the task XML (no WORKGROUP)", async () => {
+    const dir = tmpData();
+    const calls: string[][] = [];
+    const host = {
+      ...upHost({
+        run: async (argv: string[]) => {
+          calls.push(argv);
+          if (argv[0] === "whoami") return { code: 0, stdout: '"thinkpad-amd\\weygu","S-1-5-21-9-1001"\n' };
+          if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      expect(await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32" })).toBe(0);
+      const xml = readFileSync(join(dir, "worker-task.xml"), "utf16le");
+      expect(xml).toContain("<UserId>S-1-5-21-9-1001</UserId>");
+      expect(xml).not.toContain("WORKGROUP");
+      expect(calls.some((c) => c[0] === "whoami")).toBe(true);
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a refused task falls back to the Run key, starts it now, and records the pid", async () => {
+    const dir = tmpData();
+    const calls: string[][] = [];
+    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      run: async (argv: string[]) => {
+        calls.push(argv);
+        if (argv[0] === "schtasks" && argv[1] === "/Create") return { code: 1, stdout: "ERROR: No mapping between account names and security IDs was done." };
+        if (argv[0] === "cmd") {
+          // The real --keep supervisor writes worker.pid as it starts: say the same here.
+          writeFileSync(winPidFile(dir), "4242\n");
+          return { code: 0, stdout: "" };
+        }
+        if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+        return { code: 0, stdout: "" };
+      } } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u" });
+      expect(code).toBe(0);
+      const reg = calls.find((c) => c[0] === "reg" && c[1] === "add");
+      expect(reg).toBeDefined();
+      expect(reg!.join(" ")).toContain("DucterWorker");
+      expect(reg!.join(" ")).toContain("--keep");
+      expect(reg!.join(" ")).toContain("--supervisor task");
+      // Started the same command now, detached.
+      const started = calls.find((c) => c[0] === "cmd" && c[1] === "/c")!;
+      expect(started[2]).toContain("start \"\" /b");
+      expect(started[2]).toContain("--keep");
+      expect(readFileSync(winPidFile(dir), "utf8").trim()).toBe("4242");
+      expect(out.join("\n")).toContain("Started now");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("uninstall taskkills /T the recorded Run-key tree and removes the key", async () => {
+    const dir = tmpData();
+    writeFileSync(winPidFile(dir), "4242\n");
+    const calls: string[][] = [];
+    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      run: async (argv: string[]) => (calls.push(argv), { code: 0, stdout: "" }) } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      expect(await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["uninstall"], platform: "win32" })).toBe(0);
+      expect(calls).toContainEqual(["taskkill", "/T", "/F", "/PID", "4242"]);
+      expect(calls).toContainEqual(["reg", "delete", WIN_RUN_KEY, "/v", WIN_RUN_VALUE, "/f"]);
+      expect(existsSync(winPidFile(dir))).toBe(false);
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
 });

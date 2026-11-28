@@ -16,9 +16,10 @@
 // Claude Code and Codex find a working one. worker-mem.ts puts the link there and takes it away.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix, win32 } from "node:path";
 import { DSH_APP_CLI, dshAppPaths, dshCredentialsFile } from "@ducter/protocol/src/dsh.ts";
 import { ANTIGRAVITY } from "@ducter/protocol/src/harness-facts.ts";
+import { delimiterOf, envGet, envSet, expandTilde, isAbs, joinPathDirs, pathDirs, type OsPlatform } from "@ducter/protocol/src/os-env.ts";
 
 export interface AgentPathFs {
   exists(p: string): boolean;
@@ -61,10 +62,12 @@ const byVersionDesc = (a: string, b: string) => {
 };
 
 /** The usual per-user places agents land (source 2), only those that exist. */
-export function userAgentDirs(o: { home?: string; env?: Record<string, string | undefined>; fs?: AgentPathFs } = {}): string[] {
+export function userAgentDirs(o: { home?: string; env?: Record<string, string | undefined>; fs?: AgentPathFs; platform?: OsPlatform } = {}): string[] {
   const home = o.home ?? homedir();
   const env = o.env ?? process.env;
   const fs = o.fs ?? realFs;
+  const platform = o.platform ?? process.platform;
+  if (platform === "win32") return windowsAgentDirs(home, env, fs);
   const dirs: string[] = [join(home, ".local", "bin")];
   // npm's own prefix setting, then the common hand-made one.
   const rc = fs.read(join(home, ".npmrc")) ?? "";
@@ -90,16 +93,50 @@ export function userAgentDirs(o: { home?: string; env?: Record<string, string | 
   return [...new Set(dirs)].filter((d) => fs.exists(d));
 }
 
+/**
+ * D684 (#270): native Windows' own per-user places. Claude Code's native installer lands in
+ * %USERPROFILE%\.local\bin, Bun in %USERPROFILE%\.bun\bin, npm's global shims in %APPDATA%\npm,
+ * Ducter's own bundle in %LOCALAPPDATA%\Programs\Ducter, and Git for Windows (the one prerequisite)
+ * puts git.exe in %ProgramFiles%\Git\cmd. Homebrew and /usr/local have no meaning here.
+ */
+function windowsAgentDirs(home: string, env: Record<string, string | undefined>, fs: AgentPathFs): string[] {
+  const w = win32.join;
+  const appData = envGet(env, "APPDATA", "win32") || w(home, "AppData", "Roaming");
+  const localAppData = envGet(env, "LOCALAPPDATA", "win32") || w(home, "AppData", "Local");
+  const programFiles = envGet(env, "ProgramFiles", "win32") || "C:\\Program Files";
+  const dirs: string[] = [w(home, ".local", "bin"), w(home, ".bun", "bin"), w(appData, "npm")];
+  const rc = fs.read(w(home, ".npmrc")) ?? "";
+  const raw = /^\s*prefix\s*=\s*(.+?)\s*$/m.exec(rc)?.[1];
+  const prefix = raw ? expandTilde(raw, home, "win32") : undefined;
+  if (envGet(env, "NPM_CONFIG_PREFIX", "win32")) dirs.push(envGet(env, "NPM_CONFIG_PREFIX", "win32")!);
+  if (prefix) dirs.push(prefix);
+  // nvm-windows: the symlink folder is the one that holds node.exe and the npm shims.
+  for (const k of ["NVM_SYMLINK", "NVM_HOME"]) {
+    const v = envGet(env, k, "win32");
+    if (v) dirs.push(v);
+  }
+  dirs.push(
+    w(localAppData, "Programs", "Ducter"),
+    w(localAppData, "Programs", "nodejs"),
+    w(programFiles, "Git", "cmd"),
+    w(programFiles, "nodejs"),
+    w(localAppData, "pnpm"),
+    w(home, ".kimi-code", "bin"),
+    w(home, ".opencode", "bin"),
+  );
+  return [...new Set(dirs)].filter((d) => fs.exists(d));
+}
+
 /** The login shell's PATH (source 1) as last captured, or none. */
-export function savedLoginPath(dataDir: string, fs: AgentPathFs = realFs): string[] {
-  return (fs.read(loginPathFile(dataDir)) ?? "").trim().split(":").filter((p) => p.startsWith("/"));
+export function savedLoginPath(dataDir: string, fs: AgentPathFs = realFs, platform: OsPlatform = process.platform): string[] {
+  return (fs.read(loginPathFile(dataDir)) ?? "").trim().split(delimiterOf(platform)).filter((p) => p && isAbs(p, platform));
 }
 
 /** Pulls the PATH a login shell prints between the markers (an rc file may print anything around it). */
-export function parseLoginPath(out: string): string[] | undefined {
+export function parseLoginPath(out: string, platform: OsPlatform = process.platform): string[] | undefined {
   const m = /__DUCTER_PATH__(.*?)__DUCTER_END__/s.exec(out);
   if (!m) return undefined;
-  return m[1]!.trim().split(":").filter((p) => p.startsWith("/"));
+  return m[1]!.trim().split(delimiterOf(platform)).filter((p) => p && isAbs(p, platform));
 }
 
 /**
@@ -107,7 +144,10 @@ export function parseLoginPath(out: string): string[] | undefined {
  * nvm puts itself, returns early for a non-interactive shell). Bounded at 8 s; undefined when the
  * shell fails or prints no markers. Never throws.
  */
-export async function captureLoginPath(o: { shell?: string; run: (argv: string[], timeoutMs: number) => Promise<{ code: number; out: string }> }): Promise<string[] | undefined> {
+export async function captureLoginPath(o: { shell?: string; run: (argv: string[], timeoutMs: number) => Promise<{ code: number; out: string }>; platform?: OsPlatform }): Promise<string[] | undefined> {
+  // D684 (#270): never a login shell on Windows. `bash` there is usually WSL's System32
+  // bash.exe, whose PATH is a Linux one; a normal logon has no $SHELL at all.
+  if ((o.platform ?? process.platform) === "win32") return undefined;
   const shell = o.shell || process.env.SHELL || "/bin/sh";
   try {
     const r = await o.run([shell, "-lic", 'printf "__DUCTER_PATH__%s__DUCTER_END__" "$PATH"'], 8000);
@@ -117,10 +157,10 @@ export async function captureLoginPath(o: { shell?: string; run: (argv: string[]
   }
 }
 
-export function saveLoginPath(dataDir: string, dirs: string[]): void {
+export function saveLoginPath(dataDir: string, dirs: string[], platform: OsPlatform = process.platform): void {
   try {
     mkdirSync(dirname(loginPathFile(dataDir)), { recursive: true });
-    writeFileSync(loginPathFile(dataDir), dirs.join(":") + "\n");
+    writeFileSync(loginPathFile(dataDir), dirs.join(delimiterOf(platform)) + "\n");
   } catch {
     /* a read-only data folder: the worker still widens from the usual places */
   }
@@ -131,28 +171,31 @@ export function saveLoginPath(dataDir: string, dirs: string[]): void {
  * login shell's, then the usual places, then Ducter's tools folder; each once, in that order.
  * D386: Ducter's preferred nmem folder first, while it holds its link.
  */
-export function agentPath(o: { dataDir: string; env?: Record<string, string | undefined>; home?: string; fs?: AgentPathFs; login?: string[] }): string {
+export function agentPath(o: { dataDir: string; env?: Record<string, string | undefined>; home?: string; fs?: AgentPathFs; login?: string[]; platform?: OsPlatform }): string {
   const env = o.env ?? process.env;
   const fs = o.fs ?? realFs;
+  const platform = o.platform ?? process.platform;
   // D386: Ducter's own nmem ahead, only while its link is there (a link to nothing is no link).
-  const prefer = toolsPreferBin(o.dataDir);
+  const w = platform === "win32" ? win32 : posix;
+  const prefer = w.join(o.dataDir, "tools", "prefer");
   const parts = [
-    ...(fs.exists(join(prefer, "nmem")) ? [prefer] : []),
-    ...(env.PATH ?? "").split(":").filter((p) => p !== prefer),
-    ...(o.login ?? savedLoginPath(o.dataDir, fs)),
-    ...userAgentDirs({ ...(o.home ? { home: o.home } : {}), env, fs }),
-    toolsNodeBin(o.dataDir),
-    toolsOwnBin(o.dataDir),
+    ...(fs.exists(w.join(prefer, platform === "win32" ? "nmem.exe" : "nmem")) ? [prefer] : []),
+    ...pathDirs(env, platform).filter((p) => p !== prefer),
+    ...(o.login ?? savedLoginPath(o.dataDir, fs, platform)),
+    ...userAgentDirs({ ...(o.home ? { home: o.home } : {}), env, fs, platform }),
+    w.join(o.dataDir, "tools", "node", "bin"),
+    w.join(o.dataDir, "tools", "bin"),
   ];
-  return [...new Set(parts.filter(Boolean))].join(":");
+  return joinPathDirs(parts.filter(Boolean), platform);
 }
 
 /** Sets env.PATH to agentPath (so Bun.which, every probe and every task's spawn see the same). */
 export function widenAgentPath(o: Parameters<typeof agentPath>[0] & { env?: Record<string, string | undefined> }): boolean {
   const env = o.env ?? process.env;
+  const platform = o.platform ?? process.platform;
   const next = agentPath(o);
-  if (next === env.PATH) return false;
-  env.PATH = next;
+  if (next === envGet(env, "PATH", platform)) return false;
+  envSet(env, "PATH", next, platform);
   return true;
 }
 

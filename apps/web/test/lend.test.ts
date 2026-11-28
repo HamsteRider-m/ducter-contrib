@@ -96,6 +96,7 @@ describe("the sheet's steps", () => {
       expect(zh.t(h.back)).not.toBe(zh.t(h.title, "Ducter"));
     }
     expect(at({ kind: "mac", awaiting: true })).toEqual({ back: "lend.title", title: "lend.title.mac" });
+    expect(at({ kind: "windows", awaiting: true })).toEqual({ back: "lend.title", title: "lend.title.windows" });
   });
 
   test("no address: the step that offers From outside", () => {
@@ -108,6 +109,9 @@ describe("the sheet's steps", () => {
     const devices = [{ id: "d1", name: "Build box", kind: "server", home: false, state: "awake", platform: "linux-x64", harnesses: [{ harness: "claude-code", installed: true, loggedIn: true }, { harness: "codex", installed: true, loggedIn: false }], abilities: [] }] as any;
     expect(arrived(f, devices)).toEqual({ id: "d1", name: "Build box", os: "linux", arch: "x64", agents: ["claude-code"] });
     expect(arrived(f, [])).toEqual({ id: "d1", name: "nas", agents: [] }); // before Devices has it
+    // D684 (#270): a win32 hello is a Windows PC, never "another kind".
+    const win = [{ ...devices[0], id: "d2", name: "thinkpad", platform: "win32-x64" }] as any;
+    expect(arrived({ ...f, device: "d2", name: "thinkpad" }, win)).toEqual({ id: "d2", name: "thinkpad", os: "windows", arch: "x64", agents: ["claude-code"] });
   });
 });
 
@@ -121,6 +125,18 @@ describe("in the app", () => {
     A.receive({ ...waiting, line: undefined, state: "here", device: "d1", name: "nas" } as any);
     expect(lendStep(A.lend!, NOW)).toBe("here");
     A.lend = undefined;
+  });
+
+  test("the third kind is a Windows PC: its words, its line and its Git requirement (D684, #270)", () => {
+    const sheet = src("lend.tsx");
+    expect(sheet).toContain('A.lendAsk("windows")');
+    expect(sheet).toContain('t("lend.kind.windows")');
+    expect(sheet).toContain('t("lend.windows.git")');
+    expect(sheet).toContain("f.lineWindows");
+    expect(sheet).toContain("f.checkWindows");
+    expect(strings("zh").t("lend.kind.windows")).toBe("一台 Windows 电脑");
+    expect(strings("en").t("lend.kind.windows")).toBe("A Windows PC");
+    expect(strings("zh").t("lend.step.paste.windows")).toBe("粘到它的 PowerShell 里");
   });
 
   test("one 加一台设备 row in 你的设备's list, the sheet replaces the list, the card opens it (D358)", () => {

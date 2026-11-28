@@ -35,6 +35,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
+import { envGet, envSet } from "@ducter/protocol/src/os-env.ts";
 
 export const MEM_PACKAGE = "nmem-cli";
 export const MEM_INSTALL_MS = 10 * 60_000;
@@ -127,9 +128,10 @@ export function extraBins(sys: MemSys): string[] {
 /** The `nmem` this process would run: on PATH, else in one of the usual user folders. */
 export function findNmem(env: Record<string, string | undefined>, sys: MemSys): string | undefined {
   if (env.NMEM_CLI_PATH && sys.exists(env.NMEM_CLI_PATH)) return env.NMEM_CLI_PATH;
-  const onPath = sys.which("nmem", env.PATH ?? "");
+  const nmem = sys.platform === "win32" ? "nmem.exe" : "nmem";
+  const onPath = sys.which(nmem, envGet(env, "PATH", sys.platform) ?? "");
   if (onPath) return onPath;
-  for (const d of extraBins(sys)) if (sys.exists(join(d, "nmem"))) return join(d, "nmem");
+  for (const d of extraBins(sys)) if (sys.exists(join(d, nmem))) return join(d, nmem);
   return undefined;
 }
 
@@ -160,7 +162,7 @@ export function copyOf(path: string, sys: MemSys): MemCopy {
 /** A command by name: on PATH, in the user's own bin folders, or where the system keeps it. */
 export function toolOf(cmd: string, env: Record<string, string | undefined>, sys: MemSys): string | undefined {
   const sysDirs = sys.platform === "darwin" ? ["/opt/homebrew/bin", "/usr/local/bin"] : ["/usr/local/bin", "/usr/bin"];
-  return sys.which(cmd, env.PATH ?? "") ?? [...extraBins(sys), ...sysDirs].map((d) => join(d, cmd)).find(sys.exists);
+  return sys.which(cmd, envGet(env, "PATH", sys.platform) ?? "") ?? [...extraBins(sys), ...sysDirs].map((d) => join(d, cmd)).find(sys.exists);
 }
 
 /** The python a quick question asks about pip (`python3`, or a pip copy's own python). */
@@ -241,7 +243,7 @@ export function updatePlan(copy: MemCopy, env: Record<string, string | undefined
 export function installPlan(env: Record<string, string | undefined>, sys: MemSys, facts: MemFacts = {}): MemPlan | undefined {
   const iso = isolatedInstall(env, sys, facts);
   if (iso) return iso;
-  const py = sys.which("python3", env.PATH ?? "");
+  const py = sys.which("python3", envGet(env, "PATH", sys.platform) ?? "");
   if (py && facts.python?.[py] === "ok") return { steps: [{ argv: [py, "-m", "pip", "install", "--user", "--disable-pip-version-check", MEM_PACKAGE] }], how: "pip" };
   return undefined;
 }
@@ -296,6 +298,7 @@ export function connectLinkFrom(text: string): string | undefined {
 
 /** Adds a folder to this process's PATH (front), once; later spawns find the new `nmem`. */
 export function joinPath(env: Record<string, string | undefined>, dir: string) {
-  const parts = (env.PATH ?? "").split(delimiter).filter(Boolean);
-  if (!parts.includes(dir)) env.PATH = [dir, ...parts].join(delimiter);
+  const platform = (globalThis as { process?: { platform?: string } }).process?.platform ?? "linux";
+  const parts = (envGet(env, "PATH", platform) ?? "").split(delimiter).filter(Boolean);
+  if (!parts.includes(dir)) envSet(env, "PATH", [dir, ...parts].join(delimiter), platform);
 }

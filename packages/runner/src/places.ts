@@ -15,11 +15,10 @@ import { ducterDataRefusal, ducterFolder, isDucterData, markDucterFolder } from 
 import { cloneRepo, cloneTarget } from "@ducter/protocol/src/clone.ts";
 import { cutAtWordEnd } from "@ducter/protocol/src/names.ts";
 import { fallbackBranch } from "./branch-name.ts";
+import { expandTilde, isInside } from "@ducter/protocol/src/os-env.ts";
 
 export function expandHome(p: string): string {
-  if (p === "~") return homedir();
-  if (p.startsWith("~/")) return join(homedir(), p.slice(2));
-  return p;
+  return expandTilde(p, homedir());
 }
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
@@ -291,7 +290,7 @@ export async function provisionPlace(r: ResolvedPlace): Promise<void> {
     }
     const top = await git(p.repoPath, ["rev-parse", "--show-toplevel"]);
     if (!top.ok) throw new PlaceError("no_repo", p.repoPath, `not a git repository: ${p.repoPath}`);
-    if (r.folder && r.cwd.startsWith(r.folder + "/")) markDucterFolder(r.folder);
+    if (r.folder && inDucterFolder(r.cwd, r.folder)) markDucterFolder(r.folder);
     mkdirSync(join(r.cwd, ".."), { recursive: true });
     // D157: moved here from another computer: the pushed branch is the work (E3).
     if (r.fetch && p.branch) {
@@ -335,9 +334,21 @@ export const LOCK_WAIT_MS = 400;
 /** A lock older than this, with no git running, was left by a git that died: cleared by itself. */
 export const STALE_LOCK_MS = 10 * 60_000;
 
+/** D684 (#270): is a working folder inside the Ducter folder (the marker's rule), by the platform's paths. */
+export function inDucterFolder(cwd: string, folder: string, platform: NodeJS.Platform | string = process.platform): boolean {
+  return isInside(cwd, folder, platform);
+}
+
 /** Is a git running on this computer now (whatever lock it holds is never cleared)? */
-export async function gitRunning(): Promise<boolean> {
+export async function gitRunning(platform: NodeJS.Platform | string = process.platform): Promise<boolean> {
   try {
+    // Windows has no pgrep: tasklist's CSV names git.exe while one runs.
+    if (platform === "win32") {
+      const p = Bun.spawn(["tasklist", "/FI", "IMAGENAME eq git.exe", "/FO", "CSV", "/NH"], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
+      const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
+      if (code !== 0) return true;
+      return /"git\.exe"/i.test(out);
+    }
     const p = Bun.spawn(["pgrep", "-x", "git"], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
     const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
     if (code > 1) return true; // pgrep itself failed: assume one is, and never clear
