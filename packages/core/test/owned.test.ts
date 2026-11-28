@@ -92,6 +92,9 @@ test("hel's evening: CI's end and a review comment on the task's own PR wake it 
   await work.owned.sweep();
   expect(sent.length).toBe(1); // nothing new, nothing said
   expect(log.read({ stream: "task:b7", kinds: ["owned_news"] }).length).toBe(2);
+  // D677: what was told is also facts, so the opened task says it in the person's words.
+  const told = log.read({ stream: "task:b7", kinds: ["owned_news"] }).at(-1)!.body as Bodies["owned_news"];
+  expect(told.facts).toEqual([{ kind: "comment", by: "hawkingrei" }, { kind: "ci_failed", passed: 1, total: 2 }]);
 });
 
 test("news waits while the task is in a turn; a push not its own is said; a restart repeats nothing; merged ends the watch", async () => {
@@ -119,6 +122,7 @@ test("news waits while the task is in a turn; a push not its own is said; a rest
   gh.state = "closed";
   await b.work.owned.sweep();
   expect(b.sent.at(-1)!.text).toContain("merged");
+  expect((b.log.read({ stream: "task:b7", kinds: ["owned_news"] }).at(-1)!.body as Bodies["owned_news"]).facts).toEqual([{ kind: "merged" }]);
   expect(b.work.owned.of("b7")).toEqual([]);
   const calls = gh.calls;
   await b.work.owned.sweep();

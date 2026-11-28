@@ -74,8 +74,8 @@ A family that needs privacy from each other needs separate homes.
   question; a click shows that partner, where it is answered (D312).
 - **Whose it is, never who is shown (D546).** Everything a partner owns is drawn and named as its
   owner's: a task's state face (its row, the rail, the opened task's mark at 28), a wait's and a
-  goal's figure, its words **{name} 交给它的事 / What {name} asked**, **{name} 对它说 / {name} told
-  it**, **告诉{name} / Told {name}**, **{name} 提醒了它一句 / {name} gave it a note**, a Keep's
+  goal's figure, its words **{name} 交给它的事 / What {name} asked**, **{name} 告诉它… / {name} told
+  it…** (D680, the relay line), **{name} 提醒了它一句 / {name} gave it a note**, a Keep's
   **{name} 看守中 / {name} is looking after**, a routine's **已暂停：{name} 停下的**. The owner is
   the object's `persona` (absent, or a partner since removed: the default). With one partner
   its own figure and colour (D568), and the name the default partner's own (which may not be

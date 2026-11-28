@@ -45,6 +45,7 @@ import { GConfirm } from "./set-grid.tsx";
 import { prsCarried } from "@ducter/protocol/src/pr-state.ts";
 import { providerError, providerErrorKey } from "./task-words.ts";
 import { terminalText } from "@ducter/protocol/src/terminal.ts";
+import { AgainLine, againOpen, AgainReport, againReport, againTick, againTurn, PartnerRelay, RelayLine, ResultCard } from "./task-result.tsx";
 
 export { goRelay } from "@ducter/protocol/src/transcript.ts";
 
@@ -785,14 +786,18 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
     case "plan":
       return <PlanCard b={b} />;
     case "report": {
-      const k = { needs_input: "task.report.needs_input", done: "task.report.done", blocked: "task.report.blocked", failed: "task.report.failed" }[b.state as string] ?? "task.report";
-      return (
-        <div class="tx said" dir="auto">
-          <small>{t(k, A.nameOf(task.card?.persona))}</small>
-          {b.text}
+      // D677: a result once, as a card with its objects; the same result again, folded.
+      const extra = (
+        <>
           {b.media?.length ? <MediaBlock media={b.media} side="task" ctx={{ kind: "task", taskId: task.id }} /> : null}
           <DocLine left={b.docLeft} at={`report:${task.id}`} />
-        </div>
+        </>
+      );
+      const Card = againReport(task, b.seq) ? AgainReport : ResultCard;
+      return (
+        <Card task={task} b={b} at={seqClock(task, b.seq)}>
+          {extra}
+        </Card>
       );
     }
     case "note": {
@@ -931,6 +936,26 @@ export function workWords(w: Work): string {
   return s + (w.messages === 1 ? t("work.msgs.one") : w.messages > 1 ? t("work.msgs", w.messages) : "");
 }
 
+/** D677: a turn's work as counts after its steps, each its own element: the files it edited, the
+ *  commands it ran, how long it worked. */
+export function workFacts(blocks: Block[], took: string): string[] {
+  const files = new Set<string>();
+  let cmds = 0;
+  for (const b of blocks) {
+    if (b.k !== "steps") continue;
+    for (const l of b.lines)
+      for (const r of l.k === "row" ? [l.row] : l.rows) {
+        if (r.step?.kind === "edited") files.add(r.path || r.step.target || String(r.seq));
+        if (r.step?.kind === "ran") cmds += r.n;
+      }
+  }
+  const out: string[] = [];
+  if (files.size) out.push(files.size === 1 ? t("work.edits.one") : t("work.edits", files.size));
+  if (cmds) out.push(cmds === 1 ? t("work.cmds.one") : t("work.cmds", cmds));
+  if (took && took !== dur(0)) out.push(took);
+  return out;
+}
+
 /** The live turns folded by the person (task:turn), which the live line reads (D530). */
 const liveShut = new Set<string>();
 
@@ -993,6 +1018,15 @@ function foldQuietBody(task: Task, body: Block[]): Drawn[] {
   return out;
 }
 
+/** D677 (lead review): the agent's message and then its report with the same text (after spaces are
+ *  made one): only the result card, which carries the time and Copy. An identity, never a likeness. */
+export function saidOnce(body: Block[]): Block[] {
+  const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+  const reported = new Set(body.filter((b) => b.k === "report").map((b) => norm((b as { text: string }).text)));
+  if (!reported.size) return body;
+  return body.filter((b, i) => !(b.k === "voice" && reported.has(norm(b.text)) && body.slice(i + 1).some((r) => r.k === "report" && norm(r.text) === norm(b.text))));
+}
+
 function TurnBody({ task, turn, live }: { task: Task; turn: Turn; live: boolean }) {
   const [done, setDone] = useState(false);
   // The live turn's fold is shared with the live line (D530: it shows only while folded).
@@ -1001,7 +1035,7 @@ function TurnBody({ task, turn, live }: { task: Task; turn: Turn; live: boolean 
   const [, bump] = useState(0);
   const setToggled = (v: boolean) => (live ? (v ? liveShut.add(key) : liveShut.delete(key), bump((n) => n + 1), A.changed()) : setDone(v));
   // D544: the rounds that changed nothing, folded (a fold row stands in a block's place).
-  const body = foldQuietBody(task, turn.body) as Block[];
+  const body = saidOnce(foldQuietBody(task, turn.body) as Block[]);
   let lastVoice = -1;
   for (let i = body.length - 1; i >= 0; i--)
     if (body[i]!.k === "voice") {
@@ -1026,7 +1060,7 @@ function TurnBody({ task, turn, live }: { task: Task; turn: Turn; live: boolean 
   const w = asked ? { ...workOf(head), messages: 0 } : workOf(head);
   return (
     <>
-      <WorkHead words={workWords(w)} failed={w.failed} live={live} open={open} onClick={() => setToggled(!toggled)} />
+      <WorkHead words={workWords(w)} facts={workFacts(head, live ? "" : took)} failed={w.failed} live={live} open={open} onClick={() => setToggled(!toggled)} />
       {open ? <div class="worked-body">{draw(head)}</div> : asked ? draw(head.filter(saidOut)) : null}
       {draw(body.slice(head.length))}
     </>
@@ -1050,18 +1084,23 @@ class TurnView extends Component<{ task: Task; turn: Turn; queued: boolean; live
           {q.first && <QuietFold q={q} />}
         </section>
       );
+    // D677: a turn Ducter opened that only said the result again: its run's one line.
+    const ag = !q && p && !live ? againTurn(task, p.seq) : undefined;
+    if (ag && !againOpen.has(ag.id))
+      return (
+        <section class="turn quiet" data-seq={this.props.seq ?? turn.seq}>
+          {ag.first && <AgainLine id={ag.id} n={ag.n} at={clockOf(ag.at)} />}
+        </section>
+      );
     return (
       <section class="turn" data-seq={this.props.seq ?? turn.seq}>
         {q?.first && <QuietFold q={q} />}
-        {(p?.k === "wake" || p?.k === "told") && (
-          <div class="tx-divider wake" role="separator" title={p.text}>
-            <span>{promptLine(p, A.nameOf(task.card?.persona))}</span>
-            {seqClock(task, p.seq) && <span class="when">{seqClock(task, p.seq)}</span>}
-          </div>
-        )}
+        {ag?.first && <AgainLine id={ag.id} n={ag.n} at={clockOf(ag.at)} />}
+        {/* D677: what Ducter told it, one line in the person's words; what it read opens under it. */}
+        {(p?.k === "wake" || p?.k === "told") && <RelayLine line={promptLine(p, A.nameOf(task.card?.persona))} at={seqClock(task, p.seq)} raw={p.text || undefined} persona={task.card?.persona} figure={p.k === "told"} />}
         {p?.k === "brief" && <PromptCard task={task} b={p} label={p.by === "you" ? t("task.asked.you") : t("task.asked", A.nameOf(task.card?.persona))} />}
         {p?.k === "brief" && <RecalledLine task={task} />}
-        {p?.k === "partner" && <PromptCard task={task} b={p} label={t("task.from.partner", A.nameOf(task.card?.persona))} />}
+        {p?.k === "partner" && <PartnerRelay task={task} b={p} at={seqClock(task, p.seq)} />}
         {p?.k === "you" && <YouBubble task={task} b={p} />}
         {p?.k === "go" && (
           <div class="tx go-chip" title={p.text}>
@@ -1090,7 +1129,7 @@ export function WhatItDid({ task, blocks }: { task: Task; blocks: Block[] }) {
   // already drew the brief before the runner logged it).
   const recalled = task.recalled?.map((n) => n.id ?? n.title).join("|") ?? "";
   const view = (tu: Turn, last: boolean, seq?: number) => (
-    <TurnView key={seq ?? tu.seq} seq={seq} task={task} turn={tu} queued={last && !tu.body.length} live={last && moving} version={`${A.L.lang}:${turnLast(tu)}:${tu.body.length}:${lastLive(tu)}:${task.sends.length}:${task.reads?.size ?? 0}:${working(task)}:${quietTick}:${recalled}`} />
+    <TurnView key={seq ?? tu.seq} seq={seq} task={task} turn={tu} queued={last && !tu.body.length} live={last && moving} version={`${A.L.lang}:${turnLast(tu)}:${tu.body.length}:${lastLive(tu)}:${task.sends.length}:${task.reads?.size ?? 0}:${working(task)}:${quietTick}:${againTick}:${tu.prompt ? (againTurn(task, tu.prompt.seq)?.n ?? 0) : 0}:${recalled}`} />
   );
   const items: JSX.Element[] = own ? [] : turns.map((tu, i, shown) => view(tu, i === shown.length - 1));
   // D207: a receipt only when it says something: sending, it waits its turn, or it failed.
@@ -1367,6 +1406,7 @@ function footKind(kind: string, act?: string, via?: string): string {
 }
 
 /** When a turn's prompt came, as a clock ("21:59"), or "". */
+const clockOf = (iso: string) => (Number.isFinite(Date.parse(iso)) ? clock(iso) : "");
 function seqClock(task: Task, seq: number): string {
   const ms = tsOf(task, seq);
   return Number.isFinite(ms) ? clock(new Date(ms).toISOString()) : "";

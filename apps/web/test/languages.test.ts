@@ -139,6 +139,9 @@ describe("right-to-left words in a bubble (D292)", () => {
     expect(views).toContain(`<div class="md" dir="auto"`);
     const tr = src("transcript.tsx");
     expect(tr.match(/class=\{`tx you[^>]*>/g)!.every((m) => m.includes(`dir="auto"`))).toBe(true);
-    expect(tr).toContain(`<div class="tx said" dir="auto">`);
+    // D677: a result's summary and the text a task was told, each in its own direction.
+    const rs = src("task-result.tsx");
+    expect(rs).toContain(`<div class="rc-sum tx assistant md" dir="auto"`);
+    expect(rs).toContain(`<div class="rl-raw" dir="auto">`);
   });
 });

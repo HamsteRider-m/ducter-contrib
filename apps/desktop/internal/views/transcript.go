@@ -122,6 +122,61 @@ type Block struct {
 	// At is an earlier note's (D299): when the outside session began; a
 	// limit note's (D297): when the limit resets, when the agent said.
 	At string `json:"at,omitempty"`
+	// News is a partner block's (D677): what Ducter's PR watch told it, as
+	// facts (the owned_news logged after it).
+	News *RelayNews `json:"news,omitempty"`
+}
+
+// RelayNews (D677) is what Ducter's PR watch told a task, as facts: the PR,
+// each kind of news once with the one that matters most first, who wrote
+// the first comment or review, CI's counts when it ended. The TypeScript
+// twin is packages/protocol/src/transcript.ts relayNewsOf.
+type RelayNews struct {
+	PR     string   `json:"pr"`
+	Kinds  []string `json:"kinds"`
+	By     string   `json:"by,omitempty"`
+	Passed *int     `json:"passed,omitempty"`
+	Total  *int     `json:"total,omitempty"`
+}
+
+var newsRank = []string{"merged", "closed", "changes", "ci_failed", "review", "ci", "comment", "push", "other"}
+
+func rankOf(k string) int {
+	for i, x := range newsRank {
+		if x == k {
+			return i
+		}
+	}
+	return len(newsRank)
+}
+
+// relayNewsOf is an owned_news body as RelayNews (nil for a quiet look).
+func relayNewsOf(b *protocol.OwnedNews) *RelayNews {
+	if len(b.News) == 0 {
+		return nil
+	}
+	n := &RelayNews{PR: b.PR, Kinds: []string{}}
+	for _, f := range b.Facts {
+		if posOf(n.Kinds, f.Kind) < 0 {
+			n.Kinds = append(n.Kinds, f.Kind)
+		}
+		if n.By == "" && f.By != "" && (f.Kind == "comment" || f.Kind == "review" || f.Kind == "changes") {
+			n.By = f.By
+		}
+		if f.Total != nil && n.Total == nil {
+			p := 0
+			if f.Passed != nil {
+				p = *f.Passed
+			}
+			tot := *f.Total
+			n.Passed, n.Total = &p, &tot
+		}
+	}
+	if len(b.Facts) == 0 && (b.Seen.State == "merged" || b.Seen.State == "closed") {
+		n.Kinds = append(n.Kinds, b.Seen.State)
+	}
+	sort.SliceStable(n.Kinds, func(i, j int) bool { return rankOf(n.Kinds[i]) < rankOf(n.Kinds[j]) })
+	return n
 }
 
 // The words core's work.ts sends a task when its own wait ends (D271),
@@ -933,6 +988,19 @@ func build(harness string, events []protocol.LogEvent, working bool, ctx buildCt
 				out[n-1].Seq = ev.Seq // D349: a run of saves in a row is one, the latest
 			} else {
 				out = append(out, Block{K: "saved", Seq: ev.Seq})
+			}
+		case *protocol.OwnedNews:
+			// D677: what the PR watch just told it, as facts, on the words it was told in.
+			if n := relayNewsOf(b); n != nil {
+				for i := len(out) - 1; i >= 0; i-- {
+					if out[i].K != "partner" {
+						continue
+					}
+					if out[i].News == nil {
+						out[i].News = n
+					}
+					break
+				}
 			}
 		case *protocol.Report:
 			// The latest is the outcome, said above the transcript; D349: a progress

@@ -1,6 +1,7 @@
 package views
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -342,13 +343,24 @@ func (a *App) foldHead(c *ui.Context, name string, n int, folded bool) bool {
 // hairline on to the column's edge. Hovered, the words darken and nothing
 // moves. It answers a click. The web's WorkHead.
 func (a *App) workHead(c *ui.Context, key, words string, failed int, live, open bool) bool {
+	return a.workHeadFacts(c, key, words, nil, failed, live, open)
+}
+
+// workHeadFacts is workHead with the work's counts after its words (D677:
+// files edited, commands run, how long), each its own element; with counts
+// it stands as a work object, a sunken pill holding them, not a hairline.
+func (a *App) workHeadFacts(c *ui.Context, key, words string, facts []string, failed int, live, open bool) bool {
 	t := a.T
-	name := words
+	name := spoken(a.L, append([]string{words}, facts...)...)
 	if failed > 0 {
-		name = spoken(a.L, words, a.L.T("work.failed", failed))
+		name = spoken(a.L, name, a.L.T("work.failed", failed))
 	}
+	counted := len(facts) > 0
 	row := ui.Row(c.Key("work:" + key)).Gap(t.S2).MinHeight(stepRowH).AlignItems(ui.Center).MinWidth(0).
 		Cursor(ui.CursorPointer).Role(ui.RoleButton).Focusable().Label(name)
+	if counted {
+		row.Padding(0, t.S3, 0, 10).Radius(999).Background(t.Sunken).Shadow(0, 1.5, 0, 0, t.Line).Shrink(1)
+	}
 	hover := row.Hovered()
 	row.Children(func() {
 		ink := t.InkMuted
@@ -358,7 +370,14 @@ func (a *App) workHead(c *ui.Context, key, words string, failed int, live, open 
 		// D530: the head never spins (live or not): open, the live step's row
 		// does; folded, the live line under it does.
 		a.glyph(c, 16, drawStack(ink))
-		uiText(c, words).FontSize(stepSize).FontWeight(500).TextColor(ink).SingleLine().MinWidth(0).Shrink(1).AccessHidden(true)
+		wink := ink
+		if counted && !hover {
+			wink = t.InkSoft
+		}
+		uiText(c, words).FontSize(stepSize).FontWeight(500).TextColor(wink).SingleLine().MinWidth(0).Shrink(1).AccessHidden(true)
+		for i, f := range facts {
+			uiText(c.Key(fmt.Sprint("wf", i)), f).FontSize(stepSize).TextColor(ink).SingleLine().Shrink(0).FontFeatures("tnum").AccessHidden(true)
+		}
 		if failed > 0 {
 			ui.Row(c.Key("failed")).Gap(2).AlignItems(ui.Center).Shrink(0).Tooltip(a.L.T("work.failed", failed)).Children(func() {
 				a.glyph(c, 12, drawCrossSmall(t.Failed.Ink))
@@ -366,7 +385,9 @@ func (a *App) workHead(c *ui.Context, key, words string, failed int, live, open 
 			})
 		}
 		a.glyph(c, 12, drawChevron(t.Faint, open))
-		ui.Box(c).Height(1).Grow(1).MinWidth(t.S4).Background(t.LineSoft)
+		if !counted {
+			ui.Box(c).Height(1).Grow(1).MinWidth(t.S4).Background(t.LineSoft)
+		}
 	})
 	return row.Clicked()
 }

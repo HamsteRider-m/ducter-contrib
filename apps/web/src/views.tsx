@@ -118,6 +118,7 @@ import { CantStartView, cantClause, cantFixes } from "./cant.tsx";
 import { SECTIONS } from "./set-sections.ts";
 import { SetFindBox, SetFindResults, SetLanding, setFindKey, SF } from "./setfind-view.tsx";
 import { EndAsk, HandoffNote, Locator, safe, saidSince, shortGo, shortTitle, taskBlocks, TaskFoot, TaskMeta, TimerPie, wakesOf, WhatItDid } from "./transcript.tsx";
+import { outcomeSaidBefore } from "./task-result.tsx";
 import {
   attention,
   browsing,
@@ -2969,7 +2970,9 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
   // D633: when the outside thing ending was its last word, the head says that, not the report
   // it wrote while it still waited.
   const settled = finished(task) ? settledLine(task) : undefined;
-  const [headline, lede] = settled ? [settled, ""] : finished(task) && r ? splitOutcome(safe(r.summary)) : ["", ""];
+  const [headline, fullLede] = settled ? [settled, ""] : finished(task) && r ? splitOutcome(safe(r.summary)) : ["", ""];
+  // D677: when a result card in the transcript already says this, the head keeps its one line.
+  const lede = outcomeSaidBefore(task) ? "" : fullLede;
   const blocks = taskBlocks(task);
   // Waiting on you with nothing to answer (its turn ended on a question in its own words, or a
   // wait ran out): say so, never a mystery (D152).
