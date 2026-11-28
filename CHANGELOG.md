@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.106 - 2026-11-29
+
+<!-- whats-new
+zh: 任务里看得到干活本身；插件市场；理成一份真能理好
+en: A task shows the work itself; a plugin market; Keep one now works
+-->
+
+**A task shows the work**
+- What Ducter tells a task is one quiet line in your language; a result is one card with its PR,
+  checks and changes; turns that only confirm again fold away. Agents no longer talk about
+  reporting to Ducter.
+- A coding task's head is its pull request, with the one next step; the box shows which agent,
+  model and effort you are steering, and warms when the context is nearly full.
+- Every project has a ＋ for a new task there, already set up. One repository is one project.
+
+**Plugins**
+- Settings, Plugins is a market: looks and importers on their own shelves, each card showing the
+  work itself. Try a look on the whole window for ten seconds before you keep it.
+
+**Fixes**
+- Keep one Nowledge Mem finds which copy to remove; if it can't, the row says why.
+- A write a second partner prepared now tells it when it ran, and a partner woken by passed
+  words answers as itself (#267, #268, thanks @kikko-me).
+- The List keeps saved views on every board, says what a batch skipped, and works on a phone.
+
 ## 0.1.105 - 2026-11-28
 
 <!-- whats-new
