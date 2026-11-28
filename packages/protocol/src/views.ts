@@ -16,6 +16,18 @@ export type TaskSort = "urgency" | "changed" | "age";
  *  end (with a Keep's end), pause, continue, move to a computer, reassign the agent, put down. */
 export type BulkOp = "end" | "pause" | "continue" | "move" | "reassign" | "drop";
 
+/** D676: why a batch left a task as it was, one reason per group, so the answer says what it
+ *  did not do in words: imported (another app's session, never touched), finished (move, reassign
+ *  and put down leave a finished task), idle (pause: it wasn't working), busy (continue: it was
+ *  already working), refused (its own path said no, e.g. a computer it can't move to). */
+export type BulkSkip = "imported" | "finished" | "idle" | "busy" | "refused";
+
+/** One group of skipped tasks: the reason and how many. */
+export interface BulkSkipped {
+  why: BulkSkip;
+  n: number;
+}
+
 /** The list's filter chips, and the two facts a built-in view adds. */
 export interface TaskFilter {
   /** One truth state, as D661 derives it (done includes a failed task). */
@@ -54,3 +66,6 @@ export const BUILTIN_VIEWS: BoardView[] = [
 
 /** A saved view's name may be this long (a row in the project column, and the menu that renames it). */
 export const VIEW_NAME_MAX = 32;
+
+/** How many views a person may keep; at this many, Save as view says to remove one under Views. */
+export const VIEWS_MAX = 40;

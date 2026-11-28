@@ -279,6 +279,19 @@ export type KeepEndAsk = (w: { title: string; said: string; brief: string }) => 
 export const NOT_READY = "no AI agent to ask yet";
 
 const END_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/;
+/**
+ * D676 (research/247 §5.5): one pull request or issue, as one key: `owner/repo#n` with the
+ * owner and repository in lower case, from that form or its GitHub link. Anything else is no key.
+ */
+export function workRef(raw: string): string | undefined {
+  const x = raw.trim();
+  const url = /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/(?:pull|issues)\/(\d+)(?:[/?#].*)?$/.exec(x);
+  const ref = url ? `${url[1]}/${url[2]}#${url[3]}` : x;
+  if (!END_REF.test(ref)) return undefined;
+  const [repo, n] = ref.split("#");
+  return `${repo!.toLowerCase()}#${Number(n)}`;
+}
+
 /** D650: the look in a model's answer, kept only where code agrees it is one Ducter can run. */
 export function endLookOf(raw: unknown): KeepEndLook | undefined {
   const j = raw as { kind?: unknown; ref?: unknown; what?: unknown; at?: unknown } | undefined;
@@ -1449,7 +1462,28 @@ export function createKeeps(o: {
     return [brief.trim(), until ? fill(w.untilLine, { until }) : "", speaks ? fill(w.speaksLine, { speaks }) : ""].filter(Boolean).join("\n\n");
   };
 
-  async function make(input: KeepMakeInput): Promise<{ ok: true; keep: KeepBody; card: KeepCard } | { ok: false; error: string }> {
+  /**
+   * D676 (research/247 §5.5): the Keep already on this pull request or issue, if one is. Its
+   * own `pr`, the PR its end reads, or a PR one of its items holds: any of them is the same work.
+   */
+  function keepOnRef(ref: string): KeepBody | undefined {
+    for (const k of byId.values()) {
+      if (k.life === "done" || k.life === "stopped") continue;
+      const look = k.end?.look;
+      const refs = [k.pr, look && look.kind !== "date" ? look.ref : undefined, ...itemsOf(k).map((x) => x.pr)];
+      if (refs.some((x) => x && workRef(x) === ref)) return k;
+    }
+    return undefined;
+  }
+
+  /** The card a Keep's receipt shows, for one that already stood. */
+  function cardOfKeep(k: KeepBody): KeepCard {
+    const w = k.wakes[0];
+    const when = !w ? "" : w.kind === "at" ? w.words : w.kind === "arrives" ? words(W, lang()).arrives : w.kind === "changes" ? (w.words ?? "") : (o.routines.get((k.from as { routineId?: string }).routineId ?? "")?.triggerWords ?? "");
+    return { id: k.keepId, title: k.title, when, ...(k.speaks ? { speaks: k.speaks } : {}), ...((k.until ?? k.end?.sentence) ? { until: k.until ?? k.end?.sentence } : {}) };
+  }
+
+  async function make(input: KeepMakeInput): Promise<{ ok: true; keep: KeepBody; card: KeepCard; already?: true } | { ok: false; error: string }> {
     const title = input.title?.trim().slice(0, 80);
     if (!title) return { ok: false, error: "It needs a short title." };
     const said = input.said?.trim() || input.brief?.trim();
@@ -1461,6 +1495,22 @@ export function createKeeps(o: {
     // handler's captured default. A direct call with an explicit persona keeps it when nobody acts;
     // with neither, the default partner is named as before.
     const persona = actingPersona() ?? input.persona ?? o.persona();
+    // D676 (research/247 §5.5): one Keep per pull request or issue. The model names the one
+    // it is about; a Keep already on it is that Keep, extended with what it lacked, never a second
+    // with its own rounds. A second partner's Keep on it is that partner's to change.
+    const ref = input.pr ? workRef(input.pr) : undefined;
+    if (input.pr && !ref) return { ok: false, error: "pr is owner/repo#n (or its GitHub link)." };
+    const on = ref ? keepOnRef(ref) : undefined;
+    if (on) {
+      if ((on.persona ?? o.persona()) !== (persona ?? o.persona())) return { ok: false, error: `${ref} is already looked after by “${on.title}”, another partner's; ask in its conversation.` };
+      const add = { ...(on.pr ? {} : { pr: ref }), ...(!on.until && !on.end?.sentence && input.until ? { until: input.until } : {}), ...(!on.speaks && input.speaks ? { speaks: input.speaks } : {}), ...(!on.limits && input.limits ? { limits: input.limits } : {}) };
+      if (Object.keys(add).length) {
+        put({ ...on, ...add, ...(add.until || add.speaks || add.limits ? { editedAt: iso(clock.now()) } : {}) });
+        o.onChange?.();
+      }
+      const k = byId.get(on.keepId)!;
+      return { ok: true, keep: k, card: cardOfKeep(k), already: true };
+    }
     quiet = true;
     try {
       if (input.wake.address) {
@@ -1468,7 +1518,7 @@ export function createKeeps(o: {
         if (!hs) return { ok: false, error: "Addresses in Nowledge Bridge aren't available on this home." };
         const r = hs.make({ name: title, about: said, brief: untilBrief(input.brief || said, input.until, input.speaks), ...(persona ? { persona } : {}) });
         if (!r.ok) return { ok: false, error: { empty: "It needs a name.", taken: "That name is taken by another one; pick another title.", full: "There are as many with an address as a home keeps (6)." }[r.error] };
-        const k: KeepBody = { keepId: newId(), ...(persona ? { persona } : {}), title: r.helper.name, said, from: { kind: "helper", helperId: r.helper.id }, run: "perItem", wakes: [{ kind: "arrives" }, { kind: "changes" }], ...(input.until ? { until: input.until } : {}), ...(input.speaks ? { speaks: input.speaks } : {}), ...(input.limits ? { limits: input.limits } : {}), life: "on", createdAt: iso(clock.now()), made: "keep_make" };
+        const k: KeepBody = { keepId: newId(), ...(persona ? { persona } : {}), title: r.helper.name, said, from: { kind: "helper", helperId: r.helper.id }, run: "perItem", wakes: [{ kind: "arrives" }, { kind: "changes" }], ...(ref ? { pr: ref } : {}), ...(input.until ? { until: input.until } : {}), ...(input.speaks ? { speaks: input.speaks } : {}), ...(input.limits ? { limits: input.limits } : {}), life: "on", createdAt: iso(clock.now()), made: "keep_make" };
         put(k);
         return { ok: true, keep: k, card: { id: k.keepId, title: k.title, when: words(W, lang()).arrives, ...(k.speaks ? { speaks: k.speaks } : {}), ...(k.until ? { until: k.until } : {}), ...(firstEver ? { firstEver } : {}) } };
       }
@@ -1479,7 +1529,7 @@ export function createKeeps(o: {
       } catch (err) {
         return { ok: false, error: (err as Error).message };
       }
-      const k: KeepBody = { keepId: newId(), ...(persona ? { persona } : {}), title: v.name, said, from: { kind: "routine", routineId: v.routineId }, run: "fresh", wakes: trigger.kind === "time" ? [{ kind: "at", words: v.triggerWords }] : [{ kind: "changes", words: v.triggerWords }], ...(input.until ? { until: input.until } : {}), ...(input.speaks ? { speaks: input.speaks } : {}), ...(input.limits ? { limits: input.limits } : {}), life: "on", createdAt: iso(clock.now()), made: "keep_make" };
+      const k: KeepBody = { keepId: newId(), ...(persona ? { persona } : {}), title: v.name, said, from: { kind: "routine", routineId: v.routineId }, run: "fresh", wakes: trigger.kind === "time" ? [{ kind: "at", words: v.triggerWords }] : [{ kind: "changes", words: v.triggerWords }], ...(ref ? { pr: ref } : {}), ...(input.until ? { until: input.until } : {}), ...(input.speaks ? { speaks: input.speaks } : {}), ...(input.limits ? { limits: input.limits } : {}), life: "on", createdAt: iso(clock.now()), made: "keep_make" };
       put(k);
       // The first round now, when it can: a watch already looked once (its dry run); a time Keep runs one round.
       if (trigger.kind === "time" && input.lookNow) o.routines.runNow(v.routineId);

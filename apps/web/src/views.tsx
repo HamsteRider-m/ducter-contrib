@@ -3964,8 +3964,17 @@ export function Toasts() {
   return (
     <div class="toasts" aria-live="polite">
       {A.toasts.map((x) => (
-        <div class="toast" key={x.id}>
-          <span>{x.text}</span>
+        <div class={`toast${x.lines?.length ? " has-lines" : ""}`} key={x.id}>
+          {x.lines?.length ? (
+            <span class="toast-words">
+              <span>{x.text}</span>
+              {x.lines.map((l) => (
+                <small key={l}>{l}</small>
+              ))}
+            </span>
+          ) : (
+            <span>{x.text}</span>
+          )}
           {x.action && (
             <button
               onClick={() => {

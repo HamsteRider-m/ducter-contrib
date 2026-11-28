@@ -768,15 +768,22 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   // A call is counted once: from its early head (a streamed title, D120) when it has one, else
   // from its end event, which carries the whole input. Before D177 only the early events were
   // counted, so a call with no `title` field (rule_save, notice_rule) was never seen on any harness.
-  const early = new Set<string>();
+  // The early head holds only the arguments streamed so far: the end event's whole input replaces
+  // it, so an argument the model writes last (keep_make's pr) is checked too.
+  const early = new Map<string, ToolCall>();
   const port = teePort(createOarHarnessPort({ dataDir }), (ev, idx) => {
     if (ev.turnEnd && ev.usage) perSession.set(idx, { inputTokens: ev.usage.inputTokens ?? 0, outputTokens: ev.usage.outputTokens ?? 0, cacheRead: ev.usage.cacheRead ?? 0, cacheWrite: ev.usage.cacheWrite ?? 0 });
     if (!ev.tool || ev.tool.input === undefined) return;
     const callId = `${idx}:${(ev.raw as { callId?: string } | undefined)?.callId ?? ""}`;
     if (ev.tool.output === undefined) {
-      tools.push({ name: ev.tool.name, input: ev.tool.input, step: cur.step });
-      early.add(callId);
-    } else if (!early.has(callId)) tools.push({ name: ev.tool.name, input: ev.tool.input, step: cur.step });
+      const call = { name: ev.tool.name, input: ev.tool.input, step: cur.step };
+      tools.push(call);
+      early.set(callId, call);
+    } else {
+      const head = early.get(callId);
+      if (!head) tools.push({ name: ev.tool.name, input: ev.tool.input, step: cur.step });
+      else if (ev.tool.input && typeof ev.tool.input === "object" && Object.keys(ev.tool.input).length >= Object.keys((head.input ?? {}) as object).length) head.input = ev.tool.input;
+    }
   });
   const fr = fakeRunner(core, port, cur, !!sc.firstErrand, !!sc.world);
   // D478: the home's account reads come from the world (never this machine's own accounts).

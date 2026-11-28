@@ -4,6 +4,8 @@
 // report the cheap model hasn't read yet (its row says 它说：… muted). Real core, the stub runner.
 //   DUCTER_PORT=7662 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-listmode.ts
 //   DEMO_FEW=1 ... (six tasks: the consumer's calm board, no toggle, no keys, no columns)
+//   DEMO_ONE=1 ... (D676: every task in one repository, so there is no project column; the
+//   saved views live in the List's own Views chip, with one view the person saved)
 import { startCore, stubRunner } from "./demo-core.ts";
 import { noOo } from "./demo-oo.ts";
 import type { Bodies, Place } from "@ducter/protocol";
@@ -109,7 +111,9 @@ const all: T[] = [
   { id: "l39", ...BB, title: "mem-backbone：把 CI 的 Go 版本升到 1.26", place: repo("haswell", `${hel}/mem-backbone`, "go126"), harness: "pi", att: "done", ago: -12 * HOUR, report: "升好了 r39", gist: w("升好了。", "Upgraded.") },
   { id: "l40", title: "Book the dentist for next Tuesday afternoon", place: none(), harness: "claude-code", att: "done", ago: -13 * HOUR, report: "Booked r40", gist: w("约好了周二下午三点。", "Booked: Tuesday at 3pm.") },
 ];
-const tasks = process.env.DEMO_FEW ? all.filter((x) => ["l01", "l05", "l11", "l14", "l22", "l25"].includes(x.id)) : all;
+const picked = process.env.DEMO_FEW ? all.filter((x) => ["l01", "l05", "l11", "l14", "l22", "l25"].includes(x.id)) : all;
+// One repository: every task is mem's (the builder with one project has no project column).
+const tasks = process.env.DEMO_ONE ? picked.map((x) => ({ ...x, ...MEM, place: repo(x.place.kind === "repo" ? x.place.device : ((x.place as { device?: string }).device ?? "local"), `${hel}/mem`, x.id) })) : picked;
 
 for (const x of tasks) {
   skew.ms = x.ago;
@@ -136,6 +140,7 @@ for (const x of tasks) {
   log.append({ stream: `task:${x.id}`, origin: "system", kind: "task_state", body: { taskId: x.id, attention: x.att, residency: res, ...(x.waitsFor ? { waitsFor: x.waitsFor } : {}) } });
 }
 skew.ms = 0;
+if (process.env.DEMO_ONE) core.viewSave?.({ id: "v_morning", name: w("早上先看", "Morning look"), filter: { state: "waiting" }, sort: "age", mode: "list" }, false);
 
 console.log(`[demo] list mode ${zh ? "zh" : "en"} with ${tasks.length} tasks at http://127.0.0.1:${core.port}/app#onhand/full`);
 process.on("SIGINT", async () => {

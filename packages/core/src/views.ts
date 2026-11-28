@@ -6,7 +6,7 @@
 // only while they have rows, so saving one is not needed and ending all its rows hides it again.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { VIEW_NAME_MAX, type BoardMode, type BoardView, type TaskFilter, type TaskSort } from "@ducter/protocol";
+import { VIEW_NAME_MAX, VIEWS_MAX, type BoardMode, type BoardView, type TaskFilter, type TaskSort } from "@ducter/protocol";
 
 export interface Views {
   /** The person's saved views, oldest first. */
@@ -71,7 +71,7 @@ export function createViews(opts: { dataDir: string; onChange?: () => void }): V
       const at = items.findIndex((x) => x.id === v.id || x.name === v.name);
       if (at >= 0) items[at] = v;
       else {
-        if (items.length >= 40) return { ok: false, error: "That is a lot of views. Remove one first." };
+        if (items.length >= VIEWS_MAX) return { ok: false, error: `That is ${VIEWS_MAX} views already. Remove one under Views first.` };
         items.push(v);
       }
       try {
