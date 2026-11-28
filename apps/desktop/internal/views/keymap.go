@@ -22,7 +22,7 @@ var keymap = []struct {
 	rows  []keymapRow
 }{
 	{"keys.g.any", []keymapRow{
-		{"keys.find", "⌘K"}, {"keys.new", "⌘N"}, {"keys.conv", "⌘1"}, {"keys.onhand", "⌘2"}, {"keys.devices", "⌘3"},
+		{"keys.find", "⌘K"}, {"keys.compose", "⌘L"}, {"keys.new", "⌘N"}, {"keys.conv", "⌘1"}, {"keys.onhand", "⌘2"}, {"keys.devices", "⌘3"},
 		{"keys.past", "⌘Y"}, {"keys.settings", "⌘,"}, {"keys.nth", "⌃1–⌃9"}, {"keys.partner", "⌥⌘1–⌥⌘4"}, {"keys.up", "esc"}, {"keys.this", "⌘/"}, {"keys.density", "⌘⇧D"},
 	}},
 	{"keys.g.task", []keymapRow{{"keys.walk", "⌘⇧[ ⌘⇧]"}, {"keys.bench", "⌥⌘B"}}},
@@ -35,6 +35,12 @@ var keymap = []struct {
 func (a *App) taskKeys(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeySlash) {
 		a.keysOpen = !a.keysOpen
+		return
+	}
+	// D677: ⌘L puts the keyboard in the message box of what is open (the
+	// menu's 去输入框 item carries the key; this is the same for the view).
+	if c.Shortcut(ui.Cmd, ui.KeyL) {
+		a.FocusComposer()
 		return
 	}
 	nums := []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
@@ -50,24 +56,25 @@ func (a *App) taskKeys(c *ui.Context) {
 	}
 }
 
-// taskNav is ‹ 3 / 9 › in the task's bar: where it sits among what is on
-// hand, the steps to the one before and after. Nothing when it is alone.
+// taskNav is ‹ › in the task's bar while On hand's rail is not beside it:
+// the steps to the task before and after, each tooltip naming that task
+// (D679: the count said nothing about what comes next). Its place
+// among them is its spoken name. Nothing when it is alone.
 func (a *App) taskNav(c *ui.Context, id string) {
 	t := a.T
-	o := a.railOrder()
-	i := -1
-	for n, x := range o {
-		if x == id {
-			i = n
-		}
-	}
-	if i < 0 || len(o) < 2 {
+	prev, next, at, of := a.neighbours(id)
+	if at == 0 || of < 2 {
 		return
 	}
 	ui.Row(c.Key("tv-nav")).Height(t.ControlSM).Padding(0, 2).Gap(2).Radius(t.ControlSM / 2).Background(t.SurfaceSunken).AlignItems(ui.Center).Shrink(0).
-		Role(ui.RoleGroup).Label(a.L.T("tv.pos", i+1, len(o))).Children(func() {
-		step := func(key string, by int, can bool, label, keys string) {
-			b := ui.Box(c.Key(key)).Size(28, 28).Radius(14).Shrink(0).Role(ui.RoleButton).Label(label).Tooltip(label + " (" + keys + ")")
+		Role(ui.RoleGroup).Label(a.L.T("tv.pos", at, of)).Children(func() {
+		step := func(key string, by int, to, label, keys string) {
+			can := to != ""
+			tip := label
+			if can {
+				tip = a.L.T(map[int]string{-1: "tv.prev.to", 1: "tv.next.to"}[by], a.neighbourTitle(to))
+			}
+			b := ui.Box(c.Key(key)).Size(28, 28).Radius(14).Shrink(0).Role(ui.RoleButton).Label(tip).Tooltip(tip + " (" + keys + ")")
 			ink := t.InkSoft
 			if !can {
 				ink = t.InkMuted.Alpha(0.4)
@@ -91,13 +98,8 @@ func (a *App) taskNav(c *ui.Context, id string) {
 				a.WalkTask(by)
 			}
 		}
-		step("prev", -1, i > 0, a.L.T("tv.prev"), "⌘⇧[")
-		ui.Row(c.Key("pos")).Gap(3).Padding(0, 2).AccessHidden(true).Children(func() {
-			uiText(c.Key("n"), fmt.Sprint(i+1)).FontSize(t.XS).FontWeight(700).TextColor(t.InkSoft).SingleLine()
-			uiText(c.Key("s"), "/").FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
-			uiText(c.Key("m"), fmt.Sprint(len(o))).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
-		})
-		step("next", 1, i < len(o)-1, a.L.T("tv.next"), "⌘⇧]")
+		step("prev", -1, prev, a.L.T("tv.prev"), "⌘⇧[")
+		step("next", 1, next, a.L.T("tv.next"), "⌘⇧]")
 	})
 }
 
@@ -136,4 +138,12 @@ func (a *App) keysSheet(c *ui.Context) {
 			})
 		})
 	})
+}
+
+// FocusComposer (D677, ⌘L) puts the keyboard in the message box shown: the
+// task's composer on a task, the conversation's on the conversation.
+func (a *App) FocusComposer() {
+	if a.Route == RouteTask || a.Route == RouteConversation {
+		a.focusComposer = true
+	}
 }

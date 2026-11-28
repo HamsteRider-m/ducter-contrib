@@ -85,12 +85,14 @@ export function prStands(phase: PrPhase): "needs" | "waiting" | "done" {
   return "waiting";
 }
 
-/** The PR a task's row speaks of: an open one it still carries (the newest read), else an open one
- *  it let go (D602), else the newest. */
+/** The PR a task speaks of, one rule for its row, its header chip and its head (D679): an open
+ *  one it carries that needs the person (ready to merge), else the newest open one it carries, else
+ *  an open one it let go (D602), else the newest (the latest merged or closed). */
 export function prOf(prs: readonly TaskPR[] | undefined): TaskPR | undefined {
   if (!prs?.length) return undefined;
   const newest = [...prs].sort((a, b) => b.at.localeCompare(a.at));
-  return newest.find((p) => p.state === "open" && !p.letGo) ?? newest.find((p) => p.state === "open") ?? newest[0];
+  const carried = newest.filter((p) => p.state === "open" && !p.letGo);
+  return carried.find((p) => prSaid(p).phase === "ready") ?? carried[0] ?? newest.find((p) => p.state === "open") ?? newest[0];
 }
 
 /** D602: the open PRs a task still carries (not let go): what ending it lets go. */

@@ -124,14 +124,21 @@ func PRStands(phase string) string {
 	return "waiting"
 }
 
-// PROf is the PR a task's row speaks of: an open one it still carries (the
-// newest read), else an open one it let go (D602), else the newest.
+// PROf is the PR a task speaks of, one rule for its row, its header chip
+// and its head (D679): an open one it carries that needs the person
+// (ready to merge), else the newest open one it carries, else an open one
+// it let go (D602), else the newest (the latest merged or closed).
 func PROf(prs []protocol.TaskPR) *protocol.TaskPR {
 	if len(prs) == 0 {
 		return nil
 	}
 	s := append([]protocol.TaskPR(nil), prs...)
 	sort.SliceStable(s, func(i, j int) bool { return s[i].At > s[j].At })
+	for i := range s {
+		if s[i].State == "open" && s[i].LetGo == nil && SayPR(s[i]).Phase == PRReady {
+			return &s[i]
+		}
+	}
 	for i := range s {
 		if s[i].State == "open" && s[i].LetGo == nil {
 			return &s[i]

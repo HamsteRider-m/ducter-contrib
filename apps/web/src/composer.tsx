@@ -16,7 +16,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { mentionAt, placeToken, refPieces, refSpans, slashAt, tokenOf, type MentionItem, type Ref, type RefKind, type SlashEntry } from "@ducter/protocol";
 import { A } from "./app.ts";
-import { KeyHint } from "./controls.tsx";
+import { KeyCaps, KeyHint } from "./controls.tsx";
 import { harnessName } from "./format.ts";
 import { Menu, MenuItem } from "./menu.tsx";
 import { askMentions, closeMentions, M, mentionSections, pickRef, runSlash, slashOf, slashSections, type PopRow, type PopSection } from "./mentions.ts";
@@ -618,6 +618,26 @@ export function ComposerBox(p: {
       {p.tools}
       <SendButton state={state} label={p.sendLabel} onSend={p.onSend} {...(p.sendAlts ? { alts: p.sendAlts } : {})} />
     </div>
+  );
+}
+
+/**
+ * D679 (D677): how the box is steered, said quietly at the row's right while it is empty, in
+ * drawn caps (D457): 「/ 能做的」 (typing / opens its list, D534) and, while the box hasn't the
+ * keyboard, 「⌘L 输入」. Gone with words in the box, on touch and in a narrow box (CSS). The Mac's
+ * composerHints.
+ */
+export function ComposerHints(p: { value: string }) {
+  if (p.value.trim()) return null;
+  return (
+    <span class="cmp-hints">
+      <span class="cmp-hint">
+        <KeyCaps items={[{ keys: "/", words: t("composer.hint.slash") }]} />
+      </span>
+      <span class="cmp-hint focus">
+        <KeyCaps items={[{ keys: "⌘L", words: t("composer.hint.focus") }]} />
+      </span>
+    </span>
   );
 }
 

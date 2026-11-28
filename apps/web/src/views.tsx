@@ -5,7 +5,7 @@ import { openPhone, PhoneAskBody } from "./phone-use.tsx";
 import { seeDraft } from "./finds.tsx";
 import { AppUpdateRow } from "./app-update.tsx";
 import { ComputerLine } from "./computer-use.tsx";
-import { AutoText, ComposerBox, WordsWithRefs } from "./composer.tsx";
+import { AutoText, ComposerBox, ComposerHints, WordsWithRefs } from "./composer.tsx";
 import { BgTray } from "./bg-tray.tsx";
 import { scaledRow } from "./text-scale.ts";
 import { HandsetAskBody, HandsetLine, handsetAskTitle } from "./handset.tsx";
@@ -66,6 +66,7 @@ import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.
 import { benchable, openBenchAt } from "./workbench.tsx";
 import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
+import { headPrs, PrChip, TaskHeadActs, TaskVerb } from "./task-head.tsx";
 import { NARROW, usePhone, useRoomy } from "./wide.ts";
 import { prNumber } from "./task-words.ts";
 
@@ -110,7 +111,7 @@ import { PileSheet } from "./pile.tsx";
 import { HandSheet, PlanCard, ReviewSheet, SetCard } from "./handover.tsx";
 import { RichBlock } from "./rich.tsx";
 import { splitRich } from "@ducter/protocol/src/rich.ts";
-import { ContextButton } from "./context-meter.tsx";
+import { ContextButton, meterOf, warmOf } from "./context-meter.tsx";
 import { ComposerTune } from "./composer-tune.tsx";
 import { LoopLine } from "./loop-line.tsx";
 import { Goal, Groove, RoutineFacts, RoutineShelf, TryStrip, untilLine, backWords, WatchCard } from "./work.tsx";
@@ -2091,7 +2092,7 @@ function Composer({ taskId }: { taskId?: string }) {
   // D542: an agent that can't steer says so in the words' place on every screen (no row under the box for it).
   // D547: longest first; the box shows the longest that fits its width, never a cut one.
   const name = A.S.personaName;
-  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? [t("composer.task")] : !steers ? [t("composer.nosteer.place", harnessName(agent)), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
+  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? (agent ? [t("composer.task.agent", harnessName(agent)), t("composer.task")] : [t("composer.task")]) : !steers ? [t("composer.nosteer.place", harnessName(agent)), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
   return (
     <div class="composer-wrap" ref={wrap}>
       <LinkLost />
@@ -2132,6 +2133,8 @@ function Composer({ taskId }: { taskId?: string }) {
                 before Stop and Send: no second row under the box. */}
             {task && <ComposerTune task={task} />}
             {task && <ContextButton task={task} />}
+            {/* D677: the caps give way to the warm ring's offer. */}
+            {task && !warmOf(task, meterOf(task)) && <ComposerHints value={value} />}
             {busy && (
               <button type="button" class="btn secondary icon stop" aria-label={t("task.action.pause")} title={`${t("task.action.pause")} (Esc Esc)`} onClick={() => A.taskAction(taskId!, "interrupt")}>
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -2991,6 +2994,7 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
         // task are in the foot, D210, D213); D635: its own actions, the workbench included, are
         // in the one ⋯ menu.
         <FullTop task={task}>
+          <TaskHeadActs task={task} />
           <TaskMenu task={task} state={stateSentence} />
         </FullTop>
       ) : (
@@ -3000,8 +3004,12 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
           extra={
             compact ? (
               // D635: beside the conversation (and on every width from 700 up) the task has
-              // one ⋯ menu for its secondary actions, never a row of icons.
-              <TaskMenu task={task} state={stateSentence} />
+              // one ⋯ menu for its secondary actions, never a row of icons; D679: its PR,
+              // the one verb and the workbench before it.
+              <>
+                <TaskHeadActs task={task} />
+                <TaskMenu task={task} state={stateSentence} />
+              </>
             ) : (
               // D484: a phone's one-column bar keeps Share and 这个任务, each a 44-point target.
               <>
@@ -3031,11 +3039,21 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
             {a === "blocked" && <p class="waitline">{storyOf(task).words}</p>}
             {/* D279: a wait of its own says when it comes back in the state and the watch card. */}
             {a === "blocked" && !A.S.waiterFor(id) && taskNext(task) && <p class="waitnext">{taskNext(task)}</p>}
-            {pr && (
-              <a class="pr-link" href={pr} target="_blank" rel="noopener">
-                <PrMark />
-                <span>{prNumber(pr) ? t("pr.open", prNumber(pr)) : t("pr.open.bare")}</span>
-              </a>
+            {/* D679: a phone's one-column bar has no room for the PR: it stands here, its
+                chip and its verb; wider, the bar carries them (TaskHeadActs). */}
+            {!compact && headPrs(task) ? (
+              <div class="head-pr">
+                <PrChip task={task} />
+                <TaskVerb task={task} />
+              </div>
+            ) : (
+              pr &&
+              !headPrs(task) && (
+                <a class="pr-link" href={pr} target="_blank" rel="noopener">
+                  <PrMark />
+                  <span>{prNumber(pr) ? t("pr.open", prNumber(pr)) : t("pr.open.bare")}</span>
+                </a>
+              )
             )}
           </div>
           {headline && <p class="headline">{headline}</p>}

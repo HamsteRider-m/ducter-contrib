@@ -1,0 +1,86 @@
+// D677 (research/249): an opened task's composer shows how it is steered. The chip names the agent,
+// model and effort even before the agent's live list came; the box names the agent in its words'
+// place; quiet caps say / and ⌘L; the context ring warms at 70% and offers 压缩 / Compact where a
+// /compact reaches the agent, else 快满了 / Almost full and a new task that carries on.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import type { LogEvent, TaskCard } from "@ducter/protocol";
+import { COMPACTS, compactReaches, contextMeter } from "@ducter/protocol";
+import { strings } from "../src/i18n.ts";
+
+const card = (over: Partial<TaskCard> = {}): TaskCard =>
+  ({ taskId: "t1", persona: "p", title: "Ship it", project: "", place: { kind: "repo", device: "local", repoPath: "/r" }, harness: "claude-code", attention: "needs_you", residency: "hot", openedAt: "2026-11-18T10:00:00Z", updatedAt: "2026-11-18T10:00:00Z", ...over }) as TaskCard;
+
+async function setup(c: TaskCard, lang: "zh" | "en" = "zh") {
+  const { A } = await import("../src/app.ts");
+  const sent: any[] = [];
+  A.send = ((f: object) => void sent.push(f)) as typeof A.send;
+  A.L = strings(lang);
+  A.newTaskOptions = undefined;
+  A.S.apply({ t: "on_hand", onHand: { tasks: [c], counts: { needs_you: 1, working: 0, waiting: 0, done_today: 0 }, waiters: [] } });
+  return { A, sent, task: () => A.S.tasks.get(c.taskId)! };
+}
+
+const ev = (seq: number, tokens: number): LogEvent => ({ seq, ts: "2026-11-16T10:00:00.000Z", persona: "p", stream: "task:t1", origin: "task", kind: "task_event", body: { taskId: "t1", role: "system", raw: { kind: "context", contextTokens: tokens, contextWindow: 200_000, compactAt: 190_000 } } });
+
+describe("the composer shows how it is steered (D677)", () => {
+  test("the placeholder names the agent, in both languages", () => {
+    expect(strings("zh").t("composer.task.agent", "Claude Code")).toBe("跟 Claude Code 说…");
+    expect(strings("en").t("composer.task.agent", "Claude Code")).toBe("Tell Claude Code…");
+    const views = readFileSync(new URL("../src/views.tsx", import.meta.url), "utf8");
+    expect(views).toContain('t("composer.task.agent", harnessName(agent))');
+  });
+
+  test("the chip is there before the live list: the agent, its model, its effort", async () => {
+    const { tune, ...s } = { ...(await setup(card({ model: "opus", effort: "high" }))), tune: await import("../src/composer-tune.tsx") };
+    expect(tune.composerTune(s.task())).toBeUndefined();
+    expect(tune.tuneStill(s.task())).toEqual({ agent: "Claude Code", model: "Opus", effort: "高" });
+    const bare = await setup(card({ harness: "codex" }), "en");
+    expect(tune.tuneStill(bare.task())).toEqual({ agent: "Codex", model: "Default", effort: "" });
+    const gone = await setup(card({ attention: "dropped" }));
+    expect(tune.tuneStill(gone.task())).toBeUndefined();
+  });
+
+  test("the caps: / and ⌘L while empty; ⌘L is a key in Keyboard and focuses the box", async () => {
+    const { A } = await setup(card());
+    const { ComposerHints } = await import("../src/composer.tsx");
+    const v = ComposerHints({ value: "" }) as any;
+    expect(v.props.class).toBe("cmp-hints");
+    expect(ComposerHints({ value: "fix it" })).toBeNull();
+    expect(A.L.t("composer.hint.slash")).toBe("能做的");
+    const { KEYMAP } = await import("../src/keymap.tsx");
+    expect(KEYMAP.flatMap(([, rows]) => rows).some(([w, k]) => w === "keys.compose" && k === "⌘L")).toBe(true);
+    for (const l of ["zh", "en"] as const) for (const k of ["composer.hint.slash", "composer.hint.focus", "keys.compose", "ctx.warm.compact", "ctx.full", "ctx.fresh", "ctx.fresh.what"]) expect(strings(l).t(k, "x")).not.toBe(k);
+  });
+
+  test("the ring warms at 70%, not before, and only while the task can go on", async () => {
+    const { warmOf, WARM_AT } = await import("../src/context-meter.tsx");
+    expect(WARM_AT).toBe(70);
+    const s = await setup(card());
+    expect(warmOf(s.task(), contextMeter([ev(1, 138_000)]))).toBe(false); // 69%
+    expect(warmOf(s.task(), contextMeter([ev(1, 140_000)]))).toBe(true); // 70%
+    const done = await setup(card({ attention: "done" }));
+    expect(warmOf(done.task(), contextMeter([ev(1, 160_000)]))).toBe(false);
+  });
+
+  test("压缩 where /compact reaches the agent; else a new task that carries this one's findings", async () => {
+    expect(compactReaches("claude-code")).toBe(true);
+    expect(compactReaches("codex")).toBe(true);
+    expect(compactReaches("antigravity")).toBe(false);
+    const { compactTask, carryOn } = await import("../src/context-meter.tsx");
+    const s = await setup(card());
+    compactTask(s.task());
+    expect(s.sent.at(-1)).toMatchObject({ t: "task_send", taskId: "t1", text: "/compact" });
+    const g = await setup(card({ harness: "antigravity" }));
+    carryOn(g.task());
+    expect(g.A.nt.from).toEqual({ taskId: "t1", title: "Ship it" });
+  });
+
+  test("the Mac reaches the same agents with /compact", () => {
+    const go = readFileSync(new URL("../../desktop/internal/protocol/protocol.go", import.meta.url), "utf8");
+    const m = /var CompactReaches = map\[string\]bool\{([^}]*)\}/.exec(go);
+    expect(m).toBeTruthy();
+    const ids = [...m![1]!.matchAll(/"([\w-]+)": true/g)].map((x) => x[1]).sort();
+    expect(ids).toEqual([...COMPACTS].sort());
+  });
+});

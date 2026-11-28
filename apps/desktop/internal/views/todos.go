@@ -623,21 +623,38 @@ func todoTip(r protocol.SourceItemRef) string {
 func (a *App) todoChip(c *ui.Context, key string, r protocol.SourceItemRef) {
 	t := a.T
 	app := protocol.SourceKindName(r.Kind)
+	// D679: a GitHub to-do is named with its repository (mem#11019, as the
+	// web) and drawn with GitHub's issue mark (the PR mark for a PR), never the
+	// logo, so beside an opened task's PR chip it is never taken for a PR.
+	gh := r.Kind == "github"
+	label, named := r.Label, r.Label
+	if gh {
+		if i := strings.LastIndex(r.Where, "/"); i >= 0 && r.Where[i+1:] != "" {
+			label = r.Where[i+1:] + r.Label
+		}
+		named = a.L.T(map[bool]string{true: "todos.chip.pr", false: "todos.chip.issue"}[r.PR], label)
+	}
 	chip := ui.Row(c.Key("todo-chip:"+key)).Height(t.Chip+2).Padding(0, t.S2, 0, t.S1+2).Gap(t.S1 + 2).Radius(t.RadiusXS).AlignItems(ui.Center).
 		Background(t.SurfaceSunken).Shrink(1).MinWidth(0).Tooltip(todoTip(r))
 	if r.URL != "" {
-		chip.Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(spoken(a.L, r.Label, a.L.T("todos.chip.open", app))).Focusable()
+		chip.Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(spoken(a.L, named, a.L.T("todos.chip.open", app))).Focusable()
 		if chip.Hovered() {
 			chip.Background(t.Line)
 		}
 	} else {
-		chip.Label(r.Label)
+		chip.Label(named)
 	}
 	chip.Children(func() {
-		if src := theme.Brand(r.Kind); src != nil {
+		if gh {
+			kind := "issue"
+			if r.PR {
+				kind = "pr"
+			}
+			a.glyph(c, 16, drawAskKind(kind, t.InkSoft))
+		} else if src := theme.Brand(r.Kind); src != nil {
 			ui.Image(c, src).Size(16, 16).Shrink(0).AccessHidden(true)
 		}
-		uiText(c, r.Label).FontSize(t.SM).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
+		uiText(c, label).FontSize(t.SM).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
 	})
 	if r.URL != "" && chip.Clicked() {
 		c.OpenURL(r.URL)

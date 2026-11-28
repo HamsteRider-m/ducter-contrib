@@ -10,7 +10,8 @@ import { A } from "./app.ts";
 import { Btn, Facts } from "./controls.tsx";
 import { harnessName, when } from "./format.ts";
 import { usePlaced } from "./pop-place.ts";
-import { attention, finished, harnessOf, type Task } from "./store.ts";
+import { attention, finished, harnessOf, placeOf, title, type Task } from "./store.ts";
+import { compactReaches } from "@ducter/protocol";
 
 const t = (k: string, ...a: unknown[]) => A.L.t(k, ...a);
 
@@ -31,12 +32,12 @@ export function meterOf(task: Task): ContextMeter {
 /** Whether the task has anything to show: a reading, a window, or a compaction. */
 export const hasMeter = (m: ContextMeter) => m.tokens !== undefined || m.window !== undefined || m.compactions > 0;
 
-export function Ring({ m, size = 20 }: { m: ContextMeter; size?: number }) {
+export function Ring({ m, size = 20, warm }: { m: ContextMeter; size?: number; warm?: boolean }) {
   const f = m.tokens !== undefined && m.window ? Math.min(1, m.tokens / m.window) : 0;
   const tick = m.compactAt && m.window ? Math.min(1, m.compactAt / m.window) : undefined;
   const a = tick !== undefined ? -Math.PI / 2 + 2 * Math.PI * tick : 0;
   return (
-    <svg class={`ctx-ring${m.level === "near" ? " near" : ""}`} viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
+    <svg class={`ctx-ring${m.level === "near" || warm ? " near" : ""}`} viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
       <circle class="track" cx="10" cy="10" r={R} />
       {f > 0 && <circle class="fill" cx="10" cy="10" r={R} stroke-dasharray={`${(f * C).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 10 10)" />}
       {tick !== undefined && tick < 1 && <line class="tick" x1={10 + (R - 2.6) * Math.cos(a)} y1={10 + (R - 2.6) * Math.sin(a)} x2={10 + (R + 2.6) * Math.cos(a)} y2={10 + (R + 2.6) * Math.sin(a)} />}
@@ -44,22 +45,56 @@ export function Ring({ m, size = 20 }: { m: ContextMeter; size?: number }) {
   );
 }
 
-/** The ring by the composer, and its card. Nothing until the agent has said something of its context. */
+/** D679 (D677): from this share of the window the ring warms and offers what to do about it. */
+export const WARM_AT = 70;
+
+/** The task can still take a /compact or a new task from it: not finished, dropped or replaced. */
+const going = (task: Task) => !finished(task) && !["dropped", "superseded"].includes(attention(task));
+
+/** Warm: 70% or more of the window used while the task can still go on. */
+export const warmOf = (task: Task, m: ContextMeter) => going(task) && (m.percent ?? 0) >= WARM_AT;
+
+/** Per task, that the person asked it to compact (the row's 压缩 and the card's 现在压缩 are one ask). */
+const askedCompact = new Set<string>();
+
+/** The person's /compact, as if typed (never with the composer's pictures): Claude Code runs its own;
+ *  the others get OAR's manual compaction (COMPACTS). Mid-turn it waits for the turn. */
+export function compactTask(task: Task) {
+  const working = attention(task) === "working";
+  A.send({ t: "task_send", taskId: task.id, text: "/compact", clientId: `c${Date.now()}`, ...(working ? { mode: "queue" as const } : {}) });
+  askedCompact.add(task.id);
+  A.changed();
+}
+
+/** 开新任务接着做 / New task that carries on: New task where it works, carrying its findings (D391's seed). */
+export function carryOn(task: Task) {
+  A.openNewTask(placeOf(task));
+  A.nt.from = { taskId: task.id, title: title(task) };
+  A.changed();
+}
+
+/** The ring by the composer, and its card. Nothing until the agent has said something of its context.
+ *  D677: from 70% it warms; where /compact reaches its agent a quiet 压缩 / Compact stands beside it,
+ *  else it says 快满了 / Almost full and its card offers a new task that carries on. */
 export function ContextButton({ task }: { task: Task }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const m = meterOf(task);
   if (!hasMeter(m)) return null;
-  const label = m.percent !== undefined ? t("ctx.ring", `${m.percent}%`) : t("ctx.ring.unknown");
+  const warm = warmOf(task, m);
+  const reaches = compactReaches(harnessOf(task));
+  const full = warm && !reaches;
+  const label = full ? t("ctx.full") : m.percent !== undefined ? t("ctx.ring", `${m.percent}%`) : t("ctx.ring.unknown");
   // D530: under the composer, the ring with its share in words beside it, so it reads as a meter
   // and never as something loading.
   return (
-    <span class="ctx-anchor">
-      <button ref={btn} type="button" class={`ctx-btn${open ? " on" : ""}`} aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-        <Ring m={m} size={14} />
-        <span aria-hidden="true">{t("ctx.title")}</span>
+    <span class={`ctx-anchor${warm ? " warm" : ""}`}>
+      <button ref={btn} type="button" class={`ctx-btn${open ? " on" : ""}${warm ? " warm" : ""}`} aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
+        <Ring m={m} size={14} warm={warm} />
+        <span aria-hidden="true">{full ? t("ctx.full") : t("ctx.title")}</span>
         {m.percent !== undefined && <span class="pct" aria-hidden="true">{`${m.percent}%`}</span>}
       </button>
+      {warm && reaches && !askedCompact.has(task.id) && <Btn kind="text" size="sm" class="ctx-warm-act" label={t("ctx.warm.compact")} about={label} onClick={() => compactTask(task)} />}
       {open && <ContextCard task={task} m={m} anchor={btn} onClose={() => (setOpen(false), btn.current?.focus())} />}
     </span>
   );
@@ -118,7 +153,7 @@ const planWord = (p: string) => p.charAt(0).toUpperCase() + p.slice(1);
 
 export function ContextCard({ task, m, anchor, onClose }: { task: Task; m: ContextMeter; anchor: { current: Element | null }; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const [asked, setAsked] = useState(false);
+  const asked = askedCompact.has(task.id);
   const harness = harnessOf(task);
   usePlaced(true, anchor, box, { align: "end", width: 340, gap: 10 });
   useEffect(() => {
@@ -134,15 +169,10 @@ export function ContextCard({ task, m, anchor, onClose }: { task: Task; m: Conte
     return () => (removeEventListener("keydown", key, true), removeEventListener("pointerdown", down, true));
   }, []);
   const working = attention(task) === "working";
-  const canCompact = !finished(task) && !["dropped", "superseded"].includes(attention(task));
+  const canCompact = going(task) && compactReaches(harness);
+  const fresh = going(task) && !compactReaches(harness);
   const pct = m.tokens !== undefined && m.window ? Math.min(100, (m.tokens / m.window) * 100) : 0;
   const tick = m.compactAt && m.window ? Math.min(100, (m.compactAt / m.window) * 100) : undefined;
-  // The person's /compact, as if typed (never with the composer's pictures): Claude Code runs its
-  // own; every other agent gets Ducter's (OAR's manual compaction). Mid-turn it waits for the turn.
-  const compact = () => {
-    A.send({ t: "task_send", taskId: task.id, text: "/compact", clientId: `c${Date.now()}`, ...(working ? { mode: "queue" as const } : {}) });
-    setAsked(true);
-  };
   return (
     <div ref={box} tabIndex={-1} class="ctx-pop" role="dialog" aria-label={t("ctx.title")}>
       <div class="ctx-head">
@@ -189,7 +219,14 @@ export function ContextCard({ task, m, anchor, onClose }: { task: Task; m: Conte
       {canCompact && (
         <div class="ctx-acts">
           <p class="sub">{asked ? (working ? t("ctx.compact.later") : t("ctx.compact.asked")) : t("ctx.compact.what")}</p>
-          <Btn kind="secondary" size="sm" label={t("ctx.compact")} disabled={asked} onClick={compact} />
+          <Btn kind="secondary" size="sm" label={t("ctx.compact")} disabled={asked} onClick={() => compactTask(task)} />
+        </div>
+      )}
+      {/* D677: an agent /compact doesn't reach: a new task that carries on, this one kept as it is. */}
+      {fresh && (
+        <div class="ctx-acts">
+          <p class="sub">{t("ctx.fresh.what", harnessName(harness))}</p>
+          <Btn kind="secondary" size="sm" label={t("ctx.fresh")} onClick={() => (onClose(), carryOn(task))} />
         </div>
       )}
       {harness && (

@@ -18,7 +18,7 @@ import { blocksOf, type Block } from "@ducter/protocol/src/transcript.ts";
 import { sayable, proofLabel } from "@ducter/protocol/src/say.ts";
 import { A, type Wear } from "./app.ts";
 import type { TableLang } from "./i18n.ts";
-import { Btn, Chev, Facts, Field, MoreButton, Seg, TaskLink } from "./controls.tsx";
+import { Btn, Chev, Facts, Field, IconBtn, MoreButton, PlusMark, Seg, TaskLink } from "./controls.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { openPast } from "./past.tsx";
 import { openDid } from "./did.tsx";
@@ -734,7 +734,7 @@ function WhereLine({ where }: { where: string[] }) {
   );
 }
 
-function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, renamed, aliases }: { k: string; name: string; tasks: Task[]; on: boolean; tab?: boolean; brand?: string; where?: string[]; hidden?: boolean; pinned?: boolean; renamed?: boolean; aliases?: string[] }) {
+function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, renamed, aliases, place }: { k: string; name: string; tasks: Task[]; on: boolean; tab?: boolean; brand?: string; where?: string[]; hidden?: boolean; pinned?: boolean; renamed?: boolean; aliases?: string[]; place?: Place }) {
   const [open, setOpen] = useState(false);
   const [merging, setMerging] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -792,6 +792,14 @@ function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, rena
       {!tab && <span class={`n${needsHere ? " needs" : ""}`}>{tasks.length || ""}</span>}
     </button>
   );
+  // D677: the active project's tab carries its ＋ (a phone's row of names has no room for one each).
+  if (tab && project && on)
+    return (
+      <span class="lens-tab-plus">
+        {row}
+        <ProjectPlus g={{ name, place, tasks }} tab />
+      </span>
+    );
   if (tab || !project) return row;
   return (
     <div class="lens-item">
@@ -802,7 +810,9 @@ function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, rena
       ) : (
         row
       )}
+      {/* D677: the count at rest; under the pointer or the focus (always on touch), ＋ and ⋯. */}
       <span class="lens-more">
+        <ProjectPlus g={{ name, place, tasks }} />
         <MoreButton label={t("onhand.project.menu", name)} open={open} onClick={() => (setOpen(!open), setMerging(false))} />
       </span>
       {open && (
@@ -879,7 +889,7 @@ export function LensColumn() {
       <LensEntry k="" name={t("onhand.lens.all")} tasks={lensLanes("").flat()} on={!lens} />
       <span class="gap" />
       {groups.map((g) => (
-        <LensEntry key={g.key} k={g.key} name={g.name} tasks={g.tasks} on={lens === g.key} where={g.where} hidden={g.hidden} pinned={g.pinned} renamed={pinnedOf(g.key)?.renamed} aliases={g.aliases} />
+        <LensEntry key={g.key} k={g.key} name={g.name} tasks={g.tasks} on={lens === g.key} where={g.where} hidden={g.hidden} pinned={g.pinned} renamed={pinnedOf(g.key)?.renamed} aliases={g.aliases} place={g.place} />
       ))}
       {/* D662 (research/245 §3.5): the saved views, under the projects. */}
       <BoardViews tasks={lensLanes("").flat()} />
@@ -890,6 +900,35 @@ export function LensColumn() {
         </button>
       )}
     </nav>
+  );
+}
+
+/**
+ * D677: what a project's ＋ opens the new task with: the place of its latest task there (or the
+ * folder added by hand), without that task's own base, so the repository's default branch is
+ * picked; and the agent that did the latest task there. Pure, for the tests.
+ */
+export function projectStart(g: Pick<LensGroup, "place" | "tasks">): { place?: Place; harness?: string } {
+  const latest = [...g.tasks]
+    .filter((x) => ["repo", "folder"].includes(placeOf(x).kind))
+    .sort((a, b) => (b.card?.updatedAt ?? "").localeCompare(a.card?.updatedAt ?? ""))[0];
+  const p = latest ? placeOf(latest) : g.place;
+  const place: Place | undefined =
+    p?.kind === "repo" ? { kind: "repo", device: p.device, repoPath: p.repoPath } : p?.kind === "folder" ? { kind: "folder", device: p.device, path: p.path } : undefined;
+  const harness = latest ? harnessOf(latest) : undefined;
+  return { ...(place ? { place } : {}), ...(harness ? { harness } : {}) };
+}
+
+/** D677: ＋ on a project row (and its tab): a new task there, its words focused, ⌘⏎ starts it. */
+function ProjectPlus({ g, tab }: { g: Pick<LensGroup, "name" | "place" | "tasks">; tab?: boolean }) {
+  const go = () => {
+    const s = projectStart(g);
+    A.openNewTask(s.place, s.harness);
+  };
+  return (
+    <IconBtn cls={`lens-plus${tab ? " tab" : ""}`} label={t("onhand.project.new", g.name)} tip={`${t("onhand.project.new", g.name)} (⌘N)`} onClick={go}>
+      <PlusMark />
+    </IconBtn>
   );
 }
 
@@ -942,7 +981,7 @@ export function LensTabs({ inBoard }: { inBoard?: boolean }) {
     <nav ref={nav} class={`lens-tabs${inBoard ? " in-board" : ""}`} aria-label={t("onhand.lens")}>
       <LensEntry k="" name={t("onhand.lens.all")} tasks={all} on={!lens} tab />
       {shown.map((g) => (
-        <LensEntry key={g.key} k={g.key} name={g.name} tasks={g.tasks} on={lens === g.key} tab />
+        <LensEntry key={g.key} k={g.key} name={g.name} tasks={g.tasks} on={lens === g.key} place={g.place} tab />
       ))}
       {folded.length > 0 && (
         <span class="lens-more-tab">
@@ -1119,13 +1158,17 @@ function BoardTop({ lens, groups, findable, room, mode, onMode, showMode }: { le
           </p>
         </div>
       </div>
-      <SourceChips />
-      {(g || findable) && (
+      {/* D677: 来自 (the to-do sources) and 概览 / 列表 on one row under the head line. */}
+      {(g || findable || sourceGroups().length > 0) && (
         <div class="strip-row">
+          <SourceChips />
           {/* D457: a project with nothing yet (one just added) says its first step in words. */}
           {g && !g.tasks.length && <Btn kind="secondary" size="sm" class="proj-first" label={t("onhand.project.start", g.name)} onClick={() => A.openNewTask(g.place && g.place.kind !== "none" ? g.place : { kind: "none" })} />}
           {g && g.tasks.length > 0 && (
-            <button class="plus" aria-label={`${t("onhand.newhere")} ${g.name}`} title={t("onhand.newhere")} onClick={() => A.openNewTask(g.place && g.place.kind !== "none" ? g.place : { kind: "none" })}>
+            <button class="plus" aria-label={`${t("onhand.newhere")} ${g.name}`} title={t("onhand.newhere")} onClick={() => {
+              const st = projectStart(g);
+              A.openNewTask(st.place ?? { kind: "none" }, st.harness);
+            }}>
               <PlusSm />
             </button>
           )}
@@ -1702,13 +1745,8 @@ const TaskCard = memo(function TaskCard({ task, room, focus, sel }: RowProps) {
           <span class="o1">
             <PartnerMark persona={task.card?.persona} />
             <span class="t">{named}</span>
-            {!stacked && !grouped && <Facts class="meta" items={meta} />}
-            {!stacked && !grouped && ch && (ch.adds > 0 || ch.dels > 0) && (
-              <span class="stat">
-                {ch.adds > 0 && <i class="add">+{ch.adds}</i>}
-                {ch.dels > 0 && <i class="del">−{ch.dels}</i>}
-              </span>
-            )}
+            {/* D677: the title line is the title and its own number (its PR or to-do), nothing else:
+                where it is and what it changed are a quiet line under the reason. */}
             {!stacked && !grouped && pr && <span class="pr">{pr}</span>}
             {!stacked && !grouped && finished(task) && <Outcome task={task} />}
             {!stacked && !grouped && task.card?.source && <SourceChip src={task.card.source} small plain short />}
@@ -1764,6 +1802,17 @@ const TaskCard = memo(function TaskCard({ task, room, focus, sel }: RowProps) {
                 {s.code && !stuck && <code class="c">{s.code}</code>}
               </span>
             )
+          )}
+          {!stacked && !grouped && (meta.length > 0 || (ch && (ch.adds > 0 || ch.dels > 0))) && (
+            <span class="ofacts">
+              {meta.length > 0 && <Facts class="meta" items={meta} />}
+              {ch && (ch.adds > 0 || ch.dels > 0) && (
+                <span class="stat">
+                  {ch.adds > 0 && <i class="add">+{ch.adds}</i>}
+                  {ch.dels > 0 && <i class="del">−{ch.dels}</i>}
+                </span>
+              )}
+            </span>
           )}
           {stepQuiet && room !== "rail" && <span class="oquiet">{t("onhand.progress.last", ago(A.L, new Date(lastAt).toISOString()))}</span>}
           {u && !finished(task) && <Goal u={u} />}
@@ -1908,25 +1957,25 @@ function Section({ name, n, children, end, fold }: { name: string; n?: number; c
     const about = spoken(A.L, fold.shut ? t("onhand.fold.open") : t("onhand.fold.close"), fold.counts);
     return (
       <section class={`tsec fold${fold.shut ? " shut" : ""}`} aria-label={name}>
-        <h3>
+        <h2>
           <button class="fold-name" aria-expanded={!fold.shut} title={about} aria-label={spoken(A.L, name, fold.counts)} onClick={fold.onToggle}>
             <Chevron open={!fold.shut} />
             <span class="nm">{name}</span> {n ? <span class="n">{n}</span> : null}
           </button>
           {fold.shut && fold.mark && <StatusFace s={fold.mark} title={fold.counts} />}
           {end && <span class="end">{end}</span>}
-        </h3>
+        </h2>
         <div class="tbody">{children}</div>
       </section>
     );
   }
   return (
     <section class="tsec" aria-label={n ? `${name} ${n}` : name}>
-      <h3>
+      <h2>
         {/* D467: a quiet label, never a count: the brief and the cards say what is there. */}
         <span class="nm">{name}</span>
         {end && <span class="end">{end}</span>}
-      </h3>
+      </h2>
       <div class="tbody">{children}</div>
     </section>
   );
@@ -2636,7 +2685,7 @@ function TodoGroup({ lens }: { lens: string }) {
   };
   return (
     <section class="tsec todo-group" aria-label={todoGroupName(sources)} ref={ref as never}>
-      <h3>
+      <h2>
         {/* Several sources: their marks before the name (one is named by the heading itself). */}
         {sources.length > 1 && (
           <span class="todo-marks" aria-hidden="true">
@@ -2646,7 +2695,7 @@ function TodoGroup({ lens }: { lens: string }) {
           </span>
         )}
         <span class="nm">{todoGroupName(sources)}</span>
-      </h3>
+      </h2>
       {pile ? (
         <>
           {/* D467: one calm card on the board: what the sort found, its one action; the whole

@@ -87,6 +87,9 @@ var zhTodos = Table{
 	"todos.chip.commented": "已留言",
 	"todos.chip.ticked":    "已勾掉",
 	"todos.chip.open":      "在 %s 里打开",
+	// D679: the chip's spoken name, so a bound issue is never taken for a PR.
+	"todos.chip.issue": "issue %s",
+	"todos.chip.pr":    "PR %s",
 	// New task's pick
 	"todos.pick":         "从待办里选",
 	"todos.pick.find":    "找一个…",
@@ -283,6 +286,8 @@ var enTodos = Table{
 	"todos.chip.commented":         "Commented",
 	"todos.chip.ticked":            "Ticked off",
 	"todos.chip.open":              "Open in %s",
+	"todos.chip.issue":             "Issue %s",
+	"todos.chip.pr":                "PR %s",
 	"todos.pick":                   "Pick from your to-dos",
 	"todos.pick.find":              "Find one…",
 	"todos.pick.none":              "No open to-dos.",

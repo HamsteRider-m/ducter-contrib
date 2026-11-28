@@ -6,7 +6,7 @@
 // clients read the card's `projectKey`/`projectName` and never derive a project again.
 import type { OnHand, Place, ProjectLens, TaskCard } from "@ducter/protocol";
 import { basename } from "node:path";
-import { normalizeRemote, projectKeyOf, projectShortName, repoRemote, type GitRun } from "@ducter/protocol/src/folder-info.ts";
+import { canonicalProjectKey, normalizeRemote, projectKeyOf, projectShortName, repoRemote, type GitRun } from "@ducter/protocol/src/folder-info.ts";
 import type { ProjectMeta, Projects } from "./projects.ts";
 
 /** A project's identity, as the snapshot carries it. remote: the normalized origin, when it has one. */
@@ -83,7 +83,7 @@ export function createProjectIdentities(opts: {
     if (cached) return cached;
     const read = known.get(id);
     const remote = stamped?.remote ?? hint(p) ?? read ?? "";
-    const key = stamped?.key || projectKeyOf(remote || undefined, devOf(p), pathOf(p));
+    const key = stamped?.key ? canonicalProjectKey(stamped.key) : projectKeyOf(remote || undefined, devOf(p), pathOf(p));
     const out = { key, ...(remote ? { remote: normalizeRemote(remote) } : {}) };
     // A stamped key may be an alias; the projects store resolves it when the column is built. The
     // cache only holds what was read or hinted, never a stamped key (a rename or merge changes it),

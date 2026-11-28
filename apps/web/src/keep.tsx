@@ -313,12 +313,14 @@ export function KeepSheetCard({ k, stacked }: { k: KeepSheet; stacked: boolean }
   return (
     <div class={`kp-sheet${k.life === "paused" ? " paused" : ""}`} data-keep={k.id} data-look={A.lookOf(k.persona)}>
       <button class="kp-head" onClick={() => openKeep(k.id)} aria-label={spoken(A.L, t("keep.open", k.title), ...facts.map((f) => f.text), beat)}>
-        <KeepMark life={k.life} beat={beatNow(k)} />
+        <KeepMark life={k.life} beat={beatNow(k)} size={28} />
         <span class="kp-tx">
           <span class="kp-title">
             <PartnerMark persona={k.persona} />
             {k.title}
           </span>
+          {/* D677: one row grid: the title, then the reason, then the quiet facts. */}
+          {line && <span class={`kp-line${k.health ? " late" : ""}`}>{line}</span>}
           {facts.length > 0 && (
             <span class="kp-facts">
               {facts.map((f) => (
@@ -334,7 +336,6 @@ export function KeepSheetCard({ k, stacked }: { k: KeepSheet; stacked: boolean }
             {k.roundsRun > 0 && <span>{t("keep.rounds.n", k.roundsRun)}</span>}
             {keepAgeWords(k) && <span>{keepAgeWords(k)}</span>}
           </span>
-          {line && <span class={`kp-line${k.health ? " late" : ""}`}>{line}</span>}
           {stacked && beat && <span class="kp-beat">{beat}</span>}
         </span>
         {!stacked && beat && <span class="kp-beat">{beat}</span>}

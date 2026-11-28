@@ -13,8 +13,9 @@ with while an agent works, hidden until asked for.
   beside the agent: the diff, the files, the page it is building. Before, the task showed counts
   and an inline diff per edit (D210) but not the whole change, nothing to open or fix by hand, and
   no way to see the site the agent runs, least of all when it runs on a server abroad. After, one
-  key (⌥⌘B) or one button puts the work beside the conversation (on the web and mobile that button
-  is a row in the task's ⋯ menu; the Mac keeps its header mark, D635); they fix a line themselves, the
+  key (⌥⌘B) or one button puts the work beside the conversation (the panel mark in the task's bar
+  on the Mac and on the web down to a pane's 560-wide bar, and a row in the web's ⋯ menu; D679
+  brought the web's mark back from D635's menu); they fix a line themselves, the
   page reloads, and the agent is told. They feel in control without leaving Ducter.
 - **The consumer user** never meets it unless they look for it: the button is a small drawn
   panel mark in the task's header, and it appears only when the task has something to show (a
@@ -88,7 +89,19 @@ Phone page had it fixed to 它在用); **接手** mid-step reads **这一步做�
 ## 工作副本 / Working copy at the task's top (D220)
 
 On a wide screen a button in the task's header shows the branch (repo) or the folder's name
-(folder) with a drawn mark, and opens a popover. On a phone (under 700) the bar holds only the
+(folder) with a drawn mark, and opens a popover. D679 (D677 part 3): a task that holds a pull
+request shows the PR there instead, as a chip pressed into the bar: the PR mark, **#11230**, where it
+stands in a word or two (**检查 11/12 / Checks 11/12** · **检查没过 / Checks failed** · **等复审 / In review** ·
+**要改 / Changes asked** · **有冲突 / Conflict** · **草稿 / Draft** · **可合并 / Ready** · **已合并 / Merged** ·
+**已关闭 / Closed**), and **+n** when it holds more; its tooltip and spoken name carry the PR, its phase in
+full and **分支 {branch} / Branch {branch}**, and the popover opens with a **PR** row listing each PR,
+where it stands and **看 PR / See PR**. Beside the chip the one verb the task's state calls for, each an
+existing path: **到 GitHub 合并 / Merge on GitHub** when the PR is ready (the person's own merge on
+GitHub is the Go; Ducter never merges a PR from here), **开草稿 PR / Open draft PR** when a finished
+branch with changes has no PR (task_action `open_pr`), **看改动 / See changes** when there are changes
+and the workbench isn't already on them. The verb is the bar's one clay button. A phone's one-column
+task shows the chip and its verb in its head, under the meta line, 44 tall. On the Mac, 打开 / Open's
+places (D198) moved from the bar into ⋯ as the submenu **打开它的工作副本 / Open its working copy**. On a phone (under 700) the bar holds only the
 task's own actions, each 44 points (D484): **分享 / Share**, the workbench when it has something, and
 **⋯**, which opens **这个任务 / This task**, a framed sheet with the task's name, these same rows, then
 **查看 PR #{n}** (a PR the agent opened), **打开工作台**, **换谁来做** and **取消任务**; the places are one

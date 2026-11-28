@@ -1,7 +1,8 @@
 // D635: the opened task's secondary actions, in one ⋯ menu (D421) instead of a row of icons.
 // A task beside the conversation or at the whole screen keeps one leading way up and one ⋯; the
-// workbench (the old sidebar icon), the walk between tasks, the working copy, Share and end all
-// live here. The phone's one-column header keeps its Share + 这个任务 sheet (D484); a split/fold
+// walk between tasks (each step naming the task it goes to), the working copy, Share and end
+// live here (the workbench too, which a pane's narrow bar drops); D679: the PR chip, its
+// verb and the workbench's toggle stand in the bar (task-head.tsx). The phone's one-column header keeps its Share + 这个任务 sheet (D484); a split/fold
 // pane and every width from 700 up use this menu.
 import { createPortal } from "preact/compat";
 import { useState } from "preact/hooks";
@@ -11,6 +12,7 @@ import { A } from "./app.ts";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { MoreButton } from "./controls.tsx";
 import { hasCopy, TaskInfo } from "./task-info.tsx";
+import { neighbourTitle } from "./task-head.tsx";
 import { benchable, benchShown, toggleBench } from "./workbench.tsx";
 import { walk, walkOrder } from "./onhand.tsx";
 import { ShareSheet, startShare } from "./task-sheet.tsx";
@@ -38,16 +40,18 @@ export function TaskMenu({ task, state }: { task: Task; state: string }) {
           {walkable && (
             <>
               <MenuHead>{t("tv.pos", i + 1, o.length)}</MenuHead>
+              {/* D679: each step names the task it goes to. */}
               <MenuItem disabled={i === 0} onClick={() => (close(), walk(-1))}>
-                {t("tv.prev")}
+                {i > 0 ? t("tv.prev.to", neighbourTitle(o[i - 1]!)) : t("tv.prev")}
               </MenuItem>
               <MenuItem disabled={i === o.length - 1} onClick={() => (close(), walk(1))}>
-                {t("tv.next")}
+                {i < o.length - 1 ? t("tv.next.to", neighbourTitle(o[i + 1]!)) : t("tv.next")}
               </MenuItem>
               <MenuSep />
             </>
           )}
           {hasCopy(task) && <MenuItem onClick={() => (close(), setInfo(true))}>{t("info.about")}</MenuItem>}
+          {/* The bar's panel mark too; a pane's narrow bar keeps it only here. */}
           {bench && (
             <MenuItem checked={on} onClick={() => (close(), toggleBench(task.id))}>
               {t("wb.toggle")}

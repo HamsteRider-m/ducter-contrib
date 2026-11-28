@@ -13,7 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Place, ProjectChange, ProjectView } from "@ducter/protocol";
-import { folderInfo, normalizeRemote, projectKeyOf, type FolderInfo, type GitRun, realGit } from "@ducter/protocol/src/folder-info.ts";
+import { canonicalProjectKey, folderInfo, normalizeRemote, projectKeyOf, type FolderInfo, type GitRun, realGit } from "@ducter/protocol/src/folder-info.ts";
 
 export type ProjectAddResult = { ok: true; project: ProjectView; info: FolderInfo } | { ok: false; reason: "not_found" | "offline" | "old" | "failed"; message: string };
 
@@ -79,7 +79,12 @@ export function createProjects(opts: {
       items = Array.isArray(j.projects) ? j.projects.filter((p) => p && typeof p.name === "string" && p.place && (p.place.kind === "repo" || p.place.kind === "folder")) : [];
       const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string" && !!v) : []);
       const rec = (x: unknown) => (x && typeof x === "object" ? Object.fromEntries(Object.entries(x as Record<string, unknown>).filter(([, v]) => typeof v === "string" && !!v)) as Record<string, string> : {});
-      meta = { names: rec(j.names), aliases: rec(j.aliases), hidden: strings(j.hidden), pinned: strings(j.pinned), order: strings(j.order) };
+      // D654: keys kept before a clone's `owner/repo` was read as github.com's are read in today's form.
+      const ck = canonicalProjectKey;
+      const recK = (r: Record<string, string>, values = false) => Object.fromEntries(Object.entries(r).map(([k, v]) => [ck(k), values ? ck(v) : v]));
+      const listK = (xs: string[]) => [...new Set(xs.map(ck))];
+      meta = { names: recK(rec(j.names)), aliases: Object.fromEntries(Object.entries(recK(rec(j.aliases), true)).filter(([k, v]) => k !== v)), hidden: listK(strings(j.hidden)), pinned: listK(strings(j.pinned)), order: listK(strings(j.order)) };
+      items = items.map((p) => (p.key ? { ...p, key: ck(p.key) } : p));
     }
   } catch {
     items = [];
@@ -92,7 +97,7 @@ export function createProjects(opts: {
     renameSync(tmp, file);
   };
   const canonical = (key: string): string => {
-    let k = key;
+    let k = canonicalProjectKey(key);
     const seen = new Set<string>();
     while (meta.aliases[k] && !seen.has(k)) {
       seen.add(k);

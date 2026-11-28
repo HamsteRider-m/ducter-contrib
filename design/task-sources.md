@@ -102,7 +102,9 @@ place (the same inode: Obsidian and the syncs keep following the file):
   (or 留言 / 先问你 / 勾掉 / 不动它); a removal → **好，移除了 {name}。已经接下的事还在；它们在那个软件里的变化，
   我不再看，也不会再写回去。** The words say what will now happen, never "done" for the tap.
 - **The chip** (opened task's meta line, On hand cards, New task's pick, the write card): the app's own
-  mark (D314) and `repo#12` or the note's name; it opens the to-do in its app (`obsidian://open…` for a
+  mark (D314; D679: a GitHub to-do draws GitHub's issue mark, or the PR mark for a PR, never the
+  logo, so beside the opened task's PR chip it is never taken for a PR; spoken **issue {repo}#{n} / Issue
+  {repo}#{n}**) and `repo#12` (on the Mac too) or the note's name; it opens the to-do in its app (`obsidian://open…` for a
   vault line); beside it, apart (D291): **已留言 / Commented**, **已关掉 / Closed**, **已勾掉 / Ticked off**,
   **已不在 / Gone**.
 - **On hand (D357):** a group after 今天做完 / Done today, only while a source is on and something is

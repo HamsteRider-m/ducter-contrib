@@ -114,6 +114,19 @@ export interface HarnessInfo {
   signOut?: true;
 }
 
+/**
+ * D679 (D677): the agents a person's /compact reaches, so a task's context ring offers 压缩 /
+ * Compact; on any other the ring says 快满了 / Almost full and offers a new task that carries on.
+ * Claude Code runs its own /compact headless (research/92 §4, VERIFIED; it comes in its discovered
+ * command catalog); the others take OAR's manual compaction where harness-facts lists "compact" in
+ * nativeCommands.fixed. packages/protocol/test/harness-facts.test.ts holds this list to those facts;
+ * the Mac's protocol.CompactReaches is the same set (apps/web/test/composer-steer.test.ts).
+ */
+export const COMPACTS: readonly HarnessId[] = ["claude-code", "codex", "pi", "deepseek-harness", "kimi", "opencode"];
+
+/** Whether a person's /compact reaches this agent (COMPACTS). */
+export const compactReaches = (h: string): boolean => (COMPACTS as readonly string[]).includes(h);
+
 export const HARNESSES: Record<HarnessId, HarnessInfo> = {
   "claude-code": {
     id: "claude-code",

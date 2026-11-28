@@ -1,6 +1,6 @@
 // D135: the harness facts registry and the small-window settings built on it.
 import { expect, test } from "bun:test";
-import { HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
+import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
 import { claudeCompactPct, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
 
 test("every harness has facts, each with evidence", () => {
@@ -125,4 +125,10 @@ test("versions against the verified range", () => {
   expect(versionStanding("codex", "garbage")).toBe("unknown");
   expect(versionStanding("deepseek-harness", "0.2.2-rc.1")).toBe("verified"); // run live (D177, research/50)
   expect(versionStanding("deepseek-harness", "1.0.0")).toBe("newer");
+});
+
+test("D677: the agents a /compact reaches are Claude Code (its own, research/92) and those with OAR's manual compaction fixed", () => {
+  const fromFacts = HARNESS_IDS.filter((h) => h === "claude-code" || HARNESS_FACTS[h].nativeCommands.value.fixed.includes("compact"));
+  expect([...COMPACTS].sort()).toEqual([...fromFacts].sort());
+  expect(COMPACTS).not.toContain("antigravity"); // OAR: advertised but unverified
 });

@@ -83,7 +83,7 @@ describe("On hand beside the conversation on one grid (D544)", () => {
     expect(css).toMatch(/\.room-side \.oh-head\.oh-brief \.oh-say \{\n  font-size: var\(--lg\);/);
   });
   test("a section's name and an ask on the rows' inner edge (16); a row's mark on its title's first line", () => {
-    expect(css).toMatch(/\.onhand-list\.room-side \.tsec h3,\n\.onhand-list\.room-phone \.tsec h3 \{\n  padding-left: 16px;/);
+    expect(css).toMatch(/\.onhand-list\.room-side \.tsec h2,\n\.onhand-list\.room-phone \.tsec h2 \{\n  padding-left: 16px;/);
     expect(css).toMatch(/\.onhand-list\.room-side \.decision \{\n  padding-left: 16px;\n  padding-right: 16px;/);
     expect(css).toMatch(/\.onhand-list\.room-side \.ocard \.omark,\n\.onhand-list\.room-phone \.ocard \.omark \{\n  align-self: start;/);
   });

@@ -40,7 +40,9 @@ user; no live clone has been run (tests fake git).
   place they picked, with their own words, and the partner will tell them when it's done.
 - **First time:** they see 新建 / New task on On hand (the bar's clay button with its ＋, D262; never a FAB),
   or press ⌘N. The card's defaults are already right (last repo, its default branch, the best
-  fit); typing and pressing Start is all it takes.
+  fit); typing and pressing Start is all it takes. D679 (D677): a project row's **＋** in Tasks
+  opens the same card with that project, its default branch and the agent used there last already
+  set.
 
 ## The card (D185)
 

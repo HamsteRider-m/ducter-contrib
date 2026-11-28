@@ -17,6 +17,7 @@ export const KEYMAP: [string, [string, string][]][] = [
     "keys.g.any",
     [
       ["keys.find", "⌘K"],
+      ["keys.compose", "⌘L"],
       ["keys.new", "⌘N"],
       ["keys.conv", "⌘1"],
       ["keys.onhand", "⌘2"],
@@ -56,6 +57,17 @@ export function keysKey(e: KeyboardEvent) {
   e.preventDefault();
   A.sheet = A.sheet?.kind === "keys" ? null : { kind: "keys" };
   A.changed();
+}
+
+/** D679 (D677): ⌘L (Ctrl+L elsewhere) puts the keyboard in the message box of what is open: the
+ *  task's composer on a task, else the conversation's. Never over a sheet or the live view. */
+export function composeKey(e: KeyboardEvent) {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.code !== "KeyL" || A.live || A.sheet) return;
+  const el = document.getElementById(A.route.name === "task" ? "composer-task" : "composer") ?? document.getElementById("composer");
+  if (!(el instanceof HTMLTextAreaElement)) return;
+  e.preventDefault();
+  el.focus();
+  el.setSelectionRange(el.value.length, el.value.length);
 }
 
 /** A key or keys as the keyboard shows them; Return drawn (D211: no symbol that may turn emoji). */

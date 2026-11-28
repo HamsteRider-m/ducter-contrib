@@ -388,7 +388,7 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 			}
 			// D654: one line, cut in the middle when too long (the full name in the tooltip
 			// and the ⋯ menu's head), never two ragged lines at a hyphen.
-			nameW := float32(lensColW) - 2*t.S3 - 20 - 2*t.S2
+			nameW := float32(lensColW) - 2*t.S3 - 26 - 2*t.S2
 			if g != nil && key != "" && key != lensOther && key != lensComputers {
 				nameW -= 26
 			}
@@ -423,9 +423,21 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 		if a.lensNeeds(tasks) != nil {
 			ink = t.NeedsYou.Ink
 		}
-		uiText(c.Key("n"), n).FontSize(t.SM).FontWeight(700).TextColor(ink).FontFeatures("tnum").MinWidth(20).TextAlign(ui.End).Shrink(0).AccessHidden(true).Tooltip(words)
+		project := g != nil && key != "" && key != lensOther && key != lensComputers && g.kind == ""
+		// D677: a project row's ＋ takes the count's place under the pointer or the focus: a new
+		// task there, its words focused, ⌘Return starts it. The slot keeps one width either way.
+		if project && (r.Hovered() || r.Focused()) {
+			ui.Box(c.Key("nslot")).Width(26).Height(26).Shrink(0).Children(func() {
+				label := a.tp("onhand.project.new", g.name)
+				if a.iconButtonTip(c, "pplus:"+key, label, label+" (⌘N)", 26, btnText, drawPlus) {
+					a.newTaskIn(g)
+				}
+			})
+		} else {
+			uiText(c.Key("n"), n).FontSize(t.SM).FontWeight(700).TextColor(ink).FontFeatures("tnum").Width(26).TextAlign(ui.End).Shrink(0).AccessHidden(true).Tooltip(words)
+		}
 		// D654 (research/245 §3.2): the project row's ⋯ (D421's one menu).
-		if g != nil && key != "" && key != lensOther && key != lensComputers {
+		if project {
 			a.projectMore(c, g)
 		}
 	})
@@ -452,6 +464,49 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 	if r.Clicked() {
 		a.Local.SetLens(key)
 		a.oh.focus = ""
+	}
+}
+
+// projectStart (D677) is what a project's ＋ opens the new task with: the place of its latest
+// task there (or the folder added by hand) without that task's own base, so the repository's
+// default branch is picked; and the agent that did that latest task.
+func projectStart(g *lensGroup) (*protocol.Place, string) {
+	var latest *store.Task
+	for _, x := range g.tasks {
+		if k := x.Place().Kind; k != "repo" && k != "folder" {
+			continue
+		}
+		if latest == nil || updatedOf(x) > updatedOf(latest) {
+			latest = x
+		}
+	}
+	var from *protocol.Place
+	who := ""
+	if latest != nil {
+		p := latest.Place()
+		from, who = &p, latest.Harness()
+	} else if g.place != nil {
+		from = g.place
+	}
+	if from == nil || (from.Kind != "repo" && from.Kind != "folder") {
+		return nil, who
+	}
+	return &protocol.Place{Kind: from.Kind, Device: from.Device, RepoPath: from.RepoPath, Path: from.Path}, who
+}
+
+func updatedOf(x *store.Task) string {
+	if x.Card == nil {
+		return ""
+	}
+	return x.Card.UpdatedAt
+}
+
+// newTaskIn opens the New task card in a project, with the agent last used there.
+func (a *App) newTaskIn(g *lensGroup) {
+	at, who := projectStart(g)
+	a.OpenNewTask(at)
+	if who != "" {
+		a.nt.pick = who
 	}
 }
 
@@ -605,8 +660,16 @@ func (a *App) lensTabs(c *ui.Context, groups []lensGroup, lens string) {
 			}
 		}
 		tab("", a.L.T("onhand.lens.all"), all)
-		for _, g := range shown {
+		for i := range shown {
+			g := &shown[i]
 			tab(g.key, g.name, g.tasks)
+			// D677: the chosen project's tab carries its ＋ (no room for one on every tab).
+			if g.key == lens && g.kind == "" && g.key != lensOther && g.key != lensComputers {
+				label := a.tp("onhand.project.new", g.name)
+				if a.iconButtonTip(c, "tplus:"+g.key, label, label+" (⌘N)", 30, btnText, drawPlus) {
+					a.newTaskIn(g)
+				}
+			}
 		}
 		if len(folded) > 0 {
 			a.menuText(c, "lens-more", a.L.T("onhand.more"), func(m *ui.Menu) {
@@ -726,17 +789,18 @@ func (a *App) boardTop(c *ui.Context, b store.Board, groups []lensGroup, lens st
 	ui.Column(c.Key("top")).Gap(t.S4).Children(func() {
 		// D467: the partner's brief in its own voice; no count strip.
 		a.brief(c, b, lens, n)
-		// D654 (research/245 §3.2): 来自 / From filters any lens; it is never a lens itself.
-		a.sourceChips(c, b)
 		g := groupOf(groups, lens)
 		here := g != nil && g.key != lensOther && g.kind == ""
 		total := n[0] + n[1] + n[2] + n[3]
 		// D662: 概览 / 列表 from eight tasks on; never for the consumer's few.
 		offered := a.listOffered(b)
-		if !here && total < findFrom && !offered {
+		if !here && total < findFrom && !offered && len(a.sourceLensGroups(b)) == 0 {
 			return
 		}
+		// D677: one row under the head line: 来自 / From (D654: a filter over any lens, never a
+		// lens itself), New task here, then 概览 / 列表 and Find at its end.
 		ui.Row(c.Key("tools-row")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+			a.sourceChips(c, b)
 			if here {
 				p := protocol.Place{Kind: "none"}
 				if g.place != nil {
@@ -748,7 +812,7 @@ func (a *App) boardTop(c *ui.Context, b store.Board, groups []lensGroup, lens st
 						a.OpenNewTask(&p)
 					}
 				} else if a.iconButton(c, a.L.T("onhand.newhere")+" "+g.name, t.ControlSM, btnText, drawPlus) {
-					a.OpenNewTask(&p)
+					a.newTaskIn(g) // D677: with the agent last used there
 				}
 			}
 			ui.Spacer(c)

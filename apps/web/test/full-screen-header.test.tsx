@@ -475,8 +475,10 @@ describe("an opened task's header is one back, one ⋯ and one fill", () => {
       const { root, done } = await drawTask(c.w, c.full, c.fold);
       const header = root.all().find((e) => e.localName === "header" && has(e, "top"));
       expect(header, `${c.name}: no header`).toBeDefined();
-      // The old row of icons never comes back.
-      expect(hasAny(root, ["tv-nav", "tv-step", "info-btn", "bench-toggle"]).length, `${c.name}: an old icon`).toBe(0);
+      // The old row of icons never comes back. D679 (D677 part 3): the workbench's panel mark
+      // stands in the bar again (beside its PR chip, which this task has none of), never the branch.
+      expect(hasAny(root, ["tv-nav", "tv-step", "info-btn"]).length, `${c.name}: an old icon`).toBe(0);
+      expect(hasAny(root, ["bench-toggle"]).length, `${c.name}: the workbench's mark`).toBeLessThanOrEqual(1);
       const fill = root.all().filter((e) => e.localName === "button" && has(e, "plus") && has(e, "fill"));
       const wide = c.w >= 1000 || !!c.fold;
       if (c.compact) {

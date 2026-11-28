@@ -47,7 +47,16 @@ export function normalizeRemote(url: string): string {
   const scp = /^([^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/.exec(u); // git@host:owner/repo
   if (scp && !/^[a-z]+:\/\//i.test(u)) u = `${scp[2]}/${scp[3]}`;
   else u = u.replace(/^[a-z+]+:\/\//i, "").replace(/^[^@/]+@/, "").replace(/^([^/:]+):\d+(?=\/)/, "$1");
-  return u.replace(/\/+$/, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase();
+  const out = u.replace(/\/+$/, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase();
+  // GitHub's shorthand (`owner/repo`, what `gh repo clone` takes and a clone place records): a
+  // host always comes first in every other form, so two parts can only be github.com's.
+  return /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9._-]+$/.test(out) && !/^[a-z+]+:\/\//i.test(url.trim()) ? `github.com/${out}` : out;
+}
+
+/** D654: a stored project key in today's form (a key stamped from a clone's `owner/repo` before
+ *  the shorthand was read as github.com's); a folder's key as it is. */
+export function canonicalProjectKey(key: string): string {
+  return !key || key.startsWith("folder:") ? key : normalizeRemote(key) || key;
 }
 
 /**

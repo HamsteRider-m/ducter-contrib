@@ -3906,3 +3906,9 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **The live check on hel** (research/247 §5: the project column and a rename seen on the web) is still owed; add a one-project board, a removed view and a batch with skips to it.
 - [ ] **D680 (D677 (1)) live check:** watch a real PR task through its merge on hel (facts logged by the watch, one line each, restatements folded) and confirm agents stop naming `report_to_main` after the brief change. Trigger: the next coding task with a PR.
 - [ ] **D680:** a partner's own free words to a task read only 「{name} 跟它说了几句」; a structured `asks`/kind on `task_send` would let the line say what about. Trigger: the author finds that line too vague.
+
+## The opened task's bar, the composer, the ＋ per project, the one row grid (D679, D677)
+
+- [ ] **The web's working cards' time column** sits ~70 px short of a needs card's (a reserved slot for the hover actions); one column per section (a subgrid) would line every time and action up. Trigger: the next overview pass.
+- [ ] **The phone's lens tabs cut a project's name** ("d…" for ducter at 390; before this change too). Trigger: the next phone pass on Tasks.
+- [ ] **Merge a ready PR from Ducter behind a Go card** (not taken: GitHub's own merge is the person's). Trigger: the author asks for it, or a merge path for PRs exists in core.

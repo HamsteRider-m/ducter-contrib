@@ -34,6 +34,8 @@ type ContextMeter struct {
 	Total       *protocol.TurnTokens `json:"total,omitempty"`
 	Compactions int                  `json:"compactions"`
 	Last        *LastCompaction      `json:"last,omitempty"`
+	// Warm (D677): 70% or more used while the task can go on; the view's, not the Log's.
+	Warm bool `json:"-"`
 }
 
 // LastCompaction is the latest compaction: its sizes before and after, when known.
@@ -317,8 +319,18 @@ func drawContextRing(track, fill, tick ui.Color, frac, at float32) func(p *ui.Pa
 	}
 }
 
+// warmAt (D677): from this share of the window the ring warms and offers
+// what to do about it (压缩 / Compact, or a new task that carries on).
+const warmAt = 70
+
+// warmOf is 70% or more used while the task can still go on.
+func warmOf(task *store.Task, m ContextMeter) bool {
+	att := task.Attention()
+	return !finished(task) && att != protocol.Dropped && att != protocol.Superseded && m.Percent != nil && *m.Percent >= warmAt
+}
+
 func (a *App) meterColors(m ContextMeter) ui.Color {
-	if m.Level == "near" {
+	if m.Level == "near" || m.Warm {
 		return a.T.Waiting.Dot
 	}
 	return a.T.InkMuted
@@ -348,6 +360,16 @@ func (a *App) contextRing(c *ui.Context, task *store.Task) {
 		pct = fmt.Sprintf("%d%%", *m.Percent)
 		label = a.L.T("ctx.ring", pct)
 	}
+	m.Warm = warmOf(task, m)
+	reaches := protocol.CompactReaches[task.Harness()]
+	full := m.Warm && !reaches
+	word, ink := a.L.T("ctx.title"), t.InkMuted
+	if m.Warm {
+		ink = t.Waiting.Ink
+	}
+	if full {
+		word, label = a.L.T("ctx.full"), a.L.T("ctx.full")
+	}
 	f, at := meterFracs(m)
 	// D530: under the composer, the ring with its share in words beside it,
 	// so it reads as a meter and never as something loading.
@@ -359,11 +381,15 @@ func (a *App) contextRing(c *ui.Context, task *store.Task) {
 	}
 	b.Children(func() {
 		ui.Box(c).Size(14, 14).Draw(drawContextRing(t.LineSoft, a.meterColors(m), t.Faint, f, at)).AccessHidden(true)
-		uiText(c, a.L.T("ctx.title")).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().AccessHidden(true)
+		uiText(c, word).FontSize(t.XS).TextColor(ink).SingleLine().AccessHidden(true)
 		if pct != "" {
-			uiText(c, pct).FontSize(t.XS).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().AccessHidden(true)
+			uiText(c, pct).FontSize(t.XS).TextColor(ink).FontFeatures("tnum").SingleLine().AccessHidden(true)
 		}
 	})
+	// D677: warm, where /compact reaches its agent, a quiet 压缩 / Compact beside it.
+	if m.Warm && reaches && ctxUI.asked != task.ID && a.button(c, a.L.T("ctx.warm.compact"), btnText, t.ControlSM, t.Surface) {
+		a.compactTask(task)
+	}
 	if b.Clicked() {
 		ctxUI.open, ctxUI.task = !open, task.ID
 		open = ctxUI.open
@@ -477,7 +503,7 @@ func (a *App) contextCard(c *ui.Context, task *store.Task, m ContextMeter) {
 		})
 		att := task.Attention()
 		working := att == protocol.Working
-		if !finished(task) && att != protocol.Dropped && att != protocol.Superseded {
+		if !finished(task) && att != protocol.Dropped && att != protocol.Superseded && protocol.CompactReaches[task.Harness()] {
 			asked := ctxUI.asked == task.ID
 			ui.Row(c.Key("ctx-acts")).Gap(t.S3).AlignItems(ui.Center).Padding(t.S2, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).Children(func() {
 				what := a.L.T("ctx.compact.what")
@@ -489,14 +515,18 @@ func (a *App) contextCard(c *ui.Context, task *store.Task, m ContextMeter) {
 				}
 				uiText(c, what).FontSize(t.XS).TextColor(t.InkMuted).Wrap().Grow(1).MinWidth(0)
 				if !asked && a.button(c, a.L.T("ctx.compact"), btnSecondary, t.ControlSM, t.Surface) {
-					// The person's /compact, as if typed (Claude Code runs its own;
-					// every other agent gets OAR's); mid-turn it waits for the turn.
-					mode := ""
-					if working {
-						mode = "queue"
-					}
-					a.send(protocol.TaskSend{T: "task_send", TaskID: task.ID, Text: "/compact", ClientID: fmt.Sprintf("c%d", a.Now().UnixNano()), Mode: mode})
-					ctxUI.asked = task.ID
+					a.compactTask(task)
+				}
+			})
+		}
+		// D677: an agent /compact doesn't reach: a new task that carries on
+		// (its findings, D391's seed), this one kept as it is.
+		if !finished(task) && att != protocol.Dropped && att != protocol.Superseded && !protocol.CompactReaches[task.Harness()] {
+			ui.Row(c.Key("ctx-fresh")).Gap(t.S3).AlignItems(ui.Center).Padding(t.S2, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).Children(func() {
+				uiText(c, a.L.T("ctx.fresh.what", harnessName(task.Harness()))).FontSize(t.XS).TextColor(t.InkMuted).Wrap().Grow(1).MinWidth(0)
+				if a.button(c, a.L.T("ctx.fresh"), btnSecondary, t.ControlSM, t.Surface) {
+					ctxUI.open = false
+					a.carryOn(task)
 				}
 			})
 		}
@@ -569,4 +599,24 @@ func (a *App) accountLimits(c *ui.Context, harness string) {
 	if len(who) > 0 {
 		a.facts(c, t.XS, t.InkMuted, who...) // D291
 	}
+}
+
+// compactTask is the person's /compact, as if typed (Claude Code runs its
+// own; the others get OAR's, protocol.CompactReaches); mid-turn it waits
+// for the turn. The ring's 压缩 and the card's 现在压缩 are one ask.
+func (a *App) compactTask(task *store.Task) {
+	mode := ""
+	if task.Attention() == protocol.Working {
+		mode = "queue"
+	}
+	a.send(protocol.TaskSend{T: "task_send", TaskID: task.ID, Text: "/compact", ClientID: fmt.Sprintf("c%d", a.Now().UnixNano()), Mode: mode})
+	ctxUI.asked = task.ID
+}
+
+// carryOn (D677) is 开新任务接着做 / New task that carries on: New task where
+// this one works, carrying its findings (D391's seed, as 带着它开新任务).
+func (a *App) carryOn(task *store.Task) {
+	p := task.Place()
+	a.OpenNewTask(&p)
+	a.past.from = &protocol.PastFrom{TaskID: task.ID, Title: task.Title()}
 }

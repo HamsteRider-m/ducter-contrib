@@ -80,6 +80,12 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 	}
 	models, model, effort, ok := a.liveTune(task, task.Place().Device)
 	if !ok || model == nil {
+		// D677: before the agent's live list came (or where it lists none),
+		// the chip still says who is steered: the agent, its model, its
+		// effort; a press opens 换谁来做 / Switch who does it.
+		if a.tuneStillChip(c, task).Clicked() {
+			a.openSwitch(task.ID)
+		}
 		return
 	}
 	t := a.T
@@ -165,21 +171,68 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 	}
 }
 
-// tuneChip is the one quiet chip: the model in ink, then the effort muted
-// with its level mark, a caret; no fill until hovered; open, it stands on
-// the surface on its clay ledge.
+// tuneChip is the one quiet chip: the agent muted (D677), the model in
+// ink, then the effort muted with its level mark, a caret; no fill until
+// hovered; open, it stands on the surface on its clay ledge.
 func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelChoice, levels []string, shown int, eWord string) ui.Element {
 	t := a.T
-	ct := &a.ctune
-	about := spoken(a.L, a.L.T("newtask.model"), model.Label)
+	agent := harnessName(task.Harness())
+	about := spoken(a.L, agent, a.L.T("newtask.model"), model.Label)
 	if len(levels) > 0 {
-		about = spoken(a.L, a.L.T("newtask.model"), model.Label, a.L.T("newtask.effort"), eWord)
+		about = spoken(a.L, agent, a.L.T("newtask.model"), model.Label, a.L.T("newtask.effort"), eWord)
 	}
-	e := ui.Row(c.Key("ct-chip")).Height(t.ControlSM).Padding(0, t.S2+2).Gap(t.S1 + 3).Radius(t.ControlSM / 2).AlignItems(ui.Center).Shrink(1).MinWidth(0).
-		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(about).Expanded(ct.open).Focusable()
+	return a.tuneChipLook(c, "ct-chip", about, a.ctune.open, func(ink, muted ui.Color) {
+		a.tuneChipAgent(c, agent, muted)
+		uiText(c, model.Label).FontSize(t.XS).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
+		if len(levels) > 0 {
+			if bars := tuneMarkBars(shown, len(levels)); bars > 0 {
+				ui.Box(c).Size(12, 10).Shrink(0).Draw(drawLevelMark(bars, muted, t.Faint)).AccessHidden(true)
+			}
+			uiText(c, eWord).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
+		}
+	})
+}
+
+// tuneStillChip (D677) is the chip before the agent's live list: the agent,
+// the model the task runs on (else 默认 / Default) and its effort word, in
+// the same look; a press opens 换谁来做 / Switch who does it.
+func (a *App) tuneStillChip(c *ui.Context, task *store.Task) ui.Element {
+	t := a.T
+	agent := harnessName(task.Harness())
+	model := a.L.T("newtask.effort.default")
+	if m := task.Model(); m != "" {
+		model = a.modelWord(task.Harness(), task.Place().Device, m)
+	}
+	effort := ""
+	if e := task.Effort(); e != "" {
+		effort = a.effortWord(e)
+	}
+	return a.tuneChipLook(c, "ct-still", spoken(a.L, agent, model, effort), false, func(ink, muted ui.Color) {
+		a.tuneChipAgent(c, agent, muted)
+		uiText(c, model).FontSize(t.XS).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
+		if effort != "" {
+			uiText(c, effort).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
+		}
+	})
+}
+
+// tuneChipAgent is the chip's agent, muted; it steps out in a narrow column.
+func (a *App) tuneChipAgent(c *ui.Context, agent string, muted ui.Color) {
+	if agent == "" || a.composerNarrow() {
+		return
+	}
+	uiText(c.Key("ct-agent"), agent).FontSize(a.T.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
+}
+
+// tuneChipLook is the chip's one look and behaviour (both chips): a pill
+// with its words and a caret; open, on the surface on its ledge.
+func (a *App) tuneChipLook(c *ui.Context, key, about string, open bool, body func(ink, muted ui.Color)) ui.Element {
+	t := a.T
+	e := ui.Row(c.Key(key)).Height(t.ControlSM).Padding(0, t.S2+2).Gap(t.S1 + 3).Radius(t.ControlSM / 2).AlignItems(ui.Center).Shrink(1).MinWidth(0).
+		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(about).Expanded(open).Focusable()
 	ink, muted := t.InkSoft, t.InkMuted
 	switch {
-	case ct.open:
+	case open:
 		e.Background(t.Surface).Shadow(0, 2, 0, 0, t.Line)
 		ink = t.Ink
 	case e.Pressed():
@@ -188,16 +241,9 @@ func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelCho
 		e.Background(t.SurfaceSunken)
 	}
 	e.Children(func() {
-		uiText(c, model.Label).FontSize(t.XS).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
-		if len(levels) > 0 {
-			if bars := tuneMarkBars(shown, len(levels)); bars > 0 {
-				ui.Box(c).Size(12, 10).Shrink(0).Draw(drawLevelMark(bars, muted, t.Faint)).AccessHidden(true)
-			}
-			uiText(c, eWord).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
-		}
+		body(ink, muted)
 		ui.Box(c).Size(8, 8).Shrink(0).Draw(drawCaret(muted)).AccessHidden(true)
 	})
-	_ = task
 	return e
 }
 
@@ -376,4 +422,19 @@ func drawReset(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 		head.LineTo(r.X+7.3*s, r.Y+4.8*s)
 		p.StrokePath(&head, 1.7, col)
 	}
+}
+
+// composerNarrow (D677): the task's column is too narrow for the chip's
+// agent and the composer's caps (the web's 560 / 520 container widths).
+func (a *App) composerNarrow() bool { w := a.tpage.colW; return w > 0 && w < 640 }
+
+// composerHints (D677) say quietly, at the row's right while the box is
+// empty, how it is steered: 「/ 能做的」 (typing / opens its list, D534) and
+// 「⌘L 输入」 (the key that brings the keyboard here). The web's ComposerHints.
+func (a *App) composerHints(c *ui.Context) {
+	t := a.T
+	ui.Row(c.Key("cmp-hints")).Height(t.ControlLG).Gap(t.S4).AlignItems(ui.Center).Shrink(0).Children(func() {
+		a.keyHint(c, "slash", "/", a.L.T("composer.hint.slash"))
+		a.keyHint(c, "focus", "⌘L", a.L.T("composer.hint.focus"))
+	})
 }

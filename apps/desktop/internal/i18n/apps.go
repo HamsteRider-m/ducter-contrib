@@ -87,7 +87,7 @@ var zhApps = Table{
 	"app.first.shut":  "关闭",
 	"app.replied":     "%s在对话里回你了",
 	"app.replied.see": "查看",
-	"menu.app.edit":   "修改这个小应用…",
+	"menu.compose":    "去输入框",
 }
 
 var enApps = Table{
@@ -172,7 +172,7 @@ var enApps = Table{
 	"app.first.shut":   "Close",
 	"app.replied":      "%s answered in your conversation",
 	"app.replied.see":  "View",
-	"menu.app.edit":    "Edit This App…",
+	"menu.compose":     "Go to Message Box",
 }
 
 func init() {

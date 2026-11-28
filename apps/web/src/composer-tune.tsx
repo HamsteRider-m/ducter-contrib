@@ -10,7 +10,7 @@
 import type { ModelChoice } from "@ducter/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { A, effortWord } from "./app.ts";
-import { inPlaceTune, spoken } from "./format.ts";
+import { harnessName, inPlaceTune, modelName, spoken } from "./format.ts";
 import { usePlaced } from "./pop-place.ts";
 import { attention, effortOf, harnessOf, modelOf, placeOf, type Task } from "./store.ts";
 import { Menu } from "./menu.tsx";
@@ -33,6 +33,18 @@ export function composerTune(task: Task): { models: ModelChoice[]; model: ModelC
   const device = (placeOf(task) as { device?: string }).device;
   const tu = inPlaceTune(A.newTaskOptions?.models ?? [], harnessOf(task), device, modelOf(task), effortOf(task));
   return tu?.model ? { models: tu.models, model: tu.model, effort: tu.effort } : undefined;
+}
+
+/**
+ * D679 (D677): the chip shows who is steered even before the agent's live list came (or where
+ * it lists none): the agent, the model the task runs on (or its agent's default) and the effort.
+ * A tap opens 换谁来做 / Switch who does it, the switch it always had.
+ */
+export function tuneStill(task: Task): { agent: string; model: string; effort: string } | undefined {
+  if (!tunable(task)) return undefined;
+  const m = modelOf(task);
+  const e = effortOf(task);
+  return { agent: harnessName(harnessOf(task)), model: m ? modelName(m) : t("newtask.effort.default"), effort: e ? effortWord(A.L, e) : "" };
 }
 
 /** The levels the control shows: the ones this model takes, in the agent's order; none, no control. */
@@ -75,8 +87,30 @@ export function ComposerTune({ task }: { task: Task }) {
     const h = setTimeout(() => tick((n) => n + 1), left + 20);
     return () => clearTimeout(h);
   }, [s?.at]);
-  if (!tu) return null;
+  if (!tu) {
+    const st = tuneStill(task);
+    if (!st) return null;
+    return (
+      <span class="ctune">
+        <span class="ctune-m">
+          <button type="button" class="ctune-chip still" aria-label={spoken(A.L, st.agent, st.model, st.effort)} onClick={() => A.openSwitch(task.id)}>
+            <span class="a">{st.agent}</span>
+            <span class="m">{st.model}</span>
+            {st.effort && (
+              <span class="e">
+                <span>{st.effort}</span>
+              </span>
+            )}
+            <svg class="caret" viewBox="0 0 10 10" width="8" height="8" aria-hidden="true">
+              <path d="M2 3.5 5 6.5l3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </span>
+      </span>
+    );
+  }
   const { models, model, effort } = tu;
+  const agent = harnessName(harnessOf(task));
   const levels = effortSteps(model);
   const i = stepOf(levels, effort);
   const eWord = effort ? effortWord(A.L, effort) : t("newtask.effort.default");
@@ -89,12 +123,13 @@ export function ComposerTune({ task }: { task: Task }) {
           ref={chip}
           type="button"
           class={`ctune-chip${open ? " open" : ""}`}
-          aria-label={levels.length ? spoken(A.L, t("newtask.model"), model.label, t("newtask.effort"), eWord) : spoken(A.L, t("newtask.model"), model.label)}
+          aria-label={levels.length ? spoken(A.L, agent, t("newtask.model"), model.label, t("newtask.effort"), eWord) : spoken(A.L, agent, t("newtask.model"), model.label)}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={(e) => (setByKey((e as MouseEvent).detail === 0), setOpen(!open))}
           onKeyDown={(e) => e.key === "ArrowDown" && !open && (e.preventDefault(), setByKey(true), setOpen(true))}
         >
+          <span class="a">{agent}</span>
           <span class="m">{model.label}</span>
           {levels.length ? (
             <span class="e">
