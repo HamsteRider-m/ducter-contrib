@@ -232,9 +232,10 @@ func TestImportOnlineNeedsTheSecondTick(t *testing.T) {
 }
 
 func TestImportAvailableAndRepositories(t *testing.T) {
+	// D-PENDING (D677 part 4): what can come in and the repositories moved to 插件 / Plugins.
 	app, sent, tt := importApp(t, i18n.ZH)
 	L := app.L
-	app.openTab(TabImport)
+	app.openTab(TabPlugins)
 	app.Receive(protocol.ServerFrame{T: "imports", Imports: &protocol.ImportsFrame{
 		Repositories: []protocol.ImportRepository{
 			{ID: "official", URL: "https://github.com/wey-gu/ducter-plugins", Official: true, State: "ready", Plugins: func() *int { n := 2; return &n }()},
@@ -245,31 +246,31 @@ func TestImportAvailableAndRepositories(t *testing.T) {
 		},
 	}})
 	tt.Frame()
-	for _, want := range []string{L.T("imports.avail.title"), "Lody", L.T("imports.avail.detected"), L.T("imports.avail.official"), L.T("imports.repo.title"), "https://example.test/theirs", L.T("imports.repo.count", "1")} {
+	for _, want := range []string{L.T("plugins.shelf.importers"), "Lody", L.T("plugins.trust.official"), L.T("imports.repo.title"), "https://example.test/theirs", L.T("imports.repo.count", "1")} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	if hasText(tt, "Lody · Fixture") {
-		t.Error("two facts joined with a dot")
-	}
-	// Bring them in on Available installs, then the card opens when the installed row arrives.
-	if err := tt.Click(L.T("imports.bring") + "，Lody"); err != nil {
+	// 装上 opens the 它会 / 它不会 sheet; its 装上 installs with the yes already said.
+	if err := tt.Click(L.T("plugins.install") + "，Lody"); err != nil {
 		t.Fatalf("%v in %q", err, tt.Texts())
 	}
-	if f, ok := lastSent[protocol.ImportInstallReq](*sent); !ok || f.Source != "official" || f.ID != "lody" {
-		t.Fatalf("install sends %+v", f)
-	}
-	app.Receive(protocol.ServerFrame{T: "import_answer", Imports: &protocol.ImportsFrame{ID: "lody", Op: "install", OK: true, NeedsConsent: true}})
-	app.Receive(importFrame(func(r *protocol.ImportSourceRow) { r.ID, r.App = "lody", "Lody" }))
 	tt.Frame()
-	if app.imports.consent != "lody" {
-		t.Fatalf("the install's consent card didn't open: %+v", app.imports)
+	if !hasText(tt, L.T("plugins.sheet.will")) || !hasText(tt, L.T("plugins.sheet.wont")) || !hasText(tt, "~/.lody/**") {
+		t.Fatalf("no consent sheet: %q", tt.Texts())
+	}
+	if err := tt.Click(L.T("plugins.sheet.go") + "，Lody"); err != nil {
+		t.Fatalf("%v in %q", err, tt.Texts())
+	}
+	if f, ok := lastSent[protocol.ImportInstallReq](*sent); !ok || f.Source != "official" || f.ID != "lody" || !f.Consent {
+		t.Fatalf("install sends %+v", f)
 	}
 
 	// 加一个插件仓库: the form opens, and Add sends the URL.
 	app.imports.addRepo = true
 	app.imports.repoURL = "https://example.test/new"
+	tt.SetSize(1000, 2400) // the repositories stand at the foot of Plugins' shelves
+	tt.Frame()
 	tt.Frame()
 	if !hasText(tt, L.T("imports.repo.field")) {
 		t.Errorf("no repository field: %q", tt.Texts())

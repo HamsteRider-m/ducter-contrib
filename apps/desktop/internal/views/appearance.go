@@ -29,6 +29,10 @@ type appearanceState struct {
 // activeThemeID is the theme the window should be in: the one chosen in Look and sound, else
 // Pebble.
 func (a *App) activeThemeID() string {
+	// D-PENDING (D677 part 4): 试试 / Try it wears a look for a moment, nothing installed.
+	if tr := a.market.try; tr != nil {
+		return "try:" + tr.id
+	}
 	if a.S != nil && a.S.Themes != nil && a.S.Themes.Active != "" {
 		return a.S.Themes.Active
 	}
@@ -38,6 +42,9 @@ func (a *App) activeThemeID() string {
 // activeThemeFor is Pebble (light or dark) with the active theme's paper overlaid.
 func (a *App) activeThemeFor(dark bool) *theme.Tokens {
 	base := theme.For(dark)
+	if m := a.tryTokens(dark); m != nil {
+		return theme.OverlayTheme(base, *m)
+	}
 	if a.S == nil || a.S.Themes == nil || a.S.Themes.Active == "" || a.S.Themes.Active == "pebble" {
 		return base
 	}

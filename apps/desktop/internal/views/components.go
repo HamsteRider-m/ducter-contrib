@@ -1634,3 +1634,166 @@ func (a *App) keyCaps(c *ui.Context, key string, items [][2]string) {
 		}
 	})
 }
+
+// ---------- Plugins: the card, the clay fill and the try bar (D-PENDING, D677 part 4) ----------
+
+// plugCard is what one Plugins card says (the web's PluginCard props): its art on the stage, its
+// name, one plain line of what it does, its trust mark, one literal line of what it touches, and its
+// state at the foot.
+type plugCard struct {
+	key     string
+	name    string
+	does    string
+	trust   string
+	touches string
+	// stage is the art stage's ground; art draws on it (w and h are the stage's size).
+	stage ui.Color
+	art   func(w, h float32)
+	// ghost: a kind still being made, muted and not pressable; locked: its files don't match.
+	ghost, locked bool
+	// line is one line under the facts (withdrawn, locked, can't install), in tone.
+	line     string
+	lineTone sideTone
+	// foot draws the state controls; more fills the card's ⋯ (nil: no ⋯).
+	foot func()
+	more func(m *ui.Menu)
+}
+
+// pluginCard is one art-first clay card of Plugins (the web's PluginCard): the work itself on the
+// top ~60%, then its words, then its state. w is the card's width from the shelf's grid.
+func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
+	t := a.T
+	artH := float32(math.Round(float64(w * 0.66)))
+	card := ui.Column(c.Key("plugcard:"+p.key)).Width(w).Shrink(0).Gap(t.S2).Padding(t.S2).Radius(t.RadiusLG).
+		Background(t.Surface).Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color).Role(ui.RoleGroup).Label(p.name)
+	if p.ghost {
+		card.Opacity(0.6).Shadow(0, 0, 0, 0, ui.Color{})
+		card.Background(t.Surface.Mix(t.Bg, 0.5)).Border(1, t.Line).BorderStyle(ui.BorderDashed)
+	}
+	card.Children(func() {
+		stage := ui.Box(c.Key("stage")).Height(artH).Radius(t.RadiusMD).Background(p.stage).Clip().AccessHidden(true)
+		if p.locked {
+			stage.Opacity(0.45).Grayscale()
+		}
+		stage.Children(func() {
+			if p.art != nil {
+				p.art(w-2*t.S2, artH)
+			}
+		})
+		ui.Column(c.Key("words")).Gap(t.S1).Padding(t.S1, t.S2, 0, t.S2).MinWidth(0).Children(func() {
+			ui.Row(c.Key("head")).Gap(t.S2).AlignItems(ui.Center).MinWidth(0).MinHeight(t.ControlSM).Children(func() {
+				uiText(c.Key("name"), p.name).Font(t.Display).FontSize(t.MD).FontWeight(700).TextColor(t.Ink).SingleLine().Grow(1).Basis(0).MinWidth(0)
+				if p.more != nil {
+					a.menuDots(c, "plugmore:"+p.key, a.L.T("plugins.more"), p.more)
+				}
+			})
+			if p.does != "" {
+				uiText(c.Key("does"), keepClauses(p.does)).FontSize(t.SM).LineHeight(a.leading(1.45)).TextColor(t.InkSoft)
+			}
+			if p.trust != "" {
+				ui.Row(c.Key("facts")).Gap(t.S2).Wrap().AlignItems(ui.Center).Children(func() {
+					a.tag(c, "trust:"+p.key, p.trust, tagPlain)
+				})
+			}
+			if p.touches != "" {
+				uiText(c.Key("touch"), p.touches).FontSize(t.XS).LineHeight(a.leading(1.45)).TextColor(t.InkMuted)
+			}
+			if p.line != "" {
+				ui.Row(c.Key("line")).Gap(t.S1).AlignItems(ui.Start).Role(ui.RoleStatus).Children(func() {
+					if p.locked {
+						a.glyph(c, 14, drawLock(t.Failed.Ink))
+					}
+					uiText(c, keepClauses(p.line)).FontSize(t.XS).LineHeight(a.leading(1.45)).TextColor(a.sideInk(p.lineTone)).Grow(1).Basis(0).MinWidth(0)
+				})
+			}
+		})
+		ui.Spacer(c)
+		if p.foot != nil {
+			ui.Row(c.Key("foot")).Gap(t.S1).Padding(0, t.S1, t.S1, t.S1).MinHeight(t.ControlSM).AlignItems(ui.Center).Wrap().Children(p.foot)
+		}
+	})
+}
+
+// plugOn is a card's 正在用 / In use: the drawn check and the word on the done tint.
+func (a *App) plugOn(c *ui.Context, key, label string) {
+	t := a.T
+	ui.Row(c.Key("on:"+key)).Gap(t.S1).Padding(3, 10, 3, 8).Radius(999).Background(t.Done.Surface).AlignItems(ui.Center).Shrink(0).Label(label).Children(func() {
+		a.glyph(c, 14, drawCheck(t.Done.Ink))
+		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.Done.Ink).SingleLine().AccessHidden(true)
+	})
+}
+
+// plugFillMS is how long the install's clay fill runs to 90% (under a second).
+const plugFillMS = 700
+
+// fillButton is the secondary button while an install runs (the web's Btn with fill): its track
+// fills with the accent's tint left to right over 700 ms and holds at 90% until the home answers,
+// the words saying it installs. Under Reduce Motion nothing moves; the words say it.
+func (a *App) fillButton(c *ui.Context, label, about string, since time.Time) {
+	t := a.T
+	h := t.ControlSM
+	k := float32(0.9)
+	if !c.Preferences().ReduceMotion {
+		x := float32(c.Now().Sub(since)) / float32(plugFillMS*time.Millisecond)
+		if x < 1 {
+			k = 0.9 * (1 - (1-x)*(1-x)*(1-x))
+			c.After(16 * time.Millisecond)
+		}
+	}
+	b := ui.Row(c.Key("fill:"+about)).Height(h).Padding(0, t.S3+2).Radius(a.buttonRadius(h)).Justify(ui.Center).AlignItems(ui.Center).
+		Background(t.SurfaceSunken).Clip().Shrink(0).Label(spoken(a.L, label, about)).Role(ui.RoleStatus)
+	b.Children(func() {
+		ui.Box(c.Key("track")).Absolute().Left(0).Top(0).Bottom(0).WidthPercent(k * 100).Background(t.Accent.Alpha(0.28))
+		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.InkSoft).SingleLine().AccessHidden(true)
+	})
+}
+
+// tryBar is 试试 / Try it's bar (the web's TryBar): a floating clay pill at the window's bottom
+// centre while a look is worn for a moment: the look's pebble, 正在试{name} and that nothing is
+// installed, the countdown draining, then 换回 {name} and 留着. left is what remains of the try (1 to
+// 0); still draws the countdown as words (Reduce Motion). It says which was pressed.
+func (a *App) tryBar(c *ui.Context, mark ui.Color, title, note, backLabel, keepLabel string, left float32, secs int, still bool) (back, keep bool) {
+	t := a.T
+	ui.Row(c.Key("trybar")).Gap(t.S3).Padding(t.S2, t.S2, t.S2, t.S4).AlignItems(ui.Center).Radius(t.RadiusXL).
+		Background(t.Surface).Border(1, t.LineSoft).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).
+		Role(ui.RoleToolbar).Label(title).Children(func() {
+		ui.Box(c.Key("mark")).Size(22, 22).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
+			clayDot(p, r.X+11, r.Y+10, 9, mark, mark.Mix(ui.Hex("#000000"), 0.25), t.Surface.Alpha(0.6))
+		})
+		ui.Column(c.Key("words")).Gap(4).MinWidth(0).Shrink(1).Children(func() {
+			uiText(c.Key("title"), title).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine()
+			if still {
+				uiText(c.Key("note"), note+"  "+strconv.Itoa(secs)+"s").FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+			} else {
+				uiText(c.Key("note"), note).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+			}
+			ui.Box(c.Key("track")).Height(3).Width(140).Radius(2).Background(t.SurfaceSunken).Clip().AccessHidden(true).Children(func() {
+				ui.Box(c.Key("left")).Height(3).WidthPercent(max(0, min(1, left)) * 100).Radius(2).Background(t.Accent)
+			})
+		})
+		ui.Box(c).Width(t.S2).Shrink(0)
+		back = a.buttonFor(c, backLabel, title, btnText, t.ControlSM, t.Surface)
+		keep = a.buttonFor(c, keepLabel, title, btnPrimary, t.ControlSM, t.Surface)
+	})
+	return back, keep
+}
+
+// drawLock is a small drawn padlock (a locked card's line): the shackle and the body, stroked.
+func drawLock(col ui.Color) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		s := r.W / 14
+		var sh ui.Path
+		sh.MoveTo(r.X+4.5*s, r.Y+6.5*s)
+		sh.LineTo(r.X+4.5*s, r.Y+4.5*s)
+		sh.CubeTo(r.X+4.5*s, r.Y+1.5*s, r.X+9.5*s, r.Y+1.5*s, r.X+9.5*s, r.Y+4.5*s)
+		sh.LineTo(r.X+9.5*s, r.Y+6.5*s)
+		p.StrokePath(&sh, 1.4*s, col)
+		var b ui.Path
+		b.MoveTo(r.X+3*s, r.Y+6.5*s)
+		b.LineTo(r.X+11*s, r.Y+6.5*s)
+		b.LineTo(r.X+11*s, r.Y+12.5*s)
+		b.LineTo(r.X+3*s, r.Y+12.5*s)
+		b.Close()
+		p.FillPath(&b, col)
+	}
+}

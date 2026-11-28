@@ -424,6 +424,8 @@ type App struct {
 	imports importsState
 	// themes is 设置 › 外观和声音 / Look and sound and 插件 / Plugins (D673).
 	themes themeState
+	// market is 插件 / Plugins as a marketplace (D-PENDING, D677 part 4): the segment, installs, a try.
+	market marketState
 	// title is the title moment's own state (D87); PlayTitle starts its
 	// sound (nil: silent, as in tests).
 	title     titleState
@@ -701,6 +703,8 @@ func (a *App) View(c *ui.Context) {
 		a.liveView(c)
 		a.phoneInstallSheet(c) // D217
 		a.lendSheet(c)         // D347
+		a.plugSheet(c)         // D-PENDING (D677 part 4): Plugins' 它会 / 它不会
+		a.tryBarSlot(c)        // D-PENDING (D677 part 4): 试试 / Try it's bar
 		a.pileSheet(c)         // D359
 		a.handSheet(c)         // D385
 		a.reviewSheet(c)       // D385

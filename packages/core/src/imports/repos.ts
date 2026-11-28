@@ -33,6 +33,11 @@ import {
   type PluginUse,
 } from "./plugins.ts";
 import { expandDeclaredPath } from "./sandbox.ts";
+import { hostRangeOk, readManifest as readManifestAny } from "../plugins/manifest.ts";
+import { contrastFailures, readTheme } from "../plugins/theme.ts";
+import { readInstalledLedger } from "../plugins/ledger.ts";
+import type { ImportAvailableLook } from "@ducter/protocol/src/imports.ts";
+import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 
 export const REPOSITORIES_FILE = "import-repositories.json";
 export const REPOSITORIES_LEDGER_FORMAT = "ducter-import-repositories/1";
@@ -94,6 +99,8 @@ export interface AvailablePlugin {
   detected: boolean;
   reviewed: boolean;
   icon?: string;
+  /** D-PENDING (D677 part 4): its files don't hash to the index's pin; locked. */
+  problem?: "hash_mismatch";
 }
 
 export interface RepositoriesView {
@@ -106,6 +113,12 @@ export interface RepositoriesView {
     plugins?: number;
   }[];
   available: AvailablePlugin[];
+  /** D-PENDING (D677 part 4): the looks the sources list that aren't installed. */
+  looks: ImportAvailableLook[];
+  /** Installed plugins (any kind) whose repository was read and no longer lists them. */
+  withdrawn: string[];
+  /** Installed looks whose repository lists a newer version: id → that version. */
+  lookUpdates: Record<string, string>;
 }
 
 export interface RepositoryOptions {
@@ -120,6 +133,8 @@ export interface RepositoryOptions {
   /** How long a source's index is reused. */
   lookMs?: number;
   path?: string;
+  /** The host's version, for a look's `ducter` range (tests). */
+  hostVersion?: string;
 }
 
 export interface RepositoryRuntime {
@@ -385,7 +400,7 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
     const out: AvailablePlugin[] = [];
     const seen = new Set<string>();
     for (const { source, repo, entry } of rawAvailable()) {
-      if (seen.has(entry.id) || installed.has(entry.id) || !repo.root) continue;
+      if (entry.kind === "theme" || seen.has(entry.id) || installed.has(entry.id) || !repo.root) continue;
       const dir = join(repo.root, entry.path);
       let manifest;
       try {
@@ -405,6 +420,12 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
       const c = official.get(entry.id);
       const reviewed = source.official || (!!c && c.version === entry.version && c.hash === entry.hash);
       const icon = iconDataUrl(dir, entry.icon) ?? iconDataUrl(dir, manifest.app.icon);
+      let mismatch = false;
+      try {
+        mismatch = contentHash(dir) !== entry.hash;
+      } catch {
+        mismatch = true;
+      }
       seen.add(entry.id);
       out.push({
         id: entry.id,
@@ -423,9 +444,86 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
         detected,
         reviewed,
         ...(icon ? { icon } : {}),
+        ...(mismatch ? { problem: "hash_mismatch" as const } : {}),
       });
     }
-    return out.sort((a, b) => Number(b.detected) - Number(a.detected) || a.app.localeCompare(b.app));
+    return out.sort((a, b) => Number(!!a.problem) - Number(!!b.problem) || Number(b.detected) - Number(a.detected) || a.app.localeCompare(b.app));
+  }
+
+  /** D-PENDING (D677 part 4): the looks every source lists that aren't installed, each with its
+   *  resolved tokens so the card can draw it and Try it can wear it. A folder whose files don't
+   *  hash to the index's pin is listed locked (hash_mismatch), never offered. */
+  function looksNow(): ImportAvailableLook[] {
+    const installed = new Set(Object.keys(readInstalledLedger(o.dataDir)));
+    const official = curatedMap();
+    const out: ImportAvailableLook[] = [];
+    const seen = new Set<string>();
+    for (const { source, repo, entry } of rawAvailable()) {
+      if (entry.kind !== "theme" || seen.has(entry.id) || installed.has(entry.id) || !repo.root) continue;
+      const dir = join(repo.root, entry.path);
+      let m;
+      try {
+        m = readManifestAny(dir).v2;
+      } catch {
+        continue;
+      }
+      if (!m || m.kind !== "theme" || m.id !== entry.id || m.version !== entry.version) continue;
+      seen.add(entry.id);
+      const c = official.get(entry.id);
+      const reviewed = source.official || (!!c && c.version === entry.version && c.hash === entry.hash);
+      let problem: ImportAvailableLook["problem"];
+      let theme;
+      try {
+        if (contentHash(dir) !== entry.hash) problem = "hash_mismatch";
+        else {
+          theme = readTheme(dir);
+          if (contrastFailures(theme.tokens).length) problem = "contrast";
+          else if (!hostRangeOk(m.ducter, o.hostVersion ?? DUCTER_VERSION)) problem = "needs_newer";
+        }
+      } catch {
+        problem = problem ?? "broken";
+      }
+      out.push({
+        id: entry.id,
+        name: m.name,
+        ...(m.summary ? { summary: m.summary } : {}),
+        ...(m.author?.name ? { author: m.author.name } : {}),
+        version: entry.version,
+        commit: entry.commit,
+        hash: entry.hash,
+        source: source.id,
+        sourceUrl: source.url,
+        sourceName: repoShortName(source.url),
+        official: source.official,
+        reviewed,
+        ...(theme && problem !== "hash_mismatch" ? { theme } : {}),
+        ...(problem ? { problem } : {}),
+      });
+    }
+    return out.sort((a, b) => Number(!!a.problem) - Number(!!b.problem) || a.name.en.localeCompare(b.name.en));
+  }
+
+  /** Installed plugins whose repository was read (and is ready) but no longer lists them. */
+  function withdrawnNow(): string[] {
+    const out: string[] = [];
+    for (const r of Object.values(readInstalledLedger(o.dataDir))) {
+      if (r.kind !== "repo" || !r.repoId) continue;
+      const l = looked.get(r.repoId)?.repo;
+      if (!l || l.state !== "ready") continue;
+      if (!l.entries.some((e) => e.id === r.id)) out.push(r.id);
+    }
+    return out.sort();
+  }
+
+  /** Installed looks whose repository lists another version or content now. */
+  function lookUpdatesNow(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const r of Object.values(readInstalledLedger(o.dataDir))) {
+      if (r.pluginKind !== "theme" || r.kind !== "repo" || !r.repoId) continue;
+      const entry = rawAvailable().find((x) => x.source.id === r.repoId && x.entry.id === r.id)?.entry;
+      if (entry && (entry.version !== r.version || entry.hash !== r.hash)) out[r.id] = entry.version;
+    }
+    return out;
   }
 
   function view(): RepositoriesView {
@@ -443,6 +541,9 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
         };
       }),
       available: availableNow(),
+      looks: looksNow(),
+      withdrawn: withdrawnNow(),
+      lookUpdates: lookUpdatesNow(),
     };
   }
 
@@ -577,6 +678,8 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
         official: source.official,
         commit: entry.commit,
         hash: entry.hash,
+        // An installed look its repository lists anew is an update, in place.
+        replace: !!o.theme!.get(id),
       });
     } finally {
       if (got.staging) rmSync(got.staging, { recursive: true, force: true });

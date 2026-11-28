@@ -7,13 +7,13 @@
 // declared read and every command the reader starts, says when it goes online, and makes an
 // unreviewed online reader tick a second, explicit line. What comes in lives only in Past tasks,
 // read only.
-import type { ImportsServerFrame, ImportSourceId, ImportSourceRow, ImportAvailable, ImportRepository, ServerFrame } from "@ducter/protocol";
+import type { ImportsServerFrame, ImportSourceId, ImportSourceRow, ImportRepository, ServerFrame } from "@ducter/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { A } from "./app.ts";
 import { BrandTile } from "./brand.tsx";
-import { AddRow, Btn, DangerButton, Field, MoreButton, Toggle } from "./controls.tsx";
+import { AddRow, Btn, DangerButton, Field, MoreButton, TextLink, Toggle } from "./controls.tsx";
 import { Waiting } from "./set-grid.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 
@@ -167,7 +167,7 @@ export function stateWords(r: ImportSourceRow): string {
 }
 
 /** An app's icon from its plugin in the shared clay tile; the letter stays the fallback (D622). */
-function ImportTile({ app, icon, faded }: { app: string; icon?: string; faded?: boolean }) {
+export function ImportTile({ app, icon, faded }: { app: string; icon?: string; faded?: boolean }) {
   if (!icon) return <BrandTile name={app} faded={faded} />;
   return (
     <span class={`g-tile mark brand import-tile${faded ? " faded" : ""}`} aria-hidden="true">
@@ -177,7 +177,7 @@ function ImportTile({ app, icon, faded }: { app: string; icon?: string; faded?: 
 }
 
 /** The words a use says in the person's language; the manifest wrote both. */
-function whyWords(why: { en: string; zh?: string }): string {
+export function whyWords(why: { en: string; zh?: string }): string {
   const tables: { en: string; zh?: string } = { en: why.en };
   if (why.zh) tables.zh = why.zh;
   return words(tables, A.L.lang);
@@ -383,54 +383,6 @@ function ImportRow({ r }: { r: ImportSourceRow }) {
   );
 }
 
-/** One Available row: two lines — the app (its version and a detected tag) and its source and
- *  review state. The full URL is the tooltip and the ⋯. */
-function AvailableRow({ a }: { a: ImportAvailable }) {
-  const moreAt = useRef<HTMLSpanElement>(null);
-  const more = !!IM.more[a.id];
-  const busy = !!IM.installing[a.id];
-  const bring = () => {
-    IM.installing[a.id] = true;
-    delete IM.err[a.id];
-    A.send({ t: "import_install", source: a.source, id: a.id });
-    A.changed();
-  };
-  return (
-    <div class="chat-row tiled import-avail" data-plugin={a.id}>
-      <ImportTile app={a.app} icon={a.icon} />
-      <span class="grow import-avail-main">
-        <span class="import-avail-name">
-          <b>{a.app}</b>
-          <small class="import-avail-version">{t("imports.avail.version", a.version)}</small>
-          {a.detected && <span class="ptag import-avail-detected">{t("imports.avail.detected")}</span>}
-        </span>
-        <span class="import-avail-meta">
-          <span class="import-avail-source" title={a.sourceUrl}>
-            {a.official ? t("imports.avail.official") : a.sourceName}
-          </span>
-          <span class={a.reviewed ? "muted" : "import-avail-unreviewed"}>{t(a.reviewed ? "imports.reviewed" : "imports.unreviewed")}</span>
-        </span>
-      </span>
-      <span class="g-acts import-avail-acts">
-        <Btn kind="secondary" size="sm" label={busy ? t("imports.avail.installing") : t("imports.bring")} about={a.app} busy={busy} disabled={busy} onClick={bring} />
-        <span class={`import-more${more ? " open" : ""}`} ref={moreAt}>
-          <MoreButton label={t("imports.more")} open={more} onClick={() => ((IM.more[a.id] = !more), A.changed())} />
-          {more &&
-            createPortal(
-              <Menu class="pmenu import-menu" label={a.app} anchor={moreAt} onClose={() => ((IM.more[a.id] = false), A.changed())}>
-                <MenuHead>
-                  <span class="import-avail-url">{a.sourceUrl}</span>
-                </MenuHead>
-              </Menu>,
-              document.body,
-            )}
-        </span>
-      </span>
-      {IM.err[a.id] && <p class="small tone-bad import-avail-err">{IM.err[a.id]}</p>}
-    </div>
-  );
-}
-
 /** An address that may wrap only after a slash (never inside a name: wey-/gu at 390). */
 function urlBreaks(url: string) {
   const parts = url.split("/");
@@ -440,7 +392,7 @@ function urlBreaks(url: string) {
 /** 插件仓库 / Plugin repositories: a group as every other (its title and note above the card), one
  *  row per repository with its count at the right edge, and 加一个插件仓库 as the shared add row
  *  that opens the field in place. */
-function Repositories() {
+export function Repositories() {
   const repos = IM.frame?.repositories ?? [];
   const add = IM.addRepo;
   const count = (r: ImportRepository) => (r.state === "failed" ? t("imports.repo.unread") : r.plugins === undefined ? t("imports.repo.looking") : t(r.plugins === 1 ? "imports.repo.count.one" : "imports.repo.count", r.plugins));
@@ -516,7 +468,8 @@ function Repositories() {
   );
 }
 
-/** Settings › 导入 / Import: the lede, installed rows, the quiet Available list, the sources. */
+/** Settings › 导入 / Import: the lede, the installed rows and what they brought in; what else can be
+ *  brought in, and the repositories, are on Plugins (D-PENDING, D677 part 4). */
 export function ImportSettings() {
   useEffect(() => {
     // A removal's line belongs to the visit it happened in; a later visit starts from what is true now.
@@ -526,7 +479,6 @@ export function ImportSettings() {
   }, [A.S.welcomed]);
   const f = IM.frame;
   if (!f) return <Waiting text={t("imports.state.looking")} />;
-  const available = f.available ?? [];
   return (
     <section class="set imports">
       {/* D666: the head (PaneSays) says what was brought in; what is true of the whole pane is its note. */}
@@ -539,18 +491,11 @@ export function ImportSettings() {
           {IM.notice}
         </p>
       )}
-      {available.length > 0 && (
-        <section class="set import-available" aria-label={t("imports.avail.title")}>
-          <h3>{t("imports.avail.title")}</h3>
-          <p class="g-note">{t("imports.avail.lede")}</p>
-          <div class="set-card chat-app g-group import-avail-card">
-            {available.map((a) => (
-              <AvailableRow key={a.id} a={a} />
-            ))}
-          </div>
-        </section>
-      )}
-      <Repositories />
+      {/* D-PENDING (D677 part 4): what can be brought in, and the repositories, live in Plugins now. */}
+      <p class="g-note import-to-plugins">
+        <span>{t("imports.more.plugins")}</span>
+        <TextLink label={t("imports.more.plugins.go")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />
+      </p>
     </section>
   );
 }

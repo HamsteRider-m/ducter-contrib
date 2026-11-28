@@ -17,16 +17,22 @@ with an `index.json` at its root — and Ducter knows two kinds: the one officia
 
 ## The official plugins
 
-Open **Settings › 导入 / Import**. Under the installed rows, **可以带进来的 / Available** lists
-what the repositories carry: each app's own icon, its name, its version, where it comes from, and
-**带进来 / Bring them in**. Apps whose store is on this computer come first and say **这台电脑上有它
-/ It's on this computer**.
+Open **Settings › 插件 / Plugins**. The **带进来 / Importers** shelf shows what the repositories
+carry: each app's own icon meeting Ducter's page, its name, one line of what it reads, and where it
+comes from (**官方 / Official** for the official repository). Apps whose store is on this computer
+come first and say **这台电脑上有它 / It's on this computer**.
 
 The official repository carries **Lody** and other readers. Lody's reader runs your own signed-in
-`lody` command and goes online through it. The other readers the repository lists say exactly what
-they read on their own consent cards; some open a local store read only and never go online. **Bring them in** installs one at the commit and content
-hash the repository pins, then shows the consent card below. Nothing is read before you choose
-**带进来** on that card.
+`lody` command and goes online through it. The other readers say exactly what they read; some open
+a local store read only and never go online. **装上 / Install** opens a sheet that says, one fact
+each, what the reader **will** do (every place it reads, every command it starts) and what it
+**won't** (see your conversations with Ducter, change the files it reads, read anywhere else, and
+go online unless it says so), where it comes from and its pinned version. **装上** on that sheet
+installs it at the commit and content hash the repository pins and brings the conversations in;
+nothing is read before you choose it. Ducter then tells you in the conversation how many came in.
+
+**Settings › 导入 / Import** keeps what was brought in: each installed reader, what it brought and
+when, **再带一次 / Bring in again**, and its updates. Its foot links to Plugins for more.
 
 If you already brought Lody in when Ducter had a built-in Lody reader, nothing moves: the plugin
 has the same app name and account, so your imported tasks keep their ids and messages. Bringing
@@ -34,7 +40,7 @@ Lody in again adds only conversations and messages that are new.
 
 ## A reader someone else wrote
 
-Add their repository in **Settings › 导入 › 插件仓库 › 加一个插件仓库 / Add a plugin repository**, or
+Add their repository in **Settings › 插件 › 插件仓库 › 加一个插件仓库 / Add a plugin repository**, or
 from a terminal:
 
 ```sh
@@ -42,7 +48,7 @@ ducter plugin source add https://github.com/someone/ducter-plugins
 ducter plugin source list
 ```
 
-Their plugins appear under **可以带进来的 / Available**, marked **你加的 / Added by you**. Unless the
+Their plugins appear on the Plugins shelves, marked **你加的仓库 / From your repository**. Unless the
 official repository lists the same id, version and content hash, they also say **没有人替你检查过 /
 Nobody has checked it for you**. The check is about exact bytes, not a promise: the official index
 is the only list Ducter treats as reviewed.

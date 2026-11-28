@@ -183,6 +183,7 @@ func (a *App) importsSay() string {
 
 func (a *App) importsPanel(c *ui.Context) {
 	a.importsInit()
+	t := a.T
 	a.panelHead(c, TabImport, a.L.T("imports.lede"))
 	a.ledeNote(c, "imports-where", a.L.T("imports.where"))
 	v := a.S.Imports
@@ -197,10 +198,13 @@ func (a *App) importsPanel(c *ui.Context) {
 	if a.imports.notice != "" {
 		uiText(c.Key("import-notice"), a.imports.notice).FontSize(a.T.SM).LineHeight(a.leading(1.5)).TextColor(a.T.InkMuted).Padding(0, a.T.S5).Role(ui.RoleStatus)
 	}
-	if len(v.Available) > 0 {
-		a.importAvailable(c, v.Available)
-	}
-	a.importRepositories(c)
+	// D-PENDING (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins.
+	ui.Row(c.Key("imports-more")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, t.S5).Children(func() {
+		uiText(c.Key("words"), a.L.T("imports.more.plugins")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+		if a.quietLink(c, "imports-more-go", a.L.T("imports.more.plugins.go"), a.L.T("imports.more.plugins.go")) {
+			a.openTab(TabPlugins)
+		}
+	})
 }
 
 // importStateWords is the row's state: how many, brought in when, what's new, or why not.
@@ -502,72 +506,6 @@ func (a *App) importGroup(c *ui.Context, s protocol.ImportSourceRow) {
 			}
 		}
 	})
-}
-
-// importAvailable is the quiet Available list under the installed rows: one line per plugin a
-// repository lists, detected apps first, its app icon, its name, where it comes from, and 带进来.
-func (a *App) importAvailable(c *ui.Context, list []protocol.ImportAvailable) {
-	a.group(c, "import-available", a.L.T("imports.avail.title"), a.L.T("imports.avail.lede"), func() {
-		for _, p := range list {
-			a.importAvailableRow(c, p)
-		}
-	})
-}
-
-func (a *App) importAvailableRow(c *ui.Context, p protocol.ImportAvailable) {
-	t := a.T
-	st := &a.imports
-	busy := st.installing[p.ID]
-	a.sep(c)
-	ui.Row(c.Key("avail:"+p.ID)).Gap(t.S3).Padding(t.S4, t.S5).MinHeight(64).AlignItems(ui.Center).Children(func() {
-		a.tileCol(c, a.importTile(c, p.App, p.Icon, false))
-		a.wordsThenControl(c, func() {
-			// Line one: the app, its version as its own muted element, and a detected tag.
-			ui.Row(c.Key("name")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
-				uiText(c.Key("app"), keepClauses(p.App)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4))
-				uiText(c.Key("ver"), a.L.T("imports.avail.version", p.Version)).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
-				if p.Detected {
-					a.tag(c, "detected:"+p.ID, a.L.T("imports.avail.detected"), tagPlain)
-				}
-			})
-			// Line two: where it comes from (short name, the full URL its tooltip) and its check.
-			ui.Row(c.Key("meta")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
-				src := p.SourceName
-				if p.Official {
-					src = a.L.T("imports.avail.official")
-				}
-				uiText(c.Key("src"), src).Font(t.Body).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).Tooltip(p.SourceURL)
-				review := a.L.T("imports.unreviewed")
-				reviewInk := t.Ink
-				if p.Reviewed {
-					review = a.L.T("imports.reviewed")
-					reviewInk = t.InkMuted
-				}
-				uiText(c.Key("review"), review).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(reviewInk)
-			})
-		}, func() {
-			label := a.L.T("imports.bring")
-			if busy {
-				label = a.L.T("imports.avail.installing")
-			}
-			ui.Row(c.Key("acts")).Gap(t.S1).AlignItems(ui.Center).Children(func() {
-				if a.buttonFor(c, label, p.App, btnSecondary, t.ControlSM, t.Surface) && !busy {
-					st.installing[p.ID] = true
-					delete(st.err, p.ID)
-					a.send(protocol.ImportInstallReq{T: "import_install", Source: p.Source, ID: p.ID})
-				}
-				// The full repository address, only in the ⋯ (the row shows its short name).
-				a.menuDots(c, "avail-more:"+p.ID, a.L.T("imports.more"), func(mn *ui.Menu) {
-					mn.Item(p.SourceURL).Disabled(true)
-				})
-			})
-		})
-	})
-	if st.err[p.ID] != "" {
-		a.textBlock(c, "avail-err:"+p.ID, func() {
-			uiText(c, st.err[p.ID]).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Failed.Ink).Role(ui.RoleStatus)
-		})
-	}
 }
 
 // importRepositories is 插件仓库: the official source as its own quiet row, the person's sources

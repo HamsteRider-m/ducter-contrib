@@ -1,4 +1,5 @@
 // Client WebSocket protocol (ClientFrame / ServerFrame) over Bun's built-in WS.
+import { importerInstalledLine, lookInstalledLine } from "./plugins/said.ts";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import { brainNow, brainOptions } from "./brain.ts";
 import { CLIENT_SHAPES, HARNESSES, harnessName, isHarnessId, isProactiveYesNo, PILE_GROUPS, shapeOfModel, TRY_LIVE, WATCH_LIVE } from "@ducter/protocol";
@@ -2529,8 +2530,14 @@ export function createWsHandler(deps: WsDeps) {
         if (f.t === "import_install") {
           const source = typeof f.source === "string" ? f.source : "";
           const id = typeof f.id === "string" ? f.id : "";
-          const r = await imp.install(source, id);
-          send(ws, { t: "import_answer", id, op: "install", ok: r.ok, ...(r.error ? { error: r.error } : {}), ...(r.needsConsent ? { needsConsent: true } : {}) });
+          // D-PENDING (D677 part 4): Plugins' consent sheet already had the yes: keep it and bring them in.
+          const yes = f.consent === true ? { online: f.online === true } : undefined;
+          const r = await imp.install(source, id, yes);
+          send(ws, { t: "import_answer", id, op: yes ? "consent" : "install", ok: r.ok, ...(r.error ? { error: r.error } : {}), ...(r.needsConsent ? { needsConsent: true } : {}), ...(r.threads ? { threads: r.threads } : {}), ...(r.messages ? { messages: r.messages } : {}) });
+          if (yes && !r.error) {
+            const app = imp.view().sources.find((s) => s.id === id)?.app;
+            if (app) deps.core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: importerInstalledLine(app, r.threads ?? 0, ws.data.locale) } });
+          }
           return send(ws, { t: "imports", ...imp.view() });
         }
         const known = imp.view().sources.find((s) => s.id === f.id)?.id;
@@ -2570,7 +2577,8 @@ export function createWsHandler(deps: WsDeps) {
       case "themes":
       case "theme_set":
       case "theme_consent":
-      case "theme_remove": {
+      case "theme_remove":
+      case "theme_install": {
         const th = deps.themes?.();
         if (!th) throw new Error("themes aren't available here");
         if (f.t === "themes") {
@@ -2579,6 +2587,26 @@ export function createWsHandler(deps: WsDeps) {
           return send(ws, { t: "themes", ...th.view() });
         }
         const id = typeof f.id === "string" ? f.id : "";
+        // D-PENDING (D677 part 4): Plugins' 装上 / Install or 留着 / Keep on a look a repository
+        // lists: install at the pin, keep the consent (a look reads nothing; its card said so), wear
+        // it, and the partner says so once in the conversation.
+        if (f.t === "theme_install") {
+          const imp = deps.importSources?.();
+          if (!imp) return send(ws, { t: "theme_answer", id, op: "install", ok: false, error: "not_found" });
+          const updating = !!th.get(id);
+          const r = await imp.installLook(typeof f.source === "string" ? f.source : "", id);
+          if (!r.ok) return send(ws, { t: "theme_answer", id, op: "install", ok: false, ...(r.error ? { error: r.error } : {}), ...(r.detail ? { detail: r.detail } : {}) });
+          th.consent(id);
+          if (!updating || th.activeId() === id) th.activate(id);
+          send(ws, { t: "theme_answer", id, op: "install", ok: true, active: th.activeId() });
+          const name = th.get(id)?.manifest?.name;
+          if (name && !updating) deps.core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: lookInstalledLine(name, ws.data.locale) } });
+          return;
+        }
+        // A locked look (its files changed after the pin) is never worn.
+        if ((f.t === "theme_set" || f.t === "theme_consent") && id !== "pebble" && th.get(id)?.problem) {
+          return send(ws, { t: "theme_answer", id, op: f.t === "theme_set" ? "set" : "consent", ok: false, error: th.get(id)!.problem, active: th.activeId() });
+        }
         if (f.t === "theme_set") {
           th.activate(id);
           return send(ws, { t: "theme_answer", id, op: "set", ok: true, active: th.activeId() });

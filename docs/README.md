@@ -47,8 +47,8 @@ These pages are for using Ducter. If you want to build it or change it, start wi
 - **[Bring past conversations in](import.md):** bring your Lody conversations into Past tasks from
   Settings, read only, or copy the conversations you had in another app with the small format any
   reader can print.
-- **[Plugins](plugins.md):** add a look someone else made — colours, corners and feel — and keep
-  it inside the limits you allowed; back to Pebble is one tap.
+- **[Plugins](plugins.md):** looks and importers other people made, on one shelf; try a look on
+  the whole window before you keep it, and anything that reads asks you first.
 - **[Pictures and files](pictures.md):** send a screenshot, a photo or any file, share from
   another app on your phone, see what a task made, ask for a drawing, and look through every
   picture in the conversation.
