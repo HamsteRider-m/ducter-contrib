@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.107 - 2026-11-29
+
+<!-- whats-new
+zh: 几个任务并排看；Windows 电脑也能干活；设置更细致
+en: Tasks side by side; a Windows PC can do tasks; finer Settings
+-->
+
+**Tasks side by side**
+- Open a task beside the one you're in: ⌘-click it, or Open beside in its menu. Two or three stand
+  side by side on a wide window, each with its own head and box; closing one never stops it.
+- A merged pull request is never offered for merging again.
+
+**A Windows PC can do tasks (preview)**
+- Add a computer now offers A Windows PC with its PowerShell line; tasks run there with your
+  own agents. Off a Mac, the keys shown say Ctrl and Alt (#270, thanks @HamsteRider-m).
+
+**Settings**
+- Feishu / Lark has its own mark; Memory's empty state no longer looks like a question; a few
+  lines stay whole on a phone.
+
 ## 0.1.106 - 2026-11-29
 
 <!-- whats-new

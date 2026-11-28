@@ -21,6 +21,7 @@ line.
 
 ## Work handed to a helper, after D598 (`standing-work.md` "What is built")
 
+- [ ] **`continue-trip-zh` fails 5/5 in 0.1.107's eval (not from its diff).** In a five-step trip, after the person accepts the Sunday return to 浦东 the partner asks again where they fly from and tells the task not to search. 0.1.107 changed no persona or partner-tool text. Trigger: the next persona change about follow-ups in one task; read the transcript first.
 - [ ] **A done task's outcome shows two links to one PR** (「PR ›」 over 「看 PR」, D685 (8)): one is enough — keep the button, drop the bare link when the outcome has a PR action. Trigger: the next outcome-block change.
 - [ ] **`consumer-result-zh` fails 5/5 in 0.1.106's eval (not from its diff).** A result for a non-developer uses developer words (bundle ID, App ID) and opens with a status instead of the outcome. 0.1.106 changed no persona or partner-tool text. Trigger: the next persona change about how results are worded for consumers; read the transcripts first.
 - [ ] **The Windows worker task, end to end at a logged-in desktop (D684).** The live check on 2026-11-29 ran over SSH while the laptop's console session was frozen: every task (even `cmd /c echo`) stayed Running doing nothing. Owed: on a Windows PC someone is using, `ducter service install --worker` then the device shows awake, a killed worker comes back within a minute, and uninstall leaves nothing running; the #270 reporter can run it (research/250 appendix C).
