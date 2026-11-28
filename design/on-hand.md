@@ -591,6 +591,49 @@ project, g s its state, e ends, p pauses, m moves, a reassigns, ⌘⌫ puts down
 at the list's foot in drawn caps (`keyCaps` / `KeyCaps`); ⌘⌫ is written 「⌘ 退格」 / "⌘ Delete"
 (⌫ is not a glyph a phone draws as text, D211).
 
+**The List stands on its own (D676, research/247 §5).** Five leftovers of D662, closed:
+1. *Views on every board.* **视图 / Views** is also a chip in the List's own filter bar, beside
+   **存成视图 / Save as view**, on every board and width: a builder with one repository has no
+   project column, and the views were only there. The chip's menu applies a view; under a line,
+   **移除一个视图… / Remove a view…** turns it into the person's own views in danger ink
+   (**移除哪个？/ Remove which one?**); a press removes it on the home (`view_save` with
+   `remove: true`) and says **移除了视图「{name}」/ Removed the view “{name}”** with **撤销 /
+   Undo** for ten seconds (Undo saves it back). At 40 views Save as view opens no field: it says
+   **已经存了 40 个视图，先在「视图」里移除一个。/ You have 40 views saved; remove one under Views
+   first.** and (web) opens the remove list. The project column keeps its list where there is one.
+2. *A PR's other holders stay on its row.* After the title, in the title's cell, each holder of
+   D661 is its own muted fact (**作者：… / By …**, **复审：… / Review: …**, **交给：… / Handed to
+   …**), never joined: the first keeps up to half the cell, the title the rest, each cut at its end;
+   more holders give way first. At narrow widths (under 760, the computer and agent columns gone)
+   they stay; on the phone's two-line row they sit in the second line after the age. The row's
+   spoken name carries them.
+3. *A batch's answer says what it did not do.* Core's answer carries `skips` (one group per
+   reason: `finished`, `idle`, `busy`, `imported`, `refused`; they add up to `skipped`), and an end
+   on a task already put down counts as a skip with nothing to undo. The toast's head is what was
+   done, else **n 个正在做，做完这一轮就结束 / n are working and end when this round ends**, else
+   **一个也没动 / Nothing changed**; under it, each on its own line, the tasks finishing their round
+   and each group left with its reason in words (**n 个已经做完，没动 / n already finished, left
+   as they were**, **n 个没在做，不用暂停 / n weren't working, so nothing to pause**, **n 个已经在做，
+   没有重来 / n were already working and didn't start over**, **n 个是别的应用里的会话，没动 / n are
+   another app's sessions, left alone**, **n 个没做成，原样留着 / n didn't go through and are as
+   they were**). Undo is offered only when something was done or is on its way. Ending eight working
+   tasks never says 「结束了 0 个」. Move and Reassign's ask names the finished it leaves: **把 n
+   个换到 {computer} 上？m 个已经做完，不动。/ Move n to {computer}? m are finished and stay as they
+   are.**
+4. *The phone gets many at once.* No hover and no ⌘ on a phone: the filter bar ends in **选择 /
+   Select**, and a finger held on a row (450 ms, a move cancels it) starts picking with that row.
+   While picking, each row shows a drawn tick before it and a tap picks or lets go; the bar is fixed
+   at the screen's foot over the safe area: **已选 n 个 / n selected** (with none yet, **点任务来选 /
+   Tap tasks to pick them**) and **完成 / Done** on its first row, then only the actions that fit
+   the picked as clay buttons 44 tall in a grid (three a row at 320 to 430); the one ask takes the
+   grid's place. Done, Esc, a gesture sent, or leaving the List ends picking.
+5. *One Keep per pull request.* `keep_make` takes `pr` (`owner/repo#n` or its GitHub link, the
+   model's reading of what the Keep is about); core keys it (`workRef`: owner and repository in
+   lower case) and, when a Keep that is on or paused already holds that key — its own `pr`, the PR
+   its end reads, or a PR one of its items holds — returns that Keep (`already`), filling only what
+   it lacked (until, speaks, limits), never a second Keep with its own routine and rounds. Another
+   partner's Keep on it is refused with its name. A stopped Keep is not in the way.
+
 ## Keys
 
 j/k and the arrows walk what is drawn, Enter opens, `/` finds, Esc lets go of a selection, then

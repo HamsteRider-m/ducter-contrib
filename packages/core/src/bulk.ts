@@ -7,7 +7,7 @@
 // A working task the person ends is not cut mid-turn: it is queued, and ends when this round ends
 // (the line they read says so). The same ten seconds cancel it. A Keep that owns one of the ended
 // tasks is stopped on the same clock, so its rounds stop with it (never a second mechanism).
-import type { BulkOp } from "@ducter/protocol/src/views.ts";
+import type { BulkOp, BulkSkip, BulkSkipped } from "@ducter/protocol/src/views.ts";
 
 /** What one task looks like to a batch. */
 export interface BulkTask {
@@ -60,6 +60,8 @@ export interface BulkResult {
   /** Keeps stopped (or queued to stop with their task) by this batch. */
   keeps: number;
   undoUntil: string;
+  /** D676: why the skipped were left, one group per reason (sums to `skipped`). */
+  skips: BulkSkipped[];
   message?: string;
 }
 
@@ -90,11 +92,11 @@ export function createBulk(port: BulkPort) {
   /** The tasks a batch actually acts on, and those it skips, by the one rule each op has. */
   function plan(op: BulkOp, ts: BulkTask[]) {
     const act: BulkTask[] = [];
-    const skip: BulkTask[] = [];
+    const skip: { t: BulkTask; why: BulkSkip }[] = [];
     const pending: BulkTask[] = [];
     for (const x of ts) {
       if (x.imported) {
-        skip.push(x);
+        skip.push({ t: x, why: "imported" });
         continue;
       }
       switch (op) {
@@ -104,25 +106,27 @@ export function createBulk(port: BulkPort) {
           break;
         case "pause":
           if (atWork(x.attention)) act.push(x);
-          else skip.push(x);
+          else skip.push({ t: x, why: "idle" });
           break;
         case "continue":
-          if (atWork(x.attention)) skip.push(x);
+          if (atWork(x.attention)) skip.push({ t: x, why: "busy" });
           else act.push(x);
           break;
         case "move":
         case "reassign":
-          if (finished(x.attention)) skip.push(x);
-          else act.push(x);
-          break;
         case "drop":
-          if (finished(x.attention)) skip.push(x);
+          if (finished(x.attention)) skip.push({ t: x, why: "finished" });
           else act.push(x);
           break;
       }
     }
     return { act, skip, pending };
   }
+
+  /** The skipped, one group per reason, in the order a reader takes them. */
+  const ORDER: BulkSkip[] = ["finished", "idle", "busy", "imported", "refused"];
+  const grouped = (skip: { why: BulkSkip }[]): BulkSkipped[] =>
+    ORDER.map((why) => ({ why, n: skip.filter((x) => x.why === why).length })).filter((g) => g.n > 0);
 
   function later(b: Batch, id: string, fn: () => Promise<void>) {
     b.keeps.set(id, {
@@ -153,6 +157,11 @@ export function createBulk(port: BulkPort) {
           switch (req.op) {
             case "end": {
               const out = await port.end(x.id);
+              // Already ended (put down or replaced meanwhile): nothing was done, nothing to undo.
+              if (out === "ended") {
+                skip.push({ t: x, why: "finished" });
+                break;
+              }
               done++;
               b.reverse.push(out === "dropped" ? { kind: "undrop", id: x.id } : { kind: "reopen", id: x.id });
               const k = port.keepOf(x.id);
@@ -190,7 +199,7 @@ export function createBulk(port: BulkPort) {
               break;
           }
         } catch {
-          skip.push(x);
+          skip.push({ t: x, why: "refused" });
         }
       }
       // A working task ends at the end of this round; the Keep that owns it stops with it. Cancelled
@@ -219,6 +228,7 @@ export function createBulk(port: BulkPort) {
         pending: pending.length,
         keeps: keepIds.size,
         undoUntil: new Date(b.until).toISOString(),
+        skips: grouped(skip),
       };
     },
 

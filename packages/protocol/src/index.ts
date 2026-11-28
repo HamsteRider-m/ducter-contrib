@@ -2407,7 +2407,8 @@ export type ServerFrame =
   // D662 (research/245 §3.5): one batch's answer: what moved, what was skipped and why, how
   // many are still at work and will stop when this round ends, and the id whose Undo is good for
   // ten seconds.
-  | { t: "task_bulk_result"; batchId: string; op: import("./views.ts").BulkOp; total: number; done: number; skipped: number; pending: number; keeps: number; undoUntil: string; message?: string }
+  // D676: `skips` says why each skipped task was left (the answer never says only "ended 0").
+  | { t: "task_bulk_result"; batchId: string; op: import("./views.ts").BulkOp; total: number; done: number; skipped: number; pending: number; keeps: number; undoUntil: string; skips?: import("./views.ts").BulkSkipped[]; message?: string }
   | { t: "task_bulk_undone"; batchId: string; ok: boolean; undone: number; message?: string }
   | { t: "folder_changes"; taskId: string; changes: FolderChanges | null }
   | ({ t: "wb"; id: string; taskId: string } & ({ ok: true; answer: import("./workbench.ts").WbAnswer } | { ok: false; error: import("./workbench.ts").WbError; message?: string }))

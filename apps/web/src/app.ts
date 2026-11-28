@@ -45,6 +45,7 @@ export type Speaker = { id?: string; name: string; wear: Wear; brand?: true };
 /** D568: the product itself, for A.speakerFor. */
 export const SPEAK_BRAND = "brand";
 import { spokenPeers } from "./mem-view.ts";
+import { bulkSaid } from "./bulk-said.ts";
 
 /** D543: a Map whose every change is kept a moment later (the task drafts, kept on this device). */
 class KeptMap extends Map<string, string> {
@@ -350,6 +351,8 @@ const freshDraft = (words = ""): NewTaskDraft => ({ words, placeKey: "", branch:
 export interface Toast {
   id: number;
   text: string;
+  /** Lines under the words, each its own element (a batch's skips, D676). */
+  lines?: string[];
   action?: { label: string; run: () => void };
 }
 
@@ -3336,9 +3339,9 @@ class AppState {
     }
   }
 
-  toast(text: string, action?: Toast["action"], ms = 4000) {
+  toast(text: string, action?: Toast["action"], ms = 4000, lines?: string[]) {
     const id = ++this.nextToast;
-    this.toasts.push({ id, text, action });
+    this.toasts.push({ id, text, action, ...(lines?.length ? { lines } : {}) });
     setTimeout(() => {
       this.toasts = this.toasts.filter((t) => t.id !== id);
       this.changed();
@@ -4305,8 +4308,9 @@ class AppState {
       this.toast(f.message);
       return;
     }
-    const words = this.L.t(f.op === "end" ? "onhand.bulk.said.end" : f.op === "pause" ? "onhand.bulk.said.pause" : f.op === "continue" ? "onhand.bulk.said.continue" : f.op === "move" ? "onhand.bulk.said.move" : f.op === "reassign" ? "onhand.bulk.said.reassign" : "onhand.bulk.said.drop", f.done);
-    this.toast(words, { label: this.L.t("undo.action"), run: () => this.bulkUndo(f.batchId) }, 10_000);
+    // D676 (research/247 §5.3): what was done, what finishes its round, and what was left and why.
+    const said = bulkSaid(f, (k, ...a) => this.L.t(k, ...a), (k, c, ...a) => this.L.n(k, c, ...a));
+    this.toast(said.head, said.undo ? { label: this.L.t("undo.action"), run: () => this.bulkUndo(f.batchId) } : undefined, said.lines.length ? 12_000 : 10_000, said.lines);
   }
 
   /** D521: one background job of a task stopped through its agent's own stop; the row says 在停… until its end arrives. */

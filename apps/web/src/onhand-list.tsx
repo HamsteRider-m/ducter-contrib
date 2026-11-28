@@ -6,18 +6,18 @@
 // Under eight tasks none of this is offered: the consumer keeps today's calm board.
 import { useEffect, useState } from "preact/hooks";
 import type { BoardMode, BoardView, TaskFilter, TaskSort } from "@ducter/protocol";
-import { BUILTIN_VIEWS, VIEW_NAME_MAX } from "@ducter/protocol/src/views.ts";
+import { BUILTIN_VIEWS, VIEW_NAME_MAX, VIEWS_MAX } from "@ducter/protocol/src/views.ts";
 import { prOf, prSaid } from "@ducter/protocol/src/pr-state.ts";
 import { sayable } from "@ducter/protocol/src/say.ts";
 import { A } from "./app.ts";
 import { Btn, Field, KeyCaps, SelectionBar, TableRow } from "./controls.tsx";
-import { Menu, MenuItem, MenuSep } from "./menu.tsx";
+import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { ago, harnessName } from "./format.ts";
 import { attention, harnessOf, placeOf, reportOf, title, type Task } from "./store.ts";
 import { computerName, computers } from "./where.ts";
 import { firstSentence } from "./onhand-brief.tsx";
 import { shortTitle } from "./transcript.tsx";
-import { sourceGroups } from "./onhand.tsx";
+import { holderFacts, sourceGroups } from "./onhand.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -201,11 +201,33 @@ function FilterBar(p: {
   onFilter: (f: TaskFilter) => void;
   onSort: (s: TaskSort) => void;
   onSave: (name: string) => void;
+  /** D676 (research/247 §5.4): the phone's Select / Done, at the bar's end. */
+  picking?: boolean;
+  onPicking?: (on: boolean) => void;
 }) {
   const [open, setOpen] = useState("");
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const views = savedViews(p.tasks);
+  const mine = A.S.views;
+  // D676 (research/247 §5.1): at the limit, Save as view says so and opens the views to remove one.
+  const startSave = () => {
+    if (mine.length >= VIEWS_MAX) {
+      A.toast(t("onhand.view.full", VIEWS_MAX));
+      setRemoving(true);
+      setOpen("views");
+      return;
+    }
+    setSaving(true);
+  };
+  const removeView = (v: BoardView) => {
+    A.viewSave(v, true);
+    setOpen("");
+    setRemoving(false);
+    A.toast(t("onhand.view.removed", viewName(v)), { label: t("undo.action"), run: () => A.viewSave(v) }, 10_000);
+  };
   useEffect(() => {
     if (!saved) return;
     const id = setTimeout(() => setSaved(false), 2400);
@@ -229,7 +251,7 @@ function FilterBar(p: {
     <span class="fchip-wrap">
       <Btn kind="text" size="sm" class={`filter-chip${on ? " on" : ""}`} label={label} chev expanded={open === id} onClick={() => setOpen(open === id ? "" : id)} />
       {open === id && (
-        <Menu class="filter-menu" label={label} onClose={() => setOpen("")}>
+        <Menu class="pmenu filter-menu" label={label} onClose={() => setOpen("")}>
           <MenuItem onClick={() => pick(id as keyof TaskFilter, "")} checked={!on}>
             {t("onhand.filter.any")}
           </MenuItem>
@@ -257,10 +279,47 @@ function FilterBar(p: {
       {(agents.length > 1 || !!p.filter.agent) && chip("agent", p.filter.agent ? harnessName(p.filter.agent) : t("onhand.filter.agent"), !!p.filter.agent, agents.map((v) => ({ v, label: harnessName(v) })))}
       {sources.length > 0 && chip("source", p.filter.source ? sourceName(p.filter.source) : t("onhand.filter.source"), !!p.filter.source, sources.map((v) => ({ v, label: sourceName(v) })))}
       <span class="grow" />
+      {/* D676 (research/247 §5.1): the views live beside Save as view, on every board and width
+          (the project column lists them too when there is one); the person's own can be removed. */}
+      {views.length > 0 && (
+        <span class="fchip-wrap">
+          <Btn kind="text" size="sm" class="filter-chip views-chip" label={t("onhand.views")} chev expanded={open === "views"} onClick={() => (setRemoving(false), setOpen(open === "views" ? "" : "views"))} />
+          {open === "views" && (
+            <Menu class="pmenu filter-menu views-menu" label={t("onhand.views")} onClose={() => (setOpen(""), setRemoving(false))}>
+              {removing ? (
+                <>
+                  <MenuHead>{t("onhand.view.remove.head")}</MenuHead>
+                  {mine.map((v) => (
+                    <MenuItem key={v.id} danger onClick={() => removeView(v)}>
+                      {viewName(v)}
+                    </MenuItem>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {views.map((v) => (
+                    <MenuItem key={v.id} onClick={() => (applyView(v), setOpen(""))}>
+                      {viewName(v)}
+                    </MenuItem>
+                  ))}
+                  {mine.length > 0 && (
+                    <>
+                      <MenuSep />
+                      <MenuItem class="view-remove" onClick={() => setRemoving(true)}>
+                        {t("onhand.view.remove")}
+                      </MenuItem>
+                    </>
+                  )}
+                </>
+              )}
+            </Menu>
+          )}
+        </span>
+      )}
       <span class="fchip-wrap">
         <Btn kind="text" size="sm" class="filter-chip" label={t(`onhand.sort.${p.sort}`)} chev expanded={open === "sort"} onClick={() => setOpen(open === "sort" ? "" : "sort")} />
         {open === "sort" && (
-          <Menu class="filter-menu" label={t("onhand.sort")} onClose={() => setOpen("")}>
+          <Menu class="pmenu filter-menu" label={t("onhand.sort")} onClose={() => setOpen("")}>
             {(["urgency", "changed", "age"] as TaskSort[]).map((s) => (
               <MenuItem key={s} onClick={() => (p.onSort(s), setOpen(""))} checked={p.sort === s}>
                 {t(`onhand.sort.${s}`)}
@@ -272,7 +331,7 @@ function FilterBar(p: {
       {filterCount(p.filter) > 0 && <Btn kind="text" size="sm" class="filter-clear" label={t("onhand.filter.clear")} onClick={() => p.onFilter({})} />}
       {!saving ? (
         <span class="view-save-wrap">
-          <Btn kind="text" size="sm" class="view-save" label={saved ? t("onhand.view.saved") : t("onhand.view.save")} onClick={() => setSaving(true)} />
+          <Btn kind="text" size="sm" class="view-save" label={saved ? t("onhand.view.saved") : t("onhand.view.save")} onClick={startSave} />
         </span>
       ) : (
         <span class="view-save-inline">
@@ -284,6 +343,7 @@ function FilterBar(p: {
           <Btn kind="text" size="sm" label={t("onhand.bulk.cancel")} onClick={() => setSaving(false)} />
         </span>
       )}
+      {p.onPicking && !p.picking && <Btn kind="text" size="sm" class="sel-start" label={t("onhand.sel.start")} onClick={() => p.onPicking?.(true)} />}
     </div>
   );
 }
@@ -319,7 +379,7 @@ function KeysFoot() {
 export type BulkAsk = { op: import("@ducter/protocol").BulkOp; device?: string; harness?: string };
 
 /** What the selection can do together, each counted from the rows it names. */
-export function bulkCounts(rows: Task[]): { end: number; pause: number; cont: number; move: number; reassign: number; drop: number; working: number; skippedEnd: number; skippedPause: number; skippedCont: number; skippedDrop: number } {
+export function bulkCounts(rows: Task[]): { end: number; pause: number; cont: number; move: number; reassign: number; drop: number; working: number; skippedEnd: number; skippedPause: number; skippedCont: number; skippedDrop: number; skippedFin: number } {
   const atWork = (x: Task) => truthState(x) === "working";
   const fin = (x: Task) => truthState(x) === "done";
   return {
@@ -334,6 +394,7 @@ export function bulkCounts(rows: Task[]): { end: number; pause: number; cont: nu
     skippedPause: rows.filter((x) => !atWork(x)).length,
     skippedCont: rows.filter(atWork).length,
     skippedDrop: rows.filter(fin).length,
+    skippedFin: rows.filter(fin).length,
   };
 }
 
@@ -350,17 +411,18 @@ export function bulkAskWords(ask: BulkAsk, rows: Task[], target?: string): strin
       return c.skippedCont ? t("onhand.bulk.ask.continue", n, c.skippedCont) : t("onhand.bulk.ask.continue.all", n);
     case "drop":
       return c.skippedDrop ? t("onhand.bulk.ask.drop", n, c.skippedDrop) : t("onhand.bulk.ask.drop.all", n);
+    // D676 (research/247 §5.3): the finished are named, never moved or reassigned silently.
     case "move":
-      return t("onhand.bulk.ask.move", n, target ?? "");
+      return c.skippedFin ? t("onhand.bulk.ask.move.skip", n - c.skippedFin, target ?? "", c.skippedFin) : t("onhand.bulk.ask.move", n, target ?? "");
     case "reassign":
-      return t("onhand.bulk.ask.reassign", n, target ?? "");
+      return c.skippedFin ? t("onhand.bulk.ask.reassign.skip", n - c.skippedFin, target ?? "", c.skippedFin) : t("onhand.bulk.ask.reassign", n, target ?? "");
   }
 }
 
 /** What a key asked the bar to do: a menu to pick from (m, a) or its one ask (e, p, ⌘⌫). */
 export type BarPick = "" | import("@ducter/protocol").BulkOp;
 
-function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBulk: (ask: BulkAsk) => void; onClear: () => void }) {
+function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBulk: (ask: BulkAsk) => void; onClear: () => void; phone?: boolean }) {
   const [ask, setAsk] = useState<BulkAsk | null>(null);
   const [menu, setMenu] = useState<"" | "move" | "reassign">("");
   // A key's gesture lands here: m and a open their menu, e, p and ⌘⌫ raise the one ask. A key never
@@ -373,11 +435,22 @@ function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBul
     p.onPicked?.();
   }, [p.pick]);
   const c = bulkCounts(p.rows);
+  // On a phone each action is a clay button a thumb can find; on a desk they are the bar's text.
+  const actKind = p.phone ? "secondary" : "text";
   const machines = computers();
   const agents = [...new Set(p.rows.map((x) => x.card?.harness ?? "").filter(Boolean))];
   const target = ask ? (ask.op === "move" ? computerName(ask.device) : ask.op === "reassign" ? harnessName(ask.harness ?? "") : "") : "";
+  // D676 (research/247 §5.4): on a phone the bar stands at the screen's foot from Select on,
+  // thumb-sized; with nothing picked yet it says how to pick, and 完成 / Done ends picking. Only the
+  // actions that fit the picked are drawn there (a disabled row of six does not fit 320).
+  if (p.phone && !p.rows.length)
+    return (
+      <SelectionBar phone label={t("onhand.sel.hint")} onClear={p.onClear} clearLabel={t("onhand.sel.done")}>
+        {null}
+      </SelectionBar>
+    );
   return (
-    <SelectionBar label={t("onhand.sel.n", p.rows.length)} onClear={p.onClear} clearLabel={t("onhand.sel.clear")}>
+    <SelectionBar phone={p.phone} label={t("onhand.sel.n", p.rows.length)} onClear={p.onClear} clearLabel={p.phone ? t("onhand.sel.done") : t("onhand.sel.clear")}>
       {ask ? (
         <>
           <span class="bulk-ask">{bulkAskWords(ask, p.rows, target)}</span>
@@ -386,13 +459,13 @@ function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBul
         </>
       ) : (
         <>
-          <Btn kind="text" size="sm" label={t("onhand.bulk.end")} disabled={!c.end} onClick={() => setAsk({ op: "end" })} />
-          <Btn kind="text" size="sm" label={t("onhand.bulk.pause")} disabled={!c.pause} onClick={() => setAsk({ op: "pause" })} />
-          <Btn kind="text" size="sm" label={t("onhand.bulk.continue")} disabled={!c.cont} onClick={() => setAsk({ op: "continue" })} />
-          <span class="fchip-wrap">
-            <Btn kind="text" size="sm" label={t("onhand.bulk.move")} expanded={menu === "move"} disabled={!c.move} onClick={() => setMenu(menu === "move" ? "" : "move")} />
+          {(!p.phone || c.end > 0) && <Btn kind={actKind} size="sm" label={t("onhand.bulk.end")} disabled={!c.end} onClick={() => setAsk({ op: "end" })} />}
+          {(!p.phone || c.pause > 0) && <Btn kind={actKind} size="sm" label={t("onhand.bulk.pause")} disabled={!c.pause} onClick={() => setAsk({ op: "pause" })} />}
+          {(!p.phone || c.cont > 0) && <Btn kind={actKind} size="sm" label={t("onhand.bulk.continue")} disabled={!c.cont} onClick={() => setAsk({ op: "continue" })} />}
+          {(!p.phone || c.move > 0) && <span class="fchip-wrap">
+            <Btn kind={actKind} size="sm" label={t("onhand.bulk.move")} expanded={menu === "move"} disabled={!c.move} onClick={() => setMenu(menu === "move" ? "" : "move")} />
             {menu === "move" && (
-              <Menu class="bulk-menu" label={t("onhand.bulk.move")} onClose={() => (setMenu(""), p.onPicked?.())}>
+              <Menu class="pmenu bulk-menu" label={t("onhand.bulk.move")} onClose={() => (setMenu(""), p.onPicked?.())}>
                 {machines.map((d) => (
                   <MenuItem key={d.id} onClick={() => (setMenu(""), p.onPicked?.(), setAsk({ op: "move", device: d.home ? "local" : d.id }))}>
                     {d.name}
@@ -400,11 +473,11 @@ function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBul
                 ))}
               </Menu>
             )}
-          </span>
-          <span class="fchip-wrap">
-            <Btn kind="text" size="sm" label={t("onhand.bulk.reassign")} expanded={menu === "reassign"} disabled={!c.reassign} onClick={() => setMenu(menu === "reassign" ? "" : "reassign")} />
+          </span>}
+          {(!p.phone || c.reassign > 0) && <span class="fchip-wrap">
+            <Btn kind={actKind} size="sm" label={t("onhand.bulk.reassign")} expanded={menu === "reassign"} disabled={!c.reassign} onClick={() => setMenu(menu === "reassign" ? "" : "reassign")} />
             {menu === "reassign" && (
-              <Menu class="bulk-menu" label={t("onhand.bulk.reassign")} onClose={() => (setMenu(""), p.onPicked?.())}>
+              <Menu class="pmenu bulk-menu" label={t("onhand.bulk.reassign")} onClose={() => (setMenu(""), p.onPicked?.())}>
                 {agents.map((h) => (
                   <MenuItem key={h} onClick={() => (setMenu(""), p.onPicked?.(), setAsk({ op: "reassign", harness: h }))}>
                     {harnessName(h)}
@@ -412,8 +485,8 @@ function BulkBar(p: { rows: Task[]; pick?: BarPick; onPicked?: () => void; onBul
                 ))}
               </Menu>
             )}
-          </span>
-          <Btn kind="text" size="sm" label={t("onhand.bulk.drop")} disabled={!c.drop} onClick={() => setAsk({ op: "drop" })} />
+          </span>}
+          {(!p.phone || c.drop > 0) && <Btn kind={actKind} size="sm" label={t("onhand.bulk.drop")} disabled={!c.drop} onClick={() => setAsk({ op: "drop" })} />}
         </>
       )}
     </SelectionBar>
@@ -434,6 +507,18 @@ function RowMark({ s }: { s: ReturnType<typeof truthState> }) {
   );
 }
 
+/** A picked row's drawn tick on a phone (the row's tint alone is too faint under a thumb). */
+function PickMark({ on }: { on: boolean }) {
+  return (
+    <span class={`pick-mark${on ? " on" : ""}`} aria-hidden="true">
+      <svg viewBox="0 0 20 20" width="20" height="20">
+        <circle cx="10" cy="10" r="8.6" fill={on ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.6" />
+        {on && <path d="M6 10.4l2.7 2.7L14.2 7.4" fill="none" stroke="var(--surface)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />}
+      </svg>
+    </span>
+  );
+}
+
 function projectWords(task: Task): string {
   const k = task.card?.projectKey;
   if (k) return task.card?.projectName || k;
@@ -447,14 +532,22 @@ function ListRow(p: { task: Task; at: boolean; sel: boolean; room: string; onOpe
   const step = lastStep(task);
   const pl = placeOf(task);
   const dev = pl.kind === "none" ? "" : ((pl as { device?: string }).device ?? "local");
-  const label = `${t(`onhand.state.${s}`)} ${title(task)}`;
+  const holders = holderFacts(task).filter(Boolean);
+  const label = [t(`onhand.state.${s}`), title(task), ...holders].join(" ");
   return (
     <TableRow at={p.at} selected={p.sel} label={label} row={task.id} class={`lrow s-${s}${p.room === "phone" ? " compact" : ""}`} onOpen={p.onOpen} onPick={p.onPick}>
       <span class="c-state" title={t(`onhand.state.${s}`)}>
         <RowMark s={s} />
       </span>
-      <span class="c-title" title={title(task)}>
-        {shortTitle(title(task)) || t("task.unknown")}
+      <span class="c-title" title={[title(task), ...holders].join("\n")}>
+        <span class="c-title-t">{shortTitle(title(task)) || t("task.unknown")}</span>
+        {/* D676 (research/247 §5.2): the PR's other holders, each its own muted fact after the
+            title; they give way before the title does. */}
+        {holders.map((h) => (
+          <span key={h} class="c-holder">
+            {h}
+          </span>
+        ))}
       </span>
       <span class="c-project" title={projectWords(task)}>{projectWords(task)}</span>
       <span class="c-computer">{dev ? computerName(dev) : ""}</span>
@@ -486,6 +579,8 @@ export function ListBoard(p: {
   onBulk: (ask: BulkAsk) => void;
   pick?: BarPick;
   onPicked?: () => void;
+  picking?: boolean;
+  onPicking?: (on: boolean, id?: string) => void;
 }) {
   const [compact, setCompact] = useState(p.room === "phone");
   useEffect(() => setCompact(p.room === "phone" || (typeof innerWidth === "number" && innerWidth < 700)), [p.room]);
@@ -495,23 +590,35 @@ export function ListBoard(p: {
     return () => removeEventListener("resize", on);
   }, [p.room]);
   if (p.room === "phone" || compact) {
+    // D676 (research/247 §5.4): a phone picks with Select or a finger held on a row (no ⌘, no
+    // hover); each row then shows its pick as a drawn tick, and the bar stands at the screen's foot.
+    const touch = p.room === "phone" || p.room === "side";
     return (
-      <div class="onhand-list-table compact">
-        <FilterBar tasks={p.tasks} filter={p.filter} sort={p.sort} onFilter={p.onFilter} onSort={p.onSort} onSave={p.onSave} />
+      <div class={`onhand-list-table compact${p.picking ? " picking" : ""}`}>
+        <FilterBar tasks={p.tasks} filter={p.filter} sort={p.sort} onFilter={p.onFilter} onSort={p.onSort} onSave={p.onSave} picking={p.picking} onPicking={touch ? (on) => p.onPicking?.(on) : undefined} />
         <div class="otable compact" role="table" aria-label={t("onhand.list")}>
-          {p.rows.map((task) => (
-            <TableRow key={task.id} row={task.id} at={p.focus === task.id} selected={p.sel.has(task.id)} label={title(task)} class={`lrow compact s-${truthState(task)}`} onOpen={() => p.onOpen(task.id)} onPick={(e) => p.onPick(task.id, e)}>
-              <span class="c-title" title={title(task)}>{shortTitle(title(task)) || t("task.unknown")}</span>
-              <span class="c-meta">
-                <RowMark s={truthState(task)} />
-                <span>{projectWords(task)}</span>
-                <span>{ageText(task)}</span>
-                <span class="c-step">{lastStep(task).text}</span>
-              </span>
-            </TableRow>
-          ))}
+          {p.rows.map((task) => {
+            const holders = holderFacts(task).filter(Boolean);
+            return (
+              <TableRow key={task.id} row={task.id} at={p.focus === task.id} selected={p.sel.has(task.id)} label={[title(task), ...holders].join(" ")} class={`lrow compact s-${truthState(task)}`} onOpen={() => p.onOpen(task.id)} onPick={(e) => p.onPick(task.id, e)} onHold={touch && !p.picking ? () => p.onPicking?.(true, task.id) : undefined}>
+                {p.picking && <PickMark on={p.sel.has(task.id)} />}
+                <span class="c-title" title={title(task)}>{shortTitle(title(task)) || t("task.unknown")}</span>
+                <span class="c-meta">
+                  <RowMark s={truthState(task)} />
+                  <span>{projectWords(task)}</span>
+                  <span>{ageText(task)}</span>
+                  {holders.map((h) => (
+                    <span key={h} class="c-holder">
+                      {h}
+                    </span>
+                  ))}
+                  <span class="c-step">{lastStep(task).text}</span>
+                </span>
+              </TableRow>
+            );
+          })}
         </div>
-        {p.sel.size > 0 && <BulkBar rows={p.tasks.filter((x) => p.sel.has(x.id))} pick={p.pick} onPicked={p.onPicked} onBulk={p.onBulk} onClear={p.onClear} />}
+        {(p.sel.size > 0 || (touch && p.picking)) && <BulkBar phone={touch} rows={p.tasks.filter((x) => p.sel.has(x.id))} pick={p.pick} onPicked={p.onPicked} onBulk={p.onBulk} onClear={p.onClear} />}
       </div>
     );
   }

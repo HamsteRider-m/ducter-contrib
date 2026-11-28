@@ -1,6 +1,11 @@
 package views
 
-import "github.com/egoist/mygo/ui"
+import (
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // ---------- toasts (D527) ----------
 //
@@ -106,7 +111,18 @@ func (a *App) toastCard(c *ui.Context, ts ui.Toast, measure float32) {
 		Position:     true,
 	})
 	card.Children(func() {
-		uiText(c, ts.Title).FontSize(t.SM).FontWeight(700).LineHeight(1.4).TextColor(t.Bg).MaxLines(2).Shrink(1).MinWidth(0)
+		if ts.Description == "" {
+			uiText(c, ts.Title).FontSize(t.SM).FontWeight(700).LineHeight(1.4).TextColor(t.Bg).MaxLines(2).Shrink(1).MinWidth(0)
+		} else {
+			// D676: a batch's answer says what it left undone, each on its own line under the
+			// sentence (never joined to it), in the same paper ink, quieter.
+			ui.Column(c.Key("tw")).Gap(2).Shrink(1).MinWidth(0).Padding(t.S1, 0).Children(func() {
+				uiText(c, ts.Title).FontSize(t.SM).FontWeight(700).LineHeight(1.4).TextColor(t.Bg).MaxLines(2).MinWidth(0)
+				for i, l := range strings.Split(ts.Description, "\n") {
+					uiText(c.Key("tl"+strconv.Itoa(i)), l).FontSize(t.XS).FontWeight(600).LineHeight(1.4).TextColor(t.Bg.Alpha(0.78)).MaxLines(2).MinWidth(0)
+				}
+			})
+		}
 		if ts.Action == "" {
 			return
 		}

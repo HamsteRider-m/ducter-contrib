@@ -1169,7 +1169,7 @@ export function matches(task: Task, q: string): boolean {
 // ---------- the keys, the focus and the selection ----------
 
 /** The list's state that outlives a render: the row the keys are on, what is selected, Find. */
-export const L = { walked: false, focus: "", sel: new Set<string>(), anchor: "", find: "", order: [] as string[], dropAsk: false, filter: 0, quietOn: false, showProj: false, usual: "", groupAsk: null as string | null, source: "", /** D662 (research/245 §3.5): the view this device chose, its filter and sort. */ mode: readMode() as "overview" | "list", tfilter: {} as import("@ducter/protocol").TaskFilter, sort: "urgency" as import("@ducter/protocol").TaskSort, pickOp: "" as "" | import("@ducter/protocol").BulkOp, gPending: 0 };
+export const L = { walked: false, focus: "", sel: new Set<string>(), anchor: "", find: "", order: [] as string[], dropAsk: false, filter: 0, quietOn: false, showProj: false, usual: "", groupAsk: null as string | null, source: "", /** D662 (research/245 §3.5): the view this device chose, its filter and sort. */ mode: readMode() as "overview" | "list", tfilter: {} as import("@ducter/protocol").TaskFilter, sort: "urgency" as import("@ducter/protocol").TaskSort, pickOp: "" as "" | import("@ducter/protocol").BulkOp, gPending: 0, /** D676 (research/247 §5.4): the phone's List is picking (Select, or a held row): a tap picks. */ picking: false };
 
 /** D661 (research/245 §3.3 rule 5): who else holds the outside thing, in words: a task's
  *  agent on its computer ("Mac 上的 Antigravity" / "Antigravity on Mac"), a Keep by its name, a
@@ -1426,9 +1426,9 @@ function useKeys(room: Room) {
       if (e.key === "j" || e.key === "ArrowDown") return void (e.preventDefault(), move(1, rail, e.shiftKey));
       if (e.key === "k" || e.key === "ArrowUp") return void (e.preventDefault(), move(-1, rail, e.shiftKey));
       if ((e.key === "Enter" || e.key === "o") && L.focus && !rail) return void (e.preventDefault(), A.go({ name: "task", id: L.focus, full: A.route.name === "onhand" && !!A.route.full }));
-      if (e.key === "Escape" && (L.sel.size || L.find || L.filter || L.source || Object.keys(L.tfilter).length) && !rail) {
+      if (e.key === "Escape" && (L.sel.size || L.picking || L.find || L.filter || L.source || Object.keys(L.tfilter).length) && !rail) {
         e.preventDefault();
-        if (L.sel.size) L.sel.clear();
+        if (L.sel.size || L.picking) (L.sel.clear(), (L.picking = false));
         else if (L.find) L.find = "";
         else if (Object.keys(L.tfilter).length) L.tfilter = {};
         else if (L.filter) L.filter = 0; // D261: then the strip's filter
@@ -1531,7 +1531,11 @@ const TaskRow = memo(function TaskRow({ task, room, state, focus, sel, opened }:
 /** D578: On hand's board takes ⌘-click (or Ctrl-click) and Shift-click on a row to pick (D216), so
  *  those never open a tab there; anywhere else they are the link's own. */
 export function pickClick(e: MouseEvent, taskId: string, room: Room): boolean {
-  if (room !== "full" || e.button !== 0) return false;
+  if (e.button !== 0) return false;
+  // D676 (research/247 §5.4): on a phone (no ⌘, no hover) the List picks by a tap once
+  // picking started (Select, or a finger held on a row).
+  if (L.picking && L.mode === "list" && (room === "phone" || room === "side")) return toggle(taskId), true;
+  if (room !== "full") return false;
   if (e.metaKey || e.ctrlKey) return toggle(taskId), true;
   if (e.shiftKey) return extend(taskId), true;
   return false;
@@ -2101,6 +2105,7 @@ export function OnHandList({ room }: { room: Room }) {
     const setMode = (m: "overview" | "list") => {
       if (L.mode === m) return;
       L.mode = m;
+      L.picking = false;
       writeMode(m);
       A.changed();
     };
@@ -2124,12 +2129,20 @@ export function OnHandList({ room }: { room: Room }) {
           onFocus={(id) => ((L.focus = id), (L.walked = true), A.changed())}
           onPick={(id, e) => pickClick(e, id, room)}
           onOpen={(id) => openRow(id, room)}
-          onClear={() => (L.sel.clear(), A.changed())}
+          onClear={() => (L.sel.clear(), (L.picking = false), A.changed())}
+          picking={L.picking}
+          onPicking={(on, id) => {
+            L.picking = on;
+            if (!on) L.sel.clear();
+            if (id) (L.sel.add(id), (L.anchor = id));
+            A.changed();
+          }}
           onBulk={(ask) => {
             const ids = [...L.sel];
             if (!ids.length) return;
             A.bulk(ids, ask.op, { ...(ask.device ? { device: ask.device } : {}), ...(ask.harness ? { harness: ask.harness } : {}) });
             L.sel.clear();
+            L.picking = false;
             A.changed();
           }}
           pick={L.pickOp}
