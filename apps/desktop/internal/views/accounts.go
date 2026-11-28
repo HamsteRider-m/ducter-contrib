@@ -286,6 +286,8 @@ func brandOf(service string) string {
 		return "discord"
 	case service == "telegram":
 		return "telegram"
+	case strings.HasPrefix(service, "feishu") || strings.HasPrefix(service, "lark"):
+		return "feishu"
 	}
 	return ""
 }

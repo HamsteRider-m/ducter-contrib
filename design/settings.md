@@ -1371,9 +1371,35 @@ never connected.
 
 Held: the rows' grammar (a control under its words on a phone, D273), the needs' order, the Pebble
 tile's width (it is the look's own preview, D673). Left, ranked in `findings.md`: 插件's clay is still
-To-do sources' (it needs its own art, D53); 飞书 / Lark's tile is the letter fallback; a zh count can
-wrap before its measure word (**2 / 个密钥**); a long Obsidian vault name wraps inside its brackets;
-the update card's lone ring on Your devices reads as a choice.
+To-do sources' (it needs its own art, D53).
+
+**The five leftovers closed (2026-11-29, D686).** The pass listed findings 10–14 and left
+them; none is a pane's own rule now.
+
+1. **A count keeps its measure word.** `keepClauses` (both clients) joins a digit, its spaces and
+   the Han character after it with a no-break space, so **2 个密钥** can never break as
+   **2 / 个密钥** in any head line and the gap stays; the Mac does it after `unjoin`, so the
+   no-break space survives. Tested with the Passwords & cards head at 390 and 1180 in Chrome, and
+   in the Mac's view tests at 1000 and 1400.
+2. **飞书 / Lark has its own mark.** `brand.tsx`'s set gains `feishu.svg` (`apps/web/src/brand`,
+   copied byte for byte to the Mac's `art/brand`): the bird of three sweeping blades in Feishu
+   blue **#3370FF**, its teal **#00D6B9** and its navy **#133C9A**, traced from the product's own
+   256 px favicon (Lark's favicon is the same mark), at the set's 24. `brandOf("feishu" | "lark")`
+   maps to it, so Chat apps' head, an account's service rows and Overview's account marks show it;
+   the letter fallback stays for the marks the set still lacks (Outlook, …).
+3. **One update is not a list.** The web's update card draws its state ring only when the plan or
+   offer has more than one item; with one item the row is a single column and keeps its own name
+   and version. The Mac's update card is value rows and never had a marker.
+4. **Memory's empty page is calm.** 「我还不太了解你」 takes the partner's idle figure at 40
+   (`Avatar` / `a.avatar(theme.Idle, 40)`), never the noted line's accent pebble; Mem out of reach
+   is a real state and keeps the pebble.
+5. **A vault's name is one line.** The bracketed name is one element (`SourceName`, title and
+   spoken label the whole name) with an ellipsis at a phone's width, never broken inside （…）;
+   the Mac's `headRowOneLine` / `tileRowOneLine` do the same with `SingleLine` and `Tooltip`.
+
+Tests: web `settings-setpolish3.test.ts` (the unit rules and the 390/1180 rendering) and Mac
+`setpolish3_test.go` (the same words at 1000 and 1400). Shots: `.shots/setpolish3/{before,after}/`
+(web 390/1180, Mac 1000/1400, zh/en, light/dark).
 
 ## 插件 / Plugins as a marketplace (D678, D677 part 4, research/249)
 

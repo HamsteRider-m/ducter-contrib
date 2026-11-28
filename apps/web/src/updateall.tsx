@@ -160,11 +160,11 @@ function SlowLine({ i, onWait }: { i: UpdateAllItem; onWait: () => void }) {
   );
 }
 
-function Row({ i, words, onWait }: { i: UpdateAllItem; words?: boolean; onWait?: () => void }) {
+function Row({ i, words, onWait, marker = true }: { i: UpdateAllItem; words?: boolean; onWait?: () => void; marker?: boolean }) {
   const why = words ? whyWords(i) : "";
   return (
-    <div class={`ua-row ${i.state}`} role="listitem" aria-label={`${itemName(i)}, ${versions(i)}${words ? `, ${stateWords(i)}` : ""}`}>
-      <Mark state={i.state} />
+    <div class={`ua-row ${i.state}${marker ? "" : " no-mark"}`} role="listitem" aria-label={`${itemName(i)}, ${versions(i)}${words ? `, ${stateWords(i)}` : ""}`}>
+      {marker && <Mark state={i.state} />}
       <span class="ua-what">
         <span class="ua-name">{itemName(i)}</span>
         <span class="ua-ver">{versions(i)}</span>
@@ -200,6 +200,8 @@ export function UpdateAllCard() {
   const home = A.devices?.find((d) => d.home)?.name ?? "";
   const computers = new Set(items.map((i) => i.device)).size + v.notNow.length;
   const foot = clientLine(v);
+  // D675's leftovers: a single item is not a list; its lone ring read as a checkbox.
+  const marker = items.length > 1;
   if (!p) {
     const n = items.length;
     return (
@@ -209,7 +211,7 @@ export function UpdateAllCard() {
         </div>
         <div class="ua-list" role="list">
           {shownOffer(items).map((i) => (
-            <Row key={i.key} i={i} />
+            <Row key={i.key} i={i} marker={marker} />
           ))}
           {n > shownOffer(items).length && <div class="ua-more">{t("upall.more", n - shownOffer(items).length)}</div>}
         </div>
@@ -235,7 +237,7 @@ export function UpdateAllCard() {
       </div>
       <div class="ua-list" role="list">
         {p.items.map((i) => (
-          <Row key={i.key} i={i} words onWait={() => tick((n) => n + 1)} />
+          <Row key={i.key} i={i} words marker={marker} onWait={() => tick((n) => n + 1)} />
         ))}
       </div>
       {!over && foot && <div class="ua-note quiet">{foot}</div>}

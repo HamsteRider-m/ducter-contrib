@@ -58,6 +58,16 @@ func (a *App) tileCol(c *ui.Context, tile func()) {
 // connection, a chat app): its tile, its name 18/800, one line of how it
 // stands in that state's ink, and an optional control at the right edge.
 func (a *App) headRow(c *ui.Context, key string, tile func(), name, line string, tone sideTone, control func()) {
+	a.headRowOpt(c, key, tile, name, line, tone, control, false)
+}
+
+// headRowOneLine is headRow for a name that must stay one element on one line (D675's leftovers: a
+// vault's own name with its brackets), cut with an ellipsis, the whole name in its tooltip.
+func (a *App) headRowOneLine(c *ui.Context, key string, tile func(), name, line string, tone sideTone, control func()) {
+	a.headRowOpt(c, key, tile, name, line, tone, control, true)
+}
+
+func (a *App) headRowOpt(c *ui.Context, key string, tile func(), name, line string, tone sideTone, control func(), oneLine bool) {
 	t := a.T
 	a.sep(c)
 	el := ui.Row(c.Key("head:"+key)).Gap(t.S3).Padding(t.S4, t.S5).MinHeight(72).AlignItems(ui.Center)
@@ -69,7 +79,10 @@ func (a *App) headRow(c *ui.Context, key string, tile func(), name, line string,
 			a.tileCol(c, tile)
 		}
 		a.wordsThenControl(c, func() {
-			uiText(c, keepClauses(name)).Font(t.Display).FontSize(t.LG).FontWeight(800).LineHeight(1.3)
+			title := uiText(c, keepClauses(name)).Font(t.Display).FontSize(t.LG).FontWeight(800).LineHeight(1.3)
+			if oneLine {
+				title.SingleLine().Tooltip(name)
+			}
 			if line != "" {
 				w := 600
 				if tone == sideMuted {
@@ -84,6 +97,15 @@ func (a *App) headRow(c *ui.Context, key string, tile func(), name, line string,
 // tileRow is one row on the text column: the tile column (tile may be
 // nil), a title 15/700, one muted line, its control at the right edge.
 func (a *App) tileRow(c *ui.Context, key string, tile func(), title, line string, control func()) {
+	a.tileRowOpt(c, key, tile, title, line, control, false)
+}
+
+// tileRowOneLine is tileRow for a name kept to one element on one line (D675's leftovers).
+func (a *App) tileRowOneLine(c *ui.Context, key string, tile func(), title, line string, control func()) {
+	a.tileRowOpt(c, key, tile, title, line, control, true)
+}
+
+func (a *App) tileRowOpt(c *ui.Context, key string, tile func(), title, line string, control func(), oneLine bool) {
 	t := a.T
 	a.sep(c)
 	el := ui.Row(c.Key("trow:"+key)).Gap(t.S3).Padding(t.S4, t.S5).MinHeight(64).AlignItems(ui.Center)
@@ -92,7 +114,10 @@ func (a *App) tileRow(c *ui.Context, key string, tile func(), title, line string
 		a.tileCol(c, tile)
 		a.wordsThenControl(c, func() {
 			if title != "" {
-				uiText(c, keepClauses(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4))
+				tx := uiText(c, keepClauses(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4))
+				if oneLine {
+					tx.SingleLine().Tooltip(title)
+				}
 			}
 			if line != "" {
 				uiText(c, keepClauses(line)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
@@ -349,7 +374,7 @@ func (a *App) brandTile(c *ui.Context, name string, faded bool) func() {
 			src = theme.FadedBrand(name, t)
 		}
 		if src == nil {
-			// D622: a product with no faithful mark yet (Feishu / Lark keeps its F) keeps a
+			// D622: a product with no faithful mark yet (Outlook keeps its O) keeps a
 			// letter on the same white clay tile, never a blank one (todo.md's owed marks).
 			letter := "?"
 			if runes := []rune(strings.TrimSpace(name)); len(runes) > 0 {

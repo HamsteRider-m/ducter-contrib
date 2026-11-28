@@ -113,9 +113,12 @@ line.
   shared token-table work that applies a theme's shape and motion.
 - [ ] **Pages and connectors on Plugins' shelves** are ghost cards (快有了). Trigger: research/248 phase 2's
   `ui` kind and the connector kind.
-- [ ] **飞书 / Lark's mark** on Chat apps is the letter fallback. Trigger: its brand mark in `brand.tsx`'s set.
-- [ ] **A zh count never wraps before its measure word** (**2 / 个密钥** on Passwords & cards' head at 390), in
-  `keepClauses` on both clients.
+- [x] **飞书 / Lark's mark** on Chat apps is the letter fallback. Done 2026-11-29: its own three-blade
+  mark is in `brand.tsx`'s set (byte-equal on the Mac), and `brandOf` maps both names; shots
+  `.shots/setpolish3/`.
+- [x] **A zh count never wraps before its measure word** (**2 / 个密钥** on Passwords & cards' head at 390), in
+  `keepClauses` on both clients. Done 2026-11-29: a digit, its spaces and the Han character after it
+  are joined; the web head at 390 and 1180 is checked in Chrome.
 
 ## Settings, after D589 (`settings.md` "Every pane, end to end (D589)")
 

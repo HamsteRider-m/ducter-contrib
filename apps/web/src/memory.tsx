@@ -311,7 +311,12 @@ function MemAbout() {
         <Group class="mem-g" label={t("mem.about.title")}>
           {/* D646: with Mem out of reach or signed out and nothing cached, the head says Mem is out of
               reach (D590's line), never 「我还不太了解你」: an empty page must not read as forgetting. */}
-          {down ? <GRow tile={<PebbleTile />} title={t(down.title.key, ...down.title.args)} line={t(down.line.key, ...down.line.args)} /> : <GRow tile={<PebbleTile />} title={t("mem.about.empty")} line={t("mem.hero.empty.body")} />}
+          {down ? (
+            <GRow tile={<PebbleTile />} title={t(down.title.key, ...down.title.args)} line={t(down.line.key, ...down.line.args)} />
+          ) : (
+            // D675's leftovers: an empty page is not an ask: the partner's calm figure, never the noted line's pebble.
+            <GRow tile={<Avatar size={40} state="idle" still />} title={t("mem.about.empty")} line={t("mem.hero.empty.body")} />
+          )}
         </Group>
       ) : (
         // D582: a kind is titled above its card, as every group (and the Mac); never a caption inside it.

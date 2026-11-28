@@ -297,6 +297,28 @@ func keepWords(s string) string {
 	return b.String()
 }
 
+// keepCounts joins a count to its measure word with a no-break space (D675's leftovers): 「2 个密钥」
+// never breaks as 「2 / 个密钥」, and the gap stays. A digit, its spaces and the Han character after them.
+func keepCounts(s string) string {
+	rs := []rune(s)
+	var b strings.Builder
+	for i := 0; i < len(rs); i++ {
+		b.WriteRune(rs[i])
+		if rs[i] < '0' || rs[i] > '9' {
+			continue
+		}
+		j := i + 1
+		for j < len(rs) && (rs[j] == ' ' || rs[j] == '\t' || rs[j] == '\u00a0') {
+			j++
+		}
+		if j > i+1 && j < len(rs) && unicode.Is(unicode.Han, rs[j]) {
+			b.WriteRune(noBreakSpace)
+			i = j - 1
+		}
+	}
+	return b.String()
+}
+
 // clausePunct ends a Chinese clause: what keepClauses keeps a clause's last word against.
 const clausePunct = "，。；：？！、"
 
@@ -316,7 +338,7 @@ const keepAllRun = 10
 // two words (never "running." alone). Joiners already in s are taken out first, so a
 // shared row may be handed a text its caller already kept.
 func keepClauses(s string) string {
-	rs := []rune(keepTokens(unjoin(s)))
+	rs := []rune(keepTokens(keepCounts(unjoin(s))))
 	var b strings.Builder
 	for i := 0; i < len(rs); {
 		j := i
