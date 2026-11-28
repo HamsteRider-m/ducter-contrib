@@ -734,7 +734,7 @@ export interface Bodies {
    * or closed, another task's report naming it), and what was told up to then (`seen`: the cursor a
    * restart picks up from). news [] is the first look, which only learns where it stands.
    */
-  owned_news: { taskId: string; pr: string; news: string[]; seen: OwnedSeen };
+  owned_news: { taskId: string; pr: string; news: string[]; seen: OwnedSeen; /** D680 (D677): what was told, as facts the clients word (never read from `news`). */ facts?: OwnedFact[] };
   // D341: a task bound to one outside to-do (item null: unbound). by: who bound it (the person in
   // New task, the partner when it took one, or a standing go).
   task_bound: { taskId: string; item: SourceItemRef | null; by: "you" | "partner" | "rule" };
@@ -3878,6 +3878,21 @@ export interface OwnedSeen {
    *  needed, or the person ended the task). Ducter stops watching it, it no longer holds the task
    *  open or a Keep's item, and it stays open on GitHub until someone closes it there. */
   letGo?: PrLetGo;
+}
+
+/**
+ * D680 (D677): one piece of news Ducter's PR watch told a task, as a fact: a comment, a review,
+ * a request for changes, CI ending (with its counts) or a check failing, a push that wasn't the
+ * task's, the merge, the close, another task's report naming the PR. The opened task says it as one
+ * line in the person's language (「Ducter 告诉它 #11230 合进去了」); the English the task read opens under it.
+ */
+export interface OwnedFact {
+  kind: "comment" | "review" | "changes" | "ci" | "ci_failed" | "push" | "merged" | "closed" | "other";
+  /** Who wrote it (a comment, a review, a request for changes). */
+  by?: string;
+  /** CI's end: how many of how many passed. */
+  passed?: number;
+  total?: number;
 }
 
 /** D602: why a task let one of its PRs go, and when. The model judges duplicate and unneeded (its

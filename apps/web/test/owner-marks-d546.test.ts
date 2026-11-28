@@ -122,8 +122,8 @@ describe("D546: the owner, not the shown partner", () => {
     // The transcript's labels: the brief, what the partner said to it, a report, a note.
     const tx = src("transcript.tsx");
     expect(tx).toContain('t("task.asked", A.nameOf(task.card?.persona))');
-    expect(tx).toContain('t("task.from.partner", A.nameOf(task.card?.persona))');
-    expect(tx).toContain("t(k, A.nameOf(task.card?.persona))");
+    // D677: what the partner told it is a relay line in its owner's name; a report is a result card (no name).
+    expect(src("task-result.tsx")).toContain("relayWords(A.nameOf(task.card?.persona), b.news)");
     expect(tx).toContain('t("told.other", who)');
     // A Keep's page and a routine's pause say whose they are.
     const kp = src("keep.tsx");

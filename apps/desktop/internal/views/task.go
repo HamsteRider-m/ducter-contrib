@@ -464,13 +464,13 @@ func (a *App) outcome(c *ui.Context, task *store.Task) {
 		text = s
 	}
 	ui.Column(c.Key("outcome")).Gap(t.S3).Selectable().CopyData(autospaceCopy).Children(func() {
-		if text == "" {
-			a.heading(c, autospace(task.Title()), t.Title).LineHeight(1.18).Balance().MaxWidth(headMeasure)
-		}
+		// D677 (lead review): the head is the task's own title; the outcome is one line under it,
+		// and its paragraph only when no result card in the transcript says it already.
+		a.heading(c, autospace(task.Title()), t.Title).LineHeight(1.18).Balance().MaxWidth(headMeasure)
 		if text != "" {
 			head, rest := headline(redact.Text(text))
-			a.heading(c, autospace(head), t.Title).LineHeight(1.18).Balance().MaxWidth(headMeasure)
-			if rest != "" {
+			uiText(c.Key("outcome-line"), autospace(head)).FontSize(t.PartnerSize).FontWeight(700).LineHeight(leadingFor(head, 1.5)).TextColor(t.Ink).MaxWidth(readMeasure)
+			if rest != "" && !a.outcomeSaidBefore(task) {
 				uiText(c, autospace(rest)).FontSize(t.PartnerSize).LineHeight(leadingFor(rest, 1.65)).TextColor(t.InkSoft).MaxWidth(readMeasure)
 			}
 		}

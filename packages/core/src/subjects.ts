@@ -137,7 +137,18 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     return until === "on";
   }
 
+  // D677 (lead review): the card says a PR's fact once. `info` (Ducter's own `PR #11230 合并了`) goes
+  // when the line already says it for the same PR: the same words, or the line holding them. A line
+  // about the same PR that says something else (still open) keeps the newer fact.
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  const prRefs = (s: string) => new Set([...s.matchAll(/#(\d+)/g)].map((m) => m[1]));
+  const samePr = (info: string, line: string) => {
+    const x = prRefs(info);
+    if (!x.size || ![...x].every((n) => prRefs(line).has(n))) return false;
+    return norm(line) === norm(info) || norm(line).includes(norm(info));
+  };
   const put = (c: SubjectCard, quiet = false): void => {
+    if (c.info && c.line && samePr(c.info, c.line)) c = { ...c, info: undefined };
     const prev = byKey.get(c.key);
     for (const [k, v] of byKey) if (k !== c.key && v.taskId && v.taskId === c.taskId) byKey.delete(k);
     byKey.set(c.key, c);

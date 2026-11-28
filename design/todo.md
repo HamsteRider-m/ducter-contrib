@@ -3904,3 +3904,5 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **A view renamed.** Views can be saved and removed; renaming one is saving a new and removing the old. Trigger: a person asks, or the views menu grows a ⋯.
 - [ ] **B14's Chinese group title** (`handover.ts:62`, 「{title} 等 {n} 个」) is still research/247 §5's open bug; not part of this change.
 - [ ] **The live check on hel** (research/247 §5: the project column and a rename seen on the web) is still owed; add a one-project board, a removed view and a batch with skips to it.
+- [ ] **D680 (D677 (1)) live check:** watch a real PR task through its merge on hel (facts logged by the watch, one line each, restatements folded) and confirm agents stop naming `report_to_main` after the brief change. Trigger: the next coding task with a PR.
+- [ ] **D680:** a partner's own free words to a task read only 「{name} 跟它说了几句」; a structured `asks`/kind on `task_send` would let the line say what about. Trigger: the author finds that line too vague.

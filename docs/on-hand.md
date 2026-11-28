@@ -152,6 +152,14 @@ follow; press Enter to go in.
 A task in a code folder also shows the lines it added and removed (**+42 −7**), and **Draft PR**
 or **Merged** once you've done either from Ducter, or once its pull request merged.
 
+Inside an open task you read the work itself. Each result appears once, as a card: its pull
+request with where it stands (**Merged**, **Waiting for CI**, how many checks passed), the files
+and lines it changed, and its summary. When Ducter tells the task something, such as news about its
+pull request, you see one short line in your language, like **Ducter told it #11230 merged**; tap
+it to read exactly what the task was told. When the task only says the same result again, that folds
+under **Checked again, nothing changed**, which opens if you want to see it. Each run of steps
+reads as one line with what it did: how many steps, files edited, commands run and how long.
+
 ### Calm when there is a lot
 
 - Three or more waits that haven't changed for over a day fold under one line, **3 more, quiet

@@ -116,6 +116,7 @@ const (
 	KindTaskEvent        = "task_event"
 	KindReport           = "report"
 	KindCheckpoint       = "checkpoint"
+	KindOwnedNews        = "owned_news" // D483: news about a PR a task owns, as told to it
 	KindWaiter           = "waiter"
 	KindWaiterLook       = "waiter_look"
 	KindMemoryNoted      = "memory_noted"
@@ -901,6 +902,36 @@ type DecisionLook struct {
 
 // BranchChanges is a task branch against its base: commits only it has,
 // and work not yet committed.
+// OwnedNews (D483) is news about a PR a task owns, as Ducter's watch told
+// it, and what was told up to then. Facts (D677) are the same news as facts
+// the clients word; an older log has none.
+type OwnedNews struct {
+	TaskID string      `json:"taskId"`
+	PR     string      `json:"pr"`
+	News   []string    `json:"news"`
+	Seen   OwnedSeen   `json:"seen"`
+	Facts  []OwnedFact `json:"facts,omitempty"`
+}
+
+// OwnedSeen is where Ducter's watch left a PR: its state and standing.
+type OwnedSeen struct {
+	Since    string         `json:"since"`
+	Head     string         `json:"head,omitempty"`
+	State    string         `json:"state,omitempty"` // open | closed | merged | not_ours
+	Standing *OwnedStanding `json:"standing,omitempty"`
+	LetGo    *PRLetGo       `json:"letGo,omitempty"`
+}
+
+// OwnedFact (D677) is one piece of news told: its kind (comment, review,
+// changes, ci, ci_failed, push, merged, closed, other), who wrote it, CI's
+// counts.
+type OwnedFact struct {
+	Kind   string `json:"kind"`
+	By     string `json:"by,omitempty"`
+	Passed *int   `json:"passed,omitempty"`
+	Total  *int   `json:"total,omitempty"`
+}
+
 type BranchChanges struct {
 	Commits     int  `json:"commits"`
 	Uncommitted bool `json:"uncommitted"`
@@ -998,6 +1029,8 @@ func (e LogEvent) Typed() (any, error) {
 		v = &Report{}
 	case KindCheckpoint:
 		v = &Checkpoint{}
+	case KindOwnedNews:
+		v = &OwnedNews{}
 	case KindMemoryNoted:
 		v = &MemoryNoted{}
 	case KindMemoryRecalled:

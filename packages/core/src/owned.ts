@@ -14,7 +14,7 @@
 // (its gh). What is new is sent to the task as one message, with the facts; the task judges what it
 // means. News waits while the task is in a turn and goes with its next look. What was delivered is
 // logged (`owned_news` on the task's stream), so a restart neither repeats nor loses it.
-import type { Bodies, CheckSpec, LogEvent, OwnedSeen, OwnedStanding } from "@ducter/protocol";
+import type { Bodies, CheckSpec, LogEvent, OwnedFact, OwnedSeen, OwnedStanding } from "@ducter/protocol";
 export type { OwnedSeen, OwnedStanding };
 import type { LogStore, Runner } from "@ducter/protocol/src/internal.ts";
 import type { CheckResult } from "@ducter/protocol/src/checks-run.ts";
@@ -137,7 +137,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
   const clock = o.clock ?? realClock;
   const owns = new Map<string, Map<string, OwnedSeen>>(); // taskId -> pr -> what was told
   const gitRefs = new Map<string, Set<string>>(); // taskId -> its own checkpointed commits
-  const pending = new Map<string, Map<string, string[]>>(); // taskId -> pr -> other tasks' lines not yet told
+  const pending = new Map<string, Map<string, string[]>>(); // taskId -> pr -> other tasks' lines not yet told (each one fact "other")
   // D650 (B10): PRs this task reviewed; they are never its own (a review is not an ownership).
   const reviewedBy = new Map<string, Set<string>>();
   const noteReviewed = (taskId: string, refs: string[]) => {
@@ -218,16 +218,18 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
   };
 
   /** One look at one PR: the news since what was told, where it stands now, and what is told after it. */
-  async function lookAt(taskId: string, pr: string, seen: OwnedSeen): Promise<{ lines: string[]; next: OwnedSeen }> {
+  async function lookAt(taskId: string, pr: string, seen: OwnedSeen): Promise<{ lines: string[]; facts: OwnedFact[]; next: OwnedSeen }> {
     const [repo, n] = pr.split("#") as [string, string];
     const w = wordsOf(taskId);
     const lines: string[] = [];
+    // D677: each line told is also a fact, so the opened task says it in the person's words.
+    const facts: OwnedFact[] = [];
     const next: OwnedSeen = { ...seen, ids: [...(seen.ids ?? [])] };
     const head = (await call(taskId, ["gh", "api", `repos/${repo}/pulls/${n}`, "--jq", "{head: .head.sha, ref: .head.ref, title: .title, state: .state, merged: .merged, draft: .draft, merge: .mergeable_state, awaiting: [.requested_reviewers[]?.login]}"])) as { head?: string; ref?: string; title?: string; state?: string; merged?: boolean; draft?: boolean; merge?: string; awaiting?: string[] };
     // D508: a PR its report named is its own only when it was made from the task's branch.
     const place = tasks.get(taskId)?.place;
     const branch = place?.kind === "repo" ? place.branch : undefined;
-    if (seen.from === "report" && !seen.head && head?.ref && branch && head.ref !== branch) return { lines: [], next: { since: seen.since, from: "report", state: "not_ours" } };
+    if (seen.from === "report" && !seen.head && head?.ref && branch && head.ref !== branch) return { lines: [], facts: [], next: { since: seen.since, from: "report", state: "not_ours" } };
     const since = new Date(Date.parse(seen.since)).toISOString().slice(0, 19) + "Z";
     const told = new Set(next.ids);
     const mark = (id: string) => {
@@ -251,15 +253,16 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
     }
     const changes = [...decisive.values()].filter((x) => x.state === "CHANGES_REQUESTED");
     const onOf = (x: Item) => (x.on ? fill(w.changeOn, { sha: String(x.on).slice(0, 10), later: sha && x.on !== sha ? w.changeLater : "" }) : "");
-    for (const x of comments ?? []) if (fresh(x, "c")) lines.push(fill(w.comment, { by: one(x.by, 40), at: one(x.at, 25), where: "", text: one(x.text) }));
-    for (const x of notes ?? []) if (fresh(x, "n")) lines.push(fill(w.comment, { by: one(x.by, 40), at: one(x.at, 25), where: x.path ? ` (${one(x.path, 120)}${x.line ? `:${x.line}` : ""})` : "", text: one(x.text) }));
+    const by = (x: Item) => ({ by: one(x.by, 40) });
+    for (const x of comments ?? []) if (fresh(x, "c")) lines.push(fill(w.comment, { by: one(x.by, 40), at: one(x.at, 25), where: "", text: one(x.text) })), facts.push({ kind: "comment", ...by(x) });
+    for (const x of notes ?? []) if (fresh(x, "n")) facts.push({ kind: "comment", ...by(x) }), lines.push(fill(w.comment, { by: one(x.by, 40), at: one(x.at, 25), where: x.path ? ` (${one(x.path, 120)}${x.line ? `:${x.line}` : ""})` : "", text: one(x.text) }));
     for (const x of reviews ?? []) {
       if (changes.includes(x)) {
-        if (mark(`r:${x.id}`)) lines.push(fill(w.changeNew, { by: one(x.by, 40), at: one(x.at, 25), on: onOf(x), text: one(x.text) || "-" }));
-      } else if (fresh(x, "r")) lines.push(fill(w.review, { by: one(x.by, 40), at: one(x.at, 25), state: one(x.state, 30), text: one(x.text) || "-" }));
+        if (mark(`r:${x.id}`)) lines.push(fill(w.changeNew, { by: one(x.by, 40), at: one(x.at, 25), on: onOf(x), text: one(x.text) || "-" })), facts.push({ kind: "changes", ...by(x) });
+      } else if (fresh(x, "r")) lines.push(fill(w.review, { by: one(x.by, 40), at: one(x.at, 25), state: one(x.state, 30), text: one(x.text) || "-" })), facts.push({ kind: "review", ...by(x) });
     }
     if (next.ids!.length > SEEN_IDS) next.ids = next.ids!.slice(-SEEN_IDS);
-    if (sha && seen.head && sha !== seen.head && !ownCommit(taskId, sha)) lines.push(fill(w.push, { head: sha.slice(0, 10) }));
+    if (sha && seen.head && sha !== seen.head && !ownCommit(taskId, sha)) lines.push(fill(w.push, { head: sha.slice(0, 10) })), facts.push({ kind: "push" });
     if (sha && sha !== seen.head) next.failedTold = [];
     if (sha) next.head = sha;
     let checks = seen.standing?.head === sha ? seen.standing?.checks : undefined;
@@ -277,6 +280,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
       if (total > 0 && runsDone && statusDone) {
         const counts = fill(w.counts, { total: String(total), ok: String(total - failed.length) });
         lines.push(fill(w.ci, { head: sha.slice(0, 10), counts, failed: failed.length ? fill(w.failed, { names: failed.slice(0, 8).join(w.sep) }) : "" }));
+        facts.push({ kind: failed.length ? "ci_failed" : "ci", passed: total - failed.length, total });
         next.ciFor = sha;
       } else {
         // D496: a check that failed is news before the others end (a merge bot's status can wait
@@ -284,12 +288,13 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
         const newly = failed.filter((f) => !(next.failedTold ?? []).includes(f));
         if (newly.length) {
           lines.push(fill(w.failNew, { head: sha.slice(0, 10), names: newly.slice(0, 8).join(w.sep) }));
+          facts.push({ kind: "ci_failed" });
           next.failedTold = [...(next.failedTold ?? []), ...newly].slice(-40);
         }
       }
     }
     const state = head?.merged ? "merged" : head?.state === "closed" ? "closed" : "open";
-    if (state !== "open" && seen.state !== state) lines.push(state === "merged" ? w.merged : w.closed);
+    if (state !== "open" && seen.state !== state) lines.push(state === "merged" ? w.merged : w.closed), facts.push({ kind: state });
     next.state = state;
     const approvedBy = [...decisive.values()].filter((x) => x.state === "APPROVED").map((x) => one(x.by, 40));
     next.standing = {
@@ -303,7 +308,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
       ...(checks ? { checks } : {}),
       ...(head?.merge ? { merge: String(head.merge) } : {}),
     };
-    return { lines, next };
+    return { lines, facts, next };
   }
 
   /** D496: where a PR stands, in the task's words, told with every piece of news and every wake. */
@@ -325,7 +330,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
     return [fill(w.stands, { at: st.at.slice(0, 16).replace("T", " ") + " UTC" }), ...out, ...(st.changes?.length ? [w.changeRule] : [])].join("\n");
   };
 
-  const tell = async (taskId: string, pr: string, lines: string[], seen: OwnedSeen, before: OwnedSeen) => {
+  const tell = async (taskId: string, pr: string, lines: string[], facts: OwnedFact[], seen: OwnedSeen, before: OwnedSeen) => {
     const w = wordsOf(taskId);
     const r = o.runner();
     if (!r) return false;
@@ -337,7 +342,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
       console.warn(`[owned] could not tell ${taskId} about ${pr}: ${(err as Error).message}`);
       return false;
     }
-    log.append({ stream: `task:${taskId}`, origin: "system", kind: "owned_news", body: { taskId, pr, news: lines.map((l) => one(l, 300)).slice(0, 20), seen } });
+    log.append({ stream: `task:${taskId}`, origin: "system", kind: "owned_news", body: { taskId, pr, news: lines.map((l) => one(l, 300)).slice(0, 20), seen, ...(facts.length ? { facts: facts.slice(0, 20) } : {}) } });
     return true;
   };
 
@@ -370,7 +375,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
         if (!c || GONE.has(c.attention)) continue;
         for (const [pr, seen] of m) {
           if ((seen.state && seen.state !== "open") || seen.letGo) continue; // D602: let go: never looked at again
-          let got: { lines: string[]; next: OwnedSeen };
+          let got: { lines: string[]; facts: OwnedFact[]; next: OwnedSeen };
           try {
             got = await lookAt(taskId, pr, seen);
           } catch (err) {
@@ -409,7 +414,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
             }
             continue;
           }
-          if (await tell(taskId, pr, lines, got.next, seen)) {
+          if (await tell(taskId, pr, lines, [...got.facts, ...others.map((): OwnedFact => ({ kind: "other" }))], got.next, seen)) {
             m.set(pr, got.next);
             pending.get(taskId)?.delete(pr);
           }

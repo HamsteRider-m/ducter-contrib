@@ -1,0 +1,1348 @@
+[
+ {
+  "name": "one merge said again after each wake (user-3)",
+  "events": [
+   {
+    "seq": 100,
+    "ts": "2026-11-27T07:00:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_open",
+    "body": {
+     "taskId": "t677",
+     "title": "Refactor Access Anywhere settings",
+     "harness": "claude-code",
+     "brief": "Do #11115 #11108 #11156 in one PR.",
+     "place": {
+      "kind": "repo",
+      "device": "local",
+      "repoPath": "/r",
+      "branch": "ducter/x"
+     }
+    }
+   },
+   {
+    "seq": 101,
+    "ts": "2026-11-27T07:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "tool",
+     "tool": {
+      "name": "Edit",
+      "input": {
+       "file_path": "/r/web/src/About.tsx",
+       "old_string": "a",
+       "new_string": "b"
+      },
+      "output": "ok",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 102,
+    "ts": "2026-11-27T07:02:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "checkpoint",
+    "body": {
+     "taskId": "t677",
+     "text": "PR open",
+     "owns": [
+      "nowledge-co/mem#11230"
+     ]
+    }
+   },
+   {
+    "seq": 103,
+    "ts": "2026-11-27T07:03:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t677",
+     "state": "progress",
+     "summary": "#11230 is open; waiting for checks.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 104,
+    "ts": "2026-11-27T07:10:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- hawkingrei commented: keep the raw state in a title"
+    }
+   },
+   {
+    "seq": 105,
+    "ts": "2026-11-27T07:10:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "system",
+    "kind": "owned_news",
+    "body": {
+     "taskId": "t677",
+     "pr": "nowledge-co/mem#11230",
+     "news": [
+      "- hawkingrei commented"
+     ],
+     "facts": [
+      {
+       "kind": "comment",
+       "by": "hawkingrei"
+      }
+     ],
+     "seen": {
+      "since": "2026-11-27T07:00:00Z",
+      "head": "90ffc6a34d",
+      "state": "open",
+      "standing": {
+       "at": "2026-11-27T15:40:00Z",
+       "head": "90ffc6a34d",
+       "checks": {
+        "total": 12,
+        "passed": 11,
+        "failed": [],
+        "pending": [
+         "tide"
+        ]
+       },
+       "merge": "clean"
+      }
+     }
+    }
+   },
+   {
+    "seq": 106,
+    "ts": "2026-11-27T07:11:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "tool",
+     "tool": {
+      "name": "Edit",
+      "input": {
+       "file_path": "/r/web/src/About.tsx",
+       "old_string": "a",
+       "new_string": "b"
+      },
+      "output": "ok",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 107,
+    "ts": "2026-11-27T07:12:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t677",
+     "state": "progress",
+     "summary": "Both comments addressed.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 108,
+    "ts": "2026-11-27T07:20:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- CI finished: 12 of 12 passed"
+    }
+   },
+   {
+    "seq": 109,
+    "ts": "2026-11-27T07:20:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "system",
+    "kind": "owned_news",
+    "body": {
+     "taskId": "t677",
+     "pr": "nowledge-co/mem#11230",
+     "news": [
+      "- CI finished"
+     ],
+     "facts": [
+      {
+       "kind": "comment",
+       "by": "wey-gu"
+      },
+      {
+       "kind": "ci",
+       "passed": 12,
+       "total": 12
+      }
+     ],
+     "seen": {
+      "since": "2026-11-27T07:00:00Z",
+      "head": "90ffc6a34d",
+      "state": "open",
+      "standing": {
+       "at": "2026-11-27T15:40:00Z",
+       "head": "90ffc6a34d",
+       "checks": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "pending": []
+       },
+       "approvedBy": [
+        "wey-gu"
+       ],
+       "merge": "clean"
+      }
+     }
+    }
+   },
+   {
+    "seq": 110,
+    "ts": "2026-11-27T07:21:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "assistant",
+     "text": "All 12 checks pass; Tide merges it."
+    }
+   },
+   {
+    "seq": 111,
+    "ts": "2026-11-27T07:30:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- the PR was merged."
+    }
+   },
+   {
+    "seq": 112,
+    "ts": "2026-11-27T07:30:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "system",
+    "kind": "owned_news",
+    "body": {
+     "taskId": "t677",
+     "pr": "nowledge-co/mem#11230",
+     "news": [
+      "- merged"
+     ],
+     "facts": [
+      {
+       "kind": "merged"
+      }
+     ],
+     "seen": {
+      "since": "2026-11-27T07:00:00Z",
+      "head": "90ffc6a34d",
+      "state": "merged",
+      "standing": {
+       "at": "2026-11-27T15:40:00Z",
+       "head": "90ffc6a34d",
+       "checks": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "pending": []
+       },
+       "approvedBy": [
+        "wey-gu"
+       ],
+       "merge": "clean"
+      }
+     }
+    }
+   },
+   {
+    "seq": 113,
+    "ts": "2026-11-27T07:31:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "tool",
+     "tool": {
+      "name": "Bash",
+      "input": {
+       "command": "gh pr view 11230 --json state"
+      },
+      "output": "{\"state\":\"MERGED\"}",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 114,
+    "ts": "2026-11-27T07:31:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "assistant",
+     "text": "#11230 was merged by Tide."
+    }
+   },
+   {
+    "seq": 115,
+    "ts": "2026-11-27T07:32:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t677",
+     "state": "done",
+     "summary": "#11230 was merged into main by Tide.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 116,
+    "ts": "2026-11-27T08:00:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "ducter",
+     "text": "Your PR was merged. If anything is left, report it."
+    }
+   },
+   {
+    "seq": 117,
+    "ts": "2026-11-27T08:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "assistant",
+     "text": "#11230 was merged; the report is in."
+    }
+   },
+   {
+    "seq": 118,
+    "ts": "2026-11-27T08:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t677",
+     "state": "done",
+     "summary": "#11230 was merged into main by Tide.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 119,
+    "ts": "2026-11-27T08:10:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- another task, \"Fix the home page\", reported about it"
+    }
+   },
+   {
+    "seq": 120,
+    "ts": "2026-11-27T08:10:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "system",
+    "kind": "owned_news",
+    "body": {
+     "taskId": "t677",
+     "pr": "nowledge-co/mem#11230",
+     "news": [
+      "- another task"
+     ],
+     "facts": [
+      {
+       "kind": "other"
+      }
+     ],
+     "seen": {
+      "since": "2026-11-27T07:00:00Z",
+      "head": "90ffc6a34d",
+      "state": "merged",
+      "standing": {
+       "at": "2026-11-27T15:40:00Z",
+       "head": "90ffc6a34d",
+       "checks": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "pending": []
+       },
+       "approvedBy": [
+        "wey-gu"
+       ],
+       "merge": "clean"
+      }
+     }
+    }
+   },
+   {
+    "seq": 121,
+    "ts": "2026-11-27T08:11:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "assistant",
+     "text": "Confirmed: #11230 is merged."
+    }
+   },
+   {
+    "seq": 122,
+    "ts": "2026-11-27T08:30:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "user",
+     "from": "partner",
+     "text": "The wait is over: \"look at #11230 again\". Carry on."
+    }
+   },
+   {
+    "seq": 123,
+    "ts": "2026-11-27T08:31:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t677",
+     "role": "tool",
+     "tool": {
+      "name": "Bash",
+      "input": {
+       "command": "gh pr view 11230 --json state"
+      },
+      "output": "{\"state\":\"MERGED\"}",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 124,
+    "ts": "2026-11-27T08:31:00.000Z",
+    "persona": "default",
+    "stream": "task:t677",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t677",
+     "state": "done",
+     "summary": "#11230 was merged into main by Tide.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   }
+  ],
+  "want": {
+   "facts": [
+    [
+     103,
+     {
+      "state": "progress",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     107,
+     {
+      "state": "progress",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "checks",
+        "passed": 11,
+        "total": 12
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     115,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     118,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     124,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ]
+   ],
+   "again": [
+    118,
+    124
+   ],
+   "runs": [
+    {
+     "keys": [
+      116,
+      119,
+      122
+     ],
+     "times": [
+      "2026-11-27T08:00:00.000Z",
+      "2026-11-27T08:10:00.000Z",
+      "2026-11-27T08:30:00.000Z"
+     ]
+    }
+   ],
+   "news": [
+    [
+     104,
+     {
+      "pr": "nowledge-co/mem#11230",
+      "kinds": [
+       "comment"
+      ],
+      "by": "hawkingrei"
+     }
+    ],
+    [
+     108,
+     {
+      "pr": "nowledge-co/mem#11230",
+      "kinds": [
+       "ci",
+       "comment"
+      ],
+      "by": "wey-gu",
+      "passed": 12,
+      "total": 12
+     }
+    ],
+    [
+     111,
+     {
+      "pr": "nowledge-co/mem#11230",
+      "kinds": [
+       "merged"
+      ]
+     }
+    ],
+    [
+     119,
+     {
+      "pr": "nowledge-co/mem#11230",
+      "kinds": [
+       "other"
+      ]
+     }
+    ]
+   ]
+  }
+ },
+ {
+  "name": "the person's words break a run; old news without facts",
+  "events": [
+   {
+    "seq": 100,
+    "ts": "2026-11-27T07:00:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "partner",
+    "kind": "task_open",
+    "body": {
+     "taskId": "t678",
+     "title": "Fix the flaky test",
+     "harness": "codex",
+     "brief": "Fix it and open a PR.",
+     "place": {
+      "kind": "repo",
+      "device": "local",
+      "repoPath": "/r",
+      "branch": "ducter/y"
+     }
+    }
+   },
+   {
+    "seq": 101,
+    "ts": "2026-11-27T07:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t678",
+     "state": "done",
+     "summary": "#11230 is merged.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 102,
+    "ts": "2026-11-27T07:05:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t678",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- the PR was merged."
+    }
+   },
+   {
+    "seq": 103,
+    "ts": "2026-11-27T07:05:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "system",
+    "kind": "owned_news",
+    "body": {
+     "taskId": "t678",
+     "pr": "nowledge-co/mem#11230",
+     "news": [
+      "- the PR was merged."
+     ],
+     "seen": {
+      "since": "2026-11-27T07:00:00Z",
+      "head": "90ffc6a34d",
+      "state": "merged",
+      "standing": {
+       "at": "2026-11-27T15:40:00Z",
+       "head": "90ffc6a34d",
+       "checks": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "pending": []
+       },
+       "merge": "clean"
+      }
+     }
+    }
+   },
+   {
+    "seq": 104,
+    "ts": "2026-11-27T07:06:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t678",
+     "state": "done",
+     "summary": "#11230 is merged.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 105,
+    "ts": "2026-11-27T07:07:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t678",
+     "role": "user",
+     "from": "partner",
+     "text": "News on your PR nowledge-co/mem#11230 (Ducter watches it for you):\n- the PR was merged."
+    }
+   },
+   {
+    "seq": 106,
+    "ts": "2026-11-27T07:08:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t678",
+     "state": "done",
+     "summary": "#11230 is merged.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 107,
+    "ts": "2026-11-27T07:09:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "user",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t678",
+     "role": "user",
+     "from": "user",
+     "text": "Anything left?"
+    }
+   },
+   {
+    "seq": 108,
+    "ts": "2026-11-27T07:10:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t678",
+     "state": "done",
+     "summary": "#11230 is merged.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   },
+   {
+    "seq": 109,
+    "ts": "2026-11-27T07:11:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t678",
+     "role": "user",
+     "from": "partner",
+     "text": "The wait is over: \"check once more\". Carry on."
+    }
+   },
+   {
+    "seq": 110,
+    "ts": "2026-11-27T07:12:00.000Z",
+    "persona": "default",
+    "stream": "task:t678",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t678",
+     "state": "blocked",
+     "summary": "#11230 is merged; waiting for the deploy.",
+     "questions": [],
+     "evidence": [
+      {
+       "kind": "url",
+       "label": "PR",
+       "ref": "https://github.com/nowledge-co/mem/pull/11230"
+      }
+     ],
+     "branch": {
+      "commits": 6,
+      "uncommitted": false,
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    }
+   }
+  ],
+  "want": {
+   "facts": [
+    [
+     101,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     104,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     106,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     108,
+     {
+      "state": "done",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ],
+    [
+     110,
+     {
+      "state": "blocked",
+      "prs": [
+       {
+        "pr": "nowledge-co/mem#11230",
+        "phase": "merged"
+       }
+      ],
+      "files": 31,
+      "adds": 3391,
+      "dels": 2823
+     }
+    ]
+   ],
+   "again": [
+    106,
+    108
+   ],
+   "runs": [
+    {
+     "keys": [
+      105
+     ],
+     "times": [
+      "2026-11-27T07:07:00.000Z"
+     ]
+    }
+   ],
+   "news": [
+    [
+     102,
+     {
+      "pr": "nowledge-co/mem#11230",
+      "kinds": [
+       "merged"
+      ]
+     }
+    ]
+   ]
+  }
+ },
+ {
+  "name": "a loop's rounds: a changed review is news; the latest round stays",
+  "events": [
+   {
+    "seq": 100,
+    "ts": "2026-11-27T07:00:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "partner",
+    "kind": "task_open",
+    "body": {
+     "taskId": "t679",
+     "title": "Keep reviewing nowledge-co",
+     "harness": "codex",
+     "brief": "Every 45 minutes, look at the requests waiting for review."
+    }
+   },
+   {
+    "seq": 101,
+    "ts": "2026-11-27T07:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t679",
+     "state": "progress",
+     "summary": "No new requests; all 9 unchanged.",
+     "questions": [],
+     "evidence": []
+    }
+   },
+   {
+    "seq": 102,
+    "ts": "2026-11-27T07:45:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "user",
+     "from": "partner",
+     "text": "It's time: \"Check again in 45 minutes\". Carry on."
+    }
+   },
+   {
+    "seq": 103,
+    "ts": "2026-11-27T07:45:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "tool",
+     "tool": {
+      "name": "mcp__ducter__review_report",
+      "input": {
+       "prs": [
+        {
+         "ref": "nowledge-co/mem#10849",
+         "changed": false
+        }
+       ]
+      },
+      "output": "ok",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 104,
+    "ts": "2026-11-27T07:46:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t679",
+     "state": "progress",
+     "summary": "No new requests; all 9 unchanged.",
+     "questions": [],
+     "evidence": []
+    }
+   },
+   {
+    "seq": 105,
+    "ts": "2026-11-27T08:30:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "user",
+     "from": "partner",
+     "text": "It's time: \"Check again in 45 minutes\". Carry on."
+    }
+   },
+   {
+    "seq": 106,
+    "ts": "2026-11-27T08:30:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "tool",
+     "tool": {
+      "name": "mcp__ducter__review_report",
+      "input": {
+       "prs": [
+        {
+         "ref": "nowledge-co/mem#10849",
+         "changed": true
+        }
+       ]
+      },
+      "output": "ok",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 107,
+    "ts": "2026-11-27T08:31:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t679",
+     "state": "progress",
+     "summary": "No new requests; all 9 unchanged.",
+     "questions": [],
+     "evidence": []
+    }
+   },
+   {
+    "seq": 108,
+    "ts": "2026-11-27T09:15:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "user",
+     "from": "partner",
+     "text": "It's time: \"Check again in 45 minutes\". Carry on."
+    }
+   },
+   {
+    "seq": 109,
+    "ts": "2026-11-27T09:15:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "tool",
+     "tool": {
+      "name": "mcp__ducter__review_report",
+      "input": {
+       "prs": [
+        {
+         "ref": "nowledge-co/mem#10849",
+         "changed": false
+        }
+       ]
+      },
+      "output": "ok",
+      "ok": true
+     }
+    }
+   },
+   {
+    "seq": 110,
+    "ts": "2026-11-27T09:16:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t679",
+     "state": "progress",
+     "summary": "No new requests; all 9 unchanged.",
+     "questions": [],
+     "evidence": []
+    }
+   },
+   {
+    "seq": 111,
+    "ts": "2026-11-27T10:00:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "partner",
+    "kind": "task_event",
+    "body": {
+     "taskId": "t679",
+     "role": "user",
+     "from": "partner",
+     "text": "It's time: \"Check again in 45 minutes\". Carry on."
+    }
+   },
+   {
+    "seq": 112,
+    "ts": "2026-11-27T10:01:00.000Z",
+    "persona": "default",
+    "stream": "task:t679",
+    "origin": "task",
+    "kind": "report",
+    "body": {
+     "taskId": "t679",
+     "state": "progress",
+     "summary": "No new requests; all 9 unchanged.",
+     "questions": [],
+     "evidence": []
+    }
+   }
+  ],
+  "want": {
+   "facts": [
+    [
+     101,
+     {
+      "state": "progress",
+      "prs": []
+     }
+    ],
+    [
+     104,
+     {
+      "state": "progress",
+      "prs": []
+     }
+    ],
+    [
+     107,
+     {
+      "state": "progress",
+      "prs": []
+     }
+    ],
+    [
+     110,
+     {
+      "state": "progress",
+      "prs": []
+     }
+    ],
+    [
+     112,
+     {
+      "state": "progress",
+      "prs": []
+     }
+    ]
+   ],
+   "again": [
+    104,
+    110,
+    112
+   ],
+   "runs": [
+    {
+     "keys": [
+      102
+     ],
+     "times": [
+      "2026-11-27T07:45:00.000Z"
+     ]
+    },
+    {
+     "keys": [
+      108
+     ],
+     "times": [
+      "2026-11-27T09:15:00.000Z"
+     ]
+    }
+   ],
+   "news": []
+  }
+ }
+]

@@ -1063,12 +1063,18 @@ const StackMark = () => (
 /** D530: a turn's work under one quiet line: the drawn stack (the shared spinner while it works),
  *  "12 步，3 条消息", a small × in the failed ink with how many failed, the chevron, and a hairline on
  *  to the column's edge. The Mac's workHead. */
-export function WorkHead(p: { words: string; failed: number; live?: boolean; open: boolean; onClick: () => void }) {
+export function WorkHead(p: { words: string; failed: number; live?: boolean; open: boolean; onClick: () => void; /** D677: the work's counts after its words (files edited, commands run, how long), each its own element. */ facts?: string[] }) {
   const failed = p.failed > 0 ? t("work.failed", p.failed) : "";
+  const facts = (p.facts ?? []).filter(Boolean);
   return (
-    <button type="button" class={`work-head${p.open ? " open" : ""}`} aria-expanded={p.open} aria-label={spoken(A.L, p.words, failed)} onClick={p.onClick}>
+    <button type="button" class={`work-head${p.open ? " open" : ""}${facts.length ? " counted" : ""}`} aria-expanded={p.open} aria-label={spoken(A.L, p.words, ...facts, failed)} onClick={p.onClick}>
       <StackMark />
       <span class="words">{p.words}</span>
+      {facts.map((f) => (
+        <span key={f} class="wf">
+          {f}
+        </span>
+      ))}
       {failed && (
         <span class="failed" title={failed} aria-hidden="true">
           <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">

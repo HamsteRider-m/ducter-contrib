@@ -6,7 +6,7 @@
 // Go port (apps/desktop/internal/views/transcript.go) passes the same cases
 // (fixtures/transcript.json). Every text in a block has its keys hidden (redact.ts): the home
 // already hides them in what it sends, this is the second wall.
-import type { Bodies, CantStart, LogEvent } from "./index.ts";
+import type { Bodies, CantStart, LogEvent, OwnedFact } from "./index.ts";
 import type { MediaRef } from "./media.ts";
 import { redact } from "./redact.ts";
 import { briefShown } from "./brief-shown.ts";
@@ -91,7 +91,9 @@ export type Block =
   | { k: "you"; seq: number; text: string; full?: number; media?: MediaRef[] }
   /** D284: the person's Go on a card, relayed to the task: `label` the Go's ("" its plain Go), `text` what was sent (on hover). A quiet chip, never their bubble; it opens a turn. */
   | { k: "go"; seq: number; label: string; text: string }
-  | { k: "partner"; seq: number; text: string; full?: number; media?: MediaRef[] }
+  /** D677: `news`: what Ducter's PR watch told it, as facts (the owned_news logged after it); the
+   *  clients say it as one line in the person's words, the text opening under it. */
+  | { k: "partner"; seq: number; text: string; full?: number; media?: MediaRef[]; news?: RelayNews }
   /** An earlier report to the partner (the latest is the outcome, said above the transcript). */
   | { k: "report"; seq: number; state: Bodies["report"]["state"]; text: string; full?: number; media?: MediaRef[]; /** D439: what the page check still found. */ docLeft?: string[] }
   /**
@@ -114,6 +116,39 @@ export type Block =
    * clients word from `told.<say>` (`name` filled in); `text` is what was sent, on hover only.
    */
   | { k: "told"; seq: number; say: ToldSay; name?: string; text: string };
+
+/**
+ * D677: what Ducter's PR watch told a task, as facts: the PR ("owner/repo#123"), each kind of news
+ * once, the one that matters most first (merged, closed, changes, ci_failed, review, ci, comment,
+ * push, other), who
+ * wrote the first comment or review, and CI's counts when it ended. An older log (no facts) knows
+ * only the PR, and that it was merged or closed.
+ */
+export interface RelayNews {
+  pr: string;
+  kinds: OwnedFact["kind"][];
+  by?: string;
+  passed?: number;
+  total?: number;
+}
+
+const NEWS_RANK: OwnedFact["kind"][] = ["merged", "closed", "changes", "ci_failed", "review", "ci", "comment", "push", "other"];
+
+/** D677: an owned_news body as RelayNews (undefined for a quiet look that told nothing). */
+export function relayNewsOf(b: Bodies["owned_news"]): RelayNews | undefined {
+  if (!b.news?.length) return undefined;
+  const kinds: OwnedFact["kind"][] = [];
+  let by: string | undefined, passed: number | undefined, total: number | undefined;
+  for (const f of b.facts ?? []) {
+    if (!kinds.includes(f.kind)) kinds.push(f.kind);
+    if (!by && f.by && (f.kind === "comment" || f.kind === "review" || f.kind === "changes")) by = f.by;
+    if (f.total !== undefined && total === undefined) (passed = f.passed ?? 0), (total = f.total);
+  }
+  if (!b.facts?.length && (b.seen?.state === "merged" || b.seen?.state === "closed")) kinds.push(b.seen.state);
+  // The one that matters most leads: the line is worded from it.
+  kinds.sort((x, y) => NEWS_RANK.indexOf(x) - NEWS_RANK.indexOf(y));
+  return { pr: b.pr, kinds, ...(by ? { by } : {}), ...(total !== undefined ? { passed, total } : {}) };
+}
 
 /** What Ducter told the agent (D271). */
 export type ToldSay = "adopted" | "lent" | "returned" | "stopped" | "declined" | "reopened" | "taken_back" | "given_back" | "loan_lost" | "looked" | "other";
@@ -587,6 +622,19 @@ export function build(harness: string, events: LogEvent[], working: boolean, ctx
         else if (prev?.k === "voice") prev.saved = true;
         else if (prev?.k === "saved") prev.seq = ev.seq;
         else out.push({ k: "saved", seq: ev.seq });
+        break;
+      }
+      case "owned_news": {
+        // D677: what the PR watch just told it, as facts, on the words it was told in (logged just
+        // before this; the agent may have begun its turn in between).
+        const news = relayNewsOf(ev.body as Bodies["owned_news"]);
+        if (!news) break;
+        for (let i = out.length - 1; i >= 0; i--) {
+          const p = out[i]!;
+          if (p.k !== "partner") continue;
+          if (!p.news) p.news = news;
+          break;
+        }
         break;
       }
       case "report": {

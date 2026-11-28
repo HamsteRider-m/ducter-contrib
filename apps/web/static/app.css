@@ -26841,3 +26841,198 @@ button.fd-link,
 .theme-consent { margin: 0 var(--set-in, var(--s4)) var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--surface-sunken); }
 .theme-consent p { margin: 0 0 var(--s2); }
 .theme-consent .row { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+
+/* ---------- D677 (1): an opened task shows the work, not the partner's channel ---------- */
+/* What Ducter told the task: a margin note. The partner's own small figure, its words in the person's language,
+   the facts after them, the time; the text the task read opens under it in a sunken well. */
+.turns .relay-line,
+.turns .again-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.turns :is(.relay-line, .again-line) .rl-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 28px;
+  max-width: 100%;
+  font-size: var(--xs);
+  color: var(--ink-muted);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+/* The words wrap to a second line before anything is cut; past two lines they end in an ellipsis. */
+.turns :is(.relay-line, .again-line) .rl-words {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.turns :is(.relay-line, .again-line) .rl-facts {
+  flex: 0 1 auto;
+  min-width: 0;
+  column-gap: var(--s2);
+}
+.turns :is(.relay-line, .again-line) .rl-facts > span {
+  white-space: nowrap;
+}
+.turns :is(.relay-line, .again-line, .result-card) .rl-at {
+  flex: none;
+  font-size: var(--xs);
+  color: var(--faint);
+}
+.turns :is(.relay-line, .again-line) .chev-g {
+  flex: none;
+  color: var(--faint);
+}
+@media (hover: hover), (any-hover: hover) {
+  .turns :is(.relay-line, .again-line) button.rl-head:hover {
+    color: var(--ink-soft);
+  }
+  .turns :is(.relay-line, .again-line) button.rl-head:hover .chev-g {
+    color: var(--ink-muted);
+  }
+}
+.turns :is(.relay-line, .again-line) button.rl-head:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+.turns .rl-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+.turns .rl-dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.turns .again-line .again-mark {
+  flex: none;
+  color: var(--done-ink);
+  opacity: 0.7;
+}
+.turns .relay-line .rl-raw {
+  margin: 0 0 var(--s1) 18px;
+  padding: var(--s2) var(--s3);
+  max-height: 240px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  font-size: var(--xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A result, once: a clay card on its ledge. Its state in its ink, then its objects (each PR's chip,
+   where it stood, its CI; the branch's files and lines), then the summary at the reading measure. */
+.turns .result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 var(--ledge) 0 var(--line);
+}
+.turns .result-card .rc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--sm);
+}
+.turns .result-card .rc-head b {
+  font-weight: 700;
+}
+.turns .result-card .rc-head .rl-at {
+  margin-inline-start: auto;
+}
+.turns .result-card .rc-mark {
+  flex: none;
+}
+.turns .result-card.done :is(.rc-mark, .rc-head b) { color: var(--done-ink); }
+.turns .result-card.working :is(.rc-mark, .rc-head b) { color: var(--working-ink); }
+.turns .result-card.needs :is(.rc-mark, .rc-head b) { color: var(--needs-ink); }
+.turns .result-card.waiting :is(.rc-mark, .rc-head b) { color: var(--waiting-ink); }
+.turns .result-card.failed :is(.rc-mark, .rc-head b) { color: var(--failed-ink); }
+.turns .result-card.quiet :is(.rc-mark, .rc-head b) { color: var(--ink-muted); }
+.turns .result-card .rc-objects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+.turns .result-card .rc-pr,
+.turns .result-card .rc-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  font-size: var(--xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.turns .result-card .rc-pr .tag {
+  padding: 1px 8px;
+  font-size: var(--xs);
+}
+.turns .result-card .rc-diff .plus,
+.turns .result-card .rc-diff .minus {
+  font-family: var(--mono);
+}
+.turns .result-card .rc-diff .plus { color: var(--done-ink); }
+.turns .result-card .rc-diff .minus { color: var(--failed-ink); }
+.turns .result-card .rc-sum {
+  color: var(--ink);
+}
+/* A turn's work as a work object: a sunken clay pill holding its counts, each its own element. */
+:is(.turns, .kp-quiet) .work-head.counted {
+  width: auto;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 0 var(--s3) 0 10px;
+  border-radius: var(--pill);
+  background: var(--sunken);
+  box-shadow: inset 0 -1.5px 0 var(--line);
+}
+:is(.turns, .kp-quiet) .work-head.counted .rule {
+  display: none;
+}
+:is(.turns, .kp-quiet) .work-head .wf {
+  flex: none;
+  font-weight: 400;
+  white-space: nowrap;
+}
+:is(.turns, .kp-quiet) .work-head.counted .words {
+  color: var(--ink-soft);
+}
+@media (max-width: 480px) {
+  :is(.turns, .kp-quiet) .work-head .wf + .wf + .wf { display: none; }
+}
+/* The card carries the time and Copy of the message it stands for (the same words said once). */
+.turns .result-card .rc-head .vcopy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin-block: -4px;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
+  font-size: var(--xs);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+@media (max-width: 480px) {
+  .turns .relay-line .rl-facts > span + span { display: none; }
+}

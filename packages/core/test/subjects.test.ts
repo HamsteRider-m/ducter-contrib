@@ -213,3 +213,20 @@ test("a question puts the card on 等你 and the answer puts it back", () => {
   log.append({ stream: "task:q", origin: "user", kind: "decision_resolved", body: { decisionId: "d1", by: "go" } });
   expect(subjects.cardOf("q")?.state).toBe("working");
 });
+
+// D677 (lead review): the conversation's card says a PR's fact once: Ducter's own fact
+// (`PR #578 合并了`) goes once the card's line says the same for that PR; a line about the same PR
+// that says something else keeps it.
+test("a card never says the same PR's fact twice", () => {
+  const { log, subjects } = setup();
+  openTask(log, "dup", "修下载按钮");
+  report(log, "dup", { state: "progress", summary: "开了 PR #578，在等 CI" });
+  log.append({ stream: "task:dup", origin: "system", kind: "owned_news", body: { taskId: "dup", pr: PR, news: [], seen: { since: AT, state: "open" } } });
+  log.append({ stream: "task:dup", origin: "system", kind: "subject_info", body: { taskId: "dup", text: "PR #578 合并了" } });
+  expect(subjects.cardOf("dup")?.info).toBe("PR #578 合并了"); // the line still says it is open
+  // The PR merged: the card's line becomes the artifact, the same fact.
+  log.append({ stream: "task:dup", origin: "system", kind: "owned_news", body: { taskId: "dup", pr: PR, news: [], seen: { since: AT, state: "merged" } } });
+  report(log, "dup", { state: "done", summary: "下载按钮修好了，已合并。" });
+  expect(subjects.cardOf("dup")?.line).toBe("PR #578 合并了");
+  expect(subjects.cardOf("dup")?.info).toBeUndefined();
+});

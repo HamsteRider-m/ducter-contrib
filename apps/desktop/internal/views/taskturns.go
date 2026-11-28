@@ -121,10 +121,25 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 			}
 		}
 	}
+	// D677: a turn Ducter opened that only said the result again: its run's one line.
+	if p := tu.Prompt; p != nil && !live {
+		_, quiet := quietOf(task)[p.Seq]
+		_, members := resultsFor(task)
+		if g, ok := members[p.Seq]; ok && !quiet {
+			key := fmt.Sprintf("%s:again:%d", task.ID, g.id)
+			if g.first {
+				a.againLine(c, key, g.n, clock(g.at))
+			}
+			if !againOpen[key] {
+				return
+			}
+		}
+	}
 	// D544: and the quiet rounds inside one turn (no wake of their own), folded.
+	// D677: the agent's message whose words its report then says again: the card only.
 	if !live {
 		tc := *tu
-		tc.Body = foldQuietBody(task, tu.Body)
+		tc.Body = saidOnce(foldQuietBody(task, tu.Body))
 		tu = &tc
 	}
 	if p := tu.Prompt; p != nil {
@@ -137,7 +152,9 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 			a.promptCard(c, task, p, label)
 			a.recalledLine(c, task)
 		case "partner":
-			a.promptCard(c, task, p, a.L.T("task.from.partner", a.taskName(task)))
+			// D677: what Ducter told it, one line in the person's words; what it read opens under it.
+			line, more := a.relayWords(task, p.News)
+			a.relayLine(c, task, fmt.Sprintf("relay:%s:%d", task.ID, p.Seq), line, more, a.promptAt(task, p), p.Text, true)
 		case "you":
 			a.sentBubble(c, p.Text, task.SendFor(p.Seq), queued, p.Media...)
 			a.steerReceipt(c, task, p.Seq) // D325
@@ -150,7 +167,7 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 		case "wake", "told":
 			// D271: Ducter woke it, or told it something itself: a hairline
 			// with its time, the reason (or what was sent) on hover.
-			a.dividerTip(c, a.promptLine(task, p), a.promptAt(task, p), p.Text)
+			a.relayLine(c, task, fmt.Sprintf("relay:%s:%d", task.ID, p.Seq), a.promptLine(task, p), nil, a.promptAt(task, p), p.Text, p.K == "told")
 		}
 	}
 	took := a.turnTook(task, tu)
@@ -182,7 +199,11 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 		if asked {
 			w.Messages = 0
 		}
-		if a.workHead(c, key, a.workWords(w), w.Failed, live, open) {
+		var took time.Duration
+		if !live {
+			took = a.turnTook(task, tu)
+		}
+		if a.workHeadFacts(c, key, a.workWords(w), a.workFacts(tu.Body[:end], took), w.Failed, live, open) {
 			if live {
 				a.open[key+":shut"] = open
 			} else {
@@ -320,12 +341,8 @@ func (a *App) block(c *ui.Context, task *store.Task, b *Block) {
 	case "plan":
 		a.planCard(c, b)
 	case "report":
-		uiText(c, a.reportLabel(task, &protocol.Report{State: b.State})).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted)
-		uiText(c, autospace(b.Text)).FontSize(taskProse).LineHeight(leadingFor(b.Text, 1.6)).TextColor(t.InkSoft).Selectable()
-		a.messageMedia(c, fmt.Sprint("r", b.Seq), b.Media, nil, false, "task:"+task.ID)
-		if b.Full > 0 {
-			a.showAll(c, task, b.Seq, b.Full, false)
-		}
+		// D677: a result once, as a card with its objects; the same result again, folded.
+		a.reportBlock(c, task, b)
 	case "note":
 		switch b.Say {
 		case "compacted", "interrupted":

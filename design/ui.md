@@ -622,6 +622,10 @@ A new control is added to the set (and to this table) before it is used.
 | A find field (找设置 / Find a setting, D663): the sunken 40 track (44 under a finger) with a drawn lens, the words, a drawn clear × once there are words; a hairline at rest, the one accent ring while typing; Esc with words clears them and stops there | `findBox` (`components.go`) | `FindField` |
 | A setting a find found (D663): the pane's clay in the tile column, the setting's words over the pane it lives in (its own line, never joined), its value at the right edge, a chevron; the whole row one press, at least 64 tall; the keys' row tinted only where there are keys | `findHitRow` (`settings_rows.go`) | `OptionRow` with `set-row sf-row` |
 | A turn's work folded under one quiet line: the stack (the shared spinner while it works folded), 「12 步，3 条消息」 / "12 steps, 3 messages" in 13 medium muted ink, a small × in the failed ink with how many failed, the chevron, a hairline on to the edge (D530) | `workHead` (`shared.go`) | `WorkHead` (`.work-head`) |
+| A turn's work with its counts, a work object (D677): the same head as a sunken clay pill, 「8 步，1 条消息」 in soft ink, then 「改了 3 个文件」 「跑了 5 条命令」 「1 分 12 秒」 each its own element, the chevron; no hairline | `workHeadFacts` (`shared.go`) | `WorkHead` with `facts` (`.work-head.counted`) |
+| What Ducter told a task, as a margin note (D677): the owner partner's own figure at 16 (a wake, the task's own wait come true, a small faint dot instead: no one's words, and a loop draws hundreds), one line in the person's words made from facts (「Ducter 告诉它 #11230 合进去了」), its facts and its time after it in faint ink, a chevron; the whole row opens the text the task read under it, in a sunken well, in place | `relayLine` (`taskresult.go`) | `RelayLine` (`task-result.tsx`) |
+| A restatement folded (D677): a muted check in the done ink, 「又确认了一次，没有变化」 / 「又确认了 3 次，没有变化」, the time, a chevron; the whole row opens what it folds | `againLine` (`taskresult.go`) | `AgainLine` (`task-result.tsx`) |
+| A task's result, once (D677): a clay card on its ledge, the state's mark and word in its ink with the time at the right, its objects in a wrapping row (each PR's chip opening it, where it stood as a `tag`, its checks; the branch's files and +n −n), then the summary at the reading measure | `resultCard` (`taskresult.go`) | `ResultCard` (`task-result.tsx`) |
 | One step of an opened task: 28 tall, a 16 drawn mark, a plain verb in 13 medium, its object, its facts at the right edge, a chevron when it opens; hover a soft tint that pads into its own negative margin, so nothing moves (D530) | `stepLine` (`shared.go`) | `.sline > .step` in `transcript.tsx` |
 | A step's object in mono 12 on the inline code tint (`Sunken`; one step up, `Surface`, in the dark: `chipGround`, web `--chip-ground`), 20 tall, radius 8, one line cut with an ellipsis, its whole on hover; never pressable (D530) | `stepChip` (`shared.go`) | `CodeChip` (`.chip-code`) |
 | A one-time code to type on another page (登录 GitHub's 8694-B656; D599): the code large in mono on the paper set into the card, selectable whole, 复制 / Copy at its right saying 已复制 / Copied for a moment; faded and struck through once it ran out, with no Copy | `codeToCopy` (`asktext.go`) | `CodeToCopy` |
@@ -1227,8 +1231,13 @@ it slides up once and goes with either button. Simulator shot: `.shots/d200/`.
       **带进来 {n} 条记忆 / Brought {n} memories** that unfolds (the shared chevron) into the
       memories' titles, each a link to Settings › 记忆 on that memory, with **这条不对 / This is
       wrong** in the row's quiet action column at the right (D617; nothing when nothing was
-      brought in); your words as your bubble (the user's Go too); the partner's passed-on words
-      on the same sunken card under **{name} 对它说**. Pictures in a turn stay small (about 15
+      brought in); your words as your bubble (the user's Go too); what the partner or Ducter's PR watch told
+      it as one margin-note line (D680, after D677: the owner's figure at 16, words made from
+      facts such as **{name} 告诉它 #11230 合进去了 / {name} told it #11230 merged**, the time, a
+      chevron opening the text the task read); a report as one result card (the state, each PR
+      with where it stood, the branch's files and +n −n, the summary), and a report or a turn
+      Ducter opened that only says the result again folded under **又确认了一次，没有变化 /
+      Checked again, nothing changed**. Pictures in a turn stay small (about 15
       rem / 240 pt). Then the agent's answer in order, items 12 apart (D268): its messages
       (D349: a checkpoint is its own note and never shows; it is **保存了进度 / Progress saved**
       under the words it just said, else that line alone at 11 muted) at 14, leading

@@ -27,6 +27,7 @@ import { subjectWords } from "./i18n-subjects.ts";
 import { firstMeetWords } from "./i18n-first-meet.ts";
 import { handoverWords } from "./i18n-handover.ts";
 import { taskviewWords } from "./i18n-taskview.ts";
+import { taskioWords } from "./i18n-taskio.ts";
 import { handset } from "./i18n-handset.ts";
 import { fileWords } from "./i18n-fileview.ts";
 import { memFilesWords } from "./i18n-memfiles.ts";
@@ -3836,6 +3837,9 @@ Object.assign(TABLES.en, handoverWords.en);
 // D456: the task header and 键盘 / Keyboard (i18n-taskview.ts).
 Object.assign(TABLES.zh, taskviewWords.zh);
 Object.assign(TABLES.en, taskviewWords.en);
+// D677: the opened task shows the work (i18n-taskio.ts).
+Object.assign(TABLES.zh, taskioWords.zh);
+Object.assign(TABLES.en, taskioWords.en);
 
 /** Drops a space between two Chinese characters (zh copy spaces around a name for Latin names). */
 /** D78: a space where a Chinese character touches a Latin letter or a digit ("住在%s 上" with "hel"). */
