@@ -65,6 +65,10 @@ func (a *App) memPluginWords(m *protocol.MemPluginView, harness string) (line, a
 	if m.Stuck && m.State == "update" {
 		return a.L.T("memp.stuck"), a.L.T("memp.btn.update"), ""
 	}
+	// D683: the last setup task ended with the same trouble there: say so, open it (看看), try again.
+	if memLastFits(m) {
+		return a.memLastLine(m), a.L.T("memp.last.retry"), ""
+	}
 	if m.Fresh && m.State != "absent" {
 		return a.L.T("memp.fresh", harnessName(harness)), "", ""
 	}
@@ -92,6 +96,30 @@ func (a *App) memPluginWords(m *protocol.MemPluginView, harness string) (line, a
 		return a.L.T("memp.review.unclear"), a.L.T("memp.btn.review"), ""
 	}
 	return "", "", ""
+}
+
+// memLastLine is D683's line: what the last setup task tried, and how it ended, from structure
+// only (the task's id, kind and outcome), never from its report.
+func (a *App) memLastLine(m *protocol.MemPluginView) string {
+	t := m.LastTry
+	return a.L.T("memp.last."+t.Kind, a.L.T("memp.last."+t.Outcome))
+}
+
+// memLastFits is whether the remembered failure still belongs on the line Mem's check reads now: a
+// stale one on an installed line never draws.
+func memLastFits(m *protocol.MemPluginView) bool {
+	if m == nil || m.LastTry == nil {
+		return false
+	}
+	switch m.LastTry.Kind {
+	case "tidy":
+		return m.State == "review" && m.Why == "multiple"
+	case "review":
+		return m.State == "review"
+	case "install":
+		return m.State == "absent"
+	}
+	return false
 }
 
 // memCant is whether an update (or any setup) can run on that computer from
@@ -239,23 +267,34 @@ func (a *App) memPluginRows(c *ui.Context) {
 		dv, h := r.dv, r.h
 		key := dv.ID + ":" + h.Harness
 		agent := harnessName(h.Harness)
-		line, action, busy := a.memPluginWords(a.memLine(dv, h), h.Harness)
+		mem := a.memLine(dv, h)
+		line, action, busy := a.memPluginWords(mem, h.Harness)
 		cant := ""
 		if action != "" {
 			cant = memCant(dv)
 		}
 		can := action != "" && cant == ""
 		asking := can && d.card.memAsk == key
+		open := memLastFits(mem)
 		var control func()
 		if busy != "" {
 			control = func() {
 				a.busyButton(c, busy, spoken(a.L, agent, a.deviceNameIn(dv), "Nowledge Mem"), t.ControlSM, t.Surface)
 			}
-		} else if can && !asking {
+		} else if open || (can && !asking) {
 			control = func() {
-				if a.buttonFor(c, action, spoken(a.L, agent, a.deviceNameIn(dv), "Nowledge Mem"), btnSecondary, t.ControlSM, t.Surface) {
-					d.card.memAsk, d.card.mem = key, nil
-				}
+				ui.Row(c.Key("mempacts:" + key)).Gap(t.S2).Children(func() {
+					if open {
+						if a.buttonFor(c, a.L.T("memp.last.open"), spoken(a.L, agent, a.deviceNameIn(dv), "Nowledge Mem"), btnText, t.ControlSM, t.Surface) {
+							a.OpenTask(mem.LastTry.TaskID)
+						}
+					}
+					if can && !asking {
+						if a.buttonFor(c, action, spoken(a.L, agent, a.deviceNameIn(dv), "Nowledge Mem"), btnSecondary, t.ControlSM, t.Surface) {
+							d.card.memAsk, d.card.mem = key, nil
+						}
+					}
+				})
 			}
 		}
 		a.tileRow(c, "memp:"+key, a.toolTile(c, agent), a.L.T("memp.row", agent, a.deviceNameIn(dv)), line, control)
@@ -279,7 +318,8 @@ func (a *App) memPluginAction(c *ui.Context, dv *protocol.DeviceView, h protocol
 	if h.Mem == nil || !h.Installed {
 		return
 	}
-	_, action, busy := a.memPluginWords(a.memLine(dv, h), h.Harness)
+	mem := a.memLine(dv, h)
+	_, action, busy := a.memPluginWords(mem, h.Harness)
 	t := a.T
 	d := a.devState()
 	key := dv.ID + ":" + h.Harness
@@ -289,17 +329,26 @@ func (a *App) memPluginAction(c *ui.Context, dv *protocol.DeviceView, h protocol
 		ui.Row(c.Key("memp:" + key)).Children(func() { a.busyButton(c, busy, about, t.ControlSM, t.Surface) })
 		return
 	}
-	if action == "" || memCant(dv) != "" {
+	open := memLastFits(mem)
+	can := action != "" && memCant(dv) == ""
+	if !open && !can {
 		return
 	}
-	if d.card.memAsk != key {
-		ui.Row(c.Key("memp:" + key)).Children(func() {
-			if a.buttonFor(c, action, about, btnSecondary, t.ControlSM, t.Surface) {
-				d.card.memAsk, d.card.mem = key, nil
+	if can && d.card.memAsk == key {
+		a.memAskBlock(c, dv, h)
+	} else {
+		ui.Row(c.Key("memp:" + key)).Gap(t.S2).Children(func() {
+			if open {
+				if a.buttonFor(c, a.L.T("memp.last.open"), about, btnText, t.ControlSM, t.Surface) {
+					a.OpenTask(mem.LastTry.TaskID)
+				}
+			}
+			if can {
+				if a.buttonFor(c, action, about, btnSecondary, t.ControlSM, t.Surface) {
+					d.card.memAsk, d.card.mem = key, nil
+				}
 			}
 		})
-	} else {
-		a.memAskBlock(c, dv, h)
 	}
 	if ans := d.card.mem; ans != nil && ans.Device == dv.ID && ans.Harness == h.Harness {
 		a.reasonLine(c, a.memWhy(ans.Reason))
