@@ -19,9 +19,10 @@ import { openKey, ROOMY, ROOMY_BENCH, useRoomy } from "./wide.ts";
 import { PartnerList, partnerKey } from "./partners.tsx";
 import { backOne, escUp, layerUp, phoneNow, tabTitle, useFill, usePhone, useSplit, useWide } from "./wide.ts";
 import { benchKey, benchOpen, benchShown, Workbench } from "./workbench.tsx";
+import { TaskColumns, useColumnWidth } from "./task-cols.tsx";
 import { liveInBench } from "./live.tsx";
 import { nthKey, walkKey } from "./onhand.tsx";
-import { composeKey, keysKey } from "./keymap.tsx";
+import { colsKey, composeKey, keysKey } from "./keymap.tsx";
 import { markSeen } from "./seen.ts";
 import { edgeSwipe, navBusy, popMove } from "./nav.ts";
 import { layerHistory } from "./layer-history.ts";
@@ -83,9 +84,15 @@ function App() {
   // D184: On hand, or an opened task, can take the whole screen as the Mac shows it; the two
   // panes stay the default and come back in one move (⌘2, the header's button, Esc).
   const fill = useFill();
-  // D214: the opened task's workbench: wide, a column at the whole screen's right; else a sheet.
+  // D685 (D677 (2)): the opened tasks standing side by side. The width shows up to three;
+  // the extras fold away in order. A phone never splits.
+  const winW = useColumnWidth();
+  const cols = r.name === "task" && !phone ? A.columns(winW, phone) : { shown: [], hidden: 0 };
+  const multi = r.name === "task" && !phone && A.beside.length > 1 && A.beside.includes(r.id);
+  // D214: the opened task's workbench: wide, a column at the whole screen's right; else a sheet;
+  // D685: with several columns it opens as a sheet over the focused one.
   const benchTask = r.name === "task" ? A.S.tasks.get(r.id) : undefined;
-  const benched = benchOpen(benchTask) && (fill || !wide);
+  const benched = benchOpen(benchTask) && (fill || !wide || multi);
   liveInBench.taskId = benchShown.taskId = benched && benchTask ? benchTask.id : "";
   // D216: a task at the whole screen keeps On hand beside it as a rail when there is room (more
   // room when its workbench is open beside it too).
@@ -99,7 +106,9 @@ function App() {
   const bookFold = split?.kind === "book";
   const book = bookFold && !(split.flat && split.gap === 0);
   const plainWide = !split || (split.kind === "book" && !!split.flat && split.gap === 0);
-  const rail = r.name === "task" && (book ? fill : plainWide && (benched ? roomyBench : roomy));
+  const rail = r.name === "task" && (book ? fill : plainWide && (benched && !multi ? roomyBench : roomy));
+  // With several columns the rail stays at the left (the workbench is a sheet over one column).
+  const railCols = r.name === "task" && plainWide && roomy;
   // D244: a task open on this device is seen, whatever it says now (seen.ts: 新结果 / New result).
   if (benchTask) markSeen(benchTask.id, benchTask.card?.updatedAt);
   // D262: a first open settles on the calm ground (at most 1.5 s) instead of flashing the system's
@@ -107,7 +116,9 @@ function App() {
   if (A.settling()) return <main class="boot" aria-busy="true" />;
   return (
     <>
-      {fill ? (
+      {multi ? (
+        <TaskColumns ids={cols.shown} hidden={cols.hidden} focused={r.id} rail={railCols} bench={benched} />
+      ) : fill ? (
         <div class={`${book ? `full ${split!.kind}` : "full"}${benched && !bookFold ? " benched" : ""}`}>
           {r.name === "task" ? (
             rail ? (
@@ -403,6 +414,8 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   A.restoreOutbox(); // D543
   A.start(base, api, me, token);
   A.fromHash();
+  // D685: the columns of the last window come back; the URL (a link, Back) still wins.
+  A.restoreColumns();
   // The app's menus and hardware-keyboard shortcuts (⌘N, ⌘1…⌘4, ⌘, and ⌘K, as on the Mac; D176).
   (globalThis as { ducterCommand?: (c: string) => void }).ducterCommand = (c) => A.command(c);
   // D573: the Android app's Back asks the page first: the layer on top closes, else the place goes
@@ -427,6 +440,7 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   addEventListener("keydown", partnerKey); // D497: ⌥⌘1–⌥⌘4
   addEventListener("keydown", keysKey);
   addEventListener("keydown", composeKey); // D677: ⌘L, the message box
+  addEventListener("keydown", colsKey); // D685: ⌃Tab between columns, ⌘\ opens beside
   addEventListener("keydown", densityKey); // D457
   installFocusTrap(); // D578: Tab stays in the sheet on top; its opener has the focus back after
   // D290: back and forward move as a level does (nav.ts), unless the browser drew its own; a

@@ -318,7 +318,10 @@ func (a *App) taskBody(c *ui.Context, task *store.Task) {
 	})
 	// D527: the foot and the composer are one column: toasts keep above it.
 	foot := ui.Column(c.Key("task-foot")).Shrink(0)
-	a.toastsAbove(foot)
+	// D685 (D677 (2)): with several columns the toasts stand over the focused one only.
+	if !a.columnsOn || a.TaskID == task.ID {
+		a.toastsAbove(foot)
+	}
 	foot.Children(func() {
 		a.taskFoot(c, task, m.blocks)
 		a.taskComposer(c, task)

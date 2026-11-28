@@ -120,7 +120,16 @@ func (a *App) benchToggle(c *ui.Context, task *store.Task) {
 		})
 	})
 	if clicked {
-		a.ToggleBench()
+		// D685 (D677 (2)): the column's own workbench; from another column the keyboard goes
+		// there so its sheet is drawn over the column it belongs to.
+		if a.benchShown(task) {
+			a.bench.open = false
+		} else {
+			a.benchShow(task, "")
+			if a.columnsLayout() && a.TaskID != task.ID {
+				a.FocusColumn(task.ID)
+			}
+		}
 	}
 }
 

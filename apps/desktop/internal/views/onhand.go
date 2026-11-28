@@ -592,9 +592,7 @@ func (a *App) askerRow(c *ui.Context, task *store.Task) {
 			}
 			a.glyph(c, 12, drawChevron(col, false))
 		})
-		if l.Clicked() {
-			a.OpenTask(task.ID)
-		}
+		a.rowClick(l, task.ID)
 		if at := store.ParseTime(task.OpenedAt); !at.IsZero() {
 			opened := a.L.T("time.opened.now")
 			if d := a.Now().Sub(at); d >= time.Minute {
@@ -691,9 +689,7 @@ func (a *App) decisionTime(d *store.DecisionState) time.Time {
 func (a *App) cardLink(c *ui.Context, card ui.Element, task *store.Task) {
 	card.Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(task.Title())
 	a.lift(c, card, 3)
-	if card.Clicked() {
-		a.OpenTask(task.ID)
-	}
+	a.rowClick(card, task.ID)
 }
 
 func (a *App) workingCard(c *ui.Context, task *store.Task) {
@@ -812,9 +808,7 @@ func (a *App) doneList(c *ui.Context, tasks []*store.Task) {
 					a.mark(c.Key("ev"), drawCheck, ev.Label, t.InkMuted)
 				}
 			})
-			if row.Clicked() {
-				a.OpenTask(task.ID)
-			}
+			a.rowClick(row, task.ID)
 		}
 	})
 }

@@ -459,3 +459,13 @@ What the window writes is what the user reads when they open the task, in one co
 - the diff of the worktree is a list of files; a diff shows only when the user opens a file.
 - **where it works** is the header's branch and place control and 看细节 / Details; the
   transcript never prints the working copy's raw path (D530, was D198's path over the changes).
+
+## Several tasks beside one another (D685; D677 (2), research/249)
+
+Each column of the several-column depth is its own focus window: its own state, its own pending
+ask over its own composer, its own draft, its own header and its own transcript. Opening beside
+changes nothing about a task's state and never starts or stops one. The focused column is the one
+the route names: its head carries the raised clay ledge (D296's knob), ⌘L goes to its composer, and
+‹ › (and ⌘⇧[ ⌘⇧]) step it through On hand's order, replacing that column as a plain open would. An
+ask in another column stays where it is, waiting; focusing that column brings its ask over its own
+composer. The widths and the folded chip are `sessions.md`'s.

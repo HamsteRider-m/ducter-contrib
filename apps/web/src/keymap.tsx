@@ -36,6 +36,8 @@ export const KEYMAP: [string, [string, string][]][] = [
     "keys.g.task",
     [
       ["keys.walk", "⌘⇧[ ⌘⇧]"],
+      ["keys.cols", "⌃Tab"],
+      ["keys.beside", "⌘\\"],
       ["keys.bench", "⌥⌘B"],
     ],
   ],
@@ -69,6 +71,28 @@ export function composeKey(e: KeyboardEvent) {
   e.preventDefault();
   el.focus();
   el.setSelectionRange(el.value.length, el.value.length);
+}
+
+/** D685 (D677 (2)): ⌃Tab / ⌃⇧Tab move the keyboard between the columns standing beside
+ *  one another; ⌘\ (Ctrl+\ off a Mac) opens the rail's next task beside the focused one. Esc
+ *  closes no column: a column's × is its only close. */
+export function colsKey(e: KeyboardEvent) {
+  if (A.route.name !== "task" || A.sheet || A.live) return;
+  if (e.key === "Tab" && e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    A.stepFocus(e.shiftKey ? -1 : 1);
+    return;
+  }
+  // A browser keeps ⌃Tab for its own tabs: the same move on a chord it leaves to the page.
+  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    e.preventDefault();
+    A.stepFocus(e.key === "ArrowRight" ? 1 : -1);
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "Backslash" || e.key === "\\")) {
+    e.preventDefault();
+    A.openNextBeside();
+  }
 }
 
 /** A key or keys as the keyboard shows them; Return drawn (D211: no symbol that may turn emoji). */

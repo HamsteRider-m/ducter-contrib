@@ -57,6 +57,7 @@ import { lendWords } from "./i18n-lend.ts";
 import { agentSetupWords } from "./i18n-agentsetup.ts";
 import { workerMemWords } from "./i18n-workermem.ts";
 import { workerRecordsWords } from "./i18n-workerrecords.ts";
+import { colsWords } from "./i18n-cols.ts";
 
 import { fallbackChain, negotiate, detect, plural, UI_LANGS, type LangTag } from "@ducter/protocol/src/lang.ts";
 
@@ -3866,7 +3867,9 @@ Object.assign(TABLES.zh, taskviewWords.zh);
 Object.assign(TABLES.en, taskviewWords.en);
 // D677: the opened task shows the work (i18n-taskio.ts).
 Object.assign(TABLES.zh, taskioWords.zh);
+Object.assign(TABLES.zh, colsWords.zh);
 Object.assign(TABLES.en, taskioWords.en);
+Object.assign(TABLES.en, colsWords.en);
 
 /** Drops a space between two Chinese characters (zh copy spaces around a name for Latin names). */
 /** D78: a space where a Chinese character touches a Latin letter or a digit ("住在%s 上" with "hel"). */

@@ -291,9 +291,10 @@ answer fold into one line you can open; what it says to you never folds away.
   in its **⋯**. **Pause** shows when you hover over a task at work. What shows on hover never
   covers the row's time. Pointing at a title shows the whole title only when the row had to
   shorten it.
-- On Tasks at full screen, **⌘-click** or **⇧-click** selects several tasks (or press **x**
-  on a selected row). A bar at the bottom then offers what fits them: merge them, open draft
-  PRs, pause them, or cancel them. Cancel asks you first.
+- On Tasks at full screen, **⇧-click** selects several tasks (or press **x** on a selected
+  row); **⌘-click** (Ctrl-click off a Mac) opens a task beside the one you're reading. A bar at
+  the bottom then offers what fits a selection: merge them, open draft PRs, pause them, or cancel
+  them. Cancel asks you first.
 - On a wide window, opening a task keeps the list beside it, on the left, with the open task
   marked; if you picked a project, the list stays on that project. **⌘⇧]** and **⌘⇧[** open
   the next task and the one before, even while you're typing (on the Mac they're also in the
@@ -311,6 +312,29 @@ answer fold into one line you can open; what it says to you never folds away.
   its phone when it has a **New result** you haven't opened yet. Open the task and the picture
   goes. A task that finishes while you're looking elsewhere keeps that smile in every list until
   you open it.
+
+## Two or three tasks side by side
+
+You don't have to leave one task to look at another. **⌘-click** (Ctrl-click off a Mac) a task
+in the list, the overview or **List**, choose **Open beside** in a task's **⋯**, or press
+**⌘\\** to open the next task in the list beside the one you're reading. A plain click still
+replaces the task you're on.
+
+Each task gets its own column: its title, pull request and one next step at the top, its
+transcript under it, and its own box to type in at the bottom, with its own draft. The list
+stays on the left. Three columns fit from a 1500-point window, two from 1040; a narrower
+window folds the others away in order, and **1 more beside** in the head opens them as a row of
+names. A phone never splits.
+
+One column has the keyboard: its head sits raised, the others lie flat. **⌃Tab** and **⌃⇧Tab**
+move between them (in a browser, **⌥⌘←** and **⌥⌘→** do the same, since the browser keeps
+**⌃Tab**), and **⌘L** goes to the focused column's box. A column's **×** closes that
+column only; the task keeps running and stays in Tasks. Esc closes nothing. **‹** and **›** step
+the focused column through the list. The workbench opens beside its own column while one column
+is shown, and as a sheet over it when two or three are.
+
+The tasks you stood side by side are kept per window and come back next time you open Ducter.
+A task that was removed drops out quietly.
 
 ## Work running in the background
 

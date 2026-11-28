@@ -26,12 +26,30 @@ import (
 // none by default); then a quiet Details disclosure. The composer to talk
 // to the task stays at the bottom, as in the conversation.
 func (a *App) task(c *ui.Context) {
+	a.syncBeside()
 	task := a.S.Task(a.TaskID)
 	if task == nil {
 		task = &store.Task{ID: a.TaskID}
 	}
 	a.markOpenSeen(task)
+	// D685 (D677 (2)): one opened task is the depth as it always was; two or three stand
+	// side by side under their own heads, with On hand's rail at the left.
+	if a.columnsLayout() {
+		cols, hidden := a.taskColumns()
+		// One column with the others folded behind the head's chip is still this depth.
+		if len(cols) > 1 || (len(cols) == 1 && hidden > 0) {
+			a.taskColumnsHeader(c)
+			a.taskColumnsView(c, cols, hidden)
+			return
+		}
+	}
 	a.taskHeader(c, task)
+	a.taskSolo(c, task)
+}
+
+// taskSolo is the one-column opened task: On hand's rail | the task | the workbench, as D244
+// has laid it out.
+func (a *App) taskSolo(c *ui.Context, task *store.Task) {
 	// D244: On hand's rail | the task | the workbench (D214), as the
 	// window has room; with room for two, the workbench takes the rail's
 	// place. Each slides its width in and out.
@@ -76,6 +94,152 @@ func (a *App) task(c *ui.Context) {
 			bw = a.benchW(w)
 		}
 		a.slide(c, "bench", bw, func(cw float32) { a.workbench(c, task, cw) })
+	})
+}
+
+// taskColumnsHeader is the bar of the several-column depth: where you are (对话 / 任务) and the
+// places; each column carries its own title, PR chip, verb and ×, so the bar says neither.
+func (a *App) taskColumnsHeader(c *ui.Context) {
+	a.placeBar(c, "task", RouteTask, func() {
+		if !a.compactBar() {
+			a.crumb(c, a.L.T("nav.conversation"), RouteConversation)
+		}
+		// The columns are each named in their own head: the bar ends at 任务, with no dangling /.
+		a.chromeTitle(c, a.L.T("nav.onhand"))
+	}, nil)
+}
+
+// taskColumnsView is the opened tasks side by side, On hand's rail at the left where the window
+// has room; a soft clay seam between columns, never a tab. The focused column's head carries the
+// raised clay ledge; the workbench opens as a sheet over the focused column.
+func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
+	t := a.T
+	w := a.winW
+	if w <= 0 {
+		w = 1280
+	}
+	rail := w >= railFrom
+	a.columnsOn = true
+	defer func() { a.columnsOn = false }()
+	still := c.Preferences().ReduceMotion
+	ui.Row(c.Key("benchrow")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+		rw := float32(0)
+		if rail {
+			rw = railWidth(w)
+		}
+		a.slide(c, "rail", rw, func(cw float32) { a.onHandRail(c, cw) })
+		ui.Row(c.Key("colsrow")).Grow(1).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			for i, task := range cols {
+				focused := task.ID == a.TaskID
+				col := ui.Column(c.Key("taskcol:" + task.ID)).Grow(1).Basis(0).MinWidth(0).MinHeight(0)
+				if i > 0 {
+					col.BorderWidth(0, 1, 0, 0).BorderColor(t.ChromeLine)
+				}
+				// D290 Across: a new column slides in from the right; instant under reduced motion.
+				k := col.AnimateTo("in", 1, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOut, NonMotion: still})
+				if k < 1 {
+					col.Translate((1-k)*22, 0).Opacity(k)
+				}
+				col.Children(func() {
+					a.taskColumnHead(c, task, focused, hidden, len(cols) == 1)
+					if focused && a.colTabs && hidden > 0 {
+						a.columnTabs(c)
+					}
+					ui.Column(c.Key("body:" + task.ID)).Grow(1).MinHeight(0).Children(func() {
+						a.taskBody(c, task)
+					})
+					if focused && a.benchShown(task) {
+						a.columnBench(c, task)
+					}
+				})
+			}
+		})
+	})
+}
+
+// taskColumnHead is one column's head: D679's title with its PR chip and one verb, the ×, and the
+// focused column's raised clay ledge (D296's knob); the others lie flat.
+func (a *App) taskColumnHead(c *ui.Context, task *store.Task, focused bool, hidden int, solo bool) {
+	t := a.T
+	head := ui.Column(c.Key("colhead:"+task.ID)).Shrink(0).MinWidth(0).Padding(t.S2, t.S3).Gap(t.S1).Radius(t.RadiusMD)
+	if solo {
+		// The folded-to-one depth keeps the head on the page's 720 measure, as the page does.
+		head.Width(720).MaxWidthPercent(100).AlignSelf(ui.Center)
+	}
+	if focused {
+		a.knob(head)
+	}
+	head.Children(func() {
+		ui.Row(c.Key("line")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			a.tag(c, "state", a.tagLabel(task.Attention()), stateTone(task.Attention()))
+			name := shortTitle(task.Title())
+			if name == "" {
+				name = a.L.T("task.unknown")
+			}
+			if a.titleButton(c, task.ID, name, task.Title()) {
+				a.FocusColumn(task.ID)
+			}
+			if focused && hidden > 0 {
+				label := a.L.T("cols.more", hidden)
+				if hidden == 1 {
+					label = a.L.T("cols.more.one")
+				}
+				a.chipButton(c, "more:"+task.ID, label, a.L.T("cols.more.about"), a.colTabs, func() { a.colTabs = !a.colTabs })
+			}
+			if a.iconButtonTip(c, "colclose:"+task.ID, a.L.T("cols.close"), a.L.T("cols.close"), t.ControlSM, btnText, drawCross) {
+				a.CloseColumn(task.ID)
+			}
+		})
+		ui.Row(c.Key("acts")).Gap(t.S2).AlignItems(ui.Center).Wrap().MinWidth(0).Children(func() {
+			a.taskInfo(c, task)
+			a.taskVerb(c, task)
+			if a.benchOpenable(task) {
+				a.benchToggle(c, task)
+			}
+			// The opened task's one ⋯: 旁边打开 / Open beside, 关掉这一栏 / Close this column, the
+			// walk, its working copy, Share and ending it.
+			a.moreMenu(c, task)
+		})
+	})
+}
+
+// columnTabs are the folded columns opened as a row of tabs at this width: picking one brings it
+// into the row and gives it the keyboard.
+func (a *App) columnTabs(c *ui.Context) {
+	t := a.T
+	ui.Row(c.Key("coltabs")).Shrink(0).Gap(t.S1).Padding(t.S1, t.S3).BorderWidth(0, 0, 1, 0).BorderColor(t.LineSoft).Children(func() {
+		for _, id := range a.beside {
+			x := a.S.Task(id)
+			if x == nil {
+				continue
+			}
+			on := id == a.TaskID
+			label := wordCut(shortTitle(x.Title()), 28)
+			if label == "" {
+				label = a.L.T("task.unknown")
+			}
+			if a.columnTab(c, id, label, x.Title(), on) {
+				a.FocusColumn(id)
+			}
+		}
+	})
+}
+
+// columnBench is the workbench as a sheet over its own column (with several columns it never
+// takes the rail's place, and never covers its neighbours).
+func (a *App) columnBench(c *ui.Context, task *store.Task) {
+	t := a.T
+	w := a.winW
+	if w <= 0 {
+		w = 1280
+	}
+	n := len(a.beside)
+	if n < 1 {
+		n = 1
+	}
+	colW := (w - railWidth(w) - float32(n-1)) / float32(n)
+	ui.Column(c.Key("colbench:" + task.ID)).Absolute().Fill().Background(t.BgDeep).Children(func() {
+		a.workbench(c, task, max(320, colW))
 	})
 }
 
@@ -178,6 +342,26 @@ func (a *App) moreMenu(c *ui.Context, task *store.Task) {
 				m.Separator()
 			}
 			sep = a.openItems(m, task) || sep
+		}
+		// D685 (D677 (2)): the rail's next task stands beside this one (⌘\), and a column
+		// goes without touching its task.
+		if _, next, _, _ := a.neighbours(task.ID); next != "" {
+			if sep {
+				m.Separator()
+			}
+			if m.Item(a.L.T("cols.open")).Chosen() {
+				a.OpenBeside(next)
+			}
+			sep = true
+		}
+		if a.columnsLayout() && len(a.beside) > 1 {
+			if sep {
+				m.Separator()
+			}
+			if m.Item(a.L.T("cols.close")).Chosen() {
+				a.CloseColumn(task.ID)
+			}
+			sep = true
 		}
 		if !dropless(task) {
 			if sep {
@@ -676,7 +860,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 			var box ui.Element
 			ui.Row(c).Children(func() {
 				box = a.composerBox(c, composerOpts{
-					key: "taskcomposer:" + task.ID, draft: &draft, placeholder: place, label: a.L.T("composer.task"), lines: 6, focus: a.focusComposer,
+					key: "taskcomposer:" + task.ID, draft: &draft, placeholder: place, label: a.L.T("composer.task"), lines: 6, focus: a.focusComposer && task.ID == a.TaskID,
 					mentions: &mentionPlace{where: task.ID, task: true},              // D534
 					tray:     tray,                                                   // #68
 					box:      func(box ui.Element) { over = a.takeDrops(box, tray) }, // D206
@@ -740,13 +924,18 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						return true
 					},
 				})
-				a.focusComposer = false
+				if a.focusComposer && task.ID == a.TaskID {
+					a.focusComposer = false
+				}
 			})
 			// D542: no row under the box, at rest or on focus (a row that came
 			// with the focus moved the box under the pointer): Return's two ways
 			// are in the words' place and the send's own menu; an agent that
 			// can't steer says so in the words' place and over its held words.
-			_ = box
+			// D685: typing into a column gives it the keyboard (its head rises).
+			if box.FocusWithin() && a.TaskID != task.ID {
+				a.FocusColumn(task.ID)
+			}
 		})
 	})
 	a.taskDrafts[task.ID] = draft

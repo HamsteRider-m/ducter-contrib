@@ -13,6 +13,7 @@ import { harnessName, modelName, spoken } from "./format.ts";
 import { attention, canIntegrate, finished, noRemote, placeOf, title, type Task } from "./store.ts";
 import { computerName, taskWhere } from "./where.ts";
 import { benchable, dataOf, openBenchAt } from "./workbench.tsx";
+import { prOf, prSaid } from "@ducter/protocol/src/pr-state.ts";
 
 const t = (k: string, ...a: unknown[]) => A.L.t(k, ...a);
 
@@ -130,6 +131,13 @@ export function InfoContent({ task, onClose }: { task: Task; onClose: () => void
   const pr = integrated?.act === "open_pr" ? integrated.ref : task.acted?.ok && task.acted.action === "open_pr" ? task.acted.ref : undefined;
   const merged = integrated?.act === "merge" || (task.acted?.ok && task.acted.action === "merge");
   const canAct = p.kind === "repo" && finished(task) && canIntegrate(task) && !merged && !task.acting && attention(task) !== "failed";
+  // D508, D685 fix: the PR the head chip reads decides; a merged PR is not a draft, and never
+  // offers the merge again.
+  const livePr = task.card?.prs?.length ? prOf(task.card.prs) : undefined;
+  const liveSaid = livePr ? prSaid(livePr) : undefined;
+  const prMerged = livePr?.state === "merged" || merged;
+  const prReady = !!livePr && livePr.state === "open" && !livePr.letGo && liveSaid?.phase === "ready";
+  const prLink = livePr?.url || pr;
   const copy = () => {
     void navigator.clipboard?.writeText(path).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1600)));
   };
@@ -193,16 +201,16 @@ export function InfoContent({ task, onClose }: { task: Task; onClose: () => void
         <div class="info-acts">
           {task.acting ? (
             <span class="small">{t(`result.acting.${task.acting}`, base)}</span>
-          ) : merged ? (
+          ) : prMerged ? (
             <span class="small done-ink">{t("result.merged", base)}</span>
           ) : (
             <>
-              {pr ? (
-                <Btn kind="secondary" size="sm" label={t("info.pr.open")} onClick={() => window.open(pr, "_blank", "noopener")} />
+              {prLink ? (
+                <Btn kind="secondary" size="sm" label={t(liveSaid?.draft ? "info.pr.draft" : "info.pr.open")} onClick={() => window.open(prLink, "_blank", "noopener")} />
               ) : (
-                canAct && !noRemote(task) && <Btn kind="secondary" size="sm" label={t("result.pr")} about={title(task)} onClick={() => A.taskAction(task.id, "open_pr")} />
+                !livePr && canAct && !noRemote(task) && <Btn kind="secondary" size="sm" label={t("result.pr")} about={title(task)} onClick={() => A.taskAction(task.id, "open_pr")} />
               )}
-              {canAct && <Btn kind="primary" size="sm" label={t("result.merge", base)} about={title(task)} onClick={() => A.taskAction(task.id, "merge")} />}
+              {(livePr ? prReady : canAct) && <Btn kind="primary" size="sm" label={t("result.merge", base)} about={title(task)} onClick={() => A.taskAction(task.id, "merge")} />}
             </>
           )}
         </div>

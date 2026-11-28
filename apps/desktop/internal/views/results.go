@@ -247,6 +247,19 @@ func (a *App) outsideLine(task *store.Task) (line string, more int) {
 // resultActions are the next steps a finished repo task offers. They go
 // straight to the task as task_action frames; the server answers with an
 // action_result, shown as a toast (see drainActionResults).
+// prOffersMerge says whether the task's live PR is one the person can merge from here: open, not
+// let go, and ready. D679's one rule (store.PROf) is the truth the head chip reads.
+func prOffersMerge(task *store.Task) bool {
+	if task == nil || task.Card == nil || len(task.Card.PRs) == 0 {
+		return false
+	}
+	p := store.PROf(task.Card.PRs)
+	if p == nil || p.State != "open" || p.LetGo != nil {
+		return false
+	}
+	return store.SayPR(*p).Phase == store.PRReady
+}
+
 func (a *App) resultActions(c *ui.Context, task *store.Task) {
 	t := a.T
 	p := task.Place()

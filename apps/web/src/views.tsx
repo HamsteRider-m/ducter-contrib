@@ -68,6 +68,7 @@ import { benchable, openBenchAt } from "./workbench.tsx";
 import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 import { headPrs, PrChip, TaskHeadActs, TaskVerb } from "./task-head.tsx";
+import { prSaid } from "@ducter/protocol/src/pr-state.ts";
 import { NARROW, usePhone, useRoomy } from "./wide.ts";
 import { prNumber } from "./task-words.ts";
 
@@ -831,10 +832,29 @@ function PrFailure({ task }: { task: Task }) {
   return why ? <div class={`small${noRemote(task) ? "" : " fail-line"}`} role="status">{why}</div> : null;
 }
 
-function ResultActions({ task, inTask }: { task: Task; inTask?: boolean }) {
+/** D508, D685 fix (the lead's shot): what a finished task's result may offer comes from the PR the
+ *  head chip reads (D679's one rule), never from what the report once offered. A merged or closed
+ *  PR offers no merge and no draft PR; an open one offers the merge only when it is ready. At most
+ *  it offers 看 PR / See PR. */
+export function outcomeActions(task: Task): { pr?: string; merge: boolean; draft: boolean } {
   const p = placeOf(task);
-  if (!canIntegrate(task) || p.kind !== "repo") return null;
-  const base = p.baseBranch || "main";
+  if (p.kind !== "repo") return { merge: false, draft: false };
+  const h = headPrs(task);
+  if (h) {
+    const ready = h.pr.state === "open" && !h.pr.letGo && prSaid(h.pr).phase === "ready";
+    return { pr: h.pr.url || taskPr(task), merge: ready, draft: false };
+  }
+  if (!canIntegrate(task)) return { merge: false, draft: false };
+  const pr = taskPr(task);
+  return { pr, merge: true, draft: !pr && !noRemote(task) };
+}
+
+export function ResultActions({ task, inTask }: { task: Task; inTask?: boolean }) {
+  const p = placeOf(task);
+  const h = headPrs(task);
+  if (!h && (!canIntegrate(task) || p.kind !== "repo")) return null;
+  const base = (p.kind === "repo" ? p.baseBranch : "") || "main";
+  const offer = outcomeActions(task);
   return (
     <>
     {inTask && <LookLine left={reportOf(task)?.look?.left} at={`task:${task.id}`} />}
@@ -848,19 +868,15 @@ function ResultActions({ task, inTask }: { task: Task; inTask?: boolean }) {
           <span class="small">{t("result.unsure")}</span>
           <Btn kind="secondary" label={t("task.action.retry")} about={title(task)} onClick={() => A.retryAction(task.id)} />
         </>
-      ) : task.acted?.ok && task.acted.action === "merge" ? (
+      ) : task.acted?.ok && task.acted.action === "merge" && !h ? (
         <span class="small" style={{ color: "var(--done-ink)", fontWeight: 700 }}>
           {t("result.merged", base)}
         </span>
       ) : (
         <>
-          {/* D484: a draft PR already opened is seen, never offered again. */}
-          {taskPr(task) ? (
-            <Btn kind="secondary" label={t("info.pr.open")} about={title(task)} onClick={() => window.open(taskPr(task), "_blank", "noopener")} />
-          ) : (
-            !noRemote(task) && <Btn kind="secondary" label={t("result.pr")} about={title(task)} onClick={() => A.taskAction(task.id, "open_pr")} />
-          )}
-          <Btn kind="primary" label={t("result.merge", base)} about={title(task)} onClick={() => A.taskAction(task.id, "merge")} />
+          {offer.pr && <Btn kind="secondary" label={t(h && prSaid(h.pr).draft ? "info.pr.draft" : "info.pr.open")} about={title(task)} onClick={() => window.open(offer.pr, "_blank", "noopener")} />}
+          {offer.draft && <Btn kind="secondary" label={t("result.pr")} about={title(task)} onClick={() => A.taskAction(task.id, "open_pr")} />}
+          {offer.merge && <Btn kind="primary" label={t("result.merge", base)} about={title(task)} onClick={() => A.taskAction(task.id, "merge")} />}
         </>
       )}
     </div>
@@ -904,11 +920,13 @@ function DetailsToggle({ k, about }: { k: string; about?: string }) {
 /** Merge into main as a text button when it is the task's next step; its state in words after. */
 function MergeAction({ task }: { task: Task }) {
   const p = placeOf(task);
-  if (!finished(task) || !canIntegrate(task) || p.kind !== "repo") return null;
-  const base = p.baseBranch || "main";
+  const h = headPrs(task);
+  const offer = outcomeActions(task);
+  if (!finished(task) || p.kind !== "repo" || (!h && !canIntegrate(task)) || (h && !offer.merge)) return null;
+  const base = (p.kind === "repo" ? p.baseBranch : "") || "main";
   if (task.acting) return <span class="qs">{t(`result.acting.${task.acting}`, base)}</span>;
   if (task.unsure) return <Btn kind="text" size="sm" class="tb act" label={t("task.action.retry")} about={t("result.unsure")} onClick={() => A.retryAction(task.id)} />;
-  if (task.acted?.ok && task.acted.action === "merge")
+  if (!h && task.acted?.ok && task.acted.action === "merge")
     return (
       <span class="qs done">
         <Check />
@@ -923,7 +941,7 @@ function MergeAction({ task }: { task: Task }) {
 function ResultDetails({ task, detail }: { task: Task; detail?: string }) {
   if (!finished(task)) return <TaskLine task={task} detail={detail} />;
   A.history(task.id);
-  const pr = canIntegrate(task) && !task.acting && !(task.acted?.ok && task.acted.action === "merge");
+  const pr = !headPrs(task) && canIntegrate(task) && !task.acting && !(task.acted?.ok && task.acted.action === "merge");
   return (
     <>
       <ProofLine task={task} evs={resultEvidence(task)} withTitle />
@@ -2061,6 +2079,8 @@ function Held() {
 }
 
 function Composer({ taskId }: { taskId?: string }) {
+  // D685 (D677 (2)): in a column only the focused one is the composer ⌘L reaches.
+  const focused = !taskId || (A.route.name === "task" && A.route.id === taskId);
   const where = taskId ?? "";
   const pics = A.picks.get(where) ?? [];
   const wrap = useRef<HTMLDivElement>(null);
@@ -2106,7 +2126,7 @@ function Composer({ taskId }: { taskId?: string }) {
       {!taskId && <TalkPanel />}
       {task && <HeldChips task={task} busy={busy} steers={steers} agent={agent} />}
       <ComposerBox
-        id={taskId ? "composer-task" : "composer"}
+        id={taskId ? (focused ? "composer-task" : `composer-task-${taskId}`) : "composer"}
         mentions={{ where, task: !!taskId }}
         tiered={!!taskId}
         class={!taskId && A.replying ? "has-reply" : ""}
@@ -2902,7 +2922,7 @@ function FolderChangesView({ task }: { task: Task }) {
   );
 }
 
-export function TaskView({ id, full }: { id: string; full?: boolean }) {
+export function TaskView({ id, full, column }: { id: string; full?: boolean; /** D685: one column beside another: its own head is above it, never the whole screen's bar. */ column?: boolean }) {
   const task = A.S.tasks.get(id);
   const phone = usePhone();
   // D635: a task beside the conversation (a wide pane or a fold split) has the compact bar
@@ -2991,7 +3011,7 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
   const pr = !finished(task) ? taskPr(task) : undefined;
   return (
     <>
-      {full ? (
+      {column ? null : full ? (
         // D184: the whole screen, as the Mac shows an opened task: the crumbs (Pause and Cancel
         // task are in the foot, D210, D213); D635: its own actions, the workbench included, are
         // in the one ⋯ menu.
@@ -3104,7 +3124,7 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
         {task.card?.handoff && <HandoffNote h={task.card.handoff} />}
         <OutsideActs task={task} />
       </main>
-      {full && <Locator task={task} scroller={scroller} />}
+      {full && !column && <Locator task={task} scroller={scroller} />}
       {live && away && (
         <div class="jump-dock">
           <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>

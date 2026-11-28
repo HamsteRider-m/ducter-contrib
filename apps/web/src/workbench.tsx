@@ -331,7 +331,7 @@ const Close = () => (
   </svg>
 );
 
-export function Workbench({ task, sheet }: { task: Task; sheet?: boolean }) {
+export function Workbench({ task, sheet, over }: { task: Task; sheet?: boolean; /** D685 (D677 (2)): a sheet over this column alone, never the whole row. */ over?: boolean }) {
   const tabs = tabsOf(task);
   const tab = tabOf(task);
   const d = dataOf(task.id);
@@ -385,7 +385,7 @@ export function Workbench({ task, sheet }: { task: Task; sheet?: boolean }) {
   );
   if (sheet)
     return (
-      <div class="bench as-sheet" data-look={A.lookOf(task.card?.persona)} role="dialog" aria-modal="true" aria-label={t("wb.toggle")}>
+      <div class={`bench as-sheet${over ? " over-col" : ""}`} data-look={A.lookOf(task.card?.persona)} role="dialog" aria-modal="true" aria-label={t("wb.toggle")}>
         <header class="bench-head">
           {strip}
           <button class="bench-x" aria-label={t("wb.close")} onClick={() => toggleBench(task.id, false)}>
