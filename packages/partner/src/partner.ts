@@ -3218,7 +3218,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     tools.register(
       "partner",
       "keep_make",
-      "Ducter looks after something from now on, once: a time (\"每天早上 8 点看一次票价\", \"每周一 9 点给我周报\") or an address their other agents hand one kind of work to (a helper: issues, mail, PRs; a \"loop agent\" in Bridge). On at once: rounds only read and draft, anything outward still waits for their Go. title (short, their language; an address's name), said (their words, verbatim), brief (what each round does, self-contained), at or address, until (the goal that ends it, their words), speaks (when it speaks, their words). Then one short line, 好，我来照看：… / Done, I'll look after it: …; its card shows the rest.",
+      "Ducter looks after something from now on, once: a time (\"每天早上 8 点看一次票价\", \"每周一 9 点给我周报\") or an address their other agents hand one kind of work to (a helper: issues, mail, PRs; a \"loop agent\" in Bridge). On at once: rounds only read and draft, anything outward still waits for their Go. title (short, their language; an address's name), said (their words, verbatim), brief (what each round does, self-contained), at or address, until (the goal that ends it, their words), speaks (when it speaks, their words). pr: owner/repo#n when it is about one PR or issue (one already on it is returned). Then one short line, 好，我来照看：… / Done, I'll look after it: …; its card shows the rest.",
       {
         type: "object",
         properties: {
@@ -3235,10 +3235,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           look_now: { type: "boolean", description: "a first look now: what it watches has a value to read today (a fare, a page); not a report due later" },
           until: { type: "string" },
           speaks: { type: "string" },
+          pr: { type: "string" },
         },
         required: ["title", "said", "brief"],
       },
-      async (a: { title?: unknown; said?: unknown; brief?: unknown; at?: { every?: string; time?: string; days?: number[]; dayOfMonth?: number; hours?: number; date?: string }; address?: unknown; look_now?: unknown; until?: unknown; speaks?: unknown }) => {
+      async (a: { title?: unknown; said?: unknown; brief?: unknown; at?: { every?: string; time?: string; days?: number[]; dayOfMonth?: number; hours?: number; date?: string }; address?: unknown; look_now?: unknown; until?: unknown; speaks?: unknown; pr?: unknown }) => {
         const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
         const at = a.at && typeof a.at === "object" ? a.at : undefined;
         const address = a.address === true || a.address === "true";
@@ -3252,11 +3253,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           ...(str(a.until) ? { until: str(a.until) } : {}),
           ...(str(a.speaks) ? { speaks: str(a.speaks) } : {}),
           lookNow: a.look_now === true || a.look_now === "true",
+          ...(str(a.pr) ? { pr: str(a.pr) } : {}),
           // D631 (#243): the owner is the acting partner (keeps.make reads it), never this
           // handler's captured default: a second partner's Keep is that partner's.
         });
         if (!r.ok) return { ok: false, error: r.error };
         if (turn) turn.keepCard = r.card;
+        // D676 (research/247 §5.5): the same PR already had its Keep: that one is the answer.
+        if (r.already) return { ok: true, id: r.keep.keepId, already: true, note: `True now: "${r.keep.title}" already looks after it, and that same Keep is the one (no second was made; anything it lacked from these words was added). Its card stands under your words. Say one short line in their language that you already look after it, and nothing the card shows.` };
         const where = r.keep.from.kind === "helper" ? ` Their agents find it in Nowledge Mem as "${r.keep.title}" and hand it work there (Ducter says one line once the address is ready). Nothing polls: Ducter wakes each piece of work when it arrives. Say its name and that their agents hand it work there.` : "";
         return { ok: true, id: r.keep.keepId, note: `True now: Ducter looks after it from now on, and its card (when it wakes, when it speaks, until when; Open, Change, Undo) stands under your words.${where} Ducter runs its rounds (a first look now, if you asked one): open no task for it. Say one short line in their language, 好，我来照看：… / Done, I'll look after it: …, and nothing the card already shows.` };
       },

@@ -26334,6 +26334,7 @@ button.fd-link,
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
+  right: auto;
   z-index: 30;
   min-width: 180px;
 }
@@ -26490,6 +26491,77 @@ button.fd-link,
   text-transform: uppercase;
 }
 .view-row { justify-content: flex-start; text-align: left; }
+
+/* D676 (research/247 §5.2): a PR's other holders after the title, each its own muted fact:
+   the first keeps up to half the cell, the title the rest (both cut at their ends, never hidden). */
+.otable:not(.compact) > .lrow > .c-title { display: flex; align-items: baseline; gap: var(--s2); }
+.otable .c-title-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.otable > .lrow .c-holder { flex: 0 0 auto; max-width: 50%; }
+.otable > .lrow .c-holder + .c-holder { flex: 0 1000 auto; max-width: none; }
+.otable .c-holder {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.otable.compact > .lrow .c-meta .c-holder { flex: 0 1 auto; max-width: 45%; }
+/* D676 (research/247 §5.1): the views menu beside Save as view; its remove rows are danger ink. */
+.views-menu { left: auto; right: 0; min-width: 200px; max-height: min(60vh, 420px); overflow-y: auto; }
+/* D676 (research/247 §5.4): picking on a phone. A drawn tick before each row, the bar fixed at
+   the screen's foot over the safe area, its actions a thumb-sized grid (44 tall, two or three a row). */
+.onhand-list-table.picking { padding-bottom: 240px; }
+.onhand-list-table.picking .otable.compact > .lrow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--s2);
+  row-gap: var(--s1);
+}
+.onhand-list-table.picking .otable.compact > .lrow > .pick-mark { grid-row: 1 / span 2; align-self: center; }
+.onhand-list-table.picking .otable.compact > .lrow > .c-title,
+.onhand-list-table.picking .otable.compact > .lrow > .c-meta { grid-column: 2; min-width: 0; }
+.pick-mark { display: inline-flex; color: var(--ink-faint, var(--ink-muted)); }
+.pick-mark.on { color: var(--accent); }
+.otable.compact > .lrow { -webkit-touch-callout: none; user-select: none; }
+.sel-bar.phone {
+  position: fixed;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: calc(var(--safe-bottom) + var(--s3));
+  z-index: 40;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+  animation: rise 220ms var(--spring);
+}
+.sel-bar.phone .sel-bar-head { display: flex; align-items: center; gap: var(--s2); min-height: 44px; }
+.sel-bar.phone .sel-bar-head .grow { flex: 1; }
+.sel-bar.phone .sel-bar-head .btn { min-height: 44px; }
+.sel-bar.phone .sel-bar-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+/* Each action takes its words' room and the row shares what is left: three a row in Chinese,
+   two or three in English, never a label cut. */
+.sel-bar.phone .sel-bar-acts > .btn,
+.sel-bar.phone .sel-bar-acts > .fchip-wrap { flex: 1 1 auto; min-width: 80px; }
+.sel-bar.phone .sel-bar-acts > .btn,
+.sel-bar.phone .sel-bar-acts > .fchip-wrap > .btn { min-height: 44px; justify-content: center; }
+.sel-bar.phone .sel-bar-acts > .fchip-wrap { display: flex; }
+.sel-bar.phone .sel-bar-acts > .fchip-wrap > .btn { flex: 1; }
+.sel-bar.phone .bulk-ask { flex: 1 0 100%; font-size: var(--sm); line-height: var(--lh-read, 1.45); }
+.sel-bar.phone .bulk-menu { top: auto; bottom: calc(100% + 4px); }
+@media (prefers-reduced-motion: reduce) { .sel-bar.phone { animation: none; } }
+.filter-bar .sel-start { margin-left: auto; }
+/* A batch's answer: the head, then each thing it left undone on its own line (D676). */
+.toast-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.toast-words > small { font-size: var(--xs); font-weight: 600; opacity: .78; }
+.toast.has-lines { align-items: flex-start; }
 
 /* 列表 takes the board's whole width: no peek beside it (the row is the peek). */
 .board-wrap:has(.list-mode) .peek-col { display: none; }

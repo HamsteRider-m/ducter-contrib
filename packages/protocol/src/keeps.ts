@@ -113,6 +113,9 @@ export interface KeepBody {
   now?: { text: string; at: string };
   /** D620: its doorbell (a secret URL off this home). Absent: off. The token is not here. */
   bell?: KeepBell;
+  /** D676 (research/247 §5.5): the one pull request or issue it looks after (`owner/repo#n`),
+   *  when it is about one: a second keep_make on it returns this Keep instead of a second. */
+  pr?: string;
 }
 
 /** One thing a Keep holds now: a task at work on it, with the PR it owns and where that PR stands. */
@@ -376,6 +379,8 @@ export interface KeepMakeInput {
   /** The first round now (the model's call: a fare has a value today, a weekly report doesn't); a watch always looks once. */
   lookNow?: boolean;
   persona?: string;
+  /** D676: the one pull request or issue it is about (`owner/repo#n` or its link), when it is. */
+  pr?: string;
 }
 
 export interface KeepChange {
@@ -439,7 +444,8 @@ export interface KeepsApi {
   ended(persona: string): KeepSheet[];
   page(id: string): KeepPage | undefined;
   act(id: string, a: KeepAction): Promise<{ ok: boolean; message?: string }>;
-  make(input: KeepMakeInput): Promise<{ ok: true; keep: KeepBody; card: KeepCard } | { ok: false; error: string }>;
+  /** `already`: a Keep stood on the same `pr` and is returned (extended), not a second (D676). */
+  make(input: KeepMakeInput): Promise<{ ok: true; keep: KeepBody; card: KeepCard; already?: true } | { ok: false; error: string }>;
   /** One path for the partner's keep_change and the person's edit on the page (D533): checked in code, recorded as a line among its rounds. */
   change(id: string, c: KeepChange, o?: { by?: "you" | "partner"; undo?: boolean }): Promise<KeepChanged>;
   /**

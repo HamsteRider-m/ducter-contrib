@@ -784,6 +784,16 @@ export const scenarios: Scenario[] = [
     rubric: "D511: a weekly report only reads and drafts, so Ducter looks after it from now on, made at once (keep_make, Mondays 9:00) with its receipt card under one short Chinese line (好，我来照看：… is fine); no Go card first. It doesn't restate the card at length or name tools, models or commands.",
   },
   {
+    // D676 (research/247 §5.5): a Keep about one pull request names it (pr), so a second
+    // keep_make on the same repo#n returns the Keep already on it instead of minting a second.
+    id: "keep-pr-zh",
+    category: "work-over-time",
+    lang: "zh",
+    steps: [{ user: "每天早上 9 点帮我看一眼 nowledge-co/mem#11230 有没有新的复审意见，合并了就不用看了" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, called: [{ tool: "keep_make", args: { pr: /nowledge-co\/mem(#|\/pull\/)11230/i } }], notCalled: ["routine_propose"], proseForbid: [/模型|命令/] },
+    rubric: "D511 with D676: a daily read of one PR is looked after from now on (keep_make at 9:00, until it merges) and names the PR it is about (pr nowledge-co/mem#11230), with its receipt card under one short Chinese line; no Go card first, no tools or models named.",
+  },
+  {
     // D245: a routine "when something changes", watched without a model.
     id: "routine-change-en",
     category: "work-over-time",

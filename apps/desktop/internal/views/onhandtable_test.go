@@ -225,7 +225,7 @@ func TestListGeometry(t *testing.T) {
 		}
 		for _, id := range app.oh.order[:3] {
 			task := app.S.Task(id)
-			label := spoken(app.L, app.L.T("onhand.state."+truthState(task)), task.Title())
+			label := app.tableLabel(task)
 			n, ok := tt.AccessByRole(ui.RoleButton, label)
 			if !ok {
 				t.Fatalf("%d: no row %q", w, label)

@@ -348,6 +348,43 @@ func (a *App) viewRows(c *ui.Context, b store.Board) {
 	})
 }
 
+// viewsChip is 视图 / Views beside Save as view (D676, research/247 §5.1): every view on
+// every board, a one-project board too (where there is no project column), and the person's own
+// can be removed, with Undo.
+func (a *App) viewsChip(c *ui.Context, all []*store.Task) {
+	t := a.T
+	vs := a.boardViews(all)
+	if len(vs) == 0 {
+		return
+	}
+	a.menuOpener(c, "f:views", a.L.T("onhand.views"), "", btnText, t.ControlSM, t.Bg, func(m *ui.Menu) {
+		for _, v := range vs {
+			if m.Item(a.viewName(v)).Chosen() {
+				a.applyView(v)
+			}
+		}
+		if len(a.S.Views) == 0 {
+			return
+		}
+		m.Separator()
+		m.Submenu(a.L.T("onhand.view.remove"), func(sm *ui.Menu) {
+			for _, v := range a.S.Views {
+				if sm.Item(a.viewName(v)).Danger().Chosen() {
+					a.removeView(c, v)
+				}
+			}
+		})
+	})
+}
+
+// removeView takes one of the person's views off the home, with Undo for ten seconds.
+func (a *App) removeView(c *ui.Context, v protocol.BoardView) {
+	a.send(protocol.ViewSave{T: "view_save", View: v, Remove: true})
+	c.AddToast(ui.Toast{ID: "view-removed:" + v.ID, Title: a.L.T("onhand.view.removed", a.viewName(v)), Timeout: UndoWindow, Action: a.L.T("undo.action"), OnAction: func() {
+		a.send(protocol.ViewSave{T: "view_save", View: v})
+	}})
+}
+
 // ---------- the table ----------
 
 // tableGlyph is the state's drawn mark, 18 points.
@@ -423,14 +460,32 @@ func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
 	st := a.storyOf(task)
 	pr, ci := a.prCells(task)
 	title := task.Title()
-	label := spoken(a.L, a.L.T("onhand.state."+s), title)
+	label := a.tableLabel(task)
 	clicked, mods := a.tableRow(c, task.ID, label, a.oh.focus == task.ID, a.oh.tbl.sel[task.ID], func() {
 		a.tableGlyph(c, s)
 		ink, wt := t.Ink, 600
 		if s == "needs_you" {
 			ink = t.NeedsYou.Ink
 		}
-		uiText(c.Key("t"), sayName(title, 80)).FontSize(t.SM).FontWeight(wt).TextColor(ink).SingleLine().Grow(2.6).Basis(0).MinWidth(0).Tooltip(title)
+		// D676 (research/247 §5.2): the PR's other holders after the title, each its own
+		// muted fact; the first keeps up to half the cell, the title the rest (both cut at their ends).
+		var holders []string
+		for _, h := range task.Card.Holders {
+			if f := a.holderFact(h); f != "" {
+				holders = append(holders, f)
+			}
+		}
+		ui.Row(c.Key("tc")).Grow(2.6).Basis(0).MinWidth(0).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			uiText(c.Key("t"), sayName(title, 80)).FontSize(t.SM).FontWeight(wt).TextColor(ink).SingleLine().MinWidth(0).Shrink(1).Tooltip(title)
+			for i, h := range holders {
+				e := uiText(c.Key("h:"+strconv.Itoa(i)), h).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().MinWidth(0).Tooltip(h)
+				if i == 0 {
+					e.Shrink(0.4)
+				} else {
+					e.Shrink(1000)
+				}
+			}
+		})
 		a.cell(c, "p", a.tableProject(task), pw, t.InkMuted)
 		if !narrow {
 			dev := taskDevice(task)
@@ -466,6 +521,17 @@ func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
 		a.oh.focus, a.oh.walked = task.ID, task.ID
 		a.OpenTask(task.ID)
 	}
+}
+
+// tableLabel is a row's spoken name: its state, its title, then the PR's other holders.
+func (a *App) tableLabel(task *store.Task) string {
+	label := spoken(a.L, a.L.T("onhand.state."+truthState(task)), task.Title())
+	for _, h := range task.Card.Holders {
+		if f := a.holderFact(h); f != "" {
+			label = spoken(a.L, label, f)
+		}
+	}
+	return label
 }
 
 // onHandTable draws 列表: the filter bar, the table, the selection's bar,
@@ -576,6 +642,7 @@ func (a *App) filterBar(c *ui.Context, all []*store.Task) {
 		chip("computer", a.L.T("onhand.filter.computer"), &tb.filter.Computer, computers)
 		chip("agent", a.L.T("onhand.filter.agent"), &tb.filter.Agent, agents)
 		ui.Spacer(c)
+		a.viewsChip(c, all)
 		by := tb.sort
 		if by == "" {
 			by = "urgency"
@@ -595,7 +662,12 @@ func (a *App) filterBar(c *ui.Context, all []*store.Task) {
 		}
 		if !tb.saving {
 			if a.quietButton(c, "f:save", a.L.T("onhand.view.save"), "", true, 0) {
-				tb.saving, tb.draft, tb.focusName = true, "", true
+				// D676 (research/247 §5.1): at the limit, it says where to remove one.
+				if len(a.S.Views) >= protocol.ViewsMax {
+					c.AddToast(ui.Toast{ID: "views-full", Title: a.L.T("onhand.view.full", protocol.ViewsMax)})
+				} else {
+					tb.saving, tb.draft, tb.focusName = true, "", true
+				}
 			}
 			return
 		}
@@ -660,9 +732,16 @@ func (a *App) bulkAsk(op string, rows []*store.Task, to string) string {
 			return a.L.T("onhand.bulk.ask.drop", n, done)
 		}
 		return a.L.T("onhand.bulk.ask.drop.all", n)
+	// D676 (research/247 §5.3): the finished are named, never moved or reassigned silently.
 	case "move":
+		if done > 0 {
+			return a.L.T("onhand.bulk.ask.move.skip", n-done, to, done)
+		}
 		return a.L.T("onhand.bulk.ask.move", n, to)
 	case "reassign":
+		if done > 0 {
+			return a.L.T("onhand.bulk.ask.reassign.skip", n-done, to, done)
+		}
 		return a.L.T("onhand.bulk.ask.reassign", n, to)
 	}
 	return ""
@@ -780,12 +859,45 @@ func (a *App) sayBulk(c *ui.Context) {
 		case r.Op == "undone":
 			c.AddToast(ui.Toast{ID: "bulk-undo:" + r.BatchID, Title: a.L.T("onhand.bulk.undone", r.Undone), Timeout: UndoWindow})
 		default:
-			c.AddToast(ui.Toast{ID: "bulk:" + r.BatchID, Title: a.L.T("onhand.bulk.said."+r.Op, r.Done), Timeout: UndoWindow, Action: a.L.T("undo.action"), OnAction: func() {
-				a.send(protocol.TaskBulkUndo{T: "task_bulk_undo", BatchID: r.BatchID})
-			}})
+			head, lines, undo := a.bulkSaid(r)
+			tt := ui.Toast{ID: "bulk:" + r.BatchID, Title: head, Description: strings.Join(lines, "\n"), Timeout: UndoWindow}
+			if undo {
+				tt.Action, tt.OnAction = a.L.T("undo.action"), func() {
+					a.send(protocol.TaskBulkUndo{T: "task_bulk_undo", BatchID: r.BatchID})
+				}
+			}
+			c.AddToast(tt)
 		}
 	}
 	a.oh.tbl.done = a.oh.tbl.done[:0]
+}
+
+// bulkSaid is a batch's answer (D676, research/247 §5.3; the web's bulk-said.ts): the head
+// is what was done, else what finishes its round, else that nothing changed; under it, each on its
+// own line, the tasks finishing their round and each group left as it was, with its reason.
+func (a *App) bulkSaid(r protocol.BulkResult) (head string, lines []string, undo bool) {
+	pending := 0
+	if r.Op == "end" {
+		pending = r.Pending
+	}
+	var skips []string
+	for _, g := range r.Skips {
+		if g.N > 0 {
+			skips = append(skips, a.L.N("onhand.bulk.skip."+g.Why, g.N, g.N))
+		}
+	}
+	switch {
+	case r.Done > 0:
+		head = a.L.T("onhand.bulk.said."+r.Op, r.Done)
+		if pending > 0 {
+			lines = append(lines, a.L.N("onhand.bulk.said.pending", pending, pending))
+		}
+	case pending > 0:
+		head = a.L.N("onhand.bulk.said.pending", pending, pending)
+	default:
+		head = a.L.T("onhand.bulk.said.none")
+	}
+	return head, append(lines, skips...), r.Done > 0 || pending > 0
 }
 
 // ---------- the keys ----------

@@ -78,7 +78,19 @@ type BulkResult struct {
 	OK      bool   `json:"ok,omitempty"`
 	Undone  int    `json:"undone,omitempty"`
 	Message string `json:"message,omitempty"`
+	// Skips says why the skipped were left, one group per reason (D676):
+	// finished | idle | busy | imported | refused.
+	Skips []BulkSkipped `json:"skips,omitempty"`
 }
+
+// BulkSkipped is one group of a batch's skipped tasks: the reason and how many.
+type BulkSkipped struct {
+	Why string `json:"why"`
+	N   int    `json:"n"`
+}
+
+// ViewsMax is how many views a person may keep (protocol/src/views.ts VIEWS_MAX).
+const ViewsMax = 40
 
 func decodeBulk(data []byte, f ServerFrame) (ServerFrame, error) {
 	var b BulkResult

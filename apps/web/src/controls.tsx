@@ -1294,7 +1294,17 @@ export function AskText({ text }: { text: string }) {
  * It holds cells, not a title: the columns and their order belong to the list (the shared table
  * row keeps the row, never the table's meaning).
  */
-export function TableRow(p: { at: boolean; selected: boolean; label: string; row?: string; class?: string; onOpen: () => void; onPick?: (e: MouseEvent) => boolean; children: ComponentChildren }) {
+/** D676: how long a finger rests on a row before it picks it (no hover on a phone). */
+export const HOLD_MS = 450;
+
+export function TableRow(p: { at: boolean; selected: boolean; label: string; row?: string; class?: string; onOpen: () => void; onPick?: (e: MouseEvent) => boolean; onHold?: () => void; children: ComponentChildren }) {
+  // D676 (research/247 §5.4): a finger held on a row picks it, as ⌘-click does with a mouse;
+  // the click that follows the hold is the hold's, never an open. A move cancels it (a scroll).
+  const hold = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false });
+  const stop = () => {
+    if (hold.current.timer) clearTimeout(hold.current.timer);
+    hold.current.timer = undefined;
+  };
   return (
     <div
       role="row"
@@ -1303,7 +1313,24 @@ export function TableRow(p: { at: boolean; selected: boolean; label: string; row
       aria-selected={p.selected}
       aria-label={p.label}
       class={`table-row${p.at ? " at" : ""}${p.selected ? " sel" : ""}${p.class ? ` ${p.class}` : ""}`}
+      onPointerDown={
+        p.onHold
+          ? (e) => {
+              if (e.pointerType === "mouse") return;
+              stop();
+              hold.current = { x: e.clientX, y: e.clientY, fired: false, timer: setTimeout(() => ((hold.current.fired = true), (hold.current.timer = undefined), p.onHold?.()), HOLD_MS) };
+            }
+          : undefined
+      }
+      onPointerMove={p.onHold ? (e) => Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8 && stop() : undefined}
+      onPointerUp={p.onHold ? stop : undefined}
+      onPointerCancel={p.onHold ? stop : undefined}
+      onContextMenu={p.onHold ? (e) => hold.current.fired && e.preventDefault() : undefined}
       onClick={(e) => {
+        if (hold.current.fired) {
+          hold.current.fired = false;
+          return;
+        }
         if ((e.target as Element | null)?.closest?.("button, a")) return;
         if (p.onPick?.(e)) return;
         p.onOpen();
@@ -1319,7 +1346,20 @@ export function TableRow(p: { at: boolean; selected: boolean; label: string; row
  * the actions that fit the selection, its one ask in place, and 取消选择 / Clear; the whole bar is
  * the shared control, so every client's many-at-once reads the same.
  */
-export function SelectionBar(p: { label: string; children: ComponentChildren; onClear?: () => void; clearLabel?: string }) {
+export function SelectionBar(p: { label: string; children: ComponentChildren; onClear?: () => void; clearLabel?: string; phone?: boolean }) {
+  // D676 (research/247 §5.4): on a phone the bar stands at the screen's foot over the safe
+  // area: the count and Done on its first row, the actions in a thumb-sized grid under it.
+  if (p.phone)
+    return (
+      <div class="sel-bar phone" role="toolbar" aria-label={p.label}>
+        <div class="sel-bar-head">
+          <b>{p.label}</b>
+          <span class="grow" />
+          {p.onClear && <Btn kind="text" size="sm" class="sel-clear" label={p.clearLabel ?? p.label} onClick={p.onClear} />}
+        </div>
+        {p.children && <div class="sel-bar-acts">{p.children}</div>}
+      </div>
+    );
   return (
     <div class="sel-bar" role="toolbar" aria-label={p.label}>
       <b>{p.label}</b>
