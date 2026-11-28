@@ -219,6 +219,11 @@ func (a *App) mergeAction(c *ui.Context, task *store.Task) {
 	if !finished(task) || !task.CanIntegrate() {
 		return
 	}
+	// D508, D685 fix: the PR the head chip reads decides. A merged or closed PR is never merged
+	// again; an open one only when it is ready (its Go is the person's, as today).
+	if hasPR(task) && !prOffersMerge(task) {
+		return
+	}
 	base := p.BaseBranch
 	if base == "" {
 		base = "main"
