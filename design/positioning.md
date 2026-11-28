@@ -62,10 +62,14 @@ is for, and the trust line under the buttons is what they need.
   is for you if* with *Before / With Ducter*, *For the rest of your day*, where it runs and
   *Everything it can reach*, *It only asks when it matters*, where you reach it, memory, trust,
   open source, *Questions people ask*.
-- **README** opens with the promise and the second line, the lede, the real On hand shot, one
-  install line and *Why it's different*; then *Install*, *What runs where*, *The agents it drives*, *What it can
-  reach*, *How it goes*, *Ducter is for you if* with *Before / With*, *Under the hood*,
-  *Privacy and self-hosting*, *Docs*, *Contributing* and *License*.
+- **README** (D681; its outline supersedes D641's) opens with the promise and the second line, the
+  lede, and the whole-product hero (a Mac and a phone, light and dark, `.github/readme/hero-{light,dark}.webp`);
+  then *How it goes* (the character's faces, second, before any spec), *Why Ducter* (the five
+  things only Ducter can say: attention, one partner for work and life, quiet and open, your
+  agents/plans/computers, one memory), *What it can reach* (twelve clay-art cards with today's
+  facts), *Get it* (one install line, then the other paths), *Ducter is for you if* with
+  *Before / With*, *Under the hood*, *Privacy*, *Docs* (every user-docs link to the site),
+  *Contributing* and *License*.
 - **Docs index** (`docs/README.md`) states the product in the same words, in user terms.
 - **GitHub** (applied by hand after the author approves; nothing in the repo sets it):
   - Description: **the Line** (116 characters). GitHub cuts a long description in lists and
@@ -89,3 +93,6 @@ is for, and the trust line under the buttons is what they need.
 - "Elegant" is shown, never claimed: no adjective about the product's looks in the copy.
 - Only what is built (`design/scenarios.md`); an agent that isn't verified end to end is not
   named (`apps/site/src/lib/agents.ts` holds the list).
+- The public words gate (AGENTS.md) holds every page that meets a visitor first: the core stays
+  on the first screen, value comes before specs (no roster on a first page), and the clay look is
+  kept (pictures are real screens or the app's own art, retaken rather than dropped when stale).

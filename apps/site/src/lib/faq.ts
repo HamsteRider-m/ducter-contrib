@@ -42,7 +42,7 @@ export const homeFaq: Faq[] = [
   {
     q: "Will it bother me all the time?",
     a: "No. Silence means things are going fine. Ducter comes to you when a decision is yours to make, always with a suggested default, and your phone stays quiet from 23:00 to 08:00 unless you change it.",
-    more: { href: "/docs/on-hand", label: "On hand" },
+    more: { href: "/docs/on-hand", label: "Tasks" },
   },
   {
     q: "Can it read my email or calendar?",
