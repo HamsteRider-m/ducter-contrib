@@ -29,7 +29,7 @@ type appearanceState struct {
 // activeThemeID is the theme the window should be in: the one chosen in Look and sound, else
 // Pebble.
 func (a *App) activeThemeID() string {
-	// D-PENDING (D677 part 4): 试试 / Try it wears a look for a moment, nothing installed.
+	// D678 (D677 part 4): 试试 / Try it wears a look for a moment, nothing installed.
 	if tr := a.market.try; tr != nil {
 		return "try:" + tr.id
 	}

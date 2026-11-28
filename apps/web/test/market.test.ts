@@ -1,4 +1,4 @@
-// D-PENDING (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace. The head
+// D678 (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace. The head
 // counts what is installed and what the official repository still has; the shelves, the cards and
 // their trust marks, the touches line, Try it, the consent sheet's 它会 / 它不会, the states (locked,
 // withdrawn, the repository unreachable), and the words in both tables. The Mac's

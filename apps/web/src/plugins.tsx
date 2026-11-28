@@ -17,7 +17,7 @@ export const TH: {
   frame?: Extract<ThemesServerFrame, { t: "themes" }>;
   consent: Record<string, boolean>;
   busy: Record<string, boolean>;
-  /** D-PENDING (D677 part 4): a look is being tried on Plugins; the home's frames don't undo it. */
+  /** D678 (D677 part 4): a look is being tried on Plugins; the home's frames don't undo it. */
   trying?: boolean;
   /** Plugins' own reading of a theme answer (an install that failed says why on its card). */
   answer?: (f: Extract<ThemesServerFrame, { t: "theme_answer" }>) => void;
@@ -184,7 +184,7 @@ export function pluginsSay(): string {
   return MARKET.say?.() ?? "";
 }
 
-/** D-PENDING (D677 part 4): Settings › 插件 / Plugins is the marketplace (market.tsx), which
+/** D678 (D677 part 4): Settings › 插件 / Plugins is the marketplace (market.tsx), which
  *  registers itself here so this module (read by Look and sound) never imports it back. */
 export const MARKET: { say?: () => string; pane?: () => preact.JSX.Element } = {};
 

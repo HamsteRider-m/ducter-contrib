@@ -116,7 +116,7 @@ import artAbPhone from "../../../apps/web/static/art/ab_phone.webp" with { type:
 import artSetAutofill from "../../../apps/web/static/art/set_autofill.webp" with { type: "file" };
 import artSetChats from "../../../apps/web/static/art/set_chats.webp" with { type: "file" }; // D283
 import artSetTodos from "../../../apps/web/static/art/set_todos.webp" with { type: "file" }; // D348
-import artSetPlugins from "../../../apps/web/static/art/set_plugins.webp" with { type: "file" }; // D-PENDING (D677 part 4)
+import artSetPlugins from "../../../apps/web/static/art/set_plugins.webp" with { type: "file" }; // D678 (D677 part 4)
 import artPileBig from "../../../apps/web/static/art/pile_big.webp" with { type: "file" }; // D359
 import artPileMid from "../../../apps/web/static/art/pile_mid.webp" with { type: "file" };
 import artPileSmall from "../../../apps/web/static/art/pile_small.webp" with { type: "file" };

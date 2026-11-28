@@ -1635,7 +1635,7 @@ func (a *App) keyCaps(c *ui.Context, key string, items [][2]string) {
 	})
 }
 
-// ---------- Plugins: the card, the clay fill and the try bar (D-PENDING, D677 part 4) ----------
+// ---------- Plugins: the card, the clay fill and the try bar (D678, D677 part 4) ----------
 
 // plugCard is what one Plugins card says (the web's PluginCard props): its art on the stage, its
 // name, one plain line of what it does, its trust mark, one literal line of what it touches, and its

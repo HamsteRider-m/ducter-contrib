@@ -257,7 +257,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         problem = "needs_newer";
         detail = manifest.ducter;
       }
-      // D-PENDING (D677 part 4): a copy Ducter made (git or a repository) is pinned by its hash;
+      // D678 (D677 part 4): a copy Ducter made (git or a repository) is pinned by its hash;
       // files that changed after that are locked, never read or worn. An author's own folder
       // changes freely.
       if (record.kind !== "folder" && record.hash && contentHash(record.dir) !== record.hash) {

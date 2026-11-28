@@ -1,4 +1,4 @@
-// D-PENDING (D677 part 4): after an install from Settings › 插件 / Plugins the partner says one
+// D678 (D677 part 4): after an install from Settings › 插件 / Plugins the partner says one
 // line in the conversation instead of a toast (D296's word after a change, said where the person
 // will read it next). The words are tables (D292), both languages designed together.
 import { fill, words, type LangTag } from "@ducter/protocol/src/lang.ts";

@@ -469,7 +469,7 @@ export function Repositories() {
 }
 
 /** Settings › 导入 / Import: the lede, the installed rows and what they brought in; what else can be
- *  brought in, and the repositories, are on Plugins (D-PENDING, D677 part 4). */
+ *  brought in, and the repositories, are on Plugins (D678, D677 part 4). */
 export function ImportSettings() {
   useEffect(() => {
     // A removal's line belongs to the visit it happened in; a later visit starts from what is true now.
@@ -491,7 +491,7 @@ export function ImportSettings() {
           {IM.notice}
         </p>
       )}
-      {/* D-PENDING (D677 part 4): what can be brought in, and the repositories, live in Plugins now. */}
+      {/* D678 (D677 part 4): what can be brought in, and the repositories, live in Plugins now. */}
       <p class="g-note import-to-plugins">
         <span>{t("imports.more.plugins")}</span>
         <TextLink label={t("imports.more.plugins.go")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />

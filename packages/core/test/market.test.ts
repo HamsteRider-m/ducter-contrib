@@ -1,4 +1,4 @@
-// D-PENDING (D677 part 4): Settings › 插件 / Plugins as a marketplace. The repositories offer looks
+// D678 (D677 part 4): Settings › 插件 / Plugins as a marketplace. The repositories offer looks
 // as well as importers: a look comes with its resolved tokens (the card's mini-window and 试试 /
 // Try it), a folder that doesn't hash to its pin is offered locked, an installed plugin its
 // repository stopped listing is withdrawn, and a newer version of an installed look is an update.

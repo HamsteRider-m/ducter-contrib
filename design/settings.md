@@ -1188,13 +1188,13 @@ list in a `textBlock`.
   most 256 KB; the host checks the path, the bytes and the size, and sends one data URL. Web and
   Mac draw it in the same clay tile as an app with a faithful mark (D622); a missing or bad icon
   keeps the letter tile.
-- **What can be brought in lives on Plugins (D-PENDING, D677 part 4).** D670's quiet Available list
+- **What can be brought in lives on Plugins (D678, D677 part 4).** D670's quiet Available list
   under the installed rows moved to 插件 / Plugins' **带进来 / Importers** shelf (below): each plugin a
   card, detected apps first, locked when its files don't hash to the index's pin. Import keeps the
   installed rows and ends with **想从别的 app 带进来？插件里有。 / Another app to bring in? Plugins has
   them.** and **去插件 ›**. A source that can't be read still says **读不到这个仓库 / That repository
   can't be reached** on its repository row, never a silent empty shelf.
-- **插件仓库 / Plugin repositories** (drawn at the foot of Plugins since D-PENDING). The official repository as one quiet row (its URL, **{n} 个
+- **插件仓库 / Plugin repositories** (drawn at the foot of Plugins since D678). The official repository as one quiet row (its URL, **{n} 个
   插件 / {n} plugins**), the person's sources with **删掉这个仓库 / Remove this repository** (it asks
   once; installed plugins stay), and the one field that adds another: **仓库地址 / Repository
   address**, **加进来 / Add it**. Adding doesn't install anything; its plugins appear under
@@ -1375,7 +1375,7 @@ To-do sources' (it needs its own art, D53); 飞书 / Lark's tile is the letter f
 wrap before its measure word (**2 / 个密钥**); a long Obsidian vault name wraps inside its brackets;
 the update card's lone ring on Your devices reads as a choice.
 
-## 插件 / Plugins as a marketplace (D-PENDING, D677 part 4, research/249)
+## 插件 / Plugins as a marketplace (D678, D677 part 4, research/249)
 
 The author's screenshot (`user-1`): 插件 was one Pebble row wrapped in five sentences, 待办来源's clay on
 the rail, and **怎么装 ›** leading to a CLI page, while what could be added sat under Import as rows.

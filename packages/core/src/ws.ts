@@ -2530,7 +2530,7 @@ export function createWsHandler(deps: WsDeps) {
         if (f.t === "import_install") {
           const source = typeof f.source === "string" ? f.source : "";
           const id = typeof f.id === "string" ? f.id : "";
-          // D-PENDING (D677 part 4): Plugins' consent sheet already had the yes: keep it and bring them in.
+          // D678 (D677 part 4): Plugins' consent sheet already had the yes: keep it and bring them in.
           const yes = f.consent === true ? { online: f.online === true } : undefined;
           const r = await imp.install(source, id, yes);
           send(ws, { t: "import_answer", id, op: yes ? "consent" : "install", ok: r.ok, ...(r.error ? { error: r.error } : {}), ...(r.needsConsent ? { needsConsent: true } : {}), ...(r.threads ? { threads: r.threads } : {}), ...(r.messages ? { messages: r.messages } : {}) });
@@ -2587,7 +2587,7 @@ export function createWsHandler(deps: WsDeps) {
           return send(ws, { t: "themes", ...th.view() });
         }
         const id = typeof f.id === "string" ? f.id : "";
-        // D-PENDING (D677 part 4): Plugins' 装上 / Install or 留着 / Keep on a look a repository
+        // D678 (D677 part 4): Plugins' 装上 / Install or 留着 / Keep on a look a repository
         // lists: install at the pin, keep the consent (a look reads nothing; its card said so), wear
         // it, and the partner says so once in the conversation.
         if (f.t === "theme_install") {

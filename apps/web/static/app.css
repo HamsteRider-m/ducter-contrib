@@ -26842,7 +26842,7 @@ button.fd-link,
 .theme-consent p { margin: 0 0 var(--s2); }
 .theme-consent .row { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
 
-/* D-PENDING (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace.
+/* D678 (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace.
    Shelves of art-first cards in a grid (about 220 wide on a wide screen, two columns on a phone,
    one under 340); the card's top is the work itself; the try bar floats at the window's foot. */
 @media (min-width: 700px) {

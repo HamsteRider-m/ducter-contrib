@@ -78,10 +78,10 @@ export interface ImportSources {
   remove(id: ImportSourceId): ImportAnswer;
   /** 更新 / Update an added source; a widened read list asks again. */
   update(id: ImportSourceId): Promise<ImportAnswer>;
-  /** Install a plugin the sources list (Bring them in opens its consent card next). D-PENDING
+  /** Install a plugin the sources list (Bring them in opens its consent card next). D678
    *  (D677 part 4): with `consent`, the yes was said on Plugins' sheet: keep it and bring them in. */
   install(sourceId: string, id: ImportSourceId, consent?: { online: boolean }): Promise<ImportAnswer>;
-  /** D-PENDING (D677 part 4): install (or update) a look a repository lists. */
+  /** D678 (D677 part 4): install (or update) a look a repository lists. */
   installLook(sourceId: string, id: string): Promise<import("../plugins/theme.ts").ThemeAnswer>;
   /** 加一个插件仓库 / Add a plugin repository. */
   addSource(url: string): { ok: boolean; id?: string; error?: string; detail?: string };
@@ -157,7 +157,7 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
     });
   plugins.onChange(changed);
   repositories.onChange(changed);
-  // D-PENDING (D677 part 4): a look installed or removed moves it on or off Plugins' shelf.
+  // D678 (D677 part 4): a look installed or removed moves it on or off Plugins' shelf.
   d.theme?.onChange(changed);
 
   let lookedAt = 0;

@@ -1,4 +1,4 @@
-// D670: a demo core for Settings › 导入 / Import's plugin-repository shots, and D-PENDING (D677
+// D670: a demo core for Settings › 导入 / Import's plugin-repository shots, and D678 (D677
 // part 4) for Settings › 插件 / Plugins as a marketplace. The official repository is built from the
 // local copy of the official plugin repository (`.plugins-repo/repo`, every plugin its index lists,
 // read as data) in a temporary folder; a person's repository carries one online reader so the

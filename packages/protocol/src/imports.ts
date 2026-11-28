@@ -115,12 +115,12 @@ export interface ImportAvailable {
   /** The official index lists this exact version and hash. */
   reviewed: boolean;
   icon?: string;
-  /** D-PENDING (D677 part 4): the files at the index's path don't hash to what the index pinned,
+  /** D678 (D677 part 4): the files at the index's path don't hash to what the index pinned,
    *  so the card is locked and nothing installs. */
   problem?: "hash_mismatch";
 }
 
-/** D-PENDING (D677 part 4): one look a repository lists that isn't installed, for Plugins' 外观 /
+/** D678 (D677 part 4): one look a repository lists that isn't installed, for Plugins' 外观 /
  *  Looks shelf. A look is token data only, so its resolved tokens come with it: the card draws a
  *  live mini-window in them, and 试试 / Try it wears them for a moment before anything installs. */
 export interface ImportAvailableLook {
@@ -151,12 +151,12 @@ export interface ImportsView {
   repositories?: ImportRepository[];
   /** D670: the quiet Available list under the installed rows, detected apps first. */
   available?: ImportAvailable[];
-  /** D-PENDING (D677 part 4): the looks the repositories list that aren't installed. */
+  /** D678 (D677 part 4): the looks the repositories list that aren't installed. */
   looks?: ImportAvailableLook[];
-  /** D-PENDING: installed plugins (any kind) whose repository was read and no longer lists them:
+  /** D678: installed plugins (any kind) whose repository was read and no longer lists them:
    *  撤下了 / Withdrawn. They keep working and get no newer version. */
   withdrawn?: string[];
-  /** D-PENDING: installed looks whose repository lists a newer version (id → that version). */
+  /** D678: installed looks whose repository lists a newer version (id → that version). */
   lookUpdates?: Record<string, string>;
   /**
    * The one line Past tasks may show under 也在这台电脑上 / Also on this computer, while a source is
@@ -176,7 +176,7 @@ export type ImportsClientFrame =
   | { t: "import_source_add"; url: string }
   | { t: "import_source_remove"; id: string }
   // D670: Bring them in on an Available row: install at the index's pin, then its consent card.
-  // D-PENDING (D677 part 4): from Plugins' consent sheet the yes was already said, so `consent`
+  // D678 (D677 part 4): from Plugins' consent sheet the yes was already said, so `consent`
   // keeps it and brings them in at once (`online` is the sheet's second, explicit line).
   | { t: "import_install"; source: string; id: ImportSourceId; consent?: boolean; online?: boolean }
   // 再带一次 / Bring in again: run a consented source now.

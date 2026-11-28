@@ -56,7 +56,7 @@ func TestImportAddsARepositoryFromTheSharedAddRow(t *testing.T) {
 	app, _ := iaApp(t, i18n.ZH)
 	plugins := 2
 	app.S.Imports = &protocol.ImportsFrame{Repositories: []protocol.ImportRepository{{ID: "official", URL: "https://github.com/wey-gu/ducter-plugins", Official: true, Plugins: &plugins}}}
-	tt := renderTab(t, app, TabPlugins) // D-PENDING (D677 part 4): the repositories live in Plugins now
+	tt := renderTab(t, app, TabPlugins) // D678 (D677 part 4): the repositories live in Plugins now
 	if _, ok := tt.Find("加一个插件仓库"); !ok {
 		t.Fatalf("Plugins has no 加一个插件仓库")
 	}

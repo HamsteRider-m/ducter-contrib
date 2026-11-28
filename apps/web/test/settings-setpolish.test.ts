@@ -10,7 +10,7 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 
 test("Plugins' head is what is installed, never what the pane is for", async () => {
-  // D-PENDING (D677 part 4): the head counts every installed plugin and what the official
+  // D678 (D677 part 4): the head counts every installed plugin and what the official
   // repository still has (apps/web/test/market.test.ts); with nothing read yet it is Pebble's line.
   const { A } = await import("../src/app.ts");
   const { TH, pluginsSay } = await import("../src/plugins.tsx");
@@ -53,7 +53,7 @@ test("Import: the head is what was brought in; what else can be brought in lives
   IM.frame = undefined;
   const pane = src("imports.tsx");
   expect(pane).not.toContain("import-lede");
-  // D-PENDING (D677 part 4): the Available group moved to Plugins; Import links there.
+  // D678 (D677 part 4): the Available group moved to Plugins; Import links there.
   expect(pane).not.toContain('<h3>{t("imports.avail.title")}</h3>');
   expect(pane).toContain('t("imports.more.plugins.go")');
   // The repositories are the same group, drawn on Plugins now.

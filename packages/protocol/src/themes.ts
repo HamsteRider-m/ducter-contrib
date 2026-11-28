@@ -16,10 +16,10 @@ export interface ThemeRow {
   active: boolean;
   reviewed: boolean;
   unreviewed: boolean;
-  /** D-PENDING (D677 part 4): hash_mismatch — its files changed after they were pinned. */
+  /** D678 (D677 part 4): hash_mismatch — its files changed after they were pinned. */
   problem?: "broken" | "needs_newer" | "contrast" | "hash_mismatch";
   detail?: string;
-  /** D-PENDING (D677 part 4): the manifest's one plain line, for Plugins' card. */
+  /** D678 (D677 part 4): the manifest's one plain line, for Plugins' card. */
   summary?: { en: string; zh?: string };
   /** Installed from Ducter's official repository (the card's 官方 / Official mark). */
   official?: boolean;
@@ -45,7 +45,7 @@ export type ThemesClientFrame =
   | { t: "theme_consent"; id: string }
   // 删掉这个主题 / Remove this theme (a removal reverts to Pebble).
   | { t: "theme_remove"; id: string }
-  // D-PENDING (D677 part 4): Plugins' 装上 / Install (or 留着 / Keep after 试试 / Try it) on a look a
+  // D678 (D677 part 4): Plugins' 装上 / Install (or 留着 / Keep after 试试 / Try it) on a look a
   // repository lists: install at the index's pin, keep the consent (a look reads nothing; the card
   // said so), and wear it. On an installed look whose repository lists a newer version, it updates.
   | { t: "theme_install"; source: string; id: string };

@@ -99,7 +99,7 @@ export interface AvailablePlugin {
   detected: boolean;
   reviewed: boolean;
   icon?: string;
-  /** D-PENDING (D677 part 4): its files don't hash to the index's pin; locked. */
+  /** D678 (D677 part 4): its files don't hash to the index's pin; locked. */
   problem?: "hash_mismatch";
 }
 
@@ -113,7 +113,7 @@ export interface RepositoriesView {
     plugins?: number;
   }[];
   available: AvailablePlugin[];
-  /** D-PENDING (D677 part 4): the looks the sources list that aren't installed. */
+  /** D678 (D677 part 4): the looks the sources list that aren't installed. */
   looks: ImportAvailableLook[];
   /** Installed plugins (any kind) whose repository was read and no longer lists them. */
   withdrawn: string[];
@@ -450,7 +450,7 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
     return out.sort((a, b) => Number(!!a.problem) - Number(!!b.problem) || Number(b.detected) - Number(a.detected) || a.app.localeCompare(b.app));
   }
 
-  /** D-PENDING (D677 part 4): the looks every source lists that aren't installed, each with its
+  /** D678 (D677 part 4): the looks every source lists that aren't installed, each with its
    *  resolved tokens so the card can draw it and Try it can wear it. A folder whose files don't
    *  hash to the index's pin is listed locked (hash_mismatch), never offered. */
   function looksNow(): ImportAvailableLook[] {

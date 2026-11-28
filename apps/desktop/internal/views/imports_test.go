@@ -232,7 +232,7 @@ func TestImportOnlineNeedsTheSecondTick(t *testing.T) {
 }
 
 func TestImportAvailableAndRepositories(t *testing.T) {
-	// D-PENDING (D677 part 4): what can come in and the repositories moved to 插件 / Plugins.
+	// D678 (D677 part 4): what can come in and the repositories moved to 插件 / Plugins.
 	app, sent, tt := importApp(t, i18n.ZH)
 	L := app.L
 	app.openTab(TabPlugins)

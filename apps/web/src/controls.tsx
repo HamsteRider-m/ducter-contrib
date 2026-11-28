@@ -21,7 +21,7 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
 export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; busy?: boolean; fill?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
-  // its words, and it takes no tap until what it started answers. D-PENDING (D677 part 4): fill,
+  // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
   // an install's short clay fill instead of the spinner: the accent rises across the button
   // under a second and holds until the answer (still under reduced motion: only the words).
   return (
@@ -1392,7 +1392,7 @@ export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   );
 }
 
-/** D-PENDING (D677 part 4): a plugin as an art-first clay card on Settings › 插件 / Plugins. The
+/** D678 (D677 part 4): a plugin as an art-first clay card on Settings › 插件 / Plugins. The
  *  top is the work itself (a look's live mini-window in its own tokens, an importer's app meeting
  *  Ducter's clay); then its name in the display face, one plain line of what it does, its facts
  *  (the trust mark), one literal line of what it touches, and its state at the foot. locked: its
@@ -1418,7 +1418,7 @@ export function PluginCard(p: { id?: string; name: string; art: ComponentChildre
   );
 }
 
-/** D-PENDING (D677 part 4): 试试 / Try it's bar: a floating clay pill at the window's foot while a
+/** D678 (D677 part 4): 试试 / Try it's bar: a floating clay pill at the window's foot while a
  *  look is worn for a moment, its mark, what is being tried and that nothing is installed yet, a
  *  track that drains over the try, and 换回 {look} / 留着. The Mac's `tryBar`. */
 export function TryBar(p: { mark: ComponentChildren; title: string; note: string; ms: number; back: string; keep: string; onBack: () => void; onKeep: () => void }) {

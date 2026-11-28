@@ -1,4 +1,4 @@
-// D-PENDING (D677 part 4, research/249): Settings › 插件 / Plugins as a clay marketplace, with
+// D678 (D677 part 4, research/249): Settings › 插件 / Plugins as a clay marketplace, with
 // Import's available list folded in. The head says what is installed and what the official
 // repository has; 全部 / 装了的 / 可以装的; a shelf per kind (外观 / Looks, 带进来 / Importers, and
 // 页面 / Pages and 连接 / Connectors still coming); art-first cards with a trust mark and a literal line

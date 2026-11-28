@@ -198,7 +198,7 @@ func (a *App) importsPanel(c *ui.Context) {
 	if a.imports.notice != "" {
 		uiText(c.Key("import-notice"), a.imports.notice).FontSize(a.T.SM).LineHeight(a.leading(1.5)).TextColor(a.T.InkMuted).Padding(0, a.T.S5).Role(ui.RoleStatus)
 	}
-	// D-PENDING (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins.
+	// D678 (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins.
 	ui.Row(c.Key("imports-more")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, t.S5).Children(func() {
 		uiText(c.Key("words"), a.L.T("imports.more.plugins")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 		if a.quietLink(c, "imports-more-go", a.L.T("imports.more.plugins.go"), a.L.T("imports.more.plugins.go")) {

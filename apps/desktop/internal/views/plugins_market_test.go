@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (D677 part 4): Plugins as a clay marketplace. The fixture is the local copy of the
+// D678 (D677 part 4): Plugins as a clay marketplace. The fixture is the local copy of the
 // official plugin repository (.plugins-repo/repo), read as data: every plugin its index lists, its
 // manifest, Midnight's theme.json and each importer's own icon. No app is named here.
 

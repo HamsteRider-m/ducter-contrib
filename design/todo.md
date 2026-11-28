@@ -99,7 +99,7 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
-- [ ] **插件 / Plugins' own clay** (D-PENDING, D677 part 4). The rail shows an interim composed from the clay
+- [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
   Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into
   its slot; a clay cartridge clicking in; a little shelf with three objects; a gift box opening; a stitched
@@ -107,7 +107,7 @@ line.
   with `alpha/slot_empty.png`, `alpha/set_chats.png` and `alpha/set_autofill.png` as references
   (`design/art/assets/batch_plugins.json`, cut with `tools/cut.swift`, 256 for the Mac, a 128 webp for the
   web). Trigger: the next art batch.
-- [ ] **A look's card at full fidelity** (D-PENDING). The mini-window draws a look's colours; its shape,
+- [ ] **A look's card at full fidelity** (D678). The mini-window draws a look's colours; its shape,
   depth and motion are carried but not drawn, as the clients don't overlay them yet (D673). Trigger: the
   shared token-table work that applies a theme's shape and motion.
 - [ ] **Pages and connectors on Plugins' shelves** are ghost cards (快有了). Trigger: research/248 phase 2's
