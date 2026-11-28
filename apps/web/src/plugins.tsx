@@ -2,7 +2,7 @@
 // themes with a live preview tile each, and 换回 Pebble / Back to Pebble is always one tap away.
 // The same rows appear in Settings › 插件 / Plugins. The consent card says the host's own literal
 // lines, one fact each (D291). Each tile shows its own theme in the paper the window is in now.
-import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow } from "@ducter/protocol";
+import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow, type ThemeTokens } from "@ducter/protocol";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
@@ -17,21 +17,41 @@ export const TH: {
   frame?: Extract<ThemesServerFrame, { t: "themes" }>;
   consent: Record<string, boolean>;
   busy: Record<string, boolean>;
+  /** D678 (D677 part 4): a look is being tried on Plugins; the home's frames don't undo it. */
+  trying?: boolean;
+  /** Plugins' own reading of a theme answer (an install that failed says why on its card). */
+  answer?: (f: Extract<ThemesServerFrame, { t: "theme_answer" }>) => void;
 } = { consent: {}, busy: {} };
 
+/** Puts a look on the whole window, with a short cross-fade of the colours (none under reduced
+ *  motion: the swap is instant). */
+export function wear(tokens: ThemeTokens | null) {
+  const root = typeof document !== "undefined" ? document.documentElement : undefined;
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (root && !still) {
+    root.classList.add("theme-fade");
+    setTimeout(() => root.classList.remove("theme-fade"), 420);
+  }
+  applyThemeTokens(tokens);
+}
+
 function applyActive(f: ThemesView) {
+  if (TH.trying) return;
   const active = f.themes.find((r) => r.id === f.active);
   applyThemeTokens(active?.theme?.tokens ?? null);
 }
 
 function onThemesFrame(f: ThemesServerFrame) {
   if (f.t === "themes") {
+    const was = TH.frame?.active;
     TH.frame = f;
-    applyActive(f);
+    if (was && was !== f.active && !TH.trying) wear(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null);
+    else applyActive(f);
     A.changed();
     return;
   }
   delete TH.busy[f.id];
+  TH.answer?.(f);
   A.changed();
 }
 
@@ -161,25 +181,21 @@ export function LookThemes() {
 
 /** What is true on Plugins now (D475: the head is the state, never what the pane is for). */
 export function pluginsSay(): string {
-  const f = TH.frame;
-  if (!f) return "";
-  const n = f.themes.length;
-  if (n === 0) return t("say.plugins.none");
-  return n === 1 ? t("say.plugins.one", activeThemeName()) : t("say.plugins.n", n, activeThemeName());
+  return MARKET.say?.() ?? "";
 }
 
-/** Settings › 插件 / Plugins: the head says what is installed (PaneSays); what plugins may do is
- *  the pane's note; then the looks, Pebble first, with a way to add one when there are none. */
+/** D678 (D677 part 4): Settings › 插件 / Plugins is the marketplace (market.tsx), which
+ *  registers itself here so this module (read by Look and sound) never imports it back. */
+export const MARKET: { say?: () => string; pane?: () => preact.JSX.Element } = {};
+
 export function PluginsSettings() {
   useEffect(() => {
-    if (A.S.welcomed) A.send({ t: "themes" });
+    if (A.S.welcomed) {
+      A.send({ t: "themes" });
+      A.send({ t: "imports" });
+    }
   }, [A.S.welcomed]);
-  const f = TH.frame;
-  if (!f) return <Waiting text={t("imports.state.looking")} />;
-  return (
-    <>
-      <p class="small lede-note">{t("plugins.lede")}</p>
-      <ThemesGroup foot title="plugins.theme.group" />
-    </>
-  );
+  const Pane = MARKET.pane;
+  if (!TH.frame || !Pane) return <Waiting text={t("imports.state.looking")} />;
+  return <Pane />;
 }

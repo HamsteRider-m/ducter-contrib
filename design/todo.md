@@ -99,10 +99,19 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
-- [ ] **插件 / Plugins' own clay.** It borrows To-do sources' note page; it needs its own through D53's art
-  process (a look, not a list). Trigger: the next art batch.
-- [ ] **Adding a look from inside Ducter.** Today the empty state points at the docs (`ducter plugin add`).
-  Trigger: the official index lists looks the way Import's Available lists readers.
+- [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
+  set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
+  Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into
+  its slot; a clay cartridge clicking in; a little shelf with three objects; a gift box opening; a stitched
+  patch sewn on), each mapped with its false implications, the rubric, naive raters, then one generation
+  with `alpha/slot_empty.png`, `alpha/set_chats.png` and `alpha/set_autofill.png` as references
+  (`design/art/assets/batch_plugins.json`, cut with `tools/cut.swift`, 256 for the Mac, a 128 webp for the
+  web). Trigger: the next art batch.
+- [ ] **A look's card at full fidelity** (D678). The mini-window draws a look's colours; its shape,
+  depth and motion are carried but not drawn, as the clients don't overlay them yet (D673). Trigger: the
+  shared token-table work that applies a theme's shape and motion.
+- [ ] **Pages and connectors on Plugins' shelves** are ghost cards (快有了). Trigger: research/248 phase 2's
+  `ui` kind and the connector kind.
 - [ ] **飞书 / Lark's mark** on Chat apps is the letter fallback. Trigger: its brand mark in `brand.tsx`'s set.
 - [ ] **A zh count never wraps before its measure word** (**2 / 个密钥** on Passwords & cards' head at 390), in
   `keepClauses` on both clients.

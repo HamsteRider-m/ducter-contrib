@@ -62,7 +62,7 @@ test("the row's state: brought in when, what's new, or why not", async () => {
   expect(stateWords(row() as never)).toBe("Installed");
 });
 
-test("the Available list is a quiet row per plugin: its source, its check, detected first", async () => {
+test("what can be brought in is a card per plugin on Plugins: its trust mark, detected first (D678, D677 part 4)", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   A.L = strings("zh");
@@ -74,15 +74,15 @@ test("the Available list is a quiet row per plugin: its source, its check, detec
       { id: "lody", app: "Lody", name: "Lody", version: "0.1.0", commit: "aaaa", hash: "bbbb", source: "official", sourceUrl: "https://github.com/wey-gu/ducter-plugins", sourceName: "wey-gu/ducter-plugins", official: true, reads: ["~/.lody/**"], uses: [], online: false, detected: true, reviewed: true },
     ],
   });
-  const pane = src("../src/imports.tsx");
-  expect(pane).toContain("f.available");
-  expect(pane).toContain("<AvailableRow");
-  expect(pane).toContain('t("imports.avail.detected")');
-  expect(pane).toContain('t("imports.avail.official")');
-  // Two lines: the source short name (the URL is only the tooltip and the ⋯).
-  expect(pane).toContain("a.sourceName");
-  expect(pane).toContain('title={a.sourceUrl}');
-  expect(pane).toContain("<MenuHead");
+  // Import itself no longer lists them; it links to Plugins.
+  expect(src("../src/imports.tsx")).not.toContain("<AvailableRow");
+  expect(src("../src/imports.tsx")).toContain('t("imports.more.plugins.go")');
+  const market = src("../src/market.tsx");
+  expect(market).toContain("im?.available");
+  expect(market).toContain("<OfferedImporterCard");
+  expect(market).toContain('t("imports.avail.detected")');
+  // The repository's address is the ⋯'s head on an installed card, never the card's words.
+  expect(market).toContain("<MenuHead");
   expect(IM.frame?.available?.[0]?.app).toBe("Lody");
 });
 

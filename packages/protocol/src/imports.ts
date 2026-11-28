@@ -115,6 +115,33 @@ export interface ImportAvailable {
   /** The official index lists this exact version and hash. */
   reviewed: boolean;
   icon?: string;
+  /** D678 (D677 part 4): the files at the index's path don't hash to what the index pinned,
+   *  so the card is locked and nothing installs. */
+  problem?: "hash_mismatch";
+}
+
+/** D678 (D677 part 4): one look a repository lists that isn't installed, for Plugins' 外观 /
+ *  Looks shelf. A look is token data only, so its resolved tokens come with it: the card draws a
+ *  live mini-window in them, and 试试 / Try it wears them for a moment before anything installs. */
+export interface ImportAvailableLook {
+  id: string;
+  name: { en: string; zh?: string };
+  /** The manifest's one plain line of what it is, both languages when it wrote them. */
+  summary?: { en: string; zh?: string };
+  author?: string;
+  version: string;
+  commit: string;
+  hash: string;
+  source: string;
+  sourceUrl: string;
+  sourceName: string;
+  official: boolean;
+  reviewed: boolean;
+  /** The resolved theme (missing tokens already Pebble's); absent when it can't be read. */
+  theme?: import("./theme.ts").ThemeManifest;
+  /** Locked: its files don't match the index (hash_mismatch); it can't be read (broken); its
+   *  contrast is under the floor (contrast); it needs a newer Ducter (needs_newer). */
+  problem?: "hash_mismatch" | "broken" | "contrast" | "needs_newer";
 }
 
 /** What Settings › Import and Past tasks read, one frame, kept current on every change. */
@@ -124,6 +151,13 @@ export interface ImportsView {
   repositories?: ImportRepository[];
   /** D670: the quiet Available list under the installed rows, detected apps first. */
   available?: ImportAvailable[];
+  /** D678 (D677 part 4): the looks the repositories list that aren't installed. */
+  looks?: ImportAvailableLook[];
+  /** D678: installed plugins (any kind) whose repository was read and no longer lists them:
+   *  撤下了 / Withdrawn. They keep working and get no newer version. */
+  withdrawn?: string[];
+  /** D678: installed looks whose repository lists a newer version (id → that version). */
+  lookUpdates?: Record<string, string>;
   /**
    * The one line Past tasks may show under 也在这台电脑上 / Also on this computer, while a source is
    * detected and not brought in yet. Once per source per computer; after 先不 it waits for the person
@@ -142,7 +176,9 @@ export type ImportsClientFrame =
   | { t: "import_source_add"; url: string }
   | { t: "import_source_remove"; id: string }
   // D670: Bring them in on an Available row: install at the index's pin, then its consent card.
-  | { t: "import_install"; source: string; id: ImportSourceId }
+  // D678 (D677 part 4): from Plugins' consent sheet the yes was already said, so `consent`
+  // keeps it and brings them in at once (`online` is the sheet's second, explicit line).
+  | { t: "import_install"; source: string; id: ImportSourceId; consent?: boolean; online?: boolean }
   // 再带一次 / Bring in again: run a consented source now.
   | { t: "import_run"; id: ImportSourceId }
   // 删掉这个来源 / Remove this source: hide what it brought in (the row asked once, in place).

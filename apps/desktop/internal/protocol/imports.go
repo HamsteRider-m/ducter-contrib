@@ -96,6 +96,27 @@ type ImportAvailable struct {
 	Detected   bool        `json:"detected,omitempty"`
 	Reviewed   bool        `json:"reviewed,omitempty"`
 	Icon       string      `json:"icon,omitempty"`
+	// D678 (D677 part 4): "hash_mismatch" locks the card.
+	Problem string `json:"problem,omitempty"`
+}
+
+// ImportAvailableLook is one look a repository lists that isn't installed (Plugins' 外观 shelf),
+// with its resolved tokens for the card's mini-window and 试试 / Try it (D678, D677 part 4).
+type ImportAvailableLook struct {
+	ID         string         `json:"id"`
+	Name       ThemeName      `json:"name"`
+	Summary    *ThemeName     `json:"summary,omitempty"`
+	Author     string         `json:"author,omitempty"`
+	Version    string         `json:"version"`
+	Commit     string         `json:"commit"`
+	Hash       string         `json:"hash"`
+	Source     string         `json:"source"`
+	SourceURL  string         `json:"sourceUrl"`
+	SourceName string         `json:"sourceName,omitempty"`
+	Official   bool           `json:"official,omitempty"`
+	Reviewed   bool           `json:"reviewed,omitempty"`
+	Theme      *ThemeManifest `json:"theme,omitempty"`
+	Problem    string         `json:"problem,omitempty"`
 }
 
 // ImportUpdate is a newer pinned commit or content for an added source.
@@ -118,7 +139,12 @@ type ImportsFrame struct {
 	// D670: the repositories and the quiet Available list under the installed rows.
 	Repositories []ImportRepository `json:"repositories,omitempty"`
 	Available    []ImportAvailable  `json:"available,omitempty"`
-	Offer        *ImportOffer       `json:"offer,omitempty"`
+	// D678 (D677 part 4): the looks on offer, installed plugins a repository withdrew, and
+	// installed looks with a newer version (id → version).
+	Looks       []ImportAvailableLook `json:"looks,omitempty"`
+	Withdrawn   []string              `json:"withdrawn,omitempty"`
+	LookUpdates map[string]string     `json:"lookUpdates,omitempty"`
+	Offer       *ImportOffer          `json:"offer,omitempty"`
 	// import_answer
 	Op       string `json:"op"`
 	OK       bool   `json:"ok"`
@@ -169,6 +195,9 @@ type ImportInstallReq struct {
 	T      string `json:"t"` // "import_install"
 	Source string `json:"source"`
 	ID     string `json:"id"`
+	// D678 (D677 part 4): the yes said on Plugins' consent sheet; bring them in at once.
+	Consent bool `json:"consent,omitempty"`
+	Online  bool `json:"online,omitempty"`
 }
 
 // ImportRunReq is 再带一次 / Bring in again.

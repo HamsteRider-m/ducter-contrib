@@ -1,0 +1,736 @@
+// D678 (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace, with
+// Import's Available list folded in. The head is the partner's state sentence; a segmented choice
+// (全部 / 装了的 / 可以装的); shelves per kind (外观 / Looks, 带进来 / Importers, and 页面 / Pages and
+// 连接 / Connectors as ghosts still coming); art-first cards with a trust mark and one literal line
+// of what each touches; 试试 / Try it wears a look on the whole window for ten seconds before
+// anything installs; anything that reads or runs asks first on a sheet that says 它会 / 它不会.
+// After an install the partner says one line in the conversation (the home's, never a toast).
+import type { ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
+import { PEBBLE_TOKENS } from "@ducter/protocol";
+import { words } from "@ducter/protocol/src/lang.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { createPortal } from "preact/compat";
+import { A } from "./app.ts";
+import { Btn, DangerButton, Facts, MoreButton, PluginCard, Seg, Tag, Toggle, TryBar } from "./controls.tsx";
+import { IM, ImportTile, Repositories, whyWords } from "./imports.tsx";
+import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
+import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
+import { Said, say } from "./set-grid.tsx";
+import { currentMode } from "./theme.ts";
+
+const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
+const TRY_MS = 10_000;
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type Seg3 = "all" | "installed" | "available";
+
+/** The pane's own state: the segment, taps in flight, the open sheet, menu and ask, the try. */
+export const MK: {
+  seg: Seg3;
+  /** An install or update in flight (per plugin id), until the frame shows it. */
+  busy: Record<string, boolean>;
+  /** The consent sheet open for an importer: its id (available or installed). */
+  sheet?: string;
+  ticked: boolean;
+  /** The ⋯ menu open, and removal asked in place (per id). */
+  more?: string;
+  removing?: string;
+  err: Record<string, string>;
+  /** A look worn for a moment: nothing is installed until 留着 / Keep. */
+  trying?: { id: string; name: string; tokens: ThemeTokens; source?: string; installed: boolean; until: number };
+} = { seg: "all", busy: {}, ticked: false, err: {} };
+
+let tryTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Ends a try: the worn look comes back (the theme the home says is active). */
+export function endTry() {
+  if (!MK.trying) return;
+  MK.trying = undefined;
+  TH.trying = false;
+  if (tryTimer) clearTimeout(tryTimer);
+  tryTimer = undefined;
+  const f = TH.frame;
+  const active = f?.themes.find((r) => r.id === f.active);
+  wear(active?.theme?.tokens ?? null);
+  A.changed();
+}
+
+function startTry(x: { id: string; name: string; tokens: ThemeTokens; source?: string; installed: boolean }) {
+  if (tryTimer) clearTimeout(tryTimer);
+  MK.trying = { ...x, until: Date.now() + TRY_MS };
+  TH.trying = true;
+  wear(x.tokens);
+  tryTimer = setTimeout(endTry, TRY_MS);
+  A.changed();
+}
+
+function keepTry() {
+  const x = MK.trying;
+  if (!x) return;
+  MK.trying = undefined;
+  TH.trying = false;
+  if (tryTimer) clearTimeout(tryTimer);
+  tryTimer = undefined;
+  MK.busy[x.id] = true;
+  if (!x.installed && x.source) A.send({ t: "theme_install", source: x.source, id: x.id });
+  else {
+    const r = TH.frame?.themes.find((y) => y.id === x.id);
+    A.send(r && !r.consented ? { t: "theme_consent", id: x.id } : { t: "theme_set", id: x.id });
+  }
+  A.changed();
+}
+
+/** A look's name in this language. */
+const lookName = (n: { en: string; zh?: string }) => words(n as { en: string } & Record<string, string>, A.L.lang);
+
+/** The paths an importer reads, as the card's one line says them (globs end where the folder does). */
+function pathsWords(reads: string[]): string {
+  const clean = reads.map((r) => r.replace(/\/\*\*$|\/\*$/, ""));
+  if (clean.length <= 1) return clean[0] ?? "";
+  return t("plugins.touch.more", clean[0], clean.length - 1);
+}
+
+function touchesImporter(reads: string[], online: boolean): string {
+  return t(online ? "plugins.touch.read.online" : "plugins.touch.read", pathsWords(reads));
+}
+
+/** The trust mark: built in, official, checked by Ducter, the person's repository, or added by them. */
+function TrustTag({ k }: { k: "builtin" | "official" | "reviewed" | "yours" | "added" }) {
+  return <Tag text={t(`plugins.trust.${k}`)} tone={k === "official" || k === "builtin" ? "on" : k === "reviewed" ? "working" : ""} />;
+}
+
+/** The done tag with its drawn check: 正在用 / In use. */
+function OnTag() {
+  return (
+    <span class="plug-on" role="status">
+      <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M4.5 10.5l3.6 3.6L15.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      {t("plugins.on")}
+    </span>
+  );
+}
+
+/** A look's live mini-window in its own tokens, in the paper the window is in now: its ground, a
+ *  title strip, the partner's bubble with a small figure, the person's bubble, a knob and a chip. */
+function LookArt({ tokens, locked }: { tokens?: ThemeTokens; locked?: boolean }) {
+  if (locked)
+    return (
+      <>
+        <LookWin tokens={tokens} />
+        <LockMark />
+      </>
+    );
+  return <LookWin tokens={tokens} />;
+}
+
+function LookWin({ tokens }: { tokens?: ThemeTokens }) {
+  const m = (tokens ?? PEBBLE_TOKENS)[currentMode()];
+  const v = {
+    "--mw-bg": m.bg,
+    "--mw-surface": m.surface,
+    "--mw-raised": m.surfaceRaised,
+    "--mw-ink": m.ink,
+    "--mw-muted": m.inkMuted,
+    "--mw-line": m.line,
+    "--mw-accent": m.accent,
+    "--mw-on-accent": m.onAccent,
+    "--mw-user": m.userBubble,
+    "--mw-on-user": m.onUserBubble,
+    "--mw-partner": m.partnerBubble,
+    "--mw-on-partner": m.onPartnerBubble,
+    "--mw-decide": m.decide.surface,
+    "--mw-decide-ink": m.decide.ink,
+    "--mw-ok": m.ok.dot,
+  } as Record<string, string>;
+  return (
+    <div class="mini-win" style={v}>
+      <span class="mw-bar">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span class="mw-row mw-partner">
+        <span class="mw-fig">
+          <i />
+          <i />
+        </span>
+        <span class="mw-bubble">
+          <i />
+          <i class="short" />
+        </span>
+      </span>
+      <span class="mw-row mw-user">
+        <span class="mw-bubble">
+          <i />
+        </span>
+      </span>
+      <span class="mw-row mw-controls">
+        <span class="mw-chip">
+          <i />
+        </span>
+        <span class="mw-knob" />
+      </span>
+    </div>
+  );
+}
+
+function LockMark() {
+  return (
+    <svg class="plug-lock" width="28" height="28" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  );
+}
+
+/** An importer's art: the app's own icon on its white tile, meeting Ducter's clay page. */
+function ImporterArt({ app, icon, locked }: { app: string; icon?: string; locked?: boolean }) {
+  if (locked)
+    return (
+      <>
+        <ImporterArt app={app} icon={icon} />
+        <LockMark />
+      </>
+    );
+  return (
+    <div class="imp-art">
+      <span class="imp-app">
+        <ImportTile app={app} icon={icon} />
+      </span>
+      <svg class="imp-arrow" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+        <path d="M2 7h19M16 2.5L21.5 7 16 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <img class="imp-clay" src="app/art/wait_file.webp" alt="" width={64} height={64} draggable={false} />
+    </div>
+  );
+}
+
+/** A kind still coming: its shape in a dashed outline. */
+function GhostArt({ kind }: { kind: "pages" | "connectors" }) {
+  return (
+    <div class="ghost-art">
+      {kind === "pages" ? (
+        <svg width="72" height="72" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="7" y="6" width="26" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
+          <path d="M12 14h16M12 19h12M12 24h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      ) : (
+        <svg width="72" height="72" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="12" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
+          <circle cx="28" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
+          <path d="M18 20h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/** The ⋯ on an installed card: where it came from, Import for an importer, and Remove. */
+function CardMore({ id, name, url, importer }: { id: string; name: string; url?: string; importer?: boolean }) {
+  const at = useRef<HTMLSpanElement>(null);
+  const open = MK.more === id;
+  return (
+    <span class={`plug-more${open ? " open" : ""}`} ref={at}>
+      <MoreButton label={t("plugins.more")} open={open} onClick={() => ((MK.more = open ? undefined : id), A.changed())} />
+      {open &&
+        createPortal(
+          <Menu class="pmenu plug-menu" label={name} anchor={at} onClose={() => ((MK.more = undefined), A.changed())}>
+            {url && (
+              <MenuHead>
+                <span class="import-avail-url">{url}</span>
+              </MenuHead>
+            )}
+            {importer && <MenuItem onClick={() => ((MK.more = undefined), (A.sheet = { kind: "settings", page: "import" }), A.changed())}>{t("plugins.open.import")}</MenuItem>}
+            {(url || importer) && <MenuSep />}
+            <MenuItem danger onClick={() => ((MK.more = undefined), (MK.removing = id), A.changed())}>
+              {t("plugins.remove")}
+            </MenuItem>
+          </Menu>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
+/** The in-place ask that replaces a card's foot before a removal. */
+function RemoveAsk({ ask, about, go }: { ask: string; about: string; go: () => void }) {
+  return (
+    <div class="plug-ask" role="group" aria-label={ask}>
+      <small>{ask}</small>
+      <span class="g-acts">
+        <Btn kind="text" size="sm" label={t("plugins.remove.no")} onClick={() => ((MK.removing = undefined), A.changed())} />
+        <DangerButton label={t("plugins.remove")} about={about} onClick={go} />
+      </span>
+    </div>
+  );
+}
+
+const withdrawn = (id: string) => !!IM.frame?.withdrawn?.includes(id);
+const repoUrl = (id?: string) => IM.frame?.repositories?.find((r) => r.id === id)?.url;
+
+/** Pebble: always first, always installed, the way back. */
+function PebbleCard() {
+  const f = TH.frame;
+  const on = !f || f.active === "pebble";
+  return (
+    <PluginCard
+      id="pebble"
+      name="Pebble"
+      on={on}
+      art={<LookArt />}
+      does={t("plugins.does.pebble")}
+      facts={[<TrustTag k="builtin" />]}
+      touches={t("plugins.touch.look")}
+      foot={
+        on ? (
+          <OnTag />
+        ) : (
+          <span class="g-acts">
+            <Btn kind="text" size="sm" label={t("plugins.try")} about="Pebble" onClick={() => startTry({ id: "pebble", name: "Pebble", tokens: PEBBLE_TOKENS, installed: true })} />
+            <Btn kind="secondary" size="sm" label={t("plugins.wear")} about="Pebble" onClick={() => A.send({ t: "theme_set", id: "pebble" })} />
+          </span>
+        )
+      }
+    />
+  );
+}
+
+/** An installed look: worn, or one tap to wear (and a try first). */
+function InstalledLookCard({ r }: { r: ThemeRow }) {
+  const name = lookName(r.name);
+  const busy = !!MK.busy[r.id];
+  const newer = IM.frame?.lookUpdates?.[r.id];
+  const trust = r.official ? "official" : r.reviewed ? "reviewed" : r.repoId ? "yours" : "added";
+  const locked = r.problem === "hash_mismatch";
+  const wearIt = () => {
+    MK.busy[r.id] = true;
+    A.send(r.consented ? { t: "theme_set", id: r.id } : { t: "theme_consent", id: r.id });
+    A.changed();
+  };
+  let foot;
+  if (MK.removing === r.id)
+    foot = (
+      <RemoveAsk
+        ask={t(r.active ? "plugins.remove.look.on" : "plugins.remove.look", name)}
+        about={name}
+        go={() => {
+          MK.removing = undefined;
+          A.send({ t: "theme_remove", id: r.id });
+          say("plugins:looks", t("plugins.removed", name));
+          A.changed();
+        }}
+      />
+    );
+  else if (locked) foot = <p class="plug-state bad">{t("plugins.locked")}</p>;
+  else if (r.problem) foot = <p class="plug-state bad">{t("plugins.cant", t(`plugins.cant.${r.problem}`))}</p>;
+  else
+    foot = (
+      <>
+        <span class="g-acts">
+          {r.active ? <OnTag /> : <Btn kind="text" size="sm" label={t("plugins.try")} about={name} onClick={() => r.theme && startTry({ id: r.id, name, tokens: r.theme.tokens, installed: true })} />}
+          {newer && r.repoId ? (
+            <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.update")} about={name} busy={busy} fill onClick={() => ((MK.busy[r.id] = true), A.send({ t: "theme_install", source: r.repoId!, id: r.id }), A.changed())} />
+          ) : (
+            !r.active && <Btn kind="secondary" size="sm" label={t("plugins.wear")} about={name} busy={busy} onClick={wearIt} />
+          )}
+        </span>
+        {newer && <small class="plug-state">{t("plugins.newer")}</small>}
+        {withdrawn(r.id) && <small class="plug-state">{t("plugins.withdrawn")}</small>}
+      </>
+    );
+  return (
+    <PluginCard
+      id={r.id}
+      name={name}
+      on={r.active}
+      locked={locked}
+      art={<LookArt tokens={r.theme?.tokens} locked={locked} />}
+      does={r.summary ? lookName(r.summary) : t("plugins.does.look")}
+      facts={[!locked && <TrustTag k={trust} />]}
+      touches={t("plugins.touch.look")}
+      more={<CardMore id={r.id} name={name} url={repoUrl(r.repoId)} />}
+      foot={foot}
+    />
+  );
+}
+
+/** A look a repository lists: try it, or install and wear it. A look reads nothing, so no sheet. */
+function OfferedLookCard({ l }: { l: ImportAvailableLook }) {
+  const name = lookName(l.name);
+  const busy = !!MK.busy[l.id];
+  const trust = l.official ? "official" : l.reviewed ? "reviewed" : "yours";
+  const locked = l.problem === "hash_mismatch";
+  let foot;
+  if (locked) foot = <p class="plug-state bad">{t("plugins.locked")}</p>;
+  else if (l.problem) foot = <p class="plug-state bad">{t("plugins.cant", t(`plugins.cant.${l.problem}`))}</p>;
+  else
+    foot = (
+      <span class="g-acts">
+        <Btn kind="text" size="sm" label={t("plugins.try")} about={name} disabled={busy} onClick={() => l.theme && startTry({ id: l.id, name, tokens: l.theme.tokens, source: l.source, installed: false })} />
+        <Btn
+          kind="secondary"
+          size="sm"
+          label={busy ? t("plugins.installing") : t("plugins.install")}
+          about={name}
+          busy={busy}
+          fill
+          onClick={() => {
+            MK.busy[l.id] = true;
+            delete MK.err[l.id];
+            A.send({ t: "theme_install", source: l.source, id: l.id });
+            A.changed();
+          }}
+        />
+      </span>
+    );
+  return (
+    <PluginCard
+      id={l.id}
+      name={name}
+      locked={locked}
+      art={<LookArt tokens={l.theme?.tokens} locked={locked} />}
+      does={l.summary ? lookName(l.summary) : t("plugins.does.look")}
+      facts={[!locked && <TrustTag k={trust} />]}
+      touches={t("plugins.touch.look")}
+      foot={
+        <>
+          {foot}
+          {MK.err[l.id] && <small class="plug-state bad">{MK.err[l.id]}</small>}
+        </>
+      }
+    />
+  );
+}
+
+/** An installed importer: its state, its update, and Remove on its ⋯; bringing in lives in Import. */
+function InstalledImporterCard({ r }: { r: ImportSourceRow }) {
+  const busy = !!MK.busy[r.id] || !!IM.updating[r.id] || !!r.running;
+  const trust = r.official ? "official" : r.reviewed ? "reviewed" : r.repo && IM.frame?.repositories?.some((x) => x.url === r.repo) ? "yours" : "added";
+  const locked = r.problem === "hash_mismatch";
+  let foot;
+  if (MK.removing === r.id) {
+    const ask = t(r.imported === 0 ? "imports.remove.ask.none" : r.imported === 1 ? "imports.remove.ask.one" : "imports.remove.ask", r.imported);
+    foot = (
+      <RemoveAsk
+        ask={ask}
+        about={r.app}
+        go={() => {
+          MK.removing = undefined;
+          A.send({ t: "import_remove", id: r.id });
+          say("plugins:importers", t("plugins.removed", r.app));
+          A.changed();
+        }}
+      />
+    );
+  } else if (locked) foot = <p class="plug-state bad">{t("plugins.locked")}</p>;
+  else if (r.state !== "ready" && r.state !== "looking") foot = <p class="plug-state bad">{t(`imports.problem.${r.problem ?? "failed"}`)}</p>;
+  else
+    foot = (
+      <>
+        <span class="g-acts">
+          {r.consented ? <OnTag /> : <Tag text={t("plugins.installed")} />}
+          {r.update ? (
+            <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.update")} about={r.app} busy={busy} fill onClick={() => ((IM.updating[r.id] = true), A.send({ t: "import_update", id: r.id }), A.changed())} />
+          ) : (
+            !r.consented && <Btn kind="secondary" size="sm" label={t("imports.bring")} about={r.app} onClick={() => ((MK.sheet = r.id), (MK.ticked = false), A.changed())} />
+          )}
+        </span>
+        {r.update && <small class="plug-state">{t("plugins.newer")}</small>}
+        {withdrawn(r.id) && <small class="plug-state">{t("plugins.withdrawn")}</small>}
+      </>
+    );
+  return (
+    <PluginCard
+      id={r.id}
+      name={r.app}
+      on={r.consented}
+      locked={locked}
+      art={<ImporterArt app={r.app} icon={r.icon} locked={locked} />}
+      does={t("plugins.does.importer", r.app)}
+      facts={[!locked && <TrustTag k={trust} />]}
+      touches={r.reads?.length ? touchesImporter(r.reads, !!r.online) : undefined}
+      more={<CardMore id={r.id} name={r.app} url={r.repo} importer />}
+      foot={foot}
+    />
+  );
+}
+
+/** An importer a repository lists: 装上 opens the consent sheet first. */
+function OfferedImporterCard({ a }: { a: ImportAvailable }) {
+  const busy = !!MK.busy[a.id];
+  const locked = a.problem === "hash_mismatch";
+  const trust = a.official ? "official" : a.reviewed ? "reviewed" : "yours";
+  return (
+    <PluginCard
+      id={a.id}
+      name={a.app}
+      locked={locked}
+      art={<ImporterArt app={a.app} icon={a.icon} locked={locked} />}
+      does={t("plugins.does.importer", a.app)}
+      facts={[!locked && <TrustTag k={trust} />, !locked && a.detected && <Tag text={t("imports.avail.detected")} tone="waiting" />]}
+      touches={touchesImporter(a.reads, a.online)}
+      foot={
+        locked ? (
+          <p class="plug-state bad">{t("plugins.locked")}</p>
+        ) : (
+          <>
+            <span class="g-acts">
+              <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.install")} about={a.app} busy={busy} fill onClick={() => ((MK.sheet = a.id), (MK.ticked = false), A.changed())} />
+            </span>
+            {MK.err[a.id] && <small class="plug-state bad">{MK.err[a.id]}</small>}
+          </>
+        )
+      }
+    />
+  );
+}
+
+function GhostCard({ kind }: { kind: "pages" | "connectors" }) {
+  return (
+    <PluginCard
+      ghost
+      name={t(`plugins.ghost.${kind}`)}
+      art={<GhostArt kind={kind} />}
+      does={t(`plugins.ghost.${kind}.line`)}
+      foot={<Tag text={t("plugins.coming")} />}
+    />
+  );
+}
+
+/** The consent sheet, for anything that reads or runs: the card's art, 它会 / 它不会, where it comes
+ *  from, who made it, and 装上 / 先不装. An unreviewed online reader ticks its second line first. */
+function ConsentSheet() {
+  const id = MK.sheet;
+  const f = IM.frame;
+  if (!id || !f) return null;
+  const a = f.available?.find((x) => x.id === id);
+  const r = f.sources.find((x) => x.id === id);
+  const src = a ?? r;
+  if (!src) return null;
+  const app = src.app;
+  const reads = src.reads ?? [];
+  const uses = src.uses ?? [];
+  const online = !!src.online;
+  const official = !!src.official;
+  const reviewed = !!src.reviewed;
+  const needsTick = online && !reviewed;
+  const version = a?.version;
+  const commit = a?.commit;
+  const fromName = a?.sourceName ?? r?.sourceName ?? "";
+  const close = () => ((MK.sheet = undefined), A.changed());
+  const go = () => {
+    MK.sheet = undefined;
+    MK.busy[id] = true;
+    if (a) A.send({ t: "import_install", source: a.source, id, consent: true, ...(online ? { online: true } : {}) });
+    else A.send({ t: "import_consent", id, ...(online ? { online: true } : {}) });
+    A.changed();
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Escape") (e.stopPropagation(), close());
+  };
+  return createPortal(
+    <>
+      <div class="scrim plug-scrim" onClick={close} />
+      <div class="past-sheet plug-sheet" role="dialog" aria-modal="true" aria-label={app} onKeyDown={keys}>
+        <div class="plug-sheet-art" aria-hidden="true">
+          <ImporterArt app={app} icon={src.icon} />
+        </div>
+        <div class="plug-sheet-head">
+          <h2>{app}</h2>
+          <Facts items={[<TrustTag k={official ? "official" : reviewed ? "reviewed" : "yours"} />]} />
+        </div>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.will")}</b>
+          <ul>
+            {reads.length > 0 && (
+              <li>
+                {t("plugins.sheet.reads")}
+                {reads.map((p) => (
+                  <code key={p} class="plug-path">
+                    {p}
+                  </code>
+                ))}
+              </li>
+            )}
+            {uses.map((u) => (
+              <li key={u.command}>
+                <code class="plug-path">{u.command}</code>
+                <span>{whyWords(u.why)}</span>
+              </li>
+            ))}
+            <li>{t("imports.consent.past")}</li>
+          </ul>
+        </section>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.wont")}</b>
+          <ul>
+            {!online && <li>{t("plugins.sheet.wont.net")}</li>}
+            <li>{t("plugins.sheet.wont.talk")}</li>
+            <li>{t("plugins.sheet.wont.change")}</li>
+            <li>{t("plugins.sheet.wont.else")}</li>
+          </ul>
+        </section>
+        <Facts
+          class="plug-sheet-src"
+          items={[official ? t("plugins.sheet.from.official") : t("plugins.sheet.from", fromName), version && t("plugins.sheet.version", version), commit && <code class="plug-commit">{t("plugins.sheet.pinned", commit.slice(0, 7))}</code>]}
+        />
+        <small class="plug-sheet-made">{official ? t("imports.consent.made.official") : t("imports.consent.made.plugin", r?.author ?? "")}</small>
+        {needsTick && (
+          <div class="import-online-ask">
+            <Toggle label={t("imports.consent.online.unreviewed")} checked={MK.ticked} onChange={(v) => ((MK.ticked = v), A.changed())} />
+          </div>
+        )}
+        <div class="btns plug-sheet-go">
+          <Btn kind="primary" label={t("plugins.sheet.go")} about={app} disabled={needsTick && !MK.ticked} onClick={go} />
+          <Btn kind="text" label={t("plugins.sheet.no")} onClick={close} />
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+/** One shelf: its title and note above a grid of cards, and the partner's word under it. */
+function Shelf({ id, title, note, children }: { id: string; title: string; note?: string; children: preact.ComponentChildren }) {
+  return (
+    <section class="set plug-shelf" aria-label={title} data-shelf={id}>
+      <h3>{title}</h3>
+      {note && <p class="g-note">{note}</p>}
+      <div class="plug-grid">{children}</div>
+      <Said k={`plugins:${id}`} />
+    </section>
+  );
+}
+
+/** What is true on Plugins now (D475): how many are installed and how many more the official
+ *  repository has; or that it can't be reached, and what is installed works as usual. */
+export function marketSay(): string {
+  const th = TH.frame;
+  const im = IM.frame;
+  if (!th) return "";
+  const n = th.themes.length + (im?.sources.length ?? 0);
+  const off = im?.repositories?.find((r) => r.official);
+  if (off?.state === "failed") return t("say.plugins.market.offline");
+  if (!im || !off || off.state === "looking") return n === 0 ? t("say.plugins.none") : t("say.plugins.market.looking", n);
+  const k = (im.looks ?? []).filter((l) => l.official && !l.problem).length + (im.available ?? []).filter((a) => a.official && !a.problem).length;
+  if (n === 0) return t("say.plugins.market.none", k);
+  if (k === 0) return t("say.plugins.market.all", n);
+  return t("say.plugins.market", n, k);
+}
+
+/** The try bar while a look is worn for a moment (Esc and 换回 put the worn look back). */
+function Trying() {
+  const x = MK.trying;
+  useEffect(() => {
+    if (!x) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && endTry();
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, [x?.id]);
+  if (!x) return null;
+  const m = x.tokens[currentMode()];
+  return createPortal(
+    <TryBar
+      mark={<span class="try-pebble" style={{ background: m.accent }} />}
+      title={t("plugins.try.on", x.name)}
+      note={t("plugins.try.note")}
+      ms={reduced() ? 0 : Math.max(0, x.until - Date.now())}
+      back={t("plugins.try.back", activeThemeName())}
+      keep={t("plugins.try.keep")}
+      onBack={endTry}
+      onKeep={keepTry}
+    />,
+    document.body,
+  );
+}
+
+/** Settings › 插件 / Plugins: the segments, the shelves, the repositories at the foot. */
+export function Market() {
+  const [, bump] = useState(0);
+  // Leaving the pane ends a try: nothing installs that wasn't kept.
+  useEffect(() => () => endTry(), []);
+  // An install in flight ends when the frames show it installed (or its answer failed).
+  useEffect(() => {
+    for (const id of Object.keys(MK.busy)) {
+      const installed = TH.frame?.themes.some((r) => r.id === id && (!IM.frame?.lookUpdates?.[id] || r.version === IM.frame.lookUpdates[id])) || IM.frame?.sources.some((s) => s.id === id && !s.running && !s.update);
+      if (installed) delete MK.busy[id];
+      // A failed install or bring-in says why on its card, once.
+      if (IM.err[id]) {
+        delete MK.busy[id];
+        MK.err[id] = IM.err[id]!;
+      }
+    }
+    bump((n) => n + 1);
+  }, [TH.frame, IM.frame]);
+  const th = TH.frame;
+  const im = IM.frame;
+  const seg = MK.seg;
+  const showInstalled = seg !== "available";
+  const showOffered = seg !== "installed";
+  const looksIn = th?.themes ?? [];
+  const looksOut = im?.looks ?? [];
+  const impIn = im?.sources ?? [];
+  const impOut = im?.available ?? [];
+  const lookCards = [
+    ...(showInstalled ? [<PebbleCard key="pebble" />, ...looksIn.map((r) => <InstalledLookCard key={r.id} r={r} />)] : []),
+    ...(showOffered ? looksOut.map((l) => <OfferedLookCard key={l.id} l={l} />) : []),
+  ];
+  const impCards = [...(showInstalled ? impIn.map((r) => <InstalledImporterCard key={r.id} r={r} />) : []), ...(showOffered ? impOut.map((a) => <OfferedImporterCard key={a.id} a={a} />) : [])];
+  const empty = !lookCards.length && !impCards.length;
+  return (
+    <section class="set market">
+      <p class="small lede-note">{t("plugins.lede")}</p>
+      <div class="market-seg">
+        <Seg
+          label={t("plugins.seg.label")}
+          value={seg}
+          options={[
+            { v: "all", label: t("plugins.seg.all") },
+            { v: "installed", label: t("plugins.seg.installed") },
+            { v: "available", label: t("plugins.seg.available") },
+          ]}
+          onPick={(v) => ((MK.seg = v), (MK.more = undefined), (MK.removing = undefined), A.changed())}
+        />
+      </div>
+      {empty && <p class="g-note market-empty">{t(seg === "installed" ? "plugins.seg.none.installed" : "plugins.seg.none.available")}</p>}
+      {lookCards.length > 0 && (
+        <Shelf id="looks" title={t("plugins.shelf.looks")} note={t("plugins.shelf.looks.note")}>
+          {lookCards}
+        </Shelf>
+      )}
+      {impCards.length > 0 && (
+        <Shelf id="importers" title={t("plugins.shelf.importers")} note={t("plugins.shelf.importers.note")}>
+          {impCards}
+        </Shelf>
+      )}
+      {seg === "all" && (
+        <div class="market-coming">
+          <Shelf id="pages" title={t("plugins.shelf.pages")}>
+            <GhostCard kind="pages" />
+          </Shelf>
+          <Shelf id="connectors" title={t("plugins.shelf.connectors")}>
+            <GhostCard kind="connectors" />
+          </Shelf>
+        </div>
+      )}
+      {im && <Repositories />}
+      <ConsentSheet />
+      <Trying />
+    </section>
+  );
+}
+
+/** A theme answer for Plugins: an install that failed says why on its card. */
+export function marketThemeAnswer(f: { id: string; op: string; ok: boolean; error?: string }) {
+  if (f.op !== "install") return;
+  delete MK.busy[f.id];
+  if (!f.ok) {
+    const k = `plugins.cant.${f.error ?? "failed"}`;
+    MK.err[f.id] = t("plugins.cant", A.L.t(k) !== k ? t(k) : t("plugins.cant.failed"));
+  }
+}
+
+MARKET.say = marketSay;
+MARKET.pane = Market;
+TH.answer = marketThemeAnswer;

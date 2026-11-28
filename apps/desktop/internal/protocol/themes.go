@@ -53,17 +53,21 @@ type ThemeManifest struct {
 
 // ThemeRow is one installed theme's row.
 type ThemeRow struct {
-	ID         string         `json:"id"`
-	Name       ThemeName      `json:"name"`
-	Author     string         `json:"author,omitempty"`
-	Version    string         `json:"version"`
-	Consented  bool           `json:"consented"`
-	Active     bool           `json:"active"`
-	Reviewed   bool           `json:"reviewed"`
-	Unreviewed bool           `json:"unreviewed"`
-	Problem    string         `json:"problem,omitempty"`
-	Detail     string         `json:"detail,omitempty"`
-	Theme      *ThemeManifest `json:"theme,omitempty"`
+	ID         string    `json:"id"`
+	Name       ThemeName `json:"name"`
+	Author     string    `json:"author,omitempty"`
+	Version    string    `json:"version"`
+	Consented  bool      `json:"consented"`
+	Active     bool      `json:"active"`
+	Reviewed   bool      `json:"reviewed"`
+	Unreviewed bool      `json:"unreviewed"`
+	Problem    string    `json:"problem,omitempty"`
+	Detail     string    `json:"detail,omitempty"`
+	// D678 (D677 part 4): the manifest's one plain line, the official mark, its repository.
+	Summary  *ThemeName     `json:"summary,omitempty"`
+	Official bool           `json:"official,omitempty"`
+	RepoID   string         `json:"repoId,omitempty"`
+	Theme    *ThemeManifest `json:"theme,omitempty"`
 }
 
 // ThemesFrame is what a themes or theme_answer frame carried, decoded on its own.
@@ -93,6 +97,14 @@ type ThemeSetReq struct {
 type ThemeConsentReq struct {
 	T  string `json:"t"` // "theme_consent"
 	ID string `json:"id"`
+}
+
+// ThemeInstallReq is Plugins' 装上 / Install (or 留着 / Keep after 试试) on a look a repository
+// lists: install at the pin, keep the consent, wear it (D678, D677 part 4).
+type ThemeInstallReq struct {
+	T      string `json:"t"` // "theme_install"
+	Source string `json:"source"`
+	ID     string `json:"id"`
 }
 
 // ThemeRemoveReq is 删掉这个主题 / Remove this theme.

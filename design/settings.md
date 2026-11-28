@@ -1188,17 +1188,13 @@ list in a `textBlock`.
   most 256 KB; the host checks the path, the bytes and the size, and sends one data URL. Web and
   Mac draw it in the same clay tile as an app with a faithful mark (D622); a missing or bad icon
   keeps the letter tile.
-- **可以带进来的 / Available.** A quiet list under the installed rows, one row per plugin in the
-  sources' indexes that isn't installed: its app icon, then two lines — the app name with its
-  version as its own muted element and a small **这台电脑上有它 / It's on this computer** tag when a
-  `detect` path exists; and where it comes from (**官方仓库 / Official repository**, or the
-  repository's short name `owner/repo`, its full URL as the tooltip and on the row's ⋯) with its
-  check line (**Ducter 查过这个版本 / Ducter checked this version** or **没有人替你检查过 / Nobody has
-  checked it for you**). Detected rows sort first. **带进来 / Bring them in** installs at the index's
-  commit, verifies the content hash, then opens the same literal consent card; nothing runs before
-  its own yes. A source that can't be read says **读不到这个仓库 / That repository can't be reached**
-  and never becomes a silent empty list.
-- **插件仓库 / Plugin repositories.** The official repository as one quiet row (its URL, **{n} 个
+- **What can be brought in lives on Plugins (D678, D677 part 4).** D670's quiet Available list
+  under the installed rows moved to 插件 / Plugins' **带进来 / Importers** shelf (below): each plugin a
+  card, detected apps first, locked when its files don't hash to the index's pin. Import keeps the
+  installed rows and ends with **想从别的 app 带进来？插件里有。 / Another app to bring in? Plugins has
+  them.** and **去插件 ›**. A source that can't be read still says **读不到这个仓库 / That repository
+  can't be reached** on its repository row, never a silent empty shelf.
+- **插件仓库 / Plugin repositories** (drawn at the foot of Plugins since D678). The official repository as one quiet row (its URL, **{n} 个
   插件 / {n} plugins**), the person's sources with **删掉这个仓库 / Remove this repository** (it asks
   once; installed plugins stay), and the one field that adds another: **仓库地址 / Repository
   address**, **加进来 / Add it**. Adding doesn't install anything; its plugins appear under
@@ -1378,3 +1374,66 @@ tile's width (it is the look's own preview, D673). Left, ranked in `findings.md`
 To-do sources' (it needs its own art, D53); 飞书 / Lark's tile is the letter fallback; a zh count can
 wrap before its measure word (**2 / 个密钥**); a long Obsidian vault name wraps inside its brackets;
 the update card's lone ring on Your devices reads as a choice.
+
+## 插件 / Plugins as a marketplace (D678, D677 part 4, research/249)
+
+The author's screenshot (`user-1`): 插件 was one Pebble row wrapped in five sentences, 待办来源's clay on
+the rail, and **怎么装 ›** leading to a CLI page, while what could be added sat under Import as rows.
+The pane is now the one place for what other people made, by kind, each card showing the work itself.
+
+**Who is here.** C, told "there are looks now", wants to see one and feel it before deciding; H wants
+their old tool's history in and to know exactly what the reader touches; F opens it out of curiosity
+and should meet something to look at, never an empty page. *Before:* 卡住, 无聊. *After:* 惊喜 (a look on
+the whole window in one tap, gone again by itself) and 放心 (a sheet that says 它会 and 它不会 before
+anything reads).
+
+**The pane, top to bottom.**
+
+1. The head is the partner's state (`marketSay` / `pluginsSay`): installed looks and importers
+   counted (never Pebble) and what the official repository still offers (not locked), or that it
+   can't be reached and what is installed works as usual; while it is first read, **正在看官方仓库里有什么**.
+2. The note: what plugins are and their limit (D673's lede).
+3. **全部 / 装了的 / 可以装的** on the shared segmented control. An empty segment says so in one line
+   (**还没装别的，Pebble 是自带的。** / **能装的都装上了。**).
+4. Shelves, each titled above its grid with its note, the partner's said line under it (D296):
+   **外观 / Looks** (Pebble first, always installed; then installed looks; then looks on offer),
+   **带进来 / Importers** (installed, then on offer, detected first), and under 全部 only **页面 /
+   Pages** and **连接 / Connectors**, one dashed ghost card each, **快有了 / Coming**, not pressable.
+5. **插件仓库 / Plugin repositories**, the same group Import had.
+
+**The card** (`PluginCard` / `pluginCard`, ui.md's shared set): about 220 wide on a wide window (the
+web's Settings sheet widens to 780 on this pane so three stand in a row; the Mac's column fits three
+at 1000 and four at 1400), two columns on a phone, one under 340. The top stage (140 tall) is the work
+itself: a look's mini-window drawn in **its own** tokens for the current paper (its ground and line,
+the partner's bubble beside a small figure in its accent, the person's bubble, a decide chip and an
+accent knob on its ledge); an importer's own icon on its white tile tilted -6°, a drawn arrow, and
+Import's clay page tilted +5°. Then the name (display face, 15/700, one line), one plain line (two at
+most), the trust mark as a Tag, the touches line (XS muted), and the foot. In use, the card is ringed
+2 pt in the done tint and the foot says **正在用** with a drawn check. A locked card fades its art under
+a drawn lock on a clay disc, drops its trust mark (a mark on files that don't match would mislead),
+and says why in the failed ink, with nothing to tap.
+
+**Try it.** For a look on offer, installed and not worn, or Pebble while another is worn. The web
+injects the look's tokens (D673's `applyThemeTokens`) under a 320 ms colour cross-fade on the root;
+the Mac's `activeThemeFor` overlays the try's tokens so `followAppearance` blends to it. The home's
+themes frames don't undo a try in progress. Ten seconds, **换回 {look}**, Esc, or leaving the pane
+restore the worn look; **留着** installs (`theme_install`) or wears (`theme_set` / `theme_consent`).
+Reduced motion: no cross-fade, no draining track.
+
+**Install.** A look: `theme_install` installs at the index's pin, keeps the consent, wears it, and the
+home appends the partner's line to the conversation (**换上{name}了。想换回来，在设置 › 插件里点 Pebble
+就行。**). An importer: its sheet first, then `import_install` with `consent` (and `online` when the
+second line was ticked) installs, keeps the consent and runs, and the partner says how many came in.
+The button fills with the accent over 700 ms and holds until the frames show it installed; a failure
+says **装不了：{why}** on the card.
+
+**Remove.** The card's ⋯ (the one clay menu): the repository's address as its head, **在导入里看** for an
+importer, **删掉**. The foot becomes the ask in place (a look: **删掉{name}？**, **…会换回 Pebble。** when
+worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
+destructive **删掉**; after it, **删掉了{name}。** under the shelf.
+
+**Shots:** `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
+looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),
+`.shots/market/mac/` (1000 and 1400). **Left:** the rail's clay is an interim (`todo.md`); a look's
+shape and motion aren't drawn on its card until the clients overlay them.
+

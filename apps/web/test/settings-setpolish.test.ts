@@ -10,29 +10,30 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 
 test("Plugins' head is what is installed, never what the pane is for", async () => {
+  // D678 (D677 part 4): the head counts every installed plugin and what the official
+  // repository still has (apps/web/test/market.test.ts); with nothing read yet it is Pebble's line.
   const { A } = await import("../src/app.ts");
   const { TH, pluginsSay } = await import("../src/plugins.tsx");
+  await import("../src/market.tsx");
+  const { IM } = await import("../src/imports.tsx");
   const { paneSay } = await import("../src/settings-home.tsx");
   A.L = strings("zh");
   TH.frame = undefined;
+  IM.frame = undefined;
   expect(pluginsSay()).toBe("");
   TH.frame = { t: "themes", active: "pebble", themes: [] } as never;
   expect(paneSay("plugins")).toBe("还没装别人做的外观；现在是 Ducter 自带的 Pebble。");
-  TH.frame = { t: "themes", active: "midnight", themes: [{ id: "midnight", name: { en: "Midnight", zh: "午夜" }, consented: true, active: true }] } as never;
-  expect(pluginsSay()).toBe("装了 1 套别人做的外观；现在用的是午夜。");
   A.L = strings("en");
-  TH.frame = { t: "themes", active: "pebble", themes: [] } as never;
   expect(pluginsSay()).toBe("No looks from other people yet; you're on Pebble, the one Ducter ships.");
   TH.frame = undefined;
 });
 
-test("the looks are one group titled above its card, Pebble always first, a way to add one when empty", () => {
+test("Look and sound's looks are one group titled above its card, Pebble always first", () => {
   const p = src("plugins.tsx");
   // Never a heading drawn as an empty row inside the card, never a bare line on the card's edge.
   expect(p).not.toContain("<span />");
   expect(p).not.toContain('<p class="small muted">{t("settings.look.back.note")}</p>');
   expect(p).toContain("<h3>{t(title)}</h3>");
-  expect(p).toContain('<ThemesGroup foot title="plugins.theme.group" />');
   expect(p).toContain("<PebbleRow on=");
   expect(p).toContain('<GFoot note={t("plugins.none")}>');
   expect(p).toContain('<LinkBtn kind="text" size="sm" href={PLUGINS_DOCS} label={t("plugins.how")} />');
@@ -40,7 +41,7 @@ test("the looks are one group titled above its card, Pebble always first, a way 
   expect(strings("zh").t("settings.look.back.note")).not.toContain("卵石");
 });
 
-test("Import: the head is what was brought in; Available and the repositories are groups with the shared rows", async () => {
+test("Import: the head is what was brought in; what else can be brought in lives in Plugins", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   const { paneSay } = await import("../src/settings-home.tsx");
@@ -52,14 +53,15 @@ test("Import: the head is what was brought in; Available and the repositories ar
   IM.frame = undefined;
   const pane = src("imports.tsx");
   expect(pane).not.toContain("import-lede");
-  expect(pane).toContain('<h3>{t("imports.avail.title")}</h3>');
+  // D678 (D677 part 4): the Available group moved to Plugins; Import links there.
+  expect(pane).not.toContain('<h3>{t("imports.avail.title")}</h3>');
+  expect(pane).toContain('t("imports.more.plugins.go")');
+  // The repositories are the same group, drawn on Plugins now.
   expect(pane).toContain('<h3>{t("imports.repo.title")}</h3>');
   expect(pane).toContain('<AddRow label={t("imports.repo.add")}');
-  expect(pane).toContain('<div class="chat-row tiled import-avail"');
+  expect(src("market.tsx")).toContain("{im && <Repositories />}");
   // A repository's removal is the quiet destructive action that asks in place (D289).
   expect(pane).toContain('<DangerButton quiet label={t("imports.repo.remove")}');
-  // An Available row's button never stretches to a full-width bar on a phone.
-  expect(css).not.toContain(".import-avail-acts .btn { flex: 1; }");
 });
 
 test("a phone paired but never here says so on Overview, as Your devices does", async () => {

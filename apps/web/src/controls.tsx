@@ -19,12 +19,14 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 /** One clay button family (D76): primary first in a row, on the left (D533), at most one per group. chev: a text button
  *  that opens something in place ends in a drawn chevron, turned down while open (never a font's
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
-export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; busy?: boolean }) {
+export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; busy?: boolean; fill?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
-  // its words, and it takes no tap until what it started answers.
+  // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
+  // an install's short clay fill instead of the spinner: the accent rises across the button
+  // under a second and holds until the answer (still under reduced motion: only the words).
   return (
     <button
-      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.class ? ` ${p.class}` : ""}`}
+      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.busy && p.fill ? " filling" : ""}${p.class ? ` ${p.class}` : ""}`}
       onClick={p.onClick}
       title={p.kind === "primary" ? p.label : undefined}
       aria-label={p.about ? spoken(A.L, p.label, p.about) : undefined}
@@ -32,7 +34,8 @@ export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size
       aria-busy={p.busy || undefined}
       aria-expanded={p.expanded}
     >
-      {p.busy && <span class="spin sm" aria-hidden="true" />}
+      {p.busy && !p.fill && <span class="spin sm" aria-hidden="true" />}
+      {p.busy && p.fill && <span class="btn-fill" aria-hidden="true" />}
       <span class="lbl">{p.label}</span>
       {p.chev && <Chev cls="btn-chev" />}
     </button>
@@ -1392,5 +1395,55 @@ export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** D678 (D677 part 4): a plugin as an art-first clay card on Settings › 插件 / Plugins. The
+ *  top is the work itself (a look's live mini-window in its own tokens, an importer's app meeting
+ *  Ducter's clay); then its name in the display face, one plain line of what it does, its facts
+ *  (the trust mark), one literal line of what it touches, and its state at the foot. locked: its
+ *  files don't match what was registered (faded, nothing to tap); ghost: a kind still coming. The
+ *  Mac's `pluginCard`. */
+export function PluginCard(p: { id?: string; name: string; art: ComponentChildren; does: string; facts?: (ComponentChildren | false | null | undefined)[]; touches?: string; foot: ComponentChildren; more?: ComponentChildren; locked?: boolean; ghost?: boolean; on?: boolean }) {
+  return (
+    <article class={`plug-card${p.locked ? " locked" : ""}${p.ghost ? " ghost" : ""}${p.on ? " on" : ""}`} aria-label={p.name} data-plugin={p.id} aria-disabled={p.ghost || p.locked || undefined}>
+      <div class="plug-art" aria-hidden="true">
+        {p.art}
+      </div>
+      <div class="plug-words">
+        <span class="plug-name-row">
+          <b class="plug-name">{p.name}</b>
+          {p.more}
+        </span>
+        <p class="plug-does">{p.does}</p>
+        {p.facts && <Facts items={p.facts} class="plug-facts" />}
+        {p.touches && <p class="plug-touch">{p.touches}</p>}
+      </div>
+      <div class="plug-foot">{p.foot}</div>
+    </article>
+  );
+}
+
+/** D678 (D677 part 4): 试试 / Try it's bar: a floating clay pill at the window's foot while a
+ *  look is worn for a moment, its mark, what is being tried and that nothing is installed yet, a
+ *  track that drains over the try, and 换回 {look} / 留着. The Mac's `tryBar`. */
+export function TryBar(p: { mark: ComponentChildren; title: string; note: string; ms: number; back: string; keep: string; onBack: () => void; onKeep: () => void }) {
+  return (
+    <div class="try-bar" role="region" aria-label={p.title}>
+      <span class="try-mark" aria-hidden="true">
+        {p.mark}
+      </span>
+      <span class="try-words">
+        <b>{p.title}</b>
+        <small>{p.note}</small>
+      </span>
+      <span class="try-acts">
+        <Btn kind="text" size="sm" label={p.back} onClick={p.onBack} />
+        <Btn kind="primary" size="sm" label={p.keep} onClick={p.onKeep} />
+      </span>
+      <span class="try-track" aria-hidden="true">
+        <i style={{ animationDuration: `${p.ms}ms` }} />
+      </span>
+    </div>
   );
 }

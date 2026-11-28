@@ -78,8 +78,11 @@ export interface ImportSources {
   remove(id: ImportSourceId): ImportAnswer;
   /** 更新 / Update an added source; a widened read list asks again. */
   update(id: ImportSourceId): Promise<ImportAnswer>;
-  /** Install a plugin the sources list (Bring them in opens its consent card next). */
-  install(sourceId: string, id: ImportSourceId): Promise<ImportAnswer>;
+  /** Install a plugin the sources list (Bring them in opens its consent card next). D678
+   *  (D677 part 4): with `consent`, the yes was said on Plugins' sheet: keep it and bring them in. */
+  install(sourceId: string, id: ImportSourceId, consent?: { online: boolean }): Promise<ImportAnswer>;
+  /** D678 (D677 part 4): install (or update) a look a repository lists. */
+  installLook(sourceId: string, id: string): Promise<import("../plugins/theme.ts").ThemeAnswer>;
   /** 加一个插件仓库 / Add a plugin repository. */
   addSource(url: string): { ok: boolean; id?: string; error?: string; detail?: string };
   removeSource(id: string): { ok: boolean; error?: string };
@@ -154,6 +157,8 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
     });
   plugins.onChange(changed);
   repositories.onChange(changed);
+  // D678 (D677 part 4): a look installed or removed moves it on or off Plugins' shelf.
+  d.theme?.onChange(changed);
 
   let lookedAt = 0;
   let looking: Promise<void> | undefined;
@@ -233,6 +238,9 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
       sources: plugins.list().map(pluginRow),
       repositories: snap.repositories,
       available: snap.available,
+      looks: snap.looks,
+      ...(snap.withdrawn.length ? { withdrawn: snap.withdrawn } : {}),
+      ...(Object.keys(snap.lookUpdates).length ? { lookUpdates: snap.lookUpdates } : {}),
     };
   };
 
@@ -329,9 +337,13 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
     },
     run: doRun,
     remove,
-    install: async (sourceId, id) => {
+    install: async (sourceId, id, yes) => {
       const r = await repositories.install(sourceId, id);
       changed();
+      if (r.ok && yes) {
+        consent(id, yes.online);
+        return doRun(id);
+      }
       return {
         ok: r.ok,
         threads: 0,
@@ -340,6 +352,11 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
         ...(r.error ? { error: r.error } : {}),
         ...(r.ok ? { needsConsent: true } : {}),
       };
+    },
+    installLook: async (sourceId, id) => {
+      const r = await repositories.installTheme(sourceId, id);
+      changed();
+      return r;
     },
     addSource: (url) => {
       const r = repositories.add(url);

@@ -24,7 +24,7 @@ export interface ThemeEntry {
   manifest?: PluginManifestV2;
   theme?: ThemeManifest;
   /** broken (manifest or token file invalid), needs_newer (host range). */
-  problem?: "broken" | "needs_newer" | "contrast";
+  problem?: "broken" | "needs_newer" | "contrast" | "hash_mismatch";
   detail?: string;
   reviewed: boolean;
   /** The pairs under their floor, when the theme is installed but fails contrast. */
@@ -257,7 +257,13 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         problem = "needs_newer";
         detail = manifest.ducter;
       }
-      theme = readTheme(record.dir);
+      // D678 (D677 part 4): a copy Ducter made (git or a repository) is pinned by its hash;
+      // files that changed after that are locked, never read or worn. An author's own folder
+      // changes freely.
+      if (record.kind !== "folder" && record.hash && contentHash(record.dir) !== record.hash) {
+        problem = "hash_mismatch";
+        detail = "its files changed after they were pinned";
+      } else theme = readTheme(record.dir);
     } catch (e) {
       problem = "broken";
       detail = (e as Error).message;
@@ -468,6 +474,9 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         unreviewed: !e.reviewed,
         ...(e.problem ? { problem: e.problem } : {}),
         ...(e.detail ? { detail: e.detail } : {}),
+        ...(e.manifest?.summary ? { summary: e.manifest.summary } : {}),
+        ...(e.record.official ? { official: true } : {}),
+        ...(e.record.repoId ? { repoId: e.record.repoId } : {}),
         ...(e.theme ? { theme: e.theme } : {}),
       }));
       return { active, themes };

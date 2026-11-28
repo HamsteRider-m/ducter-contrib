@@ -116,6 +116,7 @@ import artAbPhone from "../../../apps/web/static/art/ab_phone.webp" with { type:
 import artSetAutofill from "../../../apps/web/static/art/set_autofill.webp" with { type: "file" };
 import artSetChats from "../../../apps/web/static/art/set_chats.webp" with { type: "file" }; // D283
 import artSetTodos from "../../../apps/web/static/art/set_todos.webp" with { type: "file" }; // D348
+import artSetPlugins from "../../../apps/web/static/art/set_plugins.webp" with { type: "file" }; // D678 (D677 part 4)
 import artPileBig from "../../../apps/web/static/art/pile_big.webp" with { type: "file" }; // D359
 import artPileMid from "../../../apps/web/static/art/pile_mid.webp" with { type: "file" };
 import artPileSmall from "../../../apps/web/static/art/pile_small.webp" with { type: "file" };
@@ -209,6 +210,7 @@ const ASSETS: Record<string, [string, string]> = {
   "art/set_autofill.webp": [artSetAutofill, "image/webp"],
   "art/set_chats.webp": [artSetChats, "image/webp"],
   "art/set_todos.webp": [artSetTodos, "image/webp"],
+  "art/set_plugins.webp": [artSetPlugins, "image/webp"],
   "art/pile_big.webp": [artPileBig, "image/webp"],
   "art/pile_mid.webp": [artPileMid, "image/webp"],
   "art/pile_small.webp": [artPileSmall, "image/webp"],

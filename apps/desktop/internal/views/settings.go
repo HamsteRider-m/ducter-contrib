@@ -248,6 +248,11 @@ func (a *App) openTab(tab string) {
 	if tab == TabLook || tab == TabPlugins {
 		a.send(protocol.ThemesReq{T: "themes"})
 	}
+	// D678 (D677 part 4): Plugins is the marketplace: what the repositories offer is in imports.
+	if tab == TabPlugins {
+		a.imports.repoNotice = ""
+		a.send(protocol.ImportsReq{T: "imports"})
+	}
 }
 
 // settingsTab is the tab shown.
@@ -521,7 +526,7 @@ func (a *App) tabIcon(c *ui.Context, tab string, size float32) {
 		box.Draw(a.drawSwatches())
 		return
 	case TabPlugins:
-		bmp = theme.Clay("set_todos") // D673: a thing added to Ducter, as a note with a tick
+		bmp = theme.Clay("set_plugins") // D678: a token dropping into its slot (interim art, todo.md)
 	case TabChats:
 		// D283: two clay speech bubbles, the cream one and the sky one.
 		bmp = theme.Clay("set_chats")
