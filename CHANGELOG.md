@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.105 - 2026-11-28
+
+<!-- whats-new
+zh: 设置左边的列表在矮窗口里能滚动了
+en: The Settings list scrolls in a short window
+-->
+
+**Fixes**
+- On the Mac, the list of Settings panes scrolls when the window is shorter than all of them, so
+  the last panes are never cut off; a pane opened from Find scrolls into view.
+
 ## 0.1.104 - 2026-11-28
 
 <!-- whats-new

@@ -61,6 +61,8 @@ type pendingMsg struct {
 
 // App is the window's state.
 type App struct {
+	// railSeen is the Settings tab last brought into the rail's view (settings.go railTab).
+	railSeen string
 	// figs, when set (tests), collects every figure a frame draws and whom
 	// it stands for (D568, speaker.go).
 	figs *[]drawnFig

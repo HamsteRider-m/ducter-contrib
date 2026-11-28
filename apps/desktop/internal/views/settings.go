@@ -381,31 +381,36 @@ func (a *App) tabName(tab string) string {
 // others lie flat on the paper and lift a little under the pointer.
 func (a *App) settingsRail(c *ui.Context, shown string) {
 	t := a.T
-	ui.Column(c.Key("settings-rail")).Width(railW).Shrink(0).Padding(t.S6, t.S4, t.S5, t.S5).Gap(t.S2).
+	ui.Column(c.Key("settings-rail")).Width(railW).Shrink(0).MinHeight(0).Padding(t.S6, 0, t.S5, 0).Gap(t.S2).
 		Background(t.Chrome).BorderWidth(0, 1, 0, 0).BorderColor(t.ChromeLine).
 		Role(ui.RoleTabList).Label(a.L.T("nav.settings")).Children(func() {
 		tabs := a.visibleTabs()
-		// D663: 找设置 / Find a setting, the rail's first thing.
-		a.setFindField(c)
-		// D296: the chosen tab's knob is its own piece under the tabs, so it
-		// slides from the tab left to the tab shown, as the places' knob
-		// does (D290), rather than blink from one row to the next.
-		for i, tab := range tabs {
-			if tab != shown {
-				continue
-			}
-			an := t.Nav.Across
-			k := ui.Box(c.Key("rail-knob")).Absolute().Left(t.S5).Top(t.S6 + railFindH + t.S2 + float32(i)*(railTabH+t.S2)).
-				Width(railW - t.S5 - t.S4 - 1).Height(railTabH).Radius(t.RadiusMD).AccessHidden(true).IgnoreInput(true).
-				Transition(ui.ElementTransition{Animation: &an, Match: railKnob{}})
-			a.knob(k)
-		}
-		for _, tab := range tabs {
-			a.railTab(c, tab, tab == shown)
-		}
-		ui.Box(c).Grow(1)
+		// D663: 找设置 / Find a setting, the rail's first thing; it stays put while the tabs scroll.
+		ui.Column(c.Key("rail-find")).Padding(0, t.S4, 0, t.S5).Children(func() { a.setFindField(c) })
+		// The tabs scroll when the window is shorter than all of them (14 tabs need about 860 pt);
+		// the find field above and the version below stay where they are.
+		ui.Scroll(c.Key("rail-tabs-scroll")).Grow(1).Basis(0).MinHeight(0).Children(func() {
+			ui.Column(c.Key("rail-tabs")).Padding(0, t.S4, t.S2, t.S5).Gap(t.S2).Children(func() {
+				// D296: the chosen tab's knob is its own piece under the tabs, so it
+				// slides from the tab left to the tab shown, as the places' knob
+				// does (D290), rather than blink from one row to the next.
+				for i, tab := range tabs {
+					if tab != shown {
+						continue
+					}
+					an := t.Nav.Across
+					k := ui.Box(c.Key("rail-knob")).Absolute().Left(t.S5).Top(float32(i) * (railTabH + t.S2)).
+						Width(railW - t.S5 - t.S4 - 1).Height(railTabH).Radius(t.RadiusMD).AccessHidden(true).IgnoreInput(true).
+						Transition(ui.ElementTransition{Animation: &an, Match: railKnob{}})
+					a.knob(k)
+				}
+				for _, tab := range tabs {
+					a.railTab(c, tab, tab == shown)
+				}
+			})
+		})
 		// The version, quietly, where a game puts its build number.
-		uiText(c, "Ducter "+a.versionText()).FontSize(t.XS).TextColor(t.InkMuted).Padding(0, t.S3).SingleLine().Selectable()
+		uiText(c, "Ducter "+a.versionText()).FontSize(t.XS).TextColor(t.InkMuted).Padding(0, t.S4, 0, t.S5+t.S3).SingleLine().Selectable()
 	})
 }
 
@@ -449,6 +454,16 @@ func (a *App) railTab(c *ui.Context, tab string, on bool) {
 			uiText(c, badge).FontSize(t.XS).FontWeight(700).TextColor(t.HighlightInk).SingleLine()
 		})
 	})
+	// A tab chosen from elsewhere (Find, a link, the partner) is brought into the rail's view once.
+	if on && a.railSeen != tab {
+		a.railSeen = tab
+		an := ui.Smooth
+		opts := ui.ScrollIntoViewOptions{Block: ui.ScrollNearest, Animation: &an}
+		if c.Preferences().ReduceMotion {
+			opts.Animation = nil
+		}
+		b.ScrollIntoView(opts)
+	}
 	if b.Clicked() && (!on || a.sf.showing) {
 		a.sf.showing = false // D663: a tab chosen puts the found rows away (the words stay)
 		a.openTab(tab)
