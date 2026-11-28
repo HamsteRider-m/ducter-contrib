@@ -84,7 +84,11 @@ func (a *App) task(c *ui.Context) {
 // state is in words under it, the rest is in Details.
 func (a *App) taskHeader(c *ui.Context, task *store.Task) {
 	a.placeBar(c, "task", RouteTask, func() {
-		a.crumb(c, a.L.T("nav.conversation"), RouteConversation)
+		// D679: a narrow bar keeps the task's name: 对话 goes first (⌘1 and
+		// the place buttons still go there), 任务 / and the title stay.
+		if !a.compactBar() {
+			a.crumb(c, a.L.T("nav.conversation"), RouteConversation)
+		}
 		a.crumb(c, a.L.T("nav.onhand"), RouteOnHand)
 		a.taskTitle(c, task)
 	}, func() {
@@ -110,33 +114,40 @@ func (a *App) taskTitle(c *ui.Context, task *store.Task) {
 // Try again for a task that ended sits with its outcome.
 func (a *App) taskActions(c *ui.Context, task *store.Task) {
 	t := a.T
-	// D220: 工作副本 / Working copy: its branch, and what a developer checks before acting.
-	a.taskNav(c, task.ID) // D456: ‹ 3 / 9 ›, where it sits among what is on hand
+	// D456: the walk between tasks, only while On hand's rail is not
+	// beside (the rail is where it sits); its tooltips name the neighbours.
+	// A narrow bar leaves it to ⋯ and the keys (⌘⇧[ ⌘⇧]).
+	if rail, _ := panes(a.barW(), a.benchShown(task)); !rail && !a.compactBar() {
+		a.taskNav(c, task.ID)
+	}
+	// D679: the task's PR (else its branch), opening the working-copy
+	// panel (D220), and the one verb its state calls for.
 	a.taskInfo(c, task)
-	// D198: its working copy in Finder, a Terminal or an editor, whatever its state.
-	a.openIn(c, task)
+	a.taskVerb(c, task)
 	// D214: the workbench, beside the task (⌥⌘B); D220: the simulators are looked for once.
 	if b := a.benchOf(task.ID); b.simsAt.IsZero() {
 		a.benchSims(task)
 	}
 	if a.benchOpenable(task) {
-		// D270: a quiet text button; while the workbench shows, it stays
-		// pressed into the bar (sunken, no ledge), never a second clay button.
-		on := ui.Box(c.Key("wb-on")).Radius(a.buttonRadius(t.ControlSM)).Shrink(0)
-		if a.benchShown(task) {
-			on.Background(t.SurfaceSunken)
-		}
-		clicked := false
-		on.Children(func() { clicked = a.button(c, a.L.T("wb.toggle"), btnText, t.ControlSM, t.Chrome) })
-		if clicked {
-			a.ToggleBench()
-		}
+		a.benchToggle(c, task)
 	}
-	att := task.Attention()
-	switch att {
+	_ = t
+	if a.openFailed != "" { // 打开 / Open's places are in ⋯ (openItems)
+		c.Toast(a.L.T("task.open.failed", a.openFailed))
+		a.openFailed = ""
+	}
+	switch task.Attention() {
 	case protocol.Failed, protocol.Dropped, protocol.Done, protocol.DoneClaimed, protocol.Superseded:
-		return
+	default:
+		a.liveActions(c, task)
 	}
+	a.moreMenu(c, task)
+}
+
+// liveActions are what a task at work shows in the bar: its page in
+// Ducter's own browser (D190), the person's apps (D235), Ducter's phone (D217).
+func (a *App) liveActions(c *ui.Context, task *store.Task) {
+	t := a.T
 	// D190: the page it is working on in Ducter's own browser, live.
 	if a.watchesBrowser(task) && a.button(c, a.L.T("live.watch.title"), btnText, t.ControlSM, t.Chrome) {
 		a.OpenWatch(task.ID)
@@ -148,7 +159,6 @@ func (a *App) taskActions(c *ui.Context, task *store.Task) {
 	if dev := a.S.Phoning(task.ID); dev != "" && a.button(c, a.L.T("phoneuse.watch"), btnText, t.ControlSM, t.Chrome) {
 		a.benchShow(task, "phone")
 	}
-	a.moreMenu(c, task)
 }
 
 // moreMenu is the header's quiet ⋯ (D268): Cancel task, while the task can
@@ -159,7 +169,45 @@ func (a *App) moreMenu(c *ui.Context, task *store.Task) {
 		Tooltip(a.L.T("task.more")).Role(ui.RoleButton).Cursor(ui.CursorPointer).Focusable().Shrink(0)
 	fg := a.buttonLook(c, b, btnText, t.ControlSM, t.Chrome)
 	b.Draw(drawMore(fg))
-	a.menuButton(c, b, func(m *ui.Menu) { a.dropItem(c, m, task) })
+	a.menuButton(c, b, func(m *ui.Menu) {
+		// D679: the steps to the task before and after, each naming it;
+		// 打开 / Open's places (D198); then cancel or end.
+		sep := a.walkItems(m, task)
+		if a.openableFolder(task) != "" {
+			if sep {
+				m.Separator()
+			}
+			sep = a.openItems(m, task) || sep
+		}
+		if !dropless(task) {
+			if sep {
+				m.Separator()
+			}
+			a.dropItem(c, m, task)
+		} else if !sep {
+			a.dropItem(c, m, task) // its one quiet, disabled line
+		}
+	})
+}
+
+// dropless: a finished task with nothing to end: ⋯ has no cancel or end.
+func dropless(task *store.Task) bool {
+	if endable(task) {
+		return false
+	}
+	switch task.Attention() {
+	case protocol.Failed, protocol.Dropped, protocol.Done, protocol.DoneClaimed, protocol.Superseded:
+		return true
+	}
+	return false
+}
+
+// barW is the window's width for the bar's choices (1280 before the first frame).
+func (a *App) barW() float32 {
+	if a.winW > 0 {
+		return a.winW
+	}
+	return 1280
 }
 
 // endable (D602): a finished task an open PR still holds on the board:
@@ -603,6 +651,9 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 	agent := task.Harness()
 	steers := protocol.HarnessSteers(agent)
 	place := a.L.T("composer.task")
+	if agent != "" {
+		place = a.L.T("composer.task.agent", harnessName(agent)) // D677: who reads it
+	}
 	switch {
 	case working && steers:
 		place = a.L.T("composer.steer.place")
@@ -644,6 +695,11 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 					},
 					// D547: Stop by Send at the row's end, kept apart from it; the words their own line.
 					end: func() {
+						// D677: how the box is steered, while it is empty: / and ⌘L in drawn caps.
+						// They give way first: to a narrow column and to the warm ring's offer.
+						if strings.TrimSpace(draft) == "" && !a.composerNarrow() && !warmOf(task, meterOfTask(task)) {
+							a.composerHints(c)
+						}
 						if working && a.roundButton(c, a.L.T("task.action.pause"), btnSecondary, drawStop) {
 							a.TaskAction(task.ID, "interrupt")
 						}

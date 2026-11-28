@@ -323,7 +323,12 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 		padY, minH = 8, 52 // D457
 	}
 	// D471: a row of the sheet: no card of its own, a hairline above it.
-	card := ui.Row(c).Width(w).Gap(14).Padding(padY, 12, padY, 16).MinHeight(minH - 4).AlignItems(ui.Center).
+	// D677 (research/249): one row grid. The mark, the time and the actions stand on the title's
+	// first line (each a box of that line's height, its content centred on it), never floating to
+	// the middle of a tall card; the title (with its own number) is line one, the reason line two,
+	// where and what changed a quiet line under them.
+	lineH := t.MD * 1.4
+	card := ui.Row(c).Width(w).Gap(14).Padding(padY, 12, padY, 16).MinHeight(minH - 4).AlignItems(ui.Start).
 		Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(task.Title()).Focusable()
 	if !a.oh.rowFirst {
 		card.BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft)
@@ -386,20 +391,22 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 	acted := false
 	card.Children(func() {
 		a.oh.roundsRow = rounds != nil
-		a.stateMark(c, task, stopped)
+		ui.Box(c.Key("markline")).Height(lineH).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Children(func() { a.stateMark(c, task, stopped) })
 		a.oh.roundsRow = false
 		ui.Column(c.Key("tx")).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 			// D471: a long title takes its two lines; where and its to-do flow after it.
-			ui.Row(c.Key("l1")).Gap(t.S2).Wrap().AlignItems(ui.Center).Children(func() {
-				if task.Card != nil {
-					a.partnerMark(c, "c-"+task.ID, task.Card.Persona) // D312
+			// D677: the title line is the partner's face, the title and its own number; the face
+			// stands on the first line, never wrapped to a line of its own above a long title.
+			ui.Row(c.Key("l1")).Gap(t.S2).AlignItems(ui.Start).Children(func() {
+				if task.Card != nil && a.manyPartners() {
+					ui.Box(c.Key("face")).Height(lineH).AlignItems(ui.Center).Shrink(0).Children(func() { a.partnerMark(c, "c-"+task.ID, task.Card.Persona) }) // D312
 				}
 				ink := t.Ink
 				if seen {
 					ink = t.InkSoft // what you have seen recedes, never greyed
 				}
 				// D471: the title whole, in up to two lines (a source's cut title untrailed, never cut again).
-				title := uiText(c.Key("title"), keepWords(autospace(shown))).FontSize(t.MD).FontWeight(600).TextColor(ink).
+				title := uiText(c.Key("title"), keepWords(autospace(shown))).FontSize(t.MD).FontWeight(600).LineHeight(1.4).TextColor(ink).
 					MaxLines(2).Shrink(1).MinWidth(0)
 				if tip != "" {
 					title.Tooltip(tip)
@@ -407,38 +414,17 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 				if grouped {
 					return // D508: the source and the PR stand on lines of their own, below
 				}
-				if s := taskTodo(task); s != nil {
-					ui.Box(c.Key("todo")).Shrink(0).Children(func() { a.todoChip(c, "card:"+task.ID, s.SourceItemRef) }) // D341
-				}
-				// Where, each its own element (D291): its project when the
-				// board shows them all, its computer when it isn't the usual.
-				meta := a.whereMeta(task)
-				if rounds != nil && rounds.EveryMs > 0 {
-					meta = append(meta, a.L.T("og.round.every", a.rhythm(time.Duration(rounds.EveryMs)*time.Millisecond)))
-				}
-				for _, m := range meta {
-					uiText(c.Key("meta:"+m), m).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().Shrink(0).MaxWidth(260)
-				}
-				ui.Spacer(c)
-				if ch := taskChanges(task); ch != nil {
-					ui.Row(c.Key("stat")).Gap(t.S1 + 2).Shrink(0).Children(func() {
-						if ch.Adds > 0 {
-							uiText(c, fmt.Sprintf("+%d", ch.Adds)).Font(t.Mono).FontSize(t.XS).TextColor(t.Done.Ink).FontFeatures("tnum")
-						}
-						if ch.Dels > 0 {
-							uiText(c, fmt.Sprintf("−%d", ch.Dels)).Font(t.Mono).FontSize(t.XS).TextColor(t.Failed.Ink).FontFeatures("tnum")
-						}
-					})
-				}
 				if act := prAct(task); act != "" {
 					key := "onhand.pr.draft"
 					if act == "merge" {
 						key = "onhand.pr.merged"
 					}
-					uiText(c.Key("pr"), a.L.T(key)).FontSize(t.XS).FontWeight(700).TextColor(t.InkSoft).Shrink(0)
+					ui.Box(c.Key("prl")).Height(lineH).AlignItems(ui.Center).Shrink(0).Children(func() {
+						uiText(c.Key("pr"), a.L.T(key)).FontSize(t.XS).FontWeight(700).TextColor(t.InkSoft).Shrink(0)
+					})
 				}
 				if finishedAtt(att) {
-					a.outcomeChip(c, "chip", task) // D467: what it made, to open
+					ui.Box(c.Key("chipl")).Height(lineH).AlignItems(ui.Center).Shrink(0).Children(func() { a.outcomeChip(c, "chip", task) }) // D467: what it made, to open
 				}
 			})
 			if grouped {
@@ -529,6 +515,36 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 					l2.SingleLine()
 				}
 			}
+			if !grouped {
+				// D677: where it is, its to-do and what it changed: a quiet line under the reason,
+				// each its own element (D291).
+				meta := a.whereMeta(task)
+				if rounds != nil && rounds.EveryMs > 0 {
+					meta = append(meta, a.L.T("og.round.every", a.rhythm(time.Duration(rounds.EveryMs)*time.Millisecond)))
+				}
+				todo := taskTodo(task)
+				ch := taskChanges(task)
+				if len(meta) > 0 || todo != nil || ch != nil {
+					ui.Row(c.Key("facts")).Gap(t.S2 + 2).Wrap().AlignItems(ui.Center).Children(func() {
+						if todo != nil {
+							ui.Box(c.Key("todo")).Shrink(0).Children(func() { a.todoChip(c, "card:"+task.ID, todo.SourceItemRef) }) // D341
+						}
+						for _, m := range meta {
+							uiText(c.Key("meta:"+m), m).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().Shrink(0).MaxWidth(260)
+						}
+						if ch != nil {
+							ui.Row(c.Key("stat")).Gap(t.S1 + 2).Shrink(0).Children(func() {
+								if ch.Adds > 0 {
+									uiText(c, fmt.Sprintf("+%d", ch.Adds)).Font(t.Mono).FontSize(t.XS).TextColor(t.Done.Ink).FontFeatures("tnum")
+								}
+								if ch.Dels > 0 {
+									uiText(c, fmt.Sprintf("−%d", ch.Dels)).Font(t.Mono).FontSize(t.XS).TextColor(t.Failed.Ink).FontFeatures("tnum")
+								}
+							})
+						}
+					})
+				}
+			}
 			if u := task.Card; u != nil && u.Until != nil && u.Until.State == "on" {
 				a.goal(c, u.Until, a.taskLook(task), false)
 			}
@@ -550,7 +566,7 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 		if slot {
 			// D508: the hover's own slot (× and ⋯, or Pause), inside the row's
 			// padding: the time beside it stays where it is.
-			ui.Row(c.Key("hover")).Width(hoverW).AlignItems(ui.Center).Justify(ui.End).Shrink(0).Children(func() {
+			ui.Row(c.Key("hover")).Width(hoverW).Height(lineH).AlignItems(ui.Center).Justify(ui.End).Shrink(0).Children(func() {
 				a.revealSlot(c, "reveal", hover, func() {
 					a.rowActs(c, task, true)
 					if f := finishedOf(task); f != nil {
@@ -559,7 +575,7 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 				})
 			})
 		}
-		ui.Column(c.Key("when")).Width(whenW).AlignItems(ui.End).Shrink(0).Children(func() {
+		ui.Column(c.Key("when")).Width(whenW).MinHeight(lineH).AlignItems(ui.End).Justify(ui.Center).Shrink(0).Children(func() {
 			switch {
 			case task.Acting != "":
 				// A merge or a draft PR under way says so where its time stood.
@@ -583,7 +599,7 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 		}
 		// D529: one action group on one line: the row's own actions, then what
 		// hover reveals in the room kept for it; never a line of its own below.
-		ui.Row(c.Key("acts")).Width(actsW).Gap(t.S1).AlignItems(ui.Center).Shrink(0).Children(func() {
+		ui.Row(c.Key("acts")).Width(actsW).Height(lineH).Gap(t.S1).AlignItems(ui.Center).Justify(ui.End).Shrink(0).Children(func() {
 			switch {
 			case stopped:
 				a.fixButtons(c, "fix", a.stuckFix(task), t.Surface, &acted)

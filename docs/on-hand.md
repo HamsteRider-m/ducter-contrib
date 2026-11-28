@@ -217,8 +217,10 @@ needs you come first, then the ones active most recently; pinned ones stay on to
 them into your own order that order wins. A project row's computers stay on one line: if they don't
 all fit, it says **+N** and the whole list is in its tooltip. A task that couldn't start because its folder
 isn't on that computer doesn't make a project of its own; it stays under **All**, where its fix is.
-Pick one to see only its tasks; **All** shows everything again. Under a project, **+** starts a new
-task in its folder.
+Pick one to see only its tasks; **All** shows everything again. Each project row (and the chosen
+project's name in the row of names) has a **+**: point at the row to see it, or on a touch screen it's
+always there. It opens **New task** with that project, its main branch and the AI agent you used there
+last already chosen, ready for your words; **⌘Return** starts it.
 
 **Not in a project** holds the work that belongs to no folder; **On your computers** holds the
 errands and machine set-ups. **From** (GitHub, Obsidian and so on) is a filter over any project,
@@ -243,7 +245,18 @@ With one errand in Tasks, all of this stays out of the way: one row, and four sm
 ## Talking to a task yourself
 
 Open any task and type in the box under it: your words go to the AI agent doing that task, exactly
-as you wrote them, and its answer appears right under your message, in full. The steps it took to
+as you wrote them, and its answer appears right under your message, in full. The box says who you're
+talking to (**Tell Claude Code…**), and under it, which agent, model and thinking effort do the task;
+tap that to change them. **⌘L** puts you in the box from anywhere, and typing **/** shows what you
+can ask for. When the task's context is 70% full its ring turns warm: **Compact** makes room where
+the agent can, otherwise it says **Almost full** and offers **New task that carries on**.
+
+At the top of a coding task, its pull request stands where its branch used to: its number and
+where it is (**Checks 11/12**, **In review**, **Changes asked**, **Draft**, **Ready**, **Merged**), and
+**+1** when it has more than one. Click it for the branch, the folder and the changes. Beside it is
+the one thing to do next: **Merge on GitHub** when it's ready, **Open draft PR** when the work has no
+pull request yet, **See changes** when there are changes to look at. The panel mark next to it puts
+the workbench beside the conversation (**⌥⌘B**); on a phone it opens as a sheet. The steps it took to
 answer fold into one line you can open; what it says to you never folds away.
 
 - **While it works**, your message reaches it at its next step; under your message you see **It'll

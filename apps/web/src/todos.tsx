@@ -10,7 +10,7 @@ import { ago, spoken } from "./format.ts";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BrandMark, BrandTile } from "./brand.tsx";
-import { AddRow, Btn, Chev, DangerButton, Facts, Seg } from "./controls.tsx";
+import { AddRow, Btn, Chev, DangerButton, Facts, KindMark, Seg } from "./controls.tsx";
 import { GBlock, GFoot, Said, say, SecHead, Waiting } from "./set-grid.tsx";
 import { GhSignIn } from "./gh-signin.tsx";
 import { onPileFrame, openRead, ReadLine } from "./pile.tsx";
@@ -614,20 +614,24 @@ export function SourceChip({ src, small, states = true, plain, short }: { src: N
   const word = !states ? undefined : s.state === "closed" && !s.wrote?.includes("tick") ? "todos.chip.closed" : s.state === "gone" ? "todos.chip.gone" : s.wrote?.includes("tick") ? "todos.chip.ticked" : s.wrote?.includes("comment") ? "todos.chip.commented" : undefined;
   const app = appOf(src.kind);
   const label = src.kind === "github" && src.where && !short ? `${src.where.split("/")[1]}${src.label}` : src.label;
+  // D679: a GitHub to-do draws GitHub's issue mark (or the PR mark), never the logo, and is
+  // named "issue mem#11019", so beside an opened task's PR chip it is never taken for a PR.
+  const gh = src.kind === "github";
+  const named = gh ? t(src.pr ? "todos.chip.pr" : "todos.chip.issue", label) : label;
   const inner = (
     <>
-      <BrandMark name={src.kind} size={small ? 14 : 16} />
+      {gh ? <KindMark kind={src.pr ? "pr" : "issue"} size={small ? 14 : 16} /> : <BrandMark name={src.kind} size={small ? 14 : 16} />}
       <span class="src-label">{label}</span>
     </>
   );
   return (
     <span class={`src-chip${small ? " small" : ""}`}>
       {src.url && !plain ? (
-        <a class="src-link" href={src.url} target="_blank" rel="noreferrer" title={`${src.title}\n${t("todos.chip.open", app)}`} aria-label={`${t("todos.chip.open", app)}: ${src.title}`} onClick={(e) => e.stopPropagation()}>
+        <a class="src-link" href={src.url} target="_blank" rel="noreferrer" title={`${src.title}\n${t("todos.chip.open", app)}`} aria-label={spoken(A.L, named, t("todos.chip.open", app))} onClick={(e) => e.stopPropagation()}>
           {inner}
         </a>
       ) : (
-        <span class="src-link" title={src.title}>
+        <span class="src-link" title={src.title} aria-label={gh ? named : undefined}>
           {inner}
         </span>
       )}

@@ -8357,7 +8357,7 @@ dl.call-summary dd { margin: 0; }
   min-width: 0;
 }
 /* D270: a section's name small and quiet, its count fainter. */
-.tsec h3 {
+.tsec h2 {
   margin: 0;
   padding: 0 14px;
   min-height: 28px;
@@ -8368,12 +8368,12 @@ dl.call-summary dd { margin: 0; }
   gap: 8px;
   align-items: center;
 }
-.tsec h3 .n {
+.tsec h2 .n {
   font-weight: 500;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-.tsec h3 .end {
+.tsec h2 .end {
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -8700,10 +8700,10 @@ dl.call-summary dd { margin: 0; }
 .room-rail .trow .tmain {
   padding: 8px 12px;
 }
-.room-rail .tsec h3 {
+.room-rail .tsec h2 {
   padding: 0 12px;
 }
-.room-rail .tsec h3 {
+.room-rail .tsec h2 {
   min-height: 24px;
 }
 .beside-rail {
@@ -9418,6 +9418,28 @@ dl.call-summary dd { margin: 0; }
   .info-btn .info-label, .info-btn .chev-g { display: none; }
 }
 .info-mk { flex: none; }
+/* D679 · the header's PR chip: the working-copy button in the branch's place, pressed into
+   the bar (sunken, no ledge) so the verb beside it is the one clay button; its number in full ink,
+   where it stands in its state's ink, +n muted. Never shrinks to an icon (the PR is the anchor). */
+.pr-chip { background: var(--surface-sunken); color: var(--ink); gap: 6px; font-family: inherit; }
+.pr-chip .pr-n { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-chip .pr-w { font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pr-chip .pr-w.done { color: var(--done-ink); }
+.pr-chip .pr-w.bad { color: var(--failed-ink); }
+.pr-chip .pr-more { font-size: var(--xs); font-weight: 700; color: var(--ink-muted); }
+@media (hover: hover), (any-hover: hover) {
+  .pr-chip:hover { background: color-mix(in srgb, var(--surface-sunken) 70%, var(--ink) 6%); }
+}
+@media (max-width: 699px) {
+  .info-btn.pr-chip { width: auto; padding: 0 10px 0 12px; }
+}
+/* In the bar the chip keeps its words: the title gives way first. */
+.top .info-anchor:has(> .pr-chip) { flex: none; }
+.top .info-anchor .info-btn.pr-chip { max-width: none; height: 36px; }
+.top .head-verb { flex: none; }
+/* A phone's one-column task: the chip and its verb on their own row under the meta line. */
+.head-pr { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s2); }
+.head-pr .info-btn { height: 44px; }
 .info-pop:not(.as-sheet) {
   position: absolute;
   top: calc(100% + 8px);
@@ -10633,7 +10655,7 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   font-weight: 700;
 }
 /* By project's groups fold from their name; a folded one keeps its most urgent face. */
-.tsec.fold h3 {
+.tsec.fold h2 {
   gap: 10px;
 }
 .tsec.fold .fold-name {
@@ -11213,8 +11235,30 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   right: 2px;
   top: 50%;
   transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
   opacity: 0;
   transition: opacity var(--snappy, 120ms) var(--ease);
+}
+/* D677: a project row's ＋ (a new task there) beside its ⋯, both in the count's place. */
+.lens-plus.icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.lens-plus.icon-btn:hover {
+  background: var(--sunken);
+}
+.lens-tab-plus {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.lens-plus.tab.icon-btn {
+  width: 30px;
+  height: 36px;
+  margin-left: -6px;
 }
 .lens-item:hover .lens-more,
 .lens-item:focus-within .lens-more,
@@ -11224,6 +11268,25 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
 @media (pointer: coarse) {
   .lens-more {
     opacity: 1;
+  }
+  /* touch: ＋ and ⋯ always show and take 44 points; the count steps left of them */
+  .lens-item .lens-row {
+    padding-right: 92px;
+  }
+  .lens-item .lens-more .more-btn,
+  .lens-item .lens-plus.icon-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .lens-plus.tab.icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .lens-item:hover .lens-row .n,
+  .lens-item:focus-within .lens-row .n {
+    visibility: visible;
   }
 }
 .lens-more .more-btn {
@@ -13055,7 +13118,7 @@ button.chip-file {
   font-size: var(--lg);
 }
 /* On the board a section's name is a heading in the display face, its count beside it muted. */
-.onhand-list:not(.room-rail) .tsec h3 {
+.onhand-list:not(.room-rail) .tsec h2 {
   align-items: baseline;
   padding-top: 6px;
   font-family: var(--head);
@@ -13064,7 +13127,7 @@ button.chip-file {
   color: var(--ink);
   letter-spacing: -0.005em;
 }
-.onhand-list:not(.room-rail) .tsec h3 .n {
+.onhand-list:not(.room-rail) .tsec h2 .n {
   font-weight: 600;
   color: var(--ink-muted);
 }
@@ -16426,14 +16489,14 @@ svg .wave.w2.on {
 }
 /* D357: 你的待办 / Your to-dos on On hand: the board's cards and low cards, the app's mark where a
    task has its agent's coin; the fold opened in place: Find, chips on a sunk track, pages. */
-.todo-group h3 .todo-marks {
+.todo-group h2 .todo-marks {
   display: inline-flex;
   align-self: center;
   gap: 4px;
   margin-right: 8px;
   color: var(--ink-soft);
 }
-.todo-group h3 > span + .n {
+.todo-group h2 > span + .n {
   margin-left: 8px;
 }
 .todo-card {
@@ -20847,7 +20910,7 @@ html[data-text-size="large"] .brand-mark > svg {
   display: none;
 }
 /* Section labels: quiet, no count, more air above than below. Brief > card title > label > meta. */
-.onhand-list:not(.room-rail) .tsec h3 {
+.onhand-list:not(.room-rail) .tsec h2 {
   align-items: center;
   padding-top: 20px;
   padding-bottom: 0;
@@ -20858,7 +20921,7 @@ html[data-text-size="large"] .brand-mark > svg {
   letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
-.onhand-list:not(.room-rail) .tsec h3 .n {
+.onhand-list:not(.room-rail) .tsec h2 .n {
   display: none;
 }
 .onhand-list:not(.room-rail) .tsec {
@@ -21058,7 +21121,7 @@ html[data-text-size="large"] .brand-mark > svg {
 /* The board at a wide window: the list's measure, the lighter lens column, the peek. */
 .board-wrap > .board-col {
   flex: 1 1 760px;
-  max-width: 820px;
+  max-width: 760px;
 }
 .lens-col {
   width: 260px;
@@ -24881,8 +24944,8 @@ button.ref-chip:focus-visible { outline: 2px solid currentColor; outline-offset:
   flex: 1 1 100%;
   align-self: stretch;
 }
-.onhand-list.room-side .tsec h3,
-.onhand-list.room-phone .tsec h3 {
+.onhand-list.room-side .tsec h2,
+.onhand-list.room-phone .tsec h2 {
   padding-left: 16px;
 }
 .onhand-list.room-side .ocard .omark,
@@ -26224,13 +26287,6 @@ button.fd-link,
     display: none;
   }
 }
-@container bar (max-width: 1100px) {
-  /* The workbench mark lives in the ⋯ then. The fill stays: it is the
-     level's one action and the way back beside the conversation (D635). */
-  .top.crumbs .acts > .bench-toggle {
-    display: none;
-  }
-}
 @container bar (max-width: 980px) {
   .top.crumbs .trail > .crumb,
   .top.crumbs .trail > .slash {
@@ -26841,3 +26897,169 @@ button.fd-link,
 .theme-consent { margin: 0 var(--set-in, var(--s4)) var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--surface-sunken); }
 .theme-consent p { margin: 0 0 var(--s2); }
 .theme-consent .row { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+/* D677: the composer shows how it is steered. The chip names the agent before its model (muted, it
+   steps out first in a narrow box); the quiet caps at the row's right while the box is empty
+   (「/ 能做的」, and 「⌘L 输入」 until the box has the keyboard), the caps give way to the warm offer, gone on touch and under 520; the
+   context ring warms at 70% (the waiting ink, as near), with its quiet 压缩 beside it. */
+.ctune-chip .a { flex: none; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+@container composer (max-width: 560px) { .composer .ctune-chip .a { display: none; } }
+.composer .cmp-hints { display: inline-flex; align-items: center; gap: var(--s3); align-self: center; margin-left: auto; color: var(--ink-muted); white-space: nowrap; }
+/* Stop and Send keep the edge; the caps take the auto margin only where they show (a hidden one,
+   still a sibling, would pull Send off the edge on a phone). */
+@container composer (min-width: 521px) {
+  @media (any-pointer: fine) {
+    .composer.tiered .cmp-hints + .stop,
+    .composer.tiered .cmp-hints + .send-anchor { margin-left: var(--s3); }
+  }
+}
+.composer .cmp-hint { display: inline-flex; align-items: center; min-height: 28px; }
+.composer .cmp-hint .key-caps { flex-wrap: nowrap; }
+.composer:focus-within .cmp-hint.focus { display: none; }
+.composer.has-pop .cmp-hints { visibility: hidden; }
+@container composer (max-width: 520px) { .composer .cmp-hints { display: none; } }
+@media (pointer: coarse) and (not (any-pointer: fine)) { .composer .cmp-hints { display: none; } }
+.ctx-anchor.warm { display: inline-flex; align-items: center; gap: 2px; }
+.ctx-btn.warm { color: var(--waiting-ink); }
+.composer .ctx-warm-act { min-height: 28px; }
+
+/* D677 (research/249): the overview's one row grid. Every card in 待你处理, 看守中 and at work
+   has one shape on the board's ~760 measure: the title (with its own number inline) on line one,
+   the reason on line two, where it is and what it changed quietly under them. The state mark, the
+   time and the actions all stand on the title's line, never floating to the card's middle: each
+   is a box of the title's line height whose content centres on it (a button taller than the line
+   overflows it evenly, so its words sit on the title's baseline). */
+.onhand-list:not(.room-rail) .ocard {
+  --opad: 12px;
+  --oline: calc(0.9375rem * 1.4);
+  align-items: start;
+}
+:root[data-density="compact"] .onhand-list:not(.room-rail) .ocard {
+  --opad: 8px;
+}
+.onhand-list:not(.room-rail) .ocard .omain {
+  align-items: start;
+  padding-top: var(--opad);
+  padding-bottom: var(--opad);
+}
+.onhand-list:not(.room-rail) .ocard .omark {
+  margin-block: calc((var(--oline) - 24px) / 2);
+}
+.onhand-list:not(.room-rail) .ocard .obeat {
+  align-self: start;
+  line-height: var(--oline);
+}
+.onhand-list:not(.room-rail) .ocard .ocol {
+  align-self: start;
+  height: var(--oline);
+  margin-top: var(--opad);
+  align-items: center;
+  justify-content: flex-end;
+  overflow: visible;
+}
+/* On the ~760 measure the title gets the width: the time and the actions take only what they need
+   (the actions end on the card's right edge, so their column never needs a fixed width). */
+.onhand-list.room-full .ocard .omain {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+.onhand-list:not(.room-rail) .ocards:has(.ocol > .on) .ocard .ocol {
+  width: auto;
+}
+.onhand-list:not(.room-rail) .ocards:not(:has(.ocol > .on)) .ocard .ocol {
+  top: var(--opad);
+  margin-top: 0;
+  transform: none;
+}
+.onhand-list.room-full .ocards:not(:has(.ocol > .on)) .ocard .ocol {
+  margin-top: var(--opad);
+}
+.ocard .fin-acts {
+  top: calc(var(--opad, 12px) + var(--oline, 21px) / 2);
+}
+.ocard .ofacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: var(--xs);
+  color: var(--ink-muted);
+}
+.ocard .ofacts .stat {
+  display: flex;
+  gap: 6px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.ocard .ofacts .stat i {
+  font-style: normal;
+}
+.ocard .ofacts .stat .add {
+  color: var(--done-ink);
+}
+.ocard .ofacts .stat .del {
+  color: var(--failed-ink);
+}
+/* Beside the conversation and on the phone a row stacks; its actions stay under the words. */
+.onhand-list.room-side .ocard .ocol,
+.onhand-list.room-phone .ocard .ocol {
+  height: auto;
+  margin-top: 0;
+}
+/* D677: a Keep's sheet on the board has the task card's grid: its mark in the same 24 column on the
+   title's line, its title at the card title's size, its time on the title's line. */
+.onhand-list:not(.room-rail) .kp-head {
+  --oline: calc(0.9375rem * 1.4);
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.onhand-list:not(.room-rail) .kp-head .kp-mark {
+  margin: calc((var(--oline) - 28px) / 2) -2px 0;
+}
+.onhand-list:not(.room-rail) .kp-title {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.onhand-list:not(.room-rail) .kp-head > .kp-beat {
+  padding-top: 0;
+  line-height: var(--oline);
+}
+.onhand-list:not(.room-rail) .kp-held {
+  padding-left: 54px;
+}
+/* Stacked (beside the conversation, the phone): the row keeps its own air and its 12 gap. */
+.onhand-list.room-side .ocard,
+.onhand-list.room-phone .ocard {
+  --opad: 14px;
+}
+.onhand-list.room-side .ocard .omain,
+.onhand-list.room-phone .ocard .omain {
+  padding-bottom: 10px;
+}
+.onhand-list.room-side .kp-head,
+.onhand-list.room-phone .kp-head {
+  gap: 12px;
+}
+.onhand-list.room-side .kp-held,
+.onhand-list.room-phone .kp-held {
+  padding-left: 52px;
+}
+
+/* ---------- D679: the opened task's bar is its PR (D677 part 3) ---------- */
+/* The PR chip keeps its number and its word at every bar width (the title gives way first); only a
+   bar under 520 drops the word, the number stays. The workbench's panel mark stays in the bar. */
+.top .info-btn.pr-chip,
+.top.crumbs .info-btn.pr-chip {
+  width: auto;
+  padding: 0 10px 0 12px;
+  justify-content: flex-start;
+}
+.top .info-btn.pr-chip .chev-g { display: inline-block; }
+@container bar (max-width: 560px) {
+  /* A pane's bar: the workbench's mark steps into ⋯ (it takes the whole screen from there). */
+  .top .acts > .bench-toggle { display: none; }
+}
+@container bar (max-width: 520px) {
+  .top .info-btn.pr-chip .pr-w,
+  .top .info-btn.pr-chip .pr-more { display: none; }
+}

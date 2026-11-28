@@ -1405,8 +1405,10 @@ class AppState {
   }
 
   /** 开一个任务 / New task (D128): opens the sheet, at a place when given, asking what it offers. */
-  openNewTask(at?: Place) {
+  openNewTask(at?: Place, harness?: string) {
     this.nt = freshDraft(this.nt.words);
+    // D677: a project's ＋ names the agent that worked there last (matched by agent, any computer).
+    if (harness) this.nt.pick = harness;
     let ask: Place | undefined;
     if (at?.kind === "none") this.nt.placeKey = "none";
     if (at?.kind === "repo") {
@@ -1547,8 +1549,10 @@ class AppState {
   chosenCandidate(): { c?: Candidate; picked: boolean } {
     const { list } = this.ntCands();
     const top = list.find((c) => !c.blocked);
-    const pick = this.nt.pick ? list.find((c) => !c.blocked && agentKey(c) === this.nt.pick) : undefined;
-    if (pick) return { c: pick, picked: !top || agentKey(top) !== this.nt.pick };
+    const p = this.nt.pick;
+    // D677: a pick by agent alone (a project's ＋) takes that agent where the place is.
+    const pick = p ? (list.find((c) => !c.blocked && agentKey(c) === p) ?? (p.includes("|") ? undefined : list.find((c) => !c.blocked && c.harness === p))) : undefined;
+    if (pick) return { c: pick, picked: !top || agentKey(top) !== agentKey(pick) };
     return { c: top, picked: false };
   }
 

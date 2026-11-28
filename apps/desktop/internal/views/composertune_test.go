@@ -33,9 +33,9 @@ func TestComposerTuneChips(t *testing.T) {
 		}
 		chipOf := func(model, effort string) string {
 			if effort == "" {
-				return spoken(L, L.T("newtask.model"), model)
+				return spoken(L, "Codex", L.T("newtask.model"), model)
 			}
-			return spoken(L, L.T("newtask.model"), model, L.T("newtask.effort"), effort)
+			return spoken(L, "Codex", L.T("newtask.model"), model, L.T("newtask.effort"), effort)
 		}
 		if _, ok := tt.Find(chipOf("GPT-6.1 Terra", L.T("effort.low"))); ok {
 			t.Fatalf("%s: no chip before the live list", lang)

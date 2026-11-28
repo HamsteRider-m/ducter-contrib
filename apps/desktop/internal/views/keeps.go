@@ -332,20 +332,33 @@ func (a *App) keepSheet(c *ui.Context, k *protocol.KeepSheet, w float32) {
 		facts := a.keepFacts(k)
 		beat := a.keepBeat(k)
 		line := a.keepLine(k)
-		row := ui.Row(c.Key("head")).Width(w).Gap(14).Padding(14, 16, 14, 16).MinHeight(64).AlignItems(ui.Start).
+		// D677 (research/249): the task card's one row grid: the mark in the same 32 column on the
+		// title's first line, the title, then the reason, then the quiet facts; the time on the
+		// title's line.
+		lineH := t.MD * 1.4
+		row := ui.Row(c.Key("head")).Width(w).Gap(14).Padding(12, 12, 12, 16).MinHeight(60).AlignItems(ui.Start).
 			Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(a.L.T("keep.open", k.Title)).Focusable()
 		a.rowHover(c, row, groundNeutral(), false) // D529
 		row.Children(func() {
-			a.keepMark(c, k.ID, k.Life, 40)
+			ui.Box(c.Key("markline")).Height(lineH).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Children(func() { a.keepMark(c, k.ID, k.Life, 32) })
 			ui.Column(c.Key("tx")).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				ink := t.Ink
 				if k.Life == "paused" {
 					ink = t.InkMuted
 				}
-				ui.Row(c.Key("l1")).Gap(t.S2).AlignItems(ui.Center).MinWidth(0).Children(func() {
-					a.partnerMark(c, "keep-"+k.ID, k.Persona) // D546: whose Keep, as a task row says whose task
-					uiText(c.Key("title"), noOrphan(k.Title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4)).TextColor(ink).MaxLines(2).Grow(1).Shrink(1).MinWidth(0)
+				ui.Row(c.Key("l1")).Gap(t.S2).AlignItems(ui.Start).MinWidth(0).Children(func() {
+					if a.manyPartners() {
+						ui.Box(c.Key("face")).Height(lineH).AlignItems(ui.Center).Shrink(0).Children(func() { a.partnerMark(c, "keep-"+k.ID, k.Persona) }) // D546: whose Keep, as a task row says whose task
+					}
+					uiText(c.Key("title"), noOrphan(k.Title)).FontSize(t.MD).FontWeight(600).LineHeight(1.4).TextColor(ink).MaxLines(2).Grow(1).Shrink(1).MinWidth(0)
 				})
+				if line != "" {
+					ink := t.InkSoft
+					if k.Health != nil {
+						ink = t.NeedsYou.Ink
+					}
+					uiText(c.Key("line"), keepWords(autospace(line))).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(ink).MaxLines(2)
+				}
 				if len(facts) > 0 {
 					ui.Row(c.Key("facts")).Gap(t.S3).Wrap().Children(func() {
 						for i, f := range facts {
@@ -367,19 +380,14 @@ func (a *App) keepSheet(c *ui.Context, k *protocol.KeepSheet, w float32) {
 						}
 					})
 				}
-				if line != "" {
-					ink := t.InkSoft
-					if k.Health != nil {
-						ink = t.NeedsYou.Ink
-					}
-					uiText(c.Key("line"), keepWords(autospace(line))).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(ink).MaxLines(2)
-				}
 				if stacked && beat != "" {
 					uiText(c.Key("beat"), beat).FontSize(t.SM).TextColor(t.InkMuted)
 				}
 			})
 			if !stacked && beat != "" {
-				uiText(c.Key("beat"), beat).FontSize(t.SM).TextColor(t.InkMuted).SingleLine().Shrink(0)
+				ui.Box(c.Key("beatline")).Height(lineH).AlignItems(ui.Center).Shrink(0).Children(func() {
+					uiText(c.Key("beat"), beat).FontSize(t.SM).TextColor(t.InkMuted).SingleLine().Shrink(0)
+				})
 			}
 		})
 		if row.Clicked() {
@@ -397,7 +405,7 @@ func (a *App) keepSheet(c *ui.Context, k *protocol.KeepSheet, w float32) {
 		if len(nested) == 0 {
 			return
 		}
-		ui.Column(c.Key("held")).Width(w).Padding(0, 16, 8, 70).Children(func() {
+		ui.Column(c.Key("held")).Width(w).Padding(0, 16, 8, 62).Children(func() {
 			for i, x := range nested {
 				if i == 3 {
 					ui.Row(c.Key("more")).Padding(4, 0).Children(func() {

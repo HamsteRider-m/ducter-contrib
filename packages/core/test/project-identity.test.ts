@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OnHand, Place, TaskCard } from "@ducter/protocol";
-import { folderInfo, normalizeRemote, projectKeyOf, projectShortName, type GitRun } from "@ducter/protocol/src/folder-info.ts";
+import { canonicalProjectKey, folderInfo, normalizeRemote, projectKeyOf, projectShortName, type GitRun } from "@ducter/protocol/src/folder-info.ts";
 import { createProjects } from "../src/projects.ts";
 import { createProjectIdentities, displayNames } from "../src/project-identity.ts";
 
@@ -220,4 +220,34 @@ test("a place that names the home and one that says local are one computer, so o
   const on = ident.decorate(onHand([card("a", viaName), card("b", viaLocal), card("c", { kind: "repo", device: "local", repoPath: "/Users/weyl/dev/ducter" })]));
   expect(on.projectList?.filter((p) => p.name === "hawdb").length).toBe(1);
   expect(on.tasks.filter((t) => t.projectKey === "folder:local:/Users/weyl/dev/hawdb").map((t) => t.taskId)).toEqual(["a", "b"]);
+});
+
+test("a clone place's GitHub shorthand (owner/repo) is github.com's: one mem row, never two named nowledge-co/mem", async () => {
+  // The author's board showed nowledge-co/mem twice: a task cloned onto haswell records
+  // `clone: "nowledge-co/mem"` (repo-where's clonePlace), whose key was `nowledge-co/mem`, while
+  // every checkout's origin keys as `github.com/nowledge-co/mem`; two keys sharing the short name
+  // `mem` were both named owner/repo.
+  expect(normalizeRemote("nowledge-co/mem")).toBe("github.com/nowledge-co/mem");
+  expect(normalizeRemote("Nowledge-Co/mem.git")).toBe("github.com/nowledge-co/mem");
+  expect(normalizeRemote("https://localhost/x")).toBe("localhost/x"); // a URL names its host
+  expect(normalizeRemote("../mem")).toBe("../mem"); // a path remote is not GitHub's
+  expect(canonicalProjectKey("nowledge-co/mem")).toBe("github.com/nowledge-co/mem");
+  expect(canonicalProjectKey("folder:haswell:/home/w/a/b")).toBe("folder:haswell:/home/w/a/b");
+  // A kept rename under the old shorthand key still names the project.
+  await Bun.write(join(dir, "projects.json"), JSON.stringify({ version: 2, projects: [], names: { "nowledge-co/mem": "Mem" } }));
+  const projects = createProjects({ dataDir: dir });
+  const ident = createProjectIdentities({
+    projects,
+    remoteFolder: async () => ({ remote: "git@github.com:nowledge-co/mem.git" }),
+    nameOf: (dev) => dev,
+    changed: () => {},
+  });
+  const cloned: Place = { kind: "repo", device: "haswell", repoPath: "~/ducter/projects/mem", clone: "nowledge-co/mem" };
+  const checkout: Place = { kind: "repo", device: "hetzner", repoPath: "/home/w/dev/mem" };
+  await ident.read(checkout);
+  // One card stamped before the fix carries the shorthand key itself.
+  const on = ident.decorate(onHand([card("a", cloned), card("b", checkout), card("c", cloned, { projectKey: "nowledge-co/mem", projectName: "mem" })]));
+  expect(on.projectList?.map((p) => p.key)).toEqual(["github.com/nowledge-co/mem"]);
+  expect(on.projectList?.[0]?.name).toBe("Mem");
+  expect(new Set(on.tasks.map((c) => c.projectKey))).toEqual(new Set(["github.com/nowledge-co/mem"]));
 });

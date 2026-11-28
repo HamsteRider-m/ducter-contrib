@@ -1363,6 +1363,12 @@ var NoSteer = map[string]bool{}
 // what is sent while it works held for after its turn instead.
 func HarnessSteers(h string) bool { return !NoSteer[h] }
 
+// CompactReaches is the agents a person's /compact reaches (D677; the
+// protocol's COMPACTS, held to harness-facts): the task's context ring offers
+// 压缩 / Compact on these, and 快满了 / Almost full with a new task that carries
+// on elsewhere.
+var CompactReaches = map[string]bool{"claude-code": true, "codex": true, "pi": true, "deepseek-harness": true, "kimi": true, "opencode": true}
+
 // Integrated is what the user did with a task's branch from Ducter (D216):
 // Act "merge" (Ref: the commit) or "open_pr" (Ref: the PR's address).
 type Integrated struct {

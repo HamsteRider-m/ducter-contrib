@@ -57,23 +57,38 @@ func bodiesOf(task *store.Task) []bodyAt {
 func (a *App) taskInfo(c *ui.Context, task *store.Task) {
 	t := a.T
 	p := task.Place()
-	if p.Kind != "repo" && p.Kind != "folder" {
+	// D679: a task that holds a PR shows it here, in the branch's place.
+	pr, more := headPRs(task)
+	if pr == nil && p.Kind != "repo" && p.Kind != "folder" {
 		return
 	}
 	label := lastPath(p.Path)
 	if p.Kind == "repo" {
 		label = firstNonEmpty(p.Branch, lastPath(p.RepoPath))
 	}
+	name, tip := spoken(a.L, a.L.T("info.about"), label), label
+	if pr != nil {
+		name, tip = a.prChipSpoken(task, pr, more)
+	}
 	h := a.controlHeight(t.ControlSM)
 	b := ui.Row(c.Key("task-info")).Height(h).Padding(0, a.textPad(h)).Gap(t.S1 + 2).Radius(a.buttonRadius(h)).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(spoken(a.L, a.L.T("info.about"), label)).
-		Focusable().Shrink(1).MinWidth(0).Tooltip(label)
+		AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(name).
+		Focusable().Shrink(1).MinWidth(0).Tooltip(tip)
 	kind := btnText
 	if a.infoOpen {
 		kind = btnSecondary
+	} else if pr != nil {
+		// The PR is the bar's anchor: a chip pressed into the bar (sunken, no
+		// ledge), so the verb beside it is the one clay button.
+		b.Background(t.SurfaceSunken)
 	}
 	fg := a.buttonLook(c, b, kind, h, t.Chrome)
 	b.Children(func() {
+		if pr != nil {
+			a.prChipBody(c, pr, more, fg)
+			ui.Box(c).Size(10, 10).Shrink(0).Draw(drawCaret(fg)).AccessHidden(true)
+			return
+		}
 		mark := "branch"
 		if p.Kind == "folder" {
 			mark = "folder"
@@ -116,6 +131,7 @@ func (a *App) taskInfoBody(c *ui.Context, task *store.Task) {
 		path = firstNonEmpty(p.RepoPath, p.Path)
 	}
 	ui.Column(c.Key("info-rows")).Dividers(1, t.LineSoft).Children(func() {
+		a.headPRRows(c, task) // D679: its PRs first, each with where it stands
 		a.infoRow(c, "computer", "computer", a.L.T("info.computer"), func() {
 			on, _ := a.taskWhere(task)
 			uiText(c, firstNonEmpty(on, a.taskComputerName(task))).FontSize(t.SM).TextColor(t.Ink)
@@ -294,6 +310,9 @@ func (a *App) infoActs(c *ui.Context, task *store.Task, base string) {
 // drawInfoMark draws the panel's marks in a 16-unit box: branch, folder,
 // computer, changes (a page with a plus), who (two linked dots).
 func drawInfoMark(k string, col ui.Color) func(p *ui.Painter, r ui.Rect) {
+	if k == "pr" {
+		return drawAskKind("pr", col) // D642's pull request mark
+	}
 	return func(p *ui.Painter, r ui.Rect) {
 		s := r.W / 16
 		ox, oy := r.X, r.Y

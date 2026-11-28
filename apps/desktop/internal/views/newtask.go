@@ -274,6 +274,14 @@ func (a *App) chosenCandidate(cands []protocol.Candidate) (cd *protocol.Candidat
 				return &cands[i], top == nil || ntKey(*top) != a.nt.pick
 			}
 		}
+		// D677: a pick by agent alone (a project's ＋) takes that agent where the place is.
+		if !strings.Contains(a.nt.pick, "|") {
+			for i := range cands {
+				if cands[i].Harness == a.nt.pick && cands[i].Blocked == "" {
+					return &cands[i], top == nil || ntKey(*top) != ntKey(cands[i])
+				}
+			}
+		}
 	}
 	return top, false
 }

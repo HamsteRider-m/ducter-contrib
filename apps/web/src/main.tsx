@@ -21,7 +21,7 @@ import { backOne, escUp, layerUp, phoneNow, tabTitle, useFill, usePhone, useSpli
 import { benchKey, benchOpen, benchShown, Workbench } from "./workbench.tsx";
 import { liveInBench } from "./live.tsx";
 import { nthKey, walkKey } from "./onhand.tsx";
-import { keysKey } from "./keymap.tsx";
+import { composeKey, keysKey } from "./keymap.tsx";
 import { markSeen } from "./seen.ts";
 import { edgeSwipe, navBusy, popMove } from "./nav.ts";
 import { layerHistory } from "./layer-history.ts";
@@ -426,6 +426,7 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   addEventListener("keydown", nthKey);
   addEventListener("keydown", partnerKey); // D497: ⌥⌘1–⌥⌘4
   addEventListener("keydown", keysKey);
+  addEventListener("keydown", composeKey); // D677: ⌘L, the message box
   addEventListener("keydown", densityKey); // D457
   installFocusTrap(); // D578: Tab stays in the sheet on top; its opener has the focus back after
   // D290: back and forward move as a level does (nav.ts), unless the browser drew its own; a

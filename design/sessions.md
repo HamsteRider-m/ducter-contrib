@@ -130,9 +130,13 @@ plus its own judgement.
 
 ## Where the open task sits, and every key (D456)
 
-- **‹ 3 / 9 ›** in the opened task's bar (web wide, Mac): its place in the order ⌘⇧[ ⌘⇧] walk (On
-  hand's list as shown, else needs you, working, waiting, done today), with the steps to the one
-  before and after. **⌃1–⌃9** open the first to ninth from anywhere (⌘1–⌘5 stay the places).
+- **‹ ›** in the opened task's bar (Mac, while On hand's rail is not beside it and the bar is wider
+  than 1060): the steps to the one before and after in the order ⌘⇧[ ⌘⇧] walk (On hand's list as
+  shown, else needs you, working, waiting, done today), each tooltip naming that task
+  (**上一个：{title} / Previous: {title}**, **下一个：{title} / Next: {title}**); its place (第 3 个，共 9 个)
+  is the group's spoken name. D679 (D677 part 3) dropped the count, which said nothing about
+  what comes next, and the stepper with the rail beside (the rail shows where it sits). The ⋯ menu
+  names the neighbours the same way on both clients (the web's walk is there only, D635). **⌃1–⌃9** open the first to ninth from anywhere (⌘1–⌘5 stay the places).
 - **键盘 / Keyboard** (⌘/, and a row in ⌘K's 去 / Go to): every key by where it works, from one list
   of rows on each client (`apps/web/src/keymap.tsx`, `views/keymap.go`), and one line saying that a
   slip and the initials find too.

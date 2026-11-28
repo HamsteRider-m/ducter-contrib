@@ -21,7 +21,9 @@ Words are the glossary's (`product-model.md`); the visuals are Pebble's (`ui.md`
 
 **D654 (research/245 §3.2): a project's identity is its repository.** Core derives
 `projectKey`/`projectName` once (the normalized `origin`: `github.com/owner/repo`, `git@` and
-`https` alike, `.git` stripped, case-folded) and every client reads the card. A folder with no
+`https` alike, `.git` stripped, case-folded; D679: a bare `owner/repo`, GitHub's shorthand a clone
+Ducter made records, reads as `github.com/owner/repo`, and keys stamped before are canonicalised on
+load, cards and `projects.json` alike, so one repository is never two rows) and every client reads the card. A folder with no
 remote is its own project, keyed by its computer and path. A nested repository (the website inside
 the mem checkout) is its own origin, so its own project. Machines and worktrees are attributes,
 never projects. A task of no folder stands under **不在项目里 / Not in a project**, or under
@@ -34,7 +36,10 @@ task-less waits, calls) shows under All and 不在项目里.
 `全部 / All`, each project in the order that matters now: pinned first, then the person's drag
 order, else a project with something that needs the person, then the most recent activity; then
 不在项目里 and 电脑上的事. Core sends that order (`OnHand.projectList`), and both clients draw it.
-A row:
+A row (D679, D677: each project row, and the chosen lens tab, carries a **＋** in its count's
+place on hover and focus, always on touch at 44: **在 {project} 开一个任务 / New task in {project}** opens
+the new-task card with the project's latest working place, its repository's default branch and the
+agent that worked there last, focused and ⌘⏎-ready):
 
 - the name: the repository's short name (`mem`, `mem-backbone`, `nowledge-labs-website`), or
   `owner/repo` when two repositories share one; the person's rename wins. It is one line, cut in
@@ -100,6 +105,13 @@ none under Reduce Motion), and a project with nothing yet says **在 {name} 里�
 task in {name}** where the bare ＋ stood.
 
 ## The board
+
+D679 (D677, the one row grid): every card in 待你处理, 看守中 and at work has one shape on the
+board's ≤760 measure: the state mark, then the title with its own number inline, the reason on line
+two, where it is and what it changed quietly under them; the mark, the time and the actions stand on
+the title's first line (never in the card's middle), the last control ending at the card's right edge;
+the partner's face only with several partners, before the title. 来自 / From and 概览 / 列表 share one
+row under the head line; the section heads are h2 under the page's h1.
 
 1. D287, D471: **the partner** at the head, always: its clay figure (72; 56 in the side pane and on
    the phone) in the pose for the whole (its flag when anything needs you > reading while anything
