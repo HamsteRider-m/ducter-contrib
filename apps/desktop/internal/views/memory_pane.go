@@ -461,7 +461,8 @@ func (a *App) memAbout(c *ui.Context) {
 			return
 		}
 		a.group(c, "mem-none", "", "", func() {
-			a.tileRow(c, "mem-none", a.pebbleTile(c), a.L.T("mem.about.empty"), a.L.T("mem.hero.empty.body"), nil)
+			// D675's leftovers: an empty page is not an ask: the partner's calm figure, never the noted line's pebble.
+			a.tileRow(c, "mem-none", func() { a.avatar(c, theme.Idle, 40) }, a.L.T("mem.about.empty"), a.L.T("mem.hero.empty.body"), nil)
 		})
 		return
 	}

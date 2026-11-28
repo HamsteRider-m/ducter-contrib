@@ -200,7 +200,7 @@ func (a *App) todoSourceGroup(c *ui.Context, s protocol.SourceView) {
 		if s.Kind == "github" && a.todos.connected != "" {
 			sub = a.L.T("todos.connected", a.todos.connected)
 		}
-		a.headRow(c, "src:"+s.ID, a.brandTile(c, s.Kind, s.State != "ok"), name, sub, sideMuted, func() {
+		a.headRowOneLine(c, "src:"+s.ID, a.brandTile(c, s.Kind, s.State != "ok"), name, sub, sideMuted, func() {
 			// Counted only after a look that read the list: never a 0 it didn't read.
 			if s.State != "ok" || s.CheckedAt == "" {
 				return
@@ -553,7 +553,7 @@ func (a *App) todoAddGroup(c *ui.Context, v *protocol.SourcesView) {
 				continue
 			}
 			p := vault.Path
-			a.tileRow(c, "add-vault:"+p, a.brandTile(c, "obsidian", false), vault.Name, a.L.T("todos.add.vault"),
+			a.tileRowOneLine(c, "add-vault:"+p, a.brandTile(c, "obsidian", false), vault.Name, a.L.T("todos.add.vault"),
 				addButton(p, vault.Name, func() { a.send(protocol.SourceAddReq{T: "source_add", Kind: "obsidian", Path: p}) }))
 		}
 		if a.addRow(c, "add-path", a.L.T("todos.add.path"), "") {

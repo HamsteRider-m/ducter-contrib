@@ -148,7 +148,7 @@ export function deviceLabel(L: Strings, d: string | undefined): string {
  * browser honours; a long run still wraps anywhere else. Latin keeps its last two words together.
  */
 export function keepClauses(s: string): string {
-  const rs = [...keepTokens(s)];
+  const rs = [...keepTokens(keepCounts(s))];
   const han = (c: string | undefined) => !!c && /\p{Script=Han}/u.test(c);
   const punct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001";
   const gluePunct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001\uff09\u300d\u300f\u3011\u300b\u3009";
@@ -183,6 +183,12 @@ export function keepClauses(s: string): string {
   // Latin: the last two words together (a no-break space), never one word alone on the last line.
   if (rs.length > 1 && !han(rs[rs.length - 1]) && !han(rs[rs.length - 2])) out = out.replace(/ (\S+)$/, "\u00a0$1");
   return out;
+}
+
+/** D675 findings 10–14: a count and its measure word never break apart (「2 个密钥」, never 「2 / 个密钥」).
+ *  A digit, its spaces, then a Han character take a no-break space, so the gap stays. */
+function keepCounts(s: string): string {
+  return s.replace(/(\d)[ \t\u00a0]+(?=\p{Script=Han})/gu, "$1\u00a0");
 }
 
 /** D583: where Chinese words start in a run of Han characters (code point indexes, never 0), by the

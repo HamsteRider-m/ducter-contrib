@@ -7,6 +7,7 @@ import { useMemo } from "preact/hooks";
 import cline from "./brand/cline.svg" with { type: "text" };
 import cursor from "./brand/cursor.svg" with { type: "text" };
 import discord from "./brand/discord.svg" with { type: "text" };
+import feishu from "./brand/feishu.svg" with { type: "text" };
 import gemini from "./brand/gemini.svg" with { type: "text" };
 import github from "./brand/github.svg" with { type: "text" };
 import gmail from "./brand/gmail.svg" with { type: "text" };
@@ -24,7 +25,7 @@ import windsurf from "./brand/windsurf.svg" with { type: "text" };
 import zed from "./brand/zed.svg" with { type: "text" };
 
 // The marks; a gradient's id is made unique per drawn copy (BrandMark).
-const SVGS: Record<string, string> = { cline, cursor, discord, gemini, github, gmail, googlecalendar, imessage, jira, obsidian, oomol, raycast, slack, telegram, tuwa, wechat, windsurf, zed };
+const SVGS: Record<string, string> = { cline, cursor, discord, feishu, gemini, github, gmail, googlecalendar, imessage, jira, obsidian, oomol, raycast, slack, telegram, tuwa, wechat, windsurf, zed };
 
 let seq = 0;
 
@@ -36,6 +37,7 @@ export function brandOf(service: string): string {
   if (service.startsWith("slack")) return "slack";
   if (service.startsWith("discord")) return "discord";
   if (service === "telegram") return "telegram";
+  if (service.startsWith("feishu") || service.startsWith("lark")) return "feishu";
   return "";
 }
 
@@ -63,7 +65,7 @@ export function BrandTile({ name, faded }: { name: string; faded?: boolean }) {
       </span>
     );
   }
-  // D622: no faithful mark yet (Feishu / Lark, Outlook, …): a letter on the same tile,
+  // D622: no faithful mark yet (Outlook, …): a letter on the same tile,
   // never a blank one (todo.md's owed marks).
   if (!SVGS[name]) {
     const letter = name.trim().charAt(0).toUpperCase() || "?";

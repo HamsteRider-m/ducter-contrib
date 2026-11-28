@@ -429,7 +429,7 @@ export function TodoSourcesSettings() {
           <div class="chat-head" key={x.path}>
             <BrandTile name="obsidian" />
             <span class="grow">
-              <b>{x.name}</b>
+              <SourceName name={x.name} />
               <small>{t("todos.add.vault")}</small>
             </span>
             <Btn kind="secondary" size="sm" label={t("todos.add")} about={x.name} disabled={TS.busy[x.path]} onClick={() => ((TS.busy[x.path] = true), A.send({ t: "source_add", kind: "obsidian", path: x.path }), A.changed())} />
@@ -465,6 +465,16 @@ function VaultPath() {
   );
 }
 
+/** D675's leftovers: a vault's own name, brackets and all, is one line: never 「个人知识库（工作、」 over
+ *  「生活和读书笔记）」 on a phone; cut with an ellipsis, the whole name in its tooltip and spoken label. */
+function SourceName({ name }: { name: string }) {
+  return (
+    <b class="src-name" title={name} aria-label={name} dir="auto">
+      {name}
+    </b>
+  );
+}
+
 function SourceCard({ v }: { v: SourceView }) {
   const [asking, setAsking] = useState(false);
   const [errOpen, setErrOpen] = useState(false);
@@ -482,7 +492,7 @@ function SourceCard({ v }: { v: SourceView }) {
       <div class="chat-head">
         <BrandTile name={v.kind} />
         <span class="grow">
-          <b>{name}</b>
+          <SourceName name={name} />
           <small class={bad ? "tone-bad" : v.kind === "github" && A.ghConnected ? "tone-done" : undefined}>{bad ?? (v.kind === "github" && A.ghConnected ? t("todos.connected", A.ghConnected) : subOf(v))}</small>
         </span>
       </div>

@@ -60,6 +60,7 @@ dark, as the owners' own light and dark marks (GitHub, OOMOL, Tuwa's t, Cursor, 
 | Mark | Source of the paths | Colours |
 |---|---|---|
 | Telegram | Simple Icons 13.21.0 (CC0), split into the circle and the plane | Telegram's blue gradient `#2AABEE` → `#229ED9`, the plane white |
+| 飞书 / Lark (D686, Chat apps and Accounts) | the product's own 256 px favicon (feishu.cn; larksuite.com's is the same mark), traced to three paths, the set's 24 viewBox | Feishu blue `#3370FF`, its teal `#00D6B9`, its navy `#133C9A` |
 | Slack | Simple Icons, its eight pieces | the four Slack colours (slack.com media kit) |
 | Messages (iMessage) | Simple Icons, split into the square and the bubble | Apple's system green `#34C759`, the bubble white |
 | WeChat | Simple Icons | WeChat green `#07C160` |
@@ -75,6 +76,10 @@ dark, as the owners' own light and dark marks (GitHub, OOMOL, Tuwa's t, Cursor, 
 | Gemini | LobeHub icons 1.75.0 (`gemini-color`) | its own gradients |
 | Zed, Raycast | Simple Icons | `#084CCF`, `#FF6363` |
 | Nowledge Mem | its macOS app icon (`/Applications/Nowledge Mem.app`), cropped to the icon, 128 px for the Mac, 120 px WebP for the web | as shipped |
+
+飞书 / Lark is the one traced mark: its own 256 px favicon (the product's mark, not a redraw)
+became three paths in the set's 24, in the mark's own three colours; no official vector path was
+published in the sets this repo uses (D686).
 
 The SVGs live in `apps/web/src/brand/` (the one source; each file names where its paths came
 from) and are copied byte for byte to `apps/desktop/internal/theme/art/brand/`

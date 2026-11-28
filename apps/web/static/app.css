@@ -9630,6 +9630,9 @@ a.cal-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .ua-head b { font-size: var(--md); font-weight: 800; }
 .ua-list { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
 .ua-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 7px 0; }
+/* D675's leftovers: one item is not a list: no marker column, so the row's own words take the line. */
+.ua-row.no-mark { grid-template-columns: minmax(0, 1fr); }
+.ua-row.no-mark .ua-state, .ua-row.no-mark .ua-why { grid-column: 1; }
 /* D543's bare .queued (offline outbox in the conversation) sets align-self: flex-end and muted colour; keep update rows flush and full-width. */
 .ua-row.queued { align-self: stretch; margin-top: 0; row-gap: 0; font-size: inherit; font-weight: inherit; color: var(--ink); }
 .ua-row + .ua-row { border-top: 1px solid var(--line-soft); }
@@ -12629,6 +12632,15 @@ button.chip-file {
   font-weight: 800;
   line-height: 1.3;
 }
+/* D675's leftovers: a vault's name, brackets and all, is one line on a phone: cut with an ellipsis,
+   never broken inside （…）; the whole name is in the tooltip and the spoken label. */
+.chat-head .src-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .chat-head small {
   display: block;
   margin-top: 2px;
@@ -14449,7 +14461,7 @@ button.chip-file {
 .brand-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; color: var(--ink); }
 .brand-mark > svg { display: block; width: 100%; height: 100%; }
 .g-tile .brand-mark { color: var(--ink); }
-/* D622: a product with no faithful mark yet (Feishu / Lark keeps its F) keeps a letter on
+/* D622: a product with no faithful mark yet (Outlook keeps its O) keeps a letter on
    the same white clay tile, in the mark's place (D314's rule: a letter, never a blank tile). */
 .g-tile .brand-letter { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--head); font-size: var(--lg); font-weight: 800; line-height: 1; color: var(--ink); }
 .g-tile.brand.faded .brand-letter { color: var(--faded-ink); }
