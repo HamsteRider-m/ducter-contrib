@@ -124,6 +124,7 @@ if (!browser) {
     avatars: shot.querySelectorAll(".chat-row .avatar").length,
     nameOneLine: nr.height <= lh * 1.35,
     nameCut: name.scrollWidth > name.clientWidth + 1,
+    nameEllipsis: getComputedStyle(name).textOverflow === "ellipsis" && getComputedStyle(name).overflowX !== "visible" && getComputedStyle(name).whiteSpace === "nowrap",
     nameFull: name.title === ${JSON.stringify(longName)} && name.getAttribute("aria-label") === ${JSON.stringify(longName)},
   });
 }
@@ -133,14 +134,16 @@ if (!browser) {
         const out = `${run.stdout ?? ""}`;
         const m = /<pre id="result">([\s\S]*?)<\/pre>/.exec(out);
         if (!m) throw new Error(`Chrome drew no result at ${w} (status ${run.status}):\n${out.slice(-1200)}\n${run.stderr?.slice(-1200) ?? ""}`);
-        const got = JSON.parse(m[1]!.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")) as { bad: string[]; countTogether: boolean; memDot: number; avatars: number; nameOneLine: boolean; nameCut: boolean; nameFull: boolean };
+        const got = JSON.parse(m[1]!.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")) as { bad: string[]; countTogether: boolean; memDot: number; avatars: number; nameOneLine: boolean; nameCut: boolean; nameEllipsis: boolean; nameFull: boolean };
         expect(got.bad).toEqual([]);
         expect(got.countTogether).toBe(true);
         expect(got.memDot).toBe(0);
         expect(got.avatars).toBe(1);
         expect(got.nameOneLine).toBe(true);
         expect(got.nameFull).toBe(true);
-        if (w === 390) expect(got.nameCut).toBe(true);
+        // Whether the name overflows depends on the fonts where the test runs (CI's Linux Chrome is narrower):
+        // it is always one line, and ends in an ellipsis whenever it is cut.
+        expect(got.nameEllipsis).toBe(true);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
