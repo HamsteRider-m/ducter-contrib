@@ -173,3 +173,61 @@ test("a 30K read is cut to the turn's headroom and does not re-cut the session e
   expect(fr.sessions.length).toBe(1);
   await partner.close();
 });
+
+// #267: the outcome is core's write (origin "partner"), but it is the one partner-origin event
+// that wakes the session; its own ordinary output still never does. A real createPartner session,
+// never a fake that accepts everything.
+test("#267: a real session wakes on a staged write's outcome, and never on its own output", async () => {
+  const clock = new FakeClock();
+  const dir = tmp();
+  const fc = fakeCore(clock, dir);
+  const heard: string[] = [];
+  const fr = fakeRunner((input, s) => {
+    heard.push(input);
+    s.say("Your staged write ran.");
+    s.end();
+  });
+  const partner = createPartner(fc.core, fr.runner, { now: clock.now, prewarm: false, persistState: false, onError: () => {}, spine: false, memory: fakeMemory([]).memory });
+  partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "partner", kind: "connection_call", body: call("d1", "done", { summary: "sent m1" }) }));
+  await partner.idle();
+  expect(partner.stats.turns).toBe(1);
+  expect(heard[0]).toContain("Ran: gmail.send_email on Gmail (sent m1)");
+  expect(fc.events.filter((e) => e.kind === "ai_msg").map((e) => (e.body as { text: string }).text)).toEqual(["Your staged write ran."]);
+  // Its own ordinary output still never wakes it.
+  fc.core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "something it said" } });
+  await partner.idle();
+  expect(partner.stats.turns).toBe(1);
+  await partner.close();
+});
+
+// #267: an outcome that lands while the partner is down is read by the restart re-queue, despite
+// a day of background connection reads in front of it.
+test("#267: an outcome that lands while the partner is down is picked up on restart", async () => {
+  const clock = new FakeClock();
+  const dir = tmp();
+  const fc = fakeCore(clock, dir);
+  const first = fakeRunner((_input, s) => {
+    s.say("记下了。");
+    s.end();
+  });
+  const before = createPartner(fc.core, first.runner, { dir, now: clock.now, prewarm: false, onError: () => {}, spine: false, memory: fakeMemory([]).memory });
+  before.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "先记一下" } }));
+  await before.idle();
+  expect(before.stats.turns).toBe(1);
+  await before.close();
+  // A day of background reads, then the staged write's outcome, while no session runs.
+  for (let i = 0; i < 240; i++)
+    fc.core.log.append({ stream: "channel", origin: "partner", kind: "connection_call", body: call(`d${i}`, "done", { op: "read", staged: false, summary: `read ${i}` }) });
+  fc.core.log.append({ stream: "channel", origin: "partner", kind: "connection_call", body: call("d1", "done", { summary: "sent m1" }) });
+  const heard: string[] = [];
+  const second = fakeRunner((input, s) => {
+    heard.push(input);
+    s.say("Your staged write ran.");
+    s.end();
+  });
+  const again = createPartner(fc.core, second.runner, { dir, now: clock.now, prewarm: false, onError: () => {}, spine: false, memory: fakeMemory([]).memory });
+  await again.idle();
+  expect(again.stats.turns).toBe(1);
+  expect(heard[0]).toContain("Ran: gmail.send_email on Gmail (sent m1)");
+  await again.close();
+});

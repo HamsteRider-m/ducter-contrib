@@ -205,6 +205,8 @@ interface TurnState {
   opensSeen: number;
   opensHandled: number;
   acked?: boolean; // an ack went out this turn
+  /** #268: task_open's own answer said "write nothing more": after the ack, no line (a question still gets out, D120). */
+  silentAfterAck?: boolean;
   openAcked?: boolean; // D512: a task_open's ack went out this turn (a later open says nothing of its own)
   looked?: boolean; // D380: a quick web look went out this turn (a short line after it is filler)
   handed?: boolean; // D385: to-dos were handed over after a line was said this turn (a short line after it repeats it)
@@ -1511,6 +1513,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // Silence after the ack (live: "Task opened.", "任务已开。" right after it). With a
     // single ask in the turn, a short line after the ack that asks nothing is dropped.
     if (turn.acked && turn.userTexts.length <= 1 && p.trim().length < 200 && !/[?？]/.test(p)) return;
+    // #268: task_open's answer said "write nothing more": after the ack, drop the line whatever its
+    // length (a 218-character English line got out under a Chinese ack). A question still gets out:
+    // D120 lets one ask stand when the partner can't act without guessing.
+    if (turn.acked && turn.silentAfterAck && turn.userTexts.length <= 1 && !/[?？]/.test(p)) return;
     // D380: the same after a quick web look (live, haiku: "I'm still checking…"): its answer comes.
     if (turn.looked && turn.userTexts.length <= 1 && p.trim().length < 200 && !/[?？]/.test(p)) return;
     // D385: the same after a hand-over that already had its line (eval, haiku: "好，#366 也加进去了" then "已加进去了").
@@ -2916,6 +2922,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         : groupName && groups
           ? GROUP_NOTE
           : OPENED_NOTE;
+      // #268: the call's own answer is the structure: "write nothing more" means exactly that.
+      // A group's "one short line at most" clears it; a question after the ack still gets out (D120).
+      if (t) t.silentAfterAck = note.includes("write nothing more");
       const joinGroup = (taskId: string) => {
         if (t) (t.openedIds ??= []).push(taskId);
         if (groupName && groups) groups.join(core.persona.id, groupName, [taskId], "partner");
@@ -6735,7 +6744,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         seen.clear();
         for (const s of keep) seen.add(s);
       }
-      if (e.origin === "partner") return; // never wake on our own output
+      // #267: the outcome of a staged write is core's write (origin "partner"), and it is the one
+      // partner-origin event that wakes the session; isTrigger already checks it before its own filter.
+      if (e.origin === "partner" && !(e.kind === "connection_call" && isTrigger(e))) return; // never wake on our own output
       if (core.mine && !core.mine.event(e)) return; // D312: another partner's
       // D333: a message bridge_check took is this turn's to answer, not a turn of its own.
       if (absorbing && e.kind === "bridge_msg") return void absorbing.push(e);
@@ -6852,9 +6863,21 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // Re-queue triggers that no finished turn covered (cut off by a restart, or arrived while down).
   if (persist && handledSeq !== undefined) {
     const from = handledSeq + 1;
+    const wanted = (e: LogEvent) => isTrigger(e) && (!core.mine || core.mine.event(e));
     const missed = core.log
       .read({ fromSeq: from, limit: 200, kinds: ["user_msg", "decision_resolved", "report", "waiter", "until", "routine", "bridge_msg", "web_look"] })
-      .filter((e) => isTrigger(e) && (!core.mine || core.mine.event(e)));
+      .filter(wanted);
+    // #267: a staged write's outcome is read on its own, never in the one window of the person's
+    // messages: a day of background connection reads can't crowd it out. Pages, so the outcome is
+    // found even behind more reads than one page holds; newest 200, the same window as the rest.
+    const staged: LogEvent[] = [];
+    for (let at = from, page = 0; page < 20; page++) {
+      const evs = core.log.read({ fromSeq: at, limit: 1000, kinds: ["connection_call"] });
+      for (const e of evs) if (wanted(e)) staged.push(e);
+      if (evs.length < 1000) break;
+      at = evs[evs.length - 1]!.seq + 1;
+    }
+    const triggers = [...missed, ...staged.slice(-200)].sort((a, b) => a.seq - b.seq);
     const replied = new Set(
       core.log
         .read({ stream: "channel", fromSeq: from, limit: 5000, kinds: ["ai_msg", "ack"] })
@@ -6862,7 +6885,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     );
     // The cut-off turn's own triggers run again, whatever it managed to say first.
     const cut = new Set(inflight?.seqs ?? []);
-    const todo = missed.filter((e) => cut.has(e.seq) || !(e.kind === "user_msg" && replied.has(e.seq)));
+    const todo = triggers.filter((e) => cut.has(e.seq) || !(e.kind === "user_msg" && replied.has(e.seq)));
     if (inflight && todo.some((e) => cut.has(e.seq))) carried = carriedFrom(core.log, inflight);
     inflight = undefined;
     // All at once, so a cut-off turn runs again as one turn (not one per trigger).

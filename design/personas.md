@@ -332,7 +332,9 @@ can do or what its states mean.
 - **Passed words** land in the other partner's conversation as the person's (`user_msg.passed`),
   with a small line over the bubble: **{name} 转过来的 / Passed on by {name}** (a tap shows that
   partner). That partner wakes and answers there; the one that passed them says one line and never
-  claims the answer.
+  claims the answer. The woken turn runs as the partner it woke, never as the one whose tool call
+  passed the words (D682, #268): its answer, its cards and its task lines land in its own
+  conversation and under its own name, in both directions.
 - **Removing.** **移除 / Remove** on its row asks **移除{name}？ / Remove {name}?**, with **它的对话会
   留着，它的任务交给{default}。/ Its conversation is kept, and {default} takes over its tasks.** Its
   session ends; its conversation stays in the Log; its tasks and routines are the default's; a
@@ -402,13 +404,15 @@ Built:
   question; triggers wake the partner they belong to. Proactive notes, the first words, Bridge and
   the home's own questions stay the default's. Chat apps carry every partner in one thread (D516,
   below).
-- **A staged write's Go runs as the partner that staged it.** A write (a calendar change, a
-  connection's send) is found by its decision id in whichever partner's conversation staged it,
-  wherever Go is answered from, and its done/failed/held line is recorded in that same
-  conversation with that partner's persona. A Log subscriber or a timer has no acting partner, so
-  it must never run "the default partner's" write and find nothing: that was the calendar's
-  forever-**正在添加…** on 多比's card (D631's class). A failed run records `failed` there; the card
-  shows it, and it is never silent.
+- **A staged write's Go runs as the partner that staged it, and its outcome wakes it.** A write
+  (a calendar change, a connection's send) is found by its decision id in whichever partner's
+  conversation staged it, wherever Go is answered from, and its done/failed/held line is recorded
+  in that same conversation with that partner's persona. The outcome is the partner's wake even
+  though core writes it with origin "partner" (D682, #267), and a restart re-reads staged
+  outcomes on their own, so one that lands while the partner is down is answered after it comes
+  back. A Log subscriber or a timer has no acting partner, so it must never run "the default
+  partner's" write and find nothing: that was the calendar's forever-**正在添加…** on 多比's card
+  (D631's class). A failed run records `failed` there; the card shows it, and it is never silent.
 - **Tasks and routines carry their partner** from creation (a New task or a routine made in its
   conversation too); a routine's runs are its tasks; a task's brief names its partner, its
   `memory_search` is its partner's, and it runs as its partner's Mem identity.
