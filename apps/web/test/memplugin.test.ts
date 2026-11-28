@@ -36,6 +36,39 @@ test("D466: a newer version out from to, two copies by their versions, a task's 
   expect(words(L, { state: "review", why: "multiple", versions: ["1.0.0", "1.0.1", "1.0.2"] }).line).toBe("Nowledge Mem is installed more than once; worth a look");
 });
 
+test("D683: a tidy that ended with two copies still there is remembered on the row, with 看看 and 再试一次; success takes the row", async () => {
+  const { memPluginRows } = await import("../src/mem-plugin.tsx");
+  const { memWords } = await import("../src/format.ts");
+  const zh = strings("zh");
+  const en = strings("en");
+  const lastTry = { taskId: "tsk7", kind: "tidy" as const, outcome: "still" as const };
+  const failed = { ...lastTry, outcome: "failed" as const };
+  const stopped = { ...lastTry, outcome: "stopped" as const };
+  expect(memWords(zh, { state: "review", why: "multiple", versions: ["0.1.10", "0.1.59"], lastTry })).toEqual({
+    line: "上次没理成：任务做完了，检查还是原样",
+    action: "再试一次",
+    open: "看看",
+    task: "tsk7",
+  });
+  expect(memWords(zh, { state: "review", why: "multiple", lastTry: failed }).line).toBe("上次没理成：任务没做成");
+  expect(memWords(zh, { state: "review", why: "multiple", lastTry: stopped }).line).toBe("上次没理成：任务停下了");
+  expect(memWords(en, { state: "review", why: "multiple", lastTry })).toEqual({
+    line: "Last try: the check is unchanged",
+    action: "Try again",
+    open: "See the task",
+    task: "tsk7",
+  });
+  // The same memory for the review and install paths that share the task.
+  expect(memWords(zh, { state: "review", why: "unclear", lastTry: { ...lastTry, kind: "review" } }).line).toBe("上次没检查成：任务做完了，检查还是原样");
+  expect(memWords(zh, { state: "absent", lastTry: { ...lastTry, kind: "install" } }).line).toBe("上次没装上：任务做完了，检查还是原样");
+  // The row after a failed tidy is there; after a successful one (installed) it is gone, and an old
+  // memory on an installed line is never drawn.
+  const dev = (mem: any) => ({ id: "local", name: "hel", home: true, state: "awake", harnesses: [{ harness: "codex", installed: true, mem }] }) as any;
+  expect(memPluginRows([dev({ state: "review", why: "multiple", versions: ["0.1.10", "0.1.59"], lastTry })])).toHaveLength(1);
+  expect(memPluginRows([dev({ state: "installed", version: "0.1.59", lastTry })])).toEqual([]);
+  expect(memWords(zh, { state: "installed", version: "0.1.59", lastTry })).toEqual({ line: "装着 Nowledge Mem 0.1.59" });
+});
+
 test("D466: the ask in place says what the tap does, by the line", async () => {
   const { memAsk } = await import("../src/format.ts");
   const zh = strings("zh");

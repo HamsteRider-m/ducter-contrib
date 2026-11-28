@@ -298,8 +298,11 @@ What your partner remembers about you has its own section, **Memory**.
   app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all and **Open Nowledge Mem**: for Nowledge Mem Cloud that opens its website; for the app on a computer or your own server it opens the app there, and a server's button names the computer. When a newer Nowledge Mem is
   out, a row says so with **Update** (your sign-in and your memories stay as they are), and the
   Settings entry for Memory says it too. **Details** shows the exact computer, version, identity
-  and space, for when you need help. When you use agents of your own, **Your other agents reach
-  {name} through it too** leads to **Agent messaging**. When Nowledge Mem's sign-in stopped
+  and space, for when you need help. When Nowledge Mem is in one of your AI agents twice, its row
+  says so with **Keep one**; if that didn't work last time, the row says **Last try: …** with
+  **See the task** and **Try again**, and disappears once one copy is left. When you use agents of
+  your own, **Your other agents reach {name} through it too** leads to **Agent messaging**. When
+  Nowledge Mem's sign-in stopped
   working, it can't be reached, or it is too old, this group comes first on the page, with its one
   button (**Sign in**, **Check again** or **Update**), right under the line that says so. When it is
   too old to say how it is, **Update** fixes it if Ducter can update that copy; otherwise the line

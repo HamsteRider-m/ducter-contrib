@@ -37,7 +37,7 @@ let dir: string;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), "ducter-memplug-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function setup(o: { on?: boolean; worker?: Record<string, MemPluginView> | "old"; devs?: Dev[]; t0?: number; catalog?: () => Promise<Record<string, string> | undefined> } = {}) {
+function setup(o: { on?: boolean; worker?: Record<string, MemPluginView> | "old"; devs?: Dev[]; t0?: number; catalog?: () => Promise<Record<string, string> | undefined>; inspect?: () => Record<string, MemPluginView> } = {}) {
   const log = fakeLog();
   let t = o.t0 ?? 1_000_000;
   let on = o.on ?? true;
@@ -52,7 +52,7 @@ function setup(o: { on?: boolean; worker?: Record<string, MemPluginView> | "old"
     runner: () => ({ openTask: async (i: any) => (opened.push(i), { taskId: `tsk${opened.length}` } as TaskCard) }) as any,
     on: () => on,
     lang: () => "zh",
-    inspectLocal: async () => (calls.push("local"), fx("mac-2026-11-10.json")),
+    inspectLocal: async () => (calls.push("local"), o.inspect ? o.inspect() : fx("mac-2026-11-10.json")),
     inspectWorker: async (id) => {
       calls.push(id);
       if (o.worker === "old") throw new Error("unknown op mem_plugins");
@@ -237,7 +237,56 @@ test("D466: 更新 opens a task that updates by Mem's own guide, from to; 理成
   expect(await s.mp.install("local", "codex")).toEqual({ ok: true, taskId: "tsk2" });
   expect(s.opened[1]).toMatchObject({ harness: "codex", title: "把 hel 上 Codex 里的 Nowledge Mem 理成一份" });
   expect(s.opened[1].brief).toContain("versions 0.1.10, 0.1.49");
-  expect(s.opened[1].brief).toContain("never delete its files by hand");
+  expect(s.opened[1].brief).toContain("Never delete files by hand");
+});
+
+test("D683: the tidy brief finds each copy's selector in the agent's own registry before removing it", () => {
+  const brief = memSetupBrief({ agent: "Codex", host: "codex-cli", device: "hel", lang: "zh", harness: "codex", what: { kind: "tidy", versions: ["0.1.10", "0.1.59"] } });
+  expect(brief).toContain('`[plugins."<name>@<marketplace>"]` tables in its config.toml');
+  expect(brief).toContain("plugin cache folders named by marketplace");
+  expect(brief).toContain("never auth, token or MCP-secret files");
+  expect(brief).toContain("its own `claude plugin` listing");
+  expect(brief).toContain("its own listing command");
+  expect(brief).toContain("Match each copy's version to its `<name>@<marketplace>` selector");
+  expect(brief).toContain("Keep the one from the marketplace Nowledge Mem's guide names");
+  expect(brief).toContain("`codex plugin remove <name>@<marketplace>`");
+  expect(brief).toContain("`codex plugin remove nowledge-mem@local`");
+  expect(brief).toContain("Back up the config file before running the command");
+  expect(brief).toContain("`nmem --json plugins inspect --host codex-cli` again");
+  expect(brief).toContain("If Codex has no command that removes a copy, stop and report each copy with its selector and where it is registered");
+  // The rest of the brief, and no hand deletion.
+  expect(brief).toContain("https://mem.nowledge.co/SKILL.md");
+  expect(brief).toContain("Never delete files by hand");
+  expect(brief).toContain("Done means: one copy left and the check says so");
+});
+
+test("D683: a tidy that ended with two copies still there is remembered; the next check that finds one clears it", async () => {
+  let got = fx("mac-2026-11-10.json");
+  const s = setup({ inspect: () => got });
+  await s.mp.check();
+  expect(await s.mp.install("local", "codex")).toEqual({ ok: true, taskId: "tsk1" });
+  expect(s.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toBeUndefined();
+  // Its report claimed done; Mem's own check still says two copies after it.
+  s.log.append({ stream: "task:tsk1", origin: "system", kind: "task_state", body: { taskId: "tsk1", attention: "done_claimed", residency: "hot" } });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(s.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toEqual({ taskId: "tsk1", kind: "tidy", outcome: "still" });
+  // A task that failed is remembered as failed.
+  expect(await s.mp.install("local", "codex")).toEqual({ ok: true, taskId: "tsk2" });
+  s.log.append({ stream: "task:tsk2", origin: "system", kind: "task_state", body: { taskId: "tsk2", attention: "failed", residency: "hot" } });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(s.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toEqual({ taskId: "tsk2", kind: "tidy", outcome: "failed" });
+  // It survives a restart, until a check says otherwise.
+  const restarted = setup({ inspect: () => got });
+  await restarted.mp.check();
+  expect(restarted.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toEqual({ taskId: "tsk2", kind: "tidy", outcome: "failed" });
+  // One copy left: the row is gone (installed) and the memory with it.
+  got = { ...got, codex: { state: "installed", version: "0.1.59" } };
+  await s.mp.check();
+  expect(s.mp.view("local", agents("codex"))[0]!.mem).toMatchObject({ state: "installed", version: "0.1.59" });
+  expect(s.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toBeUndefined();
+  const after = setup({ inspect: () => got });
+  await after.mp.check();
+  expect(after.mp.view("local", agents("codex"))[0]!.mem?.lastTry).toBeUndefined();
 });
 
 test("装上 refuses honestly: off, unknown, away, nobody signed in there", async () => {

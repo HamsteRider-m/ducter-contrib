@@ -115,6 +115,14 @@ export interface MemPlugins {
   stop(): void;
 }
 
+/** D683: a setup task that ended with Mem's check still reading the same trouble. */
+interface LastTry {
+  taskId: string;
+  kind: "tidy" | "review" | "install";
+  outcome: "failed" | "stopped" | "still";
+  at: number;
+}
+
 interface Saved {
   /** When this Ducter first ran the check: devices already here then were never "new". */
   since: number;
@@ -123,7 +131,9 @@ interface Saved {
   /** device:harness pairs Ducter already offered (once, ever). */
   offered: string[];
   /** Open setup tasks: taskId -> device, harness (D552: and the version it was asked to leave). */
-  setups: Record<string, { device: string; harness: string; from?: string }>;
+  setups: Record<string, { device: string; harness: string; from?: string; kind?: MemSetupKind["kind"] }>;
+  /** D683: device:harness -> the setup task that ended with the state still there, until a check clears it. */
+  tries: Record<string, LastTry>;
   /** D466: Mem's newest version per agent (`plugins check`), and when it was asked; absent until the first answer. */
   catalog?: { at: number; versions: Record<string, string> };
 }
@@ -181,8 +191,12 @@ export function memSetupBrief(o: { agent: string; host: string; device: string; 
         : what.kind === "review"
           ? `Nowledge Mem's own check can't tell whether the Nowledge Mem plugin in ${o.agent} on this computer (${o.device}) is set up and enabled. Make it set up the way the guide says, for the user's own use of ${o.agent} outside Ducter. The user tapped Sort it out for this.`
           : `Set up Nowledge Mem for ${o.agent} on this computer (${o.device}), for the user's own use of ${o.agent} outside Ducter. The user tapped Install for this.`;
-  // Several copies: only the host's own plugin commands remove one, and nothing is deleted by hand.
-  const tidy = what.kind === "tidy" ? `\n   To remove an older copy, use only ${o.agent}'s own plugin or marketplace commands, as the guide names them; never delete its files by hand. If the guide or ${o.agent} has no command for it, stop and report each copy (version, where it is registered) instead.` : "";
+  // Several copies: find each one's selector in the agent's own registry first, then remove only by
+  // the agent's own command with that exact selector; nothing is deleted by hand.
+  const tidy =
+    what.kind === "tidy"
+      ? `\n   Before removing a copy, find its selector. Read ${o.agent}'s own plugin registry: for Codex, the \`[plugins."<name>@<marketplace>"]\` tables in its config.toml and its plugin cache folders named by marketplace, reading only those plugin sections and never auth, token or MCP-secret files; for Claude Code, its own \`claude plugin\` listing; for another agent, its own listing command. Match each copy's version to its \`<name>@<marketplace>\` selector. Keep the one from the marketplace Nowledge Mem's guide names for "${o.host}" (for Codex today: nowledge-community), and remove the other with ${o.agent}'s own command and the exact selector (for Codex: \`codex plugin remove <name>@<marketplace>\`, e.g. \`codex plugin remove nowledge-mem@local\`). Back up the config file before running the command, then run \`nmem --json plugins inspect --host ${o.host}\` again and report what it says. Never delete files by hand. If ${o.agent} has no command that removes a copy, stop and report each copy with its selector and where it is registered.`
+      : "";
   const done = what.kind === "update" ?"updated and the check says the newer version" : what.kind === "tidy" ? "one copy left and the check says so" : what.kind === "review" ? "set up and the check says so" : "installed and the check says so";
   return `${head}
 ${tried}
@@ -204,12 +218,12 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
       if (existsSync(file)) {
         const j = JSON.parse(readFileSync(file, "utf8"));
         const cat = j.catalog && typeof j.catalog === "object" && Number(j.catalog.at) && j.catalog.versions && typeof j.catalog.versions === "object" ? { at: Number(j.catalog.at), versions: j.catalog.versions as Record<string, string> } : undefined;
-        return { since: Number(j.since) || now(), known: j.known ?? {}, offered: Array.isArray(j.offered) ? j.offered : [], setups: j.setups ?? {}, ...(cat ? { catalog: cat } : {}) };
+        return { since: Number(j.since) || now(), known: j.known ?? {}, offered: Array.isArray(j.offered) ? j.offered : [], setups: j.setups ?? {}, tries: j.tries && typeof j.tries === "object" ? j.tries : {}, ...(cat ? { catalog: cat } : {}) };
       }
     } catch {
       /* a broken file starts over */
     }
-    return { since: now(), known: {}, offered: [], setups: {} };
+    return { since: now(), known: {}, offered: [], setups: {}, tries: {} };
   };
   const saved = load();
   const save = () => {
@@ -222,6 +236,9 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
   const seen = new Map<string, Plugins>(); // device -> its last check
   const names = new Map<string, string>(); // a device's name -> its id, from the last list
   const running = new Map<string, Promise<void>>();
+  // D683: one count per device of checks that really answered, so a task's end can tell a fresh
+  // Answer from the last one still on screen (offline: don't claim a failure the check didn't see).
+  const answered = new Map<string, number>();
   // D375: device:harness pairs Mem's own command is putting in now; ones it just put in (restart the
   // agent to use it, said until the next check); ones it didn't, so the next tap goes to a task.
   const direct = new Set<string>();
@@ -232,7 +249,7 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
   // while so the work it hands on (task_open replaces) is still this setup; ones that just updated
   // (the version they reached, said until the next check).
   const opening = new Map<string, Promise<{ ok: true; taskId?: string } | { ok: false; reason: MemPluginReason }>>();
-  const ended = new Map<string, { device: string; harness: string; from?: string; at: number }>();
+  const ended = new Map<string, { device: string; harness: string; from?: string; kind?: MemSetupKind["kind"]; at: number }>();
   const updated = new Map<string, string>();
   // D597: pairs whose direct update didn't take: a task took over (said while it runs), or none could.
   const handed = new Set<string>();
@@ -254,10 +271,21 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
     const got = await (home ? d.inspectLocal() : d.inspectWorker(id)).catch(() => undefined);
     if (!got) return;
     seen.set(id, got);
+    answered.set(id, (answered.get(id) ?? 0) + 1);
     if (!keepFresh) {
       for (const k of [...fresh]) if (k.startsWith(`${id}:`)) fresh.delete(k);
       for (const k of [...updated.keys()]) if (k.startsWith(`${id}:`)) updated.delete(k);
     }
+    // D683: the check is the truth: once it no longer reads the trouble a remembered task left,
+    // that memory goes (the row goes with it).
+    let cleared = false;
+    for (const [k, t] of Object.entries(saved.tries)) {
+      if (!k.startsWith(`${id}:`)) continue;
+      if (tryFits(lineOf(id, k.slice(id.length + 1)), t.kind)) continue;
+      delete saved.tries[k];
+      cleared = true;
+    }
+    if (cleared) save();
     settleOffers(id, got);
     await offers(id, got);
     changed();
@@ -273,6 +301,14 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
     // that carries Bridge (MEM_BRIDGE_SKILL: published, read on npm), so its Update works the same way.
     const out = saved.catalog?.versions[harness] ?? MEM_BRIDGE_SKILL[harness];
     return m ? withAvailable(m, out) : undefined;
+  };
+
+  /** D683: whether a remembered failure still fits the line Mem's check reads now. */
+  const tryFits = (m: MemPluginView | undefined, kind: LastTry["kind"]): boolean => {
+    if (!m) return false;
+    if (kind === "tidy") return m.state === "review" && m.why === "multiple";
+    if (kind === "review") return m.state === "review";
+    return m.state === "absent";
   };
 
   // D466: Mem's newest versions, asked at most once in CATALOG_STALE_MS, one ask at a time. Offline or
@@ -293,7 +329,7 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
     return asking;
   }
 
-  async function check(deviceId?: string): Promise<void> {
+  async function check(deviceId?: string, force = false): Promise<void> {
     if (!d.on()) return;
     // Beside every device's inspect, never in front of it: an offline ask waits out its own timeout alone.
     const cat = refreshCatalog();
@@ -304,8 +340,13 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
       cat,
       ...todo.map((x) => {
         const busy = running.get(x.id);
-        if (busy) return busy;
-        const p = checkOne(x.id, x.home).finally(() => running.delete(x.id));
+        if (busy && !force) return busy;
+        // D683: a task's own end asks for a read after it, never one already in flight before it ended.
+        const run = busy ? busy.then(() => checkOne(x.id, x.home)) : checkOne(x.id, x.home);
+        let p: Promise<void>;
+        p = run.finally(() => {
+          if (running.get(x.id) === p) running.delete(x.id);
+        });
         running.set(x.id, p);
         return p;
       }),
@@ -476,7 +517,9 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
         language: lang,
         origin: "you",
       });
-      saved.setups[card.taskId] = { device: dev.id, harness, ...(what.kind === "update" && what.from ? { from: what.from } : {}) };
+      // A new try is not the old one: the row reads busy while it runs, then the check says what happened.
+      delete saved.tries[`${dev.id}:${harness}`];
+      saved.setups[card.taskId] = { device: dev.id, harness, kind: what.kind, ...(what.kind === "update" && what.from ? { from: what.from } : {}) };
       save();
       changed();
       return { ok: true, taskId: card.taskId };
@@ -518,7 +561,7 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
       const from = o.replaces ? (saved.setups[o.replaces] ?? ended.get(o.replaces)) : undefined;
       if (!o.replaces || !from || saved.setups[o.taskId]) return;
       ended.delete(o.replaces);
-      saved.setups[o.taskId] = { device: from.device, harness: from.harness, ...(from.from ? { from: from.from } : {}) };
+      saved.setups[o.taskId] = { device: from.device, harness: from.harness, ...(from.kind ? { kind: from.kind } : {}), ...(from.from ? { from: from.from } : {}) };
       delete saved.setups[o.replaces];
       save();
       return changed();
@@ -536,11 +579,28 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
       ended.set(b.taskId, { ...s, at: t });
     }
     changed();
-    void check(s.device).then(() => {
-      // D552: an update that took: its line says the version it reached until the next check.
+    const key = `${s.device}:${s.harness}`;
+    const kind = s.kind ?? setupKind(lineOf(s.device, s.harness)).kind;
+    const before = answered.get(s.device) ?? 0;
+    void check(s.device, true).then(() => {
+      // No fresh answer (offline, memory off): never claim what Mem's check didn't see.
+      if ((answered.get(s.device) ?? 0) === before) return;
       const m = lineOf(s.device, s.harness);
+      // D683: a tidy, review or install that ended with the same state still there is remembered
+      // on the row; facts only, the task's id and how it ended, never its report.
+      if (kind === "tidy" || kind === "review" || kind === "install") {
+        if (tryFits(m, kind)) {
+          const outcome = b.attention === "failed" ? "failed" : b.attention === "dropped" ? "stopped" : "still";
+          saved.tries[key] = { taskId: b.taskId, kind, outcome, at: now() };
+        } else if (saved.tries[key]?.kind === kind) {
+          delete saved.tries[key];
+        }
+        save();
+        changed();
+      }
+      // D552: an update that took: its line says the version it reached until the next check.
       if (s.from && m?.state === "installed" && m.version && m.version !== s.from) {
-        updated.set(`${s.device}:${s.harness}`, m.version);
+        updated.set(key, m.version);
         changed();
       }
     });
@@ -571,8 +631,11 @@ export function createMemPlugins(d: MemPluginsDeps): MemPlugins {
         // D552: busy from the tap: Mem's own command running, or the setup task still being opened.
         const busy = direct.has(key) || (!task && opening.has(key));
         const done = updated.get(key);
+        // D683: the last try that ended with the trouble still there, while no new one is running.
+        const last = saved.tries[key];
+        const lastTry = last && !task && !busy && tryFits(m, last.kind) ? { taskId: last.taskId, kind: last.kind, outcome: last.outcome } : undefined;
         // D597: the direct update handed to a task (said while it runs), or stuck with no task to take it.
-        return { ...h, mem: { ...m, ...(task ? { taskId: task } : {}), ...(busy ? { busy: true as const } : {}), ...(fresh.has(key) ? { fresh: true as const } : {}), ...(done && !task && !busy ? { updated: true as const } : {}), ...(task && handed.has(key) ? { handed: true as const } : {}), ...(stuck.has(key) && m.state === "update" && !task && !busy ? { stuck: true as const } : {}) } };
+        return { ...h, mem: { ...m, ...(task ? { taskId: task } : {}), ...(busy ? { busy: true as const } : {}), ...(fresh.has(key) ? { fresh: true as const } : {}), ...(done && !task && !busy ? { updated: true as const } : {}), ...(task && handed.has(key) ? { handed: true as const } : {}), ...(stuck.has(key) && m.state === "update" && !task && !busy ? { stuck: true as const } : {}), ...(lastTry ? { lastTry } : {}) } };
       });
     },
     check,

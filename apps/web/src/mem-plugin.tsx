@@ -73,17 +73,16 @@ export function MemAction({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
         <Btn kind="secondary" size="sm" label={w.busy} about={about} busy onClick={() => {}} />
       </div>
     );
-  if (!w.action || memCant(dv)) return null;
+  const cant = memCant(dv);
+  if (!w.action && !w.open) return null;
   const answer = answerFor(dv, h);
   return (
     <>
-      {asking ? (
-        <MemAsk dv={dv} h={h} onDone={() => setAsking(false)} />
-      ) : (
-        <div class="btns">
-          <Btn kind="secondary" size="sm" label={w.action} about={about} onClick={() => setAsking(true)} />
-        </div>
-      )}
+      <div class="btns">
+        {w.open && w.task && <Btn kind="text" size="sm" label={w.open} about={about} onClick={() => A.openTaskPage(w.task!)} />}
+        {!asking && w.action && !cant && <Btn kind="secondary" size="sm" label={w.action} about={about} onClick={() => setAsking(true)} />}
+      </div>
+      {asking && <MemAsk dv={dv} h={h} onDone={() => setAsking(false)} />}
       {answer && <div class="ln warn">{t(`memp.why.${answer}`)}</div>}
     </>
   );
@@ -114,7 +113,14 @@ function MemPluginRow({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
   return (
     <>
       <GRow tile={<Tile><Coin harness={h.harness} size={36} /></Tile>} title={t("memp.row", agent, shownDeviceName(dv.name))} line={w.line}>
-        {w.busy ? <Btn kind="secondary" size="sm" label={w.busy} about={spoken(A.L, agent, "Nowledge Mem")} busy onClick={() => {}} /> : can && !asking && <Btn kind="secondary" size="sm" label={w.action!} about={spoken(A.L, agent, "Nowledge Mem")} onClick={() => setAsking(true)} />}
+        {w.busy ? (
+          <Btn kind="secondary" size="sm" label={w.busy} about={spoken(A.L, agent, "Nowledge Mem")} busy onClick={() => {}} />
+        ) : (
+          <span class="g-acts">
+            {w.open && w.task && <Btn kind="text" size="sm" label={w.open} about={spoken(A.L, agent, "Nowledge Mem")} onClick={() => A.openTaskPage(w.task!)} />}
+            {can && !asking && <Btn kind="secondary" size="sm" label={w.action!} about={spoken(A.L, agent, "Nowledge Mem")} onClick={() => setAsking(true)} />}
+          </span>
+        )}
       </GRow>
       {cant && (
         <GBlock>

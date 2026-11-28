@@ -2822,6 +2822,16 @@ type MemPluginView struct {
 	// version, oldest first.
 	Available string   `json:"available,omitempty"`
 	Versions  []string `json:"versions,omitempty"`
+	// D683: the setup task that last tried this and ended with the same state still there (Mem's
+	// check still says several copies, still can't tell, or still absent). Facts only: id, kind, outcome.
+	LastTry *MemPluginLastTry `json:"lastTry,omitempty"`
+}
+
+// MemPluginLastTry is the last setup task that ended without changing what Mem's check saw.
+type MemPluginLastTry struct {
+	TaskID  string `json:"taskId"`
+	Kind    string `json:"kind"`    // tidy | review | install
+	Outcome string `json:"outcome"` // failed | stopped | still
 }
 
 // MemPluginAsk is Ducter's one card offering Nowledge Mem for an agent on a

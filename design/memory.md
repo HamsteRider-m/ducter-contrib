@@ -658,10 +658,20 @@ on every computer, without owning it (D17):
   signing Mem in on that computer is truly needed it stops, failed, and says Settings › Memory does
   it. Of Mem's doctor it reads only the three shared lines and its own agent's row: another agent's
   row is named in one line at the end, never fixed or waited on, and the relay's address (D393) is
-  the same Mem, not a mismatch. **理成一份 / Keep one** (D466) asks in place and opens that task: an
-  older copy goes only by the agent's own plugin commands, never by deleting files, else the task
-  stops and reports each copy. Never by itself, never in 全部更新 / Update all (that runs at night
-  by itself; this edits the agent's own setup).
+  the same Mem, not a mismatch. **理成一份 / Keep one** (D466) asks in place and opens that task.
+  The brief (D683) now says how to find each copy's selector before touching it: read the
+  agent's own plugin registry — Codex's `[plugins."<name>@<marketplace>"]` tables in `config.toml`
+  and its plugin cache folders named by marketplace (only those plugin sections; never auth,
+  token or MCP-secret files), Claude Code's own `claude plugin` listing, another agent's own
+  listing command — match versions to `name@marketplace`, keep the one from the marketplace
+  Mem's guide names, back up the config file, remove the other with the agent's own command and
+  the exact selector (`codex plugin remove <name>@<marketplace>`), then run inspect again. Never
+  delete files by hand; with no such command the task stops and reports each copy with its
+  selector and where it is registered. When a tidy task ends and Mem's check still reads several
+  copies, the row says **上次没理成：{reason}** instead of the same tap, with **看看** (opens that
+  task) and **再试一次**; a check that finds one copy takes the row and the memory away. The same
+  memory covers a review or install that ended with its state unchanged. Never by itself, never in
+  全部更新 / Update all (that runs at night by itself; this edits the agent's own setup).
 - **更新 / Update runs the agent's own commands (D597, research/238).** The same row and ask in
   place; then Ducter itself runs, on that computer (the home directly, a worker through its
   `mem_plugin_update` op), the plugin's documented update (harness-facts `memUpdate`): Claude Code

@@ -843,9 +843,13 @@ Dim is wired through OAR's community runtime, and OAR 0.138.0 exports it; this b
 - [ ] **A Mem plugin update seen live (D466, research/203).** No Ducter agent on the author's Mac is
   behind today (Claude Code 0.7.37 is the newest; only alma, not a Ducter agent, is). Once one is:
   the row and the coin say from → to, 更新's task follows the guide, inspect reads the new version
-  and the row goes. And 理成一份 on the author's Codex (0.1.10 and 0.1.53): does the task find a
-  Codex command that removes the older copy, or stop and report? Trigger: Mem publishes a newer
-  Claude Code plugin, or the author taps 理成一份.
+  and the row goes. And 理成一份 on the author's Codex (0.1.10 and 0.1.59): the brief now says to
+  read `[plugins."nowledge-mem@<marketplace>"]` in `config.toml` and the marketplace-named cache
+  folders, keep `nowledge-mem@nowledge-community`, back up the file, remove the other with
+  `codex plugin remove`, and run inspect again. Live: does Codex's own remove command exist and take
+  the exact selector? If not, the task must stop and report both selectors and where each is
+  registered, and the row must say **上次没理成** with **看看** and **再试一次**. Trigger: the author
+  taps 理成一份, or Mem publishes a newer Claude Code plugin.
 - [ ] **Updates for Codex, pi and DeepSeek Harness's Mem plugin (D466).** `nmem plugins check`
   lists only Claude Code of Ducter's agents (D576: pi below 0.8.20 reads update to 0.8.20 from Ducter's own table). Trigger: Mem adds them (matched by inspect's host id
   or Ducter's own, no change needed; add a fixture).

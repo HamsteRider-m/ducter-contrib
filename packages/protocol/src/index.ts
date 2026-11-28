@@ -2873,6 +2873,17 @@ export type MemPluginState = "installed" | "absent" | "update" | "review";
 /** Why a review: several copies or registrations; anything else the check couldn't settle. */
 export type MemPluginWhy = "multiple" | "unclear";
 
+/**
+ * D683: the setup task that last tried this agent and ended with the same state still there
+ * (Mem's check still says several copies, still can't tell, or still absent). Structural facts only:
+ * the task's id, what it tried and how it ended, never its prose.
+ */
+export interface MemPluginLastTry {
+  taskId: string;
+  kind: "tidy" | "review" | "install";
+  outcome: "failed" | "stopped" | "still";
+}
+
 export interface MemPluginView {
   state: MemPluginState;
   version?: string; // installed, update: the version the check read
@@ -2893,6 +2904,8 @@ export interface MemPluginView {
   handed?: true;
   /** D597: the direct update didn't take and no task could pick it up: said while a newer one is still out (until the next tap), and 更新 stays. */
   stuck?: true;
+  /** D683: the last setup task ended with this state unchanged; the row says so, with 看看 and 再试一次. */
+  lastTry?: MemPluginLastTry;
   checkedAt?: string; // ISO
 }
 

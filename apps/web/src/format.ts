@@ -345,7 +345,12 @@ export function phaseLine(L: Strings, u: DeviceUpdate): string {
 }
 
 /** D169: an agent's Nowledge Mem line and its action's words, from Mem's own check (never "working"). */
-export function memWords(L: Strings, m: MemPluginView, agent = "", harness = ""): { line: string; action?: string; busy?: string } {
+export function memLastLine(L: Strings, m: MemPluginView): string {
+  const t = m.lastTry!;
+  return L.t(`memp.last.${t.kind}`, L.t(`memp.last.${t.outcome}`));
+}
+
+export function memWords(L: Strings, m: MemPluginView, agent = "", harness = ""): { line: string; action?: string; busy?: string; open?: string; task?: string } {
   // D466: an open task says what it is doing: updating (to which version), keeping one, else installing.
   // D552: from the tap on (busy), and its button stays where it was, saying so (更新中…), never gone.
   if (m.taskId || m.busy) {
@@ -361,6 +366,9 @@ export function memWords(L: Strings, m: MemPluginView, agent = "", harness = "")
   if (m.updated && m.version) return { line: L.t("memp.updated", m.version, agent) };
   // D597: it didn't take and nothing could pick it up: one line, and 更新 stays.
   if (m.stuck && m.state === "update") return { line: L.t("memp.stuck"), action: L.t("memp.btn.update") };
+  // D683: the last setup task ended with the same trouble there: say so, open it (看看), try again.
+  const lastFits = m.lastTry && ((m.lastTry.kind === "tidy" && m.state === "review" && m.why === "multiple") || (m.lastTry.kind === "review" && m.state === "review") || (m.lastTry.kind === "install" && m.state === "absent"));
+  if (lastFits) return { line: memLastLine(L, m), action: L.t("memp.last.retry"), open: L.t("memp.last.open"), task: m.lastTry!.taskId };
   if (m.fresh && m.state !== "absent") return { line: L.t("memp.fresh", agent) };
   switch (m.state) {
     case "installed":

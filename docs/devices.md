@@ -246,7 +246,9 @@ or *Nowledge Mem not installed* with **Install**. It matters twice: Ducter's tas
 computer run with it, and so do your own sessions. Ducter reads this from Nowledge Mem's own
 check on that computer, which looks at the agent's settings but can't prove the agent loads it,
 so the line says "installed", never more. *Worth a look* means the check couldn't settle it, for
-example two copies; **Sort it out** fixes it the same way.
+example two copies; **Sort it out** fixes it the same way. If sorting it out didn't work last
+time, the row says **Last try: …** instead of the same button, with **See the task** to the task
+that tried and **Try again**. It goes away once the check finds one copy left.
 
 **Install** first says what it will change, then starts one task on that computer that follows
 Nowledge Mem's own setup guide. It changes only that agent's own settings, nothing of
