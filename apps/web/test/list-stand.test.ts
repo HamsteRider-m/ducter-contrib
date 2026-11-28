@@ -2,7 +2,7 @@
 // and removable on a one-project board; the row keeps a PR's other holders; a batch's answer says
 // what it did not do and why; the phone's List picks by a tap once picking started, and its bar
 // fits 320 and 390 (Chrome lays the real app.css out).
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test, beforeAll, afterAll } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,6 +34,16 @@ function oneProject() {
     ...(i === 0 ? { holders: [{ role: "author", harness: "codex", device: "haswell" }] } : {}),
   }));
 }
+
+// Every test here swaps the app's store, words and send: put them back after, so a later file starts
+// from the app it expects (onhand.test.ts read this file's tasks once, CI 0.1.106).
+const restore: (() => void)[] = [];
+beforeAll(async () => {
+  const { A } = await import("../src/app.ts");
+  const was = { S: A.S, L: A.L, send: A.send };
+  restore.push(() => Object.assign(A, was));
+});
+afterAll(() => restore.forEach((f) => f()));
 
 async function board(lang: "zh" | "en" = "zh") {
   const { A } = await import("../src/app.ts");
