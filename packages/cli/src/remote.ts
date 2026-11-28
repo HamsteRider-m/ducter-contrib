@@ -492,9 +492,8 @@ export function readWorkerPid(dataDir: string): string {
   }
 }
 
-/** Is the Run-key worker's recorded supervisor process alive now? */
-export async function windowsWorkerRunning(host: Host, dataDir: string): Promise<boolean> {
-  const pid = readWorkerPid(dataDir);
+/** Is a pid alive on this Windows machine right now (tasklist's own CSV)? */
+export async function pidAlive(host: Host, pid: string): Promise<boolean> {
   if (!/^\d+$/.test(pid)) return false;
   try {
     const r = await host.run(["tasklist", "/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"]);
@@ -504,11 +503,36 @@ export async function windowsWorkerRunning(host: Host, dataDir: string): Promise
   }
 }
 
+/** Is the Run-key worker's recorded supervisor process alive now? */
+export async function windowsWorkerRunning(host: Host, dataDir: string): Promise<boolean> {
+  return pidAlive(host, readWorkerPid(dataDir));
+}
+
 /** Did the Run-key worker come up within `ms` of being started? (it writes worker.pid itself) */
 async function windowsRunKeyStarted(host: Host, dataDir: string, ms = 4000): Promise<boolean> {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await windowsWorkerRunning(host, dataDir)) return true;
+    await Bun.sleep(250);
+  }
+  return false;
+}
+
+/**
+ * Proof a registered task's worker really came up: the --log first line appears and its pid is
+ * alive (the task path has no worker.pid; the log's own first line is the proof, per D684's live
+ * check where schtasks /Run answered 0 and the task never ran).
+ */
+async function taskWorkerUp(host: Host, dataDir: string, ms: number): Promise<boolean> {
+  const log = win32.join(dataDir, "worker.log");
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await windowsWorkerRunning(host, dataDir)) return true;
+    const text = host.read?.(log) ?? "";
+    // The log accumulates runs; the newest process's first line is the last "pid N" in it.
+    const pids = [...text.matchAll(/pid (\d+)/g)];
+    const pid = pids.length ? pids[pids.length - 1]![1]! : undefined;
+    if (pid && (await pidAlive(host, pid))) return true;
     await Bun.sleep(250);
   }
   return false;
@@ -578,8 +602,26 @@ export function taskXml(o: { exe: string; dataDir: string; user: string; entry?:
 }
 
 /** `ducter service install|status|uninstall --worker` on Windows: a Scheduled Task, else the Run key. */
+
+/**
+ * D684 live: right after `schtasks /Create /F`, `/Run` can answer 0 and still never run the task
+ * (Last Result 267011, Last Run Time 11/30/1999) because registration has not settled. Wait until
+ * the new task answers a query before telling it to run.
+ */
+async function taskQueryable(host: Host, task: string, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const r = await host.run(["schtasks", "/Query", "/TN", task, "/FO", "LIST", "/V"]);
+    if (r.code === 0) return true;
+    await Bun.sleep(300);
+  }
+  return false;
+}
+
 export async function cmdTaskWorker(o: {
   t: T; style: Style; host: Host; dataDir: string; verb: string; user?: string; systemRoot?: string;
+  /** Tests: how long install waits for the task's worker to come up (default 15 s). */
+  upWaitMs?: number;
 }): Promise<number> {
   const { t, style, host } = o;
   const log = join(o.dataDir, "worker.log");
@@ -652,14 +694,31 @@ export async function cmdTaskWorker(o: {
     return 0;
   }
   console.log(style.dim(t("service.win.installed", { name: task })));
+  if (!(await taskQueryable(host, task, 5_000))) {
+    console.log(t("service.win.notUp", { status: "?", lastResult: "?" }));
+    console.log("  " + style.dim(t("service.win.logs", { log })));
+    return 1;
+  }
   const started = await host.run(["schtasks", "/Run", "/TN", task]);
   if (started.code !== 0) {
     console.log(`schtasks /Run: ${(started.stdout || started.stderr || "").trim() || `exit ${started.code}`}`);
     return 1;
   }
-  console.log(`\n  ${style.ok("●")} ${t("service.win.started")}`);
+  // D684 live: schtasks /Run can answer 0 and the task still never runs (Last Result 267011,
+  // Last Run Time 11/30/1999). Never claim it is up without checking: the worker must show its
+  // --log first line and stay alive, and the task's own answer is read when it doesn't.
+  const up = await taskWorkerUp(host, o.dataDir, o.upWaitMs ?? 15_000);
+  const q = await host.run(["schtasks", "/Query", "/TN", task, "/FO", "LIST", "/V"]);
+  const status = /^(?:Status|状态):\s*(.+)$/im.exec(q.stdout)?.[1]?.trim() ?? "?";
+  const lastResult = /^(?:Last Result|上次结果):\s*(.+)$/im.exec(q.stdout)?.[1]?.trim() ?? "?";
+  if (up) {
+    console.log(`\n  ${style.ok("●")} ${t("service.win.started")}`);
+    console.log("  " + style.dim(t("service.win.logs", { log })));
+    return 0;
+  }
+  console.log(t("service.win.notUp", { status, lastResult }));
   console.log("  " + style.dim(t("service.win.logs", { log })));
-  return 0;
+  return 1;
 }
 
 // ---------- launchd (a Mac doing tasks for a Ducter elsewhere, D155) ----------
@@ -750,13 +809,15 @@ export async function cmdService(o: {
   systemDir?: string;
   /** Tests: the Windows account the task runs as (default USERDOMAIN\USERNAME). */
   user?: string;
+  /** Tests: how long install waits for the task's worker (default 15 s). */
+  upWaitMs?: number;
 }): Promise<number> {
   const { t, style, host } = o;
   const verb = o.rest[0] ?? "status";
   const platform = o.platform ?? process.platform;
   if (!["install", "uninstall", "status"].includes(verb)) return console.log(t("service.usage")), 2;
   if (platform === "darwin" && o.worker) return cmdLaunchdWorker({ t, style, host, dataDir: o.dataDir, verb, home: o.home, uid: o.uid });
-  if (platform === "win32" && o.worker) return cmdTaskWorker({ t, style, host, dataDir: o.dataDir, verb, ...(o.user ? { user: o.user } : {}) });
+  if (platform === "win32" && o.worker) return cmdTaskWorker({ t, style, host, dataDir: o.dataDir, verb, ...(o.user ? { user: o.user } : {}), ...(o.upWaitMs ? { upWaitMs: o.upWaitMs } : {}) });
   if (platform === "win32") return console.log(t("service.win.homeOnly")), 1;
   if (platform !== "linux") return console.log(t("service.linuxOnly")), 1;
   // D347: root's worker is a system service (root often has no user manager: sudo, a container).

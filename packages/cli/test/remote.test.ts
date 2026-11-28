@@ -334,6 +334,16 @@ describe("Windows worker service (D684, #270)", () => {
     writeFileSync(join(d, "worker.json"), JSON.stringify({ url: "https://h.example.com", token: "t", deviceId: "d", persona: "Ducter", name: "pc" }));
     return d;
   };
+  // A host whose task's worker "came up": the --log first line names pid 4242 and tasklist finds it.
+  const upHost = (over: Record<string, unknown> = {}) =>
+    ({ which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
+      read: (path: string) => (path.endsWith("worker.log") ? "ducter 0.1.105 (win32-x64, pid 4242)\n" : undefined),
+      run: async (argv: string[]) => {
+        if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+        if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+        return { code: 0, stdout: "" };
+      },
+      ...over }) as unknown as Host;
 
   test("taskXml: a logon trigger for this user, least privilege, restart, conhost --headless, no HighestAvailable", () => {
     const xml = taskXml({ exe: "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter\\ducter.exe", dataDir: "C:\\Users\\u\\.ducter", user: "PC\\u", systemRoot: "C:\\Windows" });
@@ -353,11 +363,19 @@ describe("Windows worker service (D684, #270)", () => {
     expect(xml).toContain("--log");
   });
 
-  test("install registers the task and runs it; status reads schtasks", async () => {
+  test("install registers the task, runs it, and verifies the worker came up (never claims Ready)", async () => {
     const dir = tmpData();
     const calls: string[][] = [];
-    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
-      run: async (argv: string[]) => (calls.push(argv), { code: 0, stdout: "" }) } as unknown as Host;
+    const host = {
+      ...upHost({
+        run: async (argv: string[]) => {
+          calls.push(argv);
+          if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
     const out: string[] = [];
     const log = console.log;
     console.log = (...a: unknown[]) => void out.push(a.join(" "));
@@ -368,6 +386,32 @@ describe("Windows worker service (D684, #270)", () => {
       expect(calls.map((c) => c.slice(0, 3))).toContainEqual(["schtasks", "/Run", "/TN"]);
       expect(existsSync(join(dir, "worker-task.xml"))).toBe(true);
       expect(out.join("\n")).toContain("This PC does tasks");
+    } finally {
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("install says plainly when the task registered but the worker did not come up (267011)", async () => {
+    const dir = tmpData();
+    const host = {
+      ...upHost({
+        read: () => undefined, // the worker's --log first line never appears
+        run: async (argv: string[]) => {
+          if (argv[0] === "tasklist") return { code: 1, stdout: "" };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Ready\nLast Result: 267011\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void out.push(a.join(" "));
+    try {
+      const code = await cmdService({ t: en, style: plainStyle, host, dataDir: dir, port: 7777, worker: true, rest: ["install"], platform: "win32", user: "PC\\u", upWaitMs: 300 });
+      expect(code).toBe(1);
+      expect(out.join("\n")).toContain("didn't come up");
+      expect(out.join("\n")).toContain("267011");
     } finally {
       console.log = log;
       rmSync(dir, { recursive: true, force: true });
@@ -428,12 +472,17 @@ describe("Windows worker service (D684, #270)", () => {
   test("install writes the account's SID into the task XML (no WORKGROUP)", async () => {
     const dir = tmpData();
     const calls: string[][] = [];
-    const host = { which: () => null, port: async () => "free" as const, writable: () => true, compiled: true, bunVersion: "1.4.4",
-      run: async (argv: string[]) => {
-        calls.push(argv);
-        if (argv[0] === "whoami") return { code: 0, stdout: '"thinkpad-amd\\weygu","S-1-5-21-9-1001"\n' };
-        return { code: 0, stdout: "" };
-      } } as unknown as Host;
+    const host = {
+      ...upHost({
+        run: async (argv: string[]) => {
+          calls.push(argv);
+          if (argv[0] === "whoami") return { code: 0, stdout: '"thinkpad-amd\\weygu","S-1-5-21-9-1001"\n' };
+          if (argv[0] === "tasklist") return { code: 0, stdout: '"conhost.exe","4242","Console","1","8,202 K"\n' };
+          if (argv[0] === "schtasks" && argv.includes("/Query")) return { code: 0, stdout: "Status: Running\nLast Result: 267009\n" };
+          return { code: 0, stdout: "" };
+        },
+      }),
+    } as unknown as Host;
     const out: string[] = [];
     const log = console.log;
     console.log = (...a: unknown[]) => void out.push(a.join(" "));

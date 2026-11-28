@@ -57,7 +57,11 @@ ducter service status --worker
 ducter service uninstall --worker
 ```
 
-The log is `%USERPROFILE%\.ducter\worker.log`.
+The log is `%USERPROFILE%\.ducter\worker.log`; its first line says the version, the process id,
+the exact arguments, the working folder and whether Windows' own environment variables are there,
+and its last line says the exit code — so a worker that stops is never silent. If the task is
+registered but the worker isn't up, the installer says so with the task's own last result and
+points at this log.
 
 ## The other way: WSL
 

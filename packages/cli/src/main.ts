@@ -138,6 +138,9 @@ function fixEnv() {
   // /bin/sh that isn't there (and never run a login shell from the worker there).
   if (process.platform === "win32") {
     if (!process.env.USER) process.env.USER = process.env.LOGNAME = process.env.USERNAME ?? "";
+    // A Task Scheduler process may have no HOME at all (an SSH session does): give it the usual
+    // profile folder, so a tool that reads HOME finds the person instead of failing silently.
+    if (!process.env.HOME) process.env.HOME = process.env.USERPROFILE ?? "";
     return;
   }
   if (!process.env.SHELL?.startsWith("/")) process.env.SHELL = process.platform === "darwin" ? "/bin/zsh" : "/bin/sh";
@@ -148,17 +151,65 @@ function fixEnv() {
   }
 }
 
-/** D684 (#270): a Scheduled Task has no console; append everything it prints to a file. */
-function redirectOutput(file: string) {
+/**
+ * D684 (#270): a Scheduled Task and the Run key have no console, so everything this process
+ * prints must also land in the log, flushed. Bun's console writes past a patched
+ * process.stdout.write (VERIFIED live: the log file appeared but stayed empty), so the console
+ * methods themselves are replaced too. The first line names the version, pid, argv, cwd and
+ * which of Windows' own environment variables are present — so a worker that exits at once under
+ * the task says why instead of dying silent. The `exit` and uncaught handlers flush the reason.
+ */
+function setupLog(file: string): (s: string) => void {
   mkdirSync(dirname(file), { recursive: true });
   const fd = openSync(file, "a");
-  const write = (chunk: unknown) => {
-    if (typeof chunk === "string") writeSync(fd, chunk);
-    else if (chunk instanceof Uint8Array) writeSync(fd, chunk);
-    return true;
+  const append = (s: string) => {
+    try {
+      writeSync(fd, s);
+    } catch {}
   };
-  (process.stdout as unknown as { write: typeof write }).write = write;
-  (process.stderr as unknown as { write: typeof write }).write = write;
+  const line = (s: string) => append(s.endsWith("\n") ? s : s + "\n");
+  const textOf = (a: unknown): string =>
+    a instanceof Error ? (a.stack ?? String(a))
+    : typeof a === "string" ? a
+    : (() => {
+        try {
+          return JSON.stringify(a);
+        } catch {
+          return String(a);
+        }
+      })();
+  const wrap = (orig?: (...a: unknown[]) => void) => (...a: unknown[]) => {
+    append(a.map(textOf).join(" ") + "\n");
+    try {
+      orig?.(...a);
+    } catch {}
+  };
+  line(`ducter ${pkg.version} (${process.platform}-${process.arch}, pid ${process.pid}) ${process.argv.join(" ")}`);
+  line(`cwd ${process.cwd()}`);
+  for (const k of ["USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH", "Path", "SystemRoot", "COMSPEC", "PATHEXT", "USERNAME", "COMPUTERNAME", "USERDOMAIN", "HOME", "SHELL", "TEMP", "TMP"]) {
+    line(`${k}=${process.env[k] === undefined ? "<unset>" : process.env[k]}`);
+  }
+  console.log = wrap(console.log);
+  console.info = wrap(console.info);
+  console.warn = wrap(console.warn);
+  console.error = wrap(console.error);
+  const streamWrite = (stream: { write(c: unknown): boolean }) => (chunk: unknown) => {
+    append(typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? new TextDecoder().decode(chunk) : textOf(chunk));
+    try {
+      return stream.write(chunk);
+    } catch {
+      return true;
+    }
+  };
+  (process.stdout as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stdout);
+  (process.stderr as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stderr);
+  process.on("unhandledRejection", (r) => line(`unhandled rejection: ${textOf(r)}`));
+  process.on("uncaughtException", (e) => {
+    line(`uncaught exception: ${textOf(e)}`);
+    process.exit(1);
+  });
+  process.on("exit", (code) => line(`exit ${code}`));
+  return line;
 }
 
 /**
@@ -641,7 +692,7 @@ export async function run(argv: string[]): Promise<number | "running"> {
   // D684 (#270): the Windows task's flags. --log catches anything printed before a command
   // (a refused worker, a bad flag); --supervisor says who restarts it; --keep is the Run key's loop.
   if (args.supervisor) process.env.DUCTER_SUPERVISOR = args.supervisor;
-  if (args.log) redirectOutput(args.log);
+  if (args.log) setupLog(args.log);
   // Every hint names the commands with the --port / --data-dir given here.
   const t = translator(detectLocale(), commandsFor({ port: args.port, dataDir: args.dataDir ? resolve(args.dataDir) : undefined }));
   if (args.command === "help") return console.log(helpText(t)), 0;
