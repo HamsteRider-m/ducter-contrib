@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -65,5 +66,36 @@ func TestTaskioShots(t *testing.T) {
 		h.until("history", func() bool { return h.app.S.Task("t677").HistoryLoaded })
 		shoot("task", w, 900)
 		shoot("task-tall", w, 3200)
+		if w == 1400 || w == 1000 && lang == i18n.ZH && paper == "light" {
+			// D680: the turn whose last words and report now draw once, and the card's
+			// 「它的原话」 opening them in place.
+			scrollTaskTo(h.app, "t677", 0.62)
+			shoot("task-merge", w, 900)
+			h.click(h.app.L.T("result.said"))
+			settle()
+			shoot("task-merge-words", w, 900)
+			// The card at 2x, closed and open (the same scroll, the same state).
+			crop2x := func(name string) {
+				if w != 1400 {
+					return
+				}
+				x0, y0, x1, y1 := 500, 300, 1190, 620
+				h.tt.SetScale(2)
+				settle()
+				img := h.tt.Image()
+				r := image.Rect(x0*2, y0*2, x1*2, y1*2).Intersect(img.Bounds())
+				f, err := os.Create(filepath.Join(dir, fmt.Sprintf("mac%d-%s-%s-%s-2x.png", w, lang, paper, name)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = png.Encode(f, img.SubImage(r))
+				f.Close()
+				h.tt.SetScale(1)
+			}
+			crop2x("task-merge-words")
+			h.click(h.app.L.T("result.said"))
+			settle()
+			crop2x("task-merge")
+		}
 	}
 }

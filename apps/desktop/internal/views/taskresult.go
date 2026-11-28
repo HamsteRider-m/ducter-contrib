@@ -12,6 +12,7 @@ package views
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -276,6 +277,25 @@ func (a *App) resultCard(c *ui.Context, task *store.Task, b *Block) {
 		if strings.TrimSpace(b.Text) != "" {
 			uiText(c.Key("sum"), autospace(b.Text)).FontSize(taskProse).LineHeight(leadingFor(b.Text, 1.6)).TextColor(t.Ink).Selectable()
 		}
+		// D680: the agent's own last words, one tap away on the card they were said before.
+		if b.Said != nil && strings.TrimSpace(b.Said.Text) != "" {
+			key := fmt.Sprintf("result-said:%s:%d", task.ID, b.Seq)
+			open := a.open[key]
+			chev := 1
+			if open {
+				chev = 2
+			}
+			if a.quietButton(c, key, a.L.T("result.said"), "", false, chev) {
+				a.open[key] = !open
+			}
+			if open {
+				uiText(c.Key("said"), autospace(b.Said.Text)).FontSize(taskProse).LineHeight(leadingFor(b.Said.Text, 1.6)).TextColor(t.InkSoft).Selectable().
+					Padding(t.S2, t.S3).Radius(t.RadiusSM).Background(t.SurfaceSunken).MinWidth(0)
+				if b.Said.Full > 0 {
+					a.showAll(c, task, b.Said.Seq, b.Said.Full, false)
+				}
+			}
+		}
 		a.messageMedia(c, fmt.Sprint("r", b.Seq), b.Media, nil, false, "task:"+task.ID)
 		if b.Full > 0 {
 			a.showAll(c, task, b.Seq, b.Full, false)
@@ -311,14 +331,48 @@ func (a *App) reportBlock(c *ui.Context, task *store.Task, b *Block) {
 	}
 }
 
-// saidOnce (D677, lead review) drops the agent's message whose words a later
-// report in the same turn says again, the same text once its spaces are one
-// (an identity, never a likeness): the result card carries its time and Copy.
+// providerErrorText is the web's providerError (task-words.ts): a provider's
+// raw error printed as the agent's message is a failure, never its own words,
+// so saidOnce never folds it into a result card.
+var providerErrorText = regexp.MustCompile(`^\s*(?:\x{26A0}\x{FE0F}?\s*)?(?:(?:API )?Error:?\s*)?([A-Z][A-Z_]{2,})\s*\((?:code|status|HTTP)\s*:?\s*(\d{3})\)\s*:?\s*([\s\S]*)$`)
+
+// saidOnce (D680, after D677's lead review) says a result once.
+//   - The agent's message whose words a later report says again is drawn
+//     only as the card: the same text once its spaces are one (an identity,
+//     never a likeness). Its words need no tap.
+//   - The turn's LAST message, when a report follows directly (no step, no
+//     other message between them), is drawn only as that card too, its
+//     words one tap away on it (Block.Said): the structure says the same
+//     result, so a few changed words in the summary no longer show it twice.
 func saidOnce(body []Block) []Block {
 	norm := func(s string) string { return strings.Join(strings.Fields(s), " ") }
-	var out []Block
+	last := -1
+	for i := len(body) - 1; i >= 0; i-- {
+		if body[i].K == "voice" {
+			last = i
+			break
+		}
+	}
+	merge := -1
+	if last >= 0 && last+1 < len(body) && body[last+1].K == "report" && !providerErrorText.MatchString(body[last].Text) {
+		n := norm(body[last].Text)
+		same := false
+		for _, r := range body[last+1:] {
+			if r.K == "report" && norm(r.Text) == n {
+				same = true
+				break
+			}
+		}
+		if !same {
+			merge = last
+		}
+	}
+	out := make([]Block, 0, len(body))
 	for i, b := range body {
 		if b.K == "voice" {
+			if i == merge {
+				continue
+			}
 			n, dup := norm(b.Text), false
 			for _, r := range body[i+1:] {
 				if r.K == "report" && norm(r.Text) == n {
@@ -329,6 +383,10 @@ func saidOnce(body []Block) []Block {
 			if dup {
 				continue
 			}
+		}
+		if merge >= 0 && b.K == "report" && i == merge+1 {
+			v := body[merge]
+			b.Said = &Block{K: "voice", Seq: v.Seq, Text: v.Text, Full: v.Full}
 		}
 		out = append(out, b)
 	}

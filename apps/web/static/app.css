@@ -27052,6 +27052,29 @@ button.fd-link,
 .turns .result-card .rc-sum {
   color: var(--ink);
 }
+/* D680: the agent's own last words, one tap away on the card they were said before: a quiet
+   「它的原话」 that opens them in place, at the reading measure, on the sunken well. */
+.turns .result-card .rc-said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  margin-top: calc(var(--s1) * -1);
+}
+.turns .result-card .rc-said > .btn.text {
+  margin-inline-start: -10px;
+}
+.turns .result-card .rc-said .rc-said-body {
+  align-self: stretch;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.turns .result-card .rc-said .rc-said-body .tx.assistant.md {
+  color: var(--ink-soft);
+}
 /* A turn's work as a work object: a sunken clay pill holding its counts, each its own element. */
 :is(.turns, .kp-quiet) .work-head.counted {
   width: auto;

@@ -775,6 +775,24 @@ export function HandoffNote({ h }: { h: HandoffLine }) {
   return <p class={`handoff-line ${h.state}`}>{handoffTaskWords(h, A.L)}</p>;
 }
 
+/** D680: the agent's own last words, folded on the result card they were said before: a quiet
+ *  「它的原话」 / "Its own words" that opens them in place, never a second copy of the result. */
+function SaidWords({ b }: { b: Extract<Block, { k: "report" }> }) {
+  const [open, setOpen] = useState(false);
+  if (!b.said || !b.said.text.trim()) return null;
+  return (
+    <div class={`rc-said${open ? " open" : ""}`}>
+      <Btn kind="text" size="sm" chev expanded={open} label={t("result.said")} onClick={() => setOpen(!open)} />
+      {open && (
+        <div class="rc-said-body" dir="auto">
+          <div class="tx assistant md" dangerouslySetInnerHTML={{ __html: markdown(b.said.text) }} />
+          {b.said.full ? <ShowAll seq={b.said.seq} n={b.said.full} /> : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block; live?: boolean; took?: string; times?: number; last?: boolean }) {
   switch (b.k) {
     case "voice":
@@ -789,6 +807,8 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
       // D677: a result once, as a card with its objects; the same result again, folded.
       const extra = (
         <>
+          {/* D680: the turn's last words, directly before this report, open on the card. */}
+          <SaidWords b={b} />
           {b.media?.length ? <MediaBlock media={b.media} side="task" ctx={{ kind: "task", taskId: task.id }} /> : null}
           <DocLine left={b.docLeft} at={`report:${task.id}`} />
         </>
@@ -1018,13 +1038,44 @@ function foldQuietBody(task: Task, body: Block[]): Drawn[] {
   return out;
 }
 
-/** D677 (lead review): the agent's message and then its report with the same text (after spaces are
- *  made one): only the result card, which carries the time and Copy. An identity, never a likeness. */
+/** D680 (D677, lead review): a result said once.
+ *  (a) The agent's message whose words a later report says again is drawn only as the card: the
+ *      same text once spaces are one (an identity, never a likeness). Its words need no tap.
+ *  (b) The turn's LAST message, when a report follows directly (no step, no other message between
+ *      them), is drawn only as that card too, its words one tap away on the card: the structure
+ *      says the same result, so a few changed words in the summary no longer show it twice. */
 export function saidOnce(body: Block[]): Block[] {
   const norm = (x: string) => x.replace(/\s+/g, " ").trim();
-  const reported = new Set(body.filter((b) => b.k === "report").map((b) => norm((b as { text: string }).text)));
-  if (!reported.size) return body;
-  return body.filter((b, i) => !(b.k === "voice" && reported.has(norm(b.text)) && body.slice(i + 1).some((r) => r.k === "report" && norm(r.text) === norm(b.text))));
+  let lastVoice = -1;
+  for (let i = body.length - 1; i >= 0; i--)
+    if (body[i]!.k === "voice") {
+      lastVoice = i;
+      break;
+    }
+  // The structural case only when the words are not an identity anywhere after it (that keeps (a)),
+  // and never for a provider's raw error: that is a failure, not the agent's own words.
+  const last = lastVoice >= 0 ? (body[lastVoice] as Extract<Block, { k: "voice" }>) : undefined;
+  let merge = -1;
+  if (last && body[lastVoice + 1]?.k === "report" && !providerError(last.text)) {
+    const words = norm(last.text);
+    const sameLater = body.slice(lastVoice + 1).some((b) => b.k === "report" && norm(b.text) === words);
+    if (!sameLater) merge = lastVoice;
+  }
+  const out: Block[] = [];
+  body.forEach((b, i) => {
+    if (b.k === "voice") {
+      if (i === merge) return;
+      const n = norm(b.text);
+      const sameLater = body.slice(i + 1).some((r) => r.k === "report" && norm(r.text) === n);
+      if (sameLater) return;
+    }
+    if (merge >= 0 && i === merge + 1 && b.k === "report") {
+      out.push({ ...b, said: { seq: last!.seq, text: last!.text, ...(last!.full ? { full: last!.full } : {}) } });
+      return;
+    }
+    out.push(b);
+  });
+  return out;
 }
 
 function TurnBody({ task, turn, live }: { task: Task; turn: Turn; live: boolean }) {
@@ -1036,19 +1087,22 @@ function TurnBody({ task, turn, live }: { task: Task; turn: Turn; live: boolean 
   const setToggled = (v: boolean) => (live ? (v ? liveShut.add(key) : liveShut.delete(key), bump((n) => n + 1), A.changed()) : setDone(v));
   // D544: the rounds that changed nothing, folded (a fold row stands in a block's place).
   const body = saidOnce(foldQuietBody(task, turn.body) as Block[]);
-  let lastVoice = -1;
-  for (let i = body.length - 1; i >= 0; i--)
-    if (body[i]!.k === "voice") {
-      lastVoice = i;
+  // D680: the answer is the agent's last words, or the report they now draw as.
+  let lastAnswer = -1;
+  for (let i = body.length - 1; i >= 0; i--) {
+    const b = body[i]!;
+    if (b.k === "voice" || (b.k === "report" && b.said)) {
+      lastAnswer = i;
       break;
     }
-  const head = live ? body : lastVoice >= 0 ? body.slice(0, lastVoice) : body;
+  }
+  const head = live ? body : lastAnswer >= 0 ? body.slice(0, lastAnswer) : body;
   const foldable = head.some((b) => b.k === "steps");
   const from = body.length ? tsOf(task, turn.prompt?.seq ?? body[0]!.seq) : NaN;
   const to = body.length ? tsOf(task, lastSeq(body.at(-1)!)) : NaN;
   const took = dur(Number.isFinite(from) && Number.isFinite(to) ? Math.max(0, to - from) : 0);
   const worked = !live && Number.isFinite(from) && Number.isFinite(to) && to > from ? t("turn.worked", took) : "";
-  const answer = !live && lastVoice >= 0 ? body[lastVoice]!.seq : undefined;
+  const answer = !live && lastAnswer >= 0 ? body[lastAnswer]!.seq : undefined;
   const draw = (bs: Block[]) =>
     foldErrors(bs).map(({ b, times }) => ((b as Drawn).k === "qfold" ? <QuietFold key={`q${b.seq}`} q={(b as unknown as Extract<Drawn, { k: "qfold" }>).q} /> : <BlockView key={`${b.k}${b.seq}`} task={task} b={b} live={live} took={worked} times={times} last={b.seq === answer} />));
   if (!foldable) return <>{draw(body)}</>;

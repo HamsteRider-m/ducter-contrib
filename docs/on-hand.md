@@ -154,8 +154,10 @@ or **Merged** once you've done either from Ducter, or once its pull request merg
 
 Inside an open task you read the work itself. Each result appears once, as a card: its pull
 request with where it stands (**Merged**, **Waiting for CI**, how many checks passed), the files
-and lines it changed, and its summary. When Ducter tells the task something, such as news about its
-pull request, you see one short line in your language, like **Ducter told it #11230 merged**; tap
+and lines it changed, and its summary. When the task's last message came directly before that
+summary, the card keeps the task's own words one tap away under **Its own words**. When Ducter
+tells the task something, such as news about its pull request, you see one short line in your
+language, like **Ducter told it #11230 merged**; tap
 it to read exactly what the task was told. When the task only says the same result again, that folds
 under **Checked again, nothing changed**, which opens if you want to see it. Each run of steps
 reads as one line with what it did: how many steps, files edited, commands run and how long.
