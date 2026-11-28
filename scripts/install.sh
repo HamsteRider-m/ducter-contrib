@@ -142,8 +142,14 @@ if [ -n "$WINDOWS" ]; then
   (cd "$ROOT" && bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null)
   step "正在构建 windows-x64 版 ducter.exe…" "Building ducter.exe for windows-x64…"
   mkdir -p "$WINDOWS/windows-x64"
-  FLAGS="--windows-title $WINDOWS_TITLE --windows-publisher $WINDOWS_PUBLISHER"
-  [ -n "$WINDOWS_VERSION" ] && FLAGS="$FLAGS --windows-version $WINDOWS_VERSION"
+  # Bun takes the --windows-* metadata only when compiling on Windows; a cross-compile (the release's
+  # ubuntu job) builds without them (0.1.107's release failed on --windows-title).
+  FLAGS=""
+  case "$(uname -s 2>/dev/null)" in
+    MINGW*|MSYS*|CYGWIN*|Windows_NT)
+      FLAGS="--windows-title $WINDOWS_TITLE --windows-publisher $WINDOWS_PUBLISHER"
+      [ -n "$WINDOWS_VERSION" ] && FLAGS="$FLAGS --windows-version $WINDOWS_VERSION" ;;
+  esac
   DUCTER_TARGET=bun-windows-x64 DUCTER_BUILD_FLAGS="$FLAGS" sh "$ROOT/packages/cli/build.sh" "$WINDOWS/windows-x64/ducter.exe"
   ok "ducter.exe" "ducter.exe"
   printf '  %s\n' "$WINDOWS/windows-x64/ducter.exe"

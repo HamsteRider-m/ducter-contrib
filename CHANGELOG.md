@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.108 - 2026-11-29
+
+<!-- whats-new
+zh: 0.1.107 的全部内容，Linux 和 Windows 包也发出来了
+en: Everything in 0.1.107, now with the Linux and Windows downloads
+-->
+
+**Fixes**
+- 0.1.107's release stopped before its Linux and Windows downloads; this one carries them.
+
 ## 0.1.107 - 2026-11-29
 
 <!-- whats-new
