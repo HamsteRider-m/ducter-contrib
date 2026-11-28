@@ -255,7 +255,8 @@ describe("executeUninstall", () => {
     expect(existsSync(join(home, "Library", "Caches", "com.other"))).toBe(true);
     expect(existsSync(join(repo, ".git"))).toBe(true);
     expect(git(repo, "branch", "--list", "ducter/*")).toContain("ducter/fix-tests");
-    expect(git(repo, "worktree", "list")).not.toContain("t1");
+    // The pruned worktree by its own path (a random temp name like "o1At13" can contain "t1" itself).
+    expect(git(repo, "worktree", "list")).not.toContain(join("worktrees", "t1"));
   });
 
   test("without --all: the background item only", async () => {
