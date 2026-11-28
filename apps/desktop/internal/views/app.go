@@ -234,6 +234,12 @@ type App struct {
 
 	Route  Route
 	TaskID string
+	// D685 (D677 (2)): the opened tasks standing side by side, in their kept order, the
+	// focused one among them (TaskID). Loaded from this Mac's state; at most three.
+	beside    []string
+	colTabs   bool // the folded columns opened as a row of tabs under the focused head
+	columnsOn bool // the several-column layout is drawn this frame
+
 	// nav is the last move between pages, for its motion (D290).
 	nav navState
 
@@ -505,7 +511,7 @@ const ReadAfter = 1200 * time.Millisecond
 
 // New makes the app's state.
 func New(s *store.Store, t *theme.Tokens, l *i18n.Strings) *App {
-	return &App{
+	app := &App{
 		S: s, T: t, L: l,
 		Now:           time.Now,
 		Local:         hints.Open(""),
@@ -523,6 +529,9 @@ func New(s *store.Store, t *theme.Tokens, l *i18n.Strings) *App {
 		historyAsked:  map[string]bool{},
 		livingAway:    map[int64]bool{},
 	}
+	// D685 (D677 (2)): the columns this Mac left open come back.
+	app.beside = app.Local.Beside()
+	return app
 }
 
 func (a *App) send(frame any) {
@@ -738,6 +747,15 @@ func (a *App) shortcuts(c *ui.Context) {
 		return // D573: ⌘[ ⌘], a swipe between pages, a mouse's side buttons
 	}
 	switch {
+	// D685 (D677 (2)): the columns' keys. ⌃Tab / ⌃⇧Tab move the keyboard between the tasks
+	// standing side by side; ⌘\ opens the rail's next task beside the focused one. Esc closes no
+	// column: a column's × is its only close.
+	case a.Route == RouteTask && c.Shortcut(ui.Ctrl, ui.KeyTab):
+		a.StepColumn(1)
+	case a.Route == RouteTask && c.Shortcut(ui.Ctrl|ui.Shift, ui.KeyTab):
+		a.StepColumn(-1)
+	case a.Route == RouteTask && c.Shortcut(ui.Cmd, ui.KeyBackslash):
+		a.OpenNextBeside()
 	case c.Shortcut(ui.Cmd, ui.KeyO):
 		a.OpenSwitcher()
 	case c.Shortcut(ui.Cmd, ui.KeyN):
@@ -1040,8 +1058,15 @@ func (a *App) DecideAlways(id string) {
 	a.send(protocol.Decide{T: "decide", DecisionID: id, Option: "go", Always: true})
 }
 
-// OpenTask shows a task at full depth, asking for its history.
+// OpenTask shows a task at full depth, asking for its history. D685 (D677 (2)): a plain
+// open replaces the focused column; from elsewhere it starts the set of one.
 func (a *App) OpenTask(id string) {
+	a.touchBeside(id)
+	a.showTask(id)
+}
+
+// showTask shows a task in the focused column without touching the set (focus moves use it).
+func (a *App) showTask(id string) {
 	a.Route, a.TaskID = RouteTask, id
 	a.markRead()
 	// D284: what the store holds shows at once; the newest window is asked

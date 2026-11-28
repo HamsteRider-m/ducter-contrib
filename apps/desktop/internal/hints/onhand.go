@@ -82,6 +82,38 @@ func (l *Local) BenchWidth() float32 {
 	return l.st.BenchWidth
 }
 
+// Beside are the opened tasks standing side by side (D685, D677 (2)), in order.
+func (l *Local) Beside() []string {
+	if l == nil {
+		return nil
+	}
+	return append([]string(nil), l.st.Beside...)
+}
+
+// SetBeside keeps the opened tasks standing side by side; at most three, in order.
+func (l *Local) SetBeside(ids []string) {
+	if l == nil {
+		return
+	}
+	if len(ids) > 3 {
+		ids = ids[len(ids)-3:]
+	}
+	if len(ids) == len(l.st.Beside) {
+		same := true
+		for i := range ids {
+			if ids[i] != l.st.Beside[i] {
+				same = false
+				break
+			}
+		}
+		if same {
+			return
+		}
+	}
+	l.st.Beside = append([]string(nil), ids...)
+	l.save()
+}
+
 // SetBenchWidth keeps the workbench's width.
 func (l *Local) SetBenchWidth(w float32) {
 	if l == nil {

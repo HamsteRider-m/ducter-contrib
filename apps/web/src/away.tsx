@@ -83,6 +83,10 @@ export function FinishedActs({ f, full, menuOnly }: { f: Finished; full?: boolea
               {k === "merge" ? t("result.merge", f.integrate?.base ?? "main") : k === "open_pr" ? t("result.pr") : k === "end" ? t("task.action.end") : t(`away.${k}`)}
             </MenuItem>
           ))}
+          {/* D685 (D677 (2)): a finished row's ⋯ can put it beside the task being read. */}
+          {A.route.name === "task" && f.openId && f.openId !== A.route.id && (
+            <MenuItem onClick={() => (setOpen(false), A.openBeside(f.openId!))}>{t("cols.open")}</MenuItem>
+          )}
         </Menu>,
           document.body,
         )}

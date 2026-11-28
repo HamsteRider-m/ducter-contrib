@@ -148,6 +148,34 @@ plus its own judgement.
   with the title, the state and who does it under it; the turns, the rail's rows (44) and the
   workbench's header close up; the type scale and the reading measure stay.
 
+## Two or three tasks side by side (D685; D677 (2), research/249)
+
+An opened task can stand beside up to two others: the third zoom level for several things, never a
+new mode. Each column is a whole opened task: D679's head (its title, PR chip and one verb), D680's
+transcript, and its own composer with its own draft. On hand's rail stays at the left.
+
+- **Getting there.** ⌘-click (Ctrl-click off a Mac) a task in the rail, the overview or the List;
+  **旁边打开 / Open beside** in a task row's ⋯ and in the opened task's ⋯; or **⌘\\** (Ctrl+\\ off a
+  Mac) for the rail's next task. A plain click replaces the focused column, as today. Shift-click
+  and Select still pick several for a batch.
+- **Widths.** Three columns from 1500 wide, two from 1040, one below. The extra columns fold away
+  in their kept order and come back when the window widens; a quiet **旁边还有 1 个 / 1 more
+  beside** chip in the focused head opens the folded ones as a row of tabs at that width. The
+  phone never splits.
+- **Focus.** One column has the keyboard: its head carries the raised clay ledge (D296's knob),
+  the others sit flat. **⌃Tab / ⌃⇧Tab** move between the shown columns (the web also takes
+  **⌥⌘← / ⌥⌘→**, which a browser leaves to the page); **⌘L** focuses the focused column's
+  composer. Esc closes nothing: each column's **×** closes that column alone,
+  and never stops its task. **‹ ›** and ⌘⇧[ ⌘⇧] step the focused column through On hand's order.
+- **The workbench.** With one column it opens beside it, as D214 has it; with two or three it opens
+  as a sheet over that column, never over its neighbours and never taking the rail's place.
+- **It stays.** Which tasks stood beside is per window, kept on the device (web: local storage;
+  Mac: `desktop.json`), and restored on relaunch. A task that was removed, dropped or superseded
+  drops out quietly; a done task stays readable until the person closes it.
+- **Look and motion.** A column slides in from the right (D290 Across; instant under Reduce
+  Motion); the columns are parted by one soft clay seam (the existing ChromeLine / `--line`),
+  never by browser-style tabs. zh and en, light and dark.
+
 ## Sharing a task (D484)
 
 **分享 / Share** in the opened task's bar (every width) sends where the task stands, in words anyone

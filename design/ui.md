@@ -374,6 +374,7 @@ ms, bounce 0.08), across 300 ms (`--t-across`), hero 440 ms (`--t-hero` on `--ea
 | the card you opened | On hand's row (held on hover or focus) grows into the task's head (`Match` + `Fly`), and the head goes back into it | the row's `.tmain` and the head share `hero` | the same |
 | one partner to the next (the list of partners, ⌥⌘1–4; D541) | not a move in depth: the conversation is shown in place at once, where it was left (no fade, no rise); the knob glides (D517); the bar's face and name change where they stand; bar and composer stay | the same (from the list, the phone's row goes deeper as D513 has it) | the same |
 | one task to the next (rail, ⌘⇧], j/k; D343) | not a move in depth: nothing travels and no card flies; the task's column cross-fades in place on 140 ms ease-out (`Nav.Switch`), the head's words changing where they stand; bar and rail stay; reduced motion: at once | the page cross-fades in place (`--t-switch` 140 ms, ease-out) | the same |
+| a column opened beside the focused one (D685, D677 (2)) | the new column slides in from 22 pt right and fades, 220 ms ease-out; instant under reduced motion; the columns left stay still | the same | the same |
 | a place beside another | page 14 toward its mark; the knob (its own piece under the marks) slides there | — | the knob goes to Devices or Settings while their sheet is over the board |
 | the bar | held still against its page (a pose turned back); its words cross-fade | named `bar`: stays, cross-fades | — (two bars) |
 | sheets | the New task card springs in (unchanged) | spring up; close back down; drag down from the grab or a top-scrolled sheet (past a quarter or a flick), else spring home | centred: sink 4% and fade |
@@ -645,6 +646,9 @@ A new control is added to the set (and to this table) before it is used.
 | **The composer**: words for the partner or a task with the round accent send (the conversation, an opened task, a Keep's talk box, a small app's ask, which comes up on 修改, ⌘L or / and is never a bar under an app at rest (D603), a call's reply; D519). One card (`Surface`, `RadiusXL`, `Raised`), words growing to five lines then scrolling inside (the cap from their own line height), the caret in the accent, one 2-pt accent ring on the card on focus with a pointer (none on a phone); the placeholder the longest of its list that fits one line, never cut. D547: every button in its row (attach, the mic, Stop, Send) one size (44, the Mac's `ControlMD`), round, `S2` from the card's edge, on one bottom line, the words' single line centred on their centre, so as the words grow only the card's top moves; attach and the mic quiet (under 420 wide the mic steps aside while there are words), Stop the secondary clay kept 20 from Send; the pictures picked inside the card above the words; an opened task's card tiered at every width (the words their own line, under them attach, the model chip, the meter, then Stop and Send at the right edge; the chip's name truncates first, and under 340 the meter's number goes before its ring). After this turn is the send's alternate in its menu (right-click, a long press on a phone). The send in three states: empty (sunken and flat, its arrow muted, not pressable), ready (the raised accent, a small pop as it becomes so), sending (pressed into its ledge, the words greyed, until the home has them) | `composerBox`, `sendButton`, `roundButton` (`composer.go`) | `ComposerBox`, `SendButton`, `AutoText` (`composer.tsx`) |
 | A section's name over its card (待你处理, 手上的, 每一轮, 怎么做; D519): XS 600 muted, a heading; inside a card's own groups (D616: 手上的事) | `secHead` (`composer.go`); `secHeadIn` for a group inside a card | `SectionHead` (inside a card, its flush variant is the same control) |
 | A small state word on its tint (照看中, 1 件在等你, 11 月 22 日起; D519): on (done), needs, plain (sunken); D542: working, waiting, failed for an opened task's state | `tag` (`composer.go`) | `Tag` |
+| A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the folded columns): a sunken clay pill 30 tall in the muted ink, the surface and its knob when open; never a grey button, and never louder than the one clay verb beside it | `chipButton` (`components.go`) | `ChipButton` |
+| A column's title as the way to focus it (D685, D677 (2)): one line of the display ink, cut where the column ends, the whole title in its tooltip and spoken name | `titleButton` (`components.go`) | the column head's title button (`task-cols.tsx`) |
+| One folded column, opened as a tab at this width (D685, D677 (2)): a small pill in the muted ink, the focused one on the surface and its knob | `columnTab` (`components.go`) | the tabs row (`task-cols.tsx`) |
 | A slim clay pill on the reading measure, a 24 mark then its facts (the lead in ink, one in the needs ink, the rest muted), the whole one action (D544: a task in rounds' line under the bar: 看守中, 1 个在等你, 下一轮 18:49, 第 302 轮) | `factPill` (`shared.go`) | `FactPill` |
 | A list's time column (a Keep's rounds; D519): one line, tabular figures, one width (`--time-col` 76, Mac `timeColW`); today its clock, else its day (`colTime` / `i18n.ColTime`) | `timeCol` (`composer.go`) | `TimeCol` |
 | The @ and / list over a composer (D534): sections with drawn glyphs, ↑↓ Enter Tab Esc, hover and click without taking the focus, above the caret and never past the window, a sheet with 48-tall rows on a phone or under 560; and a reference in a sent message, its glyph and name on the bubble's own ink at 13% | `mentionPop`, `refChip`, `drawKind` (`mentions.go`) | `MentionPop`, `RefChip`, `KindGlyph` (`composer.tsx`) |
@@ -1144,6 +1148,20 @@ result plays once: the reading face sinks 5pt and fades as the done face pops fr
 back-out curve (about 560 ms); under reduced motion a cross-fade only. **Folded groups:** By
 project's groups fold from their name (a drawn chevron); a folded group carries its most urgent
 task's face, its counts on hover (**1 个待你处理 · 2 个在做 · 3 个新结果**).
+
+**Several tasks side by side (D685; D677 (2), `sessions.md`).** From two columns the
+opened-task depth is the rail at the left and the columns beside it: each column a whole prepared
+task on the paper, parted by one 1-pt `ChromeLine` / `--line` seam, never a tab strip. Each head
+is D679's: the state Tag, the title (14/800 ink, cut at the column's edge), the quiet
+**旁边还有 n 个 / n more beside** chip when others folded away, the ⋯, the ×, then the PR chip, the
+one verb and the workbench on a second line. **The focused head is the knob** (D270: `Surface` on
+a 2-pt `Line` and the raised shadow, radius 16, 8 margin); the others lie flat on the paper, so the
+one holding the keyboard reads at once. Three columns from 1500 px, two from 1040, one below
+(`columnsAt`); the folded ones are kept in order and the chip opens them as a row of small tabs
+(surface and ledge on the one shown). A phone never splits. The column's page keeps its own 16 px
+insets and a 40 px face; the composer sits at its foot as any opened task's. A new column comes in
+from the right on D290's Across (220–320 ms; instant under reduced motion). Screens:
+`.shots/sidebyside/`.
 
 **On hand is one list (D216).** The phone, the pane beside the conversation, the whole screen and
 the rail draw the same rows (`apps/web/src/onhand.tsx`, `apps/desktop/internal/views/onhandlist.go`).

@@ -20388,6 +20388,164 @@ html[data-text-size="large"] .brand-mark > svg {
 .mem-pair-when { color: var(--ink-muted); }
 .mem-check-sec .mem-check-acts { flex-wrap: wrap; margin-top: var(--s1); }
 
+/* ---------- D685 (D677 (2)): two or three tasks side by side ---------- */
+/* A quiet chip that is a small button (the head's 「旁边还有 n 个」): a clay pill, never a grey
+   button, the accent when it is open. */
+.chip-btn {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  color: var(--ink-muted);
+  font-size: var(--xs);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.chip-btn:hover { color: var(--ink); background: color-mix(in srgb, var(--surface-sunken) 60%, var(--surface)); }
+.chip-btn.on { background: var(--surface); color: var(--ink); box-shadow: var(--knob); }
+
+/* The columns: each a whole opened task, separated by the one soft clay seam (never tabs), the
+   rail at the left where the window has room. */
+.task-cols,
+.task-cols.full {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.task-cols-row {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+.cols-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.task-cols.with-rail { display: grid; grid-template-columns: clamp(300px, 22vw, 340px) minmax(0, 1fr); }
+.task-cols.with-rail .cols-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.task-col {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+  /* D290 Across: a new column comes in from the right; the older ones stay still. */
+  animation: col-in var(--t-med) var(--ease) both;
+}
+.task-col + .task-col { border-left: 1px solid var(--line); }
+@keyframes col-in { from { transform: translateX(22px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .task-col { animation: none; }
+}
+
+/* Each column's head: D679's title with its PR chip and one verb. The focused one carries the
+   keyboard, so it sits raised on a clay ledge (D296's knob); the others lie flat. */
+.col-head {
+  flex: none;
+  min-width: 0;
+  margin: 8px 8px 0;
+  padding: 7px 9px 6px;
+  border-radius: var(--r-md);
+  background: transparent;
+}
+.task-col.focus .col-head { background: var(--surface); box-shadow: var(--knob); }
+/* One column shown (the others folded behind the chip) keeps the head on the page's 720 measure. */
+.task-cols-row[data-cols="1"] .col-head { width: min(720px, calc(100% - 16px)); margin-left: auto; margin-right: auto; }
+.ch-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ch-face { flex: none; display: flex; }
+.ch-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--sm);
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-title:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ch-x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.ch-x:hover { background: var(--surface-sunken); color: var(--ink); }
+.ch-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; min-width: 0; }
+.ch-acts:empty { display: none; }
+/* A column's head keeps the task's ⋯ and PR at the column's width, never the whole bar's. */
+.ch-acts .btn.sm { min-height: 30px; }
+
+/* The folded columns, opened as a row of tabs at this width. */
+.col-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.col-tabs::-webkit-scrollbar { display: none; }
+.col-tab {
+  flex: none;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: var(--xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.col-tab.on { background: var(--surface); color: var(--ink); box-shadow: var(--knob); }
+
+/* A column reads at its own measure: the head's face smaller, the page's insets the column's. */
+.task-col > .task-page { padding: 18px 16px 12px; }
+.task-col > .ask-dock,
+.task-col > .composer-wrap,
+.task-col > .task-foot { padding-left: 16px; padding-right: 16px; }
+.task-col > .composer-wrap { padding-bottom: calc(var(--safe-bottom) + 10px); }
+/* One folded-to-single column keeps the opened task's 720 measure, as the whole screen does. */
+@media (max-width: 1039px) {
+  .task-col > .task-page,
+  .task-col > .ask-dock,
+  .task-col > .composer-wrap,
+  .task-col > .task-foot {
+    padding-left: max(16px, calc((100% - 720px) / 2));
+    padding-right: max(16px, calc((100% - 720px) / 2));
+  }
+}
+.task-col .task-head { grid-template-columns: 40px minmax(0, 1fr); --head-gap: 10px; --head-in: 50px; }
+.task-col .task-head .face { grid-row: span 2; }
+.task-col .task-head h1 { font-size: var(--t20); }
+.task-col .task-head .headline { font-size: var(--t20); }
+/* The workbench opens as a sheet over its own column, never over the whole row. */
+.task-col > .bench.as-sheet { position: absolute; inset: 0; z-index: 30; animation: bench-up var(--t-med) var(--ease); }
+/* A phone never splits: the columns are not drawn there (main.tsx). */
+
 /* D467: On hand's one card. Every task on the board is the same shape at the list's full width, one
    to a row, in attention order (等你, 在做, 在等, 今天做完): the state mark (a 32 sunk round with the
    group parts' glyph), the subject and where, the living line, and at the right the heartbeat in words
@@ -27853,3 +28011,4 @@ button.fd-link,
 .try-bar {
   padding-right: var(--s3);
 }
+

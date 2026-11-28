@@ -1797,3 +1797,59 @@ func drawLock(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 		p.FillPath(&b, col)
 	}
 }
+
+// chipButton is the quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」
+// over the folded columns): a sunken clay pill 30 tall in the muted ink, the surface and its knob
+// when open; it never reads as a grey button, and never louder than the one clay verb beside it.
+func (a *App) chipButton(c *ui.Context, key, label, about string, on bool, click func()) bool {
+	t := a.T
+	b := ui.Box(c.Key("chip:"+key)).Height(30).Padding(0, t.S3).Radius(15).Shrink(0).
+		Role(ui.RoleButton).Label(about).Tooltip(about).Focusable().Cursor(ui.CursorPointer)
+	b.Background(t.SurfaceSunken)
+	if on {
+		b.AccessSelected(true)
+		b.Background(t.Surface)
+		b.Shadow(0, 2, 0, 0, t.Line)
+	}
+	if b.Hovered() {
+		b.Background(t.Surface)
+	}
+	b.Children(func() {
+		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+	})
+	if b.Clicked() {
+		click()
+		return true
+	}
+	return false
+}
+
+// titleButton is a column's title as the way to focus it (D685, D677 (2)): one line of the
+// display ink, cut where the column ends, the whole title in its tooltip and spoken name.
+func (a *App) titleButton(c *ui.Context, key, text, about string) bool {
+	t := a.T
+	b := ui.Box(c.Key("title:" + key)).Grow(1).Basis(0).MinWidth(0).Role(ui.RoleButton).
+		Label(about).Tooltip(about).Focusable().Cursor(ui.CursorPointer)
+	b.Children(func() {
+		uiText(c, text).FontSize(t.SM).FontWeight(800).TextColor(t.Ink).SingleLine().MinWidth(0)
+	})
+	return b.Clicked()
+}
+
+// columnTab is one folded column, opened as a tab at this width (D685, D677 (2)): a small
+// pill in the muted ink, the focused one on the surface and its knob.
+func (a *App) columnTab(c *ui.Context, key, label, about string, on bool) bool {
+	t := a.T
+	b := ui.Box(c.Key("coltab:"+key)).Padding(4, t.S2).Radius(t.RadiusSM).Shrink(0).
+		Role(ui.RoleTab).Label(label).Tooltip(about).Focusable().Cursor(ui.CursorPointer)
+	if on {
+		b.AccessSelected(true)
+		b.Background(t.Surface).Shadow(0, 2, 0, 0, t.Line)
+	} else {
+		b.Background(t.SurfaceSunken)
+	}
+	b.Children(func() {
+		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+	})
+	return b.Clicked() && !on
+}

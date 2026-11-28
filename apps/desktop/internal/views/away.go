@@ -167,6 +167,12 @@ func (a *App) finishedItems(c *ui.Context, m *ui.Menu, f finishedCard, withRemov
 			a.runFinished(c, k, f)
 		}
 	}
+	// D685 (D677 (2)): a finished row's ⋯ can put it beside the task being read.
+	if a.Route == RouteTask && f.openID != "" && f.openID != a.TaskID {
+		if m.Item(a.L.T("cols.open")).Chosen() {
+			a.OpenBeside(f.openID)
+		}
+	}
 }
 
 func (a *App) runFinished(c *ui.Context, k string, f finishedCard) {

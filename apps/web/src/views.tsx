@@ -2060,6 +2060,8 @@ function Held() {
 }
 
 function Composer({ taskId }: { taskId?: string }) {
+  // D685 (D677 (2)): in a column only the focused one is the composer ⌘L reaches.
+  const focused = !taskId || (A.route.name === "task" && A.route.id === taskId);
   const where = taskId ?? "";
   const pics = A.picks.get(where) ?? [];
   const wrap = useRef<HTMLDivElement>(null);
@@ -2105,7 +2107,7 @@ function Composer({ taskId }: { taskId?: string }) {
       {!taskId && <TalkPanel />}
       {task && <HeldChips task={task} busy={busy} steers={steers} agent={agent} />}
       <ComposerBox
-        id={taskId ? "composer-task" : "composer"}
+        id={taskId ? (focused ? "composer-task" : `composer-task-${taskId}`) : "composer"}
         mentions={{ where, task: !!taskId }}
         tiered={!!taskId}
         class={!taskId && A.replying ? "has-reply" : ""}
@@ -2901,7 +2903,7 @@ function FolderChangesView({ task }: { task: Task }) {
   );
 }
 
-export function TaskView({ id, full }: { id: string; full?: boolean }) {
+export function TaskView({ id, full, column }: { id: string; full?: boolean; /** D685: one column beside another: its own head is above it, never the whole screen's bar. */ column?: boolean }) {
   const task = A.S.tasks.get(id);
   const phone = usePhone();
   // D635: a task beside the conversation (a wide pane or a fold split) has the compact bar
@@ -2990,7 +2992,7 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
   const pr = !finished(task) ? taskPr(task) : undefined;
   return (
     <>
-      {full ? (
+      {column ? null : full ? (
         // D184: the whole screen, as the Mac shows an opened task: the crumbs (Pause and Cancel
         // task are in the foot, D210, D213); D635: its own actions, the workbench included, are
         // in the one ⋯ menu.
@@ -3103,7 +3105,7 @@ export function TaskView({ id, full }: { id: string; full?: boolean }) {
         {task.card?.handoff && <HandoffNote h={task.card.handoff} />}
         <OutsideActs task={task} />
       </main>
-      {full && <Locator task={task} scroller={scroller} />}
+      {full && !column && <Locator task={task} scroller={scroller} />}
       {live && away && (
         <div class="jump-dock">
           <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>

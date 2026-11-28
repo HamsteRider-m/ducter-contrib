@@ -1578,8 +1578,10 @@ export function pickClick(e: MouseEvent, taskId: string, room: Room): boolean {
   // D676 (research/247 §5.4): on a phone (no ⌘, no hover) the List picks by a tap once
   // picking started (Select, or a finger held on a row).
   if (L.picking && L.mode === "list" && (room === "phone" || room === "side")) return toggle(taskId), true;
+  // D685 (D677 (2)): ⌘-click (Ctrl-click off a Mac) puts the task beside the focused one,
+  // in the rail, the overview and the List; Shift-click still picks, and so does Select.
+  if (e.metaKey || e.ctrlKey) return A.openBeside(taskId), true;
   if (room !== "full") return false;
-  if (e.metaKey || e.ctrlKey) return toggle(taskId), true;
   if (e.shiftKey) return extend(taskId), true;
   return false;
 }

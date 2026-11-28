@@ -976,7 +976,11 @@ func (a *App) taskRow(c *ui.Context, task *store.Task, state bool) {
 			return
 		}
 		a.oh.focus = task.ID
-		a.OpenTask(task.ID)
+		if m := row.ClickModifiers(); m&(ui.Cmd|ui.Ctrl) != 0 {
+			a.OpenBeside(task.ID)
+		} else {
+			a.OpenTask(task.ID)
+		}
 	}
 }
 

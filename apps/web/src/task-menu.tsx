@@ -19,13 +19,15 @@ import { ShareSheet, startShare } from "./task-sheet.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
-export function TaskMenu({ task, state }: { task: Task; state: string }) {
+export function TaskMenu({ task, state, column }: { task: Task; state: string; /** D685: one column of several: it can open its neighbour beside it, and close itself. */ column?: boolean }) {
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(false);
   const [share, setShare] = useState(false);
   const o = walkOrder(task.id);
   const i = o.indexOf(task.id);
   const walkable = i >= 0 && o.length > 1;
+  // The rail's next task, the one ⌘\ opens beside this one.
+  const next = i >= 0 ? o[i + 1] : undefined;
   const a = attention(task);
   const droppable = !finished(task) && !["dropped", "superseded", "done"].includes(a);
   const ends = endable(task);
@@ -58,6 +60,12 @@ export function TaskMenu({ task, state }: { task: Task; state: string }) {
             </MenuItem>
           )}
           <MenuItem onClick={() => (close(), void startShare(task, state, () => setShare(true)))}>{t("share.button")}</MenuItem>
+          {/* D685 (D677 (2)): one more task stands beside this one, and (in a column) this
+              column goes without touching its task. */}
+          {A.route.name === "task" && next && (
+            <MenuItem onClick={() => (close(), A.openBeside(next))}>{t("cols.open")}</MenuItem>
+          )}
+          {column && <MenuItem onClick={() => (close(), A.closeColumn(task.id))}>{t("cols.close")}</MenuItem>}
           {(droppable || ends) && <MenuSep />}
           {droppable ? (
             <MenuItem danger onClick={() => (close(), A.drop(task.id))}>

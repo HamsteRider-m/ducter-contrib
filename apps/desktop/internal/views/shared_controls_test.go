@@ -55,6 +55,9 @@ var sharedControls = map[string]bool{
 	"tableRow": true, "selectionBar": true, "keyCaps": true,
 	// D663: the find field, and a setting it found
 	"findBox": true, "findHitRow": true,
+	// D685 (D677 (2)): the columns' quiet chip, their title as the way to focus one, and a
+	// folded column's tab
+	"chipButton": true, "titleButton": true, "columnTab": true,
 }
 
 // controlFiles are the cards and settings pages the rule covers.

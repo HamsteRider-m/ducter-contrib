@@ -863,6 +863,17 @@ export function Tag(p: { text: string; tone?: TagTone }) {
   return <span class={`tag${p.tone ? ` ${p.tone}` : ""}`}>{p.text}</span>;
 }
 
+/** A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the
+ *  folded columns): a sunken clay pill 30 tall in the muted ink, the accent when open. Never a
+ *  grey button: it stays quieter than the one clay verb beside it. The Mac's `chipButton`. */
+export function ChipButton(p: { label: string; about?: string; on?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" class={`chip-btn${p.on ? " on" : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : p.label} aria-pressed={p.on} title={p.about} onClick={p.onClick}>
+      {p.label}
+    </button>
+  );
+}
+
 /** D519: a list's time column: one line, tabular figures, one fixed width, so the rows line up (today
  *  its clock, else its day: format.ts colTime). */
 export function TimeCol(p: { at: string; text: string }) {

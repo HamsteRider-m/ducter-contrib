@@ -647,7 +647,11 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 	a.nav.rows++
 	if clicked {
 		a.oh.focus = task.ID
-		a.OpenTask(task.ID)
+		if m := card.ClickModifiers(); m&(ui.Cmd|ui.Ctrl) != 0 {
+			a.OpenBeside(task.ID)
+		} else {
+			a.OpenTask(task.ID)
+		}
 	}
 }
 

@@ -71,6 +71,9 @@ type state struct {
 	Folded []string `json:"folded,omitempty"`
 	// BenchWidth is the workbench's width, dragged (D244); 0: 520.
 	BenchWidth float32 `json:"benchWidth,omitempty"`
+	// Beside are the opened tasks standing side by side (D685, D677 (2)), in their kept order;
+	// the focused one is the window's TaskID. Empty: one opened task, as before.
+	Beside []string `json:"beside,omitempty"`
 	// BoardMode is Tasks' way of looking on this Mac (D662): "" Overview, "list" List.
 	BoardMode string `json:"boardMode,omitempty"`
 	// BgTray is "shut" when the opened task's background tray is folded on

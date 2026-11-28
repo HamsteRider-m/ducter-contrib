@@ -30,6 +30,10 @@ with while an agent works, hidden until asked for.
   (380–760 px), resizable from its left edge (kept on the device), the task's column keeps its
   measure. From the two panes, opening it takes the task to the whole screen and closing it gives
   the screen back. Its header lines up with the crumbs.
+- **Two or three tasks beside one another (D685; D677 (2))**: a sheet over the focused
+  column alone, never over the whole row and never taking the rail's place. The sheet is that
+  task's; closing the column or focusing another puts it away with the task it belongs to. One
+  column keeps the D214 column as it is.
 - **Phone, iPad in a narrow size, foldables folded**: a sheet over the task. A compact strip of
   pages at the top (tap or swipe; the strip follows the page in view), a close button. Pages next
   to the one shown are drawn, the rest wait.
