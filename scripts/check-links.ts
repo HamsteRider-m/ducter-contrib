@@ -60,7 +60,7 @@ for (const file of files) {
       const target = m[1] ?? m[2];
       const docs = DOCS_URL.exec(target ?? "");
       if (docs) {
-        const page = docs[1] ?? "readme";
+        const page = docs[1] ?? "README"; // the docs index is docs/README.md (Linux is case-sensitive)
         const abs = join(root, "docs", `${page}.md`);
         if (!existsSync(abs)) broken.push(`${file}:${i + 1}: ${target} (no such docs page)`);
         else if (docs[2] && !(await anchors(abs)).has(decodeURIComponent(docs[2]!).toLowerCase()))
