@@ -200,6 +200,36 @@ Speed never excuses that. Every change a person can see clears this bar before i
 6. **The lead reviews every shot before a merge** and rejects anything below the bar, however
    small. "CI is green" is never "done" for a visible change.
 
+## The public words gate
+
+The README, the website and `docs/` are where people meet Ducter first. Every change to their words
+or pictures passes this before it merges; the lead reads the before and after of each changed
+section side by side.
+
+1. **The core is still there.** The first screen says the promise (*Hand it ten things. Hear back
+   only what needs you.*) and shows one partner, the work and the rest of the day, on your own
+   computers. A change that cuts or buries one of the advantages in `design/positioning.md`
+   (attention, one partner for work and life, full control on demand, your agents/plans/computers,
+   one memory, the character) says why in its decision.
+2. **Value before specs.** *How it goes* comes before install, and install comes before platform
+   tables. No roster on a first page: an agent list, a platform matrix or a settings table lives in
+   `docs/` and is linked once. A card says what a thing does for the person, never how Ducter sorts
+   it.
+3. **Only what is built today.** Every claim is built and checked end to end (`design/scenarios.md`,
+   AGENTS.md's Build state); a number is the default a new person gets. Unbuilt is "coming soon" or
+   left out.
+4. **Glossary words only.** Every user-facing word is in `design/product-model.md` (people see
+   **Tasks**, never On hand), with none of positioning.md's banned words and no reference product.
+5. **Links go to the site.** In the README and on the site, a user doc is
+   `https://ducter.ai/docs/<page>`, never `docs/<page>.md`; builder material (`design/`,
+   CONTRIBUTING) stays in the repo. `bun scripts/check-links.ts` resolves each `ducter.ai/docs/...`
+   link and its `#anchor` against `docs/`.
+6. **The look is kept.** The README's hero is the whole product (a Mac and a phone, light and dark),
+   and it keeps the clay art: the character in *How it goes*, the clay objects in *What it can reach*.
+   Pictures are real screens or the app's own art, retaken rather than dropped when they go stale.
+7. **Said once.** The trust promise (Go before anything that sends, pays or calls) is said where it
+   belongs, at most twice on a page.
+
 ## Engineering discipline
 
 - **Git holds source, not evidence (D75).** Commit a binary only if an app loads it or a build

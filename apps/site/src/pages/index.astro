@@ -9,7 +9,6 @@ import Isles from "../components/Isles.astro";
 import GitHubMark from "../components/GitHubMark.astro";
 import Shot from "../components/Shot.astro";
 import { launchFilm, siteLinks } from "../lib/links";
-import { agents, agentsByNameAnd, agentsSoonClause, agentsTasksAnd, agentsTodayAnd } from "../lib/agents";
 import { homeFaq } from "../lib/faq";
 
 // D326, D414, D558: the page answers a visitor's questions in their order: what will it do for me
@@ -23,7 +22,7 @@ const { facts, dl, gh } = await siteLinks();
 const film = launchFilm();
 const title = "Ducter: a personal AI for builders, running your AI agents on your own computers or servers";
 const description =
-  "Ducter is a free, open-source personal AI for builders. It runs your AI agents (Claude Code, Codex, pi, DeepSeek Harness and more) side by side on your own computers or servers, on the plans and keys you already have, and you hear only what matters.";
+  "Ducter is a free, open-source personal AI for builders. It runs your AI agents (Claude Code, Codex and more) side by side on your own computers or servers, on the plans and keys you already have, and you hear only what matters.";
 const check = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`;
 const ld = [
   {
@@ -84,7 +83,7 @@ const chatApps = [
 
 // D558: the pain first, then what Ducter does about it. Every right-hand side is built today.
 const beforeWith = [
-  ["Ten terminal tabs, and no idea which one is waiting on you.", "One conversation. On hand shows every task, and what needs you comes to the top with what it would do."],
+  ["Ten terminal tabs, and no idea which one is waiting on you.", "One conversation, and one list of every task. What needs you comes to the top with what it would do."],
   ["Your laptop closes, and the agent stops.", "Ducter can live on a server you own, and keeps working while your Mac sleeps."],
   ["A question sits unanswered while you're away.", "Every question comes with the answer it would take. Go is one tap, from your phone."],
   ["You explain your project again in every session.", "Your partner remembers, and you can see what it knows."],
@@ -94,17 +93,17 @@ const beforeWith = [
 
 // D558: what it can reach and use, in the person's words, each with the clay object the app
 // draws for it and the page that says how. Only what is built; a part that isn't says so.
-type Reach = { art: (keyof typeof import("../art.json"))[]; title: string; text: string; href: string; agentCoins?: true };
+type Reach = { art: (keyof typeof import("../art.json"))[]; title: string; text: string; href: string };
 const reach: Reach[] = [
   { art: ["server_awake"], title: "Your computers and servers", text: "It lives on your Mac or a Linux server you own. Add a NAS, a cloud machine or another Mac with one line, and say where a task should run.", href: "/docs/add-a-computer" },
-  { art: ["coin_claude_code", "coin_codex", "coin_pi", "coin_deepseek_harness", "coin_devin", "coin_cursor", "coin_dim", "coin_antigravity", "coin_kimi", "coin_opencode"], agentCoins: true, title: "The AI agents you have", text: `${agentsTodayAnd} can be your partner, signed in as you, on the plan or key you already have. ${agentsTasksAnd} ${agents.tasks.length > 1 ? "take" : "takes"} any task; ${agentsByNameAnd} take tasks only when you ask for them by name.${agentsSoonClause ? ` ${agentsSoonClause}.` : ""}`, href: "/docs/faq#which-ai-agents-does-it-work-with" },
+  { art: ["coin_claude_code", "coin_codex", "coin_pi", "coin_deepseek_harness"], title: "The AI agents you already pay for", text: "Claude Code, Codex and the others you use, each signed in as you, on your own plan or key. No second bill and no new account. Move any task to another agent mid-way; your partner and its memory stay.", href: "/docs/faq#which-ai-agents-does-it-work-with" },
   { art: ["ab_web"], title: "A real browser", text: "Its own Chrome window, apart from yours. Watch it from your phone, and take a turn when a page needs you.", href: "/docs/devices#browsing-the-web" },
   { art: ["ab_computer"], title: "Your Mac's apps", text: "It exports the Keynote deck or answers the mail in your Mac's own apps, in the background, with Stop in reach.", href: "/docs/devices#tasks-in-your-macs-apps" },
   { art: ["ab_phone", "android"], title: "A phone of its own, or yours", text: "An Android phone that runs on your Mac, for things that only happen in an app. Or a task borrows your own Android phone for a while.", href: "/docs/devices#ducters-phone" },
   { art: ["ab_call"], title: "Phone calls", text: "It rings a restaurant, a clinic or a shop for you, only after you tap Call.", href: "/docs/calls" },
   { art: ["wait_mail", "routine_calendar"], title: "Your mail and calendar", text: "Say yes once, and it reads them for you. Sending, changing or answering anything waits for your Go.", href: "/docs/accounts" },
-  { art: ["set_chats"], title: "Your chat apps", text: "Talk to it from iMessage, WeChat, Feishu / Lark, Telegram or Slack. Feishu and Lark are direct messages only. It's the same conversation as in the app.", href: "/docs/chat-apps" },
-  { art: ["nowledge_mem"], title: "One memory, and your other agents", text: "With Nowledge Mem, it shares one memory with your other AI tools, and the agents you open yourself can hand it work.", href: "/docs/settings#talk-with-your-other-agents" },
+  { art: ["set_chats"], title: "Your chat apps", text: "Talk to it from iMessage, WeChat, Feishu / Lark, Telegram or Slack. It's the same conversation as in the app.", href: "/docs/chat-apps" },
+  { art: ["nowledge_mem"], title: "One memory for all your AIs", text: "With Nowledge Mem, what you told one AI tool, the others know too, and you can see every line.", href: "/docs/privacy-and-safety#memory-with-nowledge-mem" },
   { art: ["tablet"], title: "Small apps, from one sentence", text: "Ask for a trip expense tracker or a habit tracker, keep it on every device, and change it by asking.", href: "/docs/apps" },
   { art: ["set_autofill"], title: "Errands, to the checkout", text: "It books and buys with your saved sign-ins and cards, filled in without being seen. Paying is your own tap.", href: "/docs/buying-and-booking" },
   { art: ["phone"], title: "Share from your phone", text: "Send a page, a photo or a PDF to your partner from any app's Share, on iPhone and Android.", href: "/docs/pictures#share-from-another-app" },
@@ -133,10 +132,10 @@ const reach: Reach[] = [
       </div>
       <p class="facts">Free and open source. It lives on your Mac or a server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
-    <figure class="hero-shot">
-      <Shot name="hero" width={1080} height={1350} eager sizes="(min-width: 1280px) 520px, (min-width: 1040px) 480px, 92vw"
-        alt="Ducter's conversation. Its morning note: ducter.dev expires on Nov 16 and isn't renewed yet, with Open the renewal page and Hold; you land in Tokyo on Nov 21 but the hotel starts on the 22nd, with Find a place to stay and Hold. Below, you asked it to book a table for four on Saturday somewhere your mother can get into without stairs; it says it's booked at 7:15 on the ground floor, the confirmation is in your mail, and it's free to cancel until Friday noon." />
-      <figcaption>A morning in Ducter: two things it noticed in your mail, and an errand you handed it, done.</figcaption>
+    <figure class="hero-shot whole">
+      <Shot name="whole" width={1600} height={947} eager sizes="(min-width: 1240px) 1180px, 94vw"
+        alt="Ducter on a Mac and a phone. On the Mac, Tasks: 18 tasks across hawdb, ducter, mem, Receipts and Other, and 6 things need you. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later, and says it will go with Rebase in 23 minutes if you don't answer, since that can be undone. On the phone, 2 things need you from your mail: ducter.dev expires on Nov 16 and isn't renewed yet, with Open the renewal page; you land in Tokyo on Nov 21 but the hotel starts on the 22nd, with Find a place to stay." />
+      <figcaption>Six things need you across 18 tasks; on your phone, the two your mail turned up. Everything else is quiet.</figcaption>
     </figure>
   </div>
 </section>
@@ -222,7 +221,7 @@ const reach: Reach[] = [
       <li class="card reveal">
         <div class="card-art"><Art name="ducter_needsyou" alt="" sizes="120px" /></div>
         <h3>It looks out for you</h3>
-        <p>Say yes once, and it keeps an eye on your mail, calendar and chats. Each morning it brings you <b>at most three things</b> that need you, each with a next step. On a quiet day, nothing.</p>
+        <p>Say yes once, and it keeps an eye on your mail, calendar and chats. Each morning it brings you <b>only what needs you</b>, each with a next step. On a quiet day, nothing.</p>
         <p class="eg">“Your flight lands the night before your hotel starts.”</p>
       </li>
       <li class="card reveal">
@@ -274,15 +273,8 @@ const reach: Reach[] = [
         {reach.map((r) => (
           <li>
             <a class="reach-card" href={r.href}>
-              <span class={`reach-art${r.art.length > 2 ? " coins" : ""}${r.agentCoins ? " agents" : ""}`}>
-                {r.agentCoins ? (
-                  <>
-                    <span class="coin-row partner">{r.art.slice(0, 4).map((n) => <Art name={n} alt="" sizes="40px" />)}</span>
-                    <span class="coin-row more">{r.art.slice(4).map((n) => <Art name={n} alt="" sizes="26px" />)}</span>
-                  </>
-                ) : (
-                  r.art.map((n) => <Art name={n} alt="" sizes={r.art.length > 2 ? "40px" : "72px"} />)
-                )}
+              <span class={`reach-art${r.art.length > 2 ? " coins" : ""}`}>
+                {r.art.map((n) => <Art name={n} alt="" sizes={r.art.length > 2 ? "40px" : "72px"} class={n === "coin_codex" ? "coin-codex" : undefined} />)}
               </span>
               <b>{r.title}</b>
               <span class="reach-text">{r.text}</span>
@@ -430,7 +422,7 @@ const reach: Reach[] = [
     <div class="cards3">
       <div class="card reveal"><div class="card-art"><Art name="ducter_done" alt="" sizes="120px" /></div><h3>Free and open source</h3><p>Under the Apache 2.0 license. Every line, and every word Ducter tells an AI on your behalf, is there to read.</p></div>
       <div class="card reveal"><div class="card-art"><Art name="server_awake" alt="" sizes="140px" /></div><h3>Runs where you put it</h3><p>Your Mac, or a Linux server you own. Nobody can switch it off for you or change the deal.</p></div>
-      <div class="card reveal"><div class="card-art coins"><Art name="coin_claude_code" alt="" sizes="64px" /><Art name="coin_codex" alt="" sizes="64px" /><Art name="coin_pi" alt="" sizes="64px" /><Art name="coin_deepseek_harness" alt="" sizes="64px" /></div><h3>No lock-in</h3><p>It works through whichever AI agent you have, on your own plan. Change your mind any time; your partner and its memory come along.</p></div>
+      <div class="card reveal"><div class="card-art coins"><Art name="coin_claude_code" alt="" sizes="64px" /><Art name="coin_codex" class="coin-codex" alt="" sizes="64px" /><Art name="coin_pi" alt="" sizes="64px" /><Art name="coin_deepseek_harness" alt="" sizes="64px" /></div><h3>No lock-in</h3><p>It works through whichever AI agent you have, on your own plan. Change your mind any time; your partner and its memory come along.</p></div>
     </div>
 
     <div class="get" id="install">

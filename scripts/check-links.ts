@@ -1,12 +1,17 @@
 // Every relative link in the repo's Markdown resolves to a file or folder that exists.
-//   bun scripts/check-links.ts          # exit 1 and list the broken links
+//   bun scripts/check-links.ts [root]   # exit 1 and list the broken links
 // Checks [text](target) and <img src="target">, outside code fences and inline code.
-// URLs and mail links are skipped. A "#fragment" pointing into a Markdown file (or the same
-// page) must match one of its headings, slugged the way GitHub does it.
+// URLs and mail links are skipped, except the public words gate's (D681): a
+// `https://ducter.ai/docs/<slug>` link must name a docs page that exists, its `#anchor` must
+// match one of the page's headings (slugs as GitHub and the site make them), and README.md may
+// never link a user doc as `docs/<page>.md` — user docs go to the site, builder material stays
+// in the repo. A "#fragment" pointing into a Markdown file (or the same page) must match one of
+// its headings, slugged the way GitHub does it.
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const root = resolve(import.meta.dir, "..");
+// An optional root, so the check can run against a copy in a temp dir (the failure demo).
+const root = process.argv[2] ? resolve(process.argv[2]) : resolve(import.meta.dir, "..");
 const listed = Bun.spawnSync(
   ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
   { cwd: root },
@@ -35,6 +40,11 @@ async function anchors(abs: string): Promise<Set<string>> {
 }
 
 const LINK = /\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img[^>]*\ssrc="([^"]+)"/g;
+// The public words gate (AGENTS.md, D681): a user doc on the README or the site is
+// `https://ducter.ai/docs/<page>`, never `docs/<page>.md`; each site link resolves to the docs
+// page, and its #anchor to one of the page's headings.
+const DOCS_URL = /^https:\/\/ducter\.ai\/docs\b(?:\/([a-z0-9][a-z0-9-]*))?(?:#([^)\s]*))?$/i;
+const README_DOCS_FILE = /^(?:\.\/)?docs\/[a-z0-9-]+\.md(?:#[^)\s]*)?$/i;
 const broken: string[] = [];
 
 for (const file of files) {
@@ -48,6 +58,17 @@ for (const file of files) {
     const bare = line.replace(/`[^`]*`/g, (code) => " ".repeat(code.length));
     for (const m of bare.matchAll(LINK)) {
       const target = m[1] ?? m[2];
+      const docs = DOCS_URL.exec(target ?? "");
+      if (docs) {
+        const page = docs[1] ?? "readme";
+        const abs = join(root, "docs", `${page}.md`);
+        if (!existsSync(abs)) broken.push(`${file}:${i + 1}: ${target} (no such docs page)`);
+        else if (docs[2] && !(await anchors(abs)).has(decodeURIComponent(docs[2]!).toLowerCase()))
+          broken.push(`${file}:${i + 1}: ${target} (no such heading)`);
+        continue;
+      }
+      if (file === "README.md" && target && README_DOCS_FILE.test(target))
+        broken.push(`${file}:${i + 1}: ${target} (a user doc links to the site, not to docs/)`);
       if (!target || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue;
       const [rawPath, frag] = target.split("#") as [string, string | undefined];
       const path = decodeURIComponent(rawPath.split("?")[0]!);

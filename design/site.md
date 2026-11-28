@@ -91,7 +91,9 @@ system). They are real screens of the web client: headless Chrome against a demo
 and loaded once more so the conversation is read (no New messages line) and starts at the top; the
 clock is set with a time zone override so the note says a morning time.
 `many` (D414: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`), `many-phone` (the same On hand at 390 × 800 and 2×, `#onhand`, cropped in the space under the first Needs-you card, at 780 × 1454; `Shot`'s `phone` shows it at 700px and below instead of a crop of the wide one), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
-`DEMO_LANG=en bun apps/web/demo-site.ts`; `memory` (`#settings=memory`, the sheet clipped) and
+`DEMO_LANG=en bun apps/web/demo-site.ts`; `whole` (D681: the home hero now, a Mac and a phone, the
+same composition as the README's hero, 1600 × 947 from the 2× scratchpad capture; `hero-*` stays
+until the og pipeline stops reading it); `memory` (`#settings=memory`, the sheet clipped) and
 `done-for-you` (Done for you opened from On hand, clipped) from `DEMO_LANG=en DEMO_MEM=ready
 DEMO_DID=1 bun apps/web/demo.ts`. Resized to WebP (quality 82); each is under 70 KB. Retake them
 when the screens they show change, then redraw the share image (below).
@@ -101,10 +103,12 @@ share card, captured the same way from `DEMO_STATE=one` and never resized or re-
 
 ## Owed
 
-- **README screenshots.** Resolved 2026-11-27: the README now shows the site's own real shots
-  (`apps/site/public/shots/many-{light,dark}.webp`, under 70 KB each, inside D75); the old
-  `.github/readme` compositions were removed, and `scripts/readme-shots` no longer feeds the
-  README. Raw captures stay in `.shots/d319/readme/` as evidence.
+- **README screenshots.** Resolved 2026-11-27 (the README showed the site's own real shots,
+  `many-{light,dark}.webp`, under 70 KB each, inside D75; `scripts/readme-shots` stopped feeding
+  it). Superseded 2026-11-29 by D681: the README's hero is again a `.github/readme/` composition,
+  retaken from today's screens (a Mac and a phone, light and dark), and the clay cards return as
+  the site's own `apps/site/public/art/*.webp`. Raw captures stay in `.shots/d319/readme/` as
+  evidence.
 - **Chinese.** The site and the docs are English only (kept by D326). The zh line and paragraph are
   designed ([positioning.md](positioning.md), D414); a 中文 home and Get started come when the site
   goes bilingual, with `/download`'s mainland-China note (D78's type is already in the CSS).
@@ -338,13 +342,14 @@ hand after the author approves.
   characters) instead of the 334-character paragraph, and 20 topics (the old 15 plus `deepseek`,
   `self-hosted-ai`, `open-source`, `privacy` and `homelab`; nothing dropped). positioning.md's
   GitHub section now states the 150-character ceiling.
-- **The README.** The first screen is the promise and the Line, the real On hand shot (light and
-  dark, from `apps/site/public/shots`), one install line, and *Why it's different*; then
-  *Install*, *What runs where*, *The agents it drives*, *What it can reach*, *How it goes*,
-  *Ducter is for you if*, *Under the hood* (the footer's anchor, now in user words), *Privacy and
-  self-hosting*, *Docs*, *Contributing* and *License*. Stale claims and names are gone: no
-  `OAR`, no `Log`, no harness vocabulary, no `.github/readme` images, no HawDB in the words, and
-  the agent list follows `apps/site/src/lib/agents.ts`. `bun scripts/check-links.ts` passes.
+- **The README.** D681 (2026-11-29) replaced D641's outline: the first screen is the promise and
+  the Line, the lede, and the whole-product hero (a Mac and a phone, light and dark,
+  `.github/readme/hero-{light,dark}.webp`); then *How it goes* second (the character's faces),
+  *Why Ducter* (five points, attention to memory), *What it can reach* (twelve clay-art cards),
+  *Get it* (one install line, then the other paths), *Ducter is for you if*, *Under the hood*
+  (the footer's anchor, in visitor words), *Privacy*, *Docs* (every user-docs link to the site),
+  *Contributing* and *License*. No `OAR`, no `Log`, no harness vocabulary, no rosters and no
+  `docs/*.md` links; `bun scripts/check-links.ts` and `scripts/readme.test.ts` hold all of it.
 
 ## 2026-11-28: the social card at 2x, full colour, no squeeze (D641; D641's card revised; D53, D75, D346, D414)
 
@@ -399,3 +404,19 @@ clean frame top and the bottom padding at native pixels, with
   no halo or palette banding.
 - **Not applied to GitHub.** The description, topics and upload remain the lead's by hand after the
   author approves. The old og is kept as `.shots/brand/og-before.png` for comparison.
+
+## 2026-11-29: the hero is one centred column, and the Codex coin gets a plate (D681; research/251)
+
+The lead's review of D681's home found two visible faults. The whole-product figure was right, but
+the copy still sat in a left column beside a wide picture, so the first screen read as two halves;
+and the Codex coin, whose knot is near-black, disappeared on a dark card. The home now has one
+column from 900 up: the headline, its quiet second line, the lede, the two buttons and the trust
+line are centred over the picture, which runs full width under them; the running text keeps a ~60ch
+measure (lede 32em, trust 36em, balanced at 1240/1440) and the phone's 390 column stays
+left-aligned, unchanged. The Codex coin keeps its mark as drawn and sits on a soft paper disc
+(`--coin-plate`) in dark only, on the home's agents card and *No lock-in* card and `/download`'s
+`.dl-coins`; light is untouched. Checked with `bun run build`, `bun test apps/site scripts` (89
+pass / 0 fail), `bun scripts/check-links.ts` (791 files), and `.shots/site251/v3/`: the hero at
+390/1240/1440 light and dark, the agents card at 1240 in both papers, and `/download`'s coins at
+2x (every image under 4096 px); geometry at 320, 390, 1240 and 1440 found 0 card overlaps, 0
+horizontal scroll and 0 visible elements past the viewport.
