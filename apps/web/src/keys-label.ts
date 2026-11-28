@@ -39,8 +39,8 @@ export function keyToken(token: string, isApple = IS_APPLE): string {
     else base += ch;
   }
   base =
-    base === "enter" || base === "Return" || base === "↩" || base === "⏎" ? "Enter"
-    : base === "⌫" || base === "Backspace" ? "Backspace"
+    base === "enter" || base === "Return" || base === "\u21A9" || base === "⏎" ? "Enter"
+    : base === "\u232B" || base === "Backspace" ? "Backspace"
     : base === "esc" ? "Esc"
     : base;
   const mods = [ctrl ? "Ctrl" : "", alt ? "Alt" : "", shift ? "Shift" : ""].filter(Boolean);
@@ -55,20 +55,20 @@ export function keyHint(hint: string, isApple = IS_APPLE): string {
   return hint.split(" ").map((k) => keyToken(k, false)).join(" ");
 }
 
-const TOKEN = /[⌘⌥⌃⇧]+(?:⏎|↩|⌫|enter|Return|[A-Za-z0-9,./[\]]+)/g;
+const TOKEN = /[⌘⌥⌃⇧]+(?:⏎|\u21A9|\u232B|enter|Return|[A-Za-z0-9,./[\]]+)/g;
 
 /**
  * A sentence with drawn keys in it ("⌘⇧D 随时切换。"): its keys are said in this platform's words
  * and the rest of the sentence is untouched. Used once, when a translation is read.
  */
 export function keyWords(text: string, isApple = IS_APPLE): string {
-  if (isApple || !/[⌘⌥⌃⇧⌫⏎↩]/.test(text)) return text;
+  if (isApple || !/[⌘⌥⌃⇧\u232B⏎\u21A9]/.test(text)) return text;
   let out = text
-    .replaceAll("⌘ 退格", "⌘⌫")
-    .replaceAll("⌘ Delete", "⌘⌫")
+    .replaceAll("⌘ 退格", "⌘\u232B")
+    .replaceAll("⌘ Delete", "⌘\u232B")
     .replaceAll("⌘ 回车", "⌘⏎")
     .replaceAll("⌘ Return", "⌘⏎");
   out = out.replace(TOKEN, (m) => keyToken(m, false));
   // A lone glyph left in prose ("⌘-click"): its word, never a stray symbol off a Mac.
-  return out.replaceAll("⌘", "Ctrl+").replaceAll("⌥", "Alt+").replaceAll("⌃", "Ctrl+").replaceAll("⇧", "Shift+").replaceAll("⌫", "Backspace").replaceAll("⏎", "Enter");
+  return out.replaceAll("⌘", "Ctrl+").replaceAll("⌥", "Alt+").replaceAll("⌃", "Ctrl+").replaceAll("⇧", "Shift+").replaceAll("\u232B", "Backspace").replaceAll("⏎", "Enter");
 }
