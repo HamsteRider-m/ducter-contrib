@@ -763,11 +763,15 @@ the worker only holds the place (disk, checkouts, worktrees) and runs the harnes
   `InteractiveToken`, `LeastPrivilege`, no console window (`conhost.exe --headless`), restarted on
   failure, no execution time limit. The action passes `--data-dir`, `--supervisor task` and
   `--log <dataDir>\worker.log` (a task has no environment and no terminal). The XML is UTF-16LE
-  with a BOM, which `schtasks /XML` expects. If Windows refuses to register it, Ducter detects the
-  refusal (never assumes) and writes the same command to the per-user Run key with `--keep`; that
-  parent restarts the worker after a non-zero exit with a 10 s backoff. A worker the main refused
-  exits 0 under either supervisor, so neither loops. `status` reads `schtasks /Query` first, then
-  the Run key; `uninstall` ends and deletes both.
+  with a BOM, which `schtasks /XML` expects. The account is named by its **SID** from
+  `whoami /user /fo csv /nh` (never `WORKGROUP\USERNAME`, which maps to no account), falling back
+  to `COMPUTERNAME\USERNAME`. If Windows refuses to register it, Ducter detects the refusal
+  (never assumes), writes the same command to the per-user Run key with `--keep`, **starts it at
+  once** (detached, hidden) and records the supervisor's pid in `<dataDir>/worker.pid`; that parent
+  restarts the worker after a non-zero exit with a 10 s backoff. A worker the main refused exits 0
+  under either supervisor, so neither loops. `status` reads `schtasks /Query` first, then the Run
+  key, where it says whether the recorded worker is running now; `uninstall` ends and deletes both
+  and `taskkill /T` the recorded tree.
 - **One platform module (D684, #270).** The worker's POSIX assumptions are fixed through
   `packages/protocol/src/os-env.ts`: env names matched case-insensitively (`Path`, `SystemRoot`,
   `USERPROFILE`, `ComSpec`, `PATHEXT`), `;` as the PATH delimiter, `\` paths and `isAbsolute`,

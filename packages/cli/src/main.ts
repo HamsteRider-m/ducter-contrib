@@ -167,7 +167,20 @@ function redirectOutput(file: string) {
  */
 async function keepWorker(compiled: boolean, argv: string[]): Promise<number> {
   const childArgv = argv.filter((a) => a !== "--keep");
+  // D684: the Run-key fallback records the supervisor's own pid here, so `service status` can
+  // say whether the worker is running now and `service uninstall` can taskkill /T the tree it
+  // started (the child alone would be restarted by this loop).
+  const at = childArgv.indexOf("--data-dir");
+  const dataDir = process.env.DUCTER_DATA_DIR ?? (at >= 0 && childArgv[at + 1] ? childArgv[at + 1]! : join(homedir(), ".ducter"));
+  const pidFile = join(dataDir, "worker.pid");
+  const writePid = () => {
+    try {
+      mkdirSync(dirname(pidFile), { recursive: true });
+      writeFileSync(pidFile, String(process.pid) + "\n");
+    } catch {}
+  };
   for (;;) {
+    writePid();
     const child = Bun.spawn([...selfCommand(compiled), ...childArgv], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const pump = async (s: ReadableStream<Uint8Array>, out: NodeJS.WriteStream) => {
       const r = s.getReader();

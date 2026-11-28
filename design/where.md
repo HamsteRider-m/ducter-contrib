@@ -495,8 +495,8 @@ needed: `& ([scriptblock]::Create((irm https://ducter.ai/install.ps1))) worker <
 <code>`. It installs under `%LOCALAPPDATA%\Programs\Ducter`, checks SHA-256, adds that folder to
 the user's PATH once, and joins. The worker starts at logon from a per-user Scheduled Task
 (LeastPrivilege, InteractiveToken, `conhost --headless`, restarted on failure); if Windows refuses
-to register it, Ducter detects that and writes the per-user Run key instead, whose `--keep` parent
-restarts the worker. `ducter service status --worker` and `uninstall --worker` read and remove
+to register it, Ducter detects that and writes the per-user Run key instead, starts it at once
+(hidden) and records its pid; its `--keep` parent restarts the worker. `ducter service status --worker` and `uninstall --worker` read and remove
 both. Because Ducter cannot install agents on Windows yet (no win32 Node asset), the sheet shows
 each agent's own install line rather than 装上; the agent is found within seconds once installed.
 

@@ -458,6 +458,63 @@ export function windowsRunCommand(o: { exe: string; dataDir: string; entry?: str
 }
 
 /**
+ * D684: the account the logon task runs as. Task Scheduler accepts a SID, and on a PC without an
+ * AD domain `USERDOMAIN` is `WORKGROUP`, which maps to no account ("No mapping between account
+ * names and security IDs was done"). So read the SID with `whoami /user` first; fall back to
+ * `COMPUTERNAME\USERNAME` (or `USERDOMAIN\USERNAME` when the domain is a real one), never
+ * `WORKGROUP\USERNAME`. Tests inject `user` and the host's whoami.
+ */
+export async function windowsTaskUser(host: Host, o: { user?: string } = {}): Promise<string> {
+  if (o.user) return o.user;
+  try {
+    const r = await host.run(["whoami", "/user", "/fo", "csv", "/nh"]);
+    if (r.code === 0) {
+      // "thinkpad-amd\weygu","S-1-5-21-…-1001"
+      const m = /^"[^"]*"[ \t]*,[ \t]*"([^"]+)"/m.exec(r.stdout.replace(/^\uFEFF/, "").trim());
+      if (m && /^S-1-/.test(m[1]!)) return m[1]!;
+    }
+  } catch {}
+  const domain = process.env.USERDOMAIN ?? "";
+  const name = process.env.USERNAME ?? userInfo().username;
+  if (domain && domain.toLowerCase() !== "workgroup") return `${domain}\\${name}`;
+  return `${process.env.COMPUTERNAME ?? hostname()}\\${name}`;
+}
+
+/** Where the Run-key fallback's supervisor records its pid. */
+export const winPidFile = (dataDir: string) => join(dataDir, "worker.pid");
+
+/** The pid the Run-key worker recorded (its --keep supervisor), or "". */
+export function readWorkerPid(dataDir: string): string {
+  try {
+    return readFileSync(winPidFile(dataDir), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** Is the Run-key worker's recorded supervisor process alive now? */
+export async function windowsWorkerRunning(host: Host, dataDir: string): Promise<boolean> {
+  const pid = readWorkerPid(dataDir);
+  if (!/^\d+$/.test(pid)) return false;
+  try {
+    const r = await host.run(["tasklist", "/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"]);
+    return r.code === 0 && r.stdout.includes(`"${pid}"`);
+  } catch {
+    return false;
+  }
+}
+
+/** Did the Run-key worker come up within `ms` of being started? (it writes worker.pid itself) */
+async function windowsRunKeyStarted(host: Host, dataDir: string, ms = 4000): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await windowsWorkerRunning(host, dataDir)) return true;
+    await Bun.sleep(250);
+  }
+  return false;
+}
+
+/**
  * Task Scheduler 1.2 XML: at logon for this user, interactive token, least privilege, no console
  * window (conhost --headless), restart on failure, no execution time limit. Written as UTF-16LE
  * with a BOM because `schtasks /XML` expects that.
@@ -527,7 +584,6 @@ export async function cmdTaskWorker(o: {
   const { t, style, host } = o;
   const log = join(o.dataDir, "worker.log");
   const task = WIN_TASK_NAME;
-  const user = o.user ?? ([process.env.USERDOMAIN, process.env.USERNAME].filter(Boolean).join("\\") || userInfo().username);
   if (o.verb === "status") {
     const r = await host.run(["schtasks", "/Query", "/TN", task, "/FO", "LIST", "/V"]);
     if (r.code === 0) {
@@ -538,21 +594,27 @@ export async function cmdTaskWorker(o: {
     }
     const run = await host.run(["reg", "query", WIN_RUN_KEY, "/v", WIN_RUN_VALUE]);
     if (run.code === 0 && run.stdout.includes(WIN_RUN_VALUE)) {
-      console.log(`  ${style.ok("●")} ${t("service.win.runState")}`);
+      const up = await windowsWorkerRunning(host, o.dataDir);
+      console.log(`  ${up ? style.ok("●") : "○"} ${t(up ? "service.win.runState.on" : "service.win.runState.off")}`);
       console.log("  " + style.dim(t("service.win.logs", { log })));
-      return 0;
+      return up ? 0 : 1;
     }
     return console.log(t("service.win.off")), 1;
   }
   if (o.verb === "uninstall") {
     await host.run(["schtasks", "/End", "/TN", task]);
     await host.run(["schtasks", "/Delete", "/TN", task, "/F"]);
+    // The Run-key fallback's worker: taskkill /T the tree it recorded started.
+    const pid = readWorkerPid(o.dataDir);
+    if (/^\d+$/.test(pid)) await host.run(["taskkill", "/T", "/F", "/PID", pid]);
+    rmSync(winPidFile(o.dataDir), { force: true });
     await host.run(["reg", "delete", WIN_RUN_KEY, "/v", WIN_RUN_VALUE, "/f"]);
     console.log(t("service.win.removed", { dir: o.dataDir }));
     return 0;
   }
   if (!existsSync(join(o.dataDir, "worker.json"))) return console.log(t("service.win.joinFirst")), 1;
   migrateKeys(o.dataDir);
+  const user = await windowsTaskUser(host, o.user ? { user: o.user } : {});
   const exec = selfCommand(host.compiled);
   const exe = exec[0]!;
   const entry = exec[1];
@@ -575,6 +637,17 @@ export async function cmdTaskWorker(o: {
       return 1;
     }
     console.log(t("service.win.runFallback", { reason: why }));
+    // Nothing starts at logon until the next sign-in, so start the same command now, detached
+    // and hidden. The --keep supervisor writes its own pid; status and uninstall use it. A second
+    // install while it runs must not start a second worker.
+    if (await windowsWorkerRunning(host, o.dataDir)) {
+      console.log("  " + t("service.win.runAlready"));
+    } else {
+      const launch = await host.run(["cmd", "/c", `start "" /b ${cmd}`]);
+      const startedNow = launch.code === 0 && (await windowsRunKeyStarted(host, o.dataDir));
+      if (!startedNow && launch.code !== 0) console.log(`cmd start: ${(launch.stdout || launch.stderr || "").trim() || `exit ${launch.code}`}`);
+      console.log("  " + t(startedNow ? "service.win.runNow" : "service.win.runNextLogon"));
+    }
     console.log("  " + style.dim(t("service.win.logs", { log })));
     return 0;
   }

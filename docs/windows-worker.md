@@ -48,8 +48,9 @@ your Ducter.
 Ducter registers a per-user Windows task that starts at your logon and restarts if it stops. It
 runs as you, with no administrator rights and no console window.
 
-If Windows refuses the task, Ducter says so and uses your per-user Run key instead; the worker
-then restarts itself if it stops. Either way, the same commands see it:
+If Windows refuses the task, Ducter says so, uses your per-user Run key instead and starts the
+worker right away (no need to sign out); the worker then restarts itself if it stops. Either way,
+the same commands see it, and `status` says whether it is running now:
 
 ```powershell
 ducter service status --worker
