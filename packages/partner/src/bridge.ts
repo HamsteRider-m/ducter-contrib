@@ -881,7 +881,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
   // D400: wide also when this nmem's plain `inbox` is the identity inbox (0.10.121), whatever the connection said.
   let wideNow = wide;
   let localNow = false;
-  let backendKnown = false;
+  // #284: whether this nmem's send/reply take `--request-id`, per version.
+  const requestIdBy = new Map<string, boolean>();
+  let requestIdNow = false;
   // D557: this nmem asks for Mem's linked shape (0.10.120+), so every message it opens is an original or an answer.
   let linksNow = false;
   const home = places[0]!;
@@ -1016,18 +1018,21 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     if (shapeNow && Date.now() - shapeAt < 5 * 60_000) return shapeNow;
     shapeAt = Date.now();
     return (shapeNow = (async () => {
-      backendKnown = false;
-      wideNow = false;
       const v = await run(["--version"], { whole: true });
       if ("missing" in v || v.code !== 0) return undefined;
       const version = (v.out || v.err).trim();
       linksNow = linksReplies(version);
+      // #284 (PR #288): the backend Mem says it runs. A status that can't be read leaves the
+      // Cloud path as it was before (never a refusal: a Cloud send must not wait on `status`).
       const status = await run(["status"], { whole: true });
-      if ("missing" in status || status.code !== 0) return undefined;
-      const backend = str(parse(status.out)?.backend);
-      if (backend !== "cloud" && backend !== "local") return undefined;
+      const backend = "missing" in status || status.code !== 0 ? undefined : str(parse(status.out)?.backend);
       localNow = backend === "local";
-      backendKnown = true;
+      // A stable request ID only where this nmem's send takes one (nowledge-co/mem#11743); 0.10.125 manages it itself.
+      if (localNow && !requestIdBy.has(version)) {
+        const h = await run(["send", "--help"]);
+        requestIdBy.set(version, !("missing" in h) && h.code === 0 && /--request-id\b/.test(`${h.out}\n${h.err}`));
+      }
+      requestIdNow = localNow && !!requestIdBy.get(version);
       if (!shapeBy.has(version)) {
         const h = await run(["inbox", "--help"]);
         shapeBy.set(version, "missing" in h || h.code !== 0 ? undefined : inboxShapeIn(`${h.out}\n${h.err}`));
@@ -1390,9 +1395,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     },
     async reply(messageId, text, space, route) {
       await inboxShape();
-      if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      if (localNow) {
+      if (localNow && requestIdNow) {
         const requestId = randomUUID();
         return retainLocalUnknown(sent(await write(["reply", "--request-id", requestId, "--body-file", "-", messageId], text, ctxFor(space))), requestId);
       }
@@ -1459,9 +1463,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     },
     async send(contact, text, space) {
       await inboxShape();
-      if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      const requestId = localNow ? randomUUID() : undefined;
+      const requestId = localNow && requestIdNow ? randomUUID() : undefined;
       const result = sent(await write(["send", "--to", contact, ...(requestId ? ["--request-id", requestId] : []), "--body-file", "-"], text, ctxFor(space)));
       return requestId ? retainLocalUnknown(result, requestId) : result;
     },

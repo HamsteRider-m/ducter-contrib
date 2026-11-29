@@ -284,6 +284,12 @@ if (!verb || verb === "--help" || verb === "help") {
 // D335: an nmem whose `inbox` takes `--wait` (NMEM_FAKE_INBOX_WAIT=1; =error: every wait fails;
 // =error:<context>[,<context>]: only those contexts' waits fail, the others hold as with =1).
 const WAITS = process.env.NMEM_FAKE_INBOX_WAIT;
+// #284 (nowledge-co/mem#11743): NMEM_FAKE_REQUEST_ID=1 lists `--request-id` in `bridge send --help`
+// (an nmem whose Local send takes a caller's request ID); without it send's help is 0.10.125's.
+if (verb === "send" && (argv.includes("--help") || argv.includes("-h"))) {
+  console.log(`Send to returned contact handles\n\nUsage: nmem bridge send [OPTIONS] --to <TO> <--body <BODY>|--body-file <PATH>>\n\nOptions:\n      --to <TO>\n      --body-file <PATH>\n${process.env.NMEM_FAKE_REQUEST_ID ? "      --request-id <REQUEST_ID>  Stable caller-chosen request ID\n" : ""}  -h, --help`);
+  process.exit(0);
+}
 // D656: an nmem whose `bridge follow --help` lists follow (the branch's capability check).
 const FOLLOW = process.env.NMEM_FAKE_FOLLOW === "1";
 if (verb === "follow" && (argv.includes("--help") || argv.includes("-h"))) {
