@@ -296,7 +296,7 @@ What your partner remembers about you has its own section, **Memory**.
   wrote to the same Nowledge Mem this week and how many working notes. Those notes are about their
   work, not about you, so they aren't listed; your partner can still recall them.
 - **Nowledge Mem** says it is connected, **Where it's kept** (Nowledge Mem Cloud, the Nowledge Mem
-  app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all and **Open Nowledge Mem**: for Nowledge Mem Cloud that opens its website; for the app on a computer or your own server it opens the app there, and a server's button names the computer. When a newer Nowledge Mem is
+  app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all and **Open Nowledge Mem**: for Nowledge Mem Cloud that opens its website; for the app on a computer it opens the app there, and for your own server it opens that server's page (with no page to open, there is no button). When a newer Nowledge Mem is
   out, a row says so with **Update** (your sign-in and your memories stay as they are), and the
   Settings entry for Memory says it too. **Details** shows the exact computer, version, identity
   and space, for when you need help. When Nowledge Mem is in one of your AI agents twice, its row
@@ -310,7 +310,9 @@ What your partner remembers about you has its own section, **Memory**.
   top: its row waits under the sign-in, after it. When it is
   too old to say how it is, **Update** fixes it if Ducter can update that copy; otherwise the line
   names the computer where it has to be updated. With no place only you read, the line says so and
-  **Check again** reads Mem again after you make one. Until
+  **Check again** reads Mem again after you make one. On your own Nowledge Mem server that doesn't
+  offer agent messages yet, the line says **This Nowledge Mem shares only memory** and **Check
+  again** looks once it does; memory itself keeps working. Until
   then, if you ask about something you told it before, it says it can't look back right now rather than
   acting as if it forgot.
 - **Also keep files I make in Nowledge Mem**, off until you turn it on: when a task is done, the

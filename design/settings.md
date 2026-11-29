@@ -1373,14 +1373,18 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
   whose sign-in lapsed or whose app is closed; H on Agent messaging asking why Claude Code can't reach
   the partner.
 - **The steps, each its live state in words** (`mem-setup-view.ts`, the Mac's `memSetupOf`):
-  **Nowledge Mem 装好了 / Nowledge Mem is installed** (**在 {home} 上，版本 {v}**), **已登录 / Signed in**
+  **Nowledge Mem 装好了 / Nowledge Mem is installed** (**在 {home} 上，版本 {v} / On {home}, version {v}**;
+  a Mem of the person's own: **你自己的 Nowledge Mem 服务器上，版本 {v} / On your own Nowledge Mem server,
+  version {v}**, D691), **已登录 / Signed in**
   (where it is kept), **记在只有你能看到的地方 / Kept where only you can see it** («Only me» in Nowledge
   Mem; on Memory only once Mem names it), on Agent messaging **你的 agent 找得到我 / Your agents can reach
   me**, and last **在 Nowledge Mem 里我叫「{name}」**. A problem's words and action are D646's table.
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect); every step after it is muted and claims nothing.
-- **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}** with **每一步 / Steps** to
-  reopen. Not done: **还差 n 步 / n steps to go** or **有一步没走通 / One step didn't go through**; on
+- **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}**; for a Mem of the person's own
+  **已连上你自己的 Nowledge Mem 服务器：{host} / Connected to your own Nowledge Mem server: {host}**
+  (no host: without 「：{host}」), its server from `status`.api_url, never the home computer
+  (D691), with **每一步 / Steps** to reopen. Not done: **还差 n 步 / n steps to go** or **有一步没走通 / One step didn't go through**; on
   Memory the group then comes first.
 - **Live, no loop:** looked at again when the pane opens, when the person comes back to it, and on
   **再看一次**, with the shared spinner on the next step's mark until the home's settings frame answers.

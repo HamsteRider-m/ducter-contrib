@@ -534,3 +534,29 @@ test("a refresh during a probe probes again: the card sees a sign-in that landed
   const f = await c.until<Devices>((x) => x.t === "devices" && !!x.devices[0]?.harnesses.find((h) => h.harness === "claude-code")?.loggedIn, at);
   expect(f.devices[0]!.harnesses.find((h) => h.harness === "claude-code")!.loggedIn).toBe(true);
 });
+
+// D692 (issue #278): 装 cua-driver from the 用电脑 card. The installer never runs in a test:
+// a fake stands in for it, and the frame and the tap are checked.
+test("the devices frame carries the cua-driver installer, and the card's tap starts it", async () => {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const calls: string[] = [];
+  const cua = {
+    view: () => ({ state: "running" as const, seconds: 3 }),
+    install: () => calls.push("install"),
+    cancel: () => calls.push("cancel"),
+    stop() {},
+  };
+  const core = startCore({ dataDir: t.dir, port: 0, batchMs: 5, sweepMs: 50, deviceProbes: probes({ cua: async () => ({ missing: "cua-driver is not installed" }) }), platform: "darwin", cuaSetup: cua });
+  stops.push(() => core.stop());
+  core.setPartner({ onTrigger: () => {} });
+  const c = await client(core.url);
+  c.send({ t: "devices" });
+  const f = await c.until<Devices>((x) => x.t === "devices");
+  expect(f.cua).toEqual({ state: "running", seconds: 3 });
+  expect(ability(f.devices[0]!, "computer")).toMatchObject({ state: "unavailable", reason: "cua_missing" });
+  c.send({ t: "cua_setup", op: "install" });
+  c.send({ t: "cua_setup", op: "cancel" });
+  for (let i = 0; i < 100 && calls.length < 2; i++) await Bun.sleep(10);
+  expect(calls).toEqual(["install", "cancel"]);
+});

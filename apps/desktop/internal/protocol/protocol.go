@@ -1837,6 +1837,14 @@ type AnywhereSetupReq struct {
 	Op string `json:"op"`
 }
 
+// CuaSetupReq is 装 cua-driver / Install cua-driver on the home (D692,
+// issue #278): the person's Go runs Cua's official installer there, or "cancel"
+// stops it. Progress arrives in devices frames (`cua`).
+type CuaSetupReq struct {
+	T  string `json:"t"`  // "cua_setup"
+	Op string `json:"op"` // install | cancel
+}
+
 // PairCodeReq asks for a one-time pairing code (远程打开 / Reach from
 // anywhere, D54); the server answers a pair_code frame.
 type PairCodeReq struct {
@@ -2548,6 +2556,9 @@ type BridgeView struct {
 	// D295: Where Mem keeps the memories: cloud, local (the Mem app or a
 	// Vault on the home), or server (the person's own Mem server).
 	Where string `json:"where,omitempty"`
+	// D691 (issue #277): a server of the person's own, named by its
+	// api_url (host, and the page to open); nil when Mem is not one.
+	Server *MemServer `json:"server,omitempty"`
 	// D257: Newer is Mem's own word that a newer nmem is out: its version,
 	// or "" when Mem didn't name it; nil when none is.
 	Newer *string `json:"newer,omitempty"`
@@ -3197,6 +3208,26 @@ type UpdateAllView struct {
 	Plan   *UpdateAllPlan    `json:"plan,omitempty"`
 }
 
+// MemServer is where a server of the person's own lives (D691, issue #277),
+// from `nmem status`.api_url: its host (with port) and the page to open there
+// (Mem's web app, `<origin>/app`). Only when Where is "server".
+type MemServer struct {
+	Host string `json:"host"`
+	Page string `json:"page,omitempty"`
+}
+
+// CuaSetupView is 装 cua-driver / Install cua-driver running on the home, as
+// the devices frame says it (D692, issue #278): state running with the
+// seconds since it started, then done (version, when the probe found one),
+// failed (the installer's last line), or canceled. The card refreshes from the
+// next devices frame either way.
+type CuaSetupView struct {
+	State   string `json:"state"` // running | done | failed | canceled
+	Seconds int64  `json:"seconds,omitempty"`
+	Detail  string `json:"detail,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
 // Running reports an update under way (not yet done or failed).
 func (u *DeviceUpdate) Running() bool {
 	return u != nil && (u.Phase == "downloading" || u.Phase == "verifying" || u.Phase == "waiting" || u.Phase == "restarting")
@@ -3407,6 +3438,9 @@ type ServerFrame struct {
 	// of it, and the plan under way. update_all_result: OK, Reason
 	// (nothing | running | failed), Detail, ID (the plan).
 	UpdateAll *UpdateAllView `json:"updateAll,omitempty"`
+	// Cua (D692, issue #278): 装 cua-driver running on the home, on the
+	// same devices frame.
+	Cua *CuaSetupView `json:"cua,omitempty"`
 	// ability_result: Device, Ability, On, OK, Reason, Detail.
 	// rename_result: Device, OK, Name, Reason (unknown_device | empty |
 	// name_taken | home).

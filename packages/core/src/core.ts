@@ -84,6 +84,7 @@ import { createRelayClient, relayUrl, type RelayFetch } from "./push-relay.ts";
 import { webApi, webStatic } from "./web.ts";
 import { CHECK_PATH, createAnywhere, type AnywhereCtl, type TunnelSys } from "./anywhere.ts";
 import { createLend } from "./lend.ts";
+import { createCuaSetup } from "./cua-setup.ts";
 import { callAbility, createDevicesView, publicAddress, qrRows, homeName as savedHomeName, type DeviceProbes, type DevicesView } from "./devices.ts";
 import { openSettings, type SettingsStore } from "./settings.ts";
 import { createHelpers, HELPER_RETRY_MS, helperItems, helperSaidWords, type Helpers } from "./helpers.ts";
@@ -295,6 +296,8 @@ export interface CoreOptions {
   ambientTransport?: ApnsTransport;
   /** Test seams for Your devices and abilities (cua-driver, harness logins, device kind). */
   deviceProbes?: Partial<DeviceProbes>;
+  /** D692 (issue #278) test seam: 装 cua-driver's installer (never the real one in tests). */
+  cuaSetup?: import("./cua-setup.ts").CuaSetup;
   /** D228: test seam for 从外面连's tunnel (cloudflared, its metrics, the network). */
   anywhereSys?: TunnelSys;
   anywherePollMs?: number;
@@ -1473,6 +1476,17 @@ export function startCore(opts: CoreOptions = {}): Core {
     decorateBrowsing = (o) => computer.decorate(before(o));
   }
   let devicesView: DevicesView | undefined;
+  // D692 (issue #278): 装 cua-driver from the 用电脑 card. Its progress rides the devices
+  // frame; when it ends the abilities are probed again, so the card moves on to the two switches.
+  const cuaSetup =
+    opts.cuaSetup ??
+    createCuaSetup({
+      ...(opts.platform ? { platform: opts.platform } : {}),
+      onChange: () => {
+        devicesView?.refresh();
+        devicesView?.changed();
+      },
+    });
   // D157: the sites Ducter's own browser on each computer is signed in to (the ranking prefers the
   // computer where the user already signed in, over their Chrome: least access that does the job).
   const sitesOn = (deviceId: string) => {
@@ -2863,7 +2877,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   void lookHome();
   const homeLookTimer = homeProbe ? setInterval(lookHome, 15_000) : undefined;
   (homeLookTimer as { unref?: () => void } | undefined)?.unref?.();
-  devicesView = createDevicesView({ resources: () => homeLook, tidied: (id) => tidiedCount.of(id), anywhere, dataDir, auth: devices, workers, connected: () => ws.connected(), viaOf: (id) => ws.vias().get(id), ways: () => reachRef?.ways() ?? [], homeKey: identity, probes: opts.deviceProbes, ...(u.homeName ? { hostname: u.homeName } : {}), updates: () => updates, agents: () => agents, agentSetup: () => homeSetup, memOn: () => memOnRef?.() ?? false, memCarried: () => !!memRelayRef && (memOnRef?.() ?? false) && !!memCarriedRef?.(), recordsOn: () => settings.localAgents(), updateAll: () => updateAll, mem: () => memPluginsRef, ...(agentTesting ? {} : { piBundled: bundledPiVersion }), self: { version, how: selfHow, platform: `${process.platform}-${process.arch}` }, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), handsets, ...(opts.platform ? { platform: opts.platform } : {}), folderOf: (id) => { if (id === "local") { const f = homeFolderNow(); return { path: f.path, why: f.why }; } const p = settings.get().folderPaths?.[id]; return p ? { path: p, why: "chosen" as const } : undefined; }, call: () => callAbility(phone.available(), connections.view()), onDisconnect: (id) => {
+  devicesView = createDevicesView({ resources: () => homeLook, tidied: (id) => tidiedCount.of(id), anywhere, dataDir, auth: devices, workers, connected: () => ws.connected(), viaOf: (id) => ws.vias().get(id), ways: () => reachRef?.ways() ?? [], homeKey: identity, probes: opts.deviceProbes, ...(u.homeName ? { hostname: u.homeName } : {}), updates: () => updates, agents: () => agents, agentSetup: () => homeSetup, memOn: () => memOnRef?.() ?? false, memCarried: () => !!memRelayRef && (memOnRef?.() ?? false) && !!memCarriedRef?.(), recordsOn: () => settings.localAgents(), updateAll: () => updateAll, cuaSetup, mem: () => memPluginsRef, ...(agentTesting ? {} : { piBundled: bundledPiVersion }), self: { version, how: selfHow, platform: `${process.platform}-${process.arch}` }, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), handsets, ...(opts.platform ? { platform: opts.platform } : {}), folderOf: (id) => { if (id === "local") { const f = homeFolderNow(); return { path: f.path, why: f.why }; } const p = settings.get().folderPaths?.[id]; return p ? { path: p, why: "chosen" as const } : undefined; }, call: () => callAbility(phone.available(), connections.view()), onDisconnect: (id) => {
     for (const s of push.forget(id)) void apns.revoke?.(s);
   } });
   updates.onChange(() => devicesView?.changed());

@@ -232,7 +232,9 @@ the Mac's `setNeeds`).
 `MemView.glance` is D321's `{ total, about, tools }` (below): read-only `nmem --json m list` calls, at most
 every 2 minutes, in the background (a fresh settings frame follows), only while memory is on and Mem answers,
 never on a test without a fake nmem. Titles, kinds, sources and dates only; contents never leave Mem.
-`BridgeView.where` (cloud / local / server) comes from `nmem status`.backend.
+`BridgeView.where` (cloud / local / server) comes from `nmem status`'s mode + api_url + backend together
+(D691, issue #277: a remote Mem is classed cloud (Mem Cloud's host), server (a self-hosted remote), or
+local only when it answers from this computer; never "local only" for a remote Mem).
 
 ### Deep integration: the plan (D295)
 

@@ -27,17 +27,19 @@ func TestMemNoAppLink(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		L := i18n.New(lang)
 		for _, tc := range []struct {
-			name  string
-			where string
-			link  string
-			site  bool
+			name   string
+			where  string
+			link   string
+			site   bool
+			server *protocol.MemServer
 		}{
 			{name: "cloud", where: "cloud", link: L.T("mem.all.open"), site: true},
 			{name: "local", where: "local", link: L.T("mem.all.open"), site: false},
-			{name: "server", where: "server", link: L.T("mem.all.open.server", "hel"), site: false},
+			// D691 (issue #277): a server of the person's own opens its own page, never the home's app.
+			{name: "server", where: "server", link: L.T("mem.all.open"), site: true, server: &protocol.MemServer{Host: "mem.example.test", Page: "https://mem.example.test/app"}},
 		} {
 			app, sent := memApp(t, lang, "on")
-			app.S.Bridge = &protocol.BridgeView{State: "connected", Identity: "ducter", Home: "hel", Version: "0.10.121", Where: tc.where}
+			app.S.Bridge = &protocol.BridgeView{State: "connected", Identity: "ducter", Home: "hel", Version: "0.10.121", Where: tc.where, Server: tc.server}
 			opened := []string{}
 			app.OpenExternal = func(u string) error { opened = append(opened, u); return nil }
 			app.openTab(TabMemory)
@@ -50,7 +52,11 @@ func TestMemNoAppLink(t *testing.T) {
 			}
 			tt.Frame()
 			if tc.site {
-				if len(opened) != 1 || opened[0] != memSite {
+				want := memSite
+				if tc.server != nil {
+					want = tc.server.Page
+				}
+				if len(opened) != 1 || opened[0] != want {
 					t.Fatalf("%s %s: opened %v", lang, tc.name, opened)
 				}
 				if a, ok := lastSent[protocol.BridgeAction](*sent); ok {

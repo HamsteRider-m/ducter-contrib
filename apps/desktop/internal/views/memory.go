@@ -94,15 +94,16 @@ type memStateDef struct {
 }
 
 var memStateTable = map[string]memStateDef{
-	"signed_out":    {Title: "mem.health.signed_out", Line: "mem.health.signed_out.line", Overview: "home.mem.down", Need: "need.mem.signed_out", Page: "memory", Action: "sign_in", Act: "mem.health.signin", Tone: "bad"},
-	"closed":        {Title: "bridge.mem.closed", Line: "bridge.mem.closed.open", Overview: "home.mem.closed", Need: "need.mem.closed", Page: "memory", Action: "open_mem", Act: "bridge.mem.open", Tone: "muted"},
-	"unreachable":   {Title: "mem.health.unreachable", Line: "mem.health.unreachable.line", Overview: "home.mem.down", Need: "need.mem.unreachable", Page: "memory", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
-	"old":           {Title: "mem.health.old", Line: "mem.health.old.line", Overview: "home.mem.old", Need: "need.mem.old", Page: "memory", Action: "update", Act: "mem.health.old.go", Tone: "bad"},
-	"old_elsewhere": {Title: "mem.health.old", Line: "mem.health.old.elsewhere", Overview: "home.mem.old", Need: "need.mem.old", Page: "memory", Action: "none", Tone: "bad"},
-	"local_mem":     {Title: "bridge.mem.local.title", Line: "bridge.mem.local", Overview: "home.mem.local", Need: "need.mem.local", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
-	"no_space":      {Title: "bridge.no_space.title", Line: "bridge.no_space", Overview: "home.mem.no_space", Need: "need.mem.no_space", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
-	"failed":        {Title: "bridge.failed.title", Line: "bridge.failed", Overview: "home.mem.refused", Need: "need.mem.refused", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
-	"unconfirmed":   {Title: "bridge.unconfirmed.title", Line: "bridge.unconfirmed", Overview: "home.mem.unconfirmed", Need: "need.mem.unconfirmed", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
+	"signed_out":       {Title: "mem.health.signed_out", Line: "mem.health.signed_out.line", Overview: "home.mem.down", Need: "need.mem.signed_out", Page: "memory", Action: "sign_in", Act: "mem.health.signin", Tone: "bad"},
+	"closed":           {Title: "bridge.mem.closed", Line: "bridge.mem.closed.open", Overview: "home.mem.closed", Need: "need.mem.closed", Page: "memory", Action: "open_mem", Act: "bridge.mem.open", Tone: "muted"},
+	"unreachable":      {Title: "mem.health.unreachable", Line: "mem.health.unreachable.line", Overview: "home.mem.down", Need: "need.mem.unreachable", Page: "memory", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	"old":              {Title: "mem.health.old", Line: "mem.health.old.line", Overview: "home.mem.old", Need: "need.mem.old", Page: "memory", Action: "update", Act: "mem.health.old.go", Tone: "bad"},
+	"old_elsewhere":    {Title: "mem.health.old", Line: "mem.health.old.elsewhere", Overview: "home.mem.old", Need: "need.mem.old", Page: "memory", Action: "none", Tone: "bad"},
+	"local_mem":        {Title: "bridge.mem.local.title", Line: "bridge.mem.local", Overview: "home.mem.local", Need: "need.mem.local", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
+	"remote_no_bridge": {Title: "bridge.remote.title", Line: "bridge.remote.line", Overview: "home.mem.remote", Need: "need.mem.remote", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	"no_space":         {Title: "bridge.no_space.title", Line: "bridge.no_space", Overview: "home.mem.no_space", Need: "need.mem.no_space", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	"failed":           {Title: "bridge.failed.title", Line: "bridge.failed", Overview: "home.mem.refused", Need: "need.mem.refused", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
+	"unconfirmed":      {Title: "bridge.unconfirmed.title", Line: "bridge.unconfirmed", Overview: "home.mem.unconfirmed", Need: "need.mem.unconfirmed", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
 }
 
 // memStateOf is which state Mem is in, from the settings frame only. The bridge's own state wins
@@ -151,6 +152,8 @@ func memStateOf(m *protocol.MemView, b *protocol.BridgeView, home, why string) *
 		return v
 	case "local_mem":
 		return make("local_mem")
+	case "remote_no_bridge":
+		return make("remote_no_bridge")
 	case "no_space":
 		return make("no_space")
 	case "refused":

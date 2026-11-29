@@ -171,6 +171,141 @@ func TestShelfEmptyIdeasSayIt(t *testing.T) {
 	}
 }
 
+// #276 part 2: while there are no apps, the shelf has its own composer beside the examples: one
+// sentence, sent as the person's own words exactly as tapping an idea is (the same send frame,
+// the shelf left, the conversation shown). Empty words and Shift+Enter send nothing; a composing
+// Return goes to the input method; the row fits 1000 and 1400 in zh and en, light and dark.
+func TestShelfEmptyComposer(t *testing.T) {
+	ideas := shelfIdeas()
+	// The field's accessible name: what it is, and the example that says what to type.
+	name := func(app *App) string {
+		return spoken(app.L, app.L.T("apps.empty.composer"), app.L.T("apps.empty.composer.about"))
+	}
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		for _, w := range []int{1000, 1400} {
+			for _, dark := range []bool{false, true} {
+				app, _ := shelfApp(t, lang, nil, ideas)
+				app.OpenApps()
+				tt := shelfTester(app, w)
+				tt.SetDark(dark)
+				tt.Frame()
+				f, ok := tt.AccessByRole(ui.RoleTextField, name(app))
+				if !ok {
+					t.Fatalf("%s/%d/%v: no composer field: %q", lang, w, dark, tt.Texts())
+				}
+				if f.Placeholder != app.L.T("apps.empty.composer") {
+					t.Errorf("%s/%d/%v: placeholder %q", lang, w, dark, f.Placeholder)
+				}
+				send, ok := tt.Find(app.L.T("apps.empty.send"))
+				if !ok {
+					t.Fatalf("%s/%d/%v: no send: %q", lang, w, dark, tt.Texts())
+				}
+				// The row fits the window, the send at the field's right edge, examples still there.
+				if f.Bounds.X < 0 || f.Bounds.X+f.Bounds.W > float32(w) || send.X < f.Bounds.X || send.X+send.W > float32(w) {
+					t.Errorf("%s/%d/%v: field %+v send %+v", lang, w, dark, f.Bounds, send)
+				}
+				for _, want := range []string{unjoin(autospace(app.L.T("apps.empty.h", "Ducter"))), unjoin(autospace(app.L.T("apps.empty.try")))} {
+					if !hasText(tt, want) {
+						t.Errorf("%s/%d/%v: no %q in %q", lang, w, dark, want, tt.Texts())
+					}
+				}
+			}
+		}
+
+		// The same send frame as an idea tap, leaving the shelf for the conversation.
+		idea, sentIdea := shelfApp(t, lang, nil, ideas)
+		idea.OpenApps()
+		tap := shelfTester(idea, 1280)
+		want := wordsIn(idea.L, ideas[0].Say)
+		if err := tap.Click(want); err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		ideaSend, ok := lastPast[protocol.Send](*sentIdea)
+		if !ok {
+			t.Fatalf("%s: the idea sent nothing", lang)
+		}
+		shape := func(f protocol.Send) string {
+			f.Text, f.ClientID = "", ""
+			b, _ := json.Marshal(f)
+			return string(b)
+		}
+
+		app, sent := shelfApp(t, lang, nil, ideas)
+		app.OpenApps()
+		tt := shelfTester(app, 1280)
+		f, ok := tt.AccessByRole(ui.RoleTextField, name(app))
+		if !ok {
+			t.Fatalf("%s: no composer field", lang)
+		}
+		tt.ClickAt(f.Bounds.X+20, f.Bounds.Y+f.Bounds.H/2)
+		tt.Frame()
+		// Empty: Return and the send do nothing, and the shelf stays.
+		said := len(*sent)
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		if n := len(*sent); n != said || app.Route != RouteApps {
+			t.Errorf("%s: an empty Return said %d frames, route %v: %#v", lang, n-said, app.Route, (*sent)[said:])
+		}
+		if err := tt.Click(app.L.T("apps.empty.send")); err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		tt.Frame()
+		if n := len(*sent); n != said || app.Route != RouteApps {
+			t.Errorf("%s: an empty send said %d frames, route %v: %#v", lang, n-said, app.Route, (*sent)[said:])
+		}
+		// Shift+Enter is not a send (the framework would submit a single line by itself).
+		text := appWords(lang, "记一下这个月的花销", "keep track of this month's spending")
+		tt.Type(text)
+		tt.Frame()
+		tt.Key(ui.Shift, ui.KeyEnter)
+		tt.Frame()
+		if n := len(*sent); n != said {
+			t.Errorf("%s: Shift+Enter said %d frames: %#v", lang, n-said, (*sent)[said:])
+		}
+
+		// An input method's Return confirms its composition: nothing goes out mid-composition,
+		// and the committed words still send as the person's own.
+		app, sent = shelfApp(t, lang, nil, ideas)
+		app.OpenApps()
+		tt = shelfTester(app, 1280)
+		f, _ = tt.AccessByRole(ui.RoleTextField, name(app))
+		tt.ClickAt(f.Bounds.X+20, f.Bounds.Y+f.Bounds.H/2)
+		tt.Frame()
+		said = len(*sent)
+		tt.Compose("ji", 2)
+		tt.Frame()
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		if n := len(*sent); n != said {
+			t.Errorf("%s: a composing Return said %d frames: %#v", lang, n-said, (*sent)[said:])
+		}
+		tt.Type(text)
+		tt.Frame()
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		s, ok := lastPast[protocol.Send](*sent)
+		if !ok || s.Text != text || s.ClientID == "" || app.Route != RouteConversation {
+			t.Fatalf("%s: typed send %#v route %v", lang, s, app.Route)
+		}
+		if shape(s) != shape(ideaSend) {
+			t.Errorf("%s: the composer's frame %s is not an idea tap's %s", lang, shape(s), shape(ideaSend))
+		}
+
+		// Esc from the field still closes the place: the field leaves Escape to the shelf.
+		app, _ = shelfApp(t, lang, nil, ideas)
+		app.OpenApps()
+		tt = shelfTester(app, 1280)
+		f, _ = tt.AccessByRole(ui.RoleTextField, name(app))
+		tt.ClickAt(f.Bounds.X+20, f.Bounds.Y+f.Bounds.H/2)
+		tt.Frame()
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+		if app.Route != RouteConversation {
+			t.Errorf("%s: Esc from the composer left the route at %v", lang, app.Route)
+		}
+	}
+}
+
 func TestShelfCardRemovedCardAndPins(t *testing.T) {
 	app, sent := shelfApp(t, i18n.EN, shelfFixture(i18n.EN), nil)
 	ts := time.Now().UTC().Format(time.RFC3339Nano)
@@ -361,6 +496,12 @@ func TestShelfShots(t *testing.T) {
 			app, _ := shelfApp(t, lang, nil, shelfIdeas())
 			app.OpenApps()
 			shot(app, app.View, 1280, 860, "shelf-empty-1280")
+			// #276 part 2: the empty shelf's own composer, at the widths the Mac review checks.
+			for _, width := range []int{1000, 1400} {
+				app, _ := shelfApp(t, lang, nil, shelfIdeas())
+				app.OpenApps()
+				shot(app, app.View, width, 860, fmt.Sprintf("shelf-empty-%d", width))
+			}
 			app, _ = shelfApp(t, lang, shelfFixture(lang), nil)
 			shot(app, app.AppWinView(app.NewAppWin("a1b2c3")), 520, 860, "app-window-view")
 			app, _ = shelfApp(t, lang, shelfFixture(lang), nil)

@@ -7,8 +7,9 @@
 import { useState } from "preact/hooks";
 import type { AppMeta } from "@ducter/protocol";
 import { A } from "./app.ts";
-import { stamp } from "./format.ts";
+import { spoken, stamp } from "./format.ts";
 import { AP, AppFace, AppMenu, StateLine, openApp, shelfOrder, stateAction } from "./apps.tsx";
+import { Btn, Field } from "./controls.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -72,15 +73,22 @@ function Tile({ m }: { m: AppMeta }) {
   );
 }
 
-/** While there are none: what the shelf is for, and a few things to say (a tap says it). */
+/** While there are none: what the shelf is for, a field to say your own, and a few things to say
+ *  (a tap says it). The field sends exactly like a tap, or like asking in the conversation: the
+ *  person's own words in the conversation, this page closed (D410, #276). */
 function Empty() {
   const partner = A.defaultName() || "Ducter";
+  const [words, setWords] = useState("");
   // The home's words in both languages, read through the UI's own (D292: no inline branch).
   const w = (x: { zh: string; en: string }) => (x as Record<string, string>)[A.L.lang.slice(0, 2)] || x.en;
   const say = (text: string) => {
     A.send({ t: "send", text, clientId: `p${Date.now().toString(36)}idea` });
     close();
     A.go({ name: "conv" });
+  };
+  const send = () => {
+    const text = words.trim();
+    if (text) say(text);
   };
   return (
     <div class="shelf-empty">
@@ -91,6 +99,22 @@ function Empty() {
       </div>
       <h3>{t("apps.empty.h", partner)}</h3>
       <p>{t("apps.empty.body")}</p>
+      <div class="shelf-composer">
+        <Field
+          value={words}
+          label={spoken(A.L, t("apps.empty.composer"), t("apps.empty.composer.about"))}
+          placeholder={t("apps.empty.composer")}
+          onInput={setWords}
+          onKeyDown={(e) => {
+            // Enter sends, Shift+Enter does not; an input method's Enter confirms its composition.
+            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+              e.preventDefault();
+              send();
+            }
+          }}
+        />
+        <Btn kind="accent" label={t("apps.empty.send")} disabled={!words.trim()} onClick={send} />
+      </div>
       {AP.ideas.length > 0 && (
         <>
           <div class="shelf-try">{t("apps.empty.try")}</div>

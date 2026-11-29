@@ -636,6 +636,9 @@ type Store struct {
 	// the offer, what can't take part, and the plan under way; nil from a
 	// home before it.
 	UpdateAll *protocol.UpdateAllView
+	// Cua is 装 cua-driver / installing cua-driver on the home as the last
+	// devices frame said it (D692, issue #278); nil when none runs.
+	Cua *protocol.CuaSetupView
 	// AbilityResults are ability_result frames not yet handled by the view.
 	AbilityResults []protocol.ServerFrame
 	// Live is the live view of Ducter's browser while the user signs in
@@ -892,6 +895,7 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 		}
 		s.Devices, s.Reach, s.DevicesAt = f.Devices, f.Reach, time.Now()
 		s.UpdateAll = f.UpdateAll
+		s.Cua = f.Cua
 	case "ability_result":
 		s.AbilityResults = append(s.AbilityResults, f)
 	case "live", "live_frame", "live_turn", "live_doing":

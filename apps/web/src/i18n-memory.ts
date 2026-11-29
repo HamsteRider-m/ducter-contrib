@@ -40,6 +40,13 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "bridge.mem.closed.open": "%s 上的 Nowledge Mem 应用关着，记忆先放着，打开就接上。",
     "bridge.mem.closed.there": "在 %s 上打开 Nowledge Mem 应用就好。",
     "bridge.mem.open": "打开 Nowledge Mem",
+    // #277: a remote Mem of the person's own that exposes only memory (its Bridge endpoints answer
+    // HTTP 403): the way through is on Mem's server / Cloud, never this computer. Same zh/en on the
+    // Mac (apps/desktop/internal/i18n/memory.go).
+    "bridge.remote.title": "这个 Nowledge Mem 只通记忆",
+    "bridge.remote.line": "你连的是自己的 Nowledge Mem 服务器，它现在只开放记忆；和你的其他 agent 互发消息要等它开放 Nowledge Bridge。",
+    "home.mem.remote": "你的 agent 还找不到我",
+    "need.mem.remote": "你的 agent 还找不到我",
     "mem.app.where": "在 %s 上",
     "mem.app.what": "Nowledge Mem 是一个免费的记忆工具，跑在你自己的电脑上；你在别处用的 AI 工具也能读写同一份记忆。",
     "mem.app.learn": "了解 Nowledge Mem",
@@ -83,7 +90,6 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "mem.peers.row": "你的其他 agent 也通过它找到%s",
     "mem.peers.go": "看看谁能找到",
     "mem.all.open": "去 Nowledge Mem 看",
-    "mem.all.open.server": "在 %s 上打开 Nowledge Mem",
     "mem.app.kept.title": "记在哪儿",
     "mem.app.kept.cloud": "Nowledge Mem Cloud，换哪台电脑都是同一份",
     "mem.app.kept.local": "%s 上的 Nowledge Mem 应用里，不离开那台电脑",
@@ -342,6 +348,8 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "learned.none": "这周没有新记下的。",
     // D664: one Nowledge Mem setup, its steps live (mem-setup-view.ts).
     "memsetup.nmem.on": "在 %s 上",
+    "memsetup.nmem.server": "你自己的 Nowledge Mem 服务器上，版本 %s",
+    "memsetup.nmem.server.none": "你自己的 Nowledge Mem 服务器上",
     "memsetup.nmem.version": "在 %s 上，版本 %s",
     "memsetup.nmem.unseen": "%s 上还没看到 Nowledge Mem。装好或打开它，回到这里我会再看一次。",
     "memsetup.nmem.run": "%s 上还缺一个小工具。在它的终端里运行这一行，回到这里我会再看一次。",
@@ -362,6 +370,8 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "memsetup.mailbox.wait": "前面几步好了，我会自己接上。",
     "memsetup.checking": "正在再看一次…",
     "memsetup.done": "已连上，在 %s 上",
+    "memsetup.done.server": "已连上你自己的 Nowledge Mem 服务器：%s",
+    "memsetup.done.yours": "已连上你自己的 Nowledge Mem 服务器",
     "memsetup.head.failed": "有一步没走通",
     "memsetup.head.one": "还差一步",
     "memsetup.head.left": "还差 %s 步",
@@ -410,6 +420,12 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "bridge.mem.closed.open": "The Nowledge Mem app on %s is closed. Memories wait; open it and they're back.",
     "bridge.mem.closed.there": "Open the Nowledge Mem app on %s.",
     "bridge.mem.open": "Open Nowledge Mem",
+    // #277: a remote Mem of the person's own that exposes only memory (its Bridge endpoints answer
+    // HTTP 403): the way through is on Mem's server / Cloud, never this computer.
+    "bridge.remote.title": "This Nowledge Mem shares only memory",
+    "bridge.remote.line": "You're on your own Nowledge Mem server, and it exposes only memory right now. Talking with your other agents waits for it to expose Nowledge Bridge.",
+    "home.mem.remote": "Your agents can't reach me",
+    "need.mem.remote": "Your agents can't reach me",
     "mem.app.where": "On %s",
     "mem.app.what": "Nowledge Mem is a free memory app that runs on your own computer; the AI tools you use elsewhere can read and write the same memory.",
     "mem.app.learn": "About Nowledge Mem",
@@ -453,7 +469,6 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "mem.peers.row": "Your other agents reach %s through it too",
     "mem.peers.go": "See who can",
     "mem.all.open": "Open Nowledge Mem",
-    "mem.all.open.server": "Open Nowledge Mem on %s",
     "mem.app.kept.title": "Where it's kept",
     "mem.app.kept.cloud": "Nowledge Mem Cloud, the same on every computer",
     "mem.app.kept.local": "The Nowledge Mem app on %s; it never leaves that computer",
@@ -707,6 +722,8 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "learned.none": "Nothing new noted this week.",
     // D664: one Nowledge Mem setup, its steps live (mem-setup-view.ts).
     "memsetup.nmem.on": "On %s",
+    "memsetup.nmem.server": "On your own Nowledge Mem server, version %s",
+    "memsetup.nmem.server.none": "On your own Nowledge Mem server",
     "memsetup.nmem.version": "On %s, version %s",
     "memsetup.nmem.unseen": "I don't see Nowledge Mem on %s yet. Install or open it; I look again when you're back here.",
     "memsetup.nmem.run": "%s is missing a small tool. Run this line in its terminal; I look again when you're back here.",
@@ -727,6 +744,8 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "memsetup.mailbox.wait": "Once the steps above are done, I connect by myself.",
     "memsetup.checking": "Checking again…",
     "memsetup.done": "Connected, on %s",
+    "memsetup.done.server": "Connected to your own Nowledge Mem server: %s",
+    "memsetup.done.yours": "Connected to your own Nowledge Mem server",
     "memsetup.head.failed": "One step didn't go through",
     "memsetup.head.one": "One step to go",
     "memsetup.head.left": "%s steps to go",

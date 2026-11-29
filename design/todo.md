@@ -4038,3 +4038,10 @@ The live check on the real PC is the lead's. What waits:
   tools); Windows has no Accessibility/Screen Recording switches, so that flow becomes "nothing
   to switch, or UAC for elevated apps". *Trigger:* the first Windows worker whose tasks need a
   native app.
+
+## The 2026-11-29 tester batch (D691/-b/-c; issues #277, #278, #276 part 2)
+
+- **A worker Mac's 装 cua-driver**: the card says the app can't install it there yet, and the GitHub link stays; a worker install routes over its socket (an op like `ability`/`computer_grant`, the worker runs the official installer). Trigger: someone asks to install cua-driver on a worker Mac.
+- **The write_default pick live**: several-personal-Spaces chosen by `candidates[].write_default` (else `recommended`) was verified over fakes only; the tester's eight-personal-Spaces home is the first real read. Trigger: the next real `nmem --json bridge setup` with several personal candidates.
+- **`remote_no_bridge` words live**: the state's words and the 403 reading were built from the tester's report (nmem 0.10.125 self-hosted remote); a real self-hosted server's `bridge setup` answer should confirm the text (the exact "not exposed in remote mode" wording is the tester's). Trigger: the first self-hosted remote home.
+- **Your apps' composer**: nothing owed yet (the shelf with apps never shows it; a deep link that opens the composer focused was not asked for). If a person asks to describe an app from the shelf with apps, revisit.
