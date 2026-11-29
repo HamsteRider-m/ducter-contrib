@@ -88,7 +88,7 @@ export function createSubjects(d: SubjectsDeps): Subjects {
   /** The message that started the work: the person's latest, else the partner's own start line. */
   const startMsg = (openSeq: number, persona?: string): number => {
     // D312: in the conversation of the partner the task belongs to, never the default's.
-    const msgs = log.read({ stream: channelOf(persona), fromSeq: 0, beforeSeq: openSeq, limit: 200, kinds: ["user_msg", "ai_msg", "ack"] });
+    const msgs = log.read({ stream: channelOf(persona), beforeSeq: openSeq, limit: 200, kinds: ["user_msg", "ai_msg", "ack"] });
     for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i]!.kind === "user_msg") return msgs[i]!.seq;
     return msgs.at(-1)?.seq ?? 0;
   };
@@ -219,9 +219,14 @@ export function createSubjects(d: SubjectsDeps): Subjects {
         default:
           state = "working";
       }
-      // A done or a failure prefers what the task last said; a wait says its own reason.
       const said = r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
-      line = subjectLine(state === "waiting" ? c.reason ?? said ?? "" : said ?? c.reason ?? "");
+      line = subjectLine(
+        state === "waiting"
+          ? c.reason ?? said ?? ""
+          : state === "working"
+            ? c.reason ?? (prevCard?.state === "working" ? prevCard.line : "")
+            : said ?? c.reason ?? "",
+      );
     } else if (r) {
       state = subjectStateOf(r.state);
       // The final result the partner speaks for: the card says the artifact, not its sentence.
@@ -252,10 +257,8 @@ export function createSubjects(d: SubjectsDeps): Subjects {
       }
       line = subjectLine(c.reason ?? "");
     }
-    // A subject that finished stays finished: a late progress from a helper on the same PR never
-    // moves it back (its card is one place, and its result was said once). Its fact line and how
-    // long it took are frozen at the result, never re-worded by a later event.
-    if (prevCard?.state === "done" && state !== "failed") {
+    const reopened = taskId === owner && (state === "waiting" || (byState && state === "working"));
+    if (prevCard?.state === "done" && state !== "failed" && !reopened) {
       state = "done";
       line = prevCard.line || line;
       took = prevCard.took;
