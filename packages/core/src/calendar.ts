@@ -559,10 +559,14 @@ export function createCalendar(deps: CalendarDeps): Calendar {
           }
           slots.push({ start: isoIn(t, zone), end: isoIn(t + minutes * MIN, zone) });
           perDay++;
-          // The next option starts after the next busy block, so options differ.
+          // The next option is the earlier of the two ways options differ: just
+          // after the next busy block, or a few hours on in the open stretch
+          // (morning, midday, afternoon), on the half hour. Jumping past the
+          // next block unconditionally skips the open stretch before it.
           const next = busy.find(([s]) => s >= t + minutes * MIN);
-          // An open stretch: the next option a few hours on (morning, midday, afternoon).
-          t = next ? Math.ceil(next[1] / (30 * MIN)) * 30 * MIN : t + Math.max(minutes * MIN, 3 * 60 * MIN);
+          const afterBlock = next ? Math.ceil(next[1] / (30 * MIN)) * 30 * MIN : Infinity;
+          const later = Math.ceil((t + Math.max(minutes * MIN, 3 * 60 * MIN)) / (30 * MIN)) * 30 * MIN;
+          t = Math.min(afterBlock, later);
         }
       }
       // A few options, spread over the days: each day's first, then each day's second, in time order.
