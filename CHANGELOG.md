@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.113 - 2026-11-29
+
+<!-- whats-new
+zh: 新建任务时选模型更清楚了
+en: Pick a task's model in plain sight
+-->
+
+**New tasks**
+- Once you pick an agent, its model and thinking effort sit right under it, with the models it has on that computer.
+- Your own pick is marked and remembered for next time; the suggested one is marked once.
+- A model that computer doesn't have stops the task with the list it does have; a model the agent won't take is said on the task, never swapped quietly.
+
+**Settings**
+- Memory says where Nowledge Mem really is: Mem Cloud, your own server, or this computer.
+- Import, Memory and your partner say less twice and show what to do when there's nothing yet.
+- Plugin cards line up, rows keep their buttons beside them on a phone, and an update has one place to tap.
+
 ## 0.1.112 - 2026-11-29
 
 <!-- whats-new
