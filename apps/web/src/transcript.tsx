@@ -250,7 +250,7 @@ function PromptCard({ task, b, label }: { task: Task; b: Block & { text: string;
 /**
  * D617 (D590's leftover): what memory brought into this task's first turn, under the brief:
  * one muted line that unfolds into the memories' titles (each opens Settings › Memory on it) and
- * 这条不对 / This is wrong, which asks the partner to correct it by naming the memory's id. Nothing
+ * 修正这条记忆 / Correct this memory, which asks the partner to correct it by naming the memory's id. Nothing
  * shows when nothing was brought in. Shared controls only.
  */
 function RecalledLine({ task }: { task: Task }) {

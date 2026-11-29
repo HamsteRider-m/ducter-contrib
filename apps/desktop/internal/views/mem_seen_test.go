@@ -108,7 +108,7 @@ func TestMemSeenUnderTheBrief(t *testing.T) {
 		// 这条不对 asks the partner, naming the memory's id.
 		*sent = nil
 		if err := tt.Click(L.T("task.recalled.wrong")); err != nil {
-			t.Fatalf("%s: clicking This is wrong: %v", lang, err)
+			t.Fatalf("%s: clicking Correct this memory: %v", lang, err)
 		}
 		var got *protocol.Send
 		for _, f := range *sent {
@@ -136,7 +136,7 @@ func TestMemSeenNothingWhenNone(t *testing.T) {
 			t.Errorf("%s: a line shows with nothing brought in", lang)
 		}
 		if hasText(tt, L.T("task.recalled.wrong")) {
-			t.Errorf("%s: This is wrong shows with nothing brought in", lang)
+			t.Errorf("%s: Correct this memory shows with nothing brought in", lang)
 		}
 	}
 }

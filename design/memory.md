@@ -603,7 +603,7 @@ blocked feature. Copy never implies payment.
   never the note's text again. The opened task shows one muted line under 「你交给它的事」,
   **带进来 {n} 条记忆 / Brought {n} memories**, which unfolds into the titles; a title opens
   Settings › 记忆 on that memory (Mem has no per-memory deep link, research/136 G6), and
-  **这条不对 / This is wrong** sends the partner a message naming the memory's id, so its own
+  **修正这条记忆 / Correct this memory** sends the partner a message naming the memory's id, so its own
   memory tools correct it. Nothing shows when nothing was brought in; no new partner tool.
 - **Writing:** the plugin keeps the thread; memories come only from the partner. A task
   proposes `remember` (≤ 3) in its report; the partner keeps what is durable with

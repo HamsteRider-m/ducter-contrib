@@ -264,7 +264,7 @@ What your partner remembers about you has its own section, **Memory**.
   switch. Its tasks use memory too, through your Nowledge Mem plugin. Off, it neither recalls nor
   notes anything, in the conversation or in its tasks; what it noted stays. When a task starts
   with a few memories, its page says so in one quiet line under your brief, **Brought n memories**;
-  open it to see the titles, open one in **Memory**, or tap **This is wrong** to ask your partner
+  open it to see the titles, open one in **Memory**, or tap **Correct this memory** to ask your partner
   to correct it; the partner saves the right version in place of that exact memory, so the next task
   and every other AI tool read the corrected one.
 - **What I know about you** groups what Nowledge Mem holds about you: **How you like things**,

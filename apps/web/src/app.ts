@@ -1348,7 +1348,7 @@ class AppState {
     this.changed();
   }
 
-  /** D617: 这条不对 / This is wrong: a message to the partner naming the memory's id (its own tools correct it). */
+  /** D617: 修正这条记忆 / Correct this memory: a message to the partner naming the memory's id (its own tools correct it). */
   correctMemory(id: string, title: string) {
     if (!id) return;
     this.sendWords(this.L.t("task.recalled.wrong.words", title, id), id);
