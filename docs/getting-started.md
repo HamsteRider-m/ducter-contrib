@@ -22,7 +22,7 @@ steps below for you, asking when something isn't clear ([For AI agents](for-agen
 
 ## What you need
 
-- **A Mac with Apple silicon (M1 or later).**
+- **A Mac with Apple silicon or Intel, on macOS 13 or later.**
 - **An AI agent:** Claude Code or Codex signed in with your own account, or an API key from
   DeepSeek, Kimi, Zhipu GLM, OpenAI, Anthropic or OpenRouter
   ([which agents](faq.md#which-ai-agents-does-it-work-with)). Ducter does its work through

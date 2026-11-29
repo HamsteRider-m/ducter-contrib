@@ -32,6 +32,15 @@
 # For a local updater test only (design/release/README.md, "Testing an update"):
 #   DUCTER_BUNDLE_ID   another bundle id (its LaunchAgent, dev.env and updates are its own)
 #   DUCTER_VERSION     the app's version instead of packages/cli/package.json's
+#
+# Which Mac the app is for:
+#   DUCTER_ARCH        arm64 or x64 (default: this Mac's CPU). x64 can be built on an Apple silicon
+#                      Mac: the Go app is pure Go (no cgo), and the CLI is compiled with the pinned
+#                      Bun for darwin-x64, downloaded from npm and checked, or DUCTER_BUN_X64.
+#   DUCTER_BUN_X64     a Bun <pinned> darwin-x64 binary to use instead of downloading it
+#   DUCTER_NO_DMG=1    stop after Ducter.app (a local app check; no disk image)
+#
+# The minimum macOS is the bundled Bun's own (1.4.4 is built for macOS 13.0), and the Go toolchain's.
 set -eu
 
 [ "$(uname)" = Darwin ] || { echo "make-app.sh builds a macOS app; run it on a Mac." >&2; exit 1; }
@@ -45,22 +54,71 @@ NAME=Ducter
 ID="${DUCTER_BUNDLE_ID:-co.nowledge.ducter}"
 VERSION="${DUCTER_VERSION:-$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$ROOT/packages/cli/package.json" | head -1)}"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-ARCH="$(uname -m)"
-MIN_MACOS=12.0
+HOST_ARCH="$(uname -m)"
+case "$HOST_ARCH" in
+  arm64 | aarch64) HOST_ARCH=arm64 ;;
+  x86_64 | amd64) HOST_ARCH=x64 ;;
+esac
+ARCH="${DUCTER_ARCH:-$HOST_ARCH}"
+case "$ARCH" in
+  arm64 | aarch64) ARCH=arm64 ;;
+  x64 | x86_64 | amd64) ARCH=x64 ;;
+  *) echo "DUCTER_ARCH must be arm64 or x64, not $ARCH." >&2; exit 1 ;;
+esac
+if [ "$ARCH" = arm64 ] && [ "$HOST_ARCH" != arm64 ]; then
+  echo "An arm64 build needs an Apple silicon Mac; this is $HOST_ARCH." >&2
+  exit 1
+fi
+# The bundled Bun decides the app's minimum macOS: 1.4.4 is built with minos 13.0, so this said
+# 12.0 while the helper couldn't run on 12 at all.
+MIN_MACOS=13.0
+# Keep in step with packages/cli/build.sh. Bun's own --target downloader can't unpack the x64
+# tarball in 1.4.4, so the x64 build runs with this binary explicitly (--compile-executable-path).
+BUN_PIN="$(sed -n 's/^BUN_PIN=//p' "$ROOT/packages/cli/build.sh")"
+[ -n "$BUN_PIN" ] || { echo "Couldn't read BUN_PIN from packages/cli/build.sh." >&2; exit 1; }
+BUN_X64_TGZ_SHA=b26de5639edc6f7fbe99c6dcf8016eaa75c5b86cccfe83db30aa04bbeade8f7e
 
 # Separate folders: on a case-insensitive disk "ducter" and "Ducter" are one file.
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/ducter-app.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 say() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
-say "1/5 ducter (the CLI)"
+say "1/5 ducter (the CLI, $ARCH)"
 command -v bun >/dev/null 2>&1 || { echo "Bun is needed: curl -fsSL https://bun.sh/install | bash" >&2; exit 1; }
 (cd "$ROOT" && { bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null; })
-sh "$ROOT/packages/cli/build.sh" "$WORK/cli/ducter"
+CLI_TARGET=""
+CLI_FLAGS="${DUCTER_BUILD_FLAGS:-}"
+if [ "$ARCH" != "$HOST_ARCH" ]; then
+  # Cross-compiling x64 on Apple silicon. The CLI needs the x64 Bun itself, not the arm64 one
+  # running this script.
+  CLI_TARGET="bun-darwin-$ARCH"
+  BUN_TARGET="${DUCTER_BUN_X64:-}"
+  if [ -z "$BUN_TARGET" ]; then
+    BUN_DIR="$WORK/bun-$ARCH"
+    BUN_TGZ="$WORK/bun-$ARCH.tgz"
+    mkdir -p "$BUN_DIR"
+    echo "  downloading Bun $BUN_PIN for darwin-$ARCH"
+    curl -fsSL --retry 2 -o "$BUN_TGZ" \
+      "https://registry.npmjs.org/@oven/bun-darwin-$ARCH/-/bun-darwin-$ARCH-$BUN_PIN.tgz" ||
+      { echo "Couldn't download Bun $BUN_PIN for darwin-$ARCH (set DUCTER_BUN_X64)." >&2; exit 1; }
+    [ "$ARCH" = x64 ] || { echo "Only the x64 build is cross-compiled." >&2; exit 1; }
+    echo "$BUN_X64_TGZ_SHA  $BUN_TGZ" | shasum -a 256 -c - >/dev/null ||
+      { echo "Bun $BUN_PIN for darwin-$ARCH doesn't match its checksum." >&2; exit 1; }
+    tar -xzf "$BUN_TGZ" -C "$BUN_DIR"
+    BUN_TARGET="$BUN_DIR/package/bin/bun"
+  fi
+  chmod +x "$BUN_TARGET" 2>/dev/null || true
+  file "$BUN_TARGET" | grep -q 'x86_64' ||
+    { echo "$BUN_TARGET isn't a darwin-x64 Bun." >&2; exit 1; }
+  CLI_FLAGS="$CLI_FLAGS --compile-executable-path=$BUN_TARGET"
+fi
+DUCTER_TARGET="$CLI_TARGET" DUCTER_BUILD_FLAGS="$CLI_FLAGS" \
+  sh "$ROOT/packages/cli/build.sh" "$WORK/cli/ducter"
 
-say "2/5 the desktop app"
+say "2/5 the desktop app ($ARCH)"
 command -v go >/dev/null 2>&1 || { echo "Go is needed: brew install go" >&2; exit 1; }
-(cd "$ROOT/apps/desktop" && go build -trimpath \
+GOARCH="$([ "$ARCH" = x64 ] && echo amd64 || echo arm64)"
+(cd "$ROOT/apps/desktop" && GOOS=darwin GOARCH="$GOARCH" CGO_ENABLED=0 go build -trimpath \
   -ldflags "-s -w -X github.com/egoist/mygo.production=1 -X main.version=$VERSION -X main.commit=$COMMIT" \
   -o "$WORK/app/$NAME" .)
 
@@ -183,7 +241,21 @@ else
   SIGNED="signed by $(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=Developer ID Application: //p')"
 fi
 codesign --verify --strict --deep "$APP"
-"$APP/Contents/Helpers/ducter" version >/dev/null
+# A wrong slice is the one mistake a build can make that signing and notarizing would happily
+# carry to a friend: say the arch before anyone ships it.
+WANT_ARCH=arm64
+if [ "$ARCH" = x64 ]; then WANT_ARCH=x86_64; fi
+for f in "$APP/Contents/MacOS/$NAME" "$APP/Contents/Helpers/ducter"; do
+  file "$f" | grep -q "$WANT_ARCH" ||
+    { echo "$f isn't $WANT_ARCH (DUCTER_ARCH=$ARCH)." >&2; exit 1; }
+done
+if ! "$APP/Contents/Helpers/ducter" version >/dev/null 2>&1; then
+  if [ "$ARCH" = "$HOST_ARCH" ]; then
+    echo "the CLI doesn't run on this Mac." >&2; exit 1
+  fi
+  # An x64 build on an Apple silicon Mac without Rosetta: the file check above proved its slice.
+  echo "  ($ARCH build: not run on this $HOST_ARCH Mac; its file type was checked)" >&2
+fi
 
 # notarize FILE: submit to Apple's notary service and wait. Returns 1 when no credentials.
 notarize() {
@@ -232,6 +304,11 @@ if [ "$IDENTITY" != - ]; then
   else
     echo "No notarization credentials: signed but not notarized (see the top of $0)." >&2
   fi
+fi
+
+if [ "${DUCTER_NO_DMG:-0}" = 1 ]; then
+  printf '\n  %s\n  %s (%s)\n' "$APP" "$NAME $VERSION" "$COMMIT, $ARCH, $SIGNED"
+  exit 0
 fi
 
 say "5/5 the disk image"

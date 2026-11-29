@@ -127,6 +127,7 @@ func (f *fakeCheck) Copy(src, dst string) error {
 type feed struct {
 	srv     *httptest.Server
 	version string
+	arch    string // the asset the API lists: "arm64" or "x64"
 	image   []byte
 	sums    string // overrides the right listing when set
 	status  int    // the API's answer, when not 200
@@ -141,14 +142,19 @@ func (f *feed) page() string     { return f.srv.URL + "/wey-gu/ducter/releases/l
 func (f *feed) download() string { return f.srv.URL + "/dl" }
 
 func newFeed(t *testing.T, version string, image []byte) *feed {
-	f := &feed{version: version, image: image}
+	return newFeedArch(t, version, image, "arm64")
+}
+
+// newFeedArch serves a release with one Mac image, for arch ("arm64" or "x64").
+func newFeedArch(t *testing.T, version string, image []byte, arch string) *feed {
+	f := &feed{version: version, arch: arch, image: image}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/repos/wey-gu/ducter/releases/latest", func(w http.ResponseWriter, r *http.Request) {
 		if f.status != 0 {
 			w.WriteHeader(f.status)
 			return
 		}
-		name := "Ducter-" + f.version + "-arm64.dmg"
+		name := "Ducter-" + f.version + "-" + f.arch + ".dmg"
 		json.NewEncoder(w).Encode(map[string]any{
 			"tag_name": "v" + f.version, "html_url": f.srv.URL + "/release",
 			"assets": []map[string]any{
@@ -183,7 +189,7 @@ func newFeed(t *testing.T, version string, image []byte) *feed {
 				return
 			}
 			s := sha256.Sum256(f.image)
-			fmt.Fprintf(w, "%x  Ducter-%s-arm64.dmg\n", s, f.version)
+			fmt.Fprintf(w, "%x  Ducter-%s-%s.dmg\n", s, f.version, f.arch)
 			return
 		}
 		w.Write(f.image)
@@ -206,6 +212,12 @@ type world struct {
 // setup: the running app 0.1.0 of team TEAM in a scratch Applications, and
 // a feed offering newVersion built by newTeam.
 func setup(t *testing.T, newVersion, newTeam string, tweak func(app string)) *world {
+	return setupArch(t, "arm64", newVersion, newTeam, tweak)
+}
+
+// setupArch is setup for one Mac CPU: the feed lists that arch's image and the updater is told
+// that arch (the same injection runtime.GOARCH gets on a real Mac).
+func setupArch(t *testing.T, arch, newVersion, newTeam string, tweak func(app string)) *world {
 	t.Helper()
 	root := t.TempDir()
 	w := &world{apps: filepath.Join(root, "Applications"), support: filepath.Join(root, "Support", "updates")}
@@ -219,8 +231,8 @@ func setup(t *testing.T, newVersion, newTeam string, tweak func(app string)) *wo
 	image := []byte("dmg of " + newVersion + " by " + newTeam)
 	s := sha256.Sum256(image)
 	w.check = &fakeCheck{images: map[string]string{hex.EncodeToString(s[:]): img}}
-	w.feed = newFeed(t, newVersion, image)
-	u, err := New(Config{App: w.app, Feed: w.feed.url(), Arch: "arm64", Dir: w.support, Check: w.check})
+	w.feed = newFeedArch(t, newVersion, image, arch)
+	u, err := New(Config{App: w.app, Feed: w.feed.url(), Arch: arch, Dir: w.support, Check: w.check})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,6 +258,50 @@ func TestCheckStagesAVerifiedUpdate(t *testing.T) {
 	u2, err := New(Config{App: w.app, Feed: w.feed.url(), Arch: "arm64", Dir: w.support, Check: w.check})
 	if err != nil || u2.Status().State != Ready || u2.Status().Version != "0.2.0" {
 		t.Fatalf("relaunch: %+v %v", u2.Status(), err)
+	}
+}
+
+func TestAssetArch(t *testing.T) {
+	for _, c := range []struct{ goarch, want string }{
+		{"arm64", "arm64"},
+		{"amd64", "x64"},
+		{"x86_64", "x64"},
+	} {
+		if got := assetArch(c.goarch); got != c.want {
+			t.Errorf("assetArch(%q) = %q, want %q", c.goarch, got, c.want)
+		}
+	}
+}
+
+// An Intel Mac downloads and stages Ducter-<v>-x64.dmg; the feed offers only that name, so an
+// arm64 lookup here would fail rather than fetch the other CPU's app.
+func TestIntelMacStagesTheX64Image(t *testing.T) {
+	w := setupArch(t, "x64", "0.2.0", "TEAM", nil)
+	st := w.u.CheckNow(context.Background())
+	if st.State != Ready || st.Version != "0.2.0" {
+		t.Fatalf("status %+v", st)
+	}
+	staged := filepath.Join(w.apps, ".Ducter.app.update-0.2.0", "Ducter.app")
+	if in, err := ReadInfo(staged); err != nil || in.Version != "0.2.0" {
+		t.Fatalf("staged %v %v", in, err)
+	}
+}
+
+// A release with only the arm64 image says so to an Intel Mac: it never falls back to the other
+// arch's file.
+func TestFetchReleaseNeverTakesTheOtherMac(t *testing.T) {
+	for _, c := range []struct{ feedArch, ask string }{
+		{"arm64", "x64"},
+		{"x64", "arm64"},
+	} {
+		f := newFeedArch(t, "0.2.0", []byte("dmg"), c.feedArch)
+		rel, err := FetchRelease(context.Background(), http.DefaultClient, f.url(), c.ask)
+		if err == nil {
+			t.Fatalf("%s Mac took %+v from a %s-only release", c.ask, rel, c.feedArch)
+		}
+		if !strings.Contains(err.Error(), c.ask) {
+			t.Fatalf("%s Mac: error doesn't name %s: %v", c.ask, c.ask, err)
+		}
 	}
 }
 

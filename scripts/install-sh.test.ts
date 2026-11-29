@@ -15,7 +15,12 @@ const windowsInstaller = readFileSync(join(root, "apps/site/public/install.ps1")
 
 test("release.yml still names the files the installer downloads", () => {
   expect(release).toContain('version="${GITHUB_REF_NAME#v}"'); // tag v<version>
-  expect(release).toContain("Ducter-$VERSION-arm64.dmg");
+  // Both Mac CPUs: the build checks the two DMGs by arch, and the release's sums must list both.
+  expect(release).toContain('dmg="$out/$arch/Ducter-$VERSION-$arch.dmg"');
+  expect(release).toContain('for arch in arm64 x64; do');
+  expect(release).toContain("Ducter-${GITHUB_REF_NAME#v}-${arch}.dmg");
+  expect(readFileSync(join(root, "scripts/make-app.sh"), "utf8")).toContain('DMG="$OUT/$NAME-$VERSION-$ARCH.dmg"');
+  expect(readFileSync(join(root, "scripts/make-app.sh"), "utf8")).toContain('ARCH="${DUCTER_ARCH:-$HOST_ARCH}"');
   expect(release).toContain('name="ducter-$VERSION-linux-$arch"');
   expect(release).toContain('"$RUNNER_TEMP/upload/$name.tar.gz" "$name"'); // one folder per tarball
   expect(release).toMatch(/for arch in arm64 x64; do/);
@@ -41,13 +46,77 @@ test("Linux drops the Mac's --no-cli and forwards the other arguments as they ar
 
 test("install.sh asks for exactly those names", () => {
   expect(installer).toContain("releases/download/v$VERSION");
-  expect(installer).toContain('dmg="Ducter-$VERSION-arm64.dmg"');
+  expect(installer).toContain('dmg="Ducter-$VERSION-$arch.dmg"');
   expect(installer).toContain('name="ducter-$VERSION-linux-$arch"');
   expect(installer).toContain('"$BASE/$name.tar.gz"');
   expect(installer).toContain('"$TMP/$name/install.sh"');
   expect(installer).toContain("SHA256SUMS.txt");
   expect(installer).toMatch(/arch=x64/);
   expect(installer).toMatch(/arch=arm64/);
+});
+
+// D688: Apple silicon or Intel. A Rosetta shell says x86_64 on an Apple silicon Mac, so the
+// real hardware (hw.optional.arm64) decides; an Intel Mac takes the -x64.dmg. The fake curl stops
+// the install at the download, and its URL names the file the script chose.
+describe("Mac arch", () => {
+  const run = (unameM: string, arm64: string) => {
+    const d = mkdtempSync(join(tmpdir(), "ducter-mac-arch-"));
+    try {
+      const fake = join(d, "fake");
+      mkdirSync(fake, { recursive: true });
+      const log = join(d, "curl.log");
+      writeFileSync(join(fake, "uname"), `#!/bin/sh\ncase "\${1:-}" in -s) echo Darwin ;; -m) echo "${unameM}" ;; *) echo Darwin ;; esac\n`, { mode: 0o755 });
+      writeFileSync(join(fake, "sysctl"), `#!/bin/sh\necho "${arm64}"\n`, { mode: 0o755 });
+      writeFileSync(join(fake, "curl"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\nexit 7\n`, { mode: 0o755 });
+      const r = spawnSync("sh", [join(root, "apps/site/public/install.sh")], {
+        env: {
+          HOME: d,
+          PATH: `${fake}:/usr/bin:/bin:/usr/sbin`,
+          DUCTER_VERSION: "9.9.9",
+          DUCTER_DOWNLOAD_BASE: "https://example.invalid",
+          DUCTER_APP_DIR: join(d, "apps"),
+          DUCTER_BIN_DIR: join(d, "bin"),
+          DUCTER_NO_OPEN: "1",
+        },
+        encoding: "utf8",
+      });
+      let calls = "";
+      try {
+        calls = readFileSync(log, "utf8");
+      } catch {}
+      return { status: r.status, out: r.stdout + r.stderr, calls };
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  };
+
+  test("an Apple silicon Mac gets -arm64.dmg", () => {
+    const r = run("arm64", "1");
+    expect(r.status).not.toBe(0);
+    expect(r.calls).toContain("Ducter-9.9.9-arm64.dmg");
+    expect(r.calls).not.toContain("Ducter-9.9.9-x64.dmg");
+  });
+
+  test("a Rosetta shell on Apple silicon still gets -arm64.dmg", () => {
+    const r = run("x86_64", "1");
+    expect(r.status).not.toBe(0);
+    expect(r.calls).toContain("Ducter-9.9.9-arm64.dmg");
+    expect(r.calls).not.toContain("Ducter-9.9.9-x64.dmg");
+  });
+
+  test("an Intel Mac gets -x64.dmg", () => {
+    const r = run("x86_64", "0");
+    expect(r.status).not.toBe(0);
+    expect(r.calls).toContain("Ducter-9.9.9-x64.dmg");
+    expect(r.calls).not.toContain("Ducter-9.9.9-arm64.dmg");
+  });
+
+  test("another CPU says so, and downloads nothing", () => {
+    const r = run("i386", "0");
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("Ducter runs on a Mac with Apple silicon or an Intel chip");
+    expect(r.calls).toBe("");
+  });
 });
 
 // The Mac path links ~/.local/bin/ducter to the app's CLI, with the app's own LinkCLI rules

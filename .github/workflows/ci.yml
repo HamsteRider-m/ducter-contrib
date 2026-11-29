@@ -106,13 +106,16 @@ jobs:
             exit 1
           fi
 
-      - name: go vet (darwin and linux)
+      - name: go vet (darwin arm64 + amd64, and linux)
         run: |
           GOOS=darwin GOARCH=arm64 go vet ./...
+          GOOS=darwin GOARCH=amd64 go vet ./...
           go vet ./...
 
-      - name: go build (darwin/arm64, the app's target)
-        run: go build -trimpath -o /dev/null .
+      - name: go build (darwin/arm64 and darwin/amd64, the app's two targets)
+        run: |
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o /dev/null .
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /dev/null .
 
       # The view tests are most of this job (about 4 of its 5 minutes, one package run serially), so
       # they are split in two (D488): Test[A-K] here with every other package, the rest in go-views

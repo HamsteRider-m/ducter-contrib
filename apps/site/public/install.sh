@@ -14,12 +14,13 @@
 # `ducter`, made when it isn't there, with linger on. Claude Code won't run as root, and a task
 # running as root can change the whole computer. `sh -s -- --as-root` keeps everything as root.
 #
-# Mac (Apple silicon): downloads the signed app from the latest GitHub release, checks its
-# SHA-256 and its notarization, and puts Ducter.app in /Applications. Then it links
-# ~/.local/bin/ducter to the app's own `ducter` command (Contents/Helpers/ducter), as the app's
-# own "Use ducter in Terminal" does: only where there's no `ducter` yet or it's a link into a
+# Mac (Apple silicon or Intel): downloads the signed app for this Mac's CPU from the latest GitHub
+# release, checks its SHA-256 and its notarization, and puts Ducter.app in /Applications. Then it
+# links ~/.local/bin/ducter to the app's own `ducter` command (Contents/Helpers/ducter), as the
+# app's own "Use ducter in Terminal" does: only where there's no `ducter` yet or it's a link into a
 # Ducter.app; any other file or link is left alone. If ~/.local/bin isn't on PATH, it adds one
 # marked block to your shell profile ("# added by Ducter", once; `ducter uninstall --all` removes it).
+# A shell under Rosetta says x86_64 on an Apple silicon Mac; hw.optional.arm64 tells them apart.
 # Linux (x64, arm64): downloads the `ducter` bundle, checks its SHA-256, and runs the bundle's own
 # install.sh (it puts `ducter` in ~/.local/bin); arguments after `sh -s --` go to that script,
 # except the Mac's --no-cli, which is dropped.
@@ -69,8 +70,18 @@ latest() {
   printf '%s' "$v"
 }
 
+# mac_arch: arm64 on Apple silicon (a Rosetta shell says x86_64), x64 on an Intel Mac.
+mac_arch() {
+  m="$(uname -m)"
+  if [ "$m" = arm64 ] || [ "$m" = aarch64 ]; then printf '%s' arm64; return 0; fi
+  if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ]; then printf '%s' arm64; return 0; fi
+  if [ "$m" = x86_64 ] || [ "$m" = amd64 ]; then printf '%s' x64; return 0; fi
+  fail "Ducter runs on a Mac with Apple silicon or an Intel chip (macOS 13 or later); this Mac says $m."
+}
+
 install_mac() {
-  dmg="Ducter-$VERSION-arm64.dmg"
+  arch="$(mac_arch)"
+  dmg="Ducter-$VERSION-$arch.dmg"
   dir="${DUCTER_APP_DIR:-/Applications}"
   dest="$dir/Ducter.app"
 
@@ -305,10 +316,7 @@ main() {
   WORKER=0
   if [ "${1:-}" = worker ]; then worker_args "$@"; WORKER=1; fi
   case "$os" in
-    Darwin)
-      if [ "$(uname -m)" != arm64 ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]; then
-        fail "the Mac app needs Apple silicon (M1 or later). Intel Macs aren't supported yet."
-      fi ;;
+    Darwin) mac_arch >/dev/null ;;
     Linux) ;;
     *) fail "Ducter installs on macOS and Linux; this is $os." ;;
   esac

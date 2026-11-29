@@ -21,8 +21,8 @@ const TESTFLIGHT = "https://testflight.apple.com/join/Z4GvWt7t";
 const oneLine = "curl -fsSL https://ducter.ai/install.sh | sh";
 const serverLine = "curl -fsSL https://ducter.ai/install.sh | sh -s -- --service";
 const agentAsk = "Set up Ducter on my server for me, so my phone and Mac can reach it. Follow the guide at https://ducter.ai/skills/ducter-deploy/SKILL.md";
-const fileLabel = { dmg: "Mac with Apple silicon", linuxX64: "Linux server (Intel or AMD)", linuxArm64: "Linux server (ARM)", apk: "Android" } as const;
-const files = (["dmg", "linuxX64", "linuxArm64", "apk"] as const).flatMap((k) => (a[k] ? [{ k, f: a[k]! }] : []));
+const fileLabel = { dmg: "Mac with Apple silicon", dmgIntel: "Mac with Intel", linuxX64: "Linux server (Intel or AMD)", linuxArm64: "Linux server (ARM)", apk: "Android" } as const;
+const files = (["dmg", "dmgIntel", "linuxX64", "linuxArm64", "apk"] as const).flatMap((k) => (a[k] ? [{ k, f: a[k]! }] : []));
 const title = "Download Ducter";
 const description = "Get Ducter for your Mac or a Linux server, and connect your iPhone, iPad or Android phone. Every download, and what each one needs.";
 const arrow = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v9M4.5 8L8 11.5 11.5 8M3 13.5h10"/></svg>`;
@@ -65,11 +65,14 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
         <p class="body">The app, checked and signed by Apple. It keeps working when you close the window, and keeps itself up to date.</p>
         <div class="dl-pick-acts">
           {a.dmg ? (
-            <a class="btn lg" href={a.dmg.url} data-asset="dmg"><Fragment set:html={arrow} />Download for Mac</a>
+            <a class="btn lg" href={a.dmg.url} data-asset="dmg" data-arch="arm"><Fragment set:html={arrow} />Download for Apple silicon</a>
           ) : (
             <a class="btn lg" href={RELEASES_URL}>See the releases</a>
           )}
-          <span class="dl-meta">For a Mac with Apple silicon (M1 or later), on macOS 12 or later.</span>
+          {a.dmgIntel && (
+            <a class="btn secondary lg" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel"><Fragment set:html={arrow} />Download for Intel</a>
+          )}
+          <span class="dl-meta">For a Mac with Apple silicon or Intel, on macOS 13 or later. Not sure which? Apple menu › About This Mac.</span>
         </div>
         <p class="dl-or">Or paste this into Terminal. It downloads the same app, puts it in Applications and opens it:</p>
         <div class="term short"><button class="btn sm copy" type="button" data-copy={oneLine}>Copy</button><pre><span class="p">$ </span>{oneLine}</pre></div>
@@ -131,11 +134,12 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
         </div>
         <p>The desktop app. Ducter lives here and runs tasks here, with its own Chrome window for the web.</p>
         <div class="dl-acts">
-          {a.dmg ? <a class="btn md" href={a.dmg.url} data-asset="dmg"><Fragment set:html={arrow} />Download for Mac</a> : <a class="btn md" href={RELEASES_URL}>See the releases</a>}
+          {a.dmg ? <a class="btn md" href={a.dmg.url} data-asset="dmg" data-arch="arm"><Fragment set:html={arrow} />Download for Apple silicon</a> : <a class="btn md" href={RELEASES_URL}>See the releases</a>}
+          {a.dmgIntel && <a class="btn secondary md" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel"><Fragment set:html={arrow} />Download for Intel</a>}
         </div>
         <div class="term short"><button class="btn sm copy" type="button" data-copy={oneLine}>Copy</button><pre><span class="p">$ </span>{oneLine}</pre></div>
         <dl class="dl-req">
-          <dt>Needs</dt><dd>A Mac with Apple silicon (M1 or later) and macOS 12 or later. Macs with an Intel chip aren't supported yet.</dd>
+          <dt>Needs</dt><dd>A Mac with Apple silicon or Intel, on macOS 13 or later. Both downloads are the same app, built for each CPU.</dd>
           <dt>Then</dt><dd>Open the download, drag Ducter to Applications and open it. It checks your Mac and opens the conversation. <a href="/docs/getting-started">Getting started</a></dd>
         </dl>
       </li>

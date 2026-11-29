@@ -104,7 +104,7 @@ off everywhere and your partner forgets what it saw; Settings › Partner has th
 
 ### What does it run on?
 
-The app runs on a Mac with Apple silicon (M1 or later). Ducter also runs on a Linux server, which you reach
+The app runs on a Mac (Apple silicon or Intel), macOS 13 or later. Ducter also runs on a Linux server, which you reach
 from your Mac or your phone. A Windows PC can join as a computer that does tasks, natively, with
 Git for Windows; Ducter itself doesn't run on Windows yet. On iPhone and iPad there's one app, in
 public beta through [TestFlight](https://testflight.apple.com/join/Z4GvWt7t). On Android there's the
@@ -398,7 +398,8 @@ Yes, on a Mac: it can use your Mac's apps, apps on a phone of its own, and make 
   background, once you turn on two macOS switches. Anything that sends, pays or deletes waits for
   your Go, and **Stop** ends it at once. See [Tasks in your Mac's apps](devices.md#tasks-in-your-macs-apps).
 - **Apps on a phone:** on an Apple silicon Mac (the one Ducter runs on, or one that does tasks
-  for it), **Use a phone** gives Ducter an Android phone of its own, running on that Mac. You install the apps and sign in yourself; anything that sends,
+  for it), **Use a phone** gives Ducter an Android phone of its own, running on that Mac. Intel Macs
+  get it later. You install the apps and sign in yourself; anything that sends,
   pays or deletes waits for your Go. See [Ducter's phone](devices.md#ducters-phone).
 - **Calls:** through Tuwa, or from your own Android phone and SIM (with a small cable kit and a
   live-voice API key). Every call waits for your **Call**. See

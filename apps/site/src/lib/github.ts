@@ -1,5 +1,5 @@
 // Build-time facts about the GitHub repo, so the page never links to a 404.
-// The download links come from the latest release's assets (the .dmg, the Linux bundles, the
+// The download links come from the latest release's assets (both Mac .dmgs, the Linux bundles, the
 // Android .apk, SHA256SUMS.txt); the fallbacks show only while no release has them. They change on
 // the next deploy. The download page also asks GitHub once in the visitor's browser and moves to a
 // newer release if one came out since (src/scripts/download.ts); if that call fails, these stay.
@@ -18,7 +18,10 @@ export interface Asset {
 
 /** The release assets the download page offers, by what they are (names from release.yml). */
 export interface ReleaseAssets {
+  /** Apple silicon (arm64). */
   dmg: Asset | null;
+  /** Intel Macs (x64). */
+  dmgIntel: Asset | null;
   linuxX64: Asset | null;
   linuxArm64: Asset | null;
   apk: Asset | null;
@@ -40,7 +43,7 @@ export interface RepoFacts {
   assets: ReleaseAssets;
 }
 
-const none: ReleaseAssets = { dmg: null, linuxX64: null, linuxArm64: null, apk: null, sums: null };
+const none: ReleaseAssets = { dmg: null, dmgIntel: null, linuxX64: null, linuxArm64: null, apk: null, sums: null };
 const empty = (isPublic: boolean): RepoFacts => ({ isPublic, dmgUrl: null, apkUrl: null, version: null, publishedAt: null, releaseUrl: null, assets: none });
 
 async function get(url: string, text = false): Promise<any | null> {
@@ -71,7 +74,8 @@ export function pickAssets(list: any[], sums: Map<string, string>): ReleaseAsset
     return a ? { name: a.name, url: a.browser_download_url, size: a.size ?? 0, sha256: sums.get(a.name) ?? null } : null;
   };
   return {
-    dmg: find((n) => n.endsWith("-arm64.dmg") || n.endsWith(".dmg")),
+    dmg: find((n) => n.endsWith("-arm64.dmg")),
+    dmgIntel: find((n) => n.endsWith("-x64.dmg")),
     linuxX64: find((n) => n.endsWith("-linux-x64.tar.gz")),
     linuxArm64: find((n) => n.endsWith("-linux-arm64.tar.gz")),
     apk: find((n) => n.endsWith("-android.apk")),

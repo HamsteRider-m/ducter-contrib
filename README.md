@@ -100,7 +100,7 @@ Only what you turn on. Anything that sends, pays, calls or can't be taken back w
 > **Early preview.** It runs today on a Mac and on a Linux server; the iPhone app is in public beta.
 > Expect rough edges ([what's new](https://ducter.ai/changelog)).
 
-On a Mac with Apple silicon, this installs the signed app and the `ducter` command, and opens it:
+On a Mac (Apple silicon or Intel, macOS 13 or later), this installs the signed app and the `ducter` command, and opens it:
 
 ```sh
 curl -fsSL https://ducter.ai/install.sh | sh

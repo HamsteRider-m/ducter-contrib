@@ -25,7 +25,7 @@ pi and DeepSeek Harness use your DeepSeek account.
 
 ## The Mac app
 
-It runs on a Mac with Apple silicon (M1 or later). Paste this into Terminal:
+It runs on a Mac (Apple silicon or Intel), macOS 13 or later. Paste this into Terminal:
 
 ```sh
 curl -fsSL https://ducter.ai/install.sh | sh
@@ -38,7 +38,8 @@ password only if your account can't write to Applications.
 
 ### Or download it yourself
 
-Download `Ducter-<version>-arm64.dmg` from the
+Download `Ducter-<version>-arm64.dmg` for Apple silicon or
+`Ducter-<version>-x64.dmg` for Intel from the
 [latest release on GitHub](https://github.com/wey-gu/ducter/releases/latest). It's signed and
 notarized, so macOS asks only once whether to open an app from the Internet; choose **Open**.
 Open the `.dmg`, drag **Ducter** onto **Applications**, and open it from there.
@@ -55,7 +56,9 @@ git clone https://github.com/wey-gu/ducter && cd ducter
 scripts/make-app.sh        # makes dist/Ducter.app and a .dmg
 ```
 
-The `.dmg` can go to anyone with an Apple silicon Mac (AirDrop, a link, a USB stick). They
+The `.dmg` is for this Mac's CPU. For an Intel Mac, build the Intel app on an Apple silicon Mac
+with `DUCTER_ARCH=x64 scripts/make-app.sh dist-intel` (it makes `Ducter-<version>-x64.dmg`).
+It can go to anyone with a Mac of that CPU, macOS 13 or later (AirDrop, a link, a USB stick). They
 need no build tools. Without an Apple Developer ID the app isn't notarized, so macOS
 needs one extra step the first time: see
 [Ducter can't be opened](troubleshooting.md#ducter-not-opened).

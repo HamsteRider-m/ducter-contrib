@@ -154,7 +154,7 @@ what to do:
 | The code was already used | Choose **New code** and paste the new line. |
 | That computer can't reach your Ducter | It only needs to reach your Ducter's address, outbound. Run the check the card shows on that computer (`curl -sS -m 10 <address>/health`); if it fails, that computer's network or firewall is in the way. |
 | `curl: not found` | Install curl (on Debian or Ubuntu: `sudo apt install curl`) and paste the line again. |
-| This computer isn't supported | Ducter runs on Linux (Intel, AMD or ARM), on a Mac with Apple silicon (M1 or later), and on Windows 10/11 (x64). |
+| This computer isn't supported | Ducter runs on Linux (Intel, AMD or ARM), on a Mac (Apple silicon or Intel, macOS 13 or later), and on Windows 10/11 (x64). |
 
 To take a computer back, open its card in **Your devices** and choose **Disconnect**.
 

@@ -11,3 +11,13 @@ export function detect(ua: string, platform: string, touchPoints: number): { os:
   if (/Linux|X11/i.test(platform + ua)) return { os: "linux", ipad: false };
   return { os: "mac", ipad: false };
 }
+
+/** A Mac's CPU, when the browser will say (Chromium's high-entropy architecture). Safari's UA says
+ *  "Intel Mac OS X" on every Mac, so it is never read for this: both downloads stay on the page. */
+export type MacArch = "arm" | "intel" | "unknown";
+export function detectMacArch(ua: string, platform: string, architecture?: string): MacArch {
+  if (!/Mac/i.test(platform) && !/Macintosh/.test(ua)) return "unknown";
+  if (architecture === "arm" || architecture === "arm64") return "arm";
+  if (architecture === "x86" || architecture === "x86_64") return "intel";
+  return "unknown";
+}

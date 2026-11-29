@@ -3,16 +3,18 @@ name: Release
 # On a v* tag (v0.1.0, v0.2.0-beta.1, …), builds and ships everything:
 #
 #   meta      the tag's version must equal packages/cli/package.json's (the app reads it there)
-#   macos     Ducter.app + DMG via scripts/make-app.sh: Developer ID signed, notarized with the
-#             App Store Connect API key, stapled, checked by spctl (make-app.sh does all of it)
+#   macos     Ducter.app + DMG via scripts/make-app.sh, twice: arm64 and x64. Both are Developer
+#             ID signed, notarized with the App Store Connect API key, stapled, and checked by
+#             spctl (make-app.sh does all of it). The x64 app is cross-compiled on the arm64 runner
+#             (the Go app is pure Go; the CLI uses the pinned darwin-x64 Bun).
 #   linux     linux-arm64 and linux-x64 bundles via scripts/install.sh --linux, as tarballs
 #   android   the Android app (apps/android) as Ducter-<version>-android.apk, signed with the
 #             release key from secrets; skipped, with a warning, while ANDROID_KEYSTORE_BASE64
 #             isn't set (design/release/android.md). The app updates itself from this file.
 #   ios       the iPhone app (apps/ios) to TestFlight; skipped, with a notice, while apps/ios
 #             isn't on the tagged commit or its secrets aren't set. Never blocks the release.
-#   release   one GitHub Release: DMG, tarballs, SHA256SUMS.txt, notes from CHANGELOG.md or the
-#             commits since the previous tag. Drafted first, published once every file is up.
+#   release   one GitHub Release: both DMGs, tarballs, SHA256SUMS.txt, notes from CHANGELOG.md or
+#             the commits since the previous tag. Drafted first, published once every file is up.
 #             Tags with a "-" (v0.2.0-beta.1) are marked pre-release.
 #
 # Secrets (names as con's; scripts/ci/setup-github-secrets.sh sets them): see design/release/README.md.
@@ -61,10 +63,10 @@ jobs:
           } >>"$GITHUB_OUTPUT"
 
   macos:
-    name: macOS app (signed, notarized)
+    name: macOS apps (signed, notarized; arm64 and x64)
     needs: meta
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
 
@@ -97,7 +99,7 @@ jobs:
           grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::APPLE_NOTARY_API_KEY_BASE64 is not a base64 .p8"; exit 1; }
           echo "APPLE_NOTARY_KEY_PATH=$key" >>"$GITHUB_ENV"
 
-      - name: Build, sign, notarize, staple (scripts/make-app.sh)
+      - name: Build, sign, notarize, staple (scripts/make-app.sh, arm64 then x64)
         env:
           DUCTER_SIGN_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           DUCTER_REQUIRE_NOTARIZATION: "1"
@@ -106,22 +108,29 @@ jobs:
         run: |
           set -eu
           [ -n "$DUCTER_SIGN_IDENTITY" ] || { echo "::error::APPLE_SIGNING_IDENTITY is not set"; exit 1; }
-          scripts/make-app.sh "$RUNNER_TEMP/out"
+          scripts/make-app.sh "$RUNNER_TEMP/out/arm64"
+          DUCTER_ARCH=x64 scripts/make-app.sh "$RUNNER_TEMP/out/x64"
 
-      - name: Check the artifact
+      - name: Check the artifacts
         env:
           VERSION: ${{ needs.meta.outputs.version }}
         run: |
           set -eu
           out="$RUNNER_TEMP/out"
-          dmg="$out/Ducter-$VERSION-arm64.dmg"
-          test -f "$dmg"
-          # make-app.sh already ran spctl and stapler; say it again in this job's log, from the DMG.
-          spctl -a -t open --context context:primary-signature -v "$dmg"
-          xcrun stapler validate "$dmg"
-          codesign -dv --verbose=2 "$out/Ducter.app" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Runtime)'
-          mkdir -p "$RUNNER_TEMP/upload"
-          cp "$dmg" "$RUNNER_TEMP/upload/"
+          for arch in arm64 x64; do
+            dmg="$out/$arch/Ducter-$VERSION-$arch.dmg"
+            test -f "$dmg"
+            # make-app.sh already ran spctl and stapler; say it again in this job's log, from the DMG.
+            spctl -a -t open --context context:primary-signature -v "$dmg"
+            xcrun stapler validate "$dmg"
+            codesign -dv --verbose=2 "$out/$arch/Ducter.app" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Runtime|Format)'
+            want=arm64
+            if [ "$arch" = x64 ]; then want=x86_64; fi
+            file "$out/$arch/Ducter.app/Contents/MacOS/Ducter" | grep -q "$want"
+            file "$out/$arch/Ducter.app/Contents/Helpers/ducter" | grep -q "$want"
+            mkdir -p "$RUNNER_TEMP/upload"
+            cp "$dmg" "$RUNNER_TEMP/upload/"
+          done
 
       - uses: actions/upload-artifact@v5
         with:
@@ -329,9 +338,12 @@ jobs:
           set -eu
           (cd assets && sha256sum -- * >SHA256SUMS.txt && cat SHA256SUMS.txt)
           # The app's updater (apps/desktop/internal/update) reads this release through the API
-          # and needs exactly these names: Ducter-<version>-arm64.dmg, listed in SHA256SUMS.txt.
-          grep -q "  Ducter-${GITHUB_REF_NAME#v}-arm64.dmg\$" assets/SHA256SUMS.txt ||
-            { echo "::error::SHA256SUMS.txt doesn't list Ducter-${GITHUB_REF_NAME#v}-arm64.dmg (the updater needs it)"; exit 1; }
+          # and needs exactly these names, one per Mac CPU: Ducter-<version>-arm64.dmg and
+          # Ducter-<version>-x64.dmg, listed in SHA256SUMS.txt.
+          for arch in arm64 x64; do
+            grep -q "  Ducter-${GITHUB_REF_NAME#v}-${arch}.dmg\$" assets/SHA256SUMS.txt ||
+              { echo "::error::SHA256SUMS.txt doesn't list Ducter-${GITHUB_REF_NAME#v}-${arch}.dmg (the updater needs it)"; exit 1; }
+          done
           scripts/ci/release-notes.sh "$GITHUB_REF_NAME" >"$RUNNER_TEMP/notes.md"
           # D172: the cards' what's new comes only from this block (zh and en); without it they show none.
           grep -q '<!-- whats-new' "$RUNNER_TEMP/notes.md" ||
@@ -341,7 +353,7 @@ jobs:
 
           ## Install
 
-          - **Mac:** open the \`.dmg\` and drag Ducter to Applications.
+          - **Mac:** Apple silicon: \`Ducter-$v-arm64.dmg\`; Intel: \`Ducter-$v-x64.dmg\`. Open yours and drag Ducter to Applications.
           - **Android:** on the phone, open \`Ducter-$v-android.apk\` and allow the install once;
             after that the app updates itself from here.
           - **Linux server:** take the tarball for \`uname -m\` (aarch64 → arm64, x86_64 → x64), e.g.
