@@ -10,7 +10,7 @@ import { A } from "./app.ts";
 import { title, type DecisionState } from "./store.ts";
 import { Btn, DangerButton, Facts, How, Seg, Toggle } from "./controls.tsx";
 import { ago } from "./format.ts";
-import { Waiting } from "./set-grid.tsx";
+import { Group, GRow, Waiting } from "./set-grid.tsx";
 import { TABLES } from "./i18n.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -401,9 +401,9 @@ export function AutofillSettings() {
         </div>
       </section>
 
-      <section class="set">
-        <h3>{t("af.uses")}</h3>
-        {f.uses.length ? (
+      {f.uses.length ? (
+        <section class="set">
+          <h3>{t("af.uses")}</h3>
           <ul class="af-uses">
             {f.uses.slice(0, 30).map((u, i) => (
               <li key={i} class={u.what === "declined" ? "no" : undefined}>
@@ -416,10 +416,17 @@ export function AutofillSettings() {
               </li>
             ))}
           </ul>
-        ) : (
-          <div class="small sub">{t("af.uses.none")}</div>
-        )}
-      </section>
+        </section>
+      ) : (
+        // D697: an empty list is a card, not a heading and a note left on the paper; its one row says
+        // what will be kept there (D582's "an empty list is left out with its heading").
+        <section class="set">
+          <h3>{t("af.uses")}</h3>
+          <Group label={t("af.uses")}>
+            <GRow title={t("af.uses.none.title")} line={t("af.uses.none.line")} />
+          </Group>
+        </section>
+      )}
     </>
   );
 }

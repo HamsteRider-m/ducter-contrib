@@ -109,6 +109,9 @@ describe("Settings' brief (D469)", () => {
     expect(h.paneSay("devices")).toBe("我在 Hetzner Server 上运行，一直开着；这个窗口是你看我的地方。");
     expect(h.paneSay("memory")).toBe("我们聊过的我都记着；连上 Nowledge Mem，你的偏好、定下的事就能一直记得，你别的 AI 也用得上。");
     A.mem = { state: "connected", noted: [] } as any;
+    // D-: connected but not read yet says only that; a glance with something in it says the page's line.
+    expect(h.paneSay("memory")).toBe("Nowledge Mem 连上了。");
+    A.mem = { state: "connected", noted: [], glance: { about: [{ id: "m1", title: "统一用假时钟" }] } } as any;
     expect(h.paneSay("memory")).toBe("你说过的偏好、定下的事，我都记在 Nowledge Mem 里；随时能看，也能让我忘掉。");
     expect(h.paneSay("partner")).toBe("");
     A.L = strings("en");
@@ -174,17 +177,16 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.send = (f: any) => void sent.push(f);
     const needs = h.setNeeds();
     const memp = needs.find((n) => n.key.startsWith("memp:"))!;
-    expect(memp.go).toBe("更新");
-    expect(memp.fix?.kind).toBe("memp");
+    // D-: one 更新 per act: the need opens the pane, whose row carries the update.
+    expect(memp.go).toBe("去看看");
+    expect(memp.row).toBe(true);
+    expect(memp.fix).toBeUndefined();
     const upd = needs.find((n) => n.key === "update")!;
     expect(upd.fix).toEqual({ kind: "update", label: upd.go });
-    // The tap only opens the ask; the frame goes when the ask's own OK is pressed (MemAsk, as the pane).
     const s = src("settings-home.tsx");
-    const at = s.indexOf("const press = () => {");
-    const press = s.slice(at, s.indexOf("return (", at));
-    expect(press).toContain("setAsking(true)");
-    expect(press).not.toContain("installMem");
-    expect(src("mem-plugin.tsx")).toMatch(/label=\{w\.ok\}[^\n]*A\.installMem/);
+    expect(s).toContain('t("need.go.look")');
+    expect(s).toContain("if (n.row) return go(n.page);");
+    expect(s).not.toContain('n.fix?.kind === "memp"');
     expect(sent).toEqual([]);
     // D569: a computer that is asleep, or one with no AI signed in, is no need (nothing claims 去更新);
     // its row on Memory says why.
@@ -203,11 +205,12 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.updateAll = undefined as any;
     expect(memCant(haswell as any)).toBe("");
     const n = h.setNeeds().find((x) => x.key === "memp:w1:claude-code")!;
-    expect(n).toMatchObject({ go: "更新", page: "memory", fix: { kind: "memp" } });
+    expect(n).toMatchObject({ go: "去看看", page: "memory", row: true });
+    expect(n.fix).toBeUndefined();
     expect(memCant({ ...haswell, state: "unreachable" } as any)).toBe("away");
     expect(memCant({ ...haswell, harnesses: [agent("claude-code", { loggedIn: false })] } as any)).toBe("no_agent");
-    // The pane's head carries the same fix where the need is said.
-    expect(src("settings-home.tsx")).toMatch(/n\.fix\?\.kind === "memp" \?[\s\S]{0,200}<NeedLine/);
+    // On its own page the need is the sentence alone; the row below carries the one 更新.
+    expect(src("settings-home.tsx")).not.toMatch(/n\.fix\?\.kind === "memp"/);
   });
 
   test("D552: two computers' notices say which; a tap reads 更新中 at once, sends once; it clears when the check says updated", async () => {

@@ -144,7 +144,7 @@ var zhIA = Table{
 	"settings.look.mode.light":    "浅色",
 	"settings.look.mode.dark":     "深色",
 	"settings.menubar":            "在菜单栏显示",
-	"settings.menubar.help":       "有事要你定时，旁边有个小点。",
+	"settings.menubar.help":       "有事要你定的时候，旁边有个小点。",
 	"settings.lang.title":         "界面语言",
 	"settings.lang.auto":          "跟随系统",
 	"settings.lang.zh":            "中文",

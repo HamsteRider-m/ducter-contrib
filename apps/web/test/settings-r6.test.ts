@@ -24,7 +24,7 @@ describe("Settings after D589 (D618)", () => {
   test("a phone row keeps ~160 of words before keeping a control beside them", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 520px)"), css.indexOf("/* ---------- D279"));
     expect(phone).toMatch(/\.chat-row \.grow \{[^}]*min-width: 12rem;/);
-    expect(phone).toMatch(/\.chat-head:not\(:has\(> \.switch\.bare\)\) > \.grow \{[^}]*min-width: 12rem;/);
+    expect(phone).toMatch(/\.chat-head:not\(:has\(> \.switch\.bare\)\) > \.grow \{[^}]*min-width: 10rem;/);
   });
 
   test("To-do sources' two choices share one column", () => {

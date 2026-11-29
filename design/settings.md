@@ -1559,3 +1559,57 @@ looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sh
 `.shots/market/mac/` (1000 and 1400). **Left:** the rail's clay is an interim (`todo.md`); a look's
 shape and motion aren't drawn on its card until the clients overlay them.
 
+
+## Every pane, one pass at 0.1.111 (D697)
+
+The standing ask again, and the first pass that shot **both** a fresh home (`demo-first.ts
+DEMO_STAGE=nobrain`) and the author's real shape (`demo-settings-real.ts DEMO_PARTNERS=1
+DEMO_NEEDS=1`: four partners, three agents, Mem connected, accounts, three chat apps) on both
+clients: Mac 1180 at 2x (zh light, zh dark, en light), web 390 and 1180 at 2x (the same three plus
+zh dark at both widths), cropped to the pane and split where taller than the review limit. The
+ranked per-pane critique and every crop name are in `.shots/setpass/critique.md`; the before and
+after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule it leaves:
+
+- **One update per act.** A Nowledge Mem plugin's update is a need on Overview that opens Memory
+  (**去看看 / Take a look**) and one **更新 / Update** on its row there; a pane's head never repeats
+  the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
+  `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
+- **An empty page says what it is for and the one way on.** Import with nothing brought in is a
+  group (**可以带进来的 / What can come in**) with the page's clay, one line and **去插件 /
+  Plugins**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
+  its search until there is something to find.
+- **A head never contradicts its page.** A connected Mem with nothing kept says **Nowledge Mem
+  连上了；我还没记下什么…** instead of **我都记在 Nowledge Mem 里**; a Partner row with no usable
+  agent says **想事情用 {agent} 还没登录 / Thinks with {agent}, not signed in** with the off coin.
+- **One baseline across a grid.** A plugin card's plain line holds two lines' height, so the trust
+  tag, the touches line and the foot line up across a row (web `.plug-does`, Mac `doesbox`).
+- **A short state keeps its control beside it at 390.** The head row's word floor is 10rem (about
+  160, D468's rule), not 12rem, so OOMOL's **再试一次 / Try again** is on the title line and the row
+  is its neighbours' height.
+- **One clause, once.** The Notifications note no longer repeats its chosen option; the auto-update
+  note no longer restates the rows; the Agent messaging switch foot lost its third clause; the
+  To-do add row is **Obsidian 库…** under **还能加上**; a card's line is **Wey Gu，08/29 到期**, not
+  **Wey Gu 的银行卡，…**; the quota line is **留了 10% 回你的消息**, and Look and sound's menu-bar line is **有事要你定的时候，旁边有个小点。**.
+- **The setup steps stay short.** The Mem account step, the missing tool and the unseen app are one
+  clause each; the sign-up link and Copy carry the how.
+- **A connected Mem says where it lives (D691, D697).** The done line is **已连上 Nowledge Mem Cloud
+  / Connected to Nowledge Mem Cloud** for a cloud Mem, the server's host for the person's own
+  server, **已连上，在 {home} 上** for a local app, and **已连上 / Connected** when no `where` is
+  known — never a guessed home. The nmem step's fact follows the same rule.
+- **The 拿不定 row is one phrase at 390 (D697).** Its title is **{n} 处 Nowledge Mem 拿不定 /
+  {n} things Nowledge Mem can't settle** (number first); the shared `act-under` puts **看看 / Look**
+  under the words at a phone's width, so the title never breaks mid-phrase, and en keeps
+  **Nowledge Mem** whole.
+
+Left, with reasons: the two count links on To-do sources (D357 made both counts links); the
+Accounts fault said in the head and on the row (D475's shape); About's top **更新** and a computer
+row's **更新** (two scopes); the web pane's **关闭** under **‹ 设置** (two exits); the look preview's
+**详情 ›**; the Pebble swatch strip on the Mac; Where it runs' worker cards without **待命**; the
+Mem note's accent pebble (D295's `PebbleTile`, not a status dot) and the own-number **即将推出**
+(the shared `Tag`). Each wants its own structural decision.
+
+Tests: web `settings-pass-276.test.ts` (9), `mem-setup-d664.test.ts` (a case each for cloud, the
+person's own server, local and no `where`), `mem-check`, `mem-remote-277`, `d469`, `setfind`,
+`settings-r6`; Mac `setpass_test.go` (5), `TestMemSetupNamesWhereMemLives`, `todos_test.go`; the
+review set 78 pass / 0 fail, the earlier settings set 287 / 0, `internal/views` touched set. Shots:
+`.shots/setpass/{before,after}` and the critique.

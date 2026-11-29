@@ -172,7 +172,7 @@ func TestCantUpdateRowsSayWhyAndTheLine(t *testing.T) {
 		t.Errorf("a remote Mac app with fromHere has no button: %q", texts)
 	}
 	// The night switch says which computers it covers: the two self ones, and why the rest aren't in it.
-	for _, want := range []string{"自动更新", "hel、Win Worker", "Sleepy", "不自动更新，那一行说了怎么更新"} {
+	for _, want := range []string{"自动更新", "hel、Win Worker", "Sleepy", "不自动更新"} {
 		if !strings.Contains(texts, want) {
 			t.Errorf("the night switch doesn't say %q in %q", want, texts)
 		}

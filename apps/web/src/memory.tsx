@@ -295,7 +295,7 @@ function MemAbout() {
           <Btn kind="text" size="sm" chev label={t("mem.about.ask", name)} onClick={() => A.askAboutMe(t("mem.about.ask.words"))} />
         </div>
       )}
-      <MemFind />
+      {(groups.length > 0 || !!A.memQuery) && <MemFind />}
       {A.memQuery ? (
         <Group class={`mem-g${found?.ok && bareList(found.items) ? " bare" : ""}`} label={t("mem.find.title")}>
           {!found ? (
@@ -422,7 +422,7 @@ function MemCheckSec() {
     <section class="set mem-sec mem-check-sec">
       <Group class="mem-g" label={t("mem.check.title")}>
         {n > 0 ? (
-          <GRow tile={<PebbleTile />} title={keepClauses(n === 1 ? t("mem.check.unsure.one") : t("mem.check.unsure", n))} line={t("mem.check.line")}>
+          <GRow cls="act-under" tile={<PebbleTile />} title={keepClauses(n === 1 ? t("mem.check.unsure.one") : t("mem.check.unsure", n))} line={t("mem.check.line")}>
             <Btn kind="text" size="sm" chev expanded={open} label={t(open ? "mem.check.fold" : "mem.check.look")} about={t("mem.check.title")} onClick={() => setOpen(!open)} />
           </GRow>
         ) : (

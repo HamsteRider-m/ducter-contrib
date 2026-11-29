@@ -54,6 +54,21 @@ func (a *App) brainModelLabel(harness, id string) string {
 func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo) {
 	t := a.T
 	b := a.thinksOf(p)
+	// D697: with no agent signed in the row cannot claim one; it says the agent set and that it
+	// can't think yet (the head above already says the pane has no usable agent).
+	if a.noBrain() {
+		if b == nil || b.Harness == "" {
+			uiText(c, a.L.T("partners.thinks.none")).FontSize(t.SM).TextColor(t.InkMuted).MaxLines(2)
+			return
+		}
+		ui.Row(c.Key("thinks:" + p.ID)).Gap(t.S2).AlignItems(ui.Start).MinWidth(0).Children(func() {
+			if bmp := theme.Clay(coinArt(b.Harness, true)); bmp != nil {
+				ui.Image(c, bmp).Size(18, 18).Shrink(0).AccessHidden(true)
+			}
+			a.facts(c, t.SM, t.InkSoft, a.L.T("partners.thinks.with", harnessName(b.Harness)), a.L.T("partners.thinks.notsigned"))
+		})
+		return
+	}
 	if b == nil {
 		uiText(c, a.L.T("partners.thinks.same", a.defaultName())).FontSize(t.SM).TextColor(t.InkMuted).MaxLines(2)
 		return

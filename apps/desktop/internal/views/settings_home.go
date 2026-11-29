@@ -31,6 +31,9 @@ type setNeed struct {
 	// plugin's update (its in-place ask first), or Update all.
 	dv *protocol.DeviceView
 	h  protocol.DeviceHarness
+	// D697: the fix is the row on the page itself (a Mem plugin's 更新 on Memory); here the need is
+	// the sentence and the way there, never a second button doing the same update.
+	row bool
 }
 
 // setNeeds is everything on Settings that needs the person, most blocking first.
@@ -104,7 +107,7 @@ func (a *App) setNeeds() []setNeed {
 		if len(comps) > 1 || !r.dv.Home { // D569: a computer not the home is always named (haswell, not hel)
 			text = a.L.T("need.memplug.on", harnessName(r.h.Harness), a.deviceNameIn(r.dv))
 		}
-		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("memp.btn.update"), tab: TabMemory, dv: r.dv, h: r.h})
+		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("need.go.look"), tab: TabMemory, dv: r.dv, h: r.h, row: true})
 	}
 	if n, running := a.updatesWaiting(); n > 0 && !running {
 		s := a.L.T("need.update.one")
@@ -185,6 +188,15 @@ func (a *App) paneSay(tab, lede string) string {
 		}
 		switch memPhase(a.S.Settings.Memory, a.S.Mem, a.S.Bridge) {
 		case "on":
+			// D697: until the glance is here, the page says only that Mem is connected; then what is
+			// true of the list (kept, or nothing yet).
+			m := a.S.Mem
+			if m == nil || m.Glance == nil {
+				return a.L.T("say.memory.connected")
+			}
+			if len(m.Glance.About) == 0 && len(m.Noted) == 0 {
+				return a.L.T("say.memory.empty")
+			}
 			return a.L.T("say.memory.on")
 		case "off":
 			return a.L.T("say.memory.off")
@@ -380,8 +392,13 @@ func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 						uiText(c.Key("need:"+n.key), keepClauses(autospace(n.text))).FontSize(t.MD).FontWeight(600).LineHeight(a.leading(1.55)).TextColor(t.NeedsYou.Ink)
 						continue
 					}
-					// D569: a plugin's update is done here, where its need is said (as on
-					// Overview), never a page below; asked in place under it.
+					// D697: a need on its own page is the sentence alone; the fix is the row below it
+					// (Accounts' 连不上, Memory's plugin update), never two buttons for one act.
+					if tab == TabMemory && n.row {
+						// D697: the sentence stays; the row below carries the one 更新.
+						uiText(c.Key("need:"+n.key), keepClauses(autospace(n.text))).FontSize(t.MD).FontWeight(600).LineHeight(a.leading(1.55)).TextColor(t.NeedsYou.Ink)
+						continue
+					}
 					ui.Row(c.Key("need:" + n.key)).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
 						uiText(c.Key("t"), keepClauses(autospace(n.text))).FontSize(t.MD).FontWeight(600).LineHeight(a.leading(1.55)).TextColor(t.NeedsYou.Ink).Shrink(1).MinWidth(0)
 						a.needFix(c, n)
@@ -406,6 +423,13 @@ func (a *App) needFix(c *ui.Context, n setNeed) {
 		key := "need:" + n.dv.ID + ":" + n.h.Harness // its ask opens here, not under the pane's row
 		if busy != "" && memCant(n.dv) == "" {
 			a.busyButton(c, busy, n.text, t.ControlSM, t.Bg)
+			return
+		}
+		if n.row {
+			// D697: one 更新 on Memory (its row); here the way there.
+			if a.buttonFor(c, n.goLabel, n.text, btnSecondary, t.ControlSM, t.Bg) {
+				a.openTab(TabMemory)
+			}
 			return
 		}
 		if action != "" && memCant(n.dv) == "" {

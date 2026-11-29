@@ -194,17 +194,31 @@ func (a *App) importsPanel(c *ui.Context) {
 	for _, s := range v.Sources {
 		a.importGroup(c, s)
 	}
+	// D697: with nothing brought in the pane is one card that says what can come in and the one way
+	// there (Plugins), never a bare sentence on the paper with the rest of the window empty.
+	if len(v.Sources) == 0 {
+		a.group(c, "imports-empty", a.L.T("imports.empty.title"), "", func() {
+			a.tileRow(c, "imports-plugins", a.clayTile(c, "wait_file", false), a.L.T("imports.empty.what"), a.L.T("imports.empty.line"), func() {
+				if a.buttonFor(c, a.L.T("imports.more.plugins.go"), a.L.T("imports.empty.title"), btnSecondary, t.ControlSM, t.Bg) {
+					a.openTab(TabPlugins)
+				}
+			})
+		})
+	}
 	// Said under the sources, where it happened; never a toast (D666).
 	if a.imports.notice != "" {
 		uiText(c.Key("import-notice"), a.imports.notice).FontSize(a.T.SM).LineHeight(a.leading(1.5)).TextColor(a.T.InkMuted).Padding(0, a.T.S5).Role(ui.RoleStatus)
 	}
-	// D678 (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins.
-	ui.Row(c.Key("imports-more")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, t.S5).Children(func() {
-		uiText(c.Key("words"), a.L.T("imports.more.plugins")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
-		if a.quietLink(c, "imports-more-go", a.L.T("imports.more.plugins.go"), a.L.T("imports.more.plugins.go")) {
-			a.openTab(TabPlugins)
-		}
-	})
+	// D678 (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins; the
+	// empty card above already says the way there.
+	if len(v.Sources) > 0 {
+		ui.Row(c.Key("imports-more")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, t.S5).Children(func() {
+			uiText(c.Key("words"), a.L.T("imports.more.plugins")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+			if a.quietLink(c, "imports-more-go", a.L.T("imports.more.plugins.go"), a.L.T("imports.more.plugins.go")) {
+				a.openTab(TabPlugins)
+			}
+		})
+	}
 }
 
 // importStateWords is the row's state: how many, brought in when, what's new, or why not.

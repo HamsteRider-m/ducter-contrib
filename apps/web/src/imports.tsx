@@ -14,7 +14,7 @@ import { words } from "@ducter/protocol/src/lang.ts";
 import { A } from "./app.ts";
 import { BrandTile } from "./brand.tsx";
 import { AddRow, Btn, DangerButton, Field, MoreButton, TextLink, Toggle } from "./controls.tsx";
-import { Waiting } from "./set-grid.tsx";
+import { Group, GRow, Tile, Waiting } from "./set-grid.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -479,6 +479,7 @@ export function ImportSettings() {
   }, [A.S.welcomed]);
   const f = IM.frame;
   if (!f) return <Waiting text={t("imports.state.looking")} />;
+  const goPlugins = () => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed());
   return (
     <section class="set imports">
       {/* D666: the head (PaneSays) says what was brought in; what is true of the whole pane is its note. */}
@@ -486,16 +487,31 @@ export function ImportSettings() {
       {f.sources.map((r) => (
         <ImportRow key={r.id} r={r} />
       ))}
+      {!f.sources.length && (
+        // D697: with nothing brought in the pane is one card that says what can come in and the one
+        // way there (Plugins), never a bare sentence on the paper with ~1,200 below it.
+        <section class="set">
+          <h3>{t("imports.empty.title")}</h3>
+          <Group class="imports" label={t("imports.empty.title")}>
+            <GRow tile={<Tile art="app/art/wait_file.webp" />} title={t("imports.empty.what")} line={t("imports.empty.line")}>
+              <Btn kind="secondary" size="sm" label={t("imports.more.plugins.go")} onClick={goPlugins} />
+            </GRow>
+          </Group>
+        </section>
+      )}
       {IM.notice && (
         <p class="small muted import-notice" role="status">
           {IM.notice}
         </p>
       )}
-      {/* D678 (D677 part 4): what can be brought in, and the repositories, live in Plugins now. */}
-      <p class="g-note import-to-plugins">
-        <span>{t("imports.more.plugins")}</span>
-        <TextLink label={t("imports.more.plugins.go")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />
-      </p>
+      {/* D678 (D677 part 4): what can be brought in, and the repositories, live in Plugins now;
+          the empty card above already says the way there. */}
+      {f.sources.length > 0 && (
+        <p class="g-note import-to-plugins">
+          <span>{t("imports.more.plugins")}</span>
+          <TextLink label={t("imports.more.plugins.go")} onClick={goPlugins} />
+        </p>
+      )}
     </section>
   );
 }

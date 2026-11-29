@@ -1,0 +1,82 @@
+// The 0.1.111 Settings pass (D697): an empty Import pane that explains, the empty use list
+// as a card, one update per act for a Mem plugin, a partner row that cannot claim a signed-out
+// agent, plugin cards that share their rows, and the copy that said the same thing twice.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf8");
+const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
+const zh = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf8");
+
+describe("Settings, one pass (0.1.111)", () => {
+  test("Import with nothing brought in is a card that says what can come in and the way there", () => {
+    const s = src("imports.tsx");
+    expect(s).toContain('t("imports.empty.title")');
+    expect(s).toContain('t("imports.empty.line")');
+    expect(s).toContain("{f.sources.length > 0 && (");
+    const t = src("i18n-imports.ts");
+    for (const k of ["imports.empty.title", "imports.empty.line"]) {
+      expect(t).toContain(`"${k}"`);
+    }
+  });
+
+  test("the saved things' empty use list is a card with its heading, not a note on the paper", () => {
+    const s = src("autofill.tsx");
+    expect(s).toContain('<h3>{t("af.uses")}</h3>');
+    expect(s).toContain('t("af.uses.none.title")');
+    expect(s).not.toContain('<div class="small sub">{t("af.uses.none")}</div>');
+  });
+
+  test("a Mem plugin's update is one act: the need opens Memory, whose row carries 更新", () => {
+    const s = src("settings-home.tsx");
+    expect(s).toContain("row: true");
+    expect(s).toContain('t("need.go.look")');
+    expect(s).toContain("if (n.row) return go(n.page);");
+    expect(s).not.toContain('n.fix?.kind === "memp"');
+    expect(src("i18n-settings.ts")).toContain('"need.go.look"');
+  });
+
+  test("a connected Mem with nothing kept does not say it kept everything", () => {
+    expect(src("settings-home.tsx")).toContain('t("say.memory.empty")');
+    const t = src("i18n-settings.ts");
+    expect(t).toContain('"say.memory.empty"');
+  });
+
+  test("a partner row with no usable agent says so, with the agent's off coin", () => {
+    const s = src("partners.tsx");
+    expect(s).toContain("noBrain()");
+    expect(s).toContain('t("partners.thinks.notsigned")');
+    expect(s).toContain("off");
+    const t = src("i18n-partners.ts");
+    expect(t).toContain('"partners.thinks.none"');
+    expect(t).toContain('"partners.thinks.notsigned"');
+  });
+
+  test("plugin cards share their inner rows across a grid", () => {
+    expect(css).toMatch(/\.plug-does \{[^}]*min-height: calc\(2 \* 1\.4em\);/);
+  });
+
+  test("the copy that said the same thing twice is shorter in both languages", () => {
+    const t = src("i18n.ts");
+    expect(t).not.toContain("早上一起说，最多 3 条");
+    expect(t).not.toMatch(/"settings\.versions\.night\.quiet": "免打扰时段（%s 到 %s）里，没事时/);
+    expect(t).not.toContain("那一行说了怎么更新");
+    expect(src("i18n-autofill.ts")).not.toContain("%s 的银行卡，%s 到期");
+    expect(src("i18n-todos.ts")).not.toContain("加上一个 Obsidian 库");
+  });
+
+  test("the unsure Mem row gives its words the whole line at 390", () => {
+    expect(src("memory.tsx")).toContain('cls="act-under"');
+    expect(css).toMatch(/\.mem-g \.chat-row\.act-under \{ flex-wrap: wrap; \}/);
+  });
+
+  test("the Mac keeps the same keys and words", () => {
+    const go = (f: string) => readFileSync(join(import.meta.dir, "../../desktop/internal/i18n", f), "utf8");
+    expect(go("imports.go")).toContain('"imports.empty.title"');
+    expect(go("autofill.go")).toContain('"af.uses.none.title"');
+    expect(go("settings_home.go")).toContain('"say.memory.empty"');
+    expect(go("partners.go")).toContain('"partners.thinks.notsigned"');
+    expect(go("memory.go")).toContain('"peers.switch.on"');
+  });
+});

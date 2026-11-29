@@ -12859,7 +12859,9 @@ button.chip-file {
   }
   .chat-head:not(:has(> .switch.bare)) > .grow {
     flex: 1 1 11rem;
-    min-width: 12rem;
+    /* D-: a head row with a short state (OOMOL 连不上 with its 再试一次) keeps its control beside
+       the words at 390; 10rem is the same about-160 floor every other row uses. */
+    min-width: 10rem;
   }
 }
 
@@ -27589,6 +27591,9 @@ button.fd-link,
 }
 .plug-does {
   margin: 0;
+  /* D-: one line and two-line descriptions keep the same block, so the trust tag, the touches
+     line and the foot share one baseline across a row of cards. */
+  min-height: calc(2 * 1.4em);
   font-size: var(--sm);
   line-height: 1.4;
   color: var(--ink-soft);

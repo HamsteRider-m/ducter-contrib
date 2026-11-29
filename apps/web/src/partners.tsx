@@ -21,6 +21,7 @@ import { phoneNow } from "./wide.ts";
 import { currentSplit } from "./fold.ts";
 import { harnessName, modelName } from "./format.ts";
 import { Select } from "./menu.tsx";
+import { noBrain } from "./partner-story.tsx";
 import { IS_APPLE } from "./keys-label.ts";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -50,6 +51,17 @@ function thinksOf(p: PartnerInfo): Brain | undefined {
 /** D536: the line under a partner's name: its agent's coin, the agent, its model and effort, each its own fact; else the same as the default's. */
 function ThinksLine({ p }: { p: PartnerInfo }) {
   const b = thinksOf(p);
+  // D697: with no agent signed in the row cannot claim one; it says the agent set and that it can't
+  // think yet, in the same facts (the head above already says the pane has no usable agent).
+  if (noBrain()) {
+    if (!b?.harness) return <small class="partner-thinks same">{t("partners.thinks.none")}</small>;
+    return (
+      <small class="partner-thinks">
+        <Coin harness={b.harness} size={18} off />
+        <Facts items={[t("partners.thinks.with", harnessName(b.harness)), t("partners.thinks.notsigned")]} />
+      </small>
+    );
+  }
   if (!b) return <small class="partner-thinks same">{t("partners.thinks.same", A.defaultName())}</small>;
   const m = b.model ? (brainModels(b.harness).find((x) => x.id === b.model)?.label ?? modelName(b.model)) : undefined;
   return (

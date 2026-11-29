@@ -34,6 +34,7 @@ test("a to-do row's size pill gives way to a line that already says it (pile and
 test("the Agent messaging pane: a state row's long fix drops under its words on a phone", () => {
   const css = src("static/app.css");
   expect(css).toMatch(/\.mem-g \.chat-row\.act-under \{ flex-wrap: wrap; \}/);
-  // D582: and Nowledge Mem's count and its agents' row on Memory; D583: and 了解 Nowledge Mem.
-  expect((src("src/memory.tsx").match(/cls="act-under"/g) ?? []).length).toBe(6);
+  // D582: and Nowledge Mem's count and its agents' row on Memory; D583: and 了解 Nowledge Mem;
+  // D697: and the 拿不定 row, whose title needs the whole line at 390.
+  expect((src("src/memory.tsx").match(/cls="act-under"/g) ?? []).length).toBe(7);
 });

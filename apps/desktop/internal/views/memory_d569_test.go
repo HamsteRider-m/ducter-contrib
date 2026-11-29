@@ -84,7 +84,7 @@ func TestD569UpdateFromAnyComputer(t *testing.T) {
 		for _, n := range app.setNeeds() {
 			keys = append(keys, n.key+">"+n.goLabel)
 		}
-		if fmt.Sprint(keys) != fmt.Sprintf("[memp:w-haswell:claude-code>%s]", L.T("memp.btn.update")) {
+		if fmt.Sprint(keys) != fmt.Sprintf("[memp:w-haswell:claude-code>%s]", L.T("need.go.look")) {
 			t.Fatalf("%s: needs %v (Mem's asks must never be one)", lang, keys)
 		}
 		app.openTab(TabMemory)
@@ -94,9 +94,13 @@ func TestD569UpdateFromAnyComputer(t *testing.T) {
 			tt.Frame()
 		}
 		need := L.T("need.memplug.on", "Claude Code", "haswell")
-		head, ok := tt.Find(spoken(L, L.T("memp.btn.update"), need))
+		// D697: the head is the sentence alone; the row below carries the one 更新.
+		head, ok := tt.Find(need)
 		if !ok {
-			t.Fatalf("%s: no 更新 in Memory's head: %q", lang, tt.Texts())
+			t.Fatalf("%s: no plugin need in Memory's head: %q", lang, tt.Texts())
+		}
+		if _, ok := tt.Find(spoken(L, L.T("memp.btn.update"), need)); ok {
+			t.Fatalf("%s: two 更新 for one plugin: %q", lang, tt.Texts())
 		}
 		row, ok := tt.Find(spoken(L, L.T("memp.btn.update"), spoken(L, "Claude Code", "haswell", "Nowledge Mem")))
 		if !ok {

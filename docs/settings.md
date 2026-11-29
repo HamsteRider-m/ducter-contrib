@@ -72,12 +72,12 @@ partner runs on, or you have more than one), updates ready), your partner raises
 says so first, and gives you a button that takes you to where you fix it. When all is well it simply
 says **All's well. I'm right here.**
 
-Where it can be done safely right there, the button does it: a newer Nowledge Mem for one of your
-AI agents asks you first, in place, then updates it on that computer (any AI signed in there does
-it); the **Memory** page carries the same **Update** right under the line that says so. When the app
+Updates ready start with one tap, right there. A newer Nowledge Mem for one of your AI agents opens
+**Memory**, where the row asks you first and then updates it on that computer (any AI signed in
+there does it); the page's head is the same line, and the row carries the one **Update**. When the app
 is closed, **Remembered** on Overview says **Nowledge Mem isn't open**, never **Not connected yet**,
-and a connection problem on Agent messaging is named here too, with a way to that page. Updates ready
-start with one tap, as in **Devices**. What Nowledge Mem itself isn't sure about never asks for your
+and a connection problem on Agent messaging is named here too, with a way to that page. What
+Nowledge Mem itself isn't sure about never asks for your
 attention here; it waits quietly on the **Memory** page.
 
 Under it, **Your computers and phones** shows each computer, phone and tablet as a little clay
@@ -258,7 +258,11 @@ each switch with one thin line and its time, such as **Continued on Codex** at 2
 
 ## Memory
 
-What your partner remembers about you has its own section, **Memory**.
+What your partner remembers about you has its own section, **Memory**. When Nowledge Mem is
+connected and nothing has been kept yet, the page says so (**Nowledge Mem is connected; I
+haven't kept anything yet**) and the search waits until there is something to find. The
+**Nowledge Mem** row says where it lives: **Nowledge Mem Cloud**, your own server, or this
+computer.
 
 - At the top, **{name} remembers you**, how much it noted this week, and the **Remember things**
   switch. Its tasks use memory too, through your Nowledge Mem plugin. Off, it neither recalls nor
