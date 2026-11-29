@@ -438,7 +438,7 @@ test("choose: multi-computer browser refusal summarizes real blockers without ra
   expect(r.none).toContain("Antigravity: it can't work on web pages");
   expect(r.none).toContain("Use it for tasks is off");
   expect(r.none).not.toContain("can't do what this task needs there");
-  expect(r.none).not.toMatch(/\b(not_installed|signed_out|no_model|off)\b/);
+  expect(r.none).not.toMatch(/:\s*(not_installed|signed_out|no_model|off|reserve)\b/);
   for (const gone of ["Claude Code", "Cursor", "Devin CLI", "Kimi Code CLI", "OpenCode", "Dim", "Codex"]) expect(r.none).not.toContain(gone);
   expect(r.none.split("Antigravity")).toHaveLength(2);
 });

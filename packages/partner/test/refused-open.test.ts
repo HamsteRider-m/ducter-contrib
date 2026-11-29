@@ -102,6 +102,7 @@ test("batched turn with two tasks keeps each jobId separate and still flushes fa
     s.say("On it: soak b");
     await Bun.sleep(5);
     await fc.callTool("task_open", { title: "soak b", brief: "b" });
+    s.say("Task opened.");
     s.end();
   });
   fr.bindCards(fc.cards);
@@ -126,4 +127,5 @@ test("batched turn with two tasks keeps each jobId separate and still flushes fa
   expect(failed).toHaveLength(1);
   expect(failed[0]!.body).toMatchObject({ jobId: ackA.jobId, state: "failed" });
   expect((failed[0]!.body as { text: string }).text).toStartWith("soak a: ");
+  expect(ch.filter((e) => e.kind === "ai_msg")).toHaveLength(0);
 });

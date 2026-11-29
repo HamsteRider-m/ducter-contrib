@@ -382,14 +382,64 @@ export function pinProblem(harness: string, b: CandidateBlock): string {
   return `${harnessName(harness)} can't take this task: ${BLOCK_WORDS[b]}. Pick another AI agent, or fix that first.`;
 }
 
+function activeBlocked<T extends { blocked?: CandidateBlock }>(rows: T[]): T[] {
+  return rows.filter((r) => r.blocked !== "not_installed" && r.blocked !== "signed_out" && r.blocked !== "no_model");
+}
+
+function blockReason(blocked?: CandidateBlock): string {
+  return blocked ? BLOCK_WORDS[blocked] : "can't do what this task needs there";
+}
+
 /** D353: the computer the user named has no agent that can take the task (none signed in there, or each one blocked). */
 export function devicePinProblem(c: Pick<Computer, "name">, rows: { harness: string; blocked?: CandidateBlock }[]): string {
-  const signedIn = rows.some((r) => r.blocked !== "not_installed" && r.blocked !== "signed_out" && r.blocked !== "no_model");
+  const active = activeBlocked(rows);
+  const signedIn = active.length > 0;
   const why = signedIn
-    ? [...new Map(rows.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => `${harnessName(h)}: ${b ? BLOCK_WORDS[b] : "can't do what this task needs there"}`).join(", ")
+    ? [...new Map(active.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => `${harnessName(h)}: ${blockReason(b)}`).join("; ")
     : "no AI agent is signed in there yet";
   const fix = signedIn ? "fix that" : `sign in an AI agent on ${c.name} (for example run claude or codex in a terminal there)`;
   return `${c.name} can't take this task: ${why}. No task was opened. Tell the user in one line: ${fix} and ask again, or say to do it on another computer.`;
+}
+
+const AGENT_WIDE_BLOCKS = new Set<CandidateBlock>(["no_web", "no_draw", "ruled_out"]);
+
+export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
+  const { rows: all, multi } = rank(inp);
+  const uniq: Row[] = [];
+  const seen = new Set<string>();
+  for (const r of all) {
+    const k = `${r.comp.id}\0${r.harness}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      uniq.push(r);
+    }
+  }
+  const installed = uniq.filter((r) => r.blocked !== "not_installed");
+  if (!installed.length) {
+    return "no AI agent can take this task right now (no AI agent is installed yet). Tell the user in one line and offer what would make one available.";
+  }
+  const active = activeBlocked(installed);
+  if (!active.length) {
+    return "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.";
+  }
+  const groups = new Map<string, { harness: string; blocked?: CandidateBlock; devices: string[] }>();
+  for (const r of active) {
+    const k = `${r.harness}\0${r.blocked ?? ""}`;
+    let g = groups.get(k);
+    if (!g) {
+      g = { harness: r.harness, blocked: r.blocked, devices: [] };
+      groups.set(k, g);
+    }
+    if (r.comp.name && !g.devices.includes(r.comp.name)) g.devices.push(r.comp.name);
+  }
+  const why = [...groups.values()]
+    .map(({ harness, blocked, devices }) => {
+      const reason = blockReason(blocked);
+      const where = multi && devices.length && (!blocked || !AGENT_WIDE_BLOCKS.has(blocked)) ? ` on ${devices.join(", ")}` : "";
+      return `${harnessName(harness)}${where}: ${reason}`;
+    })
+    .join("; ");
+  return `no AI agent can take this task right now (${why}). Tell the user in one line and offer what would make one available.`;
 }
 
 /**
