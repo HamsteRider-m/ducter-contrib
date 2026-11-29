@@ -288,6 +288,11 @@ func brandOf(service string) string {
 		return "telegram"
 	case strings.HasPrefix(service, "feishu") || strings.HasPrefix(service, "lark"):
 		return "feishu"
+	// D687 (research/252): the oo connector services, so Accounts gains the same marks.
+	case strings.HasPrefix(service, "dingtalk"):
+		return "dingtalk"
+	case service == "wecom_bot" || strings.HasPrefix(service, "wecom"):
+		return "wecom"
 	}
 	return ""
 }

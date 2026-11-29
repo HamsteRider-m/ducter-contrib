@@ -17,6 +17,9 @@
 //  - D622, Feishu / Lark (design/channels.md §14): the person's own Custom App over the open
 //    platform's long connection; a direct chat only, no buttons or files, a typed 好 / 先等等 for a
 //    card, and an edit for the status line.
+//  - D687, DingTalk and WeCom (research/252): the same "two pastes" shape — DingTalk's
+//    internal-app bot over Stream, WeCom's smart bot over its long connection; direct chats only,
+//    no buttons or edits, a typed 好 / 先等等 for a card.
 //  - D516, several partners: one thread per chat app carries them all. The bot is the default
 //    partner's; with several partners every partner's words lead with its name. The person's words
 //    go to the partner whose message they reply to, else the one named at their start (an address,
@@ -36,6 +39,8 @@ import { logUserMessage, type ReplyDecisions } from "../reply.ts";
 import { cutPoints } from "./format.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { ChannelError, type BotInfo, type Channel, type InMessage, type InTap, type OutButton, type Trouble } from "./port.ts";
+import { createDingtalk } from "./dingtalk.ts";
+import { createWecom } from "./wecom.ts";
 import { createFeishu, feishuAppLink, type FeishuDomain } from "./feishu.ts";
 import { createSlack, faceUrl, isSlackAppToken, isSlackBotToken, slackAppLink, slackManifest } from "./slack.ts";
 import { openChannelStore, THREADS_KEPT, type ChannelRec, type ChannelStore, type ChannelThread } from "./store.ts";
@@ -141,6 +146,10 @@ export interface ChannelDeps {
   wechat?: { login?: WechatLogin; api?: string; pollGapMs?: number };
   /** D622, tests: Feishu's open platform and long connection against a fake. */
   feishu?: { base?: string; fetch?: typeof fetch; WebSocket?: typeof WebSocket; backoffMs?: number; pingMs?: number };
+  /** D687, tests: DingTalk's OpenAPI and stream against a fake. */
+  dingtalk?: { base?: string; fetch?: typeof fetch; WebSocket?: typeof WebSocket; backoffMs?: number };
+  /** D687, tests: WeCom's long connection against a fake. */
+  wecom?: { url?: string; WebSocket?: typeof WebSocket; backoffMs?: number; pingMs?: number; sendWindowMs?: number; sendsPerWindow?: number };
 }
 
 export interface Channels {
@@ -915,7 +924,7 @@ export function createChannels(deps: ChannelDeps): Channels {
   };
   for (const e of log.read({ stream: "channel", kinds: ["user_msg"], limit: 500 })) {
     const id = (e.body as Bodies["user_msg"]).clientId;
-    if (id && /^(telegram|slack|feishu|wechat):/.test(id)) remember(id);
+    if (id && /^(telegram|slack|feishu|dingtalk|wecom|wechat):/.test(id)) remember(id);
   }
 
   /** D531: why the person's words were taken or dropped, at info level (never the words or who). */
@@ -947,9 +956,10 @@ export function createChannels(deps: ChannelDeps): Channels {
     if (!acc) {
       // Not linked yet: only a live code links, and a wrong one gets silence.
       if (m.forwarded || !store.redeem(kind, m.text, m.from.id)) return note(kind, "ignored: not linked yet, and no live code");
-      // Feishu has no name in the message event (and no contact scope is asked for): the card says
-      // 和你的飞书连着 / Linked to your Feishu instead of inventing one.
-      store.patch(kind, { linked: { id: m.from.id, chat: m.chat, name: m.from.name || (kind === "feishu" ? "" : m.from.id), at: new Date(clock.now()).toISOString() } });
+      // Feishu and WeCom carry no name in the message event (and no contact scope is asked for):
+      // the card says 和你的飞书连着 / Linked to your WeCom instead of inventing one. DingTalk
+      // gives the sender's name (senderNick), so its line is 和 {name} 连着 / Linked to {name}.
+      store.patch(kind, { linked: { id: m.from.id, chat: m.chat, name: m.from.name || (kind === "feishu" || kind === "wecom" ? "" : m.from.id), at: new Date(clock.now()).toISOString() } });
       store.setLastRoute(kind);
       changed();
       note(kind, "linked");
@@ -1078,9 +1088,13 @@ export function createChannels(deps: ChannelDeps): Channels {
         ? createTelegram({ token: rec.token, offset: () => store.get("telegram")?.offset, setOffset: (n) => store.patch("telegram", { offset: n }) })
         : kind === "feishu"
           ? createFeishu({ appId: rec.appId ?? "", appSecret: rec.token, domain: rec.domain ?? "feishu", ...(deps.feishu ?? {}) })
-          : kind === "wechat"
-            ? createWechat({ token: rec.token, ...(rec.base ? { base: rec.base } : {}), botId: rec.bot?.id ?? "", state: () => wechatState(store), save: (p) => store.patch("wechat", p) })
-            : createSlack({ botToken: rec.token, appToken: rec.appToken ?? "" });
+          : kind === "dingtalk"
+            ? createDingtalk({ clientId: rec.appId ?? "", clientSecret: rec.token, robotCode: rec.robotCode, onRobotCode: (code) => store.patch("dingtalk", { robotCode: code }), ...(deps.dingtalk ?? {}) })
+            : kind === "wecom"
+              ? createWecom({ botId: rec.appId ?? "", secret: rec.token, ...(deps.wecom ?? {}) })
+              : kind === "wechat"
+                ? createWechat({ token: rec.token, ...(rec.base ? { base: rec.base } : {}), botId: rec.bot?.id ?? "", state: () => wechatState(store), save: (p) => store.patch("wechat", p) })
+                : createSlack({ botToken: rec.token, appToken: rec.appToken ?? "" });
 
   const bring = async (kind: ChannelKind, rec: ChannelRec): Promise<BotInfo> => {
     live.get(kind)?.ch.stop();
@@ -1122,16 +1136,27 @@ export function createChannels(deps: ChannelDeps): Channels {
     view,
     frame: () => ({ t: "channels", channels: view(), slackManifest: slackManifest(deps.personaName()) }),
     async connect(kind, t) {
-      if (kind === "feishu") {
+      // D687, one branch for the "two pastes" apps (Feishu D622, DingTalk, WeCom): what
+      // differs is the validator, Feishu's console choice, and which fields survive a same-bot
+      // reconnect (DingTalk also keeps its learnt robotCode).
+      if (kind === "feishu" || kind === "dingtalk" || kind === "wecom") {
         const appId = t.appId?.trim() ?? "";
         const appSecret = t.appSecret?.trim() ?? "";
         const domain: FeishuDomain = t.domain === "lark" ? "lark" : "feishu";
-        if (!/^cli_[A-Za-z0-9]{6,}$/.test(appId) || appSecret.length < 6) return { ok: false, reason: "token" };
+        const valid =
+          kind === "feishu"
+            ? /^cli_[A-Za-z0-9]{6,}$/.test(appId) && appSecret.length >= 6
+            : kind === "dingtalk"
+              ? /^[A-Za-z0-9_-]{6,64}$/.test(appId) && appSecret.length >= 16
+              : appId.length >= 6 && appSecret.length >= 6;
+        if (!valid) return { ok: false, reason: "token" };
         const before = store.get(kind);
-        const rec: ChannelRec = { token: appSecret, appId, domain };
+        const rec: ChannelRec = kind === "feishu" ? { token: appSecret, appId, domain } : { token: appSecret, appId };
         try {
           const bot = await bring(kind, rec);
-          const same = before?.appId === appId && before?.domain === domain && before?.bot?.id === bot.id;
+          // The same app (or bot) again keeps its linked account and its place in the thread;
+          // Feishu's console choice is part of the app, DingTalk's robotCode follows its bot.
+          const same = before?.appId === appId && before?.bot?.id === bot.id && (kind !== "feishu" || before?.domain === domain);
           store.set(kind, {
             ...rec,
             bot: { id: bot.id, name: bot.name, ...(bot.appId ? { appId: bot.appId } : {}) },
@@ -1139,6 +1164,7 @@ export function createChannels(deps: ChannelDeps): Channels {
             ...(same && before?.strangerAt ? { strangerAt: before.strangerAt } : {}),
             ...(same && before?.hinted ? { hinted: before.hinted } : {}),
             ...(same && before?.with ? { with: before.with } : {}),
+            ...(same && kind === "dingtalk" && before?.robotCode ? { robotCode: before.robotCode } : {}),
           });
           if (!same) withOf.delete(kind), heardIn.delete(kind);
           changed();

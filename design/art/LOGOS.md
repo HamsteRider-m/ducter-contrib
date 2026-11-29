@@ -61,6 +61,8 @@ dark, as the owners' own light and dark marks (GitHub, OOMOL, Tuwa's t, Cursor, 
 |---|---|---|
 | Telegram | Simple Icons 13.21.0 (CC0), split into the circle and the plane | Telegram's blue gradient `#2AABEE` → `#229ED9`, the plane white |
 | 飞书 / Lark (D686, Chat apps and Accounts) | the product's own 256 px favicon (feishu.cn; larksuite.com's is the same mark), traced to three paths, the set's 24 viewBox | Feishu blue `#3370FF`, its teal `#00D6B9`, its navy `#133C9A` |
+| 钉钉 / DingTalk (D687, research/252; Chat apps and Accounts) | the product's own 444 px favicon (dingtalk.com), traced to two paths, the set's 24 viewBox | DingTalk blue `#005FFF`, the wing white |
+| 企业微信 / WeCom (D687, research/252; Chat apps and Accounts) | the product's own 120 px share logo (work.weixin.qq.com; its favicon is the same mark), traced to four paths, the set's 24 viewBox | WeCom blue `#0082EF`, its green `#2CB800`, its yellow `#FFCC00`, its orange `#FB6500` |
 | Slack | Simple Icons, its eight pieces | the four Slack colours (slack.com media kit) |
 | Messages (iMessage) | Simple Icons, split into the square and the bubble | Apple's system green `#34C759`, the bubble white |
 | WeChat | Simple Icons | WeChat green `#07C160` |
@@ -77,9 +79,11 @@ dark, as the owners' own light and dark marks (GitHub, OOMOL, Tuwa's t, Cursor, 
 | Zed, Raycast | Simple Icons | `#084CCF`, `#FF6363` |
 | Nowledge Mem | its macOS app icon (`/Applications/Nowledge Mem.app`), cropped to the icon, 128 px for the Mac, 120 px WebP for the web | as shipped |
 
-飞书 / Lark is the one traced mark: its own 256 px favicon (the product's mark, not a redraw)
-became three paths in the set's 24, in the mark's own three colours; no official vector path was
-published in the sets this repo uses (D686).
+飞书 / Lark, DingTalk and WeCom are the traced marks: each product's own favicon (the product's
+mark, not a redraw) became a few paths in the set's 24, in the mark's own colours; no official
+vector path was published in the sets this repo uses (D686; research/252 traces DingTalk's 444 px
+favicon and WeCom's 120 px share logo the same way, with no look-alike when the trace isn't
+faithful — a letter tile remains the fallback).
 
 The SVGs live in `apps/web/src/brand/` (the one source; each file names where its paths came
 from) and are copied byte for byte to `apps/desktop/internal/theme/art/brand/`

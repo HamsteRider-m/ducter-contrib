@@ -408,7 +408,7 @@ export interface CoreOptions {
   /** D458 test seam: a fake Mem the offers read (the partner sets the real one with setMemLook). */
   memLook?: MemLookPort;
   /** D276 test seams for 聊天软件 / Chat apps: the adapters against fake servers, the outbox's sleep. */
-  channels?: Pick<ChannelDeps, "make" | "sleep" | "gapMs" | "openUrl" | "wechat">;
+  channels?: Pick<ChannelDeps, "make" | "sleep" | "gapMs" | "openUrl" | "wechat" | "dingtalk" | "wecom">;
 }
 
 export interface Core extends CoreApi {
@@ -1305,6 +1305,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     ...(opts.channels?.sleep ? { sleep: opts.channels.sleep } : {}),
     ...(opts.channels?.gapMs !== undefined ? { gapMs: opts.channels.gapMs } : {}),
     ...(opts.channels?.wechat ? { wechat: opts.channels.wechat } : {}),
+    ...(opts.channels?.dingtalk ? { dingtalk: opts.channels.dingtalk } : {}),
+    ...(opts.channels?.wecom ? { wecom: opts.channels.wecom } : {}),
   });
   const early: LogEvent[] = []; // triggers that arrive before the partner is wired
   const trigger = (e: LogEvent) => {

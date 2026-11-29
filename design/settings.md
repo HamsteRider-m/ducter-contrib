@@ -15,7 +15,7 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 伙伴 / Partner | H (which AI agent, which model, who does tasks); C renames it | "Is it on the smart one? Is it using up my limit?" | It is itself, on the model they chose, and they can see what is left in plain sentences | The partner's face and name at the top; one line where it lives and what it thinks with, as a phrase (住在这台 Mac 上，用 Claude Code 的 Opus 想事情) |
 | 通知 / Notifications | C and F: "will it bother me at night?" | Unsure when it will interrupt | Quiet hours and the default wait are set, and the partner says in one line what that means | Notifications on, quiet hours 23:00–08:00 offered with one switch |
 | 账号 / Accounts | C most (what it may read; whether it may call); F next | A wall of rows each saying the same green word | Calm: the place says how it reads, a row speaks only when it differs; flipping a switch gets one word back from the partner | The one tap (oo) or the add row; nothing read until they say yes |
-| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark), H (Slack, Feishu) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and its privacy line until pressed (D365); then its steps as rows; nothing connected until they paste a key |
+| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and its privacy line until pressed (D365); then its steps as rows; nothing connected until they paste a key |
 | 密码和银行卡 / Passwords & cards (D336) | C booking travel | Unsure what it can see, and what "autofill" even keeps | Each saved thing is a row with its mark; what it can and cannot read said once | Its list line says what it is for and where it is kept (登录、付款、填地址时用，锁着存在你的电脑上); three add rows, one per kind; the uses section says none yet |
 | 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (each a live preview tile), then the light/dark, language and sound groups |
 | 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The lede and the looks as plugin rows, each with its consent card and 删掉这个主题 |
@@ -1091,6 +1091,61 @@ nothing but a direct message.
   the first handshake, the ack under load, the text edit's 20 times, the applink on desktop and
   phone, Lark's English labels). Owed: group @-mentions, threads, pictures/files, card buttons, a
   per-partner app. See `channels.md` §14 and `todo.md`.
+
+## DingTalk and WeCom, the fifth and sixth chat apps (D687, research/252)
+
+**Who.** A person whose team lives in DingTalk or WeCom and has it open all day; the developer whose
+work is handed over there; the fresh user who has never made a work app. **Before:** the partner is
+only in Ducter. **After:** 顺滑, one more contact in the app the team already uses; 放心, nobody else
+can talk to it, it sends nothing as them, and there is no public address to open.
+
+- **The cards.** Two groups in the chat apps grid after Feishu (Telegram, Slack, Feishu / Lark,
+  DingTalk, WeCom, WeChat, iMessage), in the same D283/D365 shape: the app's own traced mark on the
+  small white clay tile (`design/art/LOGOS.md`), its name **钉钉 / DingTalk** and **企业微信 /
+  WeCom**, one line of how it stands, the steps as numbered rows, and the group's one primary at the
+  right of its last line. Both use one table-driven `twoPaste` setup (`channels.tsx` web,
+  `chats.go` Mac: `TWO_PASTE` / `twoPastes`), since their flow is Slack's with two fields instead of
+  a manifest and a domain.
+- **DingTalk's steps** (`channels.tsx` `TwoPasteSetup`; `views/chats.go` `twoPastes["dingtalk"]`):
+  1. open the developer console (`https://open-dev.dingtalk.com`), choose the organization, create an
+     app under **应用开发 / App Development**; the aside says an admin's developer access, or a team
+     of one's own, is the way in;
+  2. **机器人与消息推送 / Bot & Message Push**: turn on the bot, choose **Stream 模式 / Stream mode**,
+     publish it;
+  3. **权限管理 / Permissions**: `qyapi_robot_sendmsg`, a mono chip;
+  4. **版本管理与发布 / Version Management & Release**: publish a version with the person in its
+     visibility;
+  5. **应用信息 / App Info**: paste **Client ID** and **Client Secret**.
+- **WeCom's steps**: 1. in the WeCom app, **工作台 › 智能机器人 / Workbench › Smart bots**: create a
+  bot, **手动创建 / Create manually** if an AI page opens first, then **API 模式创建 / Create in API
+  mode** (the aside: an admin can do it in the console under **安全与管理 › 管理工具 ›
+  智能机器人**); 2. name it and add the person to **可见范围 / Visible to**; 3. **API 配置 / API
+  settings**: **使用长连接 / Use a long connection**; 4. paste **Bot ID** and **Secret**.
+- **The test.** **连上 / Connect** checks the key and the transport before it says connected: for
+  DingTalk the access token, then `gateway/connections/open` for the bot topic; for WeCom the socket's
+  `aibot_subscribe`. A refusal of the key is **token**; DingTalk's missing bot, permission or
+  published version is **cant_connect · setup** with the steps still open and its own line
+  (**应用还没设置好：检查机器人是不是 Stream 模式、权限和版本都发布了。/ The app isn't set up yet:
+  check that the bot uses Stream mode and that the permission and version are published.**). WeCom's
+  other readers are **cant_connect · conflict** with the existing line and **Connect** again.
+- **The pair.** **获得口令 / Get a code**, then the code is sent to the bot: DingTalk has no applink,
+  so the card says where to find it and offers no Open button; WeCom says where the bot is in
+  **通讯录 / Contacts**. Linked: **和 {name} 连着 / Linked to {name}** with DingTalk's
+  `senderNick`, **和你的企业微信连着 / Linked to your WeCom** for WeCom (its callback has no name).
+  **换个账号 / Switch account** and **断开 {app} / Disconnect {app}** are the other apps' quiet
+  actions, the disconnect asking in place.
+- **The states.** off (resting row), starting, unlinked (the code), linked, cant_connect · token |
+  network | setup (DingTalk) | conflict (WeCom); the once-a-day stranger line; the state line
+  **在 {bot} 等你 / Waiting for you at {bot}** falls back to the app's name because neither bot's own
+  name is fetched.
+- **Words** are in both tables (D292): `chats.dingtalk`, `chats.dt.*`, `chats.bad.setup.dt`,
+  `chats.wecom`, `chats.wc.*`; the Mac's `internal/i18n/channels.go` has the same keys, and
+  `setfind.ts` / `setfind.go` find both by name in either language. The product-model glossary has
+  the new words.
+- **Shots.** `.shots/cnchats/`: web 390 and 1180 and Mac 1000 and 1400, zh and en, light and dark,
+  the resting rows, the setup steps, and connected, plus 2× crops of the two cards; `.shots/dingtalk/`
+  and `.shots/wecom/` keep the per-app sets.
+- **Not verified:** any real organization, app or bot; see `channels.md` §15–§16 and `todo.md`.
 
 ## The web pass (D644, 2026-11-27)
 

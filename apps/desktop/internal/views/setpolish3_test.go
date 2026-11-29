@@ -38,6 +38,22 @@ func TestFeishuAndLarkHaveTheirMark(t *testing.T) {
 	}
 }
 
+// D687 (research/252): the two new apps have their own traced marks, on Chat apps and Accounts.
+func TestDingTalkAndWeComHaveTheirMarks(t *testing.T) {
+	if got := brandOf("dingtalk"); got != "dingtalk" {
+		t.Fatalf("dingtalk brand: %q", got)
+	}
+	if got := brandOf("wecom_bot"); got != "wecom" {
+		t.Fatalf("wecom brand: %q", got)
+	}
+	if theme.Brand("dingtalk") == nil {
+		t.Fatal("the DingTalk mark does not parse")
+	}
+	if theme.Brand("wecom") == nil {
+		t.Fatal("the WeCom mark does not parse")
+	}
+}
+
 func setPolish3Tester(t *testing.T, lang i18n.Lang, w int, seed func(t *testing.T, app *App), tab string) (*App, *ui.Tester) {
 	t.Helper()
 	app, _ := iaApp(t, lang)

@@ -3058,7 +3058,7 @@ export function createWsHandler(deps: WsDeps) {
           ws.data.channels = true;
           return send(ws, channelsFrame(ws));
         }
-        const kind = f.kind === "slack" ? "slack" : f.kind === "telegram" ? "telegram" : f.kind === "feishu" ? "feishu" : f.kind === "wechat" ? "wechat" : undefined;
+        const kind = f.kind === "slack" ? "slack" : f.kind === "telegram" ? "telegram" : f.kind === "feishu" ? "feishu" : f.kind === "dingtalk" ? "dingtalk" : f.kind === "wecom" ? "wecom" : f.kind === "wechat" ? "wechat" : undefined;
         if (!kind) throw new Error("which chat app?");
         if (f.t === "channel_connect") {
           const r = await ch.connect(kind, {

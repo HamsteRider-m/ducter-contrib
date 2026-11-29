@@ -1,11 +1,13 @@
-# Chat apps: Telegram, Slack, Feishu / Lark and WeChat as more windows on the one conversation
+# Chat apps: Telegram, Slack, Feishu / Lark, DingTalk, WeCom and WeChat as more windows on the one conversation
 
 > Design note for principles 6, 7 (one conversation, jobs and the living message) · Decisions:
-> D276, D301 (WeChat, §9), D516 (several partners, §10), D649 (asking switches, §10), D531 (Slack as it is today, faces, @ in a channel, §11), D622 (Feishu / Lark, §14) · Evidence: `research/88` (the recommendation built here), `research/79` §1 and §6
-> (Telegram, which cards may be buttons), `research/77` §1 (an outbox, linking), `research/235` §4 (Feishu / Lark).
+> D276, D301 (WeChat, §9), D516 (several partners, §10), D649 (asking switches, §10), D531 (Slack as it is today, faces, @ in a channel, §11), D622 (Feishu / Lark, §14), D687 (DingTalk and WeCom, §15–§16) · Evidence: `research/88` (the recommendation built here), `research/79` §1 and §6
+> (Telegram, which cards may be buttons), `research/77` §1 (an outbox, linking), `research/235` §4 (Feishu / Lark), `research/252` (DingTalk and WeCom).
 > Status: **built 2026-11-16 (core, the web client, the Mac app), checked against fake servers
 > only.** No real Telegram bot or Slack workspace was used; see "What is not verified". Feishu /
 > Lark was built 2026-11-27 against a fake open platform and long connection only (D622, §14).
+> DingTalk and WeCom were built 2026-11-29 against a fake OpenAPI/stream and a fake long connection
+> only (D687, §15–§16); no real organization, app or bot was used.
 
 ## 1. The moment
 
@@ -25,7 +27,11 @@
   uses (create a **企业自建应用 / Custom App**, add **机器人 / Bot**, add the three permissions,
   choose **使用长连接接收事件 / Receive events through a long connection** and add
   `im.message.receive_v1`, publish a version), then paste **App ID** and **App Secret** and send the
-  code from **在飞书里打开 / Open in Feishu** (D622). Nothing to learn first; the group says what
+  code from **在飞书里打开 / Open in Feishu** (D622). DingTalk: five steps in its developer console (an
+  internal app, the bot in **Stream mode**, `qyapi_robot_sendmsg`, a published version), then **Client
+  ID** and **Client Secret** and the code in its chat (§15). WeCom: four steps in the WeCom app (a
+  smart bot in **API mode**, **Use a long connection**), then **Bot ID** and **Secret** and the code
+  from **Contacts › Created by the organization** (§16). Nothing to learn first; the group says what
   goes there and who else can see it (D283).
 
 ## 2. One conversation, many windows (D276 (1))
@@ -173,14 +179,23 @@ message. Telegram shows typing every 4 s while a turn started there waits for it
   method 4, headers 5, payload 8; method 0 control, 1 data), an ack echoing the frame with
   `{"code":200}` and `biz_rt` inside 3 s, a ping every `ClientConfig.PingInterval`, and split
   packets joined by `sum`/`seq`/`message_id`. Text and edits; no buttons, no files yet.
+- `dingtalk.ts` (D687, §15): the OpenAPI over `fetch` (`oauth2/accessToken`,
+  `robot/oToMessages/batchSend`) plus Stream mode: `POST /v1.0/gateway/connections/open` for the bot
+  topic alone, then a WebSocket with a one-time ticket and JSON frames; an ack of `code 200` with
+  `{"response":null}`, a ping answered with its opaque, a disconnect meaning a fresh ticket. Text
+  only; no buttons, edits or files.
+- `wecom.ts` (D687, §16): a WebSocket straight to `wss://openws.work.weixin.qq.com`,
+  `aibot_subscribe {bot_id, secret}`, a ping every 30 s, `aibot_msg_callback` for a single chat
+  only and `aibot_send_msg` markdown; `disconnected_event` is another reader, a conflict with no
+  reconnect; a per-chat 25-in-60 s budget. Text only; no buttons, edits or files.
 - `outbox.ts`: one line per chat, a gap between sends (1 s), the service's wait honoured, a few
   tries with backoff on the network; a permanent refusal fails at once and shows as Can't connect.
 - `format.ts`: the partner's light Markdown to Telegram entities (UTF-16 offsets) or Slack
   mrkdwn; splitting at a paragraph, a line, a space or a sentence end, never in a surrogate pair
   (Telegram 4096; Slack 39,000 of text, 3,000 in a card's section).
 - `store.ts`: `<dataDir>/channels.json`, 0600 (D102): tokens, the bot, the linked account,
-  Telegram's offset, Feishu's App ID and open platform (D622), the last place. Tokens never
-  reach a client frame or a log line.
+  Telegram's offset, Feishu's App ID and open platform (D622), DingTalk's learnt `robotCode`
+  (D687), the last place. Tokens never reach a client frame or a log line.
 - `hub.ts`: everything above that is the same for every chat app. Everything it sends has every
   key-shaped string hidden first (D152's `redact`, exactly as a client sees the Log).
 
@@ -487,3 +502,139 @@ and the long-connection frame codec as the Go and Rust SDKs write it (research/2
   20-edit limit, `applink` opening the chat on desktop and phone, Lark's English console labels and
   the larksuite.com origin end to end. **Not built (owed):** group @-mentions, threads, pictures and
   files, interactive cards with buttons, a per-partner app. See `todo.md`.
+
+## 15. DingTalk, the person's own internal app over Stream (D687)
+
+**Built 2026-11-29 against a fake OpenAPI and stream only** (`packages/core/test/fake-dingtalk.ts`);
+no real organization, app or account was used. Evidence: `research/252` §1, the developerpedia's
+Stream protocol and bot tutorial, the help pages for the token, `batchSend`, the message types and
+the call limits, and the `dingtalk-stream-sdk-nodejs` constants.
+
+- **Who, and the moment.** A person whose team lives in DingTalk (钉钉), the developer whose work is
+  handed over there, and the fresh user who has never made a work app. Before, the partner lived only
+  in Ducter. After, it is one more contact in the app the team already uses, with its own app and no
+  public address to open.
+- **The route.** The person's own **企业内部应用 / internal app** with a **机器人 / bot** whose
+  messages arrive by **Stream 模式 / Stream mode**. Ducter holds the **Client ID** (formerly AppKey)
+  and **Client Secret** (formerly AppSecret), gets an access token
+  (`POST /v1.0/oauth2/accessToken`, 7,200 s, refreshed a little before), registers with
+  `POST /v1.0/gateway/connections/open` for the bot topic alone
+  (subscriptions `[{type: "CALLBACK", topic: "/v1.0/im/bot/messages/get"}]`, a `ua` of `ducter/<version>`),
+  and opens the WebSocket the answer names with its one-time ticket. A ticket is good for 90 seconds
+  and one connection: never stored, never reused. No HTTP mode (a public URL), no custom webhook bot
+  (no direct messages), no third-party SDK.
+- **The frames.** JSON text. A frame is
+  `{specVersion: "1.0", type: "SYSTEM" | "EVENT" | "CALLBACK", headers: {topic, messageId, …}, data}`.
+  Every bot message is acked with `{code: 200, headers: {messageId}, message: "OK",
+  data: "{\"response\":null}"}`, after it was handled or within 2.5 s (bot messages are fire-forgot;
+  Ducter de-duplicates by `msgId` anyway). A `SYSTEM ping` is answered with its opaque at once; a
+  `SYSTEM disconnect` is normal load balancing: a fresh ticket and a reconnect. Backoff doubles to
+  60 s; a register failure is `setup` only once the token passed.
+- **The window.** Only a one-to-one chat (`conversationType: "1"`) is the person's; a group is
+  silence. `senderStaffId` is the linked account's id and the send target; `senderNick` is the linked
+  name (**和 {name} 连着 / Linked to {name}**, unlike Feishu). `robotCode` is learnt from the first
+  message and kept in `channels.json`, used for every send after (the Client ID before that). Anyone
+  else gets the once-a-day Settings line. Text and `richText` arrive as words; `audio` as its
+  `recognition` transcript; pictures, files and video as a bracket, their `downloadCode` never
+  fetched (owed). DingTalk documents no quote field, so no D236 reply.
+- **Sending.** `POST /v1.0/robot/oToMessages/batchSend` with `sampleText` and `plainText()` (the
+  Feishu helper: markers gone, a link's address kept after its label) to `userIds: [senderStaffId]`,
+  `robotCode` in the body, the access token in `x-acs-dingtalk-access-token`. The answer's
+  `processQueryKey` is the sent message's id. A `flowControlledStaffIdList` or `90002` is
+  `RetryAfter`; a missing bot or permission is `setup`; a refused key is `token`. `maxText` is
+  5,000. A `sessionWebhook` is not used: it only answers inside its expiry.
+- **No buttons, no edits, no typing, no files.** A reversible card says which words answer it:
+  reply **好 / ok** or **先等等 / wait**, and the hub answers it. Anything that must be seen whole is
+  **在 Ducter 里看看 / Open in Ducter**, with the address written out when there is one. There is no
+  status line (DingTalk can only recall inside 24 h, not edit).
+- **The card, in Settings › 聊天软件 / Chat apps** (the same grid and steps as Slack, §6): one group
+  after Feishu, its own traced mark (the white wing on its blue disc, researched in `design/art/LOGOS.md`);
+  the console link and the note that an admin's help or a team of one's own is the way in; the bot in
+  **Stream mode**; the exact permission `qyapi_robot_sendmsg`; a published version with the person
+  in its visibility; the fields **Client ID** and **Client Secret**; **连上 / Connect** tests the key
+  and the stream before it says connected; then **获得口令 / Get a code**, the bot's chat, and
+  **和 {name} 连着**. The privacy line says what it is: **这是你在钉钉里自己的应用：你们的话经过钉钉，
+  组织的管理员可能看得到。我不替你给别人发消息。/ This is your own app in DingTalk: your words go
+  through DingTalk, and your organization's admins may be able to see them. I never message anyone
+  as you.**
+- **The same rules.** The one thread (§10) carries other partners' words with **{name}：** in front
+  (the app cannot show a per-message face); quiet hours, notifications off, one place, one claim,
+  and the card policy are the hub's, unchanged. **Disconnect** forgets the Client Secret; **Switch
+  account** keeps the app; both ask in place.
+- **Not verified.** A real organization, app and bot: the console's exact labels in both deployments,
+  whether `qyapi_robot_sendmsg` must be added by hand, that `robotCode` equals the Client ID, that
+  `senderStaffId` is present in a 1:1, the idle timeout with no client ping, the free edition's
+  monthly quotas and the error code when one is over, a 5,000-character text, and whether DingTalk
+  has a quote field. **Not built (owed):** group chats, pictures and files by `downloadCode`,
+  `sampleMarkdown`, a URL action card for Open in Ducter, interactive-card buttons, a per-partner
+  app, and the `.io` deployment. See `todo.md`.
+
+## 16. WeCom, the person's own smart bot over its long connection (D687)
+
+**Built 2026-11-29 against a fake long connection only** (`packages/core/test/fake-wecom.ts`); no
+real enterprise or bot was used. Evidence: `research/252` §2, Tencent WeCom's own pages for the
+smart bot's long connection, receiving, passive and active replies and the callback rules, Tencent
+Cloud's creation guide, and the `@wecom/aibot-node-sdk` README (read only).
+
+- **Who, and the moment.** A person whose company lives in WeCom (企业微信), who can make a bot
+  without asking IT: in the WeCom app, any member can. Before, the partner lived only in Ducter.
+  After, it is one more contact in the work chat, with its own bot and nothing to open on a server.
+- **The route.** The person's own **智能机器人 / smart bot** in **API 模式 / API mode**, connected by
+  **长连接 / a long connection**: `wss://openws.work.weixin.qq.com`, then
+  `{cmd: "aibot_subscribe", body: {bot_id, secret}}`. The socket is the auth: no public address, no
+  callback URL, no Token or EncodingAESKey. A ping goes out every 30 s. **One connection per bot**:
+  a new subscribe kicks the old one, which first hears `disconnected_event`; that is **another
+  reader**, reported as `conflict`, and the adapter stops rather than reconnect forever.
+- **The window.** `aibot_msg_callback` with `chattype: "single"` only; a group is silence.
+  `from.userid` is the linked account's id — encrypted unless the bot's creator is a super admin,
+  but stable per bot, and it is what `aibot_send_msg` takes as `chatid`. The callback carries **no
+  sender name**, so the linked line is **和你的企业微信连着 / Linked to your WeCom**, as Feishu's is.
+  `msgid` is the de-dup key. Text, `mixed` (its text parts plus `[picture]`), and `voice` (already
+  transcribed) arrive as words; pictures, files and video as a bracket (owed). `quote` carries no
+  message id, so no D236 reply without guessing.
+- **Sending.** `aibot_send_msg` with `chat_type: 1`, `chatid` = the linked userid and
+  `msgtype: "markdown"`; it works for a turn's answer and for what Ducter starts itself, so one path
+  covers both. It awaits the answer to its own `req_id` and returns that id. `maxText` is 6,000
+  UTF-16 units (the service's limit is 20,480 UTF-8 bytes; a CJK character is 3 bytes). A per-chat
+  budget keeps at most 25 sends in any 60 s (under the service's 30), and a send over it waits with
+  `RetryAfter`. A non-zero `errcode` on a send is `refused` unless a live run maps codes (owed).
+- **No buttons, no edits, no typing, no files.** As DingTalk: a reversible card asks for a typed
+  **好 / 先等等**; the status line would need a stream reply (owed, `edit: false`); pictures and files
+  are owed (the media URLs are AES-256-CBC with the message's own `aeskey`). No welcome is sent on
+  `enter_chat`: Ducter never speaks before the person.
+- **Why not the self-built app (自建应用).** It needs a public callback URL, a fixed trusted egress
+  IP, and — to add that IP — a domain whose ICP filing subject is the company. Ducter's ways to be
+  reachable fare no better: Tailscale has no public address; `ducter domain` works only for a
+  company that owns and filed the domain and runs Ducter on a fixed-IP server; a Cloudflare tunnel
+  has the home's egress IP, not a fixed one; SSH has neither. So the self-built app is an IT
+  department's integration, not a person's; the smart bot's long connection gives the same 1:1
+  window with none of it. Ducter never asks for corpid, agentid, Token or EncodingAESKey, and
+  Settings never mentions them.
+
+  | Way | Callback URL | Trusted IP | Verdict |
+  |---|---|---|---|
+  | Tailscale (`ducter tailscale`) | No | No fixed public egress | Fails |
+  | Own domain (`ducter domain`) | Yes, if public and on 80/443 | Only a fixed-IP server; the domain must be ICP-filed under the organization's own subject | Works only for a company that owns and filed the domain |
+  | Cloudflare tunnel (`ducter anywhere on`) | Yes (public HTTPS) | The home's egress is the ISP's, not fixed; the tunnel's domain is not ICP-filed under the WeCom organization | Fails the trusted-IP step |
+  | SSH tunnel | No | No | Fails |
+- **The card, in Settings › 聊天软件 / Chat apps**: one group after DingTalk, its own traced mark (the
+  speech-bubble ring and its four bubbles, `design/art/LOGOS.md`); the steps in the WeCom app (a smart
+  bot in **API mode**, **Use a long connection**, with the admin console aside for an admin), the
+  fields **Bot ID** and **Secret**, **连上 / Connect** subscribing on the socket before it says
+  connected, then **获得口令 / Get a code** and the bot under **通讯录 › 企业创建的 /
+  Contacts › Created by the organization**. The privacy line: **这是你在企业微信里自己的机器人：你们的话
+  经过企业微信，企业的管理员可能看得到。我不替你给别人发消息。/ This is your own bot in WeCom: your
+  words go through WeCom, and your organization's admins may be able to see them. I never message
+  anyone as you.**
+- **The same rules.** The one thread (§10) with **{name}：** in front; quiet hours, notifications
+  off, one place, one claim, and the card policy are the hub's, unchanged. A conflict says
+  **另一个程序也在读这个机器人的消息，先关掉它再回来。/ Another program reads this bot's messages
+  too. Stop it, then come back.** and offers **连上 / Connect** again. **Disconnect** forgets the
+  Secret; **Switch account** keeps the bot; both ask in place.
+- **Not verified.** A real enterprise and bot: that a member-made bot's encrypted `from.userid`
+  works as `chatid` and is stable across the person's phone and desktop, whether `aibot_send_msg`
+  has a time window, its answer's fields, the frequency-limit errcode, that an unverified
+  organization can make a smart bot, markdown rendering of a table and a code block, and that a
+  second home's subscribe really sends `disconnected_event`. **Not built (owed):** stream replies as
+  the status line, template-card buttons, media by `aeskey`, quotes, group chats, and a welcome on
+  `enter_chat` if ever. See `todo.md`.

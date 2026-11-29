@@ -144,6 +144,8 @@ func TestSetFindMatchesBothLanguagesD663(t *testing.T) {
 		for q, want := range map[string]string{
 			"quiet": "quiet", "免打扰": "quiet", "安静": "quiet", "勿扰": "quiet", "dnd": "quiet", "do not disturb": "quiet",
 			"Telegram": "telegram", "telgram": "telegram", "飞书": "feishu", "深色": "theme", "dark": "theme", "推理": "effort",
+			// D687 (research/252): the two new chat apps, by name in either language.
+			"钉钉": "dingtalk", "dingtalk": "dingtalk", "企业微信": "wecom", "wecom": "wecom",
 		} {
 			if got := first(q); got != want {
 				t.Errorf("%s: %q found %q, want %q", lang, q, got, want)

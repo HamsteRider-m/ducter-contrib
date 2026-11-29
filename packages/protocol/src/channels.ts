@@ -5,10 +5,12 @@
 // WeChat, and that scan is the pairing; it answers inside 24 hours of their words, with no buttons.
 // D622: Feishu / Lark through the person's own self-built app (企业自建应用), receiving events
 // over the long connection (WebSocket, no public address). One card covers feishu.cn and larksuite.com.
+// D687 (research/252): DingTalk through the person's own internal app's bot over Stream mode,
+// and WeCom through the person's own smart bot's long connection; two pastes each, no public address.
 
 /** The chat apps a conversation can also be reached from. */
-export type ChannelKind = "telegram" | "slack" | "feishu" | "wechat";
-export const CHANNEL_KINDS: readonly ChannelKind[] = ["telegram", "slack", "feishu", "wechat"];
+export type ChannelKind = "telegram" | "slack" | "feishu" | "dingtalk" | "wecom" | "wechat";
+export const CHANNEL_KINDS: readonly ChannelKind[] = ["telegram", "slack", "feishu", "dingtalk", "wecom", "wechat"];
 
 /**
  * One chat app as Settings shows it.
@@ -30,7 +32,7 @@ export interface ChannelView {
    * cant_connect: token = the service refused the token; blocked = the person blocked the bot or
    * left; conflict = another program reads this bot's messages; network = the service can't be reached;
    * setup = the app itself isn't ready (Feishu: a missing bot capability, permission, event or
-   * published version).
+   * published version; DingTalk: the bot or its send permission isn't set up).
    * D301, WeChat back at off after a scan: expired = the QR ran out with no scan confirmed;
    * unavailable = WeChat stopped this scan (too many wrong numbers).
    */
@@ -64,6 +66,8 @@ export type ChannelClientFrame =
   // Paste the token(s) once: Telegram's from BotFather; Slack's bot token (xoxb-) and app-level token (xapp-).
   // WeChat (D301): no token; it puts up a QR (a channels frame with scan), or answers WeChat's number (verifyCode).
   // Feishu (D622): the app's App ID and App Secret, and the open platform it was made on.
+  // DingTalk and WeCom (D687): the same two pastes — appId is the DingTalk Client ID (WeCom
+  // Bot ID), appSecret the Client Secret (WeCom Secret).
   | { t: "channel_connect"; kind: ChannelKind; token?: string; botToken?: string; appToken?: string; appId?: string; appSecret?: string; domain?: "feishu" | "lark"; verifyCode?: string }
   // A one-time code (10 minutes, one use): Telegram as a t.me deep link, Slack as words to DM
   // (D531: with a link that opens the app's messages in Slack).

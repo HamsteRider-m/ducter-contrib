@@ -201,3 +201,29 @@ test("Feishu / Lark: the same rules (a switch passes the words, the answer leads
   await waitFor(() => fs.sends().some((b) => String(b.content).includes("多比：在，想聊什么？")));
   expect(fs.sends().some((b) => String(b.content).includes("这里能跟 Ducter、小家、多比 聊"))).toBe(true);
 });
+
+test("DingTalk: the same rules (a switch passes the words, the answer leads with the name, the hint is once)", async () => {
+  rig = channelRig({ partners: PARTNERS });
+  const { dt, log } = rig;
+  await rig.linked("dingtalk");
+  dt.says("st_wey", "我想和多比聊");
+  await waitFor(() => rig!.userMsgs().length);
+  const p = log.append({ stream: "channel:dobby", origin: "user", kind: "user_msg", persona: "dobby", body: { text: "我想和多比聊", passed: { from: "default" } } });
+  log.append({ stream: "channel:dobby", origin: "partner", kind: "ai_msg", body: { text: "在，想聊什么？", replyTo: p.seq } });
+  const words = () => dt.sends().map((b) => String((JSON.parse(String(b.msgParam)) as { content?: string }).content ?? ""));
+  await waitFor(() => words().some((t) => t.includes("多比：在，想聊什么？")));
+  expect(words().some((t) => t.includes("这里能跟 Ducter、小家、多比 聊"))).toBe(true);
+});
+
+test("WeCom: the same rules (a switch passes the words, the answer leads with the name, the hint is once)", async () => {
+  rig = channelRig({ partners: PARTNERS });
+  const { wc, log } = rig;
+  await rig.linked("wecom");
+  wc.says("u_wey", "我想和多比聊");
+  await waitFor(() => rig!.userMsgs().length);
+  const p = log.append({ stream: "channel:dobby", origin: "user", kind: "user_msg", persona: "dobby", body: { text: "我想和多比聊", passed: { from: "default" } } });
+  log.append({ stream: "channel:dobby", origin: "partner", kind: "ai_msg", body: { text: "在，想聊什么？", replyTo: p.seq } });
+  const words = () => wc.sends().map((s) => String(s.body.markdown?.content ?? ""));
+  await waitFor(() => words().some((t) => t.includes("多比：在，想聊什么？")));
+  expect(words().some((t) => t.includes("这里能跟 Ducter、小家、多比 聊"))).toBe(true);
+});

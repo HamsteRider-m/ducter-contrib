@@ -6,6 +6,7 @@
 import { useMemo } from "preact/hooks";
 import cline from "./brand/cline.svg" with { type: "text" };
 import cursor from "./brand/cursor.svg" with { type: "text" };
+import dingtalk from "./brand/dingtalk.svg" with { type: "text" };
 import discord from "./brand/discord.svg" with { type: "text" };
 import feishu from "./brand/feishu.svg" with { type: "text" };
 import gemini from "./brand/gemini.svg" with { type: "text" };
@@ -21,11 +22,12 @@ import slack from "./brand/slack.svg" with { type: "text" };
 import telegram from "./brand/telegram.svg" with { type: "text" };
 import tuwa from "./brand/tuwa.svg" with { type: "text" };
 import wechat from "./brand/wechat.svg" with { type: "text" };
+import wecom from "./brand/wecom.svg" with { type: "text" };
 import windsurf from "./brand/windsurf.svg" with { type: "text" };
 import zed from "./brand/zed.svg" with { type: "text" };
 
 // The marks; a gradient's id is made unique per drawn copy (BrandMark).
-const SVGS: Record<string, string> = { cline, cursor, discord, feishu, gemini, github, gmail, googlecalendar, imessage, jira, obsidian, oomol, raycast, slack, telegram, tuwa, wechat, windsurf, zed };
+const SVGS: Record<string, string> = { cline, cursor, dingtalk, discord, feishu, gemini, github, gmail, googlecalendar, imessage, jira, obsidian, oomol, raycast, slack, telegram, tuwa, wechat, wecom, windsurf, zed };
 
 let seq = 0;
 
@@ -38,6 +40,9 @@ export function brandOf(service: string): string {
   if (service.startsWith("discord")) return "discord";
   if (service === "telegram") return "telegram";
   if (service.startsWith("feishu") || service.startsWith("lark")) return "feishu";
+  // D687 (research/252): the oo connector services, so Accounts gains the same marks.
+  if (service.startsWith("dingtalk")) return "dingtalk";
+  if (service === "wecom_bot" || service.startsWith("wecom")) return "wecom";
   return "";
 }
 

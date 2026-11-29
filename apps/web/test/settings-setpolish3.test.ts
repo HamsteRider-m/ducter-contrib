@@ -34,6 +34,24 @@ test("Feishu / Lark is in the brand set, the web's and the Mac's byte for byte",
   for (const c of ["#3370FF", "#00D6B9", "#133C9A"]) expect(svg).toContain(c);
 });
 
+test("DingTalk and WeCom are in the brand set, the web's and the Mac's byte for byte (D687)", () => {
+  const brand = src("brand.tsx");
+  expect(brand).toContain('import dingtalk from "./brand/dingtalk.svg"');
+  expect(brand).toContain('import wecom from "./brand/wecom.svg"');
+  expect(brandOf("dingtalk")).toBe("dingtalk");
+  expect(brandOf("wecom_bot")).toBe("wecom");
+  const marks: [string, string[]][] = [
+    ["dingtalk", ["#005FFF"]],
+    ["wecom", ["#0082EF", "#2CB800", "#FFCC00", "#FB6500"]],
+  ];
+  for (const [name, colours] of marks) {
+    const svg = readFileSync(join(import.meta.dir, `../src/brand/${name}.svg`), "utf8");
+    const mac = readFileSync(join(import.meta.dir, `../../desktop/internal/theme/art/brand/${name}.svg`), "utf8");
+    expect(mac, name).toBe(svg);
+    for (const c of colours) expect(svg, name).toContain(c);
+  }
+});
+
 test("one update is not a list: its row draws no lone ring", () => {
   const u = src("updateall.tsx");
   expect(u).toContain("const marker = items.length > 1;");

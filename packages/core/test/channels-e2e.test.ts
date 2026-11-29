@@ -52,7 +52,7 @@ test("Settings connects and links Telegram; a turn there goes through the one co
   send({ t: "hello", client: "web" });
   send({ t: "channels" });
   const first = await waitFor(() => frames.find((f) => f.t === "channels") as Extract<ServerFrame, { t: "channels" }> | undefined);
-  expect(first.channels.map((c) => c.kind)).toEqual(["telegram", "slack", "feishu", "wechat"]);
+  expect(first.channels.map((c) => c.kind)).toEqual(["telegram", "slack", "feishu", "dingtalk", "wecom", "wechat"]);
   expect(first.channels.every((c) => c.state === "off")).toBe(true);
   expect(JSON.parse(first.slackManifest).features.bot_user.display_name).toBe("Ducter");
 
