@@ -3348,7 +3348,12 @@ class AppState {
       const name = t ? title(t) : "";
       if (f.ok && f.action === "merge") this.toast(this.L.t("result.merged.toast", name, short(f.ref ?? "")));
       else if (f.ok && f.action === "open_pr") this.toast(this.L.t("result.pr.toast", f.ref ?? ""));
-      else if (f.action === "switch") {
+      else if (f.action === "drop" && f.already === "put_down") this.toast(this.L.t("undo.already"));
+      else if (f.ok && f.action === "drop") {
+        // D454's usual undo moment, now on the answer: On hand's Put down gets it too (issue #293).
+        this.dropped = { id: f.taskId, until: Date.now() + UNDO_MS };
+        this.toast(this.L.t("undo.dropped", name), { label: this.L.t("undo.action"), run: () => this.undoDrop() }, UNDO_MS);
+      } else if (f.action === "switch") {
         // D354: an in-place model or effort (nothing named as switching) is said by its own quiet line, not a toast.
         if (f.ok) {
           if (this.switching) (this.switchFor = ""), this.toast(this.L.t("who.done", this.switching));
@@ -4560,10 +4565,10 @@ class AppState {
   }
 
   drop(id: string) {
-    const t = this.S.tasks.get(id);
-    this.dropped = { id, until: Date.now() + UNDO_MS };
+    // Issue #293: the undo moment and the "already put down" answer come from the home's
+    // action_result, so On hand's Put down and ⋯'s Cancel task behave the same and neither
+    // claims a drop that did not happen.
     this.taskAction(id, "drop");
-    this.toast(this.L.t("undo.dropped", t ? title(t) : ""), { label: this.L.t("undo.action"), run: () => this.undoDrop() }, UNDO_MS);
   }
 
   undoDrop() {

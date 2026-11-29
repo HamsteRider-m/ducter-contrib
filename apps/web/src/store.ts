@@ -189,10 +189,14 @@ const TRUTH_LANE: Record<TruthState, Attention> = {
   stopped: "blocked",
   done: "done",
   failed: "failed",
+  ended: "dropped",
 };
 export const attention = (t: Task): Attention => {
   const truth = t.card?.truth?.state;
   if (truth && (!t.state || t.state.attention === t.card?.attention)) {
+    // Issue #293: an ending is off the board, not a stop. Keep the card's own ending word for
+    // anything that opens it (dropped or superseded); both lanes are hidden.
+    if (truth === "ended") return t.card?.attention === "superseded" ? "superseded" : "dropped";
     // D661 turn 2: a stopped task that now needs the person stands where its row can offer
     // Continue / Put down, never as a bare question card.
     if (truth === "needs_you" && t.card?.truth?.needs === "stopped") return "blocked";
@@ -241,7 +245,17 @@ export const projectOf = (t: Task) => t.open?.projectKey ?? t.card?.projectKey ?
 export const projectNameOf = (t: Task) => t.open?.projectName ?? t.card?.projectName ?? projectOf(t);
 export const projectGroupOf = (t: Task): "computer" | "none" | "" => t.open?.projectGroup ?? t.card?.projectGroup ?? "";
 export const bodyReasonOf = (t: Task) => t.open?.bodyReason || t.card?.bodyReason || "";
+/** D310/D454: a task that came back (done, a done being checked, or failed). An ending is not
+ *  finished; see `ended` (issue #293): it is hidden, and ages out / can be removed like one. */
 export const finished = (t: Task) => ["done", "done_claimed", "failed"].includes(attention(t));
+/** Issue #293: put down or superseded is an ending, not a rest. It is off the board (its lane is
+ *  hidden) and is never offered Continue / Put down; it stays findable in Past tasks. */
+export const ended = (t: Task) => ["dropped", "superseded"].includes(attention(t));
+/** D454: a finished or ended card older than a day is no longer kept from the stream: the home has
+ *  already left it out of its snapshot (issue #293: an ended card ages out like a finished one). */
+export function agedOut(t: Task, now = Date.now()): boolean {
+  return (finished(t) || ended(t)) && now - Date.parse(t.card?.updatedAt ?? t.events.at(-1)?.ts ?? "") > 24 * 3600_000;
+}
 
 function taskOf(ev: LogEvent): string {
   const b = ev.body as { taskId?: string };
@@ -1290,9 +1304,10 @@ export class Store {
     // D454: what the person removed from Tasks (移走) stays off it, here at once and on every device.
     const away = new Set([...(this.onHand?.away ?? []), ...this.awayNow]);
     // A task the snapshot doesn't hold (just opened) still shows; one that finished over a day ago
-    // is the home's to drop (it left On hand), never kept here from the Log for ever.
+    // is the home's to drop (it left On hand), never kept here from the Log for ever. An ended task
+    // ages out the same way (issue #293), so an old dropped card is never kept from the stream.
     const now = Date.now();
-    const stale = (t: Task) => !!this.onHand && finished(t) && now - Date.parse(t.card?.updatedAt ?? t.events.at(-1)?.ts ?? "") > 24 * 3600_000;
+    const stale = (t: Task) => !!this.onHand && agedOut(t, now);
     const extra = [...this.tasks.values()].filter((t) => !seen.has(t.id) && (t.open || t.card) && !stale(t)).sort((a, b) => (b.events[0]?.seq ?? 0) - (a.events[0]?.seq ?? 0));
     for (const t of [...extra, ...fromSnap]) {
       if (away.has(t.id)) continue;

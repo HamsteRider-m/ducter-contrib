@@ -137,4 +137,22 @@ describe("D661: one state per task, derived once", () => {
     expect(t.waitsFor).toBe("它停下了，没说在等什么。"); // the time is the row's right edge, never twice
     expect(t.waitsFor).not.toContain("停下吗");
   });
+
+  test("issue #293: a task put down or superseded is an ending, never a rest, and counts nowhere", () => {
+    // The card the issue describes: its last report was blocked, then the person put it down.
+    const blocked = { ...TM, attention: "blocked" as const, residency: "parked" as const, updatedAt: new Date(now - 40 * 60_000).toISOString() };
+    const ended = [
+      { ...blocked, attention: "dropped" as const },
+      { ...blocked, attention: "superseded" as const },
+    ];
+    for (const card of ended) {
+      const t = truthOf({ now, card });
+      expect(t.state).toBe("ended");
+      const all = onHandTruth({ now, day: "2026-11-27", tasks: [card], asOf: 1 });
+      for (const list of [all.needsYou, all.working, all.waiting, all.stopped, all.done, all.failed]) expect(list).toEqual([]);
+      expect(countsOfTruth(all)).toEqual({ needs_you: 0, working: 0, waiting: 0, done_today: 0 });
+    }
+    // A question still on the card is not owed either: the ending is the newest fact.
+    expect(truthOf({ now, card: { ...ZQ, attention: "dropped" as const, residency: "parked" as const } }).state).toBe("ended");
+  });
 });

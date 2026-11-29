@@ -168,6 +168,10 @@ export function truthOf(i: TruthInput): TaskTruth {
   const lang = langOf(card);
   const w = words(W, lang);
   const since = card.turnAt ?? card.updatedAt;
+  // Issue #293: a task the person put down, or one a successor replaced, is an ending, not a rest.
+  // Nothing it said or asked before that ending is still owed: it is never a stop, a wait or a
+  // question on the board, and it counts nowhere. `ended` is off the six board words on purpose.
+  if (card.attention === "dropped" || card.attention === "superseded") return { state: "ended", since };
   // D647: a bare「这个任务停下吗？」is not a question any more. It is a stopped task's old
   // template; the row says the fact (how long, and that it did not say) and offers Continue /
   // Put down. A real question that names its object is still a question.
@@ -207,7 +211,6 @@ export function truthOf(i: TruthInput): TaskTruth {
     return { state: "done", since };
   }
   if (card.attention === "failed") return { state: "failed", since };
-  if (card.attention === "dropped" || card.attention === "superseded") return { state: "stopped", since };
 
   // 4. A question put off until later: it waits on the clock, then asks again.
   if (ask && later) return { state: "waiting", wait: { name: namedQuestion(ask, card, lang, i.keepName), back: later }, since };
@@ -318,7 +321,7 @@ const stateBuckets = {
   stopped: "stopped",
   done: "done",
   failed: "failed",
-} as const satisfies Record<TruthState, keyof Omit<OnHandTruthLite, "asOf" | "at">>;
+} as const satisfies Record<Exclude<TruthState, "ended">, keyof Omit<OnHandTruthLite, "asOf" | "at">>;
 
 interface OnHandTruthLite {
   needsYou: TruthItem[];
@@ -349,6 +352,9 @@ export function onHandTruth(i: OnHandTruthInput): OnHandTruthLite {
 
   for (const c of i.tasks) {
     if (c.imported || c.heldUnder) continue;
+    // Issue #293: a task that ended (put down or superseded) is not a board row. It is left out
+    // before it can land in a list or a count; the card's own `truth` still says `ended`.
+    if (c.attention === "dropped" || c.attention === "superseded") continue;
     const held = keepByTask.get(c.taskId);
     const t = truthOf({
       now: i.now,
@@ -359,6 +365,7 @@ export function onHandTruth(i: OnHandTruthInput): OnHandTruthLite {
       ...(i.subjectOf?.(c.taskId) ? { subject: i.subjectOf(c.taskId) } : {}),
       ...(i.mendingOf?.(c.taskId) ? { mending: true } : {}),
     });
+    if (t.state === "ended") continue;
     const item = truthItem(t, {
       taskId: c.taskId,
       ...(held ? { keepId: held.id } : {}),

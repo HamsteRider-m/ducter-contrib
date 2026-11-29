@@ -2407,8 +2407,9 @@ export type ServerFrame =
   | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string } // D534
   | { t: "sent"; taskId: string; delivered: Delivery; clientId?: string } // ack for task_send (D325: its clientId; "queued" = held, TaskCard.held)
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
-  // these would be lost (count, the first few paths).
-  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm }
+  // these would be lost (count, the first few paths). already says the action was a no-op because
+  // the task had already ended (issue #293: Put down on a task already put down answers so).
+  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down" }
   // D662 (research/245 §3.5): the person's views as they stand at the home, after a save or a
   // removal (the same list OnHand.views carries).
   | { t: "view_saved"; views: import("./views.ts").BoardView[] }

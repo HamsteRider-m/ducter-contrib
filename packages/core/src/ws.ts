@@ -1285,6 +1285,12 @@ export function createWsHandler(deps: WsDeps) {
               return result(s.ok, s.message);
             }
             case "drop": {
+              // Issue #293: Put down on a task already put down is not a second drop and not a
+              // silent success: the asker hears the fact in one line, and nothing is logged.
+              if (card.attention === "dropped") {
+                send(ws, { t: "action_result", taskId: f.taskId, action: "drop", ok: true, already: "put_down", message: "It's already put down." });
+                return;
+              }
               try {
                 await r?.drop(f.taskId);
               } catch (err) {

@@ -6,11 +6,13 @@ package views
 // report behind 它说, a task held under another row leaving the board, and the holder's facts.
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
+	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
 // snapshotCard is one task card of the snapshot, with core's derived state on it.
@@ -225,6 +227,45 @@ func TestTruthSnapshotHolderAttrs(t *testing.T) {
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("en: holder facts %v, want %v", got, want)
+		}
+	}
+}
+
+// Issue #293: a card whose last report was blocked and that was then put down (or superseded) is
+// an ending, never a rest: off every lane, out of the counts, no Continue / Put down. If a surface
+// ever draws it, it can be removed (open / remove), never retried.
+func TestIssue293EndedCardOffBoard(t *testing.T) {
+	for _, att := range []protocol.Attention{protocol.Dropped, protocol.Superseded} {
+		card := snapshotCard("e1", att, "")
+		card.UpdatedAt = time.Now().Add(-40 * time.Minute).UTC().Format(time.RFC3339)
+		card.LastReport = &protocol.Report{TaskID: "e1", State: "blocked", Summary: "等 CI。"}
+		card.Truth = &protocol.TaskTruth{State: protocol.TruthEnded}
+		empty := &protocol.OnHandTruth{AsOf: 1, At: time.Now().UTC().Format(time.RFC3339)}
+		app := snapshotApp(t, i18n.ZH, []protocol.TaskCard{card}, empty)
+		task := app.S.Task("e1")
+		if task == nil {
+			t.Fatalf("%s: the card is not in the store", att)
+		}
+		if got := task.Attention(); got != att {
+			t.Fatalf("%s: attention %q", att, got)
+		}
+		if store.LaneOf(task.Attention()) != store.LaneHidden {
+			t.Fatalf("%s: an ended task has a lane", att)
+		}
+		if app.stoppedWait(task) {
+			t.Fatalf("%s: an ended task read as a stop", att)
+		}
+		for _, lane := range app.S.Board().Lanes {
+			if len(lane) != 0 {
+				t.Fatalf("%s: an ended task is on the board: %v", att, lane[0].ID)
+			}
+		}
+		if got := app.stateCounts(app.S.Board(), ""); got != [4]int{} {
+			t.Fatalf("%s: counts %v", att, got)
+		}
+		f := finishedOf(task)
+		if f == nil || !reflect.DeepEqual(finishedMenu(*f), []string{"open", "remove"}) {
+			t.Fatalf("%s: remove is not offered: %+v", att, f)
 		}
 	}
 }

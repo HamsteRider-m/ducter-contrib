@@ -41,6 +41,9 @@ A row says what the task itself said, in one short line in your language. Until 
 the task's own words are shown muted behind **It said:**, so they are never your partner speaking.
 A task that stopped never asks the old bare "Should this task stop?"; it says how long it has been
 stopped and that it did not say what it waits for, with **Continue** and **Put down** beside it.
+**Put down** is an ending, not a pause: the task leaves Tasks at once, **Undo** brings it back for
+ten seconds, and it stays in **Past tasks**, where its own **Continue** is still there. A task you
+have already put down says so if you tap **Put down** again.
 When several things stand on one pull request, it appears once, under the thing that holds it; the
 others are quiet facts on that row (**By …**, **Review: …**, **Handed to …**), each on its own.
 
