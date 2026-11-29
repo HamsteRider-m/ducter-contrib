@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.112 - 2026-11-29
+
+<!-- whats-new
+zh: Windows 电脑上的文件链接点开就能看
+en: File links from a Windows PC open
+-->
+
+**Computers that do tasks**
+- A file a task on a Windows PC links to opens in Ducter's viewer, from the Mac app and the web.
+
+**Memory**
+- The button on a task's recalled memories now says what it does: Correct this memory.
+- A Nowledge Mem on your own server is told apart more reliably on both apps.
+- Nowledge Bridge on a self-hosted Mem uses one context per Space, as Mem does there.
+
+**Calendar**
+- Free times now include the open hours before a late meeting, not only after it.
+
+Thanks to umer-2k1, HamsteRider-m, Xyloslabs and hawkingrei for this release's fixes.
+
 ## 0.1.111 - 2026-11-29
 
 <!-- whats-new
