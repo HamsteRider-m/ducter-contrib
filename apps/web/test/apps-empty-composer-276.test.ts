@@ -319,7 +319,8 @@ describe("#276 part 2: the empty shelf's own composer", () => {
     // The hierarchy stays: the heading, the sentence, then the composer, then Try saying and its ideas.
     const all = root.all();
     const at = (s: string) => all.findIndex((e) => e.textContent === s);
-    const heading = at(A.L.t("apps.empty.h", "Ducter"));
+    // The heading is the shelf's first heading element (its name in it varies with the partner's).
+    const heading = all.findIndex((e: any) => /^h[1-3]$/i.test(String(e.tagName ?? e.localName ?? "")));
     const body = at(appWords.zh["apps.empty.body"]);
     const composer = all.indexOf(input!);
     const trySay = at(appWords.zh["apps.empty.try"]);
