@@ -10,7 +10,7 @@ Ducter has very few parts, and you only ever talk to one of them. Here is the wh
 you down to the computer the work runs on.
 
 - **You**, on any device you like: your Mac, your iPhone, iPad or Android phone, a browser, or a
-  chat app such as iMessage, WeChat, Feishu / Lark, Telegram or Slack.
+  chat app such as iMessage, WeChat, Feishu / Lark, DingTalk, WeCom, Telegram or Slack.
   - You talk to **your partner**: one, with a name, in one conversation. It lives on your Mac or on
     a server you own, and it's the same partner wherever you open it.
     - Small things it does itself: an answer, a look at your calendar, a reply drafted.

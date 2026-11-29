@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.109 - 2026-11-29
+
+<!-- whats-new
+zh: 钉钉和企业微信里也能找到你的伙伴
+en: Your partner in DingTalk and WeCom
+-->
+
+**Chat apps**
+- DingTalk and WeCom join the chat apps: your partner in your own bot, the same conversation as in
+  the app. Two pastes each in Settings, Chat apps; no public address needed, and only your own
+  direct messages are read.
+
+**Fixes**
+- A finished task's result links its pull request once.
+
 ## 0.1.108 - 2026-11-29
 
 <!-- whats-new

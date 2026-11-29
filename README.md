@@ -52,8 +52,8 @@ its changes and its browser, whenever you want to look.
   would do, and finished work comes with **How I know**: the runs, the tests, the changes.
 - **One partner, for what you build and the rest of your day.** The same partner that runs your
   coding tasks reads your mail and calendar, books the table, and phones the clinic once you say
-  **Call**. It is one conversation on your Mac, your phone, iMessage, WeChat, Telegram, Slack or
-  Feishu / Lark, and it comes to you rather than waiting to be checked on.
+  **Call**. It is one conversation on your Mac, your phone, iMessage, WeChat, Feishu / Lark, DingTalk,
+  WeCom, Telegram or Slack, and it comes to you rather than waiting to be checked on.
 - **Quiet, never a black box.** Open any task to see every step. Steer it in your own words, move it
   to another AI agent mid-way, or start a new task from any step it took.
 - **Your agents, your plans, your computers.** It works through the AI agents you already pay for,
@@ -83,7 +83,7 @@ Only what you turn on. Anything that sends, pays, calls or can't be taken back w
   </tr>
   <tr>
     <td><img src="apps/site/public/art/wait_mail-128.webp" width="44" align="left" alt=""><b>Your mail and calendar.</b> Say yes once, and a morning note brings only what needs you, each with a next step (<a href="https://ducter.ai/docs/accounts">Accounts</a>).</td>
-    <td><img src="apps/site/public/art/set_chats-128.webp" width="44" align="left" alt=""><b>Your chat apps.</b> The same conversation in iMessage, WeChat, Telegram, Slack or Feishu / Lark (<a href="https://ducter.ai/docs/chat-apps">Chat apps</a>).</td>
+    <td><img src="apps/site/public/art/set_chats-128.webp" width="44" align="left" alt=""><b>Your chat apps.</b> The same conversation in iMessage, WeChat, Feishu / Lark, DingTalk, WeCom, Telegram or Slack (<a href="https://ducter.ai/docs/chat-apps">Chat apps</a>).</td>
   </tr>
   <tr>
     <td><img src="apps/site/public/art/set_autofill-128.webp" width="44" align="left" alt=""><b>Errands, to the checkout.</b> It books and buys with your saved sign-ins and cards, filled in without being seen. Paying is your own tap (<a href="https://ducter.ai/docs/buying-and-booking">Buying and booking</a>).</td>
