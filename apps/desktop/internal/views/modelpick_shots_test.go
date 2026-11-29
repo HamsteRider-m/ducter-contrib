@@ -27,6 +27,7 @@ import (
 //   - mac-task-refused: an opened task whose head says agent + model + effort,
 //     and the refused-model line (note.model_refused) in its transcript, plus
 //     its 2x crop.
+//
 // DUCTER_MODELPICK_SHOTS=<dir> go test ./internal/views -run TestModelPickShots
 func TestModelPickShots(t *testing.T) {
 	dir := os.Getenv("DUCTER_MODELPICK_SHOTS")
@@ -124,7 +125,7 @@ func TestModelPickShots(t *testing.T) {
 				f.at(30*s, ts, protocol.OriginTask, protocol.KindTaskEvent, protocol.TaskEvent{
 					TaskID: id, Role: "system", From: "runner",
 					Text: "failed to start: codex thread/start kept model gpt-6.2-sol although gpt-6.2-astra was requested",
-					Raw: []byte(`{"cant":{"why":"agent"},"modelRefused":{"asked":"gpt-6.2-astra","reported":"gpt-6.2-sol"}}`)}),
+					Raw:  []byte(`{"cant":{"why":"agent"},"modelRefused":{"asked":"gpt-6.2-astra","reported":"gpt-6.2-sol"}}`)}),
 			}
 			app.Receive(protocol.ServerFrame{T: "events", Events: evs})
 			app.Receive(protocol.ServerFrame{T: "on_hand", OnHand: &protocol.OnHand{Tasks: []protocol.TaskCard{
@@ -170,7 +171,9 @@ func mpPNG(t *testing.T, tt *ui.Tester, dir, name string, x0, y0, w, h float32) 
 		tt.Frame()
 		img = tt.Image()
 		xx, yy := int(x0*2), int(y0*2)
-		img = img.(interface{ SubImage(r image.Rectangle) image.Image }).SubImage(image.Rect(xx, yy, xx+int(w*2), yy+int(h*2)))
+		img = img.(interface {
+			SubImage(r image.Rectangle) image.Image
+		}).SubImage(image.Rect(xx, yy, xx+int(w*2), yy+int(h*2)))
 		tt.SetScale(1)
 		tt.Frame()
 	}
