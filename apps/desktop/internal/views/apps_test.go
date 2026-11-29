@@ -138,6 +138,51 @@ func TestAppsBridge(t *testing.T) {
 	}
 }
 
+// D704 (#294): the page's pins reach its window one chip per pin (a note
+// commit replaces the same pin in place), the window's 点选 toggles the page's
+// overlay through the same long poll as the theme, and Esc in the page lets
+// the head go while the pins stay.
+func TestAppsBridgePoints(t *testing.T) {
+	app, _ := appsApp(t, i18n.ZH)
+	b := app.Bridge()
+	w := app.NewAppWin("a1b2c3")
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"合计","text":"¥1,698","html":"<section class=\"k-sum\">…</section>","note":"放大"}}`))
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":""}}`))
+	if len(w.points) != 2 || w.points[0].Selector != "section.k-sum" || w.points[0].Note != "放大" || w.points[1].Role != "button" {
+		t.Fatalf("points %#v", w.points)
+	}
+	// The note commit replaces the same pin in place (the queue's order stays).
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":"改成蓝色"}}`))
+	if len(w.points) != 2 || w.points[1].Note != "改成蓝色" {
+		t.Fatalf("updated %#v", w.points)
+	}
+	// The window's 点选 toggles the page's overlay through the long poll.
+	app.setPointing("a1b2c3", true)
+	evs, _ := b.Events("a1b2c3", 0, 20*time.Millisecond)
+	if len(evs) != 1 {
+		t.Fatalf("no point event: %v", evs)
+	}
+	var e0 map[string]any
+	_ = json.Unmarshal(evs[0], &e0)
+	if e0["t"] != "pointing" || e0["on"] != true || e0["ducterApp"] != "a1b2c3" {
+		t.Fatalf("on %v", e0)
+	}
+	// Esc in the page: the head lets go, the pins stay.
+	b.Post("a1b2c3", []byte(`{"t":"pointEnd"}`))
+	if w.pointing {
+		t.Fatalf("still pointing")
+	}
+	if len(w.points) != 2 {
+		t.Fatalf("pins lost: %#v", w.points)
+	}
+	// A page that opens again starts with 点选 off: a queued on is not replayed.
+	app.setPointing("a1b2c3", true)
+	app.NewAppWin("a1b2c3")
+	if evs, _ := b.Events("a1b2c3", 1, 20*time.Millisecond); len(evs) != 0 {
+		t.Fatalf("a queued pointing replayed: %v", evs)
+	}
+}
+
 // D446: an open app window follows a live switch of the Mac's appearance:
 // each switch reaches every page's long poll as the theme message the page
 // already reads (the web's frame posts the same), once per change.

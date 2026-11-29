@@ -398,6 +398,117 @@ document.addEventListener("mousedown",function(e){var s=e.target&&e.target.close
 document.addEventListener("keydown",function(e){var s=document.activeElement;if(!s||!s.matches||!s.matches("select.k-select")||open)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault();show(s);}},true);
 addEventListener("resize",function(){shut(false)});})();`;
 
+/**
+ * D704 (#294): Point to change (点选), the overlay's own Pebble tokens. The kit's --d-* are on
+ * :root, and the app may restyle anything ("the app may restyle anything"), so the overlay carries
+ * its own copies, set inline on its host; the page's CSS can never reach inside its closed shadow
+ * root. Never a browser's highlight blue: the hover and the pins are the accent token.
+ */
+export const APP_POINT_TOKENS = {
+  light: { accent: "#ff8a3d", ledge: "#c9642a", "on-accent": "#2b2118", surface: "#ffffff", ink: "#2b2118", muted: "#75654f", line: "#e8d9c4", hi: "rgba(255,255,255,.65)" },
+  dark: { accent: "#ff8a3d", ledge: "#c9642a", "on-accent": "#2b2118", surface: "#231c16", ink: "#f6ebdd", muted: "#a8957e", line: "#3a3027", hi: "rgba(255,255,255,.05)" },
+} as const;
+
+/** The overlay's styles: a hint of what pointing is (and Esc), the hover outline, the pins' beads and
+ *  notes. Inside a closed shadow root with adopted stylesheets, so the app's CSS never touches it;
+ *  everything is var(--p-*) off the host's own tokens. Motion: the outline follows with a short
+ *  settle (D290), none under reduced motion. */
+export const APP_POINT_CSS = [
+  `.dup{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",system-ui,sans-serif}`,
+  `.dup-hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 6px 5px 14px;border-radius:999px;background:var(--p-surface);color:var(--p-ink);font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1px var(--p-line),0 3px 0 var(--p-line);white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden}`,
+  `.dup-hint .dup-n{color:var(--p-accent);font-variant-numeric:tabular-nums}`,
+  `.dup-hint .dup-sep{width:1px;height:16px;background:var(--p-line);margin:0 2px;flex:none}`,
+  `.dup-hint .dup-esc{color:var(--p-muted);font-weight:600;padding-right:8px}`,
+  `.dup-hint .dup-done{pointer-events:auto;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--p-accent);color:var(--p-on-accent);font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 var(--p-hi),0 2px 0 var(--p-ledge)}`,
+  `.dup-ring{position:fixed;z-index:1;border:2px solid var(--p-accent);border-radius:8px;opacity:.62;pointer-events:none}`,
+  `.dup-hover{position:fixed;z-index:2;border:2px solid var(--p-accent);border-radius:8px;box-shadow:0 0 0 1px var(--p-hi),0 2px 8px rgba(43,33,24,.22);pointer-events:none;transition:left 90ms linear,top 90ms linear,width 90ms linear,height 90ms linear}`,
+  `.dup-pin{position:fixed;z-index:3;pointer-events:none}`,
+  `.dup-bead{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:50%;background:var(--p-accent);color:var(--p-on-accent);font-size:12px;font-weight:800;letter-spacing:0;box-shadow:inset 0 1px 0 var(--p-hi),0 2px 0 var(--p-ledge);cursor:pointer;user-select:none}`,
+  `.dup-tip{display:none;position:absolute;top:26px;right:0;width:max-content;max-width:220px;padding:5px 9px;border-radius:9px;background:var(--p-surface);color:var(--p-ink);font-size:12px;font-weight:600;line-height:1.35;box-shadow:inset 0 0 0 1px var(--p-line),0 3px 10px rgba(43,33,24,.2);white-space:normal}`,
+  `.dup-pin:hover .dup-tip,.dup-pin.show .dup-tip{display:block}`,
+  `.dup-note{pointer-events:auto;position:absolute;top:26px;right:0;width:220px;max-width:72vw;min-height:36px;padding:6px 10px;border:0;border-radius:10px;background:var(--p-surface);color:var(--p-ink);font-size:14px;line-height:1.35;box-shadow:inset 0 0 0 1.5px var(--p-accent);outline:none}`,
+  `.dup-tip:empty{display:none!important}`,
+  `.dup-note::placeholder{color:var(--p-muted);opacity:.8}`,
+  `@media (prefers-reduced-motion: reduce){.dup-hover{transition:none}}`,
+].join("");
+
+/**
+ * D704 (#294): Point to change inside the page. The host turns it on with {t:"point",on:true};
+ * while it is on, nothing floats over the app but this overlay: a closed shadow root on a fixed host
+ * whose own Pebble tokens are set inline and whose styles are adopted, so the app's CSS never touches
+ * it. Hovering outlines the element in the accent token (never the browser's blue); a tap or click
+ * drops a numbered pin and a one-line note; several pins queue; Esc (never while IME composing)
+ * commits the open note, leaves, and posts {t:"pointEnd"}. Each pin posts {t:"point", point} the
+ * moment it drops and again when its note commits (the same id, so the host keeps one chip per pin).
+ * The payload is compact: a selector that skips generated ids, the role and accessible name,
+ * allowlisted attributes, a trimmed text excerpt (at most 140 characters, never splitting a surrogate
+ * pair), a trimmed HTML excerpt (at most 350), and the note. The pure cutting and selector rules are
+ * mirrored in app-point.ts, pinned by the same tests.
+ */
+export const APP_POINT_JS = `var pointing=false,P=null,pseq=0;
+var PT=${JSON.stringify(APP_POINT_TOKENS)};
+var PCSS=${JSON.stringify(APP_POINT_CSS)};
+function pntIn(e){return P&&e.composedPath&&e.composedPath().indexOf(P.host)>=0;}
+function pntInEl(el){return P&&el&&(el===P.host||(el.getRootNode&&el.getRootNode()===P.root));}
+function pntChars(s){var out=[],i=0;while(i<s.length){var c=s.charCodeAt(i);if(c>=0xD800&&c<=0xDBFF&&i+1<s.length){var c2=s.charCodeAt(i+1);if(c2>=0xDC00&&c2<=0xDFFF){out.push(s.slice(i,i+2));i+=2;continue;}}out.push(s.slice(i,i+1));i++;}return out;}
+function pntCut(s,m){var one=String(s==null?"":s).replace(/\\s+/g," ").trim(),cs=pntChars(one);return cs.length>m?cs.slice(0,Math.max(0,m-1)).join("")+"…":one;}
+function pntCutHtml(s,m){var one=String(s==null?"":s),cs=pntChars(one);return cs.length>m?cs.slice(0,Math.max(0,m-1)).join("")+"…":one;}
+function pntGen(id){if(/^(:r\\d+|ember\\d+|radix-|headlessui-|react-select-|mui-|jss\\d+|__next|__nuxt|hook-|form-item-|field-)/.test(id))return true;if(/^[a-f0-9]{12,}$/.test(id))return true;if(/(^|[_-])[0-9a-f]{8}([_-]|$)/.test(id)&&/[a-f]/.test(id))return true;return false;}
+function pntNth(el){var n=1,p=el;while((p=p.previousElementSibling)){if(p.tagName===el.tagName)n++;}return n;}
+function pntSel(parts){var i;for(i=0;i<parts.length;i++){if(parts[i].id)return"#"+parts[i].id;}var segs=[];for(i=0;i<parts.length;i++){var p=parts[i],s=p.tag;if(p.cls&&p.cls.length)s+="."+p.cls.slice(0,3).join(".");if(p.nth&&p.nth>1)s+=":nth-of-type("+p.nth+")";segs.push(s);}var out=segs.join(" > ");while(pntChars(out).length>200&&segs.length>1){segs.shift();out=segs.join(" > ");}return out;}
+function pntSelector(el){var chain=[],cur=el,d=0;while(cur&&cur.nodeType===1&&cur!==document.documentElement&&d<6){var cls=[],i;if(cur.classList)for(i=0;i<cur.classList.length;i++){var c=cur.classList[i];if(/^[A-Za-z][A-Za-z0-9_-]{0,48}$/.test(c)&&!/^[a-f0-9]{12,}$/.test(c)&&!/(^|_)[0-9a-f]{8}(_|$)/.test(c))cls.push(c);}var part={tag:(cur.tagName||"").toLowerCase()};if(cur.id&&!pntGen(cur.id))part.id=cur.id;if(cls.length)part.cls=cls.slice(0,4);part.nth=pntNth(cur);chain.push(part);if(part.id)break;cur=cur.parentElement;d++;}return pntSel(chain);}
+var PNT_ATTRS=["aria-label","aria-labelledby","aria-checked","aria-pressed","placeholder","alt","title","type","inputmode","href"];
+function pntRole(el){var t=(el.tagName||"").toLowerCase(),r=el.getAttribute&&el.getAttribute("role");if(r&&r.trim())return pntCut(r,40);if(t==="a")return"link";if(t==="button"||t==="summary"||(t==="input"&&el.getAttribute("type")==="button"))return"button";if(t==="input"||t==="textarea"||t==="select")return"input";if(/^h[1-6]$/.test(t))return"heading";if(t==="img")return"image";if(t==="section"||t==="article"||t==="nav"||t==="aside"||t==="header"||t==="footer"||t==="main")return"region";if(t==="table")return"table";if(t==="tr")return"row";if(t==="td"||t==="th")return"cell";if(t==="li")return"listitem";return"";}
+function pntName(el){var t=(el.tagName||"").toLowerCase(),n="";function g(a){var v=el.getAttribute&&el.getAttribute(a);return v==null?"":String(v).trim();}n=g("aria-label");if(!n&&t==="img")n=g("alt");if(!n&&(t==="input"||t==="textarea"||t==="select"))n=g("placeholder");if(!n)n=g("title");if(!n)n=(el.textContent||"").replace(/\\s+/g," ").trim();return pntCut(n,120);}
+function pntAttrs(el){var out={},i;for(i=0;i<PNT_ATTRS.length;i++){if(Object.keys(out).length>=6)break;var k=PNT_ATTRS[i];var v=el.getAttribute&&el.getAttribute(k);if(v==null)continue;var s=String(v).replace(/\\s+/g," ").trim();if(!s)continue;if(k==="href"&&/^\\s*(javascript|data|vbscript):/i.test(s))continue;s=pntCut(s,100);if(s)out[k]=s;}return out;}
+function pointOf(el){try{return{id:"p"+(++pseq),selector:pntSelector(el),role:pntRole(el),name:pntName(el),attrs:pntAttrs(el),text:pntCut(el.textContent||"",140),html:pntCutHtml(el.outerHTML||"",350),note:""};}catch(e){return null;}}
+function pntWords(){return B.lang&&B.lang.indexOf("zh")===0;}
+function pntTheme(){if(!P)return;var t=B.dark?PT.dark:PT.light,st=P.host.style;for(var k in t)st.setProperty("--p-"+k,t[k],"important");st.setProperty("color-scheme",B.dark?"dark":"light","important");}
+function pntHint(n){if(!P||!P.count)return;P.count.textContent=String(n||0);P.count.style.display=n?"inline":"none";}
+function pointCommit(){if(!P||!P.active)return;var pin=P.active;P.active=null;var v=pin.note.value.replace(/\\s+/g," ").trim();if(v!==pin.p.note){pin.p.note=pntCut(v,120);post({t:"point",point:pin.p});}pin.tip.textContent=pin.p.note;pin.note.style.display="none";}
+function pointOff(done){if(!P)return;var Q=P;P=null;pointing=false;cancelAnimationFrame(Q.raf);document.removeEventListener("pointermove",Q.onMove,true);document.removeEventListener("pointerdown",Q.onDown,true);document.removeEventListener("pointerup",Q.onUp,true);document.removeEventListener("click",Q.onClick,true);document.removeEventListener("selectstart",Q.onSel,true);document.removeEventListener("keydown",Q.onKey,true);if(Q.cur!==null)document.documentElement.style.cursor=Q.cur;document.body.style.paddingBottom=Q.padWas||"";if(Q.host.parentNode)Q.host.parentNode.removeChild(Q.host);if(done)post({t:"pointEnd"});}
+function pointOn(){if(P)return;var coarse=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);var host=document.createElement("div");host.id="__ducter_point";var root=host.attachShadow({mode:"closed"});try{if(root.adoptedStyleSheets!==undefined){var sh=new CSSStyleSheet();sh.replaceSync(PCSS);root.adoptedStyleSheets=[sh];}else throw 0;}catch(e){var st=document.createElement("style");st.textContent=PCSS;root.appendChild(st);}
+var style=host.style;var t=B.dark?PT.dark:PT.light;for(var k in t)style.setProperty("--p-"+k,t[k],"important");style.setProperty("position","fixed","important");style.setProperty("inset","0","important");style.setProperty("pointer-events","none","important");style.setProperty("z-index","2147483000","important");style.setProperty("display","block","important");style.setProperty("color-scheme",B.dark?"dark":"light","important");
+var hint=document.createElement("div");hint.className="dup-hint";var w1=document.createElement("span");w1.textContent=pntWords()?"点一下要改的地方":"Point at what to change";var c=document.createElement("b");c.className="dup-n";c.textContent="0";c.setAttribute("aria-live","polite");c.style.display="none";hint.appendChild(w1);hint.appendChild(c);
+var sep=document.createElement("span");sep.className="dup-sep";sep.setAttribute("aria-hidden","true");hint.appendChild(sep);
+if(coarse){var done=document.createElement("button");done.type="button";done.className="dup-done";done.textContent=pntWords()?"完成":"Done";done.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();pointCommit();pointOff(true);});hint.appendChild(done);}
+else{var esc=document.createElement("span");esc.className="dup-esc";esc.textContent=pntWords()?"Esc 退出":"Esc to leave";hint.appendChild(esc);}
+var hv=document.createElement("div");hv.className="dup-hover";hv.setAttribute("aria-hidden","true");hv.style.display="none";
+var lay=document.createElement("div");lay.className="dup";
+root.appendChild(hint);root.appendChild(hv);root.appendChild(lay);
+// The bar reserves its own room: the app's content can scroll clear of it while pointing.
+var padWas=document.body.style.paddingBottom;var padNow=parseFloat(getComputedStyle(document.body).paddingBottom)||0;document.body.style.paddingBottom=(padNow+56)+"px";
+var pins=[],hover=null,active=null,cur0=document.documentElement.style.cursor;
+document.documentElement.style.cursor="crosshair";
+function frame(){if(!P)return;if(hover&&hover.isConnected){var r=hover.getBoundingClientRect();if(r.width&&r.height){hv.style.display="block";hv.style.left=(r.left-4)+"px";hv.style.top=(r.top-4)+"px";hv.style.width=(r.width+8)+"px";hv.style.height=(r.height+8)+"px";}else hv.style.display="none";}else hv.style.display="none";
+for(var i=0;i<pins.length;i++){var p=pins[i];if(!p.el.isConnected){p.box.style.display="none";p.ring.style.display="none";continue;}var pr=p.el.getBoundingClientRect();if(!pr.width&&!pr.height){p.box.style.display="none";p.ring.style.display="none";continue;}p.ring.style.display="block";p.ring.style.left=(pr.left-4)+"px";p.ring.style.top=(pr.top-4)+"px";p.ring.style.width=(pr.width+8)+"px";p.ring.style.height=(pr.height+8)+"px";p.box.style.display="block";var bx=Math.round(pr.right-16),by=Math.round(pr.top-24);bx=Math.max(2,Math.min(bx,innerWidth-24));by=Math.max(2,Math.min(by,innerHeight-24));p.box.style.left=bx+"px";p.box.style.top=by+"px";}
+P.raf=requestAnimationFrame(frame);}
+function onMove(e){if(pntIn(e))return;var el=document.elementFromPoint(e.clientX,e.clientY);hover=(el&&!pntInEl(el)&&el.nodeType===1&&el!==document.documentElement&&el!==document.body)?el:null;}
+var dx=0,dy=0;
+function onDown(e){if(pntIn(e))return;dx=e.clientX;dy=e.clientY;e.preventDefault();e.stopImmediatePropagation();}
+function onUp(e){if(pntIn(e))return;e.preventDefault();e.stopImmediatePropagation();if(Math.abs(e.clientX-dx)>6||Math.abs(e.clientY-dy)>6)return;pointCommit();drop(e.clientX,e.clientY);}
+function onClick(e){if(pntIn(e))return;e.preventDefault();e.stopImmediatePropagation();}
+function onSel(e){if(pntIn(e))return;e.preventDefault();}
+function onKey(e){if(e.isComposing||e.keyCode===229)return;if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();pointCommit();pointOff(true);}}
+function drop(x,y){if(pins.length>=8)return;var el=document.elementFromPoint(x,y);if(!el||el===document.documentElement||el===document.body||pntInEl(el))return;var pt=pointOf(el);if(!pt)return;post({t:"point",point:pt});
+var ring=document.createElement("div");ring.className="dup-ring";ring.setAttribute("aria-hidden","true");
+var box=document.createElement("div");box.className="dup-pin";
+var bead=document.createElement("span");bead.className="dup-bead";bead.textContent=String(pins.length+1);bead.setAttribute("aria-hidden","true");
+var note=document.createElement("input");note.type="text";note.className="dup-note";note.setAttribute("aria-label",pntWords()?"一句话说明要改什么":"Say in a line what to change");note.placeholder=pntWords()?"一句话说明要改什么":"What to change";
+var tip=document.createElement("span");tip.className="dup-tip";tip.setAttribute("aria-hidden","true");
+box.appendChild(bead);box.appendChild(note);box.appendChild(tip);lay.appendChild(ring);lay.appendChild(box);
+var pin={el:el,p:pt,box:box,bead:bead,note:note,tip:tip,ring:ring};
+pins.push(pin);active=pin;P.active=pin;
+pntHint(pins.length);
+bead.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();for(var i=0;i<pins.length;i++)if(pins[i]!==pin)pins[i].box.classList.remove("show");box.classList.toggle("show");});
+note.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();pointCommit();}});
+note.addEventListener("blur",function(){pointCommit();});
+note.focus({preventScroll:true});}
+P={host:host,root:root,hv:hv,count:c,pins:pins,raf:0,cur:cur0,padWas:padWas,onMove:onMove,onDown:onDown,onUp:onUp,onClick:onClick,onSel:onSel,onKey:onKey,active:null};
+document.documentElement.appendChild(host);
+document.addEventListener("pointermove",onMove,true);document.addEventListener("pointerdown",onDown,true);document.addEventListener("pointerup",onUp,true);document.addEventListener("click",onClick,true);document.addEventListener("selectstart",onSel,true);document.addEventListener("keydown",onKey,true);
+frame();pointing=true;}`;
+
 /** The policy every app runs under: nothing loads from outside the file; no network but the Mac's own scheme. */
 export function appCsp(transport: "message" | "fetch"): string {
   return [
@@ -452,7 +563,8 @@ document.documentElement.setAttribute("data-theme",B.dark?"dark":"light");docume
 function post(m){m.ducterApp=B.id;if(B.transport==="fetch"){fetch("/bridge",{method:"POST",body:JSON.stringify(m)}).catch(function(){});}else{parent.postMessage(m,"*");}}
 function onMsg(m){if(!m||m.ducterApp!==B.id)return;if(m.t==="data"){if(m.value===null||m.value===undefined)delete data[m.key];else data[m.key]=m.value;subs.forEach(function(f){try{f(m.key,m.value,m.by)}catch(e){}});}
 else if(m.t==="answer"||m.t==="refused"){var p=asks[m.ref];if(p){delete asks[m.ref];m.t==="answer"?p[0](m.text):p[1](new Error(m.why||"refused"));}}
-else if(m.t==="theme"){B.dark=!!m.dark;document.documentElement.setAttribute("data-theme",B.dark?"dark":"light");ducter.dark=B.dark;}}
+else if(m.t==="theme"){B.dark=!!m.dark;document.documentElement.setAttribute("data-theme",B.dark?"dark":"light");ducter.dark=B.dark;if(P)pntTheme();}
+else if(m.t==="pointing"){if(m.on)pointOn();else pointOff(false);}}
 if(B.transport==="fetch"){(function poll(after){fetch("/events?after="+after).then(function(r){return r.json()}).then(function(j){(j.events||[]).forEach(onMsg);poll(j.after);}).catch(function(){setTimeout(function(){poll(after)},2000)});})(0);}
 else{window.addEventListener("message",function(e){if(e.source===parent)onMsg(e.data);});}
 var ducter={id:B.id,name:B.name,lang:B.lang,dark:B.dark,
@@ -473,9 +585,10 @@ mark();subs.push(mark);
 document.addEventListener("DOMContentLoaded",function(){booting=false;if(!first)return;var a=document.querySelector("details.k-add");if(a&&!a.open){a.open=true;a.setAttribute("data-first","");}});
 window.addEventListener("error",function(e){post({t:"error",text:String(e.message||"error").slice(0,300)});});
 var touched=false;function touch(){if(touched)return;touched=true;post({t:"touch"});}
-addEventListener("pointerdown",touch,true);
-addEventListener("keydown",function(e){var a=document.activeElement,f=a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+addEventListener("pointerdown",function(e){if(pointing)return;touch();},true);
+addEventListener("keydown",function(e){if(pointing)return;var a=document.activeElement,f=a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 if(!f&&!e.altKey&&((e.key==="/"&&!e.metaKey&&!e.ctrlKey)||((e.metaKey||e.ctrlKey)&&!e.shiftKey&&(e.key==="l"||e.key==="L")))){e.preventDefault();post({t:"compose"});return;}touch();},true);
+${APP_POINT_JS}
 post({t:"ready"});})();`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${appCsp(o.transport)}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${style}</style><script>${bridge}</script><script>${APP_KIT_JS}</script></head><body>${a.html}</body></html>`;
 }

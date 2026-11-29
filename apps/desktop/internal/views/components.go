@@ -349,10 +349,11 @@ func (a *App) lift(c *ui.Context, e ui.Element, by float32) {
 type btnKind int
 
 const (
-	btnPrimary   btnKind = iota // ink clay button
-	btnSecondary                // cream clay button
-	btnText                     // text button
-	btnAccent                   // orange clay button: the composer's send
+	btnPrimary     btnKind = iota // ink clay button
+	btnSecondary                  // cream clay button
+	btnText                       // text button
+	btnTextPressed                // a quiet text toggle that is on: pressed in (sunken, no ledge)
+	btnAccent                     // orange clay button: the composer's send
 )
 
 // controlHeight snaps a height to the family's three: small (chrome,
@@ -416,7 +417,7 @@ func (a *App) buttonFor(c *ui.Context, label, about string, kind btnKind, height
 	case t.ControlLG:
 		size, padX = t.Bubble, t.S5 // 16 / 24
 	}
-	if kind == btnText {
+	if kind == btnText || kind == btnTextPressed {
 		padX = a.textPad(h)
 	}
 	b := ui.Row(c.Key("btn:"+name)).Height(h).Padding(0, padX).Radius(a.buttonRadius(h)).
@@ -523,6 +524,20 @@ func (a *App) buttonLook(c *ui.Context, b ui.Element, kind btnKind, h float32, o
 		b.Background(bg)
 		a.press(c, b, p)
 		return t.Ink
+	}
+	// A toggle that is on: pressed in, no ledge (design/ui.md, "Quiet text").
+	if kind == btnTextPressed {
+		bg := t.SurfaceSunken
+		if hover && !down {
+			bg = bg.Mix(t.Surface, 0.3)
+		}
+		b.Background(bg)
+		b.AccessSelected(true)
+		fg := t.Ink
+		if st, ok := a.onTint(onSurface); ok {
+			fg = st.Ink
+		}
+		return fg
 	}
 	// Text: no edge until the pointer comes over it.
 	fg := t.InkSoft

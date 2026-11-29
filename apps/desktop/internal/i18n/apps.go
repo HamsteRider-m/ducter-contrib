@@ -87,11 +87,15 @@ var zhApps = Table{
 	"app.dock.fail":   "没放成：%s",
 	"pal.go.apps":     "小应用",
 	// D603: the composer under an app is one gesture away, never a bar under every app.
-	"app.edit":        "修改",
-	"app.first.shut":  "关闭",
-	"app.replied":     "%s在对话里回你了",
-	"app.replied.see": "查看",
-	"menu.compose":    "去输入框",
+	"app.edit": "修改",
+	// D704 (#294): 点选 / Point — quiet at rest, an overlay in the page while it is on.
+	"app.point":        "点选",
+	"app.point.chips":  "点选要改的地方",
+	"app.point.remove": "去掉这个点选",
+	"app.first.shut":   "关闭",
+	"app.replied":      "%s在对话里回你了",
+	"app.replied.see":  "查看",
+	"menu.compose":     "去输入框",
 }
 
 var enApps = Table{
@@ -176,6 +180,9 @@ var enApps = Table{
 	"app.dock.fail":             "Couldn't add it: %s",
 	"pal.go.apps":               "Apps",
 	"app.edit":                  "Edit",
+	"app.point":                 "Point",
+	"app.point.chips":           "Points to change",
+	"app.point.remove":          "Remove this pin",
 	"app.first.shut":            "Close",
 	"app.replied":               "%s answered in your conversation",
 	"app.replied.see":           "View",

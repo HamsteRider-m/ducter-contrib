@@ -211,12 +211,14 @@ func (b *AppBridge) Open(id string, dark bool) (*protocol.AppOpen, bool) {
 // Post is what the app posted to /bridge: a key written, or an ask.
 func (b *AppBridge) Post(id string, body []byte) {
 	var m struct {
-		T     string          `json:"t"`
-		Key   string          `json:"key"`
-		Value json.RawMessage `json:"value"`
-		Text  string          `json:"text"`
-		Ref   string          `json:"ref"`
-		Draft string          `json:"draft"`
+		T     string             `json:"t"`
+		Key   string             `json:"key"`
+		Value json.RawMessage    `json:"value"`
+		Text  string             `json:"text"`
+		Ref   string             `json:"ref"`
+		Draft string             `json:"draft"`
+		On    bool               `json:"on"`
+		Point *protocol.AppPoint `json:"point"`
 	}
 	if json.Unmarshal(body, &m) != nil {
 		return
@@ -238,6 +240,15 @@ func (b *AppBridge) Post(id string, body []byte) {
 	case "summary":
 		// D410: ducter.summary, the one line its shelf tile shows.
 		b.do(func() { b.a.send(protocol.AppSummaryReq{T: "app_summary", ID: id, Text: m.Text}) })
+	case "point":
+		// D704 (#294): a pin the page dropped (or its note committed): one chip per id.
+		if m.Point == nil || m.Point.ID == "" {
+			return
+		}
+		b.do(func() { b.a.pointDropped(id, *m.Point) })
+	case "pointEnd":
+		// Esc in the page left point mode.
+		b.do(func() { b.a.pointEnded(id) })
 	case "error":
 		// D422: its page threw: the home keeps it on this version; the tile
 		// and the window say so with a fix.
@@ -291,6 +302,26 @@ func (b *AppBridge) Events(id string, after int, wait time.Duration) ([]json.Raw
 			return nil, after
 		}
 	}
+}
+
+// forget drops queued events of one type for an app (D704 #294: a page that
+// opens now starts with 点选 off, never replaying a window's earlier overlay).
+func (b *AppBridge) forget(id, kind string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	q := b.queue(id)
+	kept := q.evs[:0]
+	for _, raw := range q.evs {
+		var m struct {
+			T string `json:"t"`
+		}
+		if json.Unmarshal(raw, &m) == nil && m.T == kind {
+			continue
+		}
+		kept = append(kept, raw)
+	}
+	q.base += len(q.evs) - len(kept)
+	q.evs = kept
 }
 
 // Theme tells every app page the Mac's appearance now (D446): a page opens

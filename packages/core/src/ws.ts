@@ -38,6 +38,7 @@ import { DEFAULT_PARTNER, channelOf, partnerOfStream } from "@ducter/protocol/sr
 import type { Partners } from "./partners.ts";
 import { actAs } from "./acting.ts";
 import { cleanRefs, liveRefs, withRefs } from "@ducter/protocol/src/mentions.ts";
+import { cleanAppPoints } from "@ducter/protocol/src/app-point.ts";
 import { appIdeas } from "./app-ideas.ts";
 
 export interface WsData {
@@ -1004,12 +1005,16 @@ export function createWsHandler(deps: WsDeps) {
         const wanted = liveRefs(f.text ?? "", cleanRefs(f.refs));
         const held = wanted.length && deps.mentions ? await deps.mentions.resolve(wanted).catch(() => []) : [];
         const refs = held.length ? { refs: held } : {};
+        // D704 (#294): the pins the person pointed at in the app (点选), cleaned here; only in an
+        // app's own sheet do they ride (the partner reads them fenced, as data).
+        const pts = typeof f.app === "string" ? cleanAppPoints(f.points) : [];
+        const points = pts.length ? { points: pts } : {};
         // D652: the id the person's 这条不对 tap named, for the partner's correction; shaped here.
         const corrects = typeof f.corrects === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(f.corrects) ? { corrects: f.corrects } : {};
         // D309: words to a second partner go into its own conversation; D312: a reply quotes within it.
         if (ws.data.partner && deps.partners?.has(ws.data.partner)) {
           // D516: iMessage on a Mac showing it: the bridge marks the turn by its via and answers there.
-          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...corrects, stream: channelOf(ws.data.partner) });
+          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...points, ...corrects, stream: channelOf(ws.data.partner) });
           return;
         }
         // D405: typed in an app's sheet: about that app.
@@ -1018,7 +1023,7 @@ export function createWsHandler(deps: WsDeps) {
         // D511: typed on a Keep's page: about that Keep (the partner changes it with keep_change).
         const kp = typeof f.keep === "string" ? deps.past?.keeps?.get(f.keep) : undefined;
         const keep = kp ? { keep: { id: kp.keepId, title: kp.title } } : {};
-        logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...app, ...keep, ...refs, ...corrects });
+        logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...app, ...keep, ...points, ...refs, ...corrects });
         return; // the partner is triggered by core's user_msg subscription
       }
       case "partners": {

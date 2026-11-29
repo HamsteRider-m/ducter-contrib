@@ -298,6 +298,67 @@ open as a card after the first save (it folds back).
 - The partner can also **fill** an app ("把我今天的打车记进去"): it writes keys into its data; the card
   says **填好了 / Filled in**.
 
+### 点选 / Point: point at the part to change (D704; issue #294, HamsteRider-m)
+
+**Who:** the developer whose trip app got a change on the wrong paragraph twice; the consumer editing the
+month's spending app on a phone; **felt before:** 麻烦 and 不放心 (describing "the third row, the number on
+the right" from memory, and hoping the find lands there); **after:** 顺滑 and 放心 (tap the thing, one line
+on each, the partner lands the edit on that piece); **first time:** one quiet word beside 修改, and the
+page says 点一下要改的地方 · Esc 退出 while it is on.
+
+- **At rest, one control.** **点选 / Point** is a text button (D161's) beside **修改 / Edit** in the app's
+  head (the Mac's window head too). Nothing else stands over the app: the overlay exists only while point
+  mode is on. The head stays **one row**: the name takes the remaining width in up to two balanced lines
+  (never a five-character line with one character under it), the controls keep their place on the same
+  row; at 340 and narrower **点选 moves into the edit strip** (the composer's own top row), so even a 320
+  phone keeps its one-row head and the whole name. While it is on, 点选 reads **pressed in** — the shared
+  quiet-toggle state (sunken, no ledge) on the web and the Mac both, never a colour of its own. Turning
+  点选 on puts the composer away, and 修改 puts 点选 away: one thing at a time.
+- **On, an overlay in the page's own bridge.** `appDocument`'s script (the one that already carries
+  `ducter`) draws it: a fixed host under `<html>` with **a closed shadow root**, its styles in **adopted
+  stylesheets**, and its own Pebble token values set inline (the app may restyle the kit's `--d-*`, so the
+  overlay never trusts them). The app's CSS can't reach in; nothing is loaded and nothing is sent. The
+  hovered element is outlined in 2 px of the **accent token** — never a browser highlight blue — with a
+  90 ms settle (still under reduced motion). A tap or click drops a **pin** on that element: the element
+  keeps a quiet accent outline of its own, and the pin is a **small round numbered badge at its top-right
+  corner, outside the text** — it never covers the thing it points at. The note is **not drawn on the
+  page**: it lives in the pin's chip, and hovering or tapping the badge shows it as a small tooltip
+  (一句话说明要改什么 / What to change while it is typed). Pins follow their element on scroll and resize;
+  several queue (at most eight). **Esc leaves** where there is a keyboard — never while an IME is
+  composing — and on a touch screen the bar offers **完成 / Done** instead; the bar **reserves its own
+  strip** at the page's bottom, so the app's content scrolls clear of it. The page's own taps, clicks,
+  selections, keys and shortcuts are swallowed while pointing.
+- **The payload is an anchor, and data.** Each pin carries a compact selector (`#id` for a human anchor;
+  otherwise `tag.classes:nth-of-type(n)` up to six steps, framework and hashed ids skipped, the element
+  kept when over 200 characters), the role in a word, the accessible name, only allowlisted attributes
+  (`aria-label`, `aria-labelledby`, `aria-checked`, `aria-pressed`, `placeholder`, `alt`, `title`, `type`,
+  `inputmode`, `href`), a text excerpt (≤ 140 code points) and an HTML excerpt (≤ 350), each **never
+  splitting a surrogate pair**, and the note (≤ 120).
+- **Then one turn.** The pins become chips in the app's edit composer (the shared `ref-chip`: its number
+  bead, what it points at, its note, × to drop one). Send hands them in one turn: the home cleans them and
+  the partner reads them fenced as **`<ducter-refs>`** data after the person's words — one line per pin,
+  the selector, role, name, text, HTML, attributes and the note, and one line saying the excerpt is the find
+  text to land an edit exactly once. Every string is escaped (`<`/`>` → `‹`/`›`, newlines, controls,
+  quotes), so the page can never close the fence. A send with pins and no words is allowed: the notes carry
+  the ask. **The partner's app edit uses the anchor**: it makes its `edits` find/replace land on that
+  piece — the same `app` tool, no new one. Pins ride only from an app's own sheet.
+- **No CSP or network change.** The page already has one way to its window (`postMessage` on the web and the
+  phone, `POST /bridge` on the Mac); point mode adds only two messages (`point` with a pin, `pointEnd` on
+  Esc) and the window turns it on with `pointing`. The bridge stays inline and in the same document.
+- **Checks.** The pure rules are `packages/protocol/src/app-point.ts` (cutting, selector, role and
+  accessible name, attributes, escaping, the fence, the home's cleaning) with `packages/protocol/test/
+  app-point.test.ts`; the page's own copy is pinned by `apps/web/test/point294-bridge.test.ts`, which runs
+  the real `appDocument` in headless Chrome (point mode on, a hover, three taps — a human id, a generated
+  id skipped, a 300-character text at its cap — an Esc while composing that never leaves, then a real one
+  that leaves once); `apps/web/test/point294.test.ts`, `packages/core/test/apps.test.ts`,
+  `packages/partner/test/apps.test.ts` (the fence reaching the model) and the Mac's
+  `TestAppsBridgePoints` / `TestAppWinPointToChange` cover the clients. Shots `.shots/point294/` (web/phone
+  320, 390, 430; Mac 600/1150; zh and en; light and dark).
+- **Not yet (todo.md, with triggers).** Phase 2: the same chip in **file previews** (Markdown, reports, code,
+  tables, PDFs) and on **Ducter's long replies** and task transcripts, the Mac's reply menu and touch's
+  Select text included. Phase 3: the **workbench's** Preview, Browser, diff and file pages (D214 (3)).
+  Nothing about the workbench changes until the chip has been used for real.
+
 ## Inside an app: the bridge
 
 ```js
@@ -410,7 +471,7 @@ harness is signed in, the drawn mark until then; people as raters.
 
 Sharing an app with someone (a link, their own data or a shared copy, viewer-pays, a first-use
 consent); an app calling a connected account or the web by itself (only through the partner, behind
-Go); pointing at part of an app to change it; an app made by a coding task (several files, a build);
+Go); an app made by a coding task (several files, a build);
 offline on the phone (the frame needs the home); an app's own notification, menu-bar item or schedule
 (a routine filling it is the way, D407; D562's todo); reordering the shelf by hand, folders; a list of deleted apps to bring
 back after the toast or card is gone (the home keeps them 30 days); ideas from the calendar and

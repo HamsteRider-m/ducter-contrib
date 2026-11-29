@@ -121,6 +121,27 @@ test("the socket: the list after the welcome, open, a key reaching the other dev
   for (let i = 0; i < 100 && (core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body as Bodies["user_msg"]).text !== "加个合计"; i++) await Bun.sleep(10);
   expect(core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body).toMatchObject({ text: "加个合计", app: { id: r.app.id, name: "北京出差花销" } });
 
+  // D704 (#294): the pins pointed at in the app ride with the send, cleaned by the home.
+  a.send({
+    t: "send", text: "按这些改", clientId: "c1b", app: r.app.id,
+    points: [
+      { id: "p1", selector: "section.k-sum", role: "region", name: "这个月的花销", attrs: { "aria-label": "这个月的花销", style: "x" }, text: "¥1,698", html: "<section>…</section>", note: "放大" },
+      { id: "p2", selector: " ", text: "" }, // no anchor: dropped
+      { id: "p3", selector: "li", note: "删掉" },
+      { id: "p1", selector: "dup" }, // same id: dropped
+    ],
+  });
+  for (let i = 0; i < 100 && (core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body as Bodies["user_msg"]).text !== "按这些改"; i++) await Bun.sleep(10);
+  const withPoints = core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body as Bodies["user_msg"];
+  expect(withPoints.points).toHaveLength(2);
+  expect(withPoints.points![0]).toMatchObject({ id: "p1", selector: "section.k-sum", name: "这个月的花销", note: "放大" });
+  expect(withPoints.points![0]!.attrs).toEqual({ "aria-label": "这个月的花销" }); // allowlist only
+  expect(withPoints.points![1]).toMatchObject({ id: "p3", selector: "li", note: "删掉" });
+  // Pins outside an app's own sheet never ride (nothing to point at there).
+  a.send({ t: "send", text: "你好", clientId: "c1c", points: [{ id: "p9", selector: "div" }] });
+  for (let i = 0; i < 100 && (core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body as Bodies["user_msg"]).text !== "你好"; i++) await Bun.sleep(10);
+  expect((core.log.read({ stream: "channel", kinds: ["user_msg"], limit: 5 }).at(-1)!.body as Bodies["user_msg"]).points).toBeUndefined();
+
   const made = core.made.query(core.persona.id, { q: "小应用" });
   expect(made.items.map((i) => [i.kind, i.title, i.app?.id])).toEqual([["app", "北京出差花销", r.app.id]]);
   core.apps.remove(r.app.id);

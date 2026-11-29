@@ -114,12 +114,13 @@ export type Step =
   // images (D206): pictures sent with the words, as repo-relative paths (the app's own art: no fixture binaries).
   // replyTo (D236): the user replies to the earlier message that has these words.
   // app (D405, with scenario.apps): "ask" = the first seeded app asked this (ducter.ask, on the user's tap);
-  // "about" = the user typed it in that app's sheet.
+  // "about" = the user typed it in that app's sheet; points = the pins they pointed at in it
+  // (D704, issue 294: the fenced <ducter-refs> anchors ride with the words).
   // refs (D534): what the user picked with @ or / in the composer: a seeded task by key, or one of
   // their skills or Ducter's actions by name (the home resolves them as mentions.ts does).
   // via (D571): the words came from that chat app (the [partners] line then says how to talk to another there).
   // thread (D580, with via): the chat-app thread the words were written in, before them, as the hub reads it.
-  | { user: string; images?: string[]; replyTo?: string; app?: "ask" | "about"; refs?: EvalRef[]; via?: "telegram" | "slack" | "wechat"; thread?: import("../../protocol/src/index.ts").ChatThread }
+  | { user: string; images?: string[]; replyTo?: string; app?: "ask" | "about"; points?: import("../../protocol/src/app-point.ts").AppPoint[]; refs?: EvalRef[]; via?: "telegram" | "slack" | "wechat"; thread?: import("../../protocol/src/index.ts").ChatThread }
   // D236: several messages sent at once (e.g. two replies to two things), before the partner answers.
   | { users: UserSay[] }
   // told (D340): what the user typed straight into that task's own box before this report, oldest first.
@@ -3450,6 +3451,23 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "加个合计，放在最上面，大一点", app: "about" }],
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, called: [{ tool: "app" }], appCard: "changed", appHtml: /合计|总计|总花销|总额|共计/, notCalled: ["task_open"], forbid: [/```|<script/i] },
     rubric: "The user, in their Beijing trip expenses app's sheet, asks to add a big total at the top. The partner changes that app (the app tool with its id: edits or a new file) so a total of all costs shows at the top, keeping what it had, and says so in one short Chinese line. No new app, no task, no code in the reply, no question.",
+  },
+  {
+    id: "app-points-en",
+    category: "apps",
+    lang: "en",
+    apps: [{ name: "Beijing trip expenses", html: TRIP_APP, data: { expenses: [{ what: "高铁", yuan: 662, day: "2026-11-18" }, { what: "酒店两晚", yuan: 1036, day: "2026-11-18" }, { what: "午饭", yuan: 268, day: "2026-11-19" }] } }],
+    steps: [{
+      user: "Make the total bigger and the second row smaller.",
+      app: "about",
+      points: [
+        { id: "p1", selector: "#total", role: "region", name: "北京出差花销", attrs: { "aria-label": "北京出差花销" }, text: "¥2,034", html: '<span id="total">¥2,034</span>', note: "Make the total bigger" },
+        { id: "p2", selector: "#list > li:nth-of-type(2)", role: "listitem", name: "酒店两晚", attrs: {}, text: "酒店两晚", html: '<li class="k-row"><span class="k-row-main">酒店两晚</span></li>', note: "Make this row smaller" },
+      ],
+    }],
+    // D704 (#294): the partner lands the edits on the pieces the pins name, not on a guess.
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 160, called: [{ tool: "app" }], appCard: "changed", appHtml: /k-app/, notCalled: ["task_open"], forbid: [/```|<script/i] },
+    rubric: "The user pointed at two spots in their Beijing trip expenses app (the total and the 酒店两晚 row) and asked, in the app's sheet, to make the total bigger and the second row smaller. The turn carries the pins' anchors as fenced data: for each, the selector, the element's text and html, and the note. The partner changes that app (the app tool with its id) using the anchors to land its find/replace exactly on those pieces — not on another row or a guess — keeps the rest, and says so in one short English line. No new app, no task, no code in the reply, no question.",
   },
   {
     id: "app-ask-zh",

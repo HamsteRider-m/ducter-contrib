@@ -138,6 +138,8 @@ type UserMsg struct {
 	Via string `json:"via,omitempty"`
 	// App (D405): about one of the person's apps, or that app's own ask.
 	App *AppRef `json:"app,omitempty"`
+	// Points (D704 #294): the pins pointed at in the app (点选), as the home cleaned them.
+	Points []AppPoint `json:"points,omitempty"`
 	// Passed (D486): the person's words, said to another partner and passed
 	// on by it (that partner's id).
 	Passed *PassedFrom `json:"passed,omitempty"`
@@ -1657,6 +1659,8 @@ type Send struct {
 	Corrects string `json:"corrects,omitempty"`
 	// Refs (D534): what the words refer to with @ or /.
 	Refs []Ref `json:"refs,omitempty"`
+	// Points (D704 #294): the pins pointed at in the app's own window (点选), in one turn.
+	Points []AppPoint `json:"points,omitempty"`
 }
 
 // ChannelStatus (D277) is how the Mac app's iMessage bridge stands: on |
