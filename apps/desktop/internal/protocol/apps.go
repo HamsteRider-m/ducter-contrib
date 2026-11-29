@@ -252,6 +252,22 @@ type AppRef struct {
 	Ask  string `json:"ask,omitempty"`
 }
 
+// AppPoint (D704 #294) is one pin the person dropped on a part of the app
+// (点选 / Point): a compact selector (generated ids skipped), the role and
+// accessible name, allowlisted attributes, a trimmed text excerpt (at most 140
+// characters), a trimmed HTML excerpt (at most 350), and the one-line note. The
+// page captured it; the home cleans it; the partner reads it fenced.
+type AppPoint struct {
+	ID       string            `json:"id"`
+	Selector string            `json:"selector"`
+	Role     string            `json:"role,omitempty"`
+	Name     string            `json:"name,omitempty"`
+	Attrs    map[string]string `json:"attrs,omitempty"`
+	Text     string            `json:"text,omitempty"`
+	HTML     string            `json:"html,omitempty"`
+	Note     string            `json:"note,omitempty"`
+}
+
 // AppAnswer marks a partner message as the answer to an app's ask.
 type AppAnswer struct {
 	ID  string `json:"id"`

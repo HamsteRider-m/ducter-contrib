@@ -19,7 +19,7 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 /** One clay button family (D76): primary first in a row, on the left (D533), at most one per group. chev: a text button
  *  that opens something in place ends in a drawn chevron, turned down while open (never a font's
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
-export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; busy?: boolean; fill?: boolean }) {
+export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; /** A toggle that is on: the shared pressed state (sunken, no ledge), as a quiet text button that stays open reads. */ pressed?: boolean; chev?: boolean; busy?: boolean; fill?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
   // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
   // an install's short clay fill instead of the spinner: the accent rises across the button
@@ -33,6 +33,7 @@ export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size
       disabled={p.disabled || p.busy}
       aria-busy={p.busy || undefined}
       aria-expanded={p.expanded}
+      aria-pressed={p.pressed}
     >
       {p.busy && !p.fill && <span class="spin sm" aria-hidden="true" />}
       {p.busy && p.fill && <span class="btn-fill" aria-hidden="true" />}

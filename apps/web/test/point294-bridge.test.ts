@@ -1,0 +1,97 @@
+// D704 (#294, HamsteRider-m): the real point bridge, run in headless
+// Chrome. appDocument's script runs in the page; this test drives it exactly as
+// the host would: turns 点选 on, hovers, taps three spots (one with a generated
+// id, one with a long text), presses Esc (and once while "composing"), and reads
+// back the pins the page posted — the compact selector with generated ids
+// skipped, the role and accessible name, the allowlisted attributes, the text
+// and html excerpts at their caps, the note. The hover outline and pins live in
+// a closed shadow root on the page's own tokens (checked by the host's presence
+// and position here; the look is the shots' business).
+import { expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { APP_POINT_HTML_MAX, APP_POINT_TEXT_MAX, appDocument } from "@ducter/protocol";
+
+const CHROME = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  `${homedir()}/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`,
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+].find((p): p is string => !!p && existsSync(p));
+
+const DRIVER = `
+var wins=[],out=null;
+window.addEventListener("message",function(e){if(e.data&&e.data.ducterApp&&(e.data.t==="point"||e.data.t==="pointEnd"))wins.push(e.data);});
+var at=function(id,dx,dy){var r=document.getElementById(id).getBoundingClientRect();return[r.left+r.width*(dx||0.5),r.top+r.height*(dy||0.5)];};
+var move=function(x,y){document.dispatchEvent(new PointerEvent("pointermove",{clientX:x,clientY:y,bubbles:true}));};
+var tap=function(x,y){document.dispatchEvent(new PointerEvent("pointerdown",{clientX:x,clientY:y,bubbles:true,button:0}));
+document.dispatchEvent(new PointerEvent("pointerup",{clientX:x,clientY:y,bubbles:true,button:0}));};
+var key=function(k,o){o=o||{};document.dispatchEvent(new KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true,isComposing:!!o.isComposing,keyCode:o.keyCode||0}));};
+var step=function(fn){return new Promise(function(res){setTimeout(function(){fn();res();},30);});};
+var fail=function(e){out.textContent="ERR: "+(e&&e.stack||e)+" BODY:"+document.body.innerHTML.slice(0,200)+" TOTAL:"+String(!!document.getElementById("total"))+" EMBER:"+String(!!document.getElementById("ember123"))+" LONG:"+String(!!document.querySelector(".long"))+" WINS:"+JSON.stringify(wins.map(function(m){return m.t;}))};
+out=document.createElement("pre");out.id="out";document.body.appendChild(out);
+function waitFor(fn,ms){return new Promise(function(res,rej){var t=Date.now();var iv=setInterval(function(){var v;try{v=fn();}catch(e){v=null;}if(v){clearInterval(iv);return res(v);}if(Date.now()-t>(ms||5000)){clearInterval(iv);rej(new Error("waitFor timeout"));}},20);});}
+// Turn 点选 on once, the way the host would (the bridge accepts only its own app's messages).
+window.postMessage({ducterApp:"a1",t:"pointing",on:true},"*");
+waitFor(function(){return document.querySelector("#__ducter_point");})
+.then(function(){var h=at("total");move(h[0],h[1]);return step(function(){});})
+.then(function(){var host=document.querySelector("#__ducter_point");window.__hostFixed=host&&getComputedStyle(host).position==="fixed";
+window.__padOn=document.body.style.paddingBottom;
+var p=at("total",0.5,0.05);tap(p[0],p[1]);return step(function(){});})
+.then(function(){var p=at("ember123",0.08,0.15);tap(p[0],p[1]);return step(function(){});})
+.then(function(){var p=at("long");tap(p[0],p[1]);return step(function(){});})
+.then(function(){key("Escape",{isComposing:true,keyCode:229});return step(function(){});})
+.then(function(){var afterIME=wins.filter(function(m){return m.t==="pointEnd";}).length;
+key("Escape");return step(function(){}).then(function(){
+var points=wins.filter(function(m){return m.t==="point";}).map(function(m){return m.point;});
+var ended=wins.filter(function(m){return m.t==="pointEnd";}).length;
+out.textContent=JSON.stringify({hostFixed:window.__hostFixed,padOn:window.__padOn,padOff:document.body.style.paddingBottom,points:points,ended:ended,afterIME:afterIME});});})
+.catch(fail);
+`;
+
+test("the bridge: point on, hover, three pins, Esc (never mid-IME), the payload's caps", () => {
+  if (!CHROME) return; // no Chrome here: this is CI's and the shot runner's; the rules are unit-tested
+  const doc = appDocument(
+    { id: "a1", name: "北京出差花销", html: `<main class="k-app">
+  <section class="k-sum" id="total" aria-label="这个月的花销">
+    <span class="k-sum-value">¥1,698</span>
+  </section>
+  <div id="ember123" class="k-card">
+    <button class="k-chip" type="button">记一笔</button>
+  </div>
+  <p id="long" class="long">${"长".repeat(300)}</p>
+</main>`, data: {} },
+    { transport: "message", dark: false, lang: "zh-CN" },
+  );
+  const dir = mkdtempSync(join(tmpdir(), "point294-"));
+  const file = join(dir, "index.html");
+  writeFileSync(file, doc.replace("</body></html>", `<script>${DRIVER}</script></body></html>`));
+  const prof = mkdtempSync(join(tmpdir(), "point294p-"));
+  const run = spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--disable-crash-reporter", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", `--user-data-dir=${join(prof, "profile")}`, "--virtual-time-budget=8000", "--dump-dom", `file://${file}`], { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(prof, { recursive: true, force: true });
+  if (run.status !== 0) throw new Error(`chrome: ${run.stderr.slice(0, 800)}`);
+  const m = /<pre id="out">([\s\S]*?)<\/pre>/.exec(run.stdout);
+  if (!m?.[1] || m[1].startsWith("ERR")) throw new Error(`no result: ${m?.[1] ?? run.stdout.slice(0, 600)}`);
+  const r = JSON.parse(m[1]);
+  expect(r.hostFixed).toBe(true);
+  expect(r.afterIME).toBe(0); // the composing Esc never left
+  expect(r.ended).toBe(1); // the real Esc left, once
+  // The hint bar reserves its own room while pointing, and gives it back (D704 #294).
+  expect(r.padOn).not.toBe("");
+  expect(r.padOff).toBe("");
+  expect(r.points.length).toBe(3);
+  expect(r.points[0]).toMatchObject({ selector: "#total", role: "region", name: "这个月的花销" });
+  expect(r.points[0]!.note).toBe("");
+  expect(r.points[0]!.attrs).toEqual({ "aria-label": "这个月的花销" });
+  // The generated id is not the anchor: the k-card's own chain is.
+  expect(r.points[1]!.selector).toMatch(/^div\.k-card/);
+  expect(r.points[1]!.selector).not.toContain("ember123");
+  expect([...r.points[2]!.text]).toHaveLength(APP_POINT_TEXT_MAX); // cut + …
+  expect([...r.points[2]!.html].length).toBeLessThanOrEqual(APP_POINT_HTML_MAX);
+  for (const p of r.points) expect(p.id).toMatch(/^p\d+$/);
+});

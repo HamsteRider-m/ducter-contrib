@@ -15,6 +15,7 @@ package views
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -72,7 +73,15 @@ type AppWin struct {
 	firstUntil, doneUntil time.Time
 	asked, replied        bool
 	quiet                 time.Time
+	// D704 (#294): 点选 / Point — pointing is the overlay on in the page;
+	// points are the pins it dropped, in the order they dropped (one per id).
+	pointing bool
+	points   []protocol.AppPoint
 }
+
+// appPointsMax is APP_POINTS_MAX from the protocol (packages/protocol/src/app-point.ts):
+// at most this many pins ride with one send.
+const appPointsMax = 8
 
 // NewAppWin is the state of a window opening on app id now: its first-open
 // line when it was never opened before and the partner said what it filled in.
@@ -91,6 +100,10 @@ func (a *App) NewAppWin(id string) *AppWin {
 		a.appWins = map[string]*AppWin{}
 	}
 	a.appWins[id] = w
+	// The page opening now starts with 点选 off: never replay a window's earlier overlay.
+	if a.bridge != nil {
+		a.bridge.forget(id, "pointing")
+	}
 	return w
 }
 
@@ -130,6 +143,75 @@ func (a *App) AppWins() []*AppWin {
 	return out
 }
 
+// appPointLabel is a pin's chip label: its accessible name, else its own text,
+// else the selector; one line, at most 30 runes (the web's appPointLabel).
+func appPointLabel(p protocol.AppPoint) string {
+	s := p.Name
+	if s == "" {
+		s = p.Text
+	}
+	if s == "" {
+		s = p.Selector
+	}
+	one := strings.Join(strings.Fields(s), " ")
+	r := []rune(one)
+	if len(r) > 30 {
+		return string(r[:29]) + "…"
+	}
+	return one
+}
+
+// setPointing turns 点选 on or off in app id's open window: the page's overlay
+// comes up (or goes away), and the native head follows it.
+func (a *App) setPointing(id string, on bool) {
+	w := a.appWins[id]
+	if w == nil {
+		return
+	}
+	if w.pointing == on {
+		return
+	}
+	w.pointing = on
+	if w.Invalidate != nil {
+		w.Invalidate()
+	}
+	a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointing", "on": on})
+}
+
+// pointDropped is a pin the page posted (a drop, or its note committed — the
+// same id replaces the pin, keeping its place in the queue).
+func (a *App) pointDropped(id string, p protocol.AppPoint) {
+	w := a.appWins[id]
+	if w == nil || p.ID == "" {
+		return
+	}
+	for i := range w.points {
+		if w.points[i].ID == p.ID {
+			w.points[i] = p
+			if w.Invalidate != nil {
+				w.Invalidate()
+			}
+			return
+		}
+	}
+	if len(w.points) < appPointsMax {
+		w.points = append(w.points, p)
+		if w.Invalidate != nil {
+			w.Invalidate()
+		}
+	}
+}
+
+// pointEnded is the page saying Esc left point mode (the pins stay).
+func (a *App) pointEnded(id string) {
+	if w := a.appWins[id]; w != nil && w.pointing {
+		w.pointing = false
+		if w.Invalidate != nil {
+			w.Invalidate()
+		}
+	}
+}
+
 // AppWinView is the app window's view.
 func (a *App) AppWinView(w *AppWin) func(c *ui.Context) {
 	return func(c *ui.Context) {
@@ -150,8 +232,11 @@ func (a *App) AppWinView(w *AppWin) func(c *ui.Context) {
 			name = m.Name
 		}
 		// D603: ⌘L or / brings the composer up (the menu bar's 修改 too); Esc puts it away.
-		if m != nil && !w.gone && !w.compose && (c.Shortcut(ui.Cmd, ui.KeyL) || c.Shortcut(0, ui.KeySlash)) {
+		// D704 (#294): Esc while 点选 is on leaves point mode first.
+		if m != nil && !w.gone && !w.compose && !w.pointing && (c.Shortcut(ui.Cmd, ui.KeyL) || c.Shortcut(0, ui.KeySlash)) {
 			w.compose, w.focusAsk, w.hadFocus = true, true, false
+		} else if w.pointing && c.Shortcut(0, ui.KeyEscape) {
+			a.setPointing(w.ID, false)
 		} else if w.compose && c.Shortcut(0, ui.KeyEscape) {
 			w.compose = false
 		}
@@ -198,6 +283,8 @@ func (a *App) appWinTrack(c *ui.Context, w *AppWin, m *protocol.AppMeta, now tim
 		w.undone, w.undoing = w.undoing, false
 		w.asked, w.replied, w.quiet = false, false, time.Time{}
 		w.doneUntil = now.Add(appLineFor)
+		// D704 (#294): the page runs again as it is now — pins were on that page.
+		w.points, w.pointing = nil, false
 		if w.undone {
 			w.changed = ""
 		}
@@ -259,8 +346,23 @@ func (a *App) appWinHead(c *ui.Context, w *AppWin, m *protocol.AppMeta, name str
 		// D603: 修改 brings the composer up, and puts it away again. D562: 改回去 is said beside
 		// the change it undoes and in 「⋯」, so the head keeps the whole name.
 		if !w.gone && a.buttonFor(c, a.L.T("app.edit"), name, btnText, t.ControlSM, t.Bg) {
+			w.pointing = false
 			w.compose = !w.compose
 			w.focusAsk, w.hadFocus = w.compose, false
+		}
+		// D704 (#294): 点选 / Point, one quiet control beside 修改; on, the page's overlay
+		// comes up and the control reads pressed (a clay pill, where 修改 stays a text button).
+		pointKind := btnText
+		if w.pointing {
+			pointKind = btnTextPressed // the shared pressed-in quiet toggle, the web's aria-pressed
+		}
+		if !w.gone && a.buttonFor(c, a.L.T("app.point"), name, pointKind, t.ControlSM, t.Bg) {
+			on := !w.pointing
+			if on {
+				// One thing at a time: the composer puts itself away first.
+				w.compose, w.focusAsk, w.hadFocus = false, false, false
+			}
+			a.setPointing(w.ID, on)
 		}
 		a.appMore(c, m, true)
 	})
@@ -330,7 +432,7 @@ func (a *App) appWinFoot(c *ui.Context, w *AppWin, m *protocol.AppMeta, name str
 	switch {
 	case w.compose:
 		// D519, D562: asking from inside the app is the conversation's composer (ui.md "The composer").
-		foot := ui.Row(c.Key("ask")).Shrink(0).Padding(0, t.S4, t.S4, t.S4)
+		foot := ui.Column(c.Key("ask")).Shrink(0).Padding(0, t.S4, t.S4, t.S4).Gap(t.S2)
 		motion := a.appLineMotion(c)
 		if !c.Preferences().ReduceMotion {
 			// It comes up from the bottom edge: the room opens as it rises, so the app's page moves once.
@@ -339,6 +441,10 @@ func (a *App) appWinFoot(c *ui.Context, w *AppWin, m *protocol.AppMeta, name str
 		}
 		foot.Transition(motion)
 		foot.Children(func() {
+			// D704 (#294): the pins the page dropped, as chips in the edit composer.
+			if len(w.points) > 0 {
+				a.appWinPointChips(c, w, m.ID)
+			}
 			box := a.composerBox(c, composerOpts{
 				key:         "app-ask-" + m.ID,
 				draft:       &w.said,
@@ -351,13 +457,18 @@ func (a *App) appWinFoot(c *ui.Context, w *AppWin, m *protocol.AppMeta, name str
 				focus:       w.focusAsk,
 				keys: func(k ui.TextKey) bool {
 					if k.Key == ui.KeyEscape {
+						// Esc leaves point mode first, then the composer (one step at a time).
+						if w.pointing {
+							a.setPointing(w.ID, false)
+							return true
+						}
 						w.compose = false
 						return true
 					}
 					return false
 				},
 				onSend: func(text string) bool {
-					if strings.TrimSpace(text) == "" {
+					if strings.TrimSpace(text) == "" && len(w.points) == 0 {
 						return false
 					}
 					w.said = text
@@ -479,12 +590,57 @@ func (a *App) appWinStrip(c *ui.Context, m *protocol.AppMeta) {
 	})
 }
 
+// pointBead is a pin's number in its chip: the saturated accent with the on-accent ink,
+// the same as the web's .point-n (not a needs-you count, which has its own pale pebble).
+func (a *App) pointBead(c *ui.Context, key string, n int) {
+	t := a.T
+	ui.Box(c.Key(key)).MinWidth(18).Height(18).Padding(0, 5).Radius(999).Background(t.NeedsYou.Dot).
+		AlignItems(ui.Center).Justify(ui.Center).AccessHidden(true).Children(func() {
+		uiText(c, strconv.Itoa(n)).FontSize(11).FontWeight(800).TextColor(t.OnAccent)
+	})
+}
+
+// appWinPointChips is the pins the page dropped, as chips in the composer's row
+// above the words: each its number (the accent bead the web's chip draws too),
+// what it points at, its note, and × to drop it (the queue otherwise stays).
+func (a *App) appWinPointChips(c *ui.Context, w *AppWin, id string) {
+	t := a.T
+	ui.Row(c.Key("points")).Wrap().Gap(6).Shrink(0).Children(func() {
+		for i := range w.points {
+			i := i
+			p := w.points[i]
+			ink := t.Ink
+			chip := ui.Row(c.Key(fmt.Sprintf("p%d", i))).Gap(6).Padding(2, 2, 2, 8).Radius(999).Background(ink.Alpha(0.13)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(a.L.T("app.point.chips"))
+			chip.Children(func() {
+				a.pointBead(c, fmt.Sprintf("n%d", i), i+1)
+				uiText(c, keepWords(autospace(appPointLabel(p)))).FontSize(t.SM).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).Tooltip(p.Name)
+				if p.Note != "" {
+					uiText(c, keepWords(autospace(p.Note))).FontSize(t.XS).FontWeight(600).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).Tooltip(p.Note)
+				}
+			})
+			// × to drop the pin; the redraw shows the queue without it.
+			if a.iconButtonTip(c, fmt.Sprintf("px%d", i), a.L.T("app.point.remove"), a.L.T("app.point.remove"), 22, btnText, drawCrossSmall) {
+				w.points = append(w.points[:i], w.points[i+1:]...)
+				if w.Invalidate != nil {
+					w.Invalidate()
+				}
+				return
+			}
+		}
+	})
+}
+
 // appWinSend sends the words as the person's own, about this app; the
 // composer goes down into the line that says it is being made.
 func (a *App) appWinSend(w *AppWin, id string) {
 	text := strings.TrimSpace(w.said)
 	a.nextClient++
-	a.send(protocol.Send{T: "send", Text: text, ClientID: fmt.Sprintf("c%d-%dapp", a.Now().UnixMilli(), a.nextClient), App: id})
+	send := protocol.Send{T: "send", Text: text, ClientID: fmt.Sprintf("c%d-%dapp", a.Now().UnixMilli(), a.nextClient), App: id}
+	if len(w.points) > 0 {
+		send.Points = append([]protocol.AppPoint(nil), w.points...)
+	}
+	a.send(send)
 	w.said, w.sent, w.asked, w.compose, w.hadFocus = "", true, true, false, false
+	w.points, w.pointing = nil, false
 	w.landed, w.replied, w.quiet = false, false, time.Time{}
 }

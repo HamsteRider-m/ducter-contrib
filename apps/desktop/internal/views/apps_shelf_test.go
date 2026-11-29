@@ -348,6 +348,73 @@ func TestShelfCardRemovedCardAndPins(t *testing.T) {
 	}
 }
 
+// D704 (#294): 点选 / Point — the head's one quiet control beside 修改 turns
+// the page's overlay on (and off); pins the page drops become chips in the edit
+// composer and ride with the send in one turn; Esc leaves point mode first.
+func TestAppWinPointToChange(t *testing.T) {
+	app, sent := shelfApp(t, i18n.ZH, shelfFixture(i18n.ZH), nil)
+	w := app.NewAppWin("a1b2c3")
+	tt := ui.NewTesterWith(app.AppWinView(w), 520, 860, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Frame()
+	// At rest: 点选 beside 修改, and nothing else over the app.
+	for _, want := range []string{"修改", "点选"} {
+		if !hasText(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	if _, ok := tt.Find("发送"); ok {
+		t.Errorf("a composer at rest: %q", tt.Texts())
+	}
+	// 点选 turns the page's overlay on.
+	if err := tt.Click("点选"); err != nil {
+		t.Fatalf("%v %q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !w.pointing {
+		t.Errorf("not pointing after 点选")
+	}
+	// Pins the page drops become one chip each, in order.
+	app.Bridge().Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"北京出差 合计","text":"¥1,698","note":"放大"}}`))
+	app.Bridge().Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":""}}`))
+	tt.Frame()
+	if len(w.points) != 2 {
+		t.Fatalf("points %#v", w.points)
+	}
+	// Esc leaves point mode first; the pins stay.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if w.pointing {
+		t.Errorf("still pointing after Esc")
+	}
+	if len(w.points) != 2 {
+		t.Errorf("pins lost: %#v", w.points)
+	}
+	// 修改 brings the composer up with the pins as chips.
+	if err := tt.Click(spoken(app.L, "修改", "北京出差 11/20–21")); err != nil {
+		t.Fatalf("%v %q", err, tt.Texts())
+	}
+	tt.Frame()
+	for _, want := range []string{"北京出差 合计", "放大", "记一笔", "点选要改的地方"} {
+		if !hasText(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	// A send carries the pins in one turn; the queue goes.
+	w.said = "按这些改"
+	tt.Frame()
+	if err := tt.Click("发送"); err != nil {
+		t.Fatal(err)
+	}
+	s, ok := lastPast[protocol.Send](*sent)
+	if !ok || s.Text != "按这些改" || len(s.Points) != 2 || s.Points[0].Note != "放大" || s.Points[1].Name != "记一笔" {
+		t.Errorf("send %#v", s)
+	}
+	if len(w.points) != 0 {
+		t.Errorf("pins kept after send: %#v", w.points)
+	}
+}
+
+// D562: the app window's own 改回去, and the change's line going by itself.
 func TestAppWindowFirstLineAskAndChange(t *testing.T) {
 	app, sent := shelfApp(t, i18n.ZH, shelfFixture(i18n.ZH), nil)
 	w := app.NewAppWin("a1b2c3")

@@ -5,7 +5,7 @@
 // goes into the conversation and its answer comes back), and a line under the app asks the
 // partner to change it. Facts are separate elements (D291), never joined.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { APP_GLYPH_STROKE, APP_GLYPHS, APP_SANDBOX, appIcon, appState, appShowRef, appTint, type AppCard, type AppIcon, type AppIdea, type AppMeta, type AppOpen, type Bodies, type LogEvent, type ServerFrame } from "@ducter/protocol";
+import { APP_GLYPH_STROKE, APP_GLYPHS, APP_POINTS_MAX, APP_SANDBOX, appIcon, appPointLabel, appShowRef, appState, appTint, type AppCard, type AppIcon, type AppIdea, type AppMeta, type AppOpen, type AppPoint, type Bodies, type LogEvent, type ServerFrame } from "@ducter/protocol";
 import { A } from "./app.ts";
 import { ComposerBox } from "./composer.tsx";
 import { Btn } from "./controls.tsx";
@@ -27,7 +27,7 @@ export const AP = {
   seen: false,
   // first (D410): the partner's line of what it filled in, shown the first time it is opened.
   // focus: the line to change it is focused (the shelf's 「让…改」).
-  open: undefined as undefined | { id: string; app?: AppOpen; gone?: boolean; asks: Set<string>; sent: Map<string, string>; frame?: HTMLIFrameElement; changed?: { version: number; note?: string; undone?: boolean }; first?: string; focus?: boolean; undoing?: boolean; home?: boolean; compose?: boolean },
+  open: undefined as undefined | { id: string; app?: AppOpen; gone?: boolean; asks: Set<string>; sent: Map<string, string>; frame?: HTMLIFrameElement; changed?: { version: number; note?: string; undone?: boolean }; first?: string; focus?: boolean; undoing?: boolean; home?: boolean; compose?: boolean; /** D704 (#294): 点选 / Point. pointing: the overlay is on in the page; points: the pins it dropped (one per id). */ pointing?: boolean; points?: Map<string, AppPoint> },
 };
 
 /** The app mark, drawn (never an emoji): a small window with a title bar and two rows. */
@@ -123,6 +123,18 @@ const post = (m: object) => {
   o?.frame?.contentWindow?.postMessage({ ...m, ducterApp: o.id }, "*");
 };
 
+/** D704 (#294): 点选 / Point — the overlay in the app's page comes up (or goes away). */
+export function pointApp(on: boolean) {
+  const o = AP.open;
+  if (!o || o.gone) return;
+  if (on && o.compose) o.compose = false; // pointing and the composer take turns
+  o.pointing = on;
+  if (on && !o.points) o.points = new Map();
+  if (!on) o.pointing = false;
+  post({ t: "pointing", on });
+  A.changed();
+}
+
 /** Frames about apps (app.ts hands them here). True when it was one. */
 export function onAppsFrame(f: ServerFrame): boolean {
   if (f.t === "apps") {
@@ -135,6 +147,9 @@ export function onAppsFrame(f: ServerFrame): boolean {
     if (o?.app && now && now.version !== o.app.version) {
       o.changed = o.undoing ? { version: now.version, undone: true } : { version: now.version, ...(now.note ? { note: now.note } : {}) };
       o.undoing = false;
+      // D704 (#294): the page runs again as it is now, so pins pointed at the old page are gone.
+      o.points = undefined;
+      o.pointing = false;
       ask(o.id);
     } else if (o?.app && !now) o.gone = true;
     // Opened before the socket was up (a link): ask again now that it is.
@@ -183,7 +198,7 @@ export function onAppsFrame(f: ServerFrame): boolean {
 /** The bridge: what the open app's frame posts. Only from that frame, only for its id. */
 function onMessage(e: MessageEvent) {
   const o = AP.open;
-  const m = e.data as { ducterApp?: string; t?: string; key?: string; value?: unknown; text?: string; ref?: string };
+  const m = e.data as { ducterApp?: string; t?: string; key?: string; value?: unknown; text?: string; ref?: string; point?: AppPoint };
   if (!o?.frame || e.source !== o.frame.contentWindow || !m || m.ducterApp !== o.id) return;
   if (m.t === "put" && typeof m.key === "string") {
     o.sent.set(m.key, JSON.stringify(m.value ?? null));
@@ -200,6 +215,20 @@ function onMessage(e: MessageEvent) {
   } else if (m.t === "summary") {
     // D410: ducter.summary: the line its shelf tile shows.
     A.send({ t: "app_summary", id: o.id, text: String(m.text ?? "").slice(0, 200) });
+  } else if (m.t === "point") {
+    // D704 (#294): a pin dropped in the page (or its note committed): one chip per id.
+    const p = m.point as AppPoint | undefined;
+    if (!p || !p.id) return;
+    if (!o.points) o.points = new Map();
+    o.points.set(p.id, p);
+    if (o.points.size > APP_POINTS_MAX) {
+      const first = [...o.points.keys()][0];
+      if (first) o.points.delete(first);
+    }
+    A.changed();
+  } else if (m.t === "pointEnd") {
+    // Esc in the page left point mode: the control lets go (the pins stay).
+    if (o.pointing) (o.pointing = false), A.changed();
   } else if (m.t === "show") {
     // D407: ducter.open({ draft }): that PR's draft sheet over the app; closing it comes back here.
     const ref = appShowRef(m);
@@ -448,6 +477,30 @@ function StateStrip({ m }: { m: AppMeta }) {
   );
 }
 
+/** D704 (#294): one pin's chip in the app's edit composer: its number, what it points at, its
+ *  note, and × to drop the pin. The shared RefChip grammar (D534), in the composer's own row. */
+function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove: (id: string) => void }) {
+  if (!points.length) return null;
+  return (
+    <div class="point-chips" role="list" aria-label={t("app.point.chips")}>
+      {points.map((p, i) => (
+        <span class="ref-chip k-point" role="listitem" key={p.id}>
+          <b class="point-n" aria-hidden="true">
+            {i + 1}
+          </b>
+          <span class="ref-w" title={p.name || p.text || p.selector}>
+            {appPointLabel(p)}
+          </span>
+          {p.note && <span class="point-note">{p.note}</span>}
+          <button type="button" class="point-x" aria-label={t("app.point.remove")} onClick={() => onRemove(p.id)}>
+            ×
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The app's sheet: its name, 修改, 「⋯」, and the app itself. D603: the app is the point, so nothing
  * stands under it at rest: 修改, ⌘L, / or 「⋯」 bring the composer up from the bottom edge; Esc, or
@@ -468,6 +521,7 @@ export function AppSheet({ id }: { id: string }) {
   const compose = !!o?.compose;
   const setCompose = (on: boolean) => {
     if (!o) return;
+    if (on && o.pointing) pointApp(false); // one thing at a time: 点选 puts the composer away, and the reverse
     o.compose = on;
     if (on) o.focus = true;
     A.changed();
@@ -536,7 +590,8 @@ export function AppSheet({ id }: { id: string }) {
     const typing = !!tgt && (tgt.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName));
     if (e.key === "Escape") {
       e.preventDefault(), e.stopPropagation();
-      // One step: the composer goes first, then the app.
+      // One step: 点选 goes first, then the composer, then the app.
+      if (o?.pointing) return pointApp(false), (document.querySelector(".app-point") as HTMLElement | null)?.focus();
       if (compose) return setCompose(false), (document.querySelector(".app-change") as HTMLElement | null)?.focus();
       return close();
     }
@@ -547,11 +602,12 @@ export function AppSheet({ id }: { id: string }) {
   };
   const send = () => {
     const text = said.trim();
-    if (!text) return;
-    A.send({ t: "send", text, clientId: `p${Date.now().toString(36)}app`, app: id });
+    const points = o?.points?.size ? [...o.points.values()] : [];
+    if (!text && !points.length) return;
+    A.send({ t: "send", text, clientId: `p${Date.now().toString(36)}app`, app: id, ...(points.length ? { points } : {}) });
     setSaid("");
     setAsked(true), setReplied(false), setLineGone(true);
-    if (o) (o.changed = undefined), (o.compose = false);
+    if (o) (o.changed = undefined), (o.compose = false), (o.pointing = false), (o.points = undefined);
     A.changed();
   };
   const name = meta?.name ?? o?.app?.name ?? "";
@@ -586,6 +642,8 @@ export function AppSheet({ id }: { id: string }) {
             )}
           </h2>
           {meta && !o?.gone && <Btn kind="text" size="sm" class="app-change" label={t("app.edit")} about={name} expanded={compose} onClick={() => setCompose(!compose)} />}
+          {/* D704 (#294): 点选 / Point — one quiet control beside 修改; nothing else floats over the app. */}
+          {meta && !o?.gone && <Btn kind="text" size="sm" class="app-point" label={t("app.point")} about={name} pressed={!!o?.pointing} onClick={() => pointApp(!o?.pointing)} />}
           {meta && (
             <span class="app-more">
               <button type="button" class={`more-btn${menu ? " open" : ""}`} aria-label={t("apps.more", name)} aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -625,6 +683,19 @@ export function AppSheet({ id }: { id: string }) {
               value={said}
               onInput={setSaid}
               onSend={send}
+              canSend={!!said.trim() || !!o?.points?.size}
+              top={
+                <>
+                  {o?.points?.size ? <PointChips points={[...o.points.values()]} onRemove={(pid) => void (o.points?.delete(pid), A.changed())} /> : undefined}
+                  {/* D704 (#294): on the narrowest phones 点选 lives here (the D603 edit strip),
+                      where the head keeps its one row and the whole name. */}
+                  {meta && !o?.gone && (
+                    <span class="app-point-inline">
+                      <Btn kind="text" size="sm" label={t("app.point")} about={name} onClick={() => pointApp(true)} />
+                    </span>
+                  )}
+                </>
+              }
               label={t("app.ask.ph", partner)}
               placeholder={t("app.ask.ph", partner)}
               sendLabel={t("app.ask.send")}
