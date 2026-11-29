@@ -12,7 +12,7 @@ import { keyHint } from "./keys-label.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
-/** The keys by where they work: [group, [words, keys][]]. "enter" is the Return key, drawn. */
+/** The keys by where they work: [group, [words, keys][]]. "enter" is the Return key, "up"/"down" the arrow keys, drawn (D211). */
 export const KEYMAP: [string, [string, string][]][] = [
   [
     "keys.g.any",
@@ -44,10 +44,10 @@ export const KEYMAP: [string, [string, string][]][] = [
   [
     "keys.g.list",
     [
-      ["keys.list.walk", "j k ↑ ↓"],
+      ["keys.list.walk", "j k up down"],
       ["keys.list.open", "enter"],
       ["keys.list.pick", "x"],
-      ["keys.list.extend", "⇧ ↑ ↓"],
+      ["keys.list.extend", "⇧up ⇧down"],
       ["keys.list.all", "⌘A"],
       ["keys.list.find", "/"],
       ["keys.list.project", "g p"],
@@ -56,7 +56,7 @@ export const KEYMAP: [string, [string, string][]][] = [
       ["keys.list.pause", "p"],
       ["keys.list.move", "m"],
       ["keys.list.agent", "a"],
-      ["keys.list.drop", "⌘⌫"],
+      ["keys.list.drop", "⌘delete"],
       ["keys.list.help", "?"],
     ],
   ],
@@ -120,10 +120,17 @@ export function Keys({ keys }: { keys: string }) {
     <span class="keys-caps">
       {keys.split(" ").map((k) => {
         const ret = k.endsWith("enter");
-        const mods = ret ? k.slice(0, -5) : k;
+        const up = !ret && k.endsWith("up");
+        const down = !ret && k.endsWith("down");
+        const mods = ret ? k.slice(0, -5) : up ? k.slice(0, -2) : down ? k.slice(0, -4) : k;
         return (
           <kbd key={k}>
             {mods}
+            {(up || down) && (
+              <svg class="k-ret" width="10" height="10" viewBox="0 0 10 10" aria-label={up ? "up" : "down"}>
+                <path d={up ? "M5 8.5V2.5M2.5 5L5 2.5 7.5 5" : "M5 1.5v6M2.5 5L5 7.5 7.5 5"} fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            )}
             {ret && (
               <svg class="k-ret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
                 <path d="M10 2.5v4H3M5 4.5 3 6.5l2 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
