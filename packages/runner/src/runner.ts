@@ -2260,8 +2260,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (problem.why === "other" && !cant.more && lines.length > 1) cant.more = lines.slice(0, 6).join("\n").slice(0, 600);
     if (!cant.harness) cant.harness = t.base.harness;
     if (!cant.device) cant.device = device;
+    // D698 (#289): OAR refused a session that would have run a model other than the one
+    // asked for (codex's readback, "kept model X although Y was requested"). The task says so in
+    // one clear line, never a silent substitute.
+    const modelRefused = /kept model (\S+) although (\S+) was requested/.exec(reason);
     const { line, ...card } = cant;
-    logEvent(t, { role: "system", from: "runner", text: `failed to start: ${reason}`, raw: { cant: card } });
+    logEvent(t, {
+      role: "system", from: "runner", text: `failed to start: ${reason}`,
+      raw: { cant: card, ...(modelRefused ? { modelRefused: { asked: modelRefused[2]!, reported: modelRefused[1]! } } : {}) },
+    });
     if (t.dropped) return;
     t.attention = "failed";
     t.residency = "archived";

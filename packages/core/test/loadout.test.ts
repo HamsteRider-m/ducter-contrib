@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type { BodyWhy, DeviceHarness, LogEvent, RuleView, ServerFrame, Settings } from "@ducter/protocol";
 import { brainModelRows, chooseBody, fwCandidates } from "../src/candidates.ts";
 import { startCore, triggersPartner, type Core } from "../src/core.ts";
+import { createModelCatalog } from "../src/models.ts";
 import { openRules, ruleFor } from "../src/rules.ts";
 import { tempDir } from "./helpers.ts";
 
@@ -314,6 +315,31 @@ test("candidates (D206): an agent that can't see pictures says so; the others ca
   expect(ds.length).toBeGreaterThan(0);
   expect(ds.every((c) => c.noImages === true)).toBe(true);
   expect(list.filter((c) => c.harness === "claude-code").every((c) => c.noImages === undefined)).toBe(true);
+});
+
+// D698 (#289): an explicit model the agent's own live list on the computer the task goes to
+// doesn't have is refused with one clear line, never silently replaced. With no list read (the card
+// showed Ducter's tier table), it is passed as said and the agent refuses an unknown one at start.
+test("choose: an explicit model outside the agent's own list is one line, not a substitute", async () => {
+  const t = tempDir();
+  const cat = createModelCatalog({
+    read: async (_d, h) =>
+      h === "claude-code"
+        ? [{ id: "opus", label: "Opus 5.5", efforts: ["low", "high"] }, { id: "sonnet", label: "Sonnet 5.5", efforts: ["low", "high"] }]
+        : undefined,
+  });
+  const core = startCore({
+    dataDir: t.dir, port: 0, batchMs: 5, models: cat,
+    deviceProbes: { cua: async () => ({ missing: "test" }), native: async () => "codex", harnesses: async () => [cc(), cx()], kind: async () => "laptop" },
+  });
+  stops.push(t.cleanup, () => core.stop());
+  const place = { kind: "none" as const };
+  const refused = await core.loadout.choose({ title: "Fix the login", place, harness: "claude-code", model: "haiku", by: "you" });
+  expect(refused && "none" in refused).toBe(true);
+  expect((refused as { none: string }).none).toContain("haiku");
+  expect((refused as { none: string }).none).toContain("opus");
+  // A model that is on the list goes through, with the effort it takes.
+  expect(await core.loadout.choose({ title: "Fix the login", place, harness: "claude-code", model: "sonnet", by: "you" })).toMatchObject({ harness: "claude-code", model: "sonnet" });
 });
 
 test("candidates (D206): a picture to make goes only to an agent that makes pictures; none: nobody, with why", () => {

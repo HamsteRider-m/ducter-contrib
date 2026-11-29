@@ -90,6 +90,9 @@ type tune struct {
 	suggested *protocol.ModelChoice
 	efforts   []string
 	effort    string // "" = the model's own default (sent as nothing)
+	// live: the agent's own list was read; false = Ducter's tier table
+	// stood in (no effort levels, a quiet line says so, #289).
+	live bool
 }
 
 func hasString(xs []string, x string) bool {
@@ -127,7 +130,7 @@ func (a *App) ntTune(cd *protocol.Candidate) tune {
 		}
 		return nil
 	}
-	tu := tune{models: row.Models}
+	tu := tune{models: row.Models, live: row.From == "live"}
 	for i := range row.Models {
 		if row.Models[i].Suggested {
 			tu.suggested = &row.Models[i]
@@ -288,48 +291,132 @@ func (a *App) pickAgent(cd protocol.Candidate, top *protocol.Candidate, away boo
 	nt.placeOpen = true
 }
 
-// tuneRows are the Model and Effort rows under the chosen agent in Who.
-func (a *App) tuneRows(c *ui.Context, cd protocol.Candidate) {
-	tu := a.ntTune(&cd)
-	if len(tu.models) == 0 {
+// tuneStep is the model step (D698 #289): with who chosen and its
+// list closed, the chosen agent's 模型 / Model and 思考深度 / Effort stand
+// right under the pill row, each a pill opening its list in place. The
+// person's own pick is tagged 你选的 / You picked (the agent's own default
+// 默认 / Default, Ducter's suggestion 推荐 / Suggested), one quiet line says
+// when the list couldn't be read (the tier table then stands in, no effort),
+// and one says the pick is remembered for next time.
+func (a *App) tuneStep(c *ui.Context) {
+	t := a.T
+	nt := &a.nt
+	if nt.whoOpen {
 		return
 	}
-	t := a.T
-	// One row each: its name in a column of its own, the choices wrapping beside it.
-	line := func(key, name string, body func()) {
-		ui.Row(c.Key(key)).Gap(t.S2).AlignItems(ui.Start).Children(func() {
-			uiText(c, name).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Width(64).Shrink(0).Padding(6, 0, 0, 0).SingleLine()
-			ui.Row(c).Grow(1).MinWidth(0).Gap(t.S1 + 2).Wrap().AlignItems(ui.Center).Role(ui.RoleRadioGroup).Label(name).Children(body)
-		})
+	o := a.S.NewTaskOptions
+	if o == nil {
+		return
 	}
-	ui.Column(c.Key("nt-tune")).Gap(t.S1+2).Padding(t.S1, t.S3, t.S2, 50).Children(func() {
-		line("nt-models", a.L.T("newtask.model"), func() {
-			for _, m := range tu.models {
-				tag := ""
-				if m.Suggested {
-					tag = "suggested"
+	cd, _ := a.chosenCandidate(o.Candidates)
+	if cd == nil {
+		return
+	}
+	tu := a.ntTune(cd)
+	if len(tu.models) == 0 || tu.model == nil {
+		return
+	}
+	model, effort, _ := a.ntSendTune(cd)
+	explicit := model != "" || effort != ""
+	pick := func(part, v string) {
+		a.pickTune(*cd, part, v)
+		nt.shut(part)
+	}
+	effortValue := ""
+	if tu.effort != "" {
+		effortValue = a.effortWord(tu.effort)
+	} else {
+		effortValue = a.L.T("newtask.effort.default")
+	}
+	var eM, eE ui.Element
+	var clickM, clickE bool
+	hasEffort := len(tu.efforts) > 0
+	ui.Column(c.Key("nt-tune-step")).Gap(t.S2).Children(func() {
+		ui.Row(c).Gap(t.S2).Wrap().AlignItems(ui.Center).Children(func() {
+			eM, clickM = a.pill(c, "nt-tune-model", spoken(a.L, a.L.T("newtask.model"), tu.model.Label), nt.modelOpen, func() {
+				uiText(c, a.L.T("newtask.model")).FontSize(t.XS).TextColor(t.InkSoft).SingleLine().AccessHidden(true)
+				uiText(c, tu.model.Label).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine().AccessHidden(true)
+				// D698 (#289): 推荐 appears once, here; an explicit pick says 你选的.
+				if model != "" && (tu.suggested == nil || tu.model.ID != tu.suggested.ID) {
+					a.pickTag(c)
+				} else if model == "" && tu.suggested != nil && tu.model.ID == tu.suggested.ID {
+					a.suggestedTag(c)
 				}
-				if a.choice(c, "nt-model:"+m.ID, m.Label, tu.model != nil && m.ID == tu.model.ID, tag) {
-					a.pickTune(cd, "model", m.ID)
+			})
+			if clickM {
+				nt.shut("model")
+			}
+			if hasEffort {
+				eE, clickE = a.pill(c, "nt-tune-effort", spoken(a.L, a.L.T("newtask.effort"), effortValue), nt.effortOpen, func() {
+					uiText(c, a.L.T("newtask.effort")).FontSize(t.XS).TextColor(t.InkSoft).SingleLine().AccessHidden(true)
+					uiText(c, effortValue).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine().AccessHidden(true)
+					if effort != "" && tu.model.DefaultEffort != effort {
+						a.pickTag(c)
+					} else if effort != "" && tu.model.DefaultEffort == effort {
+						uiText(c, a.L.T("newtask.effort.default")).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+					}
+				})
+				if clickE {
+					nt.shut("effort")
 				}
 			}
+			if explicit {
+				uiText(c, a.L.T("newtask.tune.kept")).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+			}
 		})
-		if len(tu.efforts) == 0 {
-			return
+		if !tu.live {
+			uiText(c, a.L.T("newtask.model.unread")).FontSize(t.XS).TextColor(t.InkMuted).MaxLines(2)
 		}
-		line("nt-efforts", a.L.T("newtask.effort"), func() {
-			if tu.model.DefaultEffort == "" && a.choice(c, "nt-effort:default", a.L.T("newtask.effort.default"), tu.effort == "", "") {
-				a.pickTune(cd, "effort", "default")
-			}
-			for _, e := range tu.efforts {
-				tag, v := "", e
-				if e == tu.model.DefaultEffort {
-					tag, v = "default", "default"
+		if nt.modelOpen {
+			a.listPanel(c, eM, &nt.modelOpen, a.L.T("newtask.model"), 360, func() {
+				for i := range tu.models {
+					m := &tu.models[i]
+					on := m.ID == tu.model.ID
+					if a.menuRow(c, "nt-tune-model:"+m.ID, m.Label, on, false, func() {
+						ui.Row(c).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+							uiText(c, m.Label).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine().Shrink(1).MinWidth(0)
+							// D698 (#289): 推荐 appears once — on the model pill while it is the
+							// suggestion; a list row marks it only when another model is picked.
+							if m.ID == tu.model.ID && model != "" && tu.suggested != nil && m.ID != tu.suggested.ID {
+								a.pickTag(c)
+							} else if m.Suggested && m.ID != tu.model.ID {
+								a.suggestedTag(c)
+							} else if m.Default && m.ID != tu.model.ID {
+								uiText(c, a.L.T("newtask.model.default")).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+							}
+						})
+					}) {
+						pick("model", m.ID)
+					}
 				}
-				if a.choice(c, "nt-effort:"+e, a.effortWord(e), e == tu.effort, tag) {
-					a.pickTune(cd, "effort", v)
+			})
+		}
+		if nt.effortOpen && hasEffort {
+			a.listPanel(c, eE, &nt.effortOpen, a.L.T("newtask.effort"), 300, func() {
+				if tu.model.DefaultEffort == "" {
+					if a.menuRow(c, "nt-tune-effort:default", a.L.T("newtask.effort.default"), tu.effort == "", false, func() {
+						uiText(c, a.L.T("newtask.effort.default")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine()
+					}) {
+						pick("effort", "default")
+					}
 				}
-			}
-		})
+				for _, e := range tu.efforts {
+					tag, v := "", e
+					if e == tu.model.DefaultEffort {
+						tag, v = "default", "default"
+					}
+					if a.menuRow(c, "nt-tune-effort:"+e, a.effortWord(e), e == tu.effort, false, func() {
+						ui.Row(c).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+							uiText(c, a.effortWord(e)).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).SingleLine()
+							if tag == "default" {
+								uiText(c, a.L.T("newtask.effort.default")).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
+							}
+						})
+					}) {
+						pick("effort", v)
+					}
+				}
+			})
+		}
 	})
 }

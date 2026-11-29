@@ -41,6 +41,9 @@ type newTaskState struct {
 	// It is remembered for the next card (D185).
 	pick    string
 	whoOpen bool
+	// D698 (#289): the model step's open lists, under Who: the chosen
+	// agent's 模型 / Model and 思考深度 / Effort, one list open at a time.
+	modelOpen, effortOpen bool
 	// D202: the model and effort picked for the chosen agent ("" = the
 	// remembered one, else the suggestion and the model's own default;
 	// effort "default" = the model's own over a remembered level);
@@ -642,7 +645,12 @@ func (a *App) newTaskCard(c *ui.Context) {
 		a.wordsField(c)
 		a.pastFromChip(c) // D285: 带着「…」的发现
 		a.todoPick(c)     // D341: 从待办里选 / Pick from your to-dos
-		a.newTaskPills(c)
+		// D698 (#289): the pills and the model step are one group: the step's
+		// row gap is the pills' own, and its first pill starts on their edge.
+		ui.Column(c.Key("nt-steps")).Gap(t.S2).Children(func() {
+			a.newTaskPills(c)
+			a.tuneStep(c)
+		})
 		if nt.when != "" {
 			a.whenDetail(c)
 		}
@@ -650,6 +658,7 @@ func (a *App) newTaskCard(c *ui.Context) {
 	})
 	if !nt.open {
 		nt.placeOpen, nt.branchOpen, nt.whoOpen, nt.whenOpen, nt.computerOpen = false, false, false, false, false
+		nt.modelOpen, nt.effortOpen = false, false
 	}
 }
 
@@ -660,6 +669,8 @@ func (nt *newTaskState) shut(keep string) {
 	nt.whoOpen = keep == "who" && !nt.whoOpen
 	nt.whenOpen = keep == "when" && !nt.whenOpen
 	nt.computerOpen = keep == "computer" && !nt.computerOpen
+	nt.modelOpen = keep == "model" && !nt.modelOpen
+	nt.effortOpen = keep == "effort" && !nt.effortOpen
 }
 
 // newTaskPills is the one row under the words: where, its branch, the
@@ -960,7 +971,8 @@ func (a *App) computerPill(c *ui.Context, place protocol.PlaceChoice) {
 // and effort, the best fit tagged 推荐 / Suggested (why on hover); its list
 // has every agent, one row each, best first: those at that place, then
 // those on another computer (在 {computer} 上, D202), then those that can't,
-// greyed with why. Under the chosen one, its Model and Effort rows.
+// greyed with why. D698 (#289): the chosen agent's Model and Effort
+// stand as their own step under the pill row (tuneStep), not inside the list.
 func (a *App) whoPill(c *ui.Context) {
 	t := a.T
 	nt := &a.nt
@@ -980,10 +992,19 @@ func (a *App) whoPill(c *ui.Context) {
 		return
 	}
 	top := topCandidate(cands)
+	// D698 (#289): once the model step is there, the Who pill names only the agent (the model
+	// and effort live on the step, and 推荐 appears once, on the model pill). Without a step
+	// (no agent, or one with no model list) the pill keeps its summary.
+	step := chosen != nil && len(a.ntTune(chosen).models) > 0
 	name := a.L.T("newtask.pickwho")
 	parts := []string{name}
 	if chosen != nil {
-		name, parts = a.whoLabel(*chosen), a.whoParts(*chosen)
+		if step {
+			parts = []string{harnessName(chosen.Harness)}
+			name = spoken(a.L, parts...)
+		} else {
+			name, parts = a.whoLabel(*chosen), a.whoParts(*chosen)
+		}
 	}
 	e, click := a.pill(c, "nt-who", spoken(a.L, a.L.T("newtask.who"), name), nt.whoOpen, func() {
 		// The agent's name alone: a 22-point coin in a pill reads as an emoji (D213). Its model
@@ -992,11 +1013,14 @@ func (a *App) whoPill(c *ui.Context) {
 		for _, p := range parts[1:] {
 			uiText(c, p).FontSize(t.SM).TextColor(t.InkSoft).SingleLine().AccessHidden(true)
 		}
-		if chosen != nil && !picked && a.tuneIsDefault(*chosen) {
+		if chosen != nil && !picked && !step && a.tuneIsDefault(*chosen) {
 			a.suggestedTag(c)
 		}
 	})
 	if chosen != nil && picked {
+		e.Tooltip(a.L.T("newtask.picked", name))
+	} else if chosen != nil && !step && !a.tuneIsDefault(*chosen) {
+		// D698: without a step, a model or effort of the person's own is theirs too.
 		e.Tooltip(a.L.T("newtask.picked", name))
 	} else if chosen != nil {
 		if why := a.candReason(*chosen); why != "" {
@@ -1051,9 +1075,6 @@ func (a *App) whoPill(c *ui.Context) {
 			}) {
 				a.pickAgent(cd, top, away)
 			}
-			if on {
-				a.tuneRows(c, cd)
-			}
 		}
 	})
 }
@@ -1078,6 +1099,15 @@ func (a *App) suggestedTag(c *ui.Context) {
 	t := a.T
 	ui.Row(c.Key("nt-suggested")).Shrink(0).AccessHidden(true).Children(func() {
 		uiText(c, a.L.T("newtask.suggested")).FontSize(t.XS).FontWeight(700).TextColor(t.HighlightInk).SingleLine()
+	})
+}
+
+// pickTag is 你选的 / You picked (#289): the person's own model or effort, a
+// small word in the ink, same shape as the suggested tag.
+func (a *App) pickTag(c *ui.Context) {
+	t := a.T
+	ui.Row(c.Key("nt-pick")).Shrink(0).AccessHidden(true).Children(func() {
+		uiText(c, a.L.T("newtask.model.picked")).FontSize(t.XS).FontWeight(700).TextColor(t.Ink).SingleLine()
 	})
 }
 

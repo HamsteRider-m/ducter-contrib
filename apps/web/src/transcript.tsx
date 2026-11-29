@@ -854,6 +854,22 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
             {seqClock(task, b.seq) && <span class="when">{seqClock(task, b.seq)}</span>}
           </div>
         );
+      // D698 (#289): OAR refused a session that would have run another model than the one
+      // asked for (codex's readback). Never a silent substitute: one clear line, both names.
+      if (b.say === "model_refused") {
+        const who = harnessName(harnessOf(task)) || t("note.computer");
+        const asked = b.name ? modelName(b.name) : "";
+        const line = b.reported ? t("note.model_refused", who, asked, modelName(b.reported)) : t("note.model_refused.bare", who, asked);
+        return (
+          <div class="step note bad">
+            {GLYPHS.error!()}
+            <span class="bad-tag">{t("step.label.error")}</span>
+            <span class="sum" title={b.text}>
+              {line}
+            </span>
+          </div>
+        );
+      }
       // D207: the runner's lines in the user's words; the line as logged only on hover, for an error.
       // D472: an attempt that couldn't start says its real reason (its cant), as the page does.
       // D471 round 2: the same failure again is one line with how many tries.

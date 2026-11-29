@@ -163,6 +163,17 @@ export function createLoadout(o: {
     return near ? { ...pick, effort: near } : { ...pick, effortDropped: `effort ${effort} was left out: ${r.why}` };
   };
 
+  // D698 (#289): an explicit model the agent's own live list on that computer doesn't have is
+  // refused with one clear line, never silently replaced by another. When no list was read (the
+  // card showed Ducter's tier table), it is passed as said and the agent refuses an unknown one
+  // at start, as task_switch does.
+  const withModel = async (h: string, model: string, device?: string): Promise<string | "ok"> => {
+    const list = await o.models?.get(device ?? "local", h, EFFORT_CHECK_MS);
+    if (!list?.length) return "ok";
+    if (list.some((m) => m.id === model)) return "ok";
+    return `${harnessName(h)} has no model "${model}" there. It offers: ${list.map((m) => m.id).join(", ")}.`;
+  };
+
   /** D479: the agent's id for a model said by its name; undefined when there is no list to read it against (passed as said). */
   const idOfModel = async (h: HarnessId, said: string, device: string | undefined): Promise<{ id: string } | { none: string } | undefined> => {
     const list = await o.models?.get(device ?? "local", h, EFFORT_CHECK_MS);
@@ -317,6 +328,13 @@ export function createLoadout(o: {
         const named = pick.model && pick.harness === work.harness && work.model && isHarnessId(pick.harness) ? await idOfModel(pick.harness, pick.model, pick.deviceId) : undefined;
         if (named && "none" in named) return { none: named.none };
         const picked0 = named ? { ...pick, model: named.id } : pick;
+        // D698 (#289): the person's own explicit model, checked against the agent's live
+        // list on the computer the task goes to. A model it doesn't have is one clear line, never
+        // a silent substitute.
+        if (work.by === "you" && work.model && picked0.model) {
+          const check = await withModel(pick.harness, picked0.model, pick.deviceId);
+          if (check !== "ok") return { none: check };
+        }
         const picked = work.by === "you" || pinDevice || work.place?.kind === "folder" ? picked0 : await keepForPartner(picked0, work, comps);
         return work.effort ? withEffort(picked, work.effort) : picked;
       }

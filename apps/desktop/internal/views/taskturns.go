@@ -363,6 +363,11 @@ func (a *App) block(c *ui.Context, task *store.Task, b *Block) {
 			words, at := a.limitNote(b)
 			a.dividerTip(c, words, at, "")
 			return
+		case "model_refused":
+			// D698 (#289): OAR refused a model the harness would have replaced
+			// silently (codex's readback). One clear line names both, never a substitute.
+			a.modelRefusedLine(c, task, b)
+			return
 		}
 		ui.Row(c).Gap(6).MinHeight(24).AlignItems(ui.Center).MinWidth(0).Children(func() {
 			if b.Bad {
