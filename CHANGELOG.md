@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.114 - 2026-11-30
+
+<!-- whats-new
+zh: 任务列表清爽了，/ 里有你的技能
+en: A calmer task list, and your skills under /
+-->
+
+**Tasks**
+- The list is one quiet toolbar: one Filter with its count, Clear and Save as view only while a filter is on, and the shortcuts behind ?.
+- Columns show only when the rows differ; a PR and its checks are one cell, and titles get two lines.
+- With a filter on, the counts and your partner's line speak of what is shown.
+- A task you put down leaves Tasks at once, with Undo, and stays in Past tasks.
+
+**/ and @**
+- In a task on another computer, / lists the skills and commands that computer really has.
+- New task has / and @ too, for the agent and computer you picked.
+- A skill an agent has no command for is offered as a skill reference, never as a fake command.
+- A command you type first stays first, whatever Ducter adds to the message.
+
+**Your apps**
+- Point at part of an app, pin a few spots with a short note each, and send them in one go.
+
+**Your partner**
+- After a write you approved, your partner can answer from what the service actually returned.
+
+**Updates**
+- A self-update keeps downloading on a slow connection as long as bytes arrive, and resumes where it stopped.
+- Windows console output shows Chinese and other text correctly.
+
+Thanks to HamsteRider-m and kikko-me for the reports behind this release.
+
 ## 0.1.113 - 2026-11-29
 
 <!-- whats-new
