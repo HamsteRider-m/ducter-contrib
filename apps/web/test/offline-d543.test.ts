@@ -130,7 +130,10 @@ afterEach(() => {
 function page(port: number) {
   A.conn?.stop();
   A.L = strings("zh");
-  delete (A as { send?: unknown }).send; // another file stubbed it on the one page (door, done-today): the real one
+  // Other files stub methods on the one page (send, linkUp, go, command, changed…) and leave them: an
+  // own property that shadows the class's method is a stub, so drop it and the real method is back.
+  const proto = Object.getPrototypeOf(A);
+  for (const k of Object.keys(A)) if (typeof proto[k] === "function") delete (A as unknown as Record<string, unknown>)[k];
   A.S.welcomed = false;
   A.S = new Store();
   A.pending = [];
