@@ -436,15 +436,18 @@ func (a *App) onHandList(c *ui.Context, b store.Board) {
 	// D511: 看守中 / Looking after takes the place of 你的帮手 and 一直在跑的
 	// when the home sends Keeps: a task a Keep owns stands under it, never in
 	// 在做 or 在等; one that waits for the person stays in 等你, naming it.
+	// D702: with a filter on, only what the filter shows stands: a Keep, a helper or a to-do
+	// source is not from that source and would contradict the 1 / 9 at the head.
+	filtered := a.oh.source != ""
 	keepsOn := a.S.OnHand != nil && a.S.OnHand.Keeps != nil
 	var keeps []protocol.KeepSheet
-	if keepsOn && !rail && q == "" && (a.oh.lens == "" || a.oh.lens == lensOther) {
+	if keepsOn && !rail && !filtered && q == "" && (a.oh.lens == "" || a.oh.lens == lensOther) {
 		keeps = a.S.OnHand.Keeps
 		for id := range a.keepHidden() {
 			hidden[id] = true
 		}
 	}
-	if !keepsOn && !rail && q == "" && (a.oh.lens == "" || a.oh.lens == lensOther) && a.S.OnHand != nil {
+	if !keepsOn && !rail && !filtered && q == "" && (a.oh.lens == "" || a.oh.lens == lensOther) && a.S.OnHand != nil {
 		for _, h := range a.S.OnHand.Helpers {
 			for _, x := range h.Items {
 				hidden[x.TaskID] = true
@@ -720,7 +723,7 @@ func (a *App) onHandList(c *ui.Context, b store.Board) {
 		})
 	}
 	// D357: the person's to-dos in their own apps: one calm summary (D467).
-	if q == "" && f == 0 {
+	if q == "" && f == 0 && !filtered {
 		a.todoGroup(c, a.oh.lens)
 	}
 }

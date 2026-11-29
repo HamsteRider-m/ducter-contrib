@@ -26,6 +26,11 @@ var keymap = []struct {
 		{"keys.past", "⌘Y"}, {"keys.settings", "⌘,"}, {"keys.nth", "⌃1–⌃9"}, {"keys.partner", "⌥⌘1–⌥⌘4"}, {"keys.up", "esc"}, {"keys.this", "⌘/"}, {"keys.density", "⌘⇧D"},
 	}},
 	{"keys.g.task", []keymapRow{{"keys.walk", "⌘⇧[ ⌘⇧]"}, {"keys.cols", "⌃Tab"}, {"keys.beside", "⌘\\"}, {"keys.bench", "⌥⌘B"}}},
+	{"keys.g.list", []keymapRow{
+		{"keys.list.walk", "j k ↑ ↓"}, {"keys.list.open", "\r"}, {"keys.list.pick", "x"}, {"keys.list.extend", "⇧ ↑ ↓"}, {"keys.list.all", "⌘A"},
+		{"keys.list.find", "/"}, {"keys.list.project", "g p"}, {"keys.list.state", "g s"}, {"keys.list.end", "e"}, {"keys.list.pause", "p"},
+		{"keys.list.move", "m"}, {"keys.list.agent", "a"}, {"keys.list.drop", "⌘⌫"}, {"keys.list.help", "?"},
+	}},
 	{"keys.g.find", []keymapRow{
 		{"keys.rows", "⌃N ⌃P"}, {"keys.open", "\r"}, {"keys.continue", "⌘\r"}, {"keys.redo", "⌥\r"}, {"keys.seed", "⇧⌘\r"},
 	}},
@@ -110,6 +115,21 @@ func (a *App) keysSheet(c *ui.Context) {
 	}
 	t := a.T
 	w, h := c.Size()
+	groups := keymap
+	if a.Route == RouteOnHand && a.Local.BoardList() {
+		// D702: opened from 列表, the list's own keys come first: that is what ? is asking.
+		groups = append([]struct {
+			group string
+			rows  []keymapRow
+		}{}, groups...)
+		for i, g := range groups {
+			if g.group == "keys.g.list" && i > 0 {
+				copy(groups[1:i+1], groups[0:i])
+				groups[0] = g
+				break
+			}
+		}
+	}
 	a.dialogBase(c, &a.keysOpen, func(back, panel ui.Element) {
 		back.Background(t.Scrim)
 		if c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeySlash) {
@@ -121,10 +141,10 @@ func (a *App) keysSheet(c *ui.Context) {
 		ui.Scroll(c.Key("keys-scroll")).MaxHeight(max(200, h-160)).Children(func() {
 			ui.Column(c.Key("keys")).Padding(t.S5, t.S6).Gap(t.S1).Children(func() {
 				uiText(c.Key("title"), a.L.T("keys.title")).Font(t.Display).FontSize(t.XL).FontWeight(700).TextColor(t.Ink)
-				for _, g := range keymap {
+				for _, g := range groups {
 					uiText(c.Key("g:"+g.group), a.L.T(g.group)).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Padding(t.S4, 0, t.S1, 0)
 					for _, r := range g.rows {
-						ui.Row(c.Key("r:" + r.words)).Height(36).Gap(t.S4).AlignItems(ui.Center).Children(func() {
+						ui.Row(c.Key("r:" + g.group + ":" + r.words)).Height(36).Gap(t.S4).AlignItems(ui.Center).Children(func() {
 							uiText(c.Key("w"), a.L.T(r.words)).FontSize(t.SM).TextColor(t.Ink).Grow(1).Shrink(1).MinWidth(0).SingleLine()
 							ui.Row(c.Key("k")).Gap(4).Shrink(0).Children(func() {
 								for i, k := range strings.Split(r.keys, " ") {

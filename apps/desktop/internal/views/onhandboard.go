@@ -296,6 +296,20 @@ func (a *App) projectColumn(c *ui.Context, b store.Board, groups []lensGroup, le
 				}
 			})
 		})
+		// D702: the places at the rail's foot, not three floating links under the list.
+		// 看守中 keeps its count; a rail is the one place that can hold them at every width.
+		ui.Column(c.Key("rail-foot")).Shrink(0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).
+			Padding(t.S2, t.S3, t.S4, t.S5).Gap(1).Children(func() {
+			if n := a.ongoingCount(); n > 0 {
+				if a.quietButton(c, "rail-og", a.L.T("og.link", n), "", false, 1) {
+					a.OpenOngoing()
+				}
+			}
+			if a.quietButton(c, "rail-past", a.L.T("past.link"), "", false, 1) {
+				a.OpenPast("")
+			}
+			a.didLink(c, "rail-did")
+		})
 	})
 }
 
@@ -388,7 +402,7 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 			}
 			// D654: one line, cut in the middle when too long (the full name in the tooltip
 			// and the ⋯ menu's head), never two ragged lines at a hyphen.
-			nameW := float32(lensColW) - 2*t.S3 - 26 - 2*t.S2
+			nameW := float32(lensColW) - 2*t.S3 - 44 - 2*t.S2
 			if g != nil && key != "" && key != lensOther && key != lensComputers {
 				nameW -= 26
 			}
@@ -402,7 +416,16 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 			// D455: where it lives, each computer its own element (D291), one line; what does not
 			// fit is +N, never a cut line. The row's tooltip has the whole list.
 			if len(where) > 0 {
-				shown, rest := fitWhere(where, nameW, func(s string) float32 { w, _ := c.MeasureText(0, ui.Span{Text: s, Size: t.XS}); return w })
+				// D702: one computer's own name, then +N; the whole list is the row's
+				// tooltip and spoken name. Two names side by side read as one name.
+				budget := nameW
+				if len(where) > 1 {
+					budget -= 24
+				}
+				shown, rest := fitWhere(where, budget, func(s string) float32 { w, _ := c.MeasureText(0, ui.Span{Text: s, Size: t.XS}); return w })
+				if len(where) > 1 && rest == 0 {
+					shown, rest = where[:1], len(where)-1
+				}
 				ui.Row(c.Key("where")).Gap(t.S2).Width(nameW).MinWidth(0).AccessHidden(true).Children(func() {
 					for i, w := range shown {
 						uiText(c.Key(fmt.Sprint("w", i)), w).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().Shrink(0)
@@ -415,11 +438,26 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 		})
 		// D471: no line counts (a sum of branches says nothing about a project)
 		// and no faces: the count, in the needs-you ink where something needs you.
+		total, shown := len(tasks), len(tasks)
+		filtered := a.filterCount(a.Local.BoardList()) > 0
+		if filtered {
+			shown = a.shownCount(tasks)
+		}
 		n := ""
-		if len(tasks) > 0 {
-			n = fmt.Sprint(len(tasks))
+		if total > 0 {
+			switch {
+			case filtered && key == "":
+				n = fmt.Sprintf("%d / %d", shown, total)
+			case filtered:
+				n = fmt.Sprint(shown)
+			default:
+				n = fmt.Sprint(total)
+			}
 		}
 		ink := t.InkMuted
+		if filtered && shown == 0 {
+			ink = t.InkMuted.Alpha(0.55)
+		}
 		if a.lensNeeds(tasks) != nil {
 			ink = t.NeedsYou.Ink
 		}
@@ -434,7 +472,7 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 				}
 			})
 		} else {
-			uiText(c.Key("n"), n).FontSize(t.SM).FontWeight(700).TextColor(ink).FontFeatures("tnum").Width(26).TextAlign(ui.End).Shrink(0).AccessHidden(true).Tooltip(words)
+			uiText(c.Key("n"), n).FontSize(t.SM).FontWeight(700).TextColor(ink).FontFeatures("tnum").Width(44).TextAlign(ui.End).Shrink(0).AccessHidden(true).Tooltip(words)
 		}
 		// D654 (research/245 §3.2): the project row's ⋯ (D421's one menu).
 		if project {
@@ -779,28 +817,41 @@ func (a *App) truthInLens(it protocol.TruthItem, lens string) bool {
 // boardTop is the board's head: the partner and its sentence (D287), the
 // strip of four counts (each one a filter), Find from ten tasks, and
 // New task here under a project's lens.
-func (a *App) boardTop(c *ui.Context, b store.Board, groups []lensGroup, lens string) ui.Element {
+func (a *App) boardTop(c *ui.Context, full, b store.Board, groups []lensGroup, lens string) ui.Element {
 	t := a.T
-	n := a.stateCounts(b, lens)
+	n := a.stateCounts(full, lens)
+	listOn := a.listOn(full)
 	if f := a.oh.filter; f > 0 && n[f-1] == 0 {
 		a.oh.filter = 0 // the last of them went: the filter lets go
 	}
 	var find ui.Element
 	ui.Column(c.Key("top")).Gap(t.S4).Children(func() {
 		// D467: the partner's brief in its own voice; no count strip.
-		a.brief(c, b, lens, n)
+		// D702: with a filter on, it speaks of the filtered set, never the full board.
+		if a.filterCount(listOn) > 0 {
+			f := protocol.TaskFilter{}
+			if listOn {
+				f = a.oh.tbl.filter
+			}
+			src := strings.TrimPrefix(a.oh.source, srcLensPrefix)
+			a.filterBrief(c, a.tableRows(tableTasks(full), f, a.oh.tbl.sort, strings.TrimSpace(a.oh.find), src))
+		} else {
+			a.brief(c, full, lens, n)
+		}
 		g := groupOf(groups, lens)
 		here := g != nil && g.key != lensOther && g.kind == ""
 		total := n[0] + n[1] + n[2] + n[3]
 		// D662: 概览 / 列表 from eight tasks on; never for the consumer's few.
-		offered := a.listOffered(b)
-		if !here && total < findFrom && !offered && len(a.sourceLensGroups(b)) == 0 {
+		offered := a.listOffered(full)
+		if !here && total < findFrom && !offered && len(a.sourceLensGroups(full)) == 0 && a.filterCount(false) == 0 && len(a.S.Views) == 0 {
 			return
 		}
-		// D677: one row under the head line: 来自 / From (D654: a filter over any lens, never a
-		// lens itself), New task here, then 概览 / 列表 and Find at its end.
+		// D702: one toolbar line. 筛选 is one control with a count when anything is on;
+		// 来自 / From is one of its dimensions, never a row of chips of its own. The views sit
+		// beside it; the sort is quiet at the far end, before the way of looking and Find.
 		ui.Row(c.Key("tools-row")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
-			a.sourceChips(c, b)
+			a.filterChip(c, tableTasks(full), listOn)
+			a.viewsChip(c, tableTasks(full))
 			if here {
 				p := protocol.Place{Kind: "none"}
 				if g.place != nil {
@@ -816,6 +867,9 @@ func (a *App) boardTop(c *ui.Context, b store.Board, groups []lensGroup, lens st
 				}
 			}
 			ui.Spacer(c)
+			if listOn {
+				a.sortChip(c)
+			}
 			if offered {
 				sel := 0
 				if a.Local.BoardList() {

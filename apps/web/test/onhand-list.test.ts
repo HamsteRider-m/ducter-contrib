@@ -83,17 +83,17 @@ describe("D662: the list's rows and columns", () => {
     expect(changed[0]!.id).toBe("t0");
   });
 
-  test("seven agents, three computers, the long repository name; PR and CI are two cells", async () => {
+  test("seven agents, three computers, the long repository name; PR and CI are one fact", async () => {
     const { l, tasks } = await board();
     expect(new Set(tasks.map((x) => x.card?.harness)).size).toBe(7);
     const withPr = tasks.find((x) => x.id === "t5")!;
-    expect(l.prCells(withPr)).toEqual({ pr: "#11205", ci: "CI 6/11" });
-    expect(l.prCells(tasks.find((x) => x.id === "t1")!)).toEqual({ pr: "", ci: "" });
-    // Never joined: the cell text holds neither " · " nor the other's words.
+    expect(l.prCell(withPr)).toMatchObject({ pr: "#11205", word: "检查 6/11" });
+    expect(l.prCell(tasks.find((x) => x.id === "t1")!)).toEqual({ pr: "", word: "", tone: "" });
+    // Never joined: the cell's word never repeats the number, and never a dot join.
     for (const x of tasks) {
-      const c = l.prCells(x);
+      const c = l.prCell(x);
       expect(c.pr).not.toContain("·");
-      expect(c.ci).not.toContain("#");
+      expect(c.word).not.toContain("#");
     }
   });
 
@@ -183,13 +183,18 @@ function decl(selector: string): string {
 }
 
 describe("D662: the table's CSS", () => {
-  test("the grid in app.css is listGrid's, the row 32 tall, the list wide with no peek", async () => {
-    const { l } = await board();
-    expect(decl(".otable > .lrow")).toContain(`grid-template-columns: ${l.listGrid(1180).template}`);
-    expect(decl(".otable > .lrow")).toMatch(/height:\s*32px/);
+  test("the grid in app.css is listGrid's, the row 40 tall, the list wide with no peek", async () => {
+    const { l, tasks } = await board();
+    expect(decl(".otable > .lrow")).toContain(`grid-template-columns: var(--list-grid, ${l.listGrid(1180).template})`);
+    expect(decl(".otable > .lrow")).toMatch(/height:\s*40px/);
     expect(css).toContain(".board-wrap:has(.list-mode) .peek-col { display: none; }");
     expect(css).toMatch(/@container \(max-width: 760px\)/);
     expect(l.listGrid(390).compact).toBe(true);
+    // D702: the columns earn their place; one row hides project, computer and agent and the header.
+    const one = l.listColumns([tasks[0]!], 1180);
+    expect({ ...one, template: "" }).toMatchObject({ project: false, computer: false, agent: false, header: false });
+    const many = l.listColumns(tasks, 1180);
+    expect({ ...many, template: "" }).toMatchObject({ project: true, computer: true, agent: true, header: true, pr: true });
   });
 });
 
@@ -211,12 +216,12 @@ const LONG = "openclaw-memory-integration-experiments";
 const row = (i: number) =>
   `<div role="row" class="table-row lrow s-working"><span class="c-state"><span class="lmark k-working"><svg viewBox="0 0 20 20" width="18" height="18"></svg></span></span>` +
   `<span class="c-title">${TITLES[i % TITLES.length]}</span><span class="c-project">${LONG}</span><span class="c-computer">MacBook Pro M3</span>` +
-  `<span class="c-agent">Kimi Code CLI</span><span class="c-age">44 分钟前</span><span class="c-step">在处理 thread API 的分页，还剩两项检查。</span><span class="c-pr">#11230</span><span class="c-ci">CI 11/14</span></div>`;
+  `<span class="c-agent">Kimi Code CLI</span><span class="c-age">44 分钟前</span><span class="c-step">在处理 thread API 的分页，还剩两项检查。</span><span class="c-pr"><b>#11230</b><span class="c-pr-w">检查 11/14</span></span></div>`;
 const compactRow = (i: number) =>
   `<div role="row" class="table-row lrow compact s-working"><span class="c-title">${TITLES[i % TITLES.length]}</span><span class="c-meta"><span class="lmark k-working"></span><span>${LONG}</span><span>44 分钟前</span><span class="c-step">在处理 thread API 的分页。</span></span></div>`;
 const table = (w: number, room: number) =>
-  `<div data-w="${w}" style="width:${room}px"><div class="onhand-list-table${w < 700 ? " compact" : ""}"><div class="otable${w < 700 ? " compact" : ""}">` +
-  (w < 700 ? "" : `<div class="otable-head" role="row"><span class="c-state"></span><span class="c-title">任务</span><span class="c-project">项目</span><span class="c-computer">电脑</span><span class="c-agent">AI agent</span><span class="c-age">多久了</span><span class="c-step">最后一步</span><span class="c-pr">PR</span><span class="c-ci">CI</span></div>`) +
+  `<div data-w="${w}" style="width:${room}px"><div class="onhand-list-table${w < 700 ? " compact" : ""}"><div class="otable${w < 700 ? " compact" : ""}" style="--list-grid:${"20px minmax(160px, 2.2fr) 104px 84px 92px 68px minmax(120px, 1.4fr) 112px"}">` +
+  (w < 700 ? "" : `<div class="otable-head" role="row"><span class="c-state"></span><span class="c-title">任务</span><span class="c-project">项目</span><span class="c-computer">电脑</span><span class="c-agent">AI agent</span><span class="c-age">多久了</span><span class="c-step">最后一步</span><span class="c-pr">PR</span></div>`) +
   Array.from({ length: 5 }, (_, i) => (w < 700 ? compactRow(i) : row(i))).join("") +
   `</div><div class="sel-bar" role="toolbar"><b>已选 8 个</b><span class="bulk-ask">8 个里 2 个正在做，会做完这一轮再停。</span><button class="btn secondary sm"><span class="lbl">就这样</span></button><button class="btn text sm"><span class="lbl">先不</span></button></div></div></div>`;
 
@@ -237,13 +242,13 @@ if (!browser) {
     if (el.scrollWidth > el.clientWidth + 1) bad.push(el.className + " scrollWidth " + el.scrollWidth + " > " + el.clientWidth);
   }
   // The fixed cells say all of what they hold: age, PR and CI are never cut.
-  for (const el of page.querySelectorAll(".c-age, .c-pr, .c-ci")) {
+  for (const el of page.querySelectorAll(".c-age, .c-pr")) {
     if (getComputedStyle(el).display === "none") continue;
     if (el.scrollWidth > el.clientWidth + 1) bad.push(el.className + " cut: " + el.textContent);
   }
   for (const el of page.querySelectorAll(".lrow:not(.compact)")) {
     const h = el.getBoundingClientRect().height;
-    if (Math.abs(h - 32) > 0.5) bad.push("row " + h + " tall");
+    if (Math.abs(h - 40) > 0.5) bad.push("row " + h + " tall");
   }
   document.getElementById("result").textContent = JSON.stringify({ bad });
 }

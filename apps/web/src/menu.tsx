@@ -163,6 +163,8 @@ export function MenuItem(
     class?: string;
     disabled?: boolean;
     checked?: boolean;
+    /** The key that does the same, as a small muted cap at the row's end (D702). */
+    keys?: string;
     role?: "menuitem" | "menuitemradio" | "menuitemcheckbox" | "option";
     expanded?: boolean;
     label?: string;
@@ -192,7 +194,21 @@ export function MenuItem(
           {p.glyph}
         </span>
       )}
-      {p.children}
+      {p.checked !== undefined && (
+        <span class="dmenu-check" aria-hidden="true">
+          {p.checked && (
+            <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.5 7.5 5.6 10.5 11.5 4" />
+            </svg>
+          )}
+        </span>
+      )}
+      <span class="dmenu-w">{p.children}</span>
+      {p.keys && (
+        <kbd class="dmenu-keys" aria-hidden="true">
+          {p.keys}
+        </kbd>
+      )}
     </button>
   );
 }

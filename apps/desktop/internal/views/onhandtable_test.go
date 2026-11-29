@@ -57,7 +57,7 @@ func TestListModeOffered(t *testing.T) {
 	}
 	tt.Frame()
 	all = strings.Join(tt.Texts(), " ")
-	for _, want := range []string{"Task", "Project", "Computer", "AI agent", "Age", "Last step", "PR", "CI", "Save as view"} {
+	for _, want := range []string{"Task", "Age", "Last step"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("the table lacks %q", want)
 		}

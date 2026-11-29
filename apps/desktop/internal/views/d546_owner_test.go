@@ -185,6 +185,7 @@ func TestD546NoShownPartnerInOwnedRenderers(t *testing.T) {
 		"onhand.go:partnerDecisionCard": "the shown conversation's own question (another partner's are otherAskRow, with its own stone)",
 		"onhandhead.go:boardHead":       "On hand's own figure (the page's), its mood across the board",
 		"onhandbrief.go:brief":          "On hand's own figure (the page's), its mood across the board",
+		"onhandbrief.go:filterBrief":    "On hand's own figure while a filter is on (the page's), its mood across the filtered set",
 		"did.go:didEmptyDay":            "Did for you's empty day: the page's own figure",
 	}
 	bad := map[string]bool{"Face": true, "Art": true, "FaceClosed": true, "ArtClosed": true}

@@ -2,7 +2,7 @@
 
 How On hand lets one person take in 3 or 50 tasks at a glance and step into any of them. Decided
 in D216 (one list), D244 (the rail beside an opened task), D261 (projects as a lens, the strip,
-the folds), D535 (every count a door, the overview on arrival, the header the way back; Navigation below), D287 (the partner at its head, the work as cards) and D315 (one short line, the strip of what is
+the folds), D702 (List's one filter, adaptive columns and keys sheet), D535 (every count a door, the overview on arrival, the header the way back; Navigation below), D287 (the partner at its head, the work as cards) and D315 (one short line, the strip of what is
 there, headings with character; the review below), D467 (the board by attention: what stopped needs
 you, today is today, a source is one summary card, no day beside it) and D471 (one ledger, designed on
 the author's real board: the partner's one sentence, then each section one sheet of rows on one grid,
@@ -557,7 +557,7 @@ the peek; `{mac,web}-r2-…` and the frame sequences `{mac,web}-r2-motion-01..06
 A task's `wait_for` is refused when its reason reads as notes (`shorthand` in `core/src/work.ts`)
 or its check only reads the clock (`clockCheck`). The reason is shown to the person as written.
 
-## 列表 / List (D662, research/245 §3.5)
+## 列表 / List (D662, research/245 §3.5; D702: the one toolbar, the filter-on head, adaptive columns, one PR fact, the keys behind ?, the places in the rail)
 
 **Who.** The heavy multi-agent developer: 20 to 100 tasks over four to six repositories, three
 computers and four or more agents, helpers and loops running overnight. The consumer with 3 to 8
@@ -573,19 +573,35 @@ List comes back to Overview (on Overview ⌘1 is still the conversation). The ch
 device and is never made by itself.
 
 **The table.** One row per task (a card shown under another holder's PR is not a second row,
-D661), 32 tall, a shared control (`tableRow` / `TableRow`): the state's drawn glyph (D661's state;
-a failure in the done tier), the title (13/600), then in 12: project, computer, AI agent, age (the
-state's own time), last step (the gist; before it, the task's own words muted behind 它说 / It
-said), PR and CI, each its own cell, never joined. Under 760 wide the computer and agent columns
-step out (their filter chips stay); a phone shows a two-line row (the title, then the glyph,
-project, age and last step as separate facts). The list has no peek beside it: the row is the
-peek, and the table takes the board's width up to 1060.
+D661), 40 tall, a shared control (`tableRow` / `TableRow`): the state's drawn glyph (D661's state;
+a failure in the done tier), the title (13/600, up to two lines), then in 12: project, computer,
+AI agent, age (the state's own time), last step (the gist; before it, the task's own words muted
+behind 它说 / It said, up to two lines), and one PR cell (`prCell` / `PrCell`): the PR's drawn
+mark, `#n`, and where it stands in a word or two (**检查 2/3**, **已合并**, **可合并**). The
+columns earn their place (D702): project, computer and agent are drawn only while the rows
+differ; when every row is the same project, computer or agent its column steps out, and the title
+and the last step take the room. A header row is drawn from four rows on; four labels over one row
+are noise. Under 760 wide the computer and agent columns step out; a phone shows a two-line row
+(the title, then the glyph, project, age and last step as separate facts). The list has no peek
+beside it: the row is the peek, and the table takes the board's width up to 1060.
 
-**Sort and filter.** By urgency (needs-you, stopped, working, waiting, done; the oldest first in a
-tier), by last change, or by age. Chips for state, project, computer, AI agent and from-source (a
-chip with one value is not drawn); the project column stays, and 来自 / From's own chips still
-narrow the board on the Mac. **存成视图 / Save as view** keeps the filter, the sort and the mode
-with a name on the home (`views.json`, the `view_save` frame), so every device has it; it is
+**One filter, one head (D702).** The toolbar is one line: **筛选 / Filter** (its label carries
+the count, **筛选 1 / Filter 1**, when anything is on), **视图 / Views** when there are views, then
+the sort in two quiet words at the far right (**要紧 / Urgent**, **最近 / Recent**, **最久 /
+Oldest**), the way of looking, and Find. A menu opener's drawn chevron points down at every width
+(a menu that opens in place, D421); a link that goes somewhere keeps the right chevron. 来自 / From
+is one dimension of the filter, never a row of
+chips of its own; its menu is two steps (a dimension, then its values) rather than a wall of rows.
+When a filter is on, `filterLine` / `FilterLine` stands at the head of the list: one sunken clay
+band with every active fact, the shown/total count **1 / 9**, then **清除筛选 / Clear filters** and
+**存成视图 / Save as view** (only then). The partner's line above it speaks of the filtered set while
+a filter is on — **筛选后 n 个，m 个待你处理。 / n after filtering, m need you.** (for one: **筛选后 n 个，1 个待你处理。 / n after filtering, 1 needs you.**), **筛选后 n 个，
+没有待你处理的。 / n after filtering, nothing needs you.**, or **筛选后没有任务。 / Nothing after
+filtering.** — and returns to the board's line when it clears. The line counts only **needs-you**
+tasks: a stopped row (a wait that said nothing, D467/D661) is its own state, never a need. The table
+draws it as its own grey ⊗ with a muted title, never the orange needs !. The filter is offered by the
+unfiltered board, so it never throws the person back to Overview. **存成视图 / Save as view** keeps the filter, the sort and the
+mode with a name on the home (`views.json`, the `view_save` frame), so every device has it; it is
 listed under the projects as **视图 / Views**, after the three built-ins, each shown only while it
 has rows: **今天要我看的 / Needs me today**, **跑了很久的 / Running long** (working or in rounds
 for over six hours), **PR 在等 / PRs waiting**. Under eight tasks there are no views either.
@@ -603,11 +619,24 @@ answers once; the toast says what was done with **撤销 / Undo** for ten second
 is never cut mid-turn: its end is queued and lands when its turn ends (Undo cancels it). A Keep
 that owns an ended task stops with it, on the same clock.
 
-**Keys.** j/k or ↑↓ move, ⏎ opens, Esc lets go (the ask, then the selection, then the filter, then
-Find), x picks, ⇧ extends, ⌘A picks all, / finds, f the first filter chip (web), g p the row's
-project, g s its state, e ends, p pauses, m moves, a reassigns, ⌘⌫ puts down. They are said once
-at the list's foot in drawn caps (`keyCaps` / `KeyCaps`); ⌘⌫ is written 「⌘ 退格」 / "⌘ Delete"
-(⌫ is not a glyph a phone draws as text, D211).
+**Keys (D702).** j/k or ↑↓ move, ⏎ opens, Esc lets go (the ask, then the selection, then the
+filter, then Find), x picks, ⇧ extends, ⌘A picks all, / finds, f the filter control (web), g p the
+row's project, g s its state, e ends, p pauses, m moves, a reassigns, ⌘⌫ puts down, ? opens 键盘 /
+Keyboard. They are listed in the one keyboard sheet (`keysSheet` / `KeysSheet`) under **在列表里 /
+In the list**, first when the sheet is opened from the list; ⌘⌫ is written 「⌘ 退格」 / "⌘ Delete"
+(⌫ is not a glyph a phone draws as text, D211). The list's foot holds at most one quiet line,
+**按 ? 看快捷键 / Press ? for shortcuts**, and only after the keyboard has been used here. A row's
+own right-click (Control-click) opens the one clay menu with the actions that fit it and their keys
+at the end of each row. On a phone a held row starts picking and there is no standing 选择 /
+Select button; the bar appears once something is picked. ⌘/Ctrl-click and x stay a desktop's.
+
+**The rail (D702).** The rail says the same number as the list: with a filter on, **全部 / All**
+is **1 / 9** and each project its shown count, never its unfiltered total. A project row names one
+computer, then **+N** when it lives on more than one; the whole list is its tooltip and spoken
+name. The heading **视图 / Views** is drawn only from two views on; one view is a row. The places
+— **看守中 n 个 / Looking after n**, **做过的事 / Past tasks**, **替你做过的 / Done for you** — live
+at the rail's foot, under a hairline and on the rail's own content edge, not as three floating
+links under the list; a phone keeps one quiet line.
 
 **The List stands on its own (D676, research/247 §5).** Five leftovers of D662, closed:
 1. *Views on every board.* **视图 / Views** is also a chip in the List's own filter bar, beside

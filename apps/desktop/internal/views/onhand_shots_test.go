@@ -45,6 +45,22 @@ func TestOnHandShots(t *testing.T) {
 		h.until("the board", func() bool { return len(h.app.S.Tasks) > 0 })
 	}
 	h.app.Route = RouteOnHand
+	// 列表 / List pictures: the mode is this Mac's, and 来自 / From is a filter on the board.
+	if os.Getenv("DUCTER_ONHAND_LIST") != "" {
+		h.app.Local.SetBoardList(true)
+	}
+	if s := os.Getenv("DUCTER_ONHAND_SOURCE"); s != "" {
+		h.app.oh.source = s
+	}
+	if id := os.Getenv("DUCTER_ONHAND_FOCUS"); id != "" {
+		h.app.oh.focus, h.app.oh.walked = id, id
+	}
+	if os.Getenv("DUCTER_ONHAND_KEYS") != "" {
+		h.app.oh.tbl.keysUsed = true
+	}
+	if os.Getenv("DUCTER_ONHAND_KEYSOPEN") != "" {
+		h.app.keysOpen = true
+	}
 	if os.Getenv("DUCTER_ONHAND_SOURCES") != "" { // D467: the to-dos group needs its sources
 		h.app.askTodos()
 		h.until("the sources", func() bool { return h.app.S.Sources != nil && len(h.app.S.Sources.Sources) > 0 })
@@ -104,6 +120,29 @@ func TestOnHandShots(t *testing.T) {
 			}
 			f.Close()
 		}
+		return
+	}
+	if os.Getenv("DUCTER_ONHAND_FILTEROPEN") != "" {
+		h.tt.SetSize(widths[0], height)
+		for i := 0; i < 10; i++ {
+			h.until("frames", func() bool { return true })
+			h.tt.Advance(200 * time.Millisecond)
+		}
+		if err := h.tt.Click(h.app.L.T("onhand.filter")); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 4; i++ {
+			h.until("frames", func() bool { return true })
+			h.tt.Advance(200 * time.Millisecond)
+		}
+		f, err := os.Create(filepath.Join(dir, fmt.Sprintf("mac-%s-%d-%s%s-filteropen.png", name, widths[0], lang, paper)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, h.tt.Image()); err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
 		return
 	}
 	for _, w := range widths {

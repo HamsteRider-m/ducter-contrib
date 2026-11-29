@@ -92,6 +92,39 @@ func (a *App) brief(c *ui.Context, b store.Board, lens string, n [4]int) {
 	})
 }
 
+// filterBrief is the partner's line while a filter is on (D702): it speaks of the filtered
+// set, so the sentence above the list agrees with the rows below it. It returns to the board's
+// line the moment the filter clears.
+func (a *App) filterBrief(c *ui.Context, rows []*store.Task) {
+	t := a.T
+	var n [4]int
+	for _, x := range rows {
+		switch truthState(x) {
+		case "needs_you":
+			n[0]++
+		case "working":
+			n[1]++
+		case "waiting":
+			n[2]++
+		case "done":
+			n[3]++
+		}
+	}
+	say := a.L.T("onhand.filter.brief", len(rows), n[0])
+	if len(rows) == 0 {
+		say = a.L.T("onhand.filter.brief.empty")
+	} else if n[0] == 0 {
+		say = a.L.T("onhand.filter.brief.none", len(rows))
+	} else if n[0] == 1 {
+		say = a.L.T("onhand.filter.brief.one", len(rows))
+	}
+	ui.Row(c.Key("oh-brief")).Gap(t.S5).AlignItems(ui.Center).Padding(t.S2, 0, t.S3, 0).Children(func() {
+		a.avatar(c, moodOf(n), 72)
+		uiText(c.Key("say"), keepWords(autospace(say))).Font(t.Display).FontSize(t.XL + 2).FontWeight(700).LineHeight(1.3).TextColor(t.Ink).
+			Grow(1).Shrink(1).MinWidth(0)
+	})
+}
+
 // ---------- outcomes ----------
 
 var prNumber = regexp.MustCompile(`(?i)(?:PR\s*)?#(\d+)`)

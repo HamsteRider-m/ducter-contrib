@@ -358,7 +358,8 @@ func TestTodoLens(t *testing.T) {
 	app, _, tt := todoApp(t, i18n.ZH, 1500, 1000)
 	app.Route = RouteOnHand
 	todoFrames(tt, 4)
-	for _, want := range []string{"来自", "GitHub", "Life", "#12", "#9"} {
+	// D702: 来自 / From is one dimension of the one 筛选 control, not a row of chips.
+	for _, want := range []string{"筛选", "#12", "#9"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -375,7 +376,11 @@ func TestTodoLens(t *testing.T) {
 	if lens := app.lensGroups(app.S.Board()); groupOf(lens, "src:src_gh") != nil {
 		t.Fatal("a to-do source is a project row again")
 	}
-	if err := tt.Click("GitHub"); err != nil {
+	if err := tt.Click("筛选"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem("来自", "GitHub"); err != nil {
 		t.Fatal(err)
 	}
 	todoFrames(tt, 2)

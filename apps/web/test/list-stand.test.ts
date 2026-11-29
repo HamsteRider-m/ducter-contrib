@@ -82,7 +82,7 @@ describe("views on a one-project board", () => {
       for (const k of ["onhand.view.remove", "onhand.view.remove.head", "onhand.view.removed", "onhand.view.full", "onhand.sel.start", "onhand.sel.done", "onhand.sel.hint"]) expect(L.t(k)).not.toBe(k);
     }
     expect(strings("zh").t("onhand.view.full", 40)).toBe("已经存了 40 个视图，先在「视图」里移除一个。");
-    expect(listSrc).toContain("mine.length >= VIEWS_MAX");
+    expect(listSrc).toContain("A.S.views.length >= VIEWS_MAX");
   });
 });
 
@@ -137,7 +137,7 @@ describe("a batch says what it did not do", () => {
 });
 
 describe("the phone picks by a tap", () => {
-  test("Select, then a tap picks and a second lets go; leaving picking clears", async () => {
+  test("A held row starts picking; then a tap picks and a second lets go; leaving picking clears", async () => {
     const { oh } = await board();
     const L = oh.L;
     L.mode = "list";
@@ -174,13 +174,13 @@ const ask = (lang: "zh" | "en") => {
   const L = strings(lang);
   return `<div class="sel-bar phone" role="toolbar"><div class="sel-bar-head"><b>${L.t("onhand.sel.n", 12)}</b><span class="grow"></span>${btn(L.t("onhand.sel.done"), "text")}</div><div class="sel-bar-acts"><span class="bulk-ask">${L.t("onhand.bulk.ask.move.skip", 9, "MacBook Pro M3", 3)}</span>${btn(L.t("onhand.bulk.go"))}${btn(L.t("onhand.bulk.cancel"), "text")}</div></div>`;
 };
-const row = `<div role="row" class="table-row lrow s-working"><span class="c-state"></span><span class="c-title"><span class="c-title-t">跟进 #11230：远程访问设置重构，等 hawkingrei 复审</span><span class="c-holder">作者：MacBook Pro M3 上的 Kimi Code CLI</span></span><span class="c-project">openclaw-memory-integration-experiments</span><span class="c-computer">haswell</span><span class="c-agent">Codex</span><span class="c-age">44 分钟前</span><span class="c-step">在等 CI。</span><span class="c-pr">#11230</span><span class="c-ci">CI 6/11</span></div>`;
+const row = `<div role="row" class="table-row lrow s-working" style="--list-grid:20px minmax(160px, 2.2fr) 104px 84px 92px 68px minmax(120px, 1.4fr) 112px"><span class="c-state"></span><span class="c-title"><span class="c-title-t">跟进 #11230：远程访问设置重构，等 hawkingrei 复审</span><span class="c-holder">作者：MacBook Pro M3 上的 Kimi Code CLI</span></span><span class="c-project">openclaw-memory-integration-experiments</span><span class="c-computer">haswell</span><span class="c-agent">Codex</span><span class="c-age">44 分钟前</span><span class="c-step">在等 CI。</span><span class="c-pr"><b>#11230</b><span class="c-pr-w">检查 6/11</span></span></div>`;
 
 const browser = chrome();
 if (!browser) {
   test.skip("the phone's bar fits 320 and 390 (no Chrome here)", () => {});
 } else {
-  test("the phone's bar fits 320 and 390, every action 44 tall; a holder's row stays 32 at 1000 and 1180", () => {
+  test("the phone's bar fits 320 and 390, every action 44 tall; a holder's row stays 40 at 1000 and 1180", () => {
     const cases: [number, string][] = [
       [320, bar("zh")],
       [320, bar("en")],
@@ -209,7 +209,7 @@ if (!browser) {
   const b = document.querySelector(".sel-bar.phone");
   if (b && b.getBoundingClientRect().height > 230) bad.push("the bar is " + b.getBoundingClientRect().height + " tall");
   for (const el of document.querySelectorAll(".lrow")) {
-    if (Math.abs(el.getBoundingClientRect().height - 32) > 0.5) bad.push("row " + el.getBoundingClientRect().height);
+    if (Math.abs(el.getBoundingClientRect().height - 40) > 0.5) bad.push("row " + el.getBoundingClientRect().height);
     const hd = el.querySelector(".c-holder");
     if (hd && hd.getBoundingClientRect().width < 60) bad.push("the holder is hidden: " + hd.getBoundingClientRect().width);
   }

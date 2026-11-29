@@ -12,7 +12,7 @@ import (
 )
 
 // The shots of D676 (research/247 §5): DUCTER_SHOTS_DIR=<dir> go test ./internal/views -run ListStandShots
-// A one-project board in the List (Views beside Save as view, a row with its PR's author), the
+// A one-project board in the List (the quiet Views control, a row with its PR's author), the
 // Move ask over finished tasks, and a batch's answer that says what it left.
 func TestListStandShots(t *testing.T) {
 	if os.Getenv("DUCTER_SHOTS_DIR") == "" {

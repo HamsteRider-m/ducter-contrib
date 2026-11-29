@@ -39,7 +39,7 @@ const runnerOf = (core: ReturnType<typeof startCore>) => ({
 // are logged when they really went quiet.
 let shift = 0;
 const clock = { now: () => Date.now() + shift, setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms), clearTimeout: (h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>) };
-const seed = startCore({ dataDir, port: 0, push: false, persona, ooSource, clock, update: { homeName: "home-server" } });
+const seed = startCore({ dataDir, port: 0, push: false, persona, ooSource, clock, update: { homeName: "home-server" }, ...(process.env.DEMO_STATE === "taskslist" ? { work: { holdingsEveryMs: 0, ownedEveryMs: 0 } } : {}) });
 seed.setRunner(runnerOf(seed));
 seed.setPartner({ onTrigger() {} });
 const log = seed.log;
@@ -55,7 +55,10 @@ const report = (id: string, r: Omit<Bodies["report"], "taskId" | "questions"> & 
   log.append({ stream: `task:${id}`, origin: "task", kind: "report", body: { taskId: id, questions: [], ...r } });
 
 async function open(id: string, title: string, project: string, place: Place, harness = "claude-code", model = "opus", brief = title) {
-  log.append({ stream: `task:${id}`, origin: "partner", kind: "task_open", body: { taskId: id, title, project, place, harness, model, brief } });
+  // A demo project is one identity across computers (D654); without a key the five seed states
+  // would each draw their own row for the same repository.
+  const key = project ? `github.com/wey-gu/${project}` : "";
+  log.append({ stream: `task:${id}`, origin: "partner", kind: "task_open", body: { taskId: id, title, project, ...(key ? { projectKey: key, projectName: project } : {}), place, harness, model, brief } });
   seed.tasks.setState(id, "working", "hot");
   await tick();
 }
@@ -153,6 +156,120 @@ if (state === "author") {
   await open("t_mem_rel", w("等 Mem 0.10.120 发布后升级 Ducter 里的插件", "Upgrade the plugin in Ducter once Mem 0.10.120 is out"), "mem", repo("mem", "plugin-0.10.120"), "codex", "gpt-5.5");
   waitOn("t_mem_rel", w("Mem 0.10.120 发布", "Mem 0.10.120 is released"), 60, w("还没发布。", "Not released yet."));
   await movers();
+} else if (state === "taskslist") {
+  // The author's real 列表 / List: nine tasks over four projects, four computers and four agents,
+  // one bound to GitHub and one to Obsidian, ages from a minute to a day. One GitHub filter on the
+  // board shows a single row, so the rail's count and the list head can be checked against it.
+  const bound = (id: string, item: {
+    source: string;
+    kind: "github" | "obsidian";
+    ref: string;
+    label: string;
+    where: string;
+    title: string;
+    url: string;
+    pr?: boolean;
+  }) => log.append({ stream: `task:${id}`, origin: "user", kind: "task_bound", body: { taskId: id, item: { ...item, state: "open" }, by: "you" } });
+  const news = (id: string, pr: string, state: "open" | "merged", standing?: { total: number; passed: number }) =>
+    log.append({
+      stream: `task:${id}`,
+      origin: "partner",
+      kind: "owned_news",
+      body: {
+        taskId: id,
+        pr,
+        news: [],
+        seen: {
+          since: iso(shift - 6 * 3600_000),
+          state,
+          ...(standing ? { standing: { at: iso(shift - 5 * 60_000), checks: { total: standing.total, passed: standing.passed, failed: [], pending: [w("build", "build")] }, merge: "blocked" } } : {}),
+        },
+      },
+    });
+
+  shift = -26 * 3600_000;
+  await open("t_obs", w("导入 Obsidian 时保留双链和别名，别再丢页", "Keep wiki links and aliases when importing Obsidian, without losing pages"), "mem", repo("mem", "obsidian-links", "home-server"), "codex", "gpt-5.5");
+  say("t_obs", w("别名 [[页|别名]] 和嵌入了别的笔记的块都还没处理。", "Aliases like [[page|alias]] and blocks embedded from other notes are still unhandled."));
+  bound("t_obs", {
+    source: "src_obs",
+    kind: "obsidian",
+    ref: "Projects/Ducter/plan.md::links",
+    label: "plan",
+    where: "Projects/Ducter/plan.md",
+    title: w("导入 Obsidian 时保留双链和别名", "Keep wiki links and aliases when importing Obsidian"),
+    url: "obsidian://open?vault=Notes&file=Projects%2FDucter%2Fplan.md",
+  });
+  report("t_obs", { state: "blocked", summary: w("双链能转了，别名和嵌入块还没处理。", "Wiki links convert now; aliases and embedded blocks are still open."), evidence: [] });
+  seed.tasks.setState("t_obs", "blocked", "parked");
+
+  shift = -7 * 3600_000;
+  await open("t_ducter_done", w("修 iOS 上新建任务里冒出来的 emoji", "Fix the emoji showing in New task on iOS"), "ducter", repo("ducter", "no-emoji", "mac-mini"), "pi", "sonnet");
+  tool("t_ducter_done", "commandExecution", "/bin/zsh -lc 'rg -n \"↩\" apps/web/src'", "apps/web/src/newtask.tsx:212");
+  report("t_ducter_done", { state: "done", summary: w("把 ⌘↩ 换成了画出来的键，iOS 上不再变 emoji。", "Swapped ⌘↩ for a drawn key; it no longer turns into an emoji on iOS."), evidence: [{ kind: "url", label: "PR #1588", ref: "https://github.com/wey-gu/ducter/pull/1588" }] });
+  news("t_ducter_done", "wey-gu/ducter#1588", "merged");
+  seed.tasks.setState("t_ducter_done", "done", "parked");
+
+  shift = -2 * 3600_000;
+  await open("t_hawdb_ci", w("PR #1592：修 compaction 测试并在 100 万行上重跑", "PR #1592: fix the compaction test and rerun it on a million rows"), "hawdb", repo("hawdb", "compaction-fix", "home-server"), "claude-code", "opus");
+  report("t_hawdb_ci", { state: "blocked", summary: w("PR 开了，等 CI 跑完。", "The PR is open; waiting for CI."), evidence: [{ kind: "url", label: "PR #1592", ref: "https://github.com/nowledge-co/hawdb/pull/1592" }] });
+  log.append({ stream: "task:t_hawdb_ci", origin: "partner", kind: "owned_news", body: { taskId: "t_hawdb_ci", pr: "nowledge-co/hawdb#1592", news: [], seen: { since: iso(-2 * 3600_000), state: "open", standing: { at: iso(-8 * 60_000), checks: { total: 11, passed: 6, failed: [], pending: [w("linux", "linux"), w("macos", "macos")] }, merge: "blocked" } } } });
+  seed.work.waiters.arm({ reason: w("PR #1592 的 CI 跑完", "PR #1592's CI finishes"), taskId: "t_hawdb_ci", check: { argv: ["gh", "pr", "checks", "1592", "--json", "state"], succeedWhen: { path: "[].state", equals: "SUCCESS" } }, everyMs: 5 * 60_000, until: iso(6 * 3600_000) });
+  seed.tasks.setState("t_hawdb_ci", "blocked", "parked");
+  diffs.set("t_hawdb_ci", { commits: 2, uncommitted: false, files: 2, adds: 23, dels: 8 });
+
+  shift = -40 * 60_000;
+  await open("t_hawdb_q", w("把 tokio 升到 1.42，main 上多了 3 个提交要不要先 rebase", "Upgrade tokio to 1.42; main moved 3 commits ahead, rebase first?"), "hawdb", repo("hawdb", "tokio-1.42", "home-server"), "kimi-code-cli", "kimi-k2");
+  tool("t_hawdb_q", "Bash", { command: "cargo update -p tokio" }, "Updating tokio v1.38.0 -> v1.42.0");
+  report("t_hawdb_q", {
+    state: "needs_input",
+    evidence: [],
+    summary: w("升上去了，测试也过了；main 上多了 3 个提交，先 rebase 再发 PR？", "It upgrades and the tests pass; main moved 3 commits ahead. Rebase before the PR?"),
+    questions: [{ id: "q_rebase", text: w("main 上多了 3 个提交，先 rebase 再接着跑测试？", "main moved 3 commits ahead. Rebase first, then run the tests?"), blocking: true, default: w("先 rebase。", "Rebase first."), reversible: true }],
+  });
+  seed.tasks.setState("t_hawdb_q", "needs_you", "hot");
+  diffs.set("t_hawdb_q", { commits: 1, uncommitted: true, files: 3, adds: 18, dels: 17 });
+
+  shift = -12 * 60_000;
+  await open("t_gh403", w("修复 Mem 首次连接遇到 403 后重试一直失败的问题", "Fix Mem's first connection failing with 403 and every retry after"), "mem", repo("mem", "mem-403", "haswell"), "codex", "gpt-5.5");
+  tool("t_gh403", "Bash", { command: "gh pr create --draft" }, "https://github.com/nowledge-co/mem/pull/419");
+  report("t_gh403", { state: "blocked", summary: w("PR #419 开好了，还差一条检查。", "PR #419 is open; one check still running."), evidence: [{ kind: "url", label: "PR #419", ref: "https://github.com/nowledge-co/mem/pull/419" }] });
+  bound("t_gh403", {
+    source: "src_gh",
+    kind: "github",
+    ref: "nowledge-co/mem#419",
+    label: "#419",
+    where: "nowledge-co/mem",
+    title: w("修复 Mem 首次连接遇到 403 后重试一直失败的问题", "Fix Mem's first connection failing with 403 and every retry after"),
+    url: "https://github.com/nowledge-co/mem/pull/419",
+    pr: true,
+  });
+  news("t_gh403", "nowledge-co/mem#419", "open", { total: 3, passed: 2 });
+  seed.work.waiters.arm({ reason: w("PR #419 的检查跑完", "PR #419's checks finish"), taskId: "t_gh403", check: { argv: ["gh", "pr", "checks", "419", "--json", "state"], succeedWhen: { path: "[].state", equals: "SUCCESS" } }, everyMs: 4 * 60_000, until: iso(8 * 3600_000) });
+  seed.tasks.setState("t_gh403", "blocked", "parked");
+  diffs.set("t_gh403", { commits: 1, uncommitted: false, files: 3, adds: 41, dels: 6 });
+
+  shift = -6 * 60_000;
+  await working("t_mem_sync", w("把 mem 的增量同步改成按内容寻址，别再整库重扫", "Make mem's incremental sync content-addressed instead of rescanning the store"), "mem", repo("mem", "content-sync", "haswell"), "claude-code", w("在改 sync 的冲突合并，先把这一块的测试补上。", "Reworking conflict merges in sync; adding the tests for this part first."), ["Read", { file_path: "/Users/weyl/dev/mem/src/sync/merge.rs" }, ""]);
+  diffs.set("t_mem_sync", { commits: 2, uncommitted: true, files: 5, adds: 120, dels: 33 });
+
+  shift = -3 * 60_000;
+  await working("t_ducter_list", w("列表模式的键盘快捷键和选择栏", "List mode's keyboard shortcuts and selection bar"), "ducter", repo("ducter", "taskslist", "local"), "claude-code", w("先把 13 个快捷键收进 ? 里，再补几何测试。", "Moving the 13 shortcuts behind ?, then adding the geometry tests."));
+  diffs.set("t_ducter_list", { commits: 1, uncommitted: true, files: 4, adds: 86, dels: 51 });
+
+  shift = -50_000;
+  await working("t_errand_fly", w("盯着 12 月 5 号去大阪的航班，降到 ¥9,000 以下就告诉我", "Watch the Dec 5 flight to Osaka and tell me when it drops under ¥9,000"), "", { kind: "none" }, "codex", w("现在 ¥11,400，每两小时看一次。", "¥11,400 now; checking every two hours."));
+  await open("t_errand_book", w("订 12 月 6 号京都的酒店，两晚，岚山附近", "Book a hotel in Kyoto for Dec 6, two nights, near Arashiyama"), "", { kind: "none" }, "claude-code", "sonnet");
+  report("t_errand_book", { state: "done", summary: w("岚山附近两晚，日通最便宜，¥86,000 含打包。", "Two nights near Arashiyama: Nippon Express is cheapest at ¥86,000 with packing."), evidence: [] });
+  seed.tasks.setState("t_errand_book", "done", "parked");
+  // Three things Ducter keeps on: the rail's 看守中 count and the places at its foot.
+  for (const [name, brief] of [
+    [w("每天的夜间构建", "The nightly build"), w("看一眼 nightly 构建有没有红。", "Check whether the nightly build went red.")],
+    [w("每周的依赖更新", "The weekly dependency update"), w("把依赖更新到最新，过了测试就开 PR。", "Bump the dependencies and open a PR once the tests pass.")],
+    [w("PR 的 CI 盯一下", "Watch the PR's CI"), w("PR 的 CI 跑完就告诉我。", "Tell me when the PR's CI finishes.")],
+  ] as [string, string][]) {
+    seed.work.routines.yours({ name, brief, trigger: { kind: "time", every: "day", time: "09:00", zone: "world", tz: "Asia/Shanghai" } });
+  }
+  shift = 0;
 } else if (few) {
   await open("t_hotel", w("订 12 月 6 号京都的酒店，两晚，岚山附近", "Book a hotel in Kyoto for Dec 6, two nights, near Arashiyama"), "", { kind: "none" }, "claude-code", "sonnet");
   say("t_hotel", w("先在 Booking 上看岚山附近两晚的房，挑三家给你。", "Looking at two-night rooms near Arashiyama on Booking first; I'll pick three for you."));
@@ -215,7 +332,7 @@ if (state === "author") {
   diffs.set("t_bench", { commits: 1, uncommitted: false, files: 3, adds: 141, dels: 2 });
 
   // ---- mem ----
-  await open("t_obsidian", w("导入 Obsidian 时保留双链", "Keep wiki links when importing from Obsidian"), "mem", repo("mem", "obsidian-links"), "codex", "gpt-5.5");
+  await open("t_obsidian", w("导入 Obsidian 时保留双链", "Keep wiki links when importing from Obsidian"), "mem", repo("mem", "obsidian-links", "home-server"), "codex", "gpt-5.5");
   tool("t_obsidian", "commandExecution", "/bin/zsh -lc 'rg -n \"\\[\\[\" importers/obsidian'", "importers/obsidian/parse.ts:40");
   say("t_obsidian", w("别名 [[页|别名]] 也要处理，正在补这一种。", "Aliases like [[page|alias]] need handling too; adding that case now."));
   diffs.set("t_obsidian", { commits: 2, uncommitted: true, files: 4, adds: 66, dels: 9 });
@@ -285,14 +402,24 @@ await Bun.sleep(200);
 await seed.stop();
 
 // Serve from a second core over the same Log, as after a restart: its cards come from the Log.
-const core = startCore({ dataDir, persona, push: false, ooSource, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" } });
+// DUCTER_PIN_NOW=1 freezes this core's truth clock after the waits have settled (default 4 s,
+// DUCTER_PIN_AFTER_MS), so a web and a Mac shot of the same demo see the same state and the same
+// ages (the seed's relative times are already fixed). The timers still run until the pin.
+let pinAt = 0;
+const pinAfter = process.env.DUCTER_PIN_NOW ? Number(process.env.DUCTER_PIN_AFTER_MS ?? 4000) : -1;
+const pinnedClock = pinAfter >= 0 ? { now: () => pinAt || Date.now(), setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms), clearTimeout: (h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>) } : undefined;
+const core = startCore({ dataDir, persona, push: false, ooSource, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" }, ...(pinnedClock ? { clock: pinnedClock } : {}), ...(process.env.DEMO_STATE === "taskslist" ? { work: { holdingsEveryMs: 0, ownedEveryMs: 0 } } : {}) });
+if (pinAfter >= 0) setTimeout(() => {
+  pinAt = Date.now();
+  console.log(`[demo] truth clock pinned at ${new Date(pinAt).toISOString()}`);
+}, pinAfter);
 core.setRunner(runnerOf(core));
 core.setPartner({ onTrigger() {} });
 // A phone or an emulator pairs with this link (the Android debug build: --es pairLink '…', with
 // 10.0.2.2 for 127.0.0.1 on an emulator; the iPhone simulator: -pairLink '…').
 const pair = await core.devicesView.pairCode();
 console.log(`[demo] pair: http://127.0.0.1:${core.port}/pair#c=${pair.code}`);
-console.log(`[demo] On hand demo (${few ? "one errand" : `${many} more`}, ${zh ? "zh" : "en"}) at http://127.0.0.1:${core.port}/app (data: ${dataDir})`);
+console.log(`[demo] On hand demo (${few ? "one errand" : `${many} more`}, ${zh ? "zh" : "en"}) at http://127.0.0.1:${core.port}/app (data: ${dataDir})${pinAfter >= 0 ? `; truth clock pins after ${pinAfter} ms` : ""}`);
 process.on("SIGINT", async () => {
   await core.stop();
   process.exit(0);
