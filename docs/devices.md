@@ -163,7 +163,10 @@ clicking, in **System Settings › Privacy & Security**: **Accessibility** (to u
 keyboard) and **Screen Recording** (to see what's on the screen). The chip's **i** shows which are
 on, and **Open the guide on** your Mac walks you through both on that Mac's screen. Ducter never
 turns them on by itself. CuaDriver is the same helper **Browse** uses; if it isn't on that Mac yet,
-the **i** says so.
+the **i** says so, with **Install cua-driver**: that shows exactly what will run (Cua's official
+installer, no administrator password), and **Install** does it there while the card shows the
+seconds. When it's done the card moves on to the two switches by itself. A small **View on GitHub**
+link stays if you'd rather look first.
 
 **Asking for something.** Just say it, such as *"Export the Q3 deck in Keynote as a PDF"*. The task
 runs on a Mac with **Use the computer** on. While it works in an app, the task says *On MacBook, in

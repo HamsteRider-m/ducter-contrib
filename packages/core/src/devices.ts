@@ -17,6 +17,7 @@ import { pairFragment, type DeviceVia, type HomeKey, type ReachWay } from "@duct
 import { dimRuntimeAvailable, probeHarnesses } from "./harness-probe.ts";
 import type { BrowserSetup } from "./browser/index.ts";
 import { spawnNow, whichNow } from "@ducter/protocol/src/which.ts";
+import type { CuaSetup } from "./cua-setup.ts";
 
 export type DevicesFrame = Extract<ServerFrame, { t: "devices" }>;
 export type AbilityResult = Extract<ServerFrame, { t: "ability_result" }>;
@@ -88,6 +89,8 @@ export interface DevicesOptions {
   agents?: () => import("./agents.ts").AgentUpdates | undefined;
   /** D224: 全部更新 / Update all: what it would do, and the plan under way. */
   updateAll?: () => import("./update-all.ts").UpdateAll | undefined;
+  /** D692 (issue #278): 装 cua-driver on the home (cua-setup.ts): its state rides the devices frame, and the card asks it to run. */
+  cuaSetup?: CuaSetup;
   /** D169: Nowledge Mem's plugin line on each device's agents. */
   mem?: () => import("./mem-plugins.ts").MemPlugins | undefined;
   /** D156: the pi inside this Ducter (harness-probe bundledPiVersion). */
@@ -135,6 +138,8 @@ export interface DevicesView {
   /** This machine's AI agents as last probed (undefined before the first probe); a stale
    *  result starts a fresh probe in the background. */
   harnessesNow(): { harness: string; loggedIn: boolean; installed?: boolean; version?: string; trouble?: { kind: string } }[] | undefined;
+  /** D692: 装 cua-driver on the home, when there is an installer to run (cua-setup.ts). */
+  cuaSetup?: CuaSetup;
   stop(): void;
 }
 
@@ -494,7 +499,7 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
       });
     const devices = [home, ...workers];
     const ua = o.updateAll?.()?.view(devices);
-    return { t: "devices", devices, reach: reach(), ...(ua ? { updateAll: ua } : {}) };
+    return { t: "devices", devices, reach: reach(), ...(ua ? { updateAll: ua } : {}), ...(o.cuaSetup?.view() ? { cua: o.cuaSetup.view()! } : {}) };
   }
 
   const fns = new Set<() => void>();
@@ -663,6 +668,7 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
   return {
     frame,
     setAbility,
+    ...(o.cuaSetup ? { cuaSetup: o.cuaSetup } : {}),
     pairCode,
     rename,
     disconnect,

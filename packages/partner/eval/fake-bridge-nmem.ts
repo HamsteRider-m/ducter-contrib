@@ -15,7 +15,11 @@
 //   NMEM_FAKE_VERSION=0.10.116    an nmem without `bridge connections` (exit 2, as clap does)
 //   NMEM_FAKE_REFUSE=<error_code> connect answers Mem's 403 refusal with that registered code (503 for _unavailable)
 //   NMEM_FAKE_SIGNED_OUT=1 · NMEM_FAKE_BACKEND=local   (D225: `status`, `connect <link>`)
-//   NMEM_FAKE_SPACES=none|two     no personal place, or two of them
+//   NMEM_FAKE_SPACES=none|two|several|several-none|several-recommended   no personal place, two of them,
+//      eight of them (the fifth write_default), eight with no mark, or eight with one recommended (#277)
+//   NMEM_FAKE_MODE=local|remote   `status`.mode (#277; default local when NMEM_FAKE_BACKEND=local, else remote)
+//   NMEM_FAKE_API_URL=<url>       `status`.api_url (#277; default loopback for a local Mem, else Mem Cloud)
+//   NMEM_FAKE_BRIDGE_403=1        passive `bridge setup` answers HTTP 403 "not exposed in remote mode" (#277)
 //   NMEM_FAKE_ARGV_LOG=/path      every call's argv, one JSON line each (tests check the exact argv)
 //   NMEM_FAKE_FOREIGN=<label,...> D324: connections another login made; revoking one from here is refused
 //   (state.connections may hold several, one per home, each with its own client_label = its --context)
@@ -99,6 +103,12 @@ interface State { identities: Record<string, Ident>; messages: Msg[]; seq: numbe
 
 if (process.env.NMEM_FAKE_ARGV_LOG) appendFileSync(process.env.NMEM_FAKE_ARGV_LOG, JSON.stringify(process.argv.slice(2)) + "\n");
 const VERSION = process.env.NMEM_FAKE_VERSION ?? "0.10.118";
+// #277: the real status shape (nmem 0.10.125): mode + api_url + backend, together. A local Mem (the
+// app, a Vault) answers mode "local" over a loopback api_url; a remote one mode "remote" over its
+// api_url (Mem Cloud, or a self-hosted server when NMEM_FAKE_API_URL says so).
+const FAKE_MODE = process.env.NMEM_FAKE_MODE ?? (process.env.NMEM_FAKE_BACKEND === "local" ? "local" : "remote");
+const FAKE_API_URL = process.env.NMEM_FAKE_API_URL ?? (FAKE_MODE === "local" ? "http://127.0.0.1:14242" : "https://cloud.nowledge.co/remote-api");
+const FAKE_LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$)/.test(FAKE_API_URL);
 const connects = (() => {
   const [a, b, c] = VERSION.split(/[.-]/).map(Number);
   return a! > 0 || b! > 10 || (b === 10 && c! >= 118);
@@ -158,7 +168,7 @@ if (argv[0] === "status") {
     console.log(JSON.stringify({ status: "error", error: "unreachable", api_url: "http://127.0.0.1:14242" }));
     process.exit(1);
   }
-  out({ status: "healthy", cli_version: VERSION, mode: "remote", backend: process.env.NMEM_FAKE_BACKEND ?? "cloud" });
+  out({ status: "healthy", cli_version: VERSION, mode: FAKE_MODE, backend: process.env.NMEM_FAKE_BACKEND ?? "cloud", api_url: FAKE_API_URL });
   process.exit(0);
 }
 if (argv[0] === "connect") {
@@ -417,14 +427,29 @@ if (verb === "session") {
 if (verb === "setup" && !ctx) {
   // Passive, no context, no Space: the user's places, none chosen (0.10.116 shape, VERIFIED).
   const which = process.env.NMEM_FAKE_SPACES;
+  // #277: Nowledge Mem 0.10.125 in self-hosted remote mode answers the Bridge endpoints with HTTP
+  // 403 and these words (a real shape, said of /remote-api/bridge/setup).
+  if (process.env.NMEM_FAKE_BRIDGE_403 === "1") {
+    console.log(JSON.stringify({ error: { message: "Target endpoint is not exposed in remote mode. Remote mode only exposes memory-center APIs." }, http_status: 403 }));
+    process.exit(1);
+  }
   // D269: Mem on this computer: NMEM_FAKE_LOCAL_BRIDGE=off answers it doesn't connect agents; else
-  // its one place (the app's or a Vault's), of its own kind.
-  if (process.env.NMEM_FAKE_BACKEND === "local") {
+  // its one place (the app's or a Vault's), of its own kind. #277: only a loopback api_url is the app
+  // on this computer; a self-hosted remote (a non-cloud api_url, even backend "local") lists Spaces.
+  if (process.env.NMEM_FAKE_BACKEND === "local" && FAKE_LOOPBACK) {
     if (process.env.NMEM_FAKE_LOCAL_BRIDGE === "off") fail("bridge_unavailable", "Bridge isn't available on this Mem.");
     out({ state: "selection_needed", detail: "Choose the exact Space for Bridge.", candidates: [{ id: SPACE.id, label: "My vault", kind: "local", readers: 1, write_default: true }] });
     process.exit(0);
   }
   const personal = (id: string) => ({ id, label: "Only me", kind: "personal", readers: 1, write_default: true });
+  // #277: several personal Spaces: only Mem's write_default (else recommended) mark may pick one.
+  const several = (mark: (i: number) => Record<string, boolean>) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: `fake-personal-${i}`, label: `Only me ${i}`, kind: "personal", readers: 1, write_default: false, ...mark(i) }));
+  const marked = which === "several" ? several((i) => (i === 5 ? { write_default: true } : {})) : which === "several-recommended" ? several((i) => (i === 3 ? { recommended: true } : {})) : which === "several-none" ? several(() => ({})) : undefined;
+  if (marked) {
+    out({ state: "selection_needed", detail: "Choose the exact Space for Bridge. No identity, credential or mailbox was created.", next: "Choose one of candidates.", candidates: marked, note: "Name the Space explicitly by its id." });
+    process.exit(0);
+  }
   // D334: the person's Spaces as the state lists them.
   if (s.spaces?.length && !which) {
     out({ state: "selection_needed", detail: "Choose the exact Space for Bridge. No identity, credential or mailbox was created.", candidates: s.spaces.map((x) => ({ ...x, readers: x.kind === "personal" ? 1 : 5, write_default: x.kind === "personal" })) });

@@ -35,6 +35,8 @@ type shelfState struct {
 	backTask string
 	// renaming is the app whose name is being changed in place, name its words.
 	renaming, name string
+	// compose is the empty shelf's own field: one sentence of what to make.
+	compose string
 	// asking is the app asked to be deleted (its confirm shows on its tile).
 	asking string
 	// deleted is the app just deleted, for 撤销 / Undo.
@@ -173,6 +175,7 @@ func (a *App) shelfEmpty(c *ui.Context) {
 				uiText(c, keepWords(autospace(a.L.T("apps.empty.body")))).FontSize(t.MD).TextColor(t.InkMuted).LineHeight(a.leading(1.5))
 			})
 		})
+		a.shelfCompose(c)
 		ideas := a.S.AppIdeas
 		if len(ideas) == 0 {
 			return
@@ -186,6 +189,42 @@ func (a *App) shelfEmpty(c *ui.Context) {
 				a.shelfIdea(c, i, idea)
 			}
 		})
+	})
+}
+
+// shelfCompose is the empty shelf's own field (#276): one sentence of what to make, sent as the
+// person's own words in the conversation, exactly as a tap on an idea is (the same send, the shelf
+// left). Enter sends and Shift+Enter does not; an empty field sends nothing; Esc still closes the
+// shelf (the field leaves Escape to the place, as the rename field does).
+func (a *App) shelfCompose(c *ui.Context) {
+	t := a.T
+	sh := &a.shelf
+	send := func(text string) bool {
+		text = strings.TrimSpace(text)
+		if text == "" {
+			return false
+		}
+		sh.compose = ""
+		a.Route = RouteConversation
+		a.sendWords(text)
+		return true
+	}
+	ui.Row(c.Key("e-compose")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+		in := a.lineField(c, "e-compose", spoken(a.L, a.L.T("apps.empty.composer"), a.L.T("apps.empty.composer.about")), &sh.compose, a.L.T("apps.empty.composer"), false, nil)
+		in.Grow(1).MinWidth(0).OnTextKey(func(k ui.TextKey) bool {
+			if k.Key != ui.KeyEnter {
+				return false
+			}
+			// Enter is the field's: it sends, or (Shift+Enter) does nothing. Taken either way, so a
+			// single-line field never submits by itself.
+			if k.Mods == 0 && send(k.Text()) {
+				k.SetText("")
+			}
+			return true
+		})
+		if a.buttonFor(c, a.L.T("apps.empty.send"), "", btnAccent, t.ControlMD, t.Surface) {
+			send(sh.compose)
+		}
 	})
 }
 

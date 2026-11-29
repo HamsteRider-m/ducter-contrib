@@ -39,12 +39,13 @@ const homeOf = (b: BridgeView | undefined) => b?.home || A.homeName || "";
  * computer for a local Mem or the person's own server (whose label names the computer). None when
  * the frame doesn't say where, so the count never sends the person to the wrong place.
  */
-function memOpen(b: BridgeView | undefined): { how: "app" | "site"; label: string } | undefined {
+function memOpen(b: BridgeView | undefined): { how: "app" | "site"; href?: string; label: string } | undefined {
+  // D691 (issue #277): a Mem of the person's own opens its own page (its host from api_url);
+  // with no page to open, the row is left out rather than naming the home computer.
+  if (b?.where === "server") return b.server?.page ? { how: "site", href: b.server.page, label: t("mem.all.open") } : undefined;
   const how = memOpenTarget(b);
   if (!how) return undefined;
-  const home = homeOf(b);
-  const label = how === "app" && b?.where === "server" && home ? t("mem.all.open.server", home) : t("mem.all.open");
-  return { how, label };
+  return { how, label: t("mem.all.open") };
 }
 
 
@@ -616,7 +617,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
           <GRow cls="act-under" title={mem?.glance?.total ? t("mem.all.count", thousands(mem.glance.total)) : t("mem.all.note")}>
             {/* D669 (#4): the way to Mem goes where the memories live: the site for Cloud, the app on its computer otherwise. */}
             {open?.how === "site" ? (
-              <LinkBtn kind="text" size="sm" href={MEM_SITE} label={open.label} />
+              <LinkBtn kind="text" size="sm" href={open.href ?? MEM_SITE} label={open.label} />
             ) : open ? (
               <Btn kind="text" size="sm" label={open.label} about="Nowledge Mem" onClick={() => A.openBridgeMem()} />
             ) : null}

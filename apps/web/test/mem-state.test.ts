@@ -22,6 +22,7 @@ const CASES: Case[] = [
   { name: "old, Ducter can update it", m: mem("old"), v: b({ canRun: true }), state: "old", action: "update" },
   { name: "old, only its computer can", m: mem("old"), v: b(), state: "old_elsewhere", action: "none" },
   { name: "local Mem", v: b({ state: "local_mem" }), state: "local_mem", action: "retry" },
+  { name: "remote Mem with no Bridge (#277)", v: b({ state: "remote_no_bridge", where: "server" }), state: "remote_no_bridge", action: "check_again" },
   { name: "no Space", v: b({ state: "no_space" }), state: "no_space", action: "check_again" },
   { name: "failed", v: b({ state: "failed", detail: "timed out" }), state: "failed", action: "retry", args: ["mem"] },
   { name: "unconfirmed", v: b({ state: "unconfirmed" }), state: "unconfirmed", action: "retry" },
@@ -81,13 +82,14 @@ describe("Mem's states, one table (D646)", () => {
     for (const c of CASES) {
       const v = memStateView(c.m, c.v, "hel", c.args?.[0] ?? "")!;
       expect(memNeeds(c.m, c.v, "hel"), c.name).toEqual([v.need]);
-      expect([c.name, v.need.page === (c.state === "local_mem" || c.state === "no_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
+      expect([c.name, v.need.page === (c.state === "local_mem" || c.state === "remote_no_bridge" || c.state === "no_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
     }
   });
 
   test("a zh state line carries no English beyond product names", () => {
-    // Product names (and Mem's own command) may stay; "agent" is Ducter's glossary word.
-    const allowed = new Set(["Nowledge", "Mem", "Ducter", "nmem", "agent"]);
+    // Product names (and Mem's own command) may stay; "agent" is Ducter's glossary word, "Bridge"
+    // Nowledge Bridge's own name (the remote Mem exposes only memory until it is exposed).
+    const allowed = new Set(["Nowledge", "Mem", "Ducter", "nmem", "agent", "Bridge"]);
     for (const c of CASES) {
       const v = memStateView(c.m, c.v, "hel", c.args?.[0] ?? "")!;
       for (const w of [v.title, v.line, v.overview, v.need, ...(v.fact ? [v.fact] : [])]) {

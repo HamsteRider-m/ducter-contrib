@@ -51,10 +51,11 @@ holds, so the persona's context no longer needs a key or hand-made commands (D17
 - **What Ducter finds by itself** (read-only): that the home's nmem has `bridge connections` (`--version`
   ≥ 0.10.118, else the subcommand's `--help`, cached per version); the one place with `kind: "personal"`
   ("Only me") among passive `bridge setup`'s candidates (no context, no Space, never `--enable`), by its exact
-  id; the persona's identity (D141). None or two personal places: nothing is offered.
+  id — with several personal Spaces, Mem's own default (`write_default: true`, else `recommended: true`,
+  D691); the persona's identity (D141). None, or several with no default marked: nothing is offered.
 - **What connecting runs** (D332: by itself on the person's own home, D340; D205's tap retired): `nmem --json bridge connections connect --space-id <that id> --agent-id ducter --context
-  id, where the connection is made; the persona's identity (D141). None or two personal places: nothing is
-  offered. The home then reads every other Space the identity is in too (D334, below).
+  id, where the connection is made; the persona's identity (D141). None, or several personal places with no
+  default marked: nothing is offered. The home then reads every other Space the identity is in too (D334, below).
 - **What one tap runs:** `nmem --json bridge connections connect --space-id <that id> --agent-id ducter --context
   ducter-on-<home>-<key tag>` (D324: the home's own label), then passive `nmem --json --agent-context <that label>
   bridge setup`; Bridge is on only when that says the
@@ -286,6 +287,7 @@ and who to tell in Mem, is behind **详情** (`bridge.refused.detail`), as "Simp
 | too old, Ducter can run it | **Nowledge Mem 太旧了** · 它说不出自己好不好。点「更新」，照它当初装的方式更新；登录和记忆都不动。 | **Nowledge Mem 太旧了** · need | **更新** (D225's own path) |
 | too old, only its computer can | **Nowledge Mem 太旧了** · 在 {home} 上更新 Nowledge Mem，才能知道它好不好；登录和记忆都不动。 | **Nowledge Mem 太旧了** · need | none, and the line says which computer |
 | local Mem | **这台上的 Nowledge Mem 帮不了你的 agent** · {home} 上的这份只记它自己的；更新它，或者用云端工作区登录，再点「再试一次」。 | 这台上的 Nowledge Mem 不跟你的 agent 连 · need | **再试一次** |
+| remote Mem, no Bridge | **这个 Nowledge Mem 只通记忆** · 你连的是自己的 Nowledge Mem 服务器，它现在只开放记忆；和你的其他 agent 互发消息要等它开放 Nowledge Bridge。 (D691: `remote_no_bridge`, a self-hosted remote whose Bridge endpoints answered 403; never "local only", never `no_space`) | 你的 agent 还找不到我 · need | **再看一次** |
 | no Space | **还没有只有你能看到的地方** · Nowledge Mem 里没有一处只有你能看到的地方。在 Mem 里建一个，再点「再看一次」。 | 还没给这里留一个只有你能看到的地方 · need | **再看一次** |
 | a refusal | see below | 你的 agent 还找不到我 · need | **再试一次**, except `lifetime_inactive`, `conflict` and `policy_invalid` (none: the way through is in Mem) |
 | failed | **没连上** · the home's own reason (`timed out`, `nmem 没能启动`) | 你的 agent 还找不到我 · need | **再试一次** |

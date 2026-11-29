@@ -1391,6 +1391,16 @@ export function createWsHandler(deps: WsDeps) {
         send(ws, await v.setAbility(f.device, f.ability, f.on, f.named && typeof f.named.token === "string" && typeof f.named.hostname === "string" ? f.named : undefined));
         return; // the change pushes a fresh devices frame to every subscriber
       }
+      case "cua_setup": {
+        // D692 (issue #278): 装 cua-driver on the home from the 用电脑 card. The person's tap
+        // is the Go; the installer runs here, and its progress arrives in devices frames.
+        const v = devicesView();
+        if (!v) throw new Error("devices are not available");
+        watchDevices();
+        if (f.op === "install") v.cuaSetup?.install();
+        else if (f.op === "cancel") v.cuaSetup?.cancel();
+        return;
+      }
       case "pair_code": {
         const v = devicesView();
         if (!v) throw new Error("devices are not available");

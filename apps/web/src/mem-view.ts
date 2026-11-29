@@ -118,10 +118,13 @@ export function memHealthLook(h: MemHealth | undefined, b: BridgeView | undefine
  * signed_out: Mem's sign-in stopped working (the link field in place); closed: the Nowledge Mem app
  * on the home isn't open; unreachable: Mem is set up but doesn't answer; old / old_elsewhere: this
  * nmem is too old to say how it is, with Ducter able to update it (D225's one tap) or only on its
- * own computer; local_mem / no_space: Mem here offers no place for Bridge, with one look again; a
- * refusal, a failed connect and an unconfirmed one: what the person can do in their own words.
+ * own computer; local_mem / no_space: Mem here offers no place for Bridge, with one look again;
+ * remote_no_bridge (#277): the Mem is a remote server of the person's own (never this computer's)
+ * whose Bridge endpoints are not exposed (memory-center APIs only), so the way through is on Mem's
+ * server / Cloud; a refusal, a failed connect and an unconfirmed one: what the person can do in
+ * their own words.
  */
-export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "no_space" | "refused" | "failed" | "unconfirmed";
+export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "remote_no_bridge" | "no_space" | "refused" | "failed" | "unconfirmed";
 /** The one action a state offers, if any: the sign-in field, opening Mem, looking again, updating Mem, a new connect. */
 export type MemAction = "sign_in" | "open_mem" | "check_again" | "update" | "retry" | "none";
 export type MemWord = { key: string; args: string[] };
@@ -149,6 +152,7 @@ const MEM_STATE: Record<MemProblem, MemStateDef> = {
   old: { title: "mem.health.old", line: "mem.health.old.line", overview: "home.mem.old", need: "need.mem.old", page: "memory", action: "update", act: "mem.health.old.go", tone: "bad" },
   old_elsewhere: { title: "mem.health.old", line: "mem.health.old.elsewhere", overview: "home.mem.old", need: "need.mem.old", page: "memory", action: "none", act: "", tone: "bad" },
   local_mem: { title: "bridge.mem.local.title", line: "bridge.mem.local", overview: "home.mem.local", need: "need.mem.local", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
+  remote_no_bridge: { title: "bridge.remote.title", line: "bridge.remote.line", overview: "home.mem.remote", need: "need.mem.remote", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
   no_space: { title: "bridge.no_space.title", line: "bridge.no_space", overview: "home.mem.no_space", need: "need.mem.no_space", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
   refused: { title: "", line: "", overview: "home.mem.refused", need: "need.mem.refused", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
   failed: { title: "bridge.failed.title", line: "bridge.failed", overview: "home.mem.refused", need: "need.mem.refused", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
@@ -187,6 +191,8 @@ export function memStateView(mem: MemView | undefined, b: BridgeView | undefined
       return b.canOpen ? make("closed") : make("closed", { action: "none", act: "", line: word("bridge.mem.closed.there", home || b.home || "") });
     case "local_mem":
       return make("local_mem");
+    case "remote_no_bridge":
+      return make("remote_no_bridge");
     case "no_space":
       return make("no_space");
     case "refused": {

@@ -7,9 +7,12 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
-// computerUseState: the Macs the guide was opened on (said once, in place of the button).
+// computerUseState: the Macs the guide was opened on (said once, in place of the button), and the
+// Go before 装 cua-driver runs (D692, issue #278).
 type computerUseState struct {
 	granted map[string]bool
+	// confirm: the card asked what the installer will run, and waits for 安装 / Install.
+	confirm bool
 }
 
 // D235, 用电脑 / Use the computer: tasks use the apps on a Mac (the home or a
@@ -48,8 +51,7 @@ func (a *App) computerSpec(c *ui.Context, card string, dv *protocol.DeviceView, 
 		sp.info = func() {
 			a.infoText(c, a.L.T("ability.computer.about"))
 			if ab.Reason == "cua_missing" {
-				a.reasonLine(c, a.L.T("computeruse.cua_missing"))
-				a.unavailableFix(c, ab)
+				a.cuaCard(c, dv)
 			} else {
 				a.unavailable(c, ab)
 			}
@@ -68,13 +70,107 @@ func (a *App) computerSpec(c *ui.Context, card string, dv *protocol.DeviceView, 
 	return sp
 }
 
-// unavailableFix is the one thing to do for cua-driver missing (its install page).
-func (a *App) unavailableFix(c *ui.Context, ab *protocol.DeviceAbility) {
+// cuaCard is 装 cua-driver / Install cua-driver in place (D692, issue #278): first the
+// button, then the Go that says exactly what will run on the person's Mac (Cua's official
+// installer, CuaDriver.app in Applications, no administrator password), then its progress, then
+// the two macOS switches the app's refresh brings. Its heading is the shared Go card's ask
+// (Display/LG/800, as handover.go's ask), and every line under it shares one left edge. Only a Mac
+// can run it: a Linux home never offers it (it has no 用电脑 of its own), and a worker Mac can't be
+// installed from here yet, which it says with a small View on GitHub link. Nothing runs before the Go.
+func (a *App) cuaCard(c *ui.Context, dv *protocol.DeviceView) {
 	t := a.T
-	if a.button(c, a.L.T("ability.fix.install"), btnSecondary, t.ControlMD, t.Bg) {
-		a.openLink("https://github.com/trycua/cua")
+	left := t.S1
+	mac := dv.Kind == "laptop" || dv.Kind == "mini"
+	if !mac {
+		return
 	}
+	github := func() {
+		if a.quietLink(c, "cua-github", a.L.T("computeruse.cua.github"), a.L.T("computeruse.cua.githubAbout")) {
+			a.openLink("https://github.com/trycua/cua")
+		}
+	}
+	line := func(words string, ink ui.Color) {
+		uiText(c, words).FontSize(t.SM).TextColor(ink).LineHeight(1.5).Padding(left, left, 0, left)
+	}
+	if !dv.Home {
+		line(a.L.T("computeruse.cua.worker"), t.InkSoft)
+		github()
+		return
+	}
+	st := a.S.Cua
+	switch {
+	case st != nil && st.State == "running":
+		ui.Row(c.Key("cua-running")).Gap(t.S3).AlignItems(ui.Center).Padding(left, left, 0, left).Children(func() {
+			uiText(c, a.L.T("computeruse.cua.running", itoa(st.Seconds))).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.5).Grow(1).MinWidth(0)
+			if a.button(c, a.L.T("computeruse.cua.stop"), btnSecondary, t.ControlSM, t.Bg) {
+				a.send(protocol.CuaSetupReq{T: "cua_setup", Op: "cancel"})
+			}
+		})
+		return
+	case st != nil && st.State == "failed":
+		line(a.L.T("computeruse.cua.failed", st.Detail), t.Failed.Ink)
+		ui.Row(c.Key("cua-failed")).Gap(t.S3).AlignItems(ui.Center).Padding(left, left, 0, left).Children(func() {
+			if a.button(c, a.L.T("computeruse.cua.retry"), btnSecondary, t.ControlSM, t.Bg) {
+				a.send(protocol.CuaSetupReq{T: "cua_setup", Op: "install"})
+			}
+		})
+		ui.Column(c.Key("cua-failed-github")).Padding(left, left, 0, left).Children(github)
+		return
+	case st != nil && st.State == "done":
+		a.cu.confirm = false
+		line(a.L.T("computeruse.cua.done"), t.Done.Ink)
+		ui.Row(c.Key("cua-done")).Gap(t.S3).AlignItems(ui.Center).Padding(left, left, 0, left).Children(func() {
+			if a.button(c, a.L.T("computeruse.cua.again"), btnSecondary, t.ControlSM, t.Bg) {
+				a.send(protocol.DevicesReq{T: "devices", Refresh: true})
+			}
+		})
+		return
+	}
+	line(a.L.T("computeruse.cua_missing"), t.InkSoft)
+	if !a.cu.confirm {
+		ui.Column(c.Key("cua-install")).Gap(t.S2).Padding(left, left, 0, left).Children(func() {
+			ui.Row(c).Children(func() {
+				if a.button(c, a.L.T("computeruse.cua.install"), btnSecondary, t.ControlMD, t.Bg) {
+					a.cu.confirm = true
+				}
+			})
+			github()
+		})
+		return
+	}
+	if st != nil && st.State == "canceled" {
+		line(a.L.T("computeruse.cua.canceled"), t.InkSoft)
+	}
+	// The Go card's ask, the card's heading (the same Display/LG/800 as handover.go's).
+	uiText(c.Key("cua-ask"), a.L.T("computeruse.cua.ask", a.deviceNameIn(dv))).Font(t.Display).FontSize(t.LG).FontWeight(800).TextColor(t.Ink).
+		LineHeight(1.35).Padding(left, left, 0, left).Role(ui.RoleText)
+	ui.Column(c.Key("cua-body")).Gap(t.S2).Padding(left, left, 0, left).Children(func() {
+		uiText(c, a.L.T("computeruse.cua.what")).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.5)
+		uiText(c, a.L.T("computeruse.cua.cmd")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted)
+		a.cuaCmdBox(c)
+		ui.Row(c.Key("cua-go")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+			if a.button(c, a.L.T("computeruse.cua.go"), btnPrimary, t.ControlMD, t.Bg) {
+				a.send(protocol.CuaSetupReq{T: "cua_setup", Op: "install"})
+			}
+			if a.button(c, a.L.T("computeruse.cua.notNow"), btnText, t.ControlSM, t.Bg) {
+				a.cu.confirm = false
+			}
+		})
+		github()
+	})
 }
+
+// cuaCmdBox shows the exact line the installer runs, in the card's quiet sunken clay (never the
+// first-run screen's dark Terminal band: this is a fact beside a Go, not the person's next step).
+func (a *App) cuaCmdBox(c *ui.Context) {
+	t := a.T
+	ui.Row(c.Key("cua-cmd")).Padding(t.S2, t.S3).Radius(t.RadiusSM).Background(t.SurfaceSunken).Children(func() {
+		uiText(c, "$ "+CuaInstall).Font(t.Mono).FontSize(12).TextColor(t.InkSoft).Selectable().LineHeight(1.5)
+	})
+}
+
+// CuaInstall is Cua's official installer, the same line core runs (packages/core/src/cua-setup.ts).
+const CuaInstall = `/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)" -- --no-connect --no-test --no-modify-path`
 
 // computerPerms lists macOS's two switches with where each stands, how to
 // turn them on, and the guide that opens on that Mac's screen.

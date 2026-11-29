@@ -11,6 +11,7 @@
 // D466: DEMO_HEALTH=update: Claude Code's Mem plugin 0.7.34 with 0.7.37 out, Codex's in twice (0.1.10, 0.1.53)
 // D552: DEMO_HEALTH=update552: Claude Code's 0.7.34 with 0.7.38 out; 更新 opens its task after 1.5 s (the
 //   button reads 更新中… from the tap), and the task ends DEMO_DONE_MS later (default 8 s) with 0.7.38 there.
+// D691: DEMO_MEM=remote (a self-hosted remote Mem whose Bridge endpoints answer 403).
 // D646: DEMO_MEM=no_space | local_mem | refused (Brief B): Mem signed in with no place to
 // connect in, Mem keeping its own memory, and a refusal from Mem (research/243).
 // D597: DEMO_HEALTH=update597: Claude Code's 0.7.38 with 0.7.39 out; 更新 runs its own commands
@@ -76,7 +77,17 @@ const run = async (args: string[]) => {
   if (a === "status")
     return want === "sign_in"
       ? { code: 1, out: "", err: "not signed in" }
-      : ok({ status: "healthy", backend: want === "local_mem" ? "local" : want === "server" ? "server" : "cloud", update: { current: version, latest: want === "newer" ? "0.10.121" : version, update_available: want === "newer" } });
+      : ok({
+          // D691 (issue #277): where Mem lives, from mode + api_url + backend together.
+          status: "healthy",
+          mode: want === "local_mem" ? "local" : "remote",
+          api_url: want === "local_mem" ? "http://127.0.0.1:14242" : want === "remote" ? "https://mem.example.com/remote-api" : "https://cloud.nowledge.co/remote-api",
+          backend: want === "local_mem" || want === "remote" ? "local" : want === "server" ? "server" : "cloud",
+          update: { current: version, latest: want === "newer" ? "0.10.121" : version, update_available: want === "newer" },
+        });
+  // D691: a self-hosted remote Mem's Bridge endpoints answer 403 (memory-center APIs only).
+  if (a === "bridge setup" && want === "remote")
+    return { code: 1, out: JSON.stringify({ error: { message: "Target endpoint is not exposed in remote mode. Remote mode only exposes memory-center APIs." }, http_status: 403 }), err: "" };
   if (a === "bridge setup") return ok({ state: "selection_needed", candidates: want === "no_space" || want === "local_mem" ? [] : [{ id: SPACE, label: "Only me", kind: "personal", readers: 1, write_default: true }] });
   if (a.includes("connections connect"))
     return want === "refused"
@@ -213,6 +224,7 @@ if (want !== "empty" && want !== "fresh" && want !== "sign_in")
   }
 shift = 0;
 if (want === "newer" || want === "on" || want === "empty" || want === "refused" || want === "policy" || want === "local_mem" || want === "no_space" || want === "stuck" || want === "server") void core.bridgeLink.connect();
+if (want === "remote") void core.bridgeLink.view();
 if (want === "stuck") core.settings.setBridgeTrouble({ code: "cloud_mailbox_own_source_unreconciled" });
 console.log(`[demo] up at http://127.0.0.1:${core.port}/app#settings=memory (data: ${core.dataDir})`);
 // D597: DEMO_TAP=1: 更新 tapped as it starts (after the first check), so the page opens in that state.

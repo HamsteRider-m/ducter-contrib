@@ -568,9 +568,9 @@ func (a *App) memWhere(b *protocol.BridgeView) string {
 }
 
 // memOpenLabel is D669 (#4): 去 Nowledge Mem 看 goes where the memories
-// live. Cloud has a site; a local Mem and a server of the person's own live on
-// a computer, so the label names that computer for a server and the tap opens
-// the app there. Unknown (a status that didn't say): no link at all.
+// live. Cloud has a site; a local Mem opens the app on the home; a server of the
+// person's own opens its own page (D691, issue #277), and with no page to
+// open there is no link rather than one naming the home computer.
 func (a *App) memOpenLabel(b *protocol.BridgeView) (string, bool) {
 	if b == nil {
 		b = a.S.Bridge
@@ -584,7 +584,10 @@ func (a *App) memOpenLabel(b *protocol.BridgeView) (string, bool) {
 	case b.Where == "local" || b.State == "local_mem":
 		return a.L.T("mem.all.open"), true
 	case b.Where == "server":
-		return a.L.T("mem.all.open.server", a.memHome()), true
+		if b.Server != nil && b.Server.Page != "" {
+			return a.L.T("mem.all.open"), true
+		}
+		return "", false
 	}
 	return "", false
 }
@@ -597,6 +600,13 @@ func (a *App) openMemAt(b *protocol.BridgeView) {
 	}
 	if b != nil && b.Where == "cloud" {
 		a.openLink(memSite)
+		return
+	}
+	// D691: a server of the person's own opens its own page; no page, nothing to open.
+	if b != nil && b.Where == "server" {
+		if b.Server != nil && b.Server.Page != "" {
+			a.openLink(b.Server.Page)
+		}
 		return
 	}
 	a.send(protocol.BridgeAction{T: "bridge_mem_open"})

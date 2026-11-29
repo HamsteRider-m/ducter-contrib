@@ -409,14 +409,15 @@ describe("the link over a fake nmem", () => {
   });
 
   test("D269: Mem on this computer that offers no place to connect: local_mem, after asking it", async () => {
-    const r = rig({ NMEM_FAKE_BACKEND: "local", NMEM_FAKE_LOCAL_BRIDGE: "off" });
+    // #277: the real local app shape: mode local over a loopback api_url (never mode remote).
+    const r = rig({ NMEM_FAKE_BACKEND: "local", NMEM_FAKE_MODE: "local", NMEM_FAKE_API_URL: "http://127.0.0.1:14242", NMEM_FAKE_LOCAL_BRIDGE: "off" });
     expect(await r.link.view()).toEqual({ state: "local_mem", identity: "ducter", home: "hel", version: "0.10.118", where: "local" });
     expect(r.calls().some((c) => c.includes("setup"))).toBe(true); // asked, never assumed
   });
 
   test("D269: Mem on this computer (the app, a Vault) connects like the cloud's, in its one place", async () => {
-    const r = rig({ NMEM_FAKE_BACKEND: "local" });
-    expect(await r.link.view()).toMatchObject({ state: "ready", space: { label: "My vault" } });
+    const r = rig({ NMEM_FAKE_BACKEND: "local", NMEM_FAKE_MODE: "local", NMEM_FAKE_API_URL: "http://127.0.0.1:14242" });
+    expect(await r.link.view()).toMatchObject({ state: "ready", space: { label: "My vault" }, where: "local" });
     await r.link.connect();
     expect((await r.link.view())?.state).toBe("connected");
     expect(r.calls().find((c) => !c.includes("--help") && c.includes("connections") && c.includes("connect"))).toContain("--space-id");
