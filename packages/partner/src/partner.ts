@@ -1155,6 +1155,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       }
       return undefined;
     },
+    // D701 (#292): the run's own result, only for this partner's waking turn (D682's boundary).
+    stagedResult: (decisionId) => core.connections?.stagedResult?.(decisionId, { persona: core.persona.id }),
   };
 
   // ---------- long-conversation memory (spine) ----------

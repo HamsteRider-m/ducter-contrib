@@ -1,10 +1,10 @@
 {
-  "file": "2026-11-29-haiku-d0111b.md",
+  "file": "2026-11-29-haiku-d701.md",
   "date": "2026-11-29",
   "harness": "claude-code",
   "model": "haiku",
-  "pass": "307/345",
-  "against": "2026-11-29-haiku-d0111.md",
+  "pass": "291/345",
+  "against": "2026-11-29-haiku-d0111b.md",
   "persona": "6ef9be603f69e857",
   "tools": "acac1051bc5ab1c3"
 }

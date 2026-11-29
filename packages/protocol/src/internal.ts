@@ -624,6 +624,13 @@ export interface ConnectionsApi {
   stage(connection: string, action: string, input: unknown, decisionId: string, account?: string, o?: { wake?: "always" | "fail" | "none" | "quietDone" }): { ok: true; callId: string; write: { connection: string; action: string } } | { ok: false; error: string };
   /** Runs the write staged on decisionId, once, only if the user said Go. */
   runApproved(decisionId: string): Promise<ConnectionOutcome>;
+  /**
+   * D701 (#292): the full result of a staged write that just ran, as the model would have seen it
+   * from a direct call, for the woken turn of the partner that staged it. In memory, keyed by
+   * decisionId; returned once, then cleared (and gone after a short TTL or a restart). Never the
+   * Log's: the Log keeps its `summary` only. Empty when the partner is not the one that staged it.
+   */
+  stagedResult(decisionId: string, who: { persona: string }): string | undefined;
   /** Lets a task read one connection (the partner decides; recorded). */
   grant(taskId: string, connection: string): { ok: true } | { ok: false; error: string };
 }

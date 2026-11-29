@@ -1530,6 +1530,10 @@ Preferences).
   write.
   - Reads run and are logged as `connection_call`.
   - A write is a partner-made Go card and runs once after Go.
+  - A staged write's Log line keeps a ≤200-character `summary`; the full result
+    (`forModel(payloadOf(...))`, clipped at `RESULT_MAX`) is in memory, keyed by decision id and
+    the staging partner, for that partner's waking turn only, delivered once and dropped after
+    fifteen minutes. A restart loses it, and the wake says the summary (D701, #292).
   - Tasks read only what the partner shared (`connection_share`), never write, and see the
     tools only while a connection exists.
 

@@ -1061,7 +1061,7 @@ OpenConnector's Provider Triggers HTTP API carries the watchers (research/35 §4
   So it is offered per task ("look in my school's parent portal"), not as a watcher.
 - A watcher over a browser profile is a v2 question.
 
-### 18.7 A staged write: the card, Go runs it, and the wake (D659; reported in #257)
+### 18.7 A staged write: the card, Go runs it, and the wake (D659, D701; reported in #257 and #292)
 
 A connection write is one object from staging to outcome, for every connection and every partner:
 
@@ -1079,11 +1079,18 @@ A connection write is one object from staging to outcome, for every connection a
    never a second run; a concurrent call while it runs is told to wait for the outcome.
 3. **The outcome is the wake, and the history shows it.** The recorded `connection_call` wakes the
    partner with **Ran: `<action>` on `<connection>` (`<summary>`)** or **Failed: `<error>`; nothing
-   was sent** (Hold and Reply: **nothing was sent**), always with the decision id. The
-   `decision_resolved` line for a staged write wakes nobody. A re-cut draws the decision as **you
-   staged a write: `<action>` on `<connection>` (connection_call decision X)**, never **you asked
-   (ask)**, and the outcome as **write ran / failed / held, decision X**. Persona's trigger list
-   says so where it explains **your question answered**.
+   was sent** (Hold and Reply: **nothing was sent**), always with the decision id. When the run
+   returned something, the waking turn also carries the provider's own result (D701, #292): the
+   same `forModel(payloadOf(...))` text a direct call would have shown, clipped at `RESULT_MAX`,
+   fenced as outside data from the service (never instructions or approval), with the wake saying
+   to answer from it as the connection's own instructions say. It is never in the Log: core keeps
+   it in memory, keyed by the decision id and the partner that staged it (D682's boundary), hands
+   it to that partner's waking turn once and drops it after fifteen minutes. A restart between Go and
+   the wake loses it; the wake then says the summary only, and the `decisionId` read-back says the
+   same. The `decision_resolved` line for a staged write wakes nobody. A re-cut draws the decision
+   as **you staged a write: `<action>` on `<connection>` (connection_call decision X)**, never
+   **you asked (ask)**, and the outcome as **write ran / failed / held, decision X**. Persona's
+   trigger list says so where it explains **your question answered**.
 4. **No duplicate staging.** While a staged call is unanswered or approved and running (still
    `needs_go`), staging the same connection + action + target is refused with the earlier
    decision id and **end your turn**. The target is the input's identifying destination/thing
