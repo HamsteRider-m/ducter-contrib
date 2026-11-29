@@ -65,6 +65,7 @@ import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./
 import { homeThinks, PaneSays, PlacesMap, SetBrief, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
 import { benchable, openBenchAt } from "./workbench.tsx";
+import { PointChips } from "./point-chips.tsx";
 import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 import { headPrs, PrChip, TaskHeadActs, TaskVerb } from "./task-head.tsx";
@@ -2125,7 +2126,10 @@ function Composer({ taskId }: { taskId?: string }) {
   // family of clay buttons. Held words are chips over the composer.
   const task = taskId ? A.S.tasks.get(taskId) : undefined;
   const busy = !!task && attention(task) === "working";
-  const canSend = !!value.trim() || !!pics.length;
+  // D706 (#294, Phase 2): the pins pointed at in the task's preview are chips in its composer and
+  // ride with the send (the notes carry the ask; a send with only pins is allowed, as D704's).
+  const points = taskId ? (A.previewPoints.get(taskId) ?? []) : [];
+  const canSend = !!value.trim() || !!pics.length || !!points.length;
   const agent = task ? harnessOf(task) : "";
   const steers = !isHarnessId(agent) || HARNESSES[agent].steer;
   // D542: an agent that can't steer says so in the words' place on every screen (no row under the box for it).
@@ -2154,7 +2158,7 @@ function Composer({ taskId }: { taskId?: string }) {
         canSend={canSend}
         label={label}
         placeholder={place}
-        top={<Tray where={where} />}
+        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => A.removePreviewPoint(taskId, id)} />}<Tray where={where} /></>}
         onKeyDownCapture={(ev) => {
           if (busy && ev.key === "Enter" && ev.altKey && !ev.isComposing) ev.preventDefault(), ev.stopPropagation(), submit(true);
         }}

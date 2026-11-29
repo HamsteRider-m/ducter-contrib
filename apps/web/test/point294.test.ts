@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { APP_POINT_CSS, APP_POINT_JS, APP_POINTS_MAX } from "@ducter/protocol";
 
 const apps = readFileSync(join(import.meta.dir, "../src/apps.tsx"), "utf8");
+// D706 (#294 Phase 2): the shared chip component the app's edit box and the task's composer use.
+const chips = readFileSync(join(import.meta.dir, "../src/point-chips.tsx"), "utf8");
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 const words = readFileSync(join(import.meta.dir, "../src/i18n-apps.ts"), "utf8");
 
@@ -51,9 +53,10 @@ test("the pins ride with the send in one turn, and the chips are the shared ref-
   expect(apps).toMatch(/clientId: .*?app`?[,}]/);
   expect(apps).toContain("...(points.length ? { points } : {})");
   expect(apps).toContain("canSend={!!said.trim() || !!o?.points?.size}");
-  expect(apps).toContain('class="ref-chip k-point"');
-  expect(apps).toContain('appPointLabel(p)');
-  expect(apps).toContain('label={t("app.point.remove")}');
+  expect(chips).toContain('class="ref-chip k-point"');
+  expect(chips).toContain('appPointLabel(p)');
+  expect(chips).toContain('label={t("app.point.remove")}');
+  expect(apps).toContain("<PointChips points={[...o.points.values()]}"); // the app's edit box uses it too
 });
 
 test("the words are in both languages (App words tables mirror the Mac's)", () => {

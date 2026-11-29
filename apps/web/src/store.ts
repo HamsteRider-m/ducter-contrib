@@ -82,6 +82,8 @@ export interface Send {
   mode?: "steer" | "queue";
   /** D534: what its words refer to with @ (sent with it; a resend sends them again). */
   refs?: import("@ducter/protocol").Ref[];
+  /** D706 (#294, Phase 2): the preview pins that ride with it in one turn (a resend sends them again). */
+  points?: import("@ducter/protocol").AppPoint[];
   delivered?: Delivery;
   failed?: string;
   seq?: number;
@@ -1202,7 +1204,7 @@ export class Store {
     const out: ClientFrame[] = pending.filter((p) => !echoed.has(p.clientId)).map((p) => ({ t: "send", text: p.text, clientId: p.clientId, ...(p.media?.length ? { media: p.media } : {}), ...(p.reply ? { reply: p.reply } : {}), ...(p.refs?.length ? { refs: p.refs } : {}) }));
     for (const t of this.tasks.values())
       for (const sd of t.sends)
-        if (sd.clientId && !sd.delivered && !sd.failed && (!sd.pics || sd.media)) out.push({ t: "task_send", taskId: t.id, text: sd.text, clientId: sd.clientId, ...(sd.media?.length ? { media: sd.media } : {}), ...(sd.mode ? { mode: sd.mode } : {}), ...(sd.refs?.length ? { refs: sd.refs } : {}) });
+        if (sd.clientId && !sd.delivered && !sd.failed && (!sd.pics || sd.media)) out.push({ t: "task_send", taskId: t.id, text: sd.text, clientId: sd.clientId, ...(sd.media?.length ? { media: sd.media } : {}), ...(sd.mode ? { mode: sd.mode } : {}), ...(sd.refs?.length ? { refs: sd.refs } : {}), ...(sd.points?.length ? { points: sd.points } : {}) });
     return out;
   }
 

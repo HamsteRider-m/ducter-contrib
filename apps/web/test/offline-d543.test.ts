@@ -415,7 +415,8 @@ describe("a short drop never blocks the screen (D543)", () => {
     const link = /A\.(status|link\(|linkUp|conn\b|S\.welcomed)|navigator\.onLine/;
     expect(link.test(body)).toBe(false);
     // The send is ready whenever there is something to send; the field is read-only only when its caller says so.
-    expect(body).toContain("const canSend = !!value.trim() || !!pics.length;");
+    // D706 (#294 Phase 2): the preview's pins are something to send too.
+    expect(body).toContain("const canSend = !!value.trim() || !!pics.length || !!points.length;");
     expect(link.test(composer)).toBe(false);
   });
 });

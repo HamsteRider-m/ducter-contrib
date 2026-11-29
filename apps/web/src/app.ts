@@ -10,7 +10,7 @@ import { onDidFrame, openDid } from "./did.tsx";
 import { onUsageFrame } from "./usage-week.tsx";
 import { say } from "./set-grid.tsx";
 import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
-import { MEDIA_LIMITS, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError } from "@ducter/protocol";
+import { APP_POINTS_MAX, MEDIA_LIMITS, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError } from "@ducter/protocol";
 import { PINS_MAX, type PinView } from "@ducter/protocol/src/pins.ts";
 import { keepLocal, noteFlights, prepare, tooBigWords, upload, type Pic, type ViewerState } from "./media-up.ts";
 import { picturesIn } from "./media-keys.ts";
@@ -595,6 +595,9 @@ class AppState {
   }
   /** D534: what was picked with @ or / into a composer's words ("" the partner's, else the task's id). */
   refsFor = new Map<string, import("@ducter/protocol").Ref[]>();
+  /** D706 (#294, Phase 2): the pins pointed at in a task's preview, in the order they dropped, in
+   *  that task's composer until the send (then they ride with it; the home cleans them). */
+  previewPoints = new Map<string, import("@ducter/protocol").AppPoint[]>();
   /** D534: the home's answers to the composers' @ and / lists (mentions.ts sets this; no import cycle). */
   mentionFrame?: (f: Extract<ServerFrame, { t: "mention_list" } | { t: "slash_list" }>) => void;
   /** D236: the one message the composer replies to (its imprint sits above the field). */
@@ -3839,7 +3842,7 @@ class AppState {
     const device = this.glanceDevice || "local";
     if (f.t === "send")
       this.outbox.put({ kind: "send", device, persona: this.S.persona || this.partnerShown, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.reply ? { reply: f.reply } : {}), ...(quote ? { quote: { from: quote.from, quote: quote.quote, seq: quote.seq } } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.corrects ? { corrects: f.corrects } : {}), at: Date.now() });
-    else if (f.clientId) this.outbox.put({ kind: "task_send", device, taskId: f.taskId, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.mode ? { mode: f.mode } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), at: Date.now() });
+    else if (f.clientId) this.outbox.put({ kind: "task_send", device, taskId: f.taskId, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.mode ? { mode: f.mode } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.points?.length ? { points: f.points } : {}), at: Date.now() });
     this.send(f);
   }
 
@@ -4123,12 +4126,40 @@ class AppState {
     return { ready: pics.every((p) => p.state === "done" && p.ref), ids: pics.flatMap((p) => (p.ref ? [p.ref.id] : [])) };
   }
 
+  /** D706 (#294, Phase 2): one pin the preview page posted — kept by its id, in the order they
+   *  dropped, at most APP_POINTS_MAX (the oldest gives way) — until the task's send carries them as
+   *  one turn. */
+  addPreviewPoint(taskId: string, p: import("@ducter/protocol").AppPoint) {
+    const list = this.previewPoints.get(taskId) ?? [];
+    const i = list.findIndex((x) => x.id === p.id);
+    if (i >= 0) list[i] = p;
+    else list.push(p);
+    while (list.length > APP_POINTS_MAX) list.shift();
+    this.previewPoints.set(taskId, list);
+    this.changed();
+  }
+
+  /** D706: drop one pin (its chip's ×), or all of them (the preview opened a page again). */
+  removePreviewPoint(taskId: string, id?: string) {
+    const list = this.previewPoints.get(taskId);
+    if (!list) return;
+    if (!id) {
+      this.previewPoints.delete(taskId);
+      return;
+    }
+    const next = list.filter((p) => p.id !== id);
+    if (next.length) this.previewPoints.set(taskId, next);
+    else this.previewPoints.delete(taskId);
+    this.changed();
+  }
+
   /** D268: while the task works a message steers it (it reads it at its next step) unless `mode`
    *  `queue` (After this, ⌥↩: it waits until the task is done). */
   sendToTask(id: string, text: string, force = false, queue = false): boolean {
     text = text.trim();
     const pics = this.picks.get(id) ?? [];
-    if (!text && !pics.length) return false;
+    const points = this.previewPoints.get(id) ?? [];
+    if (!text && !pics.length && !points.length) return false;
     if (text && !force && looksSecret(text)) {
       this.held = { taskId: id, text };
       this.changed();
@@ -4138,6 +4169,9 @@ class AppState {
     const clientId = this.cid("t");
     const sd = this.S.addSend(id, text, Date.now(), clientId);
     if (pics.length) noteFlights(pics), (sd.pics = pics), this.picks.delete(id);
+    // D706 (#294, Phase 2): the pins leave the composer with the words; a resend carries them too
+    // (they are the anchors the task lands the edit on, never left to dangle).
+    if (points.length) (sd.points = points), this.previewPoints.delete(id);
     const refs = liveRefs(text, this.refsFor.get(id) ?? []);
     this.refsFor.delete(id);
     if (refs.length) sd.refs = refs;
@@ -4151,7 +4185,7 @@ class AppState {
         (media) => {
           sd.failed = undefined;
           if (media.length) sd.media = media;
-          this.sendKept({ t: "task_send", taskId: id, text, clientId, ...(media.length ? { media } : {}), ...(mode ? { mode } : {}), ...(refs.length ? { refs } : {}) });
+          this.sendKept({ t: "task_send", taskId: id, text, clientId, ...(media.length ? { media } : {}), ...(mode ? { mode } : {}), ...(refs.length ? { refs } : {}), ...(points.length ? { points } : {}) });
         },
         () => ((sd.failed = this.L.t("media.failed")), (sd.retry = () => (pics.forEach((p) => p.state === "failed" && void this.lift(p)), (sd.failed = undefined), go(), this.changed())), this.changed()),
       );

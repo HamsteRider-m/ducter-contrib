@@ -9396,8 +9396,19 @@ dl.call-summary dd { margin: 0; }
 
 /* Preview: a bar, then the page on a stage; narrower widths center the page like a device. */
 .wb-preview { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.wb-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wb-where { min-width: 0; display: flex; flex-direction: column; }
+/* D706 (#294): the Preview bar keeps one line — the page's name gives way (ellipsis), never the
+   width controls, 点选 / Point and Reload wrapping to a second row. */
+.wb-bar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.wb-where { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; overflow: hidden; }
+.wb-where .nm, .wb-where .dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The controls never shrink or clip: the page's name gives way first. */
+.wb-bar .seg, .wb-bar .wb-icon, .wb-bar .btn, .wb-bar .wb-pick { flex: none; }
+/* A narrow workbench keeps the page's title whole and drops the quiet port line rather than
+   cutting either mid-word. */
+.wb-bar { container-type: inline-size; }
+@container (max-width: 560px) {
+  .wb-where .dir { display: none; }
+}
 .wb-where .nm { font-weight: 800; font-size: var(--sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-where .dir { font-size: var(--xs); color: var(--ink-muted); }
 .wb-pick { max-width: 60%; }
