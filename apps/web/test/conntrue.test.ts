@@ -55,15 +55,19 @@ describe("one table of chat apps", () => {
   test("every kind is named; Feishu / Lark is a kind, not a special case in a switch", async () => {
     await setup("zh");
     const { chatName, linkedChatNames } = await import("../src/channels.tsx");
-    for (const kind of ["wechat", "telegram", "slack", "feishu"] as const) expect(chatName(kind)).not.toBe("");
+    for (const kind of ["wechat", "telegram", "slack", "feishu", "dingtalk", "wecom"] as const) expect(chatName(kind)).not.toBe("");
     expect(chatName("feishu")).toContain("飞书");
+    expect(chatName("dingtalk")).toContain("钉钉");
+    expect(chatName("wecom")).toBe("企业微信");
     expect(chatName("unknown" as never)).toBe("");
     const linked = linkedChatNames([
       { kind: "telegram", state: "linked" },
       { kind: "feishu", state: "linked" },
       { kind: "slack", state: "off" },
+      { kind: "dingtalk", state: "linked" },
+      { kind: "wecom", state: "linked" },
     ] as never);
-    expect(linked).toEqual(["Telegram", "飞书 / Lark"]);
+    expect(linked).toEqual(["Telegram", "飞书 / Lark", "钉钉", "企业微信"]);
   });
 
   test("the Mac reads the same single table instead of its own switch", () => {

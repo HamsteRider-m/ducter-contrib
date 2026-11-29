@@ -107,6 +107,8 @@ var setIndex = []setEntry{
 	{id: "telegram", tab: TabChats, brand: "Telegram"},
 	{id: "slack", tab: TabChats, brand: "Slack"},
 	{id: "feishu", tab: TabChats, key: "chats.feishu"},
+	{id: "dingtalk", tab: TabChats, key: "chats.dingtalk"},
+	{id: "wecom", tab: TabChats, key: "chats.wecom"},
 	{id: "wechat", tab: TabChats, key: "chats.wechat"},
 	{id: "imessage", tab: TabChats, brand: "iMessage"},
 	// 密码和银行卡 / Passwords & cards

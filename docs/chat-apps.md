@@ -1,24 +1,25 @@
 ---
 title: Chat apps
-description: Talk to your partner from Telegram, Slack, Feishu / Lark or WeChat, in the same conversation, through a contact of your own that nobody else can use.
+description: Talk to your partner from Telegram, Slack, Feishu / Lark, DingTalk, WeCom or WeChat, in the same conversation, through a contact of your own that nobody else can use.
 order: 7.5
 ---
 
 # Chat apps
 
-You can talk to your partner from **Telegram**, **Slack**, **Feishu / Lark** and **WeChat** too. It
+You can talk to your partner from **Telegram**, **Slack**, **Feishu / Lark**, **DingTalk**, **WeCom** and **WeChat** too. It
 isn't a second chat: it's the same conversation you have in the Ducter app, seen from another
 window. Ask from Telegram on the bus, and the answer comes back in Telegram; the Ducter app shows
 all of it as well.
 
 Your partner speaks there as itself, through a bot or app of your own: your own Telegram bot, your
-own Slack app, your own Feishu / Lark app. It never writes as you, and nobody else can talk to it.
+own Slack app, your own Feishu / Lark app, your own DingTalk app, your own WeCom bot. It never writes
+as you, and nobody else can talk to it.
 
 Once an app is linked, it is named wherever Ducter says where you can reach it: on the overview,
 and at the top of **Settings › Chat apps**.
 
 > **Early preview.** Chat apps are new. They were tested carefully, but not yet with every
-> kind of Telegram, Slack or Feishu / Lark account; tell us if something looks off.
+> kind of Telegram, Slack, Feishu / Lark, DingTalk or WeCom account; tell us if something looks off.
 
 ## Connect Telegram
 
@@ -121,6 +122,36 @@ Feishu answers your **direct messages** with the app; anyone else who writes to 
 and it doesn't join group chats yet. It has no buttons yet: reply **好** or **ok** to go ahead,
 **先等等** or **wait** to hold.
 
+## Connect DingTalk
+
+DingTalk (钉钉) works through an app of your own in your organization — an **internal app** (企业内部应用) with a **bot**, receiving messages over **Stream mode**. Your computer needs no public address, and nothing here asks for a webhook or a server.
+
+1. Open **Settings › Chat apps** and press **Set up** on **DingTalk**. It walks you through five steps.
+2. **Open DingTalk's console** takes you to the developer console. Choose your organization, open **App Development** and create an app.
+   - Can't open it? Ask your organization's admin for developer access, or create a team of your own in DingTalk.
+3. Under **Bot & Message Push**, turn on the bot, choose **Stream mode** as how it receives messages, then publish it.
+4. Under **Permissions**, add `qyapi_robot_sendmsg`.
+5. Under **Version Management & Release**, create a version and publish it, and add yourself to who can see it.
+6. Under **App Info**, copy the **Client ID** and **Client Secret** into Settings and press **Connect**.
+7. Press **Get a code**, then search for the bot's name in DingTalk, open your chat with it and send the code.
+
+Your partner says **Linked. Talk to me here any time.** If Settings says **The app isn't set up yet**, check that the bot uses Stream mode and that the permission and version are published; the steps stay open.
+
+DingTalk answers your **direct messages**; anyone else who writes to it gets no reply, and it doesn't join group chats yet. It has no buttons yet: reply **好** or **ok** to go ahead, **先等等** or **wait** to hold.
+
+## Connect WeCom
+
+WeCom (企业微信) works through a **smart bot** (智能机器人) of your own, in **API mode**, connected by a **long connection**. There is no server address to set up: the bot calls WeCom, and WeCom answers on that connection. An admin can make one; in the WeCom app, so can you.
+
+1. Open **Settings › Chat apps** and press **Set up** on **WeCom**. It walks you through four steps.
+2. In WeCom, open **Workbench › Smart bots** and create a bot. If an AI page opens first, choose **Create manually**, then **Create in API mode**.
+3. Name it (your partner's name is a good one), add yourself to **Visible to**, and save.
+4. Under **API settings**, choose **Use a long connection**.
+5. Copy the **Bot ID**, press **Get** beside **Secret**, and paste both into Settings and press **Connect**.
+6. Press **Get a code**, then in WeCom's **Contacts**, under **Created by the organization**, find the bot, press **Message** and send the code.
+
+Your partner says **Linked. Talk to me here any time.** WeCom answers your **direct messages** only; group chats are silence, and so is anyone else who writes to the bot. It has no buttons yet: reply **好** or **ok** to go ahead, **先等等** or **wait** to hold.
+
 ## Connect WeChat
 
 WeChat works through **WeChat's own ClawBot**, a feature WeChat added for people's own AI: a
@@ -174,8 +205,8 @@ Ducter app on that Mac; see [Talk to your partner in iMessage](imessage.md).
 ## Answering questions in a chat app
 
 - A question you can change your mind about later comes with buttons in Telegram and Slack: **Go**
-  and **Hold**. You can also just type **ok** or **好**. In Feishu and WeChat there are no buttons:
-  reply **好** / **ok** or **先等等** / **wait**.
+  and **Hold**. You can also just type **ok** or **好**. In Feishu, DingTalk, WeCom and WeChat there
+  are no buttons: reply **好** / **ok** or **先等等** / **wait**.
 - Anything that reaches other people, your phone or computer, or merges work shows one sentence
   and **Open in Ducter**, so you decide with the whole picture.
 - **Payments, sign-ins and keys never go to a chat app.** You only see "Something needs you in
@@ -223,6 +254,8 @@ you last chose there.
   messages with the app, and **everyone in a channel can read** what you and your partner say there.
 - **In a work Feishu or Lark, your organization's admins may be able to see what's said** in your
   direct messages with the app.
+- **In a work DingTalk or WeCom, your organization's admins may be able to see what's said** in your
+  direct messages with the app or bot.
 - **In a Slack thread you @ your partner in,** it reads that thread's messages (up to the last 20
   before yours) for that answer; nothing else in the channel is read.
 - Your bot's or app's key stays on your own computer, in a file only your account can read. It is
@@ -235,12 +268,14 @@ the same one or another any time). **Disconnect** forgets the bot's key too, so 
 confirms it under the card; your conversation stays in Ducter. To connect the same Telegram bot
 again, send BotFather `/mybots`, pick your bot, then **API Token**, and paste that key. To connect
 the same Feishu / Lark app again, copy its **App ID** and **App Secret** from **Credentials & Basic
-Info**. If anyone else writes to your bot or app, it doesn't answer them; Settings tells you once
+Info**. For the same DingTalk app, copy its **Client ID** and **Client Secret** from **App Info**;
+for the same WeCom bot, copy its **Bot ID** and **Secret** again. If anyone else writes to your bot or app, it doesn't answer them; Settings tells you once
 that someone tried.
 
 ## Coming soon
 
 - Slack's own assistant view (the status line and suggested prompts) where your plan has it.
 - A small "via Telegram" mark under your message in the Ducter app.
-- A Telegram bot, Slack app or Feishu / Lark app of its own for each of your partners.
-- Feishu / Lark group chats, pictures, files and buttons.
+- A Telegram bot, Slack app, Feishu / Lark app, DingTalk app or WeCom bot of its own for each of
+  your partners.
+- Feishu / Lark, DingTalk and WeCom group chats, pictures, files and buttons.

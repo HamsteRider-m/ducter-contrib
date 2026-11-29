@@ -11,7 +11,10 @@ import (
 
 // 设置 › 聊天软件 / Settings › Chat apps (D276, design/channels.md §6): the
 // partner in the person's own Telegram bot, Slack app and Feishu / Lark
-// Custom App (D622, §14), more windows on the one conversation. Paste the token(s) once, link the account with a
+// Custom App (D622, §14), more windows on the one conversation. DingTalk and
+// WeCom (D687, research/252: an internal-app bot over Stream mode and a
+// smart bot over its long connection) join them as the same two pastes.
+// Paste the token(s) once, link the account with a
 // one-time code, see who is linked, unlink. A token goes to the home once,
 // in channel_connect, and never comes back.
 //
@@ -31,11 +34,54 @@ const (
 	slackAppsURL  = "https://api.slack.com/apps?new_app=1"
 	feishuAppsURL = "https://open.feishu.cn/app"
 	larkAppsURL   = "https://open.larksuite.com/app"
+	// D687 (research/252): where DingTalk's app is made; the same link the web card shows.
+	dingtalkConsoleURL = "https://open-dev.dingtalk.com"
 )
 
 // D622: the exact names the Feishu / Lark app asks for; the web card shows the same three.
 var feishuScopes = []string{"im:message.p2p_msg:readonly", "im:message:send_as_bot", "im:message:update"}
 var feishuEvents = []string{"im.message.receive_v1"}
+
+// D687 (research/252): the "two pastes" apps, DingTalk and WeCom, from one table: their
+// steps (a sentence each), the console link (DingTalk has one; WeCom is set up in the WeCom app),
+// the chips, and the two fields. The web's twin is channels.tsx's TWO_PASTE.
+type pasteStep struct {
+	key    string
+	link   bool   // the console link, opened from this step
+	note   string // a small.chat-have under the sentence
+	chips  []string
+	fields bool // the two fields stand under this step
+}
+type pasteSpec struct {
+	consoleURL, openKey                          string // DingTalk: the console and its link's label; "" for WeCom
+	steps                                        []pasteStep
+	idLabel, idHolder, secretLabel, secretHolder string
+}
+
+var twoPastes = map[string]pasteSpec{
+	"dingtalk": {
+		consoleURL: dingtalkConsoleURL, openKey: "chats.dt.open",
+		steps: []pasteStep{
+			{key: "chats.dt.step1", link: true, note: "chats.dt.step1.none"},
+			{key: "chats.dt.step2"},
+			{key: "chats.dt.step3", chips: []string{"qyapi_robot_sendmsg"}},
+			{key: "chats.dt.step4"},
+			{key: "chats.dt.step5", fields: true},
+		},
+		idLabel: "chats.dt.id", idHolder: "ding…",
+		secretLabel: "chats.dt.secret", secretHolder: "…",
+	},
+	"wecom": {
+		steps: []pasteStep{
+			{key: "chats.wc.step1", note: "chats.wc.admin"},
+			{key: "chats.wc.step2"},
+			{key: "chats.wc.step3"},
+			{key: "chats.wc.step4", fields: true},
+		},
+		idLabel: "chats.wc.id", idHolder: "bot…",
+		secretLabel: "chats.wc.secret", secretHolder: "…",
+	},
+}
 
 type chatsState struct {
 	token, app map[string]string // what is typed into each card's fields
@@ -154,10 +200,16 @@ func (a *App) chatOrder(vs []protocol.ChannelView) []protocol.ChannelView {
 }
 
 // chatName is a chat app's name in the person's language: Telegram and Slack are theirs; Feishu /
-// Lark is named by the language (D622); WeChat is 微信 in Chinese.
+// Lark, DingTalk and WeCom are named by the language (D622, D687); WeChat is 微信 in Chinese.
 func (a *App) chatName(kind string) string {
 	if kind == "feishu" {
 		return a.L.T("chats.feishu")
+	}
+	if kind == "dingtalk" {
+		return a.L.T("chats.dingtalk")
+	}
+	if kind == "wecom" {
+		return a.L.T("chats.wecom")
 	}
 	if kind == "wechat" {
 		return a.L.T("chats.wechat")
@@ -181,6 +233,9 @@ func (a *App) chatState(v protocol.ChannelView) (string, sideTone) {
 		case "blocked", "conflict":
 			return a.L.T("chats.cant." + v.Reason), sideFailed
 		case "setup":
+			if v.Kind == "dingtalk" {
+				return a.L.T("chats.bad.setup.dt"), sideFailed
+			}
 			return a.L.T("chats.cant.setup"), sideFailed
 		}
 		return a.L.T("chats.cant.network", name), sideFailed
@@ -189,7 +244,8 @@ func (a *App) chatState(v protocol.ChannelView) (string, sideTone) {
 }
 
 // botLine is the partner's own bot there: @handle on Telegram, the
-// workspace on Slack, else its name.
+// workspace on Slack, else its name (DingTalk's and WeCom's bots have no
+// name Ducter learns, so their app's name stands in; D687).
 func (a *App) botLine(v protocol.ChannelView) string {
 	if v.Bot == nil {
 		return a.chatName(v.Kind)
@@ -199,8 +255,10 @@ func (a *App) botLine(v protocol.ChannelView) string {
 		return "@" + v.Bot.Handle
 	case v.Bot.Team != "":
 		return v.Bot.Team
+	case v.Bot.Name != "":
+		return v.Bot.Name
 	}
-	return v.Bot.Name
+	return a.chatName(v.Kind)
 }
 
 // chatGroup is one chat app's raised group: no title on the paper, the app
@@ -378,6 +436,12 @@ func (a *App) chatCard(c *ui.Context, v protocol.ChannelView, manifest string) {
 			who = "chats.fs.who.lark"
 		}
 	}
+	if v.Kind == "dingtalk" {
+		who = "chats.dt.who"
+	}
+	if v.Kind == "wecom" {
+		who = "chats.wc.who"
+	}
 	a.chatGroup(c, "chat-"+v.Kind, name, func() {
 		line, tone := a.chatState(v)
 		if a.chatResting(v.Kind, v) {
@@ -392,7 +456,7 @@ func (a *App) chatCard(c *ui.Context, v protocol.ChannelView, manifest string) {
 			}
 		}
 		switch {
-		case v.State == "off" || (v.State == "cant_connect" && (v.Reason == "token" || (v.Kind == "feishu" && v.Reason == "setup"))):
+		case v.State == "off" || (v.State == "cant_connect" && (v.Reason == "token" || ((v.Kind == "feishu" || v.Kind == "dingtalk" || v.Kind == "wecom") && v.Reason == "setup"))):
 			note := a.chatConnect(c, v.Kind, manifest, who)
 			a.chatFoot(c, "connect:"+v.Kind, a.L.T(note), func() { a.chatConnectButton(c, v.Kind) })
 			return
@@ -408,13 +472,22 @@ func (a *App) chatCard(c *ui.Context, v protocol.ChannelView, manifest string) {
 			if v.Linked != nil {
 				person = v.Linked.Name
 			}
-			whoLine := a.L.T("chats.linked.who", person)
-			if v.Kind == "feishu" && person == "" {
+			// Never draw the nameless line with an empty name: Feishu and WeCom carry none.
+			var whoLine string
+			switch {
+			case v.Kind == "feishu" && person == "":
 				// Feishu's message event carries no name and the app asks for no contact scope.
 				whoLine = a.L.T("chats.fs.linked")
 				if v.Domain == "lark" {
 					whoLine = a.L.T("chats.fs.linked.lark")
 				}
+			case v.Kind == "wecom" && person == "":
+				// WeCom's callback carries no sender name either (D687).
+				whoLine = a.L.T("chats.wc.linked")
+			case person == "":
+				whoLine = a.chatName(v.Kind)
+			default:
+				whoLine = a.L.T("chats.linked.who", person)
 			}
 			goes := a.L.T("chats.linked.goes", name)
 			if v.Kind == "slack" {
@@ -519,6 +592,26 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 				a.chatField(c, "chat-fs-id", a.L.T("chats.fs.app"), &fsID, "cli_…", true)
 				a.chatField(c, "chat-fs-secret", a.L.T("chats.fs.secret"), &fsSecret, "…")
 			})
+		} else if spec, ok := twoPastes[kind]; ok {
+			// D687 (research/252): the "two pastes" table, the same steps the web card reads.
+			for i, st := range spec.steps {
+				step := st
+				a.chatStep(c, i+1, a.L.T(step.key), func() {
+					if step.link && a.quietLink(c, kind+"-console", a.L.T(spec.openKey), a.L.T(spec.openKey)) {
+						a.openLink(spec.consoleURL)
+					}
+					if step.note != "" {
+						a.note(c, a.L.T(step.note))
+					}
+					for _, x := range step.chips {
+						a.chatChip(c, x, t.MonoSM)
+					}
+					if step.fields {
+						a.chatField(c, "chat-"+kind+"-id", a.L.T(spec.idLabel), &fsID, spec.idHolder, true)
+						a.chatField(c, "chat-"+kind+"-secret", a.L.T(spec.secretLabel), &fsSecret, spec.secretHolder)
+					}
+				})
+			}
 		} else {
 			a.chatStep(c, 1, a.L.T("chats.sl.step1"), func() {
 				ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Children(func() {
@@ -569,12 +662,18 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 		if kind == "feishu" {
 			s.appID[kind], s.secret[kind], s.domain[kind] = fsID, fsSecret, fsDomain
 		}
+		if _, ok := twoPastes[kind]; ok {
+			s.appID[kind], s.secret[kind] = fsID, fsSecret
+		}
 		if r := s.bad[kind]; r != "" {
 			key := "chats.bad.network"
 			if r == "token" {
 				key = "chats.bad.key"
 			} else if r == "setup" {
 				key = "chats.bad.setup"
+				if kind == "dingtalk" {
+					key = "chats.bad.setup.dt"
+				}
 			}
 			ui.Row(c).Gap(t.S3).Children(func() {
 				ui.Box(c).Width(40).Shrink(0)
@@ -601,7 +700,7 @@ func (a *App) chatConnectButton(c *ui.Context, kind string) {
 		ready = tok != ""
 	case "slack":
 		ready = tok != "" && app != ""
-	case "feishu":
+	case "feishu", "dingtalk", "wecom":
 		ready = id != "" && secret != ""
 	}
 	label := a.L.T("chats.connect")
@@ -617,6 +716,8 @@ func (a *App) chatConnectButton(c *ui.Context, kind string) {
 			req.BotToken, req.AppToken = tok, app
 		case "feishu":
 			req.AppID, req.AppSecret, req.Domain = id, secret, domain
+		case "dingtalk", "wecom":
+			req.AppID, req.AppSecret = id, secret
 		}
 		a.send(req)
 		s.busy[kind] = true
@@ -668,9 +769,21 @@ func (a *App) chatLink(c *ui.Context, v protocol.ChannelView) {
 							codeKey, findKey = "chats.fs.code.lark", "chats.fs.find.lark"
 						}
 					}
+					if v.Kind == "dingtalk" {
+						codeKey, findKey = "chats.dt.code", "chats.dt.find"
+					}
+					if v.Kind == "wecom" {
+						codeKey, findKey = "chats.wc.code", "chats.wc.find"
+					}
 					uiText(c, a.L.T(codeKey, bot)).FontSize(t.MD).LineHeight(a.leading(1.5))
 					uiText(c, code.Code).Font(t.Mono).FontSize(t.XL).FontWeight(700).LetterSpacing(1).Selectable()
-					a.note(c, a.L.T(findKey, bot)) // D531: where the app's messages are
+					// D531: where the app's messages are. DingTalk's and WeCom's line names no bot (their
+					// find strings carry no %s; D687).
+					if v.Kind == "dingtalk" || v.Kind == "wecom" {
+						a.note(c, a.L.T(findKey))
+					} else {
+						a.note(c, a.L.T(findKey, bot))
+					}
 				}
 				uiText(c, a.L.T("chats.code.ttl")).FontSize(t.SM).TextColor(t.InkMuted)
 			})

@@ -95,6 +95,8 @@ export const SET_INDEX: SetEntry[] = [
   { id: "telegram", page: "chats", brand: "Telegram" },
   { id: "slack", page: "chats", brand: "Slack" },
   { id: "feishu", page: "chats", key: "chats.feishu" },
+  { id: "dingtalk", page: "chats", key: "chats.dingtalk" },
+  { id: "wecom", page: "chats", key: "chats.wecom" },
   { id: "wechat", page: "chats", key: "chats.wechat" },
   { id: "imessage", page: "chats", brand: "iMessage" },
   // 密码和银行卡 / Passwords & cards

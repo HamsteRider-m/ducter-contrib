@@ -25,6 +25,11 @@ export interface ChannelRec {
   /** D622, Feishu: the app's App ID, and the open platform it was made on. */
   appId?: string;
   domain?: "feishu" | "lark";
+  /**
+   * D687, DingTalk: the bot's robotCode, learnt from the first message it receives. The send
+   * API takes it; until it is seen, the Client ID is used (research/252 §1.1).
+   */
+  robotCode?: string;
   bot?: { id: string; name: string; handle?: string; team?: string; teamId?: string; appId?: string };
   linked?: LinkedAccount;
   /** Telegram: the next update to read (confirmed only after it was handled). */
@@ -70,6 +75,8 @@ interface File {
   telegram?: ChannelRec;
   slack?: ChannelRec;
   feishu?: ChannelRec;
+  dingtalk?: ChannelRec;
+  wecom?: ChannelRec;
   wechat?: ChannelRec;
   /** Where the person last spoke to the partner: a chat app, or "app" (any Ducter app). */
   lastRoute?: ChannelKind | "app";

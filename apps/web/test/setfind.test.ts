@@ -189,6 +189,16 @@ describe("matching (D663)", () => {
     expect(ids(f.setFind("wechat"))[0]).toBe("wechat");
   });
 
+  test("DingTalk and WeCom, by name in either language (D687)", async () => {
+    for (const lang of ["zh", "en"] as const) {
+      const { f } = await boot(lang);
+      expect(ids(f.setFind("钉钉"))[0], `${lang}: 钉钉`).toBe("dingtalk");
+      expect(ids(f.setFind("dingtalk"))[0], `${lang}: dingtalk`).toBe("dingtalk");
+      expect(ids(f.setFind("企业微信"))[0], `${lang}: 企业微信`).toBe("wecom");
+      expect(ids(f.setFind("wecom"))[0], `${lang}: wecom`).toBe("wecom");
+    }
+  });
+
   test("a pane's name finds what lives there, its own title first", async () => {
     const { f } = await boot("zh");
     const hits = ids(f.setFind("通知"));

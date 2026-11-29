@@ -7,8 +7,10 @@ import { createDecisions } from "../src/decisions.ts";
 import { openLog } from "../src/log.ts";
 import { createMediaStore } from "../src/media.ts";
 import { createRegistry } from "../src/registry.ts";
-import { createChannels, createFeishu, createSlack, createTelegram, createWechat, type Channels } from "../src/channels/index.ts";
+import { createChannels, createDingtalk, createFeishu, createSlack, createTelegram, createWechat, createWecom, type Channels } from "../src/channels/index.ts";
 import type { Quiet } from "../src/push.ts";
+import { fakeDingtalk } from "./fake-dingtalk.ts";
+import { fakeWecom } from "./fake-wecom.ts";
 import { fakeFeishu } from "./fake-feishu.ts";
 import { fakeSlack } from "./fake-slack.ts";
 import { fakeTelegram } from "./fake-telegram.ts";
@@ -39,6 +41,8 @@ export function channelRig(o: { quiet?: Quiet | null; openUrl?: string; zh?: boo
   const sl = fakeSlack({ ...(o.slackScopes ? { scopes: o.slackScopes } : {}), ...(o.slackNames ? { names: o.slackNames } : {}) });
   const wx = fakeWechat();
   const fs = fakeFeishu();
+  const dt = fakeDingtalk();
+  const wc = fakeWecom();
   const sleeps: number[] = [];
   let quiet: Quiet | null = o.quiet ?? null;
   let off = false;
@@ -60,14 +64,20 @@ export function channelRig(o: { quiet?: Quiet | null; openUrl?: string; zh?: boo
       gapMs: 0,
       wechat: { api: wx.api, pollGapMs: 5 },
       feishu: { base: fs.origin, backoffMs: 20, pingMs: 30 },
+      dingtalk: { base: dt.origin, backoffMs: 20 },
+      wecom: { url: wc.url, backoffMs: 20, pingMs: 30 },
       make: (kind, rec, store) =>
         kind === "telegram"
           ? createTelegram({ token: rec.token, api: tg.api, pollSeconds: 1, backoffMs: 20, offset: () => store.get("telegram")?.offset, setOffset: (n) => store.patch("telegram", { offset: n }) })
           : kind === "feishu"
             ? createFeishu({ appId: rec.appId ?? "", appSecret: rec.token, domain: rec.domain ?? "feishu", base: fs.origin, backoffMs: 20, pingMs: 30 })
-            : kind === "wechat"
-              ? createWechat({ token: rec.token, api: wx.api, ...(rec.base ? { base: rec.base } : {}), cdn: `${wx.api}/cdn`, botId: rec.bot?.id ?? "", pollMs: 400, backoffMs: 20, state: () => ({ ...(store.get("wechat")?.ctx ? { ctx: store.get("wechat")!.ctx } : {}), ...(store.get("wechat")?.buf ? { buf: store.get("wechat")!.buf } : {}) }), save: (p) => store.patch("wechat", p) })
-              : createSlack({ botToken: rec.token, appToken: rec.appToken ?? "", api: sl.api, backoffMs: 20 }),
+            : kind === "dingtalk"
+              ? createDingtalk({ clientId: rec.appId ?? "", clientSecret: rec.token, robotCode: rec.robotCode, onRobotCode: (code) => store.patch("dingtalk", { robotCode: code }), base: dt.origin, backoffMs: 20 })
+              : kind === "wecom"
+                ? createWecom({ botId: rec.appId ?? "", secret: rec.token, url: wc.url, backoffMs: 20, pingMs: 30 })
+                : kind === "wechat"
+                ? createWechat({ token: rec.token, api: wx.api, ...(rec.base ? { base: rec.base } : {}), cdn: `${wx.api}/cdn`, botId: rec.bot?.id ?? "", pollMs: 400, backoffMs: 20, state: () => ({ ...(store.get("wechat")?.ctx ? { ctx: store.get("wechat")!.ctx } : {}), ...(store.get("wechat")?.buf ? { buf: store.get("wechat")!.buf } : {}) }), save: (p) => store.patch("wechat", p) })
+                : createSlack({ botToken: rec.token, appToken: rec.appToken ?? "", api: sl.api, backoffMs: 20 }),
     });
   const hub = make(t.dir);
   return {
@@ -81,6 +91,8 @@ export function channelRig(o: { quiet?: Quiet | null; openUrl?: string; zh?: boo
     sl,
     wx,
     fs,
+    dt,
+    wc,
     hub,
     sleeps,
     make,
@@ -105,6 +117,18 @@ export function channelRig(o: { quiet?: Quiet | null; openUrl?: string; zh?: boo
         const c = hub.code("feishu");
         if (!c.ok) throw new Error("no code");
         fs.says("ou_wey", c.code);
+      } else if (kind === "dingtalk") {
+        expect((await hub.connect("dingtalk", { appId: dt.clientId, appSecret: dt.clientSecret })).ok).toBe(true);
+        await waitFor(() => dt.connected());
+        const c = hub.code("dingtalk");
+        if (!c.ok) throw new Error("no code");
+        dt.says("st_wey", c.code);
+      } else if (kind === "wecom") {
+        expect((await hub.connect("wecom", { appId: wc.botId, appSecret: wc.secret })).ok).toBe(true);
+        await waitFor(() => wc.connected());
+        const c = hub.code("wecom");
+        if (!c.ok) throw new Error("no code");
+        wc.says("u_wey", c.code);
       } else {
         expect((await hub.connect("slack", { botToken: sl.botToken, appToken: sl.appToken })).ok).toBe(true);
         await waitFor(() => sl.connected());
@@ -129,6 +153,8 @@ export function channelRig(o: { quiet?: Quiet | null; openUrl?: string; zh?: boo
       sl.stop();
       wx.stop();
       fs.stop();
+      dt.stop();
+      wc.stop();
       log.close();
       t.cleanup();
     },

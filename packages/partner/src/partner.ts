@@ -2039,7 +2039,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // D536: with what each thinks (its own setting, else the first partner's, the default).
     // D571: the chat app this turn's words came from, so "can you switch?" gets the way that works there.
     const chatVia = (lastUser?.body as Bodies["user_msg"] | undefined)?.via;
-    const partnerChat = chatVia === "telegram" || chatVia === "slack" || chatVia === "wechat" || chatVia === "feishu" ? chatVia : undefined;
+    const partnerChat = chatVia === "telegram" || chatVia === "slack" || chatVia === "wechat" || chatVia === "feishu" || chatVia === "dingtalk" || chatVia === "wecom" ? chatVia : undefined;
     const partnersLine = renderPartners(core.partnersNow?.(), partnerRun(), partnerChat);
     if (partnersLine) deltas.push(partnersLine);
     // D478: what is running where, and what each live task waits on, beside the computers.
@@ -6999,7 +6999,7 @@ export function renderPartners(
   /** D536: what this partner runs on now. */
   run?: { harness: string; model?: string; effort?: string },
   /** D571: the chat app the user's message came from, when it did. */
-  chat?: "telegram" | "slack" | "wechat" | "feishu",
+  chat?: "telegram" | "slack" | "wechat" | "feishu" | "dingtalk" | "wecom",
 ): string {
   if (!now || now.list.length < 2) return "";
   const me = now.list.find((p) => p.id === now.me);
@@ -7013,7 +7013,7 @@ export function renderPartners(
   const mine = run ? ` You think with ${brainWords(run)}${me.brain ? " (your own setting)" : me.id === first.id ? " (the default the others without their own follow)" : ` (the same as ${first.name}'s)`}.` : "";
   // D571: how the user talks to one, the true way where they are (a chat app: its name first, D516).
   const ex = others[0]!.name;
-  const app = chat ? { telegram: "Telegram", slack: "Slack", wechat: "WeChat", feishu: "Feishu / Lark" }[chat] : undefined;
+  const app = chat ? { telegram: "Telegram", slack: "Slack", wechat: "WeChat", feishu: "Feishu / Lark", dingtalk: "DingTalk", wecom: "WeCom" }[chat] : undefined;
   const how = app
     ? ` This message came from ${app}: there the user talks to one by starting a message with its name ("${ex}，…" / "${ex}, …") or by asking for it, and the chat (in Slack, the thread) is with it from then on, until they ask for another. Asked to switch to one, to bring it in, or to come back to one: do=switch, and that partner answers there first under its name; words meant for its own conversation that are not a switch: do=pass. Never say they can't switch, and never teach another way (a command, 「转给…」, settings).`
     : ` The user talks to one with a tap on it in their list of partners, or in a chat app by starting a message with its name ("${ex}，…").`;

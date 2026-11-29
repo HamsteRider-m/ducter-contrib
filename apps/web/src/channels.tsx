@@ -78,7 +78,8 @@ A.onChannelFrame = (f) => {
 
 /** A chat app's name: Telegram and Slack are theirs in every language; WeChat's is 微信 in Chinese.
  *  One kind → name table for the web: Settings' pane, the pane's head and Overview all read it. */
-export const chatName = (kind: ChannelKind) => (kind === "wechat" ? t("chats.wechat") : kind === "slack" ? "Slack" : kind === "feishu" ? t("chats.feishu") : kind === "telegram" ? "Telegram" : "");
+export const chatName = (kind: ChannelKind) =>
+  kind === "wechat" ? t("chats.wechat") : kind === "slack" ? "Slack" : kind === "feishu" ? t("chats.feishu") : kind === "dingtalk" ? t("chats.dingtalk") : kind === "wecom" ? t("chats.wecom") : kind === "telegram" ? "Telegram" : "";
 const nameOf = chatName;
 const BOTFATHER = "https://t.me/BotFather";
 const SLACK_APPS = "https://api.slack.com/apps?new_app=1";
@@ -87,6 +88,8 @@ const LARK_APPS = "https://open.larksuite.com/app";
 /** D622: the exact names the app asks for; the same three in the Mac card. */
 const FEISHU_SCOPES = ["im:message.p2p_msg:readonly", "im:message:send_as_bot", "im:message:update"];
 const FEISHU_EVENTS = ["im.message.receive_v1"];
+/** D687 (research/252): where DingTalk's app is made; Settings shows the same link. */
+const DINGTALK_CONSOLE = "https://open-dev.dingtalk.com";
 /** D531: the partner's face, as Slack shows it per message; the same PNG to upload as the app's icon. */
 const faceOf = () => `https://ducter.ai/faces/${A.partners?.find((p) => p.id === "default")?.look ?? "sand"}.png`;
 
@@ -143,16 +146,19 @@ export function stateLine(v: ChannelView): [string, string] {
   if (v.state === "cant_connect") {
     const r = v.reason ?? "network";
     if (r === "token") return [t("chats.cant.key", nameOf(v.kind)), "bad"];
+    // DingTalk's setup line names its own three things (bot, permission, version; no events).
+    if (r === "setup" && v.kind === "dingtalk") return [t("chats.bad.setup.dt"), "bad"];
     return [r === "network" ? t("chats.cant.network", nameOf(v.kind)) : t(`chats.cant.${r}`), "bad"];
   }
   if (v.state === "unlinked") return [t("chats.state.unlinked"), "ink"];
   return [t(v.state === "starting" ? "chats.state.starting" : "chats.state.off"), ""];
 }
 
-/** The partner's own bot there: @handle on Telegram, the workspace on Slack, else its name. */
+/** The partner's own bot there: @handle on Telegram, the workspace on Slack, else its name;
+ *  D687: DingTalk's and WeCom's bots have no name Ducter learns, so their app's name stands in. */
 function botLine(v: ChannelView): string {
   if (!v.bot) return nameOf(v.kind);
-  return v.bot.handle ? `@${v.bot.handle}` : v.bot.team || v.bot.name;
+  return v.bot.handle ? `@${v.bot.handle}` : v.bot.team || v.bot.name || nameOf(v.kind);
 }
 
 /** A chat app's first row: the app's own mark on the small white clay tile (D314), its name, how it stands. */
@@ -231,10 +237,10 @@ function Step(p: { n: number; text: string; children?: ComponentChildren }) {
 
 function ChannelCard({ v, manifest }: { v: ChannelView; manifest: string }) {
   const name = nameOf(v.kind);
-  const needsTokens = v.state === "off" || (v.state === "cant_connect" && (v.reason === "token" || (v.kind === "feishu" && v.reason === "setup")));
+  const needsTokens = v.state === "off" || (v.state === "cant_connect" && (v.reason === "token" || ((v.kind === "feishu" || v.kind === "dingtalk" || v.kind === "wecom") && v.reason === "setup")));
   const stranger = v.strangerAt && Date.now() - Date.parse(v.strangerAt) < 24 * 3600_000;
   const [line, tone] = stateLine(v);
-  const who = t(v.kind === "telegram" ? "chats.tg.who" : v.kind === "slack" ? "chats.sl.who" : v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
+  const who = t(v.kind === "telegram" ? "chats.tg.who" : v.kind === "slack" ? "chats.sl.who" : v.kind === "dingtalk" ? "chats.dt.who" : v.kind === "wecom" ? "chats.wc.who" : v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
   if (resting(v)) return <Resting v={v} name={name} line={line} tone={tone} note={who} />;
   return (
     <section class="set-card chat-app" aria-label={name}>
@@ -264,6 +270,69 @@ function Field(p: { id: string; label: string; value: string; placeholder: strin
       <span>{p.label}</span>
       <input id={p.id} class={p.wrong ? "wrong" : undefined} type={p.secret === false ? "text" : "password"} autocomplete="off" spellcheck={false} placeholder={p.placeholder} value={p.value} onInput={(e) => p.onInput((e.target as HTMLInputElement).value)} />
     </label>
+  );
+}
+
+/**
+ * D687 (research/252): the "two pastes" apps, DingTalk and WeCom, from one table: their steps
+ * (one sentence each), the console link (DingTalk has one; WeCom's setup is in the WeCom app), the
+ * chips, and the two fields. Feishu keeps its own because of the domain choice above its steps.
+ */
+type PasteStep = { text: string; link?: { label: string; href: string }; note?: string; chips?: string[]; fields?: boolean };
+const TWO_PASTE: Partial<Record<ChannelKind, { steps: PasteStep[]; id: { key: string; placeholder: string }; secret: { key: string; placeholder: string } }>> = {
+  dingtalk: {
+    steps: [
+      { text: "chats.dt.step1", link: { label: "chats.dt.open", href: DINGTALK_CONSOLE }, note: "chats.dt.step1.none" },
+      { text: "chats.dt.step2" },
+      { text: "chats.dt.step3", chips: ["qyapi_robot_sendmsg"] },
+      { text: "chats.dt.step4" },
+      { text: "chats.dt.step5", fields: true },
+    ],
+    id: { key: "chats.dt.id", placeholder: "ding…" },
+    secret: { key: "chats.dt.secret", placeholder: "…" },
+  },
+  wecom: {
+    steps: [
+      { text: "chats.wc.step1", note: "chats.wc.admin" },
+      { text: "chats.wc.step2" },
+      { text: "chats.wc.step3" },
+      { text: "chats.wc.step4", fields: true },
+    ],
+    id: { key: "chats.wc.id", placeholder: "bot…" },
+    secret: { key: "chats.wc.secret", placeholder: "…" },
+  },
+};
+
+function TwoPasteSetup(p: { kind: ChannelKind; appId: string; setAppId: (s: string) => void; secret: string; setSecret: (s: string) => void; bad?: Result["reason"] }) {
+  const spec = TWO_PASTE[p.kind]!;
+  return (
+    <>
+      {spec.steps.map((s, i) => (
+        <Step n={i + 1} text={t(s.text)}>
+          {s.link && (
+            <span class="chat-aside">
+              <LinkBtn kind="text" size="sm" href={s.link.href} label={t(s.link.label)} />
+            </span>
+          )}
+          {s.note && <small class="chat-have">{t(s.note)}</small>}
+          {s.chips && (
+            <span class="chat-scopes">
+              {s.chips.map((x) => (
+                <code class="chat-chip" key={x}>
+                  {x}
+                </code>
+              ))}
+            </span>
+          )}
+          {s.fields && (
+            <>
+              <Field id={`ch-${p.kind}-id`} label={t(spec.id.key)} placeholder={spec.id.placeholder} value={p.appId} onInput={p.setAppId} wrong={p.bad === "token"} secret={false} />
+              <Field id={`ch-${p.kind}-secret`} label={t(spec.secret.key)} placeholder={spec.secret.placeholder} value={p.secret} onInput={p.setSecret} wrong={p.bad === "token"} />
+            </>
+          )}
+        </Step>
+      ))}
+    </>
   );
 }
 
@@ -329,7 +398,7 @@ function Connect({ v, manifest, who }: { v: ChannelView; manifest: string; who: 
   const go = () => {
     S.busy[kind] = true;
     delete S.bad[kind];
-    if (kind === "feishu") A.send({ t: "channel_connect", kind, appId: appId.trim(), appSecret: secret.trim(), domain });
+    if (kind === "feishu" || kind === "dingtalk" || kind === "wecom") A.send({ t: "channel_connect", kind, appId: appId.trim(), appSecret: secret.trim(), ...(kind === "feishu" ? { domain } : {}) });
     else if (kind === "telegram") A.send({ t: "channel_connect", kind, token: token.trim() });
     else A.send({ t: "channel_connect", kind, botToken: token.trim(), appToken: app.trim() });
     setToken("");
@@ -360,6 +429,8 @@ function Connect({ v, manifest, who }: { v: ChannelView; manifest: string; who: 
           </>
         ) : kind === "feishu" ? (
           <FeishuSetup domain={domain} setDomain={setDomain} appId={appId} setAppId={setAppId} secret={secret} setSecret={setSecret} bad={bad} />
+        ) : TWO_PASTE[kind] ? (
+          <TwoPasteSetup kind={kind} appId={appId} setAppId={setAppId} secret={secret} setSecret={setSecret} bad={bad} />
         ) : (
           <>
             <Step n={1} text={t("chats.sl.step1")}>
@@ -385,7 +456,7 @@ function Connect({ v, manifest, who }: { v: ChannelView; manifest: string; who: 
             </Step>
           </>
         )}
-        {bad && <li class="chat-bad">{t(bad === "token" ? "chats.bad.key" : bad === "setup" ? "chats.bad.setup" : "chats.bad.network")}</li>}
+        {bad && <li class="chat-bad">{t(bad === "token" ? "chats.bad.key" : bad === "setup" ? (kind === "dingtalk" ? "chats.bad.setup.dt" : "chats.bad.setup") : "chats.bad.network")}</li>}
       </ol>
       <Foot note={note}>
         <Btn kind="primary" label={t(busy ? "chats.connecting" : "chats.connect")} about={nameOf(kind)} disabled={busy || !ready} onClick={go} />
@@ -396,6 +467,8 @@ function Connect({ v, manifest, who }: { v: ChannelView; manifest: string; who: 
 
 function linkedWho(v: ChannelView): string {
   if (v.kind === "feishu" && !v.linked?.name) return t(v.domain === "lark" ? "chats.fs.linked.lark" : "chats.fs.linked");
+  // WeCom's callback carries no sender name (and no contact scope is asked for).
+  if (v.kind === "wecom" && !v.linked?.name) return t("chats.wc.linked");
   return t("chats.linked.who", v.linked?.name ?? "");
 }
 
@@ -422,6 +495,18 @@ function Link({ v }: { v: ChannelView }) {
             <p>{t(v.domain === "lark" ? "chats.fs.code.lark" : "chats.fs.code", v.bot?.name || A.S.personaName)}</p>
             <b class="chats-code">{c.code}</b>
             <small>{t(v.domain === "lark" ? "chats.fs.find.lark" : "chats.fs.find", v.bot?.name || A.S.personaName)}</small>
+          </>
+        ) : v.kind === "dingtalk" ? (
+          <>
+            <p>{t("chats.dt.code", v.bot?.name || A.S.personaName)}</p>
+            <b class="chats-code">{c.code}</b>
+            <small>{t("chats.dt.find")}</small>
+          </>
+        ) : v.kind === "wecom" ? (
+          <>
+            <p>{t("chats.wc.code", v.bot?.name || A.S.personaName)}</p>
+            <b class="chats-code">{c.code}</b>
+            <small>{t("chats.wc.find")}</small>
           </>
         ) : (
           <>

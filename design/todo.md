@@ -1448,7 +1448,61 @@ Built against a fake iLink and CDN only.
 - [ ] **The 来自微信 / via WeChat mark** with the other chat apps' marks. Trigger: D276's mark.
 - [ ] **WeChat's hosts held to Tencent's** (D516 (8)): refuse a QR address, a `redirect_host`, a `baseurl` or an upload URL outside `weixin.qq.com` / `wechat.com` (https, 443), as one reference does (`research/private/im-reference-2026-11-24.md`). Trigger: before calling WeChat more than a preview.
 - [ ] **WeChat's text limit, live** (D516 (8)): one reference says iLink cuts texts over 1,800 characters; Ducter splits at 4,000 (`WECHAT_MAX_TEXT`). Trigger: the live run above.
-- [ ] **WeCom's long-connection bot** as a second window for people who live in WeCom (research/105 §3). Trigger: a person asks.
+- [x] **WeCom's long-connection bot** as a second window for people who live in WeCom (research/105 §3).
+  Done 2026-11-29 (D687, research/252): the smart bot's long connection, `channels.md` §16. The
+  still-owed items are under **DingTalk and WeCom** below.
+
+### DingTalk and WeCom (D687, `channels.md` §15–§16, research/252)
+
+Built against a fake OpenAPI + stream and a fake long connection only (`fake-dingtalk.ts`,
+`fake-wecom.ts`).
+
+- [ ] **One live run on a real DingTalk organization and app**: the console's exact labels in order,
+  whether `qyapi_robot_sendmsg` must be added by hand, that the message's `robotCode` equals the
+  Client ID, that a 1:1 carries `senderStaffId`, the idle timeout with no client ping, and a restart
+  re-registering with a fresh ticket. Trigger: before calling DingTalk more than a preview.
+- [ ] **DingTalk's free-edition quotas** (research/252 §1.5): read the console's own quota page
+  (monthly Stream pushes and API calls, and the error code when one is over), then the docs and
+  Settings say it in one line and Ducter maps it to `blocked` with words, never a retry loop. The
+  docs claim nothing about quotas until then. Trigger: the live run above.
+- [ ] **DingTalk's 5,000-character text** and its real limit (`invalidParameter.msgParam.tooLong`),
+  then `maxText`. Trigger: the same.
+- [ ] **DingTalk's quote field**: whether a direct message carries one at all; a D236 reply if it
+  does, none if not. Trigger: the same.
+- [ ] **`sampleMarkdown`** against `sampleText`: its `title` as the notification preview, a real
+  table and a code block, and its odd line breaks; a test of the move. Trigger: a person asks for
+  formatting.
+- [ ] **A URL action card for Open in Ducter** (`sampleActionCard` `singleURL`), so "Open in Ducter"
+  is a tap with no words. Trigger: the card pass after a live run.
+- [ ] **Interactive-card buttons** (`/v1.0/card/instances/callback`): a reversible card as a tap
+  instead of a typed 好. Trigger: the files slice is in, or a person asks.
+- [ ] **Pictures and files by `downloadCode`** (D206/D259): upload and download, set `caps.files`
+  and the max sizes only after the live run. Trigger: the live run passes.
+- [ ] **DingTalk group chats** (an @-mention of the bot, the Slack shape): only the linked person's
+  @; a teammate's words are outside data. Trigger: a person's team works in a DingTalk group.
+- [ ] **One live run on a real WeCom enterprise and smart bot**: a member-made bot (not a super
+  admin's), that its encrypted `from.userid` works as `aibot_send_msg`'s `chatid` and is stable
+  across the phone and desktop, whether `aibot_send_msg` has a time window, its answer's fields, the
+  frequency errcode, that an unverified organization can make a smart bot, markdown rendering of a
+  table and a code block, and that a second home's subscribe really sends `disconnected_event`.
+  Trigger: before calling WeCom more than a preview.
+- [ ] **Stream replies as the status line** (the same `stream.id` refreshed with `finish: false`
+  inside 10 minutes), so WeCom gets the line Telegram and Slack have. Trigger: a person asks for
+  "Still on it" there.
+- [ ] **Template-card buttons** (`aibot_respond_update_msg`) for a reversible card. Trigger: the
+  card pass after a live run.
+- [ ] **Media by `aeskey`** (AES-256-CBC, PKCS#7): pictures and files both ways. Trigger: the live
+  run passes.
+- [ ] **WeCom quotes**: its `quote` carries no message id, so a D236 reply would need a match the
+  rules forbid; check live for an id before anything is built. Trigger: the live run.
+- [ ] **WeCom group chats**: `chattype: "group"`, only the linked person's @. Trigger: a person's
+  team works in a WeCom group.
+- [ ] **A welcome on `enter_chat`** within 5 s, if ever: Ducter never speaks before the person, so
+  this stays unbuilt unless a person asks. Trigger: a person asks.
+- [ ] **A per-partner DingTalk app or WeCom bot** (D516's owed other half): its own credentials for
+  another partner, one contact each. Trigger: a person with several partners asks.
+- [ ] **DingTalk's `.io` deployment**: whether the international hosts and fields are the same.
+  Trigger: a person on that deployment.
 
 ## A harness's own background work (D266)
 
@@ -1487,8 +1541,8 @@ Built against a fake iLink and CDN only.
 - **The Chat apps clay with human raters** (trigger: the next rater round; LLM raters only so far,
   D283; the letter pebbles are gone, D314).
 - **D314's marks still owed** (trigger: the first person who uses one): GitHub Copilot, OpenClaw,
-  OpenCode, Outlook and WeCom keep a letter or a drawn stand-in; Feishu / Lark keeps its **F** (the
-  shared letter tile, D622) until its mark is drawn; a website in Autofill keeps its letter (its
+  OpenCode and Outlook keep a letter or a drawn stand-in; Feishu / Lark, DingTalk and WeCom have their
+owner's traced mark (D686, D687); a website in Autofill keeps its letter (its
   own favicon would mean fetching it, a privacy question first). The phone's Settings list and the
   rail keep Ducter's own clay (the sections are Ducter's).
 - **D314: a comprehension pass on the per-kind Done for you glyphs** (merge, PR, setting, install)
