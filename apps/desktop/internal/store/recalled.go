@@ -11,6 +11,18 @@ type Recalled struct {
 
 // RecalledFor is the 想起了 line under the message at seq, unless the person
 // had it forgotten on any client (MemView.Forgotten).
+// Listed is the whole-list line under a message (D689): the seq of
+// its own event.
+type Listed struct {
+	Seq int64
+	protocol.MemoryListed
+}
+
+// ListedFor is the whole-list line under the message at seq, if any.
+func (s *Store) ListedFor(seq int64) *Listed {
+	return s.Listed[seq]
+}
+
 func (s *Store) RecalledFor(seq int64) *Recalled {
 	r := s.Recalled[seq]
 	if r == nil {

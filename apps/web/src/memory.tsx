@@ -678,6 +678,7 @@ function MemFirst({ b }: { b: BridgeView | undefined }) {
           <LinkBtn kind="secondary" size="sm" href={MEM_SITE} label={t("mem.app.open")} />
         </GRow>
       }
+      after={() => <MemPluginRows />}
       foot={<GFoot note={t("mem.setup.local", home || t("mem.setup.local.here"))} />}
     />
   );

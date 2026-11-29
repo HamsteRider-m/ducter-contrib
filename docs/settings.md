@@ -279,7 +279,8 @@ What your partner remembers about you has its own section, **Memory**.
   one line says which right under the row, the memory stays exactly as it was, and the line tells you the
   one way through. **Search what it remembers** finds one thing. **Ask {name}
   what it remembers about you** goes back to your conversation with that question ready to send; your
-  partner answers in a few lines of its own, and you can tell it what's wrong there.
+  partner answers in a few lines of its own, and you can tell it what's wrong there. Under that answer,
+  one quiet line opens **Memory** with the whole list, where you can fix or forget any of it.
 - **Check this week's**, under the switch, opens what it noted about you in the last seven days.
 - **Nowledge Mem isn't sure about n things** is one quiet row for what Nowledge Mem couldn't settle while
   tidying your memories. It never asks for your attention; **Look** opens it. Each is two memories that
@@ -304,7 +305,9 @@ What your partner remembers about you has its own section, **Memory**.
   your own, **Your other agents reach {name} through it too** leads to **Agent messaging**. When
   Nowledge Mem's sign-in stopped
   working, it can't be reached, or it is too old, this group comes first on the page, with its one
-  button (**Sign in**, **Check again** or **Update**), right under the line that says so. When it is
+  button (**Sign in**, **Check again** or **Update**), right under the line that says so. While that
+  sign-in waits, an update for one of your agents' Nowledge Mem plugins is not a second button at the
+  top: its row waits under the sign-in, after it. When it is
   too old to say how it is, **Update** fixes it if Ducter can update that copy; otherwise the line
   names the computer where it has to be updated. With no place only you read, the line says so and
   **Check again** reads Mem again after you make one. Until

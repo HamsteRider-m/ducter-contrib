@@ -3165,6 +3165,10 @@ class AppState {
     if (!r || this.forgottenHere.has(r.seq) || this.mem?.forgotten?.includes(r.seq)) return undefined;
     return r;
   }
+  /** D689: the whole-list line under an answer about what it remembers, if any. */
+  memoryListedUnder(seq: number) {
+    return this.S.listed.get(seq);
+  }
   /** D304: opens what it remembered (the line under a reply). */
   openRecall(seq: number) {
     this.sheet = { kind: "recall", seq };

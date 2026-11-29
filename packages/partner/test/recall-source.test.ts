@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Bodies } from "../../protocol/src/index.ts";
 import { createPartner } from "../src/index.ts";
-import { takeRecallMark } from "../src/partner.ts";
+import { takeMemoryListMark, takeRecallMark } from "../src/partner.ts";
 import { FakeClock, fakeCore, fakeMemory, fakeRunner, type Script } from "./fakes.ts";
 
 const SEED = [
@@ -43,6 +43,15 @@ describe("takeRecallMark", () => {
     expect(takeRecallMark("no mark [[wiki]] here")).toEqual({ text: "no mark [[wiki]] here" });
     expect(takeRecallMark("Await it first. [[c1]]")).toEqual({ text: "Await it first.", mark: "c1" });
     expect(takeRecallMark("周四下午 3 点。[[k2]]")).toEqual({ text: "周四下午 3 点。", mark: "k2" });
+  });
+});
+
+describe("takeMemoryListMark", () => {
+  test("takes the whole-list mark out wherever it is, and only that one", () => {
+    expect(takeMemoryListMark("都在 设置 › 记忆 里，能修改也能忘掉。[[memory]]")).toEqual({ text: "都在 设置 › 记忆 里，能修改也能忘掉。", list: true });
+    expect(takeMemoryListMark("Everything is in Settings [[ MEMORY ]].")).toEqual({ text: "Everything is in Settings.", list: true });
+    expect(takeMemoryListMark("no mark [[memories]] here")).toEqual({ text: "no mark [[memories]] here" });
+    expect(takeMemoryListMark("a recall [[m1]] is not this")).toEqual({ text: "a recall [[m1]] is not this" });
   });
 });
 
@@ -136,6 +145,25 @@ describe("the source line", () => {
     await partner.idle();
     expect(channel().filter((e) => e.kind === "memory_recalled")).toEqual([]);
     expect(channel().filter((e) => e.kind === "ai_msg").map((e) => (e.body as Bodies["ai_msg"]).text)).toEqual(["5432.", "Friday."]);
+  });
+
+  test("D689: an answer about what it remembers carries one quiet line to the whole list", async () => {
+    let turns = 0;
+    const { partner, user, channel } = setup(async (_i, s) => {
+      s.say(turns++ === 0 ? "周报周五下午发，写 Go 前先跑 gofmt。[[memory]]" : "5432。");
+      s.end();
+    });
+    const u = user("你都记得我些什么？");
+    await partner.idle();
+    const msgs = channel().filter((e) => e.kind === "ai_msg");
+    expect((msgs[0]!.body as Bodies["ai_msg"]).text).toBe("周报周五下午发，写 Go 前先跑 gofmt。");
+    const lines = channel().filter((e) => e.kind === "memory_listed");
+    expect(lines.length).toBe(1);
+    expect(lines[0]!.body).toEqual({ aboutSeq: msgs[0]!.seq, replyTo: u.seq });
+    // An unrelated answer never carries it.
+    user("Postgres 默认端口是多少？");
+    await partner.idle();
+    expect(channel().filter((e) => e.kind === "memory_listed").length).toBe(1);
   });
 
   test("at most one line a reply, and a mark said alone goes under the words before it", async () => {

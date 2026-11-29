@@ -50,7 +50,7 @@ import { CallDecision, CallRow, PhoneCard, PhoneOffer } from "./phone.tsx";
 import { callEnded, cutAtWord } from "@ducter/protocol";
 import { FindsNote } from "./finds.tsx";
 import { LaterAway, LaterBack, LaterButton, LaterTimes } from "./later.tsx";
-import { LearnedSheet, RecallLine, RecallSheet } from "./recall.tsx";
+import { LearnedSheet, MemoryListLine, RecallLine, RecallSheet } from "./recall.tsx";
 import { ShadowSheet } from "./shadow-review.tsx";
 import { MicButton, ReadingLine, useReadback, voice, VoiceSettings, VoiceStrip } from "./voice.tsx";
 import { TalkPanel, talkIfAny, useTalkFeed } from "./talk.tsx";
@@ -1082,6 +1082,7 @@ function JobRow({ e, chipOwner, noted, join, rk, ans }: { e: Entry; chipOwner: M
         </div>
       ))}
       {j.ack && <RecallLine seq={e.firstSeq} />}
+      {j.ack && <MemoryListLine seq={e.firstSeq} />}
       {st && !(task && title(task)) && <div class={`status-line${st.state === "failed" ? " failed" : ""}`}>{st.text}</div>}
       <Quiet k={`m${e.firstSeq}`} tasks={own ? [task!] : []} detail={st?.text} noted={noted} />
     </div>
@@ -1729,6 +1730,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser }: { e: Entry; ch
         {e.ai.shelf && <ShelfCard />}
         {e.ai.first && <FirstAfter fw={e.ai.first} />}
         <RecallLine seq={e.firstSeq} />
+        <MemoryListLine seq={e.firstSeq} />
         <ReadingLine seq={e.firstSeq} />
         <Quiet k={`m${e.firstSeq}`} tasks={replyTasks(e, chipOwner)} noted={A.notedFor(e)} />
       </div>

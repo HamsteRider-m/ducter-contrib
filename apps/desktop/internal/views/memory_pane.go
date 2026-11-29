@@ -856,7 +856,10 @@ func (a *App) memFirst(c *ui.Context, b *protocol.BridgeView) {
 				a.openLink(memSite)
 			}
 		})
-	}, nil, func() {
+	}, func(_ bool) {
+		// D689: an agent plugin's update waits under the sign-in, never beside it in the head.
+		a.memPluginRows(c)
+	}, func() {
 		where := home
 		if where == "" {
 			where = a.L.T("mem.setup.local.here")

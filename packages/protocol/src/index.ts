@@ -903,6 +903,10 @@ export interface Bodies {
   // memory's text never leaves Mem.
   // D433: thread: the person's past conversation with another AI tool (from: the tool; memoryId: Mem's thread id), not a memory.
   memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; aboutSeq: number; replyTo?: number; thread?: true };
+  // D689: the partner answered what it remembers about the person; one quiet line under that
+  // answer opens Settings › 记忆 / Memory, the whole list where each one can be fixed or forgotten.
+  // The partner marks it with [[memory]] (the model judges when); code hides the mark and logs this.
+  memory_listed: { aboutSeq: number; replyTo?: number };
   // D148: one step of a device's update, on the "devices" stream (origin "system"). device is
   // "local" for the home or a paired device id; name is its name then. Clients show the latest
   // on the device's card; the partner reads it only when asked.

@@ -234,8 +234,12 @@ interface TurnState {
   recalledThreads?: Map<string, ThreadHit>;
   /** D304: the ref the pending text named (its mark already taken out of the words). */
   pendingMark?: string;
+  /** D689: the pending answer carried [[memory]]: one quiet line to the whole list. */
+  pendingList?: true;
   /** D304: a 想起了 line went out this turn (at most one per reply). */
   sourced?: boolean;
+  /** D689: a whole-list line went out this turn (at most one per reply). */
+  listed?: boolean;
   /** D304: the seq of the last words it said this turn (an ai_msg or ack). */
   lastSaid?: number;
   noted: { title: string; memoryId?: string; replaced?: Replaced; waiting?: string }[]; // memory_add successes, shown after the turn's text
@@ -613,6 +617,21 @@ export function takeRecallMark(text: string): { text: string; mark?: string } {
     return "";
   });
   return out === text ? { text } : { text: out.replace(/[ \t]+$/gm, "").trimEnd(), ...(mark ? { mark } : {}) };
+}
+
+/**
+ * D689: [[memory]] marks an answer to "what do you remember about me?": code shows one quiet
+ * line under it to the whole list in Settings › Memory. Like the recall marks, it never reaches the
+ * person; the model judges when, code only draws the line.
+ */
+const MEMORY_LIST_MARK = /[ \t]*\[\[\s*memory\s*\]\]/gi;
+export function takeMemoryListMark(text: string): { text: string; list?: true } {
+  let list = false;
+  const out = text.replace(MEMORY_LIST_MARK, () => {
+    list = true;
+    return "";
+  });
+  return out === text ? { text } : { text: out.replace(/[ \t]+$/gm, "").trimEnd(), ...(list ? { list: true as const } : {}) };
 }
 
 const SECRET_REMOVED = "[secret removed: the user pasted it in the conversation; use a placeholder and let the user fill it in]";
@@ -1177,7 +1196,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   (spineTimer as { unref?: () => void } | null)?.unref?.();
 
   // ---------- channel output ----------
-  const appendAiMsg = (text: string, decisionId?: string, mark?: string) => {
+  const appendAiMsg = (text: string, decisionId?: string, mark?: string, list?: true) => {
     const raw = text.trim();
     if (!raw) return;
     // research/244 §5.2: Ducter talking to itself is not conversation. A turn woken only by its
@@ -1289,6 +1308,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (pinAsks.length) core.pins!.put(e.seq, rich.ui, pinAsks);
     if (turn && !decisionId) turn.lastSaid = e.seq;
     if (!decisionId) recalledUnder(e.seq, mark);
+    if (!decisionId) listedUnder(e.seq, list);
   };
   /**
    * D304: the one 想起了 / Remembered line under the words a recall changed. Only a ref this turn's
@@ -1313,6 +1333,18 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     t.sourced = true;
     const body: Bodies["memory_recalled"] = { memoryId: hit.id, title: hit.title, ...memSource(hit.source), aboutSeq, ...(hit.date ? { date: hit.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
     core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
+  };
+  /**
+   * D689: the one quiet line under an answer to "what do you remember about me?", opening
+   * Settings › 记忆 / Memory: the whole list, where each one can be fixed or forgotten. The model
+   * judges when ([[memory]]); code only draws the line, once per reply.
+   */
+  const listedUnder = (aboutSeq: number, list: true | undefined) => {
+    const t = turn;
+    if (!t || !list || t.listed) return;
+    t.listed = true;
+    const body: Bodies["memory_listed"] = { aboutSeq, ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
+    core.log.append({ stream: "channel", origin: "partner", kind: "memory_listed", body });
   };
   /** The open task question a quiet turn's words say (D129): the oldest one the triggering
    *  reports opened that no message has said yet. */
@@ -1339,7 +1371,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   };
   const corrections: string[] = [];
   /** D462, D490: a [[later]] line in a turn where nothing brings the partner back: held (or, `said`, already out) for one correction round. */
-  let promised: { text: string; mark?: string; replyTo?: number; said?: true } | undefined;
+  let promised: { text: string; mark?: string; list?: true; replyTo?: number; said?: true } | undefined;
   /** D490: a [[later]] kept by tasks, recorded (the newest replaces one kept by the same tasks). */
   const keepPromise = (p: OpenPromise) => {
     promises = [...promises.filter((q) => !q.tasks.every((id) => p.tasks.includes(id))), p].slice(-PROMISES_MAX);
@@ -1363,7 +1395,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (kept.size) promises = promises.filter((p) => !kept.has(p));
   };
   /** D462: that round's synthetic line (by its seq) and the held line it carries. */
-  let promisedAsk: { seq: number; text: string; mark?: string } | undefined;
+  let promisedAsk: { seq: number; text: string; mark?: string; list?: true } | undefined;
   const relang: { text: string; replyTo?: number }[] = []; // D154: results held back for their language
   const openDecisionExists = () => {
     const evs = core.log.read({ stream: "channel", kinds: ["decision", "decision_resolved"], limit: 500 });
@@ -1393,7 +1425,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           : `You told the user "${p.text.slice(0, 300)}" and marked it [[later]], but nothing this turn will bring you back to it (no task, send, wait or card), so nothing has started and they haven't seen that line yet. If it promises work (a task, a send to a task, a reminder or wait, an app, a calendar entry, a switch), make that call now and write no new line: your line goes out as its ack. If it needs no tool (it only answers), reply with just: OK`,
         p.replyTo,
       );
-      promisedAsk = { seq: syntheticSeq, text: p.said ? "" : p.text, ...(p.mark ? { mark: p.mark } : {}) };
+      promisedAsk = { seq: syntheticSeq, text: p.said ? "" : p.text, ...(p.mark ? { mark: p.mark } : {}), ...(p.list ? { list: p.list } : {}) };
     }
     if (relang.length) {
       // D154: a result in a language the user doesn't read was held back; say it once more.
@@ -1440,11 +1472,15 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (t.acked || t.pending === null || !t.pending.trim()) return;
     const line = t.pending;
     const mark = t.pendingMark;
+    const list = t.pendingList;
     t.pending = null;
     t.pendingMark = undefined;
+    t.pendingList = undefined;
     const c = typeof taskId === "string" && !t.quiet ? core.tasks.get(taskId) : undefined;
-    if (c && FINISHED.has(c.attention) && !t.continued?.has(c.taskId)) continueJob(t, c.taskId, appendAck(t, line).jobId);
-    else appendAiMsg(line, undefined, mark);
+    if (c && FINISHED.has(c.attention) && !t.continued?.has(c.taskId)) {
+      t.pendingList = list;
+      continueJob(t, c.taskId, appendAck(t, line).jobId);
+    } else appendAiMsg(line, undefined, mark, list);
     t.acked = true;
   };
   const replyToFor = (t: TurnState) => t.replyTo ?? t.triggers[t.triggers.length - 1]?.seq ?? core.log.head();
@@ -1462,7 +1498,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     t.lastSaid = e.seq;
     const mark = t.pendingMark;
     t.pendingMark = undefined;
+    const list = t.pendingList;
+    t.pendingList = undefined;
     recalledUnder(e.seq, mark);
+    listedUnder(e.seq, list);
     endWaiting(); // D120: the ack is the reply the user waited for
     return { jobId };
   };
@@ -1495,11 +1534,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (!turn || turn.pending === null) return;
     const p = turn.pending;
     const mark = turn.pendingMark;
+    const list = turn.pendingList;
     turn.pending = null;
     turn.pendingMark = undefined;
+    turn.pendingList = undefined;
     // D304: a mark said on its own after the answer belongs to the words just said.
     if (!p.trim()) {
       if (mark && turn.lastSaid !== undefined) recalledUnder(turn.lastSaid, mark);
+      if (list && turn.lastSaid !== undefined) listedUnder(turn.lastSaid, list);
       return;
     }
     // D373: the line after a call that took a finished task up again is that task's ack.
@@ -1507,6 +1549,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (late && !turn.acked && !turn.quiet) {
       turn.lateContinue = undefined;
       turn.pendingMark = mark;
+      turn.pendingList = list;
       continueJob(turn, late, appendAck(turn, p).jobId);
       return;
     }
@@ -1535,7 +1578,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (heldForLanguage(turn, p)) return;
     // D478: several results at once are said as the partner wrote them; the [results] line tells it
     // what the app already shows under each (no code cuts clauses from its words any more).
-    appendAiMsg(p, undefined, mark);
+    appendAiMsg(p, undefined, mark, list);
   };
   const claimAck = (t: TurnState): { jobId: string } | null => {
     if (t.unboundAck) return t.unboundAck;
@@ -1637,14 +1680,17 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // it stands, never by its words. Across a lookup a line is still said (it may be the line a
       // task_send takes next). Not when the line is a task's ack already owed (D373: the line after
       // taking a finished task up again).
-      if (!turn.quiet && !turn.acked && !turn.lateContinue && turn.heldAcross && said.trim()) turn.pending = null;
+      if (!turn.quiet && !turn.acked && !turn.lateContinue && turn.heldAcross && said.trim()) (turn.pending = null), (turn.pendingList = undefined);
       flushPending();
       turn.heldAcross = false;
       // D304: the [[m2]] that names the memory the words leaned on never reaches the person.
       const { text, mark } = takeRecallMark(said);
-      if (lm.later) turn.later = text.trim() || turn.later;
-      turn.pending = text;
+      // D689: [[memory]] is the whole-list line under an answer about what it remembers.
+      const { text: words, list } = takeMemoryListMark(text);
+      if (lm.later) turn.later = words.trim() || turn.later;
+      turn.pending = words;
       turn.pendingMark = mark;
+      turn.pendingList = list;
       return;
     }
     if (ev.tool) {
@@ -1664,7 +1710,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         takeSendLine(turn, to);
       }
       if (TASK_OPEN_RE.test(ev.tool.name) && turn.carried && carriedTask(turn.carried, (ev.tool.input as { title?: unknown } | undefined)?.title, false)) {
-        turn.pending = null; // its ack went out in the cut-off turn
+        (turn.pending = null), (turn.pendingList = undefined); // its ack went out in the cut-off turn
       } else if (TASK_OPEN_RE.test(ev.tool.name)) {
         const kind = (ev.raw as { kind?: string } | undefined)?.kind;
         // One call yields up to three stream events (started, title, ended); count calls by
@@ -2328,6 +2374,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       promisedAsk = undefined;
       turn.pending = held.text;
       if (held.mark) turn.pendingMark = held.mark;
+      if (held.list) turn.pendingList = held.list;
       turn.heldPromise = turn.heldAcross = true;
     }
     const real = batch.map((e) => e.seq).filter((n) => n > 0);
@@ -2358,8 +2405,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // the partner's own record; no code reads its words for a promise.
       if (!turn.failed && !batch.some((e) => e.seq < 0) && !turn.quiet && turn.later && !turn.backed) {
         const unsaid = turn.pending?.trim() === turn.later;
-        promised = { text: turn.later, ...(unsaid ? {} : { said: true }), ...(unsaid && turn.pendingMark ? { mark: turn.pendingMark } : {}), ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) };
-        if (unsaid) (turn.pending = null), (turn.pendingMark = undefined);
+        promised = { text: turn.later, ...(unsaid ? {} : { said: true }), ...(unsaid && turn.pendingMark ? { mark: turn.pendingMark } : {}), ...(unsaid && turn.pendingList ? { list: turn.pendingList } : {}), ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) };
+        if (unsaid) (turn.pending = null), (turn.pendingMark = undefined), (turn.pendingList = undefined);
       }
       // D490: a [[later]] kept by tasks is recorded; the turn its task ends in sees it, until it is said.
       if (!turn.failed && turn.later && turn.backed) {
@@ -2815,7 +2862,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // Opened already by the cut-off turn this one redoes: hand back that task.
       const again = t?.carried && carriedTask(t.carried, args.title, true);
       if (again) {
-        t!.pending = null;
+        (t!.pending = null), (t!.pendingList = undefined);
         t!.opensHandled++;
         if (again.unbound) {
           const jobId = again.jobId ?? newId("job");
@@ -3076,7 +3123,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // D391: one of two alike that task_find found this turn, and the user named neither: ask first.
       const alike = ambiguousFor(args.taskId);
       if (alike) {
-        if (turn) turn.pending = null; // the line written for the send would claim an action that didn't happen
+        if (turn) (turn.pending = null), (turn.pendingList = undefined); // the line written for the send would claim an action that didn't happen
         return { ok: false, error: alike };
       }
       // D479: a task that couldn't start because of its place goes back to that same place when sent
@@ -3850,7 +3897,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const ask = typeof a.ask === "string" ? redactSecrets(a.ask, t.userTexts) : undefined;
         const r = await own.adopt(runner, core.persona.id, agent, id, undefined, undefined, { ...(ask ? { ask } : {}), ...(a.closed === true ? { closed: true } : {}) });
         if (!r.ok || !r.taskId) {
-          t.pending = null; // a line written before it ("我接着做…") would say what didn't happen
+          (t.pending = null), (t.pendingList = undefined); // a line written before it ("我接着做…") would say what didn't happen
           // D409: open in its terminal and the user wants something asked or told: Bridge reaches it as it is.
           if (r.open === "running" && bridge)
             return { ok: false, open: r.open, error: `Not carried on: it is open in its terminal now. If the user wants to ask or tell it something, call bridge_contacts then bridge_send now (one card; it can answer while open), and don't tell them to close it. Only if they asked to carry its work on here: "${r.message ?? ""}" in one line.` };

@@ -121,6 +121,7 @@ const (
 	KindWaiterLook       = "waiter_look"
 	KindMemoryNoted      = "memory_noted"
 	KindMemoryRecalled   = "memory_recalled"
+	KindMemoryListed     = "memory_listed"
 	KindBridgeMsg        = "bridge_msg"
 	KindBridgeRead       = "bridge_read"
 )
@@ -842,6 +843,14 @@ type MemoryRecalled struct {
 	Thread bool `json:"thread,omitempty"`
 }
 
+// MemoryListed is the one quiet line under an answer to "what do you remember about me?"
+// (D689): the whole list in Settings › 记忆 / Memory, where each one can be fixed or
+// forgotten. AboutSeq is the ai_msg or ack it stands under.
+type MemoryListed struct {
+	AboutSeq int64 `json:"aboutSeq"`
+	ReplyTo  int64 `json:"replyTo,omitempty"`
+}
+
 // Waiter states.
 const (
 	WaiterArmed     = "armed"
@@ -1035,6 +1044,8 @@ func (e LogEvent) Typed() (any, error) {
 		v = &MemoryNoted{}
 	case KindMemoryRecalled:
 		v = &MemoryRecalled{}
+	case KindMemoryListed:
+		v = &MemoryListed{}
 	case KindWaiter:
 		v = &Waiter{}
 	case KindBridgeMsg:

@@ -75,12 +75,15 @@ func (a *App) setNeeds() []setNeed {
 	// row with no button. One that can't is no need; its row says why.
 	// D646 (D590's leftover 6): while Mem itself has a way through, an agent plugin's
 	// update is not a second need on the same head; its row on Memory stays an offer.
+	// D689: while the one Nowledge Mem setup is not done (a sign-in waits), the plugin's
+	// update is not a need either: it waits under the sign-in in the setup group.
 	memDown := false
 	for _, n := range out {
 		if strings.HasPrefix(n.key, "need.mem.") {
 			memDown = true
 		}
 	}
+	setupDone := a.memSetupNow(false).Done
 	var memp []memPluginRow
 	comps := map[string]bool{}
 	for _, r := range memPluginRowsFor(a.S.Devices) {
@@ -94,7 +97,7 @@ func (a *App) setNeeds() []setNeed {
 		comps[r.dv.ID] = true
 	}
 	for _, r := range memp {
-		if memDown {
+		if memDown || !setupDone {
 			continue
 		}
 		text := a.L.T("need.memplug", harnessName(r.h.Harness))

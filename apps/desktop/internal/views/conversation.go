@@ -769,7 +769,8 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 			if e.AI.First != nil {
 				a.firstWordsAfter(c, e) // D298: what they offer, where they were read, a key
 			}
-			a.recalledUnder(c, e.Event.Seq) // D304: where a recall that changed this answer came from
+			a.recalledUnder(c, e.Event.Seq)     // D304: where a recall that changed this answer came from
+			a.memoryListedUnder(c, e.Event.Seq) // D689: the whole list, one quiet line
 			a.quiet(c, "m"+itoa(e.FirstSeq), a.replyTasks(e), "", a.notedFor(e))
 		})
 	case e.Job != nil:
@@ -841,7 +842,8 @@ func (a *App) job(c *ui.Context, e *store.Entry) {
 				a.rp.tab = ans // pressed into the top of the bubble below
 			}
 			a.partnerWords(c, j.Ack.Text)
-			a.recalledUnder(c, e.FirstSeq) // D304: "像上次那样": what it remembered
+			a.recalledUnder(c, e.FirstSeq)     // D304: "像上次那样": what it remembered
+			a.memoryListedUnder(c, e.FirstSeq) // D689: the whole list, one quiet line
 		}
 		st := j.Status
 		var task *store.Task

@@ -1363,8 +1363,24 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
   Memory the group then comes first.
 - **Live, no loop:** looked at again when the pane opens, when the person comes back to it, and on
   **再看一次**, with the shared spinner on the next step's mark until the home's settings frame answers.
+- **One thing at the top (D689, D590's leftover 6).** While the setup is not done, an agent plugin's
+  update is not a need beside the sign-in: the head's needs and Overview's say nothing of it, and its row
+  waits under the sign-in in the setup group (`MemPluginRows` / `memPluginRows`). The sign-in is the one
+  thing to do first; the plugin's update is the next thing after it. Done, it is a need again.
 - Shots: `.shots/memsetup/` (web 390 and 1180, Mac 1150; zh and en; light and dark; fresh, half done,
-  a failed step, done and folded, done and open).
+  a failed step, done and folded, done and open), and D689's `.shots/memlist/` (before/after, the head
+  signed out with an agent plugin's update).
+
+## The whole list under the answer (D689, D590's leftover 5)
+
+*Who:* the consumer who asks "你都记得我些什么？" and wants to see the whole list, not only the few things the
+answer names; the developer whose wrong memory is somewhere in it. *Before:* the answer named a few things, and
+there was no way from it to the list where each one can be fixed or forgotten. *After:* one quiet line under the
+answer, **记得你的都在 设置 › 记忆，能改也能忘掉。/ Everything I remember is in Settings › Memory — change
+or forget any of it.**, opens Settings › 记忆 with the whole list. The partner adds the mark `[[memory]]` only
+when it answers what it remembers about the person; code hides it and draws the line, and no unrelated answer
+carries one. The Memory page itself is unchanged; the line is the way to it from the conversation. Shots:
+`.shots/memlist/` (web 390 and 1180, Mac 1150; zh and en; light and dark; 2x crops of the answer and its line).
 
 ## A connection says what is true (D666, research/247 Brief D)
 

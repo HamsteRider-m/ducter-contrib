@@ -335,6 +335,8 @@ export class Store {
   taskPeers: { ev: { seq: number; ts: string }; peer: Bodies["bridge_msg"] }[] = [];
   /** D304: the 想起了 / Remembered line under a message, by the seq of the message it stands under. */
   recalled = new Map<number, Bodies["memory_recalled"] & { seq: number }>();
+  /** D689: the whole-list line under an answer about what it remembers, by the message's seq. */
+  listed = new Map<number, Bodies["memory_listed"] & { seq: number }>();
   /** D165: each find's latest change, and the user's latest message. */
   findStates = new Map<string, Bodies["find_state"]>();
   /** D403: a drafted reply's sending (sending, sent, unsent, send_failed), apart from the reactions. */
@@ -791,6 +793,14 @@ export class Store {
         if (about) about.revision++;
         return void this.bySeq.set(ev.seq, null);
       }
+      case "memory_listed": {
+        // D689: one quiet line under the answer it names, never an entry of its own.
+        const b = ev.body as Bodies["memory_listed"];
+        if (!this.listed.has(b.aboutSeq)) this.listed.set(b.aboutSeq, { ...b, seq: ev.seq });
+        const about = this.bySeq.get(b.aboutSeq);
+        if (about) about.revision++;
+        return void this.bySeq.set(ev.seq, null);
+      }
       case "bridge_read": {
         // D619: the latest word on a sent message's readers; it changes that line, never a new one.
         const b = ev.body as Bodies["bridge_read"];
@@ -954,6 +964,7 @@ export class Store {
     fill(this.calRuns, sc.calRuns);
     fill(this.notes, sc.notes, (e) => added.has(e));
     fill(this.recalled, sc.recalled);
+    fill(this.listed, sc.listed);
     fill(this.outOps, sc.outOps);
     for (const [k, v] of sc.receipts) if (!this.receipts.has(k)) this.receipts.set(k, v);
     for (const [k, v] of sc.messageReceipts) if (!this.messageReceipts.has(k)) this.messageReceipts.set(k, v);
