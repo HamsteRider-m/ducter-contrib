@@ -15,7 +15,8 @@ export function inline(s: string): string {
   s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, t: string, u: string) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`);
   // D356: a link to a file (a path on the home or a worker) opens in Ducter's own viewer
   // (fileview.tsx listens for a click on data-path), never as an address in the browser.
-  s = s.replace(/\[([^\]\n]+)\]\(((?:file:|~?\/)[^\s)]*)\)/g, (m, t: string, u: string) => {
+  // #283: a Windows worker's links use the same shapes as fileLinkPath: C:/…, C:\… (and ~\…) too.
+  s = s.replace(/\[([^\]\n]+)\]\(((?:file:|[A-Za-z]:[\\/]|~?[\\/])[^\s)]*)\)/g, (m, t: string, u: string) => {
     const p = fileLinkPath(unesc(u));
     return p ? `<a href="#" class="file-link" data-path="${esc(p)}" title="${esc(p)}">${t}</a>` : m;
   });
