@@ -42,6 +42,24 @@ func tuneCandsAtMac() []protocol.Candidate {
 	}
 }
 
+// tuneCodexModels is Codex 0.169's own list as the card receives it: six plus models, their
+// real-length names, a long one, and the person's own default (gpt-6.1-terra) marked. Both the
+// drawn tests and the shots use it, so the Mac and the web show the same count and names.
+func tuneCodexModels() []protocol.ModelChoice {
+	ultra := append(append([]string{}, allEfforts...), "ultra")
+	return []protocol.ModelChoice{
+		{ID: "gpt-6.2-sol", Label: "GPT-6.2-Sol", Efforts: ultra, DefaultEffort: "low"},
+		{ID: "gpt-6.2-astra", Label: "GPT-6.2-Astra", Efforts: ultra, DefaultEffort: "low"},
+		{ID: "gpt-6.1-terra", Label: "GPT-6.1 Terra", Suggested: true, Default: true, Efforts: ultra, DefaultEffort: "low"},
+		{ID: "gpt-6.1-sol", Label: "GPT-6.1-Sol", Efforts: ultra, DefaultEffort: "low"},
+		{ID: "gpt-6-astra", Label: "GPT-6-Astra", Efforts: ultra, DefaultEffort: "medium"},
+		{ID: "gpt-6-sol", Label: "GPT-6-Sol", Efforts: ultra, DefaultEffort: "medium"},
+		{ID: "gpt-6-luna", Label: "GPT-6-Luna", Efforts: allEfforts, DefaultEffort: "medium"},
+		{ID: "gpt-5.6-sol", Label: "GPT-5.6-Sol", Efforts: ultra, DefaultEffort: "low"},
+		{ID: "gpt-6.2-sol-preview-long", Label: "GPT-6.2-Sol-Preview-Long", Efforts: ultra, DefaultEffort: "low"},
+	}
+}
+
 func tuneModels() []protocol.AgentModels {
 	return []protocol.AgentModels{
 		{Harness: "claude-code", Device: "dev_mac", From: "live", Models: []protocol.ModelChoice{
@@ -49,10 +67,7 @@ func tuneModels() []protocol.AgentModels {
 			{ID: "sonnet", Label: "Sonnet 5.5", Efforts: allEfforts},
 			{ID: "haiku", Label: "Haiku 5.5", Efforts: allEfforts},
 		}},
-		{Harness: "codex", Device: "local", From: "live", Models: []protocol.ModelChoice{
-			{ID: "gpt-6.1-terra", Label: "GPT-6.1 Terra", Suggested: true, Default: true, Efforts: append(allEfforts, "ultra"), DefaultEffort: "low"},
-			{ID: "gpt-6-luna", Label: "GPT-6-Luna", Efforts: allEfforts, DefaultEffort: "medium"},
-		}},
+		{Harness: "codex", Device: "local", From: "live", Models: tuneCodexModels()},
 	}
 }
 
@@ -76,38 +91,87 @@ func tuneAppUI(t *testing.T, lang i18n.Lang, places []protocol.PlaceChoice, cand
 	return app, sent, tt
 }
 
-// The card drawn: Who on hel's folder lists Claude Code on the Mac; on the
-// Mac's copy, the chosen agent shows its Model and Effort rows.
+// The card drawn: the model step stands right under Who, one obvious step (D698 #289).
+// Closed, each is its pill; open, its list in place: the agent's own models (Ducter's suggestion
+// tagged 推荐, the agent's own default 默认) and the picked one 你选的; the levels of the model
+// that takes effort; and one quiet line when the list couldn't be read (the tier table stands in,
+// no effort) or when the pick is remembered for next time.
 func TestNewTaskTuneDrawn(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app, _, tt := tuneAppUI(t, lang, []protocol.PlaceChoice{tuneHelRepo, tuneMacRepo, tuneNone}, tuneCandsAtHel())
 		L := app.L
 		app.nt.words = map[i18n.Lang]string{i18n.ZH: "把登录页的闪退修掉", i18n.EN: "Fix the login page crash"}[lang]
 		cd, _ := app.chosenCandidate(app.S.NewTaskOptions.Candidates)
-		click(t, tt, spoken(L, L.T("newtask.who"), app.whoLabel(*cd)))
-		for _, s := range []string{L.T("newtask.agent.elsewhere", "Macbook Pro M3"), L.T("newtask.agent.copy", "Macbook Pro M3", "ducter"), "GPT-6.1 Terra", L.T("newtask.effort")} {
+		// Closed: the step's two pills under the pill row, the agent's own model and its default effort.
+		for _, s := range []string{L.T("newtask.model"), "GPT-6.1 Terra", L.T("newtask.effort"), L.T("effort.low"), L.T("newtask.suggested")} {
 			if !hasText(tt, s) {
-				t.Errorf("%s: no %q: %q", lang, s, tt.Texts())
+				t.Errorf("%s: no %q in the step: %q", lang, s, tt.Texts())
 			}
 		}
-		newTaskShot(t, tt, "tune-hel-folder-"+string(lang))
-		app.nt.whoOpen = false
-		app.OpenNewTask(nil)
-		app.Receive(protocol.ServerFrame{T: "task_new_options", Places: []protocol.PlaceChoice{tuneMacRepo, tuneHelRepo, tuneNone}, Candidates: tuneCandsAtMac(), Models: tuneModels()})
-		tt.Frame()
-		cd, _ = app.chosenCandidate(app.S.NewTaskOptions.Candidates)
-		click(t, tt, spoken(L, L.T("newtask.who"), app.whoLabel(*cd)))
-		for _, s := range []string{L.T("newtask.model"), "Opus 5.5", "Sonnet 5.5", L.T("newtask.effort"), L.T("effort.xhigh")} {
+		// D698 (#289): the step's first pill starts on the same left edge as the place pill.
+		place, okP := tt.Find(spoken(L, L.T("newtask.where"), "ducter"))
+		model, okM := tt.Find(spoken(L, L.T("newtask.model"), "GPT-6.1 Terra"))
+		if !okP || !okM || place.X != model.X {
+			t.Errorf("%s: the step is not on the pills' left edge: place %+v, model %+v", lang, place, model)
+		}
+		newTaskShot(t, tt, "tune-step-closed-"+string(lang))
+		// Open: the model list in place, the suggestion and the agent's own default tagged.
+		click(t, tt, spoken(L, L.T("newtask.model"), "GPT-6.1 Terra"))
+		for _, s := range []string{"GPT-6.1 Terra", "GPT-6-Luna", L.T("newtask.suggested")} {
 			if !hasText(tt, s) {
-				t.Errorf("%s: no %q under Claude Code: %q", lang, s, tt.Texts())
+				t.Errorf("%s: no %q in the model list: %q", lang, s, tt.Texts())
 			}
 		}
-		click(t, tt, "Sonnet 5.5")
+		newTaskShot(t, tt, "tune-step-open-"+string(lang))
+		// Picked: the pill says whose pick it is, and the pick is remembered for next time.
+		click(t, tt, "GPT-6-Luna")
+		if tu := app.ntTune(cd); tu.model == nil || tu.model.ID != "gpt-6-luna" || tu.effort != "medium" {
+			t.Fatalf("%s: Luna and its own default effort: %+v", lang, tu)
+		}
+		for _, s := range []string{"GPT-6-Luna", L.T("newtask.model.picked"), L.T("newtask.tune.kept")} {
+			if !hasText(tt, s) {
+				t.Errorf("%s: no %q after picking: %q", lang, s, tt.Texts())
+			}
+		}
+		newTaskShot(t, tt, "tune-step-picked-"+string(lang))
+		// The effort row: the model's own levels, the default tagged.
+		click(t, tt, spoken(L, L.T("newtask.effort"), L.T("effort.medium")))
+		for _, s := range []string{L.T("effort.low"), L.T("effort.high"), L.T("effort.max")} {
+			if !hasText(tt, s) {
+				t.Errorf("%s: no %q in the effort list: %q", lang, s, tt.Texts())
+			}
+		}
 		click(t, tt, L.T("effort.high"))
-		if got := app.whoLabel(*cd); got != spoken(L, "Claude Code", "Sonnet 5.5", L.T("effort.high")) {
+		if got := app.whoLabel(*cd); got != spoken(L, "Codex", "GPT-6-Luna", L.T("effort.high")) {
 			t.Errorf("%s: picked by clicking: %q", lang, got)
 		}
-		newTaskShot(t, tt, "tune-mac-claude-"+string(lang))
+		newTaskShot(t, tt, "tune-effort-picked-"+string(lang))
+	}
+}
+
+// The list couldn't be read: Ducter's tier table stands in, and one quiet line says so (#289).
+func TestNewTaskTuneUnread(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, _, tt := tuneAppUI(t, lang, []protocol.PlaceChoice{tuneHelRepo, tuneNone}, tuneCandsAtHel()[:1])
+		L := app.L
+		app.Receive(protocol.ServerFrame{T: "task_new_options", Places: []protocol.PlaceChoice{tuneHelRepo, tuneNone}, Candidates: tuneCandsAtHel()[:1], Models: []protocol.AgentModels{
+			{Harness: "codex", Device: "local", From: "tiers", Models: []protocol.ModelChoice{
+				{ID: "gpt-6.2-sol", Label: "GPT-6.2-Sol", Suggested: true},
+				{ID: "gpt-6.2-astra", Label: "GPT-6.2-Astra"},
+			}},
+		}})
+		tt.Frame()
+		cd, _ := app.chosenCandidate(app.S.NewTaskOptions.Candidates)
+		if tu := app.ntTune(cd); tu.live {
+			t.Fatalf("%s: the tier table isn't a live list", lang)
+		}
+		if !hasText(tt, L.T("newtask.model.unread")) {
+			t.Errorf("%s: no line for a list that couldn't be read: %q", lang, tt.Texts())
+		}
+		if hasText(tt, L.T("newtask.effort")) {
+			t.Errorf("%s: no effort row without a live list: %q", lang, tt.Texts())
+		}
+		newTaskShot(t, tt, "tune-step-unread-"+string(lang))
 	}
 }
 

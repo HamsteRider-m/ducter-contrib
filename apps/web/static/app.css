@@ -5879,6 +5879,49 @@ ol.tries b {
   margin-bottom: var(--s2);
   border-bottom: 1px solid var(--line);
 }
+/* D698 (#289): the model step under Who: 模型 / Model and 思考深度 / Effort as pills of their
+   own, each opening its list in place; the person's own pick tagged 你选的, and one quiet line
+   when the model list couldn't be read or when the pick is remembered for next time. The step
+   sits in the pills' group so its row gap is theirs, and its first pill starts on the pills'
+   left edge (no indent of its own). */
+.nt-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.nt-tune-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.nt-tune-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.nt-tune-pills .nt-kept {
+  color: var(--ink-muted);
+}
+.nt-tune-pills .nt-dflt {
+  font-size: var(--xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+/* 你选的 / You picked: the person's own model or effort, in the pill and in its list. */
+.nt-pick,
+.nt-tune-pills .nt-pick,
+.menu-row .nt-pick {
+  font-size: var(--xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* The model list couldn't be read: the tier table stands in, one quiet line says so. */
 /* The shared MenuRow (controls.tsx). */
 .menu-row {
   display: flex;

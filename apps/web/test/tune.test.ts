@@ -180,6 +180,43 @@ describe("Model and effort (D202)", () => {
     expect(["low", "medium", "high", "xhigh", "max", "ultra"].map((e) => effortWord(en, e))).toEqual(["Low", "Medium", "High", "Extra high", "Max", "Ultra"]);
     expect(effortWord(en, "turbo")).toBe("turbo");
   });
+
+  test("the model step's words exist in both languages (D698 #289)", async () => {
+    const zh = strings("zh");
+    const en = strings("en");
+    for (const k of ["newtask.model.default", "newtask.model.picked", "newtask.model.unread", "newtask.tune.kept"]) {
+      // A missing key shows itself (D684), so a table hit is the word, not the key.
+      expect(zh.t(k)).not.toBe(k);
+      expect(en.t(k)).not.toBe(k);
+    }
+    expect(zh.t("newtask.model.picked")).toBe("你选的");
+    expect(en.t("newtask.model.picked")).toBe("You picked");
+    expect(zh.t("newtask.tune.kept")).toBe("下次还用它");
+    expect(en.t("newtask.tune.kept")).toBe("Remembered for next time");
+    expect(zh.t("newtask.model.unread")).toContain("模型列表");
+  });
+
+  test("a tier-table row is not a live list: the client knows the list couldn't be read", async () => {
+    const { A } = await sheet([helRepo, none], [atHel[0]!], [{ harness: "codex", device: "local", from: "tiers", models: [{ id: "gpt-6.2-sol", label: "GPT-6.2-Sol", suggested: true }] }] as any);
+    expect(A.ntTune(A.chosenCandidate().c!).live).toBe(false);
+    expect(A.ntSendTune(A.chosenCandidate().c!).effort).toBeUndefined();
+    A.sheet = null;
+  });
+
+  test("an explicit pick is told apart from Ducter's suggestion and its own default", async () => {
+    const { A } = await sheet([helRepo, none], [atHel[0]!], [codexModels("local")]);
+    const c = A.chosenCandidate().c!;
+    // Auto: the suggestion is in effect, nothing is sent.
+    expect(A.ntSendTune(c).model).toBeUndefined();
+    expect(A.ntTune(c).suggested?.id).toBe("gpt-6.1-terra");
+    // Explicit: the model differs from the suggestion, so it is sent (and remembered).
+    A.pickTune(c, "model", "gpt-6-luna");
+    expect(A.ntSendTune(c).model).toBe("gpt-6-luna");
+    // Luna's own default effort is not sent (it is the model's own default).
+    expect(A.ntSendTune(c).effort).toBeUndefined();
+    expect(A.ntTune(c).effort).toBe("medium");
+    A.sheet = null;
+  });
 });
 
 // The app is one module for every web test file: leave it as a fresh client found it (no draft,

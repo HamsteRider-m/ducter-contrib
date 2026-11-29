@@ -21,7 +21,9 @@ shot against `apps/web/demo-newtask.ts`). D185/D186 built 2026-11-11: core
 D202 built 2026-11-11: core (`packages/core/test/tune.test.ts`), runner (`runner.test.ts`,
 `harnesses.test.ts`, `worker.test.ts`), CLI (`talk.test.ts`), desktop (`newtasktune_test.go`, shots
 in `.shots/d202/mac/`), web (`apps/web/test/tune.test.ts`, shots in `.shots/d202/web/`, phone, light
-and dark). D203 built 2026-11-11: protocol (`repos.ts`), runner (`worker-repos.test.ts`, the `repos`
+and dark). D698 (#289) built 2026-11-29: the model step under Who ("The model step" below),
+the can't-read line, 你选的 / Remembered tags, and the one clear line when a model is refused or
+replaced (`note.model_refused`); shots in `.shots/modelpick/`. D203 built 2026-11-11: protocol (`repos.ts`), runner (`worker-repos.test.ts`, the `repos`
 and `browse` ops on a real scratch disk with links), core (`found-repos.test.ts`, a fake worker),
 desktop (`newtaskfind_test.go`, shots in `.shots/d203/mac/`), web (`apps/web/test/find-folder.test.ts`,
 shots in `.shots/d203/web/` against `apps/web/demo-find.ts`, phone, zh/en, light and dark). D204
@@ -60,7 +62,7 @@ bottom:
 | folder (在哪儿做 / Where) | the most recently used | the folders tasks used and the projects added (D186), most recent first, each with its path as ~/… (and **· {computer}** when the places span two computers, D197); then the projects in each computer's Ducter folder (D204), most recently touched first, up to 12 rows in all; with none, **还没有文件夹。/ No folders yet.**; then the ways to get one: on the Mac, 添加文件夹… / Add a folder… for this Mac; **选择文件夹… / Find a folder…** and **从 Git 地址添加… / Add from a Git address…** for each computer that can (see below); a computer too old for them says so; 不用文件夹 / No folder last |
 | branch (repos only; a worker's repo too, D197) | the repo's default branch | 从哪个分支开始 / Start from which branch: its 30 most recently committed, the default marked 默认 / default |
 | computer (only when real, D157) | the suggested one | 在哪台电脑上做 / On which computer |
-| 谁来做 / Who does it | the top candidate at the place's computer, tagged 推荐 / Suggested (why on hover); else the one the user last picked on this client; the pill reads **{agent} · {model} · {effort}** (D202) | every agent on every computer, one row each (D202): those that can here, best first, its one reason under it; then each that can only on another computer, **在 {computer} 上** (see below); a blocked one greyed with why. Under the chosen one, **模型 / Model** and **思考深度 / Effort** |
+| 谁来做 / Who does it | the top candidate at the place's computer, tagged 推荐 / Suggested (why on hover); else the one the user last picked on this client; the pill reads **{agent} · {model} · {effort}** (D202) — with the model step shown, **{agent}** only (the model and effort live on the step) | every agent on every computer, one row each (D202): those that can here, best first, its one reason under it; then each that can only on another computer, **在 {computer} 上** (see below); a blocked one greyed with why. Once one is chosen and the list closes, the model step stands under the pills: **模型 / Model** and **思考深度 / Effort**, each opening its list in place (D698 #289; see below) |
 | 什么时候开始 / When it starts | 现在 / Now | 现在 · 定时 · 定期 · 等条件满足 · 一直做到…, each with one line of what it means |
 
 3. **When it doesn't start now**, one line under the pills: At a time: 今天 / 明天 / 后天 and a
@@ -201,17 +203,36 @@ whose row opens macOS's own picker. Listing is confined to that computer's home 
 link are resolved first and anything outside is refused or left out; hidden folders are skipped;
 file names are never sent; at most 200 folders (**只列出了前 200 个。/ Showing the first 200.**).
 
-**Model and effort (D202).** Under the chosen agent in Who, two short rows of choices that wrap:
-**模型 / Model**, the account's own models on that computer (read from the agent itself, token-free:
+**The model step (D202, D698 #289).** Once who is chosen and its list closes, the step
+stands right under the pill row — one obvious step beside Who, not buried inside its list:
+**模型 / Model**, the agent's own models on that computer (read from the agent itself, token-free:
 OAR `listModels`; Claude Code's named models, not its pinned versions), Ducter's suggestion tagged
 **推荐**; and **思考深度 / Effort**, that model's own levels (**低 · 中 · 高 · 很高 · 最高**, Codex's
-also **极限**), its own default tagged **默认 / Default** (a model that names none starts the row
-with **默认**, which sends nothing); no row when the model takes none. Unread in 3 s (a worker away,
-an old worker): the tier table's models, no effort row. The last model and effort are remembered
-per agent on this client. The list is the agent's own, so a model it added since this Ducter was
-built is offered (D352); it is read again as soon as the agent's version changes, else every 10
-minutes. With no model picked, a task runs on the agent's own default (Codex: the person's
-`model` in `~/.codex/config.toml`, else its catalog's).
+also **极限**), its own default tagged **默认 / Default** (a model that names none starts the list
+with **默认**, which sends nothing); no effort row when the model takes none. Each is a pill
+opening its list in place; the step sits in the pills' group (their row gap) and its first pill
+starts on the pills' left edge. Once it shows, the Who pill names only the agent (its model and
+effort live on the step, and **推荐** appears once, on the model pill); with no step (no agent, or
+an agent with no model list) it keeps the summary. A long list scrolls within itself. **Auto vs. an
+explicit choice is visible:** with nothing picked the step shows the suggestion (**推荐** stays on
+the Who pill while it holds for all of it); the person's own pick is tagged **你选的 / You picked**
+— on the step's pill, its list row, and the Who pill's hover — and one quiet line **下次还用它 /
+Remembered for next time** appears whenever the current model or effort differs from the defaults:
+it is remembered per agent on this client. **Unread in 3 s** (a worker away, an old worker): the
+tier table's models, no effort row, and one quiet line **模型列表没读到，先显示 Ducter 知道的。 /
+Couldn't read the model list; showing what Ducter knows.** The list is the agent's own, so a
+model it added since this Ducter was built is offered (D352); it is read again as soon as the
+agent's version changes, else every 10 minutes. With no model picked, a task runs on the agent's
+own default (Codex: the person's `model` in `~/.codex/config.toml`, else its catalog's).
+**Never a silent substitute:** an explicit model the agent's own live list on the computer the
+task goes to doesn't have is refused with one clear line in the card's foot (`{agent} has no
+model "X" there. It offers: …`), never started on another model; when the harness itself keeps
+another model than the one asked for (Codex's readback, OAR `ModelConfirmationError`), the task
+says so in one translated line — **{agent} 没接下你选的 {asked}，用的还是 {reported}。 / {agent}
+didn't take {asked}, which you picked; it kept {reported}.** An effort the chosen model on its
+computer doesn't offer, or that can't be checked, is dropped with a line in the task
+(**这里没有「{effort}」这档思考深度，改用默认的 / Effort {effort} isn't offered here, so it uses
+the default**), never sent.
 
 **This Mac's folders (D186, D197, D272).** Choose a folder on this Mac opens macOS's folder picker. Where the window's
 Ducter runs on this Mac, the folder is the home's own. Where it runs elsewhere (a server) and this
@@ -259,7 +280,7 @@ from the same `changes`.
 | Frame | Answer | Notes |
 |---|---|---|
 | `{t:"task_new_options", place?}` | `{t:"task_new_options", places: PlaceChoice[], candidates: Candidate[], models?: AgentModels[], ducterFolders?: {device, path?, old?}[]}` | Candidates at `place` (default this machine), every agent on every computer (D202). `PlaceChoice` = place (repo, folder or none), name, usedAt, defaultBranch, branches (a worker's repo: asked of it, at most 3 s, D197), added (D186), computer (D197: only when the places span two computers), remote (D202: the origin as host/owner/repo), found (D203, D204: a project in that computer's Ducter folder; its branches only when it is the `place` asked about). `ducterFolders` (D204): each reachable computer's Ducter folder (`device` "local" for the home), or `old` for a worker too old to list, look or clone. `AgentModels` = harness, device (with two computers), from (`live` or `tiers`), models: `ModelChoice` = id, label, suggested, default, efforts, defaultEffort (read alongside, at most 3 s) |
-| `{t:"task_new", words, place?, harness?, model?, effort?, clientId?, when?}` | `{t:"task_new_result", ok, clientId, taskId, card}`; for a time or a schedule `{ok, clientId, routineId, routine}`; or `{ok:false, reason, message}` | `reason`: empty, no_agent, not_repo, offline, past, no_condition, failed. `when` (D185): `{kind:"now"}`, `{kind:"at", date, time, tz}`, `{kind:"every", every: day\|weekday\|week\|hours, days?, hours?, time, tz}`, `{kind:"when"\|"until", condition}`. A resend with the same clientId opens nothing twice. Send `harness` only when the user picked someone other than the top candidate; `model` and `effort` (D202) only when they differ from the suggestion and the model's own default, and then `harness` too. An effort the chosen model on its computer doesn't offer, or that can't be checked, is dropped with a line in the task, never sent |
+| `{t:"task_new", words, place?, harness?, model?, effort?, clientId?, when?}` | `{t:"task_new_result", ok, clientId, taskId, card}`; for a time or a schedule `{ok, clientId, routineId, routine}`; or `{ok:false, reason, message}` | `reason`: empty, no_agent, not_repo, offline, past, no_condition, failed. `when` (D185): `{kind:"now"}`, `{kind:"at", date, time, tz}`, `{kind:"every", every: day\|weekday\|week\|hours, days?, hours?, time, tz}`, `{kind:"when"\|"until", condition}`. A resend with the same clientId opens nothing twice. Send `harness` only when the user picked someone other than the top candidate; `model` and `effort` (D202) only when they differ from the suggestion and the model's own default, and then `harness` too. An effort the chosen model on its computer doesn't offer, or that can't be checked, is dropped with a line in the task, never sent. An explicit model the agent's own live list there doesn't have is refused by core with one clear line (never a substitute); a harness that keeps another model than asked (OAR's model-confirmation readback) fails the start with `note.model_refused`, one clear translated line on the task |
 | `{t:"project_add", path, device?, clientId?}` (D186, D197) | `{t:"project_add_result", ok, clientId, place: PlaceChoice}` or `{ok:false, reason: not_found\|offline\|old\|failed, message}` | A folder on the home's computer, or with `device` on that worker, read there by its `folderInfo` op (`{exists, kind, root, name, defaultBranch?, branches?}`); a folder inside a repo adds the repo. `OnHand.projects` lists the added ones |
 | `{t:"folder_browse", device?, path?, clientId?}` (D203) | `{t:"folder_browse_result", ok, clientId, device, path, home, parent?, folders: {name, path, repo?}[], more?}` or `{ok:false, reason: outside\|not_found\|offline\|old\|failed, message}` | A folder's subfolders on the home's computer, or with `device` on that worker (its `browse` op); `path` absent is that computer's home folder. Only under the home folder (D455: or the roots that computer sets, DUCTER_FOLDER_ROOTS; then `roots`), links resolved first, folders only, repos first, at most 200; D455: `folders[].remote` (a repo's origin) and `inRepo {root, name, remote?}`. Using one is `project_add` with the same `device` |
 | `{t:"project_clone", address, device?, clientId}` (D204) | `{t:"project_clone_result", ok, clientId, device?, place?: PlaceChoice, existed?}` or `{ok:false, reason: invalid\|not_found\|no_access\|network\|timeout\|offline\|old\|failed, message}` | Clones on the home's computer, or with `device` on that worker (its `clone` op), into that computer's `<Ducter folder>/projects`, then adds it (`project_add`). Up to 10 minutes there (the home waits 11). A resend with the same clientId waits for the same clone |
@@ -288,6 +309,9 @@ stat `{files, adds, dels, at}`.
 - The computer (D157, `design/where.md` §6.3): a computer part on a Where chip, shown
   only when a repo is on two computers (No folder's is built).
 - D202: Claude Code's pinned model versions (claude-opus-4-8, …) in the Model row (todo).
+- D698 (#289): a *reported* model per session on the task (what the harness says it runs
+  when it matches what was asked) — OAR carries it only to its readback, so the task shows what
+  was asked for; the one case where the harness keeps another model is the refusal line above.
 
 - Attachments on the card (todo, trigger: the first brief that needs a screenshot).
 - By project on the phone (todo).

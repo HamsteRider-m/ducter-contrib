@@ -128,6 +128,28 @@ func (a *App) noteLine(b *Block) string {
 	return a.L.T(key, name)
 }
 
+// modelRefusedLine is the one clear line for a model the harness wouldn't take
+// (D698 #289): OAR refused a session that asked for one model and would
+// have run another (codex's readback "kept model X although Y was requested").
+// The task says what was asked for and what the harness kept: never a silent
+// substitute. The line's own words are behind the error on hover.
+func (a *App) modelRefusedLine(c *ui.Context, task *store.Task, b *Block) {
+	t := a.T
+	who := harnessName(task.Harness())
+	asked := a.modelWord(task.Harness(), task.Place().Device, b.Name)
+	line := a.L.T("note.model_refused.bare", who, asked)
+	if b.Reported != "" {
+		line = a.L.T("note.model_refused", who, asked, a.modelWord(task.Harness(), task.Place().Device, b.Reported))
+	}
+	ui.Row(c).Gap(6).MinHeight(24).AlignItems(ui.Center).MinWidth(0).Children(func() {
+		a.glyph(c, 16, drawCrossSmall(t.Failed.Ink))
+		tx := uiText(c, line).FontSize(stepSize).TextColor(t.InkSoft).SingleLine().MinWidth(0).Shrink(1)
+		if b.Text != "" {
+			tx.Tooltip(b.Text)
+		}
+	})
+}
+
 // rowWords is a step's sentence and, apart, the code it names (in mono):
 // the agent's own words when its harness gave them; "没找到 nmem" for a
 // probe that found nothing; "运行 nmem doctor" for a command.

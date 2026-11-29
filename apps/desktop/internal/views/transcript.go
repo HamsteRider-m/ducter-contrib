@@ -107,6 +107,10 @@ type Block struct {
 	Name string `json:"name,omitempty"`
 	// Effort is a retuned note's (D282): the effort it now runs at.
 	Effort string `json:"effort,omitempty"`
+	// Reported is a model_refused note's (D698 #289): the model the
+	// harness kept instead of the one asked for (name). Never a silent
+	// substitute: the task says both.
+	Reported string `json:"reported,omitempty"`
 	// From and To are a compaction's sizes, before and after (D288).
 	From int `json:"from,omitempty"`
 	To   int `json:"to,omitempty"`
@@ -382,6 +386,11 @@ func noteOf(text string, raw json.RawMessage) (Block, bool) {
 		return Block{Say: "fresh"}, true
 	case truthy(r["effortDropped"]):
 		return Block{Say: "effort_dropped", Name: str(r["effortDropped"])}, true
+	case obj("modelRefused") != nil:
+		// D698 (#289): OAR refused a model the harness would have replaced
+		// silently (codex's readback). Name = asked, Reported = what it has.
+		mr := obj("modelRefused")
+		return Block{Say: "model_refused", Bad: true, Name: str(mr["asked"]), Reported: str(mr["reported"])}, true
 	case obj("browser") != nil && truthy(obj("browser")["guard"]):
 		return Block{Say: "guard"}, true
 	case obj("browser") != nil && obj("browser")["driver"] == "cua":

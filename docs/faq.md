@@ -163,14 +163,20 @@ Yes. Press **⌘N** in the Mac app, or **New task** at the top of **Tasks** (on 
 **＋**). Write what to do first; it gets your words as you wrote them. Under the words, one row
 says where it works (a folder, and for a repo the branch it starts from, or **No folder**), who
 does it (the one marked **Suggested** is already picked, and the one you pick is remembered for
-next time) and when it starts. Tap any of them to change it. Under the AI agent you pick, choose
-its **Model** and its **Effort** (how hard it thinks: **Low** to **Max**, as that model offers);
-the ones it starts with are the suggested model and the model's own default, and your last choice
-for that agent is remembered. Every AI agent you have is in the list, on whichever computer it is:
-one on another computer says so (*on MacBook*), and picking it moves the task to that computer,
-to the same project there, or asks you to pick a folder there. **⌘⏎** starts it; **⇧⌘⏎** starts
-it and keeps the card open for the next one, so you can start several in a row. Ducter tells
-you the result when it's done, like any other task.
+next time) and when it starts. Tap any of them to change it. Once you pick who, **Model** and
+**Effort** stand right under it as their own step: tap **Model** for that agent's own list on
+that computer (each model named so you can tell them apart, the suggestion marked **Suggested**,
+the agent's own default **Default**), tap **Effort** for how hard it thinks (**Low** to **Max**,
+as that model offers). A model or effort you pick is marked **You picked** and the step says
+**Remembered for next time**; back to the defaults, and nothing extra is sent — the agent's own
+default runs it. If the model list can't be read right now, the step says so and shows what
+Ducter already knows instead. Every AI agent you have is in the list, on whichever computer it
+is: one on another computer says so (*on MacBook*), and picking it moves the task to that
+computer, to the same project there, or asks you to pick a folder there. **⌘⏎** starts it; **⇧⌘⏎**
+starts it and keeps the card open for the next one, so you can start several in a row. Ducter
+tells you the result when it's done, like any other task. A model you picked that the agent no
+longer has is refused in one line and never replaced behind your back; the opened task shows who
+and which model are doing it.
 
 **When it starts** is **Now** unless you pick **At a time** (today, tomorrow or the day after,
 at the time you type), **On a schedule** (every day, weekdays, one day a week, or every few

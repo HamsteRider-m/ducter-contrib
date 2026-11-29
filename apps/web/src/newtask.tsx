@@ -84,35 +84,97 @@ const whoLabel = (c: Candidate) => A.ntWhoLabel(c);
 const whoParts = (c: Candidate) => A.ntWhoParts(c);
 
 /**
- * D202: under the chosen agent, its 模型 / Model row (its own models, Ducter's suggestion tagged
- * 推荐) and 思考深度 / Effort row (that model's levels, its own default tagged 默认; none when the
- * model takes none). One short row each; a choice is remembered for this agent on this client.
+ * D698 (#289): the model step. Once who is chosen, 模型 / Model (and 思考深度 / Effort where
+ * the model takes levels) stand as one obvious step right under Who, not buried inside its list:
+ * each is a pill that opens its list in place. The step says plainly when the list couldn't be
+ * read (Ducter's tier table then stands in, no effort), and whether the pick is automatic
+ * (推荐 / Suggested) or the person's own (你选的 / You picked), and that it is remembered for the
+ * next time. A choice is remembered for this agent on this client (D202).
  */
-function Tune({ c }: { c: Candidate }) {
+function TuneStep({ c }: { c: Candidate }) {
   const tu = A.ntTune(c);
   if (!tu.models.length) return null;
-  const chip = (key: string, on: boolean, label: string, pick: () => void, tag?: "suggested" | "default") => (
-    <Choice key={key} label={label} on={on} onClick={pick}>
-      {label}
-      {tag === "suggested" && <Suggested />}
-      {tag === "default" && <small class="nt-dflt">{t("newtask.effort.default")}</small>}
-    </Choice>
-  );
+  const nt = A.nt;
+  const picked = () => ((nt.list = nt.list === "model" ? "" : "model"), (nt.branchOpen = nt.computerOpen = false), A.changed());
+  const pickedEffort = () => ((nt.list = nt.list === "effort" ? "" : "effort"), (nt.branchOpen = nt.computerOpen = false), A.changed());
+  const { model, effort } = A.ntSendTune(c);
+  const explicit = !!model || !!effort;
+  // D698 (#289): 推荐 appears once — on the model pill while it is the suggestion; a list row
+  // marks the suggestion only when the person has picked another model.
+  const modelTag = (m: { id: string; suggested?: boolean; default?: boolean }) =>
+    m.id === tu.model?.id && model && m.id !== tu.suggested?.id ? (
+      <small class="nt-pick">{t("newtask.model.picked")}</small>
+    ) : m.suggested && m.id !== tu.model?.id ? (
+      <Suggested />
+    ) : m.default && m.id !== tu.model?.id ? (
+      <small class="nt-dflt">{t("newtask.model.default")}</small>
+    ) : null;
+  const value = tu.model?.label ?? tu.models[0]!.label;
+  const effortValue = tu.effort ? effortWord(A.L, tu.effort) : t("newtask.effort.default");
   return (
-    <div class="nt-tune">
-      <div class="nt-chips">
-        <small>{t("newtask.model")}</small>
-        <div class="nt-chip-row" role="radiogroup" aria-label={t("newtask.model")}>
-          {tu.models.map((m) => chip(m.id, m.id === tu.model?.id, m.label, () => A.pickTune(c, "model", m.id), m.suggested ? "suggested" : undefined))}
-        </div>
+    <div class="nt-tune-step">
+      <div class="nt-tune-pills">
+        <Pill label={spoken(A.L, t("newtask.model"), value)} about={t("newtask.model")} open={nt.list === "model"} onClick={picked}>
+          <small class="pill-fact">{t("newtask.model")}</small>
+          <b>{value}</b>
+          {/* D698 (#289): 推荐 appears once, here; an explicit pick says 你选的. */}
+          {!model && tu.suggested && tu.model?.id === tu.suggested.id ? <Suggested /> : null}
+          {!!model && tu.model && <small class="nt-pick">{t("newtask.model.picked")}</small>}
+        </Pill>
+        {tu.efforts.length > 0 && (
+          <Pill label={spoken(A.L, t("newtask.effort"), effortValue)} about={t("newtask.effort")} open={nt.list === "effort"} onClick={pickedEffort}>
+            <small class="pill-fact">{t("newtask.effort")}</small>
+            <b>{effortValue}</b>
+            {effort && tu.model?.defaultEffort !== effort ? (
+              <small class="nt-pick">{t("newtask.model.picked")}</small>
+            ) : effort && tu.model?.defaultEffort === effort ? (
+              <small class="nt-dflt">{t("newtask.effort.default")}</small>
+            ) : null}
+          </Pill>
+        )}
+        {explicit && (
+          <span class="nt-kept small sub" role="status">
+            {t("newtask.tune.kept")}
+          </span>
+        )}
       </div>
-      {tu.efforts.length > 0 && (
-        <div class="nt-chips">
+      {!tu.live && <div class="nt-empty small sub">{t("newtask.model.unread")}</div>}
+      {nt.list === "model" && (
+        <div class="nt-list" role="radiogroup" aria-label={t("newtask.model")}>
+          <small>{t("newtask.model")}</small>
+          {tu.models.map((m) => (
+            <MenuRow key={m.id} label={m.label} on={m.id === tu.model?.id} onClick={() => ((nt.list = ""), A.pickTune(c, "model", m.id))}>
+              <span class="mr-t">
+                <b>{m.label}</b>
+              </span>
+              {modelTag(m)}
+            </MenuRow>
+          ))}
+        </div>
+      )}
+      {nt.list === "effort" && (
+        <div class="nt-list" role="radiogroup" aria-label={t("newtask.effort")}>
           <small>{t("newtask.effort")}</small>
-          <div class="nt-chip-row" role="radiogroup" aria-label={t("newtask.effort")}>
-            {!tu.model?.defaultEffort && chip("default", !tu.effort, t("newtask.effort.default"), () => A.pickTune(c, "effort", "default"))}
-            {tu.efforts.map((e) => chip(e, e === tu.effort, effortWord(A.L, e), () => A.pickTune(c, "effort", e === tu.model?.defaultEffort ? "default" : e), e === tu.model?.defaultEffort ? "default" : undefined))}
-          </div>
+          {!tu.model?.defaultEffort && (
+            <MenuRow key="default" label={t("newtask.effort.default")} on={!tu.effort} onClick={() => ((nt.list = ""), A.pickTune(c, "effort", "default"))}>
+              <span class="mr-t">
+                <b>{t("newtask.effort.default")}</b>
+              </span>
+            </MenuRow>
+          )}
+          {tu.efforts.map((e) => (
+            <MenuRow
+              key={e}
+              label={effortWord(A.L, e)}
+              on={e === tu.effort}
+              onClick={() => ((nt.list = ""), A.pickTune(c, "effort", e === tu.model?.defaultEffort ? "default" : e))}
+            >
+              <span class="mr-t">
+                <b>{effortWord(A.L, e)}</b>
+              </span>
+              {e === tu.model?.defaultEffort && <small class="nt-dflt">{t("newtask.effort.default")}</small>}
+            </MenuRow>
+          ))}
         </div>
       )}
     </div>
@@ -155,6 +217,11 @@ export function NewTaskSheet() {
   const placeName = (p = chosen) => (p.place.kind === "repo" || p.place.kind === "folder" ? p.name || (p.place.kind === "repo" ? p.place.repoPath : p.place.path).split("/").pop() : t("newtask.nowhere"));
   const branch = chosen.place.kind === "repo" ? nt.branch || chosen.defaultBranch || "" : "";
   const { c: who, picked } = A.chosenCandidate();
+  // D698 (#289): once the model step is there, the Who pill names only the agent: the model and
+  // effort live on the step, so 推荐 appears once, on the model pill. Without a step (no agent, or
+  // one with no model list) the pill keeps its summary.
+  const stepShown = !!who && !!A.ntTune(who).models.length;
+  const whoFacts = who ? (stepShown ? whoParts(who).slice(0, 1) : whoParts(who)) : [];
   // D157: the computer of No folder, only when the choice is real.
   const { list: whoList, elsewhere } = A.ntCands();
   const multi = (opts?.candidates ?? []).some((c) => c.device) && manyComputers();
@@ -227,6 +294,7 @@ export function NewTaskSheet() {
           <AddPictures where="new" />
         </div>
       </div>
+      <div class="nt-steps">
       <div class="nt-pills">
         <Pill label={placeName() ?? ""} about={t("newtask.where")} open={nt.list === "place"} onClick={() => A.togglePlaces()}>
           <Folder />
@@ -252,22 +320,25 @@ export function NewTaskSheet() {
             <b>{t("newtask.pickwho")}</b>
           </Pill>
         ) : (
-          <Pill label={whoLabel(who)} about={t("newtask.who")} open={nt.list === "who"} onClick={() => toggle("who")}>
-            <b>{whoParts(who)[0]}</b>
-            {whoParts(who)
+          <Pill label={spoken(A.L, ...whoFacts)} about={t("newtask.who")} open={nt.list === "who"} onClick={() => toggle("who")}>
+            <b>{whoFacts[0]}</b>
+            {whoFacts
               .slice(1)
               .map((p) => (
                 <span key={p} class="pill-fact">
                   {p}
                 </span>
               ))}
-            {!picked && !A.ntSendTune(who).model && !A.ntSendTune(who).effort && <Suggested />}
+            {!stepShown && !picked && !A.ntSendTune(who).model && !A.ntSendTune(who).effort && <Suggested />}
           </Pill>
         )}
         <Pill label={whenLabel()} about={t("newtask.when")} open={nt.list === "when"} onClick={() => toggle("when")}>
           <Clock />
           <b>{whenLabel()}</b>
         </Pill>
+      </div>
+      {/* D698 (#289): once who is chosen, the model step stands right under Who. */}
+      {who && nt.list !== "who" && <TuneStep c={who} />}
       </div>
       {nt.list === "place" && (
         <div class="nt-list" role="radiogroup" aria-label={t("newtask.where")}>
@@ -374,7 +445,6 @@ export function NewTaskSheet() {
                     {line && <small>{line}</small>}
                   </span>
                 </MenuRow>
-                {on && <Tune c={c} />}
               </div>
             );
           })}

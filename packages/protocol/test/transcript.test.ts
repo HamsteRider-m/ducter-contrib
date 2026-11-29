@@ -122,3 +122,16 @@ test("a round's fresh session is silent; a refused resume is said", () => {
   expect(noteOf("a fresh session for this round", { fresh: "round" })).toBeUndefined();
   expect(noteOf("could not resume the session (gone)", { fresh: "resume_rejected" })).toEqual({ say: "fresh" });
 });
+
+// D698 (#289): OAR refused a session that asked for one model and would have run another
+// (codex's readback, ModelConfirmationError). Never a silent substitute: one clear note names
+// what was asked for and what the harness kept.
+test("a model the harness kept instead of the one asked for is one clear note", () => {
+  const n = noteOf("failed to start: codex thread/start kept model gpt-6.2-sol although gpt-6.2-astra was requested", {
+    cant: { why: "agent" },
+    modelRefused: { asked: "gpt-6.2-astra", reported: "gpt-6.2-sol" },
+  });
+  expect(n).toMatchObject({ say: "model_refused", bad: true, name: "gpt-6.2-astra", reported: "gpt-6.2-sol" });
+  // Without a reported model the note still names what was asked for.
+  expect(noteOf("failed to start: codex refused model gpt-6.2-sol", { modelRefused: { asked: "gpt-6.2-sol" } })).toMatchObject({ say: "model_refused", bad: true, name: "gpt-6.2-sol" });
+});
