@@ -735,7 +735,7 @@ function changesLabel(task: Task, changed: EvidenceRef[]): string {
 /** How the task knows, as one quiet line that wraps: a drawn ✓ (× for a task that didn't work)
  *  and plain words per check, the changes as "2 files changed ›", and, withTitle, the task's
  *  title as a link at its end. */
-function ProofLine({ task, evs, withTitle, max = 4 }: { task: Task; evs: EvidenceRef[]; withTitle?: boolean; max?: number }) {
+export function ProofLine({ task, evs, withTitle, max = 4 }: { task: Task; evs: EvidenceRef[]; withTitle?: boolean; max?: number }) {
   const list = sortEvidence(latestByLabel(evs));
   const failed = attention(task) === "failed";
   // The changes are one item, "2 files changed ›" (D73): commits and changed files fold into it.
@@ -847,6 +847,16 @@ export function outcomeActions(task: Task): { pr?: string; merge: boolean; draft
   if (!canIntegrate(task)) return { merge: false, draft: false };
   const pr = taskPr(task);
   return { pr, merge: true, draft: !pr && !noRemote(task) };
+}
+
+/** D685 (9): one PR control per outcome. When the outcome offers a PR action (看 PR / 看草稿 PR,
+ *  or the merge beside them), that action is the one place its PR stands: a URL evidence for the
+ *  same PR is not drawn again as a bare link in the proof line above it. Without a PR action the
+ *  bare link stays — it is all the outcome offers. */
+export function outcomeProof(task: Task, evs: EvidenceRef[]): EvidenceRef[] {
+  const pr = outcomeActions(task).pr;
+  if (!pr) return evs;
+  return evs.filter((ev) => !(/^https?:/.test(ev.ref) && ev.ref === pr));
 }
 
 export function ResultActions({ task, inTask }: { task: Task; inTask?: boolean }) {
@@ -3101,7 +3111,9 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
           <div class="outcome">
             {lede && <div class="said">{lede}</div>}
             {r?.media?.length ? <MediaBlock media={r.media} side="task" ctx={{ kind: "task", taskId: id }} /> : null}
-            <ProofLine task={task} evs={resultEvidence(task)} />
+            {/* D685 (9): the PR the outcome's actions offer is the one place it stands; the proof
+                line above them does not repeat it as a bare link (outcomeProof). */}
+            <ProofLine task={task} evs={outcomeProof(task, resultEvidence(task))} />
             <SentLine task={task} />
             {a === "failed" && cantOf(task) ? (
               <CantStartView taskId={task.id} about={safe(title(task))} c={cantOf(task)!} />

@@ -316,7 +316,9 @@ Your rules** with **删除 / Remove**. No rule editor.
 What the window writes is what the user reads when they open the task, in one column:
 - the latest **report** is said once, at the top: a finished task's report is its outcome
   (with its evidence as a line of proof and what went out), an unfinished one's is the line
-  of where it stands. Earlier reports stay in What it did as "Told {name}" lines;
+  of where it stands. Its PR is one control: when the outcome's actions offer it (看 PR / 看草稿 PR,
+  or the merge beside them), the proof line does not repeat the same PR as a bare link; with no PR
+  action the bare link stays (D685 (9)). Earlier reports stay in What it did as "Told {name}" lines;
 - the **transcript** is a conversation with the window, turn by turn (D210, after D152): a turn
   opens with what was said to it (the brief, the user's words, the partner's) and holds its
   answer in order (`turnsOf(blocksOf(…))`, `packages/protocol/src/transcript.ts`): its own words,
