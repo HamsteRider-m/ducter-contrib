@@ -334,8 +334,9 @@ export const detailIn = (out: string, err: string): string => {
 export function personalSpace(setup: any, local = false): { id: string; label: string } | undefined {
   const list = (Array.isArray(setup?.candidates) ? setup.candidates : []).filter((c: any) => c && typeof c.id === "string" && c.id);
   const personal = list.filter((c: any) => c.kind === "personal");
+  const writeDefault = personal.length > 1 ? personal.filter((c: any) => c.write_default === true) : [];
   // D269: Mem on this computer (the app, a Vault) may hold one place of another kind: that one.
-  const pick = personal.length === 1 ? personal : local && list.length === 1 ? list : [];
+  const pick = personal.length === 1 ? personal : writeDefault.length === 1 ? writeDefault : local && list.length === 1 ? list : [];
   if (pick.length !== 1) return undefined;
   const c = pick[0];
   return { id: c.id, label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : "Only me" };
@@ -413,7 +414,18 @@ export function memClosedIn(text: string): boolean {
   return /(connection refused|tcp connect error|error sending request|couldn'?t connect|failed to connect)/i.test(text) && /(127\.0\.0\.1|localhost|\[::1\])/i.test(text);
 }
 
-export const whereOf = (backend: string): "cloud" | "local" | "server" => (backend === "cloud" ? "cloud" : backend === "local" ? "local" : "server");
+const LOOPBACK_API_URL = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(\/|$)/i;
+
+export const whereOf = (backend: string, info?: { mode?: string; apiUrl?: string }): "cloud" | "local" | "server" => {
+  if (backend === "cloud") return "cloud";
+  if (backend === "local") {
+    const url = info?.apiUrl?.trim();
+    if (url && !LOOPBACK_API_URL.test(url)) return "server";
+    if (info?.mode === "remote") return "server";
+    return "local";
+  }
+  return "server";
+};
 
 export interface BridgeLink extends BridgeLinkApi {
   /** The row for Settings › 伙伴; undefined when memory is off (nothing shows). */
@@ -590,7 +602,7 @@ export function createBridgeLink(opts: {
   const pinned = () => env.DUCTER_BRIDGE === "1" && !!env.DUCTER_BRIDGE_CONTEXT?.trim();
   const agentNow = () => opts.identity() ?? opts.fallbackIdentity?.() ?? "ducter";
 
-  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; space?: { id: string; label: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[] };
+  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[] };
   let probe: Probe | undefined;
   let probeAt = 0; // when "no nmem here" was last seen (probe stays undefined)
   let probing: Promise<Probe | undefined> | undefined;
@@ -620,6 +632,9 @@ export function createBridgeLink(opts: {
       const closed = !sj && !!st && st.code !== 0 && memClosedIn(`${st.err}\n${st.out}`);
       if (closed) return (probe = { at: now(), version: shortVersion, supported, signedIn: false, closed });
       const backend = typeof sj?.backend === "string" ? sj.backend : undefined;
+      const mode = typeof sj?.mode === "string" ? sj.mode : undefined;
+      const apiUrl = typeof sj?.api_url === "string" ? sj.api_url : typeof sj?.apiUrl === "string" ? sj.apiUrl : undefined;
+      const whereKind = backend ? whereOf(backend, { mode, apiUrl }) : undefined;
       // Mem's own word that a newer nmem is out (`status`.update; its command is only a hint).
       const updateAvailable = sj?.update?.update_available === true;
       // D257: the newer version's number, when Mem names it (said beside 有新版本 / New version).
@@ -636,7 +651,7 @@ export function createBridgeLink(opts: {
       const r = read();
       const where = r ? { space: r.spaceId, agent: r.agentId } : space ? { space: space.id, agent: agentNow() } : undefined;
       const conns = signedIn && where ? await listConns(where.space, where.agent, shortVersion) : undefined;
-      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(space ? { space } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
+      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(whereKind ? { where: whereKind } : {}), ...(space ? { space } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
     })().finally(() => (probing = undefined));
     return probing;
   }
@@ -932,7 +947,7 @@ export function createBridgeLink(opts: {
     // D257: on every working state, the home's Mem version and Mem's own word that a newer one is
     // out (newer: its number, "" when Mem didn't name it), so Settings › 记忆 says so even for a
     // copy Ducter can't update (the Nowledge Mem app's).
-    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.backend ? { where: whereOf(q.backend) } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
+    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : q.backend ? { where: whereOf(q.backend) } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
     const extras = async (): Promise<Partial<BridgeView>> => {
       if (!p) return {};
       if (memDone && now() - memDone.at < DONE_SHOWN_MS) return { ...said(p), done: memDone.kind };
@@ -967,7 +982,7 @@ export function createBridgeLink(opts: {
     }
     if (!p.signedIn) return { state: "sign_in", identity: agent, home, version: p.version, ...(memDone && now() - memDone.at < DONE_SHOWN_MS ? { done: memDone.kind } : {}), ...(signIn ? { signIn } : {}), ...(signInDetail ? { detail: signInDetail } : {}) };
     // D269: only when Mem on this computer offers no place to connect in does the row say so.
-    if (p.backend === "local" && !p.space) return { state: "local_mem", identity: agent, home, ...(await extras()) };
+    if ((p.where ?? (p.backend ? whereOf(p.backend) : undefined)) === "local" && !p.space) return { state: "local_mem", identity: agent, home, ...(await extras()) };
     if (outcome) return { ...outcome, ...base };
     if (!p.space) return { state: "no_space", identity: agent, ...(await extras()) };
     // D324: another home answers this partner's mailbox now: say where, never connect beside it.

@@ -71,6 +71,9 @@ describe("the steps, from the facts", () => {
     expect(memory.steps.map((s) => s.id)).toEqual(["nmem", "signin", "name"]);
     // Mem on this computer offers no place for agents: the table's 再试一次 on Agent messaging.
     expect(next(memSetup(mem(), b({ state: "local_mem", space: undefined }), { ...O, mailbox: true }))).toMatchObject({ id: "space", act: "connect", label: "bridge.retry" });
+    // #277: self-hosted remote server keeps where="server" in Step 2 even when Space is unresolved.
+    const remoteServer = memSetup(mem(), b({ state: "no_space", where: "server", space: undefined }), { ...O, mailbox: true });
+    expect(remoteServer.steps[1]).toMatchObject({ id: "signin", look: "done", line: { key: "mem.app.kept.server" } });
   });
 
   test("ready: Memory is all done, one calm line naming the home; each done step says its fact", () => {

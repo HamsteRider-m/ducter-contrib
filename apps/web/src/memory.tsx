@@ -498,8 +498,8 @@ function MemTools() {
 function memWhere(b: BridgeView | undefined): string {
   const home = homeOf(b);
   if (b?.where === "cloud") return t("mem.app.kept.cloud");
-  if (b?.where === "local" || b?.state === "local_mem") return t("mem.app.kept.local", home);
   if (b?.where === "server") return t("mem.app.kept.server");
+  if (b?.where === "local" || b?.state === "local_mem") return t("mem.app.kept.local", home);
   return home ? t("mem.app.where", home) : "";
 }
 

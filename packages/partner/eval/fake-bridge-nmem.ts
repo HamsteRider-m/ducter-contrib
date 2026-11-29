@@ -158,7 +158,10 @@ if (argv[0] === "status") {
     console.log(JSON.stringify({ status: "error", error: "unreachable", api_url: "http://127.0.0.1:14242" }));
     process.exit(1);
   }
-  out({ status: "healthy", cli_version: VERSION, mode: "remote", backend: process.env.NMEM_FAKE_BACKEND ?? "cloud" });
+  const backend = process.env.NMEM_FAKE_BACKEND ?? "cloud";
+  const mode = process.env.NMEM_FAKE_MODE ?? (backend === "local" ? "local" : "remote");
+  const apiUrl = process.env.NMEM_FAKE_API_URL;
+  out({ status: "healthy", cli_version: VERSION, mode, backend, ...(apiUrl ? { api_url: apiUrl } : {}) });
   process.exit(0);
 }
 if (argv[0] === "connect") {
@@ -419,7 +422,7 @@ if (verb === "setup" && !ctx) {
   const which = process.env.NMEM_FAKE_SPACES;
   // D269: Mem on this computer: NMEM_FAKE_LOCAL_BRIDGE=off answers it doesn't connect agents; else
   // its one place (the app's or a Vault's), of its own kind.
-  if (process.env.NMEM_FAKE_BACKEND === "local") {
+  if (process.env.NMEM_FAKE_BACKEND === "local" && !which) {
     if (process.env.NMEM_FAKE_LOCAL_BRIDGE === "off") fail("bridge_unavailable", "Bridge isn't available on this Mem.");
     out({ state: "selection_needed", detail: "Choose the exact Space for Bridge.", candidates: [{ id: SPACE.id, label: "My vault", kind: "local", readers: 1, write_default: true }] });
     process.exit(0);
