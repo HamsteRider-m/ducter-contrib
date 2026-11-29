@@ -545,5 +545,24 @@ export function fileLinkPath(href: unknown): string | undefined {
   return s;
 }
 
+/**
+ * Does `path` name `folder` or a file inside it? A link arrives as its author wrote it
+ * (`C:\\Users\\u\\project\\a.md`) or through `file:///C:/...`, which `fileLinkPath` turns into
+ * `C:/Users/...`, while the home records a task's folder with its own separators. Comparing the
+ * raw strings called a Windows folder task's own files "outside" (#283). Both separators agree,
+ * and a drive path compares case-insensitively as Windows does. Ordinary Unix paths stay
+ * case-sensitive.
+ */
+export function pathUnder(path: string, folder: string): boolean {
+  const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "");
+  const f = norm(folder);
+  if (!f) return false;
+  const p = norm(path);
+  const drive = /^[A-Za-z]:/.test(f);
+  const left = drive ? p.toLowerCase() : p;
+  const right = drive ? f.toLowerCase() : f;
+  return left === right || left.startsWith(`${right}/`);
+}
+
 /** The name a linked file goes by before the home answers (its last path segment, either separator). */
 export const fileLinkName = (path: string): string => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path;
