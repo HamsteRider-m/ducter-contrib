@@ -536,7 +536,7 @@ line.
 - [x] **What a task was told from memory** (`<what_i_know>` in its first turn, D393) shown on the opened task, quietly,
   with each note's source. Done (D617): the runner records `recalled` on the task's stream, and the opened
   task shows **带进来 n 条记忆 / Brought n memories** under the brief, unfolding to the titles, each opening
-  Settings › 记忆 on it, with **这条不对 / This is wrong** asking the partner to correct it.
+  Settings › 记忆 on it, with **修正这条记忆 / Correct this memory** asking the partner to correct it.
 - [x] **「你都记得我些什么？」's answer leads to the whole list**: one quiet line to Settings › Memory under it, set by a
   mark the partner adds. Done (D689): `[[memory]]` in `persona.ts` and the known block, `memory_listed` on the
   protocol, the quiet line on web and Mac, evals `mem-list-zh/en` (2/2 on haiku, `--only`), shots `.shots/memlist/`.
@@ -544,7 +544,7 @@ line.
   beside it. Done (D689): while the setup is not done the plugin's update is no need at the head or on Overview;
   its row waits under the sign-in in the setup group, on web and Mac (`setNeeds`, `memFirst`/`memPluginRows`),
   with the before/after in `.shots/memlist/`.
-- [ ] **Mem hears that a recall was wrong** (D652): 改, 忘掉 and 这条不对 record the intent in the Log
+- [ ] **Mem hears that a recall was wrong** (D652): 改, 忘掉 and 修正这条记忆 record the intent in the Log
   (`memory_feedback`) and send it to Mem only when its nmem has a feedback verb. Trigger: **nmem gains
   `m feedback`**. Then read that verb's own `--help` and correct `createNmemClient.feedback`'s argv before
   trusting it (today's shape is borrowed from Mem's MCP `memory_feedback` and unverified); replay the Log's

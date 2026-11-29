@@ -72,7 +72,7 @@ describe("a correction that sticks", () => {
     }
   });
 
-  test("这条不对 carries the memory's id on the message (the person's tap, not the model's word)", async () => {
+  test("修正这条记忆 carries the memory's id on the message (the person's tap, not the model's word)", async () => {
     const { A } = await import("../src/app.ts");
     const { Store } = await import("../src/store.ts");
     A.L = strings("zh");

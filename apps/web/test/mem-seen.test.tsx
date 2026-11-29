@@ -1,6 +1,6 @@
 // D617 (D590's leftover): the opened task shows what memory brought into its first turn,
 // under 「你交给它的事」: one muted line that unfolds into the memories' titles, each opens
-// Settings › 记忆 on it, and 这条不对 asks the partner to correct it by naming the memory's id.
+// Settings › 记忆 on it, and 修正这条记忆 asks the partner to correct it by naming the memory's id.
 // Nothing shows when nothing was brought in. The Mac draws the same (mem_seen_test.go).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { ClientFrame, LogEvent, ServerFrame } from "@ducter/protocol";
@@ -293,22 +293,22 @@ describe("what memory brought into the task", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(text(root)).toContain("测试统一用假时钟");
     expect(text(root)).toContain("Weekly report goes to the product group");
-    expect(button(root, "这条不对")).toBeDefined();
+    expect(button(root, "修正这条记忆")).toBeDefined();
     done();
   });
 
-  test("nothing brought in: no line, and no This is wrong", async () => {
+  test("nothing brought in: no line, and no Correct this memory", async () => {
     const { root, done } = await draw(false);
     expect(button(root, "带进来")).toBeUndefined();
-    expect(text(root)).not.toContain("这条不对");
+    expect(text(root)).not.toContain("修正这条记忆");
     done();
   });
 
-  test("这条不对 sends the partner a message naming the memory's id", async () => {
+  test("修正这条记忆 sends the partner a message naming the memory's id", async () => {
     const { root, sent, done } = await draw();
     button(root, "带进来 2 条记忆")!.dispatchEvent({ type: "Click" });
     await new Promise((r) => setTimeout(r, 0));
-    button(root, "这条不对")!.dispatchEvent({ type: "Click" });
+    button(root, "修正这条记忆")!.dispatchEvent({ type: "Click" });
     await new Promise((r) => setTimeout(r, 0));
     const send = sent.find((f) => f.t === "send") as Extract<ClientFrame, { t: "send" }> | undefined;
     expect(send).toBeDefined();

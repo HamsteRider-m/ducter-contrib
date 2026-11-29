@@ -1,5 +1,5 @@
 // D617: the recalled line under the brief fits at 390 (a phone) and 1150 (a laptop): the
-// one muted line, the unfolded list, a long memory title and 这条不对 all stay inside the column,
+// one muted line, the unfolded list, a long memory title and 修正这条记忆 all stay inside the column,
 // and nothing scrolls sideways. Rendered under the real app.css in headless Chrome; the Mac has
 // the same check at 1150 (mem_seen_test.go).
 import { expect, test } from "bun:test";
@@ -36,7 +36,7 @@ const TITLE = (s: string) => `<span class="lbl">${s}</span>`;
 const chev = `<svg class="chev-g btn-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const row = (title: string) =>
   `<div class="recalled-row"><button class="tlink recalled-title" type="button">${title}${chev}</button>` +
-  `<button class="btn text sm recalled-wrong" type="button"><span class="lbl">这条不对</span></button></div>`;
+  `<button class="btn text sm recalled-wrong" type="button"><span class="lbl">修正这条记忆</span></button></div>`;
 
 const page = (w: number) =>
   `<div class="recalled-page" data-width="${w}" style="width:${w}px">` +

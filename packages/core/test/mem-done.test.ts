@@ -45,7 +45,7 @@ async function client(url: string) {
 
 const about = () => [{ id: "codex-1", title: "Deploy on Fridays is fine", kind: "preference" as const, by: "tool" as const, from: "Codex" }];
 
-test("a 这条不对 message carries its memory id to the Log for the partner", async () => {
+test("a 修正这条记忆 message carries its memory id to the Log for the partner", async () => {
   const { core } = boot();
   const c = await client(core.url);
   c.send({ t: "send", text: "「x」这条记忆不对（codex-1），帮我改正。", clientId: "c-correct", corrects: "codex-1" });
