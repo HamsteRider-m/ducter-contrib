@@ -1080,6 +1080,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     const operation = str(j?.operation) ?? str(j?.operation_id) ?? (j?.kind === "sent" ? str(j?.result?.request_id) : undefined);
     return { ok: true, ...(id ? { messageId: id } : {}), ...(operation ? { operation } : {}) };
   };
+  const retainLocalUnknown = (result: BridgeResult<{ messageId?: string; operation?: string }>, requestId: string): BridgeResult<{ messageId?: string; operation?: string }> =>
+    !result.ok && result.reason === "unavailable" && !result.operation ? { ...result, operation: requestId } : result;
   /**
    * The inboxes to read: each place's own, or (wide) the home's one inbox for every Space: D400, the
    * plain `inbox` on an identity-inbox nmem (0.10.121), else `inbox --all-spaces`.
@@ -1390,7 +1392,10 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       await inboxShape();
       if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      if (localNow) return sent(await write(["reply", "--request-id", randomUUID(), "--body-file", "-", messageId], text, ctxFor(space)));
+      if (localNow) {
+        const requestId = randomUUID();
+        return retainLocalUnknown(sent(await write(["reply", "--request-id", requestId, "--body-file", "-", messageId], text, ctxFor(space))), requestId);
+      }
       // Body through stdin (--body-file -): text starting with "-" can't parse as a flag.
       // D400: Mem's own reply argv when the inbox gave one (it keeps the original's Context and Space).
       // D418: the one kept in the Log with the message first (this run's map is empty after a restart);
@@ -1456,7 +1461,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       await inboxShape();
       if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      return sent(await write(["send", "--to", contact, ...(localNow ? ["--request-id", randomUUID()] : []), "--body-file", "-"], text, ctxFor(space)));
+      const requestId = localNow ? randomUUID() : undefined;
+      const result = sent(await write(["send", "--to", contact, ...(requestId ? ["--request-id", requestId] : []), "--body-file", "-"], text, ctxFor(space)));
+      return requestId ? retainLocalUnknown(result, requestId) : result;
     },
     // Recovery of an unknown outcome (D106): read-only, then resume the same original.
     async outbox(spaces) {
