@@ -17,9 +17,10 @@ import { ASK_KIND_GLYPHS, ASK_KIND_STROKE } from "@ducter/protocol/src/ask-kind.
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
 /** One clay button family (D76): primary first in a row, on the left (D533), at most one per group. chev: a text button
- *  that opens something in place ends in a drawn chevron, turned down while open (never a font's
+ *  that goes somewhere ends in a right chevron, turned down while open; menu: a menu opener points down at every
+ *  width (it opens in place, D421), never a font's
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
-export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; busy?: boolean; fill?: boolean }) {
+export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; chev?: boolean; menu?: boolean; busy?: boolean; fill?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
   // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
   // an install's short clay fill instead of the spinner: the accent rises across the button
@@ -37,7 +38,7 @@ export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size
       {p.busy && !p.fill && <span class="spin sm" aria-hidden="true" />}
       {p.busy && p.fill && <span class="btn-fill" aria-hidden="true" />}
       <span class="lbl">{p.label}</span>
-      {p.chev && <Chev cls="btn-chev" />}
+      {(p.chev || p.menu) && <Chev cls={`btn-chev${p.menu ? " down" : ""}`} />}
     </button>
   );
 }
@@ -1317,7 +1318,7 @@ export function AskText({ text }: { text: string }) {
 /** D676: how long a finger rests on a row before it picks it (no hover on a phone). */
 export const HOLD_MS = 450;
 
-export function TableRow(p: { at: boolean; selected: boolean; label: string; row?: string; class?: string; onOpen: () => void; onPick?: (e: MouseEvent) => boolean; onHold?: () => void; children: ComponentChildren }) {
+export function TableRow(p: { at: boolean; selected: boolean; label: string; row?: string; class?: string; onOpen: () => void; onPick?: (e: MouseEvent) => boolean; onHold?: () => void; onMenu?: (x: number, y: number) => void; children: ComponentChildren }) {
   // D676 (research/247 §5.4): a finger held on a row picks it, as ⌘-click does with a mouse;
   // the click that follows the hold is the hold's, never an open. A move cancels it (a scroll).
   const hold = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false });
@@ -1345,7 +1346,16 @@ export function TableRow(p: { at: boolean; selected: boolean; label: string; row
       onPointerMove={p.onHold ? (e) => Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8 && stop() : undefined}
       onPointerUp={p.onHold ? stop : undefined}
       onPointerCancel={p.onHold ? stop : undefined}
-      onContextMenu={p.onHold ? (e) => hold.current.fired && e.preventDefault() : undefined}
+      onContextMenu={
+        (e) => {
+          if (p.onMenu) {
+            e.preventDefault();
+            p.onMenu(e.clientX, e.clientY);
+            return;
+          }
+          if (p.onHold) hold.current.fired && e.preventDefault();
+        }
+      }
       onClick={(e) => {
         if (hold.current.fired) {
           hold.current.fired = false;

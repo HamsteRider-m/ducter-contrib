@@ -1310,6 +1310,13 @@ a.task-link {
   margin-inline: 0 3px;
   transform: rotate(180deg);
 }
+/* D702: a menu opener points down at every width (the menu opens in place, D421); a link
+   that goes somewhere keeps the right chevron. It stays down while open, as the Mac's does. */
+.chev-g.down,
+.chev-g.down.open,
+[aria-expanded="true"] > .chev-g.down {
+  transform: rotate(90deg);
+}
 @media (prefers-reduced-motion: reduce) {
   .chev-g {
     transition: none;
@@ -14249,6 +14256,7 @@ button.chip-file {
 .past-links { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 10px; } .past-links .past-link { margin: 8px 0; }
 /* A phone: the three links (Ongoing, Past tasks, Done for you) keep one line down to 360 wide. */
 @media (max-width: 430px) { .past-links { gap: 0; } .past-links .past-link { padding-inline: 10px; } }
+@media (max-width: 360px) { .past-links .past-link { padding-inline: 4px; } }
 /* D288 · 上下文 / Context: a quiet ring by the task's composer (ink-muted, butter once it is close,
    never red: compaction is ordinary), and the card it opens (the 工作副本 popover's shape). */
 .ctx-anchor { position: relative; display: inline-flex; flex: none; align-self: center; }
@@ -18879,7 +18887,12 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .dmenu-sep { flex: none; border: 0; border-top: 1px solid var(--line-soft); margin: 4px 6px; }
 .dmenu-head { padding: 8px 12px 2px; font-size: var(--xs); font-weight: 700; color: var(--ink-muted); }
 .dmenu-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.dmenu-check { flex: none; width: 14px; height: 14px; color: var(--ink); }
+.filter-menu .frow { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; width: 100%; }
+.filter-menu .fcur { color: var(--ink-muted); font-size: var(--xs); }
+.filter-menu .fcur.any { color: var(--faint); }
+.dmenu-keys { flex: none; margin-left: auto; padding-left: var(--s3); font-family: var(--mono); font-size: var(--xs); font-weight: 600; color: var(--ink-muted); }
+.dmenu-check { flex: none; display: inline-flex; width: 14px; height: 14px; color: var(--ink); }
+.dmenu-check svg { width: 14px; height: 14px; }
 /* Placed above its opener when the window has no room below (keepInside). */
 .dmenu.dmenu-up { top: auto; bottom: calc(100% + 6px); }
 /* The clay select: the choice and a drawn caret on the sunken tint; its list is the clay menu. */
@@ -20174,6 +20187,15 @@ html[data-text-size="large"] .brand-mark > svg {
   font-size: var(--md);
   text-align: center;
 }
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: auto;
+  padding: 8px 10px 2px 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.rail-foot .btn.text.sm { justify-content: flex-start; padding-left: 0; padding-right: 8px; text-align: left; color: var(--ink-muted); }
 .lens-add.tab:hover {
   background: var(--sunken);
 }
@@ -26628,6 +26650,14 @@ button.fd-link,
   z-index: 30;
   min-width: 180px;
 }
+.filter-menu {
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.list-toolbar .fchip-wrap { flex: none; }
+.list-toolbar .filter-open,
+.list-toolbar .sort-open { color: var(--ink-muted); }
+.list-toolbar .filter-open.secondary { color: var(--ink); }
 .filter-clear { color: var(--ink-muted); }
 .view-save-wrap { margin-left: auto; }
 .view-save-inline {
@@ -26648,7 +26678,7 @@ button.fd-link,
 .otable-head,
 .otable > .lrow {
   display: grid;
-  grid-template-columns: 20px minmax(160px, 1.7fr) minmax(72px, .65fr) minmax(56px, .5fr) minmax(72px, .6fr) 64px minmax(120px, 1.1fr) 56px 60px;
+  grid-template-columns: var(--list-grid, 20px minmax(160px, 2.2fr) 104px 84px 92px 68px minmax(120px, 1.4fr) 112px);
   align-items: center;
   gap: var(--s2);
   padding: 0 var(--s3);
@@ -26664,7 +26694,7 @@ button.fd-link,
   color: var(--ink-muted);
 }
 .otable > .lrow {
-  height: 32px;
+  height: 40px;
   border-top: 1px solid var(--line-soft);
   cursor: pointer;
   color: var(--ink);
@@ -26687,6 +26717,15 @@ button.fd-link,
 .otable .lmark.k-waiting { color: var(--waiting-ink, var(--ink-muted)); }
 .otable .lmark.k-done { color: var(--done-ink, var(--ink-muted)); }
 .otable .c-title { font-size: var(--sm); font-weight: 600; }
+.otable:not(.compact) .c-title-t,
+.otable:not(.compact) .c-step {
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+}
 .otable .c-project,
 .otable .c-computer,
 .otable .c-agent,
@@ -26744,6 +26783,28 @@ button.fd-link,
   padding: var(--s2) var(--s1) 0;
   color: var(--ink-muted);
 }
+.filter-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s2);
+  min-height: 36px;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+}
+.filter-line .fl-lab { font-size: var(--sm); font-weight: 700; color: var(--ink); }
+.filter-line .fl-fact { font-size: var(--xs); font-weight: 600; color: var(--ink-muted); }
+.filter-line .fl-count { margin-left: var(--s1); font-size: var(--sm); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.filter-line .grow { flex: 1; }
+.filter-line .filter-clear, .filter-line .view-save { color: var(--ink-muted); }
+.otable .c-pr { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.otable .c-pr b { font-size: var(--xs); font-weight: 700; color: var(--ink-soft); }
+.otable .c-pr-w { font-size: var(--xs); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.otable .c-pr-w.done { color: var(--done-ink, var(--ink-muted)); }
+.otable .c-pr-w.bad { color: var(--failed-ink, var(--ink-muted)); }
+.otable .c-pr-mk { flex: none; color: var(--ink-muted); }
+.row-menu { z-index: 60; }
 .key-caps {
   display: flex;
   flex-wrap: wrap;

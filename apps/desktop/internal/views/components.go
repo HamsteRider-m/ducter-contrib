@@ -1581,16 +1581,17 @@ func (a *App) dateLeaf(c *ui.Context, month, day, weekday string, color ui.Color
 
 // ---------- D662: the dense table's row and the selection's bar ----------
 
-// tableRowH is one row of the dense table (列表 / List, D662): 32 tall.
-const tableRowH = 32
+// tableRowH is one row of the dense table (列表 / List, D662; D702: 40, room to read
+// a title and its last step beside each other, still dense enough for forty tasks).
+const tableRowH = 40
 
-// tableRow is one row of the dense table (D662, research/245 §3.5): 32
+// tableRow is one row of the dense table (D662, research/245 §3.5; D702: 40
 // tall, the cells side by side, the keys' row outlined in the accent, a
 // picked row in its own tint, the one row hover (D529) otherwise. The
 // whole row is one press; it reports the press and the modifiers held, so
 // ⌘-click and ⇧-click can pick (the caller decides). It holds cells, not a
 // meaning: the columns belong to the list. The web's TableRow.
-func (a *App) tableRow(c *ui.Context, key, label string, at, sel bool, cells func()) (bool, ui.Modifiers) {
+func (a *App) tableRow(c *ui.Context, key, label string, at, sel bool, cells func(), menus ...func(m *ui.Menu)) (bool, ui.Modifiers) {
 	t := a.T
 	row := ui.Row(c.Key("tr:"+key)).Height(tableRowH).Shrink(0).Gap(t.S2).Padding(0, t.S3).AlignItems(ui.Center).MinWidth(0).
 		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(label).AccessSelected(sel).Focusable()
@@ -1601,6 +1602,9 @@ func (a *App) tableRow(c *ui.Context, key, label string, at, sel bool, cells fun
 	}
 	if at {
 		row.InsetShadow(0, 0, 0, 2, t.Accent) // outlined inside: nothing in the row moves
+	}
+	if len(menus) > 0 && menus[0] != nil {
+		a.contextMenu(c, row, menus[0])
 	}
 	row.Children(cells)
 	return row.Clicked(), row.ClickModifiers()

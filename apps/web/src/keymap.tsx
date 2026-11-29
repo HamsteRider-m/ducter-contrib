@@ -42,6 +42,25 @@ export const KEYMAP: [string, [string, string][]][] = [
     ],
   ],
   [
+    "keys.g.list",
+    [
+      ["keys.list.walk", "j k ↑ ↓"],
+      ["keys.list.open", "enter"],
+      ["keys.list.pick", "x"],
+      ["keys.list.extend", "⇧ ↑ ↓"],
+      ["keys.list.all", "⌘A"],
+      ["keys.list.find", "/"],
+      ["keys.list.project", "g p"],
+      ["keys.list.state", "g s"],
+      ["keys.list.end", "e"],
+      ["keys.list.pause", "p"],
+      ["keys.list.move", "m"],
+      ["keys.list.agent", "a"],
+      ["keys.list.drop", "⌘⌫"],
+      ["keys.list.help", "?"],
+    ],
+  ],
+  [
     "keys.g.find",
     [
       ["keys.rows", "⌃N ⌃P"],
@@ -119,6 +138,8 @@ export function Keys({ keys }: { keys: string }) {
 
 export function KeysSheet() {
   const { sheet, body, scrim, close } = useSheetMotion(() => ((A.sheet = null), A.changed()));
+  // D702: opened from 列表, the list's own keys come first: that is what ? is asking.
+  const groups = A.listMode ? [...KEYMAP].sort((a, b) => (a[0] === "keys.g.list" ? -1 : b[0] === "keys.g.list" ? 1 : 0)) : KEYMAP;
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), close());
     addEventListener("keydown", k, true);
@@ -127,12 +148,12 @@ export function KeysSheet() {
   return (
     <SheetFrame label={t("keys.title")} class="keys-sheet" frame={sheet} body={body} scrim={scrim} onScrim={close}>
       <h2>{t("keys.title")}</h2>
-      {KEYMAP.map(([g, rows]) => (
+      {groups.map(([g, rows]) => (
         <section key={g} class="keys-group">
           <h3>{t(g)}</h3>
           <ul>
             {rows.map(([w, k]) => (
-              <li key={w}>
+              <li key={`${g}:${w}`}>
                 <span>{t(w)}</span>
                 <Keys keys={keyHint(k)} />
               </li>

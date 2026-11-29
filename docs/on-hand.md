@@ -174,20 +174,36 @@ reads as one line with what it did: how many steps, files edited, commands run a
 ### List: every task as one row
 
 Once you have eight tasks or more, the top of Tasks offers **Overview** and **List**. Overview is
-the calm board you know. **List** shows every task as one line, so forty tasks fit on a screen:
+the calm board you know. **List** shows every task as one row, so forty tasks fit on a screen:
 
-- what state it's in, its title, its project, the computer it runs on, the AI agent doing it, how
-  long it has been in that state, its last step, and its pull request and CI checks;
+- what state it's in, its title, how long it has been in that state, and its last step;
 - a last step that starts with **It said:** in grey is the task's own words, before Ducter has
   put them in a line for you;
-- **State**, **Project**, **Computer**, **AI agent** and **From** narrow the list, and the sort
-  puts it **By urgency** (what needs you first), **By last change** or **By age**.
+- its project, computer and AI agent appear as their own columns only while those differ between
+  the rows; when every row is the same project, computer or agent, their column steps out and the
+  title and last step take the room;
+- its pull request is one fact: **#419 Checks 2/3** or **#419 Merged**, never a number and a CI
+  count in two places.
+
+Titles and last steps take two lines, so the whole thought is usually in view; the full words are
+on hover.
+
+**One filter.** **Filter** opens a short list of what to narrow by — state, project, computer,
+AI agent, and **From** (GitHub, Obsidian and so on) — with the value chosen at each line's end.
+Its button says **Filter 1** when one thing is on. **Sort** is quiet at the right end: **Urgent**,
+**Recent** or **Oldest**.
+
+When a filter is on, one line at the head of the list says so: every active fact, **1 / 9** (one
+shown of nine), then **Clear filters** and **Save as view**. The line above it, in my voice, also
+speaks of what the filter shows: **筛选后 1 个，没有待你处理的。 / 1 after filtering, nothing needs
+you.**, or **筛选后 1 个，1 个待你处理。 / 1 after filtering, 1 needs you.** when that one needs you. Clear the filter and it returns
+to the whole board's line. **All** on the left says the same **1 / 9**, and each project its
+shown count, so no number disagrees with the rows. Only then is **Save as view** there.
 
 Your choice stays on this device; List never turns itself on. With fewer than eight tasks you
-won't see any of this.
+won't see any of this, and a filter never throws you back to Overview.
 
-**Save as view** keeps the filters and the order with a name you give. Your views are under
-**Views**, beside Save as view, on every device you use (and under your projects too, when you
+Your views are under **Views**, on every device you use (and under your projects too, when you
 have more than one). Three are there already, whenever they have something in them: **Needs me
 today**, **Running long** (working for over six hours) and **PRs waiting**. To remove one of
 yours, open **Views** and choose **Remove a view…**; **Undo** brings it back for ten seconds. You
@@ -205,13 +221,15 @@ its current round before it ends. After **Do it**, **Undo** is there for ten sec
 message says what it did and what it left alone and why, like "Moved 2" with "2 already
 finished, left as they were" under it.
 
-On a phone, tap **Select** at the end of the filters, or hold a finger on a row, then tap the
-tasks you want; the bar at the bottom shows only what fits them. **Done** stops picking.
+On a phone, hold a finger on a row to start picking, then tap the tasks you want. The bar at the
+bottom shows only what fits them and appears once something is picked. **Done** stops picking.
 
-The keys, shown at the foot of the list: **j** / **k** move, **Enter** opens, **Esc** steps back,
+The keys are in one place, behind **?**: **j** / **k** move, **Enter** opens, **Esc** steps back,
 **/** finds, **g p** shows only this row's project and **g s** its state, **e** ends, **p**
-pauses, **m** moves, **a** reassigns and **⌘ Delete** puts down. On a Mac, **⌘2** on Tasks goes to
-the list and **⌘1** comes back to the overview. On a phone each task is a two-line row.
+pauses, **m** moves, **a** reassigns and **⌘ Delete** puts down. Once you have used the keyboard
+here, one quiet line at the foot says **Press ? for shortcuts**. A row's own menu (right-click, or
+Control-click) offers the same actions with their keys beside them. On a Mac, **⌘2** on Tasks goes
+to the list and **⌘1** comes back to the overview. On a phone each task is a two-line row.
 
 ### Projects
 
@@ -221,11 +239,11 @@ its tasks stand together under one name: the repository's own short name, like *
 name. A folder inside another repository (a website inside a bigger checkout) is its own project.
 There's nothing to set up. Once there are two or more, the projects appear: on a wide window as a
 column on the left, otherwise as a row of names above the list. Each one shows its name on one line (a long one is cut in the middle, with the whole
-name on hover), where it lives when you have more than one computer, and how many tasks it has; the
+name on hover), where it lives, and how many tasks it has; the
 number turns to the needs-you colour when something there needs you. Projects with something that
 needs you come first, then the ones active most recently; pinned ones stay on top, and once you drag
 them into your own order that order wins. A project row's computers stay on one line: if they don't
-all fit, it says **+N** and the whole list is in its tooltip. A task that couldn't start because its folder
+one name when it lives on more than one, then **+N**; the whole list is in its tooltip. A task that couldn't start because its folder
 isn't on that computer doesn't make a project of its own; it stays under **All**, where its fix is.
 Pick one to see only its tasks; **All** shows everything again. Each project row (and the chosen
 project's name in the row of names) has a **+**: point at the row to see it, or on a touch screen it's
@@ -233,8 +251,8 @@ always there. It opens **New task** with that project, its main branch and the A
 last already chosen, ready for your words; **⌘Return** starts it.
 
 **Not in a project** holds the work that belongs to no folder; **On your computers** holds the
-errands and machine set-ups. **From** (GitHub, Obsidian and so on) is a filter over any project,
-not a project of its own.
+errands and machine set-ups. **From** (GitHub, Obsidian and so on) is one of the filters under
+**Filter**, never a project of its own.
 
 The project row's **⋯** changes how it is shown, and every change can be undone there: **Rename**,
 **Merge into…** (for two repositories you count as one, such as a fork), **Hide** (its tasks still

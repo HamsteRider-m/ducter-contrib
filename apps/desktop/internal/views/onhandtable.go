@@ -1,14 +1,12 @@
 package views
 
-// 列表 / List (D662, research/245 §3.5): the same board as one dense table,
-// for the builder with forty tasks over five repositories, three computers
-// and seven agents. One row per task (tableRow, 32 tall): its state glyph,
-// title, project, computer, agent, age, last step (its gist; before it, the
-// task's own words muted behind 它说), and its PR and CI as cells of their
-// own. Filter chips, a sort, the selection's bar with its one ask and ten
-// seconds of Undo, saved views under the projects, and the keys. Offered
-// from eight tasks on and kept per Mac; never the default by itself. The
-// web's onhand-list.tsx.
+// 列表 / List (D662, research/245 §3.5; D702): the same board as one dense table, for the
+// builder with forty tasks over five repositories, three computers and seven agents. One row per
+// task (tableRow, 40 tall): its state glyph, title, project, computer, agent, age, last step (its
+// gist; before it, the task's own words muted behind 它说), and its PR as one fact. One filter with
+// a count and its head, a quiet sort, the selection's bar with its one ask and ten seconds of Undo,
+// saved views, and the keys in the 键盘 sheet behind ?. Offered from eight tasks on by the unfiltered
+// board and kept per Mac; never the default by itself. The web's onhand-list.tsx.
 
 import (
 	"sort"
@@ -37,8 +35,6 @@ type tableState struct {
 	filter protocol.TaskFilter
 	sort   string // urgency (""), changed, age
 	sel    map[string]bool
-	// prs: some row on screen has a PR, so the PR and CI columns are drawn (else their room is the title's).
-	prs    bool
 	anchor string
 	// ask is the bulk action whose one ask stands in the bar; to and toName
 	// its computer or agent (move, reassign).
@@ -48,6 +44,8 @@ type tableState struct {
 	// saving: 存成视图's name field is open, with its draft.
 	saving, focusName bool
 	draft             string
+	// keysUsed: the keyboard has been used in this list, so its one quiet hint shows (D702).
+	keysUsed bool
 	// done are the bulk answers still to be said (a toast needs a frame).
 	done []protocol.BulkResult
 	// field is the name field this frame (the keys stand aside while it has focus).
@@ -108,6 +106,10 @@ func truthState(task *store.Task) string {
 	}
 	return "done"
 }
+
+// needsYou is the one needs-you predicate (D661, D702): a stopped wait is its own state,
+// never a need. The board's line and the filtered line count the same thing.
+func needsYou(task *store.Task) bool { return truthState(task) == "needs_you" }
 
 var stateRank = map[string]int{"needs_you": 0, "stopped": 1, "working": 2, "waiting": 3, "done": 4}
 
@@ -179,6 +181,14 @@ func prWaiting(task *store.Task) bool {
 }
 
 // tableMatches says whether the task is in the filter.
+// listMatches is the filter plus 来自 / From (a source is one dimension of the one filter).
+func listMatches(task *store.Task, f protocol.TaskFilter, source string, now time.Time) bool {
+	if source != "" && taskSource(task) != source {
+		return false
+	}
+	return tableMatches(task, f, now)
+}
+
 func tableMatches(task *store.Task, f protocol.TaskFilter, now time.Time) bool {
 	switch {
 	case f.State != "" && truthState(task) != f.State:
@@ -200,11 +210,11 @@ func tableMatches(task *store.Task, f protocol.TaskFilter, now time.Time) bool {
 }
 
 // tableRows are the rows drawn: the filter, Find's words, then the order.
-func (a *App) tableRows(tasks []*store.Task, f protocol.TaskFilter, by, q string) []*store.Task {
+func (a *App) tableRows(tasks []*store.Task, f protocol.TaskFilter, by, q, source string) []*store.Task {
 	now := a.Now()
 	var rows []*store.Task
 	for _, x := range tasks {
-		if tableMatches(x, f, now) && (q == "" || a.findMatches(x, q)) {
+		if listMatches(x, f, source, now) && (q == "" || a.findMatches(x, q)) {
 			rows = append(rows, x)
 		}
 	}
@@ -224,26 +234,39 @@ func (a *App) tableRows(tasks []*store.Task, f protocol.TaskFilter, by, q string
 	return rows
 }
 
-// prCells are the PR number and the CI count, each its own cell (never joined).
-func (a *App) prCells(task *store.Task) (pr, ci string) {
+// shownCount is how many of a lens's tasks the current filter shows; the rail says the same
+// number as the list (or 1 / 9), never the unfiltered total beside a filtered list.
+func (a *App) shownCount(tasks []*store.Task) int {
+	f := protocol.TaskFilter{}
+	if a.Local.BoardList() {
+		f = a.oh.tbl.filter
+	}
+	src := strings.TrimPrefix(a.oh.source, srcLensPrefix)
+	now := a.Now()
+	n := 0
+	for _, x := range tasks {
+		if listMatches(x, f, src, now) {
+			n++
+		}
+	}
+	return n
+}
+
+// prCell is one row's one PR fact (D702): its number and where it stands in a word or two
+// (检查 2/3, 已合并, 可合并), in the phase's own ink. The old two cells (PR, CI) repeated one fact.
+func (a *App) prCell(task *store.Task) (num, word string, ink ui.Color) {
 	if task.Card == nil {
-		return "", ""
+		return "", "", ui.Color{}
 	}
 	p := store.PROf(task.Card.PRs)
 	if p == nil {
-		return "", ""
+		return "", "", ui.Color{}
 	}
 	if i := strings.LastIndex(p.PR, "#"); i >= 0 {
-		pr = p.PR[i:]
+		num = p.PR[i:]
 	}
 	s := store.SayPR(*p)
-	switch {
-	case s.Checks != nil && s.Checks.Total > 0:
-		ci = a.L.T("onhand.list.ci", s.Checks.Passed, s.Checks.Total)
-	case s.Phase == "failing":
-		ci = a.L.T("onhand.list.ci.failed")
-	}
-	return pr, ci
+	return num, a.prChipWord(s), prChipInk(a.T, s.Phase)
 }
 
 // tableAge is the state's own time, short.
@@ -336,7 +359,12 @@ func (a *App) viewRows(c *ui.Context, b store.Board) {
 		return
 	}
 	ui.Column(c.Key("views")).Gap(2).Padding(t.S4, 0, 0, 0).Label(a.L.T("onhand.views")).Children(func() {
-		uiText(c.Key("vh"), a.L.T("onhand.views")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Padding(0, t.S3)
+		// D702: one view is a row, not a section under an orphan heading.
+		if len(vs) > 1 {
+			uiText(c.Key("vh"), a.L.T("onhand.views")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Padding(0, t.S3)
+		} else {
+			ui.Box(c.Key("vgap")).Height(t.S2)
+		}
 		for _, v := range vs {
 			v := v
 			ui.Row(c.Key("v:"+v.ID)).Padding(0, t.S3).Children(func() {
@@ -348,7 +376,7 @@ func (a *App) viewRows(c *ui.Context, b store.Board) {
 	})
 }
 
-// viewsChip is 视图 / Views beside Save as view (D676, research/247 §5.1): every view on
+// viewsChip is the list toolbar's quiet 视图 / Views control (D676, research/247 §5.1): every view on
 // every board, a one-project board too (where there is no project column), and the person's own
 // can be removed, with Undo.
 func (a *App) viewsChip(c *ui.Context, all []*store.Task) {
@@ -392,14 +420,33 @@ func (a *App) tableGlyph(c *ui.Context, s string) {
 	t := a.T
 	box := ui.Box(c.Key("g")).Size(18, 18).Shrink(0).AccessHidden(true)
 	switch s {
-	case "needs_you", "stopped":
+	case "needs_you":
 		box.Draw(drawGroupMark("needs", t.NeedsYou.Dot, t.Surface))
+	case "stopped":
+		box.Draw(drawStoppedMark(t.NeedsYou.Ink))
 	case "working":
 		box.Draw(drawPebble(t.Working.Dot, time.Time{}, true))
 	case "waiting":
 		box.Draw(drawRing(t.Waiting.Ink.Alpha(0.5), t.Waiting.Ink, 0))
 	default:
 		box.Draw(drawGroupMark("done", t.Done.Dot, t.Surface))
+	}
+}
+
+// drawStoppedMark is the stopped row's grey ⊗ (D661, D702): a thin ring with an ×, the
+// same mark the web draws. A stopped task is its own state, never the filled needs ! mark.
+func drawStoppedMark(ink ui.Color) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		var ring ui.Path
+		ring.Circle(cx, cy, 8.2)
+		p.StrokePath(&ring, 1.6, ink)
+		var x ui.Path
+		x.MoveTo(cx-3, cy-3)
+		x.LineTo(cx+3, cy+3)
+		x.MoveTo(cx+3, cy-3)
+		x.LineTo(cx-3, cy+3)
+		p.StrokePath(&x, 2.1, ink)
 	}
 }
 
@@ -415,20 +462,46 @@ func (a *App) cell(c *ui.Context, key, words string, w float32, ink ui.Color) {
 	}
 }
 
-// tableCols are the fixed columns' widths at a table width.
-func tableCols(w float32) (project, computer, agent, age, pr, ci float32, narrow bool) {
-	narrow = w < listNarrow
-	if narrow {
-		return 96, 0, 0, 72, 56, 64, true
-	}
-	// The title is what the eye reads first: the fixed columns stay as narrow as their words
-	// ("这台 Mac", "Claude Code", "20 分钟前", "#11230", "CI 6/11") so it keeps the room.
-	return 104, 72, 92, 68, 56, 60, false
+// tableShape is which columns earn their place (D702): project, computer and agent each
+// are drawn only while the rows differ, PR and CI are one fact, and the title and last step take
+// whatever is left. The header is drawn only from four rows on: four labels over one row are noise.
+type tableShape struct {
+	project, computer, agent, pr bool
+	header                       bool
+	pw, cw, aw, gw, rw           float32
+	narrow                       bool
 }
 
-func (a *App) tableHead(c *ui.Context, w float32) {
+func (a *App) tableShape(rows []*store.Task, w float32) tableShape {
+	sh := tableShape{narrow: w < listNarrow}
+	p, c, ag := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, x := range rows {
+		p[lensKey(x)] = true
+		if d := taskDevice(x); d != "" {
+			c[d] = true
+		}
+		if h := x.Harness(); h != "" {
+			ag[h] = true
+		}
+		if num, _, _ := a.prCell(x); num != "" {
+			sh.pr = true
+		}
+	}
+	sh.project = len(p) > 1
+	sh.computer = !sh.narrow && len(c) > 1
+	sh.agent = !sh.narrow && len(ag) > 1
+	sh.header = len(rows) >= 4
+	// The fixed columns stay as narrow as their words ("这台 Mac", "Claude Code", "20 分钟前",
+	// "#11230 Checks 2/3") so the title and the last step keep the room.
+	sh.pw, sh.cw, sh.aw, sh.gw, sh.rw = 104, 84, 92, 68, 132
+	return sh
+}
+
+func (a *App) tableHead(c *ui.Context, sh tableShape) {
 	t := a.T
-	pw, cw, aw, gw, rw, iw, narrow := tableCols(w)
+	if !sh.header {
+		return
+	}
 	ui.Row(c.Key("thead")).Height(28).Gap(t.S2).Padding(0, t.S3).AlignItems(ui.Center).Background(t.SurfaceSunken).Shrink(0).
 		BorderWidth(0, 0, 1, 0).BorderColor(t.LineSoft).AccessHidden(true).Children(func() {
 		ui.Box(c.Key("h0")).Size(18, 1).Shrink(0)
@@ -438,27 +511,57 @@ func (a *App) tableHead(c *ui.Context, w float32) {
 				e.Width(w).Shrink(0)
 			}
 		}
-		uiText(c.Key("ht"), a.L.T("onhand.col.title")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Grow(2.6).Basis(0).MinWidth(0)
-		head("hp", a.L.T("onhand.col.project"), pw)
-		if !narrow {
-			head("hc", a.L.T("onhand.col.computer"), cw)
-			head("ha", a.L.T("onhand.col.agent"), aw)
+		uiText(c.Key("ht"), a.L.T("onhand.col.title")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Grow(2.2).Basis(0).MinWidth(0)
+		if sh.project {
+			head("hp", a.L.T("onhand.col.project"), sh.pw)
 		}
-		head("hg", a.L.T("onhand.col.age"), gw)
-		uiText(c.Key("hs"), a.L.T("onhand.col.step")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Grow(1).Basis(0).MinWidth(0)
-		if a.oh.tbl.prs {
-			head("hr", "PR", rw)
-			head("hi", "CI", iw)
+		if sh.computer {
+			head("hc", a.L.T("onhand.col.computer"), sh.cw)
+		}
+		if sh.agent {
+			head("ha", a.L.T("onhand.col.agent"), sh.aw)
+		}
+		head("hg", a.L.T("onhand.col.age"), sh.gw)
+		uiText(c.Key("hs"), a.L.T("onhand.col.step")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Grow(1.4).Basis(0).MinWidth(0)
+		if sh.pr {
+			head("hr", "PR", sh.rw)
 		}
 	})
 }
 
-func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
+// tableRowMenu is a row's own menu (D421): the actions that fit it, each with its key as the
+// row's hint, so the keyboard legend no longer has to stand under the table.
+func (a *App) tableRowMenu(task *store.Task) func(m *ui.Menu) {
+	return func(m *ui.Menu) {
+		if m.Item(a.L.T("onhand.keys.open")).Shortcut(0, ui.KeyEnter).Chosen() {
+			a.oh.focus, a.oh.walked = task.ID, task.ID
+			a.OpenTask(task.ID)
+		}
+		if m.Item(a.L.T("onhand.keys.pick")).Shortcut(0, ui.KeyX).Chosen() {
+			a.tablePick(task.ID)
+		}
+		m.Separator()
+		act := func(word string, mods ui.Modifiers, key ui.Key, op string) {
+			if m.Item(word).Shortcut(mods, key).Chosen() {
+				a.oh.focus, a.oh.walked = task.ID, task.ID
+				a.oh.tbl.sel = map[string]bool{task.ID: true}
+				a.oh.tbl.anchor = task.ID
+				a.barAct(op)
+			}
+		}
+		act(a.L.T("onhand.keys.end"), 0, ui.KeyE, "end")
+		act(a.L.T("onhand.keys.pause"), 0, ui.KeyP, "pause")
+		act(a.L.T("onhand.keys.move"), 0, ui.KeyM, "move")
+		act(a.L.T("onhand.keys.agent"), 0, ui.KeyA, "reassign")
+		act(a.L.T("onhand.keys.drop"), ui.Cmd, ui.KeyBackspace, "drop")
+	}
+}
+
+func (a *App) tableLine(c *ui.Context, task *store.Task, sh tableShape) {
 	t := a.T
-	pw, cw, aw, gw, rw, iw, narrow := tableCols(w)
 	s := truthState(task)
 	st := a.storyOf(task)
-	pr, ci := a.prCells(task)
+	num, pword, pink := a.prCell(task)
 	title := task.Title()
 	label := a.tableLabel(task)
 	clicked, mods := a.tableRow(c, task.ID, label, a.oh.focus == task.ID, a.oh.tbl.sel[task.ID], func() {
@@ -466,6 +569,8 @@ func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
 		ink, wt := t.Ink, 600
 		if s == "needs_you" {
 			ink = t.NeedsYou.Ink
+		} else if s == "stopped" {
+			ink = t.InkMuted
 		}
 		// D676 (research/247 §5.2): the PR's other holders after the title, each its own
 		// muted fact; the first keeps up to half the cell, the title the rest (both cut at their ends).
@@ -475,8 +580,8 @@ func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
 				holders = append(holders, f)
 			}
 		}
-		ui.Row(c.Key("tc")).Grow(2.6).Basis(0).MinWidth(0).Gap(t.S2).AlignItems(ui.Center).Children(func() {
-			uiText(c.Key("t"), sayName(title, 80)).FontSize(t.SM).FontWeight(wt).TextColor(ink).SingleLine().MinWidth(0).Shrink(1).Tooltip(title)
+		ui.Row(c.Key("tc")).Grow(2.2).Basis(0).MinWidth(0).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			uiText(c.Key("t"), sayName(title, 80)).FontSize(t.SM).FontWeight(wt).TextColor(ink).MaxLines(2).LineHeight(1.25).MinWidth(0).Shrink(1).Tooltip(title)
 			for i, h := range holders {
 				e := uiText(c.Key("h:"+strconv.Itoa(i)), h).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().MinWidth(0).Tooltip(h)
 				if i == 0 {
@@ -486,29 +591,36 @@ func (a *App) tableLine(c *ui.Context, task *store.Task, w float32) {
 				}
 			}
 		})
-		a.cell(c, "p", a.tableProject(task), pw, t.InkMuted)
-		if !narrow {
+		if sh.project {
+			a.cell(c, "p", a.tableProject(task), sh.pw, t.InkMuted)
+		}
+		if sh.computer {
 			dev := taskDevice(task)
 			where := ""
 			if dev != "" {
 				where = a.computerName(dev)
 			}
-			a.cell(c, "c", where, cw, t.InkMuted)
-			a.cell(c, "a", harnessName(task.Harness()), aw, t.InkMuted)
+			a.cell(c, "c", where, sh.cw, t.InkMuted)
 		}
-		uiText(c.Key("age"), a.tableAge(task)).FontSize(t.XS).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Width(gw).Shrink(0)
-		step := uiText(c.Key("s"), st.words).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().Grow(1).Basis(0).MinWidth(0)
+		if sh.agent {
+			a.cell(c, "a", harnessName(task.Harness()), sh.aw, t.InkMuted)
+		}
+		uiText(c.Key("age"), a.tableAge(task)).FontSize(t.XS).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Width(sh.gw).Shrink(0)
+		step := uiText(c.Key("s"), st.words).FontSize(t.XS).TextColor(t.InkMuted).MaxLines(2).LineHeight(1.25).Grow(1.4).Basis(0).MinWidth(0)
 		if st.said {
 			step.TextColor(t.InkMuted.Alpha(0.8))
 		}
 		if st.words != "" {
 			step.Tooltip(st.words)
 		}
-		if a.oh.tbl.prs {
-			uiText(c.Key("r"), pr).FontSize(t.XS).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Width(rw).Shrink(0)
-			uiText(c.Key("i"), ci).FontSize(t.XS).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Width(iw).Shrink(0)
+		if sh.pr {
+			ui.Row(c.Key("pr")).Width(sh.rw).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
+				a.glyph(c, 12, drawAskKind("pr", pink))
+				uiText(c.Key("n"), num).FontSize(t.XS).FontWeight(700).TextColor(t.InkSoft).FontFeatures("tnum").SingleLine().Shrink(0)
+				uiText(c.Key("w"), pword).FontSize(t.XS).TextColor(pink).SingleLine().MinWidth(0)
+			})
 		}
-	})
+	}, a.tableRowMenu(task))
 	if !clicked {
 		return
 	}
@@ -534,11 +646,12 @@ func (a *App) tableLabel(task *store.Task) string {
 	return label
 }
 
-// onHandTable draws 列表: the filter bar, the table, the selection's bar,
-// and the keys at its foot.
-func (a *App) onHandTable(c *ui.Context, b store.Board, w float32) {
+// onHandTable draws 列表: the filter-on line, the table, and the one quiet keys hint. The
+// toolbar above it is the board's (boardTop): one filter control, the views, the sort and the
+// way of looking. The source filter is part of the one filter, so the rows and the count agree.
+func (a *App) onHandTable(c *ui.Context, full store.Board, w float32) {
 	t := a.T
-	all := tableTasks(b)
+	all := tableTasks(full)
 	tb := &a.oh.tbl
 	if tb.sel == nil {
 		tb.sel = map[string]bool{}
@@ -552,117 +665,146 @@ func (a *App) onHandTable(c *ui.Context, b store.Board, w float32) {
 			delete(tb.sel, id)
 		}
 	}
-	rows := a.tableRows(all, tb.filter, tb.sort, strings.TrimSpace(a.oh.find))
+	src := strings.TrimPrefix(a.oh.source, srcLensPrefix)
+	rows := a.tableRows(all, tb.filter, tb.sort, strings.TrimSpace(a.oh.find), src)
 	a.oh.order = a.oh.order[:0]
 	for _, x := range rows {
 		a.oh.order = append(a.oh.order, x.ID)
 	}
-	a.oh.tbl.prs = false
-	for _, x := range rows {
-		if pr, ci := a.prCells(x); pr != "" || ci != "" {
-			a.oh.tbl.prs = true
-			break
-		}
-	}
+	sh := a.tableShape(rows, w)
 	a.sayBulk(c)
-	a.filterBar(c, all)
+	a.filterLine(c, all, rows, true)
 	ui.Column(c.Key("otable")).Radius(t.RadiusMD).Background(t.Surface).Border(1, t.LineSoft).Clip().Label(a.L.T("onhand.list")).Children(func() {
-		a.tableHead(c, w)
+		a.tableHead(c, sh)
 		for i, x := range rows {
 			if i > 0 {
 				ui.Box(c.Key("rule:" + x.ID)).Height(1).Background(t.LineSoft).Shrink(0)
 			}
-			a.tableLine(c.Key("row"), x, w)
+			a.tableLine(c.Key("row"), x, sh)
 		}
 	})
 	if len(rows) == 0 {
 		uiText(c.Key("none"), a.L.T("onhand.list.none")).FontSize(t.SM).TextColor(t.InkMuted)
 	}
-	a.keyCaps(c, "list", [][2]string{
-		{"j k", a.L.T("onhand.keys.walk")}, {"\r", a.L.T("onhand.keys.open")}, {"esc", a.L.T("onhand.keys.back")},
-		{"x", a.L.T("onhand.keys.pick")}, {"⇧", a.L.T("onhand.keys.extend")}, {"⌘A", a.L.T("onhand.keys.all")},
-		{"/", a.L.T("onhand.keys.find")}, {"g p", a.L.T("onhand.keys.project")}, {"g s", a.L.T("onhand.keys.state")},
-		{"e", a.L.T("onhand.keys.end")}, {"p", a.L.T("onhand.keys.pause")}, {"m", a.L.T("onhand.keys.move")},
-		{"a", a.L.T("onhand.keys.agent")}, {a.L.T("onhand.keys.drop.cap"), a.L.T("onhand.keys.drop")},
-	})
+	// The keys are in the 键盘 sheet behind ?; after the keyboard has been used here, one quiet
+	// line says so. Never the wall of caps.
+	if tb.keysUsed {
+		ui.Row(c.Key("list-keys")).Children(func() {
+			if a.quietButton(c, "list-keys", a.L.T("onhand.keys.hint"), a.L.T("onhand.keys.help"), false, 1) {
+				a.keysOpen = true
+			}
+		})
+	}
 }
 
-// filterBar is the chips (state, project, computer, agent; 来自 stays the
-// board's own chip above), the sort, Clear and 存成视图.
-func (a *App) filterBar(c *ui.Context, all []*store.Task) {
+// filterCount is how many filters are on: the list's own in 列表, and 来自 / From in both ways of
+// looking. The count is what the toolbar's one control says.
+func (a *App) filterCount(listOn bool) int {
+	n := 0
+	if listOn {
+		f := a.oh.tbl.filter
+		if f.State != "" {
+			n++
+		}
+		if f.Project != "" {
+			n++
+		}
+		if f.Computer != "" {
+			n++
+		}
+		if f.Agent != "" {
+			n++
+		}
+		if f.Long {
+			n++
+		}
+		if f.PR {
+			n++
+		}
+	}
+	if a.oh.source != "" {
+		n++
+	}
+	return n
+}
+
+// filterFacts are the active filters in the person's words, each its own element.
+func (a *App) filterFacts(all []*store.Task, listOn bool) []string {
+	f := a.oh.tbl.filter
+	var out []string
+	if listOn {
+		if f.State != "" {
+			out = append(out, a.L.T("onhand.state."+f.State))
+		}
+		if f.Project != "" {
+			out = append(out, a.filterProjectName(all, f.Project))
+		}
+		if f.Computer != "" {
+			out = append(out, a.computerName(f.Computer))
+		}
+		if f.Agent != "" {
+			out = append(out, harnessName(f.Agent))
+		}
+		if f.Long {
+			out = append(out, a.L.T("onhand.view.running_long"))
+		}
+		if f.PR {
+			out = append(out, a.L.T("onhand.view.prs_waiting"))
+		}
+	}
+	if a.oh.source != "" {
+		out = append(out, a.filterSourceName(all, strings.TrimPrefix(a.oh.source, srcLensPrefix)))
+	}
+	return out
+}
+
+func (a *App) filterProjectName(all []*store.Task, key string) string {
+	for _, x := range all {
+		if lensKey(x) == key {
+			return a.tableProject(x)
+		}
+	}
+	return key
+}
+
+func (a *App) filterSourceName(all []*store.Task, id string) string {
+	for _, x := range all {
+		if s := taskTodo(x); s != nil && s.Source == id {
+			return a.sourceLensName(s.SourceItemRef)
+		}
+	}
+	return id
+}
+
+// filterLine is the filter that is on, unmistakable at the head of the list (D702): every
+// active fact, how many the filter shows of how many, then Clear and Save as view. It is drawn
+// only while a filter is on, so the calm of the unfiltered list is kept.
+func (a *App) filterLine(c *ui.Context, all, shown []*store.Task, listOn bool) {
 	t := a.T
 	tb := &a.oh.tbl
-	type opt struct{ v, words string }
-	var projects, computers, agents []opt
-	seen := map[string]bool{}
-	for _, x := range all {
-		if k := lensKey(x); !seen["p:"+k] {
-			seen["p:"+k] = true
-			projects = append(projects, opt{k, a.tableProject(x)})
-		}
-		if d := taskDevice(x); d != "" && !seen["c:"+d] {
-			seen["c:"+d] = true
-			computers = append(computers, opt{d, a.computerName(d)})
-		}
-		if h := x.Harness(); h != "" && !seen["a:"+h] {
-			seen["a:"+h] = true
-			agents = append(agents, opt{h, harnessName(h)})
-		}
+	facts := a.filterFacts(all, listOn)
+	if len(facts) == 0 {
+		return
 	}
-	chip := func(key, name string, cur *string, opts []opt) {
-		if len(opts) < 2 && *cur == "" {
-			return // one value has nothing to filter
+	ui.Row(c.Key("filter-line")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(t.S2, t.S3).Radius(t.RadiusMD).
+		Background(t.SurfaceSunken).Label(a.L.T("onhand.filter")).Children(func() {
+		uiText(c.Key("lab"), a.L.T("onhand.filter")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Shrink(0)
+		for i, f := range facts {
+			uiText(c.Key("fact:"+strconv.Itoa(i)), f).FontSize(t.XS).FontWeight(600).TextColor(t.InkMuted).SingleLine().Shrink(0)
 		}
-		label := name
-		for _, o := range opts {
-			if o.v == *cur {
-				label = o.words
-			}
-		}
-		kind := btnText
-		if *cur != "" {
-			kind = btnSecondary
-		}
-		a.menuOpener(c, "f:"+key, label, name, kind, t.ControlSM, t.Bg, func(m *ui.Menu) {
-			if m.Item(a.L.T("onhand.filter.any")).Checked(*cur == "").Chosen() {
-				*cur = ""
-			}
-			m.Separator()
-			for _, o := range opts {
-				if m.Item(o.words).Checked(*cur == o.v).Chosen() {
-					*cur = o.v
-				}
-			}
-		})
-	}
-	states := []opt{{"needs_you", a.L.T("onhand.state.needs_you")}, {"stopped", a.L.T("onhand.state.stopped")}, {"working", a.L.T("onhand.state.working")}, {"waiting", a.L.T("onhand.state.waiting")}, {"done", a.L.T("onhand.state.done")}}
-	ui.Row(c.Key("fbar")).Gap(t.S1).AlignItems(ui.Center).Wrap().MinWidth(0).Label(a.L.T("onhand.filter")).Children(func() {
-		chip("state", a.L.T("onhand.filter.state"), &tb.filter.State, states)
-		chip("project", a.L.T("onhand.filter.project"), &tb.filter.Project, projects)
-		chip("computer", a.L.T("onhand.filter.computer"), &tb.filter.Computer, computers)
-		chip("agent", a.L.T("onhand.filter.agent"), &tb.filter.Agent, agents)
+		uiText(c.Key("n"), a.L.T("onhand.filter.count", len(shown), len(all))).FontSize(t.SM).FontWeight(700).
+			TextColor(t.Ink).FontFeatures("tnum").Shrink(0)
 		ui.Spacer(c)
-		a.viewsChip(c, all)
-		by := tb.sort
-		if by == "" {
-			by = "urgency"
-		}
-		a.menuOpener(c, "f:sort", a.L.T("onhand.sort."+by), a.L.T("onhand.sort"), btnText, t.ControlSM, t.Bg, func(m *ui.Menu) {
-			for _, s := range []string{"urgency", "changed", "age"} {
-				if m.Item(a.L.T("onhand.sort." + s)).Checked(by == s).Chosen() {
-					tb.sort = s
-					if s == "urgency" {
-						tb.sort = ""
-					}
-				}
-			}
-		})
-		if !tb.filter.Empty() && a.quietButton(c, "f:clear", a.L.T("onhand.filter.clear"), "", false, 0) {
+		if a.quietButton(c, "filter-clear", a.L.T("onhand.filter.clear"), "", false, 0) {
 			tb.filter = protocol.TaskFilter{}
+			a.oh.source = ""
+			tb.saving, tb.draft = false, ""
+		}
+		if !listOn {
+			return
 		}
 		if !tb.saving {
-			if a.quietButton(c, "f:save", a.L.T("onhand.view.save"), "", true, 0) {
-				// D676 (research/247 §5.1): at the limit, it says where to remove one.
+			if a.quietButton(c, "filter-save", a.L.T("onhand.view.save"), "", true, 0) {
 				if len(a.S.Views) >= protocol.ViewsMax {
 					c.AddToast(ui.Toast{ID: "views-full", Title: a.L.T("onhand.view.full", protocol.ViewsMax)})
 				} else {
@@ -686,8 +828,127 @@ func (a *App) filterBar(c *ui.Context, all []*store.Task) {
 		if a.buttonFor(c, a.L.T("onhand.view.save.go"), "", btnSecondary, t.ControlSM, t.Bg) {
 			save()
 		}
-		if a.quietButton(c, "f:save-no", a.L.T("onhand.bulk.cancel"), "", false, 0) {
+		if a.quietButton(c, "filter-save-no", a.L.T("onhand.bulk.cancel"), "", false, 0) {
 			tb.saving, tb.draft = false, ""
+		}
+	})
+}
+
+// filterChip is the one Filter control (D702): its label carries how many filters are on,
+// and the menu holds every dimension the way of looking has. 来自 / From is one dimension, never
+// a row of chips of its own.
+func (a *App) filterChip(c *ui.Context, all []*store.Task, listOn bool) {
+	t := a.T
+	n := a.filterCount(listOn)
+	if !listOn && len(a.sourceOptions(all)) == 0 {
+		return
+	}
+	label, about := a.L.T("onhand.filter"), a.L.T("onhand.filter.about")
+	kind := btnText
+	if n > 0 {
+		label, about = a.L.T("onhand.filter.n", n), a.L.T("onhand.filter.about.n", n)
+		kind = btnSecondary
+	}
+	a.menuOpener(c, "f:filter", label, about, kind, t.ControlSM, t.Bg, func(m *ui.Menu) {
+		a.filterMenu(m, all, listOn)
+	})
+}
+
+type filterOpt struct{ v, words string }
+
+func (a *App) sourceOptions(all []*store.Task) []filterOpt {
+	var out []filterOpt
+	seen := map[string]bool{}
+	for _, x := range all {
+		s := taskTodo(x)
+		if s == nil || s.Source == "" || seen[s.Source] {
+			continue
+		}
+		seen[s.Source] = true
+		out = append(out, filterOpt{s.Source, a.sourceLensName(s.SourceItemRef)})
+	}
+	return out
+}
+
+func (a *App) filterMenu(m *ui.Menu, all []*store.Task, listOn bool) {
+	tb := &a.oh.tbl
+	section := func(title string, opts []filterOpt, cur *string) {
+		if len(opts) == 0 {
+			return
+		}
+		m.Submenu(title, func(sm *ui.Menu) {
+			if sm.Item(a.L.T("onhand.filter.any")).Checked(*cur == "").Chosen() {
+				*cur = ""
+			}
+			for _, o := range opts {
+				if sm.Item(o.words).Checked(*cur == o.v).Chosen() {
+					*cur = o.v
+				}
+			}
+		})
+	}
+	if listOn {
+		var projects, computers, agents []filterOpt
+		seen := map[string]bool{}
+		for _, x := range all {
+			if k := lensKey(x); !seen["p:"+k] {
+				seen["p:"+k] = true
+				projects = append(projects, filterOpt{k, a.tableProject(x)})
+			}
+			if d := taskDevice(x); d != "" && !seen["c:"+d] {
+				seen["c:"+d] = true
+				computers = append(computers, filterOpt{d, a.computerName(d)})
+			}
+			if h := x.Harness(); h != "" && !seen["a:"+h] {
+				seen["a:"+h] = true
+				agents = append(agents, filterOpt{h, harnessName(h)})
+			}
+		}
+		states := []filterOpt{{"needs_you", a.L.T("onhand.state.needs_you")}, {"stopped", a.L.T("onhand.state.stopped")}, {"working", a.L.T("onhand.state.working")}, {"waiting", a.L.T("onhand.state.waiting")}, {"done", a.L.T("onhand.state.done")}}
+		section(a.L.T("onhand.filter.state"), states, &tb.filter.State)
+		section(a.L.T("onhand.filter.project"), projects, &tb.filter.Project)
+		section(a.L.T("onhand.filter.computer"), computers, &tb.filter.Computer)
+		section(a.L.T("onhand.filter.agent"), agents, &tb.filter.Agent)
+	}
+	src := strings.TrimPrefix(a.oh.source, srcLensPrefix)
+	if opts := a.sourceOptions(all); len(opts) > 0 || src != "" {
+		m.Submenu(a.L.T("onhand.filter.source"), func(sm *ui.Menu) {
+			if sm.Item(a.L.T("onhand.filter.any")).Checked(src == "").Chosen() {
+				a.oh.source = ""
+			}
+			for _, o := range opts {
+				if sm.Item(o.words).Checked(src == o.v).Chosen() {
+					a.oh.source = srcLensPrefix + o.v
+				}
+			}
+		})
+	}
+	if a.filterCount(listOn) > 0 {
+		m.Separator()
+		if m.Item(a.L.T("onhand.filter.clear")).Chosen() {
+			tb.filter = protocol.TaskFilter{}
+			a.oh.source = ""
+		}
+	}
+}
+
+// sortChip is the sort, quiet at the toolbar's right end: the current order in two words, the
+// full words and the other two under it. Never a label for a control that is already a menu.
+func (a *App) sortChip(c *ui.Context) {
+	t := a.T
+	tb := &a.oh.tbl
+	by := tb.sort
+	if by == "" {
+		by = "urgency"
+	}
+	a.menuOpener(c, "f:sort", a.L.T("onhand.sort.short."+by), a.L.T("onhand.sort."+by), btnText, t.ControlSM, t.Bg, func(m *ui.Menu) {
+		for _, s := range []string{"urgency", "changed", "age"} {
+			if m.Item(a.L.T("onhand.sort." + s)).Checked(by == s).Chosen() {
+				tb.sort = s
+				if s == "urgency" {
+					tb.sort = ""
+				}
+			}
 		}
 	})
 }
@@ -765,12 +1026,49 @@ func (a *App) bulkBar(c *ui.Context, all []*store.Task) {
 	working, done := bulkCounts(rows)
 	if a.selectionBar(c, a.L.T("onhand.sel.n", len(rows)), a.L.T("onhand.sel.clear"), func() {
 		if tb.ask != "" {
+			// D702: m and a first choose where to; the one ask names the count only once
+			// the target is known. A row's own menu comes through the same path.
+			if (tb.ask == "move" || tb.ask == "reassign") && tb.to == "" {
+				word := a.L.T("onhand.bulk.to.computer")
+				if tb.ask == "reassign" {
+					word = a.L.T("onhand.bulk.to.agent")
+				}
+				a.menuOpener(c, "ask-to", word, "", btnSecondary, t.ControlSM, t.Surface, func(m *ui.Menu) {
+					if tb.ask == "move" {
+						for _, d := range a.S.Devices {
+							id := d.ID
+							if d.Home {
+								id = "local"
+							}
+							if m.Item(a.deviceName(&d)).Chosen() {
+								tb.to, tb.toName = id, a.deviceName(&d)
+							}
+						}
+						return
+					}
+					seen := map[string]bool{}
+					for _, x := range all {
+						h := x.Harness()
+						if h == "" || seen[h] {
+							continue
+						}
+						seen[h] = true
+						if m.Item(harnessName(h)).Chosen() {
+							tb.to, tb.toName = h, harnessName(h)
+						}
+					}
+				})
+				if a.quietButton(c, "ask-no", a.L.T("onhand.bulk.cancel"), "", false, 0) {
+					tb.ask, tb.to, tb.toName = "", "", ""
+				}
+				return
+			}
 			uiText(c.Key("ask"), a.bulkAsk(tb.ask, rows, tb.toName)).FontSize(t.SM).TextColor(t.Ink).MinWidth(0).Shrink(1)
 			if a.buttonFor(c, a.L.T("onhand.bulk.go"), a.bulkAsk(tb.ask, rows, tb.toName), btnSecondary, t.ControlSM, t.Surface) {
 				a.runBulk(rows)
 			}
 			if a.quietButton(c, "ask-no", a.L.T("onhand.bulk.cancel"), "", false, 0) {
-				tb.ask = ""
+				tb.ask, tb.to, tb.toName = "", "", ""
 			}
 			return
 		}
@@ -971,6 +1269,8 @@ func (a *App) tableKeys(c *ui.Context) bool {
 		return true // the name field has the keys (Esc closes it, tableEsc)
 	}
 	switch {
+	case c.Shortcut(ui.Shift, ui.KeySlash):
+		a.keysOpen = true
 	case c.Shortcut(ui.Cmd, ui.KeyA):
 		tb.sel = map[string]bool{}
 		for _, id := range a.oh.order {
@@ -1009,6 +1309,7 @@ func (a *App) tableKeys(c *ui.Context) bool {
 	default:
 		return false
 	}
+	tb.keysUsed = true
 	return true
 }
 
@@ -1055,7 +1356,7 @@ func (a *App) boardStep(toList bool) bool {
 		return false
 	}
 	groups := a.lensGroups(a.S.Board())
-	b := sourceBoard(lensBoard(a.S.Board(), a.currentLens(groups)), a.oh.source)
+	b := lensBoard(a.S.Board(), a.currentLens(groups))
 	if !a.listOffered(b) || a.Local.BoardList() == toList {
 		return false
 	}

@@ -2,7 +2,7 @@
 // agent last used there already set; the overview's cards have one row grid: the mark, the time and
 // the actions on the title's line at the right edge of the board's ~760 measure, the reason on line
 // two, the quiet facts under it; the section heads are h2 under the page's h1 (Chrome lays the real
-// app.css out); 来自 and 概览 / 列表 on one row.
+// app.css out); 筛选 and 概览 / 列表 on one row.
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -32,6 +32,8 @@ const card = (id: string, device: string, repoPath: string, harness: string, upd
 
 async function boot() {
   const { A } = await import("../src/app.ts");
+  const { Store } = await import("../src/store.ts");
+  A.S = new Store();
   A.L = strings("zh");
   const sent: any[] = [];
   A.send = (f) => void sent.push(f);
@@ -78,8 +80,8 @@ describe("＋ per project (D677)", () => {
     expect(css).toMatch(/@media \(pointer: coarse\) \{\n  \.lens-more \{\n    opacity: 1;/);
   });
 
-  test("来自 and 概览 / 列表 share one row; the section heads are h2", () => {
-    expect(onhandSrc).toMatch(/<div class="strip-row">\n\s+<SourceChips \/>/);
+  test("筛选 and 概览 / 列表 share one row; the section heads are h2", () => {
+    expect(onhandSrc).toMatch(/<div class="strip-row list-toolbar">\n\s+<FilterControl /);
     expect(onhandSrc).not.toMatch(/<h3>/);
     expect(css).not.toMatch(/\.tsec h3/);
   });

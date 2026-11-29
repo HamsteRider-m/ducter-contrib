@@ -45,7 +45,7 @@ import { echoes, ensureSteps, firstSentence, lastStepAt, Outcome, outcomeOf, Pee
 import { healthLine, rhythm, RepeatGlyph, reviewLine } from "./past.tsx";
 import { hasPR, PrLine, prFacts, prPhaseWords, prRowOf, prWords } from "./onhand-pr.tsx";
 import { prOf } from "@ducter/protocol/src/pr-state.ts";
-import { ListBoard, BoardViews, LIST_FROM, listRows, listTasks, readMode, truthState, writeMode, type BulkAsk } from "./onhand-list.tsx";
+import { ListBoard, BoardViews, FilterControl, FilterLine, LIST_FROM, SortControl, ViewsControl, filterCount, listRows, listTasks, needsYou, readMode, taskMatches, truthState, writeMode, type BulkAsk } from "./onhand-list.tsx";
 import { cutAtWord } from "@ducter/protocol";
 import { DEFAULT_PARTNER } from "@ducter/protocol/src/partners.ts";
 import { IS_APPLE } from "./keys-label.ts";
@@ -617,11 +617,14 @@ export function currentLens(groups: LensGroup[]): string {
   const k = readLens();
   return k && lensOn(groups) && groups.some((g) => g.key === k) ? k : "";
 }
-/** The lanes narrowed to the lens and the 来自 / From filter (a source is a filter, never a lens). */
-export const lensLanes = (lens: string): Task[][] =>
+/** The lanes narrowed to the lens, before 来自 / From: the count says "1 of 9" against this. */
+export const lensLanesAll = (lens: string): Task[][] =>
   A.S.board()
     .lanes.slice(0, 4)
-    .map((l) => l.filter((x) => (!lens || lensOf(x) === lens) && (!L.source || `src:${x.card?.source?.source ?? ""}` === L.source)));
+    .map((l) => l.filter((x) => !lens || lensOf(x) === lens));
+/** The lanes narrowed to the lens and the 来自 / From filter (a source is a filter, never a lens). */
+export const lensLanes = (lens: string): Task[][] =>
+  lensLanesAll(lens).map((l) => l.filter((x) => !L.source || `src:${x.card?.source?.source ?? ""}` === L.source));
 /** Only all, and the two no-project lenses, hold what belongs to no task: the partner's own asks,
  *  task-less waits, calls. */
 export const looseIn = (lens: string) => !lens || lens === OTHER;
@@ -691,51 +694,19 @@ function MidName({ text, class: cls }: { text: string; class?: string }) {
   );
 }
 
-/** D654: a project row's computers on one line, each its own element (D291), what fits then
- *  +N; the whole list is in the row's accessible label. Never a wrapped or cut line. */
+/** D702: a project row names one computer, then +N; the full list is in the row's
+ *  tooltip and spoken name. Two names side by side read as one name. */
 function WhereLine({ where }: { where: string[] }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<{ shown: string[]; rest: number }>({ shown: where, rest: 0 });
-  const key = where.join("|");
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const fit = () => {
-      const width = el.clientWidth;
-      const ctx = document.createElement("canvas").getContext("2d");
-      if (!width || !ctx) {
-        setState({ shown: where, rest: 0 });
-        return;
-      }
-      const cs = getComputedStyle(el);
-      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      let used = 0;
-      let n = 0;
-      for (const w of where) {
-        const add = ctx.measureText(w).width + (n ? 8 : 0);
-        if (n > 0 && used + add > width) break;
-        used += add;
-        n++;
-      }
-      setState({ shown: where.slice(0, n), rest: where.length - n });
-    };
-    fit();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : undefined;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [key]);
   if (!where.length) return null;
   return (
-    <span ref={ref} class="where" aria-hidden="true">
-      {state.shown.map((w) => (
-        <i key={w}>{w}</i>
-      ))}
-      {state.rest > 0 && <i class="more">+{state.rest}</i>}
+    <span class="where" aria-hidden="true">
+      <i>{where[0]}</i>
+      {where.length > 1 && <i class="more">+{where.length - 1}</i>}
     </span>
   );
 }
 
-function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, renamed, aliases, place }: { k: string; name: string; tasks: Task[]; on: boolean; tab?: boolean; brand?: string; where?: string[]; hidden?: boolean; pinned?: boolean; renamed?: boolean; aliases?: string[]; place?: Place }) {
+function LensEntry({ k, name, tasks, total, filterOn, on, tab, brand, where, hidden, pinned, renamed, aliases, place }: { k: string; name: string; tasks: Task[]; total?: number; filterOn?: boolean; on: boolean; tab?: boolean; brand?: string; where?: string[]; hidden?: boolean; pinned?: boolean; renamed?: boolean; aliases?: string[]; place?: Place }) {
   const [open, setOpen] = useState(false);
   const [merging, setMerging] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -785,12 +756,16 @@ function LensEntry({ k, name, tasks, on, tab, brand, where, hidden, pinned, rena
           {/* D654: middle ellipsis is for project names only. The fixed words (All,
               不在项目里 / Not in a project, 电脑上的事 / On your computers) never truncate
               mid-word: they wrap. */}
-          {project ? <MidName text={name} class="proj-name" /> : <b class="proj-name fixed">{name}</b>}
+          {project && !tab ? <MidName text={name} class="proj-name" /> : <b class="proj-name fixed">{name}</b>}
         </span>
         {/* D455: where it lives, each computer its own word (D291), in up to two lines. */}
         {!tab && where && where.length > 0 && <WhereLine where={where} />}
       </span>
-      {!tab && <span class={`n${needsHere ? " needs" : ""}`}>{tasks.length || ""}</span>}
+      {!tab && (
+        <span class={`n${needsHere ? " needs" : ""}`}>
+          {filterOn ? (k === "" ? `${tasks.length} / ${total ?? tasks.length}` : `${tasks.length}`) : tasks.length || ""}
+        </span>
+      )}
     </button>
   );
   // D677: the active project's tab carries its ＋ (a phone's row of names has no room for one each).
@@ -863,43 +838,39 @@ function reorderProjects(from: string, to: string) {
   A.send({ t: "project_change", change: { act: "order", keys } });
 }
 
-/** D341: 来自 / From is a filter over any project, never a row in the project column. */
-export function SourceChips() {
-  const groups = sourceGroups();
-  if (!groups.length) return null;
-  return (
-    <div class="src-chips" role="group" aria-label={t("todos.lens")}>
-      <small class="src-h">{t("todos.lens")}</small>
-      {groups.map((g) => (
-        <button key={g.key} class={`src-chip${L.source === g.key ? " on" : ""}`} aria-pressed={L.source === g.key} onClick={() => ((L.source = L.source === g.key ? "" : g.key), A.changed())}>
-          <BrandMark name={g.kind} size={13} />
-          <span>{g.name}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** The lens beside the board (wide): All, each project, Other; then Add a folder. */
 export function LensColumn() {
   const groups = lensGroups();
   if (!lensOn(groups)) return null;
   const lens = currentLens(groups);
+  const all = A.S.board().lanes.slice(0, 4).flat();
+  const filterOn = filterCount(L.tfilter, L.source, L.mode === "list") > 0;
+  const now = Date.now();
+  // D702: the rail says the same number as the list, or 1 / 9; never its unfiltered total
+  // beside a filtered list, and never a project's full count beside zero rows.
+  const visible = (tasks: Task[]) =>
+    filterOn ? tasks.filter((x) => taskMatches(x, L.mode === "list" ? L.tfilter : {}, now) && (!L.source || `src:${x.card?.source?.source ?? ""}` === L.source)) : tasks;
   return (
     <nav class="lens-col" aria-label={t("onhand.lens")}>
-      <LensEntry k="" name={t("onhand.lens.all")} tasks={lensLanes("").flat()} on={!lens} />
+      <LensEntry k="" name={t("onhand.lens.all")} tasks={visible(all)} total={all.length} filterOn={filterOn} on={!lens} />
       <span class="gap" />
       {groups.map((g) => (
-        <LensEntry key={g.key} k={g.key} name={g.name} tasks={g.tasks} on={lens === g.key} where={g.where} hidden={g.hidden} pinned={g.pinned} renamed={pinnedOf(g.key)?.renamed} aliases={g.aliases} place={g.place} />
+        <LensEntry key={g.key} k={g.key} name={g.name} tasks={visible(g.tasks)} total={g.tasks.length} filterOn={filterOn} on={lens === g.key} where={g.where} hidden={g.hidden} pinned={g.pinned} renamed={pinnedOf(g.key)?.renamed} aliases={g.aliases} place={g.place} />
       ))}
       {/* D662 (research/245 §3.5): the saved views, under the projects. */}
-      <BoardViews tasks={lensLanes("").flat()} />
+      <BoardViews tasks={all} />
       {/* D455: a folder on any computer of the home, looked through by that computer. */}
       {A.ntBrowsable().length > 0 && (
         <button class="lens-add" type="button" title={t("addfolder.about")} onClick={() => A.openAddFolder()}>
           ＋ {t("onhand.addfolder")}
         </button>
       )}
+      {/* D702: the places at the rail's foot, not three floating links under the list. */}
+      <div class="rail-foot">
+        {ongoingCount() > 0 && <Btn kind="text" size="sm" class="rail-foot-link" label={t("og.link", ongoingCount())} onClick={() => openPast("", "ongoing")} />}
+        <Btn kind="text" size="sm" class="rail-foot-link" label={t("past.link")} onClick={() => openPast("")} />
+        <Btn kind="text" size="sm" class="rail-foot-link" label={t("did.link")} onClick={() => openDid()} />
+      </div>
     </nav>
   );
 }
@@ -1091,6 +1062,15 @@ function lookWords(stopped: number, failed: number): string {
   return t("onhand.line.stopped.failed", stopped, failed);
 }
 
+/** D702: while a filter is on, the partner's line speaks of the filtered set, so the
+ *  sentence above the rows agrees with them; the board's line returns when the filter clears. */
+export function filteredHeadLine(shown: Task[]): string {
+  if (!shown.length) return t("onhand.filter.brief.empty");
+  const needs = shown.filter(needsYou).length;
+  if (!needs) return t("onhand.filter.brief.none", shown.length);
+  return needs === 1 ? t("onhand.filter.brief.one", shown.length) : t("onhand.filter.brief", shown.length, needs);
+}
+
 /** On hand's own line under the partner (D315): one short sentence in its voice that says what the
  *  strip can't, whether anything needs you and, when nothing does, what comes next. The counts are
  *  the strip's; the full sentence (headSay) stays the bar's. The Mac's headLine says the same. */
@@ -1140,13 +1120,20 @@ export function moodOf(n: number[]): "needsyou" | "working" | "waiting" | "done"
 /** The board's head (D287): the partner, its face saying how the whole stands, and its one sentence;
  *  under it the strip of four counts (each one a filter; pressed again, or Esc, lets go), Find from
  *  ten tasks, New task here under a project. */
-function BoardTop({ lens, groups, findable, room, mode, onMode, showMode }: { lens: string; groups: LensGroup[]; findable: boolean; room: Room; mode?: "overview" | "list"; onMode?: (m: "overview" | "list") => void; showMode?: boolean }) {
+function BoardTop({ lens, groups, findable, room, mode, onMode, showMode, full, listOn, shown }: { lens: string; groups: LensGroup[]; findable: boolean; room: Room; mode?: "overview" | "list"; onMode?: (m: "overview" | "list") => void; showMode?: boolean; full: Task[]; listOn: boolean; shown: Task[] }) {
   const n = stateCounts(lens);
   L.filter = 0; // D467: no strip, so no filter; Find and the lens narrow
   const g = groups.find((x) => x.key === lens && x.key !== OTHER && x.key !== COMPUTERS);
-  const mood = moodOf(n);
+  // D702: while a filter is on, the line (and the face) speak of the filtered set.
+  const filtered = filterCount(L.tfilter, L.source, listOn) > 0;
+  const ss = shown.map(truthState);
+  const sn = [ss.filter((x) => x === "needs_you" || x === "stopped").length, ss.filter((x) => x === "working").length, ss.filter((x) => x === "waiting").length, ss.filter((x) => x === "done").length];
+  const mood = moodOf(filtered ? sn : n);
+  const say = filtered ? filteredHeadLine(shown) : headLine(lens, n);
   // D471: the partner's one sentence over the board, and nothing more: every task is said once, by
   // its own row below (the brief's lines named tasks the rows named again, and disagreed with them).
+  // D702: one toolbar line under it. 筛选 carries the count; 视图 sits beside it; the sort is
+  // quiet at the far end, then the way of looking and Find. 来自 / From is a dimension of 筛选.
   return (
     <div class="board-top">
       <div class={`oh-head oh-brief m-${mood}`}>
@@ -1155,14 +1142,14 @@ function BoardTop({ lens, groups, findable, room, mode, onMode, showMode }: { le
         </span>
         <div class="oh-says">
           <p class="oh-say" aria-live="polite">
-            {headLine(lens, n)}
+            {say}
           </p>
         </div>
       </div>
-      {/* D677: 来自 (the to-do sources) and 概览 / 列表 on one row under the head line. */}
-      {(g || findable || sourceGroups().length > 0) && (
-        <div class="strip-row">
-          <SourceChips />
+      {(g || findable || listOn || full.length >= LIST_FROM || sourceGroups().length > 0) && (
+        <div class="strip-row list-toolbar">
+          <FilterControl tasks={full} filter={L.tfilter} source={L.source} listMode={listOn} onFilter={(f) => ((L.tfilter = f), A.changed())} onSource={(x) => ((L.source = x), A.changed())} />
+          <ViewsControl tasks={full} />
           {/* D457: a project with nothing yet (one just added) says its first step in words. */}
           {g && !g.tasks.length && <Btn kind="secondary" size="sm" class="proj-first" label={t("onhand.project.start", g.name)} onClick={() => A.openNewTask(g.place && g.place.kind !== "none" ? g.place : { kind: "none" })} />}
           {g && g.tasks.length > 0 && (
@@ -1174,6 +1161,7 @@ function BoardTop({ lens, groups, findable, room, mode, onMode, showMode }: { le
             </button>
           )}
           <span class="grow" />
+          {listOn && <SortControl sort={L.sort} onSort={(x) => ((L.sort = x), A.changed())} />}
           {/* D662 (research/245 §3.5): one board, two ways to look: offered from eight tasks on,
               kept per device, never the default by itself. */}
           {showMode && mode && onMode && <Seg label={t("onhand.view.label")} value={mode} options={[{ v: "overview", label: t("onhand.overview") }, { v: "list", label: t("onhand.list") }]} onPick={onMode} />}
@@ -1213,7 +1201,7 @@ export function matches(task: Task, q: string): boolean {
 // ---------- the keys, the focus and the selection ----------
 
 /** The list's state that outlives a render: the row the keys are on, what is selected, Find. */
-export const L = { walked: false, focus: "", sel: new Set<string>(), anchor: "", find: "", order: [] as string[], dropAsk: false, filter: 0, quietOn: false, showProj: false, usual: "", groupAsk: null as string | null, source: "", /** D662 (research/245 §3.5): the view this device chose, its filter and sort. */ mode: readMode() as "overview" | "list", tfilter: {} as import("@ducter/protocol").TaskFilter, sort: "urgency" as import("@ducter/protocol").TaskSort, pickOp: "" as "" | import("@ducter/protocol").BulkOp, gPending: 0, /** D676 (research/247 §5.4): the phone's List is picking (Select, or a held row): a tap picks. */ picking: false };
+export const L = { walked: false, focus: "", sel: new Set<string>(), anchor: "", find: "", order: [] as string[], dropAsk: false, filter: 0, quietOn: false, showProj: false, usual: "", groupAsk: null as string | null, source: "", /** D662 (research/245 §3.5): the view this device chose, its filter and sort. */ mode: readMode() as "overview" | "list", tfilter: {} as import("@ducter/protocol").TaskFilter, sort: "urgency" as import("@ducter/protocol").TaskSort, pickOp: "" as "" | import("@ducter/protocol").BulkOp, gPending: 0, /** D702: the keyboard has been used in this list, so its one quiet hint shows. */ keysUsed: false, /** D676 (research/247 §5.4): the phone's List is picking (Select, or a held row): a tap picks. */ picking: false };
 
 /** D661 (research/245 §3.3 rule 5): who else holds the outside thing, in words: a task's
  *  agent on its computer ("Mac 上的 Antigravity" / "Antigravity on Mac"), a Keep by its name, a
@@ -1443,11 +1431,19 @@ function useKeys(room: Room) {
         if (f) return void (e.preventDefault(), f.focus());
       }
       if (typing()) return;
+      if (e.key === "?" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (list) L.keysUsed = true;
+        A.sheet = { kind: "keys" };
+        A.changed();
+        return;
+      }
       if (list) {
+        L.keysUsed = true;
         if (e.key === "x" && L.focus) return void (e.preventDefault(), toggle(L.focus));
         if (e.key === "f") {
           e.preventDefault();
-          document.querySelector<HTMLElement>(".filter-chip")?.focus();
+          document.querySelector<HTMLElement>(".filter-open")?.focus();
           return;
         }
         // g p / g s first: the p after a g is the project, not Pause.
@@ -2139,18 +2135,27 @@ export function OnHandList({ room }: { room: Room }) {
   const groups = lensGroups();
   const lens = currentLens(groups);
   L.showProj = lensOn(groups) && !lens;
+  const full = lensLanesAll(lens).flat();
   const lanes = lensLanes(lens);
   const all = lanes.flat();
   L.usual = usualComputer(all);
   const q = L.find.trim();
   const rail = room === "rail";
+  // D702: with a filter on, only what the filter shows stands: a Keep, a helper, a task-less
+  // wait or a call is not from a to-do source and would contradict the 1 / 9 at the head.
+  const filtered = filterCount(L.tfilter, L.source, false) > 0;
+
   // D662 (research/245 §3.5): 概览 / Overview or 列表 / List. List is offered from eight tasks
   // on, kept per device, and never becomes the default by itself. A rail stays rows.
-  const listOn = !rail && L.mode === "list" && all.length >= LIST_FROM;
+  const listOn = !rail && L.mode === "list" && full.length >= LIST_FROM;
   A.listMode = listOn;
-  A.listOffered = !rail && all.length >= LIST_FROM;
+  A.listOffered = !rail && full.length >= LIST_FROM;
   A.applyView = (v) => {
-    L.tfilter = { ...v.filter };
+    const f = { ...v.filter };
+    // D702: 来自 / From is one dimension of the one filter, not a second filter field.
+    L.source = f.source ? `src:${f.source}` : "";
+    delete f.source;
+    L.tfilter = f;
     L.sort = v.sort;
     L.mode = v.mode;
     writeMode(v.mode);
@@ -2171,7 +2176,8 @@ export function OnHandList({ room }: { room: Room }) {
       <div class={`onhand-list room-${room} list-mode${entering ? " entering" : ""}`}>
         {room !== "full" && <LensTabs />}
         {room === "full" && <LensTabs inBoard />}
-        <BoardTop lens={lens} groups={groups} findable={all.length >= FIND_FROM} room={room} mode={L.mode} onMode={setMode} showMode={all.length >= LIST_FROM} />
+        <BoardTop lens={lens} groups={groups} findable={all.length >= FIND_FROM} room={room} mode={L.mode} onMode={setMode} showMode={full.length >= LIST_FROM} full={full} listOn={listOn} shown={rows} />
+        <FilterLine all={full} shown={rows.length} filter={L.tfilter} source={L.source} listMode={listOn} onFilter={(f) => ((L.tfilter = f), A.changed())} onSource={(x) => ((L.source = x), A.changed())} onSave={(name) => A.viewSave({ id: `v_${Date.now().toString(36)}`, name, filter: { ...L.tfilter, ...(L.source ? { source: L.source.replace(/^src:/, "") } : {}) }, sort: L.sort, mode: L.mode })} />
         <ListBoard
           room={room === "phone" ? "phone" : room === "side" ? "side" : "full"}
           tasks={all}
@@ -2183,10 +2189,26 @@ export function OnHandList({ room }: { room: Room }) {
           sel={L.sel}
           onFilter={(f) => ((L.tfilter = f), A.changed())}
           onSort={(x) => ((L.sort = x), A.changed())}
-          onSave={(name) => A.viewSave({ id: `v_${Date.now().toString(36)}`, name, filter: { ...L.tfilter }, sort: L.sort, mode: L.mode })}
           onFocus={(id) => ((L.focus = id), (L.walked = true), A.changed())}
           onPick={(id, e) => pickClick(e, id, room)}
           onOpen={(id) => openRow(id, room)}
+          onAction={(id, op) => {
+            L.focus = id;
+            L.walked = true;
+            if (op === "open") {
+              openRow(id, room);
+              return;
+            }
+            if (op === "pick") {
+              toggle(id);
+              return;
+            }
+            L.sel.clear();
+            L.sel.add(id);
+            L.anchor = id;
+            L.pickOp = op;
+            A.changed();
+          }}
           onClear={() => (L.sel.clear(), (L.picking = false), A.changed())}
           picking={L.picking}
           onPicking={(on, id) => {
@@ -2206,6 +2228,7 @@ export function OnHandList({ room }: { room: Room }) {
           pick={L.pickOp}
           onPicked={() => (L.pickOp = "")}
         />
+        {!(room === "full" && lensOn(groups)) && !q && <PastLinks />}
       </div>
     );
   }
@@ -2226,9 +2249,9 @@ export function OnHandList({ room }: { room: Room }) {
   // each Keep one sheet; a task it owns stands under it (a Keep in rounds is its task), never in 在做
   // or 在等; one that waits for the person stays in 等你 once, its row naming the Keep.
   const keepsOn = A.S.onHand?.keeps;
-  const ks = rail || q || (lens && lens !== OTHER) ? [] : (keepsOn ?? []);
+  const ks = rail || q || filtered || (lens && lens !== OTHER) ? [] : (keepsOn ?? []);
   const byKeep = ks.flatMap((k) => k.taskIds).filter((id) => !A.S.tasks.has(id) || !waitsForYou(A.S.tasks.get(id)!));
-  const hws = keepsOn || rail || q || (lens && lens !== OTHER) ? [] : (A.S.onHand?.helpers ?? []);
+  const hws = keepsOn || rail || q || filtered || (lens && lens !== OTHER) ? [] : (A.S.onHand?.helpers ?? []);
   const kept = new Set([...hws.flatMap((h) => h.items.map((x) => x.taskId)), ...byKeep]);
   NESTED = kept;
   const helperYou = (h: HelperWork) => helperGlance(h) === "you" || h.items.some((x) => A.S.tasks.has(x.taskId) && stoppedWait(A.S.tasks.get(x.taskId)!));
@@ -2292,7 +2315,8 @@ export function OnHandList({ room }: { room: Room }) {
         <>
           {room !== "full" && <LensTabs />}
           {room === "full" && <LensTabs inBoard />}
-          <BoardTop lens={lens} groups={groups} findable={all.length >= FIND_FROM} room={room} mode={all.length >= LIST_FROM ? "overview" : undefined} showMode={all.length >= LIST_FROM} onMode={(m) => { L.mode = m; writeMode(m); A.changed(); }} />
+          <BoardTop lens={lens} groups={groups} findable={all.length >= FIND_FROM} room={room} mode={full.length >= LIST_FROM ? "overview" : undefined} showMode={full.length >= LIST_FROM} full={full} listOn={false} shown={all} onMode={(m) => { L.mode = m; writeMode(m); A.changed(); }} />
+          <FilterLine all={full} shown={all.length} filter={L.tfilter} source={L.source} listMode={false} onFilter={(f) => ((L.tfilter = f), A.changed())} onSource={(x) => ((L.source = x), A.changed())} onSave={() => {}} />
         </>
       )}
       {q && !shown && <p class="none">{t("onhand.find.none")}</p>}
@@ -2345,7 +2369,7 @@ export function OnHandList({ room }: { room: Room }) {
           {limitGroups.map((g) => (
             <LimitGroup key={g.harness} g={g} room={room} />
           ))}
-          {!rail && looseWs.map((w) => <LooseWait key={w.waiterId} w={w} />)}
+          {!rail && !filtered && looseWs.map((w) => <LooseWait key={w.waiterId} w={w} />)}
           {quietFolds && f !== 3 && !q && <FoldLine words={t("onhand.wait.quiet", quiet.length)} open={quietOpen} onToggle={() => ((L.quietOn = !L.quietOn), A.changed())} />}
           {quiet.length > 0 && !quietFolds && !rail && fresh.length + looseWs.length > 0 && <p class="sub-h">{t("onhand.wait.quiet.head")}</p>}
           {quiet.length > 0 && quietOpen && <Rows tasks={quiet} room={room} compact="quiet" />}
@@ -2419,19 +2443,11 @@ export function OnHandList({ room }: { room: Room }) {
         </Section>
       )}
       {/* D357: the person's to-dos in their own apps: a few, the rest folded. */}
-      {!rail && !q && !f && <TodoGroup lens={lens} />}
-      {/* D285: 做过的事 / Past tasks: what you have seen, and everything before it. */}
-      {!rail && !q && (
-        <div class="past-links">
-          {ongoingCount() > 0 && <PastLink words={t("og.link", ongoingCount())} tab="ongoing" />}
-          <PastLink words={t("past.link")} />
-          {/* D300: 替你做过的 / Done for you: what went out in the person's name. */}
-          <button class="past-link" onClick={() => openDid()}>
-            <span>{t("did.link")}</span>
-            <Chev />
-          </button>
-        </div>
-      )}
+      {!rail && !q && !f && !filtered && <TodoGroup lens={lens} />}
+      {/* D285: 做过的事 / Past tasks: what you have seen, and everything before it.
+          D702: with the project column they live in the rail's foot; a phone keeps one
+          quiet line. */}
+      {!(room === "full" && lensOn(groups)) && !rail && !q && <PastLinks />}
       {room === "full" && L.sel.size > 0 && <BulkBar />}
     </div>
   );
@@ -2852,6 +2868,22 @@ function ongoingCount(): number {
   // D498: a task in rounds counts while a round runs too (its wait is re-armed only after it).
   const tasks = new Set([...(o?.waiters ?? []).filter((w) => w.taskId && !w.routineId && w.state === "armed").map((w) => w.taskId), ...(o?.tasks ?? []).filter((c) => c.rounds).map((c) => c.taskId)]).size;
   return routines + tasks;
+}
+
+/** D702: the places at the foot of On hand when there is no rail to hold them. */
+function PastLinks() {
+  const n = ongoingCount();
+  return (
+    <div class="past-links">
+      {n > 0 && <PastLink words={t("og.link", n)} tab="ongoing" />}
+      <PastLink words={t("past.link")} />
+      {/* D300: 替你做过的 / Done for you: what went out in the person's name. */}
+      <button class="past-link" onClick={() => openDid()}>
+        <span>{t("did.link")}</span>
+        <Chev />
+      </button>
+    </div>
+  );
 }
 
 function PastLink({ words, q, tab }: { words: string; q?: string; tab?: "ongoing" }) {

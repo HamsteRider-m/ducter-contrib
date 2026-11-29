@@ -61,8 +61,9 @@ func (a *App) onHand(c *ui.Context) {
 			a.keepRail(c)
 		}
 		// D662: a selection's bar stands under the board, so the rows scroll above it.
-		lbAll := sourceBoard(lensBoard(b, lens), a.oh.source)
-		barOn := !empty && !keepOpen && a.listOn(lbAll) && len(a.oh.tbl.sel) > 0
+		full := lensBoard(b, lens)
+		lbAll := sourceBoard(full, a.oh.source)
+		barOn := !empty && !keepOpen && a.listOn(full) && len(a.oh.tbl.sel) > 0
 		ui.Column(c.Key("board-pane")).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
 			a.toastsOver(ui.Scroll(c.Key("board")).Grow(1).MinWidth(0).MinHeight(0)).Children(func() {
 				ui.Column(c).Gap(t.S5).Padding(t.S5, t.S6, t.S6, t.S6).Children(func() {
@@ -82,7 +83,7 @@ func (a *App) onHand(c *ui.Context) {
 						ui.Row(c.Key("keep-row")).Justify(ui.Center).Children(func() { a.keepPage(c, min(avail, 1060)) })
 						return
 					}
-					lb := sourceBoard(lensBoard(b, lens), a.oh.source)
+					lb := sourceBoard(full, a.oh.source)
 					// D467: no day beside the board: it said again what the
 					// column says. The list's width is the cards' room.
 					avail := w - 2*t.S6
@@ -90,7 +91,7 @@ func (a *App) onHand(c *ui.Context) {
 						avail -= lensColW
 					}
 					// D662: 列表 takes the board's width (up to listMax) and has no peek: the row is the peek.
-					listOn := a.listOn(lb)
+					listOn := a.listOn(full)
 					// D467: from peekFrom the peek sits in on the focused task.
 					peekOn := w >= peekFrom && !listOn
 					if peekOn {
@@ -108,18 +109,23 @@ func (a *App) onHand(c *ui.Context) {
 							if !column && lensOn(groups) {
 								a.lensTabs(c, groups, lens)
 							}
-							find = a.boardTop(c, lb, groups, lens)
+							find = a.boardTop(c, full, lb, groups, lens)
+							if !listOn {
+								a.filterLine(c, tableTasks(full), tableTasks(lb), false)
+							}
 							// D467 round 4: no forecast band: the brief's 接下来 says what comes next.
-							if loose(lens) && (a.oh.filter == 0 || a.oh.filter == 2) {
+							if loose(lens) && a.oh.source == "" && (a.oh.filter == 0 || a.oh.filter == 2) {
 								a.callRows(c) // D193: the calls, live and today's
 							}
 							if listOn {
-								a.onHandTable(c, lb, a.oh.listW)
-								a.pastEndLine(c)
+								a.onHandTable(c, full, a.oh.listW)
+								if !column {
+									a.pastEndLine(c)
+								}
 								return
 							}
 							a.onHandList(c, lb)
-							if a.oh.filter == 0 {
+							if a.oh.filter == 0 && a.oh.source == "" {
 								switch lens {
 								case "":
 									if a.S.OnHand == nil || a.S.OnHand.Keeps == nil { // D511: routines are Keeps, under 看守中
@@ -135,8 +141,11 @@ func (a *App) onHand(c *ui.Context) {
 							}
 							// D285: 做过的事 › is On hand's last line, under the list.
 							// research/109: as the row's third child it sat beside the
-							// day and ran out of the window on a 1280 Mac.
-							a.pastEndLine(c)
+							// day and ran out of the window on a 1280 Mac. D702: with
+							// the project column it lives in the rail's foot.
+							if !column {
+								a.pastEndLine(c)
+							}
 						})
 						if peekOn {
 							a.peek(c)

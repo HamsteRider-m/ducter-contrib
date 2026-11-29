@@ -40,7 +40,7 @@ func TestListViewsOnOneProject(t *testing.T) {
 		t.Fatal("the fixture still has a project column")
 	}
 	if err := tt.Click("Views"); err != nil {
-		t.Fatalf("no Views beside Save as view: %v (%q)", err, tt.Texts())
+		t.Fatalf("no Views control: %v (%q)", err, tt.Texts())
 	}
 	tt.Frame()
 	menu := strings.Join(tt.Menu(), "|")
@@ -89,6 +89,9 @@ func TestListViewsFull(t *testing.T) {
 		vs = append(vs, protocol.BoardView{ID: "v" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Name: "看", Sort: "urgency", Mode: "list"})
 	}
 	app.Receive(protocol.ServerFrame{T: "view_saved", Views: vs})
+	// D702: 存成视图 is on the filter's own line, so it exists only while a filter is on.
+	app.oh.tbl.filter.State = "waiting"
+	tt.Frame()
 	tt.Frame()
 	before := len(*sent)
 	if err := tt.Click("存成视图"); err != nil {

@@ -620,7 +620,9 @@ A new control is added to the set (and to this table) before it is used.
 | A partner's figure (D565): the six as a 3 × 2 grid of chips on a sunken track, each the figure in the partner's colour at one optical size with its name under it, the chosen one as the shared choices show theirs (a white surface on its 2-point base, ink 700); and the meeting, the six on a sunken stage breathing and blinking, the chosen raised and hopping, its name and manner beneath | `figurePick`, `meetStage` (`figures.go`) | `FigurePick`, `Meet` (`partners.tsx`) |
 | One dense row of a quiet tray: a drawn mark, its words on one line, its facts at the right edge (a state word, a time in mono), a chevron when it opens, an action slot apart at the far right (the opened task's 后台 / In the background; D521); a row that goes elsewhere (a task), its chevron pointing on and never expanded (Overview's 这周的额度用在了哪儿; D591) | `trayRow` (`shared.go`), `goes` | `TrayRow`, `goes` |
 | A key drawn in its cap and what it does, in the small muted type (the working composer's 「↩ 插一句」, 「⌥↩ 等它做完再说」; D530) | `keyHint`, `keycap` (`palette.go`) | `KeyHint` |
-| A dense table's row (列表 / List, D662): 32 tall, its cells side by side (the columns belong to the list), the one row hover (D529), a picked row in the accent's 12% tint, the keys' row outlined inside in the accent (nothing moves); the whole row one press, ⌘-click and ⇧-click pick | `tableRow` (`components.go`) | `TableRow` |
+| A dense table's row (列表 / List, D662; D702): 40 tall, its cells side by side (the columns belong to the list and appear only while they differ), the one row hover (D529), a picked row in the accent's 12% tint, the keys' row outlined inside in the accent (nothing moves); the whole row one press, ⌘-click and ⇧-click pick; a right-click (Control-click) opens the one clay menu with the actions that fit the row and their keys as hints; on a phone a held row starts picking (there is no standing Select); stopped is its own grey ⊗ with a muted title, never the needs ! | `tableRow` (`components.go`) | `TableRow` |
+| One PR fact in a list row (D702): the drawn PR mark, `#n`, and where it stands in a word or two (`检查 2/3`, `已合并`, `可合并`) in the phase's ink; one cell, never the number and CI as two columns | `prCell` (`onhandtable.go`) | `PrCell` (`onhand-list.tsx`) |
+| A filter that is on, at the head of the list (D702): one sunken clay band across the table, `筛选` in 13/700, each active fact its own element, the shown/total count `1 / 9` in tabular figures, then 清除筛选 and 存成视图 as quiet text buttons; drawn only while a filter is on | `filterLine` (`onhandtable.go`) | `FilterLine` (`onhand-list.tsx`) |
 | The bar a selection raises at a list's foot (D662): **已选 n 个 / n selected** in 13/700, the actions that fit (or the one ask that names the count and what is skipped, with its Go and 先不), **取消选择 / Deselect** at the far end; a floating clay sheet the rows scroll under | `selectionBar` (`components.go`) | `SelectionBar` |
 | A list's keys said once at its foot (D457's drawn caps): each pair a cap and what it does, wrapping | `keyCaps` (`components.go`, from `keyHint`) | `KeyCaps` |
 | A plugin as an art-first clay card on Settings › 插件 / Plugins (D678, D677 part 4): about 220 wide (a two-column grid on a phone, one under 340), the top ~60% an inset stage with the work itself (a look's live mini-window in its own tokens in the current paper: its ground, a title strip, the partner's bubble with a small accent figure, the person's bubble, a chip and a knob, never a swatch strip; an importer's app icon on its tile meeting Ducter's clay page), then the name in the display face, one plain line of what it does, its facts (the trust mark: 自带, 官方, Ducter 查过, 你加的仓库, 你自己加的, never stars), one literal line of what it touches, its state at the foot (装上, 试试, 换上, 正在用 with a drawn check, 有新版本, 装不了：…); in use a 2-pt done ring; locked its art faded under a drawn lock; a ghost (a kind still coming) dashed and not pressable; an install's button fills with the accent under a second (web `Btn` `fill`, Mac `fillButton`; the in-use check `plugOn`, the lock `drawLock`) | `pluginCard` (`components.go`) | `PluginCard` |
@@ -682,13 +684,17 @@ clay component per client**, and a test fails on any other:
   (Mac `Danger()`, web `danger`); an optional leading glyph, drawn (Mac `menuGlyph`, web
   `glyph`), never an emoji; a `LineSoft` hairline between groups. Light and dark from the same
   tokens. Labels size the menu (no width cap that cuts a short label).
-- **Keys and roles:** Up/Down, Home/End, a first letter, Enter/Space, Escape back to the opener;
+- **Keys and roles:** Up/Down, Home/End, a first letter, Enter/Space, Escape back to the opener; a row's own key, when it has one, is a small muted cap at the row's end (`MenuItem.Shortcut` on the Mac, `keys` on the web's `MenuItem`), never part of its words;
   the Mac's drawn menus read as menu button, menu and menu item (MyGo `PopoverMenuButton` /
   `PopoverMenu` under `menu.go`'s theme); the web's `role="menu"`/`menuitem`, `listbox`/`option`
   for `Select`.
 - **Placement:** inside the window. The Mac menu flips to the side with room; the web panel goes
   above its opener or slides in from an edge (`keepInside`), and `Select`'s list floats on the
   page's top layer, pinned to its control, so no card clips it.
+- **Chevron (D702):** a menu opener's drawn chevron points **down** at every width (the web
+  menu opens in place, above or below its control), and stays down while open; a link that goes
+  somewhere keeps the right chevron. Never a right chevron for a menu on a phone and a down one
+  on the Mac for the same control.
 - **Native only where macOS expects it:** the menu bar and the menu bar extra (`main.go`), and a
   text field's own editing menu. Under a finger on the phone, a small app's `k-select` opens the
   phone's own picker.

@@ -1,24 +1,25 @@
-// D662 (research/245 §3.5): 列表 / List, the dense table of the same board. One row per task,
-// 32 pt tall, its one state glyph, its title, project, computer, agent, age, last step, and PR and
-// CI as cells of their own. The list is a way of looking, never a second board: the filter, the
-// sort and the mode are one saved view, and the same tasks, state and actions stand behind it.
+// D662 (research/245 §3.5), D702: 列表 / List, the dense table of the same board. One row per
+// task, 40 tall, its one state glyph, its title (up to two lines), project, computer and agent only
+// while they differ, age, last step (up to two lines), and one PR fact. The list is a way of
+// looking, never a second board: one filter with its count, its head when anything is on, the sort
+// and the mode are one saved view, and the same tasks, state and actions stand behind it.
 //
 // Under eight tasks none of this is offered: the consumer keeps today's calm board.
 import { useEffect, useState } from "preact/hooks";
+import { createPortal } from "preact/compat";
 import type { BoardMode, BoardView, TaskFilter, TaskSort } from "@ducter/protocol";
 import { BUILTIN_VIEWS, VIEW_NAME_MAX, VIEWS_MAX } from "@ducter/protocol/src/views.ts";
 import { prOf, prSaid } from "@ducter/protocol/src/pr-state.ts";
 import { sayable } from "@ducter/protocol/src/say.ts";
 import { A } from "./app.ts";
-import { Btn, Field, KeyCaps, SelectionBar, TableRow } from "./controls.tsx";
+import { Btn, Field, SelectionBar, TableRow } from "./controls.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { ago, harnessName } from "./format.ts";
 import { attention, harnessOf, placeOf, reportOf, title, type Task } from "./store.ts";
 import { computerName, computers } from "./where.ts";
 import { firstSentence } from "./onhand-brief.tsx";
 import { shortTitle } from "./transcript.tsx";
-import { holderFacts, sourceGroups } from "./onhand.tsx";
-import { keyHint } from "./keys-label.ts";
+import { holderFacts, L, sourceGroups } from "./onhand.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -61,6 +62,10 @@ export function truthState(task: Task): "needs_you" | "stopped" | "working" | "w
   if (a === "blocked") return "waiting";
   return "done";
 }
+
+/** D661/D702: the one needs-you predicate. A stopped wait is its own state, never a need:
+ *  the board's line and the filtered line count the same thing. */
+export const needsYou = (task: Task): boolean => truthState(task) === "needs_you";
 
 /** A task's state's own time: when it came into the state it is in. */
 export function stateSince(task: Task): string {
@@ -149,16 +154,6 @@ export function applyView(v: BoardView) {
 
 // ---------- the list's columns ----------
 
-/** PR number and CI count as their own cells: never dot-joined. */
-export function prCells(task: Task): { pr: string; ci: string } {
-  const n = prNo(task);
-  const pr = prOf(task.card?.prs);
-  const said = pr ? prSaid(pr) : undefined;
-  const c = said?.checks;
-  const ci = c ? t("onhand.list.ci", c.passed, c.total) : said?.phase === "failing" ? t("onhand.list.ci.failed") : "";
-  return { pr: n ? `#${n}` : "", ci };
-}
-
 /** The PR number from the facts Ducter holds: a card's PRs, else a merge/PR link it made. */
 export function prNo(task: Task): string {
   const p = prOf(task.card?.prs);
@@ -186,192 +181,241 @@ export function ageText(task: Task, now = Date.now()): string {
  *  the board's whole width (no peek), so 1180 and 1400 both hold every column. */
 export function listGrid(width: number): { template: string; compact: boolean } {
   if (width < 700) return { template: "1fr", compact: true };
-  return { template: "20px minmax(160px, 1.7fr) minmax(72px, .65fr) minmax(56px, .5fr) minmax(72px, .6fr) 64px minmax(120px, 1.1fr) 56px 60px", compact: false };
+  return { template: "20px minmax(160px, 2.2fr) 104px 84px 92px 68px minmax(120px, 1.4fr) 112px", compact: false };
 }
 
 // ---------- the view, the filters and the keys' foot ----------
 
-function filterCount(f: TaskFilter): number {
-  return Object.values(f).filter((x) => x !== undefined && x !== "" && x !== false).length;
+/** How many filters are on: the list's own in 列表, and 来自 / From in both ways of looking. */
+export function filterCount(f: TaskFilter, source: string, listMode: boolean): number {
+  let n = 0;
+  if (listMode) for (const k of ["state", "project", "computer", "agent"] as const) if (f[k]) n++;
+  if (listMode && f.long) n++;
+  if (listMode && f.pr) n++;
+  if (source) n++;
+  return n;
 }
 
-function FilterBar(p: {
-  tasks: Task[];
-  filter: TaskFilter;
-  sort: TaskSort;
-  onFilter: (f: TaskFilter) => void;
-  onSort: (s: TaskSort) => void;
-  onSave: (name: string) => void;
-  /** D676 (research/247 §5.4): the phone's Select / Done, at the bar's end. */
-  picking?: boolean;
-  onPicking?: (on: boolean) => void;
-}) {
-  const [open, setOpen] = useState("");
-  const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const views = savedViews(p.tasks);
-  const mine = A.S.views;
-  // D676 (research/247 §5.1): at the limit, Save as view says so and opens the views to remove one.
-  const startSave = () => {
-    if (mine.length >= VIEWS_MAX) {
-      A.toast(t("onhand.view.full", VIEWS_MAX));
-      setRemoving(true);
-      setOpen("views");
-      return;
+/** The active filters in the person's words, each its own element. */
+export function filterFacts(all: Task[], f: TaskFilter, source: string, listMode: boolean): string[] {
+  const out: string[] = [];
+  if (listMode) {
+    if (f.state) out.push(t(`onhand.state.${f.state}`));
+    if (f.project) {
+      const hit = all.find((x) => x.card?.projectKey === f.project);
+      out.push(hit ? projectWords(hit) : f.project);
     }
-    setSaving(true);
-  };
-  const removeView = (v: BoardView) => {
-    A.viewSave(v, true);
-    setOpen("");
-    setRemoving(false);
-    A.toast(t("onhand.view.removed", viewName(v)), { label: t("undo.action"), run: () => A.viewSave(v) }, 10_000);
-  };
-  useEffect(() => {
-    if (!saved) return;
-    const id = setTimeout(() => setSaved(false), 2400);
-    return () => clearTimeout(id);
-  }, [saved]);
-  const projects: [string, string][] = [...new Map<string, string>(p.tasks.flatMap((x) => (x.card?.projectKey ? [[x.card.projectKey, x.card.projectName || x.card.projectKey] as [string, string]] : []))).entries()];
+    if (f.computer) out.push(computerName(f.computer));
+    if (f.agent) out.push(harnessName(f.agent));
+    if (f.long) out.push(t("onhand.view.running_long"));
+    if (f.pr) out.push(t("onhand.view.prs_waiting"));
+  }
+  if (source) out.push(sourceName(source.replace(/^src:/, "")));
+  return out;
+}
+
+/** The one Filter control (D702): its words carry how many filters are on, and its menu
+ *  holds every dimension the way of looking has. 来自 / From is one dimension, never a row of
+ *  chips of its own. */
+export function FilterControl(p: { tasks: Task[]; filter: TaskFilter; source: string; listMode: boolean; onFilter: (f: TaskFilter) => void; onSource: (s: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"" | "state" | "project" | "computer" | "agent" | "source">("");
+  const n = filterCount(p.filter, p.source, p.listMode);
+  const label = n ? t("onhand.filter.n", n) : t("onhand.filter");
+  const projects = [...new Map<string, string>(p.tasks.flatMap((x) => (x.card?.projectKey ? [[x.card.projectKey, projectWords(x)] as [string, string]] : []))).entries()];
   const computers = [...new Set(p.tasks.map((x) => {
     const q = placeOf(x);
     return q.kind === "none" ? "" : (q as { device?: string }).device ?? "local";
   }).filter(Boolean))];
   const agents = [...new Set(p.tasks.map((x) => x.card?.harness ?? "").filter(Boolean))];
   const sources = [...new Set(p.tasks.map(sourceOf).filter(Boolean))];
-  const pick = (k: keyof TaskFilter, v: string) => {
+  const raw = p.source.replace(/^src:/, "");
+  const close = () => (setOpen(false), setStep(""));
+  const set = (k: keyof TaskFilter, v: string) => {
     const nf: TaskFilter = { ...p.filter };
     if (!v) delete nf[k];
     else (nf as Record<string, unknown>)[k] = v;
     p.onFilter(nf);
-    setOpen("");
+    close();
   };
-  const chip = (id: string, label: string, on: boolean, options: { v: string; label: string }[]) => (
+  const any = t("onhand.filter.any");
+  const rows = [
+    { k: "state" as const, label: t("onhand.filter.state"), value: p.filter.state ? t(`onhand.state.${p.filter.state}`) : any, opts: ["needs_you", "stopped", "working", "waiting", "done"].map((v) => ({ v, label: t(`onhand.state.${v}`) })), on: (v: string) => set("state", v) },
+    ...(projects.length > 1 || p.filter.project
+      ? [{ k: "project" as const, label: t("onhand.filter.project"), value: p.filter.project ? projects.find(([v]) => v === p.filter.project)?.[1] ?? p.filter.project : any, opts: projects.map(([v, label]) => ({ v, label })), on: (v: string) => set("project", v) }]
+      : []),
+    ...(computers.length > 1 || p.filter.computer
+      ? [{ k: "computer" as const, label: t("onhand.filter.computer"), value: p.filter.computer ? computerName(p.filter.computer) : any, opts: computers.map((v) => ({ v, label: computerName(v) })), on: (v: string) => set("computer", v) }]
+      : []),
+    ...(agents.length > 1 || p.filter.agent
+      ? [{ k: "agent" as const, label: t("onhand.filter.agent"), value: p.filter.agent ? harnessName(p.filter.agent) : any, opts: agents.map((v) => ({ v, label: harnessName(v) })), on: (v: string) => set("agent", v) }]
+      : []),
+    ...(sources.length > 0 || raw
+      ? [{ k: "source" as const, label: t("onhand.filter.source"), value: raw ? sourceName(raw) : any, opts: sources.map((v) => ({ v, label: sourceName(v) })), on: (v: string) => (p.onSource(v ? `src:${v}` : ""), close()) }]
+      : []),
+  ].filter((x) => p.listMode || x.k === "source");
+  const here = rows.find((x) => x.k === step);
+  return (
     <span class="fchip-wrap">
-      <Btn kind="text" size="sm" class={`filter-chip${on ? " on" : ""}`} label={label} chev expanded={open === id} onClick={() => setOpen(open === id ? "" : id)} />
-      {open === id && (
-        <Menu class="pmenu filter-menu" label={label} onClose={() => setOpen("")}>
-          <MenuItem onClick={() => pick(id as keyof TaskFilter, "")} checked={!on}>
-            {t("onhand.filter.any")}
-          </MenuItem>
-          <MenuSep />
-          {options.map((o) => (
-            <MenuItem key={o.v} onClick={() => pick(id as keyof TaskFilter, o.v)} checked={(p.filter as Record<string, unknown>)[id] === o.v}>
-              {o.label}
+      <Btn kind={n ? "secondary" : "text"} size="sm" class="filter-open" label={label} about={n ? t("onhand.filter.about.n", n) : t("onhand.filter.about")} menu expanded={open} onClick={() => (setOpen(!open), setStep(""))} />
+      {open && (
+        <Menu class="pmenu filter-menu" label={t("onhand.filter")} onClose={close}>
+          {!here ? (
+            <>
+              {rows.map((r) => (
+                <MenuItem key={r.k} expanded={false} onClick={() => setStep(r.k)}>
+                  <span class="frow">
+                    <span>{r.label}</span>
+                    <span class={`fcur${r.value === any ? " any" : ""}`}>{r.value}</span>
+                  </span>
+                </MenuItem>
+              ))}
+              {n > 0 && (
+                <>
+                  <MenuSep />
+                  <MenuItem
+                    onClick={() => {
+                      p.onFilter({});
+                      p.onSource("");
+                      close();
+                    }}
+                  >
+                    {t("onhand.filter.clear")}
+                  </MenuItem>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <MenuHead>{here.label}</MenuHead>
+              <MenuItem checked={here.value === any} onClick={() => here.on("")}>
+                {any}
+              </MenuItem>
+              {here.opts.map((o) => (
+                <MenuItem key={o.v} checked={here.value === o.label} onClick={() => here.on(o.v)}>
+                  {o.label}
+                </MenuItem>
+              ))}
+            </>
+          )}
+        </Menu>
+      )}
+    </span>
+  );
+}
+
+/** The sort, quiet at the toolbar's right end: the current order in two words. */
+export function SortControl(p: { sort: TaskSort; onSort: (s: TaskSort) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span class="fchip-wrap">
+      <Btn kind="text" size="sm" class="sort-open" label={t(`onhand.sort.short.${p.sort}`)} about={t(`onhand.sort.${p.sort}`)} menu expanded={open} onClick={() => setOpen(!open)} />
+      {open && (
+        <Menu class="pmenu filter-menu" label={t("onhand.sort")} onClose={() => setOpen(false)}>
+          {(["urgency", "changed", "age"] as TaskSort[]).map((x) => (
+            <MenuItem key={x} checked={p.sort === x} onClick={() => (p.onSort(x), setOpen(false))}>
+              {t(`onhand.sort.${x}`)}
             </MenuItem>
           ))}
         </Menu>
       )}
     </span>
   );
+}
+
+/** The saved views, a quiet control beside the filter: apply one, or remove the person's own. */
+export function ViewsControl(p: { tasks: Task[] }) {
+  const [open, setOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const views = savedViews(p.tasks);
+  const mine = A.S.views;
+  if (!views.length) return null;
+  const remove = (v: BoardView) => {
+    A.viewSave(v, true);
+    setOpen(false);
+    setRemoving(false);
+    A.toast(t("onhand.view.removed", viewName(v)), { label: t("undo.action"), run: () => A.viewSave(v) }, 10_000);
+  };
   return (
-    <div class="filter-bar" role="toolbar" aria-label={t("onhand.filter")}>
-      {chip("state", p.filter.state ? t(`onhand.state.${p.filter.state}`) : t("onhand.filter.state"), !!p.filter.state, [
-        { v: "needs_you", label: t("onhand.state.needs_you") },
-        { v: "stopped", label: t("onhand.state.stopped") },
-        { v: "working", label: t("onhand.state.working") },
-        { v: "waiting", label: t("onhand.state.waiting") },
-        { v: "done", label: t("onhand.state.done") },
-      ])}
-      {(projects.length > 1 || !!p.filter.project) && chip("project", p.filter.project ? (projects.find(([k]) => k === p.filter.project)?.[1] ?? p.filter.project) : t("onhand.filter.project"), !!p.filter.project, projects.map(([k, n]) => ({ v: k, label: n })))}
-      {(computers.length > 1 || !!p.filter.computer) && chip("computer", p.filter.computer ? computerName(p.filter.computer) : t("onhand.filter.computer"), !!p.filter.computer, computers.map((v) => ({ v, label: computerName(v) })))}
-      {(agents.length > 1 || !!p.filter.agent) && chip("agent", p.filter.agent ? harnessName(p.filter.agent) : t("onhand.filter.agent"), !!p.filter.agent, agents.map((v) => ({ v, label: harnessName(v) })))}
-      {sources.length > 0 && chip("source", p.filter.source ? sourceName(p.filter.source) : t("onhand.filter.source"), !!p.filter.source, sources.map((v) => ({ v, label: sourceName(v) })))}
-      <span class="grow" />
-      {/* D676 (research/247 §5.1): the views live beside Save as view, on every board and width
-          (the project column lists them too when there is one); the person's own can be removed. */}
-      {views.length > 0 && (
-        <span class="fchip-wrap">
-          <Btn kind="text" size="sm" class="filter-chip views-chip" label={t("onhand.views")} chev expanded={open === "views"} onClick={() => (setRemoving(false), setOpen(open === "views" ? "" : "views"))} />
-          {open === "views" && (
-            <Menu class="pmenu filter-menu views-menu" label={t("onhand.views")} onClose={() => (setOpen(""), setRemoving(false))}>
-              {removing ? (
+    <span class="fchip-wrap">
+      <Btn kind="text" size="sm" class="filter-chip views-chip" label={t("onhand.views")} menu expanded={open} onClick={() => (setRemoving(false), setOpen(!open))} />
+      {open && (
+        <Menu class="pmenu filter-menu views-menu" label={t("onhand.views")} onClose={() => (setOpen(false), setRemoving(false))}>
+          {removing ? (
+            <>
+              <MenuHead>{t("onhand.view.remove.head")}</MenuHead>
+              {mine.map((v) => (
+                <MenuItem key={v.id} danger onClick={() => remove(v)}>
+                  {viewName(v)}
+                </MenuItem>
+              ))}
+            </>
+          ) : (
+            <>
+              {views.map((v) => (
+                <MenuItem key={v.id} onClick={() => (applyView(v), setOpen(false))}>
+                  {viewName(v)}
+                </MenuItem>
+              ))}
+              {mine.length > 0 && (
                 <>
-                  <MenuHead>{t("onhand.view.remove.head")}</MenuHead>
-                  {mine.map((v) => (
-                    <MenuItem key={v.id} danger onClick={() => removeView(v)}>
-                      {viewName(v)}
-                    </MenuItem>
-                  ))}
-                </>
-              ) : (
-                <>
-                  {views.map((v) => (
-                    <MenuItem key={v.id} onClick={() => (applyView(v), setOpen(""))}>
-                      {viewName(v)}
-                    </MenuItem>
-                  ))}
-                  {mine.length > 0 && (
-                    <>
-                      <MenuSep />
-                      <MenuItem class="view-remove" onClick={() => setRemoving(true)}>
-                        {t("onhand.view.remove")}
-                      </MenuItem>
-                    </>
-                  )}
+                  <MenuSep />
+                  <MenuItem class="view-remove" onClick={() => setRemoving(true)}>
+                    {t("onhand.view.remove")}
+                  </MenuItem>
                 </>
               )}
-            </Menu>
+            </>
           )}
-        </span>
+        </Menu>
       )}
-      <span class="fchip-wrap">
-        <Btn kind="text" size="sm" class="filter-chip" label={t(`onhand.sort.${p.sort}`)} chev expanded={open === "sort"} onClick={() => setOpen(open === "sort" ? "" : "sort")} />
-        {open === "sort" && (
-          <Menu class="pmenu filter-menu" label={t("onhand.sort")} onClose={() => setOpen("")}>
-            {(["urgency", "changed", "age"] as TaskSort[]).map((s) => (
-              <MenuItem key={s} onClick={() => (p.onSort(s), setOpen(""))} checked={p.sort === s}>
-                {t(`onhand.sort.${s}`)}
-              </MenuItem>
-            ))}
-          </Menu>
-        )}
-      </span>
-      {filterCount(p.filter) > 0 && <Btn kind="text" size="sm" class="filter-clear" label={t("onhand.filter.clear")} onClick={() => p.onFilter({})} />}
-      {!saving ? (
-        <span class="view-save-wrap">
-          <Btn kind="text" size="sm" class="view-save" label={saved ? t("onhand.view.saved") : t("onhand.view.save")} onClick={startSave} />
-        </span>
-      ) : (
-        <span class="view-save-inline">
-          <Field value={name} label={t("onhand.view.name")} placeholder={t("onhand.view.name.ph")} maxLength={VIEW_NAME_MAX} autoFocus onInput={setName} onKeyDown={(e) => {
-            if (e.key === "Escape") setSaving(false);
-            if (e.key === "Enter" && name.trim()) (p.onSave(name.trim()), setSaving(false), setSaved(true), setName(""));
-          }} />
-          <Btn kind="secondary" size="sm" label={t("onhand.view.save.go")} disabled={!name.trim()} onClick={() => (p.onSave(name.trim()), setSaving(false), setSaved(true), setName(""))} />
-          <Btn kind="text" size="sm" label={t("onhand.bulk.cancel")} onClick={() => setSaving(false)} />
-        </span>
-      )}
-      {p.onPicking && !p.picking && <Btn kind="text" size="sm" class="sel-start" label={t("onhand.sel.start")} onClick={() => p.onPicking?.(true)} />}
-    </div>
+    </span>
   );
 }
 
-/** The keys, said once at the list's foot (D457's drawn caps). */
-function KeysFoot() {
+/** The filter that is on, unmistakable at the list's head (D702): every active fact, how
+ *  many of how many it shows, then Clear and Save as view. Only while a filter is on. */
+export function FilterLine(p: { all: Task[]; shown: number; filter: TaskFilter; source: string; listMode: boolean; onFilter: (f: TaskFilter) => void; onSource: (s: string) => void; onSave: (name: string) => void }) {
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState("");
+  const facts = filterFacts(p.all, p.filter, p.source, p.listMode);
+  if (!facts.length) return null;
+  const save = () => {
+    if (!name.trim()) return;
+    p.onSave(name.trim());
+    setName("");
+    setSaving(false);
+  };
+  const startSave = () => {
+    if (A.S.views.length >= VIEWS_MAX) {
+      A.toast(t("onhand.view.full", VIEWS_MAX));
+      return;
+    }
+    setSaving(true);
+  };
   return (
-    <KeyCaps
-      items={[
-        { keys: "j k", words: t("onhand.keys.walk") },
-        { keys: keyHint("⏎"), words: t("onhand.keys.open") },
-        { keys: "esc", words: t("onhand.keys.back") },
-        { keys: "x", words: t("onhand.keys.pick") },
-        { keys: keyHint("⇧"), words: t("onhand.keys.extend") },
-        { keys: keyHint("⌘A"), words: t("onhand.keys.all") },
-        { keys: "/", words: t("onhand.keys.find") },
-        { keys: "f", words: t("onhand.keys.filter") },
-        { keys: "g p", words: t("onhand.keys.project") },
-        { keys: "g s", words: t("onhand.keys.state") },
-        { keys: "e", words: t("onhand.keys.end") },
-        { keys: "p", words: t("onhand.keys.pause") },
-        { keys: "m", words: t("onhand.keys.move") },
-        { keys: "a", words: t("onhand.keys.agent") },
-        { keys: t("onhand.keys.drop.cap"), words: t("onhand.keys.drop") },
-        { keys: keyHint("⌘K"), words: t("onhand.keys.act") },
-      ]}
-    />
+    <div class="filter-line" role="status" aria-label={t("onhand.filter")}>
+      <b class="fl-lab">{t("onhand.filter")}</b>
+      {facts.map((f) => (
+        <span key={f} class="fl-fact">
+          {f}
+        </span>
+      ))}
+      <b class="fl-count">{t("onhand.filter.count", p.shown, p.all.length)}</b>
+      <span class="grow" />
+      <Btn kind="text" size="sm" class="filter-clear" label={t("onhand.filter.clear")} onClick={() => (p.onFilter({}), p.onSource(""), setSaving(false))} />
+      {p.listMode && !saving && <Btn kind="text" size="sm" class="view-save" label={t("onhand.view.save")} onClick={startSave} />}
+      {p.listMode && saving && (
+        <span class="view-save-inline">
+          <Field value={name} label={t("onhand.view.name")} placeholder={t("onhand.view.name.ph")} maxLength={VIEW_NAME_MAX} autoFocus onInput={setName} onKeyDown={(e) => {
+            if (e.key === "Escape") setSaving(false);
+            if (e.key === "Enter" && name.trim()) save();
+          }} />
+          <Btn kind="secondary" size="sm" label={t("onhand.view.save.go")} disabled={!name.trim()} onClick={save} />
+          <Btn kind="text" size="sm" label={t("onhand.bulk.cancel")} onClick={() => setSaving(false)} />
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -526,38 +570,146 @@ function projectWords(task: Task): string {
   return task.card?.projectGroup === "computer" ? t("onhand.computers") : t("onhand.other");
 }
 
-function ListRow(p: { task: Task; at: boolean; sel: boolean; room: string; onOpen: () => void; onPick: (e: MouseEvent) => boolean }) {
+/** A pull request's drawn mark (D484): two branches meeting, never a font glyph. */
+const PrMark = () => (
+  <svg class="c-pr-mk" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="4" cy="3.5" r="1.6" />
+    <circle cx="4" cy="12.5" r="1.6" />
+    <circle cx="12" cy="12.5" r="1.6" />
+    <path d="M4 5.1v5.8M12 10.9V6.5c0-1.1-.9-2-2-2H7.5" />
+  </svg>
+);
+
+/** One PR fact: its number and where it stands in a word or two, in the phase's ink. */
+export function prCell(task: Task): { pr: string; word: string; tone: "done" | "bad" | "" } {
+  const n = prNo(task);
+  const p = prOf(task.card?.prs);
+  const said = p ? prSaid(p) : undefined;
+  const word = said ? (said.phase === "checks" && said.checks?.total ? t("head.pr.checks.n", said.checks.passed, said.checks.total) : t(`head.pr.${said.phase}`)) : "";
+  const tone = said ? (said.phase === "merged" || said.phase === "ready" ? "done" : ["failing", "changes", "conflict"].includes(said.phase) ? "bad" : "") : "";
+  return { pr: n ? `#${n}` : "", word, tone };
+}
+
+function PrCell({ task }: { task: Task }) {
+  const c = prCell(task);
+  if (!c.pr) return <span class="c-pr" />;
+  return (
+    <span class="c-pr" title={`${c.pr} ${c.word}`}>
+      <PrMark />
+      <b>{c.pr}</b>
+      <span class={`c-pr-w ${c.tone}`}>{c.word}</span>
+    </span>
+  );
+}
+
+/** The columns that earn their place (D702): project, computer and agent only while the
+ *  rows differ; PR and CI one fact; the title and last step share the rest. The header only from
+ *  four rows on. */
+export function listColumns(rows: Task[], width: number): { template: string; compact: boolean; project: boolean; computer: boolean; agent: boolean; pr: boolean; header: boolean } {
+  if (width < 700) return { template: "1fr", compact: true, project: false, computer: false, agent: false, pr: false, header: false };
+  const project = new Set(rows.map((x) => x.card?.projectKey ?? "")).size > 1;
+  const computer = new Set(rows.map((x) => {
+    const q = placeOf(x);
+    return q.kind === "none" ? "" : (q as { device?: string }).device ?? "local";
+  })).size > 1;
+  const agent = new Set(rows.map((x) => x.card?.harness ?? "")).size > 1;
+  const pr = rows.some((x) => !!prCell(x).pr);
+  const parts = ["20px", "minmax(160px, 2.2fr)"];
+  if (project) parts.push("104px");
+  if (computer) parts.push("84px");
+  if (agent) parts.push("92px");
+  parts.push("68px", "minmax(120px, 1.4fr)");
+  if (pr) parts.push("112px");
+  return { template: parts.join(" "), compact: false, project, computer, agent, pr, header: rows.length >= 4 };
+}
+
+function ListRow(p: {
+  task: Task;
+  at: boolean;
+  sel: boolean;
+  shape: ReturnType<typeof listColumns>;
+  onOpen: () => void;
+  onPick: (e: MouseEvent) => boolean;
+  onFocus: () => void;
+  onAction: (op: "open" | "pick" | "end" | "pause" | "move" | "reassign" | "drop") => void;
+}) {
   const task = p.task;
   const s = truthState(task);
-  const pcell = prCells(task);
   const step = lastStep(task);
   const pl = placeOf(task);
   const dev = pl.kind === "none" ? "" : ((pl as { device?: string }).device ?? "local");
   const holders = holderFacts(task).filter(Boolean);
   const label = [t(`onhand.state.${s}`), title(task), ...holders].join(" ");
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const act = (op: "open" | "pick" | "end" | "pause" | "move" | "reassign" | "drop") => {
+    setMenu(null);
+    p.onAction(op);
+  };
   return (
-    <TableRow at={p.at} selected={p.sel} label={label} row={task.id} class={`lrow s-${s}${p.room === "phone" ? " compact" : ""}`} onOpen={p.onOpen} onPick={p.onPick}>
-      <span class="c-state" title={t(`onhand.state.${s}`)}>
-        <RowMark s={s} />
-      </span>
-      <span class="c-title" title={[title(task), ...holders].join("\n")}>
-        <span class="c-title-t">{shortTitle(title(task)) || t("task.unknown")}</span>
-        {/* D676 (research/247 §5.2): the PR's other holders, each its own muted fact after the
-            title; they give way before the title does. */}
-        {holders.map((h) => (
-          <span key={h} class="c-holder">
-            {h}
+    <>
+      <TableRow
+        at={p.at}
+        selected={p.sel}
+        label={label}
+        row={task.id}
+        class={`lrow s-${s}`}
+        onOpen={p.onOpen}
+        onPick={p.onPick}
+        onMenu={(x, y) => (p.onFocus(), setMenu({ x, y }))}
+      >
+        <span class="c-state" title={t(`onhand.state.${s}`)}>
+          <RowMark s={s} />
+        </span>
+        <span class="c-title" title={[title(task), ...holders].join("\n")}>
+          <span class="c-title-t">{shortTitle(title(task)) || t("task.unknown")}</span>
+          {holders.map((h) => (
+            <span key={h} class="c-holder">
+              {h}
+            </span>
+          ))}
+        </span>
+        {p.shape.project && (
+          <span class="c-project" title={projectWords(task)}>
+            {projectWords(task)}
           </span>
-        ))}
-      </span>
-      <span class="c-project" title={projectWords(task)}>{projectWords(task)}</span>
-      <span class="c-computer">{dev ? computerName(dev) : ""}</span>
-      <span class="c-agent">{harnessName(harnessOf(task))}</span>
-      <span class="c-age">{ageText(task)}</span>
-      <span class={`c-step${step.said ? " said" : ""}`} title={step.text}>{step.text}</span>
-      <span class="c-pr">{pcell.pr}</span>
-      <span class="c-ci">{pcell.ci}</span>
-    </TableRow>
+        )}
+        {p.shape.computer && <span class="c-computer">{dev ? computerName(dev) : ""}</span>}
+        {p.shape.agent && <span class="c-agent">{harnessName(harnessOf(task))}</span>}
+        <span class="c-age">{ageText(task)}</span>
+        <span class={`c-step${step.said ? " said" : ""}`} title={step.text}>
+          {step.text}
+        </span>
+        {p.shape.pr && <PrCell task={task} />}
+      </TableRow>
+      {menu &&
+        createPortal(
+          <Menu class="pmenu row-menu" label={t("onhand.row.menu")} onClose={() => setMenu(null)} style={{ position: "fixed", top: `${menu.y}px`, left: `${menu.x}px` }}>
+            <MenuItem keys="⏎" onClick={() => act("open")}>
+              {t("onhand.keys.open")}
+            </MenuItem>
+            <MenuItem keys="x" onClick={() => act("pick")}>
+              {t("onhand.keys.pick")}
+            </MenuItem>
+            <MenuSep />
+            <MenuItem keys="e" onClick={() => act("end")}>
+              {t("onhand.keys.end")}
+            </MenuItem>
+            <MenuItem keys="p" onClick={() => act("pause")}>
+              {t("onhand.keys.pause")}
+            </MenuItem>
+            <MenuItem keys="m" onClick={() => act("move")}>
+              {t("onhand.keys.move")}
+            </MenuItem>
+            <MenuItem keys="a" onClick={() => act("reassign")}>
+              {t("onhand.keys.agent")}
+            </MenuItem>
+            <MenuItem keys={t("onhand.keys.drop.cap")} onClick={() => act("drop")}>
+              {t("onhand.keys.drop")}
+            </MenuItem>
+          </Menu>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -572,12 +724,12 @@ export function ListBoard(p: {
   sel: Set<string>;
   onFilter: (f: TaskFilter) => void;
   onSort: (s: TaskSort) => void;
-  onSave: (name: string) => void;
   onFocus: (id: string) => void;
   onPick: (id: string, e: MouseEvent) => boolean;
   onOpen: (id: string) => void;
   onClear: () => void;
   onBulk: (ask: BulkAsk) => void;
+  onAction: (id: string, op: "open" | "pick" | "end" | "pause" | "move" | "reassign" | "drop") => void;
   pick?: BarPick;
   onPicked?: () => void;
   picking?: boolean;
@@ -596,7 +748,6 @@ export function ListBoard(p: {
     const touch = p.room === "phone" || p.room === "side";
     return (
       <div class={`onhand-list-table compact${p.picking ? " picking" : ""}`}>
-        <FilterBar tasks={p.tasks} filter={p.filter} sort={p.sort} onFilter={p.onFilter} onSort={p.onSort} onSave={p.onSave} picking={p.picking} onPicking={touch ? (on) => p.onPicking?.(on) : undefined} />
         <div class="otable compact" role="table" aria-label={t("onhand.list")}>
           {p.rows.map((task) => {
             const holders = holderFacts(task).filter(Boolean);
@@ -623,29 +774,31 @@ export function ListBoard(p: {
       </div>
     );
   }
+  const width = typeof innerWidth === "number" ? innerWidth : 1180;
+  const shape = listColumns(p.rows, width);
   return (
     <div class="onhand-list-table">
-      <FilterBar tasks={p.tasks} filter={p.filter} sort={p.sort} onFilter={p.onFilter} onSort={p.onSort} onSave={p.onSave} />
-      <div class="otable" role="table" aria-label={t("onhand.list")}>
-        <div class="otable-head" role="row">
-          <span class="c-state" aria-hidden="true" />
-          <span class="c-title" role="columnheader">{t("onhand.col.title")}</span>
-          <span class="c-project" role="columnheader">{t("onhand.col.project")}</span>
-          <span class="c-computer" role="columnheader">{t("onhand.col.computer")}</span>
-          <span class="c-agent" role="columnheader">{t("onhand.col.agent")}</span>
-          <span class="c-age" role="columnheader">{t("onhand.col.age")}</span>
-          <span class="c-step" role="columnheader">{t("onhand.col.step")}</span>
-          <span class="c-pr" role="columnheader">PR</span>
-          <span class="c-ci" role="columnheader">CI</span>
-        </div>
+      <div class="otable" role="table" aria-label={t("onhand.list")} style={{ "--list-grid": shape.template } as never}>
+        {shape.header && (
+          <div class="otable-head" role="row">
+            <span class="c-state" aria-hidden="true" />
+            <span class="c-title" role="columnheader">{t("onhand.col.title")}</span>
+            {shape.project && <span class="c-project" role="columnheader">{t("onhand.col.project")}</span>}
+            {shape.computer && <span class="c-computer" role="columnheader">{t("onhand.col.computer")}</span>}
+            {shape.agent && <span class="c-agent" role="columnheader">{t("onhand.col.agent")}</span>}
+            <span class="c-age" role="columnheader">{t("onhand.col.age")}</span>
+            <span class="c-step" role="columnheader">{t("onhand.col.step")}</span>
+            {shape.pr && <span class="c-pr" role="columnheader">PR</span>}
+          </div>
+        )}
         {p.rows.map((task) => (
-          <ListRow key={task.id} task={task} at={p.focus === task.id} sel={p.sel.has(task.id)} room={p.room} onOpen={() => p.onOpen(task.id)} onPick={(e) => p.onPick(task.id, e)} />
+          <ListRow key={task.id} task={task} at={p.focus === task.id} sel={p.sel.has(task.id)} shape={shape} onOpen={() => p.onOpen(task.id)} onPick={(e) => p.onPick(task.id, e)} onFocus={() => p.onFocus(task.id)} onAction={(op) => p.onAction(task.id, op)} />
         ))}
       </div>
       {!p.rows.length && <p class="none">{t("onhand.list.none")}</p>}
       {p.sel.size > 0 && <BulkBar rows={p.tasks.filter((x) => p.sel.has(x.id))} pick={p.pick} onPicked={p.onPicked} onBulk={p.onBulk} onClear={p.onClear} />}
       <div class="list-foot">
-        <KeysFoot />
+        {L.keysUsed && <Btn kind="text" size="sm" class="keys-hint" label={t("onhand.keys.hint")} onClick={() => ((A.sheet = { kind: "keys" }), A.changed())} />}
       </div>
     </div>
   );
@@ -660,7 +813,8 @@ export function BoardViews(p: { tasks: Task[] }) {
   if (!vs.length) return null;
   return (
     <div class="view-list" role="group" aria-label={t("onhand.views")}>
-      <small class="view-head">{t("onhand.views")}</small>
+      {/* D702: one view is a row, not a section under an orphan heading. */}
+      {vs.length > 1 && <small class="view-head">{t("onhand.views")}</small>}
       {vs.map((v) => (
         <Btn key={v.id} kind="text" size="sm" class="view-row" label={viewName(v)} onClick={() => applyView(v)} />
       ))}
