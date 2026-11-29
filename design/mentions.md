@@ -63,26 +63,31 @@ very start of the words (an agent reads a command there).
 | Section | Entries | Picking |
 |---|---|---|
 | Ducter 能做的 / Ducter can | 新任务 / New task, 照看 / Look after, 提醒我 / Remind me, 交给 Ducter / Hand over, 找 / Find | New task, Hand over and Find open their sheets at once; Look after and Remind me become a chip (`/照看`) the partner reads as the ask |
-| 你的技能 / Your skills | the person's skills as their tasks see them (Claude Code's on the home, else Codex's), their own first, each with its description | a chip (`/kill-ai-slop`); the partner starts a task whose brief uses it by name |
+| 你的技能 / Your skills | the person's skills merged from the harnesses this home really has (their tasks see them: the probe's installed agents, deduped by name with project › user › plugin precedence, a symlinked SKILL.md followed), each with its description | a chip (`kill-ai-slop`, the skill's own name, no slash — a skill is not a command); the partner starts a task whose brief uses it by name |
 
 **A task's composer**
 
 | Section | Entries | Picking |
 |---|---|---|
 | 这个任务 / This task | 暂停 / Pause (while it works), 换谁来做 / Switch who does it, 从这一步开新任务 / New task from this step | runs at once with its sheet |
-| {agent} 的命令 / {agent}'s commands | Ducter's `/model` and `/effort` (D282), `/compact` where it reaches the agent, then the agent's own catalog read in the task's folder | writes `/name ` into the words; sent untouched |
-| {agent} 的技能 / {agent}'s skills | an agent whose skills are typed in a form of their own (Codex `$name`, pi `/skill:name`) | writes that form |
+| {agent} 的命令 / {agent}'s commands | Ducter's `/model` and `/effort` (D282), `/compact` where it reaches the agent, the agent's own catalog read in the task's folder, and its skills where it has a verified native form (Codex `$name`, pi `/skill:name`) | writes that form (`/name `, `$name `, `/skill:name `); sent untouched |
+| {agent} 的技能 / {agent}'s skills, as references | an agent with no verified skill form (Antigravity, DeepSeek Harness, Dim when its runtime lists any, Cursor): its skills as labeled references — a skill to read, never a command | a chip; the skill's own name (no slash) is marked in the words, and the task reads its name, description and SKILL.md path on its own computer, fenced in `<ducter-refs>` |
+
+**New task's words** (D703, #295): the same `/` and `@` lists, scoped to the chosen Where (computer and folder) and Who: `/` lists that agent's skills on that computer under **{agent} 的技能 / {agent}'s skills**, as references only — a New task's words become a brief, where no native command could ever run; a picked one writes the skill's own name (no slash) and its ref; `@` lists the home's tasks, Keeps, partners, PRs and issues (no files: there is no task yet). A picked skill rides with the opening (`task_new.refs`) and is resolved into the brief fenced after the words.
 
 Which agent offers what is the registry's `nativeCommands` (harness-facts.ts), read at runtime
-through OAR's inventories and cached five minutes per task:
+through OAR's inventories (a worker's through its own `inventory` op, D703 #295) and cached
+five minutes per task, agent and computer: a `/switch` to another agent or computer is a new key
+at once, and a read that couldn't happen (a worker away, a place not yet provisioned) shows only
+the fixed ones for that `/` and is never kept — the next `/` asks again.
 
 | Agent | Offered | Not offered, and why |
 |---|---|---|
 | Claude Code | everything its catalog lists, with descriptions | pickers and screens of its terminal (`/config`, `/color`, `/agents`, `/mcp`…) |
 | Codex | `/compact` (OAR's), `/model`, `/effort`, its skills as `$name` | none missing: its TUI's own commands (`/review`, `/diff`, `/status`…) are covered by Ducter's own surfaces (the workbench's changes, the review flow, the task's card) |
 | pi | its prompt templates, `/skill:name`, `/compact` | — |
-| DeepSeek Harness | `/compact`, `/model`, `/effort` | its skills: no verified way to run one by name |
-| Antigravity | `/model`, `/effort` | `/compact`: OAR says it is unverified |
+| DeepSeek Harness | `/compact`, `/model`, `/effort`; its skills as references (no verified way to run one by name) | nothing else: its skills are not dressed up as commands |
+| Antigravity | `/model`, `/effort`; its skills as references (a sign-in may be needed to list them; no verified way to run one by name) | `/compact`: OAR says it is unverified |
 
 ## The popover: one shared control
 
@@ -102,3 +107,10 @@ at most between them; the group names say what it holds), rows 48 tall. While th
 - Not a rich-text editor: the words stay plain text; the chip is drawn in sent messages only.
 - Not a second way to run things: Ducter's actions open the same sheets their buttons open.
 - No command is offered that would reach the agent as plain words when the person meant a command.
+  A skill on an agent with no verified native form is offered as a **skill reference** — a chip
+  carrying the skill's name, description and its SKILL.md path on the computer the task runs on
+  (read there and followed, fenced in `<ducter-refs>`), labeled a skill, never a command; and in
+  New task's words every skill is a reference, because the words become a brief.
+- A `/command` the person actually typed stays the message's first word: a note Ducter would
+  prepend (what the user changed in the workbench, what waits for the next turn after a
+  compaction, a fresh session's seed) goes after it instead (D703, #295).

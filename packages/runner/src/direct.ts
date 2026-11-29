@@ -20,7 +20,8 @@ export const directTurn = {
 /**
  * D585: Model-visible: the line under the person's own words as their agent reads them (never in the
  * Log, never shown): who wrote them, and that they read the reply right under them. Their words stay
- * exactly as typed, first. A slash command goes as typed, with nothing after it.
+ * exactly as typed, first. A slash command goes as typed, with nothing after it (D534/#295: the
+ * same rule slashKeepsFirst holds for the notes that would otherwise sit before the words).
  */
 export const DIRECT_NOTE = "(The user wrote this to you in this task's own box; they read your reply right under it.)";
 

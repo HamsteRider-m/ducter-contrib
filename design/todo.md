@@ -3813,6 +3813,22 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **D534 the marks in the words** are a tint behind them (web) and the text's own colour (Mac),
   not atomic chips, and the Mac's list sits at the composer's start rather than at the caret.
   *Trigger:* the author finds the marks too quiet or wants the list at the caret on the Mac.
+- [ ] **D703 (#295) the live checks the issue's matrix owes:** a task's `/` on Antigravity
+  under the person's own sign-in (the scratch home answered `not_authenticated`), a DeepSeek
+  Harness task on a machine with dsh installed (its skills reader was never run), and a New
+  task's `/` against a real worker's catalog. *Trigger:* the next such machine/session.
+- [ ] **D703 (#295) reactive ACP command discovery:** Antigravity (`agy acp`) and OpenCode
+  advertise `available_commands_update` as a `session/update` notification (research/242-opencode
+  §2.6), often after `session/new`/`load` returns, sometimes twice; consuming it through OAR would
+  replace scratch-home guesses for those agents. *Trigger:* OAR exposes the session's
+  available-commands state.
+- [ ] **D703 (#295) Dim's skills:** OAR has no Dim skill inventory, so the task's `/` offers
+  none; the skill-reference path is ready for the moment a reader exists. *Trigger:* OAR grows
+  one.
+- [ ] **D703 (#295) partner `/` your skills with no live probes:** the fallback reads every
+  skills reader until the home's probe first reports what is installed; a home where the probe is
+  slow pays one parallel read across all of them. *Trigger:* a fresh home opening the partner's
+  `/` before the devices frame has any harnesses.
 
 ## Which computer gets which work (D538, `where.md` §24)
 

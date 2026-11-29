@@ -6,7 +6,9 @@ order: 2.55
 
 # @ and / when you write
 
-Wherever you write to Ducter or to a task, two keys help.
+Wherever you write to Ducter or to a task, two keys help. In a New task they work too, and look at
+the computer and the AI agent you picked there: **@** finds the same things, and **/** lists that
+agent's skills on that computer.
 
 ## @: point at something
 
@@ -37,8 +39,8 @@ Type **/** for what you can use.
 
 - **Ducter can**: New task, Look after, Remind me, Hand over and Find. New task, Hand over and Find
   open right away; Look after and Remind me go with your words.
-- **Your skills**: the skills you set up for your AI agents, each with what it does. Ducter starts
-  a task that uses the one you picked.
+- **Your skills**: the skills of every AI agent on this computer, each with what it does. Ducter
+  starts a task that uses the one you picked.
 
 **In a task**, at the start of what you write:
 
@@ -46,9 +48,17 @@ Type **/** for what you can use.
 - **The agent's own commands**, with their own descriptions: `/compact`, `/model` and `/effort`,
   and on Claude Code everything it offers, your own commands and skills too. They reach the agent
   exactly as you type them.
+- **The agent's skills**: on Codex and pi they are commands written their own way (`$name`,
+  `/skill:name`). On an agent that has no way to run a skill by a typed command, the same skills
+  are listed under **{agent} skills** as **skill references**: pick one and the skill's own name
+  (no slash) goes into your words as a chip, and the task is told which skill you mean, what it
+  does, and where its instructions live on that task's computer, so it reads and follows them. A
+  reference is labeled as a skill, never dressed up as a command.
 
-Only commands that really reach the agent are listed. On Codex, its skills are, written `$name`;
-for what its own screen commands do (like `/review` or `/diff`), use the task's workbench and review
-in Ducter.
+Only what really reaches the agent is listed, and what is listed is read on the computer the task
+runs on: a task on a computer you added lists that computer's commands and skills. Switching who
+does it, or where, refreshes the list right away.
 
+A command you type stays the first word of your message: anything Ducter adds (like a note about
+files you changed, or the brief again after a long conversation) goes after it, never before.
 On a phone the lists open as a sheet over where you write.

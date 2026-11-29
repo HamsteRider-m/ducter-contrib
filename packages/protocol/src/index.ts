@@ -1796,8 +1796,9 @@ export type ClientFrame =
   // and issues Ducter knows, and (taskId) files in that task's place. Answered by mention_list.
   | { t: "mention_find"; id: string; q: string; taskId?: string }
   // D534: the / list: Ducter's actions and the person's skills (no taskId), or that task's agent's
-  // own commands and skills and Ducter's task actions. Answered by slash_list.
-  | { t: "slash_find"; id: string; taskId?: string }
+  // own commands and skills and Ducter's task actions. Answered by slash_list. #295: a New task's
+  // composer sends the chosen computer and agent (and its folder as the cwd) instead of a taskId.
+  | { t: "slash_find"; id: string; taskId?: string; harness?: string; device?: string; cwd?: string }
   // D325: one held message (TaskCard.held) changed (edit, with text), taken back (drop), or said
   // now (now: steered in while it works, else the next turn). The card's next on_hand answers it;
   // an id no longer held (it already went) gets an error frame "task_held: …".
@@ -2098,7 +2099,7 @@ export type ClientFrame =
   // D285: from, 带着它开新任务 / New task from this: the brief carries what that task found.
   // D357: handed: the to-do was handed over from Tasks (交给{name} / Hand to {name}); no place was
   // picked, so the home finds the repository's own folder.
-  | { t: "task_new"; words: string; place?: Place; harness?: string; model?: string; effort?: string; clientId?: string; when?: NewTaskWhen; media?: string[]; from?: string; item?: SourceItemRef; handed?: boolean }
+  | { t: "task_new"; words: string; place?: Place; harness?: string; model?: string; effort?: string; clientId?: string; when?: NewTaskWhen; media?: string[]; from?: string; item?: SourceItemRef; handed?: boolean; /** #295: what the words refer to with @ and / (skills as references), resolved and fenced for the brief. */ refs?: import("./mentions.ts").Ref[] }
   // D186: add a folder on the home's computer as a project (a repo or not). Answered with
   // project_add_result; On hand's projects and the card's places then include it. device (D197):
   // the folder is on that worker (the Mac app's own, when the home is elsewhere), read there.
@@ -2404,7 +2405,7 @@ export type ServerFrame =
   // D320: the task's session index; fromSeq echoed: its turns from there on replace the client's.
   | { t: "task_index"; taskId: string; index: import("./session.ts").SessionIndex; fromSeq?: number }
   | { t: "mention_list"; id: string; items: import("./mentions.ts").MentionItem[] } // D534
-  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string } // D534
+  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string; /** #295: the computer the entries were read on (a worker's id), for the client's cache key. */ device?: string; /** #295: the folder a New task's entries were read in (echoed, so a client's key is self-describing). */ cwd?: string } // D534
   | { t: "sent"; taskId: string; delivered: Delivery; clientId?: string } // ack for task_send (D325: its clientId; "queued" = held, TaskCard.held)
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths).

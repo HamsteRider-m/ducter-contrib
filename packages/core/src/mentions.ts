@@ -9,6 +9,7 @@
 //     report, a task's changes), for the partner's turn or the task's words. What to do with them
 //     is the model's judgment.
 import type { PartnerInfo, PastItem, TaskCard } from "@ducter/protocol";
+import { realpathSync } from "node:fs";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import type { HarnessId } from "@ducter/protocol/src/harnesses.ts";
 import type { NativeEntry } from "@ducter/protocol/src/internal.ts";
@@ -33,14 +34,20 @@ export interface MentionSources {
   /** A task's changed files against its base, for an @task read inside another task. */
   changes?: (taskId: string) => Promise<{ path: string; adds?: number; dels?: number }[] | undefined>;
   /** The task's agent's own commands and skills (runner.native). */
-  native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[] } | undefined>;
+  native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true } | undefined>;
   /** The person's own skills a task can run (Claude Code's on the home), for the partner's / list. */
   skills?: () => Promise<NativeEntry[] | undefined>;
+  /** #295: one agent's own commands or skills in a folder on another computer of this home (the
+   *  New task card's Where + Who), read there (runner.nativeOn). */
+  nativeOn?: (harness: string, kind: "commands" | "skills", device: string, cwd: string) => Promise<NativeEntry[] | undefined>;
 }
 
 export interface Mentions {
   find(q: string, taskId?: string): Promise<MentionItem[]>;
-  slash(taskId?: string): Promise<{ entries: SlashEntry[]; harness?: string }>;
+  slash(taskId?: string): Promise<{ entries: SlashEntry[]; harness?: string; device?: string }>;
+  /** #295: the / list for a New task's chosen computer and agent (mentions.md): its skills as
+   *  references only — the words become a brief, so no native command could ever run. */
+  slashFor(o: { harness: string; device?: string; cwd?: string }): Promise<{ entries: SlashEntry[]; harness?: string; device?: string }>;
   resolve(refs: Ref[], o?: { forTask?: string }): Promise<HeldRef[]>;
 }
 
@@ -79,7 +86,10 @@ const prLabel = (pr: string) => {
  * The / entries for a task's agent: its fixed ones (Ducter's /model and /effort, /compact where it
  * reaches the agent), then what its catalogs list in the task's place, minus the hidden ones.
  * Skills listed as commands (Claude Code) stay commands; skills of their own are written in the
- * agent's form (Codex $name, pi /skill:name). Exported for the tests.
+ * agent's form (Codex $name, pi /skill:name). #295: an agent with no verified skill form (a skill
+ * reference) lists its skills as references instead: a chip that carries the skill's name,
+ * description and SKILL.md path for the task to read — never dressed up as a command.
+ * Exported for the tests.
  */
 export function nativeEntries(harness: string, found?: { commands?: NativeEntry[]; skills?: NativeEntry[] }): SlashEntry[] {
   const facts = HARNESS_FACTS[harness as HarnessId]?.nativeCommands.value;
@@ -99,18 +109,123 @@ export function nativeEntries(harness: string, found?: { commands?: NativeEntry[
   }
   if (facts.skillForm)
     for (const s of found?.skills ?? []) {
-      if (s.userInvocable === false || !/^[\w:.-]+$/.test(s.name)) continue;
+      if (s.userInvocable === false || s.enabled === false || !/^[\w:.-]+$/.test(s.name)) continue;
       const form = facts.skillForm.replace("{name}", s.name);
-      add({ name: form.replace(/^[/$]/, ""), group: "skills", insert: `${form} `, ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}) });
+      // #295: a verified native form is a command the agent runs ($name, /skill:name): it stands
+      // under {agent}'s commands, as Claude Code's commands do, never under the references.
+      add({ name: form.replace(/^[/$]/, ""), group: "native", insert: `${form} `, ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}) });
+    }
+  // #295: no verified form of its own: the skill is a reference the task reads (SKILL.md at path).
+  // userInvocable false is the agent saying "not runnable by name", which is exactly why it comes
+  // as a reference; a disabled skill is never offered.
+  else if (facts.discover.includes("skills"))
+    for (const s of found?.skills ?? []) {
+      if (s.enabled === false || !/^[\w:.-]+$/.test(s.name)) continue;
+      add({ name: s.name, group: "skills", ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}), ref: { kind: "skill", id: s.name, label: s.name } });
     }
   return out;
+}
+
+/**
+ * #295: a New task's / list: the chosen agent's skills as references only. A New task's words become
+ * its brief, so a native command typed there would reach the agent as plain words — D534's bar
+ * keeps it out; a skill reference carries the skill's name, description and SKILL.md path instead.
+ * Exported for the tests.
+ */
+export function skillRefEntries(found?: { skills?: NativeEntry[] }): SlashEntry[] {
+  const out: SlashEntry[] = [];
+  const seen = new Set<string>();
+  for (const s of found?.skills ?? []) {
+    if (s.enabled === false || seen.has(s.name) || !/^[\w:.-]+$/.test(s.name)) continue;
+    seen.add(s.name);
+    out.push({ name: s.name, group: "skills", ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}), ref: { kind: "skill", id: s.name, label: s.name } });
+  }
+  return out;
+}
+
+/** #295: what wins when the same skill is listed in two places: project, then user, then a
+ *  plugin (managed), then the agent's builtin, then what didn't say. */
+const SCOPE_RANK: Record<string, number> = { project: 0, user: 1, managed: 2, builtin: 3, other: 4 };
+
+/**
+ * #295: a skill's SKILL.md path as the file it points at, following symlinks anywhere in the path
+ * (a skill manager may project skills that way), with a cycle guard: a chain that loops, or one
+ * longer than `max` links, keeps the last path reached. Never touches a path on another computer
+ * (the home list only; the core is the home).
+ */
+export function followLinksSafe(path: string, max = 64): string {
+  let cur = path;
+  const seen = new Set<string>();
+  for (let i = 0; i < max; i++) {
+    if (seen.has(cur)) return cur; // a cycle: keep the path we were at
+    seen.add(cur);
+    try {
+      const next = realpathSync(cur);
+      if (next === cur) return cur;
+      cur = next;
+    } catch {
+      return cur;
+    }
+  }
+  return cur;
+}
+
+/**
+ * #295: the person's skills as their tasks see them, merged across the harnesses this home really
+ * has: one row per canonical name (case-folded), the higher-precedence copy winning (project > user
+ * > plugin/managed > builtin > other; a tie keeps the earlier list, so the order is deterministic),
+ * and a symlinked SKILL.md followed (with a cycle guard) so one file under two roots is one skill.
+ * Disabled rows are dropped. Exported for the tests.
+ */
+export function mergeSkills(groups: { harness: string; entries: NativeEntry[] }[]): NativeEntry[] {
+  const byName = new Map<string, NativeEntry>();
+  for (const g of groups) {
+    for (const e of g.entries) {
+      if (e.enabled === false || !/^[\w:.-]+$/.test(e.name)) continue;
+      const key = e.name.trim().toLowerCase();
+      const had = byName.get(key);
+      if (!had) {
+        byName.set(key, e);
+        continue;
+      }
+      if ((SCOPE_RANK[e.scope ?? "other"] ?? 4) < (SCOPE_RANK[had.scope ?? "other"] ?? 4)) byName.set(key, e);
+    }
+  }
+  return [...byName.values()].map((e) => (e.path ? { ...e, path: followLinksSafe(e.path) } : e));
 }
 
 export function createMentions(src: MentionSources): Mentions {
   let skillsAt = 0;
   let skillsList: NativeEntry[] | undefined;
-  const nativeCache = new Map<string, { at: number; v: { harness: string; commands?: NativeEntry[]; skills?: NativeEntry[] } | undefined }>();
+  type NativeHit = { harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true };
+  // #295: keyed by (task, agent, computer) — a /switch to another agent or computer is a new
+  // entry at once; and an answer that couldn't be read (a worker away, the place not provisioned
+  // yet) is never kept, so the next / asks again.
+  const nativeCache = new Map<string, { at: number; v: NativeHit | undefined }>();
+  const nativeOnCache = new Map<string, { at: number; v: { skills?: NativeEntry[] } }>();
   const FRESH = 5 * 60_000;
+
+  /** The computer of a place as a key: the home is "" (a worker's id, or its name, stays). */
+  const keyDevice = (place: TaskCard["place"] | undefined): string => {
+    const d = (place as { device?: string } | undefined)?.device?.trim();
+    return d && d !== "local" ? d : "";
+  };
+
+  /** The skill one ref names, from where the person could have picked it: this task's catalog
+   *  (its key, whatever agent or computer it is on now), the person's home list, or a New task's
+   *  chosen computer's catalog. Its description and SKILL.md path ride with the reference. */
+  const skillEntryFor = (name: string, forTask?: string): NativeEntry | undefined => {
+    if (forTask) {
+      for (const [key, hit] of nativeCache) {
+        if (key.startsWith(`${forTask}\u0000`) && hit.v) {
+          const s = hit.v.skills?.find((x) => x.name === name);
+          if (s) return s;
+        }
+      }
+      return undefined;
+    }
+    return skillsList?.find((x) => x.name === name) ?? [...nativeOnCache.values()].map((h) => h.v.skills).flat().find((x) => x?.name === name);
+  };
 
   const mine = (c: { persona?: string }) => !c.persona || c.persona === src.persona();
 
@@ -153,7 +268,7 @@ export function createMentions(src: MentionSources): Mentions {
           skillsAt = Date.now();
         }
         const skills = (skillsList ?? [])
-          .filter((s) => s.userInvocable !== false && /^[\w:.-]+$/.test(s.name))
+          .filter((s) => s.userInvocable !== false && s.enabled !== false && /^[\w:.-]+$/.test(s.name))
           // The person's own first, then what the agent brings.
           .sort((a, b) => Number(/built/.test(a.source ?? "")) - Number(/built/.test(b.source ?? "")))
           .map((s): SlashEntry => ({ name: s.name, group: "skills", ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}), ref: { kind: "skill", id: s.name, label: s.name } }));
@@ -161,15 +276,38 @@ export function createMentions(src: MentionSources): Mentions {
       }
       const card = src.task(taskId);
       const harness = card?.harness ?? "";
-      const hit = nativeCache.get(taskId);
+      const device = keyDevice(card?.place);
+      const key = `${taskId}\u0000${harness}\u0000${device}`;
+      const hit = nativeCache.get(key);
       let found = hit && Date.now() - hit.at < FRESH ? hit.v : undefined;
       if (!found && src.native) {
         found = await src.native(taskId).catch(() => undefined);
-        nativeCache.set(taskId, { at: Date.now(), v: found });
+        // #295: a partial answer (the place isn't provisioned, the computer is away) is shown for
+        // this / but never kept: it would go stale the moment the place lands or the computer returns.
+        if (found && !found.partial) nativeCache.set(key, { at: Date.now(), v: found });
       }
       const busy = card && ACTIVE.has(card.attention) && card.attention !== "done_claimed";
       const acts = TASK_ACTIONS.filter((a) => a.run !== "pause" || busy);
-      return { entries: [...nativeEntries(found?.harness ?? harness, found), ...acts], harness: found?.harness ?? harness };
+      return { entries: [...nativeEntries(found?.harness ?? harness, found), ...acts], harness: found?.harness ?? harness, device };
+    },
+
+    async slashFor(o) {
+      const harness = o.harness;
+      const device = o.device && o.device !== "local" ? o.device : "";
+      const cwd = o.cwd?.trim() || undefined;
+      if (!harness) return { entries: [], harness, device };
+      const key = `new\u0000${harness}\u0000${device}\u0000${cwd ?? ""}`;
+      const hit = nativeOnCache.get(key);
+      let found = hit && Date.now() - hit.at < FRESH ? hit.v : undefined;
+      if (!found && src.nativeOn) {
+        // #295: a worker away or a folder that can't be read yet says undefined and is never kept:
+        // the person's / asks again (and a Where or Who change is a new key at once). No folder
+        // picked: the agent's user skills still answer from that computer's home (nativeOn).
+        const skills = await src.nativeOn(harness, "skills", device, cwd ?? "").catch(() => undefined);
+        found = skills ? { skills } : undefined;
+        if (skills) nativeOnCache.set(key, { at: Date.now(), v: { skills } });
+      }
+      return { entries: skillRefEntries(found), harness, device };
     },
 
     async resolve(refs, o = {}) {
@@ -221,8 +359,11 @@ export function createMentions(src: MentionSources): Mentions {
             out.push({ ...r, about: `Path in the task's place: ${r.id}` });
             break;
           case "skill": {
-            const s = (skillsList ?? []).find((x) => x.name === r.id);
-            out.push({ ...r, ...(s?.description ? { about: clip(s.description, 300) } : {}) });
+            // #295: what the task reads: the skill's description, and its SKILL.md path on the
+            // computer the task runs on (a task's own catalog, the home's list, or a New task's
+            // chosen computer's), so the reference is a skill to read, never a pretend command.
+            const s = skillEntryFor(r.id, o.forTask);
+            out.push({ ...r, ...(s?.description ? { about: clip(s.description, 300) } : {}), ...(s?.path ? { path: s.path } : {}) });
             break;
           }
           case "action":

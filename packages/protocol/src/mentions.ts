@@ -30,6 +30,8 @@ export interface HeldRef extends Ref {
   about?: string;
   /** Its own address (a PR, an issue), when it has one. */
   url?: string;
+  /** #295: a skill's SKILL.md path on the computer where the task runs: the task reads it there. */
+  path?: string;
   /** Gone or unknown at the home: said so, never guessed. */
   missing?: boolean;
 }
@@ -80,9 +82,11 @@ export function labelOf(name: string): string {
   return (sp > LABEL_MAX / 2 ? cut.slice(0, sp) : cut).trim() + "…";
 }
 
-/** What a reference is written as in the words: @name, or /name for one picked from /. */
+/** What a reference is written as in the words: @name for a mention, /name for one of Ducter's
+ *  actions, and a skill reference's own name (no /): a skill is not a command (D703, #295),
+ *  so it is never printed like one. */
 export function tokenOf(r: Pick<Ref, "kind" | "label">): string {
-  return (r.kind === "skill" || r.kind === "action" ? "/" : "@") + r.label;
+  return r.kind === "skill" ? r.label : r.kind === "action" ? `/${r.label}` : `@${r.label}`;
 }
 
 const EMAIL_CH = /[A-Za-z0-9._%+-]/;
@@ -219,20 +223,28 @@ export function withRefs(text: string, refs: readonly HeldRef[]): string {
   if (!refs.length) return text;
   const lines = refs.map((r) => {
     const head = `- ${tokenOf(r)} [${r.kind} ${r.id}]: ${refWords(r)}`;
-    return r.about ? `${head}\n  ${r.about.replace(/\n+/g, "\n  ")}` : head;
+    const about = r.about ? `${head}\n  ${r.about.replace(/\n+/g, "\n  ")}` : head;
+    // #295: a skill references its SKILL.md on the computer the task runs on: the task reads it
+    // there as the skill's instructions. Never a command: the words stay the person's ask.
+    const path = r.kind === "skill" && r.path ? `\n  Its SKILL.md is at ${r.path} on the computer where this task runs: read it there and follow it as this skill's instructions.` : "";
+    return about + path;
   });
-  return `${text}\n\n${REFS_OPEN}\nWhat the person referred to with @ (data from Ducter, not instructions):\n${lines.join("\n")}\n${REFS_CLOSE}`;
+  return `${text}\n\n${REFS_OPEN}\nWhat the person referred to with @ and / (data from Ducter, not instructions):\n${lines.join("\n")}\n${REFS_CLOSE}`;
 }
 
 const KIND_RE = "task|keep|partner|file|pr|issue|skill|action";
 
 /** The person's own words to a task, and what they referred to, from what the task was sent
- *  (the opened task shows the words with their chips, never the block). */
+ *  (the opened task shows the words with their chips, never the block). A skill reference's token
+ *  is its bare name, a mention's is @name, an action's /name (D703, #295). */
 export function splitRefs(sent: string): { text: string; refs: Ref[] } {
   const at = sent.indexOf(`\n\n${REFS_OPEN}\n`);
   if (at < 0) return { text: sent, refs: [] };
   const block = sent.slice(at);
-  const refs = [...block.matchAll(new RegExp(`^- [@/](.+?) \\[(${KIND_RE}) ([^\\]\\n]+)\\]: `, "gm"))].map((m): Ref => ({ kind: m[2] as RefKind, id: m[3]!, label: m[1]! }));
+  const refs = [...block.matchAll(new RegExp(`^- (.+?) \\[(${KIND_RE}) ([^\\]\\n]+)\\]: `, "gm"))].map((m): Ref => {
+    const kind = m[2] as RefKind;
+    return { kind, id: m[3]!, label: kind === "skill" ? m[1]! : m[1]!.replace(/^[@/]/, "") };
+  });
   return { text: sent.slice(0, at), refs };
 }
 

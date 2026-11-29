@@ -16,11 +16,13 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
+	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
 // ---------- the words: triggers, tokens, spans (mentions.ts) ----------
@@ -114,9 +116,14 @@ func labelOf(name string) string {
 	return strings.TrimSpace(cut) + "…"
 }
 
-// tokenOf is how a reference is written in the words: @name, /name for one picked from /.
+// tokenOf is how a reference is written in the words: @name for a mention,
+// /name for one of Ducter's actions, and a skill reference's own name (no /):
+// a skill is not a command (D703, #295), so it is never printed like one.
 func tokenOf(r protocol.Ref) string {
-	if r.Kind == "skill" || r.Kind == "action" {
+	switch r.Kind {
+	case "skill":
+		return r.Label
+	case "action":
 		return "/" + r.Label
 	}
 	return "@" + r.Label
@@ -246,10 +253,10 @@ func splitRefs(sent string) (string, []protocol.Ref) {
 	}
 	var refs []protocol.Ref
 	for _, line := range strings.Split(sent[at:], "\n") {
-		if !strings.HasPrefix(line, "- @") && !strings.HasPrefix(line, "- /") {
+		if !strings.HasPrefix(line, "- ") {
 			continue
 		}
-		head := line[3:]
+		head := line[2:]
 		open := strings.LastIndex(head, " [")
 		close := strings.Index(head, "]: ")
 		if open < 0 || close < open {
@@ -259,7 +266,13 @@ func splitRefs(sent string) (string, []protocol.Ref) {
 		if len(kindID) != 2 {
 			continue
 		}
-		refs = append(refs, protocol.Ref{Kind: kindID[0], ID: kindID[1], Label: head[:open]})
+		label := head[:open]
+		// #295: a skill reference's token is its bare name; a mention's @ and an action's / are
+		// the token's marks, not part of the name.
+		if kindID[0] != "skill" {
+			label = strings.TrimPrefix(strings.TrimPrefix(label, "@"), "/")
+		}
+		refs = append(refs, protocol.Ref{Kind: kindID[0], ID: kindID[1], Label: label})
 	}
 	return sent[:at], refs
 }
@@ -283,12 +296,14 @@ type mentionsState struct {
 	asked string // the newest @ ask
 	q     string
 	where string
-	slash map[string]string // the / ask in flight, by place
+	// slashAsked is the / ask in flight, by its composite key (store.SlashKey),
+	// key -> ask id; it is let go when that id's answer lands (#295).
+	slashAsked map[string]string
 }
 
 func (a *App) mn() *mentionsState {
 	if a.mnState == nil {
-		a.mnState = &mentionsState{refs: map[string][]protocol.Ref{}, pops: map[string]*popState{}, slash: map[string]string{}}
+		a.mnState = &mentionsState{refs: map[string][]protocol.Ref{}, pops: map[string]*popState{}, slashAsked: map[string]string{}}
 	}
 	return a.mnState
 }
@@ -302,32 +317,79 @@ func (a *App) takeRefs(where, text string) []protocol.Ref {
 	return out
 }
 
-func (a *App) askMentions(where, q string) {
+// askMentions asks the home for the @ list for q: a task's own (files in its
+// place) only inside a task; a New task's and the partner's ask the home's
+// own lists (never a task's files, #295).
+func (a *App) askMentions(mp *mentionPlace, q string) {
 	m := a.mn()
-	if m.where == where && m.q == q && m.asked != "" {
+	if m.where == mp.where && m.q == q && m.asked != "" {
 		return
 	}
 	m.n++
-	m.where, m.q, m.asked = where, q, fmt.Sprintf("m%d", m.n)
-	a.send(protocol.MentionFind{T: "mention_find", ID: m.asked, Q: q, TaskID: where})
+	m.where, m.q, m.asked = mp.where, q, fmt.Sprintf("m%d", m.n)
+	f := protocol.MentionFind{T: "mention_find", ID: m.asked, Q: q}
+	if mp.task {
+		f.TaskID = mp.where
+	}
+	a.send(f)
 }
 
-func (a *App) slashList(where string) *protocol.SlashList {
+// slashFresh is how long a / list is read before it is asked again (#295):
+// a /switch to another agent or computer is a new key at once and shows
+// nothing old; the same key's catalog changes on the machine, so it refreshes.
+const slashFresh = 5 * time.Minute
+
+// slashStale says whether a / answer stamped at unix milliseconds is older
+// than slashFresh (or was never stamped).
+func slashStale(now time.Time, at int64) bool {
+	return at <= 0 || now.Sub(time.UnixMilli(at)) > slashFresh
+}
+
+// slashList is the / list a place reads: the keyed answer while it is fresh,
+// asked again when it is missing or stale. The ask in flight is keyed the
+// same way, and is let go when its answer lands, so a stale key can ask again.
+func (a *App) slashList(mp *mentionPlace) *protocol.SlashList {
 	m := a.mn()
-	have := a.S.Mentions.Slash[where]
-	if have == nil && m.slash[where] == "" {
-		m.n++
-		m.slash[where] = fmt.Sprintf("s%d", m.n)
-		a.send(protocol.SlashFind{T: "slash_find", ID: m.slash[where], TaskID: where})
+	key := store.SlashKey(mp.where, mp.harness, mp.device, mp.cwd)
+	have := a.S.Mentions.Slash[key]
+	if id := m.slashAsked[key]; id != "" && have != nil && have.ID == id {
+		delete(m.slashAsked, key) // the ask it was in flight for landed
+	}
+	if have == nil || slashStale(a.Now(), a.S.Mentions.SlashAt[key]) {
+		if m.slashAsked[key] == "" {
+			m.n++
+			m.slashAsked[key] = fmt.Sprintf("s%d", m.n)
+			f := protocol.SlashFind{T: "slash_find", ID: m.slashAsked[key], Harness: mp.harness, Device: mp.device, Cwd: mp.cwd}
+			if mp.task {
+				f.TaskID = mp.where // only a task names its task; a New task names Who + Where instead
+			}
+			a.send(f)
+		}
 	}
 	return have
 }
 
 // mentionPlace is where a composer's @ and / work: the partner's (where "")
-// or a task's (its id, task true).
+// or a task's (its id, task true); a New task's (where "new", task false, with
+// the chosen agent, computer and folder, #295).
 type mentionPlace struct {
 	where string
 	task  bool
+	// harness, device, cwd (#295): the agent, its computer and its folder the /
+	// list reads on; a task's own agent and computer (its folder never changes);
+	// empty for the partner.
+	harness string
+	device  string
+	cwd     string
+}
+
+// placeDevice is a place's computer as a worker id: the home is "" (a place
+// from before the field, or this Mac's own, may say "local").
+func placeDevice(d string) string {
+	if d == "" || d == "local" {
+		return ""
+	}
+	return d
 }
 
 type popRow struct {
@@ -395,7 +457,7 @@ func (a *App) popSections(p *popState, mp *mentionPlace) ([]popSection, bool, st
 		}
 		return out, false, ""
 	}
-	l := a.slashList(mp.where)
+	l := a.slashList(mp)
 	if l == nil {
 		return nil, true, ""
 	}
@@ -493,7 +555,7 @@ func (a *App) mentionsDetect(key string, mp *mentionPlace, ta ui.Element, text s
 	}
 	p.kind, p.start, p.q = kind, start, q
 	if kind == '@' {
-		a.askMentions(mp.where, q)
+		a.askMentions(mp, q)
 	}
 	return p
 }
@@ -630,7 +692,10 @@ func (a *App) runSlash(run, where string) {
 
 // mentionPop is the list over the composer's card (box), above it, never
 // clipped (it goes below where there is no room above).
-func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Element, draft *string) {
+// mentionPop is the list over the composer's card (box), above it where there is room and below
+// it where there is not (D534), never clipped: clip is the card the list must stay inside (a
+// sheet's panel, #295); its zero value measures against the window.
+func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Element, draft *string, clip ui.Rect) {
 	t := a.T
 	p := a.mn().pops[key]
 	if p == nil || p.kind == 0 {
@@ -644,20 +709,43 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 	if p.sel >= nRows {
 		p.sel = 0
 	}
+	b := box.Bounds()
+	_, winH := c.Size()
+	top, bottom := float32(0), winH
+	if clip.H > 0 {
+		top, bottom = clip.Y, clip.Y+clip.H
+	}
+	// D534: above the box, or below it when there is no room above inside the card that clips it
+	// (the New task's words stand near its sheet's top; #295).
+	roomAbove := b.Y - top - 8
+	roomBelow := bottom - (b.Y + b.H) - 8
+	below := roomAbove < 220 && roomBelow > roomAbove
 	maxH := float32(340)
-	if b := box.Bounds(); b.Y-16 < maxH && b.Y > 176 {
-		maxH = b.Y - 16
+	if below {
+		if roomBelow < maxH {
+			maxH = roomBelow
+		}
+	} else if roomAbove < maxH {
+		maxH = roomAbove
+	}
+	if maxH < 96 {
+		maxH = 96
 	}
 	w := float32(360)
-	if b := box.Bounds(); b.W > 0 && b.W < w {
+	if b.W > 0 && b.W < w {
 		w = b.W
 	}
 	label := a.L.T("mention.label")
 	if p.kind == '/' {
 		label = a.L.T("slash.label")
 	}
-	panel := ui.Column(c.Key(key+"-pop")).AttachTo(box, ui.AnchorTopStart, ui.AnchorBottomStart).AttachEdgeMargin(12).Margin(0, 0, t.S2, 0).
-		Width(w).MaxHeight(maxH).Padding(6).Radius(t.RadiusMD).Background(t.Surface).Border(1, t.Line).
+	panel := ui.Column(c.Key(key + "-pop"))
+	if below {
+		panel = panel.AttachTo(box, ui.AnchorBottomStart, ui.AnchorTopStart).AttachEdgeMargin(12).Margin(t.S2, 0, 0, 0)
+	} else {
+		panel = panel.AttachTo(box, ui.AnchorTopStart, ui.AnchorBottomStart).AttachEdgeMargin(12).Margin(0, 0, t.S2, 0)
+	}
+	panel = panel.Width(w).MaxHeight(maxH).Padding(6).Radius(t.RadiusMD).Background(t.Surface).Border(1, t.Line).
 		Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).ZIndex(50).Role(ui.RoleListBox).Label(label)
 	panel.Children(func() {
 		if nRows == 0 {
@@ -738,8 +826,18 @@ func (a *App) popRowView(c *ui.Context, key string, r popRow, on bool, hover fun
 	} else {
 		e := r.entry
 		sub = a.slashAbout(*e)
-		switch e.Group {
-		case "native", "skills":
+		switch {
+		case e.Group == "native":
+			glyph, code = e.Group, true
+			name = strings.TrimSpace(e.Insert)
+			if name == "" {
+				name = "/" + e.Name
+			}
+		case e.Group == "skills" && e.Ref != nil && e.Ref.Kind == "skill":
+			// #295: a skill reference is not a command: its own name and sparkle, never the
+			// command's slash or face.
+			glyph, name = e.Group, e.Name
+		case e.Group == "skills":
 			glyph, code = e.Group, true
 			name = strings.TrimSpace(e.Insert)
 			if name == "" {

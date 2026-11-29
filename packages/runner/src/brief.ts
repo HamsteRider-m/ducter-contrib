@@ -558,7 +558,11 @@ export function movedOver(from: string, to: string, progress: string[], repo: bo
   return `${why}${files} Check where the work stands, then continue with the brief from there. Don't start over.${where}${carryLines(carry)}\n\nReport via report_to_main when done, blocked, or needing a decision.`;
 }
 
-/** A new session's seed (handedOver / startedAfresh) followed by the message that woke it. */
+/** A new session's seed (handedOver / startedAfresh) followed by the message that woke it.
+ *  #295: a message that starts with a /command stays first (the seed's own words never push a
+ *  command off index 0): the seed then follows it. */
 export function seedThen(seed: string, text: string): string {
+  const m = text.trimStart();
+  if (m.startsWith("/")) return `${text}\n\n${seed}`;
   return `${seed}\n\nThe latest message for you:\n${text}`;
 }

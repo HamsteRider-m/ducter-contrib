@@ -818,6 +818,10 @@ func New() *Store {
 		notes:         map[string]*Entry{},
 		Waiters:       map[string]*protocol.Waiter{},
 		Missed:        map[string]*protocol.Waiter{},
+		Mentions: MentionsState{
+			Slash:   map[string]*protocol.SlashList{},
+			SlashAt: map[string]int64{},
+		},
 	}
 }
 

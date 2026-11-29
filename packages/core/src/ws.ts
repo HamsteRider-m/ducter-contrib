@@ -2190,13 +2190,19 @@ export function createWsHandler(deps: WsDeps) {
           return r?.ok && r.place.kind === "repo" ? r.place : placeForRepo((await deps.newTask!.options().catch(() => ({ places: [] }))).places, pick?.where)?.place;
         };
         const place = f.place ?? (pick?.kind === "github" && f.handed === true ? await handedTo() : undefined);
+        // #295: what the words refer to with @ and / in a New task (a skill as a reference): the
+        // brief carries it fenced after the words, as a task's message does.
+        const wordsIn = String(f.words ?? "");
+        const wanted = liveRefs(wordsIn, cleanRefs(f.refs));
+        const held = wanted.length && deps.mentions ? await deps.mentions.resolve(wanted).catch(() => []) : [];
+        const withRefBlock = held.length ? withRefs(srcBrief ? `${wordsIn}\n\n${srcBrief}` : wordsIn, held) : undefined;
         // A resend (the client never saw its result): the same answer, nothing opened twice.
         const prior = id ? newTaskSeen.get(id) : undefined;
         const pending =
           prior ??
           // D312: a task or routine made from another partner's conversation is that partner's.
           actAs(ws.data.partner, () => deps.newTask!.open({
-            words: String(f.words ?? ""),
+            words: wordsIn,
             ...(place ? { place } : {}),
             ...(typeof f.harness === "string" && f.harness ? { harness: f.harness } : {}),
             ...(typeof f.model === "string" && f.model ? { model: f.model } : {}),
@@ -2204,7 +2210,7 @@ export function createWsHandler(deps: WsDeps) {
             ...(f.when && typeof f.when === "object" && typeof f.when.kind === "string" ? { when: f.when } : {}),
             ...(f.media?.length ? { media: mediaOf(f.media) } : {}),
             ...(typeof f.from === "string" && f.from ? { from: f.from } : {}),
-            ...(srcBrief ? { brief: `${String(f.words ?? "")}\n\n${srcBrief}` } : {}),
+            ...(withRefBlock ? { brief: withRefBlock } : srcBrief ? { brief: `${wordsIn}\n\n${srcBrief}` } : {}),
           }));
         if (id && !prior) {
           newTaskSeen.set(id, pending);
@@ -2498,11 +2504,20 @@ export function createWsHandler(deps: WsDeps) {
         return send(ws, { t: "mention_list", id, items });
       }
       case "slash_find": {
-        // D534: the / list: the partner's (no taskId) or that task's.
+        // D534: the / list: the partner's (no taskId) or that task's. #295: a New task's composer
+        // names the chosen agent and computer (and its folder, as cwd) instead of a task.
         const id = typeof f.id === "string" ? f.id.slice(0, 64) : "";
         const taskId = typeof f.taskId === "string" ? f.taskId : undefined;
-        const r = deps.mentions ? await deps.mentions.slash(taskId) : { entries: [] };
-        return send(ws, { t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}) });
+        const harness = typeof f.harness === "string" ? f.harness : undefined;
+        const cwd = typeof f.cwd === "string" ? f.cwd : undefined;
+        const r = deps.mentions
+          ? taskId
+            ? await deps.mentions.slash(taskId)
+            : harness
+              ? await deps.mentions.slashFor({ harness, ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(cwd ? { cwd } : {}) })
+              : await deps.mentions.slash()
+          : { entries: [] };
+        return send(ws, { t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}) });
       }
       // D655 (research/246): Settings › 导入 / Import: the pane, the consent, 再带一次,
       // 删掉这个来源 and Past tasks' one line.

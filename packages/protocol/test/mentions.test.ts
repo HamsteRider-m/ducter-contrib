@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanRefs, labelOf, liveRefs, matchScore, mentionAt, placeToken, refPieces, refSpans, slashAt, splitRefs, withRefs, type Ref } from "../src/mentions.ts";
+import { cleanRefs, labelOf, liveRefs, matchScore, mentionAt, placeToken, refPieces, refSpans, slashAt, splitRefs, tokenOf, withRefs, type Ref } from "../src/mentions.ts";
 
 const fx = JSON.parse(readFileSync(join(import.meta.dir, "..", "fixtures", "mentions.json"), "utf8"));
 
@@ -65,4 +65,18 @@ test("a task reads its references after the words; its own transcript shows only
   expect(splitRefs(sent)).toEqual({ text: "@修复登录 的改动也带上", refs: [{ kind: "task", id: "t1", label: "修复登录" }] });
   expect(splitRefs("plain words")).toEqual({ text: "plain words", refs: [] });
   expect(withRefs("plain", [])).toBe("plain");
+});
+
+// #295: a skill reference is not a command: its token in the words is its bare name (no /), and
+// the block carries its SKILL.md path for the task to read.
+test("a skill reference: its own name in the words, its path in the task's block", () => {
+  const ref = { kind: "skill" as const, id: "kill-ai-slop", label: "kill-ai-slop" };
+  expect(tokenOf(ref)).toBe("kill-ai-slop");
+  expect(liveRefs("use kill-ai-slop on the page", [ref])).toEqual([ref]);
+  const sent = withRefs("use kill-ai-slop on the page", [{ ...ref, about: "De-slop", path: "/w/.claude/skills/kill-ai-slop/SKILL.md" }]);
+  expect(sent).toContain("- kill-ai-slop [skill kill-ai-slop]: their skill \"kill-ai-slop\" (kill-ai-slop)");
+  expect(sent).toContain("Its SKILL.md is at /w/.claude/skills/kill-ai-slop/SKILL.md");
+  expect(splitRefs(sent)).toEqual({ text: "use kill-ai-slop on the page", refs: [ref] });
+  // An action still wears its / (Ducter's own verb, not a skill).
+  expect(tokenOf({ kind: "action", label: "照看" })).toBe("/照看");
 });
