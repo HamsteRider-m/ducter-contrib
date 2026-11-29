@@ -430,10 +430,7 @@ Nowledge Mem app is closed, the page says **Nowledge Mem isn't open** with **Ope
 Mac, or names the computer to open it on; if Mem here keeps its own memory and offers no place to
 connect, it says that too, and **Try again** reads it again after you update Nowledge Mem or sign in
 to a cloud workspace. With no place only you read, the page says so and **Check again** reads Mem
-again once you make one. A self-hosted Local server can also connect when it offers an authorized
-Agent identity and mailbox. Each device keeps its own Agent Context for each Space it reads;
-**Disconnect** clears only this device's Context and leaves the server mailbox available to other
-authorized devices.
+again once you make one.
 
 **Your agents** lists each AI tool you use, one row each: its mark, its name, and what it can do with
 your partner, in plain words, with when it last came at the right:
