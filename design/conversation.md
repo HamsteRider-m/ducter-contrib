@@ -489,7 +489,11 @@ with the one real fix. No error text and no list of what failed ever reach the c
 A staged write's outcome wakes the partner too (D659, D682 #267): when the person's Go runs
 the write, its `connection_call` done/failed/held line is the turn's trigger, written into the same
 conversation; the partner's own ordinary output still never wakes it, and a restart re-reads a
-staged outcome that landed while it was down. A woken turn runs as the partner it woke (D682
+staged outcome that landed while it was down. When the run returned a result, that turn carries it
+too (D701 #292): the same clipped `forModel(payloadOf(...))` text a direct call would have shown,
+fenced as outside data from the service, so the partner answers from what the service returned; it
+is in memory for that partner's waking turn only, delivered once, so a restart leaves the
+summary-only line. A woken turn runs as the partner it woke (D682
 #268): words another partner passed are answered in the conversation they were addressed to, under
 that partner's name, never under the sender's. The same structure ends a turn whose `task_open`
 answered "write nothing more": after the ack, a further line is dropped whatever its length (a

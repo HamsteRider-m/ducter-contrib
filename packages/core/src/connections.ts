@@ -457,6 +457,12 @@ const payloadOf = (d: unknown) => {
   const o = d as { data?: unknown; output?: unknown } | undefined;
   return o?.data ?? o?.output ?? d;
 };
+
+/** D701 (#292): the direct call's `forModel(payloadOf(...))` as text, for the woken turn. */
+const resultText = (data: unknown): string => {
+  const shown = forModel(payloadOf(data) ?? null);
+  return typeof shown === "string" ? shown : (JSON.stringify(shown) ?? String(shown));
+};
 const failed = (r: LinkResult) => r.isError || ((r.data as { ok?: boolean })?.ok === false);
 const errorText = (r: LinkResult) => {
   const e = (r.data as { error?: { code?: string; message?: string } })?.error;
@@ -570,6 +576,16 @@ export function openConnections(opts: {
   const tokPath = join(opts.dataDir, CONNECTION_TOKENS_FILE);
   // A hosted connection saved before D158 points at connector.oomol.com/mcp, which OOMOL doesn't serve.
   const running = new Set<string>(); // D659 (#257): a decision id being run right now
+  // D701 (#292): what a staged write returned, kept in memory for the woken turn only. The Log
+  // carries the ≤200-character summary; this carries the provider's own result, keyed by decision
+  // id, for the partner that staged it. Delivered once, dropped after a running turn's timeout
+  // plus the next turn's start (the waking turn may be waiting behind one), and never written
+  // anywhere: a restart loses it.
+  const STAGED_RESULT_TTL_MS = 15 * 60_000;
+  const stagedResults = new Map<string, { text: string; persona: string; at: number }>();
+  const pruneStagedResults = () => {
+    for (const [id, r] of stagedResults) if (now() - r.at > STAGED_RESULT_TTL_MS) stagedResults.delete(id);
+  };
   let records: Record_[] = (readJson<{ connections?: Record_[] }>(listPath, {}).connections ?? []).map((r) =>
     r.source !== "oo" && r.url !== OOMOL_HOSTED_MCP && isOomolHosted(r.url) ? { ...r, url: OOMOL_HOSTED_MCP } : r,
   );
@@ -1114,6 +1130,20 @@ export function openConnections(opts: {
         // D222: the page of what it made (an event in Google Calendar), for the card's own link.
         const page = (payloadOf(res.data) as { htmlLink?: unknown } | undefined)?.htmlLink;
         const link = typeof page === "string" && /^https:\/\/(www\.)?(calendar\.)?google\.com\//.test(page) ? page : undefined;
+        // D701 (#292): the full result waits in memory for the partner's waking turn, never in the
+        // Log (whose line keeps only the summary). Stored before the record so the wake can read it.
+        // A done outcome wakes only under `always` (D659); the calendar's quiet done and a find's
+        // own reply wake nobody, so their result is never kept.
+        if (s.wake === undefined || s.wake === "always") {
+          pruneStagedResults();
+          // Keeping the result for the wake must never turn a run that happened into a "failed":
+          // if it can't be kept, the Log's summary still records the outcome.
+          try {
+            stagedResults.set(decisionId, { text: resultText(res.data), persona: stagedEv.persona, at: now() });
+          } catch {
+            /* the summary is the record; the wake will say only that */
+          }
+        }
         record({ ...base, state: "done", summary: summarize(res.data), ...(link ? { link } : {}) }, false, home);
         return { ok: true, op: "write", result: forModel(payloadOf(res.data)) };
       } catch (e) {
@@ -1123,6 +1153,15 @@ export function openConnections(opts: {
       } finally {
         running.delete(decisionId);
       }
+    },
+
+    stagedResult(decisionId, who) {
+      pruneStagedResults();
+      const r = stagedResults.get(decisionId);
+      // D682: only the partner that staged it may be handed the provider's own result.
+      if (!r || r.persona !== who.persona) return undefined;
+      stagedResults.delete(decisionId); // delivered once
+      return r.text;
     },
 
     grant(taskId, key) {

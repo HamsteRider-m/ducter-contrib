@@ -325,6 +325,38 @@ describe("reads and writes", () => {
     const states = calls(log).filter((x) => x.action === "gmail.send_email").map((x) => x.state);
     expect(states).toEqual(["denied", "needs_go", "done", "needs_go", "held"]);
   });
+  test("D701 (#292): a run's result waits in memory for the staging partner's waking turn, once; the Log keeps only the summary", async () => {
+    const clock = { at: Date.now() };
+    const log = openLog({ path: join(t.dir, "ducter.db"), persona: "default" });
+    const c = openConnections({ dataDir: t.dir, log, oo: noOo, now: () => clock.at });
+    expect((await c.add({ url: oc.url, token: TOKEN })).ok).toBe(true);
+    const staged = c.stage("OpenConnector", "gmail.send_email", { to: "lina@example.com", body: "Hi" }, "d_292");
+    expect(staged.ok).toBe(true);
+    log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: "d_292", option: "go", by: "user" } });
+    const ran = await c.runApproved("d_292");
+    // The run itself still answers its direct caller as before.
+    expect(ran).toEqual({ ok: true, op: "write", result: { id: "m1" } });
+    // D682's boundary: another partner is never handed it.
+    expect(c.stagedResult("d_292", { persona: "p2" })).toBeUndefined();
+    // Delivered once to the partner that staged it, then gone.
+    expect(c.stagedResult("d_292", { persona: "default" })).toBe(JSON.stringify({ id: "m1" }));
+    expect(c.stagedResult("d_292", { persona: "default" })).toBeUndefined();
+    // The Log's record carries the summary only, never the provider's output.
+    const done = calls(log).find((x) => x.decisionId === "d_292" && x.state === "done")!;
+    expect(done.summary).toBe("fields: id");
+    expect(done).not.toHaveProperty("result");
+    // A restart (a fresh store over the same Log) has nothing; its read-back says the summary only.
+    const restarted = openConnections({ dataDir: t.dir, log, oo: noOo });
+    expect(restarted.stagedResult("d_292", { persona: "default" })).toBeUndefined();
+    expect(await restarted.runApproved("d_292")).toMatchObject({ ok: true, result: { recorded: true, summary: "fields: id" } });
+    // A short TTL: an undelivered result is gone after it, and the wake would have the summary only.
+    const again = c.stage("OpenConnector", "gmail.send_email", { to: "b@example.com", body: "Hi" }, "d_ttl");
+    expect(again.ok).toBe(true);
+    log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: "d_ttl", option: "go", by: "user" } });
+    await c.runApproved("d_ttl");
+    clock.at += 16 * 60_000;
+    expect(c.stagedResult("d_ttl", { persona: "default" })).toBeUndefined();
+  });
   test("tasks see nothing until granted, then read only", async () => {
     const { c, log } = setup();
     await c.add({ url: oc.url, token: TOKEN });

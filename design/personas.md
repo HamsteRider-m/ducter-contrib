@@ -410,9 +410,11 @@ Built:
   in that same conversation with that partner's persona. The outcome is the partner's wake even
   though core writes it with origin "partner" (D682, #267), and a restart re-reads staged
   outcomes on their own, so one that lands while the partner is down is answered after it comes
-  back. A Log subscriber or a timer has no acting partner, so it must never run "the default
-  partner's" write and find nothing: that was the calendar's forever-**正在添加…** on 多比's card
-  (D631's class). A failed run records `failed` there; the card shows it, and it is never silent.
+  back. Only that partner is handed the run's own result (D701, #292), in memory for its waking
+  turn once; the Log keeps the summary. A Log subscriber or a timer has no acting partner, so it
+  must never run "the default partner's" write and find nothing: that was the calendar's
+  forever-**正在添加…** on 多比's card (D631's class). A failed run records `failed` there; the
+  card shows it, and it is never silent.
 - **Tasks and routines carry their partner** from creation (a New task or a routine made in its
   conversation too); a routine's runs are its tasks; a task's brief names its partner, its
   `memory_search` is its partner's, and it runs as its partner's Mem identity.
