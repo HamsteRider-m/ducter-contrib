@@ -24,7 +24,15 @@ and money out of reach, 停下 from any window), 惊喜 (it really uses the app,
   a Linux home) shows no 用电脑 chip at all, or, when a Mac has it, **用电脑 · 在 {Mac} 上**, which
   opens that Mac's card (D237).
 - It needs cua-driver on that Mac (上网 already installs it there, research/23). Missing, the chip
-  is flat and its ⓘ says to install it.
+  is flat and its ⓘ says to install it — and does, in place (D692, issue #278): the card's
+  **装 cua-driver / Install cua-driver** opens the Go that names the exact command Cua's official
+  installer runs (`curl -fsSL https://cua.ai/driver/install.sh -- --no-connect --no-test
+  --no-modify-path`; CuaDriver.app into Applications, no administrator password), **安装 / Install**
+  runs it on that Mac with inline progress and **停下 / Stop**, the card refreshes to the two macOS
+  switches by itself, and a small **在 GitHub 上看 / View on GitHub** link stays. A worker Mac's card
+  says the app can't install it there yet (the installer runs on the home; a worker's install through
+  its socket is `todo.md`). The web shows the same card state (`cua` on the devices frame; the one
+  request was the Go).
 - **+ 用电脑** saves the choice on that Mac (`<dataDir>/abilities.json` `computer: true`), on the home
   directly, on a worker through its socket (`ability` op).
 - macOS's two switches for cua-driver (System Settings › Privacy & Security): **辅助功能 /

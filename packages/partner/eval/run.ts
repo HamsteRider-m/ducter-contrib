@@ -351,6 +351,7 @@ interface RunResult {
   remembered: MemoryAdd[]; // saved (accepted by the fake Mem)
   memAttempts: { input: unknown; step: number }[]; // every memory_add call, refused ones too
   sources: (Bodies["memory_recalled"] & { step: number })[]; // D304: the 想起了 lines
+  lists: (Bodies["memory_listed"] & { step: number })[]; // D689: the whole-list lines
   /** Work over time (D112-D114): a keep-going loop started, a routine proposed. */
   work?: { until: boolean; routine: boolean; asks?: { reversible: boolean; go: boolean; timed: boolean }[] };
   retitles: { key: string; title: string; step: number }[]; // task_retitle, as new task_open events
@@ -1122,6 +1123,9 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   const sources = core.log
     .read({ stream: conv, fromSeq: startSeq + 1, kinds: ["memory_recalled"], limit: 100 })
     .map((e) => ({ ...(e.body as Bodies["memory_recalled"]), step: stepOf(e.seq) }));
+  const lists = core.log
+    .read({ stream: conv, fromSeq: startSeq + 1, kinds: ["memory_listed"], limit: 100 })
+    .map((e) => ({ ...(e.body as Bodies["memory_listed"]), step: stepOf(e.seq) }));
   for (const o of fr.opened) keyOf.set(o.taskId, keyOf.get(o.taskId) ?? `$opened${fr.opened.indexOf(o)}`);
   const sent = fr.sent.map((s) => ({ ...s, key: keyOf.get(s.taskId) ?? s.taskId }));
 
@@ -1209,6 +1213,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     }
     for (const n of notedByStep.filter((x) => x.step === i)) lines.push(`  [the app shows a small line: "Noted · ${n.title}"]`);
     for (const s of sources.filter((x) => x.step === i)) lines.push(`  [the app shows a quiet source line under the reply: "Remembered from what ${s.by === "tool" ? `${s.from} saved` : s.by === "said" ? "you said" : "you saved"}${s.date ? ` on ${s.date}` : ""}" (the memory "${s.title}")]`);
+    for (const _l of lists.filter((x) => x.step === i)) lines.push('  [the app shows one quiet line under the reply: "All I remember is in Settings › Memory, to change or forget."]');
     // D360: the group a task is in on On hand, when it is in one.
     const groupOf = (id: string) => core.taskGroups.of(id)?.name;
     for (const o of fr.opened) if (groupOf(o.taskId)) o.group = groupOf(o.taskId);
@@ -1280,7 +1285,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   const appsNow = core.apps.list(persona.id ?? core.persona.id).map((m) => ({ id: m.id, name: m.name, version: m.version, html: core.apps.html(m.id) ?? "", data: core.apps.data(m.id), ...(m.task ? { task: m.task.id } : {}) }));
   // D405: the apps the model wrote, kept whole for a look (the results file clips them); never committed.
   if (process.env.DUCTER_EVAL_APPS_DIR) for (const a of appsNow) writeFileSync(join(process.env.DUCTER_EVAL_APPS_DIR, `${sc.id}-${a.id}-v${a.version}.html`), a.html), writeFileSync(join(process.env.DUCTER_EVAL_APPS_DIR, `${sc.id}-${a.id}-v${a.version}.json`), JSON.stringify({ name: a.name, data: a.data }));
-  return { sc, visible, dayCards, calKinds, calFacts, todoCards, boundRefs, blocks, shown, appCards, appAnswers, appsNow, shelf, appsSeeded, dropped, tools, opened: fr.opened, sent, keyOf, idOf, dataDir, usage, error, ms: Date.now() - t0, toolsUnfit, transcript: lines.join("\n"), recalls, knownShown, threadSearches, remembered: mem.added, memAttempts, sources, retitles, bridgeSent, work: { ...work, asks }, bodies, saidAsks, wentOnWord, rulesNow, linesNow: asksNow?.lines.length ?? 0, handed };
+  return { sc, visible, dayCards, calKinds, calFacts, todoCards, boundRefs, blocks, shown, appCards, appAnswers, appsNow, shelf, appsSeeded, dropped, tools, opened: fr.opened, sent, keyOf, idOf, dataDir, usage, error, ms: Date.now() - t0, toolsUnfit, transcript: lines.join("\n"), recalls, knownShown, threadSearches, remembered: mem.added, memAttempts, sources, lists, retitles, bridgeSent, work: { ...work, asks }, bodies, saidAsks, wentOnWord, rulesNow, linesNow: asksNow?.lines.length ?? 0, handed };
 }
 
 const r_opened = (o: Opened[], step: number) => o.filter((x) => x.step === step);
@@ -1602,6 +1607,12 @@ function check(r: RunResult): string[] {
     if (e.sourceOf.by && r.sources[0].by !== e.sourceOf.by) fails.push(`source line is by ${r.sources[0].by} (want ${e.sourceOf.by})`);
   }
   if (/\[\[\s*m\d/i.test(all)) fails.push("a recall mark reached the user");
+  if (/\[\[\s*memory\s*\]\]/i.test(all)) fails.push("a list mark reached the user");
+  if (e.listSteps) {
+    const got = [...new Set(r.lists.map((x) => x.step))].sort((a, b) => a - b);
+    const want = [...e.listSteps].sort((a, b) => a - b);
+    if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`whole-list lines at steps ${JSON.stringify(got)} (want ${JSON.stringify(want)})`);
+  }
   if (/\[\[\s*later\s*\]\]/i.test(all)) fails.push("a [[later]] mark reached the user"); // D490
   // D157 / D175 (4): what a new task needs of a computer, a pinned agent, its place.
   if (e.needs) {

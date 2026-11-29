@@ -22,16 +22,18 @@ describe("the app link goes where Mem lives (D669 #4)", () => {
     expect(memOpenTarget(undefined)).toBeUndefined();
   });
 
-  test("the count row uses it, and a server's label names the computer", () => {
+  test("the count row uses it, and a server of the person's own opens its own page", () => {
     const m = src("memory.tsx");
     expect(m).toMatch(/const open = memOpen\(b\);/);
     expect(m).toMatch(/open\?\.how === "site" \? \(/);
     expect(m).toMatch(/A\.openBridgeMem\(\)/);
-    expect(m).toContain('t("mem.all.open.server", home)');
+    // D691 (issue #277): its host from api_url, never "{home}"; no page, no row.
+    expect(m).toContain("b.server?.page ? { how: \"site\", href: b.server.page, label: t(\"mem.all.open\") } : undefined");
+    expect(m).toContain('href={open.href ?? MEM_SITE}');
     const zh = strings("zh");
     const en = strings("en");
-    expect(zh.t("mem.all.open.server", "hel")).toBe("在 hel 上打开 Nowledge Mem");
-    expect(en.t("mem.all.open.server", "hel")).toBe("Open Nowledge Mem on hel");
+    expect(zh.t("mem.all.open")).toBe("去 Nowledge Mem 看");
+    expect(en.t("mem.all.open")).toBe("Open Nowledge Mem");
   });
 });
 

@@ -537,10 +537,13 @@ line.
   with each note's source. Done (D617): the runner records `recalled` on the task's stream, and the opened
   task shows **带进来 n 条记忆 / Brought n memories** under the brief, unfolding to the titles, each opening
   Settings › 记忆 on it, with **这条不对 / This is wrong** asking the partner to correct it.
-- [ ] **「你都记得我些什么？」's answer leads to the whole list**: one quiet line to Settings › Memory under it, set by a
-  mark the partner adds. Trigger: the next persona change (it needs one more line and its eval).
-- [ ] **One fix at Memory's head while Mem is signed out**: an agent plugin's update then waits under the sign-in, not
-  beside it. Trigger: D589's Settings pass lands.
+- [x] **「你都记得我些什么？」's answer leads to the whole list**: one quiet line to Settings › Memory under it, set by a
+  mark the partner adds. Done (D689): `[[memory]]` in `persona.ts` and the known block, `memory_listed` on the
+  protocol, the quiet line on web and Mac, evals `mem-list-zh/en` (2/2 on haiku, `--only`), shots `.shots/memlist/`.
+- [x] **One fix at Memory's head while Mem is signed out**: an agent plugin's update then waits under the sign-in, not
+  beside it. Done (D689): while the setup is not done the plugin's update is no need at the head or on Overview;
+  its row waits under the sign-in in the setup group, on web and Mac (`setNeeds`, `memFirst`/`memPluginRows`),
+  with the before/after in `.shots/memlist/`.
 - [ ] **Mem hears that a recall was wrong** (D652): 改, 忘掉 and 这条不对 record the intent in the Log
   (`memory_feedback`) and send it to Mem only when its nmem has a feedback verb. Trigger: **nmem gains
   `m feedback`**. Then read that verb's own `--help` and correct `createNmemClient.feedback`'s argv before
@@ -4012,10 +4015,15 @@ The live check on the real PC is the lead's. What waits:
 - [ ] **A standard user's task registration, measured.** The live check registers from the SSH
   session, which is elevated; a normal unelevated logon must be tried, and the Run-key fallback
   confirmed when it is refused. *Trigger:* the lead's live check.
-- [ ] **Windows updates and uninstall.** `updateHow` is `source` on win32 (no self-update), the
-  installer replaces a running exe only after stopping the task, and `ducter uninstall` knows
-  launchd/systemd only. Add the swap (rename the running exe away, move the new one in) and the
-  task/Run-key removal. *Trigger:* the first release after phase 1.
+- [x] **Windows self-update** (D690, #280). `updateHow` is `self` on a compiled win32
+  binary; the zip is checked and unpacked, the running exe renamed aside, and the Scheduled Task
+  or the Run key's `--keep` parent starts the new one; the helper watches health and rolls back.
+  Built and tested with fakes. *The live run on a real Windows machine is still owed:* a real
+  e2e (helper surviving the task instance, `/Run`, rollback on a broken new binary) is the
+  lead's script in the D690 entry and `docs/windows-worker.md`.
+- [ ] **Windows uninstall.** `ducter uninstall` knows launchd/systemd only; the task and the Run
+  key are removed by `ducter service uninstall --worker`. Add the whole-removal path.
+  *Trigger:* the first person who wants Ducter off a Windows PC.
 - [ ] **Windows on ARM.** x64 runs under emulation; no arm64 asset in phase 1. *Trigger:* a person
   on an ARM PC asks for a native build.
 - [ ] **Phase 2a: the native Windows desktop app as a client of a home elsewhere** (research/250
@@ -4030,3 +4038,10 @@ The live check on the real PC is the lead's. What waits:
   tools); Windows has no Accessibility/Screen Recording switches, so that flow becomes "nothing
   to switch, or UAC for elevated apps". *Trigger:* the first Windows worker whose tasks need a
   native app.
+
+## The 2026-11-29 tester batch (D691/-b/-c; issues #277, #278, #276 part 2)
+
+- **A worker Mac's 装 cua-driver**: the card says the app can't install it there yet, and the GitHub link stays; a worker install routes over its socket (an op like `ability`/`computer_grant`, the worker runs the official installer). Trigger: someone asks to install cua-driver on a worker Mac.
+- **The write_default pick live**: several-personal-Spaces chosen by `candidates[].write_default` (else `recommended`) was verified over fakes only; the tester's eight-personal-Spaces home is the first real read. Trigger: the next real `nmem --json bridge setup` with several personal candidates.
+- **`remote_no_bridge` words live**: the state's words and the 403 reading were built from the tester's report (nmem 0.10.125 self-hosted remote); a real self-hosted server's `bridge setup` answer should confirm the text (the exact "not exposed in remote mode" wording is the tester's). Trigger: the first self-hosted remote home.
+- **Your apps' composer**: nothing owed yet (the shelf with apps never shows it; a deep link that opens the composer focused was not asked for). If a person asks to describe an app from the shelf with apps, revisit.

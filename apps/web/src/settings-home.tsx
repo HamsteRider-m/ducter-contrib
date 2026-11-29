@@ -16,6 +16,7 @@ import { ago, harnessName, keepClauses, memWords, modelName, shownDeviceName } f
 import { MemAsk, memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
 import { groupNoted, memNeeds, memPhase, memStateView, peersSwitchOn } from "./mem-view.ts";
 import { failedWhy, Notebook, peersReaching, peersSay } from "./memory.tsx";
+import { memSetupNow } from "./mem-setup.tsx";
 import { noBrain } from "./partner-story.tsx";
 import { activeThemeName, pluginsSay } from "./plugins.tsx";
 import { importsFrame } from "./imports.tsx";
@@ -72,11 +73,14 @@ export function setNeeds(): SetNeed[] {
   // its row on Memory says why.
   const memp = memPluginRows(A.devices).filter(({ dv, h }) => h.mem?.state === "update" && !memCant(dv));
   // D646 (D590's leftover 6): while Mem itself has a way through, an agent plugin's update is
-  // not a second need on the same head; its row on Memory stays an offer.
+  // not a second need on the same head; its row on Memory stays an offer. D689: while the one
+  // Nowledge Mem setup is not done (a sign-in waits), the plugin's update is not a need either: it
+  // waits under the sign-in in the setup group, one thing to do at the top and the next after it.
   const memDown = out.some((n) => n.key.startsWith("need.mem."));
+  const setupDone = !A.bridge || memSetupNow(false).done;
   const several = new Set(memp.map(({ dv }) => dv.id)).size > 1;
   for (const { dv, h } of memp) {
-    if (memDown) continue;
+    if (memDown || !setupDone) continue;
     const w = memWords(A.L, memLine(dv, h), harnessName(h.harness), h.harness);
     if (!w.action && !w.busy) continue;
     // D569: a computer not the home is always named (haswell, not hel).

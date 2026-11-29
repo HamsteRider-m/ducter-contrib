@@ -149,7 +149,9 @@ research/169 §4 (空间 / Space read as Nowledge Mem's Spaces by every rater; t
 - **Pinned** apps also sit as small chips at the top of the conversation, beside D381's pins: the tile,
   the name, its line on a wide screen.
 - **Empty:** three ghost tiles, **这里放{name}给你做的小应用 / Apps {name} makes for you live here**,
-  **说一句想记什么、看什么，它就做一个，一直放在这里，每台设备上都一样。**, **可以这样说 / Try saying** and up
+  **说一句想记什么、看什么，它就做一个，一直放在这里，每台设备上都一样。**, its own composer
+  **说说你想要的小应用 / Describe your own app** (the shared field + send; sending goes to the
+  conversation by the same path as asking there, D693), then **可以这样说 / Try saying** and up
   to three ideas from the home (`AppIdea`): a trip in the next three weeks from the noted bookings first
   (**做个小应用，记一下这趟北京出差的花销**, **你 11/20 去北京**), then everyday ones (this month's spending,
   a habit tracker, a shopping list). A tap says it as the person's words and goes to the conversation.

@@ -449,8 +449,18 @@ in, back in a moment** while it switches. Ducter has to be open on that Mac: if 
 Mac is asleep, the card says so and nothing changes; open Ducter there and tap **Update** again. If
 Ducter.app was installed by an administrator, the first update needs that Mac's password once, at
 the Mac. The Mac you're on updates with this app: if the app is already up to date but the part
-that does tasks for your server still runs the older version, its card says so with **Restart it**. A computer running a Ducter older than
-0.0.4 can't be updated from here: run the install command on it once more.
+that does tasks for your server still runs the older version, its card says so with **Restart it**.
+
+A Windows PC you added for tasks updates itself too: **Update** downloads its Windows build,
+checks it, and restarts the worker on the new version, and **Update all** and **Update
+automatically** include it. Windows can't replace a program that is running, so Ducter keeps the
+previous version beside the new one until it has started, and puts it back if it doesn't.
+
+When a computer can't update itself from here, its row says why and shows the one line to run on
+that computer, with **Copy**: the install command for a version that is too old (0.1.108 or
+earlier on Windows), `git pull` for a Ducter run from source, or **Open Ducter** for another Mac
+whose own app has to do it. **Update automatically** names the computers it covers; the others'
+rows say how they update.
 
 ### Update everything at once
 

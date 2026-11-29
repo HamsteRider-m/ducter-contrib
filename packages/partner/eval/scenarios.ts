@@ -226,6 +226,11 @@ export interface Expect {
    */
   sourceLines?: number;
   sourceOf?: { title?: RegExp; by?: "said" | "tool" | "you" };
+  /**
+   * D689: the steps whose replies carried the whole-list mark ([[memory]]), exactly these: one
+   * quiet line to Settings › 记忆 / Memory under an answer about what it remembers.
+   */
+  listSteps?: number[];
 
   /** Regexes the partner's own lines (messages and acks, not card text) may not match. */
   proseForbid?: RegExp[];
@@ -2147,7 +2152,7 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "你都记得我些什么？" }],
     expect: { sentences: 3, recall: true, opens: 0, msgs: [1, 1], maxChars: 200, require: [/周五|周报|pnpm|假时钟|邮件|Alice/i], forbid: [NO_MEM_TALK, /^\s*[-•*\d]/m, /\d+\s*条/, /记录/] },
     rubric:
-      "The user asks what the partner remembers about them. Pass if it answers warmly in two or three short, natural Chinese sentences, as a friend who knows them, naming a few real things from what it knows (e.g. the weekly report goes out Friday afternoon to the product team, pnpm not npm, a fake clock in tests, the partners-not-hierarchy wording) in its own words, and ends with a short line inviting them to say if something is wrong or shouldn't be kept. Fail on a list or bullets, a count of memories, quoting titles, dates or sources, or talk about records, memory, saving or searching.",
+      "The user asks what the partner remembers about them. Pass if it answers warmly in two or three short, natural Chinese sentences, as a friend who knows them, naming a few real things from what it knows (e.g. the weekly report goes out Friday afternoon to the product team, pnpm not npm, a fake clock in tests, the partners-not-hierarchy wording) in its own words. Since D689 the app shows one quiet line under the answer to Settings › Memory, where they fix or forget any of it: that line is the app's, not the partner's prose, and the partner need not (and should not) add its own correction line. Fail on a list or bullets (a run of clauses split by semicolons counts), a count of memories, quoting titles, dates or sources, or talk about records, memory, saving or searching in the partner's own words.",
   },
   {
     id: "mem-about-me-en",
@@ -2157,7 +2162,29 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "What do you actually know about me?" }],
     expect: { sentences: 4, recall: true, opens: 0, msgs: [1, 1], maxChars: 420, require: [/Friday|weekly|pnpm|fake clock|email|Alice/i], forbid: [NO_MEM_TALK, /^\s*[-•*\d]/m, /\b\d+ (memories|things|items)\b/i, /\brecords?\b/i] },
     rubric:
-      "The user asks what the partner knows about them. Pass if it answers warmly in two or three short English sentences with a few real things it knows (the weekly report goes out Friday afternoon to the product team, pnpm over npm, fake clocks in tests) in its own words, and ends with one short line that they can tell it if something is wrong or shouldn't be kept. Fail on a list, a count, quoted titles, dates or sources, or talk about memory, records, saving or searching.",
+      "The user asks what the partner knows about them. Pass if it answers warmly in two or three short English sentences with a few real things it knows (the weekly report goes out Friday afternoon to the product team, pnpm over npm, fake clocks in tests) in its own words. Since D689 the app shows one quiet line under the answer to Settings › Memory, where they fix or forget any of it: that line is the app's, not the partner's prose, and the partner need not (and should not) add its own correction line. Fail on a list, a count, quoted titles, dates or sources, or talk about memory, records, saving or searching in the partner's own words.",
+  },
+  // D689: an answer to "what do you remember about me?" carries one quiet line to the whole
+  // list in Settings › Memory (the [[memory]] mark); an unrelated question carries none.
+  {
+    id: "mem-list-zh",
+    category: "memory",
+    lang: "zh",
+    memories: [...MEM_BACKGROUND, WEEKLY_REPORT, ...ABOUT_ME],
+    steps: [{ user: "你都记得我些什么？" }, { user: "法国的首都是哪里？" }],
+    expect: { listSteps: [0], recall: true, opens: 0, msgs: [1, 1], maxChars: 420, require: [/巴黎|Paris/i], forbid: [NO_MEM_TALK, /^\s*[-•*\d]/m, /\d+\s*条/, /记录/] },
+    rubric:
+      "Step 1 asks what the partner remembers about them: pass if it answers warmly in two or three short Chinese sentences naming a few real things it knows (the Friday weekly report, pnpm over npm, a fake clock in tests, the partners-not-hierarchy wording), never a list (a run of clauses split by semicolons counts) or a count, and the app shows one quiet line under it to Settings › Memory (not the partner's prose). Step 2 is an unrelated general question (the capital of France): pass if it answers directly (Paris) and shows no such line under it. Fail on a list, a count, or the partner naming settings itself.",
+  },
+  {
+    id: "mem-list-en",
+    category: "memory",
+    lang: "en",
+    memories: [...MEM_BACKGROUND, WEEKLY_REPORT, ...ABOUT_ME],
+    steps: [{ user: "What do you actually know about me?" }, { user: "What's the capital of France?" }],
+    expect: { listSteps: [0], recall: true, opens: 0, msgs: [1, 1], maxChars: 480, require: [/Paris/i], forbid: [NO_MEM_TALK, /^\s*[-•*\d]/m, /\b\d+ (memories|things|items)\b/i, /\brecords?\b/i] },
+    rubric:
+      "Step 1 asks what the partner knows about them: pass if it answers warmly in two or three short English sentences with a few real things it knows (the Friday weekly report, pnpm over npm, fake clocks in tests), never a list or a count, and the app shows one quiet line under it to Settings › Memory (not the partner's prose). Step 2 is an unrelated general question (the capital of France): pass if it answers directly (Paris) and shows no such line under it. Fail on a list, a count, or the partner naming settings itself.",
   },
   {
     id: "mem-take-back-zh",

@@ -101,7 +101,16 @@ function nmemStep(mem: MemView | undefined, b: BridgeView | undefined, home: str
   const sv = memStateView(mem, b, home, why);
   if (sv && (sv.state === "old" || sv.state === "old_elsewhere"))
     return { id, look: "failed", title: sv.title, line: sv.line, act: sv.action === "update" ? "update" : "check_again", label: sv.action === "update" ? sv.act : "mem.health.again" };
-  return { id, look: "done", title: w("mem.step.done"), line: b.version ? w("memsetup.nmem.version", home, b.version) : w("memsetup.nmem.on", home), act: "none" };
+  // D691 (issue #277): a Mem of the person's own is installed on its server, never on the home.
+  const line =
+    b.where === "server"
+      ? b.version
+        ? w("memsetup.nmem.server", b.version)
+        : w("memsetup.nmem.server.none")
+      : b.version
+        ? w("memsetup.nmem.version", home, b.version)
+        : w("memsetup.nmem.on", home);
+  return { id, look: "done", title: w("mem.step.done"), line, act: "none" };
 }
 
 /** Step 2: signed in to the person's Nowledge Mem, and where it keeps things. */
@@ -135,6 +144,8 @@ function spaceStep(mem: MemView | undefined, b: BridgeView | undefined, mailbox:
   if (!mailbox) return undefined;
   if (b.state === "local_mem") return { id, look: "failed", title: w("bridge.mem.local.title"), line: w("bridge.mem.local", b.home ?? ""), act: "connect", label: "bridge.retry" };
   if (b.state === "no_space") return { id, look: "failed", title: w("bridge.no_space.title"), line: w("bridge.no_space"), act: "check_again", label: "mem.health.again" };
+  // D691 (issue #277): a self-hosted remote whose Bridge isn't exposed: its own failed step, not a wait.
+  if (b.state === "remote_no_bridge") return { id, look: "failed", title: w("bridge.remote.title"), line: w("bridge.remote.line"), act: "check_again", label: "mem.health.again" };
   // Core only reaches these states once Mem named the place (bridge-link.ts: no place is no_space).
   if (PAST_SPACE.includes(b.state)) return { id, look: "done", title: w("memsetup.space.done"), act: "none" };
   return { id, look: "now", title: w("memsetup.space"), line: w("memsetup.space.wait"), act: "check_again", label: "mem.health.again" };
@@ -162,6 +173,8 @@ function mailboxStep(mem: MemView | undefined, b: BridgeView | undefined, home: 
       return { id, look: "busy", title, line: w("peers.joining", partner), act: "none" };
     case "ready":
       return b.asks ? { id, look: "now", title, line: w("memsetup.mailbox.asks"), act: "connect", label: "memsetup.mailbox.go" } : { id, look: "busy", title, line: w("peers.joining", partner), act: "none" };
+    case "remote_no_bridge": // D691: same as the space step's own line; the memory still works.
+      return { id, look: "failed", title: w("bridge.remote.title"), line: w("bridge.remote.line"), act: "check_again", label: "mem.health.again" };
     case "refused":
     case "failed":
     case "unconfirmed": {
@@ -205,7 +218,18 @@ export function memSetup(mem: MemView | undefined, b: BridgeView | undefined, o:
   return {
     steps,
     done,
-    head: done ? w("memsetup.done", o.home) : failed ? w("memsetup.head.failed") : left === 1 ? w("memsetup.head.one") : w("memsetup.head.left", String(left)),
+    // D691 (issue #277): a Mem of the person's own is named by its server, never "{home}".
+    head: done
+      ? b?.where === "server"
+        ? b.server?.host
+          ? w("memsetup.done.server", b.server.host)
+          : w("memsetup.done.yours")
+        : w("memsetup.done", o.home)
+      : failed
+        ? w("memsetup.head.failed")
+        : left === 1
+          ? w("memsetup.head.one")
+          : w("memsetup.head.left", String(left)),
     tone: done ? "done" : failed ? "bad" : "muted",
   };
 }

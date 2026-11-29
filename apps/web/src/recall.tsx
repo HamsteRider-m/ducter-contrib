@@ -35,6 +35,21 @@ export function RecallLine({ seq }: { seq: number }) {
   );
 }
 
+/**
+ * D689: under an answer to "what do you remember about me?", one quiet line opens Settings ›
+ * 记忆 / Memory: the whole list, where each one can be fixed or forgotten.
+ */
+export function MemoryListLine({ seq }: { seq: number }) {
+  if (!A.memoryListedUnder(seq)) return null;
+  return (
+    <button class="recall-line mem-list-line" onClick={() => A.openSettings("memory")}>
+      <Notebook size={16} />
+      <span class="recall-words">{t("memory.list.line")}</span>
+      <Chev />
+    </button>
+  );
+}
+
 /** Escape closes the sheet wherever the focus is (a button that asked may be gone by then). */
 function useEscape(close: () => void) {
   useEffect(() => {

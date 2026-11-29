@@ -6192,6 +6192,18 @@ button.dev-name {
 .dev-web > .btn { align-self: flex-start; }
 .dev-sub { font-size: var(--xs); font-weight: 800; color: var(--ink-muted); }
 .dev-note { font-size: var(--sm); line-height: 1.5; color: var(--ink-soft); padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--bg); }
+/* D692 (issue #278): 装 cua-driver's Go card: the ask as the shared Go card's heading
+   (the same ask face, size and weight as .decision .q), and every line under it on one left edge. */
+.cua-fail { color: var(--failed-ink); }
+.cua-done { color: var(--done-ink); }
+.cua-ask {
+  font-family: var(--ask-face);
+  font-size: var(--ask-size);
+  font-weight: var(--ask-weight);
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
 .dev-cmd { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.75rem; padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--sunken); overflow-wrap: anywhere; user-select: all; }
 .dev-site { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--bg); }
 .dev-site-what { flex: 1; min-width: 0; }
@@ -18665,6 +18677,12 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .shelf-idea-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .shelf-idea-say { font-size: var(--md); font-weight: 700; line-height: 1.4; }
 .shelf-idea-why { font-size: var(--xs); color: var(--ink-muted); }
+
+/* D693 (issue 276): the empty shelf's own composer — one line of what to make, beside the examples, at the
+   shelf's content width (never a field stretching across a wide window). */
+.shelf-composer { align-self: stretch; display: flex; align-items: center; gap: var(--s2); width: 100%; max-width: 520px; margin-top: var(--s4); }
+.shelf-composer .field { flex: 1 1 0; width: auto; min-width: 0; }
+.shelf-composer .btn { flex: none; }
 
 /* The shelf card under "where are my apps": a small stack of tiles. */
 .shelf-stack { display: flex; flex: none; }

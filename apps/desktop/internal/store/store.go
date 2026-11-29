@@ -636,6 +636,9 @@ type Store struct {
 	// the offer, what can't take part, and the plan under way; nil from a
 	// home before it.
 	UpdateAll *protocol.UpdateAllView
+	// Cua is 装 cua-driver / installing cua-driver on the home as the last
+	// devices frame said it (D692, issue #278); nil when none runs.
+	Cua *protocol.CuaSetupView
 	// AbilityResults are ability_result frames not yet handled by the view.
 	AbilityResults []protocol.ServerFrame
 	// Live is the live view of Ducter's browser while the user signs in
@@ -729,6 +732,9 @@ type Store struct {
 	// Recalled is the one 想起了 / Remembered line under a message, by the
 	// seq of the message it stands under (D304).
 	Recalled map[int64]*Recalled
+	// Listed is the one whole-list line under an answer about what it remembers
+	// (D689), by the seq of the message it stands under.
+	Listed map[int64]*Listed
 	// OutOps (D433) is each outgoing Bridge message's latest word, by its op:
 	// sending, sent, failed, unknown or unconfirmed, so 最近 / Recently can
 	// say one that hasn't gone, not only the ones that did.
@@ -889,6 +895,7 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 		}
 		s.Devices, s.Reach, s.DevicesAt = f.Devices, f.Reach, time.Now()
 		s.UpdateAll = f.UpdateAll
+		s.Cua = f.Cua
 	case "ability_result":
 		s.AbilityResults = append(s.AbilityResults, f)
 	case "live", "live_frame", "live_turn", "live_doing":
@@ -1711,6 +1718,15 @@ func (s *Store) ApplyEvent(ev protocol.LogEvent) {
 		}
 		if _, had := s.Recalled[b.AboutSeq]; !had && b.MemoryID != "" && strings.TrimSpace(b.Title) != "" {
 			s.Recalled[b.AboutSeq] = &Recalled{Seq: ev.Seq, MemoryRecalled: *b}
+		}
+		s.bySeq[ev.Seq] = nil
+	case *protocol.MemoryListed:
+		// D689: not an entry: one quiet line under the message it names.
+		if s.Listed == nil {
+			s.Listed = map[int64]*Listed{}
+		}
+		if _, had := s.Listed[b.AboutSeq]; !had {
+			s.Listed[b.AboutSeq] = &Listed{Seq: ev.Seq, MemoryListed: *b}
 		}
 		s.bySeq[ev.Seq] = nil
 	case *protocol.MemoryNoted:

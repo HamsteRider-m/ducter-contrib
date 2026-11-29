@@ -20,7 +20,7 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (each a live preview tile), then the light/dark, language and sound groups |
 | 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The lede and the looks as plugin rows, each with its consent card and 删掉这个主题 |
 | 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working | The row and its sentence; Rest, data and Remove further down, quiet |
-| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337) | The About card; the versions card; help links |
+| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); a computer that can't be updated from here says why and the one line to run on it, copyable, and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
 
 ## The flows walked
 
@@ -253,6 +253,24 @@ Left then, done in the second pass (D374): the versions row, the faded marks, �
   way, titled **各台电脑上的 Ducter**.
 - **按住说话的键** says what the key does (**Ducter 在最前面时，按住它说话，松开就放进输入框。**); Fn adds
   the dictation line; 不用键 points at the microphone.
+
+## Updates and about: a row that can't act says why, and the switch says whom it covers (D690, #280)
+
+A computer that is behind and cannot be updated from here is never a dead end. Under its row,
+in the row's own words: why (连不上, another Mac's app **在那台 Mac 上更新一次**, **太旧**, 从源码运行)
+and **the one line to run on that computer**, as the shared copy line (Mac `lendCopy` kind `line`,
+web `CopyLine kind="line"`): a platform's installer (`curl -fsSL https://ducter.ai/install.sh | sh`,
+or PowerShell `irm https://ducter.ai/install.ps1 | iex`), `git pull` for a checkout
+(another Mac's app takes the installer too: it puts the new app in place and opens it). A Windows worker from before this release reports `source` although it is a
+compiled zip install, so its row says 太旧 and offers the installer; after that it updates itself.
+A remote Mac `.app` worker whose Ducter can ask the app (`fromHere`, D187) now gets 更新 in this card
+too, not only on its device card.
+
+**自动更新 / Update automatically** says what it covers: the computers that update themselves
+(`how === "self"`: the home and each self worker), named on the switch's own line, plus, when some
+aren't in it, that those rows say how they update (**「MacBook」不自动更新，那一行说了怎么更新。**);
+with nothing self, it says no computer updates itself. The night's default window is D399's quiet
+hours, or 3–5 am.
 
 ## The third pass: the person's real counts (D399)
 
@@ -496,7 +514,10 @@ start** right under 做事的 (who does the tasks), because it is the answer to 
 Two rows, each a segmented choice (a pop-up past three on the web): **在哪儿做 / Where**
 (**自动 / Automatic**, then each computer that runs tasks by name; phones never) and **谁来做 / Who does
 it** (**自动**, then the signed-in agents; the chosen one's coin on the row). A row shows only when it
-has a choice. Each line says what the choice does in one or two clauses (**能做的都在 hel 上做。它连不上，
+has a choice. D690 (#276): with a computer named, **谁来做** offers only the AIs installed and
+signed in *there* (the devices frame's own list, as its card shows); a pinned AI that isn't on the
+newly chosen computer is dropped with the partner's line (**{agent} 不在 {device} 上，谁来做换成了自动。**),
+and **再添一个 AI agent** below reads the same computer. Each line says what the choice does in one or two clauses (**能做的都在 hel 上做。它连不上，
 或者要用别处才有的（你的 Chrome、某个 App），就换一台。**); the foot says it can be said in the conversation
 too. The said line after a tap: **新任务默认在 hel 上做 / New tasks now start on hel**, **新任务默认交给 Codex**,
 back to automatic **新任务在哪儿做，又由 {name} 来挑**. While an agent is set, 做事的's built-in rows (errands,
@@ -1352,19 +1373,39 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
   whose sign-in lapsed or whose app is closed; H on Agent messaging asking why Claude Code can't reach
   the partner.
 - **The steps, each its live state in words** (`mem-setup-view.ts`, the Mac's `memSetupOf`):
-  **Nowledge Mem 装好了 / Nowledge Mem is installed** (**在 {home} 上，版本 {v}**), **已登录 / Signed in**
+  **Nowledge Mem 装好了 / Nowledge Mem is installed** (**在 {home} 上，版本 {v} / On {home}, version {v}**;
+  a Mem of the person's own: **你自己的 Nowledge Mem 服务器上，版本 {v} / On your own Nowledge Mem server,
+  version {v}**, D691), **已登录 / Signed in**
   (where it is kept), **记在只有你能看到的地方 / Kept where only you can see it** («Only me» in Nowledge
   Mem; on Memory only once Mem names it), on Agent messaging **你的 agent 找得到我 / Your agents can reach
   me**, and last **在 Nowledge Mem 里我叫「{name}」**. A problem's words and action are D646's table.
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect); every step after it is muted and claims nothing.
-- **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}** with **每一步 / Steps** to
-  reopen. Not done: **还差 n 步 / n steps to go** or **有一步没走通 / One step didn't go through**; on
+- **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}**; for a Mem of the person's own
+  **已连上你自己的 Nowledge Mem 服务器：{host} / Connected to your own Nowledge Mem server: {host}**
+  (no host: without 「：{host}」), its server from `status`.api_url, never the home computer
+  (D691), with **每一步 / Steps** to reopen. Not done: **还差 n 步 / n steps to go** or **有一步没走通 / One step didn't go through**; on
   Memory the group then comes first.
 - **Live, no loop:** looked at again when the pane opens, when the person comes back to it, and on
   **再看一次**, with the shared spinner on the next step's mark until the home's settings frame answers.
+- **One thing at the top (D689, D590's leftover 6).** While the setup is not done, an agent plugin's
+  update is not a need beside the sign-in: the head's needs and Overview's say nothing of it, and its row
+  waits under the sign-in in the setup group (`MemPluginRows` / `memPluginRows`). The sign-in is the one
+  thing to do first; the plugin's update is the next thing after it. Done, it is a need again.
 - Shots: `.shots/memsetup/` (web 390 and 1180, Mac 1150; zh and en; light and dark; fresh, half done,
-  a failed step, done and folded, done and open).
+  a failed step, done and folded, done and open), and D689's `.shots/memlist/` (before/after, the head
+  signed out with an agent plugin's update).
+
+## The whole list under the answer (D689, D590's leftover 5)
+
+*Who:* the consumer who asks "你都记得我些什么？" and wants to see the whole list, not only the few things the
+answer names; the developer whose wrong memory is somewhere in it. *Before:* the answer named a few things, and
+there was no way from it to the list where each one can be fixed or forgotten. *After:* one quiet line under the
+answer, **记得你的都在 设置 › 记忆，能改也能忘掉。/ Everything I remember is in Settings › Memory — change
+or forget any of it.**, opens Settings › 记忆 with the whole list. The partner adds the mark `[[memory]]` only
+when it answers what it remembers about the person; code hides it and draws the line, and no unrelated answer
+carries one. The Memory page itself is unchanged; the line is the way to it from the conversation. Shots:
+`.shots/memlist/` (web 390 and 1180, Mac 1150; zh and en; light and dark; 2x crops of the answer and its line).
 
 ## A connection says what is true (D666, research/247 Brief D)
 

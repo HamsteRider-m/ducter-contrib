@@ -57,8 +57,10 @@ Inside an open app, the end of its **⋯** also says who can see it and when it 
 You can also just ask: "where are my apps?" or "open my trip expenses app". Apps are also listed in
 **Past tasks › Made for you**.
 
-No apps yet? **Your apps** suggests a few to start with, your own coming trip first. Tap one and your
-partner makes it.
+No apps yet? **Your apps** suggests a few to start with, your own coming trip first, and its own
+composer: **Describe your own app**. Type what you'd like ("keep track of this month's spending")
+right there and send it — it goes to your conversation like any ask, and your partner makes it. Tap
+a suggestion or send your own words, and your partner makes it.
 
 ## Open it like your other apps
 

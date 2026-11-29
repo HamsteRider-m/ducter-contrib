@@ -163,7 +163,10 @@ clicking, in **System Settings › Privacy & Security**: **Accessibility** (to u
 keyboard) and **Screen Recording** (to see what's on the screen). The chip's **i** shows which are
 on, and **Open the guide on** your Mac walks you through both on that Mac's screen. Ducter never
 turns them on by itself. CuaDriver is the same helper **Browse** uses; if it isn't on that Mac yet,
-the **i** says so.
+the **i** says so, with **Install cua-driver**: that shows exactly what will run (Cua's official
+installer, no administrator password), and **Install** does it there while the card shows the
+seconds. When it's done the card moves on to the two switches by itself. A small **View on GitHub**
+link stays if you'd rather look first.
 
 **Asking for something.** Just say it, such as *"Export the Q3 deck in Keynote as a PDF"*. The task
 runs on a Mac with **Use the computer** on. While it works in an app, the task says *On MacBook, in
@@ -201,7 +204,8 @@ conversation. Turn it off and it stops, and hel forgets it. If tasks are still r
 Ducter asks first, and **After they finish** is the default. From then on, every task says which
 computer it's on (see [Which computer a task runs on](#which-computer-a-task-runs-on)).
 - **Update:** a device that's behind says **Update available** by its name and gets an
-  **Update** button on its card. See [Updates](install.md#updates).
+  **Update** button on its card. A computer that can't update itself from here says why and shows
+  the one line to run on it, with **Copy**. See [Updates](install.md#updates).
 
 ### Your AI agents' versions
 

@@ -3,7 +3,7 @@
 // only where there is a choice, the reassurance only then), who does the tasks (one row per signed-in
 // AI agent, how Ducter picks, the override in a task), and one place to add another AI (an agent to
 // sign in, or a pasted key) with what it would give. Coins at the tile size; the tray is on Devices.
-import { FREE_TIERS, HARNESSES, isHarnessId, type DeviceHarness, type FreeBudget } from "@ducter/protocol";
+import { FREE_TIERS, HARNESSES, isHarnessId, type DeviceHarness, type DeviceView, type FreeBudget } from "@ducter/protocol";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
 import { useState } from "preact/hooks";
 import { A } from "./app.ts";
@@ -303,6 +303,21 @@ export function taskAgents(): string[] {
 }
 
 /**
+ * D690 (#276): the agents that can do tasks on one computer, from the devices frame (the same
+ * source the device cards show: installed, signed in, a task agent). Undefined: every computer.
+ */
+export function agentsOn(dv: DeviceView | undefined): string[] {
+  if (!dv) return taskAgents();
+  return [...new Set(dv.harnesses.filter((h) => h.installed && h.loggedIn && isHarnessId(h.harness) && HARNESSES[h.harness].task).map((h) => h.harness))];
+}
+
+/** D690 (#276): the computer New tasks start names ("local" is the home), when it names one. */
+export function newTasksComputer(where: string | undefined): DeviceView | undefined {
+  if (!where) return undefined;
+  return taskComputers().find((d) => (d.home ? "local" : d.id) === where);
+}
+
+/**
  * D510: 新任务默认 / New tasks start: where every new task starts and who does it, set once. Shown
  * only where there is a choice (two computers, two agents); 自动 / Automatic is Ducter's own pick.
  * The partner's new_tasks tool writes the same setting from the person's words.
@@ -314,20 +329,27 @@ export function NewTasksSection() {
   const s = A.settings;
   if (!s) return null;
   const comps = taskComputers();
-  const agents = taskAgents();
   const nt = s.newTasks ?? {};
   const name = A.S.personaName;
   const idOf = (d: { home: boolean; id: string }) => (d.home ? "local" : d.id);
   const whereOn = comps.find((d) => idOf(d) === nt.where);
+  // D690 (#276): with a computer named, Who offers only the AIs signed in there (the device
+  // card's own list); an AI not on it can't be picked for it, and the Add group below says how to
+  // put one there. With 自动, every AI signed in where tasks run stays a choice.
+  const agents = agentsOn(whereOn);
   const showWhere = comps.length > 1 || !!whereOn;
   const showWho = agents.length > 1 || (!!nt.agent && agents.includes(nt.agent));
   if (!showWhere && !showWho) return null;
   const set = (next: { where?: string; agent?: string }) => A.setSettings({ newTasks: { ...(next.where ? { where: next.where } : {}), ...(next.agent ? { agent: next.agent as never } : {}) } });
   const pickWhere = (v: string) => {
     if (v === (nt.where ?? "")) return;
-    set({ ...nt, where: v || undefined });
     const c = comps.find((d) => idOf(d) === v);
-    say("newtasks", c ? t("said.newtasks.where", c.name) : t("said.newtasks.where.auto", name));
+    // Moving the default to a computer that doesn't have the chosen AI clears it (D690, #276):
+    // a pin that can't run there would only fall back at the task.
+    const kept = !!nt.agent && agentsOn(c).includes(nt.agent);
+    set({ ...nt, where: v || undefined, ...(kept ? { agent: nt.agent } : {}) });
+    const said = c ? t("said.newtasks.where", c.name) : t("said.newtasks.where.auto", name);
+    say("newtasks", nt.agent && !kept ? `${said} ${t("said.newtasks.who.dropped", harnessName(nt.agent), c?.name ?? "")}` : said);
   };
   const pickWho = (v: string) => {
     if (v === (nt.agent ?? "")) return;
@@ -351,7 +373,11 @@ export function NewTasksSection() {
           </GRow>
         )}
         {showWho && (
-          <GRow tile={nt.agent ? <AgentTile harness={nt.agent} enter={nt.agent === whoPicked} /> : undefined} title={t("newtasks.who")} line={nt.agent ? t("newtasks.who.on", harnessName(nt.agent)) : t("newtasks.who.auto")}>
+          <GRow
+            tile={nt.agent ? <AgentTile harness={nt.agent} enter={nt.agent === whoPicked} /> : undefined}
+            title={t("newtasks.who")}
+            line={nt.agent ? t("newtasks.who.on", harnessName(nt.agent)) : whereOn ? t("newtasks.who.auto.here", whereOn.name) : t("newtasks.who.auto")}
+          >
             {control(t("newtasks.who"), nt.agent ?? "", whoOpts, pickWho)}
           </GRow>
         )}
@@ -362,16 +388,29 @@ export function NewTasksSection() {
   );
 }
 
-/** 再添一个 AI agent / Add another AI agent (添一个 / Add an AI agent while none is ready): the subscription agents not signed in yet and a pasted key, said once. */
+/**
+ * 再添一个 AI agent / Add another AI agent (添一个 / Add an AI agent while none is ready): the
+ * subscription agents not signed in yet and a pasted key, said once. D690 (#276): with 新任务默认
+ * naming a computer, the list is that computer's own (the device card's list, never re-detected):
+ * an AI already on it — installed and signed in — is not offered to be put there; 去装上 becomes
+ * 去登录 once it is installed there; one signed in only elsewhere is offered for this computer.
+ */
 export function AddSection() {
   const [open, setOpen] = useState(false);
-  if (!A.settings) return null;
+  const s = A.settings;
+  if (!s) return null;
   const name = A.S.personaName;
-  const n = readyAgents().length;
+  const whereOn = newTasksComputer(s.newTasks?.where);
+  const computer = whereOn ?? taskComputers().find((d) => d.home);
+  const computerName = computer?.name ?? A.homeName ?? "";
+  // An AI installed and signed in here has nothing to add; one signed in only elsewhere says the
+  // computer doesn't have it. `readyAgents()` falls back to the home's own list (one computer).
+  const hs = computer && computer.harnesses.length ? computer.harnesses : (A.agents ?? []);
+  const n = whereOn ? agentsOn(whereOn).length : readyAgents().length;
   const note = n === 0 ? t("loadout.add.none") : n === 1 ? t("loadout.add.one") : t("loadout.add.more");
   // Nothing to add "another" to yet: the first one is just "an AI agent".
   const title = t(n === 0 ? "loadout.add.title.first" : "loadout.add.title");
-  const missing = (A.agents ?? []).filter((h) => !h.loggedIn && (h.harness === "claude-code" || h.harness === "codex"));
+  const missing = hs.filter((h) => !h.loggedIn && (h.harness === "claude-code" || h.harness === "codex"));
   return (
     <section class="set">
       <h3>{title}</h3>
@@ -379,8 +418,9 @@ export function AddSection() {
       <Group label={title}>
         {missing.map((h) => {
           const agent = harnessName(h.harness);
+          const line = h.installed ? t("loadout.add.signin", computerName) : whereOn ? t("loadout.add.install.here", computerName) : t("loadout.add.install");
           return (
-            <GRow key={h.harness} tile={<AgentTile harness={h.harness} off />} title={agent} line={h.installed ? t("loadout.add.signin", A.homeName ?? "") : t("loadout.add.install")}>
+            <GRow key={h.harness} tile={<AgentTile harness={h.harness} off />} title={agent} line={line}>
               <Btn kind="secondary" size="sm" label={t(h.installed ? "loadout.add.signin.go" : "loadout.add.install.go")} about={agent} onClick={() => A.openSettings("devices")} />
             </GRow>
           );

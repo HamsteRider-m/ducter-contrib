@@ -903,6 +903,10 @@ export interface Bodies {
   // memory's text never leaves Mem.
   // D433: thread: the person's past conversation with another AI tool (from: the tool; memoryId: Mem's thread id), not a memory.
   memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; aboutSeq: number; replyTo?: number; thread?: true };
+  // D689: the partner answered what it remembers about the person; one quiet line under that
+  // answer opens Settings › 记忆 / Memory, the whole list where each one can be fixed or forgotten.
+  // The partner marks it with [[memory]] (the model judges when); code hides the mark and logs this.
+  memory_listed: { aboutSeq: number; replyTo?: number };
   // D148: one step of a device's update, on the "devices" stream (origin "system"). device is
   // "local" for the home or a paired device id; name is its name then. Clients show the latest
   // on the device's card; the partner reads it only when asked.
@@ -1855,6 +1859,10 @@ export type ClientFrame =
   // person made in Cloudflare's dashboard (its token and the hostname it serves). On without it is
   // the guided setup, anywhere_setup below.
   | { t: "ability"; device: string; ability: AbilityId; on: boolean; named?: { token: string; hostname: string } }
+  // D692 (issue #278): 装 cua-driver on the home, from the 用电脑 / Use the computer card and
+  // the web's same card: install runs Cua's official installer behind the person's Go; cancel stops
+  // it. Progress arrives in devices frames (`cua`), and the abilities re-probe when it ends.
+  | { t: "cua_setup"; op: "install" | "cancel" }
   // D228: the guided setup of 从外面连 on the home. begin: 让 Ducter 帮我设好 / Set it up for me
   // (opens the task; answered with anywhere_setup_result {taskId}). step: one step, run by the
   // home for that task's agent (`ducter anywhere step <id>`): login, create (hostname?), run.
@@ -2416,7 +2424,7 @@ export type ServerFrame =
   // D566: the answer to mem_file_save (same id): kept (the settings frame's mem.files says so from
   // then on), or why not, in Mem's own words.
   | ({ t: "mem_file_save"; id: string; media: string } & ({ ok: true; saved: MemFileSaved } | { ok: false; why: MemFileWhy; message?: string; shared?: MemFileShared }))
-  | { t: "devices"; devices: DeviceView[]; reach: Reach; updateAll?: UpdateAllView }
+  | { t: "devices"; devices: DeviceView[]; reach: Reach; updateAll?: UpdateAllView; cua?: CuaSetupView }
   // D293: the ways to reach the home and its key, right after the welcome and whenever they change.
   | { t: "ways"; ways: ReachWay[]; key?: string; fp?: string }
   | { t: "pong" }
@@ -3133,8 +3141,9 @@ export interface DeviceMemView {
 // ---------- Updating in place (D148, design/system.md "Updating in place") ----------
 
 /**
- * self: a Linux `ducter` that updates itself (the server bundle). app: a Mac whose ducter lives
- * in Ducter.app; the app's own updater does it (D72). source: run from a checkout (git pull).
+ * self: a Linux `ducter` or a compiled Windows one updates itself (the server bundle; the Windows
+ * zip, D690). app: a Mac whose ducter lives in Ducter.app; the app's own updater does it (D72).
+ * source: run from a checkout (git pull).
  */
 export type UpdateHow = "self" | "app" | "source" | "manual"; // manual: a Ducter too old to update from here (before 0.0.4): run the installer there once
 /** 在下载 · 在核对 · 等正在做的任务停好 · 在重启 · 回来了 · 没更新成 */
@@ -3243,6 +3252,24 @@ export interface UpdateAllPlan {
  * runs); notNow: what's behind but can't be part of it; plan: the one running, or the last one
  * while it is still worth showing (30 min, a day with a failure).
  */
+/**
+ * D692 (issue #278): cua-driver's official installer running on the home, as the
+ * 用电脑 / Use the computer card (and the web's same card) shows it after the person's Go. The
+ * install itself runs `/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)" -- --no-connect
+ * --no-test --no-modify-path` (Cua's canonical installer; the same line doctor offers); macOS never
+ * asks for a password. running: it is going, with the seconds since it started; done: the probe
+ * afterwards found a driver (version when it did); failed: the installer's last line, clipped;
+ * canceled: the person stopped it. The card refreshes from the next devices frame either way.
+ */
+export interface CuaSetupView {
+  state: "running" | "done" | "failed" | "canceled";
+  /** running: seconds since it started. */
+  seconds?: number;
+  /** failed: the installer's last line, clipped; done: the version the probe found, if it did. */
+  detail?: string;
+  version?: string;
+}
+
 export interface UpdateAllView {
   offer: UpdateAllItem[];
   notNow: UpdateAllNotNow[];
@@ -3782,10 +3809,16 @@ export type BridgeRefusal = "authority_missing" | "custody_birth_missing" | "lif
  * why the last one didn't work); signing_in; local_mem: Mem here answers from this computer (the
  * app, a Vault) and offered no place to connect in (D269: asked, never assumed). detail, after a step that didn't work:
  * what the installer or Mem said, clipped, never a secret.
+ *
+ * #277: remote_no_bridge: Mem answers this computer with a remote server (the person's own server or
+ * a Mem whose api_url isn't Nowledge Cloud), and `bridge setup` answered HTTP 403: the remote Mem
+ * exposes memory-center APIs only, its Bridge endpoints are not exposed (self-hosted servers said so
+ * plainly: "Target endpoint is not exposed in remote mode"). Memory works; the way through is on
+ * Mem's server / Cloud, so the row offers one look again. Detail carries Mem's clipped words for 详情.
  */
 export interface BridgeView {
   /** D329: mem_closed: the home's Nowledge Mem is the app on that computer, and the app isn't open (canOpen: the home can open it). */
-  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "ready" | "elsewhere" | "no_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "ready" | "elsewhere" | "no_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
   /**
    * D324: other homes' active connections for the same identity (on elsewhere: the home that answers
    * now; on connected: a second reader of the same mailbox). home: the computer its label names (a
@@ -3805,10 +3838,18 @@ export interface BridgeView {
   /** The home's nmem version, when it answered (D257: on every state where it did). */
   version?: string;
   /**
-   * D295: where Mem keeps the memories, from `nmem status`: Nowledge Mem Cloud, the Mem app or a
-   * Vault on the home itself (local), or a Mem server of the person's own (server).
+   * #277: where Mem lives, from `nmem status` (mode + api_url + backend): Nowledge Mem Cloud, the
+   * Mem app or a Vault on the home itself (local), or a Mem server of the person's own (server).
+   * A remote Mem is never classed local, whatever its backend says.
    */
   where?: "cloud" | "local" | "server";
+  /**
+   * D691 (issue #277): where a server of the person's own lives, from `nmem status`.api_url:
+   * its host (with port), and the page to open there (Mem's web app, `<origin>/app`). Only for
+   * `where: "server"`; a remote Mem never reads as the app on the home computer, so Memory's head and
+   * open row name this server, never "{home}".
+   */
+  server?: { host: string; page: string };
   /**
    * D257: Mem's own word (`nmem status`.update) that a newer nmem is out: its version, or "" when
    * Mem didn't name it. Sent whether or not Ducter can update this copy (the app's it can't).
@@ -3818,7 +3859,7 @@ export interface BridgeView {
   identity: string;
   /** The user's own place in Mem, "Only me": its label and exact id. */
   space?: { id: string; label: string };
-  /** install_mem, update_mem, sign_in, local_mem: the computer it is about (the home). */
+  /** install_mem, update_mem, sign_in, local_mem, remote_no_bridge: the computer it is about (the home). */
   home?: string;
   reason?: BridgeRefusal;
   /** D669 (#4): an unregistered Mem refusal code, kept as the fact behind 详情, never a line. */

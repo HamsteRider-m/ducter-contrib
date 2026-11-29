@@ -484,6 +484,8 @@ class AppState {
   ways?: Extract<ServerFrame, { t: "ways" }>;
   /** D224: 全部更新 / Update all: what it would do, and the plan the home runs (devices frame). */
   updateAll?: UpdateAllView;
+  /** D692 (issue #278): 装 cua-driver running on the home (devices frame). */
+  cua?: Extract<ServerFrame, { t: "devices" }>["cua"];
   /** The last 全部更新 that didn't start, and why. */
   updateAllAnswer?: "nothing" | "running" | "failed";
   deviceAnswer?: { device: string; reason: UpdateReason | "name_taken" | "failed" };
@@ -1062,6 +1064,7 @@ class AppState {
       const devices = f.devices.map((d) => ({ ...d, name: shownDeviceName(d.name), ...(d.update ? { update: withoutStaleFailure(d.update) } : {}), harnesses: d.harnesses.map(withoutStaleAgentUpdate) }));
       learnModelLabels(devices.flatMap((d) => d.harnesses)); // D355: a model in its agent's own words
       this.updateAll = f.updateAll;
+      this.cua = f.cua;
       this.afterUpdateAll(f.updateAll);
       // D532: the home's name, for the link's words on a later open while it can't be reached.
       if (home?.name && this.linkMemo.get().home !== home.name) this.linkMemo.set({ ...this.linkMemo.get(), home: home.name });
@@ -3164,6 +3167,10 @@ class AppState {
     const r = this.S.recalled.get(seq);
     if (!r || this.forgottenHere.has(r.seq) || this.mem?.forgotten?.includes(r.seq)) return undefined;
     return r;
+  }
+  /** D689: the whole-list line under an answer about what it remembers, if any. */
+  memoryListedUnder(seq: number) {
+    return this.S.listed.get(seq);
   }
   /** D304: opens what it remembered (the line under a reply). */
   openRecall(seq: number) {

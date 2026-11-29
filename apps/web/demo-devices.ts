@@ -22,13 +22,41 @@ const dimRow: { harness: string; installed: boolean; loggedIn: boolean; version?
 const cursorRow = cursorState
   ? [{ harness: "cursor", installed: cursorState !== "install", loggedIn: cursorState === "ready", version: "1.4.1", how: "ducter", ...(cursorState === "signin" ? { login: { state: "waiting", url: "https://cursor.com/login?challenge=abc" } } : {}), ...(cursorState === "node-old" ? { trouble: { kind: "node_old", need: "22.13.0", have: "20.11.0" } } : {}) }]
   : [];
+// D692 (issue #278): 装 cua-driver's card states. DEMO_CUA=install (the first state: the
+// button), ask (the Go), running, failed, done, canceled. The home is a Mac then, and the installer
+// never runs: a scripted stand-in answers.
+let cuaState: string | undefined = process.env.DEMO_CUA;
+const cuaSetup =
+  cuaState === undefined
+    ? undefined
+    : {
+        view: () =>
+          cuaState === undefined || cuaState === "install" || cuaState === "ask"
+            ? undefined
+            : ({
+                state: cuaState,
+                ...(cuaState === "running" ? { seconds: 7 } : {}),
+                ...(cuaState === "failed" ? { detail: "curl: (6) Could not resolve host: cua.ai" } : {}),
+                ...(cuaState === "done" ? { version: "0.44.0" } : {}),
+              } as any),
+        install: () => {
+          cuaState = "running";
+          core.devicesView.changed();
+        },
+        cancel: () => {
+          cuaState = "canceled";
+          core.devicesView.changed();
+        },
+        stop() {},
+      };
 const core = startCore({ ooSource: noOo,
   persona: { id: "default", name: "Ducter", identity: "" },
   hostname: "127.0.0.1",
+  ...(cuaSetup ? { cuaSetup } : {}),
   // D237: with DEMO_PHONE, home-server is the Linux server it is (no 用电脑, no 用手机 of its own).
   ...(process.env.DEMO_PHONE ? { platform: "linux" as const } : {}),
   deviceProbes: {
-    cua: async () => ({ missing: "no" }),
+    cua: async () => (cuaState === undefined ? { missing: "no" } : { missing: "cua-driver is not installed" }),
     native: async () => undefined,
     harnesses: async () => [
       { harness: "claude-code", installed: true, loggedIn: true, version: "2.1.319", how: "installer" },
@@ -36,9 +64,9 @@ const core = startCore({ ooSource: noOo,
       ...(dimRow ? [dimRow] : []),
       ...cursorRow,
     ],
-    kind: async () => "server",
+    kind: async () => (cuaSetup ? "laptop" : "server"),
   },
-  update: { fetch: feed, how: "self", version: "0.0.7", homeName: "home-server", autoEveryMs: 0, run: () => new Promise(() => {}) },
+  update: { fetch: feed, how: "self", version: "0.0.7", homeName: cuaSetup ? "MacBook Pro" : "home-server", autoEveryMs: 0, run: () => new Promise(() => {}) },
   agents: { fetch: registry as any, sys: { fetch: registry as any, run: () => new Promise(() => {}), freeBytes: () => undefined, sleep: (ms) => Bun.sleep(ms), now: () => Date.now() }, autoEveryMs: 0 },
   // D169: Mem's own check, faked: Claude Code doesn't have it yet, Codex does (nothing is installed by the demo).
   memPlugins: { inspectLocal: async () => ({ "claude-code": { state: "absent" }, codex: { state: "installed", version: "0.7.34" } }), everyMs: 0, connected: () => true },
@@ -104,6 +132,15 @@ Bun.serve({
     if (url.pathname === "/agent") {
       core.agents.fromWorker("local", name(), { t: "agent_update", harness: "codex", phase, from: "0.167.0", to: "0.168.0", ...(phase === "failed" ? { reason: "version", rolledBack: true } : {}) });
       return new Response("ok");
+    }
+    // D692: the card's states for pictures; with no state it reads the current one.
+    if (url.pathname === "/cua") {
+      const next = url.searchParams.get("state");
+      if (next) {
+        cuaState = next;
+        core.devicesView.changed();
+      }
+      return new Response(String(cuaState ?? "none"));
     }
     if (phase === "failed") core.updates.fromWorker("local", name(), { t: "update", phase, from: "0.0.7", to: "0.0.8", reason: "health", rolledBack: true });
     else core.updates.fromWorker("local", name(), { t: "update", phase, from: "0.0.7", to: "0.0.8", progress: 0.4 });

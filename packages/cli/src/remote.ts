@@ -17,6 +17,7 @@ import { homeIdentity } from "@ducter/core/src/home-key.ts";
 import { pairFragment } from "@ducter/protocol/src/reach.ts";
 import { captureLoginPath, saveLoginPath } from "@ducter/core/src/agent-path.ts";
 import { managedLines } from "@ducter/core/src/unit-refresh.ts";
+import { readWorkerPid, winPidFile, WIN_RUN_KEY, WIN_RUN_VALUE, WIN_TASK_NAME } from "@ducter/core/src/update.ts";
 import { envGet, joinPathDirs, pathDirs, type OsPlatform } from "@ducter/protocol/src/os-env.ts";
 
 export const UNIT_NAME = "ducter.service";
@@ -435,9 +436,10 @@ export async function lingerOn(host: Host, user: string): Promise<boolean> {
 
 // ---------- Windows: a per-user Scheduled Task (a PC doing tasks, D684 #270) ----------
 
-export const WIN_TASK_NAME = "Ducter\\Worker";
-export const WIN_RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-export const WIN_RUN_VALUE = "DucterWorker";
+// D690: the task and Run-key names, and the pid file its --keep parent writes, live in
+// core/update.ts (the updater's helper restarts the same worker these install); re-exported here
+// for the callers that already import them from this module.
+export { readWorkerPid, winPidFile, WIN_RUN_KEY, WIN_RUN_VALUE, WIN_TASK_NAME };
 
 const winQuote = (s: string) => `"${s.replace(/"/g, '\\"')}"`;
 
@@ -480,17 +482,8 @@ export async function windowsTaskUser(host: Host, o: { user?: string } = {}): Pr
   return `${process.env.COMPUTERNAME ?? hostname()}\\${name}`;
 }
 
-/** Where the Run-key fallback's supervisor records its pid. */
-export const winPidFile = (dataDir: string) => join(dataDir, "worker.pid");
-
-/** The pid the Run-key worker recorded (its --keep supervisor), or "". */
-export function readWorkerPid(dataDir: string): string {
-  try {
-    return readFileSync(winPidFile(dataDir), "utf8").trim();
-  } catch {
-    return "";
-  }
-}
+/** The pid file, its reader and the task and Run-key names live in core/update.ts (D690): the
+ * updater's helper restarts the same worker these install. */
 
 /** Is a pid alive on this Windows machine right now (tasklist's own CSV)? */
 export async function pidAlive(host: Host, pid: string): Promise<boolean> {

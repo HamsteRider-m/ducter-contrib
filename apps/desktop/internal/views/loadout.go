@@ -786,6 +786,24 @@ func (a *App) taskComputers() []protocol.DeviceView {
 	return out
 }
 
+// agentsOn are the AI agents that can do tasks on one computer (D690, #276):
+// installed and signed in there, from the devices frame the way its card shows
+// them (never detected again). Nil: every computer.
+func (a *App) agentsOn(dv *protocol.DeviceView) []string {
+	if dv == nil {
+		return a.taskAgents()
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, h := range dv.Harnesses {
+		if h.Installed && h.LoggedIn && !seen[h.Harness] {
+			seen[h.Harness] = true
+			out = append(out, h.Harness)
+		}
+	}
+	return out
+}
+
 // taskAgents are the AI agents signed in where tasks run, each once (the
 // home's alone with one computer).
 func (a *App) taskAgents() []string {
@@ -818,7 +836,6 @@ func (a *App) newTasksGroup(c *ui.Context) {
 		return
 	}
 	comps := a.taskComputers()
-	agents := a.taskAgents()
 	var nt protocol.NewTasks
 	if st.NewTasks != nil {
 		nt = *st.NewTasks
@@ -836,6 +853,13 @@ func (a *App) newTasksGroup(c *ui.Context) {
 		if nt.Where != "" && idOf(d) == nt.Where {
 			whereSel = i + 1
 		}
+	}
+	// D690 (#276): with a computer named, Who offers only the AIs signed in there (the device
+	// card's own list); an AI not on it isn't a choice for it, and Add another AI agent below
+	// says how to put one there. With 自动, every AI signed in where tasks run stays a choice.
+	agents := a.taskAgents()
+	if whereSel > 0 {
+		agents = a.agentsOn(&comps[whereSel-1])
 	}
 	whoLabels := []string{a.L.T("newtasks.auto")}
 	for i, h := range agents {
@@ -871,6 +895,13 @@ func (a *App) newTasksGroup(c *ui.Context) {
 					if i > 0 {
 						n.Where = idOf(comps[i-1])
 						said = a.L.T("said.newtasks.where", comps[i-1].Name)
+						// D690 (#276): a pinned AI that isn't on the computer now chosen can't
+						// stay a default there — it would only fall back at the task.
+						if n.Agent != "" && !slices.Contains(a.agentsOn(&comps[i-1]), n.Agent) {
+							dropped := n.Agent
+							n.Agent = ""
+							said += " " + a.L.T("said.newtasks.who.dropped", harnessName(dropped), comps[i-1].Name)
+						}
 					}
 					set(n)
 					a.say("newtasks", said)
@@ -879,6 +910,9 @@ func (a *App) newTasksGroup(c *ui.Context) {
 		}
 		if showWho {
 			line := a.L.T("newtasks.who.auto")
+			if whereSel > 0 && whoSel == 0 {
+				line = a.L.T("newtasks.who.auto.here", comps[whereSel-1].Name)
+			}
 			var tile func()
 			if whoSel > 0 {
 				line = a.L.T("newtasks.who.on", harnessName(agents[whoSel-1]))
@@ -905,21 +939,56 @@ func (a *App) newTasksGroup(c *ui.Context) {
 
 // addGroup is 再添一个 AI agent / Add another AI agent, said once: the
 // subscription agents not signed in yet (each with its way to Devices) and a
-// pasted key, under one line of what another one would give.
+// pasted key, under one line of what another one would give. D690 (#276):
+// with 新任务默认 naming a computer, the list is that computer's own agents
+// (the device card's, never detected again): one already installed and signed
+// in there is not offered to be put there, and 去装上 becomes 去登录 once it
+// is installed there.
 func (a *App) addGroup(c *ui.Context) {
 	t := a.T
 	k := &a.kp
+	comps := a.taskComputers()
+	var on *protocol.DeviceView
+	if st := a.S.Settings; st != nil && st.NewTasks != nil && st.NewTasks.Where != "" {
+		for i := range comps {
+			if idOf := st.NewTasks.Where; (comps[i].Home && idOf == "local") || (!comps[i].Home && comps[i].ID == idOf) {
+				on = &comps[i]
+			}
+		}
+	}
+	if on == nil {
+		for i := range comps {
+			if comps[i].Home {
+				on = &comps[i]
+			}
+		}
+	}
 	hs := a.trayHarnesses()
+	if on != nil && len(on.Harnesses) > 0 {
+		hs = on.Harnesses
+	}
 	if len(hs) == 0 && a.S.Settings == nil {
 		return
 	}
 	note, title := a.L.T("loadout.add.more"), a.L.T("loadout.add.title")
-	switch len(a.readyAgents()) {
+	ready := len(a.readyAgents())
+	if on != nil {
+		ready = len(a.agentsOn(on))
+	}
+	switch ready {
 	case 0:
 		// Nothing to add "another" to yet: the first one is just "an AI agent".
 		note, title = a.L.T("loadout.add.none"), a.L.T("loadout.add.title.first")
 	case 1:
 		note = a.L.T("loadout.add.one")
+	}
+	onName := a.homeName()
+	if on != nil {
+		onName = on.Name
+	}
+	onID := ""
+	if on != nil && !on.Home {
+		onID = on.ID
 	}
 	a.group(c, "add", title, note, func() {
 		for _, h := range hs {
@@ -930,13 +999,18 @@ func (a *App) addGroup(c *ui.Context) {
 			agent := harnessName(h.Harness)
 			line, label := a.L.T("loadout.add.install"), a.L.T("loadout.add.install.go")
 			if h.Installed {
-				line, label = a.L.T("loadout.add.signin", a.homeName()), a.L.T("loadout.add.signin.go")
+				line, label = a.L.T("loadout.add.signin", onName), a.L.T("loadout.add.signin.go")
+			} else if onID != "" {
+				// D690 (#276): New tasks start named a worker: say it isn't there yet.
+				line = a.L.T("loadout.add.install.here", onName)
 			}
 			a.tileRow(c, "add:"+h.Harness, a.agentTile(c, h.Harness, true), agent, line, func() {
 				if a.buttonFor(c, label, agent, btnSecondary, t.ControlSM, t.Surface) {
 					a.OpenDevices()
+					d := a.devState()
+					d.sel, d.selClient = onID, ""
 					if accountCheck(h.Harness) != "" {
-						a.devState().account = h.Harness
+						d.account = h.Harness
 					}
 				}
 			})

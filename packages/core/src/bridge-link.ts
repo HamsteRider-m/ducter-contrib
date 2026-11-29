@@ -328,21 +328,106 @@ export const detailIn = (out: string, err: string): string => {
 };
 
 /**
- * The one personal place among passive setup's candidates ("Only me"), or undefined: none, or more
- * than one (never a guess between them).
+ * #277: every personal place passive setup lists (kind "personal", "Only me"), in Mem's order, with
+ * the two marks Mem may put on one: `write_default` (a write that names no Space lands there) and
+ * `recommended` (nmem 0.10.124+, research/237).
+ */
+export function personalSpaces(setup: any): { id: string; label: string; writeDefault?: true; recommended?: true }[] {
+  return (Array.isArray(setup?.candidates) ? setup.candidates : [])
+    .filter((c: any) => c && typeof c.id === "string" && c.id && c.kind === "personal")
+    .map((c: any) => ({
+      id: c.id,
+      label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : "Only me",
+      ...(c.write_default === true ? { writeDefault: true as const } : {}),
+      ...(c.recommended === true ? { recommended: true as const } : {}),
+    }));
+}
+
+/**
+ * The one personal place among passive setup's candidates ("Only me"), or undefined. One is it;
+ * several: only the one Mem marks `write_default` (else the one it marks `recommended`), and only
+ * when exactly one carries that mark: never a guess (#277). D269: Mem on this computer (the app, a
+ * Vault) may hold one place of another kind: that one.
  */
 export function personalSpace(setup: any, local = false): { id: string; label: string } | undefined {
   const list = (Array.isArray(setup?.candidates) ? setup.candidates : []).filter((c: any) => c && typeof c.id === "string" && c.id);
-  const personal = list.filter((c: any) => c.kind === "personal");
-  // D269: Mem on this computer (the app, a Vault) may hold one place of another kind: that one.
-  const pick = personal.length === 1 ? personal : local && list.length === 1 ? list : [];
+  if (local && list.length === 1) {
+    const c = list[0];
+    return { id: c.id, label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : "Only me" };
+  }
+  const personal = personalSpaces(setup);
+  let pick = personal;
+  if (personal.length > 1) {
+    const defaults = personal.filter((c) => c.writeDefault);
+    pick = defaults.length ? defaults : personal.filter((c) => c.recommended);
+  }
   if (pick.length !== 1) return undefined;
-  const c = pick[0];
-  return { id: c.id, label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : "Only me" };
+  return { id: pick[0].id, label: pick[0].label };
 }
 
+/**
+ * D295: `nmem status`.backend in the person's words, as older callers and tests still read it
+ * (mem-glance.test.ts): the cloud, this computer, or their own server. #277: real detection reads
+ * the whole status (`whereFrom`): a self-hosted remote answers backend "local" and is still remote.
+ */
+export const whereOf = (backend: string): "cloud" | "local" | "server" => (backend === "cloud" ? "cloud" : backend === "local" ? "local" : "server");
 
-/** D295: `nmem status`.backend in the person's words: the cloud, this computer, or their own server. */
+/** The host of an api_url, lowercased and without IPv6 brackets; undefined when it isn't a URL. */
+function hostIn(apiUrl: unknown): string | undefined {
+  if (typeof apiUrl !== "string" || !apiUrl.trim()) return undefined;
+  try {
+    const h = new URL(apiUrl.trim()).hostname.toLowerCase();
+    return h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
+  } catch {
+    return undefined;
+  }
+}
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const cloudHost = (host: string) => host === "nowledge.co" || host.endsWith(".nowledge.co");
+
+/**
+ * #277: a server of the person's own, named by the api_url `nmem status` reports (`host`, with its
+ * port) and the page to open there (Mem's web app, `<origin>/app`, research/231). Undefined for
+ * anything but an http(s) URL: then there is no page to open.
+ */
+export function serverFrom(apiUrl: unknown): { host: string; page: string } | undefined {
+  if (typeof apiUrl !== "string" || !apiUrl.trim()) return undefined;
+  try {
+    const u = new URL(apiUrl.trim());
+    if (u.protocol !== "http:" && u.protocol !== "https:") return undefined;
+    return { host: u.host, page: `${u.origin}/app` };
+  } catch {
+    return undefined;
+  }
+}
+const modeOf = (sj: any): string | undefined => (typeof sj?.mode === "string" && sj.mode.trim() ? sj.mode : undefined);
+const apiUrlOf = (sj: any): string | undefined => (typeof sj?.api_url === "string" && sj.api_url.trim() ? sj.api_url : undefined);
+
+/**
+ * #277: where Mem lives, from `nmem status` (`mode` + `api_url` + `backend`), in the person's words:
+ * - mode "local": the Nowledge Mem app or a Vault on this computer;
+ * - mode "remote" (or no mode but backend "cloud"): a loopback api_url is a local server the app
+ *   exposes (local), a Nowledge Cloud host is the cloud, anything else (a self-hosted remote, and a
+ *   missing api_url when the backend is "local") is a server the person runs;
+ * - no mode: backend "local" is an older nmem's local Mem; any other backend is their server.
+ * A remote Mem is never classified local-only.
+ */
+export function whereFrom(status: { mode?: unknown; api_url?: unknown; backend?: unknown } | undefined | null): "cloud" | "local" | "server" {
+  const mode = typeof status?.mode === "string" ? status.mode.trim().toLowerCase() : "";
+  const backend = typeof status?.backend === "string" ? status.backend.trim().toLowerCase() : "";
+  if (mode === "local") return "local";
+  if (mode === "remote" || (!mode && backend === "cloud")) {
+    const host = hostIn(status?.api_url);
+    if (host && LOOPBACK_HOSTS.has(host)) return "local";
+    // The URL decides once it is there: Nowledge Cloud's host is the cloud, anything else is a
+    // server the person runs (never this computer). Without a URL, the backend's own word
+    // "cloud" still names the cloud; anything else (a self-hosted remote, backend "local") is server.
+    if (host) return cloudHost(host) ? "cloud" : "server";
+    return backend === "cloud" ? "cloud" : "server";
+  }
+  return backend === "local" ? "local" : "server";
+}
+
 /** D324: a computer's name as a connection label part: lowercase letters, digits and hyphens, at most 24. */
 export function homeSlug(home: string): string {
   const s = home.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
@@ -412,8 +497,6 @@ export const MEM_APP = "Nowledge Mem.app";
 export function memClosedIn(text: string): boolean {
   return /(connection refused|tcp connect error|error sending request|couldn'?t connect|failed to connect)/i.test(text) && /(127\.0\.0\.1|localhost|\[::1\])/i.test(text);
 }
-
-export const whereOf = (backend: string): "cloud" | "local" | "server" => (backend === "cloud" ? "cloud" : backend === "local" ? "local" : "server");
 
 export interface BridgeLink extends BridgeLinkApi {
   /** The row for Settings › 伙伴; undefined when memory is off (nothing shows). */
@@ -590,7 +673,7 @@ export function createBridgeLink(opts: {
   const pinned = () => env.DUCTER_BRIDGE === "1" && !!env.DUCTER_BRIDGE_CONTEXT?.trim();
   const agentNow = () => opts.identity() ?? opts.fallbackIdentity?.() ?? "ducter";
 
-  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; space?: { id: string; label: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[] };
+  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; mode?: string; apiUrl?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; /** #277: passive `bridge setup` failed: Mem's HTTP status and its clipped words (the row's reason for a remote_no_bridge). */ setupFailed?: { status?: number; detail: string }; server?: { host: string; page: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[] };
   let probe: Probe | undefined;
   let probeAt = 0; // when "no nmem here" was last seen (probe stays undefined)
   let probing: Promise<Probe | undefined> | undefined;
@@ -620,23 +703,29 @@ export function createBridgeLink(opts: {
       const closed = !sj && !!st && st.code !== 0 && memClosedIn(`${st.err}\n${st.out}`);
       if (closed) return (probe = { at: now(), version: shortVersion, supported, signedIn: false, closed });
       const backend = typeof sj?.backend === "string" ? sj.backend : undefined;
+      // #277: where Mem lives is classed from mode + api_url + backend, never backend alone.
+      const where = sj ? whereFrom(sj) : undefined;
+      // #277: a server of the person's own is named by its api_url, and opens its own page.
+      const server = where === "server" ? serverFrom(sj?.api_url) : undefined;
       // Mem's own word that a newer nmem is out (`status`.update; its command is only a hint).
       const updateAvailable = sj?.update?.update_available === true;
       // D257: the newer version's number, when Mem names it (said beside 有新版本 / New version).
       const latest = updateAvailable && typeof sj?.update?.latest === "string" ? parseNmemVersion(sj.update.latest)?.join(".") : undefined;
       let space: { id: string; label: string } | undefined;
+      let setupFailed: { status?: number; detail: string } | undefined;
       if (signedIn) {
         // Passive: no context, no Space, never --enable. It lists the user's places and picks none.
         // D269: asked of every Mem, the cloud's and this computer's own (the app, a Vault): Mem says
         // whether it connects agents, never Ducter's guess from where it runs.
         const s = await run(["bridge", "setup"]);
-        if (s && s.code === 0) space = personalSpace(jsonIn(s.out)[0], backend === "local");
+        if (s && s.code === 0) space = personalSpace(jsonIn(s.out)[0], where === "local");
+        else if (s) setupFailed = { ...(httpStatusIn(s.out, s.err) ? { status: httpStatusIn(s.out, s.err) } : {}), detail: detailIn(s.out, s.err) };
       }
       // D324: every connection Mem holds for the identity in that place (read-only): which homes answer it.
       const r = read();
-      const where = r ? { space: r.spaceId, agent: r.agentId } : space ? { space: space.id, agent: agentNow() } : undefined;
-      const conns = signedIn && where ? await listConns(where.space, where.agent, shortVersion) : undefined;
-      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(space ? { space } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
+      const where2 = r ? { space: r.spaceId, agent: r.agentId } : space ? { space: space.id, agent: agentNow() } : undefined;
+      const conns = signedIn && where2 ? await listConns(where2.space, where2.agent, shortVersion) : undefined;
+      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(modeOf(sj) ? { mode: modeOf(sj) } : {}), ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(where ? { where } : {}), ...(server ? { server } : {}), ...(space ? { space } : {}), ...(setupFailed ? { setupFailed } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
     })().finally(() => (probing = undefined));
     return probing;
   }
@@ -935,7 +1024,7 @@ export function createBridgeLink(opts: {
     // D257: on every working state, the home's Mem version and Mem's own word that a newer one is
     // out (newer: its number, "" when Mem didn't name it), so Settings › 记忆 says so even for a
     // copy Ducter can't update (the Nowledge Mem app's).
-    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.backend ? { where: whereOf(q.backend) } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
+    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : {}), ...(q.server ? { server: q.server } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
     const extras = async (): Promise<Partial<BridgeView>> => {
       if (!p) return {};
       if (memDone && now() - memDone.at < DONE_SHOWN_MS) return { ...said(p), done: memDone.kind };
@@ -969,8 +1058,15 @@ export function createBridgeLink(opts: {
       return { state: "mem_closed", identity: agent, home, ...(p.version ? { version: p.version } : {}), ...(app ? { canOpen: true } : {}) };
     }
     if (!p.signedIn) return { state: "sign_in", identity: agent, home, version: p.version, ...(memDone && now() - memDone.at < DONE_SHOWN_MS ? { done: memDone.kind } : {}), ...(signIn ? { signIn } : {}), ...(signInDetail ? { detail: signInDetail } : {}) };
-    // D269: only when Mem on this computer offers no place to connect in does the row say so.
-    if (p.backend === "local" && !p.space) return { state: "local_mem", identity: agent, home, ...(await extras()) };
+    // #277: signed in to a remote Mem whose Bridge endpoints are not exposed: `bridge setup` answered
+    // HTTP 403 ("Target endpoint is not exposed in remote mode…"). Memory works; Bridge is the remote
+    // Mem's own setting, so the way through is on Mem's server / Cloud. Never local_mem, never a
+    // plain no_space, for this (the failure itself names the reason, and where says the person's own
+    // server — a remote Mem is never classed as this computer's).
+    if (p.setupFailed?.status === 403 && !p.space && (p.where === "server" || /remote mode|not exposed/i.test(p.setupFailed.detail)))
+      return { state: "remote_no_bridge", identity: agent, home, detail: p.setupFailed.detail, ...(await extras()) };
+    // D269, #277: only a Mem on this very computer (the app, a Vault) with no place offered is local_mem.
+    if (p.where === "local" && !p.space) return { state: "local_mem", identity: agent, home, ...(await extras()) };
     if (outcome) return { ...outcome, ...base };
     if (!p.space) return { state: "no_space", identity: agent, ...(await extras()) };
     // D324: another home answers this partner's mailbox now: say where, never connect beside it.

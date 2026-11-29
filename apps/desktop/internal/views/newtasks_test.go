@@ -2,6 +2,7 @@ package views
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,5 +147,72 @@ func TestD510Shots(t *testing.T) {
 			}
 			d302Both(t, app, tt, settle, "d510-partner-"+name, lang)
 		}
+	}
+}
+
+// D690 (#276): 在哪儿做 a worker, 谁来做 offers only that computer's AIs; a pinned AI that isn't
+// there is dropped with the partner's line; 再添一个 AI agent shows that computer's own state (an
+// AI already signed in there is not offered 装上; one missing there says so, with 去装上).
+func TestPerComputerAgents(t *testing.T) {
+	cc := protocol.DeviceHarness{Harness: "claude-code", Installed: true, LoggedIn: true, CanBePartner: true, Billing: "plan"}
+	cx := protocol.DeviceHarness{Harness: "codex", Installed: true, LoggedIn: true, CanBePartner: true, Billing: "plan"}
+	pi := protocol.DeviceHarness{Harness: "pi", Installed: true, LoggedIn: true}
+	devices := []protocol.DeviceView{
+		{ID: "local", Name: "MacBook", Kind: "laptop", Home: true, State: protocol.DeviceAwake, Harnesses: []protocol.DeviceHarness{cc, cx}},
+		// The Windows worker has Codex and pi signed in; Claude Code isn't installed there (the
+		// devices frame lists it as not installed, as the real probe does).
+		{ID: "dev_win", Name: "Win Worker", Kind: "laptop", Platform: "win32-x64", State: protocol.DeviceAwake, Harnesses: []protocol.DeviceHarness{{Harness: "claude-code", Installed: false, LoggedIn: false}, cx, pi}},
+	}
+	open := func(nt *protocol.NewTasks) (*App, *[]any, *ui.Tester) {
+		t.Helper()
+		app, sent := iaApp(t, i18n.ZH)
+		f := settingsFrame()
+		f.Settings.NewTasks = nt
+		app.Receive(f)
+		app.Receive(protocol.ServerFrame{T: "devices", Devices: devices})
+		app.OpenPartner()
+		tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+		tt.Frame()
+		tt.Frame()
+		return app, sent, tt
+	}
+
+	// A pinned Claude Code, then 在哪儿做 set to the Windows worker: the pin can't stay there.
+	_, sent, tt := open(&protocol.NewTasks{Agent: "claude-code"})
+	if err := tt.Click("Win Worker"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	var got *protocol.NewTasks
+	for _, m := range *sent {
+		if p, ok := m.(protocol.SettingsSet); ok && p.Patch.NewTasks != nil {
+			got = p.Patch.NewTasks
+		}
+	}
+	if got == nil || got.Where != "dev_win" || got.Agent != "" {
+		t.Fatalf("sent %+v, want where dev_win and no agent", got)
+	}
+	if texts := strings.Join(tt.Texts(), "\n"); !strings.Contains(texts, "Claude Code 不在 Win Worker 上，谁来做换成了自动。") {
+		t.Errorf("the dropped pin isn't said: %q", texts)
+	}
+
+	// Where the Windows worker: Who's line names the computer, and Add offers Claude Code (missing
+	// there) with the way — never 装上 for Codex, which is signed in on it.
+	_, _, tt = open(&protocol.NewTasks{Where: "dev_win"})
+	texts := strings.Join(tt.Texts(), "\n")
+	for _, want := range []string{"在 Win Worker 上能做的 AI 里挑。", "Win Worker 上还没装。", "去装上"} {
+		if !strings.Contains(texts, want) {
+			t.Errorf("no %q in %q", want, texts)
+		}
+	}
+	// Codex is on the Windows worker: 再添一个 AI agent has no row for it.
+	if strings.Contains(texts, "装好了，在 Win Worker 上登录就能用") {
+		t.Errorf("Codex already on the Windows worker is offered to be installed there: %q", texts)
+	}
+	// 自动 still offers every AI signed in where tasks run (the home's Claude Code too).
+	_, _, tt = open(nil)
+	texts = strings.Join(tt.Texts(), "\n")
+	if strings.Contains(texts, "Win Worker 上还没装。") {
+		t.Errorf("自动 asks about a computer-specific install: %q", texts)
 	}
 }

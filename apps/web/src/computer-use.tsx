@@ -6,12 +6,84 @@ import type { DeviceView } from "@ducter/protocol";
 import { useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { Coin } from "./coin.tsx";
-import { Btn } from "./controls.tsx";
+import { Btn, TextLink } from "./controls.tsx";
 import { finished, type Task } from "./store.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const send = (f: Parameters<typeof A.send>[0]) => A.send(f);
 const ACTIVE = ["working", "queued", "needs_you", "blocked"];
+
+/** D692 (issue #278): cua-driver's canonical installer, the same line core runs (core/src/cua-setup.ts). */
+export const CUA_INSTALL_CMD = `/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)" -- --no-connect --no-test --no-modify-path`;
+export const CUA_GITHUB = "https://github.com/trycua/cua";
+
+/** D692: the Go before a downloaded installer runs on the person's Mac, then its progress. */
+function CuaInstall({ dv }: { dv: DeviceView }) {
+  const [go, setGo] = useState(false);
+  const cua = A.cua;
+  if (cua?.state === "running") {
+    return (
+      <>
+        <div class="small" role="status">
+          {t("computeruse.cua.running", cua.seconds ?? 0)}
+        </div>
+        <div class="btns">
+          <Btn kind="secondary" size="sm" label={t("computeruse.cua.stop")} about={t("computeruse.cua.stopAbout")} onClick={() => send({ t: "cua_setup", op: "cancel" })} />
+        </div>
+      </>
+    );
+  }
+  if (cua?.state === "failed") {
+    return (
+      <>
+        <div class="small cua-fail" role="alert">
+          {t("computeruse.cua.failed", cua.detail ?? "")}
+        </div>
+        <div class="btns">
+          <Btn kind="secondary" size="sm" label={t("computeruse.cua.retry")} about={t("computeruse.cua.retryAbout")} onClick={() => send({ t: "cua_setup", op: "install" })} />
+        </div>
+        <TextLink href={CUA_GITHUB} label={t("computeruse.cua.github")} about={t("computeruse.cua.githubAbout")} />
+      </>
+    );
+  }
+  if (cua?.state === "done") {
+    return (
+      <>
+        <div class="small cua-done" role="status">
+          {t("computeruse.cua.done")}
+        </div>
+        <div class="btns">
+          <Btn kind="secondary" size="sm" label={t("computeruse.cua.again")} about={t("computeruse.cua.againAbout")} onClick={() => send({ t: "devices", refresh: true })} />
+        </div>
+      </>
+    );
+  }
+  if (!go) {
+    return (
+      <>
+        <div class="btns">
+          <Btn kind="secondary" size="sm" label={t("computeruse.cua.install")} about={t("computeruse.cua.installAbout")} onClick={() => setGo(true)} />
+        </div>
+        <TextLink href={CUA_GITHUB} label={t("computeruse.cua.github")} about={t("computeruse.cua.githubAbout")} />
+      </>
+    );
+  }
+  return (
+    <>
+      {cua?.state === "canceled" && <div class="small sub">{t("computeruse.cua.canceled")}</div>}
+      {/* The shared Go card's ask (D692): the card's heading, the same 800 ask face as a decision. */}
+      <div class="cua-ask">{t("computeruse.cua.ask", dv.name)}</div>
+      <div class="small sub">{t("computeruse.cua.what")}</div>
+      <div class="small sub">{t("computeruse.cua.cmd")}</div>
+      <code class="dev-cmd">{CUA_INSTALL_CMD}</code>
+      <div class="btns">
+        <Btn kind="primary" size="sm" label={t("computeruse.cua.go")} about={t("computeruse.cua.goAbout")} onClick={() => send({ t: "cua_setup", op: "install" })} />
+        <Btn kind="text" size="sm" label={t("computeruse.cua.notNow")} onClick={() => setGo(false)} />
+      </div>
+      <TextLink href={CUA_GITHUB} label={t("computeruse.cua.github")} about={t("computeruse.cua.githubAbout")} />
+    </>
+  );
+}
 
 /** In 用电脑's ⓘ: how it works when on; the two switches and the guide when they're missing. */
 export function ComputerInfo({ dv }: { dv: DeviceView }) {
@@ -19,7 +91,18 @@ export function ComputerInfo({ dv }: { dv: DeviceView }) {
   const ab = dv.abilities.find((a) => a.id === "computer");
   if (!ab) return null;
   if (ab.state === "on") return <div class="small sub">{t("computeruse.where", dv.name)}</div>;
-  if (ab.state === "unavailable" && ab.reason === "cua_missing") return <div class="small sub">{t("computeruse.cua_missing")}</div>;
+  if (ab.state === "unavailable" && ab.reason === "cua_missing") {
+    // D692 (issue #278): only a Mac runs cua-driver: a Linux computer never offers the installer.
+    if (dv.kind !== "laptop" && dv.kind !== "mini") return null;
+    // The missing line only before the Go and after a cancel: running/failed/done say their own state.
+    const state = A.cua?.state;
+    return (
+      <>
+        {(!state || state === "canceled") && <div class="small sub">{t("computeruse.cua_missing")}</div>}
+        {dv.home ? <CuaInstall dv={dv} /> : <div class="small sub">{t("computeruse.cua.worker")}</div>}
+      </>
+    );
+  }
   if (ab.state !== "unavailable" || ab.reason !== "computer_permissions") return null;
   const rows: [string, boolean][] = [
     ["computeruse.perm.accessibility", !!ab.perms?.accessibility],

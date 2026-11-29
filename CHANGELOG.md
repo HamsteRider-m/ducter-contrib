@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.111 - 2026-11-29
+
+<!-- whats-new
+zh: Windows 电脑能自己更新了
+en: Windows PCs update themselves
+-->
+
+**Computers that do tasks**
+- A Windows PC updates itself like a Linux server: from Settings, with Update all and at night.
+- A computer that can't be updated from here says why, with the one line to run on it.
+- New tasks offers only the AIs on the computer you pick, and shows how to add the rest there.
+
+**Memory**
+- Ask what Ducter remembers about you, and its answer leads to the whole list in Settings.
+- A Nowledge Mem you run on your own server is shown as yours, never as on this computer.
+- With Nowledge Mem signed out, Memory asks for the sign-in first, then plugin updates.
+
+**Settings**
+- Install cua-driver installs it right here, after showing you what will run.
+- Your apps' empty page takes your own words, beside the three examples.
+
 ## 0.1.110 - 2026-11-29
 
 <!-- whats-new

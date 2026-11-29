@@ -153,5 +153,10 @@ export function seedRecall(core: { log: DemoLog; settings: { learnedThisWeek(at:
   const a2 = log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "先跑一下 `gofmt -l apps/desktop`，有列出来的文件就 `gofmt -w` 一下再提交。" : "Run `gofmt -l apps/desktop` first; anything it lists, `gofmt -w` before you commit.", replyTo: u2.seq } });
   const cc = memories(zh)[0]!;
   log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: cc.id, title: cc.title, by: "tool", from: "Claude Code", date: cc.created_at.slice(0, 10), aboutSeq: a2.seq, replyTo: u2.seq } });
+  // D689: the answer to "what do you remember about me?" with one quiet line to the whole list.
+  setSkew(-6 * 60_000);
+  const u3 = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "你都记得我些什么？" : "What do you actually know about me?" } });
+  const a3 = log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "你习惯先看结论，周报每周五下午发给 Nowledge 全组；写 Go 之前会先跑 gofmt。英文邮件回得短、口语。" : "You like the conclusion first; the weekly report goes to the whole Nowledge team on Friday afternoons; and you run gofmt before committing Go. English mail comes back short and plain.", replyTo: u3.seq } });
+  log.append({ stream: "channel", origin: "partner", kind: "memory_listed", body: { aboutSeq: a3.seq, replyTo: u3.seq } });
   setSkew(0);
 }

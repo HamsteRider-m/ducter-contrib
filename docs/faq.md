@@ -322,7 +322,8 @@ knowing who you are and what you're working on, from the memory it shares with t
 and it can tell you how you did something in one of them ("how did I fix this in Codex?"),
 and its reply's **Details** shows **Noted** when it saves something, with **Undo** right after.
 Its first hello says when your Nowledge Mem is there; ask it *What do you remember about me?* and it
-looks then, not before.
+looks then, not before. Under that answer, one quiet line opens **Memory** with the whole list, where
+you can fix or forget any of it.
 See [Privacy and safety](privacy-and-safety.md#memory-with-nowledge-mem).
 
 ### Can it use the web?

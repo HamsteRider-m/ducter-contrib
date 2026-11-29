@@ -146,9 +146,15 @@ func memStepNmem(m *protocol.MemView, b *protocol.BridgeView, home, why string) 
 		return s
 	}
 	s.Look, s.Title = "done", mw("mem.step.done")
-	if b.Version != "" {
+	// D691 (issue #277): a Mem of the person's own is installed on its server, never on the home.
+	switch {
+	case b.Where == "server" && b.Version != "":
+		s.Line = mwp("memsetup.nmem.server", b.Version)
+	case b.Where == "server":
+		s.Line = mwp("memsetup.nmem.server.none")
+	case b.Version != "":
 		s.Line = mwp("memsetup.nmem.version", home, b.Version)
-	} else {
+	default:
 		s.Line = mwp("memsetup.nmem.on", home)
 	}
 	return s
@@ -231,6 +237,8 @@ func memStepSpace(m *protocol.MemView, b *protocol.BridgeView, mailbox bool) (se
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.mem.local.title"), mwp("bridge.mem.local", b.Home), "connect", "bridge.retry"
 	case b.State == "no_space":
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.no_space.title"), mwp("bridge.no_space"), "check_again", "mem.health.again"
+	case b.State == "remote_no_bridge": // D691 (issue #277): the remote Mem's own failed step, not a wait.
+		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
 	case pastSpace[b.State]:
 		// Core only reaches these states once Mem named the place (bridge-link.ts: no place is no_space).
 		s.Look, s.Title = "done", mw("memsetup.space.done")
@@ -264,6 +272,8 @@ func memStepMailbox(m *protocol.MemView, b *protocol.BridgeView, home, why, part
 		} else {
 			s.Look, s.Line = "busy", mwp("peers.joining", partner)
 		}
+	case "remote_no_bridge": // D691: same line as the space step's; memory still works.
+		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
 	case "refused", "failed", "unconfirmed":
 		v := memStateOf(m, b, home, why)
 		s.Look, s.Title, s.Line, s.Fact = "failed", v.Title, &v.Line, v.Fact
@@ -321,7 +331,16 @@ func memSetupOf(m *protocol.MemView, b *protocol.BridgeView, o memSetupOpts) mem
 	v.Done = next < 0
 	switch {
 	case v.Done:
-		v.Head, v.Tone = mw("memsetup.done", o.Home), "done"
+		// D691 (issue #277): a Mem of the person's own is named by its server, never "{home}".
+		switch {
+		case b != nil && b.Where == "server" && b.Server != nil && b.Server.Host != "":
+			v.Head = mw("memsetup.done.server", b.Server.Host)
+		case b != nil && b.Where == "server":
+			v.Head = mw("memsetup.done.yours")
+		default:
+			v.Head = mw("memsetup.done", o.Home)
+		}
+		v.Tone = "done"
 	case raw[next].Look == "failed":
 		v.Head, v.Tone = mw("memsetup.head.failed"), "bad"
 	case len(v.Steps)-next == 1:

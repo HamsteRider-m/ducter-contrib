@@ -2,7 +2,8 @@
 // install): --check --json for agents, and --yes required off a terminal.
 import { afterEach, expect, test } from "bun:test";
 import { parseArgs } from "../src/args.ts";
-import { cmdUpdate, itemState } from "../src/update.ts";
+import { cmdUpdate, createWorkerUpdater, itemState, lastOutcome, selfReportAfterRestart } from "../src/update.ts";
+import { planFile, readPlan, readResult, writePlan, writeResult } from "@ducter/core/src/update.ts";
 import { translator } from "../src/i18n.ts";
 import { ansiStyle } from "../src/doctor.ts";
 import { startCore, type Core } from "@ducter/core/src/core.ts";
@@ -186,4 +187,49 @@ test("Update all's lines: waiting for a computer's Ducter or for it to reconnect
   expect(itemState(t, { ...base, state: "failed", reason: "interrupted", retried: true })).toBe("didn't update (Ducter on Macbook Pro M3 restarted during the update and cut it off; tried once more, and it still didn't finish)");
   const zh = translator("zh");
   expect(itemState(zh, { ...base, state: "running", phase: "updating", wait: "reconnect" })).toBe("等 Macbook Pro M3 重新连上");
+});
+
+// D690 (#280): a Windows worker's swap ends the process (so its supervisor starts the new
+// binary); the helper's outcome, or the restarted worker itself when the helper was cut off with
+// the old task instance, says how it went.
+test("a Windows worker exits for its restart after the swap", async () => {
+  const dataDir = tempDir();
+  stops.push(dataDir.cleanup);
+  let exited = 0;
+  const updater = createWorkerUpdater({
+    dataDir: dataDir.dir,
+    version: "0.0.3",
+    how: "self",
+    platform: "win32",
+    onRestart: () => exited++,
+    run: async (_sys, i) => {
+      i.onPhase?.("restarting");
+      return { ok: true, restarting: true };
+    },
+  });
+  const sent: any[] = [];
+  await updater.handle({ id: 1, args: { to: "0.0.4" } }, (f) => sent.push(f), { critical: () => 0, turning: () => 0 });
+  expect(exited).toBe(1);
+  expect(sent[0]).toMatchObject({ t: "res", ok: true, result: { ok: true } });
+});
+
+test("a restarted Windows worker reports the swap when the helper was cut off with the old task", () => {
+  const dataDir = tempDir();
+  stops.push(dataDir.cleanup);
+  writePlan({ dataDir: dataDir.dir, target: "/d/ducter.exe", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-task", task: "Ducter\\Worker", startedAt: "" });
+  expect(lastOutcome(dataDir.dir, { version: "0.0.4" })).toBeUndefined(); // nothing written yet
+  selfReportAfterRestart(dataDir.dir, "0.0.4");
+  expect(readResult(dataDir.dir)).toMatchObject({ ok: true, from: "0.0.3", to: "0.0.4" });
+  expect(lastOutcome(dataDir.dir, { version: "0.0.4" })).toMatchObject({ phase: "done", to: "0.0.4" });
+  expect(readPlan(planFile(dataDir.dir))).toBeUndefined(); // done with
+});
+
+test("the helper's own outcome is never overwritten by the worker's", () => {
+  const dataDir = tempDir();
+  stops.push(dataDir.cleanup);
+  writePlan({ dataDir: dataDir.dir, target: "/d/ducter.exe", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-run", command: "x", startedAt: "" });
+  writeResult(dataDir.dir, { from: "0.0.3", to: "0.0.4", ok: false, rolledBack: true, reason: "health", at: new Date().toISOString() });
+  selfReportAfterRestart(dataDir.dir, "0.0.4");
+  expect(readResult(dataDir.dir)).toMatchObject({ ok: false, rolledBack: true });
+  expect(readPlan(planFile(dataDir.dir))).toBeDefined(); // the helper's outcome still to be said
 });

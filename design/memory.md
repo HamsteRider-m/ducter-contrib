@@ -220,12 +220,21 @@ marks) with D225's words, and the app's way as the foot.
 each; before Mem, the literal picture, one sentence of what Nowledge Mem is and the two steps in place; off, the
 picture and the switch. Only **已不再听 X · 恢复** rows as rules. `bridge.md` "Simple, by who".
 
+**One thing at the top while Mem is being set up (D689, D590's leftover 6).** When the one Nowledge Mem setup
+is not done (a sign-in waits, Mem's app is closed, it is out of reach or too old), an agent's Mem plugin update is
+not a second need beside it: it is no need on the page's head and no item in Overview's needs, and its row waits
+under the setup's next step in the Nowledge Mem group, where the sign-in already is. The sign-in is the one thing
+to do at the top; the plugin's update is the next thing after it. Both clients read the same rule (`setNeeds` /
+the Mac's `setNeeds`).
+
 ### The glance at Mem (core, `mem-glance.ts`)
 
 `MemView.glance` is D321's `{ total, about, tools }` (below): read-only `nmem --json m list` calls, at most
 every 2 minutes, in the background (a fresh settings frame follows), only while memory is on and Mem answers,
 never on a test without a fake nmem. Titles, kinds, sources and dates only; contents never leave Mem.
-`BridgeView.where` (cloud / local / server) comes from `nmem status`.backend.
+`BridgeView.where` (cloud / local / server) comes from `nmem status`'s mode + api_url + backend together
+(D691, issue #277: a remote Mem is classed cloud (Mem Cloud's host), server (a self-hosted remote), or
+local only when it answers from this computer; never "local only" for a remote Mem).
 
 ### Deep integration: the plan (D295)
 
@@ -492,18 +501,27 @@ like a friend who knows them. *How it starts:* nothing to set up; the first "以
 - **"你都记得我些什么？"** What Mem knows about them (`MemoryClient.about`: `nmem m list --unit-type` preference,
   decision, fact, D321's rule: preferences from anyone, decisions and facts only the person's own) is already in
   front of the session (D487's block, with D444's answer shape: two or three warm sentences in its own words, the
-  few things that matter, never a list, count, title, source or "records", ending with how to correct one). D490
-  retired the regex that read the question (`ASKS_ABOUT_ME`) and the search's `aboutYou`: no code decides the
-  person asked. A session that hasn't seen the block (Mem away on its first turn) gets it with its first
-  `memory_search` (`whatTheyToldYouBefore`), once.
+  few things that matter, never a list, count, title, source or "records"). D490 retired the regex that read the
+  question (`ASKS_ABOUT_ME`) and the search's `aboutYou`: no code decides the person asked. A session that hasn't
+  seen the block (Mem away on its first turn) gets it with its first `memory_search` (`whatTheyToldYouBefore`),
+  once.
+- **The whole list, one quiet line (D689, D590's leftover 5).** The answer ends with the partner's own mark
+  `[[memory]]`; code takes it out of the words (`takeMemoryListMark`) and logs `memory_listed {aboutSeq, replyTo}`
+  under that message, once. Under the answer, both clients draw one quiet line through the shared quiet button,
+  **记得你的都在 设置 › 记忆，能改也能忘掉。/ Everything I remember is in Settings › Memory — change or
+  forget any of it.**, opening Settings › 记忆 with the whole list. The model judges when (only an answer to what it
+  remembers about the person carries the mark); code has no phrase regex, and the mark never reaches the person.
+  Nothing shows when the mark isn't there, including an unrelated question.
 - **The Memory pane** (walked, D432's shape kept): the head's foot now says the one thing a person needs to feel in
   control, **哪条不想让我记，说一声「别记这个」就好。**; under 我知道的关于你, **让{name}说说记得你什么** puts the
   question in the composer (never sent for them): the page is the inventory, the conversation is where it feels
   like being known.
 - **Measured:** unit tests over fakes (core `mem-takeback.test.ts` and `mem-no.test.ts` for the refused
-  take-back's frame, fact and Log; partner `about-me.test.ts` for both facts; web `mem-d444.test.ts` and
-  `mem-no.test.ts`, Mac `memory_test.go`, `mem_d444_test.go`, `mem_no_test.go`); eval `mem-about-me-zh`,
-  `mem-about-me-en`, `mem-take-back-zh` (D444 in `decisions.md` for the runs). No live Mem.
+  take-back's frame, fact and Log; partner `about-me.test.ts` for both facts; partner `recall-source.test.ts` for
+  the mark, its line and the never-shown mark; web `mem-d444.test.ts`, `mem-no.test.ts` and `mem-list.test.ts`;
+  Mac `memory_test.go`, `mem_d444_test.go`, `mem_no_test.go`, `mem_list_test.go`); eval `mem-about-me-zh`,
+  `mem-about-me-en`, `mem-take-back-zh` (D444 in `decisions.md` for the runs) and `mem-list-zh`, `mem-list-en`
+  (asked → the line; an unrelated question → none; D689). No live Mem.
 
 ## Mem in the morning's offers (D458, built 2026-11-21)
 

@@ -89,6 +89,21 @@ func recallFrom(L *i18n.Strings, r protocol.MemoryRecalled) string {
 	return L.T("recall.from.you")
 }
 
+// memoryListedUnder is D689's one quiet line under the answer about
+// what it remembers: it opens Settings › 记忆 / Memory, the whole list.
+func (a *App) memoryListedUnder(c *ui.Context, seq int64) {
+	l := a.S.ListedFor(seq)
+	if l == nil {
+		return
+	}
+	key := "memlist:" + strconv.FormatInt(l.Seq, 10)
+	a.underBubble(c, func() {
+		if a.quietButton(c, key, a.L.T("memory.list.line"), "", false, 1) {
+			a.openTab(TabMemory)
+		}
+	})
+}
+
 // recalledUnder is the 想起了 line under the message at seq, and its card
 // when open. Nothing when no recall changed that message.
 func (a *App) recalledUnder(c *ui.Context, seq int64) {
