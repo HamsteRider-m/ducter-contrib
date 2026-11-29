@@ -322,13 +322,26 @@ describe("the link over a fake nmem", () => {
       expect(r.link.context()).toBeUndefined();
     });
 
-  for (const which of ["none", "two"])
-    test(`no single personal place (${which}): nothing offered, connect runs nothing`, async () => {
-      const r = rig({ NMEM_FAKE_SPACES: which });
+  test(`no single personal place (none): nothing offered, connect runs nothing`, async () => {
+      const r = rig({ NMEM_FAKE_SPACES: "none" });
       expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "cloud" });
       await r.link.connect();
       expect(writes(r.calls())).toEqual([]);
     });
+
+  // issue 284: two personal places, both marked write_default (Mem's own "two defaults", ambiguous): the
+  // person is asked, never a guess and never the false no_space "make one" line.
+  test("several personal places with no single mark (two): pick_space asks with both; connect runs nothing", async () => {
+    const r = rig({ NMEM_FAKE_SPACES: "two" });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "pick_space", identity: "ducter", home: "hel", version: "0.10.118", where: "cloud" });
+    expect(v!.candidates).toEqual([
+      { id: "fake-space", label: "Only me", fact: { kind: "id", text: "fake-space" } },
+      { id: "fake-space-2", label: "Only me", fact: { kind: "id", text: "fake-space-2" } },
+    ]);
+    await r.link.connect();
+    expect(writes(r.calls())).toEqual([]);
+  });
 
   test("a connection revoked elsewhere is dropped at the next look", async () => {
     const r = rig();
@@ -440,7 +453,7 @@ describe("the link over a fake nmem", () => {
       NMEM_FAKE_API_URL: "https://nmem.example/remote-api",
       NMEM_FAKE_SPACES: "two",
     });
-    expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "server", server: { host: "nmem.example", page: "https://nmem.example/app" } });
+    expect(await r.link.view()).toMatchObject({ state: "pick_space", where: "server", server: { host: "nmem.example", page: "https://nmem.example/app" } }); // issue 284: several places, none marked: asked, never local_mem
   });
 
   test("Local Bridge keeps per-Space contexts even when CLI help advertises a wide inbox", async () => {

@@ -182,7 +182,10 @@ type App struct {
 	memLookFrom    int
 	memSetupActive bool
 	memTriedStep   string
-	StatusErr      string
+	// D705 (issue 284): the personal place whose choice row was tapped, checked until the
+	// home's settings frame (or the setup's wait) answers.
+	memPicked string
+	StatusErr string
 	// Failed is set once a connection attempt failed, and cleared by a
 	// welcome: until the first welcome it shows the first-run screen.
 	Failed bool

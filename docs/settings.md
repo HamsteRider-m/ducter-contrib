@@ -314,7 +314,11 @@ computer.
   top: its row waits under the sign-in, after it. When it is
   too old to say how it is, **Update** fixes it if Ducter can update that copy; otherwise the line
   names the computer where it has to be updated. With no place only you read, the line says so and
-  **Check again** reads Mem again after you make one. On your own Nowledge Mem server that doesn't
+  **Check again** reads Mem again after you make one. If Nowledge Mem shows several places only you
+  can see and marks none as the default, that step lists them as quiet rows, each with a fact that
+  tells it apart (how many memories it holds, when it was last written, who can see it, or a short
+  id): pick one, and your agents reach your partner there. A place that later disappears from the
+  list asks you again. On your own Nowledge Mem server that doesn't
   offer agent messages yet, the line says **This Nowledge Mem shares only memory** and **Check
   again** looks once it does; memory itself keeps working. Until
   then, if you ask about something you told it before, it says it can't look back right now rather than
@@ -434,7 +438,10 @@ Nowledge Mem app is closed, the page says **Nowledge Mem isn't open** with **Ope
 Mac, or names the computer to open it on; if Mem here keeps its own memory and offers no place to
 connect, it says that too, and **Try again** reads it again after you update Nowledge Mem or sign in
 to a cloud workspace. With no place only you read, the page says so and **Check again** reads Mem
-again once you make one.
+again once you make one. If Nowledge Mem shows several places only you can see and marks none as the
+default, the step lists them as quiet rows, each with a fact that tells it apart (how many memories
+it holds, when it was last written, who can see it, or a short id): pick one, and your agents reach
+your partner there. A place that later disappears from the list asks you again.
 
 **Your agents** lists each AI tool you use, one row each: its mark, its name, and what it can do with
 your partner, in plain words, with when it last came at the right:

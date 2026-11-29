@@ -4,7 +4,7 @@
 // panes, the phone and the tests read it the same way; the Mac's twin is memSetupOf in
 // apps/desktop/internal/views/memsetup.go. The words for a Mem problem are D646's table
 // (memStateView): a step that fails says what the table says, with the table's one action.
-import type { BridgeView, MemView } from "@ducter/protocol";
+import type { BridgeCandidate, BridgeSpaceFact, BridgeView, MemView } from "@ducter/protocol";
 import { MEM_MIN, memStateView, type MemWord } from "./mem-view.ts";
 
 /** The steps, in order (the mailbox before the name, only where Agent messaging needs it). */
@@ -19,7 +19,7 @@ export type SetupLook = "done" | "now" | "failed" | "busy" | "later";
  * The next step's one action: Ducter installs or updates Mem, a line to copy (looked at again when
  * the person comes back), open the Mem app, the sign-in field in place, look again, connect.
  */
-export type SetupAct = "install" | "copy" | "update" | "open_mem" | "sign_in" | "check_again" | "connect" | "none";
+export type SetupAct = "install" | "copy" | "update" | "open_mem" | "sign_in" | "check_again" | "connect" | "pick" | "none";
 export type SetupStep = {
   id: SetupStepId;
   look: SetupLook;
@@ -28,6 +28,9 @@ export type SetupStep = {
   act: SetupAct;
   /** The action's label key. */
   label?: string;
+  /** D705 (issue 284): pick: the "Only me" places the person chooses between, each with the
+   *  one real fact that tells it apart (no single action). */
+  choices?: BridgeCandidate[];
   /** copy: the line to run on the home. */
   cmd?: string;
   /** The installer's or Mem's own words, behind 细节 / Details (never the line itself). */
@@ -154,6 +157,20 @@ function spaceStep(mem: MemView | undefined, b: BridgeView | undefined, mailbox:
   if (!mailbox) return undefined;
   if (b.state === "local_mem") return { id, look: "failed", title: w("bridge.mem.local.title"), line: w("bridge.mem.local", b.home ?? ""), act: "connect", label: "bridge.retry" };
   if (b.state === "no_space") return { id, look: "failed", title: w("bridge.no_space.title"), line: w("bridge.no_space"), act: "check_again", label: "mem.health.again" };
+  // D705 (issue 284): several "Only me" places, none marked: the places as a short choice, and
+  // Ducter remembers the pick (never the false "make one" line, never a guess). The step is the
+  // next one, not a failure: Mem is healthy, the choice is the person's.
+  if (b.state === "pick_space")
+    return {
+      id,
+      look: "now",
+      title: w("bridge.pick_space.title"),
+      line: w("bridge.pick_space"),
+      act: "pick",
+      choices: (b.candidates ?? [])
+        .filter((c) => c && typeof c.id === "string" && c.id)
+        .map((c) => ({ id: c.id, label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : c.id, ...(c.fact ? { fact: c.fact } : {}) })),
+    };
   // D691 (issue #277): a self-hosted remote whose Bridge isn't exposed: its own failed step, not a wait.
   if (b.state === "remote_no_bridge") return { id, look: "failed", title: w("bridge.remote.title"), line: w("bridge.remote.line"), act: "check_again", label: "mem.health.again" };
   // Core only reaches these states once Mem named the place (bridge-link.ts: no place is no_space).
@@ -247,6 +264,26 @@ export function memSetup(mem: MemView | undefined, b: BridgeView | undefined, o:
           : w("memsetup.head.left", String(left)),
     tone: done ? "done" : failed ? "bad" : "muted",
   };
+}
+
+/**
+ * D705 (issue 284): the one real fact under a personal place's name, in the person's words
+ * (a description as Mem wrote it, a count, a last write, who may read it, or the short id).
+ */
+export function spaceFactWords(f: BridgeSpaceFact | undefined, t: (key: string, ...args: unknown[]) => string, ago: (iso: string) => string): string {
+  if (!f) return "";
+  switch (f.kind) {
+    case "description":
+      return f.text;
+    case "memories":
+      return t("bridge.pick_space.fact.memories", f.n.toLocaleString());
+    case "lastWritten":
+      return t("bridge.pick_space.fact.written", ago(f.at));
+    case "readers":
+      return f.n === 1 ? t("bridge.pick_space.fact.only_you") : t("bridge.pick_space.fact.readers", f.n.toLocaleString());
+    case "id":
+      return t("bridge.pick_space.fact.id", f.text);
+  }
 }
 
 /** A later step says only what it is, the same words whatever it will turn out to be. */

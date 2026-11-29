@@ -1380,7 +1380,23 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
   Mem; on Memory only once Mem names it), on Agent messaging **你的 agent 找得到我 / Your agents can reach
   me**, and last **在 Nowledge Mem 里我叫「{name}」**. A problem's words and action are D646's table.
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
-  sign-in field in place, Check again, Connect); every step after it is muted and claims nothing.
+  sign-in field in place, Check again, Connect, or, D705 #284, the places as a choice); every step
+  after it is muted and claims nothing.
+- **Several personal places, none marked (D705, #284).** Mem's own `selection_needed` with
+  several `kind: "personal"` places and no `write_default`/`recommended` mark is `pick_space`, not
+  `no_space`: the place step is the next one (`now`, not a failure — Mem is healthy and the choice is
+  the person's), its line says several places exist and none is marked the default, and each place is
+  one quiet choice row (D161's `selectRow`/`SelectRow`): its name, and under it the one real fact that
+  tells it apart — Mem's own description, memory count, last write or readers when the candidate
+  carries them, else its short id (never a made-up number); at its trailing edge the shared choice
+  mark (an empty ring at rest that fills with the check once picked, D161 `ChoiceMark`/`choiceMark`),
+  so a touch screen can see it is a choice; a tap settles it a hair. The line's **挑一个 / Pick one**
+  is the only instruction, with no extra hint. Picking one
+  is a local write for this home (`bridge-space-pick.json`); the tapped row's ring fills with the check at once while the step's mark is the shared spinner, and the row becomes done with
+  **记在只有你能看到的地方 · Nowledge Mem 里的「{place}」 / Kept where only you can see it · "{place}"
+  in Nowledge Mem**, and the next step is the mailbox as above. A picked place gone from the list
+  asks again. Shots `.shots/spacepick284/` (web 1000 and 320, Mac 1000, zh/en, light/dark; before, after,
+  marked and after the pick, with 2x crops of the step).
 - **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}**; for a Mem of the person's own
   **已连上你自己的 Nowledge Mem 服务器：{host} / Connected to your own Nowledge Mem server: {host}**
   (no host: without 「：{host}」), its server from `status`.api_url, never the home computer

@@ -4041,6 +4041,12 @@ The live check on the real PC is the lead's. What waits:
 
 ## The 2026-11-29 tester batch (D691/-b/-c; issues #277, #278, #276 part 2)
 
+- **The pick on a real self-hosted home (#284, D705)**: `pick_space` and the remembered pick
+  (`bridge-space-pick.json`) are built over fakes and the read-only 0.10.125 shapes (research/253);
+  the reporter's home — several `kind: "personal"` places, none `write_default`/`recommended` — is
+  the live check, including a picked place removed in Mem (it must ask again, never carry the old
+  id). Trigger: the next real self-hosted remote home with several personal places.
+
 - **A worker Mac's 装 cua-driver**: the card says the app can't install it there yet, and the GitHub link stays; a worker install routes over its socket (an op like `ability`/`computer_grant`, the worker runs the official installer). Trigger: someone asks to install cua-driver on a worker Mac.
 - **The write_default pick live**: several-personal-Spaces chosen by `candidates[].write_default` (else `recommended`) was verified over fakes only; the tester's eight-personal-Spaces home is the first real read. Trigger: the next real `nmem --json bridge setup` with several personal candidates.
 - **`remote_no_bridge` words live**: the state's words and the 403 reading were built from the tester's report (nmem 0.10.125 self-hosted remote); a real self-hosted server's `bridge setup` answer should confirm the text (the exact "not exposed in remote mode" wording is the tester's). Trigger: the first self-hosted remote home.

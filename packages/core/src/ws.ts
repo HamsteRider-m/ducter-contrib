@@ -1570,6 +1570,14 @@ export function createWsHandler(deps: WsDeps) {
         await (f.t === "bridge_connect" ? deps.bridgeLink.connect() : f.t === "bridge_only_here" ? deps.bridgeLink.onlyHere() : deps.bridgeLink.disconnect());
         return;
       }
+      case "bridge_pick_space": {
+        // D705 (issue 284): the person picked which of several "Only me" places the home uses for
+        // the connect. A local write for this home; the connect itself still runs only on their tap.
+        if (!deps.settings || !deps.bridgeLink || typeof f.spaceId !== "string") throw new Error("settings are not available");
+        ws.data.settings = true;
+        await deps.bridgeLink.pickSpace(f.spaceId);
+        return;
+      }
       case "bridge_mem_open": {
         // D329: the Nowledge Mem app on the home isn't open: the tap opens it there.
         if (!deps.settings || !deps.bridgeLink) throw new Error("settings are not available");

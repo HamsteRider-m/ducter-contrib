@@ -27,7 +27,7 @@ const (
 
 // setupStepView is one step as the setup reads it: its id, how it stands (done, now, failed, busy,
 // later), its title and line, its one action (install, copy, update, open_mem, sign_in, check_again,
-// connect, none) with its label, the line to copy, the installer's words, why a sign-in failed,
+// connect, pick, none) with its label, the line to copy, the installer's words, why a sign-in failed,
 // whether the sign-up link goes with it, and a refusal's fact behind 详情.
 type setupStepView struct {
 	ID, Look    string
@@ -38,6 +38,8 @@ type setupStepView struct {
 	Why, Fact   *memWord
 	Also        *memWord // one more quiet line (a newer Mem out, D646)
 	Account     bool
+	// D705 (issue 284): pick: the "Only me" places the person chooses between (no single action).
+	Choices []protocol.BridgeSpace
 	// Checking: the next step while a look again is under way: its mark is the spinner; its words
 	// and action stay.
 	Checking bool
@@ -262,6 +264,8 @@ func memStepSpace(m *protocol.MemView, b *protocol.BridgeView, mailbox bool) (se
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.mem.local.title"), mwp("bridge.mem.local", b.Home), "connect", "bridge.retry"
 	case b.State == "no_space":
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.no_space.title"), mwp("bridge.no_space"), "check_again", "mem.health.again"
+	case b.State == "pick_space": // D705 (issue 284): the places as a short choice; the home remembers the pick. The step is the next one, not a failure: Mem is healthy, the choice is the person's.
+		s.Look, s.Title, s.Line, s.Act, s.Choices = "now", mw("bridge.pick_space.title"), mwp("bridge.pick_space"), "pick", b.Candidates
 	case b.State == "remote_no_bridge": // D691 (issue #277): the remote Mem's own failed step, not a wait.
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
 	case pastSpace[b.State]:
@@ -423,6 +427,7 @@ func (a *App) memSetup(c *ui.Context, key string, mailbox bool, intro func(), af
 	if a.memChecking {
 		if a.S.SettingsN != a.memLookFrom || a.Now().Sub(a.memLookedAt) >= memLookWait {
 			a.memChecking = false
+			a.memPicked = ""
 		} else {
 			c.After(memLookWait - a.Now().Sub(a.memLookedAt))
 		}
@@ -516,6 +521,31 @@ func lineKey(s setupStepView) string {
 	return s.Line.Key
 }
 
+// memSpaceFact is the one real fact under a personal place's name (D705, issue 284), in the
+// person's words: Mem's own description, its memory count, when it was last written, who may read
+// it, or its short id (the last resort for identical names).
+func (a *App) memSpaceFact(f *protocol.BridgeSpaceFact) string {
+	if f == nil {
+		return ""
+	}
+	switch f.Kind {
+	case "description":
+		return f.Text
+	case "memories":
+		return a.L.T("bridge.pick_space.fact.memories", groupThousands(f.N))
+	case "lastWritten":
+		return a.L.T("bridge.pick_space.fact.written", a.agoLong(f.At))
+	case "readers":
+		if f.N == 1 {
+			return a.L.T("bridge.pick_space.fact.only_you")
+		}
+		return a.L.T("bridge.pick_space.fact.readers", groupThousands(f.N))
+	case "id":
+		return a.L.T("bridge.pick_space.fact.id", f.Text)
+	}
+	return ""
+}
+
 // memSetupAct is the next step's one action.
 func (a *App) memSetupAct(c *ui.Context, s setupStepView) {
 	t := a.T
@@ -551,6 +581,27 @@ func (a *App) memSetupAct(c *ui.Context, s setupStepView) {
 			if a.buttonFor(c, label, a.personaName(), btnPrimary, t.ControlSM, t.Surface) && b != nil {
 				b.State = "connecting"
 				a.send(protocol.BridgeAction{T: "bridge_connect"})
+			}
+		})
+	case "pick":
+		// D705 (issue 284): the places as the shared choice rows (selectRow), each with the
+		// one real fact that tells it apart; the tap remembers the pick for this home, the connect
+		// still runs only on the person's go. The tap is answered at once: the row is checked and
+		// the step's mark is the shared spinner until the home's frame arrives.
+		ui.Column(c).Gap(t.S1).Children(func() {
+			for _, ch := range s.Choices {
+				ch := ch
+				fact := a.memSpaceFact(ch.Fact)
+				if a.selectRow(c, "pick:"+ch.ID, spoken(a.L, ch.Label, fact), a.memPicked == ch.ID, false, true, func() {
+					uiText(c, ch.Label).FontSize(t.SM).FontWeight(700).LineHeight(a.leading(1.4))
+					if fact != "" {
+						uiText(c, fact).FontSize(t.XS).TextColor(t.InkMuted).LineHeight(a.leading(1.45))
+					}
+				}) {
+					a.memPicked = ch.ID
+					a.memLookedAt, a.memChecking, a.memLookFrom = a.Now(), true, a.S.SettingsN
+					a.send(protocol.BridgePickSpace{T: "bridge_pick_space", SpaceID: ch.ID})
+				}
 			}
 		})
 	case "check_again":

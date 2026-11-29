@@ -5944,6 +5944,76 @@ ol.tries b {
   opacity: 0.5;
   cursor: default;
 }
+/* D705 (issue 284): a choice row (controls.tsx SelectRow; the Mac's selectRow): a quiet row of
+   several, the chosen one checked at its end. quiet keeps its words on the surrounding text edge. */
+.select-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.select-row:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+/* D705 (issue 284): a tap is answered under the finger: the row settles a hair and tints. */
+.select-row:active {
+  transform: translateY(1px);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.select-row.quiet {
+  padding-inline: 0;
+  border-radius: var(--r-xs);
+}
+.select-row .select-row-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.select-row .select-row-words b {
+  font-size: var(--sm);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.select-row .select-row-words small {
+  font-size: var(--xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+/* The choice mark at the row's trailing edge: an empty ring at rest, filled with the check once
+   picked (D705, issue 284). The ring is the affordance a touch screen needs. */
+.choice-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bg);
+}
+.choice-mark.on {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-row:active {
+    transform: none;
+  }
+}
 .menu-row .mr-body {
   display: flex;
   align-items: center;
@@ -27071,6 +27141,9 @@ button.fd-link,
 .setup-step .setup-field { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2); width: 100%; }
 .setup-step .setup-field > :first-child { flex: 1 1 14rem; min-width: 0; }
 .setup-step .setup-acts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); width: 100%; }
+/* D705 (issue 284): the "Only me" places to pick between, as the shared choice rows under the
+   step's words (SelectRow, quiet: the words on the step's text edge, the chosen one checked). */
+.setup-step .setup-picks { display: flex; flex-direction: column; gap: var(--s1); width: 100%; max-width: 32rem; }
 /* A quiet link in a step lines its words up with the step's text (its padding is for the hover, D554). */
 .setup-step .grow .btn.text { margin-inline-start: -10px; }
 .chat-head .setup-checking { display: inline-flex; align-items: center; gap: var(--s2); }

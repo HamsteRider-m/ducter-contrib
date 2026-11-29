@@ -119,12 +119,14 @@ export function memHealthLook(h: MemHealth | undefined, b: BridgeView | undefine
  * on the home isn't open; unreachable: Mem is set up but doesn't answer; old / old_elsewhere: this
  * nmem is too old to say how it is, with Ducter able to update it (D225's one tap) or only on its
  * own computer; local_mem / no_space: Mem here offers no place for Bridge, with one look again;
+ * pick_space (D705, issue 284): Mem lists several "Only me" places and marks none, so the person
+ * picks one in the setup's place step (never a guess, and never the false "make one" line);
  * remote_no_bridge (#277): the Mem is a remote server of the person's own (never this computer's)
  * whose Bridge endpoints are not exposed (memory-center APIs only), so the way through is on Mem's
  * server / Cloud; a refusal, a failed connect and an unconfirmed one: what the person can do in
  * their own words.
  */
-export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "remote_no_bridge" | "no_space" | "refused" | "failed" | "unconfirmed";
+export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "remote_no_bridge" | "no_space" | "pick_space" | "refused" | "failed" | "unconfirmed";
 /** The one action a state offers, if any: the sign-in field, opening Mem, looking again, updating Mem, a new connect. */
 export type MemAction = "sign_in" | "open_mem" | "check_again" | "update" | "retry" | "none";
 export type MemWord = { key: string; args: string[] };
@@ -154,6 +156,9 @@ const MEM_STATE: Record<MemProblem, MemStateDef> = {
   local_mem: { title: "bridge.mem.local.title", line: "bridge.mem.local", overview: "home.mem.local", need: "need.mem.local", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
   remote_no_bridge: { title: "bridge.remote.title", line: "bridge.remote.line", overview: "home.mem.remote", need: "need.mem.remote", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
   no_space: { title: "bridge.no_space.title", line: "bridge.no_space", overview: "home.mem.no_space", need: "need.mem.no_space", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
+  // D705 (issue 284): several "Only me" places, none marked. The people-facing choice (the places
+  // as rows) lives in the setup's place step; the table itself has no single action.
+  pick_space: { title: "bridge.pick_space.title", line: "bridge.pick_space", overview: "home.mem.pick_space", need: "need.mem.pick_space", page: "peers", action: "none", act: "", tone: "bad" },
   refused: { title: "", line: "", overview: "home.mem.refused", need: "need.mem.refused", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
   failed: { title: "bridge.failed.title", line: "bridge.failed", overview: "home.mem.refused", need: "need.mem.refused", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
   unconfirmed: { title: "bridge.unconfirmed.title", line: "bridge.unconfirmed", overview: "home.mem.unconfirmed", need: "need.mem.unconfirmed", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
@@ -195,6 +200,8 @@ export function memStateView(mem: MemView | undefined, b: BridgeView | undefined
       return make("remote_no_bridge");
     case "no_space":
       return make("no_space");
+    case "pick_space": // D705 (issue 284): the places as a choice live in the setup's place step.
+      return make("pick_space");
     case "refused": {
       const reason = b.reason ?? "control_denied";
       // D669 (#4): policy_invalid is fixed in Mem, not by another connect (conflict and a retired

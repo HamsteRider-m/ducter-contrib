@@ -25,11 +25,11 @@ installed-host acceptance remain open under
 https://github.com/wey-gu/ducter/issues/284. This source candidate is not a
 claim that the released Ducter or installed Mem supports the journey yet.
 
-> Design note · 2026-11-09, updated 2026-11-28 (D656: a task's unanswered question is held as its own op and said once, and `bridge follow` reads its answer behind the CLI's own help, its JSON shape INFERRED; research/243 Brief D, nmem 0.10.125; D448: tasks Ducter carries messages for; D459: one story with Memory; D494: helpers, and the home as the one receiver; D555: nmem 0.10.123, Antigravity a Bridge tool, tasks without an automatic session, read receipts parsed; D557: the live trial passed, Bridge on by default; D559: the trial runs a task Ducter carries messages for; D560: replies to your agents said from Mem's facts, no Space picker, no mailbox task; D576: pi a Bridge tool from its plugin 0.8.20; D619: 已送达 / 已读 beside a sent message) · Principles 1, 7, 12, 14, 17, 18 · Decided: D105–D111 (outbound,
+> Design note · 2026-11-09, updated 2026-11-30 (D656: a task's unanswered question is held as its own op and said once, and `bridge follow` reads its answer behind the CLI's own help, its JSON shape INFERRED; research/243 Brief D, nmem 0.10.125; D448: tasks Ducter carries messages for; D459: one story with Memory; D494: helpers, and the home as the one receiver; D555: nmem 0.10.123, Antigravity a Bridge tool, tasks without an automatic session, read receipts parsed; D557: the live trial passed, Bridge on by default; D559: the trial runs a task Ducter carries messages for; D560: replies to your agents said from Mem's facts, no Space picker, no mailbox task; D576: pi a Bridge tool from its plugin 0.8.20; D619: 已送达 / 已读 beside a sent message; D705 #284: several unmarked personal places are the person's pick) · Principles 1, 7, 12, 14, 17, 18 · Decided: D105–D111 (outbound,
 > the outgoing ledger, the result reply, names, copy, follow-through, the Mem asks), D162 (the live check and the
 > real shapes), D163–D164 (beyond itself: X1–X3), D170 (X1, X2 and the Settings switch, built), D171 (the persona's Space), D205 (the persona connects itself with one tap), D225 (the released Bridge; the home's own Mem put in, updated and signed in from the same row), D324 (one home answers a partner's mailbox; the trial as its own identity), D333 (the partner's own tools only, 查看来信, the card says where it reads), D334 (the address is the identity, not the Space: every Space read, replies in the message's, a teammate's first message is a card), D338 (the card names only the Spaces read; a Space Mem answers 404 for is said and backed off; no connection per Space), D364 (nmem 0.10.120's linked shape: an original is not an answer; the update offered on the pane), D367 (every inbox page read; the trial's peer touches only its own run's mail), D369 (a mailbox Mem must sort out on its side: said once, checked every 30 min; the trial's guard reads Mem's own send prefix), D400 (nmem 0.10.121: the identity inbox read once, Mem's own open/reply argv, `--watch` or a 5 s wait, a device label, Mem's own notices said), D470 (Agent messaging in Settings' voice: who reaches whom drawn per agent with its fix, the exchanges as threads, who may ask what, the conversation says it once), D557 (the live trial passed; on by default; the real shapes read); still open: J-Q1–3, J-Q8 ·
 > Evidence: `research/31` (public), `research/37` (dogfood, §6 the live check), `research/66` (the release, the live
-> run, Mem on a home without it), `research/134` (nmem 0.10.120), `research/137` (the 0.10.120 live run: the inbox's pages), `research/139` (the second 0.10.120 run: the guard, a mailbox Mem must sort out), `research/161` (nmem 0.10.121 and the read-only live read), `research/226` (nmem 0.10.123 and the plugins of 2026-11-24, D555), `research/237` (nmem 0.10.124 and Mem's answers), `research/243` (round 5: Brief D; nmem 0.10.125's `bridge follow`), private `31` and `10`.
+> run, Mem on a home without it), `research/134` (nmem 0.10.120), `research/137` (the 0.10.120 live run: the inbox's pages), `research/139` (the second 0.10.120 run: the guard, a mailbox Mem must sort out), `research/161` (nmem 0.10.121 and the read-only live read), `research/226` (nmem 0.10.123 and the plugins of 2026-11-24, D555), `research/237` (nmem 0.10.124 and Mem's answers), `research/243` (round 5: Brief D; nmem 0.10.125's `bridge follow`), `research/253` (several unmarked personal places, #284), private `31` and `10`.
 >
 > Nowledge Bridge is Mem's agent mailbox. This note describes how Ducter uses it. All of it is in `main`:
 > receive, ask and reply, the linked result reply (J2, D107), outbound messages through a card (J4, D105), the
@@ -77,10 +77,14 @@ holds, so the persona's context no longer needs a key or hand-made commands (D17
   ≥ 0.10.118, else the subcommand's `--help`, cached per version); the one place with `kind: "personal"`
   ("Only me") among passive `bridge setup`'s candidates (no context, no Space, never `--enable`), by its exact
   id — with several personal Spaces, Mem's own default (`write_default: true`, else `recommended: true`,
-  D691); the persona's identity (D141). None, or several with no default marked: nothing is offered.
+  D691); the persona's identity (D141). Several with no mark, under Mem's own `selection_needed`: the
+  person picks one in the setup's place step (D705, #284; `pick_space`). No personal place at all:
+  nothing is offered.
 - **What connecting runs** (D332: by itself on the person's own home, D340; D205's tap retired): `nmem --json bridge connections connect --space-id <that id> --agent-id ducter --context
-  id, where the connection is made; the persona's identity (D141). None, or several personal places with no
-  default marked: nothing is offered. The home then reads every other Space the identity is in too (D334, below).
+  id, where the connection is made; the persona's identity (D141). Several personal places with no default
+  marked: the place the person picked (remembered in `<dataDir>/bridge-space-pick.json`; D705, #284)
+  is the exact id the connect names, and only on their go. The home then reads every other Space the
+  identity is in too (D334, below).
 - **What one tap runs:** `nmem --json bridge connections connect --space-id <that id> --agent-id ducter --context
   ducter-on-<home>-<key tag>` (D324: the home's own label), then passive `nmem --json --agent-context <that label>
   bridge setup`; Bridge is on only when that says the
@@ -314,6 +318,7 @@ and who to tell in Mem, is behind **详情** (`bridge.refused.detail`), as "Simp
 | local Mem | **这台上的 Nowledge Mem 帮不了你的 agent** · {home} 上的这份只记它自己的；更新它，或者用云端工作区登录，再点「再试一次」。 | 这台上的 Nowledge Mem 不跟你的 agent 连 · need | **再试一次** |
 | remote Mem, no Bridge | **这个 Nowledge Mem 只通记忆** · 你连的是自己的 Nowledge Mem 服务器，它现在只开放记忆；和你的其他 agent 互发消息要等它开放 Nowledge Bridge。 (D691: `remote_no_bridge`, a self-hosted remote whose Bridge endpoints answered 403; never "local only", never `no_space`) | 你的 agent 还找不到我 · need | **再看一次** |
 | no Space | **还没有只有你能看到的地方** · Nowledge Mem 里没有一处只有你能看到的地方。在 Mem 里建一个，再点「再看一次」。 | 还没给这里留一个只有你能看到的地方 · need | **再看一次** |
+| several places, none marked (D705, #284) | **有几个只有你能看到的地方** · Nowledge Mem 里有几个只有你能看到的地方，没标哪个是默认。挑一个，你的 agent 就从那里找我。 (the setup's place step lists them as a choice; no single action of its own) | 还没挑好你的 agent 从哪里找我 · need | the places as a choice in the setup's place step |
 | a refusal | see below | 你的 agent 还找不到我 · need | **再试一次**, except `lifetime_inactive`, `conflict` and `policy_invalid` (none: the way through is in Mem) |
 | failed | **没连上** · the home's own reason (`timed out`, `nmem 没能启动`) | 你的 agent 还找不到我 · need | **再试一次** |
 | unconfirmed | **连上了，还没确认** · 连上了，但 Nowledge Mem 没确认是我，所以还没打开。 | 连上了，还没确认 · need | **再试一次** |
@@ -333,8 +338,10 @@ and who to tell in Mem, is behind **详情** (`bridge.refused.detail`), as "Simp
 - **`no_space` no longer stops.** D480's in-place Space choice was removed by D560, and no list of
   Spaces reaches the clients: `bridge_connect` takes no Space. So the one way through is **再看一次**
   after the person makes a personal Space in Mem; the line says exactly that, in Chinese, with no
-  "Only me" in English. (A real picker needs a `bridge.connect --space-id` path in core; it is not
-  in this change.)
+  "Only me" in English. D705 (#284) adds the one exception: several personal places with no
+  mark are `pick_space`, and the setup's place step lists them as a short choice; the pick is
+  remembered for this home and becomes the connect's exact place on the person's go. No general
+  Space picker returns (D560 stands): the list reaches the clients only in that one state.
 - **A newer Mem does not add a second button.** A failed, refused or unconfirmed connection with a
   newer Mem out keeps D257's hint as one quiet clause after the line; the update itself is Memory's
   one action, so the problem row never carries two.

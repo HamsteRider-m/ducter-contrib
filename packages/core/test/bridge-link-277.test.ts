@@ -134,7 +134,7 @@ describe("the link over a fake nmem (#277)", () => {
   test("several personal Spaces: Mem's write_default mark picks the one; none marked is no_space, never local_mem", async () => {
     const r = rig({ NMEM_FAKE_SPACES: "several" });
     const v = await r.link.view();
-    expect(v).toMatchObject({ state: "ready", where: "cloud", space: { id: "fake-personal-5", label: "Only me 5" } });
+    expect(v).toMatchObject({ state: "ready", where: "cloud", space: { id: "fake-personal-5", label: "Only me" } });
     await r.link.connect();
     expect(writes(r.calls())).toEqual([["--json", "bridge", "connections", "connect", "--space-id", "fake-personal-5", "--agent-id", "ducter", "--context", "ducter-on-hel"]]);
     expect(await r.link.view()).toMatchObject({ state: "connected" });
@@ -142,12 +142,16 @@ describe("the link over a fake nmem (#277)", () => {
 
   test("several personal Spaces with Mem's recommended mark, no write_default: the recommended one", async () => {
     const r = rig({ NMEM_FAKE_SPACES: "several-recommended" });
-    expect(await r.link.view()).toMatchObject({ state: "ready", space: { id: "fake-personal-3", label: "Only me 3" } });
+    expect(await r.link.view()).toMatchObject({ state: "ready", space: { id: "fake-personal-3", label: "Notes" } });
   });
 
-  test("several personal Spaces, none marked: no_space (not local_mem, not a guess)", async () => {
+  test("several personal Spaces, none marked: pick_space asks with them (never a guess, never local_mem)", async () => {
     const r = rig({ NMEM_FAKE_SPACES: "several-none" });
-    expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "cloud" });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "pick_space", identity: "ducter", home: "hel", version: "0.10.118", where: "cloud" });
+    expect(v!.candidates?.length).toBe(8);
+    // issue 284: the places are the choice; the connect still writes nothing until the person picks and taps.
+    expect(v!.candidates?.[0]).toEqual({ id: "fake-personal-1", label: "Only me", fact: { kind: "memories", n: 1284 } });
     await r.link.connect();
     expect(writes(r.calls())).toEqual([]);
   });

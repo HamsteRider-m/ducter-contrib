@@ -2970,6 +2970,17 @@ class AppState {
     this.send({ t: "bridge_disconnect" });
     this.changed();
   }
+  /** D705 (issue 284): the person picked which "Only me" place the home uses for the connect.
+   *  The tap is answered at once: the setup's next step shows the shared spinner until the home's
+   *  frame arrives (then the picked place is done); an older home that never answers leaves none. */
+  pickBridgeSpace(spaceId: string) {
+    this.memChecking = true;
+    this.send({ t: "bridge_pick_space", spaceId });
+    this.changed();
+    setTimeout(() => {
+      if (this.memChecking) (this.memChecking = false), this.changed();
+    }, MEM_LOOK_WAIT_MS);
+  }
   /** D347: 加一台做事的电脑 / Add a computer for tasks: the sheet in 你的设备 (its entry, or the partner's card). */
   openLend() {
     this.openSettings("devices");

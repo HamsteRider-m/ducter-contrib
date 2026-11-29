@@ -102,8 +102,11 @@ var memStateTable = map[string]memStateDef{
 	"local_mem":        {Title: "bridge.mem.local.title", Line: "bridge.mem.local", Overview: "home.mem.local", Need: "need.mem.local", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
 	"remote_no_bridge": {Title: "bridge.remote.title", Line: "bridge.remote.line", Overview: "home.mem.remote", Need: "need.mem.remote", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
 	"no_space":         {Title: "bridge.no_space.title", Line: "bridge.no_space", Overview: "home.mem.no_space", Need: "need.mem.no_space", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
-	"failed":           {Title: "bridge.failed.title", Line: "bridge.failed", Overview: "home.mem.refused", Need: "need.mem.refused", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
-	"unconfirmed":      {Title: "bridge.unconfirmed.title", Line: "bridge.unconfirmed", Overview: "home.mem.unconfirmed", Need: "need.mem.unconfirmed", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
+	// D705 (issue 284): several "Only me" places, none marked. The choice (the places as rows)
+	// lives in the setup's place step; the table itself has no single action.
+	"pick_space":  {Title: "bridge.pick_space.title", Line: "bridge.pick_space", Overview: "home.mem.pick_space", Need: "need.mem.pick_space", Page: "peers", Action: "none", Tone: "bad"},
+	"failed":      {Title: "bridge.failed.title", Line: "bridge.failed", Overview: "home.mem.refused", Need: "need.mem.refused", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
+	"unconfirmed": {Title: "bridge.unconfirmed.title", Line: "bridge.unconfirmed", Overview: "home.mem.unconfirmed", Need: "need.mem.unconfirmed", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
 }
 
 // memStateOf is which state Mem is in, from the settings frame only. The bridge's own state wins
@@ -156,6 +159,8 @@ func memStateOf(m *protocol.MemView, b *protocol.BridgeView, home, why string) *
 		return make("remote_no_bridge")
 	case "no_space":
 		return make("no_space")
+	case "pick_space": // D705 (issue 284): the places as a choice live in the setup's place step.
+		return make("pick_space")
 	case "refused":
 		reason := b.Reason
 		if reason == "" {
