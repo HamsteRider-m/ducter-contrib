@@ -116,6 +116,12 @@ describe("D400: what `bridge inbox --help` says", () => {
 });
 
 describe("D400: the identity inbox (nmem 0.10.121)", () => {
+  test("unknown backend prevents a send", async () => {
+    const w = world("0.10.121", { NMEM_FAKE_SIGNED_OUT: "1" });
+    const result = await w.bridge().send("terminal", "Do not route this", "ws-team");
+    expect(result).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(w.calls().some((argv) => argv.includes("send"))).toBe(false);
+  });
   test("Local backend keeps one inbox per approved Space despite Cloud-wide CLI help", async () => {
     const w = world("0.10.121", { NMEM_FAKE_BACKEND: "local" });
     w.add({ id: "m-own", from: "terminal", to: "ducter", body: "A local note" });
