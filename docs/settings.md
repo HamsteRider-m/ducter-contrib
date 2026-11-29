@@ -620,9 +620,9 @@ Under the title your partner says where it runs and what closing the window does
 computers and phones, each drawn as itself with what it is to your partner (where it runs, a computer
 that does tasks for it, a phone you reach it from) and what it is doing now when that matters.
 
-- **Where it runs:** this Mac, or the computer the app is connected to (like a server), and in
-  words what happens when you close the window. On this Mac, **Stop** stops everything until
-  you wake it.
+- **Where it runs:** this Mac (Apple silicon or Intel, macOS 13 or later), or a Linux server the
+  app is connected to, and in words what happens when you close the window. On this Mac, **Stop**
+  stops everything until you wake it.
 - **Connect to a Ducter on another computer** connects with a one-time pairing code; **Use the
   Ducter on this Mac again** goes back.
 - **The Ducter folder:** each computer's folder is one row with its real path. On a Mac whose folder

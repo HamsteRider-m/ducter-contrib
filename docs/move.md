@@ -1,13 +1,13 @@
 ---
 title: Move Ducter to another computer
-description: See what moving your Ducter to a new Mac or a server would carry over, make one encrypted bundle of it or send it over your network, and receive it on the new computer. The switch-over itself is coming soon.
+description: See what moving your Ducter to a new Mac or a Linux server would carry over, make one encrypted bundle of it or send it over your network, and receive it on the new computer. The switch-over itself is coming soon.
 order: 3.2
 ---
 
 # Move Ducter to another computer
 
 Your Ducter runs on one computer: maybe the Mac you started on. One day you may want it on a
-server that never sleeps, or on a new Mac. Moving it should lose nothing: not the conversation,
+Linux server that never sleeps, or on a new Mac. Moving it should lose nothing: not the conversation,
 not your partners, not the phone you paired, not the routines it runs for you.
 
 **The switch-over is coming soon.** You can already see the plan, make one encrypted bundle of
@@ -51,7 +51,7 @@ The plan comes in your language (`DUCTER_LOCALE=zh` or `en` picks one) and has s
   keeps going. A task with no folder pauses after its current step and carries on there. A task
   in a repository pushes its branch first. A task in a folder on this computer carries on here.
 - **Stays on this computer:** the code in your repositories, and what only a Mac can do (your
-  Chrome, your Mac apps, Ducter's own phone). After the move this computer can keep doing tasks
+  Chrome, your Mac apps, and on Apple silicon Ducter's own phone). After the move this computer can keep doing tasks
   for your Ducter, so those keep working.
 - **Worth knowing:** tasks under way, devices that haven't connected for a month, how much free
   space the new computer needs.

@@ -10,8 +10,8 @@ Your Ducter can use a Windows PC for tasks. Tasks then run natively on Windows, 
 folders and with your Windows tools, and you say where as usual: *"run it on the thinkpad"*.
 The PC only does tasks: it can't read your conversation or decide anything for you.
 
-Ducter itself still runs on a Mac or a Linux server. A Windows PC is a computer that does tasks
-for it.
+Ducter itself still runs on a Mac (Apple silicon or Intel, macOS 13 or later) or a Linux server.
+A Windows PC is a computer that does tasks for it.
 
 ## Before you add it
 
@@ -71,8 +71,10 @@ choice for Windows folders and tools.
 
 ## What isn't there yet
 
-- The native Windows app: Ducter still runs on a Mac or a Linux server for now.
+- The native Windows app: Ducter still runs on a Mac (Apple silicon or Intel, macOS 13 or later)
+  or a Linux server for now.
 - **Use the computer** on Windows.
+- Ducter's own browser (**Browse the web**): the PC's AI agent may still have one of its own.
 - Ducter installing the AI agents on Windows for you: install them there yourself and the PC's
   card finds them.
 

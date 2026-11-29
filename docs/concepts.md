@@ -11,15 +11,16 @@ you down to the computer the work runs on.
 
 - **You**, on any device you like: your Mac, your iPhone, iPad or Android phone, a browser, or a
   chat app such as iMessage, WeChat, Feishu / Lark, Telegram or Slack.
-  - You talk to **your partner**: one, with a name, in one conversation. It lives on your Mac or on
-    a server you own, and it's the same partner wherever you open it.
+  - You talk to **your partner**: one, with a name, in one conversation. It lives on your Mac
+    (Apple silicon or Intel, macOS 13 or later) or on a Linux server you own, and it's the same
+    partner wherever you open it.
     - Small things it does itself: an answer, a look at your calendar, a reply drafted.
     - Anything bigger becomes a **task**. Each task is done by an **AI agent** you're already
       signed in to (Claude Code, Codex, pi, DeepSeek Harness or Devin CLI, and Antigravity, Kimi
       Code CLI or OpenCode when you ask for them by name), and it can run several side by side.
-      - Each task runs on one of **your devices**: the computer Ducter lives on, or another one you
-        added. A coding task gets its own copy of your project and its own branch, so your own
-        work stays as you left it.
+      - Each task runs on one of **your computers**: the one Ducter lives on, or another one you
+        added (a Mac, a Linux machine or a Windows PC, in preview). A coding task gets its own copy
+        of your project and its own branch, so your own work stays as you left it.
 
 Then it comes back up the same way. A finished task reports to your partner, and your partner
 tells you, with **How I know** underneath. A decision that's yours comes to you with what it would
@@ -42,7 +43,7 @@ Only what you turn on, and each one where you can see it:
 
 - **The web**, in Ducter's own Chrome window ([Your devices](devices.md#browsing-the-web)).
 - **Your Mac's apps**, with **Use the computer** ([Tasks in your Mac's apps](devices.md#tasks-in-your-macs-apps)).
-- **A phone**: an Android phone of its own on your Mac ([Ducter's phone](devices.md#ducters-phone)),
+- **A phone**: an Android phone of its own on an Apple silicon Mac ([Ducter's phone](devices.md#ducters-phone)),
   or your own Android phone, borrowed for a while ([Your phone](phone.md#let-tasks-borrow-your-android-phone)).
 - **Phone calls**, after you tap Call ([Phone calls](calls.md)).
 - **Your mail, calendar and other accounts** ([Accounts your partner can read](accounts.md)).

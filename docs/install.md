@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install the Mac app or the ducter command, run Ducter on a Linux server that stays on, and connect your iPhone, iPad or Android phone.
+description: Install the Mac app (Apple silicon or Intel), the ducter command, or Ducter on a Linux server that stays on, and connect your iPhone, iPad or Android phone.
 order: 2
 ---
 
@@ -17,6 +17,9 @@ There are four ways to have Ducter, and you can mix them:
 | [The `ducter` command](#the-ducter-command) | People who live in Terminal | Ready |
 | [A Linux server](#a-linux-server-that-stays-on) | Keeping your partner working while your Mac sleeps | Ready |
 | [Your phone or iPad](#your-phone-or-ipad) | Answering decisions and checking results on the go | iPhone and iPad: one app, in public beta (TestFlight). Android: the Ducter app from each GitHub release, or the phone's browser |
+
+A Windows PC can't host Ducter; it can do tasks for it, in preview:
+[A Windows PC](windows-worker.md).
 
 Whichever you choose, you need an AI agent, **Claude Code, Codex, pi or DeepSeek Harness**, installed and
 signed in on the computer that does the work ([which agents](faq.md#which-ai-agents-does-it-work-with)).
@@ -203,7 +206,7 @@ This server is in your tailnet (hel.tail1234.ts.net). To reach it from your phon
   ducter tailscale
 ```
 
-Otherwise it lists your own domain and Tailscale, then an SSH tunnel for your Mac alone.
+Otherwise it lists your own domain and Tailscale, then an SSH tunnel for your computer alone.
 
 ### Signed in as root
 
@@ -323,14 +326,14 @@ Already run a web server such as nginx on 80 and 443? `ducter domain ducter.exam
 shows what to forward to Ducter (`127.0.0.1:7777`, WebSocket upgrades included); after you've
 set that up, run `ducter reach add https://ducter.example.com` and `ducter pair`.
 
-**Neither yet?** Your Mac alone can reach it through an SSH tunnel. On the Mac (leave it
-running):
+**Neither yet?** Your computer alone can reach it through an SSH tunnel. On that computer (leave
+it running):
 
 ```sh
 ssh -N -L 7777:127.0.0.1:7777 root@203.0.113.7
 ```
 
-The address is then `http://127.0.0.1:7777`. This works for your Mac, not your phone.
+The address is then `http://127.0.0.1:7777`. This works for that computer, not your phone.
 
 **3. Connect your Mac.** Open the Mac app and choose **My Ducter is on another computer**, then
 **Connect to your Ducter**. Type the **Address** and **Code** that `ducter tailscale` or
@@ -369,8 +372,9 @@ To go back, **Settings › Use the Ducter on this Mac again**.
 
 ### Lend another computer
 
-A second server, a NAS or another Mac can do tasks for your Ducter: in **Your devices**, choose
-**Add a device › For Ducter to do tasks on** and paste the one line it shows on that computer. See
+A second server, a NAS, another Mac or a Windows PC (preview) can do tasks for your Ducter: in
+**Your devices**, choose **Add a device › For Ducter to do tasks on** and paste the one line it
+shows on that computer. See
 [Add a computer](add-a-computer.md). If that computer drops off, its task waits and carries on
 when it's back.
 

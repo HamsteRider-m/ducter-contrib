@@ -35,7 +35,7 @@
 <table>
   <tr>
     <td width="33%" valign="top"><img src="apps/site/public/art/ducter_idle-160.webp" width="64" alt=""><br><b>1. You say it.</b><br><i>"Fix the flaky compaction test, and tell me when it's done."</i> Then three more things, one after another.</td>
-    <td width="33%" valign="top"><img src="apps/site/public/art/ducter_working-160.webp" width="64" alt=""><br><b>2. It hands it off.</b><br>Each one becomes a task on an AI agent you already use, signed in as you, on your Mac or your server. A coding task gets its own branch. While they work, you hear nothing.</td>
+    <td width="33%" valign="top"><img src="apps/site/public/art/ducter_working-160.webp" width="64" alt=""><br><b>2. It hands it off.</b><br>Each one becomes a task on an AI agent you already use, signed in as you, on your Mac, a Linux machine or a Windows PC (preview). A coding task gets its own branch. While they work, you hear nothing.</td>
     <td width="33%" valign="top"><img src="apps/site/public/art/ducter_done-160.webp" width="64" alt=""><br><b>3. You decide.</b><br><i>"Fixed: 50 of 50 runs pass, and so do the 412 workspace tests."</i> You read how it knows, and tap <b>Merge into main</b>. Nothing lands without you.</td>
   </tr>
 </table>
@@ -57,7 +57,7 @@ its changes and its browser, whenever you want to look.
 - **Quiet, never a black box.** Open any task to see every step. Steer it in your own words, move it
   to another AI agent mid-way, or start a new task from any step it took.
 - **Your agents, your plans, your computers.** It works through the AI agents you already pay for,
-  each signed in as you, on your Mac or a server you own. There is no Ducter account, no hosted
+  each signed in as you, on your Mac or a Linux server you own. There is no Ducter account, no hosted
   workspace and nothing to pay us. It's open source, so nobody can wind it down for you
   ([why it exists](motivation.md)).
 - **It remembers you, whichever model is thinking.** Its name, what it knows about you and how you
@@ -70,7 +70,7 @@ Only what you turn on. Anything that sends, pays, calls or can't be taken back w
 
 <table>
   <tr>
-    <td width="50%"><img src="apps/site/public/art/server_awake-240.webp" width="44" align="left" alt=""><b>Your computers and servers.</b> It lives on your Mac or a Linux server you own. Add a NAS, a cloud machine or another Mac with one line (<a href="https://ducter.ai/docs/add-a-computer">Add a computer</a>).</td>
+    <td width="50%"><img src="apps/site/public/art/server_awake-240.webp" width="44" align="left" alt=""><b>Your computers and servers.</b> It lives on your Mac or a Linux server you own. Add a NAS, a cloud machine, another Mac or a Windows PC (preview) with one line (<a href="https://ducter.ai/docs/add-a-computer">Add a computer</a>; <a href="https://ducter.ai/docs/windows-worker">A Windows PC</a>).</td>
     <td width="50%"><img src="apps/site/public/art/coin_claude_code-96.webp" width="44" align="left" alt=""><b>The AI agents you already pay for.</b> Claude Code, Codex and the others you use, each signed in as you. No second bill; move any task to another agent, and your partner comes along (<a href="https://ducter.ai/docs/faq#which-ai-agents-does-it-work-with">Which agents</a>).</td>
   </tr>
   <tr>
@@ -78,7 +78,7 @@ Only what you turn on. Anything that sends, pays, calls or can't be taken back w
     <td><img src="apps/site/public/art/ab_computer-160.webp" width="44" align="left" alt=""><b>Your Mac's apps.</b> It exports the Keynote deck or answers the mail in your Mac's own apps, with <b>Stop</b> in reach (<a href="https://ducter.ai/docs/devices#tasks-in-your-macs-apps">Use the computer</a>).</td>
   </tr>
   <tr>
-    <td><img src="apps/site/public/art/ab_phone-160.webp" width="44" align="left" alt=""><b>A phone of its own, or yours.</b> An Android phone that runs on your Mac, or your own Android phone, borrowed for a while (<a href="https://ducter.ai/docs/devices#ducters-phone">Use a phone</a>).</td>
+    <td><img src="apps/site/public/art/ab_phone-160.webp" width="44" align="left" alt=""><b>A phone of its own, or yours.</b> An Android phone that runs on an Apple silicon Mac, or your own Android phone, borrowed for a while (<a href="https://ducter.ai/docs/devices#ducters-phone">Use a phone</a>).</td>
     <td><img src="apps/site/public/art/ab_call-160.webp" width="44" align="left" alt=""><b>Phone calls.</b> It rings a restaurant, a clinic or a shop for you, only after you tap <b>Call</b> (<a href="https://ducter.ai/docs/calls">Phone calls</a>).</td>
   </tr>
   <tr>
@@ -97,7 +97,8 @@ Only what you turn on. Anything that sends, pays, calls or can't be taken back w
 
 ## Get it
 
-> **Early preview.** It runs today on a Mac and on a Linux server; the iPhone app is in public beta.
+> **Early preview.** It runs today on a Mac (Apple silicon or Intel, macOS 13 or later) and on a
+> Linux server; a Windows PC can do tasks for it, in preview. The iPhone app is in public beta.
 > Expect rough edges ([what's new](https://ducter.ai/changelog)).
 
 On a Mac (Apple silicon or Intel, macOS 13 or later), this installs the signed app and the `ducter` command, and opens it:
@@ -108,7 +109,9 @@ curl -fsSL https://ducter.ai/install.sh | sh
 
 On a Linux server that stays on, add `-s -- --service`. Your Mac can then sleep while it keeps
 working. Your iPhone ([TestFlight](https://testflight.apple.com/join/Z4GvWt7t)), Android phone or any
-browser connects with a one-time code. Or paste one sentence into Claude Code or Codex and let it set
+browser connects with a one-time code. A Windows PC can do tasks for your Ducter, in preview, with
+Git for Windows and one PowerShell line:
+[A Windows PC](https://ducter.ai/docs/windows-worker). Or paste one sentence into Claude Code or Codex and let it set
 Ducter up for you. [Get started](https://ducter.ai/start) asks where Ducter should live and shows
 just that path; [Install](https://ducter.ai/docs/install) has every way, including building from
 source.
@@ -125,7 +128,7 @@ source.
 | Before | With Ducter |
 |---|---|
 | Ten terminal tabs, and no idea which one is waiting on you. | One conversation, and one list of every task. What needs you comes to the top with what it would do. |
-| Your laptop closes, and the agent stops. | Ducter can live on a server you own, and keeps working while your Mac sleeps. |
+| Your laptop closes, and the agent stops. | Ducter can live on a Linux server you own, and keeps working while your Mac sleeps. |
 | A question sits unanswered while you're away. | Every question comes with the answer it would take. **Go** is one tap, from your phone. |
 | You explain your project again in every session. | Your partner remembers, and you can see what it knows. |
 | "Done", with nothing to show for it. | Finished work comes with **How I know**: the tests that ran, the checks, the changes. |

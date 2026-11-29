@@ -2,34 +2,12 @@
 // after this page was built. Everything works without this script: the page then reads Mac first.
 import { copyButtons, navLine } from "./common";
 import { detect, type OS } from "../lib/platform";
+import { applyMacArch } from "./mac-pick";
 
 navLine();
 copyButtons();
 
 const card: Record<OS, string> = { mac: "mac", linux: "server", ios: "iphone", android: "android", other: "server" };
-
-/** A Mac's CPU, when Chromium will say; Safari's UA calls every Mac an Intel one, so neither the UA
- *  nor navigator.platform is read for this. "unknown" leaves both downloads where they are. */
-async function macArch(): Promise<"arm" | "intel" | "unknown"> {
-  const nav = navigator as Navigator & { userAgentData?: { getHighEntropyValues?: (keys: string[]) => Promise<{ architecture?: string }> } };
-  try {
-    const v = await nav.userAgentData?.getHighEntropyValues?.(["architecture"]);
-    if (v?.architecture === "arm" || v?.architecture === "arm64") return "arm";
-    if (v?.architecture === "x86" || v?.architecture === "x86_64") return "intel";
-  } catch {}
-  return "unknown";
-}
-
-/** The matching Mac download leads, and is the one clay button; the other stays beside it. */
-function leadWith(acts: HTMLElement, arch: "arm" | "intel") {
-  const primary = acts.querySelector<HTMLElement>(`[data-arch="${arch}"]`);
-  if (!primary) return;
-  acts.prepend(primary);
-  for (const b of acts.querySelectorAll<HTMLElement>("[data-arch]")) {
-    b.classList.add("btn");
-    b.classList.toggle("secondary", b !== primary);
-  }
-}
 
 (async () => {
   const pick = document.getElementById("dl-pick");
@@ -42,12 +20,7 @@ function leadWith(acts: HTMLElement, arch: "arm" | "intel") {
     const f = pick.querySelector<HTMLElement>('.dl-pick-body[data-for="ios"] [data-ipad]');
     if (f) f.textContent = f.dataset.ipad!;
   }
-  if (os === "mac") {
-    const arch = await macArch();
-    if (arch !== "unknown") {
-      document.querySelectorAll<HTMLElement>(".dl-pick-acts, .dl-acts").forEach((acts) => leadWith(acts, arch));
-    }
-  }
+  if (os === "mac") await applyMacArch();
   // The matching card leads its group and says it's for this device; nothing is hidden.
   const mine = document.getElementById(card[os]);
   if (mine && os !== "other") {

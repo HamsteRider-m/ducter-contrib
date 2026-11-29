@@ -27,7 +27,7 @@ const askServer = `Set up Ducter on my server for me, so my phone and Mac can re
 const lendLine = "curl -fsSL https://ducter.ai/install.sh | sh -s -- worker <address> --code <code>";
 const askLend = `Lend this computer to my Ducter: follow the "Lend a computer" section of ${SKILL} and run the line from Lend a computer`;
 const title = "Get started with Ducter";
-const description = "Where should Ducter live? Pick your Mac or a server, then let your AI agent set it up or do it yourself. A few minutes to your partner's first hello.";
+const description = "Where should Ducter live? Pick your Mac or a Linux server, then let your AI agent set it up or do it yourself. A few minutes to your partner's first hello.";
 const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M6 4h6v6"/></svg>`;
 ---
 <!doctype html>
@@ -82,9 +82,13 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
           <p class="way-tag">Most people start here</p>
           <h3>Download the app</h3>
           <p>Download the app, open it, and drag it to Applications.</p>
-          <p class="way-acts">
-            {a.dmg ? <a class="btn md" href={a.dmg.url}>Download for Apple silicon</a> : <a class="btn md" href={RELEASES_URL}>See the releases</a>}
-            {a.dmgIntel && <a class="btn secondary md" href={a.dmgIntel.url}>Download for Intel</a>}
+          <p class="way-acts" data-mac-acts>
+            {a.dmg ? <a class="btn md" href={a.dmg.url} data-asset="dmg" data-arch="arm">Download for Apple silicon</a> : <a class="btn md" href={RELEASES_URL}>See the releases</a>}
+            {a.dmgIntel ? (
+              <a class="btn secondary md" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel">Download for Intel</a>
+            ) : (
+              <span class="dl-meta">The Intel build ships with the next release.</span>
+            )}
           </p>
           <p>Apple has checked it, so it opens like any other app. Prefer Terminal? Paste this line; it downloads the same app, makes sure nothing was damaged on the way, and opens it:</p>
           <div class="term short"><button class="btn sm copy" type="button" data-copy={oneLine}>Copy</button><pre><span class="p">$ </span>{oneLine}</pre></div>
@@ -110,7 +114,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
     <!-- ============ A SERVER ============ -->
     <article class="path" id="path-server" aria-labelledby="h-server">
       <h2 id="h-server">Ducter on your server</h2>
-      <p class="body">Any 64-bit Linux server, at home or in the cloud, with an Intel, AMD or ARM processor. Your phone and Mac reach it privately through Tailscale (no domain, no open ports), or at a domain of your own.</p>
+      <p class="body">Any 64-bit Linux server, at home or in the cloud, with an Intel, AMD or ARM processor. Your phone and Mac reach it privately through Tailscale (no domain, no open ports), or at a domain of your own. A Windows PC can do tasks for it, in preview: <a href="https://ducter.ai/docs/windows-worker">A Windows PC</a>.</p>
       <div class="ways">
         <div class="way agent">
           <p class="way-tag">The easy way</p>
@@ -144,9 +148,9 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
     <article class="path" id="path-unsure" aria-labelledby="h-unsure">
       <h2 id="h-unsure">Which one is for me?</h2>
       <ul class="pick-help">
-        <li><b>You have a Mac (Apple silicon or Intel):</b> start on <a href="#path-mac" data-pick="mac">this Mac</a>. It's the quickest, and you can move to a server later.</li>
-        <li><b>You want it working through the night,</b> or you don't have a Mac: <a href="#path-server" data-pick="server">a server</a>. A small cloud server is enough; your AI agent can set it up.</li>
-        <li><b>You're on Windows:</b> there's no Windows app yet. Ducter can live on a Linux server, which you then open in this computer's browser; if you don't have a server, a Mac is the way in for now.</li>
+        <li><b>You have a Mac (Apple silicon or Intel):</b> start on <a href="#path-mac" data-pick="mac">this Mac</a>. It's the quickest, and you can move to a Linux server later.</li>
+        <li><b>You want it working through the night,</b> or you don't have a Mac: <a href="#path-server" data-pick="server">a Linux server</a>. A small cloud server is enough; your AI agent can set it up.</li>
+        <li><b>You're on Windows:</b> there's no Windows app yet. Ducter itself lives on a Mac or a Linux server; this PC can then do tasks for it, in preview (<a href="https://ducter.ai/docs/windows-worker">how to add one</a>).</li>
         <li><b>You're on your phone right now:</b> Ducter lives on a computer. Send yourself this page, and open it there.
           <span class="send"><a class="btn secondary md" href="mailto:?subject=Get%20started%20with%20Ducter&body=https%3A%2F%2Fducter.ai%2Fstart">Email me the link</a><button class="btn secondary md" type="button" data-copy="https://ducter.ai/start">Copy the link</button></span>
         </li>
@@ -161,7 +165,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
 <section class="dl-sec add-computer" id="add-computer" aria-labelledby="h-add">
   <div class="wrap">
     <h2 id="h-add">Add another computer</h2>
-    <p class="body">Already have Ducter? Lend it a server at home, a NAS or another Mac, and tasks can run there too. That computer only connects out to your Ducter: no open ports, no Tailscale of its own.</p>
+    <p class="body">Already have Ducter? Lend it a server at home, a NAS, another Mac or a Windows PC (preview), and tasks can run there too. That computer only connects out to your Ducter: no open ports, no Tailscale of its own.</p>
     <div class="ways">
       <div class="way">
         <p class="way-tag">In Ducter</p>

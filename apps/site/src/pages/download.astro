@@ -24,7 +24,7 @@ const agentAsk = "Set up Ducter on my server for me, so my phone and Mac can rea
 const fileLabel = { dmg: "Mac with Apple silicon", dmgIntel: "Mac with Intel", linuxX64: "Linux server (Intel or AMD)", linuxArm64: "Linux server (ARM)", apk: "Android" } as const;
 const files = (["dmg", "dmgIntel", "linuxX64", "linuxArm64", "apk"] as const).flatMap((k) => (a[k] ? [{ k, f: a[k]! }] : []));
 const title = "Download Ducter";
-const description = "Get Ducter for your Mac or a Linux server, and connect your iPhone, iPad or Android phone. Every download, and what each one needs.";
+const description = "Get Ducter for your Mac (Apple silicon or Intel) or a Linux server, and connect your iPhone, iPad or Android phone. Every download, and what each one needs.";
 const arrow = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v9M4.5 8L8 11.5 11.5 8M3 13.5h10"/></svg>`;
 const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M6 4h6v6"/></svg>`;
 ---
@@ -63,14 +63,16 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
         <p class="dl-for">For your Mac</p>
         <h2>Ducter for Mac</h2>
         <p class="body">The app, checked and signed by Apple. It keeps working when you close the window, and keeps itself up to date.</p>
-        <div class="dl-pick-acts">
+        <div class="dl-pick-acts" data-mac-acts>
           {a.dmg ? (
             <a class="btn lg" href={a.dmg.url} data-asset="dmg" data-arch="arm"><Fragment set:html={arrow} />Download for Apple silicon</a>
           ) : (
             <a class="btn lg" href={RELEASES_URL}>See the releases</a>
           )}
-          {a.dmgIntel && (
+          {a.dmgIntel ? (
             <a class="btn secondary lg" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel"><Fragment set:html={arrow} />Download for Intel</a>
+          ) : (
+            <span class="dl-meta">The Intel build ships with the next release.</span>
           )}
           <span class="dl-meta">For a Mac with Apple silicon or Intel, on macOS 13 or later. Not sure which? Apple menu › About This Mac.</span>
         </div>
@@ -109,7 +111,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
       <div class="dl-pick-body" data-for="other" hidden>
         <p class="dl-for">For this computer</p>
         <h2>Ducter lives on a Mac or a Linux server</h2>
-        <p class="body">There's no app for this computer yet. Put Ducter on a Linux server, at home or in the cloud, and open it here in the browser. Run this on the server:</p>
+        <p class="body">There's no app for this computer yet. Put Ducter on a Linux server, at home or in the cloud, and open it here in the browser. A Windows PC can also do tasks for a Ducter elsewhere, in preview: <a href="https://ducter.ai/docs/windows-worker">A Windows PC</a>. Run this on the server:</p>
         <div class="term short"><button class="btn sm copy" type="button" data-copy={serverLine}>Copy</button><pre><span class="p">$ </span>{serverLine}</pre></div>
         <p class="dl-or"><a href="#server">The whole setup</a></p>
       </div>
@@ -123,7 +125,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
       <span class="dl-n" aria-hidden="true">1</span>
       <div>
         <h2>Where Ducter lives</h2>
-        <p class="body">Pick one. A Mac is the quickest start; a server keeps your partner working while your Mac sleeps. You can add the other later.</p>
+        <p class="body">Pick one. A Mac is the quickest start; a Linux server keeps your partner working while your Mac sleeps. You can add the other later, and a Windows PC can do tasks for either, in preview.</p>
       </div>
     </div>
     <ul class="dl-grid two" id="dl-homes">
@@ -133,13 +135,17 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
           <div><h3>Mac</h3><p class="dl-state">Ready</p></div>
         </div>
         <p>The desktop app. Ducter lives here and runs tasks here, with its own Chrome window for the web.</p>
-        <div class="dl-acts">
+        <div class="dl-acts" data-mac-acts>
           {a.dmg ? <a class="btn md" href={a.dmg.url} data-asset="dmg" data-arch="arm"><Fragment set:html={arrow} />Download for Apple silicon</a> : <a class="btn md" href={RELEASES_URL}>See the releases</a>}
-          {a.dmgIntel && <a class="btn secondary md" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel"><Fragment set:html={arrow} />Download for Intel</a>}
+          {a.dmgIntel ? (
+            <a class="btn secondary md" href={a.dmgIntel.url} data-asset="dmgIntel" data-arch="intel"><Fragment set:html={arrow} />Download for Intel</a>
+          ) : (
+            <span class="dl-meta">The Intel build ships with the next release.</span>
+          )}
         </div>
         <div class="term short"><button class="btn sm copy" type="button" data-copy={oneLine}>Copy</button><pre><span class="p">$ </span>{oneLine}</pre></div>
         <dl class="dl-req">
-          <dt>Needs</dt><dd>A Mac with Apple silicon or Intel, on macOS 13 or later. Both downloads are the same app, built for each CPU.</dd>
+          <dt>Needs</dt><dd>A Mac with Apple silicon or Intel, on macOS 13 or later.{a.dmgIntel ? " Both downloads are the same app, built for each CPU." : ""}</dd>
           <dt>Then</dt><dd>Open the download, drag Ducter to Applications and open it. It checks your Mac and opens the conversation. <a href="/docs/getting-started">Getting started</a></dd>
         </dl>
       </li>
@@ -148,7 +154,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
           <Art name="server_awake" alt="" sizes="96px" />
           <div><h3>Linux server</h3><p class="dl-state">Ready</p></div>
         </div>
-        <p>On a server you own, at home or in the cloud. Run this on the server; Ducter starts with it and restarts if it ever stops:</p>
+        <p>On a Linux server you own, at home or in the cloud. Run this on the server; Ducter starts with it and restarts if it ever stops:</p>
         <div class="term short"><button class="btn sm copy" type="button" data-copy={serverLine}>Copy</button><pre><span class="p">$ </span>{serverLine}</pre></div>
         <p>Then choose how your devices reach it: <code>ducter tailscale</code> (private to your devices, no open ports) or <code>ducter domain ducter.example.com</code> (your own domain, with HTTPS). Either one ends with a code for your Mac and phone. <a href="/docs/install#a-linux-server-that-stays-on">The whole setup</a></p>
         <p>Already have Ducter on another computer? Lend this server to it instead: <a href="/docs/add-a-computer">Add a computer</a></p>
@@ -163,13 +169,13 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
       </li>
     </ul>
 
-    <p class="dl-need">Whichever you pick, Ducter does the work through an AI agent on that computer ({agentsToday} can be your partner; {agentsTasksAnd} take any task), signed in as you with the plan or key you already have. If something's missing, Ducter tells you the one thing to fix.</p>
+    <p class="dl-need">Whichever you pick, Ducter does the work through an AI agent on that computer ({agentsToday} can be your partner; {agentsTasksAnd} take any task), signed in as you with the plan or key you already have. A Windows PC can do tasks for your Ducter too, in preview: <a href="https://ducter.ai/docs/windows-worker">A Windows PC</a>; it doesn't host Ducter. If something's missing, Ducter tells you the one thing to fix.</p>
 
     <div class="dl-step">
       <span class="dl-n" aria-hidden="true">2</span>
       <div>
         <h2>Where you reach it</h2>
-        <p class="body">Your phone and iPad connect to the Ducter on your Mac or server, with a one-time code from <code>ducter pair</code> or the Mac app's <b>Devices</b>. <a href="/docs/phone">Your phone</a></p>
+        <p class="body">Your phone and iPad connect to the Ducter on your Mac (Apple silicon or Intel) or a Linux server, with a one-time code from <code>ducter pair</code> or the Mac app's <b>Devices</b>. <a href="/docs/phone">Your phone</a></p>
       </div>
     </div>
     <ul class="dl-grid three" id="dl-reach">
@@ -205,7 +211,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
         <p>Open your Ducter's address in Safari or Chrome. Add it to your home screen, and answer <b>Go</b> or <b>Hold</b> from the notification.</p>
         <div class="dl-acts"><a class="btn secondary md" href="/docs/phone#connect-your-phone">Connect your phone</a></div>
         <dl class="dl-req">
-          <dt>Needs</dt><dd>An address your phone can reach: Tailscale, your own domain, or Reach from outside on your Mac.</dd>
+          <dt>Needs</dt><dd>An address your phone can reach: Tailscale, your own domain, or Reach from outside on the computer Ducter runs on.</dd>
         </dl>
       </li>
     </ul>
@@ -266,7 +272,7 @@ const out = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-w
     </div>
     <div class="dl-note">
       <h3>Windows</h3>
-      <p>There's no Windows app. Put Ducter on a Linux server and open it in this computer's browser, or use it on a Mac.</p>
+      <p>There's no Windows app yet. Ducter itself lives on a Mac or a Linux server; a Windows PC can then do tasks for it, in preview (<a href="https://ducter.ai/docs/windows-worker">how to add one</a>).</p>
     </div>
   </div>
 </section>

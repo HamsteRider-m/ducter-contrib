@@ -6,12 +6,12 @@ order: 7
 
 # Your phone
 
-On your phone you can do almost everything you do on your Mac: read the conversation, write to
-your partner, answer decisions, look at **Tasks**, and open a task. Mostly, though, it tells
-you when something needs you and lets you answer in one tap.
+On your phone you can do almost everything you do in Ducter on your computer: read the
+conversation, write to your partner, answer decisions, look at **Tasks**, and open a task.
+Mostly, though, it tells you when something needs you and lets you answer in one tap.
 
-One thing stays on the Mac: the changes themselves. On the phone, a finished task names them
-in its line of proof ("2 files changed"); to read them line by line, open the task on your Mac.
+One thing is easier on the Mac app: the changes themselves. On the phone, a finished task names
+them in its line of proof ("2 files changed"); to read them line by line, open the Mac app.
 
 Where you can use it:
 
@@ -271,7 +271,7 @@ task carries on by itself. Ducter never asks you to turn on USB debugging, plug 
 Developer options.
 
 **Which phone.** Ask for something in your own apps ("check my WeChat", "on my Pixel") and the task
-uses your phone, never Ducter's own phone on a Mac, which has none of your accounts. If you say
+uses your phone, never Ducter's own phone on an Apple silicon Mac, which has none of your accounts. If you say
 **Not now**, the task tells you it couldn't do it without your phone; it may ask whether Ducter's
 own phone would do, and never switches by itself. Ask to try your team's app on Android, or to
 install an app on a clean phone, and it uses Ducter's own phone, never yours.
@@ -353,5 +353,5 @@ stops the recording too, and what was recorded is kept.
 
 
 **iPhone:** not available. iOS doesn't let one app use other apps, and the ways around it need
-Xcode and a Mac next to the phone. On an iPhone, tasks use apps on your Mac or Ducter's own phone
-instead.
+Xcode and a Mac next to the phone. On an iPhone, tasks use apps on your Mac or Ducter's own phone (on an Apple
+silicon Mac) instead.

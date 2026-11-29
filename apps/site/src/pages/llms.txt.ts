@@ -17,11 +17,11 @@ export const GET: APIRoute = async () => {
     "> Hand it ten things. Hear back only what needs you. Ducter is a free, open-source personal AI for builders, on your own computers or servers.",
     "",
     "You talk to one partner, from your phone, your desk or the chat app you already use. It hands the work to the AI agents you already pay for " +
-      `(${agentsTodayAnd} can be your partner; ${agentsTasksAnd} take any task; ${agentsByNameAnd} when asked by name${agentsSoonClause ? `; ${agentsSoonClause}` : ""}), each a task you can open and steer, side by side on your Mac or a Linux server you own, ` +
+      `(${agentsTodayAnd} can be your partner; ${agentsTasksAnd} take any task; ${agentsByNameAnd} when asked by name${agentsSoonClause ? `; ${agentsSoonClause}` : ""}), each a task you can open and steer, side by side on your Mac (Apple silicon or Intel, macOS 13 or later) or a Linux server you own, ` +
       "and brings it back with how it was checked. It also minds your mail and calendar, runs errands to the checkout (you pay with your own tap), " +
       "and asks you only when a decision is yours. Nothing to sign up for; the code is Apache 2.0 at https://github.com/wey-gu/ducter.",
     "",
-    "Set it up: " + site + "/start. Downloads: " + site + "/download. An AI agent can install it by following " + site + "/skills/ducter-deploy/SKILL.md.",
+    "Set it up: " + site + "/start. Downloads: " + site + "/download. An AI agent can install it by following " + site + "/skills/ducter-deploy/SKILL.md. A Windows PC can do tasks for it, in preview: " + site + "/docs/windows-worker.",
     "",
   ];
   for (const g of groups) {
