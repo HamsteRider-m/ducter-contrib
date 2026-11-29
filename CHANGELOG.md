@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.115 - 2026-11-30
+
+<!-- whats-new
+zh: 在 Mem 里挑你的 agent 找你的地方
+en: Pick where your agents reach you in Mem
+-->
+
+**Memory and your agents**
+- When your Nowledge Mem has several places only you can see and none is marked as the default, Settings lists them so you can pick one, instead of saying you have none.
+- Each place shows one fact that tells it apart, and your pick is remembered; if it disappears, Settings asks again.
+
+Thanks to HamsteRider-m for the report.
+
 ## 0.1.114 - 2026-11-30
 
 <!-- whats-new
