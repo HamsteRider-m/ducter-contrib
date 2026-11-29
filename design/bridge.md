@@ -1,5 +1,30 @@
 # Bridge: Ducter and the Agents It Didn't Start
 
+## Self-hosted Local Bridge source candidate (D694)
+
+The person here runs one Mem server on a computer they control and uses Ducter
+from another device. Before this change, Memory worked through `/remote-api`
+while Bridge called Cloud-only routes and stopped. The intended first encounter
+is still the existing connection row: Ducter reads the configured Mem backend
+and the person's Spaces, then uses the exact identity and Space already chosen.
+
+Local Bridge has one inbox per selected Agent Context. The static CLI help also
+describes Cloud's wide inbox, so Ducter must use the actual backend, keep one
+approved Context per readable Space, and never claim mail from another Space was
+read by the home Context. Local disconnect only clears this device's Context;
+it cannot stop another device or retire the server mailbox. Local's connection
+list is this device's inventory, not a list of other homes. Cloud continues to
+use server-side connection revocation and its wide identity inbox.
+
+Local send and reply require a stable request ID and the exact original body
+for retry. Ducter retains the ID returned by Mem as the operation and does not
+start a replacement when Mem reports an unknown result. Local `resume <id>`
+can confirm a retained committed receipt but cannot reconstruct an unresolved
+body; automatic Local replay and
+installed-host acceptance remain open under
+https://github.com/wey-gu/ducter/issues/284. This source candidate is not a
+claim that the released Ducter or installed Mem supports the journey yet.
+
 > Design note · 2026-11-09, updated 2026-11-28 (D656: a task's unanswered question is held as its own op and said once, and `bridge follow` reads its answer behind the CLI's own help, its JSON shape INFERRED; research/243 Brief D, nmem 0.10.125; D448: tasks Ducter carries messages for; D459: one story with Memory; D494: helpers, and the home as the one receiver; D555: nmem 0.10.123, Antigravity a Bridge tool, tasks without an automatic session, read receipts parsed; D557: the live trial passed, Bridge on by default; D559: the trial runs a task Ducter carries messages for; D560: replies to your agents said from Mem's facts, no Space picker, no mailbox task; D576: pi a Bridge tool from its plugin 0.8.20; D619: 已送达 / 已读 beside a sent message) · Principles 1, 7, 12, 14, 17, 18 · Decided: D105–D111 (outbound,
 > the outgoing ledger, the result reply, names, copy, follow-through, the Mem asks), D162 (the live check and the
 > real shapes), D163–D164 (beyond itself: X1–X3), D170 (X1, X2 and the Settings switch, built), D171 (the persona's Space), D205 (the persona connects itself with one tap), D225 (the released Bridge; the home's own Mem put in, updated and signed in from the same row), D324 (one home answers a partner's mailbox; the trial as its own identity), D333 (the partner's own tools only, 查看来信, the card says where it reads), D334 (the address is the identity, not the Space: every Space read, replies in the message's, a teammate's first message is a card), D338 (the card names only the Spaces read; a Space Mem answers 404 for is said and backed off; no connection per Space), D364 (nmem 0.10.120's linked shape: an original is not an answer; the update offered on the pane), D367 (every inbox page read; the trial's peer touches only its own run's mail), D369 (a mailbox Mem must sort out on its side: said once, checked every 30 min; the trial's guard reads Mem's own send prefix), D400 (nmem 0.10.121: the identity inbox read once, Mem's own open/reply argv, `--watch` or a 5 s wait, a device label, Mem's own notices said), D470 (Agent messaging in Settings' voice: who reaches whom drawn per agent with its fix, the exchanges as threads, who may ask what, the conversation says it once), D557 (the live trial passed; on by default; the real shapes read); still open: J-Q1–3, J-Q8 ·

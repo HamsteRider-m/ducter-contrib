@@ -442,6 +442,13 @@ describe("the link over a fake nmem", () => {
     });
     expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "server", server: { host: "nmem.example", page: "https://nmem.example/app" } });
   });
+
+  test("Local Bridge keeps per-Space contexts even when CLI help advertises a wide inbox", async () => {
+    const r = rig({ NMEM_FAKE_BACKEND: "local" });
+    await r.link.connect();
+    expect(r.link.places?.()?.wide).toBe(false);
+    expect(r.calls().some((c) => c.includes("inbox") && c.includes("--help"))).toBe(false);
+  });
 });
 
 describe("D225: the home's own nmem, put in or updated on the tap", () => {

@@ -801,6 +801,9 @@ export function createBridgeLink(opts: {
   // use). Never a connect, an enrol or `--enable`: a Space Mem refuses stays unread, said once.
   const wideBy = new Map<string, boolean>(); // per nmem version: one inbox for every Space (#10402)
   async function wideInbox(): Promise<boolean> {
+    // Local identity inboxes are scoped to their selected Agent Context even
+    // when the shared CLI help describes Cloud's wide identity inbox.
+    if (probe?.backend === "local") return false;
     const v = probe?.version ?? "";
     const known = wideBy.get(v);
     if (known !== undefined) return known;
@@ -1269,7 +1272,7 @@ export function createBridgeLink(opts: {
       if (!p.supported) return { ok: false, why: "waiting", detail: `nmem ${p.version ?? "?"} is too old` };
       if (!p.signedIn) return { ok: false, why: "waiting", detail: "Nowledge Mem isn't signed in" };
       if (!p.space) return { ok: false, why: "waiting", detail: "no personal Space" };
-      if (!(await wideInbox())) return { ok: false, why: "waiting", detail: "this nmem has no identity inbox (0.10.121 or later)" };
+      if (p.backend !== "local" && !(await wideInbox())) return { ok: false, why: "waiting", detail: "this nmem has no identity inbox (0.10.121 or later)" };
       // Its identity: enrolled by Ducter with its name and card; one Ducter enrolled before is kept current.
       const shown = await run(["agents", "show", agentId]);
       const sj = shown && shown.code === 0 ? jsonIn(shown.out)[0] : undefined;
