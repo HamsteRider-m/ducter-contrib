@@ -137,6 +137,8 @@ describe("D400: the identity inbox (nmem 0.10.121)", () => {
     const send = w.calls().find((argv) => argv.includes("send"));
     expect(send?.[2]).toBe("ducter-in-team");
     expect(send?.[send.indexOf("--request-id") + 1]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await b.send("terminal", "Wrong Space", "ws-unknown")).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(w.calls().filter((argv) => argv.includes("send"))).toHaveLength(1);
   });
   test("one plain read with the home's context, each message's own Space; Mem's argv opens and replies", async () => {
     const w = world("0.10.121");

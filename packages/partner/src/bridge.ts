@@ -1389,6 +1389,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async reply(messageId, text, space, route) {
       await inboxShape();
       if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
+      if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
       if (localNow) return sent(await write(["reply", "--request-id", randomUUID(), "--body-file", "-", messageId], text, ctxFor(space)));
       // Body through stdin (--body-file -): text starting with "-" can't parse as a flag.
       // D400: Mem's own reply argv when the inbox gave one (it keeps the original's Context and Space).
@@ -1454,6 +1455,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async send(contact, text, space) {
       await inboxShape();
       if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
+      if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
       return sent(await write(["send", "--to", contact, ...(localNow ? ["--request-id", randomUUID()] : []), "--body-file", "-"], text, ctxFor(space)));
     },
     // Recovery of an unknown outcome (D106): read-only, then resume the same original.
