@@ -57,6 +57,7 @@
 // 0.10.120 or later every message is in the linked shape (D249 (5)'s maybe-answered rule keeps only
 // older CLIs). The other fallbacks above stay for nmem 0.10.118 and 0.10.119, which still run.
 import type { BridgePlace, BridgeWhere } from "../../protocol/src/internal.ts";
+import { randomUUID } from "node:crypto";
 import { nmemEnv } from "./memory.ts";
 import { ownAgentSelf } from "../../protocol/src/peer-self.ts";
 
@@ -838,7 +839,7 @@ const opState = (v: unknown): BridgeOp["state"] => {
 };
 /** One operation from `outbox` / `inspect` output, read tolerantly. */
 export function opOf(o: any): BridgeOp | undefined {
-  const operation = str(o?.operation) ?? str(o?.operation_id) ?? str(o?.op) ?? str(o?.id);
+  const operation = str(o?.operation) ?? str(o?.operation_id) ?? str(o?.request_id) ?? str(o?.op) ?? str(o?.id);
   if (!operation) return undefined;
   const messageId = str(o?.message) ?? str(o?.message_id);
   const inReplyTo = str(o?.in_reply_to) ?? str(o?.reply_to);
@@ -854,7 +855,7 @@ function operationIn(text: string): string | undefined {
   for (const chunk of [text, ...text.split("\n")]) {
     try {
       const j = JSON.parse(chunk);
-      const op = str(j?.operation) ?? str(j?.operation_id) ?? str(j?.inspect_args?.[j.inspect_args.length - 1]);
+      const op = str(j?.operation) ?? str(j?.operation_id) ?? str(j?.request_id) ?? str(j?.inspect_args?.[j.inspect_args.length - 1]);
       if (op) return op;
     } catch {
       /* not JSON */
@@ -879,6 +880,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
   const wide = !!opts.wide;
   // D400: wide also when this nmem's plain `inbox` is the identity inbox (0.10.121), whatever the connection said.
   let wideNow = wide;
+  let localNow = false;
+  let backendKnown = false;
   // D557: this nmem asks for Mem's linked shape (0.10.120+), so every message it opens is an original or an answer.
   let linksNow = false;
   const home = places[0]!;
@@ -1013,16 +1016,24 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     if (shapeNow && Date.now() - shapeAt < 5 * 60_000) return shapeNow;
     shapeAt = Date.now();
     return (shapeNow = (async () => {
+      backendKnown = false;
+      wideNow = false;
       const v = await run(["--version"], { whole: true });
       if ("missing" in v || v.code !== 0) return undefined;
       const version = (v.out || v.err).trim();
       linksNow = linksReplies(version);
+      const status = await run(["status"], { whole: true });
+      if ("missing" in status || status.code !== 0) return undefined;
+      const backend = str(parse(status.out)?.backend);
+      if (backend !== "cloud" && backend !== "local") return undefined;
+      localNow = backend === "local";
+      backendKnown = true;
       if (!shapeBy.has(version)) {
         const h = await run(["inbox", "--help"]);
         shapeBy.set(version, "missing" in h || h.code !== 0 ? undefined : inboxShapeIn(`${h.out}\n${h.err}`));
       }
       const sh = shapeBy.get(version);
-      wideNow = wide || !!sh?.identity;
+      wideNow = !localNow && (wide || !!sh?.identity);
       return sh;
     })());
   };
@@ -1065,8 +1076,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     if ("missing" in r || r.code !== 0) return failure(r);
     const j = parse(r.out);
     if (j === undefined) return { ok: false, reason: "unavailable", message: "Bridge gave no answer; it may or may not have gone out." };
-    const id = str(j?.message) ?? str(j?.message_id);
-    const operation = str(j?.operation) ?? str(j?.operation_id);
+    const id = str(j?.message) ?? str(j?.message_id) ?? (j?.kind === "sent" ? str(j?.result?.message_id) : undefined);
+    const operation = str(j?.operation) ?? str(j?.operation_id) ?? (j?.kind === "sent" ? str(j?.result?.request_id) : undefined);
     return { ok: true, ...(id ? { messageId: id } : {}), ...(operation ? { operation } : {}) };
   };
   /**
@@ -1287,16 +1298,17 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async canWait() {
       const sh = await inboxShape();
       // Wide through `--all-spaces` (an earlier #10402 preview): the wait must take it too.
-      return !!sh && sh.waitMax > 0 && (!wideNow || sh.identity || sh.allSpaces);
+      return !localNow && !!sh && sh.waitMax > 0 && (!wideNow || sh.identity || sh.allSpaces);
     },
     // D400: `--watch` (nmem 0.10.121): the identity inbox only, never with a Space selector.
     async canWatch() {
       const sh = await inboxShape();
-      return !!sh && sh.watch && (sh.identity || !wideNow);
+      return !localNow && !!sh && sh.watch && (sh.identity || !wideNow);
     },
     // D656: `follow <operation>` (nmem 0.10.125): one original, one scan, no `--wait`.
     async canFollow() {
-      return canFollowNow();
+      await inboxShape();
+      return !localNow && canFollowNow();
     },
     async follow(operation, space) {
       const r = await run(["follow", operation, "--max-pages", "3"], { ctx: ctxFor(space) });
@@ -1375,6 +1387,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       };
     },
     async reply(messageId, text, space, route) {
+      await inboxShape();
+      if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
+      if (localNow) return sent(await write(["reply", "--request-id", randomUUID(), "--body-file", "-", messageId], text, ctxFor(space)));
       // Body through stdin (--body-file -): text starting with "-" can't parse as a flag.
       // D400: Mem's own reply argv when the inbox gave one (it keeps the original's Context and Space).
       // D418: the one kept in the Log with the message first (this run's map is empty after a restart);
@@ -1396,8 +1411,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       const sh = await inboxShape();
       const plain = () => read(["contacts", "--query", query]);
       const every = () => read(["contacts", "--all-spaces", "--query", query]);
-      let r = sh?.identity ? await plain() : await every();
-      if (sh?.identity) {
+      let r = sh?.identity && !localNow ? await plain() : await every();
+      if (sh?.identity && !localNow) {
         if (!("missing" in r) && r.code !== 0) r = await every();
       } else if (!("missing" in r) && r.code !== 0 && /all-spaces|unexpected argument|unrecognized/i.test(`${r.err}\n${r.out}`)) r = await plain();
       if ("missing" in r || r.code !== 0) return failure(r);
@@ -1437,7 +1452,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       return resourceOf(r.out);
     },
     async send(contact, text, space) {
-      return sent(await write(["send", "--to", contact, "--body-file", "-"], text, ctxFor(space)));
+      await inboxShape();
+      if (!backendKnown) return { ok: false, reason: "unavailable", message: "Bridge backend could not be verified." };
+      return sent(await write(["send", "--to", contact, ...(localNow ? ["--request-id", randomUUID()] : []), "--body-file", "-"], text, ctxFor(space)));
     },
     // Recovery of an unknown outcome (D106): read-only, then resume the same original.
     async outbox(spaces) {

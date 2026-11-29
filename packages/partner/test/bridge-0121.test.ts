@@ -116,6 +116,22 @@ describe("D400: what `bridge inbox --help` says", () => {
 });
 
 describe("D400: the identity inbox (nmem 0.10.121)", () => {
+  test("Local backend keeps one inbox per approved Space despite Cloud-wide CLI help", async () => {
+    const w = world("0.10.121", { NMEM_FAKE_BACKEND: "local" });
+    w.add({ id: "m-own", from: "terminal", to: "ducter", body: "A local note" });
+    w.add({ id: "m-team", from: "reviewer", to: "ducter", body: "A team note", space: "ws-team" });
+    const b = w.bridge();
+    const r = await b.check(new Set());
+    expect(r.ok).toBe(true);
+    expect(w.inboxReads().map((argv) => argv[2])).toEqual(["ducter", "ducter-in-team"]);
+    expect(await b.canWait?.()).toBe(false);
+    expect(await b.canWatch?.()).toBe(false);
+    expect(await b.canFollow?.()).toBe(false);
+    expect(await b.send("terminal", "A local reply", "ws-team")).toMatchObject({ ok: true });
+    const send = w.calls().find((argv) => argv.includes("send"));
+    expect(send?.[2]).toBe("ducter-in-team");
+    expect(send?.[send.indexOf("--request-id") + 1]).toMatch(/^[0-9a-f-]{36}$/);
+  });
   test("one plain read with the home's context, each message's own Space; Mem's argv opens and replies", async () => {
     const w = world("0.10.121");
     w.add({ id: "m-own", from: "terminal", to: "ducter", body: "我这边写 bridge，Linux 上的 runner 测试你看一下" });
