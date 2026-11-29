@@ -214,9 +214,12 @@ func (a *App) autofillPanel(c *ui.Context) {
 		})
 	})
 	a.keysGroup(c, f)
-	// D289: the uses are a section like the others; none yet is its header's note.
+	// D697: an empty list is a card, not a heading and a note left on the paper; its one row says
+	// what will be kept there (D582's "an empty list is left out with its heading").
 	if len(f.Uses) == 0 {
-		a.sectionHead(c, a.L.T("af.uses"), a.L.T("af.uses.none"))
+		a.group(c, "af-uses", a.L.T("af.uses"), "", func() {
+			a.tileRow(c, "af-uses-none", nil, a.L.T("af.uses.none.title"), a.L.T("af.uses.none.line"), nil)
+		})
 	} else {
 		a.group(c, "af-uses", a.L.T("af.uses"), "", func() {
 			a.sep(c)

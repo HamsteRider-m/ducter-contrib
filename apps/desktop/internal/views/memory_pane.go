@@ -426,7 +426,11 @@ func (a *App) memAbout(c *ui.Context) {
 				}
 			})
 		}
-		ui.Column(c).Padding(0, 0).Children(func() { a.memSearch(c) })
+		// D697: a search over an empty list is a control that can only find nothing; it waits until
+		// there is something to find (or a search is open).
+		if len(aboutGroups(items)) > 0 || a.S.MemQuery != "" {
+			ui.Column(c).Padding(0, 0).Children(func() { a.memSearch(c) })
+		}
 	})
 	if q := a.S.MemQuery; q != "" {
 		a.group(c, "mem-found", "", "", func() {

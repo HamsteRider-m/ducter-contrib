@@ -1688,7 +1688,11 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 				}
 			})
 			if p.does != "" {
-				uiText(c.Key("does"), keepClauses(p.does)).FontSize(t.SM).LineHeight(a.leading(1.45)).TextColor(t.InkSoft)
+				// D697: one line and two-line descriptions keep the same block, so the trust tag, the
+				// touches line and the foot share one baseline across a row of cards.
+				ui.Box(c.Key("doesbox")).MinHeight(t.SM * 2 * 1.45).Children(func() {
+					uiText(c.Key("does"), keepClauses(p.does)).FontSize(t.SM).LineHeight(a.leading(1.45)).TextColor(t.InkSoft)
+				})
 			}
 			if p.trust != "" {
 				ui.Row(c.Key("facts")).Gap(t.S2).Wrap().AlignItems(ui.Center).Children(func() {

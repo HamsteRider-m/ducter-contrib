@@ -5,7 +5,6 @@
 // (each computer in its clay, what it is to the partner, and on the home what lives there). Every
 // pushed page's head is the partner saying that page's state, never a description of the page.
 import type { ConnectionView, DeviceHarness, DeviceView } from "@ducter/protocol";
-import { useState } from "preact/hooks";
 import { A, type SettingsPage } from "./app.ts";
 import { Mailbox, status, tilesOf, tileWords } from "./accounts.tsx";
 import { BrandMark, BrandTile, brandOf } from "./brand.tsx";
@@ -13,7 +12,7 @@ import { linkedChats } from "./channels.tsx";
 import { Btn, Chev } from "./controls.tsx";
 import { clientArt, deviceArt, foldClients, runningOn } from "./devcard.tsx";
 import { ago, harnessName, keepClauses, memWords, modelName, shownDeviceName } from "./format.ts";
-import { MemAsk, memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
+import { memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
 import { groupNoted, memNeeds, memPhase, memStateView, peersSwitchOn } from "./mem-view.ts";
 import { failedWhy, Notebook, peersReaching, peersSay } from "./memory.tsx";
 import { memSetupNow } from "./mem-setup.tsx";
@@ -37,6 +36,9 @@ export type SetNeed = {
   busy?: boolean;
   /** D469 round 2: a fix that can happen right here, the same one the page's button does. */
   fix?: { kind: "memp"; dv: DeviceView; h: DeviceHarness } | { kind: "update"; label: string };
+  /** D697: its one fix is the row on the page itself (a Mem plugin's 更新 on Memory); here the need is
+   *  the sentence and the way there, never a second button doing the same update. */
+  row?: boolean;
 };
 
 const down = (c: ConnectionView) => c.state === "unreachable" || c.state === "unauthorized";
@@ -85,7 +87,7 @@ export function setNeeds(): SetNeed[] {
     if (!w.action && !w.busy) continue;
     // D569: a computer not the home is always named (haswell, not hel).
     const text = several || !dv.home ? t("need.memplug.on", harnessName(h.harness), shownDeviceName(dv.name)) : t("need.memplug", harnessName(h.harness));
-    out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? w.action!, page: "memory", ...(w.busy ? { busy: true } : {}), fix: { kind: "memp" as const, dv, h } });
+    out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? t("need.go.look"), page: "memory", ...(w.busy ? { busy: true } : {}), row: true });
   }
   const u = updatesWaiting();
   if (u.n > 0 && !u.running) {
@@ -170,7 +172,17 @@ export function paneSay(page: SettingsPage): string {
       // D552: Mem down or signed out is said by its need alone, never 「我都记在 Nowledge Mem 里」.
       if (needsOf("memory").some((n) => n.key.startsWith("need.mem."))) return "";
       const ph = memPhase(!!A.settings.memory, A.mem, A.bridge);
-      return ph === "on" ? t("say.memory.on") : ph === "off" ? t("say.memory.off") : ph === "closed" ? t("say.memory.closed") : t("say.memory.first");
+      if (ph === "on") {
+        // D697: a connected Mem with nothing kept yet must not say 「我都记在」; the state is the
+        // beginning, and the empty card below says how to start.
+        const g = A.mem?.glance;
+        // D697: until the glance is here, the page says only that Mem is connected; then what is
+        // true of the list (kept, or nothing yet).
+        if (!g) return t("say.memory.connected");
+        if (!g.about.length && !(A.mem?.noted?.length ?? 0)) return t("say.memory.empty");
+        return t("say.memory.on");
+      }
+      return ph === "off" ? t("say.memory.off") : ph === "closed" ? t("say.memory.closed") : t("say.memory.first");
     }
     case "notify":
       return notifySay();
@@ -214,18 +226,13 @@ export function PaneSays({ page }: { page: SettingsPage }) {
       <Avatar size={36} state={needs.length ? "needsyou" : "idle"} />
       <div class="ps-words">
         {say && <p class="ps-say">{keepClauses(say)}</p>}
-        {needs.map((n) =>
-          // D569: a plugin's update is done from the head, where the need is said, never a page below.
-          n.fix?.kind === "memp" ? (
-            <p key={n.key} class="ps-need ps-fix">
-              <NeedLine n={n} go={() => {}} />
-            </p>
-          ) : (
-            <p key={n.key} class="ps-need">
-              {n.text}
-            </p>
-          ),
-        )}
+        {needs.map((n) => (
+          // D697: a need on its own page is the sentence alone; the fix is the row below it
+          // (Accounts' 连不上, Memory's plugin update), never a second button for one act.
+          <p key={n.key} class="ps-need">
+            {n.text}
+          </p>
+        ))}
       </div>
     </div>
   );
@@ -416,23 +423,20 @@ function PhoneBrief({ needs, lines, pose, go }: { needs: SetNeed[]; lines: HomeL
 
 /** One thing that needs you, and its fix: in place when the page's own action can run here (the D466 ask, Update all), else the way to the page. */
 function NeedLine({ n, go, phone }: { n: SetNeed; go: (p: SettingsPage) => void; phone?: boolean }) {
-  const [asking, setAsking] = useState(false);
   const f = n.fix;
+  // D697: while a plugin's update runs the button says so; otherwise the need opens the pane where
+  // its row carries the one 更新 (never a second update button here).
+  const label = n.row && !n.busy ? t("need.go.look") : n.go;
   const press = () => {
+    if (n.row) return go(n.page);
     if (!f) return go(n.page);
     if (f.kind === "update") return A.startUpdateAll();
-    // D480: the Space is chosen in place, on Agent messaging, under that agent's row.
-    setAsking(true);
+    return go(n.page);
   };
   return (
-    <span class={`sb-need${asking ? " asking" : ""}`}>
+    <span class="sb-need">
       <span class="sb-words">{n.text}</span>
-      {!asking && <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={n.go} about={n.text} busy={n.busy} onClick={press} />}
-      {asking && f?.kind === "memp" && (
-        <span class="sb-ask">
-          <MemAsk dv={f.dv} h={f.h} onDone={() => setAsking(false)} />
-        </span>
-      )}
+      <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={label} about={n.text} busy={n.busy} onClick={press} />
     </span>
   );
 }

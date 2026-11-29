@@ -62,9 +62,9 @@ describe("the one line to run on a computer that can't be updated from here", ()
       device({ id: "s1", name: "Source box", home: false, platform: "linux-x64", update: { current: "0.1.108", how: "source" } }),
     ];
     const A = await state("zh", list, true, { start: "23:00", end: "08:00" });
-    expect(nightHelp(list, A.settings!)).toBe("免打扰时段（23:00 到 08:00）里，没事时一台一台地更新：hel、Win Worker。「MacBook、Source box」不自动更新，那一行说了怎么更新。");
+    expect(nightHelp(list, A.settings!)).toBe("免打扰时段（23:00 到 08:00）里，一台一台地更新：hel、Win Worker。「MacBook、Source box」不自动更新。");
     A.L = strings("en");
-    expect(nightHelp(list, A.settings!)).toBe("In your quiet hours (23:00 to 08:00), one computer at a time, when nothing is running: hel, Win Worker. MacBook, Source box don't auto-update; their rows say how.");
+    expect(nightHelp(list, A.settings!)).toBe("In your quiet hours (23:00 to 08:00), one computer at a time: hel, Win Worker. MacBook, Source box don't auto-update.");
     // With no quiet hours, the default window; nothing self: what the switch covers is said, not faked.
     const A2 = await state("zh", [device({ name: "MacBook", update: { current: "0.1.108", how: "app" } })]);
     expect(nightHelp([device({ name: "MacBook", update: { current: "0.1.108", how: "app" } })], A2.settings!)).toBe("现在没有电脑会自己更新；每一台怎么更新，看它那一行。");

@@ -64,6 +64,21 @@ func mwp(key string, args ...any) *memWord {
 
 var setupWhere = map[string]string{"cloud": "mem.app.kept.cloud", "local": "mem.app.kept.local", "server": "mem.app.kept.server"}
 
+// setupWhereOf is where Mem lives, D697: a local app with no Where is local; anything unknown is
+// never read as the home.
+func setupWhereOf(b *protocol.BridgeView) string {
+	if b == nil {
+		return ""
+	}
+	if b.Where != "" {
+		return b.Where
+	}
+	if b.State == "local_mem" {
+		return "local"
+	}
+	return ""
+}
+
 func memStepNmem(m *protocol.MemView, b *protocol.BridgeView, home, why string) setupStepView {
 	s := setupStepView{ID: "nmem", Act: "none"}
 	if b == nil {
@@ -146,16 +161,26 @@ func memStepNmem(m *protocol.MemView, b *protocol.BridgeView, home, why string) 
 		return s
 	}
 	s.Look, s.Title = "done", mw("mem.step.done")
-	// D691 (issue #277): a Mem of the person's own is installed on its server, never on the home.
-	switch {
-	case b.Where == "server" && b.Version != "":
-		s.Line = mwp("memsetup.nmem.server", b.Version)
-	case b.Where == "server":
-		s.Line = mwp("memsetup.nmem.server.none")
-	case b.Version != "":
-		s.Line = mwp("memsetup.nmem.version", home, b.Version)
+	// D691/D697: the nmem step says where this Mem lives, never 「on {home}」 for a remote one.
+	switch setupWhereOf(b) {
+	case "server":
+		if b.Version != "" {
+			s.Line = mwp("memsetup.nmem.server", b.Version)
+		} else {
+			s.Line = mwp("memsetup.nmem.server.none")
+		}
+	case "cloud":
+		if b.Version != "" {
+			s.Line = mwp("memsetup.nmem.cloud", b.Version)
+		} else {
+			s.Line = mwp("memsetup.nmem.cloud.none")
+		}
 	default:
-		s.Line = mwp("memsetup.nmem.on", home)
+		if b.Version != "" {
+			s.Line = mwp("memsetup.nmem.version", home, b.Version)
+		} else {
+			s.Line = mwp("memsetup.nmem.on", home)
+		}
 	}
 	return s
 }
@@ -331,14 +356,22 @@ func memSetupOf(m *protocol.MemView, b *protocol.BridgeView, o memSetupOpts) mem
 	v.Done = next < 0
 	switch {
 	case v.Done:
-		// D691 (issue #277): a Mem of the person's own is named by its server, never "{home}".
-		switch {
-		case b != nil && b.Where == "server" && b.Server != nil && b.Server.Host != "":
-			v.Head = mw("memsetup.done.server", b.Server.Host)
-		case b != nil && b.Where == "server":
-			v.Head = mw("memsetup.done.yours")
-		default:
+		// D691/D697: the connected line names where Mem lives. Cloud and the person's own server
+		// are never placed on the home; a local app is; with no where at all it says only that it
+		// is connected.
+		switch setupWhereOf(b) {
+		case "server":
+			if b.Server != nil && b.Server.Host != "" {
+				v.Head = mw("memsetup.done.server", b.Server.Host)
+			} else {
+				v.Head = mw("memsetup.done.yours")
+			}
+		case "cloud":
+			v.Head = mw("memsetup.done.cloud")
+		case "local":
 			v.Head = mw("memsetup.done", o.Home)
+		default:
+			v.Head = mw("mem.app.on")
 		}
 		v.Tone = "done"
 	case raw[next].Look == "failed":

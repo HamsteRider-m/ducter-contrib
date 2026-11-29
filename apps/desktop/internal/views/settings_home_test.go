@@ -79,8 +79,8 @@ func TestOverviewNeedsCarryTheirFixD469(t *testing.T) {
 				t.Fatalf("%s: no %q in %q", lang, s, tt.Texts())
 			}
 		}
-		// D469 round 2: the plugin's fix happens here as on Memory: its own word, the in-place ask,
-		// and only its OK sends. Mem's question still goes to Memory, whose head says it again.
+		// D697: Overview's plugin need is the way to Memory; the row there carries the one 更新 and
+		// its in-place ask. Nothing is updated from the brief.
 		var sent []any
 		app.Send = func(f any) error { sent = append(sent, f); return nil }
 		frames := func() {
@@ -89,37 +89,25 @@ func TestOverviewNeedsCarryTheirFixD469(t *testing.T) {
 				tt.Frame()
 			}
 		}
-		if err := tt.Click(spoken(L, L.T("memp.btn.update"), L.T("need.memplug", "Codex"))); err != nil {
+		if err := tt.Click(spoken(L, L.T("need.go.look"), L.T("need.memplug", "Codex"))); err != nil {
 			t.Fatalf("%s: %v in %q", lang, err, tt.Texts())
 		}
 		frames()
 		for _, f := range sent {
 			if _, ok := f.(protocol.MemPluginInstall); ok {
-				t.Fatalf("%s: sent before the ask", lang)
+				t.Fatalf("%s: updated before the row's ask", lang)
 			}
 		}
-		if err := tt.Click(spoken(L, L.T("memp.ok.update"), spoken(L, "Codex", "Nowledge Mem"))); err != nil {
-			t.Fatalf("%s: no ask: %v in %q", lang, err, tt.Texts())
+		if app.settings.tab != TabMemory {
+			t.Fatalf("%s: the way did not open Memory: %q", lang, app.settings.tab)
 		}
-		frames()
-		installed := false
-		for _, f := range sent {
-			_, ok := f.(protocol.MemPluginInstall)
-			installed = installed || ok
-		}
-		if !installed {
-			t.Fatalf("%s: OK sent nothing", lang)
-		}
-		// D569: Memory's head says the need and carries its fix right there (busy now), never a page below.
-		app.openTab(TabMemory)
-		frames()
 		for _, s := range []string{L.T("say.memory.on"), L.T("need.memplug", "Codex"), L.T("mem.check.unsure.one")} {
 			if _, ok := tt.Find(s); !ok {
 				t.Fatalf("%s: memory lacks %q in %q", lang, s, tt.Texts())
 			}
 		}
-		if _, ok := tt.Find(spoken(L, L.T("memp.btn.updating"), L.T("need.memplug", "Codex"))); !ok {
-			t.Fatalf("%s: no busy fix in Memory's head: %q", lang, tt.Texts())
+		if _, ok := tt.Find(spoken(L, L.T("memp.btn.update"), L.T("need.memplug", "Codex"))); ok {
+			t.Fatalf("%s: two 更新 on Memory: %q", lang, tt.Texts())
 		}
 	}
 }

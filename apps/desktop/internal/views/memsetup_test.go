@@ -66,11 +66,11 @@ func TestMemSetupOf(t *testing.T) {
 		{"signed out, first", nil, with(bv("sign_in"), func(b *protocol.BridgeView) { b.Space = nil }), o, "nmem:done signin:now name:later", "sign_in", false, "memsetup.head.left", "bridge.mem.signin.go"},
 		{"signed out, lapsed", &protocol.MemView{State: "connected", KeptUnder: "小鸭", Health: &protocol.MemHealth{Issue: "signed_out"}}, bv("connected"), o, "nmem:done signin:failed space:later name:later", "sign_in", false, "memsetup.head.failed", "mem.health.signin"},
 		{"no space, peers", on, with(bv("no_space"), func(b *protocol.BridgeView) { b.Space = nil }), peers, "nmem:done signin:done space:failed mailbox:later name:later", "check_again", false, "memsetup.head.failed", "mem.health.again"},
-		{"no space, memory", on, with(bv("no_space"), func(b *protocol.BridgeView) { b.Space = nil }), o, "nmem:done signin:done name:done", "", true, "memsetup.done", ""},
-		{"ready, memory", on, bv("ready"), o, "nmem:done signin:done space:done name:done", "", true, "memsetup.done", ""},
+		{"no space, memory", on, with(bv("no_space"), func(b *protocol.BridgeView) { b.Space = nil }), o, "nmem:done signin:done name:done", "", true, "memsetup.done.cloud", ""},
+		{"ready, memory", on, bv("ready"), o, "nmem:done signin:done space:done name:done", "", true, "memsetup.done.cloud", ""},
 		{"ready, peers: joins by itself", on, bv("ready"), peers, "nmem:done signin:done space:done mailbox:busy name:later", "none", false, "memsetup.head.left", ""},
 		{"bridge refused", on, with(bv("refused"), func(b *protocol.BridgeView) { b.Reason = "authority_missing" }), peers, "nmem:done signin:done space:done mailbox:failed name:later", "connect", false, "memsetup.head.failed", "bridge.retry"},
-		{"connected", on, bv("connected"), peers, "nmem:done signin:done space:done mailbox:done name:done", "", true, "memsetup.done", ""},
+		{"connected", on, bv("connected"), peers, "nmem:done signin:done space:done mailbox:done name:done", "", true, "memsetup.done.cloud", ""},
 	}
 	for _, c := range cases {
 		v := memSetupOf(c.m, c.b, c.o)
@@ -316,5 +316,51 @@ func TestMemSetupOneComponent(t *testing.T) {
 	}
 	if !strings.Contains(read("memsetup.go"), "a.setupStep(c, i+1,") {
 		t.Error("the steps are not drawn by the shared setupStep")
+	}
+}
+
+// D697: the calm done line names where Mem actually lives; a cloud Mem or the person's own server
+// is never placed on the home, a local app is, and with no where at all it says only that it is
+// connected. The nmem step's fact follows the same rule.
+func TestMemSetupNamesWhereMemLives(t *testing.T) {
+	on := &protocol.MemView{State: "connected", KeptUnder: "小鸭", Health: &protocol.MemHealth{}}
+	space := &protocol.BridgeSpace{ID: "p", Label: "Only me"}
+	base := func(where string) *protocol.BridgeView {
+		return &protocol.BridgeView{State: "connected", Identity: "ducter", Home: "hel", Version: "0.10.125", Where: where, Space: space}
+	}
+	o := memSetupOpts{Home: "hel", Partner: "小鸭"}
+	cases := []struct {
+		name, head, headArg, nmem string
+		b                         *protocol.BridgeView
+	}{
+		{"cloud", "memsetup.done.cloud", "", "memsetup.nmem.cloud", base("cloud")},
+		{"server", "memsetup.done.server", "mem.example.com", "memsetup.nmem.server", func() *protocol.BridgeView {
+			b := base("server")
+			b.Server = &protocol.MemServer{Host: "mem.example.com"}
+			return b
+		}()},
+		{"local", "memsetup.done", "hel", "memsetup.nmem.version", base("local")},
+		{"no where", "mem.app.on", "", "memsetup.nmem.version", base("")},
+	}
+	for _, c := range cases {
+		v := memSetupOf(on, c.b, o)
+		if !v.Done || v.Head.Key != c.head {
+			t.Fatalf("%s: done %v head %s, want %s", c.name, v.Done, v.Head.Key, c.head)
+		}
+		if c.headArg != "" && (len(v.Head.Args) != 1 || v.Head.Args[0] != c.headArg) {
+			t.Fatalf("%s: head args %v, want [%s]", c.name, v.Head.Args, c.headArg)
+		}
+		if c.headArg == "" && len(v.Head.Args) != 0 {
+			t.Fatalf("%s: head args %v, want none", c.name, v.Head.Args)
+		}
+		var nmem *setupStepView
+		for i := range v.Steps {
+			if v.Steps[i].ID == "nmem" {
+				nmem = &v.Steps[i]
+			}
+		}
+		if nmem == nil || nmem.Line == nil || nmem.Line.Key != c.nmem {
+			t.Fatalf("%s: nmem line %+v, want %s", c.name, nmem, c.nmem)
+		}
 	}
 }

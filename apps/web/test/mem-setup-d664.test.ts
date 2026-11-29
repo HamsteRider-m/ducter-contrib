@@ -76,18 +76,37 @@ describe("the steps, from the facts", () => {
     expect(remoteServer.steps[1]).toMatchObject({ id: "signin", look: "done", line: { key: "mem.app.kept.server" } });
   });
 
-  test("ready: Memory is all done, one calm line naming the home; each done step says its fact", () => {
+  test("ready: Memory is all done, one calm line naming where it lives; each done step says its fact", () => {
     const v = memSetup(mem(), b(), O);
     expect(v.done).toBe(true);
-    expect(v.head).toEqual({ key: "memsetup.done", args: ["hel"] });
+    // D697: b() is a cloud Mem, so the line names the cloud, never the home.
+    expect(v.head).toEqual({ key: "memsetup.done.cloud", args: [] });
     expect(v.tone).toBe("done");
     expect(v.steps.map((s) => [s.id, s.line])).toEqual([
-      ["nmem", { key: "memsetup.nmem.version", args: ["hel", "0.10.125"] }],
+      ["nmem", { key: "memsetup.nmem.cloud", args: ["0.10.125"] }],
       ["signin", { key: "mem.app.kept.cloud", args: [] }],
       ["space", { key: "memsetup.space.line", args: ["Only me"] }],
       ["name", { key: "memsetup.name.line", args: [] }],
     ]);
     expect(v.steps.at(-1)!.title).toEqual({ key: "memsetup.name.done", args: ["小满"] });
+  });
+
+  test("the done line names where Mem lives, never the home for a remote one (D691/D697)", () => {
+    // Cloud.
+    const cloud = memSetup(mem(), b({ where: "cloud" }), O);
+    expect(cloud.head).toEqual({ key: "memsetup.done.cloud", args: [] });
+    expect(cloud.steps.find((s) => s.id === "nmem")!.line).toEqual({ key: "memsetup.nmem.cloud", args: ["0.10.125"] });
+    // The person's own server: its host, never the home.
+    const server = memSetup(mem(), b({ where: "server", server: { host: "mem.example.com" } as never }), O);
+    expect(server.head).toEqual({ key: "memsetup.done.server", args: ["mem.example.com"] });
+    expect(server.steps.find((s) => s.id === "nmem")!.line).toEqual({ key: "memsetup.nmem.server", args: ["0.10.125"] });
+    // A local app: on this computer.
+    const local = memSetup(mem(), b({ where: "local" }), O);
+    expect(local.head).toEqual({ key: "memsetup.done", args: ["hel"] });
+    expect(local.steps.find((s) => s.id === "nmem")!.line).toEqual({ key: "memsetup.nmem.version", args: ["hel", "0.10.125"] });
+    // No where at all: only that it is connected, never a guessed home.
+    const unknown = memSetup(mem(), b({ where: "" }), O);
+    expect(unknown.head).toEqual({ key: "mem.app.on", args: [] });
   });
 
   test("Bridge not ready: the mailbox step joins by itself, fails with the table's words, is done when connected", () => {

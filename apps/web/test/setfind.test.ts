@@ -41,6 +41,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "newtasks.who": "a row of New tasks start, found by it",
   "partners.add": "indexed as partners",
   "mem.find.label": "a search field, not a setting",
+  "af.uses.none.title": "an empty state of the saved things' use list",
   "mem.about.empty": "an empty state",
   "mem.find.failed": "a failure line",
   "mem.find.title": "the results' heading",

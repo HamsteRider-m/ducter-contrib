@@ -69,6 +69,11 @@ const w = (key: string, ...args: string[]): MemWord => ({ key, args });
 
 const WHERE: Record<string, string> = { cloud: "mem.app.kept.cloud", local: "mem.app.kept.local", server: "mem.app.kept.server" };
 
+/** D697: where Mem actually lives; a local app with no where is local, anything unknown is never the home. */
+function whereOf(b: BridgeView | undefined): string {
+  return b?.where || (b?.state === "local_mem" ? "local" : "");
+}
+
 /** Step 1: Nowledge Mem's command line on the home, and its version. */
 function nmemStep(mem: MemView | undefined, b: BridgeView | undefined, home: string, why: string): SetupStep {
   const id = "nmem" as const;
@@ -101,15 +106,20 @@ function nmemStep(mem: MemView | undefined, b: BridgeView | undefined, home: str
   const sv = memStateView(mem, b, home, why);
   if (sv && (sv.state === "old" || sv.state === "old_elsewhere"))
     return { id, look: "failed", title: sv.title, line: sv.line, act: sv.action === "update" ? "update" : "check_again", label: sv.action === "update" ? sv.act : "mem.health.again" };
-  // D691 (issue #277): a Mem of the person's own is installed on its server, never on the home.
+  // D691/D697: the nmem step says where this Mem lives, never 「on {home}」 for a remote one.
+  const where = whereOf(b);
   const line =
-    b.where === "server"
+    where === "server"
       ? b.version
         ? w("memsetup.nmem.server", b.version)
         : w("memsetup.nmem.server.none")
-      : b.version
-        ? w("memsetup.nmem.version", home, b.version)
-        : w("memsetup.nmem.on", home);
+      : where === "cloud"
+        ? b.version
+          ? w("memsetup.nmem.cloud", b.version)
+          : w("memsetup.nmem.cloud.none")
+        : b.version
+          ? w("memsetup.nmem.version", home, b.version)
+          : w("memsetup.nmem.on", home);
   return { id, look: "done", title: w("mem.step.done"), line, act: "none" };
 }
 
@@ -218,13 +228,18 @@ export function memSetup(mem: MemView | undefined, b: BridgeView | undefined, o:
   return {
     steps,
     done,
-    // D691 (issue #277): a Mem of the person's own is named by its server, never "{home}".
+    // D691/D697: the connected line names where Mem lives. Cloud and the person's own server are
+    // never placed on the home; a local app is; with no where at all it says only that it is connected.
     head: done
-      ? b?.where === "server"
-        ? b.server?.host
+      ? whereOf(b) === "server"
+        ? b?.server?.host
           ? w("memsetup.done.server", b.server.host)
           : w("memsetup.done.yours")
-        : w("memsetup.done", o.home)
+        : whereOf(b) === "cloud"
+          ? w("memsetup.done.cloud")
+          : whereOf(b) === "local"
+            ? w("memsetup.done", o.home)
+            : w("mem.app.on")
       : failed
         ? w("memsetup.head.failed")
         : left === 1

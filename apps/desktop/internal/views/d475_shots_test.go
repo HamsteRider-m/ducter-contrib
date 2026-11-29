@@ -86,7 +86,12 @@ func TestD475Shots(t *testing.T) {
 			}
 		}
 		for _, w := range widths {
-			h.tt.SetSize(w, pass3Height(tab))
+			// D697: a pane longer than the window's height (a review shoots it whole) takes its own.
+			height := pass3Height(tab)
+			if v := os.Getenv("DUCTER_SHOTS_HEIGHT"); v != "" {
+				fmt.Sscan(v, &height)
+			}
+			h.tt.SetSize(w, height)
 			settle()
 			name := fmt.Sprintf("mac-%d-%s-%s-%s-%s", w, lang, paper, state, strings.ReplaceAll(strings.ReplaceAll(tab, ":", "-"), " ", "_"))
 			var img image.Image = h.tt.Image()

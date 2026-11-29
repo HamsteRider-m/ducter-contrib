@@ -32,7 +32,8 @@ installs it at the commit and content hash the repository pins and brings the co
 nothing is read before you choose it. Ducter then tells you in the conversation how many came in.
 
 **Settings › 导入 / Import** keeps what was brought in: each installed reader, what it brought and
-when, **再带一次 / Bring in again**, and its updates. Its foot links to Plugins for more.
+when, **再带一次 / Bring in again**, and its updates. With nothing brought in yet it is one card
+that says what can come in and opens Plugins; once something is in, its foot links there for more.
 
 If you already brought Lody in when Ducter had a built-in Lody reader, nothing moves: the plugin
 has the same app name and account, so your imported tasks keep their ids and messages. Bringing
