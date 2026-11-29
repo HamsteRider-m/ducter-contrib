@@ -226,7 +226,7 @@ export function stuckClause(n: BriefNeed): string {
 export function StuckActs({ n, onRetry }: { n: BriefNeed; onRetry?: () => void }) {
   const x = n.task;
   const go = (words: string) => A.send({ t: "past_continue", taskId: x.id, words });
-  const drop = <Btn kind="text" size="sm" label={t("onhand.quiet.drop")} about={title(x)} onClick={() => A.taskAction(x.id, "drop")} />;
+  const drop = <Btn kind="text" size="sm" label={t("onhand.quiet.drop")} about={title(x)} onClick={() => A.drop(x.id)} />;
   switch (n.kind) {
     case "cant": {
       // D472: the page's own fixes, the real one first (cant.tsx), 看看为什么 stays on the page.

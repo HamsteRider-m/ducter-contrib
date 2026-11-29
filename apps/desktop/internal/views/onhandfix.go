@@ -71,7 +71,7 @@ func (a *App) stuckFix(task *store.Task) stuckFix {
 			a.send(protocol.PastContinue{T: "past_continue", TaskID: id, Words: words})
 		}}
 	}
-	drop := fixButton{a.L.T("onhand.quiet.drop"), btnText, func() { a.TaskAction(id, "drop") }}
+	drop := fixButton{a.L.T("onhand.quiet.drop"), btnText, func() { a.DropTask(id) }}
 	// 1. It couldn't start where it was to work: the task page's own fixes.
 	if k := task.Cant(); failed && k != nil {
 		// D472: the page's own fixes, the real one first (cant.go);

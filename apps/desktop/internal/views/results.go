@@ -372,6 +372,14 @@ func (a *App) drainActionResults(c *ui.Context) {
 			a.folderConfirm[f.TaskID] = f.Confirm
 		case f.OK && (f.Action == "undo" || f.Action == "keep"):
 			a.askFolder(f.TaskID) // the section says what became of it
+		case f.Action == "drop" && f.Already == "put_down":
+			// Issue #293: Put down on a task already put down says so; it never claims a second drop.
+			c.AddToast(ui.Toast{ID: "drop-already:" + f.TaskID, Title: a.L.T("undo.already")})
+		case f.OK && f.Action == "drop":
+			// D454's usual undo moment, now on the answer: On hand's Put down gets it too (issue #293).
+			a.dropped, a.undoUntil = f.TaskID, a.Now().Add(UndoWindow)
+			c.AddToast(ui.Toast{ID: "undo:" + f.TaskID, Title: a.L.T("undo.dropped", title), Timeout: UndoWindow,
+				Action: a.L.T("undo.action"), OnAction: a.UndoDrop})
 		case f.OK && f.Action == "merge":
 			c.Toast(a.L.T("result.merged.toast", title, short(f.Ref)))
 		case f.OK && f.Action == "open_pr":

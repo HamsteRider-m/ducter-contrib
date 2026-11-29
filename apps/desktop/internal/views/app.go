@@ -1129,9 +1129,10 @@ func (a *App) SendHeld() {
 	a.taskDrafts[h.taskID] = ""
 }
 
-// DropTask puts a task down; it can be undone for UndoWindow.
+// DropTask puts a task down. Issue #293: the undo moment and the "already put down" answer come
+// from the home's action_result, so On hand's Put down and ⋯'s Cancel task behave the same and
+// neither claims a drop that did not happen.
 func (a *App) DropTask(id string) {
-	a.dropped, a.undoUntil = id, a.Now().Add(UndoWindow)
 	a.send(protocol.TaskAction{T: "task_action", TaskID: id, Action: "drop"})
 }
 

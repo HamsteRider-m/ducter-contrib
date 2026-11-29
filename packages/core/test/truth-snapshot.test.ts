@@ -2,6 +2,7 @@
 // its counts are the truth's, each card carries its derived state, and a gist from the cheap model
 // lands on the card (one line per report).
 import { afterEach, describe, expect, test } from "bun:test";
+import { FakeClock } from "../src/clock.ts";
 import { startCore, type Core } from "../src/core.ts";
 import { tempDir } from "./helpers.ts";
 
@@ -61,5 +62,31 @@ describe("D661: the snapshot ships the one truth", () => {
     for (let i = 0; i < 50 && !core.tasks.onHand().tasks.find((c) => c.taskId === "t1")?.gist; i++) await Bun.sleep(20);
     const oh = core.tasks.onHand();
     expect(oh.tasks.find((c) => c.taskId === "t1")?.gist?.text).toBe("第 1 行");
+  });
+
+  test("issue #293: the snapshot's 24 h rule is unchanged, and an ended card is off every truth list", () => {
+    const clock = new FakeClock(Date.parse("2026-11-27T15:18:00Z"));
+    const core = boot({ clock });
+    const log = core.log;
+    log.append({ stream: "task:t1", origin: "partner", kind: "task_open", body: { taskId: "t1", title: "核对数据迁移设计", brief: "", place: { kind: "none" }, harness: "codex" } });
+    log.append({ stream: "task:t1", origin: "system", kind: "task_state", body: { taskId: "t1", attention: "blocked", residency: "parked" } });
+    log.append({ stream: "task:t1", origin: "task", kind: "report", body: { taskId: "t1", state: "blocked", summary: "等 CI。", questions: [], evidence: [] } });
+    log.append({ stream: "task:t1", origin: "system", kind: "task_state", body: { taskId: "t1", attention: "dropped", residency: "parked" } });
+    let oh = core.tasks.onHand();
+    // The server still sends the card for 24 h (registry's rule, untouched)...
+    expect(oh.tasks.map((c) => c.taskId)).toContain("t1");
+    expect(oh.tasks.find((c) => c.taskId === "t1")?.truth?.state).toBe("ended");
+    // ...but the one truth puts it in no list and no count.
+    expect(oh.truth!.needsYou).toEqual([]);
+    expect(oh.truth!.working).toEqual([]);
+    expect(oh.truth!.waiting).toEqual([]);
+    expect(oh.truth!.stopped).toEqual([]);
+    expect(oh.truth!.done).toEqual([]);
+    expect(oh.truth!.failed).toEqual([]);
+    expect(oh.counts).toEqual({ needs_you: 0, working: 0, waiting: 0, done_today: 0 });
+    // A day later the server's own old rule leaves it out.
+    clock.advance(25 * 3600_000);
+    oh = core.tasks.onHand();
+    expect(oh.tasks.map((c) => c.taskId)).not.toContain("t1");
   });
 });

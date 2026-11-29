@@ -104,6 +104,21 @@ test("drop marks the task dropped even if the runner no longer knows it; reopen 
   expect(core.tasks.get("t1")).toMatchObject({ attention: "working", residency: "hot" });
 });
 
+test("issue #293: Put down on a task already put down answers so, drops nothing and logs no second state", async () => {
+  const core = boot();
+  let drops = 0;
+  core.setRunner({ drop: async () => void drops++ } as unknown as Runner);
+  openTask(core.log, "t1");
+  core.tasks.setState("t1", "dropped", "parked");
+  const before = core.log.read({ stream: "task:t1", kinds: ["task_state"] }).length;
+  const c = await client(core);
+  c.send({ t: "task_action", taskId: "t1", action: "drop" });
+  const res = await c.until<Extract<ServerFrame, { t: "action_result" }>>((f) => f.t === "action_result" && f.action === "drop");
+  expect(res).toEqual({ t: "action_result", taskId: "t1", action: "drop", ok: true, already: "put_down", message: "It's already put down." });
+  expect(drops).toBe(0);
+  expect(core.log.read({ stream: "task:t1", kinds: ["task_state"] }).length).toBe(before);
+});
+
 test("every task_action is acked with action_result (merge carries its ref; failures carry a message)", async () => {
   const core = boot();
   core.setRunner({

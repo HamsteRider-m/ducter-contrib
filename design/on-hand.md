@@ -145,7 +145,13 @@ row under the head line; the section heads are h2 under the page's h1.
    person never asks the old bare **这个任务停下吗？**; its line is the fact (**它停了 40 分钟，没说在等什么。/
    It stopped 40 minutes ago without saying what it waits for.**) and its row offers **接着做 / 放下**
    (Continue / Put down). A real question names its object; a Keep, a PR, a blind read and a call each
-   name theirs.
+   name theirs. **A task put down is an ending (issue #293; D700), never a rest.** When the person
+   taps **放下 / Put down** (or a successor replaces the task), it leaves Tasks at once: the usual
+   toast's **撤销 / Undo** is the way back, and 做过的事 / Past tasks keeps it, findable, with its own
+   **接着做 / Continue** (D285). Core's one state says `ended` (not a seventh board word); it lands in
+   no section and no count, and its row never offers **接着做 / Continue** or **放下 / Put down**. A
+   second **放下** answers **它已经放下了。 / It's already put down.** The 24-hour snapshot window is
+   unchanged; an open client hides it and ages it out like a finished card.
    **How a stuck task is said** (D467 round 4, D471; core-free, from what the home already knows, in one
    classifier, `onhandfix.go` `stuckFix` and the web's `stuckOf`): couldn't start (D472's line and its
    real fix, one implementation with the task's page, `cant.tsx` / `cant.go`: **拉一份到 {computer} 上**,

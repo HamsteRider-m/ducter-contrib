@@ -115,6 +115,20 @@ func TestTasksBoardAndDecisions(t *testing.T) {
 	}
 }
 
+func TestIssue293EndedAttention(t *testing.T) {
+	for _, a := range []protocol.Attention{protocol.Dropped, protocol.Superseded} {
+		if !Ended(a) {
+			t.Fatalf("%q is not an ending", a)
+		}
+		if Finished(a) {
+			t.Fatalf("%q counted as finished", a)
+		}
+		if LaneOf(a) != LaneHidden {
+			t.Fatalf("%q has a board lane", a)
+		}
+	}
+}
+
 func TestV2SnapshotDecisionsAndWaiters(t *testing.T) {
 	s := New()
 	pd := &protocol.PendingDecision{Decision: protocol.Decision{DecisionID: "d9", TaskID: "t9", Question: "push?", DefaultOption: "go", Reversible: true}, AskedAt: "2026-11-09T00:00:00Z"}

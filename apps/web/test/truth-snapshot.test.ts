@@ -142,8 +142,79 @@ describe("D661: the web reads the snapshot's one truth", () => {
   });
 });
 
-describe("D661 turn 2: a stopped task that needs you", () => {
-  test("stands as a stopped row with its fact, never a bare question", async () => {
+describe("issue #293: a task put down or superseded is an ending", () => {
+  async function endedHome(att: "dropped" | "superseded") {
+    const { A } = await import("../src/app.ts");
+    const o = await import("../src/onhand.tsx");
+    const { Store } = await import("../src/store.ts");
+    A.S = new Store();
+    A.L = strings("zh");
+    A.send = () => {};
+    A.S.welcomed = true;
+    // The issue's card: its last report was blocked, then the person put it down (or a successor took it).
+    const c = card("e1", att, {
+      title: "核对数据迁移设计",
+      updatedAt: iso(-40 * 60_000),
+      lastReport: { taskId: "e1", state: "blocked", summary: "等 CI。", questions: [], evidence: [] },
+      truth: truth("ended"),
+    });
+    A.receive({
+      t: "on_hand",
+      onHand: {
+        tasks: [c],
+        counts: { needs_you: 0, working: 0, waiting: 0, done_today: 0 },
+        waiters: [],
+        groups: [],
+        truth: { needsYou: [], working: [], waiting: [], stopped: [], done: [], failed: [], asOf: 1, at: iso(0) },
+      },
+    } as never);
+    return { A, o, task: A.S.tasks.get("e1")! };
+  }
+
+  test("neither a stop nor a wait: hidden from the board, not counted, no Continue / Put down", async () => {
+    for (const att of ["dropped", "superseded"] as const) {
+      const { A, o, task } = await endedHome(att);
+      const { attention, ended, finished, laneOf, LANE } = await import("../src/store.ts");
+      expect(attention(task)).toBe(att);
+      expect(laneOf(attention(task))).toBe(LANE.hidden);
+      expect(ended(task)).toBe(true);
+      expect(finished(task)).toBe(false);
+      expect(o.stoppedWait(task)).toBe(false);
+      expect(A.S.board().lanes.flat().map((x) => x.id)).not.toContain("e1");
+      expect(o.stateCounts("")).toEqual([0, 0, 0, 0]);
+      A.S.tasks.clear();
+    }
+  });
+
+  test("Remove works if an ended card is ever drawn; it is open / remove, never retry", async () => {
+    const { o, task } = await endedHome("dropped");
+    const { finishedOf } = o;
+    const { finishedMenu } = await import("../src/away.tsx");
+    const f = finishedOf(task);
+    expect(f).toBeTruthy();
+    expect(finishedMenu(f!)).toEqual(["open", "remove"]);
+  });
+
+  test("the answer says already put down, and a real drop still gets its Undo moment", async () => {
+    const { A } = await endedHome("dropped");
+    A.toasts = [];
+    A.receive({ t: "action_result", taskId: "e1", action: "drop", ok: true, already: "put_down", message: "It's already put down." } as never);
+    expect(A.toasts.at(-1)?.text).toBe("它已经放下了。");
+    A.receive({ t: "action_result", taskId: "e1", action: "drop", ok: true } as never);
+    const last = A.toasts.at(-1);
+    expect(last?.text).toBe("已取消「核对数据迁移设计」");
+    expect(last?.action?.label).toBe("撤销");
+  });
+
+  test("an ended card ages out of the stream like a finished one", async () => {
+    const { agedOut } = await import("../src/store.ts");
+    const at = (ms: number) => ({ id: "e1", events: [], card: { ...card("e1", "dropped", { updatedAt: iso(ms), truth: truth("ended") }) } });
+    expect(agedOut(at(-25 * 3600_000) as never)).toBe(true);
+    expect(agedOut(at(-3600_000) as never)).toBe(false);
+  });
+});
+
+describe("D661 turn 2: a stopped task that needs you", () => {  test("stands as a stopped row with its fact, never a bare question", async () => {
     const { A } = await import("../src/app.ts");
     const o = await import("../src/onhand.tsx");
     const { Store, attention } = await import("../src/store.ts");

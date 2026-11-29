@@ -439,8 +439,6 @@ func (a *App) dropItem(c *ui.Context, m *ui.Menu, task *store.Task) {
 	}
 	if m.Item(a.L.T("task.action.drop")).Danger().Chosen() {
 		a.DropTask(task.ID)
-		c.AddToast(ui.Toast{ID: "undo:" + task.ID, Title: a.L.T("undo.dropped", task.Title()), Timeout: UndoWindow,
-			Action: a.L.T("undo.action"), OnAction: a.UndoDrop})
 	}
 }
 

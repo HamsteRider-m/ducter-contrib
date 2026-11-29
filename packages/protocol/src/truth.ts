@@ -7,8 +7,12 @@
 // The six words are the board's, not a second model beside attention: core's truth.ts reads the
 // task's own facts, the subject card (D653), a Bridge wait (D656), a Keep's item and the waiters, and
 // every surface reads the one result (`OnHandTruth`, and each card's `truth`).
+//
+// `ended` is not a seventh board word: it is the fact that there is no board row. A task the
+// person put down (`dropped`) or one a successor replaced (`superseded`) has ended; it is never a
+// rest, never asks, waits or counts, and `onHandTruth` leaves it out of all six lists (issue #293).
 
-export type TruthState = "working" | "needs_you" | "waiting" | "stopped" | "done" | "failed";
+export type TruthState = "working" | "needs_you" | "waiting" | "stopped" | "done" | "failed" | "ended";
 
 /**
  * Why a task needs the person, so its row can say what happened and what the choice is:

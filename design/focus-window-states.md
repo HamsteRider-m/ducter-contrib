@@ -56,11 +56,20 @@ in core from facts and read by every surface; a client never sets one.
 | waiting | a named thing that comes back by itself (CI, a timer, a computer, another agent's answer), with its name; a read that fails is blind, and after 30 minutes becomes needs_you with its fix |
 | stopped | nothing is running, nothing waits, nothing asked (D467's 停下了); after 30 minutes it is needs_you |
 | done, failed | as attention says |
+| ended (not a board word) | the person put it down (`dropped`) or a successor replaced it (`superseded`); never a rest, never in a list or a count, off Tasks at once |
 
 A task told to wait for the person stays needs_you until the answer is delivered to that task; a turn
 that ends leaves working at once; a resume with no delivery cannot move it, whatever the partner says.
 `OnHandTruth` (the snapshot's `truth`) carries the six lists; a Keep's held item, a paused routine, a
 partner's own ask, a live call and a task-less wait are items in the same lists.
+
+**Put down and superseded are endings, not rests (issue #293; D700).** `truthOf` answers
+`ended` for attention `dropped` or `superseded` before it reads a question, a waiter or a stop; an
+ending is the newest fact. `onHandTruth` leaves an ended card out of all six lists and every count
+(its card still carries `truth: ended`), and both clients map it to the hidden lane — so Continue /
+Put down are never offered for it. It leaves Tasks at once with the usual Undo moment and stays
+findable in Past tasks. The home's 24-hour snapshot window is unchanged, so an open client ages an
+ended card out like a finished one and can remove it if a surface ever draws it.
 
 **Stall rule (D473):** a turn that ends with no report gets one nudge; a second miss sets the
 window to `needs-you` and C hands it to M with a typed `mend` (rethink). M climbs the read ladder

@@ -271,6 +271,14 @@ func (t *Task) Title() string {
 // already moved past the card; the old lookup is the fallback for a home without it.
 func (t *Task) Attention() protocol.Attention {
 	if t.Card != nil && t.Card.Truth != nil && (t.State == nil || t.State.Attention == t.Card.Attention) {
+		// Issue #293: an ending is off the board, not a stop. Keep the card's own ending word for
+		// anything that opens it (dropped or superseded); both lanes are hidden.
+		if t.Card.Truth.State == protocol.TruthEnded {
+			if t.Card.Attention == protocol.Superseded {
+				return protocol.Superseded
+			}
+			return protocol.Dropped
+		}
 		// D661 turn 2: a stopped task that now needs the person stands where its row can offer
 		// Continue / Put down, never as a bare question card.
 		if t.Card.Truth.State == protocol.TruthNeedsYou && t.Card.Truth.Needs == "stopped" {
@@ -289,7 +297,7 @@ func (t *Task) Attention() protocol.Attention {
 	return protocol.Queued
 }
 
-// attentionOfTruth maps the six words of core's one state to the attention a lane draws.
+// attentionOfTruth maps core's one state to the attention a lane draws; ended is not a board word.
 func attentionOfTruth(s protocol.TruthState) (protocol.Attention, bool) {
 	switch s {
 	case protocol.TruthNeedsYou:
@@ -302,6 +310,8 @@ func attentionOfTruth(s protocol.TruthState) (protocol.Attention, bool) {
 		return protocol.Done, true
 	case protocol.TruthFailed:
 		return protocol.Failed, true
+	case protocol.TruthEnded:
+		return protocol.Dropped, true
 	}
 	return "", false
 }
@@ -2369,7 +2379,7 @@ func (s *Store) Board() Board {
 		}
 	}
 	stale := func(t *Task) bool {
-		if s.OnHand == nil || !Finished(t.Attention()) {
+		if s.OnHand == nil || (!Finished(t.Attention()) && !Ended(t.Attention())) {
 			return false
 		}
 		at := t.FinishedAt()
@@ -2403,8 +2413,15 @@ func (s *Store) Board() Board {
 }
 
 // Finished is a task that came back: done, done but not merged, or didn't work out (On hand's 今天做完).
+// An ending is not finished; see Ended (issue #293): it is hidden, and ages out / can be removed.
 func Finished(a protocol.Attention) bool {
 	return a == protocol.Done || a == protocol.DoneClaimed || a == protocol.Failed
+}
+
+// Ended is issue #293: put down or superseded is an ending, not a rest. It is off the board
+// (its lane is hidden) and is never offered Continue / Put down; it stays in Past tasks.
+func Ended(a protocol.Attention) bool {
+	return a == protocol.Dropped || a == protocol.Superseded
 }
 
 func (t *Task) firstSeq() int64 {

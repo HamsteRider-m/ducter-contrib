@@ -1247,6 +1247,8 @@ type TaskCard struct {
 
 // TruthState is the six words of the board's one state (D661,
 // research/245 §3.3): working, needs_you, waiting, stopped, done, failed.
+// Ended is not a board word: a task the person put down or one a successor
+// replaced has ended, and core leaves it out of all six lists (issue #293).
 type TruthState string
 
 const (
@@ -1256,6 +1258,7 @@ const (
 	TruthStopped  TruthState = "stopped"
 	TruthDone     TruthState = "done"
 	TruthFailed   TruthState = "failed"
+	TruthEnded    TruthState = "ended"
 )
 
 // TruthWait is the named thing a waiting task waits on; Blind means no
@@ -3419,6 +3422,9 @@ type ServerFrame struct {
 	Action string `json:"action,omitempty"`
 	OK     bool   `json:"ok,omitempty"`
 	Ref    string `json:"ref,omitempty"` // merge commit or PR URL
+	// action_result: the action was a no-op because the task had already ended
+	// (`put_down`; issue #293).
+	Already string `json:"already,omitempty"`
 	// action_result of an undo (D142): the folder changed after the task
 	// finished; these would be lost.
 	Confirm *UndoConfirm `json:"confirm,omitempty"`

@@ -47,20 +47,23 @@ func finishedMenu(f finishedCard) []string {
 	return []string{"remove"}
 }
 
-// finishedOf is a finished task as a card that can leave On hand, or nil.
+// finishedOf is a finished task as a card that can leave On hand, or nil. An ended task (issue
+// #293: put down or superseded) can leave too if a surface ever draws it: open / remove only.
 func finishedOf(task *store.Task) *finishedCard {
 	att := task.Attention()
-	if !store.Finished(att) {
+	if !store.Finished(att) && !store.Ended(att) {
 		return nil
 	}
 	f := &finishedCard{name: shortTitle(task.Title()), taskIDs: []string{task.ID}, openID: task.ID}
 	if att == protocol.Failed {
 		f.failedIDs = []string{task.ID}
 	}
-	if p := task.Place(); att != protocol.Failed && p.Kind == "repo" && task.CanIntegrate() && integrated(task) == "" && !hasPR(task) && task.Acting == "" {
-		f.integrate, f.base = true, p.BaseBranch
-		if f.base == "" {
-			f.base = "main"
+	if !store.Ended(att) {
+		if p := task.Place(); att != protocol.Failed && p.Kind == "repo" && task.CanIntegrate() && integrated(task) == "" && !hasPR(task) && task.Acting == "" {
+			f.integrate, f.base = true, p.BaseBranch
+			if f.base == "" {
+				f.base = "main"
+			}
 		}
 	}
 	f.ends = endable(task)
