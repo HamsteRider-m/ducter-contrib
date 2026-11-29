@@ -101,6 +101,31 @@ test("free time: weekdays 09–18, across both accounts, never over a meeting, f
   expect(r.slots.some((s) => s.start.startsWith("2026-11-21"))).toBe(false); // Saturday out of range
 });
 
+test("free time: one late meeting leaves the morning, midday and afternoon open", async () => {
+  const dir2 = mkdtempSync(join(tmpdir(), "ducter-cal-"));
+  try {
+    const one = fakeCalendarStore({
+      calendars: {
+        [HOME]: [{ id: HOME, summary: HOME, primary: true, accessRole: "owner", selected: true, timeZone: "Asia/Tokyo" }],
+      },
+      events: {
+        [`${HOME}|primary`]: [
+          { id: "late", iCalUID: "late@google.com", status: "confirmed", summary: "Late meeting", start: { dateTime: "2026-11-19T16:00:00+09:00", timeZone: "Asia/Tokyo" }, end: { dateTime: "2026-11-19T17:00:00+09:00", timeZone: "Asia/Tokyo" } },
+        ],
+      },
+    }, { accounts: [HOME] });
+    const cal2 = createCalendar({ dataDir: dir2, connections: one.store, zone: () => ZONE, now: () => NOW, log: one.log as never });
+    try {
+      const r = await cal2.free({ minutes: 60, from: "2026-11-19", to: "2026-11-19" });
+      expect(r.slots.map((s) => s.start.slice(11, 16))).toEqual(["09:00", "12:00", "15:00"]);
+    } finally {
+      cal2.stop();
+    }
+  } finally {
+    rmSync(dir2, { recursive: true, force: true });
+  }
+});
+
 test("propose create: lands in the account the guests share, notifies them, says the clash, stages one write", async () => {
   await cal.glance("2026-11-18", "2026-11-18");
   const r = await cal.propose({ change: "create", title: "和 Lina 对一下 HawDB", start: "2026-11-18T11:00", minutes: 30, attendees: ["lina@nowledge-labs.ai"], theirZone: "America/Los_Angeles", theirName: "Lina" }, "d_1");
