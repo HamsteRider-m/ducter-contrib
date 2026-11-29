@@ -105,3 +105,19 @@ func TestMemNoStuckCodeBehindDetails(t *testing.T) {
 		}
 	}
 }
+
+func TestMemWhereServerPrecedence(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		L := i18n.New(lang)
+		app, _ := memApp(t, lang, "on")
+		b := &protocol.BridgeView{State: "local_mem", Identity: "ducter", Home: "hel", Where: "server", Server: &protocol.MemServer{Host: "nmem.example", Page: "https://nmem.example/app"}}
+		app.S.Bridge = b
+		if got, want := app.memWhere(b), L.T("mem.app.kept.server"); got != want {
+			t.Fatalf("%s: memWhere = %q, want %q", lang, got, want)
+		}
+		// D691: a server of the person's own opens its own page, never the home's app.
+		if got, ok := app.memOpenLabel(b); !ok || got != L.T("mem.all.open") {
+			t.Fatalf("%s: memOpenLabel = (%q, %v), want (%q, true)", lang, got, ok, L.T("mem.all.open"))
+		}
+	}
+}

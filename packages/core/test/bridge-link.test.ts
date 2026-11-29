@@ -7,7 +7,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ServerFrame } from "@ducter/protocol";
-import { BRIDGE_CONNECTION_FILE, createBridgeLink, whereCard, errorCodeIn, httpStatusIn, nmemCall, parseNmemVersion, pipxCmd, personalSpace, refusalOf, REFUSALS, versionConnects, type MemExec, type NmemCall } from "../src/bridge-link.ts";
+import { BRIDGE_CONNECTION_FILE, createBridgeLink, whereCard, whereOf, errorCodeIn, httpStatusIn, nmemCall, parseNmemVersion, pipxCmd, personalSpace, refusalOf, REFUSALS, versionConnects, type MemExec, type NmemCall } from "../src/bridge-link.ts";
 import { connectLinkOk, installPlan, type MemSys } from "../src/mem-cli.ts";
 import { startCore } from "../src/core.ts";
 import { tempDir } from "./helpers.ts";
@@ -61,11 +61,21 @@ describe("pieces", () => {
     expect(versionConnects(undefined)).toBe(false);
   });
   test("the one personal place, or none (none listed, or two: never a guess)", () => {
-    const c = (kind: string, id: string) => ({ id, label: kind === "personal" ? "Only me" : id, kind, write_default: false });
+    const c = (kind: string, id: string, write_default = false) => ({ id, label: kind === "personal" ? "Only me" : id, kind, write_default });
     expect(personalSpace({ candidates: [c("team", "t"), c("personal", "p")] })).toEqual({ id: "p", label: "Only me" });
     expect(personalSpace({ candidates: [c("team", "t")] })).toBeUndefined();
     expect(personalSpace({ candidates: [c("personal", "p"), c("personal", "q")] })).toBeUndefined();
+    expect(personalSpace({ candidates: [c("personal", "p", true), c("personal", "q", false)] })).toEqual({ id: "p", label: "Only me" });
+    expect(personalSpace({ candidates: [c("personal", "p", true), c("personal", "q", true)] })).toBeUndefined();
     expect(personalSpace({ state: "enable_needed" })).toBeUndefined();
+  });
+  test("#277: whereOf distinguishes self-hosted remote server from local app on this computer", () => {
+    expect(whereOf("cloud")).toBe("cloud");
+    expect(whereOf("cloud", { mode: "remote", apiUrl: "https://cloud.nowledge.co" })).toBe("cloud");
+    expect(whereOf("local")).toBe("local");
+    expect(whereOf("local", { mode: "local", apiUrl: "http://127.0.0.1:14242" })).toBe("local");
+    expect(whereOf("local", { mode: "remote", apiUrl: "https://nmem.example/remote-api" })).toBe("server");
+    expect(whereOf("local", { mode: "remote" })).toBe("server");
   });
   test("the policy_invalid family has one line, by exact code or a suffix", () => {
     expect(refusalOf("cloud_bridge_setup_policy_invalid")).toBe("policy_invalid");
@@ -421,6 +431,16 @@ describe("the link over a fake nmem", () => {
     await r.link.connect();
     expect((await r.link.view())?.state).toBe("connected");
     expect(r.calls().find((c) => !c.includes("--help") && c.includes("connections") && c.includes("connect"))).toContain("--space-id");
+  });
+
+  test("#277: self-hosted remote mode (mode=remote, backend=local) reports where=server and never blames this computer as local_mem", async () => {
+    const r = rig({
+      NMEM_FAKE_BACKEND: "local",
+      NMEM_FAKE_MODE: "remote",
+      NMEM_FAKE_API_URL: "https://nmem.example/remote-api",
+      NMEM_FAKE_SPACES: "two",
+    });
+    expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "server", server: { host: "nmem.example", page: "https://nmem.example/app" } });
   });
 });
 

@@ -370,7 +370,12 @@ export function personalSpace(setup: any, local = false): { id: string; label: s
  * (mem-glance.test.ts): the cloud, this computer, or their own server. #277: real detection reads
  * the whole status (`whereFrom`): a self-hosted remote answers backend "local" and is still remote.
  */
-export const whereOf = (backend: string): "cloud" | "local" | "server" => (backend === "cloud" ? "cloud" : backend === "local" ? "local" : "server");
+/** Where Mem lives from its backend alone, or (#277, PR #281) with what `nmem status` also says: then
+ * mode + api_url decide as in whereFrom, so a self-hosted remote is never "local". */
+export const whereOf = (backend: string, info?: { mode?: string; apiUrl?: string }): "cloud" | "local" | "server" =>
+  info && (info.mode || info.apiUrl)
+    ? whereFrom({ backend, mode: info.mode, api_url: info.apiUrl })
+    : backend === "cloud" ? "cloud" : backend === "local" ? "local" : "server";
 
 /** The host of an api_url, lowercased and without IPv6 brackets; undefined when it isn't a URL. */
 function hostIn(apiUrl: unknown): string | undefined {
