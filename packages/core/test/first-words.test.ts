@@ -12,7 +12,10 @@ import { tempDir } from "./helpers.ts";
 const NOW = new Date("2026-11-17T12:30:00Z"); // 20:30 in Shanghai
 const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
 
-function scratch() {
+// The core reads sessions against the real clock (a 14-day window), so its test anchors the
+// fixture to now; the pure readers take NOW. A fixed date aged ~/notes out on 2026-11-29.
+function scratch(anchor: Date = NOW) {
+  const ago = (h: number) => new Date(anchor.getTime() - h * 3_600_000);
   const t = tempDir();
   const home = join(t.dir, "home");
   const data = join(home, ".ducter");
@@ -77,7 +80,7 @@ test("nothing found, and nothing to think with yet: a warm hello, everyday thing
 });
 
 test("the home says them once, in the Log, to an app's first hello; 别再看了 stops the looking", async () => {
-  const { t, home, data } = scratch();
+  const { t, home, data } = scratch(new Date());
   const core = startCore({ dataDir: data, port: 0, batchMs: 5, firstWords: { home, env: {} }, deviceProbes: { cua: async () => null, harnesses: async () => [], kind: async () => "laptop" } });
   core.setPartner({ onTrigger: () => {} });
   try {
