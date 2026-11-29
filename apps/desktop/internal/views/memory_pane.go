@@ -555,10 +555,10 @@ func (a *App) memWhere(b *protocol.BridgeView) string {
 		switch {
 		case b.Where == "cloud":
 			return a.L.T("mem.app.kept.cloud")
-		case b.Where == "local" || b.State == "local_mem":
-			return a.L.T("mem.app.kept.local", home)
 		case b.Where == "server":
 			return a.L.T("mem.app.kept.server")
+		case b.Where == "local" || b.State == "local_mem":
+			return a.L.T("mem.app.kept.local", home)
 		}
 	}
 	if home != "" {
@@ -581,10 +581,10 @@ func (a *App) memOpenLabel(b *protocol.BridgeView) (string, bool) {
 	switch {
 	case b.Where == "cloud":
 		return a.L.T("mem.all.open"), true
-	case b.Where == "local" || b.State == "local_mem":
-		return a.L.T("mem.all.open"), true
 	case b.Where == "server":
 		return a.L.T("mem.all.open.server", a.memHome()), true
+	case b.Where == "local" || b.State == "local_mem":
+		return a.L.T("mem.all.open"), true
 	}
 	return "", false
 }
