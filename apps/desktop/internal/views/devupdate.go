@@ -505,6 +505,56 @@ func (a *App) disconnectConfirm(c *ui.Context, id, name, means string) {
 	})
 }
 
+// The one line to run when a computer can't be updated from here (D690, #280): its platform's
+// Ducter installer, or the checkout's own update. Copyable, under the row's why.
+const (
+	updateLineSh  = "curl -fsSL https://ducter.ai/install.sh | sh"
+	updateLinePs1 = `powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"`
+	updateLineGit = "git pull"
+)
+
+// winPlatform: a computer whose platform the home calls win32-… (D684).
+func winPlatform(p string) bool { return strings.HasPrefix(strings.ToLower(p), "win") }
+
+// updateCannot is why a computer that is behind can't be updated from here, in one sentence.
+func (a *App) updateCannot(dv *protocol.DeviceView) string {
+	u := dv.Update
+	switch u.How {
+	case "app":
+		return a.L.T("devup.how.app", a.deviceNameIn(dv))
+	case "manual":
+		return a.L.T("devup.how.manual", a.deviceNameIn(dv))
+	case "source":
+		// D690 (#280): a Windows worker from before this release reports source although it is a
+		// compiled zip install; the installer line updates it and self-update works from then on.
+		if winPlatform(dv.Platform) {
+			return a.L.T("devup.how.manual", a.deviceNameIn(dv))
+		}
+		return a.L.T("devup.how.source")
+	}
+	return a.L.T("devup.how.away", a.deviceNameIn(dv))
+}
+
+// updateLine is the one line to run on that computer to update it by hand ("" when none helps).
+func (a *App) updateLine(dv *protocol.DeviceView) string {
+	u := dv.Update
+	switch u.How {
+	case "manual":
+		if winPlatform(dv.Platform) {
+			return updateLinePs1
+		}
+		return updateLineSh
+	case "source":
+		if winPlatform(dv.Platform) {
+			return updateLinePs1
+		}
+		return updateLineGit
+	case "app":
+		return updateLineSh
+	}
+	return ""
+}
+
 // updateSection is Settings' list of every computer's Ducter version
 // (D148 (9)): a self-contained group, so the Settings page can place it.
 // It shows only when the server says versions. Built from shared pieces
@@ -533,7 +583,7 @@ func (a *App) updateSection(c *ui.Context) {
 			// D556: 检查更新 sits in this last row beside the switch, both about getting the new
 			// version, so every version above ends on the card's one right edge.
 			check := a.versionsCheck(c, home)
-			a.explainedRow(c, "autoupdate", a.L.T("settings.versions.night"), keepClauses(a.nightNote()), a.L.T("settings.versions.night.how"), func() {
+			a.explainedRow(c, "autoupdate", a.L.T("settings.versions.night"), keepClauses(a.nightNote(shown)), a.L.T("settings.versions.night.how"), func() {
 				if check != nil {
 					check()
 				}
@@ -602,12 +652,23 @@ func (a *App) versionRow(c *ui.Context, dv *protocol.DeviceView, home bool) {
 	if home && a.S.Settings == nil {
 		action = a.versionsCheck(c, dv)
 	}
-	// This Mac's row, home or worker, is itself the way to update it (D187).
-	act := behind(dv) && (u.How == "self" && dv.State == protocol.DeviceAwake || u.How == "app" && a.appOnThisMac(dv))
+	// This Mac's row, home or worker, is itself the way to update it (D187); a remote Mac app
+	// that can ask its app updates from here too (D690, #280: it was a dead end in Settings).
+	act := behind(dv) && (u.How == "self" && dv.State == protocol.DeviceAwake || u.How == "app" && (a.appOnThisMac(dv) || u.FromHere && dv.State == protocol.DeviceAwake))
 	retry := failed && open && u.Available && u.How == "self" && dv.State == protocol.DeviceAwake
+	// A computer that is behind and can't be updated from here says why, and the one line to run
+	// on it (D690, #280): never a dead end that reads as if nothing were owed.
+	cant := behind(dv) && !act
 	var below func()
-	if act || failed && open {
+	if act || failed && open || cant {
 		below = func() {
+			if cant {
+				a.note(c, a.updateCannot(dv))
+				if line := a.updateLine(dv); line != "" {
+					a.lendCopy(c, "ver:"+dv.ID+":line", line, "line")
+				}
+				return
+			}
 			if failed && open {
 				a.reasonLine(c, a.updateReason(u.Reason))
 				if u.Detail != "" {
@@ -690,10 +751,28 @@ func (a *App) notesIf(ok bool, u *protocol.DeviceUpdate) []string {
 }
 
 // nightNote: when the computers update by themselves, in the person's own quiet hours when they
-// set some (D399: never "3 to 5 am if none are set" to someone who set 23:00 to 08:00).
-func (a *App) nightNote() string {
-	if st := a.S.Settings; st != nil && st.Quiet != nil && st.Quiet.Start != "" {
-		return a.L.T("settings.versions.night.quiet", st.Quiet.Start, st.Quiet.End)
+// set some (D399: never "3 to 5 am if none are set" to someone who set 23:00 to 08:00). D690
+// (#280): the night's plan covers only the computers that update themselves (how "self"); the
+// switch says which ones it covers, so it never reads as "everything".
+func (a *App) nightNote(shown []*protocol.DeviceView) string {
+	var covered, others []string
+	for _, dv := range shown {
+		if dv.Update != nil && dv.Update.How == "self" {
+			covered = append(covered, dv.Name)
+		} else {
+			others = append(others, dv.Name)
+		}
 	}
-	return a.L.T("settings.versions.night.note")
+	if len(covered) == 0 {
+		return a.L.T("settings.versions.night.none")
+	}
+	named := a.listWords(covered)
+	var tail string
+	if len(others) > 0 {
+		tail = a.L.T("settings.versions.night.others", a.listWords(others))
+	}
+	if st := a.S.Settings; st != nil && st.Quiet != nil && st.Quiet.Start != "" {
+		return a.L.T("settings.versions.night.quiet", st.Quiet.Start, st.Quiet.End, named) + tail
+	}
+	return a.L.T("settings.versions.night.note", named) + tail
 }

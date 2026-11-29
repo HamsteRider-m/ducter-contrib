@@ -28,7 +28,7 @@ import { turnOnPush } from "./views.tsx";
 import { liveSize } from "./live.tsx";
 import { Mark, UpdateAllCard } from "./updateall.tsx";
 import { Qr } from "./phone.tsx";
-import { AddDeviceRow, LendSheet } from "./lend.tsx";
+import { AddDeviceRow, CopyLine, LendSheet } from "./lend.tsx";
 import { AgentRow, SetupAnswer, canSignOut } from "./agent-setup.tsx";
 import { MemOnDevice } from "./worker-mem.tsx";
 import { MemAction } from "./mem-plugin.tsx";
@@ -39,6 +39,22 @@ import { Said } from "./set-grid.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const art = (n: string) => `app/art/${n}.webp`;
+
+// D690 (#280): the one line to run on a computer whose Ducter can't be updated from here: its
+// platform's installer, or the checkout's own update. A Windows worker from before this release
+// reports source although it is a compiled zip install, so it gets the installer, and self-update
+// works from then on.
+const updateLineSh = "curl -fsSL https://ducter.ai/install.sh | sh";
+const updateLinePs1 = `powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"`;
+const isWin = (dv: DeviceView) => /^win/i.test(dv.platform ?? "");
+export function updateLine(dv: DeviceView): string {
+  const u = dv.update;
+  if (!u) return "";
+  if (u.how === "manual" || (u.how === "source" && isWin(dv))) return isWin(dv) ? updateLinePs1 : updateLineSh;
+  if (u.how === "source") return "git pull";
+  if (u.how === "app") return updateLineSh;
+  return "";
+}
 
 // D155: one computer, one card. The command line (and the app window on a computer that does
 // tasks) folds into its computer's card; alone, it stands as its computer, never "CLI on …".
@@ -184,7 +200,15 @@ export function DevicesSection({ open, setOpen }: { open: string | null; setOpen
       <div class="set-card">
         <Versions />
         {/* D365: what the night's updates do is the switch's own line, as on the Mac, not a stray note under the card. */}
-        {A.settings && <Toggle label={t("settings.versions.night")} help={A.settings.quiet?.start ? t("settings.versions.night.quiet", A.settings.quiet.start, A.settings.quiet.end) : t("settings.versions.night.note")} how={t("settings.versions.night.how")} checked={!!A.settings.autoUpdate} onChange={(v) => A.setSettings({ autoUpdate: v })} />}
+        {A.settings && (
+          <Toggle
+            label={t("settings.versions.night")}
+            help={nightHelp(list, A.settings)}
+            how={t("settings.versions.night.how")}
+            checked={!!A.settings.autoUpdate}
+            onChange={(v) => A.setSettings({ autoUpdate: v })}
+          />
+        )}
       </div>
     </section>
   );
@@ -195,6 +219,20 @@ function upToDate(u: DeviceUpdate): string {
   if (!u.checkedAt) return t("devup.current");
   const age = Date.now() - Date.parse(u.checkedAt);
   return age < 2 * 60_000 ? t("settings.versions.current.now") : t("settings.versions.current", ago(A.L, u.checkedAt));
+}
+
+/**
+ * D690 (#280): the night's plan covers only the computers that update themselves (how "self");
+ * the switch says which ones, so it never reads as "everything". An app, a source checkout or an
+ * old one is named apart, and its row says how it updates.
+ */
+export function nightHelp(devices: DeviceView[], s: NonNullable<typeof A.settings>): string {
+  const said = (xs: string[]) => xs.join(t("acct.sep"));
+  const covered = devices.filter((d) => d.update?.how === "self").map((d) => d.name);
+  if (!covered.length) return t("settings.versions.night.none");
+  const others = devices.filter((d) => d.update && d.update.how !== "self").map((d) => d.name);
+  const tail = others.length ? t("settings.versions.night.others", said(others)) : "";
+  return (s.quiet?.start ? t("settings.versions.night.quiet", s.quiet.start, s.quiet.end, said(covered)) : t("settings.versions.night.note", said(covered))) + tail;
 }
 
 /**
@@ -920,7 +958,13 @@ function DucterLine({ dv }: { dv: DeviceView }) {
       {behind(u) && u.how === "self" && u.notesBy?.[A.L.lang]?.map((n) => <div class="small sub">{n}</div>)}
       {behind(u) && u.latest && <NotesLink version={u.latest} />}
       {offer && !failed && here && u.how === "app" && dv.state === "awake" && <div class="small sub">{t("devup.how.app.here", dv.name)}</div>}
-      {offer && !here && <div class="small sub">{u.how === "app" ? t("devup.how.app", dv.name) : u.how === "manual" ? t("devup.how.manual", dv.name) : t("devup.how.source")}</div>}
+      {offer && !here && (
+        <>
+          <div class="small sub">{u.how === "app" ? t("devup.how.app", dv.name) : u.how === "manual" || (u.how === "source" && isWin(dv)) ? t("devup.how.manual", dv.name) : t("devup.how.source")}</div>
+          {/* D690 (#280): never a dead end: the one line to run on that computer, with Copy. */}
+          {updateLine(dv) && <CopyLine text={updateLine(dv)} kind="line" />}
+        </>
+      )}
       {offer && here && dv.state !== "awake" && <div class="small sub">{t("devup.how.away", dv.name)}</div>}
       {answer && <div class="small warn">{t(answer === "name_taken" ? "device.rename.name_taken" : `devup.why.${answer}`)}</div>}
     </div>

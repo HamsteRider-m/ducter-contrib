@@ -1,10 +1,13 @@
 // Updating Ducter in place (D148, design/system.md "Updating in place"). One code path for the
 // home, a worker and `ducter update`:
 //
-//   stage:   download ducter-<v>-linux-<arch>.tar.gz + SHA256SUMS.txt from the official release
-//            (HTTPS, GitHub's hosts only) → the SHA-256 must match → unpack → self-check the new
-//            binary (--version names <v>; doctor --json prints its checks)
-//   swap:    keep the running binary as ducter.prev beside it, move the new one in by rename
+//   stage:   download ducter-<v>-linux-<arch>.tar.gz (or, on Windows, ducter-<v>-windows-x64.zip)
+//            + SHA256SUMS.txt from the official release (HTTPS, GitHub's hosts only) → the SHA-256
+//            must match → unpack → self-check the new binary (--version names <v>; doctor --json
+//            prints its checks)
+//   swap:    keep the running binary as ducter.prev beside it, move the new one in by rename. On
+//            Windows a running .exe is locked against write and delete but not against a rename:
+//            the old one is renamed aside (ducter.prev.exe) and the new one lands (D690).
 //   finish:  (a helper outside the service, so a restart doesn't kill it) restart the service,
 //            wait ≤ 3 min for the new one to be healthy, else put ducter.prev back and restart
 //            again; write updates/result.json. The restarted Ducter is already up by then, so
@@ -12,7 +15,8 @@
 //            version it runs (judgeResult): never "didn't update" while it runs the target.
 //
 // Every side effect goes through UpdateSys, so tests drive it with fakes (no network, no
-// systemctl). A Linux end-to-end needs a real systemd box.
+// systemctl). A Linux end-to-end needs a real systemd box; a Windows one, a real Scheduled Task
+// or Run-key worker (design/windows-worker.md).
 import { accessSync, chmodSync, constants, copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -27,6 +31,18 @@ export const UNIT = "ducter.service";
 export const HEALTH_WAIT_MS = 180_000;
 /** Free space wanted in the staging folder: three times the download, and never under 300 MB. */
 export const MIN_FREE_BYTES = 300 * 1024 * 1024;
+/**
+ * D690 (#280): the exit code a Windows worker leaves after its swap. The Scheduled Task's
+ * RestartOnFailure and the Run key's --keep parent both start the new binary after a non-zero
+ * exit; the helper starts it at once when it can. Distinct from EXIT_REFUSED (3), which the
+ * supervisors turn into 0.
+ */
+export const EXIT_UPDATE = 75;
+
+/** D684: what keeps a Windows worker up: the Scheduled Task, and the per-user Run key that stands in for it. */
+export const WIN_TASK_NAME = "Ducter\\Worker";
+export const WIN_RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+export const WIN_RUN_VALUE = "DucterWorker";
 
 export interface RunResult {
   code: number;
@@ -91,16 +107,20 @@ export const realSys: UpdateSys = {
   now: () => Date.now(),
 };
 
-/** How this ducter is updated (D148 (2)). */
+/** How this ducter is updated (D148 (2); D690: a compiled Windows binary too, #280). */
 export function updateHow(o: { compiled: boolean; platform: string; execPath: string }): UpdateHow {
   if (!o.compiled) return "source";
   if (o.platform === "darwin") return /\.app\/Contents\//.test(o.execPath) ? "app" : "source";
-  return o.platform === "linux" ? "self" : "source";
+  return o.platform === "linux" || o.platform === "win32" ? "self" : "source";
 }
 
 export const linuxArch = (arch: string) => (arch === "arm64" || arch === "aarch64" ? "arm64" : "x64");
-/** The release's file for this machine. Must match .github/workflows/release.yml (install-sh.test.ts). */
-export const assetName = (version: string, arch: string) => `ducter-${version}-linux-${linuxArch(arch)}.tar.gz`;
+/**
+ * The release's file for this machine. Must match .github/workflows/release.yml (install-sh.test.ts).
+ * D690: Windows is the zip release.yml packs (x64 only: Ducter ships no Windows arm64 build).
+ */
+export const assetName = (version: string, arch: string, platform = "linux") =>
+  platform === "win32" ? `ducter-${version}-windows-x64.zip` : `ducter-${version}-linux-${linuxArch(arch)}.tar.gz`;
 export const downloadBase = (version: string) => `https://github.com/${REPO}/releases/download/v${version}`;
 
 /**
@@ -142,6 +162,8 @@ export interface StageInput {
   current: string;
   to: string;
   arch: string;
+  /** Which release file and unpacker: linux (default), win32. D690. */
+  platform?: string;
   /** An explicit version (--to): going back is allowed. */
   explicit?: boolean;
   /** Tests and a local mirror: where the release's files are (http://127.0.0.1 only). */
@@ -182,7 +204,8 @@ export async function stage(sys: UpdateSys, i: StageInput): Promise<{ ok: true; 
   if (free !== undefined && free < MIN_FREE_BYTES) return bail(fail("disk", `${Math.round(free / 1e6)} MB free`));
 
   i.onPhase?.("downloading", 0);
-  const name = assetName(i.to, i.arch);
+  const platform = i.platform ?? process.platform;
+  const name = assetName(i.to, i.arch, platform);
   const local = i.base ?? mirrorBase(process.env, i.to);
   const base = (local ?? downloadBase(i.to)).replace(/\/+$/, "");
   let want: string | undefined;
@@ -224,9 +247,14 @@ export async function stage(sys: UpdateSys, i: StageInput): Promise<{ ok: true; 
 
   const unpacked = join(dir, "unpacked");
   mkdirSync(unpacked, { recursive: true });
-  const tar = await sys.run(["tar", "-xzf", tarball, "-C", unpacked], { timeoutMs: 120_000 });
-  if (tar.code !== 0) return bail(fail("selfcheck", `tar: ${tar.out.split("\n")[0]}`));
-  const binary = findBinary(unpacked);
+  // D690 (#280): Windows' release is a zip; PowerShell 5.1 ships with it (Expand-Archive), and a
+  // path is single-quoted so `$` and spaces in a data folder stay literal.
+  const tar =
+    platform === "win32"
+      ? await sys.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", `Expand-Archive -LiteralPath '${psQuote(tarball)}' -DestinationPath '${psQuote(unpacked)}' -Force`], { timeoutMs: 120_000 })
+      : await sys.run(["tar", "-xzf", tarball, "-C", unpacked], { timeoutMs: 120_000 });
+  if (tar.code !== 0) return bail(fail("selfcheck", `${platform === "win32" ? "Expand-Archive" : "tar"}: ${tar.out.split("\n")[0]}`));
+  const binary = findBinary(unpacked, platform);
   if (!binary) return bail(fail("selfcheck", "the download has no ducter in it"));
   try {
     chmodSync(binary, 0o755);
@@ -247,52 +275,107 @@ export async function stage(sys: UpdateSys, i: StageInput): Promise<{ ok: true; 
   return { ok: true, binary, dir };
 }
 
-function findBinary(root: string): string | undefined {
-  const direct = join(root, "ducter");
+/** A path inside a PowerShell single-quoted string: only `'` needs doubling. */
+const psQuote = (s: string) => s.replace(/'/g, "''");
+
+function findBinary(root: string, platform = "linux"): string | undefined {
+  const name = platform === "win32" ? "ducter.exe" : "ducter";
+  const direct = join(root, name);
   if (existsSync(direct)) return direct;
-  for (const e of readdirSync(root, { withFileTypes: true })) if (e.isDirectory() && existsSync(join(root, e.name, "ducter"))) return join(root, e.name, "ducter");
+  for (const e of readdirSync(root, { withFileTypes: true })) if (e.isDirectory() && existsSync(join(root, e.name, name))) return join(root, e.name, name);
+}
+
+/** What swapIn and rollBack touch on disk: the real fs, or a fake that stands in for Windows' locks (tests). */
+export interface SwapFs {
+  realpathSync(p: string): string;
+  accessSync(p: string, mode?: number): void;
+  copyFileSync(src: string, dst: string): void;
+  chmodSync(p: string, mode: number): void;
+  rmSync(p: string, o?: { force?: boolean; recursive?: boolean }): void;
+  linkSync(a: string, b: string): void;
+  renameSync(a: string, b: string): void;
+  existsSync(p: string): boolean;
+}
+
+export const realSwapFs: SwapFs = { realpathSync, accessSync, copyFileSync, chmodSync, rmSync, linkSync, renameSync, existsSync };
+
+export interface SwapOptions {
+  /** win32: the running .exe is renamed aside instead of hard-linked and replaced. */
+  platform?: string;
+  /** Tests: a fake disk with Windows' lock rules. */
+  fs?: SwapFs;
 }
 
 /** The running binary's real path, and the previous one kept beside it. */
-export function targetOf(execPath: string): { target: string; prev: string } {
+export function targetOf(execPath: string, o: SwapOptions = {}): { target: string; prev: string } {
+  const platform = o.platform ?? (execPath.toLowerCase().endsWith(".exe") ? "win32" : process.platform);
+  const fs = o.fs ?? realSwapFs;
   let target = execPath;
   try {
-    target = realpathSync(execPath);
+    target = fs.realpathSync(execPath);
   } catch {}
-  return { target, prev: join(dirname(target), "ducter.prev") };
+  const prev = join(dirname(target), platform === "win32" ? "ducter.prev.exe" : "ducter.prev");
+  return { target, prev };
 }
 
 /**
  * Puts the staged binary in place: the running one is kept as ducter.prev (a hard link, so the
  * running process keeps its file), then the new one is renamed over it. Same folder, so the
  * rename is atomic: at every moment `ducter` is one whole binary.
+ *
+ * D690 (#280): Windows locks a running .exe against write and delete, but its name can be moved.
+ * So the old one is renamed aside (ducter.prev.exe, which the running process keeps running from)
+ * and the new one is placed at the same path; the supervisor starts the new one after this
+ * process ends. If placing fails, the old one is put back, so the folder is never left without it.
  */
-export function swapIn(staged: string, execPath: string): { ok: true; target: string; prev: string } | Fail {
-  const { target, prev } = targetOf(execPath);
+export function swapIn(staged: string, execPath: string, o: SwapOptions = {}): { ok: true; target: string; prev: string } | Fail {
+  const platform = o.platform ?? (execPath.toLowerCase().endsWith(".exe") ? "win32" : process.platform);
+  const fs = o.fs ?? realSwapFs;
+  const { target, prev } = targetOf(execPath, { ...o, platform });
   const dir = dirname(target);
   try {
-    accessSync(dir, constants.W_OK);
+    fs.accessSync(dir, constants.W_OK);
   } catch {
     return fail("not_writable", `${dir} isn't writable by this user`);
   }
-  const next = join(dir, ".ducter.new");
+  const next = join(dir, platform === "win32" ? ".ducter.new.exe" : ".ducter.new");
+  if (platform === "win32") {
+    try {
+      fs.rmSync(next, { force: true });
+      fs.copyFileSync(staged, next);
+      fs.rmSync(prev, { force: true });
+      fs.renameSync(target, prev); // rename-aside: the running image keeps its file by its new name
+      try {
+        fs.renameSync(next, target); // the new one lands where the supervisor starts it
+      } catch (err) {
+        try {
+          fs.renameSync(prev, target); // never leave ducter.exe missing
+        } catch {}
+        throw err;
+      }
+    } catch (err) {
+      fs.rmSync(next, { force: true });
+      return fail("failed", (err as Error).message);
+    }
+    return { ok: true, target, prev };
+  }
   const prevTmp = join(dir, ".ducter.prev.tmp");
   try {
-    rmSync(next, { force: true });
-    copyFileSync(staged, next);
-    chmodSync(next, 0o755);
-    rmSync(prevTmp, { force: true });
+    fs.rmSync(next, { force: true });
+    fs.copyFileSync(staged, next);
+    fs.chmodSync(next, 0o755);
+    fs.rmSync(prevTmp, { force: true });
     try {
-      linkSync(target, prevTmp);
+      fs.linkSync(target, prevTmp);
     } catch {
-      copyFileSync(target, prevTmp);
+      fs.copyFileSync(target, prevTmp);
     }
-    chmodSync(prevTmp, 0o755);
-    renameSync(prevTmp, prev);
-    renameSync(next, target);
+    fs.chmodSync(prevTmp, 0o755);
+    fs.renameSync(prevTmp, prev);
+    fs.renameSync(next, target);
   } catch (err) {
-    rmSync(next, { force: true });
-    rmSync(prevTmp, { force: true });
+    fs.rmSync(next, { force: true });
+    fs.rmSync(prevTmp, { force: true });
     return fail("failed", (err as Error).message);
   }
   return { ok: true, target, prev };
@@ -304,15 +387,20 @@ export function rollBack(target: string): boolean {
 }
 
 /** rollBack, saying why it couldn't (undefined: the previous binary is back). */
-export function rollBackWhy(target: string): string | undefined {
-  const prev = join(dirname(target), "ducter.prev");
-  if (!existsSync(prev)) return `no ${prev} to go back to`;
+export function rollBackWhy(target: string, o: SwapOptions = {}): string | undefined {
+  const platform = o.platform ?? (target.toLowerCase().endsWith(".exe") ? "win32" : process.platform);
+  const fs = o.fs ?? realSwapFs;
+  const suffix = platform === "win32" ? ".exe" : "";
+  const dir = dirname(target);
+  const prev = join(dir, `ducter.prev${suffix}`);
+  if (!fs.existsSync(prev)) return `no ${prev} to go back to`;
   try {
-    rmSync(join(dirname(target), "ducter.failed"), { force: true });
+    fs.rmSync(join(dir, `ducter.failed${suffix}`), { force: true });
     try {
-      linkSync(target, join(dirname(target), "ducter.failed"));
+      if (platform === "win32") fs.copyFileSync(target, join(dir, "ducter.failed.exe"));
+      else fs.linkSync(target, join(dir, "ducter.failed"));
     } catch {}
-    renameSync(prev, target);
+    fs.renameSync(prev, target);
     return undefined;
   } catch (err) {
     return `couldn't put ${prev} back: ${(err as Error).message}`;
@@ -330,8 +418,20 @@ export interface FinishPlan {
   role: "home" | "worker";
   port: number;
   unit: string;
-  /** systemd: restart the unit; none: no service (the person restarts it). */
-  restart: "systemd" | "none";
+  /**
+   * systemd: restart the unit. windows-task: the Scheduled Task runs the new binary; windows-run:
+   * the Run key's --keep parent does (or the helper starts it). none: no service (the person
+   * restarts it). D690 (#280).
+   */
+  restart: "systemd" | "windows-task" | "windows-run" | "none";
+  /** windows-task: the task to run again (remote.ts's Ducter\Worker). */
+  task?: string;
+  /** windows-run: the Run-key command, started again when the update has to be forced. */
+  command?: string;
+  /** windows-run: the --keep supervisor's pid, so a failed new binary can be stopped before the old one is put back. */
+  pid?: string;
+  /** windows-*: the caller isn't the worker (a command line), so the running one has to be stopped first. */
+  stop?: boolean;
   startedAt: string;
 }
 
@@ -431,9 +531,46 @@ export async function waitHealthy(sys: UpdateSys, p: FinishPlan, version: string
  * (the helper's journal).
  */
 export async function finish(sys: UpdateSys, p: FinishPlan, healthMs = HEALTH_WAIT_MS, say: (line: string) => void = () => {}): Promise<UpdateResult> {
-  const restart = async () => {
-    const r = await sys.run(["systemctl", "--user", "restart", p.unit], { timeoutMs: 60_000 });
-    return r.code === 0 ? undefined : r.out.split("\n")[0] || `exit ${r.code}`;
+  // D690 (#280): the restart is the one platform piece. On Windows the helper asks the Scheduled
+  // Task (or the Run key) to start the new binary — the worker itself exits, so a plan from a
+  // command line says `stop` and the still-running worker is ended first. force: the new binary
+  // didn't come up, so the old one has to be started again.
+  const restart = async (force = false): Promise<string | undefined> => {
+    switch (p.restart) {
+      case "systemd": {
+        const r = await sys.run(["systemctl", "--user", "restart", p.unit], { timeoutMs: 60_000 });
+        return r.code === 0 ? undefined : r.out.split("\n")[0] || `exit ${r.code}`;
+      }
+      case "windows-task": {
+        const task = p.task ?? WIN_TASK_NAME;
+        if (p.stop || force) await sys.run(["schtasks", "/End", "/TN", task], { timeoutMs: 60_000 });
+        else {
+          // The worker leaves the task's instance itself (EXIT_UPDATE). Give it a moment; a task
+          // still running after 30 s is ended, so a wedged old process never blocks the new one.
+          const end = sys.now() + 30_000;
+          for (;;) {
+            const q = await sys.run(["schtasks", "/Query", "/TN", task, "/FO", "LIST", "/V"], { timeoutMs: 30_000 });
+            if (q.code !== 0 || !/running|正在运行/i.test(q.out) || sys.now() >= end) break;
+            await sys.sleep(1000);
+          }
+          if (sys.now() >= end) await sys.run(["schtasks", "/End", "/TN", task], { timeoutMs: 60_000 });
+        }
+        const r = await sys.run(["schtasks", "/Run", "/TN", task], { timeoutMs: 60_000 });
+        return r.code === 0 ? undefined : r.out.split("\n")[0] || `exit ${r.code}`;
+      }
+      case "windows-run": {
+        // The Run key's --keep parent starts the new binary itself after the worker's non-zero
+        // exit (10 s); only a forced restart (or a command line's update) needs to stop it first.
+        if (!p.stop && !force) return undefined;
+        const pid = p.pid ?? readWorkerPid(p.dataDir);
+        if (/^\d+$/.test(pid)) await sys.run(["taskkill", "/T", "/F", "/PID", pid], { timeoutMs: 30_000 });
+        if (!p.command) return "no Run-key command to start";
+        const r = await sys.run(["cmd", "/c", `start "" /b ${p.command}`], { timeoutMs: 30_000 });
+        return r.code === 0 ? undefined : r.out.split("\n")[0] || `exit ${r.code}`;
+      }
+      case "none":
+        return undefined;
+    }
   };
   const at = () => new Date(sys.now()).toISOString();
   const t0 = sys.now();
@@ -447,7 +584,7 @@ export async function finish(sys: UpdateSys, p: FinishPlan, healthMs = HEALTH_WA
   const notBack = rollBackWhy(p.target);
   const back = notBack === undefined;
   const t1 = sys.now();
-  if (back) await restart();
+  if (back) await restart(true);
   const up = back && (await waitHealthy(sys, p, p.from, t1, healthMs)).ok;
   const secs = Math.round(healthMs / 1000);
   const why = err ? `restart failed: ${err}` : first.answered ? `${first.answered} answered instead of ${p.to} for ${secs} s` : `${p.to} didn't answer within ${secs} s`;
@@ -467,12 +604,54 @@ export async function finish(sys: UpdateSys, p: FinishPlan, healthMs = HEALTH_WA
 /** Whether this process runs as the systemd user service (systemd sets INVOCATION_ID). */
 export const underSystemd = (env: Record<string, string | undefined> = process.env) => Boolean(env.INVOCATION_ID);
 
+/** Where a Windows worker's --keep supervisor records its own pid (D684). */
+export const winPidFile = (dataDir: string) => join(dataDir, "worker.pid");
+export function readWorkerPid(dataDir: string): string {
+  try {
+    return readFileSync(winPidFile(dataDir), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** What keeps a Windows worker up: the Scheduled Task, the Run key, or nothing (a foreground worker). */
+export type WindowsSupervisor = { kind: "task" } | { kind: "run"; command: string; pid?: string };
+
+/**
+ * D690 (#280): which supervisor starts a Windows worker again. The task answers `/Query`; else
+ * the per-user Run key's value is the command to start (D684). Neither: a foreground worker, and
+ * the swap only says to restart Ducter.
+ */
+export async function windowsSupervisor(sys: UpdateSys, dataDir: string): Promise<WindowsSupervisor | undefined> {
+  try {
+    const q = await sys.run(["schtasks", "/Query", "/TN", WIN_TASK_NAME, "/FO", "LIST", "/V"], { timeoutMs: 15_000 });
+    if (q.code === 0) return { kind: "task" };
+  } catch {}
+  try {
+    const r = await sys.run(["reg", "query", WIN_RUN_KEY, "/v", WIN_RUN_VALUE], { timeoutMs: 15_000 });
+    if (r.code === 0) {
+      // "    DucterWorker    REG_SZ    "conhost" --headless "…\ducter.exe" worker …"
+      const m = /^\s*DucterWorker\s+REG_SZ\s+(.+)$/im.exec(r.out);
+      const command = m?.[1]?.trim();
+      if (command) return { kind: "run", command, ...(readWorkerPid(dataDir) ? { pid: readWorkerPid(dataDir) } : {}) };
+    }
+  } catch {}
+  return undefined;
+}
+
 /**
  * Starts the helper in its own transient unit, so `systemctl restart ducter` (which kills the
  * whole cgroup of the service) doesn't take it along. It runs the previous binary: known to work.
+ * D690: on Windows, PowerShell's Start-Process starts the previous .exe detached and hidden.
  */
 export async function launchFinish(sys: UpdateSys, p: FinishPlan, prev: string): Promise<Fail | undefined> {
   writePlan(p);
+  if (p.restart === "windows-task" || p.restart === "windows-run") {
+    const ps = `Start-Process -FilePath '${psQuote(prev)}' -ArgumentList 'update','--finish','${psQuote(planFile(p.dataDir))}' -WindowStyle Hidden`;
+    const r = await sys.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], { timeoutMs: 20_000 });
+    if (r.code !== 0) return fail("failed", `Start-Process: ${r.out.split("\n")[0] || `exit ${r.code}`}`);
+    return;
+  }
   const unit = `ducter-update-${p.to.replace(/[^0-9A-Za-z]/g, "-")}-${Math.floor(sys.now() / 1000)}`;
   const r = await sys.run(["systemd-run", "--user", "--collect", "--quiet", `--unit=${unit}`, `--setenv=DUCTER_DATA_DIR=${p.dataDir}`, prev, "update", "--finish", planFile(p.dataDir)], { timeoutMs: 20_000 });
   if (r.code !== 0) return fail("failed", `systemd-run: ${r.out.split("\n")[0] || `exit ${r.code}`}`);
@@ -484,6 +663,8 @@ export interface RunInput extends StageInput {
   role: "home" | "worker";
   port: number;
   env?: Record<string, string | undefined>;
+  /** D690: the caller is a command line, not the worker: the running worker has to be stopped first. */
+  stopWorker?: boolean;
   /** Called after staging and before the swap: the safe point (wait for merges, turns). */
   settle?: () => Promise<Fail | undefined>;
 }
@@ -501,9 +682,39 @@ export async function runUpdate(sys: UpdateSys, i: RunInput): Promise<RunOutcome
     const f = await i.settle();
     if (f) return rmSync(staged.dir, { recursive: true, force: true }), f;
   }
-  const swapped = swapIn(staged.binary, i.execPath);
+  const platform = i.platform ?? process.platform;
+  const swapped = swapIn(staged.binary, i.execPath, { platform });
   rmSync(staged.dir, { recursive: true, force: true });
   if (!swapped.ok) return swapped;
+  // D690 (#280): a Windows worker is restarted by what keeps it up (the Scheduled Task or the
+  // Run key's --keep parent), the same way a Linux service is by systemd.
+  if (platform === "win32") {
+    const sup = await windowsSupervisor(sys, i.dataDir);
+    if (!sup) {
+      writeResult(i.dataDir, { from: i.current, to: i.to, ok: true, at: new Date(sys.now()).toISOString(), detail: "swapped; restart Ducter to run it" });
+      return { ok: true, restarting: false, target: swapped.target };
+    }
+    i.onPhase?.("restarting");
+    const plan: FinishPlan = {
+      dataDir: i.dataDir,
+      target: swapped.target,
+      from: i.current,
+      to: i.to,
+      role: i.role,
+      port: i.port,
+      unit: UNIT,
+      restart: sup.kind === "task" ? "windows-task" : "windows-run",
+      ...(sup.kind === "task" ? { task: WIN_TASK_NAME } : { command: sup.command, ...(sup.pid ? { pid: sup.pid } : {}) }),
+      ...(i.stopWorker ? { stop: true } : {}),
+      startedAt: new Date(sys.now()).toISOString(),
+    };
+    const f = await launchFinish(sys, plan, swapped.prev);
+    if (f) {
+      rollBack(swapped.target);
+      return f;
+    }
+    return { ok: true, restarting: true };
+  }
   const systemd = underSystemd(i.env);
   if (!systemd) {
     writeResult(i.dataDir, { from: i.current, to: i.to, ok: true, at: new Date(sys.now()).toISOString(), detail: "swapped; restart Ducter to run it" });

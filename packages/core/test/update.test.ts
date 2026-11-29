@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compareVersions } from "@ducter/protocol/src/version.ts";
 import { createReleaseWatch, fetchLatest, isSecurity, whatsNew } from "../src/release.ts";
-import { assetName, finish, judgeResult, officialUrl, readResult, realSys, rollBack, stage, sumFor, swapIn, updateHow, writeAlive, type FinishPlan, type UpdateSys } from "../src/update.ts";
+import { assetName, finish, judgeResult, officialUrl, readResult, realSys, rollBack, rollBackWhy, stage, sumFor, swapIn, updateHow, windowsSupervisor, writeAlive, type FinishPlan, type SwapFs, type UpdateSys } from "../src/update.ts";
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -102,9 +102,14 @@ test("only GitHub's own hosts over HTTPS; SHA256SUMS lines; asset names; how eac
   expect(sumFor(`${"a".repeat(64)}  ducter-0.0.4-linux-x64.tar.gz\n${"b".repeat(64)}  other`, "ducter-0.0.4-linux-x64.tar.gz")).toBe("a".repeat(64));
   expect(assetName("0.0.4", "arm64")).toBe("ducter-0.0.4-linux-arm64.tar.gz");
   expect(assetName("0.0.4", "x64")).toBe("ducter-0.0.4-linux-x64.tar.gz");
+  expect(assetName("0.0.4", "arm64", "win32")).toBe("ducter-0.0.4-windows-x64.zip"); // D690: the zip, x64 only
   expect(updateHow({ compiled: true, platform: "linux", execPath: "/home/u/.local/bin/ducter" })).toBe("self");
   expect(updateHow({ compiled: true, platform: "darwin", execPath: "/Applications/Ducter.app/Contents/Helpers/ducter" })).toBe("app");
   expect(updateHow({ compiled: false, platform: "linux", execPath: "/usr/bin/bun" })).toBe("source");
+  // D690 (#280): a compiled Windows binary updates itself like a Linux one, never "source".
+  expect(updateHow({ compiled: true, platform: "win32", execPath: "C:\\Users\\u\\AppData\\Local\\Programs\\Ducter\\ducter.exe" })).toBe("self");
+  expect(updateHow({ compiled: true, platform: "win32", execPath: "C:\\u\\ducter.exe" })).toBe("self");
+  expect(updateHow({ compiled: false, platform: "win32", execPath: "C:\\u\\bun.exe" })).toBe("source");
 });
 
 // ---------- a release served by a fake fetch ----------
@@ -282,8 +287,231 @@ describe("swap, restart, rollback", () => {
   });
 });
 
+// D690 (#280): a Windows worker updates itself like a Linux one: the zip, the rename-aside swap,
+// and the restart through the Scheduled Task or the Run key's --keep parent.
+describe("Windows: the zip, the rename-aside swap, the task and Run-key restarts (#280)", () => {
+  /**
+   * The disk as Windows treats a running .exe: its name may be moved, but it can't be written,
+   * deleted or replaced while it runs. `locked` holds the running image's path.
+   */
+  function winFs(o: { disk: Record<string, string>; locked: string[]; failCopy?: boolean }) {
+    const disk = new Map(Object.entries(o.disk));
+    const locked = new Set(o.locked);
+    const calls: string[] = [];
+    const fs: SwapFs & { disk: Map<string, string>; calls: string[] } = {
+      disk,
+      calls,
+      realpathSync: (p) => p,
+      accessSync: () => {},
+      copyFileSync(src, dst) {
+        calls.push(`copy ${src} -> ${dst}`);
+        if (o.failCopy && dst.endsWith(".ducter.new.exe")) throw new Error("ENOSPC: no space left");
+        if (locked.has(dst)) throw new Error(`EACCES: ${dst} is running`);
+        disk.set(dst, disk.get(src) ?? "");
+      },
+      chmodSync: () => {},
+      rmSync(p) {
+        calls.push(`rm ${p}`);
+        if (locked.has(p)) throw new Error(`EACCES: ${p} is running`);
+        disk.delete(p);
+      },
+      linkSync(a, b) {
+        disk.set(b, disk.get(a) ?? "");
+      },
+      renameSync(a, b) {
+        calls.push(`rename ${a} -> ${b}`);
+        if (!disk.has(a)) throw new Error(`ENOENT: ${a}`);
+        if (disk.has(b) && locked.has(b)) throw new Error(`EACCES: ${b} is running`);
+        const v = disk.get(a)!;
+        disk.delete(a);
+        disk.set(b, v);
+        // The lock belongs to the running image, not its path: it goes with the rename-aside.
+        if (locked.has(a)) (locked.delete(a), locked.add(b));
+      },
+      existsSync: (p) => disk.has(p),
+    };
+    return fs;
+  }
+
+  test("stage: the Windows zip is unpacked (PowerShell), and ducter.exe is the binary", async () => {
+    const zip = "PK\u0003\u0004zip";
+    const sum = createHash("sha256").update(zip).digest("hex");
+    const name = assetName("0.0.4", "x64", "win32");
+    const sys = sysWith({ "SHA256SUMS.txt": `${sum}  ${name}\n`, [name]: zip }, {
+      run: async (argv) => {
+        if (argv[0] === "powershell") {
+          // Expand-Archive -LiteralPath '<zip>' -DestinationPath '<dir>' -Force
+          const m = /-LiteralPath '([^']+)' -DestinationPath '([^']+)'/.exec(argv[argv.length - 1]!);
+          mkdirSync(join(m![2]!, "windows-x64"), { recursive: true });
+          writeFileSync(join(m![2]!, "windows-x64", "ducter.exe"), "exe");
+          return { code: 0, out: "" };
+        }
+        const exe = argv[0]!;
+        if (argv[1] === "--version") return { code: 0, out: "ducter 0.0.4 (test, single binary)" };
+        return { code: 0, out: '{"ok":true,"checks":[]}' };
+      },
+    });
+    const out = await stage(sys, { dataDir: tmp(), current: "0.0.3", to: "0.0.4", arch: "x64", platform: "win32" });
+    expect(out.ok).toBe(true);
+    expect(sys.asked).toContain(`https://github.com/wey-gu/ducter/releases/download/v0.0.4/${name}`);
+  });
+
+  test("swap: the running .exe is renamed aside (lock-friendly), the new one lands; rollback puts it back", () => {
+    const fs = winFs({ disk: { "/d/ducter": "old", "/d/new": "new" }, locked: ["/d/ducter"] });
+    const r = swapIn("/d/new", "/d/ducter", { platform: "win32", fs });
+    expect(r).toMatchObject({ ok: true, target: "/d/ducter", prev: "/d/ducter.prev.exe" });
+    expect(fs.disk.get("/d/ducter")).toBe("new");
+    expect(fs.disk.get("/d/ducter.prev.exe")).toBe("old");
+    // The order is the point: a rename aside first, never a write over the running image.
+    const aside = fs.calls.findIndex((c) => c === "rename /d/ducter -> /d/ducter.prev.exe");
+    const placed = fs.calls.findIndex((c) => c === "rename /d/.ducter.new.exe -> /d/ducter");
+    expect(aside).toBeGreaterThan(-1);
+    expect(placed).toBeGreaterThan(aside);
+    // Ducter.prev.exe is not running any more: the rollback is a plain rename back.
+    expect(rollBackWhy("/d/ducter", { platform: "win32", fs })).toBeUndefined();
+    expect(fs.disk.get("/d/ducter")).toBe("old");
+    expect(fs.disk.get("/d/ducter.failed.exe")).toBe("new");
+  });
+
+  test("swap: placing fails, so the old binary is put back and no half-written file is left", () => {
+    const fs = winFs({ disk: { "/d/ducter": "old", "/d/new": "new" }, locked: ["/d/ducter"], failCopy: true });
+    const r = swapIn("/d/new", "/d/ducter", { platform: "win32", fs });
+    expect(r).toMatchObject({ ok: false, reason: "failed" });
+    expect(fs.disk.get("/d/ducter")).toBe("old"); // the old one never moved
+    expect(fs.disk.has("/d/.ducter.new.exe")).toBe(false);
+  });
+
+  test("finish (task): the task runs the new binary and the outcome is written for the restarted worker", async () => {
+    const dataDir = tmp();
+    const calls: string[][] = [];
+    let clock = Date.parse("2026-11-10T00:00:00Z");
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[0] === "schtasks" && argv[1] === "/Query") return { code: 0, out: "Status: Ready" }; // the old instance ended
+        if (argv[0] === "schtasks" && argv[1] === "/Run") writeAlive(dataDir, "0.0.4", new Date(clock).toISOString());
+        return { code: 0, out: "" };
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir, target: "/d/ducter", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-task", task: "Ducter\\Worker", startedAt: "" };
+    const r = await finish(sys, plan, 5000);
+    expect(r).toMatchObject({ ok: true, from: "0.0.3", to: "0.0.4" });
+    expect(calls.map((c) => c.slice(0, 2).join(" "))).toEqual(["schtasks /Query", "schtasks /Run"]);
+    expect(readResult(dataDir)).toMatchObject({ ok: true, to: "0.0.4" });
+  });
+
+  test("finish (task, from a command line): /End stops the running worker before /Run", async () => {
+    const dataDir = tmp();
+    const calls: string[][] = [];
+    let clock = 0;
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[1] === "/Run") writeAlive(dataDir, "0.0.4", new Date(clock).toISOString());
+        return { code: 0, out: "" };
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir, target: "/d/ducter", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-task", task: "Ducter\\Worker", stop: true, startedAt: "" };
+    expect(await finish(sys, plan, 5000)).toMatchObject({ ok: true });
+    expect(calls.map((c) => c[1])).toEqual(["/End", "/Run"]);
+  });
+
+  test("finish (run key): the --keep parent starts the new binary; nothing is stopped or started here", async () => {
+    const dataDir = tmp();
+    const calls: string[][] = [];
+    let clock = 0;
+    let started = false;
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      // The Run-key parent restarts the worker 10 s after its non-zero exit.
+      sleep: async (ms) => {
+        clock += ms;
+        if (!started && clock >= 10_000) writeAlive(dataDir, "0.0.4", new Date(clock).toISOString()), (started = true);
+      },
+      run: async (argv) => {
+        calls.push(argv);
+        return { code: 0, out: "" };
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir, target: "/d/ducter", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-run", command: '"C:\\conhost.exe" --headless "C:\\d\\ducter.exe" worker', startedAt: "" };
+    expect(await finish(sys, plan, 60_000)).toMatchObject({ ok: true });
+    expect(calls).toEqual([]); // the parent does it; the helper only watches it come up
+  });
+
+  test("finish (run key, from a command line): the supervisor tree is stopped and the command started again", async () => {
+    const dataDir = tmp();
+    const calls: string[][] = [];
+    let clock = 0;
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[0] === "cmd") writeAlive(dataDir, "0.0.4", new Date(clock).toISOString());
+        return { code: 0, out: "" };
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir, target: "/d/ducter", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-run", command: '"C:\\conhost.exe" --headless "C:\\d\\ducter.exe" worker', pid: "4242", stop: true, startedAt: "" };
+    expect(await finish(sys, plan, 5000)).toMatchObject({ ok: true });
+    expect(calls[0]).toEqual(["taskkill", "/T", "/F", "/PID", "4242"]);
+    expect(calls[1]?.[0]).toBe("cmd");
+  });
+
+  test("finish (task): a new binary that never answers is rolled back and the task runs the old one again", async () => {
+    // A real folder, because the rollback writes the real disk (the swap's fake fs is elsewhere).
+    const w = tmp();
+    writeFileSync(join(w, "ducter.exe"), "old");
+    writeFileSync(join(w, "new.exe"), "new");
+    expect(swapIn(join(w, "new.exe"), join(w, "ducter.exe"), { platform: "win32" }).ok).toBe(true);
+    expect(readFileSync(join(w, "ducter.exe"), "utf8")).toBe("new");
+    expect(readFileSync(join(w, "ducter.prev.exe"), "utf8")).toBe("old");
+    let clock = 0;
+    const calls: string[][] = [];
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+      run: async (argv) => {
+        calls.push(argv);
+        return { code: 0, out: "" }; // /Run starts nothing that answers
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir: tmp(), target: join(w, "ducter.exe"), from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-task", task: "Ducter\\Worker", startedAt: "" };
+    const r = await finish(sys, plan, 3000);
+    expect(r).toMatchObject({ ok: false, rolledBack: true, reason: "health" });
+    expect(readFileSync(join(w, "ducter.exe"), "utf8")).toBe("old");
+    expect(readFileSync(join(w, "ducter.failed.exe"), "utf8")).toBe("new");
+    // /End (stop a half-alive new worker) then /Run (start the old one again).
+    expect(calls.filter((c) => c[1] === "/End")).toHaveLength(1);
+    expect(calls.filter((c) => c[1] === "/Run").length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("a Windows supervisor is found: the task first, else the Run key's own command (D684)", async () => {
+    const ran: string[][] = [];
+    const finds = async (answer: (argv: string[]) => { code: number; out: string }) =>
+      windowsSupervisor({ ...realSys, run: async (argv) => (ran.push(argv), answer(argv)) }, tmp());
+    expect(await finds((argv) => (argv[1] === "/Query" ? { code: 0, out: "Status: Ready" } : { code: 1, out: "" }))).toEqual({ kind: "task" });
+    expect(
+      await finds((argv) => (argv[0] === "reg" ? { code: 0, out: "HKEY_CURRENT_USER\\…\\Run\n    DucterWorker    REG_SZ    \"C:\\Windows\\System32\\conhost.exe\" --headless \"C:\\d\\ducter.exe\" worker --keep" } : { code: 1, out: "" })),
+    ).toMatchObject({ kind: "run", command: '"C:\\Windows\\System32\\conhost.exe" --headless "C:\\d\\ducter.exe" worker --keep' });
+    expect(await finds(() => ({ code: 1, out: "" }))).toBeUndefined(); // a foreground worker
+  });
+});
+
 test("an outcome is judged against the version running now (D167)", () => {
-  // The author's hel: it runs 0.0.7; the file is from an attempt at 0.0.7 the helper gave up on.
   expect(judgeResult({ ok: false, from: "0.0.6", to: "0.0.7" }, "0.0.7")).toBe("done");
   // The update before this one, which the Ducter it restarted never read (written after its start).
   expect(judgeResult({ ok: true, from: "0.0.5", to: "0.0.6" }, "0.0.7")).toBe("superseded");
