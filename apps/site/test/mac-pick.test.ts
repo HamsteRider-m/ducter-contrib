@@ -103,6 +103,9 @@ describe.skipIf(!ready)("the Mac CPU pick on /download and /start", () => {
   });
 
   test("Intel leads on both pages; Apple silicon leads on both; unknown keeps both", async () => {
+    // A build that couldn't reach the release (offline, rate-limited) has no Mac download at all,
+    // only the releases link; there is nothing to order, so the pick is not under test there.
+    if (!["download.html", "start.html"].every((p) => readFileSync(join(DIST, p), "utf8").includes('data-arch="arm"'))) return;
     const server = Bun.serve({
       port: 0,
       fetch(req) {

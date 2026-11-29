@@ -77,7 +77,7 @@ export function setNeeds(): SetNeed[] {
   // Nowledge Mem setup is not done (a sign-in waits), the plugin's update is not a need either: it
   // waits under the sign-in in the setup group, one thing to do at the top and the next after it.
   const memDown = out.some((n) => n.key.startsWith("need.mem."));
-  const setupDone = memSetupNow(false).done;
+  const setupDone = !A.bridge || memSetupNow(false).done;
   const several = new Set(memp.map(({ dv }) => dv.id)).size > 1;
   for (const { dv, h } of memp) {
     if (memDown || !setupDone) continue;

@@ -83,7 +83,7 @@ func (a *App) setNeeds() []setNeed {
 			memDown = true
 		}
 	}
-	setupDone := a.memSetupNow(false).Done
+	setupDone := a.S.Bridge == nil || a.memSetupNow(false).Done
 	var memp []memPluginRow
 	comps := map[string]bool{}
 	for _, r := range memPluginRowsFor(a.S.Devices) {
