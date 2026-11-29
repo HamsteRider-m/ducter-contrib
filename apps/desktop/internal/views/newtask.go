@@ -419,6 +419,11 @@ func (a *App) StartNewTask(again ...bool) bool {
 	nt.again = len(again) > 0 && again[0]
 	nt.err, nt.errEmpty, nt.started, nt.startedTask = "", false, "", ""
 	nt.placeOpen, nt.branchOpen, nt.whoOpen, nt.whenOpen, nt.computerOpen = false, false, false, false, false
+	// #295: what the words refer to with @ and / (a skill as a reference)
+	// rides with the opening: the home resolves it into the brief.
+	if refs := a.takeRefs("new", words); len(refs) > 0 {
+		f.Refs = refs
+	}
 	a.send(f)
 	return true
 }
@@ -642,7 +647,7 @@ func (a *App) newTaskCard(c *ui.Context) {
 			Background(t.Surface).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Label(a.L.T("newtask.title"))
 		a.enter(c, panel)
 		a.heading(c, a.L.T("newtask.title"), t.XL)
-		a.wordsField(c)
+		a.wordsField(c, panel)
 		a.pastFromChip(c) // D285: 带着「…」的发现
 		a.todoPick(c)     // D341: 从待办里选 / Pick from your to-dos
 		// D698 (#289): the pills and the model step are one group: the step's
@@ -1240,12 +1245,15 @@ func (a *App) whenDetail(c *ui.Context) {
 
 // wordsField is 做什么 / What: the user's words, given to the task as
 // they are. Return breaks the line; ⌘Return starts; ⇧⌘Return starts and
-// keeps the card for the next one.
-func (a *App) wordsField(c *ui.Context) {
+// keeps the card for the next one. The same @ and / pop as the composers
+// (#295), scoped to the chosen Where + Who: a picked skill is a reference
+// the brief carries, never a pretend command.
+func (a *App) wordsField(c *ui.Context, sheet ui.Element) {
 	t := a.T
 	nt := &a.nt
 	what := ui.Column(c.Key("nt-what")).Gap(t.S2)
 	over := a.takeDrops(what, "nt") // D206: a picture dropped on the What row goes with the words
+	mp := a.newTaskMentionPlace()
 	what.Children(func() {
 		if over {
 			a.dropHint(c)
@@ -1255,6 +1263,12 @@ func (a *App) wordsField(c *ui.Context) {
 			Background(t.Bg).Border(1, t.LineSoft).Radius(t.RadiusMD).Padding(t.S3, t.S4).FontSize(t.Bubble).LineHeight(a.leading(1.5)).
 			OnPaste(func(text string) bool { return a.pasteFiles("nt", text) }).
 			OnTextKey(func(k ui.TextKey) bool {
+				// The open @ or / list takes its keys first; plain Enter stays
+				// a new line here. ⌘⏎ (and ⌘⇧⏎) starts the task as the sheet's
+				// keys do — the words hold the key, so it is taken here.
+				if mp != nil && a.mentionKeys("nt-words", mp, k) {
+					return true
+				}
 				if a.pictureKeys("nt", k) {
 					return true
 				}
@@ -1265,6 +1279,10 @@ func (a *App) wordsField(c *ui.Context) {
 				}
 				return false
 			})
+		if mp != nil {
+			a.mentionMarks(ta, mp, nt.words)
+			a.mentionsDetect("nt-words", mp, ta, nt.words)
+		}
 		if ta.Changed() {
 			nt.err, nt.errEmpty = "", false
 			nt.started, nt.startedTask = "", ""
@@ -1278,7 +1296,45 @@ func (a *App) wordsField(c *ui.Context) {
 			uiText(c, a.L.T("newtask.verbatim")).FontSize(t.XS).TextColor(t.InkMuted).Grow(1)
 			a.addPicturesButton(c, "nt")
 		})
+		if mp != nil {
+			// The list is drawn over the cards below the words (its pills and Start): raise the
+			// whole What column while it is open, so its subtree paints above them (#295).
+			if p := a.mn().pops["nt-words"]; p != nil && p.kind != 0 {
+				what.ZIndex(50)
+			}
+			a.mentionPop(c, "nt-words", mp, ta, &nt.words, sheet.Bounds())
+		}
 	})
+}
+
+// newTaskMentionPlace is the New task's words' name space (#295): the chosen
+// Where + Who — the agent, its computer and the folder — so the / list reads
+// that agent's skills there; nil when no agent could be chosen (no @ or / in
+// the words, as the web's sheet).
+func (a *App) newTaskMentionPlace() *mentionPlace {
+	var cands []protocol.Candidate
+	if o := a.S.NewTaskOptions; o != nil {
+		cands = o.Candidates
+	}
+	cd, _ := a.chosenCandidate(cands)
+	if cd == nil {
+		return nil
+	}
+	mp := &mentionPlace{where: "new", harness: cd.Harness}
+	place := a.chosenPlace(a.newTaskPlaces())
+	switch place.Place.Kind {
+	case "repo":
+		mp.device, mp.cwd = placeDevice(place.Place.Device), place.Place.RepoPath
+	case "folder":
+		mp.device, mp.cwd = placeDevice(firstNonEmpty(place.Place.Device, "local")), place.Place.Path
+	case "none":
+		// D157: No folder with two or more computers: the computer the task
+		// would start on goes with it.
+		if whereRows(cands) {
+			mp.device = placeDevice(a.ntDevice(a.ntComputer(cands)))
+		}
+	}
+	return mp
 }
 
 // newTaskFoot is one line on the left (what didn't work, what just

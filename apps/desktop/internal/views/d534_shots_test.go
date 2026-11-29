@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
+	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
 // D534: @ and / in the Mac's composers, on the author's real work: the
@@ -118,7 +119,7 @@ func TestD534Shots(t *testing.T) {
 		h.app.draft = ""
 		settle()
 		typeIn(ph, "/")
-		h.until("/ list", func() bool { return h.app.S.Mentions.Slash[""] != nil })
+		h.until("/ list", func() bool { return h.app.S.Mentions.Slash[store.SlashKey("", "", "", "")] != nil })
 		settle()
 		shoot("mac-conv-slash-" + tag + ".png")
 		crop("mac-conv-slash-pop-2x-"+tag+".png", popRect(w/2+200, 840))
@@ -137,7 +138,10 @@ func TestD534Shots(t *testing.T) {
 		h.app.taskDrafts["t_mentions"] = ""
 		settle()
 		typeIn(tph, "/")
-		h.until("task / list", func() bool { return h.app.S.Mentions.Slash["t_mentions"] != nil })
+		h.until("task / list", func() bool {
+			task := h.app.S.Task("t_mentions")
+			return task != nil && h.app.S.Mentions.Slash[store.SlashKey(task.ID, task.Harness(), placeDevice(task.Place().Device), "")] != nil
+		})
 		settle()
 		shoot("mac-task-slash-" + tag + ".png")
 		crop("mac-task-slash-pop-2x-"+tag+".png", image.Rect(w/3, 380, w, 900))

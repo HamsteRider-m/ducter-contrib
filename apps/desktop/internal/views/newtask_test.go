@@ -13,6 +13,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/client"
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
+	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
 // 开一个任务 / New task (D128): the card, On hand by project, the Changes
@@ -584,5 +585,76 @@ func TestChangesHeader(t *testing.T) {
 		}
 		tt.Scroll(640, 500, 0, 3000)
 		newTaskShot(t, tt, "task-changes-"+string(lang))
+	}
+}
+
+// #295: the New task's What words carry the same @ and / as the composers,
+// scoped to the chosen Where + Who: a skill picked with / is a reference the
+// task_new carries (never a pretend command), Enter stays a new line when no
+// list is open, and ⌘⏎ still starts the task.
+func TestNewTaskWordsMentions(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, sent, tt := newTaskApp(t, lang)
+		app.OpenNewTask(nil)
+		app.Receive(newTaskOptions(lang))
+		tt.Frame()
+		tt.Frame()
+		*sent = nil
+
+		// The words' / list is the chosen candidate's on the chosen folder.
+		tt.Type("/")
+		tt.Frame()
+		tt.Frame()
+		sf, ok := lastFrame[protocol.SlashFind](sent)
+		if !ok {
+			t.Fatalf("%s: typing / asked for nothing: %v", lang, *sent)
+		}
+		if sf.TaskID != "" || sf.Harness != "claude-code" || sf.Device != "" || sf.Cwd != "/Users/someone/dev/ducter" {
+			t.Errorf("%s: the New task's / ask is %+v", lang, sf)
+		}
+		key := store.SlashKey("new", sf.Harness, sf.Device, sf.Cwd)
+		app.Receive(protocol.ServerFrame{T: "slash_list", Slash: &protocol.SlashList{ID: sf.ID, Harness: sf.Harness, Device: sf.Device, Cwd: sf.Cwd,
+			Entries: []protocol.SlashEntry{{Name: "ship", Group: "skills", Ref: &protocol.Ref{Kind: "skill", ID: "ship", Label: "ship"}}}}})
+		tt.Frame()
+		tt.Frame()
+		if app.S.Mentions.Slash[key] == nil {
+			t.Fatalf("%s: the answer didn't land under the asked key: %v", lang, app.S.Mentions.Slash)
+		}
+		if !hasText(tt, "ship") {
+			t.Fatalf("%s: the / list doesn't show the skill: %q", lang, tt.Texts())
+		}
+		tt.Key(0, ui.KeyDown)
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		tt.Frame()
+		if got := app.nt.words; !strings.Contains(got, "ship ") || strings.Contains(got, "/ship ") {
+			t.Errorf("%s: the picked skill isn't in the words: %q", lang, got)
+		}
+		tt.Type(" the release")
+		tt.Frame()
+		tt.Frame()
+		// Enter with no list open is a new line, never a start.
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		tt.Frame()
+		if _, ok := lastFrame[protocol.TaskNew](sent); ok {
+			t.Fatalf("%s: Enter started the task", lang)
+		}
+		if !strings.Contains(app.nt.words, "\n") {
+			t.Errorf("%s: Enter didn't make a new line: %q", lang, app.nt.words)
+		}
+		// ⌘⏎ starts it; the skill reference rides with it.
+		// (Harness stays empty: the chosen one is the suggested one, so the
+		// home's ranking picks it, as before.)
+		tt.Key(ui.Cmd, ui.KeyEnter)
+		tt.Frame()
+		tt.Frame()
+		f, ok := lastFrame[protocol.TaskNew](sent)
+		if !ok || f.T != "task_new" || f.Place == nil || f.Place.RepoPath != "/Users/someone/dev/ducter" {
+			t.Fatalf("%s: ⌘⏎ didn't start it: %+v\nsent: %v\nwords: %q", lang, f, *sent, app.nt.words)
+		}
+		if len(f.Refs) != 1 || f.Refs[0].Kind != "skill" || f.Refs[0].ID != "ship" {
+			t.Errorf("%s: the task_new carries no skill reference: %+v", lang, f.Refs)
+		}
 	}
 }

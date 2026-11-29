@@ -335,3 +335,34 @@ test("the task hears what the user changed, once, before its next words", () => 
   expect(n).toContain("put c.ts back as it was before this task");
   expect(n).toContain("Read those files again");
 });
+
+// #295: a /command the person typed after editing files stays the agent's first word: the
+// user-edits note goes after it, never before (the same rule direct.ts holds for its own line).
+test("a /command after a workbench edit keeps index 0; the edits note follows it", async () => {
+  const { scriptedRuntime } = await import("@botiverse/oar/testing");
+  const { createOarHarnessPort, createRunner } = await import("../src/index.ts");
+  const { createFakeCore, waitFor } = await import("./fake-core.ts");
+  const core = createFakeCore(join(dir, "data"));
+  const folder = join(dir, "site2");
+  mkdirSync(folder);
+  writeFileSync(join(folder, "index.html"), "<p>one</p>\n");
+  const inputs: string[] = [];
+  const port = createOarHarnessPort({ loadRuntime: async () => scriptedRuntime({ id: "claude", turn: (t) => void inputs.push(t.input) }) });
+  const runner = createRunner(core, { harness: port, newId: () => "tsk00002" });
+  try {
+    const card = await runner.openTask({ persona: "p1", title: "Make a page", brief: "b", place: { kind: "folder", device: "mac", path: folder } as Place });
+    await runner.whenStarted(card.taskId);
+    await waitFor(() => inputs.length >= 1, "first turn");
+    const r = (await runner.workbench(card.taskId, { op: "read", path: "index.html" })) as Extract<WbAnswer, { op: "read" }>;
+    await runner.workbench(card.taskId, { op: "write", path: "index.html", text: "<p>mine</p>\n", base: r.version });
+    // /review (unlike /compact on Claude Code, which is the compacting turn by itself) is a
+    // command that must stay the first word; the edits note goes after it.
+    await runner.send(card.taskId, "/review", undefined, "user");
+    await waitFor(() => inputs.some((i) => i.startsWith("/review")), "the command turn");
+    const said = inputs.find((i) => i.startsWith("/review"))!;
+    expect(said.startsWith("/review\n\n")).toBe(true);
+    expect(said.split("\n\n")[1]).toContain("the user edited index.html themselves");
+  } finally {
+    await runner.dispose();
+  }
+});

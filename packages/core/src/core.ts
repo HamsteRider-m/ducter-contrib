@@ -4,7 +4,7 @@ import { actAs, actingPersona } from "./acting.ts";
 import { createAlways, type Always } from "./always.ts";
 import { createBackgroundIndex } from "./background.ts";
 import { createWbFrames } from "./workbench.ts";
-import { createMentions } from "./mentions.ts";
+import { createMentions, mergeSkills } from "./mentions.ts";
 import { effectiveBrain } from "./brain.ts";
 import { createBrainHold } from "./brain-hold.ts";
 import { createFreeBudget } from "./free-budget.ts";
@@ -16,9 +16,9 @@ import { homedir, tmpdir } from "node:os";
 import { thisComputer } from "./this-computer.ts";
 import { basename, join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
-import { APP_SANDBOX, appCsp, appTasks, HARNESSES, TASK_STEP_ACTIONS, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL,MEM_CONNECT_TOOLS, agentBack, fill, harnessName, normalizeTag, sameComputer, pickTag, words, type Bodies, type HarnessId, type LangTag, type HelperWork, type LogEvent, type OnHand, type PartnerAsk, type Place, type TaskCard, type TaskNeeds, type MoveControl, type MoveState } from "@ducter/protocol";
+import { APP_SANDBOX, appCsp, appTasks, HARNESSES, HARNESS_IDS, TASK_STEP_ACTIONS, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL,MEM_CONNECT_TOOLS, agentBack, fill, harnessName, normalizeTag, sameComputer, pickTag, words, type Bodies, type HarnessId, type LangTag, type HelperWork, type LogEvent, type OnHand, type PartnerAsk, type Place, type TaskCard, type TaskNeeds, type MoveControl, type MoveState } from "@ducter/protocol";
 import { intlLocale, talkLang } from "./lang.ts";
-import type { CoreApi, ListedModel, MemIdentity, MemLookPort, Partner, Runner, TaskMemoryPort } from "@ducter/protocol/src/internal.ts";
+import type { CoreApi, ListedModel, MemIdentity, MemLookPort, NativeEntry, Partner, Runner, TaskMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { jsonArg } from "@ducter/protocol/src/tool-schema.ts";
 import { outwardOf } from "@ducter/protocol/src/outward.ts";
 import { migrateKeys, readKeys, scrubKeysFromEnv } from "@ducter/protocol/src/keys.ts";
@@ -551,6 +551,11 @@ export interface Core extends CoreApi {
 export type PartnerFactory = (view: CoreApi, id: string, o: { dir: string; boot: boolean }) => Partner | Promise<Partner>;
 
 export const defaultDataDir = () => process.env.DUCTER_DATA_DIR || join(homedir(), ".ducter");
+
+// #295: the harnesses with an OAR skills reader (research/224 §1: every runtime has skills,
+// commands, mcpServers and tools readers; Dim's has no inventory at all). The fallback for the
+// partner's / Your skills before the home's probe first reports what is installed.
+const SKILL_READER_HARNESSES: readonly string[] = HARNESS_IDS.filter((h) => h !== "dim");
 
 /** D587: a done report made in a turn the person opened with their own words in the task. */
 export const directDone = (r: Bodies["report"]): boolean => r.state === "done" && !!r.direct;
@@ -2441,8 +2446,21 @@ export function startCore(opts: CoreOptions = {}): Core {
       return a.ok && a.answer.op === "changes" ? a.answer.files.map((f) => ({ path: f.path, ...(f.adds != null ? { adds: f.adds } : {}), ...(f.dels != null ? { dels: f.dels } : {}) })) : undefined;
     },
     native: async (taskId) => runner?.native?.(taskId),
-    // The person's own skills as their tasks see them: Claude Code's, else Codex's, on the home.
-    skills: async () => (await runner?.inventory?.("claude-code", "skills", homedir())) ?? (await runner?.inventory?.("codex", "skills", homedir())),
+    // #295: the person's own skills as their tasks see them: from every agent this home really has
+    // (the probe's installed list; the harnesses with a skills reader before the first probe),
+    // merged by canonical name with project > user > plugin precedence and a symlink-following
+    // cycle guard (mergeSkills). Closest to the old "Claude Code's, else Codex's" for a home with
+    // only those two, and it finds a home that runs another agent alone.
+    skills: async () => {
+      const home = (await devicesView?.frame().catch(() => undefined))?.devices.find((x) => x.home);
+      const installed = (home?.harnesses ?? []).filter((h) => h.installed).map((h) => h.harness);
+      const ask = (installed.length ? installed : SKILL_READER_HARNESSES).map(async (h) => ({ harness: h, entries: await runner?.inventory?.(h, "skills", homedir()) }));
+      const groups = (await Promise.all(ask)).filter((g): g is { harness: string; entries: NativeEntry[] } => !!g.entries?.length);
+      return mergeSkills(groups);
+    },
+    // #295: the New task card's Where + Who: one agent's own commands or skills in a folder on
+    // that computer, read there (a worker through its own inventory op).
+    nativeOn: async (harness, kind, device, cwd) => runner?.nativeOn?.(harness, kind, device, cwd),
   });
   // research/244 rule 6: the update note is news, not an interruption. It is said at the first
   // quiet moment (no card open, the person not just here, not quiet hours); whatever hello asked

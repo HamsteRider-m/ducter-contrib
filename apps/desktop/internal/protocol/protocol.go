@@ -4239,6 +4239,9 @@ type TaskNew struct {
 	// Handed (D357): handed over from Tasks (交给{name}): no place was
 	// picked, so the home finds the repository's own folder.
 	Handed bool `json:"handed,omitempty"`
+	// Refs (#295): what the words refer to with @ and / (a skill as a reference),
+	// resolved by the home into the brief, fenced after the words.
+	Refs []Ref `json:"refs,omitempty"`
 }
 
 // OpenTask asks the apps to show a task (`ducter open <task>`).

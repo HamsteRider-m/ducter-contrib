@@ -283,8 +283,11 @@ function sectionName(key: string, harness?: string): string {
 
 function PopRowView(p: { row: PopRow; id: string; on: boolean; onHover: () => void; onPick: () => void }) {
   const r = p.row;
+  // #295: a skill reference is not a command: its row shows the skill's own name (no slash, not
+  // in the command face), with its sparkle. A native form ($name, /skill:name, /name) stays mono.
+  const refSkill = r.kind === "slash" && r.entry.group === "skills" && r.entry.ref?.kind === "skill";
   const glyph = r.kind === "ref" ? r.item.kind : r.entry.group === "native" ? "native" : r.entry.group === "skills" ? "skills" : r.entry.name;
-  const name = r.kind === "ref" ? r.item.label : r.entry.group === "native" || (r.entry.group === "skills" && r.entry.insert) ? (r.entry.insert ?? `/${r.entry.name}`).trim() : r.entry.group === "skills" ? `/${r.entry.name}` : slashWord(r.entry);
+  const name = r.kind === "ref" ? r.item.label : refSkill ? r.entry.name : r.entry.group === "native" || (r.entry.group === "skills" && r.entry.insert) ? (r.entry.insert ?? `/${r.entry.name}`).trim() : r.entry.group === "skills" ? r.entry.name : slashWord(r.entry);
   const sub = r.kind === "ref" ? r.item.sub : slashAbout(r.entry);
   return (
     <button
@@ -301,7 +304,7 @@ function PopRowView(p: { row: PopRow; id: string; on: boolean; onHover: () => vo
       <span class="mp-g">
         <KindGlyph kind={glyph as RefKind} />
       </span>
-      <span class={`mp-name${r.kind === "slash" && (r.entry.group === "native" || r.entry.group === "skills") ? " mp-cmd" : ""}`} dir="auto">
+      <span class={`mp-name${r.kind === "slash" && r.entry.group === "native" ? " mp-cmd" : ""}`} dir="auto">
         {name}
       </span>
       {sub && (
@@ -314,7 +317,7 @@ function PopRowView(p: { row: PopRow; id: string; on: boolean; onHover: () => vo
 }
 
 /** The popover over the composer: its sections, its rows, its waiting and empty states, its keys. */
-function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel: number; harness?: string; listId: string; left: number; maxH: number; sheet: boolean; onHover: (i: number) => void; onPick: (r: PopRow) => void; onClose: () => void }) {
+function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel: number; harness?: string; listId: string; left: number; maxH: number; below: boolean; sheet: boolean; onHover: (i: number) => void; onPick: (r: PopRow) => void; onClose: () => void }) {
   let n = -1;
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -324,7 +327,7 @@ function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel
   return (
     <div
       ref={ref}
-      class={`mention-pop${p.sheet ? " sheet" : ""}`}
+      class={`mention-pop${p.sheet ? " sheet" : ""}${p.below ? " below" : ""}`}
       style={p.sheet ? { maxHeight: `${p.maxH}px` } : { left: `${p.left}px`, maxHeight: `${p.maxH}px` }}
       role="listbox"
       id={p.listId}
@@ -459,16 +462,23 @@ export function ComposerBox(p: {
   class?: string;
   onKeyDownCapture?: JSX.KeyboardEventHandler<HTMLDivElement>;
   onKeyDown?: JSX.KeyboardEventHandler<HTMLDivElement>;
-  mentions?: { where: string; task?: boolean };
+  mentions?: { where: string; task?: boolean; /** #295: the agent and computer the / list reads on (a task's own, or a New task's chosen Where + Who), with its folder. */ harness?: string; device?: string; cwd?: string };
+  /** #295: the New task's words: no send button in the box (the sheet's own Start) and Enter
+   *  makes a new line, never sends; ⌘⏎ starts where it always does. */
+  noSend?: boolean;
+  enterSends?: boolean;
+  /** #295: the caller's own textarea ref (the New task sheet refocuses it after 又开一个). */
+  textRef?: { current: HTMLTextAreaElement | null };
 }) {
   const ready = p.canSend ?? !!p.value.trim();
   const state = p.sending ? "sending" : ready ? "ready" : "empty";
-  const taRef = useRef<HTMLTextAreaElement>(null);
+  const ownTa = useRef<HTMLTextAreaElement>(null);
+  const taRef = p.textRef ?? ownTa;
   const boxRef = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<Pop | undefined>();
   const [sel, setSel] = useState(0);
   const [shut, setShut] = useState("");
-  const [place, setPlace] = useState({ left: 0, maxH: 320 });
+  const [place, setPlace] = useState({ left: 0, maxH: 320, below: false });
   const mn = p.mentions;
   const where = mn?.where ?? "";
   const refs = mn ? (A.refsFor.get(where) ?? []) : [];
@@ -488,7 +498,7 @@ export function ComposerBox(p: {
     }
     if (!pop || pop.kind !== next.kind || pop.q !== next.q || pop.start !== next.start) setSel(0);
     setPop(next);
-    if (next.kind === "@") askMentions(where, next.q);
+    if (next.kind === "@") askMentions(where, next.q, !!mn.task);
   };
 
   let sections: PopSection[] = [];
@@ -499,8 +509,11 @@ export function ComposerBox(p: {
     waiting = !have || M.q !== pop.q;
     sections = have ? mentionSections(have) : [];
   } else if (pop?.kind === "/") {
-    const list = slashOf(where);
-    harness = mn?.task ? (list?.harness ?? undefined) : undefined;
+    // #295: the / list is keyed by the agent and computer it reads on, so a /switch refreshes it.
+    // Its headings name that agent in a task and in a New task (the chosen Who); the partner's
+    // list has no agent and keeps the plain heading.
+    const list = slashOf(where, mn);
+    harness = list?.harness ?? mn?.harness ?? undefined;
     waiting = !list;
     sections = list ? slashSections(list.entries, pop.q, slashWord) : [];
   }
@@ -516,7 +529,21 @@ export function ComposerBox(p: {
     const tr = ta.getBoundingClientRect();
     const w = Math.min(360, br.width);
     const x = tr.left - br.left + caretLeft(ta, pop.start) - 14;
-    setPlace({ left: Math.max(0, Math.min(x, br.width - w)), maxH: Math.max(160, Math.min(sheetLike() ? 420 : 340, br.top - 16)) });
+    // D534: above the caret on its card, or below when there is no room above — inside the nearest
+    // card that clips (a sheet's words sit near its top), never past the window.
+    const clip = (() => {
+      let n: HTMLElement | null = box.parentElement;
+      while (n) {
+        const oy = getComputedStyle(n).overflowY;
+        if (oy === "hidden" || oy === "auto" || oy === "scroll" || oy === "clip") return { top: n.getBoundingClientRect().top, bottom: n.getBoundingClientRect().bottom };
+        n = n.parentElement;
+      }
+      return { top: 0, bottom: window.innerHeight };
+    })();
+    const roomAbove = br.top - clip.top - 16;
+    const roomBelow = clip.bottom - br.bottom - 16;
+    const below = roomAbove < 220 && roomBelow > roomAbove;
+    setPlace({ left: Math.max(0, Math.min(x, br.width - w)), maxH: Math.max(120, Math.min(sheetLike() ? 420 : 340, below ? roomBelow : roomAbove)), below });
   }, [open, pop?.start, pop?.kind]);
 
   const pick = (r: PopRow) => {
@@ -590,6 +617,7 @@ export function ComposerBox(p: {
           listId={listId}
           left={place.left}
           maxH={place.maxH}
+          below={place.below}
           sheet={sheetLike()}
           onHover={setSel}
           onPick={pick}
@@ -604,7 +632,6 @@ export function ComposerBox(p: {
           id={p.id}
           value={p.value}
           onInput={p.onInput}
-          onEnter={() => state === "ready" && p.onSend()}
           label={p.label}
           placeholder={p.placeholder}
           autoFocus={p.autoFocus}
@@ -612,11 +639,12 @@ export function ComposerBox(p: {
           taRef={taRef}
           keys={mn ? keys : undefined}
           onCaret={mn ? () => requestAnimationFrame(detect) : undefined}
+          onEnter={p.enterSends === false ? undefined : () => state === "ready" && p.onSend()}
           aria={mn ? { role: "combobox", "aria-autocomplete": "list", "aria-expanded": open, "aria-controls": open ? listId : undefined, "aria-activedescendant": open && rows.length ? `${listId}-${Math.min(sel, rows.length - 1)}` : undefined } : undefined}
         />
       </div>
       {p.tools}
-      <SendButton state={state} label={p.sendLabel} onSend={p.onSend} {...(p.sendAlts ? { alts: p.sendAlts } : {})} />
+      {!p.noSend && <SendButton state={state} label={p.sendLabel} onSend={p.onSend} {...(p.sendAlts ? { alts: p.sendAlts } : {})} />}
     </div>
   );
 }

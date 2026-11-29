@@ -192,7 +192,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 			})
 		}
 		if o.mentions != nil {
-			a.mentionPop(c, o.key, o.mentions, box, o.draft)
+			a.mentionPop(c, o.key, o.mentions, box, o.draft, ui.Rect{})
 		}
 	})
 	return box

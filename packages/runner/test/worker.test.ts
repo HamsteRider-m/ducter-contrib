@@ -537,3 +537,26 @@ test("D521: a task on a worker stops one background job through its agent there;
     await runner.dispose();
   }
 });
+
+// #295: the home's / reads a worker's own agent catalogs through the worker's inventory op: a New
+// task's chosen computer, and a task that runs there. An away worker says so, never an empty list.
+test("#295: a worker's own catalog answers the home's / (inventory over the socket)", async () => {
+  const inv = async (h: string, kind: string, cwd: string) =>
+    h === "antigravity" && kind === "skills"
+      ? [{ name: "kill-ai-slop", description: "De-slop", path: "/home/w/.gemini/config/skills/kill-ai-slop/SKILL.md", scope: "user", userInvocable: false }]
+      : undefined;
+  const w = fakeWorker(async () => {}, { options: [] }, { harness: { inventory: inv } as never });
+  core.workers = { link: (d) => (d === "vps-2" ? w.link : undefined), list: () => [] };
+  const runner = createRunner(core, { newId: () => "tsk00060" });
+  const got = await runner.nativeOn!("antigravity", "skills", "vps-2", "/work/repo");
+  expect(got).toEqual([{ name: "kill-ai-slop", description: "De-slop", path: "/home/w/.gemini/config/skills/kill-ai-slop/SKILL.md", scope: "user", userInvocable: false }]);
+  // A task that runs on the worker lists what that computer really has.
+  const card = await runner.openTask({ persona: "p1", title: "On the worker", brief: "b", harness: "antigravity", place: { kind: "none", device: "vps-2" } });
+  await runner.whenStarted(card.taskId);
+  const native = await runner.native!(card.taskId);
+  expect(native?.skills?.map((s) => s.name)).toEqual(["kill-ai-slop"]);
+  // The worker away: the read fails — never an answer to cache.
+  await w.drop();
+  await expect(runner.nativeOn!("antigravity", "skills", "vps-2", "/work/repo")).rejects.toThrow();
+  await runner.dispose();
+});

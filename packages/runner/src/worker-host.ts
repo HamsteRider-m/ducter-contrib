@@ -332,6 +332,11 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
     // D202: the models an AI agent's account offers here, with their effort levels, for the home's
     // New task card (token-free; null when it can't say). Read-only.
     models: async (a: { harness?: unknown }) => (await o.harness.models?.(String(a.harness ?? "")).catch(() => undefined)) ?? null,
+    // #295: the agent's own commands or skills in a folder on this computer (a task's cwd, or the
+    // New task card's Where + Who, defaulting to this computer's home), read here with this
+    // computer's installs: the home's / list. Token-free; null when it can't say. Read-only.
+    inventory: async (a: { harness?: unknown; kind?: unknown; cwd?: unknown }) =>
+      (await o.harness.inventory?.(String(a.harness ?? ""), a.kind === "skills" ? "skills" : "commands", String(a.cwd ?? "").trim() || (o.home ?? homedir())).catch(() => undefined)) ?? null,
     // D157: a browser place on this computer, with this computer's browsers and sign-ins.
     async browser(a: { input?: Omit<SidecarInput, "dataDir"> }) {
       const input = { ...(a.input as SidecarInput), dataDir: o.dataDir };

@@ -895,8 +895,16 @@ export interface NativeEntry {
   name: string;
   description?: string;
   source?: string;
-  /** false: the agent says a person can't run it by name. */
+  /** false: the agent says a person can't run it by name (a skill reference still reads its SKILL.md). */
   userInvocable?: boolean;
+  /** false: the agent says this skill is not enabled; never offered, as a command or a reference. */
+  enabled?: boolean;
+  /** #295: a skill's SKILL.md path on the computer that listed it (OAR SkillEntry.path), for a
+   *  skill reference: the task reads it there. Commands carry none. */
+  path?: string;
+  /** #295: what the agent reports as the skill's home (builtin | user | project | managed |
+   *  other), for the deterministic order of a merged list (project before user before plugin). */
+  scope?: "builtin" | "user" | "project" | "managed" | "other";
 }
 
 /** D202: one model as an AI agent lists it (OAR listModels), the disabled ones left out. */
@@ -996,10 +1004,15 @@ export interface Runner {
   workbench?(taskId: string, req: import("./workbench.ts").WbRequest, o?: { said?: number[]; exclude?: number[]; simSaid?: boolean }): Promise<import("./workbench.ts").WbAnswer>;
   // Optional (D534): the task's agent's own commands and skills in its place (HarnessPort.inventory
   // with the task's folder), for the / list in its composer. Undefined when it can't say.
-  native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[] } | undefined>;
+  // partial (#295): the read couldn't run yet (the place isn't provisioned, or the computer is
+  // away): show what the registry fixes, but never keep it as the answer.
+  native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true } | undefined>;
   // Optional (D534): an agent's own skills or commands in a folder on the home (the person's own,
   // for the partner's / list), through the runner's harness port.
   inventory?(harness: string, kind: "commands" | "skills", cwd: string): Promise<NativeEntry[] | undefined>;
+  // Optional (#295): one agent's skills or commands in a folder on another computer of this home,
+  // for the New task composer's / (Where + Who): the worker's own inventory, read there.
+  nativeOn?(harness: string, kind: "commands" | "skills", device: string, cwd: string): Promise<NativeEntry[] | undefined>;
   // Optional (D214): where a task's page is reached from the home: "here" (this machine's
   // loopback), or a fetch that carries the request to its worker. undefined: no such task.
   pageRoute?(taskId: string): { here: true } | { here: false; fetch(a: { port: number; method: string; path: string; headers: [string, string][]; body?: string }): Promise<{ status: number; headers: [string, string][]; body: string }> } | undefined;

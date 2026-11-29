@@ -14,6 +14,8 @@ import { branchRules, nameBranch } from "./branch-name.ts";
 import { DEVICE_BACK, DeviceOfflineError, deviceOf, isOffline, localFolderOps, remoteOps, type PlaceOps } from "./remote.ts";
 import { createFolderStore, type CantKeep } from "./folder.ts";
 import { join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { existsSync } from "node:fs";
 import { readShown, shownCode } from "./shown.ts";
 import { limitHit, mergeLimits, type FailedOutcome } from "./limit-hit.ts";
 import { wbHost, WbFail } from "./workbench.ts";
@@ -21,6 +23,7 @@ import { userEditsNote } from "./brief.ts";
 import { MEM_PLUGIN_IDS } from "@ducter/protocol/src/mem-plugins.ts";
 import { fill, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { directTurn, withDirectNote } from "./direct.ts";
+import { slashKeepsFirst } from "./slash-first.ts";
 import { turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
 
 /** task_state reason for a task whose worker dropped; clients render it as "<device> 连不上 / Can't reach <device>". */
@@ -436,11 +439,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   // since its last turn, said to it with the next one.
   const bench = wbHost({ dataDir: core.dataDir, folders: { changes: (id, o) => folders.changes(id, o), undo: (id, o) => folders.undo(id, o) } });
   const userEdits = new Map<string, Map<string, "edited" | "reverted">>();
+  // #295: what the user changed goes after a /command they typed, so the command stays first.
   const takeEdits = (taskId: string, text: string): string => {
     const e = userEdits.get(taskId);
     if (!e?.size) return text;
     userEdits.delete(taskId);
-    return `${userEditsNote([...e].map(([path, how]) => ({ path, how })))}\n\n${text}`;
+    return slashKeepsFirst(text, userEditsNote([...e].map(([path, how]) => ({ path, how }))));
   };
   const folderTimer = setInterval(sweepFolders, 60 * 60_000);
   (folderTimer as { unref?: () => void }).unref?.();
@@ -794,7 +798,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (mode === "turn" && t.prefix.length && !t.compactTurn) {
       const pre = t.prefix.splice(0).join("\n\n");
       logInput(t, pre, "runner", "prefix");
-      sent = `${pre}\n\n---\n\n${said}`;
+      // #295: what waits for the next turn (the save ask, the brief and progress after a compaction)
+      // goes after a /command the person typed, so the command stays the message's first word.
+      sent = slashKeepsFirst(said, pre, "\n\n---\n\n");
     }
     if (!logged) logInput(t, text, from, mode, undefined, media);
     const pics = picturesFor(t, media);
@@ -2739,7 +2745,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         const all = [...(before.media ?? []), ...(media ?? [])];
         const after = t.seedAfter;
         t.seedAfter = undefined;
-        await sendTurn(t, compacting ? text : seed ? (after ? `${takeEdits(taskId, said)}\n\n${seed}` : seedThen(seed, takeEdits(taskId, said))) : takeEdits(taskId, said), from, true, all.length ? all : undefined);
+        const edits = takeEdits(taskId, said);
+        // #295: a fresh session's seed goes after a /command the person typed, never before it.
+        await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined);
         return { delivered: "prompted" };
       }
       if (isBusy(t) && t.stopping) {
@@ -3148,11 +3156,33 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const facts = HARNESS_FACTS[h as HarnessId]?.nativeCommands.value;
       const port = t?.ops.harness ?? harness;
       const place = card?.place ?? t?.card.place;
-      const cwd = t?.spec.cwd ?? (place && !t?.ops.device ? cwdOf(place, taskId, core.dataDir) : undefined);
-      if (!facts || !port?.inventory || !cwd) return { harness: h };
+      // A remote task's cwd is on that computer: only the home's own folder can be looked at here.
+      const local = !t?.ops.device;
+      const cwd = t?.spec.cwd ?? (place && local ? cwdOf(place, taskId, core.dataDir) : undefined);
+      // #295: nothing could be read yet (the place isn't provisioned — its folder is not on disk
+      // yet — or the computer is away): say partial, so the home shows the fixed ones but never
+      // keeps this as the catalog answer.
+      if (!facts || !port?.inventory || !cwd || (local && !existsSync(cwd))) return { harness: h, partial: true };
       const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(20_000).then(() => undefined)]) : Promise.resolve(undefined));
+      // A read that failed (a worker away, a harness that can't say) rejects: the home shows the
+      // fixed ones and never caches the empty answer (#295).
       const [commands, skills] = await Promise.all([read("commands"), read("skills")]);
       return { harness: h, ...(commands ? { commands } : {}), ...(skills ? { skills } : {}) };
+    },
+
+    // #295: one agent's own commands or skills in a folder on another computer of this home (the
+    // New task card's Where + Who): the worker's own inventory, read there. Undefined when it
+    // can't say; isOffline errors pass through (the caches never keep them). The skills reader is
+    // asked for any agent that has one (research/224 §1), not only a harness whose facts.offer it.
+    async nativeOn(h, kind, device, cwd) {
+      if (!HARNESS_FACTS[h as HarnessId]) return undefined;
+      const link = core.workers?.link(device);
+      const port = link ? remoteOps(link).harness : harness;
+      if (!port.inventory) return undefined;
+      // No folder picked: the agent's user skills still answer from that computer's home — the
+      // worker's own (the worker-host op defaults there), else this home's.
+      const dir = cwd?.trim() || (link ? "" : homedir());
+      return Promise.race([port.inventory(h, kind, dir), Bun.sleep(20_000).then(() => undefined)]);
     },
 
     inventory: async (h, kind, cwd) => (harness.inventory ? await harness.inventory(h, kind, cwd) : undefined),

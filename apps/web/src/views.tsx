@@ -155,6 +155,11 @@ import {
 } from "./store.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
+/** #295: a task's or a New task's computer for the / list's key: the home is "" (a worker's id stays). */
+const keyDeviceOf = (p: unknown) => {
+  const d = (p as { device?: string } | undefined)?.device;
+  return d && d !== "local" ? d : "";
+};
 // A touch screen with no pointer beside it: an iPad with a trackpad and keyboard is not coarse.
 export const coarse = () => matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
 
@@ -2139,7 +2144,8 @@ function Composer({ taskId }: { taskId?: string }) {
       {task && <HeldChips task={task} busy={busy} steers={steers} agent={agent} />}
       <ComposerBox
         id={taskId ? (focused ? "composer-task" : `composer-task-${taskId}`) : "composer"}
-        mentions={{ where, task: !!taskId }}
+        // #295: the / list reads on the task's agent and computer; a /switch changes the key at once.
+        mentions={{ where, task: !!taskId, ...(task ? { harness: agent, device: keyDeviceOf(task.card?.place) } : {}) }}
         tiered={!!taskId}
         class={!taskId && A.replying ? "has-reply" : ""}
         value={value}

@@ -725,8 +725,8 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
     resume: { value: { supported: true, how: "OAR SessionOptions.resume, sessions kept under DSH_HOME/sessions" }, evidence: DSH_LIVE("research/50 §2: resumed by id with its history") },
     browser: { value: "none (web_search / web_fetch over DeepSeek's API; no browser)", evidence: DSH_LIVE("the acp profile's tool-web row") },
     nativeCommands: {
-      value: { discover: [], fixed: ["compact", "model", "effort"], hidden: [], how: "OAR's manual compaction; its skills are listed (dshSkills) but how a person runs one by name is not known, so none are offered" },
-      evidence: { kind: "DOCUMENTED", source: "OAR 0.124.0 runtimes/dsh (read 2026-11-24, research/224): manualCompaction supported, no command catalog; not run (no dsh on this Mac)" },
+      value: { discover: ["skills"], fixed: ["compact", "model", "effort"], hidden: [], how: "OAR's manual compaction; its skills are listed (dshSkills) but how a person runs one by name is not known, so a skill is offered as a reference the task reads (SKILL.md at its path), never as a command" },
+      evidence: { kind: "DOCUMENTED", source: "OAR 0.124.0 runtimes/dsh (read 2026-11-24, research/224): manualCompaction supported, dshSkills listed, no command catalog; not run (no dsh on this Mac). #295: the skill reference (D703) needs only the listing and the path" },
     },
     background: {
       value: { ownTurn: "unknown", how: "jobs (tool-jobs: a bash or pwsh run in the background, job/registered → job/settled) and subagents (subagent/start → subagent/end) are tasks; whether a job's end starts a turn is not known" },
@@ -789,8 +789,8 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
     },
     browser: { value: "none Ducter uses (its tools are agy's own: run_command, read_file, edit_file, web search)", evidence: AGY("shared activity mappings") },
     nativeCommands: {
-      value: { discover: [], fixed: ["model", "effort"], hidden: [], how: "OAR says its /compact is advertised but unverified (manualCompaction unsupported) and exposes no command catalog; its skills need a sign-in to list and no way to run one by name is verified" },
-      evidence: { kind: "VERIFIED", how: "research/224: OAR 0.124 antigravity commands unsupported (transport_unavailable), skills not_authenticated under a scratch home", date: "2026-11-24", version: "1.5.16" },
+      value: { discover: ["skills"], fixed: ["model", "effort"], hidden: [], how: "OAR reads its skills (agy's own catalog; a sign-in may be needed). No way to run one by name is verified, so a skill is offered as a reference the task reads (SKILL.md at its path), never as a command; /compact is advertised but unverified (manualCompaction unsupported) and it exposes no command catalog" },
+      evidence: { kind: "VERIFIED", how: "research/224: OAR 0.124 antigravity commands unsupported (transport_unavailable), skills not_authenticated under a scratch home; the reader exists and lists under the person's own sign-in (DECLARED). #295: the skill reference (D703) needs only the listing and the path", date: "2026-11-24", version: "1.5.16" },
     },
     background: { value: { ownTurn: "unknown", how: "OAR maps no task events for agy; a background command or subagent of its own is not seen" }, evidence: { kind: "DOCUMENTED", source: "OAR 0.124.0 runtimes/antigravity (read 2026-11-24, research/222 §2): no task_started" } },
     noTools: { value: { args: [] }, evidence: { kind: "INFERRED", why: "OAR refuses disallowedTools and has no allowlist for agy: it is never a one-shot (partner false)" } },

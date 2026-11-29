@@ -5537,6 +5537,39 @@ ol.tries b {
   line-height: var(--lh-read);
   color: var(--ink);
 }
+/* #295: the New task's words are the shared composer (its @ and / pops), dressed as the sheet's
+   box: no send button (the sheet's Start), a taller bordered field, Enter makes a new line. */
+.composer.nt-words {
+  display: block;
+  padding: 0;
+  border-radius: var(--r-md);
+  background: none;
+  box-shadow: none;
+}
+.composer.nt-words .words,
+.composer.nt-words.bare .words {
+  padding: 0;
+  flex: none;
+}
+.composer.nt-words textarea,
+.composer.nt-words .words-marks {
+  min-height: 112px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-size: var(--body);
+  line-height: var(--lh-read);
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.composer.nt-words textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.composer.nt-words textarea::placeholder {
+  color: var(--ink-muted);
+}
 .nt-what textarea::placeholder,
 .nt-field::placeholder {
   color: var(--ink-muted);
@@ -24756,6 +24789,17 @@ button.tray-main:focus-visible,
 }
 @keyframes mp-in {
   from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* D534: no room above (a sheet's words near its top): the list stands below the words, rising in
+   from the other side, and still inside the card that clips it. */
+.mention-pop.below {
+  top: calc(100% + var(--s2));
+  bottom: auto;
+  animation-name: mp-in-below;
+}
+@keyframes mp-in-below {
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
 }
 .mention-pop.sheet {

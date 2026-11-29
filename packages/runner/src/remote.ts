@@ -8,7 +8,7 @@ import { basename } from "node:path";
 import type { ShownAsk, ShownFile } from "./shown.ts";
 import type { BranchChanges, CopyFacts, FolderChanges, Place } from "@ducter/protocol";
 import type { FolderStore } from "./folder.ts";
-import type { HarnessEvent, HarnessPort, HarnessSession, SessionSpec, WorkerLink, WorkerSessionFrame } from "@ducter/protocol/src/internal.ts";
+import type { HarnessEvent, HarnessPort, HarnessSession, NativeEntry, SessionSpec, WorkerLink, WorkerSessionFrame } from "@ducter/protocol/src/internal.ts";
 import type { ActionResult, PrOptions } from "./integrate.ts";
 import { WbFail, type WbCall, type WbFetch, type WbFetched } from "./workbench.ts";
 import type { WbAnswer, WbError } from "@ducter/protocol/src/workbench.ts";
@@ -206,6 +206,11 @@ export function remoteOps(link: WorkerLink, o: { ducter?: DucterBrowserPort } = 
         const r = await guard(link.call<{ sessionId?: string; canSteer: boolean; canStop?: boolean }>("start", { key, spec }, 5 * 60_000));
         return remoteSession(link, key, r);
       },
+      // #295: a worker's own agent catalogs, read there: a task's / and the New task card's
+      // Where + Who resolve to this computer's installs and folders. An older worker (no op) or
+      // a read that failed says undefined, like the local port's.
+      inventory: (h, kind, cwd) =>
+        guard(link.call<NativeEntry[] | null>("inventory", { harness: h, kind, cwd }, 20_000)).then((r) => r ?? undefined),
       available: async () => [],
     },
     merge: (place) => guard(link.call<ActionResult>("merge", { place }, 5 * 60_000)),

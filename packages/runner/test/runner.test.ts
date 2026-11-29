@@ -1174,4 +1174,20 @@ describe("small windows (D135): save before a compaction, the brief and progress
     expect(inputs.at(-1)).toMatchObject({ text: "also update the README" });
     await runner.dispose();
   });
+
+  // #295: a /command the person typed stays the turn's first word, whatever waits for the next
+  // turn (the brief and progress after a compaction) — the note goes after it, not before.
+  test("between turns: a leading /command keeps index 0; the brief and progress follow it", async () => {
+    const fake = new FakePort();
+    const runner = createRunner(core, { harness: fake, newId: nextId });
+    const card = await runner.openTask({ persona: "p1", title: "t", brief: "THE BRIEF" });
+    await runner.whenStarted(card.taskId);
+    const s = fake.sessions[0]!;
+    s.emit(compacted); // idle: nothing steered
+    await waitFor(() => compactions(card.taskId).length === 1);
+    await runner.send(card.taskId, "/review");
+    const turn = s.sent[1]!;
+    expect(turn.text.startsWith("/review\n\n---\n\nYour context was just compacted")).toBe(true);
+    await runner.dispose();
+  });
 });

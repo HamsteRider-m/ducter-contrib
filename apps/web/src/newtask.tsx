@@ -9,6 +9,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { useSheetMotion } from "./sheetmotion.ts";
 import { SheetFrame } from "./sheet-frame.tsx";
 import { A, agentKey, browseNeedle, effortWord, EVERY_HOURS, ntGitHubish, parseClock, placeKey, placeLine, tilde } from "./app.ts";
+import { ComposerBox } from "./composer.tsx";
 import { Coin } from "./coin.tsx";
 import { Btn, Chev, Choice, CrumbStep, Facts, MenuRow, OptionRow, Pill, Seg, TextLink } from "./controls.tsx";
 import { candFacts, candName, candReason, Check, coarse } from "./views.tsx";
@@ -217,6 +218,20 @@ export function NewTaskSheet() {
   const placeName = (p = chosen) => (p.place.kind === "repo" || p.place.kind === "folder" ? p.name || (p.place.kind === "repo" ? p.place.repoPath : p.place.path).split("/").pop() : t("newtask.nowhere"));
   const branch = chosen.place.kind === "repo" ? nt.branch || chosen.defaultBranch || "" : "";
   const { c: who, picked } = A.chosenCandidate();
+  // #295: where the / list reads in New task: the chosen agent, its computer (the chosen place's
+  // own; the computer the task would start on, else), and its folder as the cwd. The @ list is the
+  // home's (tasks, Keeps, partners, PRs — never a task's files: there is no task yet).
+  const ntWhere = (() => {
+    const p = chosen.place;
+    const raw = p.kind === "repo" || p.kind === "folder" ? p.device || "local" : "";
+    const dev = raw && raw !== "local" ? A.placeComputer(p) : A.ntComputer();
+    const homeId = (A.devices ?? []).find((d) => d.home)?.id;
+    return {
+      harness: who?.harness ?? "",
+      device: dev && dev !== homeId ? dev : "",
+      cwd: p.kind === "repo" ? p.repoPath : p.kind === "folder" ? p.path : undefined,
+    };
+  })();
   // D698 (#289): once the model step is there, the Who pill names only the agent: the model and
   // effort live on the step, so 推荐 appears once, on the model pill. Without a step (no agent, or
   // one with no model list) the pill keeps its summary.
@@ -262,14 +277,23 @@ export function NewTaskSheet() {
       <h2>{t("newtask.title")}</h2>
       <div class="nt-what" ref={what}>
         <DropHint on={dropping} />
-        <textarea
-          ref={ref}
+        {/* #295: the same / and @ pop as the other composers, scoped to the chosen Where + Who:
+            a picked skill is a reference (the brief carries its name, description and SKILL.md),
+            never a pretend command. Enter makes a new line; ⌘⏎ starts, as always. */}
+        <ComposerBox
           id="nt-words"
-          rows={4}
+          class="nt-words"
           value={nt.words}
-          aria-label={t("newtask.what")}
+          onInput={(v) => ((nt.words = v), (nt.err = ""), (nt.started = ""), A.changed())}
+          label={t("newtask.what")}
           placeholder={t("newtask.placeholder")}
-          onInput={(e) => ((nt.words = (e.target as HTMLTextAreaElement).value), (nt.err = ""), (nt.started = ""), A.changed())}
+          onSend={() => void A.startNewTask(false)}
+          canSend={false}
+          noSend
+          enterSends={false}
+          autoFocus={!coarse()}
+          textRef={ref}
+          mentions={who ? { where: "new", task: false, harness: ntWhere.harness, device: ntWhere.device, cwd: ntWhere.cwd } : undefined}
         />
         <Tray where="new" />
         {/* D285: 带着它开新任务 / New task from this: what that task found goes with the words. */}

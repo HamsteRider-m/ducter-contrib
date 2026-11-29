@@ -18,15 +18,27 @@ export const M = {
   where: "",
   items: undefined as MentionItem[] | undefined,
   timer: 0 as ReturnType<typeof setTimeout> | 0,
-  /** The / lists by place ("" the partner's), with when they came. */
-  slash: new Map<string, { entries: SlashEntry[]; harness?: string; at: number }>(),
+  /** The / lists by where: the partner's (""), a task's, a New task's "new", each keyed at ask
+   *  time by (place, agent, computer, folder), with when they came — a /switch to another agent
+   *  or computer is a new key at once, and a stale answer is never read. */
+  slash: new Map<string, { entries: SlashEntry[]; harness?: string; device?: string; at: number }>(),
   slashAsked: new Map<string, string>(),
 };
 
 const FRESH = 5 * 60_000;
 
-/** Asks the home for the @ list for q (a moment after the last keystroke). */
-export function askMentions(where: string, q: string) {
+/** The / list a composer reads: the partner's (""), a task's (its id, on its own agent and
+ *  computer), or a New task's chosen computer and agent (its folder as the cwd). */
+export function slashKey(where: string, o: { harness?: string; device?: string; cwd?: string } = {}): string {
+  return `${where}\u0000${o.harness ?? ""}\u0000${o.device ?? ""}\u0000${o.cwd ?? ""}`;
+}
+
+/** A task's or a New task's computer as a cache key: the home is "" (a worker's id stays). */
+export const deviceKey = (d: string | undefined) => (d && d !== "local" ? d : "");
+
+/** Asks the home for the @ list for q (a moment after the last keystroke). A task's box names the
+ *  task; a New task's (or the partner's, where "") asks the home's own lists. */
+export function askMentions(where: string, q: string, task = true) {
   if (M.timer) clearTimeout(M.timer);
   if (M.where !== where || M.q !== q) M.items = M.where === where ? M.items : undefined;
   M.where = where;
@@ -34,17 +46,19 @@ export function askMentions(where: string, q: string) {
   M.timer = setTimeout(() => {
     M.timer = 0;
     M.asked = `m${++M.n}`;
-    A.send({ t: "mention_find", id: M.asked, q, ...(where ? { taskId: where } : {}) });
+    A.send({ t: "mention_find", id: M.asked, q, ...(where && task ? { taskId: where } : {}) });
   }, 90);
 }
 
-/** The / list for a place, asked when missing or old. */
-export function slashOf(where: string): { entries: SlashEntry[]; harness?: string } | undefined {
-  const have = M.slash.get(where);
-  if ((!have || Date.now() - have.at > FRESH) && !M.slashAsked.has(where)) {
+/** The / list for a place, asked when missing or old (keyed by agent and computer too, #295). A
+ *  task's box names its task; a New task's names the chosen agent, computer and folder instead. */
+export function slashOf(where: string, o: { task?: boolean; harness?: string; device?: string; cwd?: string } = {}): { entries: SlashEntry[]; harness?: string; device?: string } | undefined {
+  const key = slashKey(where, o);
+  const have = M.slash.get(key);
+  if ((!have || Date.now() - have.at > FRESH) && !M.slashAsked.has(key)) {
     const id = `s${++M.n}`;
-    M.slashAsked.set(where, id);
-    A.send({ t: "slash_find", id, ...(where ? { taskId: where } : {}) });
+    M.slashAsked.set(key, id);
+    A.send({ t: "slash_find", id, ...(o.task && where ? { taskId: where } : {}), ...(o.harness ? { harness: o.harness } : {}), ...(o.device ? { device: o.device } : {}), ...(o.cwd ? { cwd: o.cwd } : {}) });
   }
   return have;
 }
@@ -55,10 +69,11 @@ export function onMentionFrame(f: MentionRes | SlashRes) {
     if (f.id !== M.asked) return;
     M.items = f.items;
   } else {
-    const where = f.taskId ?? "";
-    if (M.slashAsked.get(where) !== f.id) return;
-    M.slashAsked.delete(where);
-    M.slash.set(where, { entries: f.entries, ...(f.harness ? { harness: f.harness } : {}), at: Date.now() });
+    // #295: store under the key it was asked with (the agent or computer may have switched since).
+    const key = [...M.slashAsked.entries()].find(([, id]) => id === f.id)?.[0];
+    if (!key) return;
+    M.slashAsked.delete(key);
+    M.slash.set(key, { entries: f.entries, ...(f.harness ? { harness: f.harness } : {}), ...(f.device ? { device: f.device } : {}), at: Date.now() });
   }
   A.changed();
 }

@@ -18,9 +18,11 @@ type Ref struct {
 // HeldRef is a reference as the home resolved it (UserMsg.Refs).
 type HeldRef struct {
 	Ref
-	State   string `json:"state,omitempty"`
-	About   string `json:"about,omitempty"`
-	URL     string `json:"url,omitempty"`
+	State string `json:"state,omitempty"`
+	About string `json:"about,omitempty"`
+	URL   string `json:"url,omitempty"`
+	// #295: a skill's SKILL.md path on the computer the task runs on (its ref reads it there).
+	Path    string `json:"path,omitempty"`
 	Missing bool   `json:"missing,omitempty"`
 }
 
@@ -50,11 +52,15 @@ type MentionFind struct {
 	TaskID string `json:"taskId,omitempty"`
 }
 
-// SlashFind asks for the / list: the partner's, or that task's.
+// SlashFind asks for the / list: the partner's, that task's, or (harness,
+// device, cwd; a New task's chosen Where + Who, #295) an agent's on a computer.
 type SlashFind struct {
-	T      string `json:"t"` // "slash_find"
-	ID     string `json:"id"`
-	TaskID string `json:"taskId,omitempty"`
+	T       string `json:"t"` // "slash_find"
+	ID      string `json:"id"`
+	TaskID  string `json:"taskId,omitempty"`
+	Harness string `json:"harness,omitempty"`
+	Device  string `json:"device,omitempty"`
+	Cwd     string `json:"cwd,omitempty"`
 }
 
 // MentionList is the home's answer to MentionFind.
@@ -69,6 +75,10 @@ type SlashList struct {
 	TaskID  string       `json:"taskId,omitempty"`
 	Entries []SlashEntry `json:"entries"`
 	Harness string       `json:"harness,omitempty"`
+	// #295: the computer the entries were read on (a worker's id), and the folder they were read
+	// in (a New task's), for the cache's key.
+	Device string `json:"device,omitempty"`
+	Cwd    string `json:"cwd,omitempty"`
 }
 
 func decodeMentions(data []byte, f ServerFrame) (ServerFrame, error) {
