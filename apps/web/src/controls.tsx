@@ -662,6 +662,35 @@ export function Choice(p: { label: string; on: boolean; onClick: () => void; chi
   );
 }
 
+/**
+ * D705 (issue 284): the choice mark at a row's trailing edge: an empty ring at rest, filled
+ * with the check once picked (the Mac's `choiceMark`). The ring is the affordance a touch screen
+ * needs; it is never a hint of its own.
+ */
+export function ChoiceMark(p: { on: boolean }) {
+  return (
+    <span class={`choice-mark${p.on ? " on" : ""}`} aria-hidden="true">
+      {p.on && (
+        <svg viewBox="0 0 14 14" width="11" height="11">
+          <path d="M2.5 7.4 5.6 10.4 11.5 3.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** D705 (issue 284): a choice row — one of several, a quiet row whose trailing mark is an empty
+ *  ring at rest and a filled check once picked (the Mac's `selectRow` quiet). quiet keeps its words
+ *  on the surrounding text's edge. */
+export function SelectRow(p: { label: string; on: boolean; onClick: () => void; quiet?: boolean; children: ComponentChildren }) {
+  return (
+    <button type="button" class={`select-row${p.on ? " on" : ""}${p.quiet ? " quiet" : ""}`} role="radio" aria-checked={p.on} aria-label={p.label} onClick={() => !p.on && p.onClick()}>
+      <span class="select-row-words">{p.children}</span>
+      <ChoiceMark on={p.on} />
+    </button>
+  );
+}
+
 /** D185: one choice in the list a Pill opens: the chosen one sunken with a check, off greyed. The Mac's `menuRow`. */
 export function MenuRow(p: { label: string; on: boolean; off?: boolean; why?: string; onClick: () => void; children: ComponentChildren }) {
   return (

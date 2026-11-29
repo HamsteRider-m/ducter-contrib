@@ -9,9 +9,10 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BrandTile } from "./brand.tsx";
-import { Btn, Field, LinkBtn, SetupStep } from "./controls.tsx";
+import { Btn, Field, LinkBtn, SelectRow, SetupStep } from "./controls.tsx";
+import { ago, spoken } from "./format.ts";
 import { CopyLine } from "./lend.tsx";
-import { memSetup, type MemSetupView, type SetupStep as Step } from "./mem-setup-view.ts";
+import { memSetup, spaceFactWords, type MemSetupView, type SetupStep as Step } from "./mem-setup-view.ts";
 import { GHead, Group } from "./set-grid.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -70,6 +71,9 @@ function SignIn({ s, b }: { s: Step; b: BridgeView | undefined }) {
 function Act({ s, b, onLook }: { s: Step; b: BridgeView | undefined; onLook: () => void }) {
   const home = b?.home || A.homeName || "Nowledge Mem";
   const label = s.label ? t(s.label) : "";
+  // D705 (issue 284): the place tapped, checked at once; the home's frame then moves the
+  // step on (or, if the list changed under it, the next frame asks again with no mark left).
+  const [picked, setPicked] = useState<string | undefined>(undefined);
   switch (s.act) {
     case "install":
     case "update":
@@ -80,6 +84,25 @@ function Act({ s, b, onLook }: { s: Step; b: BridgeView | undefined; onLook: () 
       return <Btn kind="primary" size="sm" label={label} about={home} onClick={() => A.openBridgeMem()} />;
     case "connect":
       return <Btn kind="primary" size="sm" label={label} about={A.settings?.name ?? ""} onClick={() => A.connectBridge()} />;
+    case "pick": {
+      // D705 (issue 284): the "Only me" places as the shared choice rows, each with the one
+      // real fact that tells it apart; the tap remembers the pick for this home, the connect still
+      // runs only on the person's go.
+      const choices = s.choices ?? [];
+      return (
+        <span class="setup-picks" role="radiogroup" aria-label={t("bridge.pick_space.title")}>
+          {choices.map((c) => {
+            const fact = spaceFactWords(c.fact, t, (iso) => ago(A.L, iso));
+            return (
+              <SelectRow key={c.id} label={spoken(A.L, c.label, fact)} on={picked === c.id} quiet onClick={() => (setPicked(c.id), A.pickBridgeSpace(c.id))}>
+                <b>{c.label}</b>
+                {fact && <small>{fact}</small>}
+              </SelectRow>
+            );
+          })}
+        </span>
+      );
+    }
     case "check_again":
       return <Btn kind="secondary" size="sm" label={label} about="Nowledge Mem" onClick={() => (onLook(), A.lookAtMemSetup(true))} />;
     case "sign_in":

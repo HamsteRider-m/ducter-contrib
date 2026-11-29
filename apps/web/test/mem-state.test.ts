@@ -24,6 +24,9 @@ const CASES: Case[] = [
   { name: "local Mem", v: b({ state: "local_mem" }), state: "local_mem", action: "retry" },
   { name: "remote Mem with no Bridge (#277)", v: b({ state: "remote_no_bridge", where: "server" }), state: "remote_no_bridge", action: "check_again" },
   { name: "no Space", v: b({ state: "no_space" }), state: "no_space", action: "check_again" },
+  // issue 284: several "Only me" places, none marked: the people-facing choice lives in the setup's
+  // place step, so the table itself has no single action.
+  { name: "several places, none marked (284)", v: b({ state: "pick_space", candidates: [{ id: "p1", label: "Only me 1" }, { id: "p2", label: "Only me 2" }] }), state: "pick_space", action: "none" },
   { name: "failed", v: b({ state: "failed", detail: "timed out" }), state: "failed", action: "retry", args: ["mem"] },
   { name: "unconfirmed", v: b({ state: "unconfirmed" }), state: "unconfirmed", action: "retry" },
   ...REASONS.map((reason) => ({ name: `refused ${reason}`, v: b({ state: "refused", reason }), state: "refused", action: reason === "lifetime_inactive" || reason === "conflict" || reason === "policy_invalid" ? "none" : "retry" })),
@@ -82,7 +85,7 @@ describe("Mem's states, one table (D646)", () => {
     for (const c of CASES) {
       const v = memStateView(c.m, c.v, "hel", c.args?.[0] ?? "")!;
       expect(memNeeds(c.m, c.v, "hel"), c.name).toEqual([v.need]);
-      expect([c.name, v.need.page === (c.state === "local_mem" || c.state === "remote_no_bridge" || c.state === "no_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
+      expect([c.name, v.need.page === (c.state === "local_mem" || c.state === "remote_no_bridge" || c.state === "no_space" || c.state === "pick_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
     }
   });
 

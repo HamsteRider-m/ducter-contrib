@@ -1936,6 +1936,9 @@ export type ClientFrame =
   // connection, run by the home's nmem on the user's tap. Answered by fresh settings frames (bridge).
   | { t: "bridge_connect" }
   | { t: "bridge_disconnect" }
+  // D705 (issue 284): which of several "Only me" places the home uses for the connect (shown only
+  // on pick_space). A local write on the home, never a Mem write: 接上 is still the Go.
+  | { t: "bridge_pick_space"; spaceId: string }
   // D324: 改由这台收 / Receive here instead (elsewhere) and 只留这台 / Keep only this one (others on
   // connected): this home connects if it isn't yet, then ends the other homes' connections. The tap is the Go.
   | { t: "bridge_only_here" }
@@ -3796,6 +3799,26 @@ export interface MemGlance {
 export type BridgeRefusal = "authority_missing" | "custody_birth_missing" | "lifetime_inactive" | "attachment_mismatch" | "control_denied" | "revoked" | "conflict" | "unavailable" | "unknown" | "policy_invalid";
 
 /**
+ * D705 (issue 284): the one real fact that tells one personal place apart from another in the
+ * pick, read from what Mem's `bridge setup` candidate carries: its own description, its memory
+ * count, when it was last written, who may read it, or (as the last resort) its short id. Never an
+ * invented number or suffix.
+ */
+export type BridgeSpaceFact =
+  | { kind: "description"; text: string }
+  | { kind: "memories"; n: number }
+  | { kind: "lastWritten"; at: string }
+  | { kind: "readers"; n: number }
+  | { kind: "id"; text: string };
+
+/** D705 (issue 284): one of the several "Only me" places the person picks between. */
+export interface BridgeCandidate {
+  id: string;
+  label: string;
+  fact?: BridgeSpaceFact;
+}
+
+/**
  * D205: Settings › 伙伴's row for the persona's own Bridge connection (the frame carries it only
  * when the persona has its Mem identity). update_mem: this nmem has no `bridge connections` (one
  * line: update Mem on `home`); ready: what 接上 will do (identity, the "Only me" place by its exact
@@ -3821,7 +3844,14 @@ export type BridgeRefusal = "authority_missing" | "custody_birth_missing" | "lif
  */
 export interface BridgeView {
   /** D329: mem_closed: the home's Nowledge Mem is the app on that computer, and the app isn't open (canOpen: the home can open it). */
-  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "ready" | "elsewhere" | "no_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "ready" | "elsewhere" | "no_space" | "pick_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  /**
+   * D705 (issue 284): on pick_space, the "Only me" places Mem lists that carry no mark, each by
+   * its exact id, current label and the one real fact that tells it apart (`fact`): the person
+   * picks one in Settings (the home remembers it; the connect still runs only on their tap).
+   * Otherwise absent: places are never listed.
+   */
+  candidates?: BridgeCandidate[];
   /**
    * D324: other homes' active connections for the same identity (on elsewhere: the home that answers
    * now; on connected: a second reader of the same mailbox). home: the computer its label names (a

@@ -63,17 +63,31 @@ func (a *App) moreButton(c *ui.Context, key, label string, open bool) bool {
 // selectRow is one choice among a few, as a row: in a settings group
 // (flat, a soft tint on hover, a check when chosen) or framed (a card of
 // its own, its border ink when chosen). It reports a click.
-func (a *App) selectRow(c *ui.Context, key, label string, on, framed bool, body func()) bool {
+func (a *App) selectRow(c *ui.Context, key, label string, on, framed, quiet bool, body func()) bool {
 	t := a.T
 	b := ui.Row(c.Key(key)).Gap(t.S4).AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleRadio).Label(label).AccessSelected(on).Focusable()
-	if framed {
+	switch {
+	case framed:
 		b.Padding(t.S3).Radius(t.RadiusMD)
 		if on {
 			b.Border(2, t.Ink)
 		} else {
 			b.Border(1, t.Line)
 		}
-	} else {
+	case quiet:
+		// D705 (issue 284): a choice row beside a step's words: its words on the text edge,
+		// a tap settling a hair under the finger.
+		b.Gap(t.S2).Padding(t.S2, 0)
+		switch {
+		case b.Pressed():
+			if !c.Preferences().ReduceMotion {
+				b.Translate(0, 1)
+			}
+			b.Background(t.Ink.Alpha(0.08))
+		case b.Hovered():
+			b.Background(t.Ink.Alpha(0.04))
+		}
+	default:
 		b.Padding(t.S4, t.S5)
 		if b.Hovered() {
 			b.Background(t.Ink.Alpha(0.03))
@@ -81,11 +95,25 @@ func (a *App) selectRow(c *ui.Context, key, label string, on, framed bool, body 
 	}
 	b.Children(func() {
 		ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(body)
-		if on && !framed {
+		if quiet {
+			a.choiceMark(c, on)
+		} else if on && !framed {
 			a.glyph(c, 20, drawCheck(t.Ink))
 		}
 	})
 	return b.Clicked()
+}
+
+// choiceMark is D705 (issue 284)'s trailing choice affordance: an empty ring at rest, filled
+// with the check once picked (the web's ChoiceMark). The ring is what a touch screen can see.
+func (a *App) choiceMark(c *ui.Context, on bool) {
+	t := a.T
+	b := ui.Row(c).Size(18, 18).Radius(9).Shrink(0).AccessHidden(true)
+	if on {
+		b.Background(t.Ink).Justify(ui.Center).AlignItems(ui.Center).Children(func() { a.glyph(c, 11, drawCheck(t.Bg)) })
+	} else {
+		b.Border(1.5, t.Line2)
+	}
 }
 
 // disclosureRow is a settings row that opens more under it, a chevron at

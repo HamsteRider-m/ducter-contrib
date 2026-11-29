@@ -98,7 +98,7 @@ func (a *App) themeRow(c *ui.Context, r protocol.ThemeRow, on bool) {
 	case r.Author != "":
 		line = a.L.T("theme.author", r.Author)
 	}
-	if a.selectRow(c, "theme:"+r.ID, name, on, false, func() {
+	if a.selectRow(c, "theme:"+r.ID, name, on, false, false, func() {
 		ui.Row(c).Gap(t.S4).AlignItems(ui.Center).Children(func() {
 			a.themeTile(c, a.tileColors(r.ID))
 			ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
@@ -168,7 +168,7 @@ func (a *App) themeList(c *ui.Context, includePebble bool) {
 		if !on {
 			line = a.L.T("settings.look.back") // the one tap that comes back
 		}
-		if a.selectRow(c, "theme:pebble", "Pebble", on, false, func() {
+		if a.selectRow(c, "theme:pebble", "Pebble", on, false, false, func() {
 			ui.Row(c).Gap(t.S4).AlignItems(ui.Center).Children(func() {
 				// Pebble's tile is its own paper in the current light or dark (never the active theme's).
 				a.themeTile(c, a.tileColors("pebble"))

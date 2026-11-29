@@ -467,7 +467,7 @@ func (a *App) removeEntry(c *ui.Context) {
 			ui.Column(c).Gap(t.S2).Role(ui.RoleRadioGroup).Label(a.L.T("remove.title")).Children(func() {
 				for _, o := range opts {
 					on := o.all == r.all
-					if a.selectRow(c, "rm:"+o.name, o.name, on, true, func() {
+					if a.selectRow(c, "rm:"+o.name, o.name, on, true, false, func() {
 						uiText(c, o.name).FontSize(t.MD).FontWeight(700)
 						a.note(c, o.sub)
 					}) && !on {

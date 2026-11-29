@@ -2542,9 +2542,13 @@ type BridgeView struct {
 	State    string       `json:"state"`
 	Identity string       `json:"identity"`
 	Space    *BridgeSpace `json:"space,omitempty"`
-	Home     string       `json:"home,omitempty"`
-	Reason   string       `json:"reason,omitempty"`
-	Detail   string       `json:"detail,omitempty"`
+	// D705 (issue 284): on "pick_space", the "Only me" places Mem lists
+	// with no mark: the person picks one in Settings (the home remembers it;
+	// the connect still runs only on their tap). Absent otherwise.
+	Candidates []BridgeSpace `json:"candidates,omitempty"`
+	Home       string        `json:"home,omitempty"`
+	Reason     string        `json:"reason,omitempty"`
+	Detail     string        `json:"detail,omitempty"`
 	// D669 (#4): Code is an unregistered Mem refusal code, kept as a fact
 	// behind 详情, never a line.
 	Code   string `json:"code,omitempty"`
@@ -2625,6 +2629,20 @@ type BridgeUpkeep struct {
 type BridgeSpace struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
+	// D705 (issue 284): the one real fact that tells it apart from the
+	// other personal places in the pick (never an invented number).
+	Fact *BridgeSpaceFact `json:"fact,omitempty"`
+}
+
+// BridgeSpaceFact is one real fact under a personal place's name, as core
+// read it from Mem's passive setup candidate: its own description, its memory
+// count, when it was last written, who may read it, or its short id (the last
+// resort for identical names).
+type BridgeSpaceFact struct {
+	Kind string `json:"kind"` // description, memories, lastWritten, readers, id
+	Text string `json:"text,omitempty"`
+	N    int    `json:"n,omitempty"`
+	At   string `json:"at,omitempty"`
 }
 
 // BridgeAction is 连上 / Connect or 断开 / Disconnect (D205): T is
@@ -2633,6 +2651,15 @@ type BridgeSpace struct {
 // then end the other homes' connections).
 type BridgeAction struct {
 	T string `json:"t"`
+}
+
+// BridgePickSpace is D705 (issue 284): the person picked which of several
+// "Only me" places the home uses for the connect (T "bridge_pick_space",
+// SpaceID one of the row's candidates). A local write for this home, never a
+// Mem write: 接上 is still the Go.
+type BridgePickSpace struct {
+	T       string `json:"t"`
+	SpaceID string `json:"spaceId"`
 }
 
 // BridgeMemSignIn is D225's 登录: a one-time connect link for the home's

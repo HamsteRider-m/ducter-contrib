@@ -449,8 +449,24 @@ if (verb === "setup" && !ctx) {
   }
   const personal = (id: string) => ({ id, label: "Only me", kind: "personal", readers: 1, write_default: true });
   // #277: several personal Spaces: only Mem's write_default (else recommended) mark may pick one.
+  // D705 (issue 284): realistic labels (Mem's own default, and names a person gave their
+  // places) and the facts that tell them apart when a candidate carries them; two default-named
+  // places with no other fact fall back to their ids.
+  const labels = ["Only me", "Only me", "Notes", "Home", "Only me", "Research", "Journal", "Family"];
   const several = (mark: (i: number) => Record<string, boolean>) =>
-    [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: `fake-personal-${i}`, label: `Only me ${i}`, kind: "personal", readers: 1, write_default: false, ...mark(i) }));
+    [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+      id: `fake-personal-${i}`,
+      label: labels[i - 1]!,
+      kind: "personal",
+      readers: 1,
+      write_default: false,
+      ...(i === 1 ? { memory_count: 1284, updated_at: "2026-11-27T09:12:00Z" } : {}),
+      ...(i === 2 ? { memory_count: 37 } : {}),
+      ...(i === 3 ? { description: "Work notes and decisions, only me" } : {}),
+      ...(i === 4 ? { updated_at: "2026-11-26T18:00:00Z" } : {}),
+      ...(i === 6 ? { memory_count: 312 } : {}),
+      ...mark(i),
+    }));
   const marked = which === "several" ? several((i) => (i === 5 ? { write_default: true } : {})) : which === "several-recommended" ? several((i) => (i === 3 ? { recommended: true } : {})) : which === "several-none" ? several(() => ({})) : undefined;
   if (marked) {
     out({ state: "selection_needed", detail: "Choose the exact Space for Bridge. No identity, credential or mailbox was created.", next: "Choose one of candidates.", candidates: marked, note: "Name the Space explicitly by its id." });

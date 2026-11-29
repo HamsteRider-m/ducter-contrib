@@ -48,6 +48,7 @@ func TestMemStateRowsAt1150And1400(t *testing.T) {
 		}
 		peer("local-mem", "local_mem", L.T("bridge.mem.local.title"), L.T("bridge.mem.local", "hel"), L.T("bridge.retry"), &protocol.BridgeView{State: "local_mem", Identity: "ducter", Home: "hel"})
 		peer("no-space", "no_space", L.T("bridge.no_space.title"), L.T("bridge.no_space"), L.T("mem.health.again"), &protocol.BridgeView{State: "no_space", Identity: "ducter", Home: "hel"})
+		peer("pick-space", "pick_space", L.T("bridge.pick_space.title"), L.T("bridge.pick_space"), "", &protocol.BridgeView{State: "pick_space", Identity: "ducter", Home: "hel", Candidates: []protocol.BridgeSpace{{ID: "p1", Label: "Only me 1"}, {ID: "p2", Label: "Only me 2"}}})
 		peer("failed", "failed", L.T("bridge.failed.title"), L.T("bridge.failed.why", "timed out"), L.T("bridge.retry"), &protocol.BridgeView{State: "failed", Identity: "ducter", Home: "hel", Detail: "timed out"})
 		peer("unconfirmed", "unconfirmed", L.T("bridge.unconfirmed.title"), L.T("bridge.unconfirmed"), L.T("bridge.retry"), &protocol.BridgeView{State: "unconfirmed", Identity: "ducter", Home: "hel"})
 		for _, r := range reasons {
