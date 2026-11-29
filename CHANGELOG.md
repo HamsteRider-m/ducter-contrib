@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.110 - 2026-11-29
+
+<!-- whats-new
+zh: Intel 的 Mac 也能用 Ducter 了
+en: Ducter on Intel Macs
+-->
+
+**Intel Macs**
+- Ducter now runs on a Mac with Intel as well as Apple silicon, on macOS 13 or later. Each has its
+  own download; the install line and the app's updates pick the right one for your Mac.
+- Ducter's own Android phone still needs an Apple silicon Mac, and says so.
+
+**The site and docs**
+- Every page says where Ducter lives (a Mac or a Linux server) and what can do tasks for it (a Mac,
+  a Linux machine or a Windows PC, in preview).
+
 ## 0.1.109 - 2026-11-29
 
 <!-- whats-new
