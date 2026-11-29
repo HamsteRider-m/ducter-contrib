@@ -1,6 +1,7 @@
 package views
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -107,5 +108,73 @@ func TestFailedSaysWhyOnTapAndNeverOnTheTarget(t *testing.T) {
 	}
 	if !asked {
 		t.Errorf("Try again sent %v", *sent)
+	}
+}
+
+// D690 (#280): every computer that can't be updated from here says why on its row with the one
+// line to run (copyable); a Windows worker (how self) and a remote Mac app that can ask its app
+// (D187) get the button; the night switch names the computers it covers.
+func versionsRow(t *testing.T, devices ...protocol.DeviceView) (*App, *ui.Tester) {
+	t.Helper()
+	app, _ := iaApp(t, i18n.ZH)
+	app.Receive(protocol.ServerFrame{T: "devices", Devices: devices})
+	app.Receive(protocol.ServerFrame{T: "settings", Settings: &protocol.Settings{Quiet: &protocol.QuietHours{Start: "23:00", End: "08:00"}}})
+	app.openTab(TabAbout)
+	tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Frame()
+	return app, tt
+}
+
+const homeRow = "hel"
+
+func TestCantUpdateRowsSayWhyAndTheLine(t *testing.T) {
+	at := time.Now().Add(-3 * time.Hour).UTC().Format(time.RFC3339)
+	behind := func(id, name, platform, how string, extra ...func(*protocol.DeviceView)) protocol.DeviceView {
+		d := protocol.DeviceView{ID: id, Name: name, Kind: "laptop", Platform: platform, State: protocol.DeviceAwake, Version: "0.1.108",
+			Update: &protocol.DeviceUpdate{Current: "0.1.108", Latest: "0.1.109", Available: true, How: how, CheckedAt: at}}
+		for _, f := range extra {
+			f(&d)
+		}
+		return d
+	}
+	_, tt := versionsRow(t,
+		protocol.DeviceView{ID: "local", Name: homeRow, Kind: "server", Home: true, State: protocol.DeviceAwake, Version: "0.1.109",
+			Update: &protocol.DeviceUpdate{Current: "0.1.109", Latest: "0.1.109", How: "self", CheckedAt: at}},
+		behind("w1", "Win Worker", "win32-x64", "self"),
+		behind("w2", "Old Win", "win32-x64", "source"),
+		behind("s1", "Source box", "linux-x64", "source"),
+		behind("m1", "MacBook", "darwin-arm64", "app"),
+		behind("m2", "Remote Mac", "darwin-arm64", "app", func(d *protocol.DeviceView) { d.Update.FromHere = true }),
+		behind("sleepy", "Sleepy", "win32-x64", "self", func(d *protocol.DeviceView) { d.State = protocol.DeviceAsleep }),
+	)
+	texts := strings.Join(tt.Texts(), "\n")
+	// A Windows worker is self: the one 更新 button, no dead end below.
+	if !strings.Contains(texts, "更新，Win Worker") {
+		t.Errorf("no 更新 for the Windows worker in %q", texts)
+	}
+	// An old Windows worker (reported source) says it is too old, and the one line to run, copyable.
+	for _, want := range []string{"Old Win 上的 Ducter 太旧", "powershell -NoProfile -Command \"irm https://ducter.ai/install.ps1 | iex\""} {
+		if !strings.Contains(texts, want) {
+			t.Errorf("no %q in %q", want, texts)
+		}
+	}
+	// A real source checkout says so, with git pull.
+	for _, want := range []string{"这份 Ducter 是从源码运行的", "git pull"} {
+		if !strings.Contains(texts, want) {
+			t.Errorf("no %q in %q", want, texts)
+		}
+	}
+	// Another Mac's app: update once there (the installer line), and its row's button only with fromHere.
+	if !strings.Contains(texts, "在那台 Mac 上更新一次") || !strings.Contains(texts, "curl -fsSL https://ducter.ai/install.sh | sh") {
+		t.Errorf("the other Mac's app doesn't say to open it: %q", texts)
+	}
+	if !hasText(tt, "Remote Mac") || !hasText(tt, "更新") {
+		t.Errorf("a remote Mac app with fromHere has no button: %q", texts)
+	}
+	// The night switch says which computers it covers: the two self ones, and why the rest aren't in it.
+	for _, want := range []string{"自动更新", "hel、Win Worker", "Sleepy", "不自动更新，那一行说了怎么更新"} {
+		if !strings.Contains(texts, want) {
+			t.Errorf("the night switch doesn't say %q in %q", want, texts)
+		}
 	}
 }

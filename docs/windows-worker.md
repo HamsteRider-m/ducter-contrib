@@ -63,6 +63,22 @@ and its last line says the exit code — so a worker that stops is never silent.
 registered but the worker isn't up, the installer says so with the task's own last result and
 points at this log.
 
+## It updates itself
+
+Like a Linux computer, the Windows PC updates Ducter on its own. In **Settings › Updates and
+about** (or its card under **Your devices**), **Update** downloads the Windows build, checks it
+against the release's checksums, and restarts the worker on the new version; the card says what
+it is doing and **Back, now on 0.2.0** when it is done. **Update all** takes it too, and
+**Update automatically** updates it at night when nothing is running.
+
+Windows can't replace a program that is running, so Ducter keeps the old one beside the new one
+until the new version has started. If it doesn't start, the old one comes back and the card says
+**Didn't update; back on 0.1.108** — open it to see why.
+
+A PC still on a version from before this one (0.1.108 or earlier) can't update itself yet: its
+row in **Ducter on each computer** says so and shows the one line to run there. Run it once in
+PowerShell, and from then on the PC updates like any other.
+
 ## The other way: WSL
 
 A worker inside WSL2 works with today's Linux line, as long as systemd is on in WSL. It is slower

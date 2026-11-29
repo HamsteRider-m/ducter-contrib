@@ -250,6 +250,30 @@ test("a worker updates over its own socket: accepted, each step up the socket, b
   ]);
 });
 
+// D690 (#280): a Windows worker's compiled binary updates itself, so it takes part like a Linux
+// one: its card says so, and 更新 reaches it over its socket.
+test("a Windows worker takes part: its card says how it updates, and 更新 reaches it", async () => {
+  const core = boot();
+  await core.release.check(true);
+  const REMOTE = { "x-forwarded-for": "203.0.113.9" };
+  const w = core.devices.redeem(core.devices.createCode({ kind: "worker" }).code, { name: "win-box", platform: "win32-x64" }) as { token: string };
+  const ws = new WebSocket(`ws://127.0.0.1:${core.port}/worker`, { headers: { ...REMOTE, authorization: `Bearer ${w.token}` } } as any);
+  await new Promise<void>((res) => (ws.onopen = () => res()));
+  stops.push(() => ws.close());
+  ws.onmessage = (m) => {
+    const f = JSON.parse(String(m.data));
+    if (f.t === "req" && f.op === "update") ws.send(JSON.stringify({ t: "res", id: f.id, ok: true, result: { ok: true } }));
+  };
+  ws.send(JSON.stringify({ t: "hello", os: "win32", arch: "x64", version: "0.0.3", how: "self" }));
+  const c = await client(core.url);
+  c.send({ t: "devices" });
+  const f = await c.until<Devices>((x) => x.t === "devices" && (x as Devices).devices.some((d) => d.name === "win-box" && d.state === "awake"));
+  expect(f.devices.find((d) => d.name === "win-box")!.update).toMatchObject({ how: "self", available: true, latest: "0.0.4" });
+  const n = c.frames.length;
+  c.send({ t: "device_update", device: "win-box" });
+  expect(await c.until((x) => x.t === "update_result", n)).toMatchObject({ ok: true });
+});
+
 test("an older worker, or a Mac one, says how it updates instead", async () => {
   const core = boot();
   await core.release.check(true);

@@ -220,7 +220,9 @@ picture (`server_awake`, `laptop_asleep`…), its name, what sets it apart in a 
 that can't be reached is greyed.
 
 The Who row lists the agents that can on the chosen computer, then each agent that can't there
-but can **on another computer**, tagged **在 MacBook 上 / on MacBook** (D202: also when the folder is
+but can **on another computer**, tagged **在 MacBook 上 / on MacBook** (D690, #276: Settings ›
+新任务默认's 谁来做 and 再添一个 AI agent follow the same rule — a computer only makes its own AIs
+a choice) (D202: also when the folder is
 on the chosen computer; an agent greyed here because it isn't installed gives way to the same agent
 there). Picking one moves the computer part with it (the chip's text slides to **MacBook**): one
 combined pick. For a folder (D202) it moves the folder: to the same repo's copy on that computer
@@ -499,6 +501,8 @@ to register it, Ducter detects that and writes the per-user Run key instead, sta
 (hidden) and records its pid; its `--keep` parent restarts the worker. `ducter service status --worker` and `uninstall --worker` read and remove
 both. Because Ducter cannot install agents on Windows yet (no win32 Node asset), the sheet shows
 each agent's own install line rather than 装上; the agent is found within seconds once installed.
+A compiled Windows worker updates itself from 0.1.109 on: the card's 更新, Update all and the night
+reach it like a Linux worker, and a row that can't says why with the one line to run (D690).
 
 
 **Its AI agents (D363, research/132).** A computer that just joined usually has none. The sheet's

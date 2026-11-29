@@ -20,7 +20,8 @@ import { compareVersions } from "@ducter/protocol/src/version.ts";
 import { harnessName } from "@ducter/protocol";
 import { fetchLatest, hasNotes, type Release } from "@ducter/core/src/release.ts";
 import { askApp } from "@ducter/core/src/app-update.ts";
-import { finish, judgeResult, readPlan, readResult, realSys, runUpdate, updateHow, writeResult, type Fail, type UpdateSys } from "@ducter/core/src/update.ts";
+import { EXIT_UPDATE, finish, judgeResult, planFile, readPlan, readResult, realSys, runUpdate, updateHow, writeResult, type Fail, type UpdateSys } from "@ducter/core/src/update.ts";
+import { rmSync } from "node:fs";
 import type { WorkerUpdateFrame } from "@ducter/core/src/updates.ts";
 import { CRITICAL_WAIT_MS, TURN_GRACE_MS } from "@ducter/core/src/updates.ts";
 import type { Args } from "./args.ts";
@@ -47,6 +48,25 @@ export function lastOutcome(dataDir: string, o: { markReported?: boolean; versio
   return { t: "update", phase: judged, from: r.from, to: r.to, ...(judged === "failed" && r.reason ? { reason: r.reason } : {}), ...(judged === "failed" && r.detail ? { detail: r.detail } : {}), ...(judged === "failed" && r.rolledBack !== undefined ? { rolledBack: r.rolledBack } : {}) };
 }
 
+/**
+ * D690 (#280): a Windows worker's helper (the previous binary, `update --finish`) may be taken
+ * with the task instance that ended. A restarted worker that reaches its main is healthy, so it
+ * writes the outcome itself when a Windows plan names the version running now and nothing the
+ * helper may still say exists yet.
+ */
+export function selfReportAfterRestart(dataDir: string, version: string): void {
+  const plan = readPlan(planFile(dataDir));
+  if (!plan) return;
+  if (plan.restart !== "windows-task" && plan.restart !== "windows-run") return;
+  const r = readResult(dataDir);
+  if (r && !r.reported) return; // the helper's outcome is waiting to be said (a rollback, or a slow helper)
+  if (judgeResult({ ok: true, from: plan.from, to: plan.to }, version) !== "done") return;
+  writeResult(dataDir, { from: plan.from, to: plan.to, ok: true, at: new Date().toISOString() });
+  try {
+    rmSync(planFile(dataDir), { force: true });
+  } catch {}
+}
+
 export interface WorkerUpdater {
   /** The main's `update` op. Answers at once (accepted or why not); progress follows as frames. */
   handle(req: { id?: number; args?: any }, send: (f: object) => void, host: { critical(): number; turning(): number }): Promise<void>;
@@ -66,6 +86,9 @@ export function createWorkerUpdater(o: {
   ask?: typeof askApp;
   /** D227: AI agents whose updater runs on this computer now: the restart waits for them (it would cut them off). */
   agentsInstalling?: () => string[];
+  /** D690 (#280): a Windows swap ends this process (EXIT_UPDATE): the supervisor then starts the new binary. */
+  onRestart?: () => void;
+  platform?: string;
 }): WorkerUpdater {
   const sys = o.sys ?? realSys;
   const run = o.run ?? runUpdate;
@@ -124,6 +147,7 @@ export function createWorkerUpdater(o: {
         to,
         explicit: Boolean(req.args?.explicit),
         arch: osArch(),
+        platform: o.platform ?? osPlatform(),
         execPath: o.execPath ?? process.execPath,
         role: "worker",
         port: 0,
@@ -134,6 +158,11 @@ export function createWorkerUpdater(o: {
       busy = false;
       if (!r.ok) frame({ phase: "failed", reason: r.reason, ...(r.detail ? { detail: r.detail } : {}), rolledBack: false });
       else if (!r.restarting) frame({ phase: "done", detail: "restart Ducter on this computer to run it" });
+      else {
+        // D690 (#280): the helper is on its way; on Windows this process ends itself so the
+        // Scheduled Task (or the Run key's --keep parent) starts the new binary.
+        o.onRestart?.();
+      }
       // restarting: the helper restarts the service; the new worker says how it went in its hello.
     },
   };
@@ -500,7 +529,11 @@ async function direct(c: UpdateCtx, sys: UpdateSys, say: (s: string) => void): P
     if (!(await (c.ask ?? askYes)(t("update.confirm", { names: name, v: to })))) return say(t("update.cancelled")), 1;
   }
   // The service runs this binary: the helper restarts it. Otherwise only the binary is swapped.
-  const active = (await sys.run(["systemctl", "--user", "is-active", "ducter.service"], { timeoutMs: 5000 })).out.trim() === "active";
+  // D690 (#280): on Windows the service is the Scheduled Task or the Run key's supervisor; the
+  // helper stops the running worker and starts the new one (stopWorker), as `ducter service`
+  // install does.
+  const platform = osPlatform();
+  const active = platform === "win32" ? false : (await sys.run(["systemctl", "--user", "is-active", "ducter.service"], { timeoutMs: 5000 })).out.trim() === "active";
   const isWorker = existsSync(join(c.dataDir, "worker.json"));
   const started = sys.now();
   const r = await runUpdate(sys, {
@@ -509,10 +542,12 @@ async function direct(c: UpdateCtx, sys: UpdateSys, say: (s: string) => void): P
     to,
     explicit: Boolean(args.to),
     arch: osArch(),
+    platform,
     execPath: process.execPath,
     role: isWorker ? "worker" : "home",
     port: c.port,
     env: active ? { INVOCATION_ID: "ducter-update" } : {},
+    ...(platform === "win32" ? { stopWorker: true } : {}),
     onPhase: (p) => !args.json && say(`  ${t(`update.phase.${p}` as any, { v: to })}`),
   });
   if (!r.ok) {

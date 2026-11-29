@@ -4015,10 +4015,15 @@ The live check on the real PC is the lead's. What waits:
 - [ ] **A standard user's task registration, measured.** The live check registers from the SSH
   session, which is elevated; a normal unelevated logon must be tried, and the Run-key fallback
   confirmed when it is refused. *Trigger:* the lead's live check.
-- [ ] **Windows updates and uninstall.** `updateHow` is `source` on win32 (no self-update), the
-  installer replaces a running exe only after stopping the task, and `ducter uninstall` knows
-  launchd/systemd only. Add the swap (rename the running exe away, move the new one in) and the
-  task/Run-key removal. *Trigger:* the first release after phase 1.
+- [x] **Windows self-update** (D690, #280). `updateHow` is `self` on a compiled win32
+  binary; the zip is checked and unpacked, the running exe renamed aside, and the Scheduled Task
+  or the Run key's `--keep` parent starts the new one; the helper watches health and rolls back.
+  Built and tested with fakes. *The live run on a real Windows machine is still owed:* a real
+  e2e (helper surviving the task instance, `/Run`, rollback on a broken new binary) is the
+  lead's script in the D690 entry and `docs/windows-worker.md`.
+- [ ] **Windows uninstall.** `ducter uninstall` knows launchd/systemd only; the task and the Run
+  key are removed by `ducter service uninstall --worker`. Add the whole-removal path.
+  *Trigger:* the first person who wants Ducter off a Windows PC.
 - [ ] **Windows on ARM.** x64 runs under emulation; no arm64 asset in phase 1. *Trigger:* a person
   on an ARM PC asks for a native build.
 - [ ] **Phase 2a: the native Windows desktop app as a client of a home elsewhere** (research/250

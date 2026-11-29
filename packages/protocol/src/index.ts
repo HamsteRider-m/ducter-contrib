@@ -3137,8 +3137,9 @@ export interface DeviceMemView {
 // ---------- Updating in place (D148, design/system.md "Updating in place") ----------
 
 /**
- * self: a Linux `ducter` that updates itself (the server bundle). app: a Mac whose ducter lives
- * in Ducter.app; the app's own updater does it (D72). source: run from a checkout (git pull).
+ * self: a Linux `ducter` or a compiled Windows one updates itself (the server bundle; the Windows
+ * zip, D690). app: a Mac whose ducter lives in Ducter.app; the app's own updater does it (D72).
+ * source: run from a checkout (git pull).
  */
 export type UpdateHow = "self" | "app" | "source" | "manual"; // manual: a Ducter too old to update from here (before 0.0.4): run the installer there once
 /** 在下载 · 在核对 · 等正在做的任务停好 · 在重启 · 回来了 · 没更新成 */

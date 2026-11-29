@@ -30,8 +30,8 @@ import { probeEnv } from "./doctor.ts";
 import { createWorkerAgentUpdater } from "@ducter/core/src/agents.ts";
 import { migrateKeys, readKeys, scrubKeysFromEnv } from "@ducter/protocol/src/keys.ts";
 import { isCompiled } from "./doctor.ts";
-import { createWorkerUpdater, lastOutcome, type WorkerUpdater } from "./update.ts";
-import { realSys, updateHow, writeAlive } from "@ducter/core/src/update.ts";
+import { createWorkerUpdater, lastOutcome, selfReportAfterRestart, type WorkerUpdater } from "./update.ts";
+import { EXIT_UPDATE, realSys, updateHow, writeAlive } from "@ducter/core/src/update.ts";
 import { createWorkerBrowse } from "@ducter/core/src/worker-browse.ts";
 import { createPhoneHost } from "@ducter/core/src/android/host.ts";
 import { packagesFor } from "@ducter/core/src/android/sdk.ts";
@@ -316,7 +316,18 @@ export async function cmdWorker(o: {
   const harness = process.env.DUCTER_SCRIPTED_MODEL === "1" ? scriptedHarness(runnerMod) : runnerMod.createOarHarnessPort({ dataDir: o.dataDir });
   const s = saved;
   const dataDir = o.dataDir;
-  updater = createWorkerUpdater({ dataDir, version: pkg.version, how: hello.how, agentsInstalling: () => agentUpdater.installing() });
+  updater = createWorkerUpdater({
+    dataDir,
+    version: pkg.version,
+    how: hello.how,
+    agentsInstalling: () => agentUpdater.installing(),
+    // D690 (#280): a Windows swap ends this process — the Scheduled Task's RestartOnFailure
+    // (and the Run key's --keep parent) start the new binary; the helper checks it and reports.
+    onRestart:
+      platform() === "win32"
+        ? () => process.exit(EXIT_UPDATE)
+        : () => {},
+  });
   await agentUpdater.leftovers().catch(() => {});
   // D524: a worker runs tasks too: its children go before it when memory runs out, and an older unit gets today's settings.
   startMemoryWatch({ dataDir });
@@ -366,6 +377,9 @@ export async function cmdWorker(o: {
   const code = await stayConnected(s, hello, t, style, makeHost, updater, agentUpdater, file, onSetup, () => {
     // Reached the main: a restart after an update is healthy now (update.ts waitHealthy).
     writeAlive(dataDir, pkg.version);
+    // D690 (#280): if the Windows helper was cut off with the old instance, this process is the
+    // proof the update took; say it before the hello does.
+    selfReportAfterRestart(dataDir, pkg.version);
     lastOutcome(dataDir, { markReported: true, version: pkg.version });
     // The helper writes the outcome only after it saw alive.json, so after this hello: look for
     // it a while longer and send it up when it comes (D167).

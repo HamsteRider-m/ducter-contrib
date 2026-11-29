@@ -1,0 +1,123 @@
+// D690 (#280, #276): the updates card's rows say why a computer can't be updated from here, with
+// the one line to run; the auto-update switch says which computers it covers; and New tasks start
+// offers, per computer, only the AIs on it — from the devices frame, never re-detected.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { strings } from "../src/i18n.ts";
+
+const macLoadout = readFileSync(new URL("../../desktop/internal/i18n/loadout.go", import.meta.url), "utf8");
+const macDevup = readFileSync(new URL("../../desktop/internal/i18n/devupdate.go", import.meta.url), "utf8");
+
+const device = (o: Record<string, unknown>) => ({
+  id: "local",
+  name: "hel",
+  kind: "server",
+  home: true,
+  state: "awake",
+  version: "0.1.108",
+  harnesses: [],
+  abilities: [],
+  ...o,
+}) as any;
+
+const devicesFrame = (devices: any[]) => ({ t: "devices", devices, reach: { clients: [] } }) as any;
+const settingsFrame = (autoUpdate: boolean, quiet?: { start: string; end: string }) =>
+  ({ t: "settings", settings: { autoUpdate, ...(quiet ? { quiet } : {}) } }) as any;
+
+function state(lang: "zh" | "en", devices: any[], autoUpdate = false, quiet?: { start: string; end: string }) {
+  return import("../src/app.ts").then(({ A }) => {
+    A.L = strings(lang);
+    A.devices = undefined as any;
+    A.receive(devicesFrame(devices));
+    A.receive(settingsFrame(autoUpdate, quiet));
+    return A;
+  });
+}
+
+describe("the one line to run on a computer that can't be updated from here", () => {
+  test("each way it updates, and its platform, gets the right line", async () => {
+    const { updateLine } = await import("../src/devcard.tsx");
+    const at = { current: "0.1.108", latest: "0.1.109", available: true };
+    // A compiled Windows worker is self: nothing to run by hand.
+    expect(updateLine(device({ platform: "win32-x64", update: { ...at, how: "self" } }))).toBe("");
+    // A Windows worker from before this release reports source: the PowerShell installer fixes it.
+    expect(updateLine(device({ platform: "win32-x64", update: { ...at, how: "source" } }))).toBe('powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"');
+    // A real checkout: its own update.
+    expect(updateLine(device({ platform: "linux-x64", update: { ...at, how: "source" } }))).toBe("git pull");
+    // Another Mac's app: open it there, its own updater does the rest.
+    expect(updateLine(device({ platform: "darwin-arm64", update: { ...at, how: "app" } }))).toBe("curl -fsSL https://ducter.ai/install.sh | sh");
+    // Too old to ask: the installer.
+    expect(updateLine(device({ platform: "linux-x64", update: { ...at, how: "manual" } }))).toBe("curl -fsSL https://ducter.ai/install.sh | sh");
+    expect(updateLine(device({ platform: "win32-x64", update: { ...at, how: "manual" } }))).toBe('powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"');
+    // Nothing newer: no line at all.
+    expect(updateLine(device({ update: { current: "0.1.109", how: "self" } }))).toBe("");
+  });
+
+  test("the switch says which computers it covers, and which are not in it", async () => {
+    const { nightHelp } = await import("../src/devcard.tsx");
+    const list = [
+      device({ id: "local", name: "hel", update: { current: "0.1.108", how: "self" } }),
+      device({ id: "w1", name: "Win Worker", home: false, platform: "win32-x64", update: { current: "0.1.108", how: "self" } }),
+      device({ id: "m1", name: "MacBook", home: false, platform: "darwin-arm64", update: { current: "0.1.108", how: "app" } }),
+      device({ id: "s1", name: "Source box", home: false, platform: "linux-x64", update: { current: "0.1.108", how: "source" } }),
+    ];
+    const A = await state("zh", list, true, { start: "23:00", end: "08:00" });
+    expect(nightHelp(list, A.settings!)).toBe("免打扰时段（23:00 到 08:00）里，没事时一台一台地更新：hel、Win Worker。「MacBook、Source box」不自动更新，那一行说了怎么更新。");
+    A.L = strings("en");
+    expect(nightHelp(list, A.settings!)).toBe("In your quiet hours (23:00 to 08:00), one computer at a time, when nothing is running: hel, Win Worker. MacBook, Source box don't auto-update; their rows say how.");
+    // With no quiet hours, the default window; nothing self: what the switch covers is said, not faked.
+    const A2 = await state("zh", [device({ name: "MacBook", update: { current: "0.1.108", how: "app" } })]);
+    expect(nightHelp([device({ name: "MacBook", update: { current: "0.1.108", how: "app" } })], A2.settings!)).toBe("现在没有电脑会自己更新；每一台怎么更新，看它那一行。");
+  });
+});
+
+describe("per-computer agents in New tasks", () => {
+  const cc = { harness: "claude-code", installed: true, loggedIn: true, canBePartner: true };
+  const cx = { harness: "codex", installed: true, loggedIn: true, canBePartner: true };
+  const pi = { harness: "pi", installed: true, loggedIn: true };
+  const devices = [
+    device({ id: "local", name: "MacBook", kind: "laptop", harnesses: [cc, cx] }),
+    device({
+      id: "dev_win",
+      name: "Win Worker",
+      kind: "laptop",
+      home: false,
+      platform: "win32-x64",
+      harnesses: [{ harness: "claude-code", installed: false, loggedIn: false }, cx, pi],
+    }),
+  ];
+
+  test("agentsOn reads one computer's signed-in task agents from the devices frame", async () => {
+    const { agentsOn, newTasksComputer, taskComputers } = await import("../src/partner-story.tsx");
+    const A = await state("zh", devices);
+    const win = taskComputers().find((d) => d.id === "dev_win")!;
+    expect(agentsOn(win).sort()).toEqual(["codex", "pi"]);
+    expect(agentsOn(newTasksComputer("local")).sort()).toEqual(["claude-code", "codex"]);
+    // 自动 (no computer named): every AI signed in where tasks run, each once.
+    expect(agentsOn(newTasksComputer("")).sort()).toEqual(["claude-code", "codex", "pi"]);
+    expect(newTasksComputer("dev_win")?.name).toBe("Win Worker");
+    expect(newTasksComputer(undefined)).toBeUndefined();
+    // The old pin is kept only where that AI is (the picker's options are this list).
+    expect(agentsOn(win).includes("claude-code")).toBe(false);
+  });
+
+  test("the new words are in both languages, and the same as the Mac's", () => {
+    const zh = strings("zh");
+    const en = strings("en");
+    expect(zh.t("newtasks.who.auto.here", "Win Worker")).toBe("在 Win Worker 上能做的 AI 里挑。");
+    expect(en.t("newtasks.who.auto.here", "Win Worker")).toBe("Picked among the AIs on Win Worker.");
+    expect(zh.t("said.newtasks.who.dropped", "Claude Code", "Win Worker")).toBe("Claude Code 不在 Win Worker 上，谁来做换成了自动。");
+    expect(en.t("said.newtasks.who.dropped", "Claude Code", "Win Worker")).toBe("Claude Code isn't on Win Worker, so Who goes back to automatic.");
+    expect(zh.t("loadout.add.install.here", "Win Worker")).toBe("Win Worker 上还没装。");
+    expect(en.t("loadout.add.install.here", "Win Worker")).toBe("Not installed on Win Worker.");
+    for (const k of ["newtasks.who.auto.here", "said.newtasks.who.dropped", "loadout.add.install.here"]) {
+      for (const L of [zh, en]) expect(L.t(k, "X", "Y")).not.toBe(k);
+      expect(macLoadout).toContain(`"${k}":`);
+    }
+    // The updates rows' words: the why lines and the switch's coverage, in the Mac's table too.
+    for (const k of ["devup.how.app", "devup.how.manual", "devup.how.source", "settings.versions.night.note", "settings.versions.night.quiet", "settings.versions.night.others", "settings.versions.night.none"]) {
+      for (const L of [zh, en]) expect(L.t(k, "X", "Y", "Z")).not.toBe(k);
+      expect(macDevup).toContain(`"${k}":`);
+    }
+  });
+});

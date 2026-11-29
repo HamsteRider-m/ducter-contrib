@@ -917,7 +917,9 @@ at start, every card's `current`, a worker's hello, and the Mac app's `hello.ver
 version every 15 min. Found on 0.0.6: an app on 0.0.6 showed its server home "hel" as "0.0.4,
 up to date" from a 6 h old answer.
 
-**How a device updates (`how`).** `self`: a compiled Linux `ducter`. `app`: a Mac whose ducter is
+**How a device updates (`how`).** `self`: a compiled Linux `ducter`, or a compiled Windows one
+(D690: the zip, the rename-aside swap, and the restart through the Scheduled Task or the Run
+key). `app`: a Mac whose ducter is
 inside Ducter.app (the app's updater does it; on that Mac the card's button calls
 `App.updateThisMac`: restart into a ready copy, else Settings' update card). On that Mac means the
 home this window runs, or this Mac's own worker (D155) when the window talks to a home elsewhere
@@ -961,12 +963,12 @@ home the CLI follows and lists every computer there.
 |---|---|
 | precheck | `to` is a version; not the same; older only with `--to` (`downgrade`) |
 | disk | ≥ 300 MB free in `<dataDir>/updates/<v>/`, and ≥ 3× the download once its size is known |
-| download | `SHA256SUMS.txt`, then `ducter-<v>-linux-<arch>.tar.gz`, from `github.com/wey-gu/ducter/releases/download/v<v>/`, HTTPS, redirects only to GitHub hosts |
+| download | `SHA256SUMS.txt`, then `ducter-<v>-linux-<arch>.tar.gz` (or, on Windows, `ducter-<v>-windows-x64.zip`), from `github.com/wey-gu/ducter/releases/download/v<v>/`, HTTPS, redirects only to GitHub hosts |
 | verify | the SHA-256 equals the listed sum, else the folder is removed (`checksum`) |
-| self-check | unpack; `<new> --version` names `<v>`; `<new> doctor --json` in a scratch data folder prints `checks` (`selfcheck`) |
+| self-check | unpack (tar; on Windows PowerShell's `Expand-Archive`); `<new> --version` names `<v>`; `<new> doctor --json` in a scratch data folder prints `checks` (`selfcheck`) |
 | safe point | no merge, undo or keep running (the runner's critical section; new ones are held with a plain line), ≤ 15 min (`busy`); turns in flight get ≤ 2 min, then the restart's recovery resumes them |
-| swap | the running binary hard-linked to `ducter.prev`, the new one renamed over `ducter` (same folder, atomic) |
-| restart | `systemd-run --user --collect` runs `ducter.prev update --finish <dataDir>/updates/plan.json` in its own unit (so `systemctl --user restart ducter`, which kills the service's cgroup, can't kill it) |
+| swap | the running binary hard-linked to `ducter.prev`, the new one renamed over `ducter` (same folder, atomic). On Windows a running `.exe` is locked against write and delete but not against a rename: it is renamed aside to `ducter.prev.exe`, then the new one lands as `ducter.exe` (D690) |
+| restart | `systemd-run --user --collect` runs `ducter.prev update --finish <dataDir>/updates/plan.json` in its own unit (so `systemctl --user restart ducter`, which kills the service's cgroup, can't kill it). On Windows the same helper (the previous binary, started hidden by PowerShell `Start-Process`) watches health and asks the supervisor to start the new one (D690) |
 | health | within 180 s (D167; the helper's journal says it is still waiting every 15 s): `updates/alive.json` names `<v>` since the restart (a home writes it once it listens, a worker once it reached its main), or the home's `/health` names `<v>`; an answer from another version is kept for the reason |
 | rollback | not healthy: `ducter` → `ducter.failed`, `ducter.prev` → `ducter`, restart again; `result.json` says `health`, `rolledBack`, and in `detail` what was seen (no answer, another version answered, the restart failed, no `ducter.prev`) |
 
@@ -992,6 +994,20 @@ at once and reports `{t:"update", phase…}` frames up whichever socket is curre
 on this machine it goes through it (`device_update` frames, its safe point, its Log); without
 one (a worker machine) it runs the staged update itself, restarting the service when
 `systemctl --user is-active ducter` says so. `--all`: Update all's plan on the home (below, D224).
+
+**Windows workers (D690, #280).** A compiled `win32` binary is `self`, so it takes part in
+the card's 更新, Update all, `ducter update --all` and the night like a Linux worker (D224's
+`self`, `app` with `fromHere`). The release's zip is checked and unpacked as above; the swap
+renames the running `ducter.exe` aside rather than writing it; and the restart is what keeps the
+worker up (D684): the Scheduled Task (`/End` if a command line asked, then `/Run`) or the Run
+key's `--keep` parent (it restarts a non-zero exit after 10 s). The worker leaves
+`EXIT_UPDATE=75` so a failed restart still comes back; the helper (the previous binary) watches
+the new worker's `alive.json`, writes `result.json`, and rolls back to `ducter.prev.exe` when the
+new one never answers — and if the helper is taken with the old task instance, the restarted
+worker reports the swap itself (`selfReportAfterRestart`). A foreground worker (no supervisor)
+only swaps and says to restart Ducter. Settings › 更新和关于 shows why a computer that can't be
+updated from here can't, with the one line to run on it (copyable), and the night switch names
+the computers it covers (below, `settings.md`).
 
 **At night** (`settings.autoUpdate`, off by default): Update all's plan (below, D224).
 
