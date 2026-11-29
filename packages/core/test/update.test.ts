@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compareVersions } from "@ducter/protocol/src/version.ts";
 import { createReleaseWatch, fetchLatest, isSecurity, whatsNew } from "../src/release.ts";
-import { assetName, finish, judgeResult, officialUrl, readResult, realSys, rollBack, rollBackWhy, stage, sumFor, swapIn, updateHow, windowsSupervisor, writeAlive, type FinishPlan, type SwapFs, type UpdateSys } from "../src/update.ts";
+import { assetName, finish, judgeResult, officialUrl, readResult, realSys, rollBack, rollBackWhy, stage, sumFor, swapIn, updateHow, windowsSupervisor, writeAlive, ARCHIVE_STALL_MS, ARCHIVE_TRIES, type DownloadOpts, type FinishPlan, type SwapFs, type UpdateSys } from "../src/update.ts";
+import { downloadFile } from "../src/download.ts";
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -132,15 +133,17 @@ async function makeRelease(version: string, o: { versionSays?: string; doctor?: 
 
 function sysWith(files: Record<string, Uint8Array | string>, over: Partial<UpdateSys> = {}): UpdateSys & { asked: string[] } {
   const asked: string[] = [];
+  const fetch = async (url: string) => {
+    asked.push(url);
+    const name = url.split("/").pop()!;
+    const body = files[name];
+    return body === undefined ? new Response("no", { status: 404 }) : new Response(body, { headers: { "content-length": String(typeof body === "string" ? body.length : body.byteLength) } });
+  };
   return {
     ...realSys,
     asked,
-    fetch: async (url) => {
-      asked.push(url);
-      const name = url.split("/").pop()!;
-      const body = files[name];
-      return body === undefined ? new Response("no", { status: 404 }) : new Response(body, { headers: { "content-length": String(typeof body === "string" ? body.length : body.byteLength) } });
-    },
+    fetch,
+    download: (url, file, o) => downloadFile(url, file, o, fetch),
     freeBytes: () => 10e9,
     ...over,
   };
@@ -183,6 +186,129 @@ describe("the staged update", () => {
   test("a redirect off GitHub is refused", async () => {
     const sys: UpdateSys = { ...realSys, freeBytes: () => 10e9, fetch: async () => Object.defineProperty(new Response("x"), "url", { value: "https://evil.example/x" }) };
     expect(await stage(sys, { dataDir: tmp(), current: "0.0.3", to: "0.0.4", arch: "x64" })).toMatchObject({ ok: false });
+  });
+});
+
+// D699: the release archive is limited by stalls, not a whole clock; a stalled or dropped
+// transfer resumes with Range, and the checksum is taken from the file on disk afterwards.
+describe("the archive download: stalls end it, a slow link finishes, a drop resumes", () => {
+  const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+
+  /** A response body from chunks, then end, drop, or wait forever (abort ends the wait). */
+  function streamBody(chunks: Uint8Array[], o: { drop?: boolean; stall?: boolean; signal?: AbortSignal } = {}): ReadableStream<Uint8Array> {
+    let i = 0;
+    return new ReadableStream<Uint8Array>({
+      async pull(c) {
+        if (i < chunks.length) {
+          c.enqueue(chunks[i++]!);
+          return;
+        }
+        if (o.drop) {
+          c.error(new Error("connection dropped"));
+          return;
+        }
+        if (o.stall) {
+          await new Promise<void>((res) => {
+            const stop = () => {
+              try {
+                c.error(new DOMException("aborted", "AbortError"));
+              } catch {}
+              res();
+            };
+            if (o.signal?.aborted) return stop();
+            o.signal?.addEventListener("abort", stop, { once: true });
+          });
+          return;
+        }
+        c.close();
+      },
+    });
+  }
+
+  const fetcher = (f: (range: string | null, signal?: AbortSignal) => Response): typeof fetch =>
+    (async (_input, init) => f(new Headers(init?.headers).get("range"), init?.signal ?? undefined)) as typeof fetch;
+
+  test("a slow steady body (many small chunks) finishes past 10 minutes; a whole clock would cut it", async () => {
+    const dir = tmp();
+    const data = new Uint8Array(60_000).fill(7);
+    const chunks = Array.from({ length: 12 }, (_, i) => data.subarray(i * 5_000, (i + 1) * 5_000));
+    let clock = 0;
+    const slow = fetcher((_range, signal) => new Response(streamBody(chunks, { signal }), { headers: { "content-length": String(data.length) } }));
+    const r = await downloadFile("https://example.test/slow", join(dir, "slow.bin"), { stallMs: 5000, timeoutMs: 0, now: () => clock, onBytes: () => (clock += 60_000) }, slow);
+    expect(r).toEqual({ ok: true, size: data.length });
+    expect(clock).toBeGreaterThan(10 * 60_000);
+    expect(sha(readFileSync(join(dir, "slow.bin")))).toBe(sha(data));
+    // The mechanism still has a whole clock when one is asked for; the archive never asks.
+    clock = 0;
+    const cut = await downloadFile("https://example.test/slow", join(dir, "cut.bin"), { stallMs: 5000, timeoutMs: 10 * 60_000, now: () => clock, onBytes: () => (clock += 60_000) }, slow);
+    expect(cut).toEqual({ ok: false, why: "timeout" });
+  });
+
+  test("a stall cuts after the stall limit, with nothing half-written", async () => {
+    const dir = tmp();
+    const stalled = fetcher((_range, signal) => new Response(streamBody([], { stall: true, signal }), { headers: { "content-length": "5" } }));
+    const t0 = Date.now();
+    const r = await downloadFile("https://example.test/stall", join(dir, "stall.bin"), { stallMs: 50, resume: false }, stalled);
+    expect(r).toEqual({ ok: false, why: "stalled" });
+    // The archive resumes a stall; a link that keeps stalling still ends as stalled after its tries.
+    const again = await downloadFile("https://example.test/stall", join(dir, "stall2.bin"), { stallMs: 50, resume: true, tries: 2, retryMs: 0 }, stalled);
+    expect(again).toEqual({ ok: false, why: "stalled" });
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(existsSync(join(dir, "stall.bin")) || existsSync(join(dir, "stall.bin.part"))).toBe(false);
+    expect(existsSync(join(dir, "stall2.bin")) || existsSync(join(dir, "stall2.bin.part"))).toBe(false);
+  });
+
+  test("a drop mid-way resumes with Range and the whole-file hash matches", async () => {
+    const dir = tmp();
+    const file = join(dir, "resumed.bin");
+    const data = new Uint8Array(20_000);
+    for (let i = 0; i < data.length; i++) data[i] = i % 251;
+    const half = 8_000;
+    const ranges: (string | null)[] = [];
+    const dropThenResume = fetcher((range, signal) => {
+      ranges.push(range);
+      if (!range) return new Response(streamBody([data.subarray(0, half)], { drop: true, signal }), { status: 200, headers: { "content-length": String(data.length) } });
+      const start = Number(/^bytes=(\d+)-$/.exec(range)![1]);
+      return new Response(streamBody([data.subarray(start)]), { status: 206, headers: { "content-range": `bytes ${start}-${data.length - 1}/${data.length}`, "content-length": String(data.length - start) } });
+    });
+    const r = await downloadFile("https://example.test/resume", file, { stallMs: 1000, resume: true, tries: 3, retryMs: 0 }, dropThenResume);
+    expect(r).toEqual({ ok: true, size: data.length });
+    expect(ranges).toEqual([null, `bytes=${half}-`]);
+    expect(sha(readFileSync(file))).toBe(sha(data));
+  });
+
+  test("a server that answers 200 to a Range starts the file over cleanly", async () => {
+    const dir = tmp();
+    const file = join(dir, "restart.bin");
+    const data = new Uint8Array(20_000).fill(9);
+    const half = 7_000;
+    const ranges: (string | null)[] = [];
+    const ignoresRange = fetcher((range, signal) => {
+      ranges.push(range);
+      if (!range) return new Response(streamBody([data.subarray(0, half)], { drop: true, signal }), { status: 200, headers: { "content-length": String(data.length) } });
+      // 200, not 206: the Range was ignored, so the full body must replace the partial file.
+      return new Response(streamBody([data]), { status: 200, headers: { "content-length": String(data.length) } });
+    });
+    const r = await downloadFile("https://example.test/restart", file, { stallMs: 1000, resume: true, tries: 3, retryMs: 0 }, ignoresRange);
+    expect(r).toEqual({ ok: true, size: data.length });
+    expect(ranges).toEqual([null, `bytes=${half}-`]);
+    expect(sha(readFileSync(file))).toBe(sha(data));
+  });
+
+  test("stage asks for the archive with no whole clock, a 2-minute stall, and resumes; the checksum still decides", async () => {
+    const r = await makeRelease("0.0.4");
+    const seen: DownloadOpts[] = [];
+    const sys = sysWith({ "SHA256SUMS.txt": `${r.sum}  ${r.name}\n`, [r.name]: r.bytes });
+    sys.download = (url, file, o = {}) => {
+      seen.push(o);
+      return downloadFile(url, file, o, sys.fetch as unknown as typeof fetch);
+    };
+    const out = await stage(sys, { dataDir: tmp(), current: "0.0.3", to: "0.0.4", arch: "x64" });
+    expect(out.ok).toBe(true);
+    expect(seen[0]).toMatchObject({ stallMs: ARCHIVE_STALL_MS, timeoutMs: 0, resume: true, tries: ARCHIVE_TRIES });
+    // A bad sum is still refused after the file is on disk.
+    const bad = sysWith({ "SHA256SUMS.txt": `${"0".repeat(64)}  ${r.name}\n`, [r.name]: r.bytes });
+    expect(await stage(bad, { dataDir: tmp(), current: "0.0.3", to: "0.0.4", arch: "x64" })).toMatchObject({ ok: false, reason: "checksum" });
   });
 });
 

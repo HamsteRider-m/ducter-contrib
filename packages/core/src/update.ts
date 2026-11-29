@@ -17,7 +17,7 @@
 // Every side effect goes through UpdateSys, so tests drive it with fakes (no network, no
 // systemctl). A Linux end-to-end needs a real systemd box; a Windows one, a real Scheduled Task
 // or Run-key worker (design/windows-worker.md).
-import { accessSync, chmodSync, constants, copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, copyFileSync, createReadStream, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import type { UpdateHow, UpdatePhase, UpdateReason } from "@ducter/protocol";
@@ -29,6 +29,12 @@ import { spawnNow } from "@ducter/protocol/src/which.ts";
 export const UNIT = "ducter.service";
 /** How long the helper waits for the restarted Ducter: a first start on a big Log or a cold disk can take a minute. */
 export const HEALTH_WAIT_MS = 180_000;
+/** D699: SHA256SUMS.txt is a few lines; its one request gets this long, never the archive's. */
+export const SUM_TIMEOUT_MS = 30_000;
+/** D699: no bytes for this long ends one archive attempt; a resume then asks for the rest. */
+export const ARCHIVE_STALL_MS = 2 * 60_000;
+/** D699: how many attempts one archive download may make (the first plus resumes). */
+export const ARCHIVE_TRIES = 4;
 /** Free space wanted in the staging folder: three times the download, and never under 300 MB. */
 export const MIN_FREE_BYTES = 300 * 1024 * 1024;
 /**
@@ -61,7 +67,21 @@ export interface DownloadOpts {
   /** Bytes so far, and the whole size when the source says it. */
   onBytes?: (got: number, size?: number) => void;
   stallMs?: number;
+  /**
+   * The whole request's limit. Undefined: D362's 30 min (an agent's download); 0: no whole limit,
+   * only a stall ends it (D699: a release archive).
+   */
   timeoutMs?: number;
+  /** D699: resume a stalled or dropped transfer from its last byte, up to `tries` attempts. */
+  resume?: boolean;
+  /** D699: total attempts when resuming (default 4). */
+  tries?: number;
+  /** D699: pause between attempts (default 1 s; tests use 0). */
+  retryMs?: number;
+  /** D699: every response's final URL (after redirects) must pass, or it is refused. */
+  allowUrl?: (url: string) => boolean;
+  /** Tests: a fake clock for the whole limit. */
+  now?: () => number;
 }
 
 export interface UpdateSys {
@@ -181,10 +201,14 @@ export function precheck(i: { current: string; to: string; explicit?: boolean })
   if (c < 0 && !i.explicit) return fail("downgrade", `${i.to} is older than ${i.current}; say --to ${i.to} to go back`);
 }
 
+/**
+ * D699: only SHA256SUMS.txt goes through here. It is a few lines, so one short whole-request
+ * timeout is right; the archive is not on a clock (a stall ends it, see stage).
+ */
 async function getChecked(sys: UpdateSys, url: string, base: string | undefined): Promise<Response> {
   const local = base && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
   if (!local && !officialUrl(url)) throw new Error(`refused ${url}: not an official GitHub release file`);
-  const r = await sys.fetch(url, { headers: { "user-agent": "ducter-updater" }, signal: AbortSignal.timeout(10 * 60_000) });
+  const r = await sys.fetch(url, { headers: { "user-agent": "ducter-updater" }, signal: AbortSignal.timeout(SUM_TIMEOUT_MS) });
   if (!local && r.url && !officialUrl(r.url)) throw new Error(`refused a redirect to ${r.url}`);
   return r;
 }
@@ -220,29 +244,66 @@ export async function stage(sys: UpdateSys, i: StageInput): Promise<{ ok: true; 
   if (!want) return bail(fail("no_asset", `SHA256SUMS.txt doesn't list ${name}`));
 
   const tarball = join(dir, name);
-  const hash = createHash("sha256");
+  // D699: the archive is not on a whole clock. Bytes keep the attempt alive; no bytes for
+  // ARCHIVE_STALL_MS ends it, and a cut-off transfer resumes from its last byte. The same fetch
+  // path as an agent's download (download.ts), with the whole limit switched off.
+  const archiveUrl = `${base}/${name}`;
+  if (!local && !officialUrl(archiveUrl)) return bail(fail("failed", `refused ${archiveUrl}: not an official GitHub release file`));
+  let expected: number | undefined;
+  let tooBig: string | undefined;
+  let shown = 0;
+  let shownAt = 0;
+  const ctl = new AbortController();
+  const download = sys.download ?? ((u: string, f: string, o?: DownloadOpts) => downloadFile(u, f, o, sys.fetch as unknown as typeof fetch));
+  const r = await download(archiveUrl, tarball, {
+    signal: ctl.signal,
+    stallMs: ARCHIVE_STALL_MS,
+    timeoutMs: 0,
+    resume: true,
+    tries: ARCHIVE_TRIES,
+    ...(local ? {} : { allowUrl: officialUrl }),
+    onBytes: (got, size) => {
+      if (size !== undefined && expected === undefined) {
+        expected = size;
+        if (free !== undefined && free < size * 3) {
+          tooBig = `${Math.round(free / 1e6)} MB free, ${Math.round((size * 3) / 1e6)} MB wanted`;
+          ctl.abort();
+          return;
+        }
+      }
+      // D699: the fraction keeps moving across a resume (got is the whole file's bytes). A
+      // heartbeat every 30 s also keeps the home's Update all step alive while a slow link works.
+      const t = Date.now();
+      if (size) {
+        const fraction = got / size;
+        if (fraction - shown >= 0.05 || t - shownAt >= 30_000) {
+          shown = fraction;
+          shownAt = t;
+          i.onPhase?.("downloading", fraction);
+        }
+      }
+    },
+  }).catch((err): DownloadResult => ({ ok: false, why: "network", detail: (err as Error).message }));
+  if (!r.ok) {
+    if (tooBig) return bail(fail("disk", tooBig));
+    const detail = r.detail ?? "";
+    if (/refused/.test(detail)) return bail(fail("failed", detail));
+    if (r.why === "network" && /HTTP 404/.test(detail)) return bail(fail("no_asset", `${name} isn't in the release`));
+    if (r.why === "stalled") return bail(fail("network", `${name}: no bytes for ${Math.round(ARCHIVE_STALL_MS / 60_000)} min, after ${ARCHIVE_TRIES} tries`));
+    if (r.why === "timeout") return bail(fail("network", `${name}: the download timed out`));
+    return bail(fail("network", detail || `${name}: ${r.why}`));
+  }
+  if (expected !== undefined && r.size !== expected) return bail(fail("network", `${name}: got ${r.size} of ${expected} bytes`));
+
+  i.onPhase?.("verifying");
+  // D699: hash what is on disk after the download (never carry a partial hash across a
+  // resume): the file is whole or the checksum refuses it.
+  let sum: string;
   try {
-    const r = await getChecked(sys, `${base}/${name}`, local);
-    if (r.status === 404) return bail(fail("no_asset", `${name} isn't in the release`));
-    if (!r.ok || !r.body) return bail(fail("network", `${name}: ${r.status}`));
-    const size = Number(r.headers.get("content-length") ?? 0);
-    if (size && free !== undefined && free < size * 3) return bail(fail("disk", `${Math.round(free / 1e6)} MB free, ${Math.round((size * 3) / 1e6)} MB wanted`));
-    const out = Bun.file(tarball).writer();
-    let got = 0;
-    let shown = 0;
-    for await (const chunk of r.body as unknown as AsyncIterable<Uint8Array>) {
-      hash.update(chunk);
-      out.write(chunk);
-      got += chunk.byteLength;
-      if (size && got / size - shown >= 0.05) i.onPhase?.("downloading", (shown = got / size));
-    }
-    await out.end();
+    sum = await sha256File(tarball);
   } catch (err) {
     return bail(fail("network", (err as Error).message));
   }
-
-  i.onPhase?.("verifying");
-  const sum = hash.digest("hex");
   if (sum !== want) return bail(fail("checksum", `${name}: ${sum.slice(0, 12)}…, the release lists ${want.slice(0, 12)}…`));
 
   const unpacked = join(dir, "unpacked");
@@ -277,6 +338,13 @@ export async function stage(sys: UpdateSys, i: StageInput): Promise<{ ok: true; 
 
 /** A path inside a PowerShell single-quoted string: only `'` needs doubling. */
 const psQuote = (s: string) => s.replace(/'/g, "''");
+
+/** D699: the archive's SHA-256, read from the file on disk after the download (or a resume). */
+async function sha256File(path: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+  return hash.digest("hex");
+}
 
 function findBinary(root: string, platform = "linux"): string | undefined {
   const name = platform === "win32" ? "ducter.exe" : "ducter";

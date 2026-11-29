@@ -20,7 +20,7 @@ import { compareVersions } from "@ducter/protocol/src/version.ts";
 import { harnessName } from "@ducter/protocol";
 import { fetchLatest, hasNotes, type Release } from "@ducter/core/src/release.ts";
 import { askApp } from "@ducter/core/src/app-update.ts";
-import { EXIT_UPDATE, finish, judgeResult, planFile, readPlan, readResult, realSys, runUpdate, updateHow, writeResult, type Fail, type UpdateSys } from "@ducter/core/src/update.ts";
+import { EXIT_UPDATE, HEALTH_WAIT_MS, finish, judgeResult, planFile, readPlan, readResult, realSys, runUpdate, updateHow, writeResult, type Fail, type UpdateSys } from "@ducter/core/src/update.ts";
 import { rmSync } from "node:fs";
 import type { WorkerUpdateFrame } from "@ducter/core/src/updates.ts";
 import { CRITICAL_WAIT_MS, TURN_GRACE_MS } from "@ducter/core/src/updates.ts";
@@ -220,14 +220,25 @@ export function formatRows(list: Row[], t: T, style: Style): string {
 
 const reasonText = (t: T, reason: UpdateReason | undefined, detail?: string) => t(`update.reason.${reason ?? "failed"}` as any) + (detail ? ` (${detail})` : "");
 
+/**
+ * Follow a worker's update until it ends, or until it says nothing new for `ms` (D699: the
+ * old fixed 15 min cut a slow but alive download; frames that keep moving reset the wait).
+ */
 async function waitFor(conn: Conn, id: string, ms: number, done: (u: DeviceUpdate | undefined, d: DeviceView | undefined) => boolean): Promise<DeviceView | undefined> {
   let last: DeviceView | undefined;
-  const end = Date.now() + ms;
+  let end = Date.now() + ms;
+  let seen = "";
   while (Date.now() < end) {
     const f = (await conn.next((x): x is Extract<ServerFrame, { t: "devices" }> => x.t === "devices", Math.max(1, end - Date.now()))) as Extract<ServerFrame, { t: "devices" }> | undefined;
     if (!f) break;
     last = f.devices.find((d) => d.id === id);
-    if (done(last?.update, last)) return last;
+    const u = last?.update;
+    const stamp = `${u?.phase ?? ""}|${u?.progress ?? ""}|${u?.at ?? ""}`;
+    if (stamp !== seen) {
+      seen = stamp;
+      end = Date.now() + ms;
+    }
+    if (done(u, last)) return last;
   }
   return last;
 }
@@ -558,8 +569,9 @@ async function direct(c: UpdateCtx, sys: UpdateSys, say: (s: string) => void): P
     say(args.json ? JSON.stringify({ ok: true, version: to, restart: "yourself" }) : t("update.swapped", { v: to }));
     return 0;
   }
-  // Wait for the helper's outcome (it restarts the service and checks it).
-  const end = sys.now() + 3 * 60_000;
+  // Wait for the helper's outcome (it restarts the service and checks it). D699: the
+  // helper's own health wait is HEALTH_WAIT_MS; give it that plus a minute to write the result.
+  const end = sys.now() + HEALTH_WAIT_MS + 60_000;
   while (sys.now() < end) {
     const res = readResult(c.dataDir);
     if (res && res.to === to && Date.parse(res.at) >= started - 1000) {

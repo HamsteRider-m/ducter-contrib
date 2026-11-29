@@ -40,7 +40,9 @@ export const PLAN_FAILED_SHOWN_MS = 24 * 60 * 60_000;
 /**
  * A step that started and never said how it ended (a computer that went away mid-way): longer than
  * any step's own limits (a download, the safe point's 15 min, the 3 min health wait; an agent's
- * 30 min settle and 10 min install).
+ * 30 min settle and 10 min install). D699: for a Ducter step this is a *no-news* limit, not a
+ * total-time one: each update frame the home sees (its phase, progress or `at`) starts it again,
+ * so a slow but alive download is never cut by the plan.
  */
 export const DUCTER_STEP_MS = 45 * 60_000;
 export const AGENT_STEP_MS = 45 * 60_000;
@@ -216,6 +218,10 @@ export function createUpdateAll(d: UpdateAllDeps): UpdateAll {
   let dismissed = false;
   /** When each running step started (ms), for its timeout; not kept on disk: a restart starts it again. */
   const startedAt = new Map<string, number>();
+  /** D699: the last update frame seen for a running Ducter step, and when it was seen; a
+   *  download that keeps reporting is alive however long it takes. */
+  const heardAt = new Map<string, number>();
+  const heard = new Map<string, string>();
   /** Agent steps this process started (D227: a step from disk with no update state was forgotten). */
   const dispatched = new Set<string>();
   /** Steps that failed at night: not tried again at night for a day. */
@@ -406,8 +412,16 @@ export function createUpdateAll(d: UpdateAllDeps): UpdateAll {
         const j = judgeDucter(i, dv);
         if (j) mark(i, j);
         if (!isFinal(i)) mark(i, { wait: !home && dv?.state !== "awake" ? "reconnect" : undefined });
-        if (!isFinal(i) && now - (startedAt.get(i.key) ?? now) > DUCTER_STEP_MS) mark(i, { state: "failed", reason: "no_answer" });
+        // D699: a slow download is alive while its frames keep moving; only silence counts
+        // toward the no-answer limit.
+        const stamp = dv?.update ? `${dv.update.phase ?? ""}|${dv.update.progress ?? ""}|${dv.update.at ?? ""}` : "";
+        if (stamp && stamp !== heard.get(i.key)) {
+          heard.set(i.key, stamp);
+          heardAt.set(i.key, now);
+        }
+        if (!isFinal(i) && now - (heardAt.get(i.key) ?? startedAt.get(i.key) ?? now) > DUCTER_STEP_MS) mark(i, { state: "failed", reason: "no_answer" });
         if (!startedAt.has(i.key)) startedAt.set(i.key, now); // a restarted home times it from now
+        if (!heardAt.has(i.key)) heardAt.set(i.key, now);
         continue;
       }
       // A computer waits for the home, and never goes past one that didn't update.

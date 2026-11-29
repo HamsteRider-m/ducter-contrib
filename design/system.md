@@ -963,8 +963,8 @@ home the CLI follows and lists every computer there.
 |---|---|
 | precheck | `to` is a version; not the same; older only with `--to` (`downgrade`) |
 | disk | ≥ 300 MB free in `<dataDir>/updates/<v>/`, and ≥ 3× the download once its size is known |
-| download | `SHA256SUMS.txt`, then `ducter-<v>-linux-<arch>.tar.gz` (or, on Windows, `ducter-<v>-windows-x64.zip`), from `github.com/wey-gu/ducter/releases/download/v<v>/`, HTTPS, redirects only to GitHub hosts |
-| verify | the SHA-256 equals the listed sum, else the folder is removed (`checksum`) |
+| download | `SHA256SUMS.txt` (one short request, 30 s), then `ducter-<v>-linux-<arch>.tar.gz` (or, on Windows, `ducter-<v>-windows-x64.zip`), from `github.com/wey-gu/ducter/releases/download/v<v>/`, HTTPS, redirects only to GitHub hosts. The archive has **no whole-request clock** (D699): bytes as they come, and only **no bytes for 2 min** ends an attempt; a stalled or dropped attempt **resumes** with `Range: bytes=<got>-` (a 206 whose `Content-Range` starts where the file stopped, never a bare `Accept-Ranges`; a 200 starts the file over cleanly), up to 4 attempts |
+| verify | the SHA-256 of the **file on disk** (never a partial hash carried across a resume) equals the listed sum, else the folder is removed (`checksum`) |
 | self-check | unpack (tar; on Windows PowerShell's `Expand-Archive`); `<new> --version` names `<v>`; `<new> doctor --json` in a scratch data folder prints `checks` (`selfcheck`) |
 | safe point | no merge, undo or keep running (the runner's critical section; new ones are held with a plain line), ≤ 15 min (`busy`); turns in flight get ≤ 2 min, then the restart's recovery resumes them |
 | swap | the running binary hard-linked to `ducter.prev`, the new one renamed over `ducter` (same folder, atomic). On Windows a running `.exe` is locked against write and delete but not against a rename: it is renamed aside to `ducter.prev.exe`, then the new one lands as `ducter.exe` (D690) |
@@ -973,10 +973,15 @@ home the CLI follows and lists every computer there.
 | rollback | not healthy: `ducter` → `ducter.failed`, `ducter.prev` → `ducter`, restart again; `result.json` says `health`, `rolledBack`, and in `detail` what was seen (no answer, another version answered, the restart failed, no `ducter.prev`) |
 
 Without systemd it swaps and says to restart. Each step is a `device_update` event on the
-`devices` stream. **The outcome is judged by what runs (D167).** The helper writes
-`result.json` only after the restarted Ducter answered, so the home reads it again whenever the
-file changes (every 3 s for 15 min after its start, and on each card's view), and a worker looks
-for it for 10 min after it reached its main and sends it up. Against the version it runs
+`devices` stream. **A slow link is not a failure (D699):** while bytes arrive the row reads
+在下载 … n%, and a frame (its phase, fraction or 30 s heartbeat) is what keeps the steps above
+alive — Update all's 45 min is a limit on *no news*, `ducter update` follows a worker until it says
+nothing new for 15 min, and its wait for the helper is the helper's own 180 s health wait plus a
+minute. A stall, not a total clock, ends a download; a resume starts at the last byte and the
+checksum is still taken over the whole file. **The outcome is judged by what runs (D167).** The
+helper writes `result.json` only after the restarted Ducter answered, so the home reads it again
+whenever the file changes (every 3 s for 15 min after its start, and on each card's view), and a
+worker looks for it for 10 min after it reached its main and sends it up. Against the version it runs
 (`judgeResult`): on the target → 回来了; still on the version it started from and not ok →
 没更新成; moved on since (an older attempt's file, the update before this one, the installer run
 again) → nothing, marked `reported`. The home's card also drops a failure whose device no
@@ -993,7 +998,9 @@ at once and reports `{t:"update", phase…}` frames up whichever socket is curre
 **CLI.** `ducter update [--check] [--all] [--json] [--yes] [--to <v>]`. With a Ducter answering
 on this machine it goes through it (`device_update` frames, its safe point, its Log); without
 one (a worker machine) it runs the staged update itself, restarting the service when
-`systemctl --user is-active ducter` says so. `--all`: Update all's plan on the home (below, D224).
+`systemctl --user is-active ducter` says so. Following another computer's update, it waits
+until that update says nothing new for 15 min (D699: a slow but alive download keeps it
+waiting). `--all`: Update all's plan on the home (below, D224).
 
 **Windows workers (D690, #280).** A compiled `win32` binary is `self`, so it takes part in
 the card's 更新, Update all, `ducter update --all` and the night like a Linux worker (D224's
@@ -1055,8 +1062,10 @@ writes `<dataDir>/updates/update-all.json` before each step starts. Each step is
 update's own call (`Updates.start(id, {to})`, `AgentUpdates.start(device, h, {to})`) and is judged
 from the devices frame on every change and every 3 s: a Ducter on its target is done whatever was
 said (D167); its update's `failed` for this target is a failure with its reason and `rolledBack`;
-an agent at or past its target is done, `no_update` is done (D172). A started step with no outcome
-in 45 min fails `no_answer`. All steps final: `finishedAt`, `update_all finished` (or `stopped`)
+an agent at or past its target is done, `no_update` is done (D172). A started step that says
+nothing new for 45 min fails `no_answer` (D699: a Ducter update's phase, fraction or 30 s
+heartbeat counts as news, so a slow but alive download never runs out the clock). All steps final:
+`finishedAt`, `update_all finished` (or `stopped`)
 with done and failed counts. `stop` skips what is queued or waiting; `dismiss` hides a finished
 plan (it is otherwise shown 30 min, a day with a failure). D362: a running agent step carries its
 update's live part (`step`, `got`, `size`, `since`, `slowMs`; see "Updating the AI agents"), so

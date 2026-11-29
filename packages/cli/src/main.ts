@@ -37,6 +37,7 @@ import { cmdPlugin } from "./plugin-cmd.ts";
 import { osText, versionsText, writeReport } from "./report.ts";
 import { parentPid, watchParent } from "./parent.ts";
 import { scriptedRunnerModule } from "./scripted.ts";
+import { installWinOutput } from "./win-output.ts";
 import { thisComputer } from "@ducter/core/src/this-computer.ts";
 import { openDeviceAuth } from "@ducter/core/src/auth.ts";
 import { probeHarnesses } from "@ducter/core/src/harness-probe.ts";
@@ -193,13 +194,18 @@ function setupLog(file: string): (s: string) => void {
   console.info = wrap(console.info);
   console.warn = wrap(console.warn);
   console.error = wrap(console.error);
-  const streamWrite = (stream: { write(c: unknown): boolean }) => (chunk: unknown) => {
-    append(typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? new TextDecoder().decode(chunk) : textOf(chunk));
-    try {
-      return stream.write(chunk);
-    } catch {
-      return true;
-    }
+  const streamWrite = (stream: { write(c: unknown): boolean }) => {
+    // Capture the write as it is now: assigning the wrapper below would otherwise make this call
+    // itself (the same object's `write` is replaced), which is how redirected worker output hung.
+    const original = stream.write.bind(stream);
+    return (chunk: unknown) => {
+      append(typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? new TextDecoder().decode(chunk) : textOf(chunk));
+      try {
+        return original(chunk);
+      } catch {
+        return true;
+      }
+    };
   };
   (process.stdout as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stdout);
   (process.stderr as unknown as { write(c: unknown): boolean }).write = streamWrite(process.stderr);
@@ -682,6 +688,8 @@ export async function run(argv: string[]): Promise<number | "running"> {
   // D463: the live-check kit, a maintainer's command (English only, not in help). Only reads, and
   // only this machine's Ducter: --port and --data-dir pick which.
   if (argv[0] === "check") return checkCmd(argv.slice(1));
+  // D699: the output boundary before any user-visible line (cmd.exe's code page, UTF-8 files).
+  installWinOutput();
   const t0 = translator(detectLocale());
   const parsed = parseArgs(argv);
   if (!parsed.ok) {
