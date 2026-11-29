@@ -115,22 +115,25 @@ update; those still need hel and a real Mac before a release.
 | Job | Runner | What |
 |---|---|---|
 | `meta` | ubuntu | Fails unless tag `vX` equals `packages/cli/package.json` `version` (the app and DMG name read it there). Tags with a `-` are pre-releases. |
-| `macos` | macos-15 (arm64) | Imports the Developer ID `.p12` into a throwaway keychain (`scripts/ci/import-certificate.sh`), writes the API key `.p8`, runs `scripts/make-app.sh` with `DUCTER_REQUIRE_NOTARIZATION=1`. That script signs inside out with the hardened runtime, notarizes the app and the DMG with the API key, staples both, and checks them with `spctl`. The job checks the DMG again and uploads `Ducter-X-arm64.dmg`. |
+| `macos` | macos-15 (arm64) | Imports the Developer ID `.p12` into a throwaway keychain (`scripts/ci/import-certificate.sh`), writes the API key `.p8`, runs `scripts/make-app.sh` with `DUCTER_REQUIRE_NOTARIZATION=1` twice: once for arm64, once with `DUCTER_ARCH=x64` (cross-compiled; `make-app.sh` fetches the pinned darwin-x64 Bun). Each run signs inside out with the hardened runtime, notarizes the app and the DMG with the API key, staples both, and checks them with `spctl`. The job checks both DMGs again, checks `file` says arm64 / x86_64, and uploads `Ducter-X-arm64.dmg` and `Ducter-X-x64.dmg`. |
 | `linux` | ubuntu | `scripts/install.sh --linux` builds `bun-linux-arm64` and `bun-linux-x64` with build.sh's pinned Bun 1.4.4. It smoke-runs the x64 binary, then packs `ducter-X-linux-{arm64,x64}.tar.gz`. Each tarball unpacks to one folder holding `ducter` and `install.sh`. |
 | `android` | ubuntu | `apps/android`: unit tests, then `./gradlew assembleRelease` signed with the release key from secrets (D181); `aapt2` checks package and versionName, `apksigner` that the certificate is not a debug key and equals the `ANDROID_CERT_SHA256` variable. Uploads `Ducter-X-android.apk`, which the app's updater looks for by that name. Skips with a warning while `ANDROID_KEYSTORE_BASE64` isn't set. [android.md](android.md) |
 | `ios` | macos-26 (Xcode 26) | `scripts/ci/testflight.sh`: xcodegen (unless the project is committed), an unsigned `xcodebuild archive` that is then ad-hoc signed with its entitlements, then `-exportArchive` with `destination=upload`, which signs with the cloud-managed Apple Distribution certificate. No run creates or revokes a certificate (D221). Marketing version is the tag without its suffix; the build number is `run_number.run_attempt`. It skips with a notice when `apps/ios` isn't on the tagged commit or no key is set, and it never blocks the GitHub Release. |
 | `release` | ubuntu | Writes `SHA256SUMS.txt`. Notes come from the `## X` section of `CHANGELOG.md` if there is one (its whats-new block is what the cards show; a section without one gets a warning), otherwise from the commit subjects since the previous `v*` tag (`scripts/ci/release-notes.sh`). The release is created as a draft, the files are uploaded, then it is published. |
 
-Only Apple silicon gets a DMG for now. An Intel build would add a `macos-15-intel` job running
-the same steps.
+Both Mac CPUs get their own DMG, never a universal binary: the x64 app is cross-compiled on the
+arm64 runner (the Go app is pure Go; the CLI uses the pinned darwin-x64 Bun, downloaded and checked
+by `make-app.sh`). A separate `macos-15-intel` job would repeat the same signing and notarization
+steps and buy nothing; cross-compiling was tried first and works. The arm64 names are unchanged.
 
 ## The one-line installer (`curl -fsSL https://ducter.ai/install.sh | sh`)
 
 `apps/site/public/install.sh`, served from the site's root (`apps/site/vercel.json` sends it as
 `text/plain` with a 5-minute cache). It reads the newest published release (the API's
 `releases/latest`, else the `releases/latest` redirect; `DUCTER_VERSION` pins one), downloads
-`Ducter-<v>-arm64.dmg` or `ducter-<v>-linux-<arch>.tar.gz` plus `SHA256SUMS.txt` from
-`releases/download/v<v>/`, and checks the SHA-256. On a Mac it also requires `spctl` to say
+`Ducter-<v>-arm64.dmg` on Apple silicon or `Ducter-<v>-x64.dmg` on Intel (a Rosetta shell reads
+the real hardware with `sysctl hw.optional.arm64`), or `ducter-<v>-linux-<arch>.tar.gz`, plus
+`SHA256SUMS.txt` from `releases/download/v<v>/`, and checks the SHA-256. On a Mac it also requires `spctl` to say
 "Notarized Developer ID" before it copies the app into `/Applications` (sudo only when that
 isn't writable), then restarts the background LaunchAgent if it runs from there, links the CLI,
 and opens the app. The link is `~/.local/bin/ducter` → `<app>/Contents/Helpers/ducter`, with the
@@ -160,8 +163,9 @@ DUCTER_VERSION=0.0.1 DUCTER_DOWNLOAD_BASE=file:///tmp/mirror \
 `apps/desktop/internal/update`, a small Go updater (not Sparkle; why in D72). Nothing extra is
 published for it: it reads this repo's newest published release through
 `https://api.github.com/repos/wey-gu/ducter/releases/latest`, unauthenticated, and needs exactly
-two assets, `Ducter-<version>-arm64.dmg` and `SHA256SUMS.txt` listing it. The `release` job checks
-that the sums list the DMG. Drafts and pre-releases are never offered. While the repo is private
+one asset per Mac CPU, `Ducter-<version>-arm64.dmg` and `Ducter-<version>-x64.dmg`, and
+`SHA256SUMS.txt` listing both. The app picks the one its own `runtime.GOARCH` names (`amd64` →
+`x64`), never the other. The `release` job checks that the sums list both. Drafts and pre-releases are never offered. While the repo is private
 the API answers 404 to an anonymous caller, and the app treats that as "no releases yet": silent.
 
 | Step | What is checked |
@@ -305,7 +309,8 @@ does when there is none.
 The same scripts run on the Mac:
 
 ```sh
-scripts/make-app.sh                                    # see its header for credentials
+scripts/make-app.sh                                    # this Mac's CPU; see its header for credentials
+DUCTER_ARCH=x64 scripts/make-app.sh dist-intel          # the Intel app (cross-compiled on Apple silicon)
 sh scripts/install.sh --linux dist/linux
 MARKETING_VERSION=0.1.0 BUILD_NUMBER=1 DUCTER_TESTFLIGHT_DRY_RUN=1 scripts/ci/testflight.sh
 scripts/ci/release-notes.sh v0.1.0

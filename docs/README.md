@@ -7,8 +7,9 @@ order: 0
 # Ducter docs
 
 Hand it ten things, and hear back only what needs you. Ducter is a personal AI for people who
-build things, on your own computers or servers: your Mac, a server you own, and any other
-computer you add.
+build things, on your own computers or servers: your Mac (Apple silicon or Intel, macOS 13 or
+later), a Linux server you own, and any other computer you add (a Mac, a Linux machine or a
+Windows PC, in preview).
 
 You talk to one partner, in one conversation, from your phone, your desk or a chat app. When you
 build, it hands the work to as many AI agents as it needs
@@ -20,8 +21,9 @@ a decision is yours to make. [How Ducter fits together](concepts.md) draws the w
 These pages are for using Ducter. If you want to build it or change it, start with the
 [README](../README.md) and [CONTRIBUTING](../CONTRIBUTING.md) in the repository instead.
 
-> **Ducter is an early preview.** It works end to end on a Mac and on a Linux server, and it
-> still has rough edges. Where something isn't built yet, these pages say "coming soon".
+> **Ducter is an early preview.** It works end to end on a Mac (Apple silicon or Intel, macOS 13
+> or later) and on a Linux server, and a Windows PC can do tasks for it, in preview. It still has
+> rough edges. Where something isn't built yet, these pages say "coming soon".
 
 ## Start here
 
@@ -79,12 +81,12 @@ These pages are for using Ducter. If you want to build it or change it, start wi
 
 - **[Your devices](devices.md):** which computers Ducter works on, what each one can do, how it
   keeps working when you close the window, watching Ducter's browser or using it yourself, tasks
-  in your Mac's apps, and Ducter's own phone for apps.
+  in your Mac's apps, and Ducter's own phone on Apple silicon for apps.
 - **[Add a computer](add-a-computer.md):** lend a server at home, a NAS, a cloud machine or
   another Mac to your Ducter with one line, so tasks can run there.
-- **[A Windows PC](windows-worker.md):** add a Windows PC for tasks, with Git for Windows and one
-  PowerShell line, and have it start when you log in.
-- **[Move Ducter to another computer](move.md):** see what moving Ducter to a new Mac or a
+- **[A Windows PC](windows-worker.md):** add a Windows PC for tasks, in preview, with Git for
+  Windows and one PowerShell line, and have it start when you log in.
+- **[Move Ducter to another computer](move.md):** see what moving Ducter to a new Mac or a Linux
   server would carry over, make one encrypted bundle or send it over your network, receive it on
   the new computer, and know what to sign in to again; the switch-over is coming soon.
 - **[Your phone](phone.md):** connect your iPhone, iPad or Android phone, get a nudge when

@@ -6,9 +6,10 @@ order: 3
 
 # Your devices
 
-Ducter works on computers you own. The one it **lives on** (your Mac, or a server) holds your
-conversation and your partner. Tasks run there, or on another computer you add for tasks. Your phone
-(iPhone, iPad or Android), and other Macs, can connect to it to talk and decide (see
+Ducter works on computers you own. The one it **lives on** (your Mac, Apple silicon or Intel,
+macOS 13 or later, or a Linux server) holds your conversation and your partner. Tasks run there,
+or on another computer you add for tasks: a Mac, a Linux machine or a Windows PC (preview). Your
+phone (iPhone, iPad or Android), and other computers, can connect to it to talk and decide (see
 [Your phone](phone.md)).
 
 ## All your devices at a glance
@@ -31,7 +32,8 @@ back to the middle one, because everything connects through the computer Ducter 
 The list on the left has one line per device: its name and the one thing worth knowing about it
 now (*Ducter runs here*, *Ready*, *2 tasks*, *Asleep*, *Can be lent*, *Online 2 h ago*). The last line, **Add a device**, adds one: it asks what the
 device is for. **To talk with Ducter** is a phone, a tablet or another computer you chat from;
-**For Ducter to do tasks on** is a server at home, a NAS or another Mac ([Add a computer](add-a-computer.md)). Choose a line
+**For Ducter to do tasks on** is a server at home, a NAS, another Mac or a Windows PC (preview)
+([Add a computer](add-a-computer.md); [A Windows PC](windows-worker.md) for Windows). Choose a line
 or an island to see that device's card. It reads
 top to bottom like a character in a game:
 
@@ -56,8 +58,8 @@ top to bottom like a character in a game:
     off. Once on, its **i** shows the address, who can get in (only devices you connected) and
     **Turn off**. On a server with your own domain or a Tailscale address it's simply on. See
     [Your phone](phone.md#from-outside).
-  - **Use a phone** is on the card of a Mac with Apple silicon (M1 or later), the one Ducter runs on or one
-    that does tasks for it. It gives Ducter a phone of its own on that Mac: see
+  - **Use a phone** is on the card of an Apple silicon Mac (the one Ducter runs on or one
+    that does tasks for it). Intel Macs get it later. It gives Ducter a phone of its own on that Mac: see
     [Ducter's phone](#ducters-phone) below.
   - **Use the computer** is on the card of a Mac. It lets tasks use that Mac's apps the way you
     do: see [Tasks in your Mac's apps](#tasks-in-your-macs-apps) below.
@@ -104,7 +106,7 @@ line disconnects just the command line.
 ## Ducter's phone
 
 Some things only happen in an app on a phone. **Use a phone** gives Ducter its own Android phone
-(Android 16 with Google Play), running on your Mac and apart from your own phone. You put apps on
+(Android 16 with Google Play), running on an Apple silicon Mac and apart from your own phone. You put apps on
 it and sign in to them yourself; then Ducter can get things done in those apps for you.
 
 **Adding it.** Tap **+ Use a phone** on the card of your Mac: the Mac Ducter runs on, or a Mac
@@ -114,7 +116,7 @@ it run there). Ducter says what it downloads (about
 runs. The phone comes from Google under Google's licenses: read them there (**Read**), turn on
 **I've read and agree to these licenses**, and tap **Add it**. The card shows the download; you
 can do something else meanwhile. You don't need Android Studio or anything else. For now this is
-for Apple silicon Macs. When Ducter runs on a server and one of your Macs has the phone, the
+for Apple silicon Macs; Intel Macs get it later. When Ducter runs on a server and one of your Macs has the phone, the
 server's card shows **Use a phone** with that Mac's name under it.
 
 **When it's awake.** The phone wakes by itself when a task needs it or you open it, and goes back
@@ -276,10 +278,10 @@ What a device can do:
 
 | | What it means | Status |
 |---|---|---|
-| **Browse the web** | The computer can get things done on the web: look things up, read pages, gather what it finds. In your Chrome when your AI agent has its own browser, otherwise in Ducter's own browser | Ready on every computer that does tasks (a Mac, or a server: see below) |
+| **Browse the web** | The computer can get things done on the web: look things up, read pages, gather what it finds. In your Chrome when your AI agent has its own browser, otherwise in Ducter's own browser | Ready on a Mac and a Linux server; on a Windows PC (preview), Ducter's own browser isn't there yet (see [A Windows PC](windows-worker.md)) |
 | **Reach from outside** | Reach Ducter from your phone or another computer, with a one-time code | Ready (needs an address that works from outside: your own domain or Tailscale on a server, see [Install](install.md#a-linux-server-that-stays-on), or on Cloudflare, see [From outside](phone.md#from-outside)) |
 | **Use the computer** | Tasks use the apps on the computer the way you do, asking before anything that sends, pays or deletes ([above](#tasks-in-your-macs-apps)) | Ready on a Mac (it needs CuaDriver and two macOS switches); a server uses a Mac's |
-| **Use a phone** | Ducter gets things done in apps on a phone of its own, running on your Mac ([above](#ducters-phone)) | Ready on an Apple silicon Mac: the one Ducter runs on, or one that does tasks for it |
+| **Use a phone** | Ducter gets things done in apps on a phone of its own, running on an Apple silicon Mac ([above](#ducters-phone)) | Ready on an Apple silicon Mac: the one Ducter runs on, or one that does tasks for it; Intel Macs get it later |
 | **Make calls** | Ducter makes phone calls for you, through Tuwa or from your own Android phone | Ready (needs a Tuwa account, or your own phone with a cable kit and a live-voice key; see [Phone calls](calls.md)) |
 
 To give a device something, tap its dashed chip (**+ Browse**). When it's done you see, for

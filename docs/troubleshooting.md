@@ -220,7 +220,7 @@ and looks again within the hour when GitHub didn't answer. On a version before t
 refuse a Mac that asked too often from the same network for an hour, and the app then said **No
 new version to find yet** for a day. To get past it: quit Ducter (**Ducter › Quit Ducter**) and
 open it again after the top of the hour, then **Settings › Updates and about › Check now**; or
-download the newest `Ducter-<version>-arm64.dmg` from the release page and drag it over the one in
+download the newest `.dmg` for your Mac from the release page and drag it over the one in
 Applications.
 
 ### An update didn't go through

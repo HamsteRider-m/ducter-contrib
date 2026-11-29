@@ -140,6 +140,12 @@ func TestByTag(t *testing.T) {
 		r.Page != "https://github.com/wey-gu/ducter/releases/tag/v0.0.13" {
 		t.Fatalf("%+v", r)
 	}
+	// An Intel Mac asks the same tag for its own image, never the arm64 one.
+	r64 := ByTag(DefaultDownload, "0.0.13", "x64")
+	if r64.DMG.Name != "Ducter-0.0.13-x64.dmg" ||
+		r64.DMG.URL != "https://github.com/wey-gu/ducter/releases/download/v0.0.13/Ducter-0.0.13-x64.dmg" {
+		t.Fatalf("%+v", r64)
+	}
 }
 
 func eventually(t *testing.T, ok func() bool) {

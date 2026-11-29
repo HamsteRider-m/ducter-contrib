@@ -61,11 +61,12 @@ user docs rendered from `docs/` at `/docs`. What it says was audited in
 ## Release facts
 
 `src/lib/github.ts` reads the latest release at build time: the tag, its date, its page, and the
-assets by the names `.github/workflows/release.yml` gives them (`Ducter-<v>-arm64.dmg`,
-`ducter-<v>-linux-{x64,arm64}.tar.gz`, `Ducter-<v>-android.apk`, `SHA256SUMS.txt`), with each
+assets by the names `.github/workflows/release.yml` gives them (`Ducter-<v>-arm64.dmg` and
+`Ducter-<v>-x64.dmg`, `ducter-<v>-linux-{x64,arm64}.tar.gz`, `Ducter-<v>-android.apk`,
+`SHA256SUMS.txt`), with each
 file's checksum from `SHA256SUMS.txt` (`test/download.test.ts` holds the names to release.yml).
 `/download` also asks GitHub's API once in the visitor's browser (no key) and moves its links,
-sizes and version to a newer release when the release has its `.dmg` and `SHA256SUMS.txt`; any
+sizes and version to a newer release when the release has its Mac `.dmg`s and `SHA256SUMS.txt`; any
 failure keeps the build's links. The nav's button and the home page's main action are **Get
 started** (`/start`, D326); every **Download** link (the nav, the footer) goes to `/download`.
 
@@ -74,7 +75,7 @@ started** (`/start`, D326); every **Download** link (the nav, the footer) goes t
 Pebble, the same tokens as the clients (`src/styles/site.css`), with **Pebble dark** following the
 system (the web client's dark values, D319). Code and terminals stay dark in both modes; a drawn
 phone keeps its light lock screen; the Isles keep their daylight water. JetBrains Mono's ligatures
-are off, so `Ducter-<version>-arm64.dmg` reads as typed. The site is English only.
+are off, so the Mac file names read as typed. The site is English only.
 
 ## Checking it
 
@@ -167,7 +168,7 @@ test reads them too. Shots: `.shots/site-copy/`.
 | `/` hero small print | "… Latest: v0.0.72 · November 17, 2026." | dropped | a version number is no reason to start; `/download` says it |
 | `/` stickers | "Tasks in a Mac's apps" / "Its own Android phone, on a Mac" / "Through Tuwa or your own number" | "Works in your Mac's apps" / "A phone of its own, on your Mac" / "It phones for you once you say Call" | plainer; Tuwa means nothing before you need it (the docs name it) |
 | `/` Isles | "Asleep · carries on when it wakes"; toast "Codex · Signed in · shared by 2 devices"; labels "Browse the web · added" | "Asleep, picks up when it wakes"; "Codex is signed in on Mac mini"; "Browse the web, added to this Mac" | D291 |
-| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon (M1 or later)" | Apple's own term, as About This Mac shows it (D346) |
+| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon or Intel (macOS 13 or later)" | both Macs run the same app; the two builds are picked by CPU (D346, D688) |
 | `/` Android card | "straight from GitHub; it updates itself" | "Download the app here; it keeps itself up to date" | where it comes from is our business |
 | `/` chat apps | "… or Slack, It's the same conversation" | "… or Slack. It's …" | typo |
 | `/` errands | "fills in forms …, books, and even makes a phone call" | "makes bookings, and can even phone a restaurant" | "books," dangled |
@@ -178,12 +179,13 @@ test reads them too. Shots: `.shots/site-copy/`.
 | 404 | "Back to the start" | "Go to the home page" | "start" now means Get started |
 | docs index fallback | "install steps are on the home page" (`/#install`) | "Get started walks you through setting Ducter up" (`/start`) | the home page has no install steps since D326 |
 | docs README glossary | "Go · Hold · Reply…", "Partner · Settings", "Stop Ducter · Wake" | "Go, Hold and Reply…", "Partner and Settings", "Stop Ducter and Wake" | D291, shown on the docs index |
-| `/start` Mac | "Apple silicon"; "a key from"; "Signed and notarized by Apple … checks it against the release's checksum" | "a Mac with Apple silicon (M1 or later)" (D346); "an API key from"; "Apple has checked it, so it opens like any other app … makes sure nothing was damaged on the way" | people's words |
+| `/start` Mac | "Apple silicon"; "a key from"; "Signed and notarized by Apple … checks it against the release's checksum" | "a Mac with Apple silicon or Intel (macOS 13 or later)" (D346, D688); "an API key from"; "Apple has checked it, so it opens like any other app … makes sure nothing was damaged on the way" | people's words |
 | `/start` server | "x64 or arm64"; "install Ducter as a service"; "Either one sets up HTTPS" | "an Intel, AMD or ARM processor"; "so it starts by itself and keeps running"; "Then give your phone and Mac a way in" | jargon to plain |
 | `/start` ends | "The full walk-through · Every download" | "Want more detail? Read the full walk-through, or see every download." | D291 |
 | `/download` meta | "… with its size, checksum and what it needs" | "… and what each one needs" | |
 | `/download` release line | "Ducter 0.0.72 · released November 17, 2026" | "The latest is version 0.0.72, from November 17, 2026." | D291 |
-| `/download` top card | "69 MB · Apple silicon · macOS 12 or later"; "Android 8 or later"; "signed and notarized" | "For a Mac with Apple silicon (M1 or later), on macOS 12 or later." (D346); "For Android 8 or later."; "checked and signed by Apple" | D291; size isn't needed to decide |
+| `/download` top card | "69 MB · Apple silicon · macOS 12 or later"; "Android 8 or later"; "signed and notarized" | "For a Mac with Apple silicon or Intel, on macOS 13 or later." (D346, D688); "For Android 8 or later."; "checked and signed by Apple" | D291; size isn't needed to decide |
+| `/download` Mac buttons | one "Download for Mac" | "Download for Apple silicon" and "Download for Intel", the visitor's CPU leading when Chromium says (D688) | both links always present; Safari's UA can't tell the CPUs apart, so it leaves both |
 | `/download` buttons | "Download .dmg 69 MB", "Download .apk 3 MB" | "Download for Mac", "Download for Android" | say what it's for, not its format |
 | `/download` Linux | "x64 bundle", "arm64 bundle"; "64-bit Linux on x64 or arm64 … HTTPS is set up"; "Unpack the bundle for your server's CPU" | "For Intel or AMD", "For ARM"; "64-bit Linux with systemd (Ubuntu, Debian and most others), on an Intel, AMD or ARM processor … the secure address is set up"; "Download the file for your server's processor above" | the picker says it in people's words |
 | `/download` AI agent line | "needs an AI agent, Claude Code, …, installed and signed in" | "Ducter does the work through an AI agent on that computer (…), signed in with the plan you already have" | reads as a sentence |
@@ -191,8 +193,10 @@ test reads them too. Shots: `.shots/site-copy/`.
 | `/download` browser | "From outside on a Mac" | "Reach from outside on your Mac" | the glossary's ability name |
 | `/download` command line | "puts `ducter` in `~/.local/bin`: with the app on a Mac, as the bundle on Linux"; "Every command · Build it from the source" | "also gives you the `ducter` command, on a Mac or on Linux"; "See every command, or build it from the source." | jargon; D291 |
 | `/download` agent card | "with the deploy skill. Ask it:" | "following Ducter's setup guide. Paste this:" | "skill" is the agent's word |
-| `/download` files | "The files in Ducter 0.0.72: Ducter-0.0.72-arm64.dmg … SHA256SUMS.txt" | "Every file in version 0.0.72: Mac with Apple silicon (D346), Linux server (Intel or AMD), Linux server (ARM), Android, Checksums" | the one place a person picks a file, in people's words |
+| `/download` files | "The files in Ducter 0.0.72: Ducter-0.0.72-arm64.dmg … SHA256SUMS.txt" | "Every file in version 0.0.72: Mac with Apple silicon, Mac with Intel (D346, D688), Linux server (Intel or AMD), Linux server (ARM), Android, Checksums" | the one place a person picks a file, in people's words |
 | `/download` notes | "checks each file against its checksum … check them against SHA256SUMS.txt"; "checked against the release's checksums first" | "never installs a broken download … compare with the checksums above"; "checked before it installs" | the visitor needs the promise, not the mechanism |
+
+**The two Mac builds.** The Mac app ships as `Ducter-<v>-arm64.dmg` for Apple silicon and `Ducter-<v>-x64.dmg` for Intel, never a universal binary (the bundled Bun is ~145 MB, so universal would double every Apple-silicon download). `/download` and `/start` always show both links; both use the same `apps/site/src/scripts/mac-pick.ts`: when Chromium's high-entropy `architecture` says the visitor's CPU, the matching one leads and wears the one clay button, and the other stays beside it. Safari reports "Intel Mac OS X" on every Mac, so it is never read for this: both downloads remain, and the line under them says where to look (Apple menu › About This Mac). The one-line installer makes the same choice from the real hardware, not a Rosetta shell. `apps/site/test/mac-pick.test.ts` runs both built pages in Chrome with faked `navigator.userAgentData` for Intel, Apple silicon and unknown, and checks the order, the primary style and that both links stay.
 
 Also gone: `main.ts`'s four dead scenes (the drawn hero, board, phone and ledger; nothing on the
 page had their elements), which still held joined strings.

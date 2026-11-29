@@ -1,14 +1,15 @@
 ---
 title: Add a computer
-description: Add another computer to your Ducter, a server at home, a NAS or another Mac, so tasks can run on it. One line to paste.
+description: Add another computer to your Ducter, a server at home, a NAS, another Mac or a Windows PC (preview), so tasks can run on it. One line to paste.
 order: 3.1
 ---
 
 # Add a computer
 
-Your Ducter runs on one computer: your Mac, or a server. You can add more that do its tasks: a Linux server
-in the closet, a NAS, a cloud machine, another Mac, a Windows PC. Tasks can then run there, with
-that computer's own files and its own AI agents, and you just say where: *"run it on the NAS"*.
+Your Ducter runs on one computer: your Mac (Apple silicon or Intel, macOS 13 or later) or a Linux
+server. You can add more that do its tasks: a Linux server in the closet, a NAS, a cloud machine,
+another Mac or a Windows PC (preview). Tasks can then run there, with that computer's own files
+and its own AI agents, and you just say where: *"run it on the NAS"*.
 
 A computer added this way only does tasks. It can't read your conversation or decide anything for you.
 
@@ -154,7 +155,7 @@ what to do:
 | The code was already used | Choose **New code** and paste the new line. |
 | That computer can't reach your Ducter | It only needs to reach your Ducter's address, outbound. Run the check the card shows on that computer (`curl -sS -m 10 <address>/health`); if it fails, that computer's network or firewall is in the way. |
 | `curl: not found` | Install curl (on Debian or Ubuntu: `sudo apt install curl`) and paste the line again. |
-| This computer isn't supported | Ducter runs on Linux (Intel, AMD or ARM), on a Mac with Apple silicon (M1 or later), and on Windows 10/11 (x64). |
+| This computer isn't supported | Computers that can do tasks: a Mac (Apple silicon or Intel, macOS 13 or later), a Linux machine (Intel, AMD or ARM), and a Windows PC (Windows 10/11, 64-bit; preview). Ducter itself lives on a Mac or a Linux server. |
 
 To take a computer back, open its card in **Your devices** and choose **Disconnect**.
 

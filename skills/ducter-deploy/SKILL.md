@@ -91,7 +91,7 @@ An existing home with data: don't reinstall over it or start a second one; ask.
 ## Mac
 
 ```sh
-curl -fsSL https://ducter.ai/install.sh | sh     # Apple silicon; signed + notarized app, CLI at ~/.local/bin/ducter
+curl -fsSL https://ducter.ai/install.sh | sh     # Mac (Apple silicon or Intel); signed + notarized app, CLI at ~/.local/bin/ducter
 ```
 
 Verify: the app opens; `ducter doctor --json` → `"ok": true`. If `ducter` isn't found in this
@@ -272,8 +272,8 @@ on** ("Add this computer to my Ducter: … run `curl -fsSL https://ducter.ai/ins
    kept and no code is spent.
 3. Failures, each one sentence and one next step for the user: `That code has expired` → ask
    for a new code in **Add a computer for tasks** (codes last 10 minutes, once); `curl: not found` →
-   install curl (`sudo apt install curl`) and rerun; `runs on x64 and arm64 Linux` or `needs
-   Apple silicon` → this computer can't be lent.
+   install curl (`sudo apt install curl`) and rerun; `runs on x64 and arm64 Linux` → this
+   computer can't be lent.
 4. The worker needs its own signed-in Claude Code or Codex for tasks to run there; if none is
    signed in (`ducter doctor`), offer to sign one in. The app shows the computer arriving by
    itself; you don't need to report it.

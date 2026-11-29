@@ -36,7 +36,7 @@ heard of a subagent.
   browser is the fallback.
 
 **Your devices and accounts**
-- A Mac app (Apple silicon, signed and notarized) that follows your Mac's light or dark (D302), a phone web client, and an
+- A Mac app (Apple silicon and Intel, signed and notarized) that follows your Mac's light or dark (D302), a phone web client, and an
   [iPhone app in public beta](https://testflight.apple.com/join/Z4GvWt7t) with Go / Hold / Reply
   on notifications.
 - Server mode on Linux: a systemd service, reached through Tailscale (private to your devices,

@@ -2678,7 +2678,11 @@ Codex first, once OAR is near 1.0. See `research/17`.
       author's checklist at the top of `design/release/README.md` is done.
 - [x] One Bun for everything: 1.4.4 for CI, the web bundle and the CLI (build:web fetches it
       with npx when the Mac has another).
-- [ ] Intel Mac DMG (a `macos-15-intel` job). Trigger: someone asks for Intel.
+- [x] Intel Mac DMG (`Ducter-<v>-x64.dmg`, cross-compiled in the `macos` job; D688). The
+      arm64 names are unchanged. Trigger: someone asks for Intel (built 2026-11-29).
+- [ ] Ducter's own Android phone on an Intel Mac: the x86_64 emulator and an `android-36
+      google_apis_playstore` x86_64 system image, and an AVD with `abi.type=x86_64`. Trigger: an
+      Intel Mac owner asks for **Use a phone**. Until then the app says it is Apple silicon only.
 - [ ] CI on GitHub: the first run (2026-11-09) failed on machine-dependent tests only (git
       identity, installed harnesses), now fixed and reproduced on the Mac with a clean env
       (`design/release/README.md`, "Tests are hermetic"). The second found the Go job can't run

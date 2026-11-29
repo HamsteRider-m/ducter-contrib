@@ -5,7 +5,7 @@ package i18n
 // client (apps/web/src/i18n-phoneuse.ts). Calls (打电话) are phone.go.
 
 var zhPhoneUse = Table{
-	"ability.phone.later":          "Ducter 自己的安卓手机。目前只支持 Apple 芯片的 Mac，这台电脑以后会支持。",
+	"ability.phone.later":          "Ducter 自己的安卓手机。目前只支持 Apple 芯片的 Mac；Intel Mac 和服务器以后会支持。",
 	"phoneuse.title":               "Ducter 的手机",
 	"phoneuse.watch":               "查看手机",
 	"phoneuse.on":                  "在 %s 上",
@@ -61,7 +61,7 @@ var zhPhoneUse = Table{
 	"phoneuse.install.what.v":      "安卓 16（带 Google Play）、安卓模拟器及其连接工具",
 	"phoneuse.install.read":        "查看全文",
 	"phoneuse.install.fold":        "收起",
-	"phoneuse.install.unsupported": "目前手机只支持 Apple 芯片的 Mac。",
+	"phoneuse.install.unsupported": "目前手机只支持 Apple 芯片的 Mac；Intel Mac 以后会支持。",
 	"phoneuse.install.offline":     "没能连接 Google 的下载服务：%s",
 	"phoneuse.install.space":       "空间不足：%s",
 	"phoneuse.install.license":     "请先同意许可协议。",
@@ -95,7 +95,7 @@ var zhPhoneUse = Table{
 }
 
 var enPhoneUse = Table{
-	"ability.phone.later":          "Ducter's own Android phone. In this version it runs on Macs with Apple silicon; this computer gets it later.",
+	"ability.phone.later":          "Ducter's own Android phone. In this version it runs on Apple silicon Macs; Intel Macs and servers get it later.",
 	"phoneuse.title":               "Ducter's phone",
 	"phoneuse.watch":               "Watch it use the phone",
 	"phoneuse.on":                  "On %s",
@@ -151,7 +151,7 @@ var enPhoneUse = Table{
 	"phoneuse.install.what.v":      "Android 16 with Google Play, the Android emulator and its connection tools",
 	"phoneuse.install.read":        "Read",
 	"phoneuse.install.fold":        "Fold",
-	"phoneuse.install.unsupported": "In this version the phone runs on Macs with Apple silicon only.",
+	"phoneuse.install.unsupported": "In this version the phone runs on Apple silicon Macs only; Intel Macs get it later.",
 	"phoneuse.install.offline":     "Couldn't reach Google's downloads: %s",
 	"phoneuse.install.space":       "Not enough space: %s",
 	"phoneuse.install.license":     "The licenses need your OK first.",

@@ -2,13 +2,14 @@
 // after this page was built. Everything works without this script: the page then reads Mac first.
 import { copyButtons, navLine } from "./common";
 import { detect, type OS } from "../lib/platform";
+import { applyMacArch } from "./mac-pick";
 
 navLine();
 copyButtons();
 
 const card: Record<OS, string> = { mac: "mac", linux: "server", ios: "iphone", android: "android", other: "server" };
 
-(() => {
+(async () => {
   const pick = document.getElementById("dl-pick");
   if (!pick) return;
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
@@ -19,6 +20,7 @@ const card: Record<OS, string> = { mac: "mac", linux: "server", ios: "iphone", a
     const f = pick.querySelector<HTMLElement>('.dl-pick-body[data-for="ios"] [data-ipad]');
     if (f) f.textContent = f.dataset.ipad!;
   }
+  if (os === "mac") await applyMacArch();
   // The matching card leads its group and says it's for this device; nothing is hidden.
   const mine = document.getElementById(card[os]);
   if (mine && os !== "other") {
@@ -48,14 +50,15 @@ const card: Record<OS, string> = { mac: "mac", linux: "server", ios: "iphone", a
   if (!v || v === built || !Array.isArray(r.assets)) return;
   const by = (test: (n: string) => boolean) => r.assets.find((x: any) => typeof x?.name === "string" && test(x.name));
   const found: Record<string, any> = {
-    dmg: by((n) => n.endsWith(".dmg")),
+    dmg: by((n) => n.endsWith("-arm64.dmg")),
+    dmgIntel: by((n) => n.endsWith("-x64.dmg")),
     linuxX64: by((n) => n.endsWith("-linux-x64.tar.gz")),
     linuxArm64: by((n) => n.endsWith("-linux-arm64.tar.gz")),
     apk: by((n) => n.endsWith("-android.apk")),
     sums: by((n) => n === "SHA256SUMS.txt"),
   };
   // Only move when the new release has what this page offers, so a half-uploaded one never breaks a link.
-  if (!found.dmg || !found.sums) return;
+  if ((!found.dmg && !found.dmgIntel) || !found.sums) return;
   const size = (b: number) => { const mb = b / 1048576; return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`; };
   for (const [k, a] of Object.entries(found)) {
     if (!a) continue;

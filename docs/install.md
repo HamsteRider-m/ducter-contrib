@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install the Mac app or the ducter command, run Ducter on a Linux server that stays on, and connect your iPhone, iPad or Android phone.
+description: Install the Mac app (Apple silicon or Intel), the ducter command, or Ducter on a Linux server that stays on, and connect your iPhone, iPad or Android phone.
 order: 2
 ---
 
@@ -18,6 +18,9 @@ There are four ways to have Ducter, and you can mix them:
 | [A Linux server](#a-linux-server-that-stays-on) | Keeping your partner working while your Mac sleeps | Ready |
 | [Your phone or iPad](#your-phone-or-ipad) | Answering decisions and checking results on the go | iPhone and iPad: one app, in public beta (TestFlight). Android: the Ducter app from each GitHub release, or the phone's browser |
 
+A Windows PC can't host Ducter; it can do tasks for it, in preview:
+[A Windows PC](windows-worker.md).
+
 Whichever you choose, you need an AI agent, **Claude Code, Codex, pi or DeepSeek Harness**, installed and
 signed in on the computer that does the work ([which agents](faq.md#which-ai-agents-does-it-work-with)).
 With Claude Code or Codex, Ducter uses the plan you already have and never asks for an API key;
@@ -25,7 +28,7 @@ pi and DeepSeek Harness use your DeepSeek account.
 
 ## The Mac app
 
-It runs on a Mac with Apple silicon (M1 or later). Paste this into Terminal:
+It runs on a Mac (Apple silicon or Intel), macOS 13 or later. Paste this into Terminal:
 
 ```sh
 curl -fsSL https://ducter.ai/install.sh | sh
@@ -38,7 +41,8 @@ password only if your account can't write to Applications.
 
 ### Or download it yourself
 
-Download `Ducter-<version>-arm64.dmg` from the
+Download `Ducter-<version>-arm64.dmg` for Apple silicon or
+`Ducter-<version>-x64.dmg` for Intel from the
 [latest release on GitHub](https://github.com/wey-gu/ducter/releases/latest). It's signed and
 notarized, so macOS asks only once whether to open an app from the Internet; choose **Open**.
 Open the `.dmg`, drag **Ducter** onto **Applications**, and open it from there.
@@ -55,7 +59,9 @@ git clone https://github.com/wey-gu/ducter && cd ducter
 scripts/make-app.sh        # makes dist/Ducter.app and a .dmg
 ```
 
-The `.dmg` can go to anyone with an Apple silicon Mac (AirDrop, a link, a USB stick). They
+The `.dmg` is for this Mac's CPU. For an Intel Mac, build the Intel app on an Apple silicon Mac
+with `DUCTER_ARCH=x64 scripts/make-app.sh dist-intel` (it makes `Ducter-<version>-x64.dmg`).
+It can go to anyone with a Mac of that CPU, macOS 13 or later (AirDrop, a link, a USB stick). They
 need no build tools. Without an Apple Developer ID the app isn't notarized, so macOS
 needs one extra step the first time: see
 [Ducter can't be opened](troubleshooting.md#ducter-not-opened).
@@ -200,7 +206,7 @@ This server is in your tailnet (hel.tail1234.ts.net). To reach it from your phon
   ducter tailscale
 ```
 
-Otherwise it lists your own domain and Tailscale, then an SSH tunnel for your Mac alone.
+Otherwise it lists your own domain and Tailscale, then an SSH tunnel for your computer alone.
 
 ### Signed in as root
 
@@ -320,14 +326,14 @@ Already run a web server such as nginx on 80 and 443? `ducter domain ducter.exam
 shows what to forward to Ducter (`127.0.0.1:7777`, WebSocket upgrades included); after you've
 set that up, run `ducter reach add https://ducter.example.com` and `ducter pair`.
 
-**Neither yet?** Your Mac alone can reach it through an SSH tunnel. On the Mac (leave it
-running):
+**Neither yet?** Your computer alone can reach it through an SSH tunnel. On that computer (leave
+it running):
 
 ```sh
 ssh -N -L 7777:127.0.0.1:7777 root@203.0.113.7
 ```
 
-The address is then `http://127.0.0.1:7777`. This works for your Mac, not your phone.
+The address is then `http://127.0.0.1:7777`. This works for that computer, not your phone.
 
 **3. Connect your Mac.** Open the Mac app and choose **My Ducter is on another computer**, then
 **Connect to your Ducter**. Type the **Address** and **Code** that `ducter tailscale` or
@@ -366,8 +372,9 @@ To go back, **Settings › Use the Ducter on this Mac again**.
 
 ### Lend another computer
 
-A second server, a NAS or another Mac can do tasks for your Ducter: in **Your devices**, choose
-**Add a device › For Ducter to do tasks on** and paste the one line it shows on that computer. See
+A second server, a NAS, another Mac or a Windows PC (preview) can do tasks for your Ducter: in
+**Your devices**, choose **Add a device › For Ducter to do tasks on** and paste the one line it
+shows on that computer. See
 [Add a computer](add-a-computer.md). If that computer drops off, its task waits and carries on
 when it's back.
 

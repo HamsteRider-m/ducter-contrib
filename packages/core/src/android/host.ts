@@ -90,7 +90,7 @@ export function createPhoneHost(o: PhoneHostOptions): PhoneHost {
       };
     },
     install(accepted) {
-      if (!plat.ok) return Promise.resolve({ ok: false, reason: "not_mac_arm", message: "Ducter's phone runs on Apple Silicon Macs for now" });
+      if (!plat.ok) return Promise.resolve({ ok: false, reason: "not_mac_arm", message: "Ducter's phone runs on Apple silicon Macs for now; Intel Macs get it later" });
       if (installing) return Promise.resolve({ ok: false, reason: "busy", message: "already installing" });
       installing = (async () => {
         changed();

@@ -84,7 +84,7 @@ const chatApps = [
 // D558: the pain first, then what Ducter does about it. Every right-hand side is built today.
 const beforeWith = [
   ["Ten terminal tabs, and no idea which one is waiting on you.", "One conversation, and one list of every task. What needs you comes to the top with what it would do."],
-  ["Your laptop closes, and the agent stops.", "Ducter can live on a server you own, and keeps working while your Mac sleeps."],
+  ["Your laptop closes, and the agent stops.", "Ducter can live on a Linux server you own, and keeps working while your Mac sleeps."],
   ["A question sits unanswered while you're away.", "Every question comes with the answer it would take. Go is one tap, from your phone."],
   ["You explain your project again in every session.", "Your partner remembers, and you can see what it knows."],
   ["“Done”, with nothing to show for it.", "Finished work comes with How I know: the tests that ran, the checks, the changes."],
@@ -95,11 +95,11 @@ const beforeWith = [
 // draws for it and the page that says how. Only what is built; a part that isn't says so.
 type Reach = { art: (keyof typeof import("../art.json"))[]; title: string; text: string; href: string };
 const reach: Reach[] = [
-  { art: ["server_awake"], title: "Your computers and servers", text: "It lives on your Mac or a Linux server you own. Add a NAS, a cloud machine or another Mac with one line, and say where a task should run.", href: "/docs/add-a-computer" },
+  { art: ["server_awake"], title: "Your computers and servers", text: "It lives on your Mac or a Linux server you own. Add a NAS, a cloud machine, another Mac or a Windows PC (preview) with one line, and say where a task should run.", href: "/docs/add-a-computer" },
   { art: ["coin_claude_code", "coin_codex", "coin_pi", "coin_deepseek_harness"], title: "The AI agents you already pay for", text: "Claude Code, Codex and the others you use, each signed in as you, on your own plan or key. No second bill and no new account. Move any task to another agent mid-way; your partner and its memory stay.", href: "/docs/faq#which-ai-agents-does-it-work-with" },
   { art: ["ab_web"], title: "A real browser", text: "Its own Chrome window, apart from yours. Watch it from your phone, and take a turn when a page needs you.", href: "/docs/devices#browsing-the-web" },
   { art: ["ab_computer"], title: "Your Mac's apps", text: "It exports the Keynote deck or answers the mail in your Mac's own apps, in the background, with Stop in reach.", href: "/docs/devices#tasks-in-your-macs-apps" },
-  { art: ["ab_phone", "android"], title: "A phone of its own, or yours", text: "An Android phone that runs on your Mac, for things that only happen in an app. Or a task borrows your own Android phone for a while.", href: "/docs/devices#ducters-phone" },
+  { art: ["ab_phone", "android"], title: "A phone of its own, or yours", text: "An Android phone that runs on an Apple silicon Mac, for things that only happen in an app. Or a task borrows your own Android phone for a while.", href: "/docs/devices#ducters-phone" },
   { art: ["ab_call"], title: "Phone calls", text: "It rings a restaurant, a clinic or a shop for you, only after you tap Call.", href: "/docs/calls" },
   { art: ["wait_mail", "routine_calendar"], title: "Your mail and calendar", text: "Say yes once, and it reads them for you. Sending, changing or answering anything waits for your Go.", href: "/docs/accounts" },
   { art: ["set_chats"], title: "Your chat apps", text: "Talk to it from iMessage, WeChat, Feishu / Lark, DingTalk, WeCom, Telegram or Slack. It's the same conversation as in the app.", href: "/docs/chat-apps" },
@@ -130,7 +130,7 @@ const reach: Reach[] = [
         <a class="btn lg" href="/start">Get started</a>
         <a class="btn secondary lg" href="#how">See how it goes</a>
       </div>
-      <p class="facts">Free and open source. It lives on your Mac or a server you own, and anything that spends your money or reaches other people waits for your OK.</p>
+      <p class="facts">Free and open source. It lives on your Mac or a Linux server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
     <figure class="hero-shot whole">
       <Shot name="whole" width={1600} height={947} eager sizes="(min-width: 1240px) 1180px, 94vw"
@@ -156,7 +156,7 @@ const reach: Reach[] = [
       <li class="card reveal">
         <div class="card-art"><Art name="ducter_working" alt="" sizes="120px" /></div>
         <h3>It hands it off</h3>
-        <p>Each one becomes a task on an AI agent you already use, such as Claude Code or Codex, signed in as you, on your Mac or your server. Coding tasks get their own branch. While they work, you hear nothing.</p>
+        <p>Each one becomes a task on an AI agent you already use, such as Claude Code or Codex, signed in as you, on your Mac, a Linux machine or a Windows PC (preview). Coding tasks get their own branch. While they work, you hear nothing.</p>
       </li>
       <li class="card reveal">
         <div class="card-art"><Art name="ducter_done" alt="" sizes="120px" /></div>
@@ -245,7 +245,7 @@ const reach: Reach[] = [
   <div class="wrap">
     <div class="sec-head">
       <h2>On your computers, and as far as you let it reach.</h2>
-      <p class="lede">Ducter lives on your Mac or on a server you own, and works through the AI agents you are already signed in to. There is no Ducter account to make and nothing to pay us. From there it can reach a browser, your Mac's apps, a phone, your mail and your chat apps, each one only once you say so.</p>
+      <p class="lede">Ducter lives on your Mac or on a Linux server you own, and works through the AI agents you are already signed in to. There is no Ducter account to make and nothing to pay us. From there it can reach a browser, your Mac's apps, a phone, your mail and your chat apps, each one only once you say so.</p>
     </div>
 
     <div class="stage-wrap reveal">
@@ -256,7 +256,7 @@ const reach: Reach[] = [
         <div class="stickers">
           <button class="sticker live" id="sticker-web" type="button" aria-describedby="web-detail"><Art name="ab_web" alt="" sizes="(min-width: 1040px) 96px, (min-width: 560px) 15vw, 19vw" /><b>Browse the web</b><small id="web-small">Drag onto this Mac, or tap</small></button>
           <div class="sticker"><Art name="ab_computer" alt="" sizes="(min-width: 1040px) 96px, (min-width: 560px) 15vw, 19vw" /><b>Use the computer</b><small>Works in your Mac's apps</small></div>
-          <div class="sticker"><Art name="ab_phone" alt="" sizes="(min-width: 1040px) 96px, (min-width: 560px) 15vw, 19vw" /><b>Use a phone</b><small>A phone of its own, on your Mac</small></div>
+          <div class="sticker"><Art name="ab_phone" alt="" sizes="(min-width: 1040px) 96px, (min-width: 560px) 15vw, 19vw" /><b>Use a phone</b><small>A phone of its own, on an Apple silicon Mac</small></div>
           <div class="sticker"><Art name="ab_call" alt="" sizes="(min-width: 1040px) 96px, (min-width: 560px) 15vw, 19vw" /><b>Make calls</b><small>It phones for you once you say Call</small></div>
         </div>
         <div class="detail" id="web-detail">
@@ -318,7 +318,7 @@ const reach: Reach[] = [
       <li class="where-card reveal">
         <div class="where-art"><Art name="laptop_awake" alt="" sizes="160px" /></div>
         <h3>Mac</h3>
-        <p>The desktop app, for a Mac with Apple silicon (M1 or later). Ducter can live here and work here.</p>
+        <p>The desktop app, for a Mac with Apple silicon or Intel (macOS 13 or later). Ducter can live here and work here.</p>
         <p class="where-state"><b>Ready</b><a href={dl.href}>Download</a></p>
       </li>
       <li class="where-card reveal">
@@ -349,6 +349,7 @@ const reach: Reach[] = [
         <p class="where-state"><b>Ready</b><a href="/docs/install#a-linux-server-that-stays-on">Set one up</a></p>
       </li>
     </ul>
+    <p class="where-note">There's no Windows app yet. Ducter itself lives on a Mac or a Linux server; a Windows PC can then do tasks for it, in preview (<a href="https://ducter.ai/docs/windows-worker">how to add one</a>).</p>
     <div class="chats reveal">
       <div class="chats-copy">
         <h3>And in the chat apps you already use.</h3>

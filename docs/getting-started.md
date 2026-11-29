@@ -10,8 +10,9 @@ This page walks you from opening Ducter on your Mac to your first finished task.
 five minutes, and there is nothing to learn first: you write to your partner the way you would
 write to a colleague.
 
-Ducter runs on one computer: **this Mac**, or **a server** that stays on. This page follows the
-Mac; for a server, see [Install](install.md#a-linux-server-that-stays-on).
+Ducter runs on one computer: **this Mac** (Apple silicon or Intel, macOS 13 or later), or **a Linux
+server** that stays on. This page follows the Mac; for a server, see
+[Install](install.md#a-linux-server-that-stays-on).
 [Get started](https://ducter.ai/start) on the website asks the same question and shows one path.
 
 **Let your AI agent do it.** If you use Claude Code or Codex, paste this into it and it does the
@@ -22,14 +23,15 @@ steps below for you, asking when something isn't clear ([For AI agents](for-agen
 
 ## What you need
 
-- **A Mac with Apple silicon (M1 or later).**
+- **A Mac with Apple silicon or Intel, on macOS 13 or later.**
 - **An AI agent:** Claude Code or Codex signed in with your own account, or an API key from
   DeepSeek, Kimi, Zhipu GLM, OpenAI, Anthropic or OpenRouter
   ([which agents](faq.md#which-ai-agents-does-it-work-with)). Ducter does its work through
   the plan or key you already have. If neither is set up yet, Ducter installs one for you in the
   next step, or you paste a key.
 - **The Ducter app.** In Terminal, `curl -fsSL https://ducter.ai/install.sh | sh` installs it,
-  puts the `ducter` command in `~/.local/bin`, and opens the app. You can also download the `.dmg` from the
+  puts the `ducter` command in `~/.local/bin`, and opens the app. You can also download the `.dmg`
+  for your Mac (Apple silicon or Intel) from the
   [latest release on GitHub](https://github.com/wey-gu/ducter/releases/latest), or build it
   from the source: see [Install](install.md).
 

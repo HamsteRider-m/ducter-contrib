@@ -103,7 +103,7 @@ type Config struct {
 	// has none unless it sets them.
 	Page       string
 	Download   string
-	Arch       string // "arm64" or "x86_64"; default from runtime.GOARCH
+	Arch       string // "arm64" or "x64"; default from runtime.GOARCH
 	Dir        string // ~/Library/Application Support/Ducter/updates
 	AgentLabel string // the background LaunchAgent to restart after a swap ("" none)
 	AgentPlist string // its plist: restarted only when it is there (not resting)
@@ -164,6 +164,15 @@ type pending struct {
 	note string // "update" or "rollback"
 }
 
+// assetArch is the release asset's word for a GOARCH: the Intel Mac ships as -x64.dmg, never the
+// -arm64 one. Kept in one place so a wrong default can't fetch the other CPU's app.
+func assetArch(goarch string) string {
+	if goarch == "amd64" || goarch == "x86_64" {
+		return "x64"
+	}
+	return goarch
+}
+
 // New sets up the updater for the running app. It reads what an earlier run
 // left (a staged version, the person's choice, the result of the last swap).
 func New(cfg Config) (*Updater, error) {
@@ -181,10 +190,7 @@ func New(cfg Config) (*Updater, error) {
 		}
 	}
 	if cfg.Arch == "" {
-		cfg.Arch = runtime.GOARCH
-		if cfg.Arch == "amd64" {
-			cfg.Arch = "x86_64"
-		}
+		cfg.Arch = assetArch(runtime.GOARCH)
 	}
 	if cfg.HTTP == nil {
 		cfg.HTTP = &http.Client{Timeout: 10 * time.Minute}

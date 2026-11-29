@@ -3,9 +3,11 @@
 // #path-… links, and says so when the page is open on a phone.
 import { copyButtons, navLine } from "./common";
 import { detect } from "../lib/platform";
+import { applyMacArch } from "./mac-pick";
 
 navLine();
 copyButtons();
+void applyMacArch();
 
 const pick = (v: string) => {
   const r = document.getElementById(`live-${v}`) as HTMLInputElement | null;

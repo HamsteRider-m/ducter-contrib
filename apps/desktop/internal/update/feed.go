@@ -70,7 +70,7 @@ type ghRelease struct {
 }
 
 // FetchRelease reads the feed and picks the disk image for arch
-// ("arm64", "x86_64") and the checksums file.
+// ("arm64", "x64") and the checksums file.
 func FetchRelease(ctx context.Context, hc *http.Client, feed, arch string) (Release, error) {
 	body, err := get(ctx, hc, feed, maxFeed)
 	if err != nil {

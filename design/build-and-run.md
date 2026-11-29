@@ -14,7 +14,8 @@ that script lives in `apps/site/public/install.sh` and must keep matching the as
 **On your Mac** (needs Bun and Go):
 
 ```sh
-scripts/make-app.sh            # dist/Ducter.app and dist/Ducter-0.0.1-arm64.dmg
+scripts/make-app.sh            # dist/Ducter.app and dist/Ducter-0.0.1-arm64.dmg (this Mac's CPU)
+DUCTER_ARCH=x64 scripts/make-app.sh dist-intel   # the Intel app: dist-intel/Ducter-0.0.1-x64.dmg
 ```
 
 Send the `.dmg` (AirDrop, a link, a USB stick). It holds `Ducter.app` (the desktop app, with
@@ -22,8 +23,53 @@ the `ducter` CLI inside it) and an Applications shortcut, in a laid-out window: 
 little island, a clay arrow, Applications on the right, and one line in both languages
 (`scripts/macos/dmg/background*.png` from `tools/art/dmg_background.py`; the window's
 `.DS_Store` is written by `scripts/macos/dmg-layout.ts`, no Finder or GUI session needed, so CI
-builds the same window). The build is for your Mac's CPU
-(Apple silicon builds run only on Apple silicon).
+builds the same window). The build is for your Mac's CPU by default; `DUCTER_ARCH=arm64|x64`
+builds either one. An x64 build on an Apple silicon Mac is cross-compiled: the Go app is pure Go
+(no cgo), and the CLI is compiled with the pinned darwin-x64 Bun, which `make-app.sh` downloads
+from npm, checks against its SHA-256, and passes with `--compile-executable-path` (Bun 1.4.4's
+own `--target` downloader can't unpack it). Set `DUCTER_BUN_X64` to an already-downloaded
+`darwin-x64` Bun to skip that download. An arm64 build still needs an Apple silicon Mac. For an
+app-only local check, add `DUCTER_NO_DMG=1` and the script stops after `Ducter.app`.
+
+The two `.dmg`s are the same app built for each CPU, signed and notarized the same way. Never a
+universal binary: the bundled Bun is ~145 MB, and universal would double every Apple-silicon
+download.
+
+### A live check on an Intel Mac
+
+Build or copy `Ducter-<v>-x64.dmg` over, then on the Intel Mac:
+
+```sh
+# The bundle really is Intel, and signed/notarized:
+file /Applications/Ducter.app/Contents/MacOS/Ducter
+file /Applications/Ducter.app/Contents/Helpers/ducter
+codesign --verify --deep --strict /Applications/Ducter.app
+spctl -a -vv /Applications/Ducter.app            # "Notarized Developer ID"
+
+# The CLI says its own CPU, then starts headless on a scratch data dir and port:
+/Applications/Ducter.app/Contents/Helpers/ducter version   # … darwin-x64
+D=$(mktemp -d)
+DUCTER_DATA_DIR="$D" DUCTER_PORT=7799 \
+  /Applications/Ducter.app/Contents/Helpers/ducter up --headless
+curl -fsS http://127.0.0.1:7799/health            # {"ok":true,…,"version":"…"}
+
+# Then open Ducter.app: the window, the conversation, Settings › Updates and about.
+# The updater: publish an x64 release (or a local feed with Ducter-<v>-x64.dmg and SHA256SUMS.txt),
+# and let the app find it; it must download the x64 file and never the arm64 one.
+```
+
+`DUCTER_DATA_DIR` and `DUCTER_PORT` are the only things to set: the scratch dir and 7799 keep the
+check away from `~/.ducter` and 7777. `--headless` never opens a window.
+
+**What Intel Macs don't get yet.** One feature, and it says so in the app instead of failing:
+**Use a phone** (Ducter's own Android phone) needs the arm64 emulator and system image today; an
+Intel Mac would need the x86_64 emulator and an x86_64 Android 16 image, which is future work
+(`design/todo.md`). The card shows **coming later** and the install sheet says it is Apple silicon
+only. Nothing else is gated on the CPU: hold-to-talk uses the Speech framework, whose on-device
+model is per language, not per CPU (and says when it can't); mygo draws without Metal; Chrome for
+Testing, Node, `gh`, cloudflared, Nowledge Mem and the agents' installers already have darwin-x64
+builds or are universal; and the helper is the same Bun on both (native on Intel, Rosetta-capable
+on Apple silicon). The Android emulator's absence is the only real gap.
 
 **With an Apple Developer ID** in your keychain, `scripts/make-app.sh` signs the app with it
 (hardened runtime), notarizes it with Apple, and staples the ticket, and does the same for the

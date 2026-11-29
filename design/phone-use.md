@@ -30,6 +30,10 @@ apps out of reach), 惊喜 (a whole phone on the Mac).
 - Apple Silicon Macs: the home, or a Mac that does tasks for a home elsewhere (D234, §10).
   Anywhere else the chip stays the D199 ghost, except on the home when a Mac has it on or is
   installing it: then **用手机 · 在 {Mac} 上**, which opens that Mac's card (D237).
+- **Intel Macs run Ducter as a Mac, but not Ducter's phone** (D688): the emulator and the
+  Android 16 system image are pinned for arm64; an Intel Mac would need the x86_64 emulator and
+  system image, which is future work (`design/todo.md`). The card says **coming later** and the
+  install sheet says it is Apple silicon only, instead of failing at install time.
 
 ## 3. Adding it
 
