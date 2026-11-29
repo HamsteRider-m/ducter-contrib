@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { docAsk, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
+import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
@@ -3174,11 +3174,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const order: string[] = [];
       const add = (id: string | undefined) => void (id && known(id) && !order.includes(id) && order.push(id));
       add(hint);
-      add(/\/(?:scratch|evidence)\/([A-Za-z0-9_-]{1,64})(?:\/|$)/.exec(raw)?.[1]);
+      add(/[\\/](?:scratch|evidence)[\\/]([A-Za-z0-9_-]{1,64})(?:[\\/]|$)/.exec(raw)?.[1]);
       for (const card of core.tasks.list()) {
         const p = card.place;
         const cwd = p?.kind === "repo" ? (p.worktree ?? p.repoPath) : p?.kind === "folder" ? p.path : "";
-        if (cwd && (raw === cwd || raw.startsWith(cwd.endsWith("/") ? cwd : `${cwd}/`))) add(card.taskId);
+        // A Windows link may use the URL's forward slashes while the folder is recorded with
+        // backslashes, so compare the paths rather than the raw strings (#283).
+        if (cwd && pathUnder(raw, cwd)) add(card.taskId);
       }
       if (!order.length) throw fail("outside");
       // When none reads it, the most telling no: gone beats unreachable beats outside.

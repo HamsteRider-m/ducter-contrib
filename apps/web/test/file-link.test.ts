@@ -39,6 +39,15 @@ describe("which links name a file", () => {
     // Nothing in a path becomes markup.
     expect(markdown('[x](/tmp/"><img src=x>.md)')).not.toContain("<img");
   });
+
+  test("a Windows worker's link shapes draw as file links too (#283)", () => {
+    expect(markdown("[a](C:/Users/u/x.md)")).toContain('<a href="#" class="file-link" data-path="C:/Users/u/x.md" title="C:/Users/u/x.md">a</a>');
+    expect(markdown("[b](C:\\Users\\u\\x.md)")).toContain('<a href="#" class="file-link" data-path="C:\\Users\\u\\x.md" title="C:\\Users\\u\\x.md">b</a>');
+    expect(markdown("[c](~\\notes\\x.md)")).toContain('<a href="#" class="file-link" data-path="~\\notes\\x.md" title="~\\notes\\x.md">c</a>');
+    expect(markdown("[d](file:///C:/Users/u/x.md)")).toContain('data-path="C:/Users/u/x.md"');
+    // The same non-links as before: a drive letter alone is still words.
+    expect(markdown("[e](C:not-a-path)")).toBe("<p>[e](C:not-a-path)</p>");
+  });
 });
 
 describe("a tap opens the viewer through the home", () => {
