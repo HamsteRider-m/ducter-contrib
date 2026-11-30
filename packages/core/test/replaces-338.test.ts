@@ -1,4 +1,4 @@
-// #338 (D-PENDING): a task opened through the real runner with `replaces` retires the old one in
+// #338 (D747): a task opened through the real runner with `replaces` retires the old one in
 // core, whatever the task_open's origin (the runner writes every real open as origin system).
 // By id only: an unrelated later task with the same title retires nothing.
 import { afterEach, expect, test } from "bun:test";

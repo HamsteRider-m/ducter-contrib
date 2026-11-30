@@ -4,7 +4,7 @@
 // keeps it, and it comes back if it goes back to work). One still at work is left as it is, and the
 // partner hears so. Never by title similarity: only the id the partner gave.
 //
-// D-PENDING (#338): core honours the recorded `replaces` on the real task_open whatever its origin
+// D747 (#338): core honours the recorded `replaces` on the real task_open whatever its origin
 // (the runner writes every real open as origin system; a routine's safe retry records it too). Only
 // the open that first records it retires: a later re-append of the same open (a retitle, a brief
 // that came late, a start again) never retires the old one a second time. The old task must be the
@@ -28,7 +28,7 @@ export function replaceTask(o: { tasks: Pick<CoreRegistry, "get" | "setState">; 
   return { retired: true };
 }
 
-/** D-PENDING (#338): retire, by id, the task a task_open records it replaces; returns the unsubscribe. */
+/** D747 (#338): retire, by id, the task a task_open records it replaces; returns the unsubscribe. */
 export function retireOnOpen(o: { log: Pick<LogStore, "subscribe" | "read">; tasks: Pick<CoreRegistry, "get" | "setState">; away?: Pick<OnHandAway, "put"> }): () => void {
   const off = o.log.subscribe((e) => {
     if (e.kind !== "task_open") return;

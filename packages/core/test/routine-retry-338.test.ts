@@ -1,4 +1,4 @@
-// #338 (D-PENDING): a routine run that failed before doing anything gets its one safe retry, and
+// #338 (D747): a routine run that failed before doing anything gets its one safe retry, and
 // the retry is opened with `replaces` = the failed run's task: the old one ends superseded and
 // leaves Tasks. A later, independent round of the same routine (same title shape) replaces nothing.
 import { afterEach, expect, test } from "bun:test";

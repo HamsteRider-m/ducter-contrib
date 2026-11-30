@@ -160,7 +160,7 @@ interface Pending {
   catchUp?: boolean;
   observed?: string;
   detail?: string;
-  /** D-PENDING (#338): a safe retry carries the task of the try it repeats; it opens with `replaces` = it. */
+  /** D747 (#338): a safe retry carries the task of the try it repeats; it opens with `replaces` = it. */
   replaces?: string;
 }
 
@@ -382,7 +382,7 @@ export function createRoutines(opts: {
     const folded = coalesced ? ` ${coalesced} missed time${coalesced === 1 ? "" : "s"} folded into this one; run once, for now.` : "";
     const retryLine = attempt ? "A try of this run before this one didn't work; it had done nothing yet, so this is a fresh start." : "";
     const once = r.trigger.kind === "time" && r.trigger.every === "once";
-    // D-PENDING (#338): a safe retry (opened only because the try before it did nothing) records that
+    // D747 (#338): a safe retry (opened only because the try before it did nothing) records that
     // it carries that try's work, so core sets the failed one aside. A new round never does.
     const replaces = attempt && extra.replaces ? { replaces: extra.replaces } : {};
     const started = (taskId: string) => {
