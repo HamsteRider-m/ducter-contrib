@@ -62,7 +62,7 @@ test("the row's state: brought in when, what's new, or why not", async () => {
   expect(stateWords(row() as never)).toBe("Installed");
 });
 
-test("what can be brought in is a row per plugin on Plugins: whether its app is here (D678, D-PENDING)", async () => {
+test("what can be brought in is a row per plugin on Plugins: whether its app is here (D678, D731)", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   A.L = strings("zh");

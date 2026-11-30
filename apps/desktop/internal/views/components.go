@@ -1674,7 +1674,7 @@ func (a *App) keyCaps(c *ui.Context, key string, items [][2]string) {
 
 // ---------- Plugins: the card, the clay fill and the try bar (D678, D677 part 4) ----------
 
-// plugCard is what one look's card on Plugins says (the web's PluginCard props, D-PENDING): its
+// plugCard is what one look's card on Plugins says (the web's PluginCard props, D731): its
 // preview, its name, its character in a word or two, the trust fact only when it tells the person
 // something, a status line when there is one, and its state at the foot.
 type plugCard struct {
@@ -1700,7 +1700,7 @@ type plugCard struct {
 // plugArtH is a card's preview height: the same on every card, so names and lines share rows.
 const plugArtH = 132
 
-// pluginCard is one look's clay card on Plugins (the web's PluginCard, D-PENDING): the preview runs
+// pluginCard is one look's clay card on Plugins (the web's PluginCard, D731): the preview runs
 // to the card's top edge inside the card's own radius (no inner frame), then one inner grid, the
 // same on every card: the name row, the character line, an optional status line, and the actions
 // at the card's foot, so a row of cards (stretched to one height) puts its actions on one baseline.

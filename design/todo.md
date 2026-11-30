@@ -102,7 +102,7 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
-- [ ] **A filter on Plugins again** (D-PENDING). The 全部 / 装了的 / 可以装的 choice was dropped while
+- [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
   there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
@@ -4135,3 +4135,5 @@ The live check on the real PC is the lead's. What waits:
   and its D704 chip row has no two-way sync with the overlay. *Trigger:* the first request for Mac
   Point parity, or the next workbench / Point pass; wire the three messages and the chip sync, then
   add a Mac bridge test. The shared overlay already has the hooks.
+
+- **Look cards keep a comfortable width (D731 follow-up).** *Trigger:* the next Plugins pass, or a third look in the index. With two looks the grid stretches each card across half the pane and the preview sits small in a wide band; cap a card near 420 px and let more sit side by side.

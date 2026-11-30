@@ -45,7 +45,7 @@ test("the head is the state: the look in use, then what can still be installed, 
 
 test("the pane: the looks as cards, the importers as rows in one card, no filter, no ghosts, the repositories at the foot", () => {
   const m = src("market.tsx");
-  // D-PENDING: with this few, the 全部 / 装了的 / 可以装的 filter and the ghost shelves are gone.
+  // D731: with this few, the 全部 / 装了的 / 可以装的 filter and the ghost shelves are gone.
   expect(m).not.toContain("plugins.seg.");
   expect(m).not.toContain("GhostCard");
   expect(m).not.toContain("<Seg");
@@ -125,7 +125,7 @@ test("the states: locked, withdrawn, can't install, the install's clay fill", ()
   expect(css).toContain("@keyframes plug-fill");
 });
 
-test("the looks' grid fills the pane with equal cards whose actions share one baseline (D-PENDING)", () => {
+test("the looks' grid fills the pane with equal cards whose actions share one baseline (D731)", () => {
   // auto-fit at 260: two looks share the whole width, never a third of the pane left empty.
   expect(css).toMatch(/\.plug-grid \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\)/);
   expect(css).not.toMatch(/\.plug-grid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);

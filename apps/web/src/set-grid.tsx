@@ -48,7 +48,7 @@ export function GHead(p: { tile: ComponentChildren; name: string; line?: string;
 }
 
 /** A row: the tile column (a tile, or empty so the words keep the text edge), title, one line (in the failed
- *  ink with tone "bad", D-PENDING; the Mac's `tileRowTone`), control. */
+ *  ink with tone "bad", D731; the Mac's `tileRowTone`), control. */
 /** cls "one-line" (D372): a short quiet action stays beside the words on a phone (a rule's 删除). */
 export function GRow(p: { tile?: ComponentChildren; title?: string; line?: string; tone?: "bad"; cls?: string; children?: ComponentChildren }) {
   return (

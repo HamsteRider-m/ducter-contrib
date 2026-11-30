@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING: Plugins' looks as one grid of equal cards and its importers as rows. The geometry and
+// D731: Plugins' looks as one grid of equal cards and its importers as rows. The geometry and
 // the words the author's critique named: cards of one height whose actions stand on one baseline,
 // a grid that fills the pane (no empty half at 1000 and wider), and no card repeating the promise its
 // group already says. Fixtures are the official repository read as data (plugins_market_test.go).

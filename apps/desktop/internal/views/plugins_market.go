@@ -135,7 +135,7 @@ func (a *App) officialRepo() *protocol.ImportRepository {
 }
 
 // pluginsSay is what is true on Plugins now (D475: the head is the state): the look in use, then
-// how many looks and importers can still be installed (D-PENDING), or that the official repository
+// how many looks and importers can still be installed (D731), or that the official repository
 // can't be reached, or that everything on offer is installed. Each fact is its own sentence.
 func (a *App) pluginsSay() string {
 	th, im := a.S.Themes, a.S.Imports
@@ -205,7 +205,7 @@ func (a *App) canWords(looks, importers int) string {
 	return a.L.T("say.plugins.can.none")
 }
 
-// plugCardMin is the least width of a look's card (D-PENDING): the grid fills the pane with as many
+// plugCardMin is the least width of a look's card (D731): the grid fills the pane with as many
 // as fit at this width, and a shelf of two never leaves a third of the pane empty.
 const plugCardMin = 260
 
@@ -252,7 +252,7 @@ func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard
 }
 
 // pluginsPanel is Settings › 插件 / Plugins: the looks as cards, the importers as rows, the
-// repositories at the foot (D-PENDING).
+// repositories at the foot (D731).
 func (a *App) pluginsPanel(c *ui.Context) {
 	a.marketInit()
 	a.themesInit()
@@ -316,7 +316,7 @@ func (a *App) lookTokens(m *protocol.ThemeManifest) *theme.Tokens {
 }
 
 // trustWord is the quiet fact for a look or importer from outside Ducter's official repository:
-// Ducter 查过, 你加的仓库 or 你自己加的. Official and built-in say nothing (D-PENDING: the mark is
+// Ducter 查过, 你加的仓库 or 你自己加的. Official and built-in say nothing (D731: the mark is
 // shown only when it tells the person something).
 func (a *App) trustWord(official, reviewed, repo bool) string {
 	switch {
@@ -332,7 +332,7 @@ func (a *App) trustWord(official, reviewed, repo bool) string {
 
 // lookChar is a look's character in a word or two, measured from its own light paper and accent,
 // never its author's prose: 深色 when even its light paper is dark, 素色 when its accent has
-// little colour, else 暖色 or 冷色 by the accent's hue (D-PENDING).
+// little colour, else 暖色 or 冷色 by the accent's hue (D731).
 func lookChar(lightBg, accent ui.Color) string {
 	lum := func(c ui.Color) float64 {
 		return (0.2126*float64(c.R) + 0.7152*float64(c.G) + 0.0722*float64(c.B)) / 255

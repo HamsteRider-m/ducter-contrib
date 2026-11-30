@@ -1,4 +1,4 @@
-// D678 (D677 part 4, research/249), D-PENDING: Settings › 插件 / Plugins. The head is the partner's
+// D678 (D677 part 4, research/249), D731: Settings › 插件 / Plugins. The head is the partner's
 // state (the look in use, what can still be installed); the looks as one grid of equal cards (the
 // preview, the name, the character in a word or two, the actions on one baseline); the importers as
 // rows in one card; a line for what comes later; the repositories at the foot. 试试 / Try it wears a
@@ -80,7 +80,7 @@ function keepTry() {
 /** A look's name in this language. */
 const lookName = (n: { en: string; zh?: string }) => words(n as { en: string } & Record<string, string>, A.L.lang);
 
-/** The quiet fact for a plugin from outside Ducter's official repository (D-PENDING): Ducter 查过,
+/** The quiet fact for a plugin from outside Ducter's official repository (D731): Ducter 查过,
  *  你加的仓库 or 你自己加的. Official and built in say nothing. The Mac's `trustWord`. */
 function trustWord(official: boolean, reviewed: boolean, repo: boolean): string {
   if (official) return "";
@@ -89,7 +89,7 @@ function trustWord(official: boolean, reviewed: boolean, repo: boolean): string 
 }
 
 /** A look's character in a word or two, measured from its own light paper and accent, never its
- *  author's prose (D-PENDING): 深色 when even its light paper is dark, 素色 when its accent has
+ *  author's prose (D731): 深色 when even its light paper is dark, 素色 when its accent has
  *  little colour, else 暖色 or 冷色 by the accent's hue. The Mac's `lookChar`. */
 export function lookChar(lightBg: string, accent: string): "dark" | "plain" | "warm" | "cool" {
   const rgb = (h: string) => {
@@ -560,7 +560,7 @@ function ConsentSheet() {
   );
 }
 
-/** What is true on Plugins now (D475, D-PENDING): the look in use, then how many looks and importers
+/** What is true on Plugins now (D475, D731): the look in use, then how many looks and importers
  *  can still be installed; or that the official repository can't be reached. Each fact its own
  *  sentence. The Mac's `pluginsSay`. */
 export function marketSay(): string {
@@ -612,7 +612,7 @@ function Trying() {
   );
 }
 
-/** Settings › 插件 / Plugins (D-PENDING): the looks as one grid of equal cards, the importers as rows
+/** Settings › 插件 / Plugins (D731): the looks as one grid of equal cards, the importers as rows
  *  in one card, a line for what comes later, the repositories at the foot. */
 export function Market() {
   const [, bump] = useState(0);

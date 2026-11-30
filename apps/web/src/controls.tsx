@@ -1453,7 +1453,7 @@ export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   );
 }
 
-/** D678, D-PENDING: a look as a clay card on Settings › 插件 / Plugins. The preview runs to the card's
+/** D678, D731: a look as a clay card on Settings › 插件 / Plugins. The preview runs to the card's
  *  top edge inside the card's own radius (no inner frame); then one inner grid, the same on every
  *  card: the name row (and its ⋯), the character line in a word or two (and the trust fact only when
  *  it tells the person something), an optional status line, and the actions at the card's foot, so a

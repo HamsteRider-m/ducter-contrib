@@ -44,7 +44,7 @@ describe("Settings at 390px phone width", () => {
     expect(css).toMatch(/\.sheet > \.set-page\.pushed ~ \.sheet-close \{[^}]*display: none;/);
   });
 
-  test("the looks' promise is said once, by the group note, never on every card (D-PENDING)", () => {
+  test("the looks' promise is said once, by the group note, never on every card (D731)", () => {
     expect(pluginWords.zh["plugins.shelf.looks.note"]).toContain("不读");
     expect(pluginWords.en["plugins.shelf.looks.note"]).toContain("reads nothing");
     expect(pluginWords.zh["plugins.touch.look"]).toBeUndefined();

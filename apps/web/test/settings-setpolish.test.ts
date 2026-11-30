@@ -10,7 +10,7 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 
 test("Plugins' head is what is installed, never what the pane is for", async () => {
-  // D678, D-PENDING: the head is the look in use, then what can still be installed
+  // D678, D731: the head is the look in use, then what can still be installed
   // (apps/web/test/market.test.ts); with only the looks read it is the look in use.
   const { A } = await import("../src/app.ts");
   const { TH, pluginsSay } = await import("../src/plugins.tsx");

@@ -105,7 +105,7 @@ func (a *App) tileRowOneLine(c *ui.Context, key string, tile func(), title, line
 	a.tileRowOpt(c, key, tile, title, line, control, true)
 }
 
-// tileRowTone is tileRow whose one line says a state in its tone (D-PENDING: an importer's row on
+// tileRowTone is tileRow whose one line says a state in its tone (D731: an importer's row on
 // Plugins, a fault in the failed ink and a fact in the muted).
 func (a *App) tileRowTone(c *ui.Context, key string, tile func(), title, line string, tone sideTone, control func()) {
 	a.tileRowFull(c, key, tile, title, line, tone, control, false)

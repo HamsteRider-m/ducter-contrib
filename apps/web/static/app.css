@@ -27849,7 +27849,7 @@ button.fd-link,
   .top .info-btn.pr-chip .pr-w,
   .top .info-btn.pr-chip .pr-more { display: none; }
 }
-/* D678, D-PENDING: Settings › 插件 / Plugins. The looks fill the pane in one grid of equal cards (at
+/* D678, D731: Settings › 插件 / Plugins. The looks fill the pane in one grid of equal cards (at
    least 260 wide; a shelf of two shares the whole width); the importers are rows in one card; the try
    bar floats at the window's foot. */
 @media (min-width: 700px) {

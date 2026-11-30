@@ -1525,7 +1525,7 @@ and should meet something to look at, never an empty page. *Before:* 卡住, 无
 the whole window in one tap, gone again by itself) and 放心 (a sheet that says 它会 and 它不会 before
 anything reads).
 
-**The pane, top to bottom** (D-PENDING, after the author's critique of D678's tiles and words).
+**The pane, top to bottom** (D731, after the author's critique of D678's tiles and words).
 
 1. The head is the partner's state (`marketSay` / `pluginsSay`), each fact its own sentence from real
    counts: **你在用 {look}。** then **还有 1 套外观、2 个导入能装。** (one count alone; **能装的都装上了。**;
@@ -1576,7 +1576,7 @@ for an importer, **删掉**. The status line (a card's) or the fact (a row's) be
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
-**Shots:** `.shots/plugins-redesign/{before,after}` (D-PENDING: Mac 1000/1180/1400, web 320 to 1400);
+**Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
 `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
 looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),
 `.shots/market/mac/` (1000 and 1400). **Left:** the rail's clay is an interim (`todo.md`); a look's
