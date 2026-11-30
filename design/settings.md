@@ -1629,3 +1629,55 @@ person's own server, local and no `where`), `mem-check`, `mem-remote-277`, `d469
 `settings-r6`; Mac `setpass_test.go` (5), `TestMemSetupNamesWhereMemLives`, `todos_test.go`; the
 review set 78 pass / 0 fail, the earlier settings set 287 / 0, `internal/views` touched set. Shots:
 `.shots/setpass/{before,after}` and the critique.
+
+## Every pane, calm (D707, 2026-11-30)
+
+The standing ask once more, after D697 and D702: every pane shot on both clients (web 390 and
+1180, Mac 1150, zh and en, light; dark in the final set), against the author's real shape
+(`demo-settings-real.ts DEMO_PARTNERS=1 DEMO_NEEDS=1 DEMO_USAGE=1`), and ranked in
+`.shots/setcalm/critique.md`. D697 had fixed most of the pane grammar; this pass removed the last
+places where one act was said twice, a page had two exits, a card had a state-shaped hole, or a
+note repeated its cards. Five changes, shared pieces only:
+
+- **关于 / About and 你的设备 / Your devices: the update offer is one calm card.** Two computers
+  behind the same way are one line naming both — **MacBook Pro M3、MacBook Air 上的 Ducter 要在
+  那台 Mac 上各更新一次。 / On each Mac, update Ducter once: MacBook Pro M3, MacBook Air.** —
+  never the same sentence twice with a different name; the order line reads before the exceptions on
+  both clients (the Mac had it after them). The offer card is the state, the order and the one
+  **更新 / Update**; each remote computer's version row still carries its own why and the one line
+  to run (D690). The fixture's second worker is a MacBook Air, not the Linux haswell under a Mac's
+  name, so the sentence is true of both computers it names. The hero's state and the card's section
+  title keep their two scopes, and the installer line stays under each row.
+- **A pushed Settings page has one exit.** On the web the sheet's **关闭 / Close** is no longer
+  drawn at the foot of a pushed pane; its **‹ 设置** is the way back. The list keeps it, where a
+  wide sheet has no back row. (Mac: the rail is the way back; nothing changed.)
+- **An idle computer for tasks says its state.** **待命 / Ready** under **帮你做事 / Does tasks
+  for you**, on Overview's and Where it runs' cards on both clients — the same word as its row in
+  Your devices and its chip; no card ends in empty paper under its role.
+- **Two notes stop repeating.** Plugins' 外观 / Looks note drops **不读你的任何东西** (every look
+  card already says **只改外观，不读任何东西 / Changes only the look; reads nothing**); the
+  partners note is one clause pair (**每个伙伴的对话是分开的；设备、账号和任务大家一起用。 / Each
+  partner's conversation is private; devices, accounts and tasks are shared.**), not three lines
+  at 390 in English.
+- **One left edge inside every card.** A card's left-aligned clay action starts its face on the
+  card's text column: `textRow` was pulling a clay button left by a text button's padding, so the
+  About offer's **更新** began 12 pt left of its title (and the device update card's **更新/重启**
+  and the laptop's **合上之前搬走** did too). The shared **`actionRow`** places clay actions with
+  no pull; `textRow` stays for text buttons, whose words are their edge. The web's clay faces were
+  already on the column; a leading **text** button (the imports consent's lone **先不 / Not now**)
+  had its words 12 px right of it, so one scoped rule pulls its hover padding into the row. The
+  Mac test holds the face to the text column within 1 pt at 1000, 1150 and 1400, zh and en; the web
+  Chrome probe at 390 and 1180 holds the update card's face, a card's clay face and a leading text
+  button's words.
+
+Left, with reasons in `critique.md`: the update hero and the card's section title both say the
+update is ready; the two identical installer commands (D690's per-row action); To-do sources' two
+count links (D357 made both links, and separating them needs a new control); Accounts' fault in the
+head and on its row (D475's shape); Memory's head when the glance hasn't arrived (D697's fuller
+line needs it, and claiming "nothing kept" early would be false); the look row's state plus the
+choice mark and the preview's **详情 ›**; Pebble's own card line above its **自带** tag;
+Agent messaging's four statements of the mutual channel; the Devices stage's sky; and the web
+Overview's list of all panes (the web's only navigation, the Mac's rail's twin). Docs are
+unchanged: `docs/plugins.md` quotes the look card's trust line, which did not change; the
+partners note and the grouped exception are not quoted there. Shots:
+`.shots/setcalm/{before,after}/` and `after/crops/` (2×).

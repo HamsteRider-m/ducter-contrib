@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { keepClauses } from "../src/format.ts";
 import { settingsHome } from "../src/i18n-settings.ts";
 import { partnersWords } from "../src/i18n-partners.ts";
+import { pluginWords } from "../src/i18n-plugins.ts";
 
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 const settingsHomeSrc = readFileSync(join(import.meta.dir, "../src/settings-home.tsx"), "utf8");
@@ -37,6 +38,17 @@ describe("Settings at 390px phone width", () => {
     expect(css).toMatch(/^\.ua-list \{[^}]*list-style:\s*none;[^}]*padding:\s*0;/m);
     expect(css).toMatch(/^\.ua-row\.queued \{[^}]*align-self:\s*stretch;/m);
     expect(css).toMatch(/^\.lend-copy \.lend-cmd \{[^}]*display:\s*flex;/m);
+  });
+
+  test("a pushed Settings page has one way back: its own back row, not a second close in the paper", () => {
+    expect(css).toMatch(/\.sheet > \.set-page\.pushed ~ \.sheet-close \{[^}]*display: none;/);
+  });
+
+  test("a group's note does not repeat the trust line every card already says", () => {
+    expect(pluginWords.zh["plugins.shelf.looks.note"]).not.toContain("不读");
+    expect(pluginWords.en["plugins.shelf.looks.note"]).not.toContain("reads nothing");
+    expect(partnersWords.zh["partners.help"]).not.toContain("名字");
+    expect(partnersWords.en["partners.help"]).not.toContain("name");
   });
 
   test("Partner default note names the actual button (修改)", () => {

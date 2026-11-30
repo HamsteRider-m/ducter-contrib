@@ -44,6 +44,28 @@ describe("Update all (D224)", () => {
     expect(planTitle({ id: "p", by: "user", startedAt: "", finishedAt: "x", items: [item({ state: "done" })] })).toBe("All updated");
   });
 
+  test("the computers that can't take part are said once per reason, naming both", async () => {
+    const { A } = await import("../src/app.ts");
+    const { notNowNotes } = await import("../src/updateall.tsx");
+    const nn = [
+      { device: "a", deviceName: "MacBook Pro M3", why: "app_old" },
+      { device: "b", deviceName: "MacBook Air", why: "app_old" },
+      { device: "c", deviceName: "hel", why: "offline" },
+    ] as any;
+    A.L = strings("zh");
+    expect(notNowNotes(nn)).toEqual([
+      "MacBook Pro M3、MacBook Air 上的 Ducter 要在那台 Mac 上各更新一次。",
+      "hel 现在连不上，醒来后再更新。",
+    ]);
+    A.L = strings("en");
+    expect(notNowNotes(nn)).toEqual([
+      "On each Mac, update Ducter once: MacBook Pro M3, MacBook Air.",
+      "Can't reach hel now; update it when it's awake.",
+    ]);
+    // One computer keeps the card's own one-computer words.
+    expect(notNowNotes([nn[0]])).toEqual(["Update Ducter on MacBook Pro M3 once, on that Mac."]);
+  });
+
   test("the buttons send update_all; the frame keeps the plan; a refusal other than nothing-to-do is kept", async () => {
     const { A } = await import("../src/app.ts");
     const sent: unknown[] = [];

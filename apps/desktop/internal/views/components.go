@@ -403,6 +403,14 @@ func (a *App) textRow(c *ui.Context, h float32) ui.Element {
 	return ui.Row(c).MarginStart(-a.textPad(h))
 }
 
+// actionRow is a row that starts with a clay button (or a chip): the clay's
+// visible face sits on the card's text edge. A clay button's padding is its
+// own face, so it is never pulled left; the drop and ledge may overhang, the
+// face may not. textRow is for text buttons, whose words are their edge.
+func (a *App) actionRow(c *ui.Context) ui.Element {
+	return ui.Row(c)
+}
+
 // buttonFor is a button whose accessible name says what it acts on ("Go:
 // rebase · Fix CI"), so two "Go" buttons on one screen are told apart
 // by screen readers and automation; the visible text stays label.

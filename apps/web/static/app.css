@@ -3460,6 +3460,11 @@ a.task-link {
   align-self: center;
   min-width: 120px;
 }
+/* A pushed Settings page already has ‹ 设置 at its head: the sheet's own 关闭 after the content was
+   a second exit floating in the paper (D707, setcalm). The list keeps it. */
+.sheet > .set-page.pushed ~ .sheet-close {
+  display: none;
+}
 .sheet-frame > .grab {
   flex: none;
   width: 40px;
@@ -14700,6 +14705,13 @@ button.chip-file {
 .danger-text.quiet:hover,
 .danger-text.quiet:active { color: var(--failed-ink); }
 
+/* D707 (setcalm): a card's action row starts on its text column. A clay button's face is its
+   visible edge, so it is never pulled; a leading text button's words are, so its hover padding is
+   pulled into the row (the imports consent's lone "Not now", a card end's quiet way out). */
+.set-page .btns > .btn.text:first-child,
+.set-page .ua-act > .btn.text:first-child {
+  margin-inline-start: calc(-1 * var(--end-pad));
+}
 .g-state { flex: none; font-size: var(--sm); font-weight: 600; color: var(--ink-muted); white-space: nowrap; }
 .g-state.tone-done { color: var(--done-ink); }
 .g-state.tone-bad { color: var(--failed-ink); }

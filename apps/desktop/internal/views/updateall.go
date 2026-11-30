@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -56,15 +57,15 @@ func (a *App) updateAllSection(c *ui.Context) {
 			if own.show {
 				a.ownAppRow(c, own)
 			}
-			for _, nn := range ua.NotNow {
-				a.note(c, a.updAllNotNow(nn))
-			}
 			a.note(c, a.updAllOrder())
+			for _, line := range a.updAllNotNowLines() {
+				a.note(c, line)
+			}
 			label := a.L.T("upall.button")
 			if n == 1 {
 				label = a.L.T("upall.button.one")
 			}
-			a.textRow(c, t.ControlMD).Children(func() {
+			a.actionRow(c).Children(func() {
 				if a.button(c, label, btnPrimary, t.ControlMD, t.Surface) {
 					a.startUpdateAll()
 				}
@@ -289,13 +290,61 @@ func (a *App) updAllWhy(it *protocol.UpdateAllItem) string {
 }
 
 func (a *App) updAllNotNow(nn protocol.UpdateAllNotNow) string {
-	switch nn.Why {
+	switch notNowWhy(nn.Why) {
 	case "offline":
 		return a.L.T("upall.notnow.offline", nn.DeviceName)
 	case "app_old":
 		return a.L.T("upall.notnow.app_old", nn.DeviceName)
 	}
 	return a.L.T("upall.notnow.other", nn.DeviceName)
+}
+
+// notNowWhy folds a reason a newer home may add into the three the card knows.
+func notNowWhy(why string) string {
+	switch why {
+	case "offline", "app_old":
+		return why
+	}
+	return "other"
+}
+
+// updAllNotNowLines is updAllNotNow for the whole offer, one line per reason: two Macs behind the
+// same way are named together, never the same sentence twice with a different name (the web's
+// notNowNotes).
+func (a *App) updAllNotNowLines() []string {
+	ua := a.S.UpdateAll
+	if ua == nil {
+		return nil
+	}
+	type bucket struct {
+		why   string
+		names []string
+	}
+	var out []string
+	var groups []bucket
+	for _, nn := range ua.NotNow {
+		why := notNowWhy(nn.Why)
+		at := -1
+		for i := range groups {
+			if groups[i].why == why {
+				at = i
+				break
+			}
+		}
+		if at < 0 {
+			groups = append(groups, bucket{why: why, names: []string{nn.DeviceName}})
+			continue
+		}
+		groups[at].names = append(groups[at].names, nn.DeviceName)
+	}
+	for _, g := range groups {
+		if len(g.names) == 1 {
+			out = append(out, a.updAllNotNow(protocol.UpdateAllNotNow{Why: g.why, DeviceName: g.names[0]}))
+			continue
+		}
+		out = append(out, a.L.T("upall.notnow."+g.why+".many", strings.Join(g.names, a.L.T("acct.sep"))))
+	}
+	return out
 }
 
 // updAllOrder says the order once: the home first, then the rest; with a
