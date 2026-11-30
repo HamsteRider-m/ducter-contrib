@@ -3,7 +3,7 @@
 // has one `kind` and only that kind's object. Phase 1 reads `importer` and `theme`; `ui`,
 // `connector` and `source` are reserved and refused with a clear message.
 //
-// An importer has one manifest (D-PENDING, research/257 #2): `ducter-plugin/1`, which the sandbox,
+// An importer has one manifest (D740, research/257 #2): `ducter-plugin/1`, which the sandbox,
 // the run and the consent read unchanged (D668/D670). A v2 manifest of kind importer is refused at
 // its format with that sentence. A v2 theme points at its one token file; it carries no permission.
 import { readFileSync } from "node:fs";
@@ -165,7 +165,7 @@ export function parseManifestV2(raw: unknown): PluginManifestV2 {
     return m;
   }
 
-  // D-PENDING (research/257 #2): an importer has one manifest, ducter-plugin/1. It is the one the
+  // D740 (research/257 #2): an importer has one manifest, ducter-plugin/1. It is the one the
   // runtime, the sandbox, the consent and every repository read, and the only one that can say an
   // online use; ducter-plugin/2 is a look's until the network list names hosts (research/257 #6).
   throw new ManifestError("bad_manifest", `format: an importer is written as ${PLUGIN_FORMAT_V1}; ${PLUGIN_FORMAT_V2} is for a look (kind theme)`);

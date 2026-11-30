@@ -3,7 +3,7 @@
 // The CLI is where the word "plugin" lives. It installs a reader or a look at a pinned commit and
 // content hash, never runs an installed reader, and leaves the Log to the import service. Both
 // appear in Settings › 插件 / Plugins; `add` only says that consent is owed there. `new`, `check`
-// and `list` cover every kind (D-PENDING, research/257 #2).
+// and `list` cover every kind (D740, research/257 #2).
 // `remove` removes the folder and ledger, hides what it brought in (the same import_removed the
 // pane writes), and forgets the consent so adding it again asks once more.
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";

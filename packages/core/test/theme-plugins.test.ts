@@ -58,7 +58,7 @@ test("a v2 theme manifest parses; a reserved kind is refused with a clear messag
 });
 
 test("an importer has one manifest, ducter-plugin/1: a v2 importer is refused at its format; a wrong kind object and unknown keys are refused", () => {
-  // D-PENDING (research/257 #2): importers are written as ducter-plugin/1 only; v2 is a look's.
+  // D740 (research/257 #2): importers are written as ducter-plugin/1 only; v2 is a look's.
   expect(() =>
     parseManifestV2({
       format: PLUGIN_FORMAT_V2,

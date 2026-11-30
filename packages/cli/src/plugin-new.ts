@@ -3,7 +3,7 @@
 // modes (Pebble's own values, so it passes contrast by construction) with a calm motion. The
 // author edits it; `ducter plugin check` is the loop.
 //
-// D-PENDING (research/257 #2): `ducter plugin new importer <dir>` writes a working reader in the
+// D740 (research/257 #2): `ducter plugin new importer <dir>` writes a working reader in the
 // one importer manifest, `ducter-plugin/1`: a dependency-free `main.ts` that reads one declared
 // file under `~` and prints `ducter-import/1`, a README, a `bun test` and a `fixture/` folder laid
 // out as a home, so `ducter plugin check <dir> --stream` runs it in the sandbox at once.

@@ -104,7 +104,7 @@ export function checkTheme(dir: string): CheckResult {
 /** Re-exports for the CLI's own tests. */
 export { contrast, MOTION_ENTER, MOTION_PRESS, readTheme };
 
-// D-PENDING (research/257 #2): `ducter plugin check <dir> [--stream [<folder>]] [--json]` for an
+// D740 (research/257 #2): `ducter plugin check <dir> [--stream [<folder>]] [--json]` for an
 // importer. The host's own gates, in the order an install meets them: the manifest (D668/D670's
 // parser, the error naming its field), the entry file, the icon, the declared paths, the Ducter
 // range and the content hash an index pins. `--stream` runs the reader exactly as the home does

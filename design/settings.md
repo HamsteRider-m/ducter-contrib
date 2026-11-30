@@ -1318,8 +1318,8 @@ list in a `textBlock`.
   `list`/`update`/`remove` stay. `scripts/index.ts` in the plugin repository is the one writer of
   `index.json`: it hashes every plugin folder exactly as the host does and pins the commit. Nothing
   is run at install or update time. Every pointer the CLI prints names **设置 › 插件 / Settings ›
-  Plugins**, where installing and consent happen (D-PENDING).
-- **One CLI for every kind (D-PENDING, research/257 #2).** `ducter plugin new theme|importer <dir>`
+  Plugins**, where installing and consent happen (D740).
+- **One CLI for every kind (D740, research/257 #2).** `ducter plugin new theme|importer <dir>`
   writes a plugin that passes its check (an importer: a `ducter-plugin/1` manifest, a reader that
   prints `ducter-import/1`, a README, a `bun test`, a `fixture/` laid out as a home).
   `ducter plugin check <dir> [--stream [<folder>]] [--json]` checks a look (manifest, tokens, both

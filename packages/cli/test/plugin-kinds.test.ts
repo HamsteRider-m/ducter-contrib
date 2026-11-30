@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #2): one CLI for every plugin kind. `plugin new importer` scaffolds a
+// D740 (research/257 #2): one CLI for every plugin kind. `plugin new importer` scaffolds a
 // working reader, `plugin check` checks an importer (and `--stream` runs it in the home's own
 // sandbox against a fixture or a folder), `plugin list` shows looks with importers, and every
 // install pointer names Settings › Plugins.
