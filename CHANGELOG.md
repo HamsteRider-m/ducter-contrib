@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.122 - 2026-11-30
+
+<!-- whats-new
+zh: 打开就是你选的样子，设置更清爽
+en: Opens in your look, and calmer Settings
+-->
+
+**Looks**
+- Ducter opens straight in the look you chose, on the Mac, the web, iPhone and Android, with no flash of the default paper first.
+
+**Settings**
+- Chat apps you haven't connected sit together as rows under You can also connect, each with who can read what you say there.
+- To-do sources keep their filters behind one row, notes are said once, and switches and choices line up with the words above them.
+- Import's empty card points to the Plugin marketplace.
+
+Thanks to kikko-me for the first-frame fixes in this release.
+
 ## 0.1.121 - 2026-11-30
 
 <!-- whats-new
