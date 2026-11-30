@@ -32,7 +32,7 @@ something; a question that arrives right under your own message needs no reminde
 
 **Just this one thing.** From the timeline, choose **Only this subject** to keep this one thing in
 the conversation. Everything else folds to a count ("2 others") right where it was, so nothing is
-lost and nothing moves. The chip at the top ("Only “…” ✕"), or Esc, brings it all back.
+lost and nothing moves. Closing the chip at the top (Only “…”), or Esc, brings it all back.
 
 An answer under a question names it when another question follows — "You said about “14 new
 to-dos”: Not now" — so it never reads as the answer to the next one.
