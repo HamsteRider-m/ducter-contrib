@@ -240,7 +240,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
   // D600/D630: Cursor's own SDK, embedded by OAR 0.137 (runtimes/cursor, subprocess mode).
   // Tasks only: the SDK refuses tool denial and a replaced prompt. Ducter installs @cursor/sdk
   // 1.4.1 in its own tools folder on demand and re-enters its binary as the SDK child
-  // (research/239). Cursor's OAuth apps cannot sign the CLI or SDK in.
+  // (private research, 2026-11-26). Cursor's OAuth apps cannot sign the CLI or SDK in.
   cursor: {
     id: "cursor",
     name: "Cursor",
@@ -263,7 +263,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
     noWebTasks: true,
   },
   // D600: Devin CLI over ACP (OAR 0.124 runtimes/devin). Tasks only: OAR refuses tool denial, a
-  // system prompt and leaving the person's setup out; no sign-out OAR can run (research/240).
+  // system prompt and leaving the person's setup out; no sign-out OAR can run (private research, 2026-11-26).
   devin: {
     id: "devin",
     name: "Devin CLI",
@@ -288,7 +288,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
   // D600: Kimi Code CLI over ACP (OAR 0.124 runtimes/kimi). Tasks only, and only when asked:
   // Kimi's community guidelines keep subscriptions to interactive use, so no wait, timer,
   // routine or Keep runs on it (the source is on directOnlyWhy). OAR refuses tool denial, a
-  // prompt and leaving the person's setup out; it takes pictures and HTTP MCP (research/241).
+  // prompt and leaving the person's setup out; it takes pictures and HTTP MCP (private research, 2026-11-26).
   kimi: {
     id: "kimi",
     name: "Kimi Code CLI",
@@ -320,7 +320,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
   // D600: OpenCode over ACP (OAR 0.124 runtimes/opencode). Tasks only and picked, never chosen:
   // one sign-in route is a provider's consumer subscription OAuth, and Ducter cannot tell which
   // provider is signed in, so it runs only when named (the source is on directOnlyWhy). OAR
-  // refuses tool denial and a clean setup; prompts, images, steer and HTTP MCP work (research/242).
+  // refuses tool denial and a clean setup; prompts, images, steer and HTTP MCP work (private research, 2026-11-26).
   opencode: {
     id: "opencode",
     name: "OpenCode",

@@ -1,6 +1,6 @@
 # Conversation Surface: Jobs and the Living Message
 
-> Design note for principles 6, 7 · Evidence: `research/16`, `research/01`.
+> Design note for principles 6, 7 · Evidence: `research/16`, `(private research, 2026-11-08)`.
 
 **One conversation per partner, listed as chats (D513).** The conversation is a messaging app's
 chat with one partner. With more than one partner the person sees them listed as a messaging app

@@ -516,13 +516,13 @@ const defaultLoader = async (
       rt = (await import("@botiverse/oar/runtimes/antigravity")).antigravityRuntime as unknown as Runtime;
       break;
     // D630: Cursor rides on its own SDK, installed on demand in Ducter's tools folder and
-    // handed to OAR's subprocess mode as `sdkModule` (research/239; docs/runtimes/cursor.md at
+    // handed to OAR's subprocess mode as `sdkModule` (private research, 2026-11-26); docs/runtimes/cursor.md at
     // v0.137.0). In-process would refuse the D102 env overlay; a compiled binary re-enters itself
     // as the child (`__cursor-child`) because it cannot run `node -e`.
     case "cursor": {
       if (!cursor) throw new Error("Cursor needs its SDK installed in Ducter's tools folder");
       const plan = cursorRuntimePlan(cursor);
-      if (!plan) throw new Error(`Cursor needs ${CURSOR_SDK_VERSION} in Ducter's tools folder; add Cursor from its device card (research/239)`);
+      if (!plan) throw new Error(`Cursor needs ${CURSOR_SDK_VERSION} in Ducter's tools folder; add Cursor from its device card private research, 2026-11-26`);
       rt = (await import("@botiverse/oar/runtimes/cursor")).createCursorRuntime(plan) as unknown as Runtime;
       break;
     }
@@ -972,9 +972,9 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
       const a = adaptSpec(spec, { env: opts.env, dataDir, refused: (rt as { refusedSessionOptions?: Record<string, string> }).refusedSessionOptions, ...(liveWindow ? { liveWindow } : {}) });
       // D600: a runtime that refuses SessionOptions.env cannot run under D102: Cursor's in-process
       // SDK would inherit Ducter's whole environment instead. Refuse before the open, with its own
-      // words, rather than let OAR say "UnsupportedOptionError: env" (research/239 §4.1).
+      // words, rather than let OAR say "UnsupportedOptionError: env" (private research, 2026-11-26 §4.1).
       if ((rt as { refusedSessionOptions?: Record<string, string> }).refusedSessionOptions?.env && a.options.env && Object.keys(a.options.env).length) {
-        throw new Error(`${harnessName(spec.harness)} can't run here: its runtime refuses the environment Ducter must pass, and inheriting Ducter's own would break its key rules (research/239)`);
+        throw new Error(`${harnessName(spec.harness)} can't run here: its runtime refuses the environment Ducter must pass, and inheriting Ducter's own would break its key rules private research, 2026-11-26`);
       }
       // D333: a clean Codex session has no server of the person's that Codex itself still lists.
       let launchArgs = a.options.launchArgs;
@@ -1024,7 +1024,7 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
           // is Dim's, and an auth failure (credential missing/rejected) ends the first turn. Its
           // presence is the most this can say, so a start is offered and Dim answers for itself.
           // D630: Cursor's status never reads CURSOR_API_KEY and answers `unknown` with
-          // `configured` when one is set; that key is a real sign-in, so it counts (research/239).
+          // `configured` when one is set; that key is a real sign-in, so it counts (private research, 2026-11-26).
           const loggedIn = auth
             ? auth.kind === "logged_in" || (harness === "cursor" && auth.kind === "unknown" && !!harnessKey(dataDir, "CURSOR_API_KEY", opts.env ?? {}))
             : harness === "deepseek-harness" ? !!dshSignIn(dataDir, opts.env ?? {}) : harness === "dim" ? true : (models?.length ?? 0) > 0;

@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3 rule 4): the task's own words, in the person's language. One cheap
+// D661 (private research, 2026-11-27 §3.3 rule 4): the task's own words, in the person's language. One cheap
 // model line per report (D519's asker, extended from Keep rounds to task rows), with B9's bounded
 // retry. A report's raw summary is internal (addressed to Ducter, often with instructions to it):
 // until this line exists the row shows it muted behind 它说 / It said, never as Ducter speaking.

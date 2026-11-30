@@ -1,4 +1,4 @@
-// D654 (research/245 §3.2): a folder added by hand is a project row before its first task,
+// D654 (private research, 2026-11-27 §3.2): a folder added by hand is a project row before its first task,
 // and `project_change` can find it. The snapshot's decorator must see the added list.
 import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

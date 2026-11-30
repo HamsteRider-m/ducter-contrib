@@ -1,4 +1,4 @@
-// D651 (research/246): `ducter import`. --check prints the counts and writes nothing; without
+// D651 (private research, 2026-11-28): `ducter import`. --check prints the counts and writes nothing; without
 // a running home the same service imports straight into this computer's Log.
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";

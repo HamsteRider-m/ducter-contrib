@@ -350,11 +350,11 @@ export interface CoreOptions {
   gitLoginHome?: GitLogin;
   /** D345 test seam: puts gh on the home (default: Homebrew or GitHub's own build; tests: none). */
   ghInstaller?: GhInstaller;
-  /** D668/D670 (research/246 §3.6): test seams for a plugin's git, sandbox and curated list. */
+  /** D668/D670 (private research, 2026-11-28 §3.6): test seams for a plugin's git, sandbox and curated list. */
   importsPlugins?: Partial<Omit<import("./imports/plugins.ts").PluginOptions, "dataDir" | "now">>;
   /** D741: test seams for `ducter plugin dev`'s folder watch (the wait after a save). */
   pluginDev?: Partial<Omit<import("./plugins/dev.ts").DevLookOptions, "dataDir" | "themes">>;
-  /** D673 (research/248 phase 1): test seams for the theme runtime's git and host range. */
+  /** D673 (private research, 2026-11-28 phase 1): test seams for the theme runtime's git and host range. */
   themePlugins?: Partial<Omit<import("./plugins/theme.ts").ThemeOptions, "dataDir" | "now">>;
   /** D670: the official plugin repository (tests and demos point it at a local fixture). */
   importsOfficialUrl?: string;
@@ -404,7 +404,7 @@ export interface CoreOptions {
   /** Work over time test seams (D112-D114): fake commands, a lower look floor, the judge. */
   /** D511: the cheap model's reading of a Keep's end (tests and demos pass a fake; else the partner's agent's). */
   keeps?: { endAsk?: import("./keeps.ts").KeepEndAsk; roundAsk?: import("./keeps.ts").KeepRoundAsk; rulesAsk?: import("./keeps.ts").KeepRulesAsk; /** D650: the read a testable end runs (a fake in tests). */ endLook?: (ref: string, kind: "pr" | "issue") => Promise<"open" | "merged" | "closed" | undefined> };
-  /** D661 (research/245 §3.3 rule 4): the cheap model's one line per report (tests and demos pass a fake). */
+  /** D661 (private research, 2026-11-27 §3.3 rule 4): the cheap model's one line per report (tests and demos pass a fake). */
   gists?: { ask?: import("./gists.ts").TaskGistAsk };
   /** D661 demo/test seam: false leaves the old board (no derived truth, no gists), for a before shot. */
   truth?: false;
@@ -975,7 +975,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     remote: (dev, path) => computers.folderInfo(dev, path, 15_000),
     ...(homeRoots.explicit ? { allowed: (p: string) => insideRoots(p, homeRoots.roots) } : {}),
   });
-  // D662 (research/245 §3.5): 列表's filter + sort + mode, saved with a name on the home.
+  // D662 (private research, 2026-11-27 §3.5): 列表's filter + sort + mode, saved with a name on the home.
   const boardViews = createViews({ dataDir, onChange: () => onHandChanged() });
   // D654: one computer, one project key: a place that says the home's name is the home, and a
   // worker's name is its id.
@@ -985,7 +985,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     const w = (computers.workers?.() ?? []).find((x) => x.id === dev || sameComputer(x.name, dev));
     return w?.id ?? dev;
   };
-  // D654 (research/245 §3.2): the project identity, read once per folder per computer.
+  // D654 (private research, 2026-11-27 §3.2): the project identity, read once per folder per computer.
   const projectIdentities = createProjectIdentities({
     projects,
     deviceKey: canonicalDevice,
@@ -1153,7 +1153,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   log.subscribe((e) => {
     if (backgroundIndex.onEvent(e)) onHandChanged();
   });
-  // D661 (research/245 §3.3): the one state every surface reads, derived from the decorated
+  // D661 (private research, 2026-11-27 §3.3): the one state every surface reads, derived from the decorated
   // snapshot's facts. One holder per repo#n first: a PR appears once, under the Keep item that holds
   // it, else the task that opened it, else the hand-off; the others are attributes on that row.
   const truthDecorate = (o: OnHand): OnHand => {
@@ -1220,7 +1220,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     const o = awayIds.length ? { ...o0, tasks: o0.tasks.filter((c) => !onHandAway.isTask(c.taskId)), away: awayIds } : o0;
     const base = backgroundIndex.decorate(keepsDecorate(helpersDecorate(turnsDecorate(mendingDecorate(decorateBrowsing(changes.decorate(limitsDecorate(work.decorate(o)))))))));
     const added = projects.list();
-    // D654 (research/245 §3.2): the project decorator sees the folders added by hand too, so a
+    // D654 (private research, 2026-11-27 §3.2): the project decorator sees the folders added by hand too, so a
     // project with no task yet is a row (and the partner's project_change can find its key).
     const on = projectIdentities.decorate(added.length ? { ...base, projects: added } : base);
     const calls = phone.calls();
@@ -1405,7 +1405,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   let handoffsForSubjects: ReturnType<typeof createHandoffs> | undefined;
   const subjects = createSubjects({ log, tasks, handoffs: () => handoffsForSubjects });
   log.subscribe((e) => subjects.onEvent(e));
-  // D661 (research/245 §3.3 rule 4): one cheap-model line per report for the task's row. The
+  // D661 (private research, 2026-11-27 §3.3 rule 4): one cheap-model line per report for the task's row. The
   // asker is set once the runner exists (below); until then reports wait in its queue.
   const gists: Gists = createGists({ log, ...(opts.gists?.ask ? { ask: opts.gists.ask } : {}) });
   log.subscribe((e) => gists.onEvent(e));
@@ -1759,7 +1759,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     // D449: a task on the free key: the pages are checked, never sent back for another round.
     codeOnly: (id) => freeBudget.frugal(tasks.get(id)?.harness ?? ""),
   });
-  // D655 (research/246): Settings › 导入 / Import. The reader runs only when the pane, Past's
+  // D655 (private research, 2026-11-28): Settings › 导入 / Import. The reader runs only when the pane, Past's
   // offer or a run asks; a look at startup costs one `lody workspace list` (the index only).
   const themeRuntime = createThemeRuntime({ dataDir, now: () => clock.now(), ...opts.themePlugins });
   // D741: `ducter plugin dev` wears a local look over the active one, nothing installed.
@@ -1777,7 +1777,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     ...(opts.importsGit ? { git: opts.importsGit } : {}),
   });
   const api = { log, tasks, mcp, persona, dataDir, frozen: () => frozen, importSources: opts.importsOffer ? () => opts.importsOffer! : () => importSources, settings, connections, phone, bodies: loadout, said, standing, spine: log.spine, bridgeLink, helpers, handoffs, media, limits: accountUsage, workingMemory, pins, apps, noticedSources, brainHold, freeBudget, freshLook, takenBackFrom: (seq: number) => takeBack.heardFrom(seq), takenBackSettled: (seq: number) => takeBack.settled(seq), docCheck: (id: string, body: Bodies["report"]) => docCheck.check(id, body), ...(opts.branchAsk ? { branchAsk: opts.branchAsk } : {}), ...(browser ? { browser: browser.port } : {}) } as CoreApi;
-  // D654 (research/245 §3.2): a place's project identity, the one derivation every surface reads.
+  // D654 (private research, 2026-11-27 §3.2): a place's project identity, the one derivation every surface reads.
   api.projectKeyFor = async (place) => {
     const id = await projectIdentities.read(place);
     const path = place.kind === "repo" ? place.repoPath : place.kind === "folder" ? place.path : "";
@@ -2231,7 +2231,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   log.subscribe((e) => void ((e.kind === "task_loop" || e.kind === "routine") && syncKeeps()));
   helpers.onChange(syncKeeps);
   api.keeps = keeps;
-  // D662 (research/245 §3.5): the list's many-at-once. Every op goes through the task's own
+  // D662 (private research, 2026-11-27 §3.5): the list's many-at-once. Every op goes through the task's own
   // door; the batch is logged once, and its undo lives ten seconds.
   const bulk = createBulk({
     task: (id) => {
@@ -3689,7 +3689,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       // D511: a Keep's end, read once from the person's words on the cheapest model (tool-less, its own folder).
       if (!opts.keeps?.endAsk)
         keepsRef?.setEndAsk(keepEndAsk(createHarnessAsk({ onUsed: lookUsed, harness: () => runner?.harness, pick: brainInUse, dataDir, cheap: true, dir: "keep-end", timeoutMs: 60_000, system: "You answer with one JSON object and nothing else. You never use tools." })));
-      // D661 (research/245 §3.3 rule 4): each report in one line to the person, on the same
+      // D661 (private research, 2026-11-27 §3.3 rule 4): each report in one line to the person, on the same
       // cheap model as a Keep's round. Not in tests (a fake agent would take it for a task's session).
       if (!opts.gists?.ask && process.env.NODE_ENV !== "test")
         gists.setAsk(taskGistAsk(createHarnessAsk({ onUsed: lookUsed, harness: () => runner?.harness, pick: brainInUse, dataDir, cheap: true, dir: "task-gist", timeoutMs: 60_000, system: "You answer with one JSON object and nothing else. You never use tools." })));

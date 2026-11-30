@@ -1,6 +1,6 @@
 # Focus Window State Machine
 
-> Design note for principle 10 · 2026-11-08 · Evidence: `research/06`, `research/02`, `research/05`.
+> Design note for principle 10 · 2026-11-08 · Evidence: private research (2026-11-08) on delegation, handoff and orchestration platforms.
 
 A window has two independent axes. **Attention** is what the human sees on the card.
 **Residency** is what the machine is doing, shown only in the power view. Every transition is a
@@ -44,7 +44,7 @@ its own.
 ¹ active = `queued · working · needs-you · blocked · done?`.
 Terminal states: `failed · dropped · superseded`. `done` is resting, not terminal.
 
-## The board's one state (D661, research/245 §3.3)
+## The board's one state (D661, private research, 2026-11-27 §3.3)
 
 Attention above is the event-sourced machine. The board's six words are its projection, derived once
 in core from facts and read by every surface; a client never sets one.

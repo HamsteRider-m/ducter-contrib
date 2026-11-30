@@ -37,7 +37,7 @@ export type KeepWake =
 export type KeepFrom = { kind: "loop"; taskId: string } | { kind: "routine"; routineId: string } | { kind: "helper"; helperId: string };
 
 /**
- * D650 (research/245 §3.8): one read Ducter can run itself to test a Keep's end. A pull request
+ * D650 (private research, 2026-11-27 §3.8): one read Ducter can run itself to test a Keep's end. A pull request
  * merged or closed, an issue closed, or a date passed: facts, never a sentence's meaning.
  */
 export type KeepEndLook = { kind: "pr"; ref: string; what: "merged" | "closed" } | { kind: "issue"; ref: string; what: "closed" } | { kind: "date"; at: string };
@@ -211,7 +211,7 @@ export const BELL_RATE_WINDOW_MS = 60_000;
 export interface KeepSheet {
   id: string;
   title: string;
-  /** D654 (research/245 §3.2): the project its task's folder belongs to, from core. */
+  /** D654 (private research, 2026-11-27 §3.2): the project its task's folder belongs to, from core. */
   projectKey?: string;
   projectName?: string;
   persona?: string;
@@ -227,7 +227,7 @@ export interface KeepSheet {
   roundsRun: number;
   /** D650: why it is paused when Ducter paused it, in words (a budget, a sign-in), never a reason code. */
   pausedWhy?: string;
-  /** D661 (research/245 §3.3): who paused it. A person's pause is not an ask; a system pause is. */
+  /** D661 (private research, 2026-11-27 §3.3): who paused it. A person's pause is not an ask; a system pause is. */
   pausedBy?: "user" | "partner" | "system";
   /** D661: a routine's id, so a paused routine and its one decision are one item. */
   routineId?: string;

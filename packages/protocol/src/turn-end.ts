@@ -1,4 +1,4 @@
-// D645 (research/245 §3.7, B4): what a task's attention is once its turn has ended and
+// D645 (private research, 2026-11-27 §3.7, B4): what a task's attention is once its turn has ended and
 // nothing is running. The runner calls this at every turn end (not once at start, as D633's repair
 // did); core's start repair reads the same rule, so a card never says 在做 for a turn that is over.
 //

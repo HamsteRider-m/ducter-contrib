@@ -1,4 +1,4 @@
-// D662 (research/245 §3.5): 视图 / Views. One saved way of looking at On hand: its filter, its
+// D662 (private research, 2026-11-27 §3.5): 视图 / Views. One saved way of looking at On hand: its filter, its
 // sort and its mode. A person's views are kept on the home (<dataDir>/views.json) so every device
 // has them; the three built-ins are sent with the board and shown only while they have rows.
 //
@@ -12,7 +12,7 @@ export type BoardMode = "overview" | "list";
 /** 按什么排 / What order the rows are in: urgency (the default), the last change, or age. */
 export type TaskSort = "urgency" | "changed" | "age";
 
-/** One bulk action on a selection (research/245 §3.5). Each goes through the task's own path:
+/** One bulk action on a selection (private research, 2026-11-27 §3.5). Each goes through the task's own path:
  *  end (with a Keep's end), pause, continue, move to a computer, reassign the agent, put down. */
 export type BulkOp = "end" | "pause" | "continue" | "move" | "reassign" | "drop";
 

@@ -1,4 +1,4 @@
-// D651 (research/246): the one format another app's history comes in as, `ducter-import/1`.
+// D651 (private research, 2026-11-28): the one format another app's history comes in as, `ducter-import/1`.
 //
 // JSON lines on stdin/stdout, one record per line:
 //   {"t":"source","format":"ducter-import/1","app":"Lody","account":"workspace:my-team",…}

@@ -1,9 +1,9 @@
 # 46. Nudges, daily briefings and interruption levels
 
 > 2026-11-10 · For the first-principles redo of proactive work (`design/connectors.md` Draft 4,
-> draft D165). research/35 covered dots, Muse, the Grok bot, Pulse and Gemini's Daily Brief, and
+> draft D165). (private research, 2026-11-09) covered dots, Muse, the Grok bot, Pulse and Gemini's Daily Brief, and
 > listed Superhuman, Copilot and others as "not covered". This report fills only the facts the
-> redo needs and research/35 lacks: **waiting on others / waiting on you** (Gmail's nudges),
+> redo needs and (private research, 2026-11-09) lacks: **waiting on others / waiting on you** (Gmail's nudges),
 > **commitments found in mail and meeting prep** (Microsoft's Briefing email), and **what may
 > break through** (Apple's interruption levels and Scheduled Summary).
 >
@@ -69,9 +69,9 @@
   sound), and only a find that would cost something today earns *time-sensitive*, which the
   phone itself lets the person veto. Ducter never asks for `critical`.
 
-## 4. What this adds to research/35
+## 4. What this adds to (private research, 2026-11-09)
 
-| Need | research/35 | This report |
+| Need | (private research, 2026-11-09) | This report |
 |---|---|---|
 | Waiting on you / on others | not covered | Gmail splits them into two switches; a few days; shown in place; noisy without a "did it need an answer" filter |
 | Commitments in your own mail | not covered | Microsoft's Briefing: commitments, requests, follow-ups over 14 days; listed with the related meeting |

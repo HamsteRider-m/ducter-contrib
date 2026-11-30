@@ -1,6 +1,6 @@
 # The Quiet Conversation
 
-> Design note for D104, D129 · Principles 6, 7 · Evidence: `research/36` · Prototype:
+> Design note for D104, D129 · Principles 6, 7 · Evidence: `(private research, 2026-11-09)` · Prototype:
 > https://claude.ai/artifact/8ZaW9XS7a7NEBX1ATD4Khr · Screens:
 > `~/dev/ducter-evidence/quiet-conversation/`, `.shots/conv-bubbles/` (D75)
 

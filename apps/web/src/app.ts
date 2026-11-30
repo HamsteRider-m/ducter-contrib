@@ -1394,7 +1394,7 @@ class AppState {
       // D157: every task says which computer it runs on once there are two: know them. D435: and the
       // settings, so the header says when the partner answers again while its own agent is held.
       else this.send({ t: "devices" }), this.send({ t: "settings" });
-      // D673 (research/248 phase 1): the active theme applies on every open, not just in Settings.
+      // D673 (private research, 2026-11-28) phase 1): the active theme applies on every open, not just in Settings.
       this.send({ t: "themes" });
       if (this.connections || this.sheet?.kind === "settings") this.send({ t: "connections" });
       // D226: the day, and the reading problem that shows without opening, once asked: a
@@ -4691,7 +4691,7 @@ class AppState {
   /** D602: the task whose 结束任务 asks in place (its one line under the head), or none. */
   ending?: string;
 
-  /** D662 (research/245 §3.5): On hand is in 列表 / List now (set by the board each render), so
+  /** D662 (private research, 2026-11-27 §3.5): On hand is in 列表 / List now (set by the board each render), so
    *  its keys and the wide layout know; and the one way a saved view is applied. */
   listMode = false;
   /** The board has eight tasks or more, so the toggle (and its ⌘1 / ⌘2) is offered. */
@@ -4710,7 +4710,7 @@ class AppState {
     this.taskActionKey(`task:${id}:${action}`, id, action); // D715 (tapnow): its own id and busy
   }
 
-  /** D662 (research/245 §3.5): one gesture on a selection; core runs each through its own
+  /** D662 (private research, 2026-11-27 §3.5): one gesture on a selection; core runs each through its own
    *  path and answers once. The bar asks first; this only sends. */
   bulk(taskIds: string[], op: import("@ducter/protocol").BulkOp, opts: { device?: string; harness?: string; model?: string } = {}) {
     if (!taskIds.length) return;
@@ -4722,7 +4722,7 @@ class AppState {
     this.send({ t: "task_bulk_undo", batchId });
   }
 
-  /** D662 (research/245 §3.5): 存成视图 / Save as view, and removing one of the person's own. */
+  /** D662 (private research, 2026-11-27 §3.5): 存成视图 / Save as view, and removing one of the person's own. */
   viewSave(view: import("@ducter/protocol").BoardView, remove = false) {
     this.send({ t: "view_save", view, ...(remove ? { remove: true } : {}) });
   }

@@ -38,7 +38,7 @@
 - **The base for the HTTP API is `https://connector.oomol.com/v1`.** DOCUMENTED:
   `connector-sdk/src/connector.ts` `DEFAULT_BASE_URL = "https://connector.oomol.com/v1"`.
 - `/.well-known/oauth-protected-resource` (bare) and `/.well-known/oauth-authorization-server`
-  answer 404 (VERIFIED), as research/35 §4b found.
+  answer 404 (VERIFIED), as (private research, 2026-11-09) §4b found.
 
 ## 3. The key
 

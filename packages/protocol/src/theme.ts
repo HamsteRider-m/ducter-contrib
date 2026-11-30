@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): a theme is pure token data — colours, the shipped type faces,
+// (private research, 2026-11-28) phase 1 (D673): a theme is pure token data — colours, the shipped type faces,
 // radii, depth/shadow and motion — for a light and a dark paper. No code, no reads, no network,
 // no layout. One `theme.json` (`ducter-theme/1`) is read by both clients (the web's CSS variables
 // and the Mac's theme.Tokens) from the same schema; the default is Pebble (themes/pebble.json).

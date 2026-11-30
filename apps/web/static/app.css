@@ -8831,7 +8831,7 @@ dl.call-summary dd { margin: 0; }
 .trow .l2.failed {
   color: var(--failed-ink);
 }
-/* D661 (research/245 §3.3 rule 4): the task's own report, before its gist exists, is the
+/* D661 (private research, 2026-11-27 §3.3 rule 4): the task's own report, before its gist exists, is the
    task's words, not the partner's: muted ink, no new colour. */
 .trow .l2.said {
   color: var(--ink-muted);
@@ -11598,7 +11598,7 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   width: 20px;
   height: 20px;
 }
-/* D654 (research/245 §3.2): a project row's ⋯ and its menu, one row that never wraps. */
+/* D654 (private research, 2026-11-27 §3.2): a project row's ⋯ and its menu, one row that never wraps. */
 .lens-item {
   position: relative;
   min-width: 0;
@@ -21321,7 +21321,7 @@ html[data-text-size="large"] .brand-mark > svg {
 .ocard .o2.failed {
   color: var(--failed-ink);
 }
-/* D661 (research/245 §3.3 rule 4): the task's own report, before its gist exists, is the
+/* D661 (private research, 2026-11-27 §3.3 rule 4): the task's own report, before its gist exists, is the
    task's words, not the partner's: muted ink, no new colour. */
 .ocard .o2.said {
   color: var(--ink-muted);
@@ -27173,7 +27173,7 @@ button.fd-link,
   .import-remove-ask { padding-left: var(--s4); padding-right: var(--s4); }
 }
 
-/* D662 (research/245 §3.5): 列表 / List — the same board as one dense table. 32 pt a row,
+/* D662 (private research, 2026-11-27 §3.5): 列表 / List — the same board as one dense table. 32 pt a row,
    13/600 title and 12 for the rest; every fact its own cell (PR and CI never dot-joined); the
    filter chips and the selection bar are the shared controls. */
 .onhand-list-table {
@@ -27740,7 +27740,7 @@ button.fd-link,
   .import-avail-acts { flex: 1 1 100%; justify-content: flex-end; }
 }
 
-/* D673 (research/248 phase 1): an installed theme's mark (five of its colours) and its
+/* D673 (private research, 2026-11-28) phase 1): an installed theme's mark (five of its colours) and its
    consent card. The tile mirrors the Mac's clay tile (D622); each fact is its own line. */
 .theme-tile { display: inline-flex; gap: var(--s1); padding: var(--s1); border-radius: var(--r-sm); border: 2px solid var(--ink); flex: none; box-sizing: border-box; }
 .theme-tile i { width: 18px; height: 36px; border-radius: 6px; border: 1px solid var(--line); box-sizing: border-box; }

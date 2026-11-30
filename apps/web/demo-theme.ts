@@ -1,4 +1,4 @@
-// D673 (research/248 phase 1): a demo core for the look's shots. It installs the Midnight
+// D673 (private research, 2026-11-28) phase 1): a demo core for the look's shots. It installs the Midnight
 // theme (from this worktree's real plugin folder) into a scratch data dir, consents and applies
 // it, so the web and the Mac render the app under Midnight, and Look and sound / Plugins list it
 // beside Pebble.

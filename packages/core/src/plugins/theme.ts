@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the theme runtime. A theme is a `ducter-plugin/2` manifest
+// (private research, 2026-11-28) phase 1 (D673): the theme runtime. A theme is a `ducter-plugin/2` manifest
 // whose `theme.file` is one `ducter-theme/1` token file. It is installed pinned (a git commit or
 // a folder's content hash), consented once, and applied by both clients from the one token file.
 // Nothing runs, nothing is read from the person's files, nothing goes online.

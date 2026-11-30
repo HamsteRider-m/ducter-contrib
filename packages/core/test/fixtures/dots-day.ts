@@ -1,4 +1,4 @@
-// D243 (research/81): the day dots spoke four times and Ducter said nothing, rebuilt as synthetic
+// D243 (private research, 2026-11-13): the day dots spoke four times and Ducter said nothing, rebuilt as synthetic
 // mail and calendar (no real mail: every company, person and address is made up, example.com).
 // What dots said on 2026-11-12/13: a billing change starting on the 15th; a flight on Saturday
 // (when, terminal, when to be at the airport); a correction to a shutdown it had mentioned; two

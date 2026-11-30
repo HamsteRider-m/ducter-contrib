@@ -57,7 +57,7 @@ export interface LogStore {
    * D327: the one exception to append-only: replaces one event's body (and its search text) with
    * what is left after the person said to forget something Ducter read from outside the
    * conversation. Never used for the person's words or the partner's, except content brought in
-   * from another app (D651, research/246): said elsewhere and read from outside, it is
+   * from another app (D651, private research, 2026-11-28): said elsewhere and read from outside, it is
    * forgotten when the person removes that source.
    */
   forgetIn?(seq: number, body: LogEvent["body"]): void;
@@ -187,16 +187,16 @@ export interface CoreApi {
   keepNow?(taskId: string): string | undefined;
   /** D522: one short, tool-less question on the cheapest model of the agent the partner thinks with, for a new task's branch words (runner/src/branch-name.ts); absent in tests and stubs (then: the fallback name). */
   branchAsk?(prompt: string): Promise<string>;
-  /** D654 (research/245 §3.2): a place's project identity, read once in core: the
+  /** D654 (private research, 2026-11-27 §3.2): a place's project identity, read once in core: the
    *  repository's normalized origin (else its computer and path), and the short name to show.
    *  Absent in tests and stubs: the card falls back to its place's folder name. */
   projectKeyFor?(place: Place): Promise<{ key: string; name: string; remote?: string }>;
-  /** D654 (research/245 §3.2): the partner's one way to change projects in words: rename,
+  /** D654 (private research, 2026-11-27 §3.2): the partner's one way to change projects in words: rename,
    *  merge (an alias, undoable), hide, pin, or set the order. */
   projectChange?(change: import("./index.ts").ProjectChange): { ok: true; changed: import("./index.ts").ProjectChange } | { ok: false; error: string };
   /** D654: the project rows as they stand (for the partner's answer and the project_change tool). */
   projectList?(): import("./index.ts").ProjectLens[];
-  /** D662 (research/245 §3.5): the person's saved views on the home (views.json). */
+  /** D662 (private research, 2026-11-27 §3.5): the person's saved views on the home (views.json). */
   views?(): import("./views.ts").BoardView[];
   /** Save one (or remove one of the person's own): the views after the change. */
   viewSave?(view: import("./views.ts").BoardView, remove?: boolean): { ok: true; views: import("./views.ts").BoardView[] } | { ok: false; error: string };
@@ -262,7 +262,7 @@ export interface CoreApi {
   /** D528: the person's time zone (IANA), so a task writes the times they read in it. */
   zone?(): string;
   /**
-   * D655 (research/246): Settings › 导入 / Import: the one source's state and the offer the
+   * D655 (private research, 2026-11-28): Settings › 导入 / Import: the one source's state and the offer the
    * partner may say once when the person mentions the app. Absent in tests and stubs.
    */
   importSources?: () => ImportSourcesPort;
@@ -941,7 +941,7 @@ export interface Runner {
   // adopt (D299): a session the person ran in their own agent outside Ducter, carried on as this
   // task in its own folder: its conversation (the person's words and the agent's) goes into the
   // task's history; the same agent resumes it by id, another agent starts from what it said.
-  openTask(input: { persona: string; title: string; brief: string; place?: Place; project?: string; /** D654 (research/245 §3.2): core's project identity, stamped at open. */ projectKey?: string; projectName?: string; projectGroup?: "computer" | "none"; harness?: string; model?: string; effort?: string; language?: LangTag; origin?: "you"; needs?: TaskNeeds; workKind?: WorkKind; media?: MediaRef[]; from?: string; fromStep?: number; fromCommit?: string; adopt?: AdoptSession; /** D476 */ bound?: import("./index.ts").TaskBound; /** D479 */ replaces?: string; /** D522: the to-do's number(s) its branch starts with (`11028`, `11028-11029`) */ todo?: string }): Promise<TaskCard>;
+  openTask(input: { persona: string; title: string; brief: string; place?: Place; project?: string; /** D654 private research, 2026-11-27 §3.2): core's project identity, stamped at open. */ projectKey?: string; projectName?: string; projectGroup?: "computer" | "none"; harness?: string; model?: string; effort?: string; language?: LangTag; origin?: "you"; needs?: TaskNeeds; workKind?: WorkKind; media?: MediaRef[]; from?: string; fromStep?: number; fromCommit?: string; adopt?: AdoptSession; /** D476 */ bound?: import("./index.ts").TaskBound; /** D479 */ replaces?: string; /** D522: the to-do's number(s) its branch starts with (`11028`, `11028-11029`) */ todo?: string }): Promise<TaskCard>;
   // Optional (D120, ack and go): open a task while its brief is still being written. The card,
   // the place and the session start now; the brief becomes the session's first turn when it
   // settles. If it rejects, the task is dropped before it did anything.

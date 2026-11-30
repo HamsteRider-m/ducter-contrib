@@ -1,4 +1,4 @@
-// D668 (research/246 §3.5, §3.6): `ducter plugin add|list|remove|update`.
+// D668 (private research, 2026-11-28 §3.5, §3.6): `ducter plugin add|list|remove|update`.
 //
 // The CLI is where the word "plugin" lives. It installs a reader or a look at a pinned commit and
 // content hash, never runs an installed reader, and leaves the Log to the import service. Both

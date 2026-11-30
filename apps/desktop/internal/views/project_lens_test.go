@@ -1,6 +1,6 @@
 package views
 
-// D654 (research/245 §3.2): a project is its repository, derived once in core. The Mac reads
+// D654 (private research, 2026-11-27 §3.2): a project is its repository, derived once in core. The Mac reads
 // the card's key and name, draws one row per repository with its machines as an attribute, splits
 // 其他 into 不在项目里 and 电脑上的事, and keeps the person's rename/merge/hide/pin/order on the home.
 import (

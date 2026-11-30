@@ -1,4 +1,4 @@
-// Cursor's SDK is not a command line and is not bundled into Ducter's single binary (research/239):
+// Cursor's SDK is not a command line and is not bundled into Ducter's single binary (private research, 2026-11-26):
 // it is ~38 MB with a native companion, so it is installed on demand into Ducter's own tools folder
 // (the same `npm install -g --prefix <data>/tools/node` the other agents' command lines use) and
 // handed to OAR's cursor runtime as `sdkModule` in subprocess mode (docs/runtimes/cursor.md at

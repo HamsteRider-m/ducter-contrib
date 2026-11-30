@@ -64,12 +64,12 @@ export const CALLBACK_REPLY =
 
 // ---------- the destination: price zone, local hours, numbers never called ----------
 
-/** Tuwa's per-minute price (research/53 §4): $0.30 + the zone surcharge from a Tuwa number. */
+/** Tuwa's per-minute price (private research, 2026-11-11 §4): $0.30 + the zone surcharge from a Tuwa number. */
 export const BASE_PER_MIN = 0.3;
 const CC = ["1", "7", "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49", "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66", "81", "82", "84", "86", "90", "91", "92", "93", "94", "95", "98", "852", "853", "855", "856", "880", "886", "971", "972", "966", "977"];
 
 /**
- * Where Tuwa's own numbers call (its tuwa_call_draft schema, read 2026-11-11, research/53 §8):
+ * Where Tuwa's own numbers call (its tuwa_call_draft schema, read 2026-11-11, private research, 2026-11-11 §8):
  * nowhere else is drafted. Mainland China (+86) is not among them.
  */
 export const TUWA_REACHES = ["1", "81", "82", "44", "49", "33", "91", "55", "61", "64", "66", "63", "65", "60", "971", "977", "852", "853", "886"];

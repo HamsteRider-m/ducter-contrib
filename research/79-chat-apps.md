@@ -1,7 +1,7 @@
 # 79 · The partner in chat apps: Telegram first, and what WeChat, iMessage and the rest allow
 
 Date: 2026-11-13. Question: the author approved putting the partner in chat apps, Telegram first
-(`research/77` §1, §8.1). For Ducter's situation (a home that may have no public address, such as
+(`private research, 2026-11-13` §1, §8.1). For Ducter's situation (a home that may have no public address, such as
 a Linux server or a Mac at home; one partner with a name and a face; Go cards for decisions;
 routines that report), what does each chat app really allow, what is safe, and what is the
 smallest first slice?
@@ -16,7 +16,7 @@ Sources read (read only, nothing run):
 - Press and community write-ups on WeChat ClawBot, WeCom (企业微信) bots, WhatsApp's 2026 terms,
   `steipete/imsg` and BlueBubbles (cited per claim).
 - Ducter: `design/conversation.md`, `design/flows/G-safety.md` §0 (the effect ladder),
-  `design/product-model.md` (routines, 暂停), `research/77` §1 and §8.1, `research/45` (push relay),
+  `design/product-model.md` (routines, 暂停), `(private research, 2026-11-13)` §1 and §8.1, `research/45` (push relay),
   `research/67` (Cloudflare tunnel).
 
 Tags: VERIFIED (read in source or the primary doc text itself), DOCUMENTED (a vendor or
@@ -39,7 +39,7 @@ maintainer page says so, not checked further), INFERRED (my reasoning).
   that Telegram echoes in a header. (VERIFIED)
 
 For Ducter: long polling needs no public address, no tunnel and no certificate, which suits a
-Mac at home and a Linux server alike (`research/77` §8.1 adaptation 1). The home holds one
+Mac at home and a Linux server alike (`private research, 2026-11-13` §8.1 adaptation 1). The home holds one
 outbound HTTPS request to `api.telegram.org` open at a time (INFERRED: the same cost as the push
 relay's socket, `research/45`). Two rules follow: call `deleteWebhook` once when linking (in case
 the token was used elsewhere), and treat a 24-hour gap as lost, saying so once when the home comes
@@ -90,7 +90,7 @@ the token handed over and replaced, which the API does not let the manager give 
 
 **Owner-only by default.** With Option 1 there is no access setting, so anyone who finds
 `@<bot>` can message it. The link code (§1.8) is the gate: an unlinked sender gets silence
-(`research/77` §1.2's "no oracle"). (INFERRED)
+(`private research, 2026-11-13` §1.2's "no oracle"). (INFERRED)
 
 ### 1.3 Buttons for Go cards
 
@@ -124,7 +124,7 @@ colour that claims safety or alarm).
 - `reply_parameters` replies to a message, with an optional exact `quote` (≤ 1024 chars). (VERIFIED)
 
 For Ducter (INFERRED): send `entities` computed from the partner's Markdown rather than
-MarkdownV2 text, which removes the escaping class of bugs `research/77` §1.4 describes; split at
+MarkdownV2 text, which removes the escaping class of bugs `(private research, 2026-11-13)` §1.4 describes; split at
 4096 after rendering. The partner's voice (D129) is already short, so splitting is rare. A
 draft is the natural "waiting line" (the job's status line, D104) and its stop is a native
 **暂停 / Pause** (D207) — an ideal fit, but new API: try it after the first slice. Use
@@ -140,7 +140,7 @@ draft is the natural "waiting line" (the job's status line, D104) and its stop i
 
 For Ducter (INFERRED): inbound pictures and files become D206 media on the turn; over 20 MB the
 partner says it couldn't fetch it and offers the app. Outbound, a result's file goes as a document
-when ≤ 50 MB, otherwise as its title plus a link into Ducter (`research/77` §1.4's degrade rule).
+when ≤ 50 MB, otherwise as its title plus a link into Ducter (`private research, 2026-11-13` §1.4's degrade rule).
 
 ### 1.6 Typing, rate limits, groups, privacy mode
 
@@ -152,10 +152,10 @@ when ≤ 50 MB, otherwise as its title plus a link into Ducter (`research/77` §
   and messages sent via it; admins and bots with privacy off see everything. In private chats a
   bot sees every message. (DOCUMENTED, features page and FAQ)
 
-For Ducter: typing at once, refreshed every 4 s while the turn runs, matches `research/77` §1.5.
+For Ducter: typing at once, refreshed every 4 s while the turn runs, matches `(private research, 2026-11-13)` §1.5.
 One message per second is far above the progress budget (≤ 3 interim lines after 60 s), so the
 outbox only needs to honour `retry_after` on a 429 (INFERRED). Groups stay out of the first slice
-(`research/77` §8.1 adaptation 5).
+(`private research, 2026-11-13` §8.1 adaptation 5).
 
 ### 1.7 What Telegram stores
 
@@ -169,7 +169,7 @@ what's said there.** It is also why money, sign-ins and secrets never travel the
 
 ### 1.8 Linking the person, adapted from rakazo
 
-`research/77` §1.2's mechanism, adapted (INFERRED):
+`(private research, 2026-11-13)` §1.2's mechanism, adapted (INFERRED):
 - After the token is in, Ducter shows the deep link `t.me/<bot>?start=<code>`; deep-link
   parameters allow `A-Z a-z 0-9 _ -` (DOCUMENTED, features page). On a phone the tap opens Telegram
   with **Start**; the bot receives `/start <code>`. On a computer, a QR of the same link.
@@ -253,7 +253,7 @@ What this means for Ducter (INFERRED):
 - **Apple Messages for Business** needs Apple's business registration and a messaging service
   provider; it is for companies talking to customers. (DOCUMENTED from memory of Apple's register
   pages; not re-checked here) Not for a personal partner.
-- Rakazo uses hosted lines (Sendblue, Photon) instead (`research/77` §1.1). (VERIFIED there)
+- Rakazo uses hosted lines (Sendblue, Photon) instead (`private research, 2026-11-13` §1.1). (VERIFIED there)
 
 The real problem is **identity**, not the API (INFERRED): the Mac's Messages is signed into the
 person's own Apple ID. Messages the home sends from it come **from the person**. Options:
@@ -291,7 +291,7 @@ after Telegram has proven the shape.
 
 ## 5. Rakazo's mechanisms on Ducter's design
 
-| Rakazo (`research/77` §1) | Ducter's place for it | Adapt how (INFERRED) |
+| Rakazo (`private research, 2026-11-13` §1) | Ducter's place for it | Adapt how (INFERRED) |
 |---|---|---|
 | One thread shared with the app | The conversation (`conversation.md`) | A chat-app message is a turn with `source: telegram`; the reply goes back where the turn came from **and** shows in the app as usual. The living message stays in the app; Telegram gets the ack, the result's words, and at most the progress budget |
 | Code linking, silent on wrong codes | Settings › Chat apps (new) | §1.8; the code arrives inside the deep link |
@@ -327,7 +327,7 @@ and anything that reaches people with no way back opens the card in Ducter.
 
 The "opens in Ducter" message is still useful in Telegram: the partner's one-sentence question,
 then a `url` button **在 Ducter 里看看 / Open in Ducter** to that card, so the person knows what is
-waiting and decides with the full card on a paired device. This needs a Dn (`research/77` §8.1
+waiting and decides with the full card on a paired device. This needs a Dn (`private research, 2026-11-13` §8.1
 adaptation 3 flagged it).
 
 ---

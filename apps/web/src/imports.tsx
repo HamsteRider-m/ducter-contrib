@@ -1,4 +1,4 @@
-// D655/D668/D670 (research/246 §3.10, §3.11): Settings › 导入 / Import.
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import.
 //
 // One row per installed reader. Readers come from plugin repositories: Ducter's official one and
 // the ones the person adds. Under the rows, a quiet Available list shows what a repository lists

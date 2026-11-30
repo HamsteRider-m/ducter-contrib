@@ -1,4 +1,4 @@
-// D650 (research/245 §3.8): the Keep's head says its end, its rounds and how long it has run; with no
+// D650 (private research, 2026-11-27 §3.8): the Keep's head says its end, its rounds and how long it has run; with no
 // testable end it says so; a system pause says its reason in words; and the stall ask offers Change the
 // end beside End and Six more rounds.
 import { expect, test } from "bun:test";

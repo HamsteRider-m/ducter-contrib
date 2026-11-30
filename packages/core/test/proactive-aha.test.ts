@@ -1,4 +1,4 @@
-// D388 (research/154): the moments a good personal AI gives, replayed through the whole engine on
+// D388 (private research, 2026-11-19): the moments a good personal AI gives, replayed through the whole engine on
 // fakes (the rig: the real Log, settings, rules; a fake clock, fake accounts, recorded triage,
 // code's bar, a fake web look). It must say the contradiction before travel is booked, come back
 // once with the time it named as missing, name what it doesn't know, answer "how did you know?"

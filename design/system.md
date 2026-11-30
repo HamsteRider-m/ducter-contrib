@@ -1247,7 +1247,7 @@ install was run. D362's cache path was run for real into scratch prefixes and ca
 `npm cache add` of the tarball, then `npm install -g --offline` in 3 s); its code runs on a fake
 download and npm (`core/test/agent-download.test.ts`). Todo: a real npm and native round on a server.
 
-## Hooks v1 must leave open for phone and call (research/22)
+## Hooks v1 must leave open for phone and call (private research, 2026-11-08)
 
 Phone and call tasks are on the roadmap, not in v1. These seams keep them from forcing a
 redesign later:
@@ -1285,7 +1285,7 @@ redesign later:
   then hands it back.
 - **Environments hosted on the control plane** (a call needs no runner).
 
-## Screen places: browser and computer use (research/23; confirmed D47, D48)
+## Screen places: browser and computer use (private research, 2026-11-08); confirmed D47, D48)
 
 - **One family, built on cua:** a *browser* place is a *computer* place running a
   Ducter-owned Chromium profile. Both are driven by **cua-driver** (MIT; MCP over stdio + CLI;
@@ -1319,7 +1319,7 @@ redesign later:
 - **No validation spike (D47):** integrate cua-driver directly and fix issues as they appear.
 - **Credentials (D48):** Ducter keeps logged-in persistent profiles and a credential vault per
   persona, so it can work on the user's accounts over time (e.g. running social accounts).
-  Details follow `research/25`.
+  Details follow `(private research, 2026-11-08)`.
 - **Risks:**
   - cua deprecates fast (Cloud, agent, and computer-server retired in 2026), so pin exact
     versions;
@@ -1544,7 +1544,7 @@ so the main process holds one.
   with a ResizeObserver and sends `resize`; on a new socket it reopens the view on screen.
   Autofill's `browser_fill` (D191) refuses in the user's turn like every browser tool.
 - **Not built:** Xvfb for sites that refuse headless; session probes, per-site rate limits
-  (research/25 §3). Filling saved sign-ins, cards and details is Autofill (D191, `autofill.md`).
+  (private research, 2026-11-08 §3). Filling saved sign-ins, cards and details is Autofill (D191, `autofill.md`).
 
 ### The Ducter browser's identity (D62)
 
@@ -1585,7 +1585,7 @@ Preferences).
   - Tasks read only what the partner shared (`connection_share`), never write, and see the
     tools only while a connection exists.
 
-## Credentials and logged-in profiles (D48, research/25)
+## Credentials and logged-in profiles (D48, private research, 2026-11-08)
 
 The model follows the Muse pattern: the *session* (a persistent profile) is kept separate from
 the *secret*. The model never sees passwords, card numbers or one-time codes.

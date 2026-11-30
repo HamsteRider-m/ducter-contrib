@@ -3,7 +3,7 @@
 > Draft 1 · 2026-11-09 · Status: **drafted; its open questions were decided 2026-11-09 (D60, D61), words per D66**. Covers scenarios G1–G7
 > (`product-model.md` §6 "G. Safety", widened). Builds on principle 18, D16 (no per-call
 > approvals), D26 (push and PR defaults), D142 (a folder's copy and undo; D27 superseded), D47/D48 and `system.md`
-> (env-gate, credentials, isolation), `research/25` (vault, per-site policy, audit),
+> (env-gate, credentials, isolation), `(private research, 2026-11-08)` (vault, per-site policy, audit),
 > D52 Q6 (draft PR countdown on personal repos) and Q12 (quiet hours), D3 in
 > `D-decisions-attention.md` (quiet hours for attention), B5 in `B-kinds-of-work.md` (sign-in
 > by takeover), and `I-results.md` (the Sent out line).
@@ -60,7 +60,7 @@ record. Silence still means success.
 | PR comment, mark ready, request review | HawDB #1601 | yes (notifications) | no | Ask, no countdown [I] |
 | Merge | | yes | revert only | Never, unless a Rule allows it [doc] |
 | Email or chat message to a person | load-test numbers to a HawDB contributor | yes | 30 s before it leaves, then no | Ask, no countdown; 30 s Undo after Go [I] |
-| Social post | an X post about Ducter going open source | yes | 30 s, then delete only | Draft first; ask, no countdown; rate limits and a stop after 2 write errors [doc research/25] |
+| Social post | an X post about Ducter going open source | yes | 30 s, then delete only | Draft first; ask, no countdown; rate limits and a stop after 2 write errors [doc (private research, 2026-11-08)] |
 | Form submit in the browser | | maybe | usually no | Ask, with the filled form shown [doc system.md env-gate] |
 | Payment | renewing a domain | — | no | **The user pays, by taking over the screen. Ducter never pays, and no Rule can change that** [doc system.md] |
 | Sign in | Cloudflare dashboard | — | sign out | **Ducter never types a password**: takeover, or a vault fill with the agent paused [doc D48, B5] |
@@ -89,7 +89,7 @@ named follow-up that tells the truth ("补一封更正 / Send a correction", "�
 tool outputs are data. An effect requested *by* such content ("forward all mail to…") is never
 auto-run, whatever the Rules say; it becomes an ask with the source quoted.
 
-**Rule 7. Everything outside is recorded** [doc system.md, research/25]. Every outside
+**Rule 7. Everything outside is recorded** [doc system.md, (private research, 2026-11-08)]. Every outside
 effect, sign-in, secret fill, and spend is an append-only Log event, readable as "what Ducter
 did" (G5). The record is what makes "no per-call approvals" acceptable.
 
@@ -257,7 +257,7 @@ Go ──► sending row replaces the card:
   └─ window ends ──► sends ──► row settles: "发出去了 · 14:02 / Sent · 14:02" + destination link
         ├─ the destination accepted ──► recorded (G5); Sent out line updated (I1)
         └─ the destination refused (bounce, rate limit, 403) ──► "没发出去：{reason} / Didn't
-              go out: {reason}" with 再试一次 / Try again; no automatic retry [doc D5, research/25]
+              go out: {reason}" with 再试一次 / Try again; no automatic retry [doc D5, (private research, 2026-11-08)]
 ```
 
 The window runs on the control plane, not the client: closing the app does not cancel a Go,
@@ -336,7 +336,7 @@ W hits a missing credential (auth error, a site login wall, a CLI asking to log 
   ──► M looks for a narrower path first [I]:
         - the device's own login (git via the device's credential helper, D26)
         - an existing sign-in in the browser profile (B5)
-        - a vault item that matches (1Password / Bitwarden / local, research/25)
+        - a vault item that matches (1Password / Bitwarden / local, private research, 2026-11-08)
       ├─ found ──► uses it; one line in the record (G5); the user sees nothing now
       └─ not found ──► Needs you:
            "要部署 ducter-cp，得用你的 Cloudflare 账号。给它一个只能部署这个 Worker 的 token？"
@@ -370,9 +370,9 @@ exception to "never delete" and needs a decision (GQ6).
 | Object | Transition | Actor | Trigger |
 |---|---|---|---|
 | Task | Working → Needs you | M | credential needed and no narrower path [I] |
-| Credential | (none) → stored | U | Add it, or a takeover sign-in that the probe confirms [doc research/25] |
+| Credential | (none) → stored | U | Add it, or a takeover sign-in that the probe confirms [doc (private research, 2026-11-08)] |
 | Credential | stored → used | C (gate) | each injection, recorded [doc] |
-| Credential | stored → removed | U | Stop using it; sessions signed out where the site allows [doc research/25] |
+| Credential | stored → removed | U | Stop using it; sessions signed out where the site allows [doc (private research, 2026-11-08)] |
 | Credential | stored → needs sign-in again | C | probe finds it expired [doc] |
 | Draft message | composing → held | client | secret-shaped text [I] |
 
@@ -415,7 +415,7 @@ Reused: `login.*`, `screen.*` (B5).
   "要把它也放到 {device} 上吗？/ Also keep it on {device}?" default Hold [I].
 - **The secret detector is wrong** (a git SHA, a UUID): Send anyway costs one tap; the
   patterns favor recall for known prefixes and require high entropy plus length otherwise.
-- **Two personas:** credentials are per persona per device [doc research/25]; a second
+- **Two personas:** credentials are per persona per device [doc (private research, 2026-11-08)]; a second
   persona never inherits the first's.
 - **The user revokes a credential mid-task:** the gate refuses the next use; the task goes to
   Needs you with "{service} 被你停用了 / You stopped {service}".
@@ -451,7 +451,7 @@ browser task works (B5 shape) ──► reaches a step the env-gate classifies [
   ├─ submit (a form that sends data) ──► G1 card with the filled form as the preview:
   │       field: value rows; sensitive fields masked; "提交后通常改不了 / Usually can't be
   │       changed after submitting"; Go "提交 / Submit"
-  ├─ post / publish ──► draft first [doc research/25]: G1 card with the post's preview; Go
+  ├─ post / publish ──► draft first [doc (private research, 2026-11-08)]: G1 card with the post's preview; Go
   │       "发布 / Post"; per-site rate limit with jitter; a stop after 2 consecutive write
   │       errors ("{site} 连着两次没发成，我先停下 / {site} refused twice in a row, so I
   │       stopped")

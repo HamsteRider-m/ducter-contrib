@@ -1,4 +1,4 @@
-// D650 (research/245 §3.8): the Keep card's head, the stall ask and the budget ask, for the
+// D650 (private research, 2026-11-27 §3.8): the Keep card's head, the stall ask and the budget ask, for the
 // shots in .shots/keep-ends/. A home with three Keeps: the #11230 loop (ends when #11230 merges,
 // round 5, running 40 minutes), the review loop that has not moved for six rounds (its one ask in
 // 待你处理), and the review routine Ducter paused for the month's budget (its ask in words, with

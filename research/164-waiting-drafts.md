@@ -1,6 +1,6 @@
 # 164 · Waiting for your reply: worth a tap, with the reply already written
 
-Date: 2026-11-19, on main at `04249066` (0.0.93). Follows research/154 (D388) and research/162 gap #3
+Date: 2026-11-19, on main at `04249066` (0.0.93). Follows (private research, 2026-11-19) (D388) and research/162 gap #3
 ("the finds aren't worth a tap yet", score 24). Decision: D403.
 
 Tags: **VERIFIED** = read in hel's Log or files (read only) or measured on this branch; **DOCUMENTED**
@@ -44,7 +44,7 @@ learn from), and the watch never sees their own Slack messages (9 Slack facts, a
 ## 2. The rebuilt week (VERIFIED on this branch)
 
 `packages/core/test/fixtures/waiting-days.ts` mirrors the 11 as synthetic mail (made-up people and
-domains; GitHub's relay address is a service), added to the aha week (research/154), run from Monday
+domains; GitHub's relay address is a service), added to the aha week (private research, 2026-11-19), run from Monday
 11-09 so every mail arrives at its time: `bun packages/partner/eval/proactive/aha.ts <mode> --waiting`.
 No model, no network (recorded triage, a recorded drafter).
 

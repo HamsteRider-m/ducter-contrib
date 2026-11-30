@@ -3,7 +3,7 @@
 // Twilio + real-time-model path would be a second CallProvider behind the same card.
 //
 // Tuwa's tool names and input schemas are as its server listed them to a signed-in Ducter on
-// 2026-11-11 (research/53 §8): every call tool takes `taskId`; tuwa_call_reply takes a decision
+// 2026-11-11 (private research, 2026-11-11 §8): every call tool takes `taskId`; tuwa_call_reply takes a decision
 // (accept / decline / text); the daily cap is dailyLimitCents. Arguments are still built from each
 // tool's own inputSchema (the first candidate name the schema lists), so a renamed field degrades
 // to the documented name instead of breaking. The ANSWERS were not seen (no call was placed), so

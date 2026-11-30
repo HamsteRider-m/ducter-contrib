@@ -44,7 +44,7 @@ export interface PastMarkPatch {
 export type PastField = "name" | "title" | "tag" | "words" | "report" | "file" | "branch" | "project" | "agent" | "brief";
 
 /**
- * D651 (research/246): a past task copied in from another app, read only. `app` is the pill
+ * D651 (private research, 2026-11-28): a past task copied in from another app, read only. `app` is the pill
  * 从 {app} 带进来的 / From {app}; `at` is the source's own last time (the card's day); `gone` says
  * its folder isn't on this computer any more (文件夹不在了 / Folder gone).
  */
@@ -92,7 +92,7 @@ export interface PastItem {
   from?: { taskId: string; title: string; step?: number };
   /** D299: carried on from a session the person ran in their own agent outside Ducter. */
   outside?: { agent: OutsideAgent; startedAt: string };
-  /** D651 (research/246): brought in from another app, read only. */
+  /** D651 (private research, 2026-11-28): brought in from another app, read only. */
   imported?: PastImported;
   /** D391: the agent's last words in it, one line (where it stopped, in its own voice). */
   lastWords?: string;

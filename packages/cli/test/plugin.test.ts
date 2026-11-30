@@ -1,4 +1,4 @@
-// D668 (research/246 §3.6): `ducter plugin add|list|remove|update` at the CLI's own boundary.
+// D668 (private research, 2026-11-28 §3.6): `ducter plugin add|list|remove|update` at the CLI's own boundary.
 //
 // The CLI installs, lists and removes; it never runs a reader. Removal writes the same
 // import_removed the pane writes, so what the plugin brought in is hidden with it.

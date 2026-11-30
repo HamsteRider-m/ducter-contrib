@@ -4,7 +4,7 @@ Date: 2026-11-16. Question (the author): how can Ducter elegantly let the person
 partner from **Telegram, iMessage and Slack**, and how do earlier projects do it?
 
 This report builds on `research/79` (Telegram Bot API 10.4 in depth, WeChat, iMessage identity,
-which Go cards may be buttons) and `research/77` §1 (a self-hosted many-bots product's chat-app
+which Go cards may be buttons) and `(private research, 2026-11-13)` §1 (a self-hosted many-bots product's chat-app
 outbox and linking). It does not repeat them. New here: Slack read fresh from its docs; the
 current state of the iMessage path on a Mac; how open-source agent projects shape a channel
 (inbound → conversation, outbound → per-channel rendering, pairing, degrade, many channels at
@@ -237,7 +237,7 @@ Lessons (INFERRED):
    what Ducter starts on its own (a find, a result after you left, a decision) needs a "where is
    the person now" rule.
 3. **Pairing direction matters.** The stranger-gets-a-code pattern tells every stranger the bot
-   is alive and makes the owner approve in another place. Ducter's direction (`research/77`,
+   is alive and makes the owner approve in another place. Ducter's direction (`private research, 2026-11-13`,
    `research/79` §1.8) is better: the code comes from a paired device, travels inside a deep link
    or is typed into the chat, and a wrong code gets silence.
 4. **Never degrade a decision by dropping its answer path.** The SDK's fallback keeps the question

@@ -179,7 +179,7 @@ export function laneOf(a: Attention): Lane {
 // D285: the person's own name for it comes first, then the latest retitle.
 export const title = (t: Task) => t.card?.mark?.name || t.open?.title || t.card?.title || "";
 /**
- * D661 (research/245 §3.3): the snapshot's derived state is the one every surface reads. A
+ * D661 (private research, 2026-11-27 §3.3): the snapshot's derived state is the one every surface reads. A
  * live `task_state` event that disagrees with the card is newer than the snapshot, so it wins; else
  * truth decides the lane. `waiting` and `stopped` both read as Waiting here: D467's rows tell a
  * fresh stop from old news by the clock (`stoppedWait`), never by a second lane.
@@ -241,7 +241,7 @@ export const harnessOf = (t: Task) => whoOf(t)?.harness || t.open?.harness || t.
 export const modelOf = (t: Task) => { const w = whoOf(t); return w ? w.model ?? "" : t.open?.model || t.card?.model || ""; };
 /** D202: the effort it runs at, when the user picked one ("" = the model's own default). */
 export const effortOf = (t: Task) => { const w = whoOf(t); return w ? w.effort ?? "" : t.open?.effort || t.card?.effort || ""; };
-// D654 (research/245 §3.2): the card carries the project's identity and name from core. The
+// D654 (private research, 2026-11-27 §3.2): the card carries the project's identity and name from core. The
 // web never derives either from a folder name again; `project` stays only for an older home.
 export const projectOf = (t: Task) => t.open?.projectKey ?? t.card?.projectKey ?? t.open?.project ?? t.card?.project ?? "";
 export const projectNameOf = (t: Task) => t.open?.projectName ?? t.card?.projectName ?? projectOf(t);
@@ -323,7 +323,7 @@ export class Store {
   decisions = new Map<string, DecisionState>();
   tasks = new Map<string, Task>();
   onHand?: OnHand;
-  /** D662 (research/245 §3.5): the person's saved views, from the home. */
+  /** D662 (private research, 2026-11-27 §3.5): the person's saved views, from the home. */
   views: import("@ducter/protocol").BoardView[] = [];
   /** D454: tasks and groups removed from Tasks on this screen, before the home's next On hand says so. */
   awayNow = new Set<string>();
@@ -1321,7 +1321,7 @@ export class Store {
     const extra = [...this.tasks.values()].filter((t) => !seen.has(t.id) && (t.open || t.card) && !stale(t)).sort((a, b) => (b.events[0]?.seq ?? 0) - (a.events[0]?.seq ?? 0));
     for (const t of [...extra, ...fromSnap]) {
       if (away.has(t.id)) continue;
-      // D661 (research/245 §3.3): a PR shown under its holder's row appears once, never twice.
+      // D661 (private research, 2026-11-27 §3.3): a PR shown under its holder's row appears once, never twice.
       if (t.card?.heldUnder) continue;
       const l = laneOf(attention(t));
       if (l !== LANE.hidden) lanes[l]!.push(t);

@@ -56,7 +56,7 @@ func (a *App) looked(task *store.Task) bool {
 // lines) always, the questions of no task with all (they belong to no
 // project's lens).
 //
-// D661 (research/245 §3.3): when the snapshot carries core's one truth, the items and only
+// D661 (private research, 2026-11-27 §3.3): when the snapshot carries core's one truth, the items and only
 // the items in its needs-you list are the person's count, in 等你's group order; the old split is
 // the fallback for a home without it.
 func (a *App) needsYouIn(b store.Board, all bool) []needItem {
@@ -66,7 +66,7 @@ func (a *App) needsYouIn(b store.Board, all bool) []needItem {
 	return a.needsYouOfSplit(b, all)
 }
 
-// needsYouOfTruth builds 等你 from the snapshot's one truth (D661, research/245 §3.3): the
+// needsYouOfTruth builds 等你 from the snapshot's one truth (D661, private research, 2026-11-27 §3.3): the
 // truth's needs-you items, a stopped line counting once. Nothing outside that list is added.
 func (a *App) needsYouOfTruth(b store.Board, all bool) []needItem {
 	th := a.S.OnHand.Truth

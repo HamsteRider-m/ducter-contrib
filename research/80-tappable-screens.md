@@ -1,6 +1,6 @@
 # 80 · A faster, tappable screen for the iOS Simulator and Ducter's phone
 
-Date: 2026-11-13. Question: `research/78` found that Lody streams the iOS Simulator through a
+Date: 2026-11-13. Question: `(private research, 2026-11-13)` found that Lody streams the iOS Simulator through a
 patched Baguette (H.264 over WebRTC, WebSocket fallback, touch, buttons, paste) and Android
 emulators the same way with three quality levels. Ducter's own phone (D217, `design/phone-use.md`
 §7) shows device-made JPEG at ≤ 6 fps, and the simulator page (D220) is view-only at about 4 fps
@@ -156,7 +156,7 @@ screen**, through the same pairing, the Edge/remote path (`research/67`) and the
 in WKWebView. (VERIFIED for the phone, `design/phone-use.md` §7, §10)
 
 - **Keep the home in the middle.** Lody's WebRTC exists because its viewer is on another network
-  behind a Quick Tunnel (`research/78` §1). Ducter's clients already reach the home; WebRTC would
+  behind a Quick Tunnel (`private research, 2026-11-13` §1). Ducter's clients already reach the home; WebRTC would
   add STUN/TURN and a second trust path that bypasses device pairing. H.264 over the existing
   WebSocket is enough (INFERRED).
 - **Binary frames.** H.264 must not be base64 in JSON (+33 % and a JSON parse per frame). A binary

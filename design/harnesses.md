@@ -182,7 +182,7 @@ host). Under the pinned Bun 1.4.4 the same runs finish. Ducter ships 1.4.4; run 
   task opens (OAR accepts only catalog ids). The verified range is still OAR's; an agy past 1.5.20
   shows "Ducter hasn't verified this version", which only holds back the night-time update.
 
-## Cursor, Devin CLI, Kimi Code and OpenCode (D600, research/239–242): OAR's facts
+## Cursor, Devin CLI, Kimi Code and OpenCode (D600, private research, 2026-11-26): OAR's facts
 
 The four are tasks only: OAR refuses tool denial and leaving the person's setup out for each, so
 none can be the partner, a one-shot or a quick web look, and none takes web-reading work.

@@ -1,6 +1,6 @@
 package views
 
-// D651 (research/246): Past tasks with cards brought in from another app, on the Mac at 1000
+// D651 (private research, 2026-11-28): Past tasks with cards brought in from another app, on the Mac at 1000
 // and 1400, zh and en, light and dark. The cards say 从 Lody 带进来的 / From Lody, an ending
 // 带进来的 / Brought in, and one folder that is gone; their actions are Open and New task from this.
 //

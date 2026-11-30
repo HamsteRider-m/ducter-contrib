@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3 rule 4): one cheap-model line per report, with B9's bounded retry;
+// D661 (private research, 2026-11-27 §3.3 rule 4): one cheap-model line per report, with B9's bounded retry;
 // the newest report's line wins and an older report's late line never replaces it.
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";

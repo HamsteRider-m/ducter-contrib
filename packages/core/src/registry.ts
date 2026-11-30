@@ -67,7 +67,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
   const cards = new Map<string, TaskCard>();
   // D661: the report a card's gist belongs to (a later report's gist replaces it).
   const reportSeqOf = new Map<string, number>();
-  // D655 (research/246): a removed source's tasks stay in the Log but leave every list that
+  // D655 (private research, 2026-11-28): a removed source's tasks stay in the Log but leave every list that
   // reads this registry (Past tasks, its search, the partner's task_find) until it is brought in
   // again. `hidden` is by task id; `removedAt` is each app's latest removal, so a later run unhides.
   const hidden = new Set<string>();
@@ -124,7 +124,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
       case "task_event": {
         const b = e.body as Bodies["task_event"];
         if (b.taskId && isStepEvent(b)) latest.set(b.taskId, slimStep(e)), lookedUp.add(b.taskId);
-        // D651 (research/246): an imported task's day is the source's, not when this home
+        // D651 (private research, 2026-11-28): an imported task's day is the source's, not when this home
         // happened to copy it in. A later grown thread moves it to its newest message's time.
         const c = b.taskId ? cards.get(b.taskId) : undefined;
         if (c?.imported && b.at && b.at > c.updatedAt) {
@@ -148,7 +148,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           persona: e.persona,
           title: b.title,
           project: b.project,
-          // D654 (research/245 §3.2): the project identity core stamped at open (absent on an
+          // D654 (private research, 2026-11-27 §3.2): the project identity core stamped at open (absent on an
           // older task: the snapshot's decorator derives it from the place).
           ...(b.projectKey ? { projectKey: b.projectKey } : prev?.projectKey ? { projectKey: prev.projectKey } : {}),
           ...(b.projectName ? { projectName: b.projectName } : prev?.projectName ? { projectName: prev.projectName } : {}),
@@ -168,7 +168,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           ...(prev?.acting ? { acting: true as const } : {}),
           pendingDecisionId: prev?.pendingDecisionId,
           pendingDecision: prev?.pendingDecision,
-          // D651 (research/246): an imported thread keeps the day it had in its own app.
+          // D651 (private research, 2026-11-28): an imported thread keeps the day it had in its own app.
           openedAt: b.imported?.createdAt ?? prev?.openedAt ?? e.ts,
           updatedAt: b.imported?.at ?? e.ts,
           ...(b.imported ? { imported: b.imported } : {}),
@@ -204,7 +204,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         const b = e.body as Bodies["task_bound"];
         const c = cards.get(b.taskId);
         if (!c) return;
-        // research/245 B2: what the app said at bind is the first state; absent: unknown, and the
+        // (private research, 2026-11-27) B2: what the app said at bind is the first state; absent: unknown, and the
         // first look only records it (a to-do closed before the bind never reads as "closed now").
         if (b.item) c.source = { ...b.item, state: b.item.state === "closed" ? "closed" : "open" };
         else delete c.source;
@@ -319,13 +319,13 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         c.attention = b.attention;
         c.residency = b.residency;
         c.reason = b.reason;
-        // D645 (research/245 §3.7, B4): what it waits for when the person owes it an answer.
+        // D645 (private research, 2026-11-27 §3.7, B4): what it waits for when the person owes it an answer.
         if (b.waitsFor) c.waitsFor = b.waitsFor;
         else delete c.waitsFor;
         // D395: why it couldn't start, until it is started again.
         if (b.cant) c.cant = b.cant;
         else delete c.cant;
-        // D651 (research/246): an imported task's day is its source's; copying it in is not
+        // D651 (private research, 2026-11-28): an imported task's day is its source's; copying it in is not
         // work done that day, so the closing state never moves it.
         if (!c.imported) c.updatedAt = e.ts;
         // D712: work that is not a turn (a question, a wait, an end) is not "acting on the answer";
@@ -364,7 +364,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         break;
       }
       case "task_gist": {
-        // D661 (research/245 §3.3 rule 4): the newest report's one line. A line for an older
+        // D661 (private research, 2026-11-27 §3.3 rule 4): the newest report's one line. A line for an older
         // report never replaces a newer report's (the card's words stay newer).
         const b = e.body as Bodies["task_gist"];
         const c = cards.get(b.taskId);
@@ -504,7 +504,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
       for (const c of cards.values()) {
         // A speculative open the partner replaced before it was briefed never was a task (D120).
         if (neverStarted(c)) continue;
-        // D651 (research/246): what another app had is read in Past tasks, never On hand,
+        // D651 (private research, 2026-11-28): what another app had is read in Past tasks, never On hand,
         // never a needs-you count, never done today.
         if (c.imported) continue;
         const age = now - Date.parse(c.updatedAt);

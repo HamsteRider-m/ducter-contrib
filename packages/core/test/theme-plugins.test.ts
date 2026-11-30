@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the ducter-plugin/2 manifest (one kind object, reserved kinds
+// (private research, 2026-11-28) phase 1 (D673): the ducter-plugin/2 manifest (one kind object, reserved kinds
 // refused, closed permissions), the theme's validation (both papers, contrast floors, missing
 // tokens falling back to Pebble), and the theme runtime (install, consent, apply, revert).
 import { expect, test } from "bun:test";

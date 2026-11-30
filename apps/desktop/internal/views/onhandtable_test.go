@@ -12,7 +12,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D662 (research/245 §3.5): 列表 / List on the Mac. The author's week
+// D662 (private research, 2026-11-27 §3.5): 列表 / List on the Mac. The author's week
 // (bigBoard, about thirty tasks) offers it; the consumer's few never do.
 func listApp(t *testing.T, lang i18n.Lang, few bool) (*App, *ui.Tester, *[]any) {
 	t.Helper()

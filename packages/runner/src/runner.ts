@@ -733,7 +733,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // D585: who opened this turn. The person's own words make it a conversation with them: it owes
     // no report, and where the card stood comes back when it ends without one (onTurnEnd).
     if (from === "user") {
-      // D645 (research/245 §3.7, B4): needs_you is owed only while a question is open. After
+      // D645 (private research, 2026-11-27 §3.7, B4): needs_you is owed only while a question is open. After
       // the person answered on the card, the stale state is not restored: the turn ends stopped.
       // D712: the one rule (`questionFor`) decides what counts as an open question, so an offer and
       // an answered report cannot bring the card back to needs_you by two different paths.
@@ -1515,7 +1515,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     // D266: its background shells and subagents still run: the session is at work, not idle.
     const bg = busy ? 0 : bgLive(t);
-    // D645 (research/245 §3.7, B4): every turn end, not once at start. A task told to wait for
+    // D645 (private research, 2026-11-27 §3.7, B4): every turn end, not once at start. A task told to wait for
     // the person is needs-you (with the question) until the answer reaches it; a turn that ended with
     // nothing running is stopped, never 在做. A live waiter or background job keeps it at work.
     if (!busy && !t.dropped && !compactTurn && bg === 0 && !(asked && BACK_AFTER_ASKED.has(asked.before))) {
@@ -2158,7 +2158,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const fixed = h === "claude-code" ? (opts.defaultModel ?? opts.taskModel ?? process.env.DUCTER_TASK_MODEL) || undefined : undefined;
     const model = (ranked && fixed) || input.model || fixed;
     const later = typeof briefIn !== "string";
-    // D654 (research/245 §3.2): the project's identity is core's, stamped once at open. A
+    // D654 (private research, 2026-11-27 §3.2): the project's identity is core's, stamped once at open. A
     // caller that already knows it (New task, a routine) passes it; otherwise core reads the
     // repository's origin here, so every card, replay and client has the same key.
     const projectId =

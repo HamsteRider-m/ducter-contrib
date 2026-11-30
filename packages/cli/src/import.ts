@@ -1,4 +1,4 @@
-// D651 (research/246): `ducter import [<file>|-] [--check]`.
+// D651 (private research, 2026-11-28): `ducter import [<file>|-] [--check]`.
 //
 // A reader (any program) prints `ducter-import/1` JSON lines; this command hands the stream to
 // the home's import service, which validates it once and writes the Log itself. The running home

@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the example theme installs through the host from the local
+// (private research, 2026-11-28) phase 1 (D673): the example theme installs through the host from the local
 // official repository. The repository's index lists it as a theme (no app); the host checks out the
 // pinned commit, verifies the content hash, and the official index's exact version+hash is what
 // makes the consent card say "Ducter 查过这个版本".

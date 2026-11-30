@@ -266,7 +266,7 @@ func (t *Task) Title() string {
 	return ""
 }
 
-// Attention is the task's live attention state. D661 (research/245 §3.3): when the card
+// Attention is the task's live attention state. D661 (private research, 2026-11-27 §3.3): when the card
 // carries core's one derived state, that is the answer, unless a newer live task_state has
 // already moved past the card; the old lookup is the fallback for a home without it.
 func (t *Task) Attention() protocol.Attention {
@@ -469,7 +469,7 @@ func (t *Task) Project() string {
 	return ""
 }
 
-// ProjectKey (D654, research/245 §3.2): the project identity core derived. Never a folder
+// ProjectKey (D654, private research, 2026-11-27 §3.2): the project identity core derived. Never a folder
 // name: the Mac reads what the home sent.
 func (t *Task) ProjectKey() string {
 	if t.Open != nil && t.Open.ProjectKey != "" {
@@ -2411,7 +2411,7 @@ func (s *Store) Board() Board {
 		if away[t.ID] {
 			continue
 		}
-		// D661 (research/245 §3.3 rule 5): its outside thing is shown once, under its
+		// D661 (private research, 2026-11-27 §3.3 rule 5): its outside thing is shown once, under its
 		// holder's row, so this row never stands on the board beside it.
 		if t.HeldUnder() != nil {
 			continue

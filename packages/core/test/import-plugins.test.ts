@@ -1,4 +1,4 @@
-// D668 (research/246 §3.2, §3.6, §3.10): an added plugin as a source in Settings › Import.
+// D668 (private research, 2026-11-28 §3.2, §3.6, §3.10): an added plugin as a source in Settings › Import.
 //
 // The reader is faked at the sandbox boundary: everything above it is real (the ledger, the
 // consent per read list, the host's stamp, the one import service). The first live run is in

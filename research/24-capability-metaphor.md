@@ -12,7 +12,7 @@ metaphor", a mapping table with false implications for each, a rubric, and a com
 - **I**: my inference or judgment.
 
 **What has to be legible.** These are the real things, taken from the product model, `research/21`,
-`research/22` and `research/23`:
+`(private research, 2026-11-08)` and `(private research, 2026-11-08)`:
 
 | # | Real concept | Structural truth a picture must not contradict |
 |---|---|---|
@@ -21,7 +21,7 @@ metaphor", a mapping table with false implications for each, a rubric, and a com
 | R3 | Devices (Mac, Linux box/VPS, later Android/iPhone) | Separate machines. They **dial out to home only** and never talk to each other. They can be asleep or offline |
 | R4 | Harness login (Claude Code, Codex, pi) on a device | A program installed per device, signed in to an account |
 | R5 | Subscription / quota | **Per account, not per device.** One Claude Max account signed in on two devices shares one quota. Quota refills on its own by time window; the user tends nothing |
-| R6 | Capabilities on a device | Browser use; computer use, either on the host screen via cua-driver or in an isolated VM via Lume/cua (`research/23`); later phone use, which needs a tethered phone and a host (adb, or Mac + Xcode, `research/22`) and calls, which are a cloud service rather than a device |
+| R6 | Capabilities on a device | Browser use; computer use, either on the host screen via cua-driver or in an isolated VM via Lume/cua (`private research, 2026-11-08`); later phone use, which needs a tethered phone and a host (adb, or Mac + Xcode, `private research, 2026-11-08`) and calls, which are a cloud service rather than a device |
 | R7 | Memory (Nowledge Mem) | Belongs to the persona's identity, not to a device |
 | R8 | Remote access (Ducter Edge relay, or a custom domain) | A way **for you to reach** the partner. A paired phone here is a remote control, not a worker |
 | R9 | Tasks | Flow from the partner to one device. States: working, waiting (with a reason), needs you, done, didn't work. Mostly independent and parallel, not in sync |
@@ -250,7 +250,7 @@ vector rendering. The test results it cites are in §4.
   - At 8 it auto-arranges in an arc (home front-centre). Zooming out collapses it into L1
     cards, so L1 and L2 are one system at two zoom levels.
   - Phone use = a real phone lying on the table, **tethered by a cable to its host Mac**
-    (true per `research/22`).
+    (true per `private research, 2026-11-08`).
   - Calls = a "phone line" block beside the plan blocks, because calls are a cloud service,
     not a device.
 - **States:**

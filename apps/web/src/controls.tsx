@@ -1394,7 +1394,7 @@ export function AskText({ text }: { text: string }) {
 }
 
 /**
- * D662 (research/245 §3.5): one row of the dense table (列表 / List). A shared control so the
+ * D662 (private research, 2026-11-27 §3.5): one row of the dense table (列表 / List). A shared control so the
  * list view draws no row of its own: 32 pt, the keys' row outlined, a picked row's own tint, the
  * whole row one click that opens it (⌘-click and Shift-click pick: the caller says through onPick).
  * It holds cells, not a title: the columns and their order belong to the list (the shared table
@@ -1457,7 +1457,7 @@ export function TableRow(p: { at: boolean; selected: boolean; label: string; row
 }
 
 /**
- * D662 (research/245 §3.5): the bar a selection raises at the list's foot. Its count, exactly
+ * D662 (private research, 2026-11-27 §3.5): the bar a selection raises at the list's foot. Its count, exactly
  * the actions that fit the selection, its one ask in place, and 取消选择 / Clear; the whole bar is
  * the shared control, so every client's many-at-once reads the same.
  */
@@ -1489,7 +1489,7 @@ export function SelectionBar(p: { label: string; children: ComponentChildren; on
   );
 }
 
-/** D662 (research/245 §3.5): the keys said once at a list's foot (D457's drawn caps): each pair
+/** D662 (private research, 2026-11-27 §3.5): the keys said once at a list's foot (D457's drawn caps): each pair
  *  a cap and what it does, in the small muted type. The Mac's `keyCaps`. */
 export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   return (

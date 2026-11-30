@@ -4,7 +4,7 @@ Date: 2026-11-16. Question (the author, after D218's card on their server home t
 their phone into it and run `brew install android-platform-tools`): "我的手机不可能插在我的 vps 上，这个
 设计不合理 … 充分研究推演验证之后再重新设计".
 Follows [research/63](63-own-number-calls.md) (the D218 build: adb, the cable, the voice engine),
-[research/60](60-phone-calls-china.md) (calls to +86 and the law), [research/22](22-phone-and-call.md),
+[research/60](60-phone-calls-china.md) (calls to +86 and the law), (private research, 2026-11-08),
 [research/74](74-own-phone-use.md) (the accessibility service that became 用这台手机, D238).
 
 Method. Read AOSP `main` (Telecom, the framework manifest, PermissionController's `roles.xml`,

@@ -1,4 +1,4 @@
-// D668/D670 (research/246 §3.6, §3.10, §3.11): plugin sources on the web.
+// D668/D670 (private research, 2026-11-28 §3.6, §3.10, §3.11): plugin sources on the web.
 //
 // An installed reader says 你加的 / Added by you (unless it came from Ducter's official repository),
 // its repository and who made it as their own elements, and 没有人替你检查过 / Nobody has checked

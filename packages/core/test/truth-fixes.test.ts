@@ -1,4 +1,4 @@
-// D645 (research/245 §3.7, phase 1): tasks tell the truth. B1 a GitHub fact is read where gh
+// D645 (private research, 2026-11-27 §3.7, phase 1): tasks tell the truth. B1 a GitHub fact is read where gh
 // is (the home), never on the task's computer; B6 a helper's held task never mints a second Keep,
 // and hel's old kp_9c76608d03 ends at the first start with one line; B7 one hand-off record per
 // repo#n, existing pairs merged on read. B2, B3 and B5 live in task-sources/index.ts (dsh-truthful),

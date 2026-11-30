@@ -72,7 +72,7 @@ const (
 	OriginWaiter   Origin = "waiter"
 	OriginSchedule Origin = "schedule"
 	OriginPeer     Origin = "peer"   // another agent, via Nowledge Bridge
-	OriginImport   Origin = "import" // read from another app and copied in (research/246)
+	OriginImport   Origin = "import" // read from another app and copied in private research (2026-11-28)
 )
 
 type EvidenceRef struct {
@@ -560,7 +560,7 @@ type TaskState struct {
 	Reason    string    `json:"reason,omitempty"`
 	// Cant (D395): why it couldn't start where it was to work.
 	Cant *CantStart `json:"cant,omitempty"`
-	// WaitsFor (D645, research/245 §3.7, B4): the question the person owes it.
+	// WaitsFor (D645, private research, 2026-11-27 §3.7, B4): the question the person owes it.
 	WaitsFor string `json:"waitsFor,omitempty"`
 }
 
@@ -762,7 +762,7 @@ type Routine struct {
 	By      string `json:"by,omitempty"`
 	Place   *Place `json:"place,omitempty"`
 	Project string `json:"project,omitempty"`
-	// D654 (research/245 §3.2): the project identity stamped when it was made.
+	// D654 (private research, 2026-11-27 §3.2): the project identity stamped when it was made.
 	ProjectKey  string `json:"projectKey,omitempty"`
 	ProjectName string `json:"projectName,omitempty"`
 	// D245: kept from running by an account error; it tries again by itself.
@@ -1204,7 +1204,7 @@ type TaskCard struct {
 	Persona string `json:"persona"`
 	Title   string `json:"title"`
 	Project string `json:"project"`
-	// D654 (research/245 §3.2): the project's identity and name, derived once in core. The
+	// D654 (private research, 2026-11-27 §3.2): the project's identity and name, derived once in core. The
 	// Mac reads these; it never derives a project from a folder name again.
 	ProjectKey        string    `json:"projectKey,omitempty"`
 	ProjectName       string    `json:"projectName,omitempty"`
@@ -1257,10 +1257,10 @@ type TaskCard struct {
 	// TurnAt (D498, D210): while it works, when this turn began, so a card
 	// says how long this turn has run, never since the task was opened.
 	TurnAt string `json:"turnAt,omitempty"`
-	// WaitsFor (D645, research/245 §3.7, B4): the question it waits on
+	// WaitsFor (D645, private research, 2026-11-27 §3.7, B4): the question it waits on
 	// when the person owes it an answer.
 	WaitsFor string `json:"waitsFor,omitempty"`
-	// GitHubBlind (D645, research/245 §3.7, B1): no computer could read
+	// GitHubBlind (D645, private research, 2026-11-27 §3.7, B1): no computer could read
 	// GitHub for it (no gh, signed out), since when, and where it should read.
 	GitHubBlind *GitHubBlind `json:"githubBlind,omitempty"`
 	// Rounds (D498, D427): a task in rounds Ducter keeps; On hand stands it
@@ -1279,7 +1279,7 @@ type TaskCard struct {
 	// Background (D521): the work its agent runs beside its turn, every one
 	// still running and the newest finished, folded from its Log by core.
 	Background *TaskBackground `json:"background,omitempty"`
-	// Truth (D661, research/245 §3.3): the one state core derived
+	// Truth (D661, private research, 2026-11-27 §3.3): the one state core derived
 	// for it, from facts. Every surface reads it, never a state of its own.
 	Truth *TaskTruth `json:"truth,omitempty"`
 	// Gist (D661 §3.3 rule 4): the person-language line of its latest
@@ -1294,7 +1294,7 @@ type TaskCard struct {
 }
 
 // TruthState is the six words of the board's one state (D661,
-// research/245 §3.3): working, needs_you, waiting, stopped, done, failed.
+// (private research, 2026-11-27 §3.3): working, needs_you, waiting, stopped, done, failed.
 // Ended is not a board word: a task the person put down or one a successor
 // replaced has ended, and core leaves it out of all six lists (issue #293).
 type TruthState string
@@ -1371,7 +1371,7 @@ type TruthItem struct {
 	DoneToday    bool        `json:"doneToday,omitempty"`
 }
 
-// OnHandTruth is the board's one computed state (D661, research/245 §3.3).
+// OnHandTruth is the board's one computed state (D661, private research, 2026-11-27 §3.3).
 type OnHandTruth struct {
 	NeedsYou []TruthItem `json:"needsYou"`
 	Working  []TruthItem `json:"working"`
@@ -1383,7 +1383,7 @@ type OnHandTruth struct {
 	At       string      `json:"at"`
 }
 
-// GitHubBlind (D645, research/245 §3.7, B1) is a task whose GitHub
+// GitHubBlind (D645, private research, 2026-11-27 §3.7, B1) is a task whose GitHub
 // reads no computer could run: since when, and the computer that can't and
 // the home it could be read on.
 type GitHubBlind struct {
@@ -1504,7 +1504,7 @@ type OnHand struct {
 	Missed []Waiter `json:"missed,omitempty"`
 	// Projects (D186) the user added by hand, shown before any task.
 	Projects []ProjectView `json:"projects,omitempty"`
-	// ProjectList (D654, research/245 §3.2): every project lens with the person's names,
+	// ProjectList (D654, private research, 2026-11-27 §3.2): every project lens with the person's names,
 	// merges, hidden, pinned and order.
 	ProjectList []ProjectLens `json:"projectList,omitempty"`
 	// Calls (D193): live, waiting for Go, or ended today; newest first.
@@ -1527,7 +1527,7 @@ type OnHand struct {
 	// Keeps (D511): 看守中 / Looking after, each Keep on or paused its own
 	// sheet. Present: it takes the place of Helpers and the cards' Rounds.
 	Keeps []KeepSheet `json:"keeps,omitempty"`
-	// Truth (D661, research/245 §3.3): the one computed state every
+	// Truth (D661, private research, 2026-11-27 §3.3): the one computed state every
 	// surface reads.
 	Truth *OnHandTruth `json:"truth,omitempty"`
 	// Views (D662): the person's saved views, kept on the home.
@@ -3527,7 +3527,7 @@ type ClientFrame struct {
 	Stop       bool           `json:"stop,omitempty"`    // update_all
 	Dismiss    bool           `json:"dismiss,omitempty"` // update_all
 	Version    string         `json:"version,omitempty"` // notes_seen
-	// D654 (research/245 §3.2): the project row's ⋯.
+	// D654 (private research, 2026-11-27 §3.2): the project row's ⋯.
 	Change *ProjectChange `json:"change,omitempty"`
 }
 
@@ -4337,7 +4337,7 @@ type ProjectView struct {
 	Key    string `json:"key,omitempty"` // D654: the project identity
 }
 
-// ProjectLens (D654, research/245 §3.2) is one row of the project column: its identity, the
+// ProjectLens (D654, private research, 2026-11-27 §3.2) is one row of the project column: its identity, the
 // name the person sees, where it lives, and how they set it.
 type ProjectLens struct {
 	Key     string   `json:"key"`
@@ -4352,7 +4352,7 @@ type ProjectLens struct {
 	Aliases []string `json:"aliases,omitempty"`
 }
 
-// ProjectChange (D654, research/245 §3.2) is one change from the project row's ⋯.
+// ProjectChange (D654, private research, 2026-11-27 §3.2) is one change from the project row's ⋯.
 type ProjectChange struct {
 	Act    string   `json:"act"`
 	Key    string   `json:"key,omitempty"`

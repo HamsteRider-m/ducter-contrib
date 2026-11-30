@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the one installed ledger. Every installed plugin — an
+// (private research, 2026-11-28) phase 1 (D673): the one installed ledger. Every installed plugin — an
 // importer (D668/D670) or a theme — lives in one `plugins.json`, keyed by id. The old importer
 // ledger (`import-plugins.json`) is read once and copied in, and left untouched so a downgrade
 // still finds its readers.

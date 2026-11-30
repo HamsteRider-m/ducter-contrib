@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): Settings › 外观和声音 / Look and sound's themes.
+// (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound's themes.
 // The same frames as packages/protocol/src/themes.ts: the installed themes (one token file each),
 // the active theme, and the answers to a set, consent or remove.
 package protocol

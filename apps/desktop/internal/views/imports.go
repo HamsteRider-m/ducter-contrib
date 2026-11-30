@@ -14,7 +14,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// 设置 › 导入 / Import (D655, research/246 §3.10, §3.11): what the person did in other apps,
+// 设置 › 导入 / Import (D655, private research, 2026-11-28 §3.10, §3.11): what the person did in other apps,
 // brought into 做过的事 / Past tasks, read only. One source per row: its picture and name, its state
 // ({n} 段对话 / 带进来的 {day} / 有新的 {k} 段), 带进来 or 再带一次, and a ⋯ menu with 看看它读什么 and
 // 删掉这个来源. The consent card says every fact literally, once. A source that can't be read says

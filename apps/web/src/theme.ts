@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the web client applies a theme as pure token data. The active
+// (private research, 2026-11-28) phase 1 (D673): the web client applies a theme as pure token data. The active
 // theme's colours are injected as CSS variables over Pebble's own `app.css`, in the same
 // selector structure (light, system dark, forced dark), so switching the paper (D302) and the
 // theme (换回 Pebble / Back to Pebble) both "just work". A theme covers every surface token — the

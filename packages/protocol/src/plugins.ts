@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the `ducter-plugin/2` manifest — one manifest for every kind,
+// (private research, 2026-11-28) phase 1 (D673): the `ducter-plugin/2` manifest — one manifest for every kind,
 // a closed permission vocabulary the host turns into literal consent lines. v1 (`ducter-plugin/1`,
 // D668/D670's importer) is still read forever; a v2 manifest has one `kind` and only that kind's
 // object. Phase 1 reads `importer` and `theme`; `ui`, `connector` and `source` are reserved and

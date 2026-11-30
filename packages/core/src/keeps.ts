@@ -557,7 +557,7 @@ export function createKeeps(o: {
   });
 
   /**
-   * D645 (research/245 §3.7, B6): who already holds this task, if anyone. A helper's item is
+   * D645 (private research, 2026-11-27 §3.7, B6): who already holds this task, if anyone. A helper's item is
    * held by that helper's Keep; a task of another loop's or routine's Keep is held by it. The task
    * never mints a Keep of its own then: its rounds belong to the holder.
    */
@@ -579,7 +579,7 @@ export function createKeeps(o: {
   const sources = (): { from: KeepFrom; made: KeepBody["made"]; shape: (kept?: KeepBody) => Shape | undefined }[] => {
     const out: { from: KeepFrom; made: KeepBody["made"]; shape: (kept?: KeepBody) => Shape | undefined }[] = [];
     for (const b of o.loops.ever()) {
-      // D645 (research/245 §3.7, B6): one holder per piece of work. A loop on a task a helper
+      // D645 (private research, 2026-11-27 §3.7, B6): one holder per piece of work. A loop on a task a helper
       // (or another Keep) already holds is the holder's round, never a second Keep.
       const own = byFrom.get(keyOf({ kind: "loop", taskId: b.taskId }));
       if (holderOf(b.taskId, own)) continue;
@@ -594,7 +594,7 @@ export function createKeeps(o: {
   };
 
   /**
-   * D645 (research/245 §3.7, B6): a loop Keep made before this rule (hel's kp_9c76608d03) is
+   * D645 (private research, 2026-11-27 §3.7, B6): a loop Keep made before this rule (hel's kp_9c76608d03) is
    * ended at the first start, once, with one line on its task; sync skips it from then on.
    */
   const retireHeldLoops = (now: number) => {

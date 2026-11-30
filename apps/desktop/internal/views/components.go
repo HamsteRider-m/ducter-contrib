@@ -1618,7 +1618,7 @@ func (a *App) dateLeaf(c *ui.Context, month, day, weekday string, color ui.Color
 // a title and its last step beside each other, still dense enough for forty tasks).
 const tableRowH = 40
 
-// tableRow is one row of the dense table (D662, research/245 §3.5; D702: 40
+// tableRow is one row of the dense table (D662, private research, 2026-11-27 §3.5; D702: 40
 // tall, the cells side by side, the keys' row outlined in the accent, a
 // picked row in its own tint, the one row hover (D529) otherwise. The
 // whole row is one press; it reports the press and the modifiers held, so

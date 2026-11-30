@@ -23,7 +23,7 @@ interface H {
   report: [string, string];
   state?: "done" | "failed";
   pr?: string;
-  /** D651 (research/246): read from another app, read only (no report). */
+  /** D651 (private research, 2026-11-28): read from another app, read only (no report). */
   imported?: { app: string; threadId: string };
 }
 
@@ -69,7 +69,7 @@ export function seedHistory(core: EvalCore, back: { ms: number }, zh: boolean, o
     const place: Place = h.repo ? { kind: "repo", device: h.device ?? "local", repoPath: h.repo, worktree: `/home/fake/.ducter/worktrees/${h.key}`, branch: h.branch, baseBranch: "main" } : { kind: "browser", device: "local", profile: "default" };
     const steps = h.steps ?? [[h.title[0], h.title[1]]];
     if (h.imported) {
-      // D651 (research/246): a thread brought in from another app, read only: no report, its
+      // D651 (private research, 2026-11-28): a thread brought in from another app, read only: no report, its
       // own day, one task per thread, and a closing state at done.
       const at = new Date(Date.now() - back.ms).toISOString();
       core.log.append({ stream, origin: "import", kind: "task_open", body: { taskId, title: L(h.title), project: "", place: { kind: "none" }, harness: "codex", brief: "", imported: { app: h.imported.app, threadId: h.imported.threadId, runId: "run_eval", createdAt: at, at, agent: "codex" } } satisfies Bodies["task_open"] });

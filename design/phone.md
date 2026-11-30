@@ -4,7 +4,7 @@
 **Status: settled and built (2026-11-11); the author's first real calls the same day changed the
 hours and the outcomes (D208).** The author: "第一性原理 做决定", D189's defaults taken; what changed
 on reflection is in D193, what the first real test changed in D208. Evidence:
-`research/53-phone-calls-tuwa.md` (§8: Tuwa's real tool list, read with the author's account).
+`(private research, 2026-11-11)` (§8: Tuwa's real tool list, read with the author's account).
 Words: the glossary in `product-model.md` §1 ("a phone call").
 
 Ducter places phone calls for the owner to get things done (through Tuwa, or from the owner's own phone and number, §10): book a table, ask a clinic for a slot,
@@ -83,7 +83,7 @@ be said, what stays private, the voice, the cost, when, and the line always says
 
 ## 3a. A number no line calls: the call sheet (D215)
 
-*Who:* anyone asking for a call to a country Tuwa doesn't reach (research/53 §8: 20 countries;
+*Who:* anyone asking for a call to a country Tuwa doesn't reach (private research, 2026-11-11) §8: 20 countries;
 mainland China is one of the others, research/60). *Before:* a dead end. *After:* a ready script,
 one tap to dial, and the outcome kept like any call. Ducter dials nothing.
 

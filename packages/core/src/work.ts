@@ -59,7 +59,7 @@ export interface WorkOptions {
   log: LogStore;
   tasks: CoreRegistry;
   mcp: CoreMcpHub;
-  /** D645 (research/245 §3.7, B1): the home's data folder, for the GitHub-blind facts kept across a restart. */
+  /** D645 (private research, 2026-11-27 §3.7, B1): the home's data folder, for the GitHub-blind facts kept across a restart. */
   dataDir?: string;
   runner: () => Runner | undefined;
   workers?: () => WorkerLinks | undefined;
@@ -90,7 +90,7 @@ export interface WorkOptions {
 const expand = (p: string) => (p.startsWith("~/") ? homedir() + p.slice(1) : p === "~" ? homedir() : p);
 
 /**
- * D645 (research/245 §3.7, B1): whether a look reads a fact about a GitHub repository (a PR's
+ * D645 (private research, 2026-11-27 §3.7, B1): whether a look reads a fact about a GitHub repository (a PR's
  * or an issue's state, a PR's checks), so it can run where a signed-in gh exists rather than on the
  * task's computer. The brief's set exactly: `gh api` (a GET) and `gh pr view|checks`, about a
  * github.com repo, named by `repos/owner/repo` or `--repo owner/repo`. Every other look stays where
@@ -222,7 +222,7 @@ export function clockCheck(check: CheckSpec): boolean {
 export function createWork(o: WorkOptions): Work {
   const { log, tasks, mcp } = o;
 
-  // ---------- D645 (research/245 §3.7, B1): GitHub facts are read where gh is ----------
+  // ---------- D645 (private research, 2026-11-27 §3.7, B1): GitHub facts are read where gh is ----------
   // A PR's or an issue's true state is a fact about github.com, not about the computer a task ran
   // on. A look that reads one runs on the home when the home has a signed-in gh, else on the first
   // online device that has one, else on the task's device (where it fails as it did before, and the
@@ -867,7 +867,7 @@ export function createWork(o: WorkOptions): Work {
       const views = new Map(waiters.views().map((v) => [v.waiterId, v]));
       return {
         ...on,
-        // D645 (research/245 §3.7, B1): a task whose GitHub reads no computer can run says so
+        // D645 (private research, 2026-11-27 §3.7, B1): a task whose GitHub reads no computer can run says so
         // on its card; the row words it after its quiet.
         tasks: blind.size ? on.tasks.map((c) => (blind.has(c.taskId) ? { ...c, githubBlind: blind.get(c.taskId)! } : c)) : on.tasks,
         // A routine's own watch is shown on its routine card, not as a wait.

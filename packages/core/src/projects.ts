@@ -6,7 +6,7 @@
 // show them and the New task card can offer them. Kept in <dataDir>/projects.json (user data like
 // settings, not an event); removing one never touches its tasks.
 //
-// D654 (research/245 §3.2): the file now also keeps what the person did to a project they
+// D654 (private research, 2026-11-27 §3.2): the file now also keeps what the person did to a project they
 // inferred from a repository: its rename, the keys merged into another (an alias), whether it is
 // hidden or pinned, and the drag order. The identity itself (the normalized origin, or a folder's
 // computer and path) is derived in core; these are only the person's words about it.

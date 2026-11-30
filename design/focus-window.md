@@ -1,7 +1,7 @@
 # Focus Windows: Handoff, Report, Checkpoint, Body
 
 > Design note for principles 9, 11–14 · States: `focus-window-states.md` · Evidence:
-> `research/06`, `07`, `02`.
+> `research/07`; (private research, 2026-11-08) on delegation and handoff.
 
 ## Brief: the push (principle 11)
 

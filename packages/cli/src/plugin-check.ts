@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): `ducter plugin check <dir> [--json]` for a theme plugin. The
+// (private research, 2026-11-28) phase 1 (D673): `ducter plugin check <dir> [--json]` for a theme plugin. The
 // check is the host's own gate — the same manifest and token validation an install runs — plus the
 // contrast floors on both papers. A missing token falls back to Pebble's value (the person's
 // brief); a pair under its floor is a failure, not a warning. Exit 0 all pass, 1 a failure, 2 a

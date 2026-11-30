@@ -6,8 +6,7 @@
 > (the author: "按建议", all eight defaults of §15); **built 2026-11-10** in §14's order, steps
 > 1–9 (§1.1), with fakes and recorded triage; the live trial (step 10) and a live triage run are
 > owed. D165 supersedes the proposals D97–D101 that Draft 3 carried (moved to the
-> decisions log's Superseded section). Evidence: `research/35` (dots, Muse, the Grok bot,
-> Google access, open-connector, the mailbox metaphor test), `research/46` (Gmail's nudges,
+> decisions log's Superseded section). Evidence: private research (2026-11-09) on proactive help and connectors; `research/46` (Gmail's nudges,
 > Microsoft's Briefing email, Apple's interruption levels). Builds on principles 6, 7, 15–18,
 > D43, D61, D104, D114 (routines), D59 (quiet hours), D159 (push), D161 (the character sheet).
 > Prototype: `design/prototypes/accounts.html` (open from the repo; shots in `.shots/accounts/`,
@@ -154,7 +153,7 @@ Since 11-17 the Log has no other connector failing this way: Slack's `list_menti
 times on 11-12 and the next action read (the missing-action memory); Google Calendar's
 `list_calendars` and the "write outside the Go path" denials of 11-10 to 11-12 were fixed then.
 
-### 1.3 The day dots spoke four times (D243, 2026-11-13, research/81)
+### 1.3 The day dots spoke four times (D243, 2026-11-13, private research, 2026-11-13)
 
 dots told the author about a billing change, Saturday's flight (asked), a correction to a
 shutdown it had mentioned, and production database maintenance before the flight; Ducter said
@@ -166,7 +165,7 @@ answer (no access to what the pipeline knew). The fix is D243: notices reach tri
 more kinds (§4), "now" in its own room and ripening by time (§5), the person's zone, and `noticed`
 for the partner. Replayed day: 1/7 → 7/7 said in time, no false alarms.
 
-### 1.4 Another app's morning, and Ducter's week (D388, 2026-11-19, research/154)
+### 1.4 Another app's morning, and Ducter's week (D388, 2026-11-19, private research, 2026-11-19)
 
 The author showed another personal AI's messages of 2026-11-19: a weekly report that put his AGI Bar
 talk on Friday against the calendar's Saturday hold, said before he booked trains, with the time
@@ -214,7 +213,7 @@ bar, the fourth is new). **An offer** needs only (4), (3), and to be plausibly n
 3. **There is something to do or decide**, or it **joins two things** they couldn't easily join
    (the aha class).
 4. **It can show how it knows.** Every find carries 怎么知道的 / How I know: the mails, events or
-   threads, with dates. A find it can't ground is not said (Apple's summary lesson, research/35).
+   threads, with dates. A find it can't ground is not said (Apple's summary lesson, private research, 2026-11-09).
 
 **What it may do on its own:** read; extract typed facts; keep a small ledger of them; prepare
 (a draft kept inside Ducter, a looked-up page, a summary); decide whether to speak.
@@ -475,7 +474,7 @@ mirrored in Settings › 通知 (什么时候找你):
 `keep_note` (不再需要 to the morning note, §8). Only `keep_note` is ever offered back.
 
 Why the default is not a cap of 3 any more (D453, research/197): false alarms are the main failure
-*for interruptions* (ProactiveBench, KnowU-Bench, research/35); for a quiet line that needs nothing the
+*for interruptions* (ProactiveBench, KnowU-Bench, private research, 2026-11-09); for a quiet line that needs nothing the
 cost is a glance. On hel the cap never bit (the most on a morning was 5, on 有用就说); what bit was every
 find being a needs-you card (13 of 17 cleared by hand) and the Holds raising the bar. 3 in full still fits
 one phone screen; the rest fold.
@@ -711,7 +710,7 @@ signed in) or the add form, then the same three steps.
 
 D161's language, for where accounts come from. One card per source: **oo**, **OOMOL** (Hosted),
 an **OpenConnector** of your own, or **another MCP server**. Nothing new to learn: the
-mailbox (research/35 §5's unlabeled winner, 5/5), app tiles, chips and the in-place detail are
+mailbox (private research, 2026-11-09 §5's unlabeled winner, 5/5), app tiles, chips and the in-place detail are
 existing parts; the app tile is literal (an app's rounded square), not a metaphor.
 
 1. **Who:** the source's clay mailbox at 120 (phone 104) on the sunken oval, its colour saying
@@ -778,7 +777,7 @@ the desktop's own renderer, phone from a scratch core with a fake oo).
   one row and keeping each find to two short sentences (first draft overflowed by a third of a
   screen); the build must hold that budget (zh ≤ ~60 characters a find).
 - **赏心悦目:** the mailbox hero gives each source a character, and the four colours read as
-  four places at a glance; the app tiles read as apps, unlike research/35's round tokens (read
+  four places at a glance; the app tiles read as apps, unlike the round tokens in private research (2026-11-09) (read
   as letters). The drawn mailbox and glyphs are stand-ins; real clay art and marks are owed
   (`todo.md`). The English connection line wraps on the phone ("…OOMOL's servers"); the build
   needs a shorter en form.
@@ -1013,7 +1012,7 @@ broker speaks only MCP.
 
 ### 18.4 The oo CLI: the default way in (D122, built)
 
-The author uses OOMOL's `oo` CLI daily (research/35 §4b). With oo signed in, connecting accounts
+The author uses OOMOL's `oo` CLI daily (private research, 2026-11-09 §4b). With oo signed in, connecting accounts
 is one tap, through oo's own sign-in and its permissions (D122, superseding D96's "never the
 OOMOL account key"). `packages/core/src/oo-link.ts`.
 
@@ -1064,7 +1063,7 @@ OOMOL account key"). `packages/core/src/oo-link.ts`.
 
 ### 18.5 Watching (partly built: event waits on a self-hosted OpenConnector only; never run against a live one)
 
-OpenConnector's Provider Triggers HTTP API carries the watchers (research/35 §4):
+OpenConnector's Provider Triggers HTTP API carries the watchers (private research, 2026-11-09 §4):
 - `POST <base>/v1/providers/<service>/triggers/<triggerId>/execute` with
   `{operation: "read", config, checkpoint}`.
   - The first read takes `checkpoint: null`. Later reads pass back the returned checkpoint
@@ -1089,7 +1088,7 @@ OpenConnector's Provider Triggers HTTP API carries the watchers (research/35 §4
 
 - **Zero-setup fallback** [I]. For services with no API, or for a person who won't make a
   Google client, a task can sign in by takeover in the Ducter browser (D48) and read there.
-- It is slower, costs more tokens and breaks more often (CAPTCHAs on VPS IPs, research/23).
+- It is slower, costs more tokens and breaks more often (CAPTCHAs on VPS IPs, private research, 2026-11-08).
   So it is offered per task ("look in my school's parent portal"), not as a watcher.
 - A watcher over a browser profile is a v2 question.
 
@@ -1148,7 +1147,7 @@ D658 (the calendar's zone).
 |---|---|---|
 | **The accounts in oo** (D122; the default when oo is signed in) | Nothing: they already connected Gmail and the rest in oo. One tap on **用这些账号 / Use these accounts** | OOMOL's servers, and the AI account |
 | **OOMOL Hosted** (default in the form) | Sign in at OOMOL, connect Gmail, Discord and the rest at `console.oomol.com/app-connections` (OOMOL's verified Google apps), make a key at `console.oomol.com/api-key`, paste it (no address to type; D158) | OOMOL's servers, and the AI account |
-| **Self-hosted OpenConnector** | Run OpenConnector (Docker or its single binary), register their own Google OAuth client in its console (research/35 §2: publish it *In production, unverified*, never Testing, which drops grants every 7 days), connect, make a token for Ducter on `/access`, paste address and token. Or tap the oo one-tap | Their own machine, and the AI account |
+| **Self-hosted OpenConnector** | Run OpenConnector (Docker or its single binary), register their own Google OAuth client in its console (private research, 2026-11-09) §2: publish it *In production, unverified*, never Testing, which drops grants every 7 days), connect, make a token for Ducter on `/access`, paste address and token. Or tap the oo one-tap | Their own machine, and the AI account |
 | **Another MCP server** | Paste its address (and token) | Whatever that server does |
 
 The honest line on the form says this, per choice: "OOMOL 托管：…你的邮件和登录凭据会经过 OOMOL
@@ -1207,7 +1206,7 @@ Scores 1–5: **U** usefulness, **R** restraint (low noise risk), **T** trust (l
 wrong), **F** feasibility in v1.x.
 
 The two lead scenarios are the author's own dots moments (first-hand report, 2026-11-09;
-research/35 §1.1). Both are aha for the same two reasons:
+(private research, 2026-11-09 §1.1). Both are aha for the same two reasons:
 - **Missing it costs a lot**: a lost domain, or a night with no room in another country.
 - **It is a join the person can't easily make themselves.** The renewal notice and the payment
   status live in different mails (or on the registrar's site). The flight and the hotel live

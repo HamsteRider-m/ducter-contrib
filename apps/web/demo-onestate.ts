@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): the 15:18 board's shape as a demo core, for the shots and a live
+// D661 (private research, 2026-11-27 §3.3): the 15:18 board's shape as a demo core, for the shots and a live
 // look. Four cards: one told to wait for the person while its attention still says working (the
 // hel bug), one in a real turn held by a loop Keep, one waiting on #11230's CI, and the review
 // routine Ducter paused for the month's budget. One PR, #11230, has two holders: the Keep item and

@@ -89,7 +89,7 @@ export interface WsData {
   imessageOn?: string;
   /** D293: how this socket reached the home (core reads it off the upgrade request). */
   via?: import("@ducter/protocol").DeviceVia & { url?: string };
-  /** D651 (research/246): an import's stream while its chunks arrive. */
+  /** D651 (private research, 2026-11-28): an import's stream while its chunks arrive. */
   importBuf?: string;
 }
 
@@ -121,11 +121,11 @@ export interface WsDeps {
   runner: () => Runner | undefined;
   /** Your devices and abilities (devices.ts); absent in tests that don't need it. */
   devices?: () => DevicesView | undefined;
-  /** D651 (research/246): `ducter import`'s reader stream, appended by core's import service. */
+  /** D651 (private research, 2026-11-28): `ducter import`'s reader stream, appended by core's import service. */
   imports?: (data: string) => Promise<import("@ducter/protocol").ImportAnswer>;
-  /** D655 (research/246): Settings › 导入 / Import's one source, the offer and removal. */
+  /** D655 (private research, 2026-11-28): Settings › 导入 / Import's one source, the offer and removal. */
   importSources?: () => import("./imports/sources.ts").ImportSources | undefined;
-  /** D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
+  /** D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
@@ -567,7 +567,7 @@ export function createWsHandler(deps: WsDeps) {
   };
   // D276: 聊天软件 / Chat apps: every subscriber gets a fresh frame on every change.
   const offChannels = deps.channels?.onChange(channelsChanged);
-  // D655 (research/246): Settings › 导入 / Import: subscribed on its first frame.
+  // D655 (private research, 2026-11-28): Settings › 导入 / Import: subscribed on its first frame.
   let offImports: (() => void) | undefined;
   const importsChanged = () => {
     const imp = deps.importSources?.();
@@ -580,7 +580,7 @@ export function createWsHandler(deps: WsDeps) {
     offImports = deps.importSources?.()?.onChange(importsChanged);
     if (offImports) for (const ws of sockets) if (ws.data.imports) send(ws, { t: "imports", ...deps.importSources!()!.view() });
   };
-  // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+  // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   let offThemes: (() => void) | undefined;
   const themesChanged = () => {
     const th = deps.themes?.();
@@ -1222,7 +1222,7 @@ export function createWsHandler(deps: WsDeps) {
       case "task_send": {
         const target = tasks.get(f.taskId);
         if (!target) throw new Error(`unknown task ${f.taskId}`);
-        // D651 (research/246): what another app had is read only; typing in it is a Continue.
+        // D651 (private research, 2026-11-28): what another app had is read only; typing in it is a Continue.
         if (target.imported) throw new Error(`This task was brought in from ${target.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();
         if (!r) throw new Error("runner is not available");
@@ -1288,7 +1288,7 @@ export function createWsHandler(deps: WsDeps) {
           send(ws, { t: "action_result", taskId: f.taskId, action: f.action, ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}), ...(ref ? { ref } : {}), ...(confirm ? { confirm } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
-        // D651 (research/246): a task brought in from another app is read only: no action on
+        // D651 (private research, 2026-11-28): a task brought in from another app is read only: no action on
         // it can make it work again (open it, or start a new task from it).
         if (card.imported) return result(false, `This task was brought in from ${card.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();
@@ -1807,21 +1807,21 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "project_change": {
-        // D654 (research/245 §3.2): the project row's ⋯, kept on the home so every device sees it.
+        // D654 (private research, 2026-11-27 §3.2): the project row's ⋯, kept on the home so every device sees it.
         const r = core.projectChange?.(f.change);
         if (!r) throw new Error("projects can't be changed here");
         if (!r.ok) throw new Error(r.error);
         return;
       }
       case "view_save": {
-        // D662 (research/245 §3.5): a view saved on the home (views.json), so every device has it.
+        // D662 (private research, 2026-11-27 §3.5): a view saved on the home (views.json), so every device has it.
         const r = core.viewSave?.(f.view, f.remove === true);
         if (!r) throw new Error("views can't be kept here");
         if (!r.ok) throw new Error(r.error);
         return send(ws, { t: "view_saved", views: r.views });
       }
       case "task_bulk": {
-        // D662 (research/245 §3.5): the selection's one gesture. Every task goes through its
+        // D662 (private research, 2026-11-27 §3.5): the selection's one gesture. Every task goes through its
         // own door in core; the batch is logged once and its undo lasts ten seconds.
         if (!core.bulk) throw new Error("Many at once isn't available here.");
         const r = await core.bulk({ op: f.op, taskIds: Array.isArray(f.taskIds) ? f.taskIds.filter((x): x is string => typeof x === "string") : [], ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(typeof f.harness === "string" && f.harness ? { harness: f.harness } : {}), ...(typeof f.model === "string" && f.model ? { model: f.model } : {}) });
@@ -2564,7 +2564,7 @@ export function createWsHandler(deps: WsDeps) {
           : { entries: [] };
         return send(ws, { t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}) });
       }
-      // D655 (research/246): Settings › 导入 / Import: the pane, the consent, 再带一次,
+      // D655 (private research, 2026-11-28): Settings › 导入 / Import: the pane, the consent, 再带一次,
       // 删掉这个来源 and Past tasks' one line.
       case "imports":
       case "import_consent":
@@ -2674,7 +2674,7 @@ export function createWsHandler(deps: WsDeps) {
         deps.pluginDev?.()?.stop("settings");
         return;
       }
-      // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+      // D673 (private research, 2026-11-28 phase 1): Settings › 外观和声音 / Look and sound's themes.
       case "themes":
       case "theme_set":
       case "theme_consent":
@@ -2730,7 +2730,7 @@ export function createWsHandler(deps: WsDeps) {
         return send(ws, { t: "theme_answer", id, op: "remove", ok: r.ok, active: th.activeId(), ...(r.error ? { error: r.error } : {}) });
       }
       case "import": {
-        // D651 (research/246): the reader's stream arrives in chunks and the home's own
+        // D651 (private research, 2026-11-28): the reader's stream arrives in chunks and the home's own
         // import service is the one that writes it, so every open client sees it at once.
         if (!deps.imports) throw new Error("import is not available");
         const id = typeof f.id === "string" ? f.id.slice(0, 64) : "";
@@ -2948,7 +2948,7 @@ export function createWsHandler(deps: WsDeps) {
         const result = (ok: boolean, message?: string) => send(ws, { t: "action_result", taskId: f.taskId, action: "continue", ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
-        // D651 (research/246): a task brought in from another app is read only: no client's
+        // D651 (private research, 2026-11-28): a task brought in from another app is read only: no client's
         // Continue (a keyboard's too) can make it work again.
         if (card.imported) return result(false, `This task was brought in from ${card.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();

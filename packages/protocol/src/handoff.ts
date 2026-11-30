@@ -181,7 +181,7 @@ export function handoffItem(a: { text?: string; refs?: readonly { uri?: string; 
 }
 
 /**
- * The one key per item: sender + receiver + the item's ref. D645 (research/245 §3.7, B7):
+ * The one key per item: sender + receiver + the item's ref. D645 (private research, 2026-11-27 §3.7, B7):
  * GitHub's numbers are shared by issues and pull requests, so `repo#n` is one item whichever door
  * called it an issue or a PR; the kind stays on the record (`item.kind`) but not in the key.
  */

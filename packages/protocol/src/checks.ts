@@ -18,7 +18,7 @@ export const CHECK_MAX_OUTPUT = 64 * 1024;
  * (a memory guard, not a judgment); past it, it says so: the look can't be evaluated.
  */
 export const CHECK_READ_MAX = 16 * 1024 * 1024;
-/** The floor on how often a check runs (research/20: 60 s); tests pass their own. */
+/** The floor on how often a check runs (private research, 2026-11-08): 60 s); tests pass their own. */
 export const MIN_EVERY_MS = 60_000;
 export const DEFAULT_EVERY_MS = 5 * 60_000;
 /** On errors a check backs off by doubling, up to this. */

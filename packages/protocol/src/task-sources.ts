@@ -33,7 +33,7 @@ export interface SourceItemRef {
   url?: string;
   /** github: a pull request rather than an issue. */
   pr?: boolean;
-  /** What the app said when this was bound (research/245 B2): an item already closed then never reads as "closed by someone". */
+  /** What the app said when this was bound (private research, 2026-11-27) B2): an item already closed then never reads as "closed by someone". */
   state?: "open" | "closed" | "gone";
   /** github: who closed it, when GitHub names them (a closed `source_seen` says by whom). */
   closedBy?: string;

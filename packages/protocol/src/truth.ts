@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): one state per task, derived in core from facts, read by every
+// D661 (private research, 2026-11-27 §3.3): one state per task, derived in core from facts, read by every
 // surface. A client never sets one of these: it draws what the snapshot says. `working` is a turn
 // running now (or a queued start); `needs_you` means the person owes it something and carries
 // `waitsFor` in one line; `waiting` is a named thing that comes back by itself (and says when it is
@@ -86,7 +86,7 @@ export interface TruthItem extends TaskTruth {
 }
 
 /**
- * The board's one computed state (D661, research/245 §3.3). The head's line, the counts, the
+ * The board's one computed state (D661, private research, 2026-11-27 §3.3). The head's line, the counts, the
  * sections, the Dock badge, the menu bar, the phone and the partner's facts read these lists; the
  * Mac and the web cannot disagree because neither derives a state itself.
  */
@@ -104,7 +104,7 @@ export interface OnHandTruth {
   at: string;
 }
 
-/** D661 (research/245 §3.3 rule 4): one cheap-model line for one report, in the person's language. */
+/** D661 (private research, 2026-11-27 §3.3 rule 4): one cheap-model line for one report, in the person's language. */
 export interface TaskGist {
   text: string;
   at: string;

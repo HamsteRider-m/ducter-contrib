@@ -289,7 +289,7 @@ const SAID = {
 };
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
-/** research/245 B3: a closed to-do's answer reaches the task it is about, in its language. */
+/** (private research, 2026-11-27) B3: a closed to-do's answer reaches the task it is about, in its language. */
 const CLOSED_ANSWER = {
   zh: {
     keep: "[Ducter] 那个人说，虽然待办在那边关掉了，还是接着做。",
@@ -304,7 +304,7 @@ const CLOSED_ANSWER = {
 } as const;
 const appName = (k: SourceKind) => (k === "github" ? "GitHub" : k === "obsidian" ? "Obsidian" : "Jira");
 
-/** research/245 B5: Ducter's note to a task is in the task's own language (the person's). */
+/** (private research, 2026-11-27) B5: Ducter's note to a task is in the task's own language (the person's). */
 const CHANGE = {
   zh: {
     whatGithub: "{app} {where}{label}「{title}」",
@@ -328,7 +328,7 @@ const CHANGE = {
   },
 } as const;
 
-/** What a task is told when its to-do changes in its app, in the task's own language (research/245 B5). */
+/** What a task is told when its to-do changes in its app, in the task's own language (private research, 2026-11-27) B5). */
 export function changeNote(change: "closed" | "reopened" | "edited" | "gone", item: SourceItemRef, was?: string, lang: "zh" | "en" = "en"): string {
   const w = CHANGE[lang];
   const what = fill(item.kind === "github" ? w.whatGithub : w.whatLine, { app: appName(item.kind), where: item.where ?? "", label: item.label, title: item.title });
@@ -614,7 +614,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
       } catch {
         continue; // can't read now: no news is not a change
       }
-      // research/245 B2: with no state recorded at bind, the first look only records where it
+      // (private research, 2026-11-27) B2: with no state recorded at bind, the first look only records where it
       // stands. A to-do already closed when it was bound never becomes a "just closed" event.
       const prev = last ?? (src.state ? { title: src.title, state: src.state } : undefined);
       const stateNow = it ? it.state : "gone";
@@ -765,7 +765,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
       if (pile.owns(r.decisionId) || handover?.owns(r.decisionId)) return;
       const card = srcCard(r.decisionId);
       if (!card?.src) return;
-      // D385: a reply to a plan goes to the plan's own task. research/245 B3: so does a reply
+      // D385: a reply to a plan goes to the plan's own task. (private research, 2026-11-27) B3: so does a reply
       // to a closed to-do's card (the task was told to wait, so its answer must reach it too);
       // other replies are the partner's.
       if (r.option === "reply" && card.src.kind !== "plan" && card.src.kind !== "closed") return;
@@ -844,7 +844,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
       return;
     }
     if (src.kind === "closed") {
-      // research/245 B3: every resolution releases the task that was told to wait: Go stops it,
+      // (private research, 2026-11-27) B3: every resolution releases the task that was told to wait: Go stops it,
       // Hold lets it carry on, and a reply is the person's own words sent into it.
       if (!src.taskId) return;
       if (r.option === "go") await d.stop?.(src.taskId).catch((err) => console.warn(`[task-sources] couldn't stop ${src.taskId}:`, (err as Error).message));
@@ -1041,7 +1041,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
     bind(taskId, item, by) {
       const bound = refOf(item);
       d.log.append({ stream: `task:${taskId}`, origin: by === "you" ? "user" : "partner", kind: "task_bound", body: { taskId, item: bound, by } });
-      // research/245 B2: record its state at bind. Unknown here: read it once now; until it comes
+      // (private research, 2026-11-27) B2: record its state at bind. Unknown here: read it once now; until it comes
       // back the first look only records, so an already-closed item never raises the closed path.
       if (bound.state) lastBound.set(taskId, { at: now(), title: item.title, state: bound.state });
       else {

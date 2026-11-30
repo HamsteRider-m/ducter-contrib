@@ -499,7 +499,7 @@ export async function defaultBranch(repoPath: string, run: GitRun = realGit): Pr
 }
 
 
-/** D654 (research/245 §3.2): the project a place belongs to, stamped on the task open. */
+/** D654 (private research, 2026-11-27 §3.2): the project a place belongs to, stamped on the task open. */
 async function projectOfPlace(d: NewTaskDeps, place: Place): Promise<{ key: string; name: string } | undefined> {
   if (place.kind !== "repo" && place.kind !== "folder") return undefined;
   // D654: a place that names the home is the home, and a worker's name is its id, so the key it

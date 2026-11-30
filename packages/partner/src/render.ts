@@ -1083,7 +1083,7 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   // A task dropped before its brief arrived (D120) never did anything: not worth a line.
   // D661: a PR shown under its holder's row is one task here too, never two.
   const cards = all.filter((c) => !c.heldUnder && !(c.attention === "dropped" && c.reason === "not started"));
-  // D651 (research/246): what another app had is never listed here (it is read only, and
+  // D651 (private research, 2026-11-28): what another app had is never listed here (it is read only, and
   // task_find is how it is reached); the count below says it is one task_find away.
   const earlier = cards.filter((c) => c.imported);
   const own = cards.filter((c) => !c.imported);
@@ -1125,7 +1125,7 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   if (closed.length) {
     out.push("Recently finished:");
     out.push(...closed.map(line));
-    // D391: everything older is one task_find away. D651 (research/246): imported threads are
+    // D391: everything older is one task_find away. D651 (private research, 2026-11-28): imported threads are
     // never listed, but they are counted here among them; the line stays where it was, so a history
     // with nothing imported says exactly what it said before.
     const older = earlier.length + (own.length - allOpen.length - closed.length);

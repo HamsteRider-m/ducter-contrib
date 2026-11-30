@@ -1,6 +1,6 @@
 package views
 
-// D661 (research/245 §3.3): On hand with the 15:18 board's shape (apps/web/demo-onestate.ts),
+// D661 (private research, 2026-11-27 §3.3): On hand with the 15:18 board's shape (apps/web/demo-onestate.ts),
 // at 1400 and 1000, zh and en, light and dark, before (the demo without truth) and after. A live
 // run only:
 //

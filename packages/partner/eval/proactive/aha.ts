@@ -1,4 +1,4 @@
-// D388 (research/154): the aha days, replayed through the whole proactive engine (fake clock, fake
+// D388 (private research, 2026-11-19): the aha days, replayed through the whole proactive engine (fake clock, fake
 // accounts, recorded triage, code's bar, a fake web look): what Ducter says by itself, when, and
 // what it never says. bun packages/partner/eval/proactive/aha.ts [three|urgent|useful] [--no-web] [--waiting]
 // Prints the timeline with each find's sources, then the score against AHA_SAY / AHA_NEVER and

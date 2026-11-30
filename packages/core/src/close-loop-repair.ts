@@ -76,7 +76,7 @@ export function createCloseLoopRepair(o: {
       let waitsFor: string | undefined;
       if ((idle || staleWait) && finished) to = "done";
       else if (idle) {
-        // D645 (research/245 §3.7, B4): the same rule every live turn end uses.
+        // D645 (private research, 2026-11-27 §3.7, B4): the same rule every live turn end uses.
         const end = turnEndAttention(c);
         if (end) (to = end.attention), (waitsFor = end.waitsFor);
         else to = restAttention(c, o.loops?.get(c.taskId)?.state === "ended" ? o.loops.get(c.taskId)!.before : undefined);

@@ -2103,7 +2103,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // (issue #5): any language, by name. A message with none of its own ("OK", a number, an
     // emoji, a command) keeps the conversation's, read from the Log, so a restart keeps it too.
     const lastUser = [...batch].reverse().find((e) => e.kind === "user_msg");
-    // D655 (research/246 §3.10): the person brought up Lody, and a source is here with
+    // D655 (private research, 2026-11-28 §3.10): the person brought up Lody, and a source is here with
     // nothing brought in yet. One line may offer it, never a push and never a card (D453).
     if (lastUser && !(lastUser.body as Bodies["user_msg"]).forwarded && /\blody\b/i.test((lastUser.body as Bodies["user_msg"]).text)) {
       core.importSources?.()?.mention();
@@ -2211,7 +2211,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       placement,
     );
     if (devices) deltas.push(devices);
-    // D654 (research/245 §3.2): the project rows by the names the person sees, so a
+    // D654 (private research, 2026-11-27 §3.2): the project rows by the names the person sees, so a
     // project_change names one exactly instead of guessing a folder.
     const projectLine = renderProjects(core.projectList?.() ?? []);
     if (projectLine) deltas.push(projectLine);
@@ -3310,7 +3310,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // failed again). Its place is checked first, as task_open's is; one that still doesn't hold is
       // never sent: the facts come back, with the verb that opens the work again somewhere it can.
       const stuck = core.tasks.get(args.taskId);
-      // D651 (research/246): what another app had is read only: never carried on.
+      // D651 (private research, 2026-11-28): what another app had is read only: never carried on.
       if (stuck?.imported) return { ok: false, error: `Not sent: task ${args.taskId} was brought in from ${stuck.imported.app} and is read only. Open it, or start a new task from it when the user asks for work now; say nothing that claims it went on.` };
       if (stuck?.cant && core.places && placeStuck(args.taskId)) {
         const pf = await core.places.preflight({ place: stuck.place, texts: [stuck.title], userTexts: turn?.userTexts ?? [], replaces: args.taskId });
@@ -3850,7 +3850,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       ...(it.steps ? { steps: it.steps } : {}),
       ...(it.hit ? { matched: `${it.hit.field}: ${it.hit.text}` } : {}),
       ...(it.from ? { from: `${it.from.step ? `redoes step ${it.from.step} of` : "carries on from"} "${it.from.title}"` } : {}),
-      // D651 (research/246): read from another app, read only; name the app when citing it.
+      // D651 (private research, 2026-11-28): read from another app, read only; name the app when citing it.
       ...(it.imported ? { imported: { app: it.imported.app, day: it.updatedAt.slice(0, 10) } } : {}),
     });
     tools.register(
@@ -3935,7 +3935,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (!t || !asked()) return { ok: false, error: "Only when the user asks to redo an earlier task, in this turn." };
         const c = core.tasks.get(String(a.taskId));
         if (!c || c.persona !== core.persona.id) return { ok: false, error: `unknown task ${a.taskId}` };
-        // D651 (research/246): read only: a redo starts a new task, never this one.
+        // D651 (private research, 2026-11-28): read only: a redo starts a new task, never this one.
         if (c.imported) return { ok: false, error: `Not redone: task ${c.taskId} was brought in from ${c.imported.app} and is read only. Start a new task from its words when the user asks for work now.` };
         const alike = ambiguousFor(c.taskId);
         if (alike) return { ok: false, error: alike };
@@ -4170,7 +4170,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     },
   );
 
-  // D654 (research/245 §3.2): a project is its repository; the person may name it, count two
+  // D654 (private research, 2026-11-27 §3.2): a project is its repository; the person may name it, count two
   // remotes as one, hide it, pin it, or put it in their order, in words. Every change is undoable
   // from the project row's menu.
   tools.register(
@@ -7434,7 +7434,7 @@ export function renderDevices(
   return `[devices] ${[homeWords, ...shown.map(one)].join(" · ")}${more ? ` · and ${more} more computers` : ""}. True now: which agents are set up where, their usage limits, and which code is where, is only what this line says.${limits?.some((l) => l.state === "used_up") ? (handoff ? " By the user's setting, a task whose agent runs out is handed to another signed-in agent at once." : " By the user's setting (D297's default), a task whose agent runs out waits for the reset; handing it to another agent is the user's choice.") : ""} Put work where the user's words and these facts point (place.device; their words about computers in where); with neither, say what it needs and Ducter picks. Code not on that computer yet is cloned there first (place.remote).${workers.some((w) => w.resources) || home?.resources ? " Heavy work (builds, test suites, type checks, a browser or Playwright, a dev server, an eval) is needs.heavy and goes where there is room." : ""}${placementWords(placement)}${newTasks?.where || newTasks?.agent ? ` By the user's setting, new tasks start${newTasks.where ? ` on ${newTasks.where}` : ""}${newTasks.agent ? ` with ${newTasks.agent}` : ""} whenever it can do them: leave place.device${newTasks.agent ? " and harness" : ""} out unless the user's words name another.` : ""}`;
 }
 
-/** D654 (research/245 §3.2): the project column's names, for project_change. */
+/** D654 (private research, 2026-11-27 §3.2): the project column's names, for project_change. */
 export function renderProjects(list: import("@ducter/protocol").ProjectLens[]): string {
   if (!list.length) return "";
   const shown = list.slice(0, 16).map((p) => `${p.name}${p.hidden ? " (hidden)" : ""}${p.aliases?.length ? ` (with ${p.aliases.join(", ")})` : ""}`);

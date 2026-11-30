@@ -1,4 +1,4 @@
-// D668 (research/246 §3.5): a tiny fixture reader. It reads only the file its manifest
+// D668 (private research, 2026-11-28 §3.5): a tiny fixture reader. It reads only the file its manifest
 // declares and prints `ducter-import/1`; it is the only reader the sandbox tests run.
 import { readFileSync } from "node:fs";
 

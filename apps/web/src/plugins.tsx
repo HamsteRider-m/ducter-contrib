@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
+// (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
 // themes with a live preview tile each, and 换回 Pebble / Back to Pebble is always one tap away.
 // The same rows appear in Settings › 插件 / Plugins. The consent card says the host's own literal
 // lines, one fact each (D291). Each tile shows its own theme in the paper the window is in now.

@@ -1,4 +1,4 @@
-// D650 (research/245 §3.8): a Keep says when it ends, how long it has gone, and ends. Replays hel's
+// D650 (private research, 2026-11-27 §3.8): a Keep says when it ends, how long it has gone, and ends. Replays hel's
 // five Keeps with their real `until` texts (fixtures/keeps-ends.ts), and a consumer's second shape:
 // each end is read once into a testable sentence + look or noEnd; a rule, a no-end and a this-round
 // ask are never an end; six unchanged rounds ask once in 待你处理; stop is an end; a budget pause is an

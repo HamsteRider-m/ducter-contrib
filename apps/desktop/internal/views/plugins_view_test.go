@@ -14,7 +14,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// D673 (research/248 phase 1): the drawn window follows the active theme. These tests hold
+// D673 (private research, 2026-11-28) phase 1): the drawn window follows the active theme. These tests hold
 // that a theme's token reaches `a.T` through the view's own path (activeThemeFor, read from the
 // home's themes frame), so the Look and sound shots are right: the app under Midnight draws
 // Midnight's paper, and Pebble stays Pebble.

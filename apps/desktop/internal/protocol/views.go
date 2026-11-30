@@ -2,7 +2,7 @@ package protocol
 
 import "encoding/json"
 
-// D662 (research/245 §3.5): 列表 / List. A saved view (视图) is the list's
+// D662 (private research, 2026-11-27 §3.5): 列表 / List. A saved view (视图) is the list's
 // filter, its sort and its mode with a name, kept on the home
 // (views.json) so every device has it; the three built-ins are offered by
 // every client, each only while it has rows. A bulk action goes through

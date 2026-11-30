@@ -1,4 +1,4 @@
-// D243 (research/81): the day dots spoke four times, replayed through the whole proactive engine
+// D243 (private research, 2026-11-13): the day dots spoke four times, replayed through the whole proactive engine
 // (fake clock, fake accounts, recorded triage, code's bar): what Ducter says by itself, when, and
 // what it never says. bun packages/partner/eval/proactive/day.ts [three|urgent|useful]
 // Prints the timeline, then the score against DOTS_SAY / DOTS_NEVER. No model, no network.

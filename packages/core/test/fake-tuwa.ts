@@ -1,4 +1,4 @@
-// A fake Tuwa (research/53 §8): its OAuth 2.1 server (RFC 9728 + 8414 metadata, a registration that
+// A fake Tuwa (private research, 2026-11-11 §8): its OAuth 2.1 server (RFC 9728 + 8414 metadata, a registration that
 // wants redirect_uris, device authorization, token with authorization_pending / slow_down, refresh)
 // and its MCP server at /mcp, over real HTTP, with the tool list and input schemas Tuwa's server
 // listed on 2026-11-11 (fixtures/tuwa-tools.json, descriptions dropped). The call flow behind the

@@ -637,7 +637,7 @@ export interface Bodies {
     taskId: string;
     title: string;
     project: string; // "" = Loose
-    /** D654 (research/245 §3.2): the project's identity and display name, stamped once by core
+    /** D654 (private research, 2026-11-27 §3.2): the project's identity and display name, stamped once by core
      *  from the place's normalized origin (else its computer and path). */
     projectKey?: string;
     projectName?: string;
@@ -674,12 +674,12 @@ export interface Bodies {
     // D479: the task whose work this opens again, as the partner recorded it (task_open replaces):
     // one that failed is set aside as superseded by this one.
     replaces?: string;
-    // D651 (research/246): one thread from another app, brought in read only. Absent for
+    // D651 (private research, 2026-11-28): one thread from another app, brought in read only. Absent for
     // Ducter's own tasks. Its task id is derived from app | account | threadId, so it is stable.
     imported?: ImportedTask;
   };
-  task_state: { taskId: string; attention: Attention; residency: Residency; reason?: string; cant?: CantStart; /** D645 (research/245 §3.7): what it waits for when it waits on the person, in one line. */ waitsFor?: string };
-  // D662 (research/245 §3.5): one bulk action on a selection, logged once as a batch, with what
+  task_state: { taskId: string; attention: Attention; residency: Residency; reason?: string; cant?: CantStart; /** D645 (private research, 2026-11-27 §3.7): what it waits for when it waits on the person, in one line. */ waitsFor?: string };
+  // D662 (private research, 2026-11-27 §3.5): one bulk action on a selection, logged once as a batch, with what
   // it did and what it skipped. Each task still went through its own path (end, stop, move, reassign),
   // so the batch is a record of the person's one gesture, never a second way to act.
   task_bulk: { op: import("./views.ts").BulkOp; taskIds: string[]; done: number; skipped: number; pending?: number; keeps?: string[] };
@@ -690,7 +690,7 @@ export interface Bodies {
   // Who does the task and why (D89, focus-window.md "Choosing a body"): appended when it opens
   // and on every switch. The card shows the latest one.
   body_selected: { taskId: string; harness: string; model?: string; effort?: string; why: BodyWhy };
-  // D661 (research/245 §3.3 rule 4): one cheap-model line for one report, in the person's
+  // D661 (private research, 2026-11-27 §3.3 rule 4): one cheap-model line for one report, in the person's
   // language, appended after the report; the card's `gist` is the newest one.
   task_gist: { taskId: string; reportSeq: number; text: string };
   // role "user" + from "user" = text the user sent straight into the task (logged by the runner).
@@ -709,7 +709,7 @@ export interface Bodies {
     thinking?: string[]; // a stretch of the model's thinking: its headings only, never its text (D127)
     usage?: Usage; // present on turn ends
     raw?: unknown;
-    // D651 (research/246): an imported message's own time (Past, ⌘K, time words and the
+    // D651 (private research, 2026-11-28): an imported message's own time (Past, ⌘K, time words and the
     // order use it in place of the Log's ts) and its id in the source app (dedupe on re-import).
     at?: string;
     importedId?: string;
@@ -1145,13 +1145,13 @@ export interface Bodies {
   // it as a prefix mapping, so a task opened before the move still resolves to its working copy.
   folder_moved: { from: string; to: string; device: string; projects: number; worktrees: number };
   /**
-   * D651 (research/246): one import run's ledger, on the "system" stream, origin "import".
+   * D651 (private research, 2026-11-28): one import run's ledger, on the "system" stream, origin "import".
    * One per run. phase stopped says the stream ended early (an invalid record, or no `end`), with
    * the line and why; threads and messages are what this run actually opened and appended.
    */
   import_run: { runId: string; app: string; account?: string; phase: "started" | "done" | "stopped"; threads: number; messages: number; skipped: number; line?: number; reason?: string };
   /**
-   * D655 (research/246): the person removed a source. Its imported tasks leave Past tasks,
+   * D655 (private research, 2026-11-28): the person removed a source. Its imported tasks leave Past tasks,
    * \u2318K, the finder and the partner's task_find from this event on (their streams are kept: never
    * a silent delete). Bringing the source in again after it puts them back.
    */
@@ -1266,7 +1266,7 @@ export interface TaskCard {
   title: string;
   project: string;
   /**
-   * D654 (research/245 §3.2): the project's identity, derived once in core from the
+   * D654 (private research, 2026-11-27 §3.2): the project's identity, derived once in core from the
    * repository's normalized origin (else the folder's computer and path). Absent/"" for a task
    * that belongs to no project. Clients read this; they never derive a key again.
    */
@@ -1323,7 +1323,7 @@ export interface TaskCard {
   from?: { taskId: string; title: string; step?: number };
   /** D299: carried on from a session the person ran in their own agent outside Ducter. */
   outside?: { agent: string; sessionId: string; startedAt: string };
-  /** D651 (research/246): brought in from another app, read only (never Continue). */
+  /** D651 (private research, 2026-11-28): brought in from another app, read only (never Continue). */
   imported?: ImportedTask;
   /** D325: what the person held for after this turn, in order (absent: nothing held). */
   held?: HeldMsg[];
@@ -1344,19 +1344,19 @@ export interface TaskCard {
   /** D498 (D210): while it works, when this turn began (its last start to work), so a card says how
    *  long this turn has run, never how long ago the task was opened. */
   turnAt?: string;
-  /** D645 (research/245 §3.7, B4): the question it waits on when it is `needs_you` because it
+  /** D645 (private research, 2026-11-27 §3.7, B4): the question it waits on when it is `needs_you` because it
    *  was told to wait for the person. Absent: it asked in its report, or waits on something else. */
   waitsFor?: string;
-  /** D645 (research/245 §3.7, B1): no computer could read GitHub for it at this time (no gh,
+  /** D645 (private research, 2026-11-27 §3.7, B1): no computer could read GitHub for it at this time (no gh,
    *  signed out). The row says so with its fix after 30 minutes; cleared by a read that worked. */
   githubBlind?: { since: string; device?: string; home?: string };
-  /** D661 (research/245 §3.3): the one state core derived for it, from facts. Every surface
+  /** D661 (private research, 2026-11-27 §3.3): the one state core derived for it, from facts. Every surface
    *  reads this, never a state of its own. */
   truth?: import("./truth.ts").TaskTruth;
-  /** D661 (research/245 §3.3 rule 4): the person-language gist of its latest report (one
+  /** D661 (private research, 2026-11-27 §3.3 rule 4): the person-language gist of its latest report (one
    *  cheap-model line). Absent: the raw report is shown muted behind 它说 / It said. */
   gist?: import("./truth.ts").TaskGist;
-  /** D661 (research/245 §3.3 rule 5): its outside thing is shown under another holder's row;
+  /** D661 (private research, 2026-11-27 §3.3 rule 5): its outside thing is shown under another holder's row;
    *  the board leaves this row out and the holder names it as an attribute. */
   heldUnder?: import("./truth.ts").HeldUnder;
   /** D661: the other holders of the outside thing this row holds (作者… / 复审…), each its own element. */
@@ -1444,7 +1444,7 @@ export interface OnHand {
   /** D186: the projects the user added by hand (a folder each), shown even before a task. */
   projects?: ProjectView[];
   /**
-   * D654 (research/245 §3.2): every project lens the person may see, inferred from the
+   * D654 (private research, 2026-11-27 §3.2): every project lens the person may see, inferred from the
    * repository identities on the cards and the folders added by hand, with the person's renames,
    * merges, hidden, pinned and order. Clients draw the column from this and read `TaskCard.projectKey`.
    */
@@ -1472,9 +1472,9 @@ export interface OnHand {
    *  It takes the place of `helpers` and the cards' `rounds` for a client that reads it (an older
    *  client still reads those, kept for it). */
   keeps?: import("./keeps.ts").KeepSheet[];
-  /** D661 (research/245 §3.3): the one computed state every surface reads. */
+  /** D661 (private research, 2026-11-27 §3.3): the one computed state every surface reads. */
   truth?: import("./truth.ts").OnHandTruth;
-  /** D662 (research/245 §3.5): the person's saved views, kept on the home so every device has
+  /** D662 (private research, 2026-11-27 §3.5): the person's saved views, kept on the home so every device has
    *  them. The three built-ins are not here; clients add them (BUILTIN_VIEWS). */
   views?: import("./views.ts").BoardView[];
 }
@@ -1499,7 +1499,7 @@ export interface ProjectView {
 }
 
 /**
- * D654 (research/245 §3.2): one row of the project lens. The key is the identity (a normalized
+ * D654 (private research, 2026-11-27 §3.2): one row of the project lens. The key is the identity (a normalized
  * origin, or `folder:<computer>:<path>`); the name is what the person sees. Hidden projects stay out
  * of the column unless something there needs the person; pinned rows come first; order is the
  * person's drag order (low first). aliases are other keys merged into this one (a fork they count as
@@ -1523,7 +1523,7 @@ export interface ProjectLens {
   aliases?: string[];
 }
 
-/** D654 (research/245 §3.2): one change to a project, from its row's ⋯ or the partner's
+/** D654 (private research, 2026-11-27 §3.2): one change to a project, from its row's ⋯ or the partner's
  *  project_change tool. Every one is reversible from the same place. */
 export type ProjectChange =
   | { act: "rename"; key: string; name?: string }
@@ -1710,7 +1710,7 @@ export interface RoutineBody {
   model?: string;
   effort?: string; // D202: the effort picked on the New task card
   project?: string;
-  /** D654 (research/245 §3.2): the project identity and name, stamped when it is made. */
+  /** D654 (private research, 2026-11-27 §3.2): the project identity and name, stamped when it is made. */
   projectKey?: string;
   projectName?: string;
   /** D245: its runs keep hitting an account error. Ducter tries again by itself, 5 min doubling
@@ -1779,7 +1779,7 @@ export interface MoveControl {
 }
 
 export type ClientFrame =
-  // D651 (research/246): `ducter import` hands a reader's stream to the running home in
+  // D651 (private research, 2026-11-28): `ducter import` hands a reader's stream to the running home in
   // chunks (begin, chunks, end), so the home's Log is the one that writes it and every client
   // sees the imported tasks at once. Answered with import_result (same id). --check never sends.
   | { t: "import"; id: string; op: "begin" | "chunk" | "end"; data?: string }
@@ -2208,12 +2208,12 @@ export type ClientFrame =
   | PastClientFrame
   // D383: 给你做的 / Made for you (made.ts).
   | MadeClientFrame
-  // D654 (research/245 §3.2): the project row's ⋯ (rename, merge, unmerge, hide, pin, order).
+  // D654 (private research, 2026-11-27 §3.2): the project row's ⋯ (rename, merge, unmerge, hide, pin, order).
   | { t: "project_change"; change: ProjectChange }
-  // D662 (research/245 §3.5): the filter + sort + mode saved with a name on the home
+  // D662 (private research, 2026-11-27 §3.5): the filter + sort + mode saved with a name on the home
   // (views.json), so every device has it. remove takes one away (the person's own only).
   | { t: "view_save"; view: import("./views.ts").BoardView; remove?: boolean }
-  // D662 (research/245 §3.5): one action on a selection, each task through its own path, and
+  // D662 (private research, 2026-11-27 §3.5): one action on a selection, each task through its own path, and
   // the undo of that one batch within its ten seconds.
   | { t: "task_bulk"; taskIds: string[]; op: import("./views.ts").BulkOp; device?: string; harness?: string; model?: string; clientId?: string }
   | { t: "task_bulk_undo"; batchId: string }
@@ -2222,9 +2222,9 @@ export type ClientFrame =
   | DidClientFrame
   // D341: 待办来源 / To-do sources (task-sources.ts).
   | SourcesClientFrame
-  // D655 (research/246): Settings › 导入 / Import, the consent, the offer and removal.
+  // D655 (private research, 2026-11-28): Settings › 导入 / Import, the consent, the offer and removal.
   | ImportsClientFrame
-  // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+  // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   | ThemesClientFrame
   // D360: a group of tasks that are one piece of work (task-groups.ts).
   | TaskGroupFrame
@@ -2402,7 +2402,7 @@ export interface AgentModels {
 /** Why a New task didn't open: empty words, nothing can do it, not a repo, its device is away, a time already past or a wait with nothing to wait for (D185), or anything else (message). */
 export type NewTaskReason = "empty" | "no_agent" | "not_repo" | "offline" | "past" | "no_condition" | "ducter_data" | "failed";
 
-/** D651 (research/246): what one `ducter import` run did, for the CLI and the socket. */
+/** D651 (private research, 2026-11-28): what one `ducter import` run did, for the CLI and the socket. */
 export interface ImportAnswer {
   ok: boolean;
   runId?: string;
@@ -2427,7 +2427,7 @@ export interface ImportAnswer {
 }
 
 export type ServerFrame =
-  // D651 (research/246): the answer to one `ducter import` (same id).
+  // D651 (private research, 2026-11-28): the answer to one `ducter import` (same id).
   | ({ t: "import_result"; id?: string } & ImportAnswer)
   // D539: the keys Ducter keeps on that computer (names, where from, when; never a value).
   | ({ t: "kept_keys"; device: string; removed?: string } & import("./key-copy.ts").KeptKeysAnswer)
@@ -2455,10 +2455,10 @@ export type ServerFrame =
   // these would be lost (count, the first few paths). already says the action was a no-op because
   // the task had already ended (issue #293: Put down on a task already put down answers so).
   | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down"; /** D715 (tapnow): the tap's own id, echoed from the request, so the pressed control is released when its outcome arrives. */ clientId?: string }
-  // D662 (research/245 §3.5): the person's views as they stand at the home, after a save or a
+  // D662 (private research, 2026-11-27 §3.5): the person's views as they stand at the home, after a save or a
   // removal (the same list OnHand.views carries).
   | { t: "view_saved"; views: import("./views.ts").BoardView[] }
-  // D662 (research/245 §3.5): one batch's answer: what moved, what was skipped and why, how
+  // D662 (private research, 2026-11-27 §3.5): one batch's answer: what moved, what was skipped and why, how
   // many are still at work and will stop when this round ends, and the id whose Undo is good for
   // ten seconds.
   // D676: `skips` says why each skipped task was left (the answer never says only "ended 0").
@@ -2603,9 +2603,9 @@ export type ServerFrame =
   | AppsServerFrame
   | DidServerFrame
   | SourcesServerFrame
-  // D655 (research/246): Settings › 导入 / Import and the offer (imports.ts).
+  // D655 (private research, 2026-11-28): Settings › 导入 / Import and the offer (imports.ts).
   | ImportsServerFrame
-  // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+  // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   | ThemesServerFrame
   | { t: "error"; message: string };
 

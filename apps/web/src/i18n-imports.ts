@@ -1,4 +1,4 @@
-// D655 (research/246 §3.10, §3.11): Settings › 导入 / Import, its consent card, its one line
+// D655 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import, its consent card, its one line
 // in Past tasks and removal. The same keys and words as the Mac (i18n/imports.go).
 export const importWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {

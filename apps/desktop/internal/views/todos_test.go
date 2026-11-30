@@ -364,7 +364,7 @@ func TestTodoLens(t *testing.T) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	// D654 (research/245 §3.2): 来自 / From is a filter over any project lens, never a row.
+	// D654 (private research, 2026-11-27 §3.2): 来自 / From is a filter over any project lens, never a row.
 	groups := app.sourceLensGroups(app.S.Board())
 	g := groupOf(groups, "src:src_gh")
 	if g == nil || len(g.tasks) != 2 || g.kind != "github" {

@@ -1,4 +1,4 @@
-// D655/D668/D670 (research/246 §3.10, §3.11): Settings › 导入 / Import.
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import.
 //
 // Readers are plugin sources now. The row's state words, the consent card all literal (paths,
 // commands, online), the quiet Available list and the plugin repositories. Source checks, as

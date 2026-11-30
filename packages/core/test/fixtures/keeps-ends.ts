@@ -1,4 +1,4 @@
-// D650 (research/245 §3.8): hel's five Keeps as the Log held them on 2026-11-27, with their real
+// D650 (private research, 2026-11-27 §3.8): hel's five Keeps as the Log held them on 2026-11-27, with their real
 // `until` texts, and a second, unlike shape (a consumer's daily mail digest and an issue-triage
 // helper). The old texts are exactly what B8 is about:
 //   - the 403 loop's `until` is a standing rule (仅 Tide 批量合并，绝不手动合并), not an end;
@@ -8,7 +8,7 @@
 //   - the babysitter's is per item (每个 PR 跟到能合并), so the Keep itself has no end.
 // The tests read each through the new end ask (a fake model), then check the head, the stall ask,
 // stop, the budget pause and the round line. Nothing here came from the person's export; the words
-// are the same ones research/245 quotes.
+// are the same ones (private research, 2026-11-27) quotes.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies, RoutineBody, TaskLoopBody } from "@ducter/protocol";
@@ -38,7 +38,7 @@ export interface FixtureKeep {
   expected: ExpectedEnd;
 }
 
-/** Hel's five Keeps (research/245 §1.2), plus the consumer's daily digest, in one list. */
+/** Hel's five Keeps (private research, 2026-11-27 §1.2), plus the consumer's daily digest, in one list. */
 export const HEL_ENDS: FixtureKeep[] = [
   {
     kind: "loop",

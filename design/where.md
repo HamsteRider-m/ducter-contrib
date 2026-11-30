@@ -353,7 +353,7 @@ test of the stage (D81's open item) should include one Lands and one Moves clip 
    conversation). The Log, the partner and Mem stay on the home. Unchanged, now said plainly
    because more tasks will run on the Mac worker.
 2. **Sign-ins stay on their computer.** No browser profile, cookie or harness login is ever
-   copied between computers (research/25, research/29). A task that needs the user's sign-ins
+   copied between computers (private research, 2026-11-08), research/29). A task that needs the user's sign-ins
    runs where they are, or the user signs in again there themselves (D151).
 3. **Never widen access silently.** Picking or moving toward the user's Chrome, or a computer
    signed in as them, needs their pick, their rule or their Go. A tie goes to the least access.

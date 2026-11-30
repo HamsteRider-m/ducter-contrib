@@ -1,7 +1,7 @@
 # Ducter Design Principles
 
 > Draft 10 · 2026-11-22 (principle 21: failures fixed in context and harness, D477) · Conclusions only. Mechanics live in `design/`; evidence lives in
-> `research/` (index: `research/README.md`), cited as [n].
+> `research/` (index: `research/README.md`), cited as [n]; a report now kept private is cited as (private research, date).
 
 ## Physics
 
@@ -22,7 +22,7 @@ readable while their machine sleeps. Any session can be lost or rebuilt without 
 **2. Every call is a deterministic projection, layered by rate of change.**
 L0 harness + tools · L1 identity · L2 spine · L3 rare excerpt · L4 this turn's deltas.
 Anything volatile enters only at L4, and frozen content never changes. The same Log yields the
-same bytes, rendered as a few large blocks. [1][3][13]
+same bytes, rendered as a few large blocks. (private research, 2026-11-08)[3][13]
 
 **3. Remember like a person: a small structured digest, a bold window, and recall.**
 The digest knows *what exists* and *what binds*: a TOC with pointers, decisions,
@@ -52,14 +52,14 @@ People harvest in batches. While unread, the main AI's latest report is one livi
 revised in place; a read receipt freezes it. It is rendered from typed reports, with decisions
 first, each carrying a default. Only decisions earn a push. An interruption spends attention;
 an offer it makes on its own costs a glance, needs nothing and fades, so offers may be generous
-(D453). "Done" is a claim backed by evidence. [1][16] *Built: the core renders it.*
+(D453). "Done" is a claim backed by evidence. (private research, 2026-11-08)[16] *Built: the core renders it.*
 
 ## Focus Windows · `design/focus-window.md`, `design/focus-window-states.md`
 
 **8. A thread is a Focus Window; context moves by pull, and waking is the last resort.**
 The main AI climbs a cost ladder: card → report → transcript slices → *ask* → unfold. It
 asks only when the answer needs the window's own judgment. A human inside a window talks to
-it directly. [1][6]
+it directly. (private research, 2026-11-08)
 
 **9. Only the main AI is sessionless.**
 A window is task-bounded: an ordinary harness session under the same budget. A single deep
@@ -68,20 +68,20 @@ task may deliberately run a larger window. Subagents inside a harness stay insid
 **10. Attention and residency are separate axes, with every transition owned.**
 What the human sees and what the machine does change independently. Every transition has one
 actor and one trigger. Waiting, parking, and sleeping cost no attention. Park aggressively,
-archive lazily: follow-ups arrive days later. [6]
+archive lazily: follow-ups arrive days later. (private research, 2026-11-08)
 
 **11. Handoff = a curated push plus progressive pull.**
 A brief carries the user's verbatim words, the decisions, the done-criteria, the scope, the
 write set, and quoted messages. Read tools let the window fetch anything else. A long job
-never forks the whole channel. Each write set has one writer. [1][6]
+never forks the whole channel. Each write set has one writer. (private research, 2026-11-08)
 
 **12. A typed report is the only way a window wakes the main AI.**
 It carries state, a short summary, questions with defaults, evidence, and a transcript
-pointer. The main AI answers from the Log first and escalates only what it can't. [2][6]
+pointer. The main AI answers from the Log first and escalates only what it can't. (private research, 2026-11-08)
 
 **13. Every window is always ready to hand off.**
 Rolling checkpoints let a new window continue on the same environment when quota, a failure,
-or a choice demands it, without needing the old model. [6][7]
+or a choice demands it, without needing the old model. (private research, 2026-11-08)[7]
 
 **14. Choosing a body: candidates by rule, choice by judgment, visible to the user.**
 A deterministic ranking over constraints, quota, cache continuity, and history. The main AI
@@ -95,11 +95,11 @@ optional. A pin beats a rule, and a rule beats the default. Nothing falls back s
 **15. One thin adapter contract over the latest OAR, with declared capabilities.**
 Adapters declare what they can do, above all their cache scope: prefix or thread. A missing
 capability costs efficiency, never correctness. One small, fixed Ducter tool server goes into
-every harness. [3][5][8]
+every harness. [3] (private research, 2026-11-08)[8]
 
 **16. Waits are code, not tokens.**
 Predicates run in the control plane. Semantic checks use the cheapest capable model, and only
-when their input changes. [2]
+when their input changes. (private research, 2026-11-08)
 
 **17. Identity is user data; the harness and model are a replaceable body.**
 A persona is one Nowledge Mem identity; its windows share it. Ducter writes only its own persona,
@@ -112,7 +112,7 @@ attention aggregates per person, never per persona. [3][8][10]
 **18. No per-call approvals: scope the credentials, gate the effects.**
 `needs-you` is for decisions, not permissions. Windows hold only scoped credentials, never in
 model context. High-stakes external effects are logged as intents under the user's policy.
-Ducter is honest about how strong each environment's isolation is. [2][5]
+Ducter is honest about how strong each environment's isolation is. (private research, 2026-11-08)
 
 **19. Compute sleeps; state doesn't.**
 A small control plane that is always reachable holds the Log, waiters, registry, and intents.

@@ -1,4 +1,4 @@
-// D662 (research/245 §3.5): many tasks at once, and the saved views. Each task goes through its own
+// D662 (private research, 2026-11-27 §3.5): many tasks at once, and the saved views. Each task goes through its own
 // path (end, interrupt, reopen, drop, the loadout switch); the batch is logged once; a working task
 // ends when its round ends; Undo for ten seconds puts every one back; a Keep that owns an ended task
 // stops on the same clock. Views round-trip through views.json.

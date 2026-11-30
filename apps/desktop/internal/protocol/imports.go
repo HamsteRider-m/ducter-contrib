@@ -2,7 +2,7 @@ package protocol
 
 import "encoding/json"
 
-// D655/D668/D670 (research/246 §3.10, §3.11): Settings › 导入 / Import.
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import.
 // The same frames as packages/protocol/src/imports.ts. Readers come from plugin repositories: the
 // official one and the ones the person adds. The consent card once per read list; a removal that
 // hides what the source brought in, never deleting it.

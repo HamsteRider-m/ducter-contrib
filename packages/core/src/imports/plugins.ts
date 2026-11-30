@@ -1,4 +1,4 @@
-// D668/D670 (research/246 §3.5, §3.6, §3.9): the plugin a person can add to 导入 / Import.
+// D668/D670 (private research, 2026-11-28 §3.5, §3.6, §3.9): the plugin a person can add to 导入 / Import.
 //
 // A plugin is a folder with `ducter-plugin.json`: a reader that prints `ducter-import/1`. It is
 // installed at a pinned commit (git/repository) or at the content it had (a folder for authors),

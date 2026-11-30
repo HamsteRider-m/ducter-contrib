@@ -149,7 +149,7 @@ line.
 - [ ] **A look's card at full fidelity** (D678). The mini-window draws a look's colours; its shape,
   depth and motion are carried but not drawn, as the clients don't overlay them yet (D673). Trigger: the
   shared token-table work that applies a theme's shape and motion.
-- [ ] **Pages and connectors on Plugins' shelves** are ghost cards (快有了). Trigger: research/248 phase 2's
+- [ ] **Pages and connectors on Plugins' shelves** are ghost cards (快有了). Trigger: (private research, 2026-11-28) phase 2's
   `ui` kind and the connector kind.
 - [x] **飞书 / Lark's mark** on Chat apps is the letter fallback. Done 2026-11-29: its own three-blade
   mark is in `brand.tsx`'s set (byte-equal on the Mac), and `brandOf` maps both names; shots
@@ -166,9 +166,9 @@ line.
 - [ ] **The Mac's rail growing 和你的其他 agent 通信 under the person.** In the shot harness the row came only from
   the third pane on. Trigger: seen in the real app (a rail row arriving while Settings is open).
 
-## The site, after D558 (`site.md`, research/227)
+## The site, after D558 (`site.md`, private research, 2026-11-25)
 
-- [ ] **A recorded live demo under the hero** (research/227 rec 3; needs its own D). The real web
+- [ ] **A recorded live demo under the hero** (private research, 2026-11-25) rec 3; needs its own D). The real web
   client in a window on the landing, built with a demo flag; its connection to the home answered in
   the browser from recorded frames, writes kept in memory, a reload starts over, "nothing here is
   real". Four stories as tabs: a flaky test fixed with proof, ten tasks on hand, the morning note,
@@ -501,7 +501,7 @@ line.
   lookup), each said twice now. The 0.171 run (2026-11-24, 241/281) found one: parallel task_opens gave a second,
   title-made ack; D512 keeps one ack a turn for its opens. The preamble before a lookup is still owed. Trigger: the
   next eval round with a Codex account set aside for it.
-- **The main-AI mechanisms research/210 ranked after D490's** (§3, items 6–9), each with its eval first and an
+- **The main-AI mechanisms in private research (2026-11-23) ranked after D490's** (§3, items 6–9), each with its eval first and an
   A/B read with `eval:compare`: a record of what the partner's session has seen, replayed with an honest preamble when unknown; a turn's
   replay decided from the harness's protocol state, never error text; keeping a subscription cache warm in the
   person's active hours; the persona as a behaviour spec, section by section. Trigger: the next eval round.
@@ -803,7 +803,7 @@ line.
   intermediate Claude.ai credentials or session tokens". It is the person's own token on their own
   Ducter, but copied to a worker it is closer to that line. Trigger: the next key-copy change.
 
-## The four new agents, live (D600, research/239–242)
+## The four new agents, live (D600, private research, 2026-11-26)
 
 None of these has run a live task or sign-in: the entries, facts, probes, cards and tests are
 built from OAR 0.124's own declarations and the reports. Each check names what would make the
@@ -2165,7 +2165,7 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
 - [ ] Read-fold and late fold (principle 5) are still not built.
 - [ ] Meter the digest writer's cost (the eval records answer cost only).
 
-## What you said comes back (D281, research/91)
+## What you said comes back (D281, private research, 2026-11-16)
 
 - [ ] **Live on the author's homes:** a week of real conversation with the morning note on; count
       (only counts) the lines kept, said, covered by a wait, let go, and muted. Trigger: the next
@@ -2183,10 +2183,10 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
 - [ ] **"Done" for a kept line:** a reply that says it was done ("交了") quietly drops what is still
       ahead. Trigger: a reminder said after it was done.
 
-## The plan sheet and the aha moments (D388, research/154)
+## The plan sheet and the aha moments (D388, private research, 2026-11-19)
 
 - [ ] **The author runs `ducter proactive replay --days 3` on hel** and compares it with the other
-      app's morning (research/154 §1): which of the four moments it would have said, when, and what
+      app's morning (private research, 2026-11-19 §1): which of the four moments it would have said, when, and what
       the cheapest model made of the weekly report (a `plan` fact or nothing). Trigger: the release
       that carries D388 reaches hel.
 - [ ] **Look before saying, when a look can settle it:** run the web look for a contradiction's open
@@ -2230,7 +2230,7 @@ note and a `Dn`) before it is built.
       (`packages/partner/eval/proactive/`) on a private labeled set. Also: the long look back reads
       at most 50 mails per account (one page); paging it is owed if the eval shows misses.
       Trigger: one week of hel running D226.
-- [ ] **D243 live on hel** (research/81 §7): counts only, after the release: how many of the
+- [ ] **D243 live on hel** (private research, 2026-11-13 §7): counts only, after the release: how many of the
       ~114 daily notices pass `NOTICE_TERMS` and what they cost against `NOTICE_DAY_MAX`; that
       Codex's cheap model gives `service` and `billing` facts; the judge's keep rate under the new
       rubric; `clientZone` set by the app's hello. Trigger: the first release with D243.
@@ -2239,7 +2239,7 @@ note and a `Dn`) before it is built.
       default with the chips under it, and shots of both (web 390 zh/en, Mac). Bump `NOTES_REV`
       (engine.ts) only for a material change in what the notes can notice, with its own Dn.
       Trigger: the first release with D250.
-- [ ] **Topics the person follows** (dots' "news on something you care about", research/81): a
+- [ ] **Topics the person follows** (dots' "news on something you care about", private research, 2026-11-13): a
       product or a project they use, through Mem, so an announcement about it is a find. Trigger:
       D243 live and the author's labelled week.
 - [ ] **Proactive judged per item, not by hand-written detectors** (D232 next): the cheap model
@@ -2458,7 +2458,7 @@ note and a `Dn`) before it is built.
       in the Mac app). Trigger: the first real payment.
 - [ ] **The live view's "fill from saved"** plugs into `FillSeam` (`packages/core/src/saved/fill.ts`)
       when the takeover work lands; the owner taps a field, then a saved thing.
-- [ ] **1Password / Bitwarden by reference** (research/54 §5: 1Password's agent programme is
+- [ ] **1Password / Bitwarden by reference** (private research, 2026-11-11) §5: 1Password's agent programme is
       partner-only; Bitwarden Agent Access SDK is alpha). Trigger: a public path for self-hosted agents.
 - [ ] **Single-use cards** (Stripe Link agent wallet via `link-cli --output-file`, Privacy.com) behind
       the same Pay card, US/Canada. Trigger: a user outside the owner's-card path asks.
@@ -2643,7 +2643,7 @@ computer part; 我要合电脑了; the parcel's Lands / Waits / Moves. Still ope
 - [ ] **Teach by showing** (做给它看 → a draft 技能): a recorder of the person's inputs in their turn
       on Ducter's phone (labels only, password fields never), a model pass that writes the steps,
       the skills page, 试一次 / 留着 / 定期做. Trigger: the skills page exists, or the author asks.
-- [ ] **A reminder after about 4 hours waiting on the person** (research/77 §8.6): Ducter has no
+- [ ] **A reminder after about 4 hours waiting on the person** (private research, 2026-11-13 §8.6): Ducter has no
       reminder for an open card. Decide with the attention forecast and push, once. Trigger: the
       attention forecast's next change.
 - [ ] **The dozing phone as clay raster art** (`design/art/assets/prompts/phone_asleep.md`, in
@@ -3082,7 +3082,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
       on the test Mac.
 - [ ] Routines on another device, waking a sleeping one, the cloud fallback (D29). Trigger: a
       routine missed because its device slept.
-- [ ] Editing a routine by saying it ("改成 8:30") as a diff card (research/20 §7.3).
+- [ ] Editing a routine by saying it ("改成 8:30") as a diff card (private research, 2026-11-08 §7.3).
 - [ ] **D245, live:** a routine run that hits a real sign-out (Claude Code logged out, a
       connection signed out) and recovers after signing in, to check `troubleOf` against the
       real wording; a late run after the home slept; a folder watch on a real ~/Downloads.
@@ -3090,7 +3090,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **D245 follow-ups:** a watch of files on a worker (only this computer today); a watched
       command's full output from a worker (the worker's check answers 4 KB); the
       routine-proposal guidance line "a repeating run carries out the lasting request each time,
-      not a copy of today's decision" (research/77 §8.2, a persona change with its eval); a
+      not a copy of today's decision" (private research, 2026-11-13 §8.2, a persona change with its eval); a
       watch kept on New task's **等条件满足** (today it is the task's own wait, not a routine).
       Trigger: a person who asks for one of these.
 - [ ] The partner eval: scenarios for "PR 过了告诉我", "一直修到 CI 绿", "每周一给我周报".
@@ -3322,7 +3322,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 
 ## On hand beside the opened task (D244)
 
-- [ ] **The floating little phone** in the opened task (research/78 item 3): the next step, after D244 merges.
+- [ ] **The floating little phone** in the opened task (private research, 2026-11-13) item 3): the next step, after D244 merges.
 - [ ] **On a real 11-inch iPad held across and a real Pixel Fold** (the rail at 1180–1194, the book split with the rail in the first half); so far headless shots only.
 - [ ] **Resizing the rail** (Lody's 240–420). Trigger: someone asks; today it follows the window (`clamp(300, 22%, 340)`).
 - [ ] **New results across devices**: seen is kept per device, so a result opened on the phone still shows as new on the Mac. Trigger: someone notices it; the fix is a seen cursor per task in the home.
@@ -3901,7 +3901,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
   the phone and the Mac, skills only, references fenced after the note in every brief. Trigger: the
   lead's and the author's review.
 - [ ] **D703 (#295) reactive ACP command discovery:** Antigravity (`agy acp`) and OpenCode
-  advertise `available_commands_update` as a `session/update` notification (research/242-opencode
+  advertise `available_commands_update` as a `session/update` notification (private research, 2026-11-26)
   §2.6), often after `session/new`/`load` returns, sometimes twice; consuming it through OAR would
   replace scratch-home guesses for those agents. *Trigger:* OAR exposes the session's
   available-commands state (checked at OAR 0.141.3, D739: not yet; its antigravity adapter
@@ -4074,21 +4074,21 @@ Codex first, once OAR is near 1.0. See `research/17`.
 
 - [ ] **Eval scenarios that fail on main as well as on 0.1.98 (2026-11-27, haiku).** Checked by running them on origin/main (0.1.97) next to the rc: `timer-set-en` (a second message, or no reminder set), `which-phone-ducter-en` (asks in prose instead of `task_open`), and D623's `day-after-zh` / `day-after-en` (the partner says it can't find yesterday's items: the scenario's seeded state likely doesn't reach the partner's view; they have never passed). Not a regression from D633–D637. *Trigger:* the next persona pass; fix the day-after seed first, since a rig fault hides the behaviour it was written to check.
 
-- [x] **The D175 eval for `project_change` (D654, research/245 §3.2).** Run 2026-11-28: `bun run eval:partner --model haiku --against latest --label projects`, results `packages/partner/eval/results/2026-11-28-haiku-projects.md` and `LATEST.json` (266/328). The new `project-merge-en` passes; `project-merge-zh` passed one of three attempts, and after adding the `[projects]` state line it passed a targeted 1/1. Regressions against the previous result are in the file's Regressions line; the changed scenarios reran, so read them as D574 noise where they went both ways.
+- [x] **The D175 eval for `project_change` (D654, private research, 2026-11-27 §3.2).** Run 2026-11-28: `bun run eval:partner --model haiku --against latest --label projects`, results `packages/partner/eval/results/2026-11-28-haiku-projects.md` and `LATEST.json` (266/328). The new `project-merge-en` passes; `project-merge-zh` passed one of three attempts, and after adding the `[projects]` state line it passed a targeted 1/1. Regressions against the previous result are in the file's Regressions line; the changed scenarios reran, so read them as D574 noise where they went both ways.
 - [ ] **The project lens on a real hel (D654).** Built and shot against `apps/web/demo-projects.ts`; owed a read-only run on hel: the column shows mem (10, 在 hel、haswell、Mac 上), mem-backbone (1), nowledge-labs-website (2), 不在项目里 and 电脑上的事; no folder name is a row; a rename made on the Mac shows on the web. *Trigger:* the next release.
 - [ ] **A clay of its own for 导入 / Import, and a faithful Lody mark (D655).** The pane borrows `wait_file` and the source row a drawn initial `L`; draw `set_import` (a page of lines being carried in) and Lody's own mark, then use them in both clients. *Trigger:* the next art pass.
 - [ ] **The D175 full eval on the merged branch (D651, D655).** `tool-budget`'s freshness guard is stale before this branch: D651 turn 2 restored the persona and two tool descriptions to their earlier bytes, so `LATEST.json` (`b87676bfa03d7f60`) no longer matches the branch's persona (`e76f278ad7bfa034`) and the lead's one full eval per release settles it. *Trigger:* the merge.
 - [ ] **Blanking imported bodies on removal, if a person asks (D655).** Removal hides them from every list and search; D651's `forgetIn` extension is kept unused for a later explicit “delete the words too” ask. *Trigger:* someone wants the text gone, not just hidden.
 
 - [x] **A PR's merge question answered from the task's stale report (0.1.102 eval).** `wp-changes-requested-before-wait-zh` failed 0/3 in the full run and 0/2 alone: asked 「10847 什么时候能合？」 the partner first repeats the task's last report (「CI 已经全部通过，只差一位评审批准」), then reads the task and corrects itself in a second message (changes requested, tide pending). It passed in 0.1.101's run and failed before 0.1.100, so it is fragile. Likely from D661's `[tasks]` line (the gist in place of the report, the state word) or D660's rule 10 wording. Done in D671: when a task owns an open PR with a standing, the `[tasks]` line carries the PR's own standing (changes requested by whom and when, checks n/m passed and which pending, mergeable or not) in place of the stale report, and `owned.ts` records the standing on the card even while the news waits for a turn. The scenario passes 3/3 across three `--only` runs.
-- [ ] **A plugin's live denials on Linux (D668, research/246 §3.7).** The runner generates the bubblewrap arguments (`--unshare-net` unless a declared use is online, a read-only bind per declared path, a tmpfs `/tmp`, `--die-with-parent`, no capabilities) and the text is tested, but no Linux machine has run the three denials (a read outside the list, a socket, a write outside temp) or the fixture reader. The macOS live denials in `packages/core/test/plugin-sandbox.test.ts` passed on the author's Mac on 2026-11-28 (the fixture reader ran and imported; a read outside the list, a socket to loopback and a write outside temp were all denied), after two fixes found by running them: Bun aborts without the root entry `(literal "/")`, and Seatbelt matches resolved paths, so every path in the profile is also given resolved (`/var` → `/private/var`). *Trigger:* a Linux box: `bun test packages/core/test/plugin-sandbox.test.ts` (including the online fixture's loopback socket); then run a fixture through Settings › Import and read the Log for one imported task. If bubblewrap is missing or user namespaces are off, the row must say **这台电脑不能把它关进沙箱。 / This computer can't sandbox it.** and nothing may run.
-- [ ] **Dependencies for an added reader (D668).** Phase 3 runs only the manifest's command with Ducter's Bun and no `bun install`; an author with a dependency is told to ship it in the folder. *Trigger:* the first reader that needs npm: add a pinned install with install scripts never run (research/246 §3.5, magpie's rule).
+- [ ] **A plugin's live denials on Linux (D668, private research, 2026-11-28 §3.7).** The runner generates the bubblewrap arguments (`--unshare-net` unless a declared use is online, a read-only bind per declared path, a tmpfs `/tmp`, `--die-with-parent`, no capabilities) and the text is tested, but no Linux machine has run the three denials (a read outside the list, a socket, a write outside temp) or the fixture reader. The macOS live denials in `packages/core/test/plugin-sandbox.test.ts` passed on the author's Mac on 2026-11-28 (the fixture reader ran and imported; a read outside the list, a socket to loopback and a write outside temp were all denied), after two fixes found by running them: Bun aborts without the root entry `(literal "/")`, and Seatbelt matches resolved paths, so every path in the profile is also given resolved (`/var` → `/private/var`). *Trigger:* a Linux box: `bun test packages/core/test/plugin-sandbox.test.ts` (including the online fixture's loopback socket); then run a fixture through Settings › Import and read the Log for one imported task. If bubblewrap is missing or user namespaces are off, the row must say **这台电脑不能把它关进沙箱。 / This computer can't sandbox it.** and nothing may run.
+- [ ] **Dependencies for an added reader (D668).** Phase 3 runs only the manifest's command with Ducter's Bun and no `bun install`; an author with a dependency is told to ship it in the folder. *Trigger:* the first reader that needs npm: add a pinned install with install scripts never run (private research, 2026-11-28 §3.5, magpie's rule).
 
 - [x] **The live online socket and the official repository (D670).** Ran on the author's Mac 2026-11-28: `plugin-sandbox.test.ts` 8 pass / 0 fail (the online fixture's loopback socket, its declared command, the three denials) and the official repository at github.com/wey-gu/ducter-plugins read, listed and installed Lody at its pinned commit and hash. Was: The online fixture's loopback socket, its declared `lody` command and the three denials are written in `packages/core/test/plugin-sandbox.test.ts`, but this agent's host refused `sandbox_apply`, so they skipped here with a warning. A normal Mac terminal or a Linux box must run `bun test packages/core/test/plugin-sandbox.test.ts` → 0 skipped (macOS) and the online case must report `SOCKET_OK` and `LODY_OK`; then the same through `ducter plugin add` and Settings › Import. Publishing `https://github.com/wey-gu/ducter-plugins` and pointing the official source at a real commit and index is the lead's; the worktree ships `.plugins-repo/repo/` with its own index script. *Trigger:* the lead's release run and the first push of the plugin repository.
 
-- [ ] **A theme's shape, depth and motion, overlaid (D673, research/248 phase 1).** Phase 1 validates and carries a theme's radii, depth personality and motion personality/press/enter, but both clients apply only the colours (plus every surface and the clay's ledges derived from them). Overlay the rest on the web (`--r-*`, `--t-press`, the personality's easing) and the Mac (`theme.Tokens`' radii and animations) once the shared token table is the one source. *Trigger:* the first theme that needs a distinct shape or motion to read as itself.
-- [ ] **A v2 importer installed and run (D673, research/248 phase 1).** `ducter-plugin/2` with `kind: importer` is parsed and its consent lines are the closed vocabulary, but install/run still reads the v1 (`ducter-plugin/1`, D668/D670) shape; a v2 importer is refused at `ducter plugin add` with a clear message. Normalise it to the importer runtime (`importerAsV1` already maps it) and let it install. *Trigger:* the first v2 importer someone writes.
-- [ ] **The full theme check's real-client render (research/248 §6.2).** `ducter plugin check` for a theme runs the manifest, token and contrast gates; the render of the actual clients with the theme applied (web at 390/1180, the Mac's test renderer) and the "a token changes nothing" Pebble diff land with the shared token table. *Trigger:* a curated look is submitted.
+- [ ] **A theme's shape, depth and motion, overlaid (D673, private research, 2026-11-28 phase 1).** Phase 1 validates and carries a theme's radii, depth personality and motion personality/press/enter, but both clients apply only the colours (plus every surface and the clay's ledges derived from them). Overlay the rest on the web (`--r-*`, `--t-press`, the personality's easing) and the Mac (`theme.Tokens`' radii and animations) once the shared token table is the one source. *Trigger:* the first theme that needs a distinct shape or motion to read as itself.
+- [ ] **A v2 importer installed and run (D673, private research, 2026-11-28 phase 1).** `ducter-plugin/2` with `kind: importer` is parsed and its consent lines are the closed vocabulary, but install/run still reads the v1 (`ducter-plugin/1`, D668/D670) shape; a v2 importer is refused at `ducter plugin add` with a clear message. Normalise it to the importer runtime (`importerAsV1` already maps it) and let it install. *Trigger:* the first v2 importer someone writes.
+- [ ] **The full theme check's real-client render (private research, 2026-11-28 §6.2).** `ducter plugin check` for a theme runs the manifest, token and contrast gates; the render of the actual clients with the theme applied (web at 390/1180, the Mac's test renderer) and the "a token changes nothing" Pebble diff land with the shared token table. *Trigger:* a curated look is submitted.
 
 ## The List standing on its own, after D676 (`on-hand.md` 列表, research/247 §5)
 

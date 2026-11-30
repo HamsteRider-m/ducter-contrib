@@ -1,4 +1,4 @@
-// D651 (research/246): the import service. One thread becomes one read-only past task; an
+// D651 (private research, 2026-11-28): the import service. One thread becomes one read-only past task; an
 // import again brings nothing twice and a grown thread appends only its new messages; the project
 // is the repo, else the folder's origin, else the folder's name marked gone; time words use the
 // source's own time; and nothing wakes the partner or counts on On hand.

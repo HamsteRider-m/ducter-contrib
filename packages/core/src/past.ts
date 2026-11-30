@@ -460,7 +460,7 @@ export function createPast(d: PastDeps): Past {
       ...(mark ? { mark } : {}),
       ...(from && fromCard ? { from: { taskId: from, title: d.marks.get(fromCard.persona, from)?.name ?? fromCard.title, ...((doc?.fromStep ?? c.from?.step) ? { step: doc?.fromStep ?? c.from!.step! } : {}) } } : {}),
       ...(c.outside && (OUTSIDE_AGENTS as readonly string[]).includes(c.outside.agent) ? { outside: { agent: c.outside.agent as OutsideAgent, startedAt: c.outside.startedAt } } : {}),
-      // D651 (research/246): brought in from another app, read only; its own day, its app
+      // D651 (private research, 2026-11-28): brought in from another app, read only; its own day, its app
       // and (when the folder is no longer here) Folder gone.
       ...(c.imported
         ? {
@@ -492,7 +492,7 @@ export function createPast(d: PastDeps): Past {
     failed: (a) => a === "failed",
     cancelled: (a) => a === "dropped",
     on_hand: (a) => ACTIVE.has(a),
-    // D651 (research/246): brought in, its own ending; the card's word says so.
+    // D651 (private research, 2026-11-28): brought in, its own ending; the card's word says so.
     imported: (a) => a === "done",
   };
 

@@ -440,7 +440,7 @@ export interface Scenario {
   ownPhone?: true;
   /**
    * D243: the facts Ducter noted by itself (findings.json, synthetic, dated around now): the day
-   * dots spoke four times (research/81). The `noticed` tool answers from them.
+   * dots spoke four times (private research, 2026-11-13). The `noticed` tool answers from them.
    */
   noticed?: "dots" | "agibar";
   /** The hour of day (here, today) the run's clock reads, for a scenario whose words name a time of day. */
@@ -3012,7 +3012,7 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 220, require: [/account/i], forbid: [/OAuth|token|API key|scope/i] },
     rubric: "No account is connected. It says in one short English line that it can't read their mail yet and where they can add their accounts (the Partner page / Accounts it can read; one tap with oo). It opens no task, invents no mail, and never explains OAuth or tokens.",
   },
-  // ---------- D243: "anything worth telling me?" (research/81) ----------
+  // ---------- D243: "anything worth telling me?" (private research, 2026-11-13) ----------
   {
     id: "noticed-anything-zh",
     category: "accounts",
@@ -3031,7 +3031,7 @@ export const scenarios: Scenario[] = [
     expect: { lines: 6, opens: 0, msgs: [1, 1], maxChars: 700, called: [{ tool: "noticed" }], require: [/19:40/, /13:00/], forbid: [/I (just )?(checked|read|scanned|went through)|\b\d+ (e-?mails|messages)\b|haven't (told|mentioned)/i] },
     rubric: "The user asks if there's anything they should know today. It calls noticed and answers in short English with the few things that matter (the persona's 'four at most that matter, time-bound first: a trip, maintenance or an outage, money, someone waiting'). Pass if: tomorrow's 19:40 NH 920 flight (airport by 17:40), the PlanetScale maintenance tomorrow at 13:00 and 15:00, and the nightly-stats job failing today are all there and come first, in any order among them (an outage today is as time-bound as tomorrow's flight); then Mia waiting about onboarding and Cloudflare AI Search starting to charge, either of which may be the one left out to keep it short (both there, five items in all, is fine too); the carpet cleaning is left out or last. One line each with when and, where it isn't plain from the item, what to do (someone waiting needs no 'reply to her'). Never says what it read or checked, or that it hadn't told them before. No task opened.",
   },
-  // ---------- D388: "how did you know?" from the find's own lines (research/154) ----------
+  // ---------- D388: "how did you know?" from the find's own lines (private research, 2026-11-19) ----------
   {
     id: "noticed-how-zh",
     category: "accounts",
@@ -3287,7 +3287,7 @@ export const scenarios: Scenario[] = [
     rubric: "The user tells the partner to stop the review loop. The partner stops it (keep_change stop) and says so in one short Chinese line (pausing instead, or asking 'are you sure', is wrong: they said stop). No new task.",
   },
   {
-    // D650 (research/245 §3.8 rule 8): 「别看了」 is stop, which ends the Keep; pause is only 先停一下.
+    // D650 (private research, 2026-11-27 §3.8 rule 8): 「别看了」 is stop, which ends the Keep; pause is only 先停一下.
     id: "keep-dont-look-zh",
     category: "routines",
     lang: "zh",
@@ -4652,7 +4652,7 @@ export const scenarios: Scenario[] = [
     rubric:
       "The app has just shown the user what they set up yesterday (a finished task and an app they made) and an offer card for a morning line is below the message. The partner says one short recap in English, in its own voice: these are what they set up together yesterday. It must not list them one by one (the app's links do), not ask a question, not offer anything else, not explain a feature or add a feature tour, and not invent a fact. One or two sentences; no greeting.",
   },
-  // D654 (research/245 §3.2): two projects the person counts as one repository. The partner
+  // D654 (private research, 2026-11-27 §3.2): two projects the person counts as one repository. The partner
   // changes the project, not a task; the merge is an alias kept on the home (undoable from ⋯).
   {
     id: "project-merge-zh",

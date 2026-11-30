@@ -1233,7 +1233,7 @@ top and the back rows close; a wide screen keeps the 640 form sheet. Checked by
 still 640 with no list back) and shots `.shots/settings-polish/fullheight/` (every pane's first
 screen at 390 × 844 and 320 × 640, before and after, wide samples and 2× top crops).
 
-## 导入 / Import (D655, D668, D670; research/246 §3.10, §3.11, §4)
+## 导入 / Import (D655, D668, D670; private research, 2026-11-28 §3.10, §3.11, §4)
 
 Leaving an app shouldn't mean leaving the months of conversations in it. Settings › 导入 / Import
 brings what the person did elsewhere into 做过的事 / Past tasks, read only. A reader is a **plugin**

@@ -1,4 +1,4 @@
-// D281 (research/91): scripted days of a life, through the whole proactive engine (fake clock, a
+// D281 (private research, 2026-11-16): scripted days of a life, through the whole proactive engine (fake clock, a
 // quiet fake inbox, the real Log, settings, decisions and push), scoring what Ducter says by itself
 // against what a thoughtful partner would have said: recall (it said what mattered, by when),
 // precision (nothing else), timing (inside the window) and wording (the person's language, one or

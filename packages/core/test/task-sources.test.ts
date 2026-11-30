@@ -264,7 +264,7 @@ test("closed by someone else on a running task: no bare card; the partner gets t
 });
 
 test("bound to a to-do already closed: the state is recorded at bind, and the first look never raises the closed path", async () => {
-  // research/245 B2: hel's #10500 had closed a week before the bind; the first look read it as
+  // (private research, 2026-11-27) B2: hel's #10500 had closed a week before the bind; the first look read it as
   // "just closed by someone" and asked whether to stop work the person had just continued.
   const { core, open, cards } = boot([
     { repo: "acme/web", number: 12, title: "Closed before the bind", state: "closed" },
@@ -294,7 +294,7 @@ test("bound to a to-do already closed: the state is recorded at bind, and the fi
 });
 
 test("a closed card's reply, Hold and Go reach the task; the note is in the task's language", async () => {
-  // research/245 B3/B5: hel's zqcpawnf waited for ever because the reply went only to the
+  // (private research, 2026-11-27) B3/B5: hel's zqcpawnf waited for ever because the reply went only to the
   // partner, and its note was English in a Chinese task.
   const { core, gh, open, cards } = boot([
     { repo: "acme/web", number: 12, title: "Fix the login redirect" },

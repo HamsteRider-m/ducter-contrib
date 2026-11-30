@@ -1289,7 +1289,7 @@ func (a *App) Welcomed() {
 	if a.S.Settings != nil || inSettings || a.Desktop != nil {
 		a.send(protocol.SettingsReq{T: "settings"})
 	}
-	// D673 (research/248 phase 1): the active theme applies on every open, not just in Settings.
+	// D673 (private research, 2026-11-28) phase 1): the active theme applies on every open, not just in Settings.
 	a.send(protocol.ThemesReq{T: "themes"})
 	// Connections (D96): same, once the Partner page asked.
 	if a.S.ConnAsked || inSettings {

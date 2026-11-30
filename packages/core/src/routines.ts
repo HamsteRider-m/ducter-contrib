@@ -49,7 +49,7 @@ const FAILS_TO_PAUSE = 3;
 const UNREAD_TO_PAUSE = 3;
 // D650 (B12): the default month in uncached input + output; INFERRED from hel's first runs and to
 // be checked against `ducter usage` before release. The old 2M counted cached input and stopped a
-// real review routine after one run (research/245 §1.4 H).
+// real review routine after one run (private research, 2026-11-27 §1.4 H).
 const DEFAULT_MONTH_TOKENS = 20_000_000;
 const MAX_DELAY = 2 ** 31 - 1;
 /** D245: a run this late is told it is late. */
@@ -143,7 +143,7 @@ export interface Routines {
   ever(): RoutineView[];
   /** The user's current zone, from the latest client hello (personal routines follow it). */
   setUserZone(tz: string): void;
-  /** D654 (research/245 §3.2): how a routine's folder becomes a project key (set by core). */
+  /** D654 (private research, 2026-11-27 §3.2): how a routine's folder becomes a project key (set by core). */
   setProjectOf(f: ((place: Place) => Promise<{ key: string; name: string } | undefined>) | undefined): void;
   /** D627: a move freezes the clocks; release re-arms the active ones and catches up. */
   hold(): void;
@@ -257,7 +257,7 @@ export function createRoutines(opts: {
   defaultZone?: string;
   /** D533: its Keep's rules as they are now, once the person changed them: told to every run. */
   rules?: (routineId: string) => string | undefined;
-  /** D654 (research/245 §3.2): a routine's project identity, from its folder, read once in core. */
+  /** D654 (private research, 2026-11-27 §3.2): a routine's project identity, from its folder, read once in core. */
   projectOf?: (place: Place) => Promise<{ key: string; name: string } | undefined>;
 }): Routines {
   const { log, tasks, waiters } = opts;

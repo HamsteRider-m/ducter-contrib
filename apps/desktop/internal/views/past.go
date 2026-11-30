@@ -957,7 +957,7 @@ func (a *App) pastActs(c *ui.Context, it *protocol.PastItem) {
 		if a.buttonFor(c, a.L.T("past.seed"), it.Title, btnText, t.ControlSM, t.Surface) {
 			a.pastSeed(it)
 		}
-		// D651 (research/246): what another app had is read only: Open, never Continue.
+		// D651 (private research, 2026-11-28): what another app had is read only: Open, never Continue.
 		if it.Imported != nil {
 			if a.buttonFor(c, a.L.T("past.open"), it.Title, btnSecondary, t.ControlSM, t.Surface) {
 				a.pastOpen(it)
@@ -1046,7 +1046,7 @@ func (a *App) pastOpen(it *protocol.PastItem) {
 // pastContinue is 接着做 / Continue (with another agent when harness is set):
 // the same task goes back to work, and opens. Still going: it opens.
 func (a *App) pastContinue(it *protocol.PastItem, harness string) {
-	// D651 (research/246): a brought-in task is read only; a key or a menu only opens it.
+	// D651 (private research, 2026-11-28): a brought-in task is read only; a key or a menu only opens it.
 	if it.Imported != nil {
 		a.pastOpen(it)
 		return

@@ -1,4 +1,4 @@
-// research/245 §3.5 (D662): 列表 / List for a builder's board. Forty tasks over five repositories
+// (private research, 2026-11-27 §3.5 (D662): 列表 / List for a builder's board. Forty tasks over five repositories
 // (one with a long name), three computers (hel, haswell, the Mac) and seven agents; zh and en
 // titles side by side as a real board has them; PRs with CI counts; a few running for hours; one
 // report the cheap model hasn't read yet (its row says 它说：… muted). Real core, the stub runner.

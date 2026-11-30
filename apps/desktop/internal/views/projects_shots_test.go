@@ -1,6 +1,6 @@
 package views
 
-// D654 (research/245 §3.2): On hand with hel's shape (apps/web/demo-projects.ts), at 1400 and
+// D654 (private research, 2026-11-27 §3.2): On hand with hel's shape (apps/web/demo-projects.ts), at 1400 and
 // 1000, zh and en, light and dark. A live run only:
 //
 //	DUCTER_PORT=7823 DUCTER_DATA_DIR=<scratch> DEMO_LANG=zh bun apps/web/demo-projects.ts

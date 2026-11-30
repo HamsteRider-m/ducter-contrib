@@ -1,4 +1,4 @@
-// D651 (research/246): the import service, the only code that appends imported events.
+// D651 (private research, 2026-11-28): the import service, the only code that appends imported events.
 //
 // One thread becomes one read-only task stream: a `task_open` carrying its app, account, thread
 // id and run; one `task_event` per message with the source's own `at` and `importedId`; a closing
@@ -26,7 +26,7 @@ export interface ImportDeps {
   /** A new run id; injected in tests. */
   runId?: () => string;
   /**
-   * D668 (research/246 §3.2): the host's own source, for an added plugin. A reader never names
+   * D668 (private research, 2026-11-28 §3.2): the host's own source, for an added plugin. A reader never names
    * itself as Lody, the person or another source; the app, account and reader are the manifest's.
    */
   stamp?: { app: string; account?: string; reader?: string; readerVersion?: string };

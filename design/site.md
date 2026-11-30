@@ -290,7 +290,7 @@ words; the builder section at 1440 and 390; full pages).
 
 The author: 「仔细深思学习给我们的官网 readme 好好打磨一下吧……我们能连各种东西有浏览器 phone 啥的是不是也要提一下」.
 The reasoning and the words are in decisions.md (D558) and [positioning.md](positioning.md); the
-evidence is [research/227](../research/227-similar-project-framing.md).
+evidence is (private research, 2026-11-25).
 
 - **Who lands, and the first thirty seconds.** The developer from GitHub knows the category from
   D414's line but sees no job go through; the consumer and the fresh visitor read "builders" and

@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
+// (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
 // themes with a live preview tile each and 换回 Pebble / Back to Pebble always one tap away;
 // Settings › 插件 / Plugins lists them as plugin rows. The consent card says the host's own
 // literal lines, one fact each (D291). A theme is data, so its row has no ⋯ beyond 删掉这个主题.

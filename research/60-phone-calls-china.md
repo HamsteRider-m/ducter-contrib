@@ -5,10 +5,10 @@ Date: 2026-11-12. Question (the author): "我发现 tuwa 不支持中国大陆�
 https://github.com/ustczz/openclaw-ai-calls-china-phone 给你做参考别受它限制，如果需要，看看我们是否可能做一个
 tuwa like 的服务，我不懂中国的情况不知道是否合规".
 
-Context. Ducter calls through Tuwa (research/53, D189, D193, D208). Tuwa's schema lists 20 countries
+Context. Ducter calls through Tuwa (private research, 2026-11-11), D189, D193, D208). Tuwa's schema lists 20 countries
 its numbers can call, and mainland China is not one of them, so Ducter drafts no call to +86 (D193 (6)).
 D189 (11) left "calls from the owner's own number" out of v1. Phone use (an Android phone driven by
-Ducter over adb, research/22 §1) is being built.
+Ducter over adb, (private research, 2026-11-08 §1) is being built.
 
 Method. No account, no sign-up, no call, nothing spent, no third-party code run. I cloned the
 reference repo (`git clone --depth 1`, commit `317697c`, 2026-11-04) into the session scratchpad and
@@ -241,7 +241,7 @@ open one.
   switching foreign calls off for people with no overseas contacts, and 5.87 亿人次 have used that
   service [DOCUMENTED]. **A foreign number calling a Beijing restaurant is the profile of a fraud call:
   it is labelled, often blocked, and usually not answered** [INFERRED, and strongly]. This is why Tuwa
-  leaves China out (research/53 §4).
+  leaves China out (private research, 2026-11-11 §4).
 - **Verdict:** blocked, unreliable or both, whatever the paperwork. Not a path [INFERRED].
 
 ### 3.3 The user's own phone and SIM
@@ -254,7 +254,7 @@ call from the user's own number, and the AI's voice is bridged in and out.
 - `input keyevent KEYCODE_ENDCALL` to hang up;
 - `dumpsys telephony.registry` for the call state.
 
-This is standard adb and fits android-use and phone use (research/22 §1) [INFERRED: well-known adb
+This is standard adb and fits android-use and phone use (private research, 2026-11-08 §1) [INFERRED: well-known adb
 behaviour, not tried here].
 
 **Getting audio in and out is the hard part:**
@@ -335,7 +335,7 @@ mainland users justifies it. **Never F or G** for China.
 
 **What would make a fuller path possible later:**
 1. Tuwa or another licensed partner adding +86 through a domestic licensee (ask Tuwa, whose voice
-   provider is already in China, research/53).
+   provider is already in China, (private research, 2026-11-11)).
 2. A domestic partner (StepOne, 容联, Aliyun) offering a personal tier without the SMS whitelist,
    for errands to businesses.
 3. Android's or a Chinese OEM's own "AI calls for you" with an API (Gemini's Call for Me is US-only,

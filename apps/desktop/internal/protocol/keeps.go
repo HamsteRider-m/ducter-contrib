@@ -126,7 +126,7 @@ type KeepSheet struct {
 	NoEnd     bool     `json:"noEnd,omitempty"`
 	RoundsRun int      `json:"roundsRun"`
 	PausedWhy string   `json:"pausedWhy,omitempty"`
-	// PausedBy (D661, research/245 §3.3): who paused it; a system pause is an ask.
+	// PausedBy (D661, private research, 2026-11-27 §3.3): who paused it; a system pause is an ask.
 	PausedBy string `json:"pausedBy,omitempty"`
 	// RoutineID (D661): a paused routine and its one decision are one item.
 	RoutineID   string          `json:"routineId,omitempty"`

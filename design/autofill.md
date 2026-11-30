@@ -6,8 +6,8 @@ code); it never reaches a screen. In zh a payment card is **银行卡**, never a
 
 Status: decided as D191 (draft for the author's review), built on the home, the web client and the
 Mac app; verified with unit tests, an integration test through the real core, and a fake checkout
-in a local Chrome for Testing. Evidence: `research/54-credentials-for-errands.md` (and
-`research/25` for Muse's `authd`). Supersedes the vault parts of `system.md` "Credentials and
+in a local Chrome for Testing. Evidence: `(private research, 2026-11-11)` (and
+`(private research, 2026-11-08)` for the credential model). Supersedes the vault parts of `system.md` "Credentials and
 logged-in profiles" (D48).
 
 ## 1. Who, and what they feel
@@ -36,7 +36,7 @@ OK).
 | The session (cookies) | Ducter's browser profile (D151) | nobody reads it; Signed-in sites lists the sites |
 | A saved sign-in (site, user name, password) | Autofill on the home | the fill code only; clients see site + user name |
 | A card (number, expiry, name, postcode) | Autofill on the home | the fill code only; clients and models see brand + last four + expiry + name |
-| The card's security code | **never stored** (PCI DSS 3.3.1.2, research/54 §8) | typed on each Pay card, held in memory for that payment's 15 minutes |
+| The card's security code | **never stored** (PCI DSS 3.3.1.2, private research, 2026-11-11 §8) | typed on each Pay card, held in memory for that payment's 15 minutes |
 | Readable details: name, email, phone, seat, meal, passport country | Autofill on the home | the partner and its tasks may read them (to pick a seat, say whose name) |
 | Private details: passport number and expiry, birthday, address, known traveler number, loyalty numbers | Autofill on the home | the fill code only; clients see "kept" and a hint (•••678) |
 | The owner's own password manager | the owner's devices | untouched; on a Mac it fills in their own Chrome |
@@ -89,7 +89,7 @@ on a question. The partner does not ask first itself (one card, not two); it ope
 
 - A 3-D Secure page, an SMS or email code, a TOTP prompt: the owner's, live. The task calls
   `browser_ask_sign_in` with that page; the owner finishes it in the live view (D151). Codes are
-  not stored (research/54 §9).
+  not stored (private research, 2026-11-11 §9).
 - Reading a code from a connected mailbox is **not built**: it would need its own consent per
   account and a filter like Muse's (`todo.md`).
 - **Passkeys:** an agent can't use the owner's passkey. The owner signs in once in the live view;
@@ -114,9 +114,9 @@ object goes through the metaphor process first (`todo.md`).
 ## 7. Not in v1
 
 - Reading from 1Password or Bitwarden by reference (1Password's agent programme is partner-only;
-  Bitwarden's Agent Access SDK is alpha, research/54 §5).
+  Bitwarden's Agent Access SDK is alpha, (private research, 2026-11-11 §5).
 - Single-use or merchant-locked cards (Stripe Link's agent wallet, Privacy.com: US/Canada,
-  research/54 §7) as a second rail behind the same Pay card.
+  (private research, 2026-11-11 §7) as a second rail behind the same Pay card.
 - Face ID / Touch ID on the Pay card (the code is the fact only the owner has, for now).
 - Codes from a connected mailbox; TOTP secrets.
 - A key pasted on the home for a task on a worker (§8; a key the person has on another computer is copied, §9).

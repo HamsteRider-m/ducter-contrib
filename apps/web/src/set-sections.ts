@@ -22,7 +22,7 @@ export const SECTIONS: SetSection[] = [
   { page: "devices", art: "mini_awake", title: "settings.tab.devices" },
   // D330: in a browser on a computer it is 这台电脑 / This computer, with the clay laptop.
   { page: "phone", art: HANDHELD === "computer" ? "dev_laptop_awake" : "phone", title: "settings.phone" },
-  // D673 (research/248 phase 1): 插件 / Plugins; D678 (D677 part 4): its own clay, a token
+  // D673 (private research, 2026-11-28) phase 1): 插件 / Plugins; D678 (D677 part 4): its own clay, a token
   // dropping into its slot (interim art from the clay set; the owed asset is in todo.md).
   { page: "plugins", art: "set_plugins", title: "settings.tab.plugins" },
 ];

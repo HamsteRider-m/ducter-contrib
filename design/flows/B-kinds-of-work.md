@@ -739,7 +739,7 @@ firing; a running run is a normal Working card nested under it.
   names the action, "开始 / Start".
 - "Review on" wording: decided D66, {date} 再问你 / Ask you again {date} (复查 read as clinical).
 - Auto-pause on 3 unread reports: automatic (product model) or proposed with a default
-  (research/20 recommends proposed)? Proposed: automatic but reversible, with the question.
+  (private research, 2026-11-08) recommends proposed)? Proposed: automatic but reversible, with the question.
 
 ---
 

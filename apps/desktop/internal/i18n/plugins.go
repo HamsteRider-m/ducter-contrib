@@ -1,6 +1,6 @@
 package i18n
 
-// D673 (research/248 phase 1): 插件 / Plugins and 外观 / Looks. The same keys and words as
+// D673 (private research, 2026-11-28) phase 1): 插件 / Plugins and 外观 / Looks. The same keys and words as
 // the web client (apps/web/src/i18n-plugins.ts); the consent card's two lines are the host's own.
 
 var zhPlugins = Table{

@@ -1,6 +1,6 @@
 package views
 
-// D673 (research/248 phase 1): the look's shots. Run with the theme demo core (which installs
+// D673 (private research, 2026-11-28) phase 1): the look's shots. Run with the theme demo core (which installs
 // and applies Midnight):
 //
 //	DUCTER_PORT=7551 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-theme.ts

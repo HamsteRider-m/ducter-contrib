@@ -1,4 +1,4 @@
-// D243 (research/81): the facts Ducter noted by itself on the day dots spoke four times, dated
+// D243 (private research, 2026-11-13): the facts Ducter noted by itself on the day dots spoke four times, dated
 // around now, for the partner eval's "anything worth telling me?" scenarios. Synthetic: every
 // company, person and address is made up. Written as findings.json before the home starts.
 import { writeFileSync } from "node:fs";
@@ -48,7 +48,7 @@ export function writeDotsFacts(dataDir: string, now = Date.now()) {
 }
 
 /**
- * D388 (research/154): one plan, three sources: the calendar holds "AGI Bar Beijing talk" all day the
+ * D388 (private research, 2026-11-19): one plan, three sources: the calendar holds "AGI Bar Beijing talk" all day the
  * day after tomorrow (no time), a colleague's weekly report says tomorrow, and the event page a web
  * look read says the day after tomorrow at 19:00, doors. Synthetic (example.com/.org), dated around
  * now in this machine's zone; for "how did you know?".

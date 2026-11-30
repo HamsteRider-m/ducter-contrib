@@ -1,6 +1,6 @@
 package i18n
 
-// D655 (research/246 §3.10, §3.11): 导入 / Import, its consent card, Past tasks' one line and
+// D655 (private research, 2026-11-28 §3.10, §3.11): 导入 / Import, its consent card, Past tasks' one line and
 // removal. The same keys and words as the web client (apps/web/src/i18n-imports.ts).
 
 var zhImports = Table{
