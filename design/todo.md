@@ -3888,10 +3888,19 @@ Codex first, once OAR is near 1.0. See `research/17`.
   advertise `available_commands_update` as a `session/update` notification (research/242-opencode
   §2.6), often after `session/new`/`load` returns, sometimes twice; consuming it through OAR would
   replace scratch-home guesses for those agents. *Trigger:* OAR exposes the session's
-  available-commands state.
+  available-commands state (checked at OAR 0.141.3, D739: not yet; its antigravity adapter
+  still drops the frame as metadata).
 - [ ] **D703 (#295) Dim's skills:** OAR has no Dim skill inventory, so the task's `/` offers
   none; the skill-reference path is ready for the moment a reader exists. *Trigger:* OAR grows
-  one.
+  one (checked at OAR 0.141.3, D739: `createDimRuntime` still has no `skills` or `commands`).
+- [ ] **D739 Claude Code from Claude Desktop's own copy:** OAR 0.141.3 finds a Mac's Claude
+  Code inside Claude Desktop's downloads when `claude` is on neither PATH nor `~/.local/bin`, but
+  Ducter's probe (`harness-probe.ts`, `which("claude")`) still says not installed there, so the
+  card offers an install OAR doesn't need. *Trigger:* a person with only Claude Desktop on their
+  Mac, or the next pass on the agent cards.
+- [ ] **D739 Bottega:** OAR 0.141.0 added `bottega` (`bottega serve`) as a built-in runtime,
+  with a person's line told apart from an event (`InputOptions.origin`); Ducter offers it nowhere.
+  *Trigger:* the author asks for it, or a person runs Bottega.
 - [ ] **D703 (#295) partner `/` your skills with no live probes:** the fallback reads every
   skills reader until the home's probe first reports what is installed; a home where the probe is
   slow pays one parallel read across all of them. *Trigger:* a fresh home opening the partner's
