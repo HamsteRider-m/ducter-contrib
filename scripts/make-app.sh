@@ -327,16 +327,19 @@ cp "$WORK/AppIcon.icns" "$STAGE/.VolumeIcon.icns"
 DMG="$OUT/$NAME-$VERSION-$ARCH.dmg"
 RW="$WORK/rw.dmg"
 rm -f "$DMG"
-hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$RW"
+# hdiutil and Finder's layout fail now and then on a CI runner (a busy resource, a slow Finder),
+# silently; each step is tried three times and says which one gave up.
+again() { what="$1"; shift; for i in 1 2 3; do "$@" && return 0; echo "  $what failed (try $i of 3)" >&2; sleep 5; done; echo "disk image: $what gave up" >&2; return 1; }
+again "hdiutil create" hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$RW" || exit 1
 MNT="$WORK/mnt"
 mkdir -p "$MNT"
-hdiutil attach -quiet -nobrowse -noautoopen -readwrite -mountpoint "$MNT" "$RW"
+again "hdiutil attach" hdiutil attach -quiet -nobrowse -noautoopen -readwrite -mountpoint "$MNT" "$RW" || exit 1
 detach() { hdiutil detach -quiet "$MNT" 2>/dev/null || hdiutil detach -quiet -force "$MNT"; }
-if ! bun "$ROOT/scripts/macos/dmg-layout.ts" "$MNT" "$NAME" "$NAME.app"; then detach; exit 1; fi
+if ! again "the window layout" bun "$ROOT/scripts/macos/dmg-layout.ts" "$MNT" "$NAME" "$NAME.app"; then detach; exit 1; fi
 # The volume shows the app icon: the root folder's Finder info has kHasCustomIcon (0x0400).
 xattr -wx com.apple.FinderInfo 0000000000000000040000000000000000000000000000000000000000000000 "$MNT"
 detach
-hdiutil convert -quiet "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
+again "hdiutil convert" hdiutil convert -quiet "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG" -ov || exit 1
 if [ "$IDENTITY" != - ]; then
   codesign --force --timestamp --sign "$IDENTITY" --identifier "$ID.dmg" "$DMG"
   if [ "$NOTARIZED" = yes ]; then
