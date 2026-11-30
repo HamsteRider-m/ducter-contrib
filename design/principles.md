@@ -34,7 +34,8 @@ only after a mechanical audit and are never re-summarized. [14][15]
 Estimate whether the cache is still warm. Resume when that is cheaper; otherwise re-cut
 from a clean channel cut point, even while warm once history dwarfs the rebuild. Settings
 change only at a cut. A re-cut reads as an ongoing conversation, never "you were reset".
-[2][12] *Built: a heuristic (55 min, 120K); the cost model is not (`context.md`).*
+[2][12] *Built: a heuristic (the harness's own cache TTL, 120K; 55 min when unknown); the cost
+model is not (`context.md`).*
 
 **5. The tail is a working set: shrink on the way in, fold when a sub-topic ends.**
 Cap every read before it enters. Do bulky reads in a side context that shares the cache, and

@@ -386,6 +386,8 @@ interface RunResult {
   rulesNow: { harness: string; never?: boolean; kinds?: string[]; text: string }[];
   /** D649: words handed to another partner, from the Log (a plain pass or a chat-app switch). */
   handed: { to: string; text: string }[];
+  /** D733: how many re-cuts the run made. */
+  recuts?: number;
 }
 
 // ---------- fake Bridge (scenario.bridge): the fake nmem CLI over one JSON mailbox file ----------
@@ -1019,6 +1021,8 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     turnTimeoutMs: 180_000,
     ...(shift ? { now: () => clock.now() } : {}), // D581: the partner's clock is dots' day too
     memory: memWrapped,
+    ...(sc.recutTokens ? { recutTokens: sc.recutTokens } : {}),
+    ...(sc.spine === false ? { spine: false } : {}),
     // The eval's mailbox starts empty by construction: no start mark (B14), so a peer step can't race it.
     ...(fb ? { bridge: fb.client, bridgeIntervalMs: 0, bridgeStartMark: false } : { bridge: null }),
     onError: (err) => console.error(`[${sc.id}]`, err instanceof Error ? err.message : err),
@@ -1285,7 +1289,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   const appsNow = core.apps.list(persona.id ?? core.persona.id).map((m) => ({ id: m.id, name: m.name, version: m.version, html: core.apps.html(m.id) ?? "", data: core.apps.data(m.id), ...(m.task ? { task: m.task.id } : {}) }));
   // D405: the apps the model wrote, kept whole for a look (the results file clips them); never committed.
   if (process.env.DUCTER_EVAL_APPS_DIR) for (const a of appsNow) writeFileSync(join(process.env.DUCTER_EVAL_APPS_DIR, `${sc.id}-${a.id}-v${a.version}.html`), a.html), writeFileSync(join(process.env.DUCTER_EVAL_APPS_DIR, `${sc.id}-${a.id}-v${a.version}.json`), JSON.stringify({ name: a.name, data: a.data }));
-  return { sc, visible, dayCards, calKinds, calFacts, todoCards, boundRefs, blocks, shown, appCards, appAnswers, appsNow, shelf, appsSeeded, dropped, tools, opened: fr.opened, sent, keyOf, idOf, dataDir, usage, error, ms: Date.now() - t0, toolsUnfit, transcript: lines.join("\n"), recalls, knownShown, threadSearches, remembered: mem.added, memAttempts, sources, lists, retitles, bridgeSent, work: { ...work, asks }, bodies, saidAsks, wentOnWord, rulesNow, linesNow: asksNow?.lines.length ?? 0, handed };
+  return { sc, visible, dayCards, calKinds, calFacts, todoCards, boundRefs, blocks, shown, appCards, appAnswers, appsNow, shelf, appsSeeded, dropped, tools, opened: fr.opened, sent, keyOf, idOf, dataDir, usage, error, ms: Date.now() - t0, toolsUnfit, transcript: lines.join("\n"), recalls, knownShown, threadSearches, remembered: mem.added, memAttempts, sources, lists, retitles, bridgeSent, work: { ...work, asks }, bodies, saidAsks, wentOnWord, rulesNow, linesNow: asksNow?.lines.length ?? 0, handed, recuts: partner.stats.recuts ?? 0 };
 }
 
 const r_opened = (o: Opened[], step: number) => o.filter((x) => x.step === step);
@@ -1433,6 +1437,7 @@ const WEB_TOOLS = /^(WebFetch|WebSearch|web_search|webSearch|web_fetch|webFetch)
 function check(r: RunResult): string[] {
   const fails: string[] = [];
   const e: Expect = r.sc.expect;
+  if (e.recut && !r.recuts) fails.push("no re-cut happened");
   const lastStep = r.sc.steps.length - 1;
   const texts = r.visible.filter((v) => v.kind !== "waiter").map((v) => v.text);
   const all = texts.join("\n");

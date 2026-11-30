@@ -1,7 +1,7 @@
 // D135: the harness facts registry and the small-window settings built on it.
 import { expect, test } from "bun:test";
 import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
-import { claudeCompactPct, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
+import { CACHE_TTL_FALLBACK_MS, cacheTtlMs, claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
 
 test("every harness has facts, each with evidence", () => {
   for (const h of HARNESS_IDS) {
@@ -131,4 +131,18 @@ test("D677: the agents a /compact reaches are Claude Code (its own, research/92)
   const fromFacts = HARNESS_IDS.filter((h) => h === "claude-code" || HARNESS_FACTS[h].nativeCommands.value.fixed.includes("compact"));
   expect([...COMPACTS].sort()).toEqual([...fromFacts].sort());
   expect(COMPACTS).not.toContain("antigravity"); // OAR: advertised but unverified
+});
+
+test("D733: cache TTL by harness and sign-in, with the 55-minute fallback", () => {
+  expect(cacheTtlMs("claude-code", "apiKey")).toBe(5 * 60_000);
+  expect(cacheTtlMs("claude-code", "apiKey", true)).toBe(60 * 60_000);
+  expect(cacheTtlMs("claude-code", "subscription")).toBe(60 * 60_000);
+  expect(cacheTtlMs("codex", "subscription")).toBe(Number.POSITIVE_INFINITY);
+  expect(cacheTtlMs("pi", "subscription")).toBe(CACHE_TTL_FALLBACK_MS);
+  expect(cacheTtlMs("claude-code", "unknown")).toBe(CACHE_TTL_FALLBACK_MS);
+  expect(harnessAsksOneHour({ ENABLE_PROMPT_CACHING_1H: "1" })).toBe(true);
+  expect(harnessAsksOneHour({ CLAUDE_CODE_PROMPT_CACHE_TTL: "1h" })).toBe(true);
+  expect(harnessAsksOneHour({ ENABLE_PROMPT_CACHING_1H: "0", CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" })).toBe(false);
+  expect(HARNESS_FACTS["claude-code"].cacheTtl!.evidence.kind).toBe("DOCUMENTED");
+  expect(HARNESS_FACTS.codex.cacheTtl!.evidence.kind).toBe("INFERRED");
 });

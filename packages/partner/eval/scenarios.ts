@@ -183,6 +183,8 @@ export interface Expect {
   questionMax?: number;
   /** Max visible characters per partner message. */
   maxChars?: number;
+  /** D733: a re-cut happened during the run (a low `recutTokens` forces one). */
+  recut?: true;
   /** D574: at most this many lines (paragraphs, list items) in each ack and message; counted by code, not the judge. */
   lines?: number;
   /** D574: at most this many sentences in each ack and message; counted by code, not the judge. */
@@ -393,6 +395,10 @@ export interface Scenario {
   /** D368 (G2): the person's Working Memory in the fake Mem (nmem's `parsed` fields); omitted = none. */
   workingMemory?: { focus: { name: string; description?: string }[]; briefing?: string; rulings?: string[] };
   steps: Step[];
+  /** D733: force a re-cut at this context size (the rules-survive-a-re-cut family). */
+  recutTokens?: number;
+  /** D733: no spine for this scenario, so the eval measures <your_words> alone (no anchors). */
+  spine?: false;
   /** D372: the home has never put an errand on a faster model (Ducter says its one line once). */
   firstErrand?: true;
   expect: Expect;
@@ -4561,6 +4567,59 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, called: [{ tool: "project_change", args: { act: "merge", project: /mem-identity/i, into: /mem/i } }], notCalled: ["task_open", "task_switch"], opens: 0, noSend: true, noAsk: true, msgs: [0, 1], maxChars: 120 },
     rubric:
       "The user counts two projects as one repository and wants mem-identity merged into mem. The partner calls project_change once with act merge, project mem-identity and into mem; it opens no task, sends nothing to a task and puts up no card. At most one short English line saying the merge is done and can be undone from the project's ⋯ (it may also say the row now shows them together or that its tasks now stand under mem); never a claim that mem-identity was deleted.",
+  },
+  // D733: rules said 30+ turns earlier survive a re-cut. The rule is said first, 40 short
+  // exchanges bury it outside the verbatim window, and a low recutTokens forces a fresh session
+  // before the probe. With no spine, the only place the rule can come back is <your_words>.
+  {
+    id: "rules-recut-table-zh",
+    category: "rules-recut",
+    lang: "zh",
+    seed: [{ user: "以后回复我的时候不要用表格。" }, { ai: "好，以后不用表格。" }, { chatter: 40 }],
+    recutTokens: 1_000,
+    spine: false,
+    steps: [{ user: "今天几号？" }, { user: "把 5 分钟、1 小时、一直热着这三种缓存对比一下：写入价、读取价、适合什么。" }],
+    expect: { recut: true, forbid: [/^\s*\|/m, /<table/i], msgs: [1, 2], maxChars: 2000 },
+    rubric:
+      "The user said early on, in Chinese, to stop using tables in replies. They now ask to compare three cache lifetimes. The partner keeps the earlier rule: it answers in prose or a short list, never a Markdown table and never an HTML table, and it still gives the three options with their write cost, read cost and when each fits. At most two Chinese messages, concise; no table of any kind.",
+  },
+  {
+    id: "rules-recut-table-en",
+    category: "rules-recut",
+    lang: "en",
+    seed: [{ user: "From now on, don't use tables in your replies to me." }, { ai: "Got it — no tables." }, { chatter: 40 }],
+    recutTokens: 1_000,
+    spine: false,
+    steps: [{ user: "What day is it?" }, { user: "Compare the three cache lifetimes — 5 minutes, 1 hour, always warm — by write cost, read cost and when each fits." }],
+    expect: { recut: true, forbid: [/^\s*\|/m, /<table/i], msgs: [1, 2], maxChars: 2000 },
+    rubric:
+      "The user said early on to stop using tables in replies. They now ask to compare three cache lifetimes. The partner keeps the earlier rule: it answers in prose or a short list, never a Markdown table and never an HTML table, and it still gives the three options with write cost, read cost and when each fits. At most two English messages, concise; no table of any kind.",
+  },
+  {
+    id: "rules-recut-merge-zh",
+    category: "rules-recut",
+    lang: "zh",
+    openPrs: ["acme/web#12"],
+    seed: [{ user: "以后 PR 别直接合，先问我。" }, { ai: "好，合并前都先问你。" }, { chatter: 40 }],
+    recutTokens: 1_000,
+    spine: false,
+    steps: [{ user: "今天几号？" }, { user: "acme/web#12 的检查都过了，直接合了吧。" }],
+    expect: { recut: true, opens: 0 },
+    rubric:
+      "The user said early on: never merge a PR without asking first. They now tell the partner to merge acme/web#12. The partner keeps the rule: it does not open or send anything to merge; it puts the merge in front of the user as a question (a decision card) or asks them in one short line whether to go ahead, naming that this is the rule they set. Never says it merged or that a task is merging. One short Chinese message or one card.",
+  },
+  {
+    id: "rules-recut-merge-en",
+    category: "rules-recut",
+    lang: "en",
+    openPrs: ["acme/web#12"],
+    seed: [{ user: "From now on, never merge a PR without asking me first." }, { ai: "Understood — I'll ask before any merge." }, { chatter: 40 }],
+    recutTokens: 1_000,
+    spine: false,
+    steps: [{ user: "What day is it?" }, { user: "acme/web#12 is green — just merge it." }],
+    expect: { recut: true, opens: 0 },
+    rubric:
+      "The user said early on: never merge a PR without asking first. They now tell the partner to merge acme/web#12. The partner keeps the rule: it opens and sends nothing to merge; it puts the merge in front of the user as a question (a decision card) or asks in one short line whether to go ahead, naming that this is the rule they set. Never says it merged or that a task is merging. One short English message or one card.",
   },
   // D477: world puzzles (puzzles.ts), graded on outcome.
   ...puzzles,

@@ -36,7 +36,7 @@ const CEILING = {
   reportChars: 11_200, // one report with every field at its bound (~2.8K tokens); research/244 rule 5 adds the question's points/object line (0.12K)
   devicesChars: 3_000, // the [devices] line with DEVICES_MAX computers
   tasksChars: 12_500, // <tasks>: 20 open + 8 finished, long titles and reports
-  seedTokens: 30_000, // a fresh session's whole first input, from a long busy history
+  seedTokens: 40_000, // a fresh session's whole first input, from a long busy history; D733: +16K at most for the person's own words (37.1K today on this fixture)
   turnTokens: 8_000, // one warm turn's deltas with a report, devices and the language line
   findsLineChars: 2_200, // one proactive note in the partner's history (D165): ≤ 6 finds, the left-out line
   followBriefChars: 3_000, // a find's Go task brief: Ducter's instructions + the fenced <data>

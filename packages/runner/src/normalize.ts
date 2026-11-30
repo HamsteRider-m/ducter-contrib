@@ -137,7 +137,7 @@ export class Normalizer {
   private lastContext: number | undefined;
   private tasks = new Map<string, HarnessTask>();
   /** D288: the session's totals at the previous turn end (a turn is their difference). */
-  private turnBase: { input: number; output: number; cached: number } | undefined;
+  private turnBase: { input: number; output: number; cached: number; written: number } | undefined;
   /** D288: what the native frame said about a compaction about to be read (before / after). */
   private compactNative: NativeCompact | undefined;
 
@@ -161,10 +161,18 @@ export class Normalizer {
   /** D288: this turn alone, from the session's running totals. */
   private turnOf(u: HarnessEvent["usage"] | undefined): HarnessEvent["usage"] | undefined {
     if (!u || (u.inputTokens === undefined && u.outputTokens === undefined)) return u;
-    const now = { input: u.inputTokens ?? 0, output: u.outputTokens ?? 0, cached: u.cacheRead ?? 0 };
-    const b = this.turnBase && now.input >= this.turnBase.input && now.output >= this.turnBase.output ? this.turnBase : { input: 0, output: 0, cached: 0 };
+    const now = { input: u.inputTokens ?? 0, output: u.outputTokens ?? 0, cached: u.cacheRead ?? 0, written: u.cacheWrite ?? 0 };
+    const b = this.turnBase && now.input >= this.turnBase.input && now.output >= this.turnBase.output ? this.turnBase : { input: 0, output: 0, cached: 0, written: 0 };
     this.turnBase = now;
-    return { ...u, turn: { input: now.input - b.input, output: now.output - b.output, ...(u.cacheRead !== undefined ? { cached: Math.max(0, now.cached - b.cached) } : {}) } };
+    return {
+      ...u,
+      turn: {
+        input: now.input - b.input,
+        output: now.output - b.output,
+        ...(u.cacheRead !== undefined ? { cached: Math.max(0, now.cached - b.cached) } : {}),
+        ...(u.cacheWrite !== undefined ? { written: Math.max(0, now.written - b.written) } : {}),
+      },
+    };
   }
 
   push(ev: OarEventLike): HarnessEvent[] {

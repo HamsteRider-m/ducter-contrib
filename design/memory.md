@@ -5,7 +5,7 @@
 ## Shape of the spine (L2)
 
 ```
-[epoch digests …] [segment digests …] [obligation ledger] [verbatim window ~8–24K]
+[epoch digests …] [segment digests …] [your words ≤16K] [obligation ledger] [verbatim window ~8–24K]
 ```
 
 The spine is rendered as a few large blocks (principle 2). The ledger is recomputed only
@@ -96,13 +96,23 @@ is written again.
   copied, Superseded carried, anchors the newest two per segment, open obligations and every
   task's last state carried, narratives dropped. Level-2 epochs are not built.
 - **Projection** (`render.ts`), for a fresh session: `<earlier_conversation>` (epochs, then
-  segments) · `<open_items>` (the ledger) · `<conversation_so_far>` (the window, each line with
+  segments) · `<your_words>` (D733: every user line before the window, verbatim, oldest
+  first) · `<open_items>` (the ledger) · `<conversation_so_far>` (the window, each line with
   its `#seq`) · `<tasks>`, then the turn's deltas. The window is everything after the newest
   digest, at least 8K (overlapping the newest digest when the tail is short), at most 24K; when
   the writer is behind, the lines between are named as not shown, with how to read them. The
   live session is never edited: a new digest is used from the next cut. A warm session whose
   context passes 120K, by the harness's own count, re-cuts from the spine. It re-cuts with or
   without a digest (principle 4, between turns; `context.md`, "Session size and re-cut").
+- **The person's own words** (D733). The digest writes anchors, but a rule said once and
+  not chosen as an anchor would be lost at a cut. Code builds `<your_words>` from the Log: every
+  `user_msg` before the window, copied exactly, oldest first, each with its `#seq`; forwarded
+  thread text, media-only messages and Bridge messages are not the person's own words; secrets
+  are redacted. It is capped at about 16K tokens, half the seed's window budget. Past the cap
+  the oldest other lines yield first; anchors (every anchor in the frozen digests, epochs
+  included), the person's pinned items and lines Ducter kept a rule from (`said.keptFrom`)
+  never yield. Nothing in it is
+  model-written, and it changes only at a cut. `DUCTER_YOUR_WORDS=off` turns it off.
 - **Search** (`log_search`): a second FTS5 index over CJK bigrams and words (`unicode61` over
   text tokenized in code: Chinese runs become overlapping bigrams), BM25-ranked, fused by
   reciprocal rank with the exact-substring list and recency, the user's own words boosted

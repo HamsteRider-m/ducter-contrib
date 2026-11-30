@@ -114,7 +114,10 @@ test("no digests (DUCTER_DIGEST=off): a warm session past the size re-cuts onto 
   expect(seed).toMatch(/\(#1–#\d+ are not shown here; log_read or log_search them when you need them\)/);
   expect(seed).toMatch(/#\d+ \[2026-/);
   expect(seed).toContain("第 5 个任务");
-  expect(seed).not.toContain("第 0 个任务");
+  // D733: the older lines are not in the window, but their own words ride in <your_words>.
+  expect(seed).toContain("<your_words>");
+  expect(seed).toContain("#1 第 0 个任务");
+  expect(seed.slice(seed.indexOf("<conversation_so_far>"))).not.toContain("第 0 个任务");
   expect(seed).not.toMatch(/reset|restart|lost|重置|重启/i);
   expect(w.sessionEvents()[0]).toMatchObject({ event: "recut", digested: false, contextTokens: 125_000 });
   await w.partner.close();
@@ -172,5 +175,25 @@ test("a compaction the harness runs anyway is logged and the next turn re-cuts o
   expect(w.fr.sessions.length).toBe(2); // once: the fresh session is Ducter's own
   // Nothing about it reaches the channel.
   expect(w.fc.events.filter((e) => e.stream === "channel" && e.origin !== "user").map((e) => JSON.stringify(e.body)).join("\n")).not.toMatch(/compact|recut/i);
+  await w.partner.close();
+});
+
+test("D733: a fresh session's first turn logs the rebuild's size, with the cache it read and wrote", async () => {
+  const w = setup((_i, s, n) => {
+    s.say("好。");
+    s.emit({
+      role: "system",
+      turnEnd: true,
+      usage: { inputTokens: 120, contextTokens: n === 0 ? 42_000 : 44_000, turn: { input: 120, output: 10, cached: 80, written: 30 } },
+    });
+  });
+  await w.say("在吗");
+  const used = w.sessionEvents().filter((e) => e.event === "turn_used");
+  expect(used.length).toBe(1);
+  expect(used[0]).toMatchObject({ event: "turn_used", rebuildTokens: 42_000, turn: { input: 120, output: 10, cached: 80, written: 30 } });
+  await w.say("继续说");
+  const later = w.sessionEvents().filter((e) => e.event === "turn_used");
+  expect(later.length).toBe(2);
+  expect(later[1]!.rebuildTokens).toBeUndefined();
   await w.partner.close();
 });

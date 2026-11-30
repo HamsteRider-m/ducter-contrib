@@ -97,3 +97,13 @@ test("D325: the agent's echo of words it took in is a user_echo (a steer seen), 
     { role: "system", raw: { kind: "user_echo", input: "use prod", inputId: "6f1c2b9e-0d7a-4c1e-9b3f-2a8d5e4c7b10" } },
   ]);
 });
+
+test("D733: a turn carries the cache it wrote, as the session total grows", () => {
+  let usage: { inputTokens: number; outputTokens: number; cacheRead: number; cacheWrite: number } = { inputTokens: 120, outputTokens: 10, cacheRead: 80, cacheWrite: 30 };
+  const n = new Normalizer(() => usage);
+  const first = n.push({ kind: "turn_ended", outcome: { kind: "completed" } }).find((e) => e.turnEnd)!;
+  expect(first.usage!.turn).toEqual({ input: 120, output: 10, cached: 80, written: 30 });
+  usage = { inputTokens: 200, outputTokens: 25, cacheRead: 140, cacheWrite: 55 };
+  const second = n.push({ kind: "turn_ended", outcome: { kind: "completed" } }).find((e) => e.turnEnd)!;
+  expect(second.usage!.turn).toEqual({ input: 80, output: 15, cached: 60, written: 25 });
+});

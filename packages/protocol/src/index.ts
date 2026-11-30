@@ -1045,6 +1045,7 @@ export interface Bodies {
     held?: { why: "quota" | "rate_limited" | "error"; until: string; resetKnown: boolean; since: string; source?: string; said?: string; told?: string; /** D449 */ free?: import("./free-budget.ts").FreeProvider };
     sessionId?: string;
     contextTokens?: number; // what the context held, by the harness's count when it gave one
+    rebuildTokens?: number; // D733: on a fresh session's first turn, what the rebuild held (L0 + L1 + seed), as the harness counted it
     digested?: boolean; // recut: onto digests (true) or onto the window and pointers only (false)
     outcome?: string; // harness_compacted: the harness's own outcome and trigger
     trigger?: string;
@@ -1159,6 +1160,8 @@ export interface TurnTokens {
   input: number;
   output: number;
   cached?: number;
+  /** D733: the tokens this turn wrote to the prompt cache (until now only the session total had it). */
+  written?: number;
 }
 
 /**
