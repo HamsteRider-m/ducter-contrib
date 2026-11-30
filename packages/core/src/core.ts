@@ -173,7 +173,7 @@ import { readSites } from "./browser/sites.ts";
 import { createClosing, registerClosingTool } from "./closing.ts";
 import { createAccountUsage } from "./account-usage.ts";
 import { createAgentLimits } from "./agent-limits.ts";
-import { replaceTask } from "./replaces.ts";
+import { retireOnOpen } from "./replaces.ts";
 import { createLimitWaits } from "./limits.ts";
 import { workerProfile } from "./browser/remote.ts";
 import { profileName } from "@ducter/protocol/src/browser-profile.ts";
@@ -2048,12 +2048,9 @@ export function startCore(opts: CoreOptions = {}): Core {
     decisions.goOnTheirWord(decisionId, { said: s.text, action, standing: s.id });
     return { ok: true, standing: s, question: d.question };
   };
-  // D478, D479: a task_open that records `replaces` retires that task (replaces.ts): by its id, never by title.
-  log.subscribe((e) => {
-    if (e.kind !== "task_open" || e.origin !== "partner") return;
-    const b = e.body as Bodies["task_open"];
-    if (b.replaces) replaceTask({ tasks, away: onHandAway }, b.taskId, b.replaces);
-  });
+  // D478, D479, D-PENDING (#338): a task_open that records `replaces` retires that task (replaces.ts):
+  // by its id, never by title, whatever the open's origin (the runner's real opens are origin system).
+  retireOnOpen({ log, tasks, away: onHandAway });
   api.codeOn = () => {
     const out = new Map<string, { device: string; name: string; remote?: string }>();
     const add = (device: string, name: string, remote?: string) => {
