@@ -88,6 +88,17 @@ A family that needs privacy from each other needs separate homes.
   **换到小家，有 1 个待你处理 / Switch to Home, 1 need you**, a click shows its conversation. The Mac's
   needs-you notice names the partner whose things wait (D546: one owner, that one's name, a task of
   Ducter's included while another is shown; things of several, the shown one's).
+- **Offers are whose they are (D713 persoffer).** With several partners, each one's own
+  tasks, its own conversation and what its Keeps did or noticed become its offers, spoken by it in
+  its own conversation: its short morning note (**早。 / Morning.** and its finds), each find's Go,
+  and the task a Go opens are its own. The person's attention is still one: one morning budget
+  (OFFERS_A_DAY, or the chosen 3) is split round-robin over the partners with something to offer,
+  and there is one notification — titled by the partner with the most offers, or naming them on a
+  tie, with each partner's name leading its clause when several speak; a tap opens the partner with
+  the most to offer at its first offer. Quiet hours, rules
+  (**这类不用告诉我**), weights and learning stay the person's, and every event about an offer is
+  recorded with the partner whose it is. The home's own questions and the to-do pile stay the
+  default partner's; a partner with nothing to offer says nothing.
 
 ## Switching: the list of partners (zero concepts, D513)
 
@@ -352,7 +363,10 @@ On every home (`DUCTER_PARTNERS=off` turns it off; `startCore({ partners })` in 
 - Core: `partners.ts` (partners.json, add, rename, look, each conversation's own open questions);
   ws shows each socket one conversation and sends another's never; a user message to a second
   partner lands in its own stream; the default partner is never woken by another's conversation;
-  push names whose with more than one partner.
+  push names whose with more than one partner. D713 persoffer: each partner's own tasks, talk
+  and Keep rounds become its own offers, spoken by it in its own conversation; one morning budget
+  and one notification, titled by the partner with the most; every write about another partner's
+  task, Keep or conversation carries that partner.
 - Web (wide and phone) and Mac: D497's recoloured figure; D513's list of partners (a column at the
   conversation's left, slim from 1000 to 1359; on a phone the level above the conversation with ‹),
   each row's last line from the partners frame (`PartnerInfo.last`); ⌥⌘1–⌥⌘4 and Find anything, the
