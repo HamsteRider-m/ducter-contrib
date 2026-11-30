@@ -467,7 +467,7 @@ function Round({ r, k, open, onToggle, onAsk }: { r: KeepRound; k: KeepPage; ope
       <span class="end">
         <span class={`out o-${r.spoke}${r.state === "failed" ? " failed" : ""}`}>{outWords(r)}</span>
         {receipt && <small class="receipt">{receipt}</small>}
-        {askShown && <Btn kind="text" size="sm" chev label={t("keep.round.details")} onClick={goAsk} />}
+        {askShown && <Btn kind="text" size="sm" chev label={t("keep.round.details")} onClick={goAsk!} />}
         {more && <Btn kind="text" size="sm" chev expanded={open} label={t("keep.round.details")} onClick={onToggle} />}
       </span>
     </div>
