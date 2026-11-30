@@ -230,7 +230,7 @@ function ImporterArt({ app, icon, locked }: { app: string; icon?: string; locked
   );
 }
 
-/** D-PENDING (research/257 #3): the key of one plugin's 回到上一个版本 in the D715 book. */
+/** D742 (research/257 #3): the key of one plugin's 回到上一个版本 in the D715 book. */
 const backKey = (id: string) => `plugin-back:${id}`;
 
 /** 回到上一个版本 / Go back to the previous version: busy in the frame it lands in (D715), until
@@ -442,7 +442,7 @@ function importerFact(r: ImportSourceRow): { line: string; bad: boolean } {
   if (r.problem === "hash_mismatch") return { line: t("plugins.locked"), bad: true };
   const backErr = A.acts.err(backKey(r.id));
   if (backErr) return { line: backErr, bad: true };
-  // D-PENDING (research/257 #3): the new version's first run didn't work; the way back is the row's action.
+  // D742 (research/257 #3): the new version's first run didn't work; the way back is the row's action.
   if (r.firstRunFailed && r.previous) return { line: t("plugins.newFailed"), bad: true };
   if (r.state !== "ready" && r.state !== "looking") return { line: t(`imports.problem.${r.problem ?? "failed"}`), bad: true };
   if (withdrawn(r.id)) return { line: t("plugins.withdrawn"), bad: false };

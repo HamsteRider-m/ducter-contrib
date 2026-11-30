@@ -1579,7 +1579,7 @@ for an importer, **删掉**. The status line (a card's) or the fact (a row's) be
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
-**Go back (D-PENDING, research/257 #3).** An update keeps **上一个版本 / the previous version**: the
+**Go back (D742, research/257 #3).** An update keeps **上一个版本 / the previous version**: the
 installed folder is renamed aside to `<home>/plugins/.previous/<id>` (bytes as they were) and the
 ledger keeps its old record, pinned by its commit and content hash; nothing loads it. One per plugin:
 the next update prunes the older one, **删掉** removes both folders (never the conversations an

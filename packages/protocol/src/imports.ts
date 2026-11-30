@@ -77,7 +77,7 @@ export interface ImportSourceRow {
   online?: boolean;
   /** An unreviewed online reader needs the second, explicit line ticked on its card. */
   needsOnlineConsent?: boolean;
-  /** D-PENDING (research/257 #3): the version before the last update is kept, so the row's ⋯
+  /** D742 (research/257 #3): the version before the last update is kept, so the row's ⋯
    *  offers 回到上一个版本 / Go back to the previous version. */
   previous?: { version: string };
   /** The new version's first run since the update didn't work: the row says so once, with
@@ -191,7 +191,7 @@ export type ImportsClientFrame =
   | { t: "import_remove"; id: ImportSourceId }
   // 更新 / Update an added source to the pinned newer commit; a widened read list asks again.
   | { t: "import_update"; id: ImportSourceId }
-  // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version: the kept folder
+  // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version: the kept folder
   // swaps back in; the conversations it brought in and the consent stay.
   | { t: "import_rollback"; id: ImportSourceId }
   // The offer in Past tasks: shown (it now fades on its own), 先不 (it waits for a mention), or

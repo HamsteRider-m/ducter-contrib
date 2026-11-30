@@ -42,7 +42,7 @@ export interface ThemeAnswer {
   hash?: string;
   reviewed?: boolean;
   needsConsent?: boolean;
-  /** D-PENDING: a rollback's version gone back from. */
+  /** D742: a rollback's version gone back from. */
   from?: string;
   error?: string;
   detail?: string;
@@ -55,7 +55,7 @@ export interface ThemeRuntime {
   /** A folder checked out of a repository index, at its pinned commit and hash. */
   installPrepared(input: PreparedThemeInstall): Promise<ThemeAnswer>;
   remove(id: string): { ok: boolean; deletedFolder: boolean; error?: string };
-  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. */
+  /** D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. */
   rollback(id: string): ThemeAnswer;
   consent(id: string): void;
   consented(id: string): boolean;
@@ -400,7 +400,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     const existing = themeRecords()[manifest.id];
     if (existing && !input.replace) return { ok: false, error: "already_installed" };
     const dir = join(o.dataDir, "plugins", manifest.id);
-    // D-PENDING: an update sets the installed version aside, as it was, before the new one goes in.
+    // D742: an update sets the installed version aside, as it was, before the new one goes in.
     let kept: Kept<InstalledRecord> | undefined;
     try {
       mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
@@ -443,7 +443,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
   }
 
   /**
-   * D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
+   * D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
    * must still hash to its pin; it is swapped in by renames under the same id, so a look in use
    * stays the active one and only its tokens move back (the next themes frame carries them; no
    * Pebble in between). The person's yes is kept.

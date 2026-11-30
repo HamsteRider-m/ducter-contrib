@@ -2616,7 +2616,7 @@ export function createWsHandler(deps: WsDeps) {
           send(ws, { t: "import_answer", id, op: "remove", ok: removed.ok, removed: n, ...(removed.error ? { error: removed.error } : {}) });
           return send(ws, { t: "imports", ...imp.view() });
         }
-        // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version.
+        // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version.
         if (f.t === "import_rollback") {
           const r = await imp.rollback(id);
           send(ws, { t: "import_answer", id, op: "rollback", ok: r.ok, ...(r.error ? { error: r.error } : {}), ...(r.version ? { version: r.version } : {}), ...(r.from ? { from: r.from } : {}) });
@@ -2684,7 +2684,7 @@ export function createWsHandler(deps: WsDeps) {
           th.activate(id);
           return send(ws, { t: "theme_answer", id, op: "consent", ok: true, active: th.activeId() });
         }
-        // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The look
+        // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. The look
         // keeps its id, so one in use stays worn and the themes frame carries its previous tokens.
         if (f.t === "theme_rollback") {
           const r = th.rollback(id);

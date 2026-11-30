@@ -115,7 +115,7 @@ export interface PluginRecord {
   consent?: { reads: string[]; online?: boolean; at: string };
   checkedAt?: string;
   latest?: { commit?: string; hash?: string; version?: string };
-  /** D-PENDING (research/257 #3): the version before the last update, kept inert. */
+  /** D742 (research/257 #3): the version before the last update, kept inert. */
   previous?: Kept<PluginRecord>;
 }
 
@@ -150,7 +150,7 @@ export interface PluginAnswer {
   needsConsent?: boolean;
   widened?: boolean;
   upToDate?: boolean;
-  /** D-PENDING: a rollback's version gone back from. */
+  /** D742: a rollback's version gone back from. */
   from?: string;
   error?: string;
   detail?: string;
@@ -235,7 +235,7 @@ export interface PluginRuntime {
   installPrepared(input: PreparedInstall): Promise<PluginAnswer>;
   update(id: string): Promise<PluginAnswer>;
   remove(id: string): { ok: boolean; deletedFolder: boolean; error?: string };
-  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. */
+  /** D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. */
   rollback(id: string): PluginAnswer;
   consent(id: string, reads: string[], online?: boolean): void;
   consented(id: string, reads: string[], online?: boolean): boolean;
@@ -690,7 +690,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
     const widened = !!existing && widenedFor(existing, manifest);
     const needsConsent = !existing || widened;
     const dir = join(o.dataDir, "plugins", manifest.id);
-    // D-PENDING: an update sets the installed version aside, as it was, before the new one goes in.
+    // D742: an update sets the installed version aside, as it was, before the new one goes in.
     let kept: Kept<PluginRecord> | undefined;
     try {
       mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
@@ -809,7 +809,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
         if (manifest.id !== record.id) throw new PluginError("bad_manifest", "the update changes the plugin's id");
         checkApp(manifest);
         hash = contentHash(staging);
-        // D-PENDING: the installed version is set aside, as it was, before the new one goes in.
+        // D742: the installed version is set aside, as it was, before the new one goes in.
         const kept = keepPrevious(o.dataDir, record, new Date(now()).toISOString());
         try {
           rmSync(record.dir, { recursive: true, force: true });
@@ -872,7 +872,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
   }
 
   /**
-   * D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
+   * D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
    * must still hash to its pin; it is swapped in by renames, its record comes back as it was, and
    * the consent it had comes back with it unless the person's current yes already covers it. The
    * version gone back from is dropped and offered again as an update.

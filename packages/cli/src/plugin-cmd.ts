@@ -287,7 +287,7 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
     return a.ok ? 0 : 1;
   }
 
-  // D-PENDING (research/257 #3): `ducter plugin rollback <name>` goes back to the version the last
+  // D742 (research/257 #3): `ducter plugin rollback <name>` goes back to the version the last
   // update set aside (an importer or a look, by id or by the name the person sees). The importer's
   // conversations stay; the yes the kept version had comes back with it.
   if (what === "rollback") {

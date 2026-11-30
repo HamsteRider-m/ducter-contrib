@@ -97,7 +97,7 @@ func (a *App) marketInit() {
 	}
 }
 
-// backKey is one plugin's 回到上一个版本 in the D715 book (D-PENDING, research/257 #3).
+// backKey is one plugin's 回到上一个版本 in the D715 book (D742, research/257 #3).
 func backKey(id string) string { return "plugback:" + id }
 
 // goBack is 回到上一个版本 / Go back to the previous version: busy in the frame it lands in, until
@@ -679,7 +679,7 @@ func (a *App) importerFact(s protocol.ImportSourceRow) (string, sideTone) {
 		return a.L.T("plugins.locked"), sideFailed
 	case a.actErr(backKey(s.ID)) != "":
 		return a.actErr(backKey(s.ID)), sideFailed
-	// D-PENDING (research/257 #3): the new version's first run didn't work; the way back is the
+	// D742 (research/257 #3): the new version's first run didn't work; the way back is the
 	// row's action.
 	case s.FirstRunFailed && s.Previous != nil:
 		return a.L.T("plugins.newFailed"), sideFailed

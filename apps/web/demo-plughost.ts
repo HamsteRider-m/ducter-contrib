@@ -9,7 +9,7 @@
 // shelf is the content), looks (Midnight installed and worn, Lody brought in), offline (the
 // official repository can't be reached; Midnight still worn), mismatch (Midnight's files don't
 // hash to the index's pin: its card is locked), withdrawn (Midnight installed, then the official
-// index stopped listing it); rollback (D-PENDING, research/257 #3: Lody and Midnight updated to
+// index stopped listing it); rollback (D742, research/257 #3: Lody and Midnight updated to
 // 0.2.0 with 0.1.0 kept, Lody's first run since the update failed).
 //   DUCTER_PORT=7541 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh DEMO_STATE=after bun apps/web/demo-plughost.ts
 // Then http://127.0.0.1:7541/app#settings=import (or #settings=plugins).

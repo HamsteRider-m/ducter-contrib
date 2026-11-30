@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #3): the previous version of a plugin, kept so the person can go back.
+// D742 (research/257 #3): the previous version of a plugin, kept so the person can go back.
 //
 // An update moves the installed folder aside to `<dataDir>/plugins/.previous/<id>` (a rename, so
 // the bytes are exactly as they were) and the ledger keeps the old record as `previous`, pinned by

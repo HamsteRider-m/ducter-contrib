@@ -158,7 +158,7 @@ test("Plugins has its own clay in the Settings list", () => {
   expect(src("set-sections.ts")).toContain('{ page: "plugins", art: "set_plugins"');
 });
 
-// D-PENDING (research/257 #3): an update keeps the previous version; the ⋯ offers 回到上一个版本 /
+// D742 (research/257 #3): an update keeps the previous version; the ⋯ offers 回到上一个版本 /
 // Go back to the previous version through the D715 book (busy in the frame it lands in, a why on
 // a no); an importer whose new version failed its first run says so with the way back as its action.
 test("回到上一个版本: in the ⋯ when a version is kept, busy through the shared book, the failed first run's line and action", () => {

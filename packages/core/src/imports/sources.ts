@@ -37,7 +37,7 @@ interface StoredSource {
   offeredAt?: string;
   declinedAt?: string;
   mentionedAt?: string;
-  /** D-PENDING (research/257 #3): the last version whose run worked, and a version whose first
+  /** D742 (research/257 #3): the last version whose run worked, and a version whose first
    *  run after an update didn't (its row offers 回到上一个版本 / Go back to the previous version). */
   workedVersion?: string;
   failedVersion?: string;
@@ -82,7 +82,7 @@ export interface ImportSources {
   remove(id: ImportSourceId): ImportAnswer;
   /** 更新 / Update an added source; a widened read list asks again. */
   update(id: ImportSourceId): Promise<ImportAnswer>;
-  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The
+  /** D742 (research/257 #3): 回到上一个版本 / Go back to the previous version. The
    *  conversations it brought in stay; the consent the kept version had comes back with it. */
   rollback(id: ImportSourceId): Promise<ImportAnswer>;
   /** Install a plugin the sources list (Bring them in opens its consent card next). D678
@@ -119,7 +119,7 @@ function keepConsent(st: StoredSource, consent: { reads: string[]; online?: bool
 }
 
 /**
- * D-PENDING: the CLI's `ducter plugin rollback` writes the same yes into `imports.json` that the
+ * D742: the CLI's `ducter plugin rollback` writes the same yes into `imports.json` that the
  * pane's rollback keeps, so the source runs again without asking when the kept version had a yes.
  */
 export function keepSourceConsent(dataDir: string, id: string, consent: { reads: string[]; online?: boolean; at: string } | undefined): void {
@@ -323,7 +323,7 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
   const notTheReader = new Set(["not_consented", "already_running", "not_found", "sandbox_unavailable"]);
 
   /**
-   * D-PENDING (research/257 #3): a run's outcome, against the version that ran. A version whose
+   * D742 (research/257 #3): a run's outcome, against the version that ran. A version whose
    * first run after an update fails is remembered, so its row says so with the way back; a run
    * that works clears it.
    */

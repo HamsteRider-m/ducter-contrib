@@ -160,7 +160,7 @@ test("plugin check fails a deliberately low-contrast theme and a reserved kind",
   d.cleanup();
 });
 
-// D-PENDING (research/257 #3): `ducter plugin rollback <name>` goes back to the version an update
+// D742 (research/257 #3): `ducter plugin rollback <name>` goes back to the version an update
 // set aside, by id or by the name the person sees, and keeps the yes it had.
 test("plugin rollback goes back to the kept version and keeps its consent; nothing kept is a plain no", async () => {
   const d = tempDir();

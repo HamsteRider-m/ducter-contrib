@@ -68,7 +68,7 @@ type ThemeRow struct {
 	Official bool           `json:"official,omitempty"`
 	RepoID   string         `json:"repoId,omitempty"`
 	Theme    *ThemeManifest `json:"theme,omitempty"`
-	// D-PENDING (research/257 #3): the version before the last update is kept (the ⋯ offers
+	// D742 (research/257 #3): the version before the last update is kept (the ⋯ offers
 	// 回到上一个版本).
 	Previous *PluginPrevious `json:"previous,omitempty"`
 }
@@ -83,7 +83,7 @@ type ThemesFrame struct {
 	ID     string `json:"id"`
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
-	// D-PENDING: rollback's version now in place, and the one gone back from.
+	// D742: rollback's version now in place, and the one gone back from.
 	Version string `json:"version,omitempty"`
 	From    string `json:"from,omitempty"`
 }
@@ -113,7 +113,7 @@ type ThemeInstallReq struct {
 	ID     string `json:"id"`
 }
 
-// ThemeRollbackReq is 回到上一个版本 / Go back to the previous version (D-PENDING, research/257
+// ThemeRollbackReq is 回到上一个版本 / Go back to the previous version (D742, research/257
 // #3): the look keeps its id, so one in use stays worn and its previous tokens come back.
 type ThemeRollbackReq struct {
 	T  string `json:"t"` // "theme_rollback"

@@ -54,7 +54,7 @@ export interface InstalledRecord {
   /** The person said yes to this look once; switching back to it doesn't ask again. */
   consented?: boolean;
   consentedAt?: string;
-  /** D-PENDING (research/257 #3): the version before the last update, kept inert at
+  /** D742 (research/257 #3): the version before the last update, kept inert at
    *  `plugins/.previous/<id>` and pinned by its own commit and hash, so the person can go back. */
   previous?: PreviousRecord;
 }

@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING (research/257 #3): an update keeps the previous version of a plugin; the card's and
+// D742 (research/257 #3): an update keeps the previous version of a plugin; the card's and
 // the row's ⋯ offer 回到上一个版本 / Go back to the previous version through the D715 book (busy
 // in the frame it lands in, a why on a no); an importer whose new version failed its first run
 // says so on its row with the way back as its action. The web's market.tsx is the same pane.

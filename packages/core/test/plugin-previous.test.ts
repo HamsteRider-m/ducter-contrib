@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #3): an update keeps the previous version of a plugin, pinned by its
+// D742 (research/257 #3): an update keeps the previous version of a plugin, pinned by its
 // commit and content hash, inert; 回到上一个版本 / Go back to the previous version swaps it back
 // atomically and keeps the person's imported history and settings. One previous version per
 // plugin; removal removes both versions (never the history it brought in); old ones are pruned.

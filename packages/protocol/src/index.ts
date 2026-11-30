@@ -2414,7 +2414,7 @@ export interface ImportAnswer {
   widened?: boolean;
   /** The update had nothing to apply (already the pinned commit). */
   upToDate?: boolean;
-  /** D-PENDING (research/257 #3): a rollback's version now in place, and the one gone back from. */
+  /** D742 (research/257 #3): a rollback's version now in place, and the one gone back from. */
   version?: string;
   from?: string;
 }

@@ -27,7 +27,7 @@ export interface ThemeRow {
   repoId?: string;
   /** The resolved theme (missing tokens already fall back to Pebble), for the preview and apply. */
   theme?: ThemeManifest;
-  /** D-PENDING (research/257 #3): the version before the last update is kept, so the card's ⋯
+  /** D742 (research/257 #3): the version before the last update is kept, so the card's ⋯
    *  offers 回到上一个版本 / Go back to the previous version. */
   previous?: { version: string };
 }
@@ -52,7 +52,7 @@ export type ThemesClientFrame =
   // repository lists: install at the index's pin, keep the consent (a look reads nothing; the card
   // said so), and wear it. On an installed look whose repository lists a newer version, it updates.
   | { t: "theme_install"; source: string; id: string }
-  // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version, from the card's ⋯.
+  // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version, from the card's ⋯.
   | { t: "theme_rollback"; id: string };
 
 export type ThemesServerFrame =
