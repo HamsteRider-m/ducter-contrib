@@ -44,11 +44,13 @@
 
 ## Resume vs. re-cut (principle 4)
 
-*As built: a heuristic, not the expected-cost model below.* A session idle at most 55 minutes
-counts as warm and is kept (or resumed by id after a restart); a colder one starts fresh from
-the projection; a warm one past 120K re-cuts (the size is the harness's own count, with the
-estimate as the fallback; "as built" below). P(warm) from cache signals and the cost comparison
-are not built.
+*As built: a heuristic, not the expected-cost model below.* A session within its harness's own
+cache TTL counts as warm and is kept (or resumed by id after a restart); a colder one starts
+fresh from the projection; a warm one past 120K re-cuts (the size is the harness's own count,
+with the estimate as the fallback; "as built" below). The TTL follows the harness and the
+sign-in (D733): Claude Code 5 minutes on an API key, 1 hour on a subscription, 1 hour on an
+API key when the harness asks for it, Codex thread-cached, 55 minutes when unknown. P(warm) from
+cache signals and the cost comparison are not built.
 
 The design:
 
@@ -83,6 +85,14 @@ The design:
   re-cuts all the same. The spine's view gives the verbatim window and names the lines before
   it as not shown, with how to read them. With digests off, it gives the last 40 lines and the
   same pointer.
+- **The person's own words cross the cut (D733).** The fresh seed carries
+  `<your_words>` after `<earlier_conversation>` and before `<open_items>`: every `user_msg`
+  before the verbatim window, verbatim and oldest first, each with its `#seq`, built by code
+  from the Log (forwarded thread text, media-only messages and Bridge messages are not the
+  person's own words; secrets are redacted). It is capped at about 16K tokens, half the seed's
+  window budget; past it the oldest other lines yield first, while the digests' anchors, the person's pinned items and the
+  lines Ducter kept a rule from never yield. `DUCTER_YOUR_WORDS=off` turns it off for the eval's
+  without arm. It costs tokens only at a cut, never in a warm turn.
 - **A small window (D135).** The partner runs on a 200K window with a standard-window model,
   never a 1M variant, and its harness's own compactor is capped at that window, so Ducter's
   re-cut at 120K always comes first. Values come from `Settings.windows` (settings.json, env
@@ -101,6 +111,12 @@ The design:
   stands in for the spine. Re-cuts and harness compactions are logged as `partner_session`
   events on the `partner` stream, before the re-cut applies. They carry the size, the session,
   and whether the re-cut had digests. Clients never show them.
+- **What a later cost formula reads (D733).** Each `partner_session` `turn_used` carries
+  the turn's cache read (`cached`) and cache write (`written`, which `Normalizer.turnOf` used
+  to drop). The first `turn_used` of a fresh session also carries `rebuildTokens`: the
+  harness's own context count for L0 + L1 + the seed. With the recut and idle facts already in
+  the Log, R, g, n, the cache TTL and the per-turn read/write can be fitted offline, without
+  inventing prices in the registry.
 
 ## Replies: a reference that survives the window (D236)
 

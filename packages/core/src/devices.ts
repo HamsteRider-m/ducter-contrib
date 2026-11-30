@@ -137,7 +137,7 @@ export interface DevicesView {
   refresh(): void;
   /** This machine's AI agents as last probed (undefined before the first probe); a stale
    *  result starts a fresh probe in the background. */
-  harnessesNow(): { harness: string; loggedIn: boolean; installed?: boolean; version?: string; trouble?: { kind: string } }[] | undefined;
+  harnessesNow(): { harness: string; loggedIn: boolean; installed?: boolean; version?: string; billing?: "plan" | "usage"; trouble?: { kind: string } }[] | undefined;
   /** D692: 装 cua-driver on the home, when there is an installer to run (cua-setup.ts). */
   cuaSetup?: CuaSetup;
   stop(): void;

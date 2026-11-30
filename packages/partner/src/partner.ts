@@ -27,7 +27,8 @@
 //   right one opens instead.
 //
 // Session / expiry (principle 4, simplified)
-//   Warm (idle ≤ 55 min): keep the live session, or resume it by id after a restart.
+//   Warm (idle within the harness's own cache TTL, D733): keep the live session, or resume
+//   it by id after a restart.
 //   Cold: start a fresh session whose first input is the projection (last N channel events +
 //   tasks) followed by the turn's deltas. Never any "you were reset" text (research/13).
 //
@@ -59,7 +60,7 @@ import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
 import { roomFor } from "../../protocol/src/resources.ts";
 import type { DeviceResources } from "../../protocol/src/index.ts";
 import type { CoreApi, HarnessEvent, HarnessSession, Partner, Runner, SendImage, ToolHandler, WebLookPort, WorkingMemoryView } from "../../protocol/src/internal.ts";
-import { resolveWindows, WINDOW_MAX, WINDOW_MIN } from "../../protocol/src/harness-facts.ts";
+import { cacheTtlMs, harnessAsksOneHour, resolveWindows, WINDOW_MAX, WINDOW_MIN } from "../../protocol/src/harness-facts.ts";
 import { jsonArg, jsonText } from "../../protocol/src/tool-schema.ts";
 
 /** D385: the partner's line before a plan-first hand-over, when the model said none. */
@@ -76,7 +77,7 @@ import { AI_TOOLS, memSource } from "../../protocol/src/mem-source.ts";
 import { buildSystemPrompt } from "./persona.ts";
 import { realFs, resolvePlace, type PlaceFs } from "./place.ts";
 import { ducterDataRefusal, isDucterData } from "../../protocol/src/ducter-folder.ts";
-import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, renderPromises, renderTime, renderTrigger, reportMakesCard, setRenderZone, type RenderCtx } from "./render.ts";
+import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, renderPromises, renderTime, renderTrigger, renderYourWords, reportMakesCard, setRenderZone, type RenderCtx } from "./render.ts";
 import { namesAgent, relayAnswer, relayHead, relayLocal, relayNotSent, relayQuestion, relayWaiting, whoForTask } from "./bridge-relay.ts";
 import { inTongue } from "../../protocol/src/say.ts";
 import { destructiveChoice } from "../../protocol/src/destructive.ts";
@@ -109,7 +110,7 @@ import { createHarnessWriter, type DigestWriter } from "./spine/writer.ts";
 
 export interface PartnerOptions {
   now?: () => number;
-  idleColdMs?: number; // default 55 min
+  idleColdMs?: number; // default: the harness's own cache TTL (D733), else 55 min
   historyLimit?: number; // channel events in a cold seed, default 40
   /** D85: the harness the partner runs on; default the Partner setting, else DUCTER_PARTNER_HARNESS, else Claude Code. */
   harness?: HarnessId;
@@ -161,6 +162,8 @@ export interface PartnerOptions {
   harnessCompactAt?: number;
   /** D135: the window the partner runs on (default Settings.windows.partner.window, 200K). */
   contextWindow?: number;
+  /** D733: the code-built `<your_words>` seed block (default on; DUCTER_YOUR_WORDS=off turns it off). */
+  yourWords?: boolean;
 }
 
 export interface PartnerHandle extends Partner {
@@ -369,7 +372,6 @@ export interface OwnFoundPort {
   unread: string[];
 }
 
-const COLD_MS = 55 * 60 * 1000;
 const TASK_OPEN_RE = /(^|__)task_open$/;
 const TASK_SEND_RE = /(^|__)task_send$/;
 /** D373: how long after a task last moved a new message is still taken to follow it. */
@@ -768,7 +770,6 @@ function newId(prefix: string): string {
 
 export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOptions = {}): PartnerHandle {
   const now = opts.now ?? (() => Date.now());
-  const idleColdMs = opts.idleColdMs ?? COLD_MS;
   const historyLimit = opts.historyLimit ?? 40;
   // D85: what the partner thinks with (Settings.brain), read at each session start (the setting
   // can change between sessions). Only a partner-capable harness is taken from the setting;
@@ -788,6 +789,17 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const effort = !opts.model && harness === brain.harness && (brain as Brain).effort && model === brain.model ? (brain as Brain).effort : undefined;
     return { harness, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
   };
+  /**
+   * D733: a warm prefix cache lasts by harness and sign-in, not a fixed 55 minutes. Claude
+   * Code's main conversation is one hour on a subscription and five minutes on an API key (or one
+   * hour when the harness was told to ask for it); Codex's warmth lives in its thread.
+   */
+  const authOf = (harness: HarnessId): "apiKey" | "subscription" | "unknown" => {
+    const h = core.homeDevice?.()?.harnesses?.find((x) => x.id === harness);
+    if (!h?.loggedIn) return "unknown";
+    return h.billing === "usage" ? "apiKey" : "subscription";
+  };
+  const idleColdMs = (): number => opts.idleColdMs ?? cacheTtlMs(partnerRun().harness, authOf(partnerRun().harness), harnessAsksOneHour(process.env));
   const turnTimeoutMs = opts.turnTimeoutMs ?? 10 * 60 * 1000;
   const fsIn = opts.fs ?? realFs;
   // D207: a path in Ducter's own data folder is never where a task works (live: the partner gave
@@ -946,6 +958,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // running estimate of what went in and came out. Kept in state.json, so a resumed session keeps
   // its size; zero when a session starts fresh.
   let contextTokens = 0;
+  let rebuildPending = false; // D733: the fresh session's first turn reports the rebuild's size
   let harnessCompacted = false; // the harness compacted the live session itself: re-cut at the next turn
 
   if (persist) {
@@ -1195,6 +1208,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   const contextWindow = Math.min(WINDOW_MAX, Math.max(WINDOW_MIN, opts.contextWindow ?? Math.max(win.window, opts.recutTokens ? Math.round(recutTokens * 1.5) : 0)));
   const harnessCompactAt = Math.min(contextWindow, Math.max(recutTokens, opts.harnessCompactAt ?? (opts.recutTokens ? Math.max(win.compactAt, Math.round(recutTokens * 1.5)) : win.compactAt)));
   let recutting = false; // the fresh session being seeded is a re-cut
+  /** D733: the fresh seed carries the person's own words (DUCTER_YOUR_WORDS=off measures without it). */
+  const yourWordsOn = opts.yourWords ?? process.env.DUCTER_YOUR_WORDS !== "off";
   /** D368: the Working Memory (its key) this session was given; a fresh session is given it again. */
   let wmGiven: string | undefined;
   /** D487: the known set (its key) this session was given, and its refs (stable for the session). */
@@ -1695,7 +1710,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (ev.usage?.contextTokens) contextTokens = ev.usage.contextTokens;
     if ((ev.raw as { kind?: string } | undefined)?.kind === "compaction_ended") onHarnessCompacted(ev.raw as { outcome?: string; trigger?: string });
     // D591: what this turn used, on the agent and model it ran on, so `ducter usage` counts the partner's own replies.
-    if (ev.turnEnd && ev.usage?.turn && (ev.usage.turn.input > 0 || ev.usage.turn.output > 0)) logSession({ event: "turn_used", harness: liveHarness ?? partnerRun().harness, ...(liveModel ? { model: liveModel } : {}), turn: ev.usage.turn });
+    // D733: the first turn of a fresh session also logs the rebuild's size (the harness's own
+    // context count: L0 + L1 + the seed), and `turn` carries the cache written too, so a cost
+    // formula can be fitted offline.
+    if (ev.turnEnd && ev.usage?.turn && (ev.usage.turn.input > 0 || ev.usage.turn.output > 0)) {
+      const rebuildTokens = rebuildPending ? (ev.usage.contextTokens ?? contextTokens) : undefined;
+      logSession({ event: "turn_used", harness: liveHarness ?? partnerRun().harness, ...(liveModel ? { model: liveModel } : {}), turn: ev.usage.turn, ...(rebuildTokens !== undefined && rebuildTokens > 0 ? { rebuildTokens } : {}) });
+      if (rebuildPending) rebuildPending = false;
+    }
     if (!turn) return;
     // D435: what the turn's end and the session's limits say, for a turn that fails on the agent itself.
     if (ev.limits) turn.limitsSeen = turn.limitsSeen ? mergeLimits(turn.limitsSeen, ev.limits) : ev.limits;
@@ -1913,6 +1935,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     harnessCompacted = false;
     // A resumed session keeps the size it had (state.json); a fresh one starts empty.
     if (!resumeSessionId) contextTokens = 0;
+    rebuildPending = !resumeSessionId;
     lastPromptHash = promptHash();
     liveModel = run.model;
     liveEffort = run.effort;
@@ -1957,7 +1980,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       unseeded = false;
       return true; // pre-started fresh session: this turn carries the projection seed
     }
-    const warm = lastActivity > 0 && now() - lastActivity <= idleColdMs;
+    const warm = lastActivity > 0 && now() - lastActivity <= idleColdMs();
     // Principle 4: once the live history dwarfs what a re-cut would rebuild, re-cut even while
     // warm (between turns only). The new session reads as the same conversation. With no digest
     // yet (digests off, the writer behind or failing) it re-cuts all the same, onto the verbatim
@@ -1993,6 +2016,53 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   core.log.subscribe((e) => {
     if (e.stream === "channel" && e.kind === "job_status" && e.origin === "user") userActions.push(e);
   });
+
+  /**
+   * D733: every user message of this conversation before `beforeSeq`, redacted and in order.
+   * Forwarded thread text is not the person's own words; one Ducter kept a rule from is protected.
+   */
+  function earlierUserWords(beforeSeq: number, skip?: ReadonlySet<number>): { lines: { seq: number; text: string }[]; protect: Set<number> } {
+    const lines: { seq: number; text: string }[] = [];
+    const protect = new Set<number>();
+    for (const p of core.pins?.list() ?? []) protect.add(p.seq);
+    let from = 1;
+    for (;;) {
+      const page = core.log.read({ stream: "channel", fromSeq: from, kinds: ["user_msg"], limit: 500 });
+      if (!page.length) break;
+      let stop = false;
+      for (const e of page) {
+        if (e.seq >= beforeSeq) {
+          stop = true;
+          break;
+        }
+        if (skip?.has(e.seq)) continue;
+        const b = e.body as Bodies["user_msg"];
+        if (b.forwarded || !b.text?.trim()) continue;
+        if (core.said?.keptFrom?.(e.seq)?.length) protect.add(e.seq);
+        lines.push({ seq: e.seq, text: redactSecrets(b.text) });
+      }
+      if (stop) break;
+      const last = page[page.length - 1]!.seq;
+      if (last < from) break;
+      from = last + 1;
+      if (page.length < 500) break;
+    }
+    return { lines, protect };
+  }
+  /** D733: a user line a frozen digest quoted as an anchor never yields, however old. */
+  function anchoredSeqs(): Set<number> {
+    const out = new Set<number>();
+    // Every frozen digest, including segments an epoch later covered: an anchor never yields.
+    for (const r of core.spine?.list() ?? []) for (const a of (r.body as { anchors?: { at: number }[] }).anchors ?? []) out.add(a.at);
+    if (!core.spine) for (const d of spine?.digests() ?? []) for (const a of d.anchors) out.add(a.at);
+    return out;
+  }
+  /** D733: the stable `<your_words>` block for this fresh seed, or undefined when empty. */
+  function yourWordsBlock(beforeSeq: number, skip?: ReadonlySet<number>): string | undefined {
+    if (!yourWordsOn) return undefined;
+    const got = earlierUserWords(beforeSeq, skip);
+    return renderYourWords(got.lines, new Set([...got.protect, ...anchoredSeqs()])) || undefined;
+  }
 
   function buildInput(batch: LogEvent[], fresh: boolean, note?: string): string {
     // Things the user did by button since our last turn (merge, open PR): context, not triggers.
@@ -2166,7 +2236,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (view) {
       const batchSeqs = new Set([...batch, ...queue].map((e) => e.seq)); // D236: what waits for its own turn is not history yet
       const window = view.window.filter((e) => !batchSeqs.has(e.seq));
-      const background = renderProjection(window, myTasks(), ctx, { earlier: view.earlier, ledger: view.ledger, ...(view.gap ? { gap: view.gap } : {}) });
+      const yourWords = yourWordsBlock(view.window[0]?.seq ?? core.log.head() + 1, batchSeqs);
+      const background = renderProjection(window, myTasks(), ctx, { earlier: view.earlier, ledger: view.ledger, ...(view.gap ? { gap: view.gap } : {}), ...(yourWords ? { yourWords } : {}) });
       return background ? `${background}\n\n${deltas.join("\n")}` : deltas.join("\n");
     }
     const batchSeqs = new Set([...batch, ...queue].map((e) => e.seq)); // D236: what waits for its own turn is not history yet
@@ -2182,7 +2253,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // the partner knows to look them up rather than take the window for the whole conversation.
     const first = isRecut && history.length ? core.log.read({ stream: "channel", fromSeq: 1, limit: 1, kinds })[0] : undefined;
     const gap = first && first.seq < history[0]!.seq ? { from: first.seq, to: history[0]!.seq - 1 } : undefined;
-    const background = renderProjection(history, myTasks(), ctx, gap ? { earlier: "", ledger: "", gap } : undefined);
+    const yourWords = yourWordsBlock(history[0]?.seq ?? core.log.head() + 1, batchSeqs);
+    const background = renderProjection(history, myTasks(), ctx, { earlier: "", ledger: "", ...(gap ? { gap } : {}), ...(yourWords ? { yourWords } : {}) });
     return background ? `${background}\n\n${deltas.join("\n")}` : deltas.join("\n");
   }
 
@@ -6961,7 +7033,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     warming = (async () => {
       try {
         await opts.ready?.catch(() => {});
-        const warm = lastActivity > 0 && now() - lastActivity <= idleColdMs;
+        const warm = lastActivity > 0 && now() - lastActivity <= idleColdMs();
         if (warm && canResume() && contextTokens > recutTokens) {
           await recut();
           unseeded = true;

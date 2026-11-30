@@ -21,6 +21,40 @@ export interface Fact<T> {
   evidence: Evidence;
 }
 
+/** D733: how long a warm prompt cache stays warm, by how the agent is signed in (ms). */
+export interface CacheTtl {
+  /** Signed in with an API key or a gateway token, paid by use. */
+  apiKey: number;
+  /** Signed in on the person's subscription (Claude Pro/Max, a ChatGPT plan). */
+  subscription: number;
+  /** The harness keeps warmth in a thread, not in a timed prefix cache: continuing it is always warm. */
+  thread?: true;
+}
+
+/** D733: the old fixed threshold, kept when a harness or sign-in says nothing. INFERRED. */
+export const CACHE_TTL_FALLBACK_MS = 55 * 60_000;
+
+/**
+ * D733: Claude Code asks for the one-hour cache itself with either of these (DOCUMENTED,
+ * code.claude.com/docs/en/prompt-caching). Kept here so no other file writes a harness switch.
+ */
+export const CLAUDE_ONE_HOUR_ENV = { enable: "ENABLE_PROMPT_CACHING_1H", ttl: "CLAUDE_CODE_PROMPT_CACHE_TTL" } as const;
+export function harnessAsksOneHour(env: Record<string, string | undefined>): boolean {
+  const on = env[CLAUDE_ONE_HOUR_ENV.enable];
+  if (on && on !== "0" && !/^false$/i.test(on)) return true;
+  return /^1h$/i.test(env[CLAUDE_ONE_HOUR_ENV.ttl] ?? "");
+}
+
+/** D733: the cache TTL for a harness and sign-in type; a thread-cached harness never goes cold. */
+export function cacheTtlMs(harness: HarnessId, auth: "apiKey" | "subscription" | "unknown", says1h = false): number {
+  const f = HARNESS_FACTS[harness]?.cacheTtl?.value;
+  if (!f) return CACHE_TTL_FALLBACK_MS;
+  if (f.thread) return Number.POSITIVE_INFINITY;
+  if (auth === "apiKey") return says1h ? f.subscription : f.apiKey;
+  if (auth === "subscription") return f.subscription;
+  return CACHE_TTL_FALLBACK_MS;
+}
+
 /** D534: one agent's own commands as a task's composer offers them (HarnessFacts.nativeCommands). */
 export interface NativeCommands {
   discover: ("commands" | "skills")[];
@@ -67,6 +101,8 @@ export interface HarnessFacts {
   windowKnob: Fact<Knob>;
   /** Where the compactor fires. */
   compactAtKnob: Fact<Knob>;
+  /** D733: how long an idle prefix cache stays warm, by sign-in type; absent: the 55-min fallback. */
+  cacheTtl?: Fact<CacheTtl>;
   /** How the compaction point follows from the window when compactAtKnob is not set. */
   defaultCompactAt: Fact<string>;
   /** Other compactor settings Ducter sets. */
@@ -391,6 +427,14 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
       value: { idleCompaction: false, precomputeCompactionEnabled: false },
       evidence: cc("binary: settings keys; idle compaction rewrites a cold cache, precompute writes the summary in the background"),
     },
+    cacheTtl: {
+      value: { apiKey: 5 * 60_000, subscription: 60 * 60_000 },
+      evidence: {
+        kind: "DOCUMENTED",
+        source:
+          "https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets (read 2026-11-30): main conversation one hour on a Claude subscription within plan usage, five minutes on an API key / usage credits; promptCacheTtl: \"1h\" or ENABLE_PROMPT_CACHING_1H=1 asks for one hour on an API key too",
+      },
+    },
     preCompactHook: {
       value: { supported: true, how: "hooks.PreCompact (matcher manual|auto): exit 0 stdout is appended as custom compact instructions; exit 2 blocks compaction" },
       evidence: cc("binary: the hook catalog's own description of PreCompact"),
@@ -540,6 +584,13 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
       evidence: cx('`codex debug prompt-input -c model_auto_compact_token_limit="abc"` -> "expected i64"'),
     },
     defaultCompactAt: { value: "90% of the window; a limit above that is clamped to it", evidence: { kind: "INFERRED", why: "codex-rs source read in research/11; not re-read for 0.167" } },
+    cacheTtl: {
+      value: { apiKey: 0, subscription: 0, thread: true },
+      evidence: {
+        kind: "INFERRED",
+        why: "Codex warmth lives in its thread (resume by id keeps the cached prefix); research/12 B1 documents no timed prefix TTL for the thread and the earlier models' in-memory cache (5-10 min idle, up to 1 h) is not what a resumed thread reads. Not measured on a cold thread across a long idle",
+      },
+    },
     preCompactHook: {
       value: { supported: true, how: "hooks PreCompact/PostCompact exist; the partner turns hooks off, tasks keep the user's" },
       evidence: cx("binary strings: the hook event list includes PreCompact, PostCompact; config key compact_prompt replaces the summary prompt"),

@@ -21,6 +21,22 @@
 | OpenCode | 2.2.7–2.3.0 (D600; not run by Ducter) | none: `usage_update.used` / `.size` | none per session: its config `compaction.buffer`; about 85% of the window by default | n/a |
 | Dim | `dimcode 0.1.0-alpha.29` (D625; OAR's community runtime since 0.138.0, not run live) | none: `usage_update.size` | none: Dim's own | n/a |
 
+## Cache TTL (D733)
+
+How long a warm prefix stays warm, by harness and sign-in; the partner's idle threshold reads
+this instead of a fixed 55 minutes (`context.md`, "Session size and re-cut").
+
+| Harness | Sign-in | TTL | Evidence |
+|---|---|---|---|
+| Claude Code | subscription (plan usage) | 1 h for the main conversation | DOCUMENTED: <https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets> (read 2026-11-30) |
+| Claude Code | API key / usage credits | 5 min; 1 h when asked for (`promptCacheTtl: "1h"`, `ENABLE_PROMPT_CACHING_1H=1`, or `CLAUDE_CODE_PROMPT_CACHE_TTL=1h`) | DOCUMENTED: same page |
+| Codex | any | thread-cached: warmth lives in the resumed thread, no timed prefix TTL | INFERRED: `research/12` B1 documents no timed thread TTL; not measured across a long idle |
+| anything else | any | 55 min (the old fixed threshold, kept as the fallback) | INFERRED |
+
+The sign-in type comes from the home's probe (`billing: "usage"` is an API key, otherwise the
+plan). The values live in `packages/protocol/src/harness-facts.ts` (`cacheTtl`, `cacheTtlMs`);
+`cacheTtlMs` returns the fallback for a harness with no fact and infinity for a thread cache.
+
 ## Claude Code 2.1.319–2.1.322
 
 - **Models.** `opus`, `sonnet`, `haiku` resolve to `claude-opus-5-5`, `claude-sonnet-5-5`,

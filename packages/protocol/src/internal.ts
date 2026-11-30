@@ -206,7 +206,7 @@ export interface CoreApi {
   bulkUndo?(batchId: string): Promise<{ ok: boolean; undone: number; message?: string }>;
 
   /** D476: the home itself as the partner's [devices] line names it: its name, its other names, its agents as last probed. */
-  homeDevice?(): { name: string; aliases?: string[]; harnesses?: { id: string; installed?: boolean; loggedIn: boolean; version?: string; /** D549 */ trouble?: { kind: string } }[]; /** D538 */ resources?: import("./index.ts").DeviceResources } | undefined;
+  homeDevice?(): { name: string; aliases?: string[]; harnesses?: { id: string; installed?: boolean; loggedIn: boolean; version?: string; /** D733: plan or usage (an API key), so the cache TTL can follow the sign-in. */ billing?: "plan" | "usage"; /** D549 */ trouble?: { kind: string } }[]; /** D538 */ resources?: import("./index.ts").DeviceResources } | undefined;
   /**
    * D538: where work goes, as the person said it and as it stands: their computer rules (多放 / 少放 a
    * computer for heavy, web or all work), what Mem holds about computers not kept as a rule here yet
