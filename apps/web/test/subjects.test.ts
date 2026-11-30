@@ -82,7 +82,7 @@ test("the state is one word per language, never a joined line", () => {
 });
 
 test("the view draws the card under the message and the styles cover the phone", () => {
-  expect(src("views.tsx")).toContain("<SubjectCards cards={cards} />");
+  expect(src("views.tsx")).toContain("<SubjectCards cards={cards} msgSeq={p.e.firstSeq} />");
   expect(src("subjects.tsx")).toContain('data-subject={c.key}');
   // D653 polish: the time it took is its own element, never joined to the line.
   expect(src("subjects.tsx")).toContain('class="subject-info"');

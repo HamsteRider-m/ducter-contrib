@@ -43,7 +43,7 @@ test("each line under the message is something to reply to, by its index, beside
   expect(src("asks.tsx")).toContain("replyOfLine(a.msgSeq, i, l.words)");
   expect(src("app.ts")).toContain("r.ask !== undefined ? { ask: r.ask }");
   // A long press on the line (a button that opens its task) still opens the menu.
-  expect(src("reply.tsx")).toContain('closest("button:not(.ask-row), textarea, input, .tray, .imprint")');
+  expect(src("reply.tsx")).toContain('closest("button:not(.ask-row):not(.subject-row), textarea, input, .tray, .imprint")');
   const i = css.indexOf("\n.asked .asked-line > .hover-reply {");
   expect(i).toBeGreaterThan(0);
   expect(css.slice(i, css.indexOf("}", i))).toContain("right: calc(100% + 13px)");

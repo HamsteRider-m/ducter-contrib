@@ -575,7 +575,7 @@ func (a *App) speakStop() {
 
 // readMenuItem is Read aloud (or Stop reading) in a partner message's menu.
 func (a *App) readMenuItem(c *ui.Context, m *ui.Menu, r *replyTo, text string) {
-	if r == nil || r.from != "partner" || a.Speaker == nil || strings.TrimSpace(text) == "" {
+	if r == nil || r.from != "partner" || r.subject != "" || a.Speaker == nil || strings.TrimSpace(text) == "" { // #329: a task card is not words to read aloud
 		return
 	}
 	if a.vox.speaking == r.seq {

@@ -2,12 +2,15 @@
 // The look is the imprint: the message replied to, as a small copy of its own bubble (its voice's
 // colour, its tail) pressed into the reply like a pebble into clay. It sits in the composer while
 // the reply is written, inside the sent bubble after, and a tap brings the original back and finds
-// it (its own tint deepens once). Gestures: swipe right on the phone (a drawn reply mark eases in
-// and settles at the arming point, with a light tap), hover Reply on a wide screen, long press or
-// right click for Reply / Copy. A selected part of any message is quoted instead (#307, quotes.tsx).
+// it (its own tint deepens once). Gestures: swipe left or right on the phone (#329: the row follows
+// the finger, a drawn reply mark eases in on the side it leaves and settles at the arming point,
+// with a light tap), hover Reply on a wide screen, long press or right click for Reply / Copy. Each
+// task card under a message (D653) is a reply target of its own (#329). A selected part of any
+// message is quoted instead (#307, quotes.tsx).
 import { clipQuote, isImage, plainWords, type MediaRef, type ReplyRef } from "@ducter/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { A, type Replying } from "./app.ts";
+import type { SubjectCard } from "@ducter/protocol";
+import { A, type ReplyCard, type Replying } from "./app.ts";
 import { copyAndSay, copyMessage } from "./conv-copy.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { when } from "./format.ts";
@@ -17,6 +20,7 @@ import type { Entry } from "./store.ts";
 import { Menu as DMenu, MenuItem } from "./menu.tsx";
 import { Btn } from "./controls.tsx";
 import { readingNow, SpeakerGlyph, toggleRead } from "./voice.tsx";
+import { armedAfter, begin, inSidewaysScroll, markLeft, MOVES_ALONE, offset, progress, startsAt, travel, type Dir } from "./swipe.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -45,10 +49,22 @@ export const whoOf = (from: "you" | "partner") => (from === "you" ? t("reply.you
 /** What the composer replies to (D434): another's line is 回复 {name}; the person's own is 接着说 / Add to this, never 回复你. */
 export const replyLabel = (from: "you" | "partner") => (from === "you" ? t("reply.own") : t("reply.to", whoOf(from)));
 
-/** The imprint: who, then the quote, in a small copy of that voice's bubble pressed into this one. */
-export function Imprint({ from, quote, pics, part, seq, onTap, still }: { from: "you" | "partner"; quote: string; pics?: number; part?: boolean; seq?: number; onTap?: () => void; still?: boolean }) {
+/** #329: a task card's state as the card's own one word (在做 / 等你 / 做完了 / 没做成). */
+const stateWord = (s: ReplyCard["state"]) => t(`subject.${s}`);
+
+/** The imprint: who, then the quote, in a small copy of that voice's bubble pressed into this one.
+ *  #329: a task card's imprint is the card itself in small: its title and state, then its line. */
+export function Imprint({ from, quote, pics, part, seq, onTap, still, card }: { from: "you" | "partner"; quote: string; pics?: number; part?: boolean; seq?: number; onTap?: () => void; still?: boolean; card?: ReplyCard }) {
   const words = clipQuote(quote, SHOWN).text;
-  const body = (
+  const body = card ? (
+    <>
+      <span class="who card-head">
+        <span class="card-title" dir="auto">{clipQuote(card.title, 60).text}</span>
+        <span class={`card-state s-${card.state}`}>{stateWord(card.state)}</span>
+      </span>
+      {card.line && <span class="q" dir="auto">{clipQuote(card.line, SHOWN).text}</span>}
+    </>
+  ) : (
     <>
       <span class="who">{whoOf(from)}</span>
       <span class="q">
@@ -57,12 +73,13 @@ export function Imprint({ from, quote, pics, part, seq, onTap, still }: { from: 
       </span>
     </>
   );
-  if (still || seq === undefined) return <span class={`imprint from-${from}`}>{body}</span>;
+  const cls = `imprint from-${from}${card ? " of-card" : ""}`;
+  if (still || seq === undefined) return <span class={cls}>{body}</span>;
   return (
     <button
       type="button"
-      class={`imprint from-${from}`}
-      aria-label={t("reply.jump", whoOf(from))}
+      class={cls}
+      aria-label={t("reply.jump", card ? card.title : whoOf(from))}
       onClick={(ev) => {
         ev.stopPropagation();
         onTap ? onTap() : A.jumpTo(seq);
@@ -75,8 +92,12 @@ export function Imprint({ from, quote, pics, part, seq, onTap, still }: { from: 
 
 /** A sent reply's imprint, from what core logged with it. */
 export function SentImprint({ r }: { r: ReplyRef }) {
-  return <Imprint from={r.from} quote={r.quote} pics={r.media?.length} part={r.part} seq={r.seq} />;
+  return <Imprint from={r.from} quote={r.quote} pics={r.media?.length} part={r.part} seq={r.seq} card={cardOf(r)} />;
 }
+
+/** #329: a sent reply to a task card, as its imprint shows it (what core logged: the card then). */
+export const cardOf = (r: Pick<ReplyRef, "kind" | "quote" | "state" | "line">): ReplyCard | undefined =>
+  r.kind === "task" ? { title: r.quote, state: r.state ?? "working", ...(r.line ? { line: r.line } : {}) } : undefined;
 
 // ---------- what can be replied to ----------
 
@@ -88,7 +109,7 @@ export const targetOf = (key: string | undefined): Replying | undefined => (key 
 /** Registers a message as one the user can reply to; the key goes on its element as data-reply. */
 export function replyKey(r: Replying | undefined): string | undefined {
   if (!r) return undefined;
-  const k = `${r.seq}${r.findId ? `/${r.findId}` : ""}${r.ask !== undefined ? `/a${r.ask}` : ""}`;
+  const k = `${r.seq}${r.findId ? `/${r.findId}` : ""}${r.ask !== undefined ? `/a${r.ask}` : ""}${r.subject ? `/s:${r.subject}` : ""}`;
   targets.set(k, r);
   return k;
 }
@@ -117,6 +138,12 @@ export function replyOfLine(seq: number, ask: number, words: string): Replying {
   return { seq, ask, from: "you", quote: words, part: words };
 }
 
+/** #329: one task's card under a message (D653): replying names the card, so the words go to its task. */
+export function replyOfCard(msgSeq: number, c: SubjectCard): Replying {
+  const card: ReplyCard = { title: c.title, state: c.state, ...(c.line ? { line: c.line } : {}) };
+  return { seq: msgSeq, subject: c.key, from: "partner", quote: [c.title, c.line].filter(Boolean).join("\n"), card };
+}
+
 /** The reply's own word: 回复这一条 / Reply to this one on a line, else 回复 / Reply. */
 const replyWord = (r: Replying | undefined) => t(r?.ask !== undefined ? "asks.reply" : "reply.action");
 
@@ -131,9 +158,9 @@ export function ComposerReply() {
   const r = A.replying;
   if (!r) return null;
   return (
-    <div class="replying" key={`${r.seq}/${r.findId ?? ""}/${r.part ?? ""}`} role="group" aria-label={replyLabel(r.from)}>
+    <div class="replying" key={`${r.seq}/${r.findId ?? ""}/${r.part ?? ""}/${r.subject ?? ""}`} role="group" aria-label={replyLabel(r.from)}>
       <ReplyGlyph size={18} />
-      <Imprint from={r.from} quote={r.part ?? r.quote} pics={r.pics} part={!!r.part} seq={r.seq} />
+      <Imprint from={r.from} quote={r.part ?? r.quote} pics={r.pics} part={!!r.part} seq={r.seq} card={r.card} />
       <button type="button" class="btn text icon x" aria-label={t("reply.cancel")} onClick={() => A.cancelReply()}>
         <Cross />
       </button>
@@ -143,11 +170,8 @@ export function ComposerReply() {
 
 // ---------- gestures ----------
 
-/** The swipe's numbers, which match iMessage and WhatsApp by feel. */
-const START = 14; // px right before it is a swipe
-const GIVE_UP = 10; // px up, down or left before it is a scroll instead
-const ARM = 56; // px: past this, letting go replies
-const EDGE = 28; // px from the left edge: the system's back gesture
+/** The swipe's numbers (START, ARM, the clay past it, EDGE…) live in swipe.ts, by feel iMessage's,
+ *  WhatsApp's and Telegram's. */
 const HOLD_MS = 480; // long press
 
 interface Menu {
@@ -192,8 +216,8 @@ export function messageText(el: HTMLElement): string {
 export const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /**
- * Swipe right, long press and right click on any [data-reply] in the conversation, through one
- * listener on the scroller (rows keep their own layout; nothing is wrapped).
+ * Swipe left or right, long press and right click on any [data-reply] in the conversation, through
+ * one listener on the scroller (rows keep their own layout; nothing is wrapped).
  */
 export function useReplyGestures(scroller: { current: HTMLElement | null }): Menu | undefined {
   const [menu, setMenu] = useState<Menu | undefined>();
@@ -201,9 +225,9 @@ export function useReplyGestures(scroller: { current: HTMLElement | null }): Men
   useEffect(() => {
     const root = scroller.current;
     if (!root) return;
-    let s: { el: HTMLElement; key: string; x0: number; y0: number; id: number; on: boolean; armed: boolean; glyph?: HTMLElement; hold?: ReturnType<typeof setTimeout>; link?: string } | undefined;
+    let s: { el: HTMLElement; key: string; x0: number; y0: number; id: number; on: boolean; swipes: boolean; dir?: Dir; armed: boolean; glyph?: HTMLElement; hold?: ReturnType<typeof setTimeout>; link?: string } | undefined;
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // D254: the click that ends a long press never opens the link or the card under it.
+    // D254: the click that ends a long press, or a swipe (#329), never opens the link or the card under it.
     let heldAt = 0;
     const swallow = (ev: MouseEvent) => Date.now() - heldAt < 800 && (ev.preventDefault(), ev.stopPropagation());
     const reset = () => {
@@ -224,13 +248,16 @@ export function useReplyGestures(scroller: { current: HTMLElement | null }): Men
     const down = (ev: PointerEvent) => {
       if (ev.button !== 0) return;
       const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-reply]");
-      if (!el || (ev.target as HTMLElement).closest("button:not(.ask-row), textarea, input, .tray, .imprint")) return; // D430: a line under the person's message opens its task and still takes a long press
+      // D430, #329: a line under the person's message and a task card open their task on a tap and still take a swipe and a long press.
+      if (!el || (ev.target as HTMLElement).closest("button:not(.ask-row):not(.subject-row), textarea, input, .tray, .imprint")) return;
+      // #329: never a swipe from either edge (the system's back), nor inside what scrolls sideways itself (code, a wide table, a strip); a long press still opens the menu there.
+      const swipes = startsAt(ev.clientX, window.innerWidth) && !inSidewaysScroll(ev.target as HTMLElement, root, (n) => getComputedStyle(n as HTMLElement).overflowX);
       // D254: a link held opens the menu with Copy link; it never swipes.
       const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
       const key = el.dataset.reply!;
-      // The whole row moves (a find moves its note); what is replied to is the one under the finger.
-      const row = (el.closest(".scroll > *") as HTMLElement | null) ?? el;
-      s = { el: row, key, x0: ev.clientX, y0: ev.clientY, id: ev.pointerId, on: false, armed: false, ...(a ? { link: a.href } : {}) };
+      // The whole row moves (a find moves its note); a task card moves alone, its siblings stay (#329); what is replied to is the one under the finger.
+      const row = (el.closest(MOVES_ALONE) as HTMLElement | null) ?? (el.closest(".scroll > *") as HTMLElement | null) ?? el;
+      s = { el: row, key, x0: ev.clientX, y0: ev.clientY, id: ev.pointerId, on: false, swipes, armed: false, ...(a ? { link: a.href } : {}) };
       if (ev.pointerType !== "mouse") {
         const link = a?.href;
         s.hold = setTimeout(() => {
@@ -247,44 +274,45 @@ export function useReplyGestures(scroller: { current: HTMLElement | null }): Men
       const dx = ev.clientX - s.x0;
       const dy = ev.clientY - s.y0;
       if (!s.on) {
-        if (Math.abs(dy) > GIVE_UP || dx < -GIVE_UP || s.x0 < EDGE || (s.link && dx > GIVE_UP)) return void (clearTimeout(s.hold), (s = undefined));
-        if (dx < START) return;
+        const b = begin(dx, dy, !!s.link || !s.swipes); // where it can't swipe, moving at all is the system's (a scroll, a pan, back)
+        if (b === "scroll") return void (clearTimeout(s.hold), (s = undefined));
+        if (b === "wait") return;
         clearTimeout(s.hold);
         s.on = true;
+        s.dir = b;
         s.el.classList.add("swiping");
         s.el.style.transition = "none";
+        const user = s.el.matches(".user, .user-m, .asked, .subject-card");
         const g = document.createElement("span");
-        g.className = `swipe-mark${s.el.matches(".user, .user-m, .asked") ? " for-user" : ""}`;
+        g.className = `swipe-mark${user ? " for-user" : ""} from-${b}`;
         g.innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${REPLY_PATHS}</svg>`;
         s.el.parentElement?.insertBefore(g, s.el);
         const r = s.el.getBoundingClientRect();
         const pr = s.el.parentElement!.getBoundingClientRect();
         g.style.top = `${r.top - pr.top + s.el.parentElement!.scrollTop + r.height / 2 - 16}px`;
-        // The mark shows where the bubble leaves room: the partner's at the screen's edge, the user's just before its own bubble.
-        g.style.left = s.el.matches(".user, .user-m, .asked") ? `${r.left - pr.left - 40}px` : `${r.left - pr.left + 6}px`;
+        // The mark shows on the side the row leaves: left, in the room it leaves on its right; right, the partner's at the screen's edge, the person's just before its own bubble.
+        g.style.left = `${markLeft(b, r, pr.left, user)}px`;
         s.glyph = g;
       }
       ev.preventDefault();
-      const d = dx - START;
-      const off = d < ARM ? d : ARM + (d - ARM) * 0.28; // past the arming point it gives, like clay
-      s.el.style.transform = `translateX(${Math.min(off, 96)}px)`;
-      const p = Math.max(0, Math.min(1, d / ARM));
+      const d = travel(dx, s.dir!);
+      s.el.style.transform = `translateX(${offset(d, s.dir!)}px)`; // past the arming point it gives, like clay
+      const p = progress(d);
       if (s.glyph) {
         s.glyph.style.opacity = String(p);
         s.glyph.style.transform = `scale(${0.6 + 0.4 * p})`;
       }
-      if (!s.armed && d >= ARM) {
-        s.armed = true;
-        s.glyph?.classList.add("armed");
-        haptic("light");
-      } else if (s.armed && d < ARM - 8) {
-        s.armed = false;
-        s.glyph?.classList.remove("armed");
+      const armed = armedAfter(s.armed, d);
+      if (armed !== s.armed) {
+        s.armed = armed;
+        s.glyph?.classList.toggle("armed", armed);
+        if (armed) haptic("light");
       }
     };
     const up = (ev: PointerEvent) => {
       if (!s || ev.pointerId !== s.id) return;
       if (s.link && !s.on) return void (clearTimeout(s.hold), (s = undefined)); // a tap on a link opens it
+      if (s.on) heldAt = Date.now(); // #329: the click a swipe ends with never opens the card or line under it
       const go = s.armed ? targets.get(s.key) : undefined;
       reset();
       if (go) A.startReply(go);
@@ -338,7 +366,8 @@ let closeMenu = () => {};
 export function ReplyMenu({ menu }: { menu?: Menu }) {
   if (!menu) return null;
   const r = targets.get(menu.key);
-  const items = 1 + (r ? 1 : 0) + (r?.from === "partner" ? 1 : 0) + (menu.link ? 1 : 0) + (coarse() ? 1 : 0);
+  const reads = r?.from === "partner" && !r.subject; // #329: a task card is not words to read aloud
+  const items = 1 + (r ? 1 : 0) + (reads ? 1 : 0) + (menu.link ? 1 : 0) + (coarse() ? 1 : 0);
   const x = Math.min(menu.x, window.innerWidth - 196);
   const y = Math.min(menu.y + 8, window.innerHeight - 24 - items * 44 - (menu.ts ? 28 : 0));
   const said = (ok: boolean) => A.toast(t(ok ? "conv.copied" : "conv.copy.failed"));
@@ -360,10 +389,10 @@ export function ReplyMenu({ menu }: { menu?: Menu }) {
         <span>{t("reply.copy")}</span>
       </MenuItem>
       {/* D305: 朗读 / Read aloud, a partner's words in their own language. */}
-      {r?.from === "partner" && (
-        <MenuItem onClick={() => (closeMenu(), toggleRead(r.seq, menu.text))}>
-          <SpeakerGlyph size={18} on={readingNow(r.seq)} />
-          <span>{t(readingNow(r.seq) ? "voice.read.stop" : "voice.read")}</span>
+      {reads && (
+        <MenuItem onClick={() => (closeMenu(), toggleRead(r!.seq, menu.text))}>
+          <SpeakerGlyph size={18} on={readingNow(r!.seq)} />
+          <span>{t(readingNow(r!.seq) ? "voice.read.stop" : "voice.read")}</span>
         </MenuItem>
       )}
       {menu.link && (
@@ -430,7 +459,7 @@ export function SelectText() {
           {text}
         </div>
         <div class="btns">
-          {picked && r && (
+          {picked && r && !r.subject && (
             <Btn kind="primary" class="select-quote" label={t("quote.action")} onClick={() => {
                 A.addQuotes([{ seq: r.seq, ...(r.findId ? { findId: r.findId } : {}), from: r.from, part: picked }]);
                 window.getSelection()?.removeAllRanges();
@@ -438,7 +467,7 @@ export function SelectText() {
               }}
             />
           )}
-          <button type="button" class={`btn ${picked && r ? "secondary" : "primary"}`} onClick={close}>
+          <button type="button" class={`btn ${picked && r && !r.subject ? "secondary" : "primary"}`} onClick={close}>
             {t("conv.select.done")}
           </button>
           <button type="button" class="btn secondary" onClick={() => void copyAndSay(text, (ok) => (A.toast(t(ok ? "conv.copied" : "conv.copy.failed")), ok && close()))}>
@@ -461,7 +490,7 @@ export function HoverReply({ k, copy = true }: { k?: string; copy?: boolean }) {
   const r = targets.get(k);
   return (
     <>
-    {r?.from === "partner" && !r.findId && <HoverRead seq={r.seq} k={k} />}
+    {r?.from === "partner" && !r.findId && !r.subject && <HoverRead seq={r.seq} k={k} />}
     {/* D492: 拷贝 / Copy, the whole message, the pebble over the reply's. */}
     {copy && <CopyButton cls="hover-reply hover-copy" text={(b) => {
       const el = b.closest<HTMLElement>("[data-reply]");

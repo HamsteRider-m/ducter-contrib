@@ -3,7 +3,7 @@
 // the user_msg, so the quote travels with the reply for good (design/context.md "Replies").
 // A reply to a question that is still open is that question's answer: core resolves it here, the
 // same as the card's 回复… / Reply…, so a task hears it without the partner passing it on.
-import type { Bodies, LogEvent, MediaRef, ReplyRef, ReplyWant } from "@ducter/protocol";
+import type { Bodies, LogEvent, MediaRef, ReplyRef, ReplyWant, SubjectCard } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import { clipQuote, plainWords } from "@ducter/protocol/src/reply.ts";
 import { QUOTE_MAX, cleanQuotes, clipPart, type QuoteRef, type QuoteWant } from "@ducter/protocol/src/quote.ts";
@@ -53,7 +53,7 @@ function taskOfJob(log: LogStore, jobId: string, from: number, stream = "channel
  * user could have replied to (a task's own stream, a seq that isn't there).
  */
 export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingOf">, want: ReplyWant, stream = "channel"): ReplyRef {
-  const { e, from, kind, words, taskIds, decisionId, findId, media, line } = lookup(log, decisions, want, stream);
+  const { e, from, kind, words, taskIds, decisionId, findId, media, line, card } = lookup(log, decisions, want, stream);
   const whole = flat(words);
   // A part the user picked: only words the message really has (or the line under it they replied to).
   const part = line ? flat(line.words) : want.part ? flat(String(want.part)) : "";
@@ -67,6 +67,11 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
   if (decisionId) ref.decisionId = decisionId;
   if (findId) ref.findId = findId;
   if (media?.length) ref.media = media.slice(0, 4);
+  if (card) {
+    ref.subject = card.key;
+    ref.state = card.state;
+    if (card.line) ref.line = clipQuote(card.line).text;
+  }
   return ref;
 }
 
@@ -84,6 +89,8 @@ interface Found {
   findId?: string;
   media?: MediaRef[];
   line?: { i: number; words: string };
+  /** #329: the task card replied to (its latest revision). */
+  card?: SubjectCard;
 }
 
 const codeOf = (md: string) => [...md.matchAll(/```[^\n`]*\n?([\s\S]*?)```/g)].map((m) => m[1] ?? "");
@@ -101,6 +108,22 @@ function lookup(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingO
   let media: MediaRef[] | undefined;
   let line: { i: number; words: string } | undefined;
   let code: string[] = [];
+  // #329: one task's card under this message (D653): its latest revision, never a withdrawn one.
+  if (want.subject !== undefined) {
+    const card = cardUnder(log, e.seq, String(want.subject), stream);
+    if (!card) throw new Error("that card isn't under that message");
+    const found: Found = { e, from, kind: "task", words: card.title, code, taskIds: card.taskId ? [card.taskId] : [], card };
+    // D443: a card that waits for the person waits on its task's question: a reply to it is that
+    // question's answer when exactly one plain question is open; otherwise words to the partner.
+    if (card.state === "waiting" && card.taskId) {
+      const open = (decisions.pendingOf?.(card.taskId) ?? []).filter((id) => {
+        const d = decisions.get(id);
+        return !!d && plainDecision(d);
+      });
+      if (open.length === 1) found.decisionId = open[0];
+    }
+    return found;
+  }
   const ofDecision = (id: string) => {
     const d = decisions.get(id);
     decisionId = id;
@@ -181,6 +204,17 @@ function lookup(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingO
       throw new Error("that can't be replied to");
   }
   return { e, from, kind, words, code, taskIds, ...(decisionId ? { decisionId } : {}), ...(findId ? { findId } : {}), ...(media ? { media } : {}), ...(line ? { line } : {}) };
+}
+
+/** #329: the latest revision of the card keyed `key` hanging from message `msgSeq`, unless withdrawn. */
+function cardUnder(log: LogStore, msgSeq: number, key: string, stream: string): SubjectCard | undefined {
+  let out: SubjectCard | undefined;
+  for (const x of log.read({ stream, fromSeq: msgSeq + 1, limit: Number.MAX_SAFE_INTEGER, kinds: ["subject_card"] })) {
+    const b = x.body as Bodies["subject_card"];
+    if (b.card?.key !== key || b.card.msgSeq !== msgSeq) continue;
+    out = b.removed ? undefined : b.card;
+  }
+  return out;
 }
 
 /**

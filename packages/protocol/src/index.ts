@@ -382,8 +382,8 @@ export interface CheckoutAsk {
 export interface ReplyRef {
   seq: number; // the channel event replied to
   from: "you" | "partner"; // whose words: the user's own, or the partner's (a find, a question, a result)
-  kind: "message" | "question" | "find";
-  quote: string; // at most REPLY_QUOTE characters of its words, or the part the user picked
+  kind: "message" | "question" | "find" | "task"; // task: one task's card under a message (D653, issue #329)
+  quote: string; // at most REPLY_QUOTE characters of its words, or the part the user picked; a task card's title
   part?: boolean; // the quote is a part the user picked, not the start of the message
   clipped?: boolean; // its words go on past the quote (log_read gives the rest)
   ts: string; // when it was said
@@ -393,6 +393,10 @@ export interface ReplyRef {
   findId?: string; // the find it was (one find of a note)
   media?: MediaRef[]; // its pictures (at most 4): the partner sees them again with the reply
   ask?: number; // D430: one line under the person's message (its index): the quote is that line's words, taskIds its task
+  /** #329: one task's card under the message (D653): its key, its state and its line as the card said them; taskIds is its task. */
+  subject?: string;
+  state?: import("./subject.ts").SubjectState;
+  line?: string;
 }
 /** D236: how much of a message a reply carries: a bounded quote and its seq, never the whole thing. */
 export const REPLY_QUOTE = 200;
@@ -403,6 +407,8 @@ export interface ReplyWant {
   part?: string;
   /** D430: 回复这一条 / Reply to this one: one line under the person's message, by its index. */
   ask?: number;
+  /** #329: one task's card under the message (D653), by its key. */
+  subject?: string;
 }
 /**
  * D580: the chat-app thread the person's words were written in, as it stood before them: what the

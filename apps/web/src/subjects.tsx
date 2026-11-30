@@ -1,11 +1,14 @@
 // D653 (research/244 rules 1 and 8): one living card per subject, hanging from the message
 // that started the work. It says the subject's title in words, its state in one line and the newest
 // real progress, and is revised in place — the report never becomes another message. The Mac draws
-// the same (apps/desktop/internal/views/subjects.go); a row opens the task that keeps the card.
+// the same (apps/desktop/internal/views/subjectcard.go); a row opens the task that keeps the card.
+// #329: each card is a reply target of its own: a swipe (it moves alone), a long press, the pebble
+// beside it with a mouse, a right click; the reply goes to that card's task.
 import type { SubjectCard } from "@ducter/protocol";
 import { A } from "./app.ts";
 import { AskMark } from "./asks.tsx";
 import { duration } from "./format.ts";
+import { HoverReply, replyKey, replyOfCard } from "./reply.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -23,14 +26,15 @@ function stateOf(c: SubjectCard): { mark: "working" | "done" | "needs_you" | "fa
   }
 }
 
-export function SubjectCards({ cards }: { cards: SubjectCard[] }) {
+export function SubjectCards({ cards, msgSeq }: { cards: SubjectCard[]; msgSeq?: number }) {
   if (!cards.length) return null;
   return (
     <section class="subjects" aria-label={t("subject.label")}>
       {cards.map((c) => {
         const s = stateOf(c);
+        const rk = replyKey(replyOfCard(msgSeq ?? c.msgSeq, c));
         return (
-          <div class={`subject-card s-${s.mark}`} key={c.key} data-subject={c.key}>
+          <div class={`subject-card s-${s.mark}`} key={c.key} data-subject={c.key} data-reply={rk}>
             <button
               type="button"
               class="subject-row"
@@ -64,6 +68,7 @@ export function SubjectCards({ cards }: { cards: SubjectCard[] }) {
                 )}
               </span>
             </button>
+            <HoverReply k={rk} copy={false} />
           </div>
         );
       })}

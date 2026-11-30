@@ -34,6 +34,11 @@ type replyTo struct {
 	// line (D430) is one line under the person's message: ask is its index.
 	line bool
 	ask  int
+	// subject (#329) is one task's card under the message (D653), by its
+	// key: quote is its title, state and cardLine what the card said.
+	subject  string
+	state    string
+	cardLine string
 }
 
 func (r *replyTo) want() *protocol.ReplyWant {
@@ -41,6 +46,10 @@ func (r *replyTo) want() *protocol.ReplyWant {
 		return nil
 	}
 	w := &protocol.ReplyWant{Seq: r.seq, FindID: r.findID}
+	if r.subject != "" {
+		w.Subject = r.subject
+		return w
+	}
 	if r.line {
 		i := r.ask
 		w.Ask = &i
@@ -50,6 +59,8 @@ func (r *replyTo) want() *protocol.ReplyWant {
 
 func (r *replyTo) key() string {
 	switch {
+	case r.subject != "":
+		return itoa(r.seq) + "/s:" + r.subject
 	case r.line:
 		return itoa(r.seq) + "/a" + itoa(int64(r.ask))
 	case r.findID != "":
@@ -314,6 +325,11 @@ func (a *App) imprint(c *ui.Context, key string, r *replyTo, quote string, part 
 		words = a.L.T("reply.pics", r.pics)
 	}
 	name := a.whoOf(r.from)
+	if r.subject != "" {
+		// #329: a task card's imprint is the card in small: its title and
+		// state on the first line, its line under them.
+		name, words = clipQuote(quote, 60), clipQuote(r.cardLine, shownQuote)
+	}
 	box := ui.Column(c.Key("imprint:"+key)).MinWidth(0).Padding(6, 11, 7, 12).
 		Radius(rad[0], rad[1], rad[2], rad[3])
 	// sink is how far it is pressed in: 1 sits in the hollow; a landing
@@ -346,6 +362,31 @@ func (a *App) imprint(c *ui.Context, key string, r *replyTo, quote string, part 
 		box.Role(ui.RoleButton).Cursor(ui.CursorPointer).Focusable().Label(a.L.T("reply.jump", name))
 	}
 	box.Children(func() {
+		if r.subject != "" {
+			state := t.InkMuted
+			switch {
+			case on == onUser:
+				state = who
+			case r.state == protocol.SubjectWaiting:
+				state = t.NeedsYou.Ink
+			case r.state == protocol.SubjectDone:
+				state = t.Done.Ink
+			case r.state == protocol.SubjectFailed:
+				state = t.Failed.Ink
+			}
+			title := t.Ink
+			if on == onUser {
+				title = who
+			}
+			ui.Row(c.Key("card-head")).Gap(t.S2).AlignItems(ui.Baseline).MinWidth(0).Children(func() {
+				uiText(c.Key("card-title"), autospace(name)).FontSize(t.XS).FontWeight(700).TextColor(title).SingleLine().Shrink(1).MinWidth(0).AccessHidden(!still)
+				uiText(c.Key("card-state"), a.subjectStateWord(r.state)).FontSize(t.XS).FontWeight(700).TextColor(state).SingleLine().Shrink(0).AccessHidden(!still)
+			})
+			if words != "" {
+				uiText(c.Key("card-line"), autospace(words)).FontSize(t.XS).LineHeight(leadingFor(words, 1.4)).TextColor(ink).MaxLines(2).AccessHidden(!still)
+			}
+			return
+		}
 		uiText(c, name).FontSize(t.XXS).FontWeight(800).LetterSpacing(0.22).TextColor(who).SingleLine().AccessHidden(!still)
 		uiText(c, autospace(words)).FontSize(t.XS).LineHeight(leadingFor(words, 1.4)).TextColor(ink).MaxLines(2).AccessHidden(!still)
 	})
@@ -357,14 +398,23 @@ func (a *App) imprint(c *ui.Context, key string, r *replyTo, quote string, part 
 
 // sentImprint is a sent reply's imprint, from what core logged with it.
 func (a *App) sentImprint(c *ui.Context, key string, ref *protocol.ReplyRef, on imprintOn, land string) ui.Element {
-	r := &replyTo{seq: ref.Seq, findID: ref.FindID, from: ref.From, pics: len(ref.Media)}
+	return a.imprint(c, key, replyOfRef(ref), ref.Quote, ref.Part, on, false, land)
+}
+
+// replyOfRef is what a logged reply names, as the imprint draws it: a
+// message, a line under one (D430), or a task card under one (#329).
+func replyOfRef(ref *protocol.ReplyRef) *replyTo {
+	r := &replyTo{seq: ref.Seq, findID: ref.FindID, from: ref.From, quote: ref.Quote, pics: len(ref.Media)}
 	if ref.Ask != nil {
 		r.line, r.ask = true, *ref.Ask
+	}
+	if ref.Kind == "task" && ref.Subject != "" {
+		r.subject, r.state, r.cardLine = ref.Subject, ref.State, ref.Line
 	}
 	if r.from != "you" {
 		r.from = "partner"
 	}
-	return a.imprint(c, key, r, ref.Quote, ref.Part, on, false, land)
+	return r
 }
 
 // D256: the reply pebble. While the pointer is over something that can be
