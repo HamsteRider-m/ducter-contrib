@@ -118,6 +118,7 @@ interface Data {
     nonce: number;
     /** D706 (#294, Phase 2): 点选 / Point is on for this preview (the proxy injects the overlay). */
     pointing?: boolean;
+    frame?: HTMLIFrameElement;
   };
   asking?: string;
   revert?: string;
@@ -1040,11 +1041,22 @@ async function openPreview(task: Task, port: number) {
 
 const WIDTHS = { phone: 390, tablet: 820, fill: 0 } as const;
 
+/** D706 (#294): sync chip removal or clear back into the active preview overlay. */
+export function syncPreviewPoint(taskId: string, msg: { t: "pointRemove"; id: string } | { t: "pointClear" }) {
+  const p = dataOf(taskId).preview;
+  if (!p?.pointing || !p.base || !p.frame?.contentWindow) return;
+  p.frame.contentWindow.postMessage({ ducterPoint: true, ...msg }, previewOriginOf(p.base));
+}
+
 function PreviewPage({ task }: { task: Task }) {
   const d = dataOf(task.id);
   const ports = d.ports ?? [];
   const p = d.preview && ports.some((x) => x.port === d.preview!.port) ? d.preview : undefined;
   const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const now = dataOf(task.id).preview;
+    if (now) now.frame = frame.current ?? undefined;
+  });
   useEffect(() => {
     if (!p && ports[0]) void openPreview(task, ports[0].port);
   }, [ports.map((x) => x.port).join(), !!p]);
@@ -1054,13 +1066,22 @@ function PreviewPage({ task }: { task: Task }) {
     const onMessage = (e: MessageEvent) => {
       const now = dataOf(task.id).preview;
       const m = previewPointMessage(e, frame.current, now?.base);
-      if (!m) return;
+      if (!m || !now) return;
+      // The page is data, never an instruction: it can add, remove or clear pins and leave, never
+      // send. Its note commit must still be believed when the person turns Point off while typing,
+      // so these are not gated on `pointing`; Done/Esc leaves the pins as chips in the composer,
+      // and the person's Send there is the one send.
       if (m.t === "point") {
         if (!m.point.id) return;
-        A.addPreviewPoint(task.id, pinOnPage(m.point, now!.port));
-      } else if (now?.pointing) {
-        // Esc in the page left point mode: the toolbar lets go (the pins stay, as D704).
+        A.addPreviewPoint(task.id, pinOnPage(m.point, now.port));
+      } else if (m.t === "pointRemove") {
+        A.removePreviewPoint(task.id, m.id);
+      } else if (m.t === "pointClear") {
+        A.removePreviewPoint(task.id);
+      } else {
+        // Esc or Done in the page left point mode: the toolbar lets go and the pins stay as chips.
         now.pointing = false;
+        void ask(task.id, { op: "point", port: now.port, on: false }).catch(() => {});
         A.changed();
       }
     };

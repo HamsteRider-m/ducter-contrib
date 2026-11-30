@@ -17,6 +17,7 @@ import {
   appPointGeneratedId,
   appPointHtml,
   appPointLabel,
+  appPointMarqueeTargets,
   appPointNameOf,
   appPointNote,
   appPointRole,
@@ -185,4 +186,58 @@ test("D706: the preview's overlay posts to one exact origin, takes orders only f
   // The app's own copy never carries a page (D704's payload is unchanged).
   expect(APP_POINT_JS).toContain("typeof POINT_PAGE!==");
   expect(APP_POINT_JS).not.toContain("var POINT_PAGE=true");
+  // Preview forwards id for pin deletion and supports two-way remove/clear sync; every host now
+  // carries those, the Mac included (its Go bridge handles pointRemove/pointClear).
+  expect(js).toContain("out.id=m.id");
+  expect(js).toContain('m.t==="pointRemove"');
+  expect(js).toContain('m.t==="pointClear"');
+  // The page is data, never an instruction: it cannot make the host send a message. A page can
+  // forge any postMessage, so a Send in the overlay only opens the composer; the person's own
+  // Send in the composer is the one Send (D706's "the page's source is data throughout").
+  expect(js).not.toContain("pointSend");
+  expect(APP_POINT_JS).not.toContain("pointSend");
+  expect(APP_POINT_JS).not.toContain("dup-send");
+  expect(APP_POINT_JS).not.toContain('B.transport!=="fetch"');
+});
+
+test("marquee selection: picks atomic targets inside wrappers, prunes descendants, sorts in reading order, and caps", () => {
+  const cands = [
+    // 0: giant page wrapper (non-atomic)
+    { rect: { left: 0, top: 0, right: 800, bottom: 600 }, atomic: false, parent: -1 },
+    // 1: wide toolbar (non-atomic)
+    { rect: { left: 10, top: 10, right: 500, bottom: 70 }, atomic: false, parent: 0 },
+    // 2: first button inside toolbar (atomic)
+    { rect: { left: 20, top: 18, right: 110, bottom: 58 }, atomic: true, parent: 1 },
+    // 3: span inside first button (atomic) -> must be pruned in favor of button
+    { rect: { left: 32, top: 26, right: 98, bottom: 50 }, atomic: true, parent: 2 },
+    // 4: second button inside toolbar (atomic)
+    { rect: { left: 130, top: 18, right: 220, bottom: 58 }, atomic: true, parent: 1 },
+    // 5: card container (non-atomic), tightly covered later
+    { rect: { left: 20, top: 100, right: 220, bottom: 200 }, atomic: false, parent: 0 },
+    // 6: inner text span inside card (atomic)
+    { rect: { left: 36, top: 120, right: 180, bottom: 150 }, atomic: true, parent: 5 },
+    // 7, 8: two table rows (non-atomic) with cells (9, 10)
+    { rect: { left: 20, top: 240, right: 420, bottom: 280 }, atomic: false, parent: 0 },
+    { rect: { left: 20, top: 284, right: 420, bottom: 324 }, atomic: false, parent: 0 },
+    { rect: { left: 28, top: 246, right: 180, bottom: 274 }, atomic: true, parent: 7 },
+    { rect: { left: 28, top: 290, right: 180, bottom: 318 }, atomic: true, parent: 8 },
+  ];
+
+  // Dragging across the two buttons inside the wide toolbar picks ONLY the 2 buttons, never toolbar or button's inner span.
+  expect(appPointMarqueeTargets({ left: 15, top: 14, right: 225, bottom: 62 }, cands, 8)).toEqual([2, 4]);
+
+  // Dragging over 100% of the wide toolbar drops the non-atomic toolbar wrapper and keeps its two buttons.
+  expect(appPointMarqueeTargets({ left: 5, top: 5, right: 505, bottom: 75 }, cands, 8)).toEqual([2, 4]);
+
+  // Dragging tightly around the card (>=85% covered) picks the card and prunes its inner span.
+  expect(appPointMarqueeTargets({ left: 16, top: 96, right: 224, bottom: 204 }, cands, 8)).toEqual([5]);
+
+  // Dragging over 2 table rows picks the 2 rows in reading order and prunes their inner cells.
+  expect(appPointMarqueeTargets({ left: 16, top: 238, right: 424, bottom: 328 }, cands, 8)).toEqual([7, 8]);
+
+  // Sub-10px drags are ignored so normal clicks never trigger marquee selection.
+  expect(appPointMarqueeTargets({ left: 20, top: 20, right: 28, bottom: 28 }, cands, 8)).toEqual([]);
+
+  // Cap limits total selected items (e.g., maxCount = 1 keeps the earliest in reading order).
+  expect(appPointMarqueeTargets({ left: 15, top: 14, right: 225, bottom: 62 }, cands, 1)).toEqual([2]);
 });

@@ -90,11 +90,11 @@ browser, on your phone and in the app's own window on your Mac. **Esc** puts the
 - "Set a 3,000 budget and show red when I'm over"
 
 **Point at the part to change.** Instead of describing a spot, press **Point** beside **Edit** (it's
-**点选** in Chinese), then tap the thing you mean: it keeps an orange outline, a small numbered badge
-appears at its corner (never over what you pointed at), and you can type a line on it ("make this
-bigger"). Add as many pins as you like, then press **Esc** — or **Done** on a touch screen — and the pins
-wait as chips in the change box; hover or tap a badge to see its note, and remove a chip with its **×**
-if you change your mind. Send, and your partner changes exactly those pieces in one turn. Nothing new
+**点选** in Chinese), then click a spot, or drag a box across several with a mouse or trackpad: each
+keeps an orange outline, a small numbered badge appears at its corner (never over what you pointed
+at), and you can type a line on it ("make this bigger"). Remove a pin with its **×**, or clear the
+selection with **Clear**. Pressing **Esc** — or **Done** on a touch screen — opens the change box
+with your pins waiting as chips; press **Send** there to hand them over in one turn. Nothing new
 sits over the app while Point is off.
 
 Your partner changes the app in place; if it's open, it refreshes and says what changed, with **Undo
