@@ -3051,6 +3051,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (card && !effort && samePlace(place, early.place) && (args.harness ?? "") === (early.who.harness ?? "") && (args.model ?? "") === (early.who.model ?? "") && JSON.stringify(parseNeeds(raw.needs) ?? null) === JSON.stringify(early.who.needs ?? null) && (isWorkKind(raw.kind) ? raw.kind : undefined) === early.who.workKind) {
           t.failedOpens?.delete(jobId);
           t.lastOpenFailed = false;
+          // #268: the call's own answer is the structure: "write nothing more" means exactly that, once
+          // the task is really open (#301: a refused open leaves the partner free to explain it).
           t.silentAfterAck = note.includes("write nothing more");
           early.media(handed);
           early.brief.resolve(brief);
@@ -3138,6 +3140,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         return { ok: true, taskId: card.taskId, title: card.title, place: card.place, attention: card.attention, ...facts, ...(placedOn ? { where: placedOn } : {}), note: kindNote(card.taskId, note) };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        // The status line is the person's; the "Tell the user …" instruction is the partner's only (as
+        // newtask.ts). #301: held to the turn's end, so a retry that opens takes the same line and an
+        // explanation the partner writes stands instead of a red status above it.
         const reason = forPerson(msg);
         if (t) {
           t.lastOpenFailed = true;
