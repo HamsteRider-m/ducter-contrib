@@ -17,6 +17,14 @@ import (
 // asks the name once, then runs `ducter up --no-desktop` as its child for
 // as long as the app is open.
 
+// LocalHome is a Ducter this app itself no longer runs, but which may still be running on this
+// Mac (a LaunchAgent from an earlier first run). It reports whether it runs and can stop it
+// without starting it (issue #303).
+type LocalHome interface {
+	Running() bool
+	Stop() error
+}
+
 // Backend is the Ducter this app runs on this Mac. Nil when the window
 // only connects (opened by `ducter up`, or to a Ducter elsewhere).
 type Backend interface {
@@ -138,6 +146,9 @@ type setupState struct {
 	ran       map[string]time.Time // fixes opened in Terminal
 	everUp    bool                 // the child answered once (a later exit is "stopped")
 	autoTried bool
+	// elsewhere: the person chose a Ducter on another computer while the
+	// check ran, so this Mac must not start one (issue #303).
+	elsewhere bool
 	// nameFocused: the name field took the keyboard once.
 	nameFocused bool
 	cli         cliOffer
@@ -173,6 +184,7 @@ func (a *App) StartLocal() {
 	if a.Backend == nil {
 		return
 	}
+	a.setup.elsewhere = false // an explicit local start: the person is not on the window-only path
 	a.setup.phase = setupChecking
 	var up bool
 	a.async(func() { up = a.Backend.Healthy() }, func() {
@@ -204,6 +216,19 @@ func (a *App) check() {
 		}
 		wasBlocked := a.setup.phase == setupBlocked
 		a.setup.report = r
+		// The person may have said "my Ducter is on another computer" while doctor ran: settle the
+		// card for a return, but start nothing on this Mac (issue #303).
+		if a.setup.elsewhere || a.conn.firstRun {
+			switch {
+			case !r.OK:
+				a.setup.phase = setupBlocked
+			case a.needsName(r):
+				a.setup.phase = setupName
+			default:
+				a.setup.phase = setupIdle
+			}
+			return
+		}
 		switch {
 		case !r.OK:
 			a.setup.phase = setupBlocked
@@ -375,7 +400,35 @@ func (a *App) setupView(c *ui.Context) {
 			case setupFailed:
 				a.setupFailed(c)
 			}
+			if a.firstRunElsewhereOffered() {
+				a.firstRunElsewhere(c)
+			}
 		})
+	})
+}
+
+// firstRunElsewhereOffered: the first run may still point this Mac at a home elsewhere.
+func (a *App) firstRunElsewhereOffered() bool {
+	if a.Pair == nil || a.setup.elsewhere {
+		return false
+	}
+	switch a.setup.phase {
+	case setupChecking, setupBlocked, setupName, setupFailed:
+		return true
+	}
+	return false
+}
+
+// firstRunElsewhere is the quiet way out of the first run: a window onto a home elsewhere, with
+// no AI sign-in and no local Ducter (issue #303).
+func (a *App) firstRunElsewhere(c *ui.Context) {
+	t := a.T
+	ui.Box(c).Height(1).Background(t.LineSoft).Margin(4, 0)
+	row := a.textRow(c, t.ControlMD)
+	row.Children(func() {
+		if a.button(c, a.L.T("firstrun.elsewhere"), btnText, t.ControlMD, t.Surface) {
+			a.connectFirstRun()
+		}
 	})
 }
 

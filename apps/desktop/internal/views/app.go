@@ -228,8 +228,13 @@ type App struct {
 	work         workState
 	// hereBackend is this Mac's own Ducter after the app switched to one on
 	// another computer; askStopHere asks once whether to stop it.
-	hereBackend Backend
-	askStopHere bool
+	hereBackend   Backend
+	askStopHere   bool
+	askStopUnused bool
+	// LocalHome is the Ducter an earlier first run left running on this Mac
+	// when this window now talks to one elsewhere (issue #303). Nil when
+	// there is nothing local to stop. It never starts one.
+	LocalHome LocalHome
 	// Backend is the Ducter this app runs itself (Ducter.app); nil when
 	// the window only connects.
 	Backend Backend

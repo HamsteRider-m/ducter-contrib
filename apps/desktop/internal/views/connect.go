@@ -25,6 +25,9 @@ type connectState struct {
 	// moving: opened from Settings while this Mac runs its own Ducter; on
 	// success the app switches to the other one.
 	moving bool
+	// firstRun: opened from the first run's card. On success this window is
+	// only a client: no local Ducter, no login item and nothing to stop.
+	firstRun bool
 }
 
 // openConnect shows the connect card, prefilled with a pair link the
@@ -54,6 +57,27 @@ func (a *App) connectElsewhere() {
 	a.openConnect()
 }
 
+// connectFirstRun is the first run's way out: the person only wants this Mac as a window onto a
+// Ducter on another computer. It holds the local check back so nothing starts (issue #303).
+func (a *App) connectFirstRun() {
+	a.setup.elsewhere = true
+	a.conn.moving = true
+	a.conn.firstRun = true
+	a.openConnect()
+}
+
+// resumeFirstRun comes back from the connect card to the local check, untouched.
+func (a *App) resumeFirstRun() {
+	a.setup.elsewhere = false
+	a.conn.firstRun = false
+	a.conn.moving = false
+	if a.setup.phase != setupIdle || !a.setup.report.OK {
+		return
+	}
+	// A ready Mac whose check was held while the card was open: go on, as if it had never opened.
+	a.launch()
+}
+
 // submitConnect pairs off the UI thread; Pair (set by main) saves the
 // token and points the client at the new address.
 func (a *App) submitConnect() {
@@ -69,7 +93,7 @@ func (a *App) submitConnect() {
 		a.conn.code = code
 	}
 	a.conn.busy, a.conn.err = true, ""
-	moving := a.conn.moving
+	moving, firstRun := a.conn.moving, a.conn.firstRun
 	done := func(err error) {
 		a.conn.busy = false
 		if err != nil {
@@ -80,10 +104,19 @@ func (a *App) submitConnect() {
 			// Another Ducter: nothing of this Mac's conversation carries over.
 			// A hello from the start, in case the new connection asked from
 			// this Mac's cursor.
+			unused := a.localUnused()
 			a.forgetShown()
 			a.send(protocol.Hello{T: "hello", Locale: string(a.L.Lang), TZ: localZone(), Client: "desktop"})
-			a.hereBackend, a.Backend, a.askStopHere = a.Backend, nil, true
-			a.Route, a.settings.tab = RouteSettings, TabRun
+			if firstRun {
+				// This Mac never became a home: no backend, no login item, no stop question.
+				// `elsewhere` stays set, so a doctor that is still running can't start one after us.
+				a.Backend = nil
+				a.setup.phase = setupIdle
+				a.hereBackend, a.askStopHere = nil, false
+			} else {
+				a.hereBackend, a.Backend, a.askStopHere, a.askStopUnused = a.Backend, nil, true, unused
+				a.Route, a.settings.tab = RouteSettings, TabRun
+			}
 		}
 		a.conn = connectState{}
 		a.Unauthorized, a.goneWhy = false, ""
@@ -163,7 +196,11 @@ func (a *App) connectCard(c *ui.Context) {
 					a.submitConnect()
 				}
 				if !a.Unauthorized && a.button(c, a.L.T("connect.back"), btnText, t.ControlLG, t.Surface) {
+					firstRun := a.conn.firstRun
 					a.conn.open = false
+					if firstRun {
+						a.resumeFirstRun()
+					}
 				}
 			})
 			uiText(c, a.L.T("connect.safe")).FontSize(t.SM).TextColor(t.InkMuted).LineHeight(1.5)

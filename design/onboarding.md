@@ -429,6 +429,50 @@ ask-phone,ask-phone-noaddress,ask-phone-qr,mem-line}-{zh,en}.png`
   designed in-app: the app can't speak before macOS lets it open.
 - Codex sign-in from the app opens the real browser, so it was not walked here.
 
+## A window onto a home elsewhere (issue #303)
+
+**Who:** the three users meet this differently, and each must be able to say it at the start.
+- *The heavy developer* runs Ducter on a server (hel) and opens a MacBook or a work Mac as a
+  window, with no second home to maintain.
+- *The consumer* has Ducter at home (a Mac mini, a small server) and wants the laptop they carry
+  to show it, not to become another home with another AI sign-in.
+- *The fresh user* was handed a pairing link and has never heard of an AI tool or a local home.
+
+**Before:** the first card is **还差一步 / One thing first** with three AI sign-in ways, and the
+only way past it makes a local Ducter, installs a login item, and asks for an AI subscription
+this person never wanted. **After:** one quiet line on that same card, one card with an address
+and a code, and the conversation of the home they already have. 好用 (one decision, no concept),
+顺滑 (no local start to wait for or undo), 放心 (nothing runs on this Mac that they did not ask
+for), 惊喜 (the Mac is a window on the first try).
+
+**Mac flow, walked with a fake home and the first-run renderer:**
+1. Open Ducter.app. The check card appears; **我的 Ducter 在另一台电脑上 / My Ducter is on
+   another computer** is under it, before any AI row is acted on.
+2. Choose it. **连接到你的 Ducter / Connect to your Ducter** asks for the Address and Code
+   `ducter pair` printed (or paste the whole link). No AI sign-in, no API key, no local Ducter,
+   no login item.
+3. Pair. The other home's conversation takes over; **Let this Mac help with tasks** stays off
+   (it can be turned on later in Devices or Settings › Where it runs).
+4. If the code fails, the card says so and keeps the person there; Back returns to the local
+   check exactly where it was.
+5. If the person came from Settings after a local first run, the app asks once about the local
+   Ducter; when it was only made by the first run and never used, **停用 / Stop it** is the
+   suggested default. After a relaunch onto the other home, Settings › Where it runs keeps
+   **这台 Mac 上的 Ducter 还在运行 / The Ducter on this Mac is still running** with **停用 /
+   Stop it**, so the login item can always be stopped from the app.
+
+**Phone flow, walked in the web client at 390:** install the app (or open the link), open the
+pairing card, paste the code or paste the `ducter pair` link. The phone has no local Ducter and
+no AI sign-in by construction; it is a window from the first frame. Nothing on this path changes
+the phone's words or the pairing protocol.
+
+**Not this:** a second local home "just in case", a sign-in before the choice, or starting a
+local Ducter and stopping it after. *Tradeoff:* a Mac used as a window does not get a local
+partner until the person asks for one (Settings › Use the Ducter on this Mac again); that is the
+point of the path. *Alternative not taken:* making the remote card a fourth AI option on the
+blocked card (it is not an AI, and a first-run card that lists four peers reads as a setup
+interview).
+
 ## The cartoon (≈ 25 s, skippable, replayable from Settings)
 
 Pebble style: cream paper, chunky shapes, press shadows, bouncy motion. No brand logos. No
@@ -453,14 +497,15 @@ row's detection result animates in.
 
 1. **Install**
    - *Mac:* the desktop app holds the main process and a local worker. One download, one
-     launch.
+     launch. **The first card also offers the window-only path** (issue #303): **我的 Ducter
+     在另一台电脑上 / My Ducter is on another computer** → **连接到你的 Ducter / Connect to your
+     Ducter** (address + 连接码). It is above the AI check, so a Mac that only wants to look at a
+     home elsewhere needs no AI sign-in, starts no local Ducter and installs no login item.
    - *VPS:* a one-line installer starts the main process and prints a QR code / link that
      opens the client and pairs it. *Built so far (D54), terminal-first:*
      `sh install.sh --service` → systemd user service → a pairing code, link and QR in the
-     terminal; the Mac app's first run has "我的 Ducter 在另一台机器上 / My Ducter is on another
-     machine" → **连接到你的 Ducter / Connect to your Ducter** (address + 连接码). The browser
-     setup page with relayed AI logins (Q17) is next; the exact login commands it relays are in
-     `research/29`.
+     terminal. The browser setup page with relayed AI logins (Q17) is next; the exact login
+     commands it relays are in `research/29`.
 2. **Cartoon**, then the **live checklist**, auto-detected:
    1. **This device**: ✓ ("MacBook Pro"; D204: no repo count, Ducter doesn't scan for repos).
    2. **Your AI**: lists the logged-in harnesses (Claude Code ✓, Codex ✓/✗). A missing one
