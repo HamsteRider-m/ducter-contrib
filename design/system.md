@@ -1438,7 +1438,7 @@ so the main process holds one.
   (`reader.ts`) that numbers what can be acted on and never returns a password or
   one-time-code field's value; typing into those is refused; only http(s) URLs open; reads are
   labelled as the page's own text. Downloads go to the task's scratch folder. A press that pays or places an order (a click, Enter or Space on one, a submit from its form) is refused unless a D191 Pay Go is open for that task on that site (D436, `errand.md`).
-- **Fail closed, and say what happened (D-PENDING, `page.ts`, `reader.ts`, `tools.ts`, `host.ts`):**
+- **Fail closed, and say what happened (D748, `page.ts`, `reader.ts`, `tools.ts`, `host.ts`):**
   - *Ducter's world.* Every script Ducter runs on a page (the reader, the checks, the fill) runs in
     an isolated world (`Page.createIsolatedWorld "ducter"`), so the page's scripts can't see it or
     change what it calls (`getBoundingClientRect`, `querySelectorAll`, `elementFromPoint`).

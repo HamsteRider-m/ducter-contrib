@@ -1,4 +1,4 @@
-// D-PENDING against a real headless Chrome: Ducter's browser fails closed and says what happened.
+// D748 against a real headless Chrome: Ducter's browser fails closed and says what happened.
 // Before a press the element is visible, enabled and the topmost thing at its point (checked again
 // right before the press); a typed value is read back; a missing target is retried while the page
 // is busy and given up on once it is idle; every action answers with what happened (a new page, a
@@ -56,7 +56,7 @@ const PAGES: Record<string, () => Response> = {
 <script>Element.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }); Document.prototype.querySelectorAll = () => []; document.elementFromPoint = () => null;</script>`),
 };
 
-run("Ducter's browser fails closed and says what happened (D-PENDING)", () => {
+run("Ducter's browser fails closed and says what happened (D748)", () => {
   let site: ReturnType<typeof Bun.serve>;
   let core: Core;
   let td: ReturnType<typeof tempDir>;

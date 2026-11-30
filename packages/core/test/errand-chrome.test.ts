@@ -165,7 +165,7 @@ run("An errand to the checkout on a fixture shop (D436)", () => {
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/paying is the user's own tap/);
       // Neither, but the icon is named: its svg's title.
       await page(`document.querySelector("form").setAttribute("action", "/order"); const s = document.querySelector("#go svg"); const t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = "立即支付"; s.prepend(t); true`);
-      // Its words changed, so its number is stale until read again (D-PENDING); read, it keeps its number.
+      // Its words changed, so its number is stale until read again (D748); read, it keeps its number.
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/stale/);
       expect(await call("browser_read")).toContain(`[${go}] button "立即支付"`);
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/paying is the user's own tap/);

@@ -8,7 +8,7 @@
 //     those fields is refused (signing in is the user's, through browser_ask_sign_in);
 //   - only http(s) pages: no file://, chrome://, javascript: or data: URLs;
 //   - page text is labelled as data, not instructions;
-//   - D-PENDING: actions fail closed. A [number] is the browser's own node id held here (page.ts),
+//   - D748: actions fail closed. A [number] is the browser's own node id held here (page.ts),
 //     so a page can't plant or move one, and a changed node is stale; a press goes only to an
 //     element that is shown, enabled and topmost at its point, checked again right before the
 //     press; a typed value is read back; a JS dialog is dismissed (never OK'd for the person) and
@@ -28,7 +28,7 @@ import { words, type LangTag } from "@ducter/protocol/src/lang.ts";
 
 const READ_CHARS = 16_000;
 const OPEN_LINES = 120;
-/** D-PENDING: the screen after an action: the viewport, at most this much. */
+/** D748: the screen after an action: the viewport, at most this much. */
 const SCREEN_LINES = 40;
 const SCREEN_CHARS = 4_000;
 /** A target that isn't ready (hidden, disabled, covered) is tried again for up to this long... */
@@ -198,7 +198,7 @@ export function formatRead(r: ReadResult, query?: string, maxLines?: number, max
 const size = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(n < 10 * 1024 ? 1 : 0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const quote = (s: string) => `"${s.replace(/\s+/g, " ").trim().slice(0, 300)}"`;
 
-/** D-PENDING: what happened in the browser, one line each, in words a model acts on. */
+/** D748: what happened in the browser, one line each, in words a model acts on. */
 export function happenings(events: BrowserEvent[], tabs?: { index: number; of: number }): string[] {
   const out: string[] = [];
   for (const e of events) {
@@ -286,7 +286,7 @@ export function registerBrowserTools(d: BrowserToolsDeps): void {
     return p;
   };
 
-  /** D-PENDING: what happened since the task last asked, as lines (with where a new tab sits). */
+  /** D748: what happened since the task last asked, as lines (with where a new tab sits). */
   const said = (taskId: string, events = host.events(taskId)): string[] => {
     const t = host.task(taskId);
     const i = t?.current ? t.tabs.indexOf(t.current) : -1;
@@ -294,7 +294,7 @@ export function registerBrowserTools(d: BrowserToolsDeps): void {
   };
 
   /**
-   * D-PENDING: after an action, in the same answer: what happened (a new page, a new tab, a
+   * D748: after an action, in the same answer: what happened (a new page, a new tab, a
    * download, a dialog) and what is on screen now (the viewport), so the next step needs no read.
    */
   const observe = async (taskId: string, p: Page, before: string, head: string): Promise<string> => {
@@ -372,7 +372,7 @@ export function registerBrowserTools(d: BrowserToolsDeps): void {
   };
 
   /**
-   * D-PENDING: [n], checked before acting: the same element that was read, shown, enabled and (for a
+   * D748: [n], checked before acting: the same element that was read, shown, enabled and (for a
    * press) the topmost thing at its point. Tried again while the page is busy, for up to 3 s; given
    * up on once the page has been quiet for 0.5 s.
    */
@@ -420,7 +420,7 @@ export function registerBrowserTools(d: BrowserToolsDeps): void {
     },
   );
 
-  /** D-PENDING: how a typed value came out: as typed, reformatted by the site, or not taken. */
+  /** D748: how a typed value came out: as typed, reformatted by the site, or not taken. */
   const readBack = async (p: Page, objectId: string, want: string, old: string): Promise<{ took: "exact" | "reformatted" | "changed" | "no"; now: string }> => {
     const norm = (s: string) => s.replace(/\s+/g, " ").trim();
     const alnum = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();

@@ -1,4 +1,4 @@
-// One task tab as the browser tools and the fill see it (D-PENDING): Ducter's scripts run in an
+// One task tab as the browser tools and the fill see it (D748): Ducter's scripts run in an
 // isolated world of its own (Page.createIsolatedWorld), so the page's scripts can't see them or
 // change what they call; and each [number] is the browser's own node id (backendNodeId), held by
 // the home in the task's TaskBrowser, never an attribute written into the page. A number stays

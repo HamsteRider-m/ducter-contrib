@@ -1,4 +1,4 @@
-// D-PENDING without a Chrome: the home answers a task tab's JS dialog itself (dismissed, never
+// D748 without a Chrome: the home answers a task tab's JS dialog itself (dismissed, never
 // accepted for the person), keeps it for the person while they hold the browser, and keeps what
 // happened (a dialog, a new tab, a download) for the task's next action to say.
 import { afterEach, describe, expect, test } from "bun:test";
@@ -28,7 +28,7 @@ async function setup(): Promise<{ host: BrowserHost; chrome: FakeChrome; targetI
 const dialog = (sessionId: string, type: string, message: string) => ({ method: "Page.javascriptDialogOpening", sessionId, params: { url: "https://shop.example/", message, type, hasBrowserHandler: true, defaultPrompt: "" } });
 const handled = (c: FakeChrome) => c.calls.filter((x) => x.method === "Page.handleJavaScriptDialog");
 
-describe("JS dialogs on a task's tab (D-PENDING)", () => {
+describe("JS dialogs on a task's tab (D748)", () => {
   for (const type of ["alert", "confirm", "prompt", "beforeunload"]) {
     test(`a ${type} is dismissed, never accepted, and kept for the task's next action`, async () => {
       const { host, chrome, sessionId } = await setup();
@@ -61,7 +61,7 @@ describe("JS dialogs on a task's tab (D-PENDING)", () => {
   });
 });
 
-describe("what happened, kept for the next action (D-PENDING)", () => {
+describe("what happened, kept for the next action (D748)", () => {
   test("a tab the task's page opened becomes current and is said", async () => {
     const { host, chrome, targetId } = await setup();
     chrome.emit({ method: "Target.targetCreated", params: { targetInfo: { type: "page", targetId: "T-pop", openerId: targetId, url: "https://shop.example/help" } } });

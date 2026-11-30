@@ -4,7 +4,7 @@
 // of a password or one-time-code field, and marks those fields so the tools refuse to type into
 // them: signing in is always the user's, in the live view.
 //
-// D-PENDING: nothing is written into the page. Each thing it can act on is handed back as an
+// D748: nothing is written into the page. Each thing it can act on is handed back as an
 // element (globalThis.__ducterEls in Ducter's world) and the home binds its number to the
 // browser's own node id (page.ts); the lines carry a placeholder the page's text can't hold.
 // Same-origin frames and open shadow roots are read in place.
@@ -54,7 +54,7 @@ function labelOf(el: any): string {
   return clean(el.innerText || el.textContent || "").slice(0, 120);
 }
 
-/** What this element is, for telling a re-render that reused the node for something else (D-PENDING). */
+/** What this element is, for telling a re-render that reused the node for something else (D748). */
 function sigOf(el: any): string {
   return [tagOf(el), el.type || "", el.name || "", el.id || "", el.getAttribute("role") || "", el.autocomplete || "", labelOf(el).slice(0, 60)].join("|");
 }
@@ -101,7 +101,7 @@ function readPage(maxLines: number, viewport: boolean) {
     const r = el.getBoundingClientRect();
     return r.width === 0 && r.height === 0;
   };
-  // D-PENDING: the compact read after an action keeps only what is on screen, and counts the rest.
+  // D748: the compact read after an action keeps only what is on screen, and counts the rest.
   const onScreen = (el: any): boolean => {
     if (!viewport) return true;
     const r = topRect(el);
@@ -221,7 +221,7 @@ export function readExpression(maxLines = 600, viewport = false): string {
 declare const MARK_: string;
 
 /**
- * D-PENDING: where the element is and whether a press there would reach it (Runtime.callFunctionOn,
+ * D748: where the element is and whether a press there would reach it (Runtime.callFunctionOn,
  * `this` = the element). Scrolled into view first when it isn't; then: shown, enabled, and the
  * topmost thing at its middle (through open shadow roots and same-origin frames), else what covers
  * it. With the facts the guards judge: secret, card, filled, the pay facts (D446).
@@ -357,7 +357,7 @@ export const FOCUS_FUNCTION = `function (clear) {
 export const VALUE_FUNCTION = `function () { return this.isContentEditable ? this.innerText : String(this.value ?? ""); }`;
 
 /**
- * D-PENDING: how long the page has been quiet: no DOM change (a MutationObserver kept in Ducter's
+ * D748: how long the page has been quiet: no DOM change (a MutationObserver kept in Ducter's
  * world) and no request finishing, in ms; and its readyState.
  */
 export const QUIET_EXPRESSION = `(() => {

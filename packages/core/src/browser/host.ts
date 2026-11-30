@@ -20,18 +20,18 @@ export interface TaskBrowser {
   downloads: string;
   tabs: string[]; // target ids this task opened (or its pages opened), oldest first
   current?: string;
-  /** D-PENDING: the [numbers] of each tab, held here (the page never sees them). */
+  /** D748: the [numbers] of each tab, held here (the page never sees them). */
   refs?: Map<string, RefState>;
   /** The one counter behind them: a number is never given twice in a task. */
   refCounter?: { n: number };
-  /** D-PENDING: what happened since the task's last action (a dialog, a new tab, a download). */
+  /** D748: what happened since the task's last action (a dialog, a new tab, a download). */
   events?: BrowserEvent[];
   /** Downloads under way, by Chrome's guid. */
   downloading?: Map<string, { name: string }>;
 }
 
 /**
- * D-PENDING: a tab's [numbers]: the browser's own node ids (backendNodeId), never an attribute the
+ * D748: a tab's [numbers]: the browser's own node ids (backendNodeId), never an attribute the
  * page could plant or move. A number stays with its node while the document lives; a new document
  * (its loaderId) gets new numbers, and every older one is stale. Numbers are never reused in a task.
  */
@@ -47,7 +47,7 @@ export interface RefState {
   filled: Set<number>;
 }
 
-/** D-PENDING: what happened in a task's browser that its next action's answer says. */
+/** D748: what happened in a task's browser that its next action's answer says. */
 export type BrowserEvent =
   | { kind: "dialog"; type: string; message: string; url?: string }
   | { kind: "tab"; targetId: string; url?: string }
@@ -106,9 +106,9 @@ export interface BrowserHost {
   newTab(taskId: string, url?: string): Promise<{ b: RunningBrowser; targetId: string; sessionId: string }>;
   session(b: RunningBrowser, targetId: string): Promise<string>;
   release(taskId: string): Promise<boolean>;
-  /** D-PENDING: what happened in the task's browser since it last asked (asked once). */
+  /** D748: what happened in the task's browser since it last asked (asked once). */
   events(taskId: string): BrowserEvent[];
-  /** D-PENDING: how many of the task's downloads are still under way. */
+  /** D748: how many of the task's downloads are still under way. */
   downloading(taskId: string): number;
   setLive(profile: string, id: string | undefined): void;
   blind(profile: string): boolean;
@@ -201,7 +201,7 @@ export function createBrowserHost(o: HostOptions): BrowserHost {
           tell(owner, { kind: "tab", targetId: info.targetId, ...(info.url ? { url: String(info.url) } : {}) });
         }
       }
-      // D-PENDING: a JS dialog on a task's tab never hangs it, and is never accepted for the person.
+      // D748: a JS dialog on a task's tab never hangs it, and is never accepted for the person.
       if (e.method === "Page.javascriptDialogOpening" && e.sessionId) {
         const targetId = [...b.sessions].find(([, s]) => s === e.sessionId)?.[0];
         const owner = targetId ? ownerOf(profile, targetId) : undefined;
@@ -210,7 +210,7 @@ export function createBrowserHost(o: HostOptions): BrowserHost {
         if (live.has(profile)) held.push(d); // the person holds the browser: their dialog until they hand it back
         else void dismiss(d);
       }
-      // D-PENDING: downloads, said to the task that started them once they land.
+      // D748: downloads, said to the task that started them once they land.
       if ((e.method === "Page.downloadWillBegin" || e.method === "Browser.downloadWillBegin") && e.params?.guid) {
         const guid = String(e.params.guid);
         if ([...tasks.values()].some((t) => t.downloading?.has(guid))) return;
