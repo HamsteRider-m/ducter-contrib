@@ -45,6 +45,11 @@ test("the calm ground never comes back once the page showed something (the blank
   const a = A as unknown as { settled: boolean; startedAt: number; fromGlance: boolean };
   const S = A.S;
   const was = { settled: a.settled, startedAt: a.startedAt, fromGlance: a.fromGlance, welcomed: S.welcomed, headSeq: S.headSeq, channel: S.channel };
+  // A first open's own device: nothing kept (another file's stand-in storage may hold a language
+  // the page followed, which is not a first open).
+  const g = globalThis as { localStorage?: unknown };
+  const ls = g.localStorage;
+  g.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   try {
     a.settled = false;
     a.startedAt = Date.now();
@@ -69,6 +74,7 @@ test("the calm ground never comes back once the page showed something (the blank
   } finally {
     Object.assign(a, { settled: was.settled, startedAt: was.startedAt, fromGlance: was.fromGlance });
     Object.assign(S, { welcomed: was.welcomed, headSeq: was.headSeq, channel: was.channel });
+    g.localStorage = ls;
   }
 });
 

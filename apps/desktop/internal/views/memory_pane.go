@@ -473,7 +473,7 @@ func (a *App) memAbout(c *ui.Context) {
 	// D459: a forget or a fix is answered once, in the partner's word, under what it changed.
 	defer a.saidLine(c, "mem-about")
 	ui.Column(c.Key("mem-about")).Gap(t.S2).Children(func() {
-		a.sectionHead(c, a.L.T("mem.about.title"), a.L.T("mem.about.note", a.personaName()))
+		a.sectionHead(c, a.L.T("mem.about.title"), a.L.T("mem.about.note"))
 		// D444: what it knows, said back in its own words: the question goes
 		// to the conversation's composer (never sent for the person).
 		if len(aboutGroups(items)) > 0 && a.S.MemQuery == "" {

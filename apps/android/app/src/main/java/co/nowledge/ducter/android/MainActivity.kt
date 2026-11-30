@@ -109,8 +109,10 @@ class MainActivity : ComponentActivity() {
         web = makeWebView()
         card = UpdateCard(this).apply { visibility = View.GONE }
         homeCard = UpdateCard(this).apply { visibility = View.GONE }
+        // #302: the chosen look's paper from the first frame the app draws (Pebble's until a look is kept).
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(paper()))
         root = FrameLayout(this).apply {
-            setBackgroundColor(Pebble.color(context, R.color.bg))
+            setBackgroundColor(paper())
             addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             addView(homeCard, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
@@ -196,9 +198,18 @@ class MainActivity : ComponentActivity() {
 
     // MARK: the page
 
+    /**
+     * #302 (D262): the paper behind the page: the home's active look as the page last handed it over
+     * (Store.look), in this phone's light or dark, else Pebble's own @color/bg.
+     */
+    private fun paper(): Int {
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return store.look?.bg(night) ?: Pebble.color(this, R.color.bg)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun makeWebView() = WebView(this).apply {
-        setBackgroundColor(Pebble.color(context, R.color.bg))
+        setBackgroundColor(paper())
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
@@ -505,6 +516,15 @@ window.ducterNative=Object.freeze($info);})();"""
                 answer(JSONObject().put("ok", ok))
             }
             "glance.end" -> { Glance.hide(this, m.optString("kind"), m.optString("id")); answer(null) }
+            // #302: the home's active look (both papers), or none for Pebble: kept for the next open, worn now.
+            "look" -> {
+                store.look = Look.from(m.optString("light").takeIf { it.isNotEmpty() }, m.optString("dark").takeIf { it.isNotEmpty() })
+                val bg = paper()
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
+                root.setBackgroundColor(bg)
+                web.setBackgroundColor(bg)
+                answer(null)
+            }
             "update.check" -> { checkNow(); answer(null) }
             // D293: the home's ways and key; the fingerprint is kept from the first one (or the link).
             "ways" -> {

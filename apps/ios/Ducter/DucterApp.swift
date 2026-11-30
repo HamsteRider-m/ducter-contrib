@@ -65,7 +65,7 @@ struct Root: View {
 
     var body: some View {
         ZStack {
-            Pebble.bg.ignoresSafeArea()
+            Color(Look.paper).ignoresSafeArea() // #302: the chosen look's paper, not Pebble's
             if let entry = state.entry {
                 WebShellView(shell: shell)
                     .ignoresSafeArea()
@@ -142,10 +142,10 @@ struct Loading: View {
     var body: some View {
         VStack(spacing: 18) {
             Image("Idle").resizable().scaledToFit().frame(width: 120).breathing()
-            Text(L("conn.connecting")).font(Pebble.text(13, .bold, relativeTo: .subheadline)).foregroundStyle(Pebble.inkMuted)
+            Text(L("conn.connecting")).font(Pebble.text(13, .bold, relativeTo: .subheadline)).foregroundStyle(Look.inkMuted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Pebble.bg)
+        .background(Color(Look.paper)) // #302: on the chosen look's paper
     }
 }
 

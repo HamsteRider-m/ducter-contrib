@@ -20,7 +20,7 @@ import { BrandTile } from "./brand.tsx";
 import { Btn, DangerButton, How, LinkBtn, Seg } from "./controls.tsx";
 import { keepClauses } from "./format.ts";
 import { Qr } from "./phone.tsx";
-import { GConfirm, Said, say, Waiting } from "./set-grid.tsx";
+import { GConfirm, GRow, Group, Said, say, SecHead, Waiting } from "./set-grid.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -40,21 +40,11 @@ export function chatLinkedNow(prev: ChannelView["state"] | undefined, next: Chan
 }
 
 /**
- * D365 (as D337's own number): an app never connected rests as its first row with 设置 / Set up and
- * its one note, until the person opens its steps. A refused key or a connect on its way keeps them.
+ * D365 (as D337's own number): an app never connected rests until the person opens its steps; a
+ * refused key or a connect on its way keeps them open. D720 (setpolish-web): resting, it is one
+ * row of the 还能连上 group (`RestRow`), its trust line under its name as on the Mac (D719).
  */
 const resting = (v: ChannelView) => v.state === "off" && !v.reason && !S.open[v.kind] && !S.bad[v.kind] && !S.busy[v.kind];
-
-function Resting(p: { v: ChannelView; name: string; line: string; tone?: string; note: string }) {
-  return (
-    <section class="set-card chat-app" aria-label={p.name}>
-      <Head kind={p.v.kind} name={p.name} line={p.line} tone={p.tone}>
-        <Btn kind="secondary" size="sm" label={t("own.setup")} about={p.name} onClick={() => ((S.open[p.v.kind] = true), A.changed())} />
-      </Head>
-      <Foot note={p.note} />
-    </section>
-  );
-}
 
 A.onChannelFrame = (f) => {
   if (f.t === "channels") {
@@ -104,19 +94,70 @@ export function ChatAppsSettings() {
   if (!f) return <Waiting text={t("conn.connecting")} />;
   const apps = chatOrder(f.channels, order.current);
   order.current = apps.map((v) => v.kind);
+  // D720 (setpolish-web): the apps never set up are rows of one group under 还能连上, each its mark,
+  // its name, its one trust line under the name (as on the Mac, D719) and 设置; pressed, it opens as
+  // its own card in the same place. An app being set up keeps its place, so a run may split around
+  // it; iMessage, not on, is the run's last row.
+  const imOn = !!f.imessage?.some((m) => m.state === "on");
+  const runs = chatRuns(apps, resting);
+  const lastRest = runs.map((r) => r.rest).lastIndexOf(true);
   return (
     <>
       <p class="small lede-note">{t("chats.goes")}</p>
       <How about={t("chats.goes")} detail={t("chats.goes.how")} />
-      {apps.map((v) => (
-        <Fragment key={v.kind}>
-          {v.kind === "wechat" ? <WechatCard v={v} /> : <ChannelCard v={v} manifest={f.slackManifest} />}
-          <Said k={`chat:${v.kind}`} />
-        </Fragment>
-      ))}
-      <IMessageCard frame={f} />
+      {runs.map((r, i) =>
+        r.rest ? (
+          <Fragment key={r.items[0]!.kind}>
+            {i === runs.findIndex((x) => x.rest) && <SecHead title={t(runs.some((x) => !x.rest) ? "chats.more" : "chats.more.first")} />}
+            <Group label={t("chats.more")}>
+              {r.items.map((v) => (
+                <RestRow key={v.kind} v={v} />
+              ))}
+              {!imOn && i === lastRest && <GRow tile={<BrandTile name="imessage" />} title="iMessage" line={t("chats.im.mac.line")} />}
+            </Group>
+          </Fragment>
+        ) : (
+          r.items.map((v) => (
+            <Fragment key={v.kind}>
+              {v.kind === "wechat" ? <WechatCard v={v} /> : <ChannelCard v={v} manifest={f.slackManifest} />}
+              <Said k={`chat:${v.kind}`} />
+            </Fragment>
+          ))
+        ),
+      )}
+      {(imOn || lastRest < 0) && <IMessageCard frame={f} />}
     </>
   );
+}
+
+/** D720 (setpolish-web): the apps in order as runs: each app in use alone, consecutive resting
+ *  ones together (one group), so an app being set up keeps its place between the rows around it. */
+export function chatRuns<T>(apps: readonly T[], rest: (v: T) => boolean): { rest: boolean; items: T[] }[] {
+  const out: { rest: boolean; items: T[] }[] = [];
+  for (const v of apps) {
+    const r = rest(v);
+    const last = out[out.length - 1];
+    if (r && last?.rest) last.items.push(v);
+    else out.push({ rest: r, items: [v] });
+  }
+  return out;
+}
+
+/** A chat app never set up, as one row of the group: its mark, its name, 设置 / Set up. */
+function RestRow({ v }: { v: ChannelView }) {
+  const name = nameOf(v.kind);
+  return (
+    <GRow tile={<BrandTile name={v.kind} />} title={name} line={chatWho(v)}>
+      <Btn kind="secondary" size="sm" label={t("own.setup")} about={name} onClick={() => ((S.open[v.kind] = true), A.changed())} />
+    </GRow>
+  );
+}
+
+/** An app's one trust line: who can see what is said through it. */
+export function chatWho(v: Pick<ChannelView, "kind" | "domain">): string {
+  if (v.kind === "wechat") return t("chats.wx.who");
+  if (v.kind === "feishu") return t(v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
+  return t(v.kind === "slack" ? "chats.sl.who" : v.kind === "dingtalk" ? "chats.dt.who" : v.kind === "wecom" ? "chats.wc.who" : "chats.tg.who");
 }
 
 /** D500: the apps in the order held (an app new to the list re-orders all), else in use first. */
@@ -135,8 +176,9 @@ export function IMessageCard(p: { frame: Frame }) {
   const mac = at ? at.computer || t("chats.im.another") : "";
   return (
     <section class="set-card chat-app" aria-label="iMessage">
-      <Head kind="imessage" name="iMessage" line={at ? t("chats.im.on", mac) : t("chats.im.mac")} tone={at ? "done" : undefined} />
-      <Foot note={at ? t("chats.im.on.note", mac) : t("chats.im.mac.note")} />
+      {/* D720 (setpolish-web): not on, one line says where it is set up, never twice. */}
+      <Head kind="imessage" name="iMessage" line={at ? t("chats.im.on", mac) : t("chats.im.mac.line")} tone={at ? "done" : undefined} />
+      {at && <Foot note={t("chats.im.on.note", mac)} />}
     </section>
   );
 }
@@ -240,8 +282,7 @@ function ChannelCard({ v, manifest }: { v: ChannelView; manifest: string }) {
   const needsTokens = v.state === "off" || (v.state === "cant_connect" && (v.reason === "token" || ((v.kind === "feishu" || v.kind === "dingtalk" || v.kind === "wecom") && v.reason === "setup")));
   const stranger = v.strangerAt && Date.now() - Date.parse(v.strangerAt) < 24 * 3600_000;
   const [line, tone] = stateLine(v);
-  const who = t(v.kind === "telegram" ? "chats.tg.who" : v.kind === "slack" ? "chats.sl.who" : v.kind === "dingtalk" ? "chats.dt.who" : v.kind === "wecom" ? "chats.wc.who" : v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
-  if (resting(v)) return <Resting v={v} name={name} line={line} tone={tone} note={who} />;
+  const who = chatWho(v);
   return (
     <section class="set-card chat-app" aria-label={name}>
       <Head kind={v.kind} name={name} line={line} tone={tone} />
@@ -554,7 +595,6 @@ function WechatCard({ v }: { v: ChannelView }) {
     A.changed();
   };
   const open = v.openUntil ? Date.parse(v.openUntil) > Date.now() : false;
-  if (resting(v)) return <Resting v={v} name={name} line={line} tone={tone} note={t("chats.wx.who")} />;
   return (
     <section class="set-card chat-app" aria-label={name}>
       <Head kind="wechat" name={name} line={line} tone={tone} />

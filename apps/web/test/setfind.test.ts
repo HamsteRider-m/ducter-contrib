@@ -71,6 +71,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "loadout.acct.tasks": "an agent's own switch on its device card",
   "own.prefer": "a step of calling from your own number",
   "own.away.how": "a step of calling from your own number",
+  "own.away.speak": "what is coming soon on a server home, beside its tag (D720 setpolish-web)",
   "kept.title": "the keys on a computer's card",
   "reach.how": "a fact on a computer's card",
   "reach.ways.short": "a fact on a computer's card",

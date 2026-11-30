@@ -183,7 +183,7 @@ func TestPluginsMarketShelves(t *testing.T) {
 		t.Fatalf("a mismatched look is not locked")
 	}
 	itt := renderTab(t, app, TabImport)
-	if _, ok := itt.Find("去插件"); !ok {
+	if _, ok := itt.Find("插件市场"); !ok {
 		t.Fatalf("Import does not point to Plugins")
 	}
 	if _, ok := itt.Find("可以带进来的"); ok {
