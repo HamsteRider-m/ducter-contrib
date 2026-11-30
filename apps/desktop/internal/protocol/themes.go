@@ -68,18 +68,36 @@ type ThemeRow struct {
 	Official bool           `json:"official,omitempty"`
 	RepoID   string         `json:"repoId,omitempty"`
 	Theme    *ThemeManifest `json:"theme,omitempty"`
+	// D-PENDING: the look `ducter plugin dev` wears from a local folder: worn like any row, never
+	// on a shelf; Plugins shows one quiet line for it instead.
+	Dev bool `json:"dev,omitempty"`
 }
 
 // ThemesFrame is what a themes or theme_answer frame carried, decoded on its own.
 type ThemesFrame struct {
 	Active string     `json:"active"`
 	Themes []ThemeRow `json:"themes"`
+	// D-PENDING: a local look worn by `ducter plugin dev`, nothing installed.
+	Dev *ThemeDevLook `json:"dev,omitempty"`
 	// theme_answer
 	Op     string `json:"op"`
 	OK     bool   `json:"ok"`
 	ID     string `json:"id"`
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
+}
+
+// ThemeDevLook is the local look `ducter plugin dev` wears and the look Stop returns to (D-PENDING).
+type ThemeDevLook struct {
+	ID   string    `json:"id"`
+	Name ThemeName `json:"name"`
+	Dir  string    `json:"dir"`
+	Was  string    `json:"was"`
+}
+
+// ThemeDevStopReq is Plugins' 停止 / Stop on the dev look's line (D-PENDING).
+type ThemeDevStopReq struct {
+	T string `json:"t"` // "theme_dev_stop"
 }
 
 // ThemesReq subscribes to Look and sound's themes.

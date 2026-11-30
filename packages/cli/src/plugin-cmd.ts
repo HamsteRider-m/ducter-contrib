@@ -16,6 +16,7 @@ import { readManifest } from "@ducter/core/src/plugins/manifest.ts";
 import { IMPORTS_FILE } from "@ducter/core/src/imports/sources.ts";
 import { newTheme } from "./plugin-new.ts";
 import { checkTheme } from "./plugin-check.ts";
+import { cmdPluginDev } from "./plugin-dev.ts";
 import type { T } from "./i18n.ts";
 
 export interface PluginCmdCtx {
@@ -31,6 +32,10 @@ export interface PluginCmdCtx {
   themes?: ThemeRuntime;
   /** Injected in tests: the repositories (official URL, git, the person's ledger). */
   repositories?: RepositoryRuntime;
+  /** D-PENDING: `plugin dev` talks to this computer's home on this port; `--stop`; Ctrl+C in tests. */
+  port?: number;
+  stop?: boolean;
+  interrupt?: Promise<void>;
 }
 
 const short = (s: string | undefined, n = 8) => (s ? s.slice(0, n) : "");
@@ -102,6 +107,9 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
     print(t("plugin.usage"));
     return what ? 0 : 2;
   }
+
+  // D-PENDING (research/257 #4): wear a local look on this computer's home, live on every save.
+  if (what === "dev") return cmdPluginDev({ t, dataDir: c.dataDir, json: c.json, port: c.port ?? Number(process.env.DUCTER_PORT || 7777), print, lang: t.lang, ...(value ? { dir: value } : {}), ...(c.stop ? { stop: true } : {}), ...(c.interrupt ? { interrupt: c.interrupt } : {}) });
 
   // D670: a plugin repository is a source. `source add|list|remove`; the official repository
   // is always there and can't be removed. Nothing is installed or run here.

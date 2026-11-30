@@ -586,6 +586,29 @@ export function marketSay(): string {
   return t("say.plugins.two", wearing, can);
 }
 
+/** D-PENDING: the dev look's line in this language: the local look's name, the look Stop goes back
+ *  to. Undefined when `ducter plugin dev` isn't wearing anything. The Mac's `devLineWords`. */
+export function devLineWords(): { title: string; note: string; stop: string } | undefined {
+  const d = TH.frame?.dev;
+  if (!d) return undefined;
+  const was = d.was === "pebble" ? undefined : TH.frame?.themes.find((r) => r.id === d.was);
+  return { title: t("plugins.dev.on", lookName(d.name)), note: t("plugins.dev.note", was ? lookName(was.name) : "Pebble"), stop: t("plugins.dev.stop") };
+}
+
+/** D-PENDING: while `ducter plugin dev` wears a local look, one quiet row above the looks says so,
+ *  with 停止 / Stop (back to the look before). The dev look is never a card. */
+export function DevLine() {
+  const w = devLineWords();
+  if (!w) return null;
+  return (
+    <div class="set-card chat-app g-group plug-dev" role="status">
+      <GRow cls="flat" title={w.title} line={w.note}>
+        <Btn kind="secondary" size="sm" label={w.stop} about={w.title} onClick={() => A.send({ t: "theme_dev_stop" })} />
+      </GRow>
+    </div>
+  );
+}
+
 /** The try bar while a look is worn for a moment (Esc and 换回 put the worn look back). */
 function Trying() {
   const x = MK.trying;
@@ -633,7 +656,7 @@ export function Market() {
   }, [TH.frame, IM.frame]);
   const th = TH.frame;
   const im = IM.frame;
-  const lookCards = [<PebbleCard key="pebble" />, ...(th?.themes ?? []).map((r) => <InstalledLookCard key={r.id} r={r} />), ...(im?.looks ?? []).map((l) => <OfferedLookCard key={l.id} l={l} />)];
+  const lookCards = [<PebbleCard key="pebble" />, ...(th?.themes ?? []).filter((r) => !r.dev).map((r) => <InstalledLookCard key={r.id} r={r} />), ...(im?.looks ?? []).map((l) => <OfferedLookCard key={l.id} l={l} />)];
   const impIn = im?.sources ?? [];
   const impOut = im?.available ?? [];
   return (
@@ -641,6 +664,7 @@ export function Market() {
       <section class="set plug-shelf" aria-label={t("plugins.shelf.looks")} data-shelf="looks">
         <h3>{t("plugins.shelf.looks")}</h3>
         <p class="g-note">{t("plugins.shelf.looks.note")}</p>
+        <DevLine />
         <div class={`plug-grid${lookCards.length < 2 ? " one" : ""}`}>{lookCards}</div>
         <Said k="plugins:looks" />
       </section>

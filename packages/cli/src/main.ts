@@ -777,7 +777,7 @@ export async function run(argv: string[]): Promise<number | "running"> {
   if (args.command === "import")
     return cmdImport({ t, target: ctx.target, dataDir, json: args.json, check: false, ...(args.rest?.[0] ? { path: args.rest[0] } : {}) });
   // D668 (research/246 §3.6): `ducter plugin` installs a reader; nothing runs here.
-  if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [] });
+  if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [], port, ...(args.stop ? { stop: true } : {}) });
   host.writable(dataDir); // creates it; doctor reports if it can't
   host.pairedDevices = () => {
     try {

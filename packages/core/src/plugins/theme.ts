@@ -14,7 +14,7 @@ import type { PluginManifestV2 } from "@ducter/protocol/src/plugins.ts";
 import { contentHash, gitRunner, hostRangeOk, looksGit, splitRef, type CuratedEntry, type GitExec } from "../imports/plugins.ts";
 import { INSTALLED_LEDGER, readInstalledLedger, writeInstalledKind, type InstalledRecord } from "./ledger.ts";
 import { ManifestError, readManifest } from "./manifest.ts";
-import type { ThemeRow, ThemesView } from "@ducter/protocol/src/themes.ts";
+import type { ThemeDevLook, ThemeRow, ThemesView } from "@ducter/protocol/src/themes.ts";
 
 const ACTIVE_FILE = "theme-state.json";
 const ACTIVE_FORMAT = "ducter-theme-state/1";
@@ -61,6 +61,13 @@ export interface ThemeRuntime {
   view(): ThemesView;
   setCurated(list: CuratedEntry[]): void;
   onChange(fn: () => void): () => void;
+  /** D-PENDING: wears a local folder's look over the active one (`ducter plugin dev`), nothing
+   *  installed or persisted. Read and gated as an install would be; a folder that doesn't pass
+   *  leaves the last good dev look on. */
+  devWear(dir: string): ThemeAnswer;
+  /** D-PENDING: takes the dev look off; the look in use before shows again. False when none. */
+  devStop(): boolean;
+  devLook(): ThemeDevLook | undefined;
 }
 
 export interface PreparedThemeInstall {
@@ -234,6 +241,26 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     }
   };
   let curatedList: CuratedEntry[] = [];
+  // D-PENDING: the look `ducter plugin dev` wears, in memory only (a restart ends it).
+  let dev: { id: string; dir: string; manifest: PluginManifestV2; theme: ThemeManifest } | undefined;
+
+  function devWear(dir: string): ThemeAnswer {
+    try {
+      const at = resolve(dir);
+      if (!existsSync(at) || !statSync(at).isDirectory()) throw new ManifestError("not_found", "not a folder");
+      const r = readManifest(at);
+      if (!r.v2 || r.v2.kind !== "theme") throw new ManifestError("bad_manifest", "plugin dev wears a look (kind theme)");
+      const theme = readTheme(at);
+      const low = contrastFailures(theme.tokens);
+      if (low.length) throw new ManifestError("contrast", low.map((p) => `${p.name} ${contrast(p.fg, p.bg).toFixed(1)}:1, needs ${p.min}:1`).join("; "));
+      dev = { id: `dev:${r.v2.id}`, dir: at, manifest: r.v2, theme };
+      changed();
+      return { ok: true, id: dev.id, name: r.v2.name.en, version: r.v2.version };
+    } catch (err) {
+      const p = err as ManifestError;
+      return { ok: false, error: p.code || "bad_manifest", detail: p.message };
+    }
+  }
 
   const themeRecords = () => {
     const all = readInstalledLedger(o.dataDir);
@@ -456,6 +483,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
       changed();
     },
     activeTokens() {
+      if (dev) return dev.theme.tokens;
       const id = readActiveTheme(o.dataDir);
       if (id === "pebble") return null;
       const e = get(id);
@@ -469,7 +497,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         ...(e.record.author ? { author: e.record.author } : {}),
         version: e.record.version,
         consented: !!e.record.consented,
-        active: e.record.id === active,
+        active: !dev && e.record.id === active,
         reviewed: e.reviewed,
         unreviewed: !e.reviewed,
         ...(e.problem ? { problem: e.problem } : {}),
@@ -479,7 +507,22 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         ...(e.record.repoId ? { repoId: e.record.repoId } : {}),
         ...(e.theme ? { theme: e.theme } : {}),
       }));
-      return { active, themes };
+      if (!dev) return { active, themes };
+      // D-PENDING: the dev look is worn like any row (its id is `active`), so every client,
+      // old ones too, re-skins; the shelves leave it out and show one line instead.
+      const name = dev.manifest.name;
+      themes.push({ id: dev.id, name, ...(dev.manifest.author.name ? { author: dev.manifest.author.name } : {}), version: dev.manifest.version, consented: true, active: true, reviewed: false, unreviewed: true, dev: true, theme: dev.theme });
+      return { active: dev.id, themes, dev: { id: dev.id, name, dir: dev.dir, was: active } };
+    },
+    devWear,
+    devStop() {
+      if (!dev) return false;
+      dev = undefined;
+      changed();
+      return true;
+    },
+    devLook() {
+      return dev ? { id: dev.id, name: dev.manifest.name, dir: dev.dir, was: readActiveTheme(o.dataDir) } : undefined;
     },
     setCurated(list) {
       curatedList = list.map((c) => ({ ...c }));

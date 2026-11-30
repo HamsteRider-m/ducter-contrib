@@ -1579,6 +1579,15 @@ for an importer, **删掉**. The status line (a card's) or the fact (a row's) be
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
+**A local look while it is written (D-PENDING).** While `ducter plugin dev <dir>` wears a folder's
+look, one quiet row stands between the looks' note and their grid: **正在试本地外观：{name} / Trying a
+local look: {name}** over **每存一次就换上一次。停止后换回{look}。 / Each save shows here. Stop goes back
+to {look}.**, with **停止 / Stop** (`theme_dev_stop`). The whole window wears it on every client and
+the head says **你在用{name}。**, but it is never a card or a Look and sound row, no card says in use,
+and a device doesn't keep it for its next open. Stop, the CLI's Ctrl+C or `--stop`, or a look picked
+here take it off; the look before was never changed. Only the CLI on the home's own computer, with the
+home's dev key, can start it. Shots: `.shots/plugins-dev/`.
+
 **Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
 `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
 looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),

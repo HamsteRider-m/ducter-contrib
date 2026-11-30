@@ -47,8 +47,11 @@ function onThemesFrame(f: ThemesServerFrame) {
     TH.frame = f;
     // #302: the home's look, kept for the next open's first frame (a look being tried isn't kept).
     const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;
-    saveTheme(kept);
-    tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
+    // D-PENDING: a look `ducter plugin dev` wears for now is worn, never kept for the next open.
+    if (!f.dev) {
+      saveTheme(kept);
+      tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
+    }
     // The page changes look only when the home's differs from what it wears: a cross-fade then (a
     // switch on another device, or a kept copy the home has since replaced), nothing when the kept
     // copy already matches (#302: no flash on open).
@@ -58,6 +61,7 @@ function onThemesFrame(f: ThemesServerFrame) {
     A.changed();
     return;
   }
+  if (f.t !== "theme_answer") return; // plugin_dev_answer goes to the CLI only
   delete TH.busy[f.id];
   TH.answer?.(f);
   A.changed();
@@ -159,7 +163,7 @@ function PebbleRow({ on }: { on: boolean }) {
  *  one will appear and how one is added. */
 function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
   const f = TH.frame;
-  const rows = f?.themes ?? [];
+  const rows = (f?.themes ?? []).filter((r) => !r.dev);
   return (
     <section class="set themes-set">
       <h3>{t(title)}</h3>
