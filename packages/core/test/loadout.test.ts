@@ -4,9 +4,10 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { BodyWhy, DeviceHarness, LogEvent, RuleView, ServerFrame, Settings } from "@ducter/protocol";
+import { HARNESS_IDS, type BodyWhy, type DeviceHarness, type DeviceView, type LogEvent, type RuleView, type ServerFrame, type Settings } from "@ducter/protocol";
 import { brainModelRows, chooseBody, fwCandidates } from "../src/candidates.ts";
 import { startCore, triggersPartner, type Core } from "../src/core.ts";
+import { createLoadout } from "../src/loadout.ts";
 import { createModelCatalog } from "../src/models.ts";
 import { openRules, ruleFor } from "../src/rules.ts";
 import { tempDir } from "./helpers.ts";
@@ -381,4 +382,105 @@ test("D379, D401: a never said in the conversation is kept as a rule at once and
   // Code is untouched; "这次就用 Claude Code" goes past it.
   expect(await core.loadout.choose({ title: "Fix CI", workKind: "code" })).toMatchObject({ harness: "claude-code", model: "opus" });
   expect(await core.loadout.choose({ title: "订酒店", workKind: "errand", harness: "claude-code" })).toMatchObject({ harness: "claude-code", why: { kind: "partner" } });
+});
+
+function fakeLoadout(devices: DeviceView[], taskAccounts: Settings["taskAccounts"] = {}, brainHarness: Settings["brain"]["harness"] = "claude-code") {
+  return createLoadout({
+    log: { read: () => [] } as any,
+    tasks: { list: () => [], get: () => undefined } as any,
+    settings: { get: () => ({ brain: { harness: brainHarness }, taskAccounts }) } as any,
+    rules: { list: () => [] } as any,
+    devices: () => ({ frame: async () => ({ t: "devices" as const, devices }) }) as any,
+  });
+}
+
+function fullHarnessFleet(over: Record<string, Partial<DeviceHarness>>): DeviceHarness[] {
+  return HARNESS_IDS.map((harness) => ({
+    harness,
+    installed: false,
+    loggedIn: false,
+    canBePartner: false,
+    ...over[harness],
+  }));
+}
+
+test("choose: multi-computer browser refusal summarizes real blockers without raw enums or uninstalled noise", async () => {
+  const devices: DeviceView[] = [
+    {
+      id: "local",
+      name: "Laptop",
+      kind: "laptop",
+      home: true,
+      state: "awake",
+      abilities: [{ id: "web", state: "on", where: "chrome" }],
+      harnesses: fullHarnessFleet({
+        pi: { installed: true, loggedIn: true, canBePartner: true },
+        "deepseek-harness": { installed: true, loggedIn: true, canBePartner: true },
+        antigravity: { installed: true, loggedIn: true, canBePartner: false },
+      }),
+    },
+    {
+      id: "w1",
+      name: "Workstation",
+      kind: "server",
+      home: false,
+      state: "awake",
+      abilities: [{ id: "web", state: "on", where: "ducter" }],
+      harnesses: fullHarnessFleet({
+        codex: { installed: true, loggedIn: false, canBePartner: false },
+        antigravity: { installed: true, loggedIn: true, canBePartner: false },
+      }),
+    },
+  ];
+  const loadout = fakeLoadout(devices, { pi: { enabled: false }, "deepseek-harness": { enabled: false } });
+  const r = (await loadout.choose({ title: "Check profile", place: { kind: "browser", profile: "default" }, needs: { browse: true } })) as { none: string };
+  expect(r.none).toStartWith("no AI agent can take this task right now (");
+  expect(r.none).toContain("Antigravity: it can't work on web pages");
+  expect(r.none).toContain("Use it for tasks is off");
+  expect(r.none).not.toContain("can't do what this task needs there");
+  expect(r.none).not.toMatch(/:\s*(not_installed|signed_out|no_model|off|reserve)\b/);
+  for (const gone of ["Claude Code", "Cursor", "Devin CLI", "Kimi Code CLI", "OpenCode", "Dim", "Codex"]) expect(r.none).not.toContain(gone);
+  expect(r.none.split("Antigravity")).toHaveLength(2);
+});
+
+test("choose: all uninstalled or all signed-out collapses to one plain reason", async () => {
+  const noneInstalled: DeviceView[] = [
+    { id: "local", name: "Laptop", kind: "laptop", home: true, state: "awake", abilities: [], harnesses: fullHarnessFleet({}) },
+    { id: "w1", name: "Workstation", kind: "server", home: false, state: "awake", abilities: [], harnesses: fullHarnessFleet({}) },
+  ];
+  const r1 = (await fakeLoadout(noneInstalled).choose({ title: "Check logs" })) as { none: string };
+  expect(r1.none).toContain("no AI agent is installed yet");
+  expect(r1.none).not.toContain("Cursor");
+
+  const noneSignedIn: DeviceView[] = [
+    {
+      id: "local",
+      name: "Laptop",
+      kind: "laptop",
+      home: true,
+      state: "awake",
+      abilities: [],
+      harnesses: fullHarnessFleet({ codex: { installed: true, loggedIn: false }, pi: { installed: true, loggedIn: false } }),
+    },
+  ];
+  const r2 = (await fakeLoadout(noneSignedIn).choose({ title: "Check logs" })) as { none: string };
+  expect(r2.none).toContain("no AI agent is signed in yet");
+  expect(r2.none).not.toMatch(/\b(signed_out|no_model|not_installed)\b/);
+});
+
+test("choose: reserve-only block uses plain words without raw reserve enum", async () => {
+  const onlyReserve: DeviceView[] = [
+    {
+      id: "local",
+      name: "Laptop",
+      kind: "laptop",
+      home: true,
+      state: "awake",
+      abilities: [],
+      harnesses: [cc(0.05)],
+    },
+  ];
+  const r = (await fakeLoadout(onlyReserve).choose({ title: "Fix CI" })) as { none: string };
+  expect(r.none).toContain("kept for the partner");
+  expect(r.none).not.toMatch(/\breserve\b/);
 });

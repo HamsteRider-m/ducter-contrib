@@ -277,6 +277,8 @@ interface TurnState {
   openSigs?: Map<string, Promise<unknown>>;
   /** D462: titles of this turn's task_open calls the stream has seen (a duplicate call gets no ack of its own). */
   ackedTitles?: Set<string>;
+  failedOpens?: Map<string, { jobId: string; title: string; reason: string; atSeq: number; isolated: boolean }>;
+  lastOpenFailed?: boolean;
 }
 
 /**
@@ -1535,6 +1537,40 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       head,
     };
   };
+  const reclaimFailedOpen = (t: TurnState, title: string, allowRename: boolean): { jobId: string } | null => {
+    if (!t.failedOpens?.size) return null;
+    for (const [k, f] of t.failedOpens) {
+      if (f.title === title) {
+        t.failedOpens.delete(k);
+        return { jobId: f.jobId };
+      }
+    }
+    if (allowRename && t.failedOpens.size === 1 && !t.pending?.trim() && !(t.openedIds?.length)) {
+      const [k, f] = t.failedOpens.entries().next().value!;
+      if (f.isolated) {
+        t.failedOpens.delete(k);
+        return { jobId: f.jobId };
+      }
+    }
+    return null;
+  };
+  const flushFailedOpens = (t: TurnState | null) => {
+    if (!t?.failedOpens?.size) return;
+    const items = [...t.failedOpens.values()];
+    t.failedOpens.clear();
+    for (const f of items) {
+      const explained = core.log
+        .read({ stream: "channel", fromSeq: f.atSeq + 1, limit: 50, kinds: ["ai_msg", "decision"] })
+        .some((e) => e.origin === "partner");
+      if (explained) continue;
+      core.log.append({
+        stream: "channel",
+        origin: "partner",
+        kind: "job_status",
+        body: { jobId: f.jobId, text: `${f.title}: ${f.reason}`, state: "failed" },
+      });
+    }
+  };
   const flushPending = () => {
     if (!turn || turn.pending === null) return;
     const p = turn.pending;
@@ -1560,11 +1596,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     }
     // Silence after the ack (live: "Task opened.", "任务已开。" right after it). With a
     // single ask in the turn, a short line after the ack that asks nothing is dropped.
-    if (turn.acked && turn.userTexts.length <= 1 && p.trim().length < 200 && !/[?？]/.test(p)) return;
+    if (turn.acked && turn.userTexts.length <= 1 && !turn.lastOpenFailed && p.trim().length < 200 && !/[?？]/.test(p)) return;
     // #268: task_open's answer said "write nothing more": after the ack, drop the line whatever its
     // length (a 218-character English line got out under a Chinese ack). A question still gets out:
     // D120 lets one ask stand when the partner can't act without guessing.
-    if (turn.acked && turn.silentAfterAck && turn.userTexts.length <= 1 && !/[?？]/.test(p)) return;
+    if (turn.acked && turn.silentAfterAck && turn.userTexts.length <= 1 && !turn.lastOpenFailed && !/[?？]/.test(p)) return;
     // D380: the same after a quick web look (live, haiku: "I'm still checking…"): its answer comes.
     if (turn.looked && turn.userTexts.length <= 1 && p.trim().length < 200 && !/[?？]/.test(p)) return;
     // D385: the same after a hand-over that already had its line (eval, haiku: "好，#366 也加进去了" then "已加进去了").
@@ -1802,7 +1838,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       prev.used = true;
       prev.brief.reject(new Error("the call names another place"));
     }
-    const jobId = prev?.jobId ?? openLine(t, title).jobId;
+    const jobId = prev?.jobId ?? reclaimFailedOpen(t, title, !(typeof head.group === "string" && head.group.trim()) && !(Array.isArray(head.asks) && head.asks.length > 0))?.jobId ?? openLine(t, title).jobId;
     t.unboundAck = null; // this open's line, taken: the next open never shares its job
     let settle!: EarlyOpen["brief"];
     const brief = new Promise<string>((resolve, reject) => (settle = { resolve, reject }));
@@ -1813,6 +1849,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const replyTo = replyToFor(t);
     const card = runner.openTaskEarly({ persona: core.persona.id, title, place, ...who, language: taskLanguage(t) }, brief, media).then(
       (c) => {
+        t.failedOpens?.delete(jobId);
+        t.lastOpenFailed = false;
         jobs.set(c.taskId, { jobId, title: c.title || title, replyTo, state: "running" });
         core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: c.title || title, state: "running", taskId: c.taskId } });
         return c;
@@ -2449,6 +2487,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     } finally {
       // An early task whose call never came (the turn was cut off or changed course).
       for (const e of turn?.early ?? []) if (!e.used) e.brief.reject(new Error("task_open never arrived"));
+      flushFailedOpens(turn);
       endWaiting();
       turn = null;
       inflight = undefined;
@@ -2974,9 +3013,6 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         : groupName && groups
           ? GROUP_NOTE
           : OPENED_NOTE;
-      // #268: the call's own answer is the structure: "write nothing more" means exactly that.
-      // A group's "one short line at most" clears it; a question after the ack still gets out (D120).
-      if (t) t.silentAfterAck = note.includes("write nothing more");
       const joinGroup = (taskId: string) => {
         if (t) (t.openedIds ??= []).push(taskId);
         if (groupName && groups) groups.join(core.persona.id, groupName, [taskId], "partner");
@@ -3013,6 +3049,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // lists from its start (a phone task opened from a head written before its needs had no
         // phone tools for its whole life: "当前任务没有任何 phone 工具").
         if (card && !effort && samePlace(place, early.place) && (args.harness ?? "") === (early.who.harness ?? "") && (args.model ?? "") === (early.who.model ?? "") && JSON.stringify(parseNeeds(raw.needs) ?? null) === JSON.stringify(early.who.needs ?? null) && (isWorkKind(raw.kind) ? raw.kind : undefined) === early.who.workKind) {
+          t.failedOpens?.delete(jobId);
+          t.lastOpenFailed = false;
+          t.silentAfterAck = note.includes("write nothing more");
           early.media(handed);
           early.brief.resolve(brief);
           (core as { taskSources?: { bindStaged(id: string, texts?: string[]): unknown } }).taskSources?.bindStaged(card.taskId, [brief, args.title]);
@@ -3023,7 +3062,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         }
         early.brief.reject(new Error("the call names another place, agent or needs")); // dropped; opened below instead
       } else if (t) {
-        let ack = claimAck(t);
+        const isolated = !askWords.length && !groupName;
+        let ack = reclaimFailedOpen(t, args.title, false) ?? claimAck(t);
         if (!ack && !t.openAcked) {
           // The MCP call can overtake the streamed text; give the stream a moment.
           const until = Date.now() + ackWaitMs;
@@ -3032,6 +3072,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
             ack = claimAck(t);
           }
         }
+        if (!ack) ack = reclaimFailedOpen(t, args.title, isolated);
         const later = !!groupName && !!groups?.named(core.persona.id, groupName);
         if (!ack && later) ack = { jobId: newId("job") } as NonNullable<typeof ack>;
         // D512: the turn's ack is out (a parallel open): this one says nothing of its own.
@@ -3071,6 +3112,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           }
         }
         const card = await runner.openTask(input);
+        t?.failedOpens?.delete(jobId);
+        if (t) {
+          t.lastOpenFailed = false;
+          t.silentAfterAck = note.includes("write nothing more");
+        }
         joinGroup(card.taskId);
         lineUp(card.taskId);
         jobs.set(card.taskId, { jobId, title: card.title || args.title, replyTo: t ? replyToFor(t) : undefined, state: "running" });
@@ -3092,8 +3138,13 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         return { ok: true, taskId: card.taskId, title: card.title, place: card.place, attention: card.attention, ...facts, ...(placedOn ? { where: placedOn } : {}), note: kindNote(card.taskId, note) };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        // The status line is the person's; the "Tell the user …" instruction is the partner's only (as newtask.ts).
-        core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: `${args.title}: ${forPerson(msg)}`, state: "failed" } });
+        const reason = forPerson(msg);
+        if (t) {
+          t.lastOpenFailed = true;
+          (t.failedOpens ??= new Map()).set(jobId, { jobId, title: args.title, reason, atSeq: core.log.head(), isolated: !askWords.length && !groupName });
+        } else {
+          core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: `${args.title}: ${reason}`, state: "failed" } });
+        }
         return { ok: false, error: `task_open failed: ${msg}` };
       }
         })(raw0);

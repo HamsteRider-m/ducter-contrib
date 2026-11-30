@@ -207,6 +207,8 @@ interface Job {
   thread?: string;
   chat: string;
   title: string;
+  replyTo?: number;
+  started?: boolean;
   statusId?: string;
   timer?: unknown;
   done?: boolean;
@@ -803,7 +805,7 @@ export function createChannels(deps: ChannelDeps): Channels {
     const run = () => void say(r.kind, voiced(r.kind, who, b.text, !r.thread), { seq, who, ...at });
     if (r.mode === "own") own(run);
     else run();
-    const job: Job = { kind: r.kind, who, chat: r.chat ?? acc.chat, ...(r.thread ? { thread: r.thread } : {}), title: b.text };
+    const job: Job = { kind: r.kind, who, chat: r.chat ?? acc.chat, ...(r.thread ? { thread: r.thread } : {}), title: b.text, replyTo: b.replyTo };
     jobs.set(b.jobId, job);
     // An app that can't edit gets no status line: one more message there, never brought up to date.
     if (!live.get(r.kind)?.ch.caps.edit) return void jobs.set(b.jobId, job);
@@ -816,11 +818,20 @@ export function createChannels(deps: ChannelDeps): Channels {
       });
     }, STATUS_AFTER_MS);
   };
+  const dropUnstartedJobs = (replyTo?: number) => {
+    for (const [id, job] of jobs) {
+      if (job.started) continue;
+      if (replyTo !== undefined && job.replyTo !== replyTo) continue;
+      if (job.timer) clock.clearTimeout(job.timer);
+      jobs.delete(id);
+    }
+  };
   const onJob = (b: Bodies["job_status"]) => {
     const job = jobs.get(b.jobId);
     if (!job) return;
     if (b.text) job.title = b.text;
     if (b.state === "running") {
+      job.started = true;
       if (job.statusId) void edit(job.kind, job.chat, job.statusId, W.still(job.title));
       return;
     }
@@ -875,6 +886,7 @@ export function createChannels(deps: ChannelDeps): Channels {
           const b = e.body as Bodies["ai_msg"];
           if (b.decisionId) return void words.get(b.decisionId)?.send(b.text);
           if (!b.text.trim() && !b.media?.length) return;
+          dropUnstartedJobs(b.replyTo);
           const r = routeOf(b.replyTo);
           if (!r) return;
           // A late answer quotes the message it answers, so it never reads as about the last one.
@@ -898,6 +910,7 @@ export function createChannels(deps: ChannelDeps): Channels {
           return;
         }
         case "decision":
+          if (!(e.body as Bodies["decision"]).taskId) dropUnstartedJobs(lastUser && clock.now() - lastUser.at < TURN_MS ? lastUser.seq : undefined);
           return onDecision(e);
         case "decision_resolved": {
           const r = e.body as Bodies["decision_resolved"];

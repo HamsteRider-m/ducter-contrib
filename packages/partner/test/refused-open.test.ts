@@ -36,3 +36,96 @@ test("a refused task_open: the partner hears the whole line; the person's status
   expect(failed).toHaveLength(1);
   expect((failed[0]!.body as { text: string }).text).toBe("Run uname -a on Lab box: Lab box can't take this task: no AI agent is signed in there yet. No task was opened.");
 });
+
+test("same-turn retry after refused task_open reuses the ack's jobId and leaves no failed status", async () => {
+  const clock = new FakeClock();
+  const fc = fakeCore(clock, mkdtempSync(join(tmpdir(), "ducter-refused-retry-")));
+  const fr = fakeRunner(async (_input, s) => {
+    s.say("我去查一下。");
+    await fc.callTool("task_open", { title: "Check profile", place: { kind: "browser", profile: "default" }, needs: { browse: true }, brief: "check profile" });
+    await fc.callTool("task_open", { title: "Check profile", place: { kind: "none" }, brief: "check profile" });
+    s.say("Task opened.");
+    s.end();
+  });
+  fr.bindCards(fc.cards);
+  const origOpen = fr.runner.openTask;
+  let calls = 0;
+  fr.runner.openTask = async (input) => {
+    calls++;
+    if (calls === 1) throw new Error("no AI agent can take this task right now (Antigravity: it can't work on web pages). Tell the user in one line and offer what would make one available.");
+    return origOpen(input);
+  };
+  const partner = createPartner(fc.core, fr.runner, { now: clock.now, persistState: false, settleMs: 0, onError: () => {} });
+  partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "帮我测测" } }));
+  await partner.idle();
+  const ch = fc.events.filter((e) => e.stream === "channel" && e.origin === "partner");
+  const acks = ch.filter((e) => e.kind === "ack");
+  const failed = ch.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "failed");
+  const running = ch.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "running");
+  const msgs = ch.filter((e) => e.kind === "ai_msg");
+  expect(failed).toHaveLength(0);
+  expect(acks).toHaveLength(1);
+  expect(running).toHaveLength(1);
+  expect(running[0]!.body).toMatchObject({ jobId: (acks[0]!.body as { jobId: string }).jobId, state: "running", taskId: "t1" });
+  expect(msgs).toHaveLength(0);
+});
+
+test("failed task_open followed by partner's short explanation keeps the explanation and suppresses raw failed status", async () => {
+  const clock = new FakeClock();
+  const fc = fakeCore(clock, mkdtempSync(join(tmpdir(), "ducter-refused-explain-")));
+  const fr = fakeRunner(async (_input, s) => {
+    s.say("我去查一下。");
+    await fc.callTool("task_open", { title: "Check profile", place: { kind: "browser", profile: "default" }, needs: { browse: true }, brief: "check profile" });
+    s.say("暂时没有能打开网页的 AI，先没法开始。");
+    s.end();
+  });
+  fr.runner.openTask = async () => {
+    throw new Error("no AI agent can take this task right now (Antigravity: it can't work on web pages). Tell the user in one line and offer what would make one available.");
+  };
+  const partner = createPartner(fc.core, fr.runner, { now: clock.now, persistState: false, settleMs: 0, onError: () => {} });
+  partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "帮我查一下" } }));
+  await partner.idle();
+  const ch = fc.events.filter((e) => e.stream === "channel" && e.origin === "partner");
+  const msgs = ch.filter((e) => e.kind === "ai_msg");
+  const failed = ch.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "failed");
+  expect(msgs).toHaveLength(1);
+  expect((msgs[0]!.body as { text: string }).text).toBe("暂时没有能打开网页的 AI，先没法开始。");
+  expect(failed).toHaveLength(0);
+});
+
+test("batched turn with two tasks keeps each jobId separate and still flushes failed status for the unrecovered one", async () => {
+  const clock = new FakeClock();
+  const fc = fakeCore(clock, mkdtempSync(join(tmpdir(), "ducter-refused-batch-")));
+  const fr = fakeRunner(async (_input, s) => {
+    s.say("On it: soak a");
+    await fc.callTool("task_open", { title: "soak a", brief: "a" });
+    s.say("On it: soak b");
+    await Bun.sleep(5);
+    await fc.callTool("task_open", { title: "soak b", brief: "b" });
+    s.say("Task opened.");
+    s.end();
+  });
+  fr.bindCards(fc.cards);
+  const origOpen = fr.runner.openTask;
+  fr.runner.openTask = async (input) => {
+    if (input.title === "soak a") throw new Error("no AI agent can take this task right now (no AI agent is signed in yet).");
+    return origOpen(input);
+  };
+  const partner = createPartner(fc.core, fr.runner, { now: clock.now, persistState: false, settleMs: 0, onError: () => {} });
+  partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "do soak a and soak b" } }));
+  await partner.idle();
+  const ch = fc.events.filter((e) => e.stream === "channel" && e.origin === "partner");
+  const acks = ch.filter((e) => e.kind === "ack");
+  const running = ch.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "running");
+  const failed = ch.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "failed");
+  expect(acks).toHaveLength(2);
+  const ackA = acks[0]!.body as { jobId: string };
+  const ackB = acks[1]!.body as { jobId: string };
+  expect(ackA.jobId).not.toBe(ackB.jobId);
+  expect(running).toHaveLength(1);
+  expect(running[0]!.body).toMatchObject({ jobId: ackB.jobId, state: "running", taskId: "t1" });
+  expect(failed).toHaveLength(1);
+  expect(failed[0]!.body).toMatchObject({ jobId: ackA.jobId, state: "failed" });
+  expect((failed[0]!.body as { text: string }).text).toStartWith("soak a: ");
+  expect(ch.filter((e) => e.kind === "ai_msg")).toHaveLength(0);
+});

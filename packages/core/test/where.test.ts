@@ -135,6 +135,31 @@ describe("the rules of where", () => {
     expect(choose(setup(), { pinDevice: "nowhere" }).device).toBe("local");
   });
 
+  test("D353: a named computer with a signed-in agent omits not_installed ones", () => {
+    const comps: Computer[] = [
+      ...setup(),
+      {
+        id: "lab",
+        name: "Lab box",
+        home: false,
+        state: "awake",
+        alwaysOn: true,
+        mac: false,
+        harnesses: [
+          h("codex"),
+          h("claude-code", { installed: false, loggedIn: false }),
+          h("cursor", { installed: false, loggedIn: false }),
+          h("antigravity", { installed: false, loggedIn: false }),
+        ],
+      },
+    ];
+    const p = chooseBody({ work, computers: comps, settings: { ...settings, taskAccounts: { codex: { enabled: false } } }, rules: [], pinDevice: "Lab box" }) as { problem: string };
+    expect(p.problem).toContain("Codex: Use it for tasks is off for it");
+    expect(p.problem).not.toContain("Claude Code");
+    expect(p.problem).not.toContain("Cursor");
+    expect(p.problem).not.toContain("Antigravity");
+  });
+
   test("a rule can name a computer", () => {
     const rule: RuleView = { id: "r1", text: "要登录的网页都在 MacBook 上做", harness: "codex", match: ["订单"], createdAt: "2026-11-10T00:00:00Z", device: "MacBook" };
     const p = chooseBody({ work: { title: "看看订单" }, computers: setup(), settings, rules: [rule], needs: { browse: true } }) as BodyPick;

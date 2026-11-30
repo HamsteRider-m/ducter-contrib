@@ -275,3 +275,18 @@ test("with notifications off, nothing Ducter starts itself goes to the chat app;
   expect(tg.sent("sendMessage").length).toBe(before);
   expect(hub.claimed(`d:${id}`)).toBe(false);
 });
+
+test("an ack followed by a partner reply without starting a task cancels the still-on-it status timer", async () => {
+  rig = channelRig();
+  const { tg, clock, log } = rig;
+  await rig.linked("telegram");
+  tg.says(PERSON, "帮我查个东西");
+  const u = await waitFor(() => rig!.userMsgs()[0]);
+  log.append({ stream: "channel", origin: "partner", kind: "ack", body: { jobId: "job_1", text: "我去查。", replyTo: u.seq } });
+  await waitFor(() => tg.sent("sendMessage").some((m) => m.text === "我去查。"));
+  rig.say("暂时没有能打开网页的 AI，先没法开始。", u.seq);
+  await waitFor(() => tg.sent("sendMessage").some((m) => m.text === "暂时没有能打开网页的 AI，先没法开始。"));
+  clock.advance(61_000);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(tg.sent("sendMessage").some((m) => m.text.startsWith("还在做"))).toBe(false);
+});
