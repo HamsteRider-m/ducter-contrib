@@ -176,4 +176,15 @@ describe("the share image", () => {
     // D681: the home hero shows the whole product — the work and the rest of the day at once.
     expect(hero).toMatch(/a Mac and a phone/);
   });
+  test("the hero is the promise, its line and the buttons, then the product; nothing else above it (D718)", () => {
+    const index = readFileSync(join(SITE, "src/pages/index.astro"), "utf8");
+    const above = index.match(/<section class="hero">([\s\S]*?)<figure class="hero-shot whole">/)![1];
+    // The first screen at 1280 × 720 shows the product only if the copy above it stays this short.
+    const order = [...above.matchAll(/<(h1|p|div class="cta-row")/g)].map((m) => m[1]);
+    expect(order).toEqual(["h1", 'div class="cta-row"']);
+    // The lede and the trust line moved, not vanished: they open How it goes.
+    const how = index.match(/<section class="sec how" id="how">([\s\S]*?)<\/section>/)![1];
+    expect(how).toContain("You talk to one partner");
+    expect(how).toContain("Free and open source.");
+  });
 });

@@ -386,10 +386,13 @@ const PAUSES: { key: string; until: (now: number) => string | undefined }[] = [
   { key: "keep.pause.resume", until: () => undefined },
 ];
 
+/** D715 (tapnow): the busy key of one of a Keep's life gestures. */
+const keepKey = (id: string, action: "pause" | "resume" | "look_now" | "stop") =>
+  `keep:${id}:${action === "look_now" ? "look" : action}`;
+
 const act = (id: string, a: { action: "pause"; until?: string } | { action: "resume" } | { action: "look_now" } | { action: "stop" }) => {
   K.pause = K.stop = false;
-  A.send({ t: "keep_action", id, ...a });
-  A.changed();
+  A.keepAction(keepKey(id, a.action), id, a);
 };
 
 function wokeWords(r: KeepRound, k: KeepPage): string {
@@ -416,10 +419,19 @@ function wokeWords(r: KeepRound, k: KeepPage): string {
 
 const outWords = (r: KeepRound) => (r.state === "running" ? t("keep.round.running") : r.state === "failed" ? t("keep.round.failed") : r.state === "skipped" ? t("keep.round.skipped") : t(`keep.round.${r.spoke}`));
 
+/** D711: a run waiting for the person says 等你 and what it asks, once. */
+const waitingWords = (w: NonNullable<KeepRound["waiting"]>) => (w.question ? t("keep.round.waiting", w.question) : t("keep.round.waiting.bare"));
+
+/** D711: the round's ask is the one already shown in 待你处理 on this page: the round says
+ *  only 问了你, and its 详情 (or a tap) goes to that card; the words are for an ask not here. */
+export function roundAskShown(r: KeepRound, decisions: string[]): boolean {
+  return !!r.waiting?.decisionId && decisions.includes(r.waiting.decisionId);
+}
+
 /** D519: one round: its time in the column, what woke it, what happened in one line to the person
  *  (the model's, once it has read the report), how it ended; the report as the task wrote it to
  *  Ducter only behind 看细节, with the way to its task. */
-function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: boolean; onToggle: () => void }) {
+function Round({ r, k, open, onToggle, onAsk }: { r: KeepRound; k: KeepPage; open: boolean; onToggle: () => void; onAsk: (decisionId: string) => void }) {
   // D533: a change the person or the partner made stands among the rounds as who changed what.
   if (r.woke === "edit")
     return (
@@ -434,14 +446,19 @@ function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: bool
         </span>
       </div>
     );
-  const more = !!r.report;
+  // D711: an ask the page already shows in 待你处理 is said there; this row only says 问了你,
+  // and its 详情 goes to that card (a tap on the row too).
+  const askShown = roundAskShown(r, k.decisions);
+  const more = !!r.report && !askShown;
+  const goAsk = askShown ? () => onAsk(r.waiting!.decisionId!) : undefined;
   // D619: a round whose task answered a sender over Bridge says quietly who has read it; nothing when Mem has no receipt.
   const receipt = receiptWords(A.S.receiptOfTask(r.taskId), A.L);
   return (
-    <div class={`kp-rd${open ? " open" : ""}`}>
+    <div class={`kp-rd${open ? " open" : ""}${askShown ? " ask" : ""}`} onClick={goAsk}>
       <TimeCol at={r.at} text={colTime(A.L, r.at)} />
       <span class="body">
         <span class="why">{wokeWords(r, k)}</span>
+        {r.waiting && !askShown && <span class="did waiting">{waitingWords(r.waiting)}</span>}
         {r.did && <span class="did">{r.did}</span>}
         {open && (
           <span class="kp-detail">
@@ -453,6 +470,7 @@ function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: bool
       <span class="end">
         <span class={`out o-${r.spoke}${r.state === "failed" ? " failed" : ""}`}>{outWords(r)}</span>
         {receipt && <small class="receipt">{receipt}</small>}
+        {askShown && <Btn kind="text" size="sm" chev label={t("keep.round.details")} onClick={goAsk!} />}
         {more && <Btn kind="text" size="sm" chev expanded={open} label={t("keep.round.details")} onClick={onToggle} />}
       </span>
     </div>
@@ -473,21 +491,27 @@ export function Rounds({ k }: { k: KeepPage }) {
   const [open, setOpen] = useState("");
   const [runs, setRuns] = useState<Set<string>>(new Set());
   if (!k.rounds.length) return <p class="kp-empty">{t("keep.rounds.none")}</p>;
+  // D711: a round's ask shown in 待你处理 on this page: its 详情 (or a tap) finds that card
+  // (centred, deepening once, the same find a notification's door uses).
+  const onAsk = (decisionId: string) => ((A.flash = decisionId), A.changed());
   const round = (r: KeepRound) => {
     const id = `${r.at}|${r.taskId ?? ""}|${r.woke}`;
-    return <Round key={id} r={r} k={k} open={open === id} onToggle={() => setOpen(open === id ? "" : id)} />;
+    return <Round key={id} r={r} k={k} open={open === id} onToggle={() => setOpen(open === id ? "" : id)} onAsk={onAsk} />;
   };
   return (
     <div class="kp-card kp-rounds">
       {foldRounds(k.rounds).map((x) => {
         if (!("fold" in x)) return round(x.round);
-        const id = `q${x.to}`;
+        const id = `${x.kind === "skipped" ? "k" : "q"}${x.to}`;
         const shown = runs.has(id);
         const [from, to] = spanWords(x.from, x.to);
+        // D711: a run of skipped rounds is one row with its reason (上一轮还在跑，这次没跑),
+        // never one row an hour; D550: a run of quiet rounds keeps its own words.
+        const words = x.kind === "skipped" ? t("keep.fold.skipped", x.fold.length, x.fold[0]?.did ?? "", from, to) : t("loop.quiet", x.fold.length, from, to);
         return [
           <div key={id} class={`kp-quiet${shown ? " open" : ""}`}>
             <WorkHead
-              words={t("loop.quiet", x.fold.length, from, to)}
+              words={words}
               failed={0}
               open={shown}
               onClick={() => {
@@ -511,9 +535,20 @@ function ReleaseAsk({ x }: { x: KeepItem }) {
   const task = A.S.tasks.get(x.taskId);
   const done = !!task && finished(task);
   const ask = done ? t("keep.item.release.done", x.pr ? prNum(x.pr) : x.title) : t("keep.item.release.open", x.title.length > 40 ? cutAtWord(x.title, 40) : x.title);
+  const key = "release:" + (x.pr ?? x.taskId);
+  // D715 (tapnow): the tap landed; the ask left at once (a dismiss), the busy control
+  // answers this frame, until the outcome carrying this tap's id arrives.
+  if (A.acting(key))
+    return (
+      <div class="kp-release releasing">
+        <span class="ask">{ask}</span>
+        <Btn kind="secondary" size="sm" busy label={t("keep.item.releasing")} about={x.title} onClick={() => {}} />
+      </div>
+    );
   return (
     <div class="kp-release">
-      <GConfirm ask={ask} keep={t("task.end.keep")} go={t("keep.item.release")} about={x.title} onKeep={() => ((K.release = ""), A.changed())} onGo={() => ((K.release = ""), A.send({ t: "task_action", taskId: x.taskId, action: "end" }), A.changed())} />
+      <GConfirm ask={ask} keep={t("task.end.keep")} go={t("keep.item.release")} about={x.title} onKeep={() => ((K.release = ""), A.changed())} onGo={() => ((K.release = ""), A.releaseItem(key, x.taskId))} />
+      {A.actErr(key) && <p class="kp-why" role="status">{A.actErr(key)}</p>}
     </div>
   );
 }
@@ -542,12 +577,16 @@ function ItemRow({ x }: { x: KeepItem }) {
         {facts.length > 0 && <Facts class="kp-item-facts" items={facts} />}
       </span>
       <span class="acts">
-        {x.pr && <Btn kind="text" size="sm" label={t("keep.item.pr")} onClick={() => window.open(`https://github.com/${x.pr!.replace("#", "/pull/")}`, "_blank", "noopener")} />}
-        <Btn kind="text" size="sm" label={t("keep.item.task")} onClick={() => goTask(x.taskId)} />
-        {/* D602: 不用跟了 / Stop following, asked in place under the row. */}
-        <Btn kind="text" size="sm" label={t("keep.item.release")} about={x.title} onClick={() => ((K.release = x.pr ?? x.taskId), A.changed())} />
+        {!A.acting(`release:${x.pr ?? x.taskId}`) && (
+          <>
+            {x.pr && <Btn kind="text" size="sm" label={t("keep.item.pr")} onClick={() => window.open(`https://github.com/${x.pr!.replace("#", "/pull/")}`, "_blank", "noopener")} />}
+            <Btn kind="text" size="sm" label={t("keep.item.task")} onClick={() => goTask(x.taskId)} />
+            {/* D602: 不用跟了 / Stop following, asked in place under the row. */}
+            <Btn kind="text" size="sm" label={t("keep.item.release")} about={x.title} onClick={() => ((K.release = x.pr ?? x.taskId), A.changed())} />
+          </>
+        )}
       </span>
-      {K.release === (x.pr ?? x.taskId) && <ReleaseAsk x={x} />}
+      {(K.release === (x.pr ?? x.taskId) || A.acting(`release:${x.pr ?? x.taskId}`)) && <ReleaseAsk x={x} />}
     </div>
   );
 }
@@ -556,9 +595,18 @@ function ItemRow({ x }: { x: KeepItem }) {
  *  withdrawn; the sender hears it once. */
 function WithdrawAsk({ h, title }: { h: HandoffLine; title: string }) {
   const ask = t("keep.handoff.release", h.to, title.length > 40 ? cutAtWord(title, 40) : title);
+  const key = "withdraw:" + h.id;
+  if (A.acting(key))
+    return (
+      <div class="kp-release releasing">
+        <span class="ask">{ask}</span>
+        <Btn kind="secondary" size="sm" busy label={t("keep.item.releasing")} about={title} onClick={() => {}} />
+      </div>
+    );
   return (
     <div class="kp-release">
-      <GConfirm ask={ask} keep={t("task.end.keep")} go={t("keep.item.release")} about={title} onKeep={() => ((K.release = ""), A.changed())} onGo={() => ((K.release = ""), A.send({ t: "handoff_withdraw", id: h.id }), A.changed())} />
+      <GConfirm ask={ask} keep={t("task.end.keep")} go={t("keep.item.release")} about={title} onKeep={() => ((K.release = ""), A.changed())} onGo={() => ((K.release = ""), A.withdrawHandoff(key, h.id))} />
+      {A.actErr(key) && <p class="kp-why" role="status">{A.actErr(key)}</p>}
     </div>
   );
 }
@@ -589,15 +637,21 @@ function HandoffRow({ h, k }: { h: HandoffLine; k: KeepPage }) {
         )}
       </span>
       <span class="acts">
-        {waiting && <Btn kind="text" size="sm" label={t("keep.handoff.take")} about={title} onClick={() => (A.send({ t: "handoff_take", id: h.id }), A.changed())} />}
-        {waiting && <Btn kind="text" size="sm" label={t("keep.item.release")} about={title} onClick={() => ((K.release = key), A.changed())} />}
-        {h.taskId && !waiting && <Btn kind="text" size="sm" label={t("keep.item.task")} onClick={() => goTask(h.taskId!)} />}
-        {h.taskId && !waiting && (
-          <Btn kind="text" size="sm" label={t("keep.item.release")} about={title} onClick={() => ((K.release = key), A.changed())} />
+        {A.acting("take:" + h.id) && <Btn kind="text" size="sm" busy label={t("keep.handoff.taking")} about={title} onClick={() => {}} />}
+        {!A.acting("take:" + h.id) && !A.acting("release:" + key) && !A.acting("withdraw:" + h.id) && (
+          <>
+            {waiting && <Btn kind="text" size="sm" label={t("keep.handoff.take")} about={title} onClick={() => A.takeHandoff("take:" + h.id, h.id)} />}
+            {waiting && <Btn kind="text" size="sm" label={t("keep.item.release")} about={title} onClick={() => ((K.release = key), A.changed())} />}
+            {h.taskId && !waiting && <Btn kind="text" size="sm" label={t("keep.item.task")} onClick={() => goTask(h.taskId!)} />}
+            {h.taskId && !waiting && (
+              <Btn kind="text" size="sm" label={t("keep.item.release")} about={title} onClick={() => ((K.release = key), A.changed())} />
+            )}
+          </>
         )}
       </span>
-      {waiting && K.release === key && <WithdrawAsk h={h} title={title} />}
-      {h.taskId && !waiting && K.release === key && <ReleaseAsk x={rel} />}
+      {waiting && (K.release === key || A.acting("withdraw:" + h.id)) && <WithdrawAsk h={h} title={title} />}
+      {h.taskId && !waiting && (K.release === key || A.acting("release:" + key)) && <ReleaseAsk x={rel} />}
+      {A.actErr("take:" + h.id) && <p class="kp-why" role="status">{A.actErr("take:" + h.id)}</p>}
     </div>
   );
 }
@@ -860,18 +914,40 @@ function HowItRuns({ k }: { k: KeepPage }) {
         {!helper && bellRow}
         {!ended && (
           <div class="acts">
-            {k.life === "paused" ? (
-              <Btn kind="secondary" size="sm" grow label={t("keep.resume")} onClick={() => act(k.id, { action: "resume" })} />
-            ) : (
-              <Btn kind="secondary" size="sm" grow chev expanded={K.pause} label={t("keep.pause")} onClick={() => ((K.pause = !K.pause), (K.stop = false), A.changed())} />
-            )}
-            {k.life === "on" && !k.wakes.every((w) => w.kind === "arrives" || (w.kind === "changes" && !w.words)) && <Btn kind="secondary" size="sm" grow label={t("keep.look")} onClick={() => act(k.id, { action: "look_now" })} />}
-            {/* D592: 结束看守 ends it for good: the destructive one, last, apart, asking in place (D289, D583). */}
-            {!K.stop && (
-              <span class="end">
-                <DangerButton quiet label={t("keep.stop")} about={k.title} onClick={() => ((K.stop = true), (K.pause = false), A.changed())} />
-              </span>
-            )}
+            {(() => {
+              // D715 (tapnow): one gesture at a time; the pressed control is busy until its
+              // own outcome arrives, and a refusal leaves its why under the row.
+              const resuming = A.acting(keepKey(k.id, "resume"));
+              const pausing = A.acting(keepKey(k.id, "pause"));
+              const looking = A.acting(keepKey(k.id, "look_now"));
+              const stopping = A.acting(keepKey(k.id, "stop"));
+              const busy = resuming || pausing || looking || stopping;
+              const why = A.actErr(keepKey(k.id, "resume")) || A.actErr(keepKey(k.id, "pause")) || A.actErr(keepKey(k.id, "look_now")) || A.actErr(keepKey(k.id, "stop"));
+              return (
+                <>
+                  {k.life === "paused" && (resuming ? (
+                    <Btn kind="secondary" size="sm" grow busy label={t("keep.act.resuming")} onClick={() => {}} />
+                  ) : !busy && (
+                    <Btn kind="secondary" size="sm" grow label={t("keep.resume")} onClick={() => act(k.id, { action: "resume" })} />
+                  ))}
+                  {k.life !== "paused" && (pausing ? (
+                    <Btn kind="secondary" size="sm" grow busy label={t("keep.act.pausing")} onClick={() => {}} />
+                  ) : !busy && (
+                    <Btn kind="secondary" size="sm" grow chev expanded={K.pause} label={t("keep.pause")} onClick={() => ((K.pause = !K.pause), (K.stop = false), A.changed())} />
+                  ))}
+                  {k.life === "on" && !k.wakes.every((w) => w.kind === "arrives" || (w.kind === "changes" && !w.words)) && (looking ? (
+                    <Btn kind="secondary" size="sm" grow busy label={t("keep.act.looking")} onClick={() => {}} />
+                  ) : !busy && <Btn kind="secondary" size="sm" grow label={t("keep.look")} onClick={() => act(k.id, { action: "look_now" })} />)}
+                  {/* D592: 结束看守 ends it for good: the destructive one, last, apart, asking in place (D289, D583). */}
+                  {!K.stop && !stopping && (
+                    <span class="end">
+                      <DangerButton quiet label={t("keep.stop")} about={k.title} onClick={() => ((K.stop = true), (K.pause = false), A.changed())} />
+                    </span>
+                  )}
+                  {why && <p class="kp-why" role="status">{why}</p>}
+                </>
+              );
+            })()}
           </div>
         )}
         {K.pause && (
@@ -883,12 +959,18 @@ function HowItRuns({ k }: { k: KeepPage }) {
             ))}
           </Menu>
         )}
-        {K.stop && (
+        {(K.stop || A.acting(keepKey(k.id, "stop"))) && (
           <div class="kp-stop">
             <p>{t("keep.stop.ask")}</p>
             <span class="acts">
-              <DangerButton label={t("keep.stop.go")} about={k.title} onClick={() => act(k.id, { action: "stop" })} />
-              <Btn kind="text" size="sm" label={t("keep.stop.keep")} onClick={() => ((K.stop = false), A.changed())} />
+              {A.acting(keepKey(k.id, "stop")) ? (
+                <Btn kind="secondary" size="sm" busy label={t("keep.act.stopping")} about={k.title} onClick={() => {}} />
+              ) : (
+                <>
+                  <DangerButton label={t("keep.stop.go")} about={k.title} onClick={() => act(k.id, { action: "stop" })} />
+                  <Btn kind="text" size="sm" label={t("keep.stop.keep")} onClick={() => ((K.stop = false), A.changed())} />
+                </>
+              )}
             </span>
           </div>
         )}
@@ -1172,7 +1254,7 @@ export function KeepReceipt({ card }: { card: KeepCard }) {
         <div class="acts">
           <Btn kind="secondary" size="sm" label={t("keep.card.open")} onClick={() => openKeep(card.id)} />
           <Btn kind="text" size="sm" label={t("keep.card.change")} onClick={() => A.fillComposer(t("keep.card.change.fill", card.title))} />
-          <Btn kind="text" size="sm" label={t("keep.card.undo")} onClick={() => (K.undone.add(card.id), A.send({ t: "keep_action", id: card.id, action: "stop" }), A.changed())} />
+          <Btn kind="text" size="sm" label={t("keep.card.undo")} onClick={() => (K.undone.add(card.id), A.keepAction(`keep:${card.id}:stop`, card.id, { action: "stop" }))} />
         </div>
       )}
       {card.firstEver && !undone && <p class="ever">{t("keep.card.firstEver")}</p>}

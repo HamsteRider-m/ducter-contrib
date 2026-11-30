@@ -39,6 +39,9 @@ type recallState struct {
 	confirmed map[int64]bool
 	fixed     map[int64]string
 	said      string // how the last correction went, shown in the card
+	// D710: a corrected memory's past, opened behind its quiet fact (the card's, and one learned row's).
+	pastOpen    bool
+	learnedPast int64
 }
 
 // recallFixed is the corrected words kept against a 想起了 line (D708), when the
@@ -142,9 +145,9 @@ func (a *App) recalledUnder(c *ui.Context, seq int64) {
 		}
 		if a.quietButton(c, key, recallLineText(a.L, r.MemoryRecalled, a.Now()), "", false, chev) {
 			if open {
-				a.recall.open = 0
+				a.recall.open, a.recall.pastOpen = 0, false
 			} else {
-				a.recall.open, a.recall.asking, a.recall.fixRecall = r.Seq, false, 0
+				a.recall.open, a.recall.asking, a.recall.fixRecall, a.recall.pastOpen = r.Seq, false, 0, false
 			}
 		}
 		if !open {
@@ -188,15 +191,32 @@ func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 		uiText(c, autospace(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4)).TextColor(t.Ink)
 	}
 	// Who it is from and when: two facts, two elements (D291); D708: the fix itself is a third fact.
+	// D710: a corrected memory says so with the day Mem recorded it, and the pair behind it opens on request.
+	past := (*protocol.MemItemPast)(nil)
+	if fx != nil {
+		past = fx.Past
+	}
 	ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
 		uiText(c, recallFrom(a.L, r.MemoryRecalled)).FontSize(t.SM).TextColor(t.InkSoft)
 		if d := recallDate(a.L.Lang, r.Date, a.Now()); d != "" {
 			uiText(c, d).FontSize(t.SM).TextColor(t.InkMuted)
 		}
-		if fx != nil && rs.fixRecall != r.Seq {
+		if past != nil && rs.fixRecall != r.Seq {
+			fact := a.L.T("mem.past.fixed", recallDate(a.L.Lang, dayOfISO(past.FixedAt), a.Now()))
+			chev := 1
+			if rs.pastOpen {
+				chev = 2
+			}
+			if a.quietButton(c, key+":past", fact, title, false, chev) {
+				rs.pastOpen = !rs.pastOpen
+			}
+		} else if fx != nil && rs.fixRecall != r.Seq {
 			uiText(c, a.L.T("learned.fixed")).FontSize(t.SM).TextColor(t.InkMuted)
 		}
 	})
+	if past != nil && rs.pastOpen && rs.fixRecall != r.Seq {
+		a.pastPair(c, key, past)
+	}
 	if r.Thread && r.From != "" {
 		// D433: the conversation is the tool's: nothing to fix or forget here, only where to read it.
 		a.note(c, a.L.T("recall.thread.why"))
@@ -366,7 +386,7 @@ func (a *App) noteFoot(c *ui.Context, key string, n *protocol.Finds) {
 // openLearned opens the list under the note, asking for the noted lines
 // when this app has none yet.
 func (a *App) openLearned(key string) {
-	a.recall.learned, a.recall.fixing, a.recall.forgetAsk, a.recall.said = key, 0, 0, ""
+	a.recall.learned, a.recall.fixing, a.recall.forgetAsk, a.recall.said, a.recall.learnedPast = key, 0, 0, "", 0
 	if a.S.Mem == nil {
 		a.send(protocol.SettingsReq{T: "settings"})
 	}
@@ -453,7 +473,21 @@ func (a *App) learnedRow(c *ui.Context, n protocol.Noted) {
 			ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
 				checked := n.Confirmed || rs.confirmed[n.Seq]
 				fixed := n.Corrected || rs.fixed[n.Seq] != ""
-				if fixed {
+				if n.Past != nil {
+					// D710: the corrected line says so with the day Mem recorded it; tapped, its past opens.
+					chev := 1
+					if rs.learnedPast == n.Seq {
+						chev = 2
+					}
+					fact := a.L.T("mem.past.fixed", recallDate(a.L.Lang, dayOfISO(n.Past.FixedAt), a.Now()))
+					if a.quietButton(c, key+":past", fact, title, false, chev) {
+						if rs.learnedPast == n.Seq {
+							rs.learnedPast = 0
+						} else {
+							rs.learnedPast = n.Seq
+						}
+					}
+				} else if fixed {
 					uiText(c, a.L.T("learned.fixed")).FontSize(t.SM).TextColor(t.InkMuted)
 				} else if checked {
 					a.markIn(c, drawCheck, t.Done.Ink, a.L.T("learned.checked"), t.InkMuted)
@@ -469,6 +503,9 @@ func (a *App) learnedRow(c *ui.Context, n protocol.Noted) {
 					rs.forgetAsk, rs.fixing = n.Seq, 0
 				}
 			})
+			if n.Past != nil && rs.learnedPast == n.Seq {
+				a.pastPair(c, key, n.Past)
+			}
 		}
 	})
 }
@@ -487,6 +524,10 @@ func (a *App) recallEsc() bool {
 		rs.fixing = 0
 	case rs.fixRecall != 0: // D708: Esc takes the card's Fix editor away first
 		rs.fixRecall = 0
+	case rs.pastOpen: // D710: then a corrected memory's past closes before the card does
+		rs.pastOpen = false
+	case rs.learnedPast != 0:
+		rs.learnedPast = 0
 	case rs.open != 0:
 		rs.open = 0
 	case rs.learned != "":

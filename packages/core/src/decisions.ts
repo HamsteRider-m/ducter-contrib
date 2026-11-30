@@ -277,6 +277,7 @@ export function createDecisions(opts: {
     if (r.state === "needs_input" && !blocking.length) blocking = r.questions.filter((q) => q.text.trim());
     if (r.state === "needs_input" || blocking.length) {
       const qs: Question[] = blocking.length ? blocking : [{ id: "q", text: r.summary, blocking: true, reversible: false }];
+      const made: string[] = [];
       for (const q of qs) {
         // D340: a task's question whose Go would delete or wipe something has no default: it waits.
         const named = !!q.default?.trim();
@@ -322,13 +323,19 @@ export function createDecisions(opts: {
         const dressed = opts.dress?.(body, q.step);
         if (dressed?.always) body.always = dressed.always;
         log.append({ stream: "channel", origin: "system", kind: "decision", body });
+        made.push(body.decisionId);
         const covered = dressed?.covered;
         if (covered && q.step)
           later(() => {
             if (!resolved.has(body.decisionId)) api.goOnTheirWord(body.decisionId, { said: covered.text, action: q.step!, standing: covered.id });
           });
       }
-      later(() => setAttention(r.taskId, "needs_you"));
+      // D712: the card says needs-you only while the question is still open. If the person
+      // answered before this reaction ran (a fast Go, a reply), the task is acting on that answer;
+      // a stale 等你 must not move it back (the answer already left needs-you the moment it arrived).
+      later(() => {
+        if (made.some((id) => !resolved.has(id))) setAttention(r.taskId, "needs_you");
+      });
       return;
     }
     later(() => {

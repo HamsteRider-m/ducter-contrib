@@ -46,8 +46,8 @@ export interface DucterBrowserOptions extends HostOptions {
   tasks: TaskRegistry;
   decisions: LiveDeps["decisions"];
   persona: string;
-  /** Test seam: the installer. */
-  installer?: () => Promise<InstallResult>;
+  /** Test seam: the installer. It is given the install's AbortSignal, so a fake can stop too. */
+  installer?: (signal?: AbortSignal) => Promise<InstallResult>;
   /** D157: the paired workers, whose own Ducter browser the main drives over their socket. */
   workers?: () => WorkerLinks | undefined;
   /** D157: the version of Ducter's browser a worker reported (its 上网 detail). */
@@ -88,8 +88,13 @@ export function createDucterBrowser(o: DucterBrowserOptions): DucterBrowser {
   const fns = new Set<() => void>();
   const changed = () => fns.forEach((f) => f());
   let installing: Promise<InstallResult> | undefined;
+  let controller: AbortController | undefined;
   let step: InstallStep | undefined;
   let last: InstallResult | undefined;
+  // Tests never download: a real Chrome for Testing in a temp dir is issue #308. A test that
+  // wants the real installer passes its own fake seam.
+  const testing = process.env.NODE_ENV === "test" || !!process.env.DUCTER_TEST_RUN_ROOT;
+  const testInstaller = async (): Promise<InstallResult> => ({ ok: false, reason: "failed", message: "not in tests" });
   const root = o.root ?? process.getuid?.() === 0;
 
   const setup = (): BrowserSetup => {
@@ -103,14 +108,18 @@ export function createDucterBrowser(o: DucterBrowserOptions): DucterBrowser {
   const install = () => {
     installing ??= (async () => {
       changed();
+      controller = new AbortController();
       try {
-        return await (o.installer ?? (() => installChrome({ dataDir: o.dataDir, root, onStep: (s) => ((step = s), changed()) })))();
+        if (o.installer) return await o.installer(controller.signal);
+        if (testing) return await testInstaller();
+        return await installChrome({ dataDir: o.dataDir, root, signal: controller.signal, onStep: (s) => ((step = s), changed()) });
       } catch (e) {
         return { ok: false, reason: "failed", message: (e as Error).message } as InstallResult;
       }
     })().then((r) => {
       last = r;
       installing = undefined;
+      controller = undefined;
       step = undefined;
       changed();
       if (r.ok) console.log(`[ducter] browser: Chrome ${r.version} installed at ${r.path}`);
@@ -178,6 +187,10 @@ export function createDucterBrowser(o: DucterBrowserOptions): DucterBrowser {
       return on;
     },
     stop: async () => {
+      // A download/unpack in flight is part of this home: stop it before the home goes, so it
+      // cannot recreate <dataDir>/browser after the caller removed the folder (issue #308).
+      controller?.abort();
+      await installing?.catch(() => {});
       await host.stop();
       await Promise.all([...remotes.values()].map((h) => h.stop()));
     },

@@ -664,7 +664,7 @@ func (a *App) didUndo(it *protocol.DidItem) {
 	if task := a.S.Task(it.Undo.TaskID); task != nil {
 		task.Acting = "undo"
 	}
-	a.send(protocol.TaskAction{T: "task_action", TaskID: it.Undo.TaskID, Action: "undo"})
+	a.actTask("task:"+it.Undo.TaskID+":undo", it.Undo.TaskID, "undo", nil)
 }
 
 // ---------- the ways in, drawn ----------

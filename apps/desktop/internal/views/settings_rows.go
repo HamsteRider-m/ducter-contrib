@@ -434,13 +434,14 @@ func (a *App) addRow(c *ui.Context, key, title, line string) bool {
 // button; a control (a switch) may stand at the right edge apart from it.
 // It reports a click on the button.
 func (a *App) openRow(c *ui.Context, key string, tile func(), title, line string, lineInk ui.Color, open bool, control func()) bool {
-	return a.openRowOn(c, key, tile, false, title, line, lineInk, open, control)
+	return a.openRowOn(c, key, tile, false, title, line, "", lineInk, open, control)
 }
 
 // openRowOn is openRow; bare (D582) draws no tile column, so a list with no
 // mark to draw (Memory's 你喜欢的做法) keeps its titles on the text edge, as
-// a headRow with no tile does (D501).
-func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title, line string, lineInk ui.Color, open bool, control func()) bool {
+// a headRow with no tile does (D501). fact (D710) is a quiet second line under
+// the line (a corrected memory's 改过了 · day), drawn only when it has words.
+func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title, line, fact string, lineInk ui.Color, open bool, control func()) bool {
 	t := a.T
 	a.sep(c)
 	clicked := false
@@ -464,6 +465,9 @@ func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title
 				})
 				if line != "" {
 					uiText(c, line).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(lineInk).SingleLine()
+				}
+				if fact != "" {
+					uiText(c, fact).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).SingleLine()
 				}
 			})
 		})

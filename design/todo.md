@@ -1222,6 +1222,12 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   partner reads `nmem --json wm read` once a day, never shown. Trigger: the author takes it.
 - **Recall across Mem's threads** (research/136 G3, research/69 K6): `memory_search` also searching
   `t search`, so "how did we fix it in Codex last week" is found. Needs the haiku eval (D175).
+- **D710 live:** a real correction's EVOLVES edge on the author's Mem (`nmem graph evolves <newId>`):
+  that a supersede Ducter wrote carries its `--reason` in the edge's `reason` (the filter the past is
+  read by), and the original's `source` / `created_at` come back from `m show <older_id>`; then the
+  fact and pair on a real page. Today only Mem's own `enriches` edges are VERIFIED (read-only,
+  `nmem 0.10.125`); the correction edge's shape is INFERRED from D652's own command. Trigger: the
+  author's next correction on a real Mem (or a scratch identity write the author allows).
 - **D304 follow-ups:** the full partner eval at merge (only the memory scenarios ran, with `--only`);
   a link to the one memory in Nowledge Mem (Open in Nowledge Mem opens Mem's site; trigger: Mem documents
   a per-memory URL or `nowledgemem://` form — when one exists, the chat-app line (D709) and the card link to
@@ -4103,3 +4109,10 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+- **D715 (tapnow), the shared busy control on the dense wait/ongoing rows.** A wait's 看看 /
+  取消 / 让它接, a routine's 暂停 / 继续 / 结束 and an Ongoing row's 换到… are on the shared action
+  path (ids, a second tap ignored, a timeout release), but they still draw their old button rather
+  than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
+  the next change to those rows (or the first report of a dead tap there) moves each onto
+  `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.

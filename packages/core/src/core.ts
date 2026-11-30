@@ -20,6 +20,7 @@ import { APP_SANDBOX, appCsp, appTasks, HARNESSES, HARNESS_IDS, TASK_STEP_ACTION
 import { intlLocale, talkLang } from "./lang.ts";
 import type { CoreApi, ListedModel, MemIdentity, MemLookPort, NativeEntry, Partner, Runner, TaskMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { jsonArg } from "@ducter/protocol/src/tool-schema.ts";
+import { answerWakesPartner } from "@ducter/protocol/src/answer-wake.ts";
 import { outwardOf } from "@ducter/protocol/src/outward.ts";
 import { migrateKeys, readKeys, scrubKeysFromEnv } from "@ducter/protocol/src/keys.ts";
 import { HeldClock, realClock, type Clock } from "./clock.ts";
@@ -561,7 +562,7 @@ const SKILL_READER_HARNESSES: readonly string[] = HARNESS_IDS.filter((h) => h !=
 export const directDone = (r: Bodies["report"]): boolean => r.state === "done" && !!r.direct;
 
 /** Events that wake the partner (principle 6): user messages, resolutions, non-progress reports, fired waiters. */
-export function triggersPartner(e: LogEvent): boolean {
+export function triggersPartner(e: LogEvent, decisionFor?: (id: string) => Bodies["decision"] | undefined): boolean {
   if (e.kind === "user_msg") return true;
   // D623: code found what was set up on the day after; the partner says it in its own words.
   if (e.kind === "day_after") return true;
@@ -578,10 +579,12 @@ export function triggersPartner(e: LogEvent): boolean {
   // D481: a question closed by what happened (by "ended") wakes nobody.
   // D499: one Ducter said Go to for them (by "said") came from the partner's own turn: it wakes nobody.
   // D585: one closed by the person's own words in the task (inTask) wakes nobody: the task heard them.
+  // D712: a task's own question answered is carried out by that task; the partner waits for its
+  // report and never wakes to speak a pre-Go status of the answer (answer-wake.ts).
   if (e.kind === "decision_resolved") {
     const r = e.body as Bodies["decision_resolved"];
     if (r.write) return false; // the write's outcome (the connection_call) is the wake
-    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said";
+    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said" && answerWakesPartner(decisionFor?.(r.decisionId));
   }
   // D341: new to-dos in a source the person wants told (or taken under the standing go); a write
   // they said Go to that didn't go through. A to-do closed by someone else while its task runs is a
@@ -801,6 +804,10 @@ export function startCore(opts: CoreOptions = {}): Core {
   });
   registerConnectionTools(mcp, connections);
   let workersRef: Workers | undefined;
+  // D511: 照看 / Looking after: every routine, task in rounds and helper is a Keep (keeps.ts).
+  // Declared before the work, because the loop keeper asks it which tasks are a Keep's own rounds
+  // (D711: one owner of the cadence; a routine's run task is never a loop of its own).
+  let keepsRef: Keeps | undefined;
   // D234, D235: an ability as a worker last said it (its hello, then its abilities frames).
   const workerAbility = (id: string, ability: "phone" | "computer") => workersRef?.online().find((w) => w.deviceId === id)?.hello?.abilities?.find((a) => a.id === ability);
   const work = createWork({
@@ -822,6 +829,9 @@ export function startCore(opts: CoreOptions = {}): Core {
     // D528: the person's zone (theirs from Settings or their device), not the server's clock.
     zone: () => zone(),
     lang: () => langNow(),
+    // D711: one owner of the cadence. A task that is one round of a Keep's own clock (a
+    // routine's run) is never a loop of its own: the loop keeper must not arm a second round.
+    roundOf: (taskId) => !!keepsRef?.isRound(taskId),
     // D540: a round's wake carries the person's one-off ask for it (keep_change next_round) and,
     // for a review task, the standing permission to post reviews with its means.
     roundNote: (taskId, l) => {
@@ -1050,8 +1060,6 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D507 (D494): which task is which helper's work (the helper's claim went out naming it), kept as the
   // Log grows, and the first messages each helper took (its week): On hand stands a helper's tasks under it.
   let helpersRef: Helpers | undefined;
-  // D511: 照看 / Looking after: every routine, task in rounds and helper is a Keep (keeps.ts).
-  let keepsRef: Keeps | undefined;
   let wsUp = false;
   const helperIndex = { tasks: new Map<string, string>(), ins: [] as { helper: string; at: number }[], questions: new Set<string>() };
   const indexHelper = (e: LogEvent) => {
@@ -1395,7 +1403,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   const gists: Gists = createGists({ log, ...(opts.gists?.ask ? { ask: opts.gists.ask } : {}) });
   log.subscribe((e) => gists.onEvent(e));
   const unsubscribePartner = log.subscribe((e) => {
-    if (!triggersPartner(e) || (e.kind === "report" && !subjects.shouldWake(e)) || !asks.wakes(e) || !work.wakes(e) || (proactiveRef && !proactiveRef.wakes(e)) || (calendarRef && !calendarRef.wakes(e)) || (taskSourcesRef && !taskSourcesRef.wakes(e)) || (kindRetryRef && !kindRetryRef.wakes(e)) || !appFill.wakes(e)) return;
+    if (!triggersPartner(e, (id) => decisions.get(id)) || (e.kind === "report" && !subjects.shouldWake(e)) || !asks.wakes(e) || !work.wakes(e) || (proactiveRef && !proactiveRef.wakes(e)) || (calendarRef && !calendarRef.wakes(e)) || (taskSourcesRef && !taskSourcesRef.wakes(e)) || (kindRetryRef && !kindRetryRef.wakes(e)) || !appFill.wakes(e)) return;
     wake(e);
   });
 
@@ -1654,6 +1662,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     run: opts.bridgeLink?.run ?? nmemCall({ env: opts.bridgeLink?.env }),
     on: () => settings.get().memory && process.env.DUCTER_MEMORY !== "off" && process.env.DUCTER_BRIDGE !== "0" && !settings.memMissing() && (process.env.NODE_ENV !== "test" || !!opts.bridgeLink?.run),
     changed: () => settings.bridgeChanged(),
+    // D710: the glance's and the pasts' TTL follow the home's clock (a demo's fake one included).
+    now: () => clock.now(),
   });
   settings.setGlance(() => memGlance.get(), memGlance);
   // D465: what Mem would like the person to settle, and the rules on, for the same page, gated like the glance.
@@ -3419,15 +3429,22 @@ export function startCore(opts: CoreOptions = {}): Core {
         return !hs || hs.some((x) => x.loggedIn && x.installed !== false && !!(HARNESSES as Record<string, { partner?: boolean } | undefined>)[x.harness]?.partner);
       },
     },
+    // D713 (persoffer): with several partners, each gathers its own offers from its own
+    // material: its tasks (a Keep's rounds are among them), its conversation. The home's to-do pile
+    // and the Mem reads stay the default partner's.
+    ...(partners.on() ? { partners: () => partners.list().filter((p) => isOther(p.id)).map((p) => ({ id: p.id, name: p.name })) } : {}),
     // D458: offers from past the accounts: the default partner's finished tasks, what it was told, Mem.
-    wider: (c) => {
-      const mine = tasks.list().filter((t) => !isOther(t.persona));
+    wider: (c, who) => {
+      const owner = who?.id;
+      const mine = tasks.list().filter((t) => (owner ? t.persona === owner : !isOther(t.persona)));
       const talk = log
-        .read({ stream: "channel", kinds: ["user_msg"], limit: 500 })
-        .filter((e) => e.origin === "user" && !isOther(e.persona) && !(e.body as { forwarded?: unknown }).forwarded)
+        .read({ stream: channelOf(owner), kinds: ["user_msg"], limit: 500 })
+        .filter((e) => e.origin === "user" && (!!owner || !isOther(e.persona)) && !(e.body as { forwarded?: unknown }).forwarded)
         .map((e) => ({ text: (e.body as { text?: string }).text ?? "", at: Date.parse(e.ts) }));
-      const refs = [...taskSources.pile.all(), ...taskSources.pile.handedOver()].map((p) => ({ ref: p.item.ref, label: p.item.label, title: p.item.title, state: p.item.state, ...(p.item.url ? { url: p.item.url } : {}), ...(p.item.updatedAt ? { updatedAt: p.item.updatedAt } : {}) }));
-      return gatherLeads({ ...c, tasks: mine, talk, refs, ...(memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
+      const refs = owner
+        ? []
+        : [...taskSources.pile.all(), ...taskSources.pile.handedOver()].map((p) => ({ ref: p.item.ref, label: p.item.label, title: p.item.title, state: p.item.state, ...(p.item.url ? { url: p.item.url } : {}), ...(p.item.updatedAt ? { updatedAt: p.item.updatedAt } : {}) }));
+      return gatherLeads({ ...c, tasks: mine, talk, refs, ...(!owner && memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
     },
     ...(opts.proactive?.spotter ? { spotter: opts.proactive.spotter } : {}),
     ...(opts.proactive?.cross ? { cross: opts.proactive.cross } : {}),

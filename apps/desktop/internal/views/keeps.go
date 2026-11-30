@@ -695,6 +695,16 @@ func (a *App) keepMain(c *ui.Context, k *protocol.KeepPage, w float32) {
 	}
 }
 
+// keepActLine is the one-line why under a held row of 手上的事: on the row's body text edge
+// (52 from the card's left, its own padding), so a failure or a timeout reads as the row's line,
+// never as text outside the card.
+func (a *App) keepActLine(c *ui.Context, key string, w float32) {
+	if a.actBusy(key) || a.actErr(key) == "" {
+		return
+	}
+	ui.Box(c.Key("actwhybox:"+key)).Width(w).Padding(0, 16, 10, 52).Children(func() { a.actLine(c, key) })
+}
+
 func (a *App) keepItemRow(c *ui.Context, x protocol.KeepItem, w float32, first bool) {
 	t := a.T
 	key := x.TaskID
@@ -739,19 +749,24 @@ func (a *App) keepItemRow(c *ui.Context, x protocol.KeepItem, w float32, first b
 				})
 			}
 		})
-		ui.Column(c.Key("acts")).Gap(2).Shrink(0).AlignItems(ui.End).Children(func() {
-			if a.buttonFor(c, a.L.T("keep.item.task"), x.Title, btnText, t.ControlSM, t.Surface) {
-				a.OpenTask(x.TaskID)
-			}
-			// D602: 不用跟了 / Stop following, asked in place under the row.
-			if a.buttonFor(c, a.L.T("keep.item.release"), x.Title, btnText, t.ControlSM, t.Surface) {
-				a.oh.keep.release = key
-			}
-		})
+		// D715 (tapnow): while the row's tap is in flight its siblings cannot be tapped;
+		// the pressed control stands for it, and the outcome (or the timeout) shows under the row.
+		if !a.actBusy("release:"+key) && a.oh.keep.release != key {
+			ui.Column(c.Key("acts")).Gap(2).Shrink(0).AlignItems(ui.End).Children(func() {
+				if a.buttonFor(c, a.L.T("keep.item.task"), x.Title, btnText, t.ControlSM, t.Surface) {
+					a.OpenTask(x.TaskID)
+				}
+				// D602: 不用跟了 / Stop following, asked in place under the row.
+				if a.buttonFor(c, a.L.T("keep.item.release"), x.Title, btnText, t.ControlSM, t.Surface) {
+					a.oh.keep.release = key
+				}
+			})
+		}
 	})
-	if a.oh.keep.release == key {
+	if a.oh.keep.release == key || a.actBusy("release:"+key) {
 		a.keepRelease(c, x, key, w)
 	}
+	a.keepActLine(c, "release:"+key, w)
 }
 
 func (a *App) keepItems(c *ui.Context, k *protocol.KeepPage, w float32) {
@@ -778,6 +793,8 @@ func (a *App) keepHandoffRow(c *ui.Context, k *protocol.KeepPage, h protocol.Han
 	if !first {
 		r.BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft)
 	}
+	inTake := a.actBusy("take:" + h.ID)
+	inRel := a.actBusy("release:"+key) || a.actBusy("withdraw:"+h.ID)
 	r.Children(func() {
 		at := "work"
 		if waiting {
@@ -804,47 +821,70 @@ func (a *App) keepHandoffRow(c *ui.Context, k *protocol.KeepPage, h protocol.Han
 				}
 			}
 		})
-		ui.Column(c.Key("acts")).Gap(2).Shrink(0).AlignItems(ui.End).Children(func() {
-			if waiting {
-				if a.buttonFor(c, a.L.T("keep.handoff.take"), title, btnText, t.ControlSM, t.Surface) {
-					a.send(protocol.HandoffReq{T: "handoff_take", ID: h.ID})
+		// D715 (tapnow): while the row's tap is in flight its siblings cannot be tapped
+		// and the pressed control stands busy at the row's end; the ask, when open, is the one
+		// place to answer.
+		if inTake {
+			ui.Column(c.Key("acts")).Gap(2).Shrink(0).AlignItems(ui.End).Children(func() {
+				a.actBusyControl(c, "take:"+h.ID, a.L.T("keep.handoff.taking"), title, t.ControlSM, t.Surface)
+			})
+		} else if !inRel && a.oh.keep.release != key {
+			ui.Column(c.Key("acts")).Gap(2).Shrink(0).AlignItems(ui.End).Children(func() {
+				if waiting {
+					a.actHandoffButton(c, "take:"+h.ID, a.L.T("keep.handoff.take"), a.L.T("keep.handoff.taking"), title, t.ControlSM, t.Surface, "handoff_take", h.ID)
+					if a.buttonFor(c, a.L.T("keep.item.release"), title, btnText, t.ControlSM, t.Surface) {
+						a.oh.keep.release = key
+					}
+					return
 				}
-				if a.buttonFor(c, a.L.T("keep.item.release"), title, btnText, t.ControlSM, t.Surface) {
+				if h.TaskID != "" && a.buttonFor(c, a.L.T("keep.item.task"), title, btnText, t.ControlSM, t.Surface) {
+					a.OpenTask(h.TaskID)
+				}
+				if h.TaskID != "" && a.buttonFor(c, a.L.T("keep.item.release"), title, btnText, t.ControlSM, t.Surface) {
 					a.oh.keep.release = key
 				}
-				return
-			}
-			if h.TaskID != "" && a.buttonFor(c, a.L.T("keep.item.task"), title, btnText, t.ControlSM, t.Surface) {
-				a.OpenTask(h.TaskID)
-			}
-			if h.TaskID != "" && a.buttonFor(c, a.L.T("keep.item.release"), title, btnText, t.ControlSM, t.Surface) {
-				a.oh.keep.release = key
-			}
-		})
+			})
+		}
 	})
-	if waiting && a.oh.keep.release == key {
+	if waiting && (a.oh.keep.release == key || inRel) {
 		a.keepHandoffRelease(c, h, key, title, w)
-	} else if h.TaskID != "" && a.oh.keep.release == key {
+	} else if h.TaskID != "" && (a.oh.keep.release == key || inRel) {
 		x := protocol.KeepItem{TaskID: h.TaskID, Title: title, At: "work"}
 		if h.Item.Kind == "pr" {
 			x.PR = h.Item.Ref
 		}
 		a.keepRelease(c, x, key, w)
 	}
+	a.keepActLine(c, "take:"+h.ID, w)
+	which := "release:" + key
+	if waiting {
+		which = "withdraw:" + h.ID
+	}
+	a.keepActLine(c, which, w)
 }
 
 // keepHandoffRelease is 不用跟了's confirm on a hand-off nobody took: the same line as D602, with
 // the record withdrawn and said back to its sender once (D616).
 func (a *App) keepHandoffRelease(c *ui.Context, h protocol.HandoffLine, key, title string, w float32) {
+	t := a.T
 	ask := a.L.T("keep.handoff.release", h.To, shortTitle(title))
 	ui.Box(c.Key("hrel:"+key)).Width(w).Padding(0, 16, 14, 52).Children(func() {
+		if a.actBusy("withdraw:" + h.ID) {
+			// D715 (tapnow): the tap landed; the busy control answers the frame.
+			ui.Row(c.Key("releasing")).Gap(t.S3).MinHeight(t.ControlSM).AlignItems(ui.Center).Children(func() {
+				uiText(c, ask).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink).Grow(1).Basis(0).MinWidth(0)
+				a.busyButton(c, a.L.T("keep.item.releasing"), title, t.ControlSM, t.Surface)
+			})
+			return
+		}
 		keep, goOn := a.confirmLine(c, "hrelease:"+key, ask, a.L.T("task.end.keep"), a.L.T("keep.item.release"), title)
 		if keep {
 			a.oh.keep.release = ""
+			a.actDone("withdraw:" + h.ID)
 		}
 		if goOn {
 			a.oh.keep.release = ""
-			a.send(protocol.HandoffReq{T: "handoff_withdraw", ID: h.ID})
+			a.actHandoff("withdraw:"+h.ID, "handoff_withdraw", h.ID)
 		}
 	})
 }
@@ -929,6 +969,7 @@ func (a *App) keepHandoffGroups(c *ui.Context, k *protocol.KeepPage, w float32) 
 // task lets its PR go (it stays open on GitHub); one still at work is put
 // down with it. Core's end does either.
 func (a *App) keepRelease(c *ui.Context, x protocol.KeepItem, key string, w float32) {
+	t := a.T
 	ask := a.L.T("keep.item.release.open", shortTitle(x.Title))
 	if task := a.S.Task(x.TaskID); task != nil && finished(task) {
 		n := keepPRNum(x.PR)
@@ -938,15 +979,26 @@ func (a *App) keepRelease(c *ui.Context, x protocol.KeepItem, key string, w floa
 		ask = a.L.T("keep.item.release.done", n)
 	}
 	ui.Box(c.Key("rel:"+key)).Width(w).Padding(0, 16, 14, 52).Children(func() {
+		if a.actBusy("release:" + key) {
+			// D715 (tapnow): the tap landed; the ask left at once (a dismiss), the busy
+			// control answers the frame, until the outcome that carries its id arrives.
+			ui.Row(c.Key("releasing")).Gap(t.S3).MinHeight(t.ControlSM).AlignItems(ui.Center).Children(func() {
+				uiText(c, ask).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink).Grow(1).Basis(0).MinWidth(0)
+				a.busyButton(c, a.L.T("keep.item.releasing"), x.Title, t.ControlSM, t.Surface)
+			})
+			return
+		}
 		keep, goOn := a.confirmLine(c, "release:"+key, ask, a.L.T("task.end.keep"), a.L.T("keep.item.release"), x.Title)
 		if keep {
 			a.oh.keep.release = ""
+			a.actDone("release:" + key)
 		}
 		if goOn {
 			a.oh.keep.release = ""
-			a.send(protocol.TaskAction{T: "task_action", TaskID: x.TaskID, Action: "end"})
+			a.actTask("release:"+key, x.TaskID, "end", nil)
 		}
 	})
+
 }
 
 func (a *App) keepRoundWoke(r protocol.KeepRound, k *protocol.KeepPage) string {
@@ -1012,10 +1064,34 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 		at := store.ParseTime(r.At)
 		id := r.At + "|" + r.TaskID
 		open := ks.round == id
-		line(fmt.Sprint("rd", i)).Children(func() {
+		// D711: an ask the page already shows in 待你处理 is said there; this row only says
+		// 问了你, and its 详情 (or a tap) finds that card above (the door's own scroll and deepen).
+		askShown := false
+		if r.Waiting != nil && r.Waiting.DecisionID != "" {
+			for _, d := range k.Decisions {
+				if d == r.Waiting.DecisionID {
+					askShown = true
+				}
+			}
+		}
+		row := line(fmt.Sprint("rd", i))
+		if askShown {
+			row.Cursor(ui.CursorPointer)
+		}
+		row.Children(func() {
 			a.timeCol(c, "t", at)
 			ui.Column(c.Key("b")).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				uiText(c.Key("why"), a.keepRoundWoke(r, k)).FontSize(t.XS).TextColor(t.InkMuted)
+				// D711: a run waiting for the person says 等你 and what it asks, once — unless
+				// that ask stands in 待你处理 on this page already.
+				if r.Waiting != nil && !askShown {
+					waiting := a.L.T("keep.round.waiting.bare")
+					if r.Waiting.Question != "" {
+						waiting = a.L.T("keep.round.waiting", r.Waiting.Question)
+					}
+					e := uiText(c.Key("waiting"), keepWords(autospace(waiting))).FontSize(t.SM).TextColor(t.NeedsYou.Ink).LineHeight(a.leading(1.5))
+					e.FontWeight(600)
+				}
 				if r.Did != "" {
 					uiText(c.Key("did"), keepWords(autospace(r.Did))).FontSize(t.SM).TextColor(t.Ink).LineHeight(a.leading(1.5))
 				}
@@ -1057,7 +1133,11 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 				if rc := a.receiptText(a.S.TaskReceipt(r.TaskID)); rc != "" {
 					uiText(c.Key("rc"), rc).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
 				}
-				if r.Report != "" {
+				if askShown {
+					if a.quietButton(c, "detask", a.L.T("keep.round.details"), "", false, 1) {
+						a.askDoor(r.TaskID)
+					}
+				} else if r.Report != "" {
 					chev := 1
 					if open {
 						chev = 2
@@ -1072,6 +1152,9 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 				}
 			})
 		})
+		if askShown && row.Clicked() {
+			a.askDoor(r.TaskID)
+		}
 	}
 	for _, f := range foldKeepRounds(k.Rounds) {
 		if f.round != nil {
@@ -1079,8 +1162,23 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 			continue
 		}
 		id := "q" + f.to
+		if f.kind == "skipped" {
+			id = "k" + f.to
+		}
 		open := ks.quiet[id]
 		from, to := keepSpan(a.L.Lang, f.from, f.to, a.Now())
+		// D711: a run of skipped rounds is one row with its reason (上一轮还
+		// 在跑，这次没跑), never one row an hour; D550: a quiet run keeps its words.
+		var words string
+		if f.kind == "skipped" {
+			reason := ""
+			if len(f.fold) > 0 {
+				reason = f.fold[0].Did
+			}
+			words = a.L.T("keep.fold.skipped", len(f.fold), reason, from, to)
+		} else {
+			words = a.L.T("loop.quiet", len(f.fold), from, to)
+		}
 		row := ui.Row(c.Key(id)).Width(w).MinHeight(44).Padding(0, 10, 0, 16).AlignItems(ui.Center)
 		if !first {
 			row.BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft)
@@ -1088,7 +1186,7 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 		first = false
 		row.Children(func() {
 			ui.Column(c.Key("h")).Grow(1).MinWidth(0).Children(func() {
-				if a.workHead(c, id, a.L.T("loop.quiet", len(f.fold), from, to), 0, false, open) {
+				if a.workHead(c, id, words, 0, false, open) {
 					if ks.quiet == nil {
 						ks.quiet = map[string]bool{}
 					}
@@ -1102,6 +1200,12 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 			}
 		}
 	}
+}
+
+// askDoor (D711): a round's 详情 for an ask this page already shows in 待你处理 — the
+// card above is scrolled to and deepens once (the door's own find), never said twice here.
+func (a *App) askDoor(taskID string) {
+	a.door = doorState{last: a.door.last, target: "t:" + taskID, at: a.Now(), scroll: true}
 }
 
 // keepSendWait is how long the talk box waits for the home to have the

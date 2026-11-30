@@ -83,6 +83,8 @@ export interface WorkOptions {
   roundNote?: (taskId: string, lang: import("@ducter/protocol").LangTag) => string | undefined;
   /** D593: the Keep a task in rounds is, as it stands now (the person's words verbatim, its end, the round's own ask): the first thing every round hears. */
   standing?: (taskId: string, lang: import("@ducter/protocol").LangTag) => { title: string; text: string } | undefined;
+  /** D711: a task that is one round of a Keep's own clock (a routine's run) is never a loop of its own. */
+  roundOf?: (taskId: string) => boolean;
 }
 
 const expand = (p: string) => (p.startsWith("~/") ? homedir() + p.slice(1) : p === "~" ? homedir() : p);
@@ -400,7 +402,7 @@ export function createWork(o: WorkOptions): Work {
       return new Date(ms).toISOString().slice(11, 16);
     }
   };
-  const loops = createLoops({ log, tasks, waiters, runner: o.runner, workers: o.workers, clock: o.clock, lang: o.lang, zone: () => o.zone?.() ?? o.defaultZone, ...(o.loopsWhere ? { where: o.loopsWhere } : {}) });
+  const loops = createLoops({ log, tasks, waiters, runner: o.runner, workers: o.workers, clock: o.clock, lang: o.lang, zone: () => o.zone?.() ?? o.defaultZone, ...(o.loopsWhere ? { where: o.loopsWhere } : {}), ...(o.roundOf ? { roundOf: o.roundOf } : {}) });
 
   /** D483: what a wait's last looks saw (they are logged only when what they saw changed), oldest first. */
   const looksOf = (w: Bodies["waiter"]): string => {

@@ -39,14 +39,15 @@ export async function endTaskByPerson(d: EndTaskDeps, taskId: string, reason = "
     out = "done";
   } else if (c.attention !== "failed") {
     // D602: unfinished work the person stopped following is put down, never shown as a turn.
-    try {
-      await d.drop?.(taskId);
-    } catch {
-      /* the card is put down either way */
-    }
+    // D715 (tapnow): the card is settled first and its agent's session dropped behind it.
+    // The person's tap changes the screen now; dropping a live session is the runner's business
+    // and used to hold the action_result (and so the screen) for seconds.
     const now = d.tasks.get(taskId);
     if (now && now.attention !== "dropped" && now.attention !== "superseded") d.tasks.setState(taskId, "dropped", now.residency, reason);
     out = "dropped";
+    if (d.drop) void d.drop(taskId).catch(() => {
+      /* the card is put down either way */
+    });
   }
   // After the attention is settled: a cancelled waiter never sets the card working.
   for (const w of d.waiters.views().filter((x) => x.taskId === taskId && x.state === "armed")) d.waiters.cancel(w.waiterId, { by: "user" });

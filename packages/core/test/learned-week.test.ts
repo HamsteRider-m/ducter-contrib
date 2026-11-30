@@ -61,6 +61,35 @@ describe("confirm, correct, forget", () => {
     expect(noted.find((n) => n.seq === c.seq)).toMatchObject({ title: "改过的", corrected: true });
   });
 
+  test("D710: a week's 改 supersedes like everywhere else, binds the memory that now holds the words, and its past rides the line", async () => {
+    r = rig({ mode: "off" });
+    const a = note(r, "周报每周五下午发", "m1");
+    const replaced: string[] = [];
+    r.settings.setReplacer(async (id, title) => (replaced.push(`${id}:${title}`), { ok: true, id: "m2" }));
+    // D710: the corrected line's past, as Mem answered it (the glance's own cache here, a fake).
+    r.settings.setGlance(() => ({ total: 1, about: [], tools: [] }), {
+      forgot: () => {},
+      fixed: () => {},
+      replaced: () => {},
+      find: async () => [],
+      past: (id) => (id === "m2" ? { title: "周报每周五下午发", by: "said", at: "2026-11-10T08:00:00Z", fixedAt: "2026-11-16T09:00:00Z" } : undefined),
+    });
+    expect(await r.settings.correct(a.seq, "  周报每周四下午发 \n")).toBe("mem");
+    expect(replaced).toEqual(["m1:周报每周四下午发"]);
+    const n = (await r.settings.view()).mem.noted.find((x) => x.seq === a.seq)!;
+    expect(n).toMatchObject({ title: "周报每周四下午发", corrected: true, memoryId: "m2", confirmed: true, past: { title: "周报每周五下午发", by: "said" } });
+  });
+
+  test("D710: a week's 改 Mem refused stays here: the words, no new id, and no past", async () => {
+    r = rig({ mode: "off" });
+    const a = note(r, "周报每周五下午发", "m1");
+    r.settings.setReplacer(async () => ({ ok: false, reason: "unavailable" }));
+    expect(await r.settings.correct(a.seq, "周报每周四下午发")).toBe("here");
+    const n = (await r.settings.view()).mem.noted.find((x) => x.seq === a.seq)!;
+    expect(n).toMatchObject({ title: "周报每周四下午发", corrected: true, memoryId: "m1" });
+    expect(n.past).toBeUndefined();
+  });
+
   test("forgetting a 想起了 line forgets its memory in Mem and the view lists it as forgotten", async () => {
     r = rig({ mode: "off" });
     const ai = r.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "周五下午。" } });
