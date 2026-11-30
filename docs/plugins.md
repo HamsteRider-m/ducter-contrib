@@ -56,7 +56,8 @@ more line before **装上** works. After it installs, Ducter tells you in the co
 ## When something is off
 
 - **官方仓库现在连不上 / The official repository can't be reached**: what you installed keeps
-  working; the shelf fills again when it can be read.
+  working; the shelf fills again when it can be read. Ducter looks at each repository again about
+  once an hour while Plugins is open, so new plugins and newer versions show up by themselves.
 - **内容和登记的不一样，先不打开 / Its files don't match what was registered**: the card is locked
   and nothing installs or opens. A look already on that changed after it was pinned is set aside,
   and Ducter shows Pebble.

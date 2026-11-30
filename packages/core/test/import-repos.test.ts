@@ -3,7 +3,7 @@
 // checkout, or a test fixture). Nothing runs here: the index is read, the pinned commit is
 // checked out, and the plugin folder's content hash has to match the index before it is copied.
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contentHash, createPluginRuntime } from "../src/imports/plugins.ts";
 import { createRepositories } from "../src/imports/repos.ts";
@@ -169,5 +169,70 @@ test("the hash in the index is the same content hash the installer computes", ()
   const t = tempDir();
   const repo = makePluginRepo(join(t.dir, "repo"), [{ from: fixture }]);
   expect(repo.index.plugins[0]!.hash).toBe(contentHash(join(repo.root, "plugins/fixture-reader")));
+  t.cleanup();
+});
+
+/** A git repository at `root` with everything in it committed. */
+function gitIn(root: string) {
+  return (args: string[]) => {
+    const r = Bun.spawnSync(["git", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+    expect(r.exitCode, r.stderr.toString()).toBe(0);
+  };
+}
+function commitAll(root: string, message: string) {
+  const git = gitIn(root);
+  if (!existsSync(join(root, ".git"))) {
+    git(["init", "-q", "."]);
+    git(["config", "user.email", "tests@example.test"]);
+    git(["config", "user.name", "Ducter tests"]);
+  }
+  git(["add", "-A"]);
+  git(["commit", "-qm", message]);
+}
+
+// D738 (research/257 #1): the passive look reads a repository as it is now. A home that cloned
+// the official repository once kept reading that first clone forever: a plugin added later never
+// reached the shelf and a newer version never showed 更新 / Update.
+test("a git source's later commits reach the shelf on the next look, with no re-add", async () => {
+  const t = tempDir();
+  const repo = makePluginRepo(join(t.dir, "git-repo"), [{ from: fixture }]);
+  commitAll(repo.root, "one plugin");
+  let now = NOW;
+  const plugins = createPluginRuntime({ dataDir: t.dir, now: () => now, curated: [] });
+  const url = `file://${repo.root}`;
+  const repos = createRepositories({ dataDir: t.dir, plugins, officialUrl: url, now: () => now });
+  expect((await repos.look()).available.map((a) => a.id)).toEqual(["fixture-reader"]);
+
+  // The repository moves on: a newer version of the first plugin, and a second plugin.
+  const next = makePluginRepo(join(t.dir, "next"), [{ from: fixture, version: "0.2.0" }, { from: fixture, id: "fixture-two", app: "Fixture Two" }]);
+  cpSync(join(next.root, "plugins"), join(repo.root, "plugins"), { recursive: true });
+  writeFileSync(join(repo.root, "index.json"), readFileSync(join(next.root, "index.json")));
+  commitAll(repo.root, "two plugins");
+
+  // Within the hour the look is the one already read; after it, the repository as it is now.
+  expect((await repos.look()).available.map((a) => a.id)).toEqual(["fixture-reader"]);
+  now += 3_600_001;
+  const after = await repos.look();
+  expect(after.available.map((a) => a.id).sort()).toEqual(["fixture-reader", "fixture-two"]);
+  expect(after.available.find((a) => a.id === "fixture-reader")!.version).toBe("0.2.0");
+
+  // A restart (a fresh service over the same folder) reads it as it is now too.
+  const again = createRepositories({ dataDir: t.dir, plugins, officialUrl: url, now: () => now });
+  expect((await again.look()).available.map((a) => a.id).sort()).toEqual(["fixture-reader", "fixture-two"]);
+  t.cleanup();
+});
+
+test("a repository that can't be reached keeps the last index it read", async () => {
+  const t = tempDir();
+  const repo = makePluginRepo(join(t.dir, "git-repo"), [{ from: fixture }]);
+  commitAll(repo.root, "one plugin");
+  let now = NOW;
+  const plugins = createPluginRuntime({ dataDir: t.dir, now: () => now, curated: [] });
+  const repos = createRepositories({ dataDir: t.dir, plugins, officialUrl: `file://${repo.root}`, now: () => now });
+  expect((await repos.look()).available.map((a) => a.id)).toEqual(["fixture-reader"]);
+  rmSync(repo.root, { recursive: true, force: true });
+  now += 3_600_001;
+  const v = await repos.look();
+  expect(v.available.map((a) => a.id)).toEqual(["fixture-reader"]);
   t.cleanup();
 });

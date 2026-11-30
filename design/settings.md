@@ -1277,7 +1277,9 @@ list in a `textBlock`.
   插件 / {n} plugins**), the person's sources with **删掉这个仓库 / Remove this repository** (it asks
   once; installed plugins stay), and the one field that adds another: **仓库地址 / Repository
   address**, **加进来 / Add it**. Adding doesn't install anything; its plugins appear under
-  Available.
+  Available. Each repository is looked at again at most hourly while Plugins is open, fetched as it
+  is now, so a plugin added later and a newer version (**更新 / Update**) arrive by themselves;
+  offline, the last look is kept (D738, research/257).
 - **The consent card**, once per read list and again if it widens, all literal: **它会读： / It will
   read:** then every declared path, one line each (a glob stays literal); every command the reader
   starts (`uses`), the command in mono and the manifest's own `why` in the person's language — an
