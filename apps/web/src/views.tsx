@@ -1706,7 +1706,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser }: { e: Entry; ch
         {/* D298: the clay partner over its first words, while nothing else was said. */}
         {e.ai.first && !e.ai.first.look && firstOpening() && (
           <span class="first-face">
-            <Avatar size={128} state="idle" />
+            <Avatar size={128} state="idle" who={A.speakerFor().name} wear={A.shownWear()} />
           </span>
         )}
         {/* D256: the pebble rests beside the bubble itself, on its bottom line (a day card or
@@ -1887,7 +1887,7 @@ function Presence({ kind }: { kind?: "result" | "relay" }) {
       motion={motion}
       words={w.arg !== undefined ? t(w.key, w.arg) : t(w.key)}
       sub={sub ? t(sub) : undefined}
-      figure={<Avatar size={32} state={aliveFace(step)} still={motion === "still"} />}
+      figure={<Avatar size={32} state={aliveFace(step)} still={motion === "still"} who={A.speakerFor().name} wear={A.shownWear()} />}
     />
   );
 }
@@ -1955,8 +1955,12 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
   // D541: the others' faces in the bar on a phone, and on a fold (no list stands beside there).
   const phoneBar = usePhone();
   const fold = useSplit();
-  // D548: up to 560 wide the bar is one line: the others, the name over its one count, the places.
+  // D548: on a phone or a fold the bar is one line: the partner's own face (leading the stack,
+  // where the bar has no separate one), the name over its one count, the places.
   const narrow = useRoomy(NARROW);
+  const stackShown = (phoneBar || !!fold) && A.manyPartners();
+  // D568: the bar speaks for the shown partner; its own figure and clay, never the product's.
+  const sp = A.speakerFor();
   // D290: back at the conversation, the partner glances round at where you were (app.css .look).
   const face = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -2001,14 +2005,14 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
       {/* D513: on a phone with more than one partner, ‹ goes up to the list of them, with what waits elsewhere. */}
       {/* D545: beside the list (not a phone, not a fold), its toggle: narrower, hidden, back. */}
       {!phoneBar && !fold && <RailToggle />}
-      {((!wide && phoneBar) || fold) && <PartnersBack />}
+      {((!wide && phoneBar) || fold) && <PartnersBack withShown={stackShown} />}
       <div class="who">
-        {/* D497: with more than one partner, the figure is in its partner's own clay. D548: on a narrow
-            phone with others beside, none (their stack holds the left; the composer says who); with one
-            partner a small one (24) before its name. */}
-        {!(narrow && A.manyPartners()) && (
-          <button class="who-face" ref={face} tabIndex={-1} aria-hidden="true" data-look={A.shownPartner()?.look} title={t("nav.partner.about", A.S.personaName)} onClick={() => A.openSettings("partner")}>
-            <Avatar size={narrow ? 24 : phoneBar && A.manyPartners() ? 34 : 44} />
+        {/* D497, D568: the bar shows the partner you are talking with, in its own figure and clay.
+            D548: on a phone or a fold with others beside, the stack itself leads with its own 44 face
+            (the others tucked behind it), so the bar has no second face; with one partner it is 24. */}
+        {!stackShown && (
+          <button class="who-face" ref={face} tabIndex={-1} aria-hidden="true" data-look={sp.wear.look} title={t("nav.partner.about", sp.name)} onClick={() => A.openSettings("partner")}>
+            <Avatar size={narrow && !A.manyPartners() ? 24 : 44} who={sp.name} wear={sp.wear} />
           </button>
         )}
         <span class="who-words">
@@ -2330,7 +2334,7 @@ function NotifyAsk() {
     // in its weight, the note under it; never a headline at the end of the conversation.
     <div class="ask notify-ask" role="status">
       <div class="ask-head">
-        <Avatar size={48} state="needsyou" still />
+        <Avatar size={48} state="needsyou" still who={A.speakerFor().name} wear={A.shownWear()} />
         <div class="notify-words">
           <div class="q">{t("notify.ask")}</div>
           {/* D584: the quiet hours are one thing: never broken at their dash (23:00– / 08:00). */}

@@ -127,14 +127,16 @@ A family that needs privacy from each other needs separate homes.
   remembers it. Hidden, the other partners' faces stay in the bar with what waits in them, and a
   press brings the list back; nothing waiting is lost.
 - **On a phone the list is the level above the conversation.** The app opens on the conversation
-  last shown. The bar's left has **‹** and the other partners' own figures, a small stack in their
-  clays (D541: a lone ‹ read as "back"), with the number of what waits in them (label
-  **所有伙伴，别处有 {n} 个待你处理 / All your partners, {n} need you elsewhere**); a tap or the
-  leading-edge swipe goes up to the list, a row goes back down into that partner's conversation.
+  last shown. The bar's left leads with the shown partner's own figure at 44, the other partners'
+  own figures tucked behind it in their clays (D541: a lone ‹ read as "back"), with the number of
+  what waits in them (label **所有伙伴，别处有 {n} 个待你处理 / All your partners, {n} need you
+  elsewhere**); a tap or the leading-edge swipe goes up to the list, a row goes back down into that
+  partner's conversation.
   Rows are a thumb tall (76); the list's bar has the places; with fewer than four, **再加一个伙伴 /
   Add a partner** sits at its foot. `#partners` opens it.
-- **The bar speaks for the shown partner only**: its figure, name and counts line; no other partner
-  sits in it.
+- **The bar speaks for the shown partner only**: its figure leads (on a phone, the others tuck
+  behind it as the way to them), its name and counts line; no other partner's face stands beside
+  its name.
 - **Keys and words.** ⌥⌘1–⌥⌘4 show the first to fourth partner in Settings' order (the default
   first), on the Mac and the web; 键盘 / Keyboard lists them (**第 1 到第 4 个伙伴 / The first to
   fourth partner**). ⌘K 找什么都行 / Find anything lists each other partner as a place to go,
