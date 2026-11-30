@@ -2185,6 +2185,10 @@ export type ClientFrame =
   | { t: "live_turn"; id: string; mine: boolean }
   // D190: the view is out of sight (the app went to the background): no frames until it's back.
   | { t: "live_pause"; id: string; paused: boolean }
+  // #294 Phase 3: 点选 / Point in a watch of a task's tab: what is at x/y (fractions of the frame),
+  // read from the page in an isolated world, never sent in as input; answered with live_point.
+  // pin: the client's own id for this pin.
+  | { t: "live_point"; id: string; x: number; y: number; pin: string }
   // D151, 已登录的网站 / Signed-in sites in Ducter's browser: answered with a browser_sites frame.
   | { t: "browser_sites" }
   // D217: 用手机 / Use a phone (phone-use.ts).
@@ -2573,6 +2577,9 @@ export type ServerFrame =
   | { t: "live_turn"; id: string; turn: LiveTurn; here: boolean }
   // D190: what the task is doing in its tab right now (null: nothing just now). Presence, never logged.
   | { t: "live_doing"; id: string; doing: LiveDoing | null }
+  // #294 Phase 3: what a live_point found: the pin (cleaned, its page the tab's url with keys
+  // hidden) and its box as fractions of the frame; nothing there (or no page): no point, a message.
+  | { t: "live_point"; id: string; pin: string; point?: import("./app-point.ts").AppPoint; box?: { x: number; y: number; w: number; h: number }; message?: string }
   // ready: Ducter's browser is installed here; sites: the ones signed in through a live view.
   | { t: "browser_sites"; ready: boolean; sites: SiteView[]; ok?: boolean; message?: string }
   | ({ t: "browser_check" } & BrowserCheck)

@@ -462,7 +462,7 @@ export function ComposerBox(p: {
   class?: string;
   onKeyDownCapture?: JSX.KeyboardEventHandler<HTMLDivElement>;
   onKeyDown?: JSX.KeyboardEventHandler<HTMLDivElement>;
-  mentions?: { where: string; task?: boolean; /** #295: the agent and computer the / list reads on (a task's own, or a New task's chosen Where + Who), with its folder. */ harness?: string; device?: string; cwd?: string };
+  mentions?: { where: string; task?: boolean; /** #295: the agent and computer the / list reads on (a task's own, or a New task's chosen Where + Who), with its folder. */ harness?: string; device?: string; cwd?: string; /** #295 phase 3: only skills in the / list (a hand-over's note: words that become briefs). */ skillsOnly?: boolean };
   /** #295: the New task's words: no send button in the box (the sheet's own Start) and Enter
    *  makes a new line, never sends; ⌘⏎ starts where it always does. */
   noSend?: boolean;
@@ -515,7 +515,7 @@ export function ComposerBox(p: {
     const list = slashOf(where, mn);
     harness = list?.harness ?? mn?.harness ?? undefined;
     waiting = !list;
-    sections = list ? slashSections(list.entries, pop.q, slashWord) : [];
+    sections = list ? slashSections(mn?.skillsOnly ? list.entries.filter((e) => e.group === "skills") : list.entries, pop.q, slashWord) : [];
   }
   const rows = sections.flatMap((s) => s.rows);
   const open = !!pop;

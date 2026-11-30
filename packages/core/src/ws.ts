@@ -37,7 +37,7 @@ import { profileName } from "@ducter/protocol/src/browser-profile.ts";
 import { DEFAULT_PARTNER, channelOf, partnerOfStream } from "@ducter/protocol/src/partners.ts";
 import type { Partners } from "./partners.ts";
 import { actAs } from "./acting.ts";
-import { cleanRefs, liveRefs, withRefs } from "@ducter/protocol/src/mentions.ts";
+import { cleanRefs, liveRefs, refsFence, withRefs } from "@ducter/protocol/src/mentions.ts";
 import { cleanPoints, pagePointFence } from "@ducter/protocol/src/app-point.ts";
 import { appIdeas } from "./app-ideas.ts";
 
@@ -2489,7 +2489,13 @@ export function createWsHandler(deps: WsDeps) {
           let out: ServerFrame;
           if (ho && (f.sheet === true || f.shape || f.note || f.notes || f.group || f.device || f.harness || f.setId || f.subject)) {
             const shape = (["plan", "one", "one_by_one", "side_by_side"] as const).find((s) => s === f.shape);
-            const r = await ho.hand({ refs: refs(f.refs), ...(str(f.note, 2000) ? { note: str(f.note, 2000)! } : {}), ...(notesOf(f.notes) ? { notes: notesOf(f.notes)! } : {}), ...(shape ? { shape } : {}), ...(str(f.group, 64) ? { group: str(f.group, 64)! } : {}), ...(str(f.device, 64) ? { device: str(f.device, 64)! } : {}), ...(str(f.harness, 40) ? { harness: str(f.harness, 40)! } : {}), ...(str(f.subject, 60) ? { subject: str(f.subject, 60)! } : {}), ...(f.bySubject === true ? { bySubject: true } : {}), ...(str(f.setId, 64) ? { setId: str(f.setId, 64)! } : {}) });
+            // #295 phase 3: what the note refers to with @ and / (a skill as a reference, read on
+            // the chosen Who's catalog), only those still in its words, fenced after it in each brief.
+            const noteIn = str(f.note, 2000) ?? "";
+            const wantedRefs = noteIn ? liveRefs(noteIn, cleanRefs(f.noteRefs)) : [];
+            const heldRefs = wantedRefs.length && deps.mentions ? await deps.mentions.resolve(wantedRefs).catch(() => []) : [];
+            const refBlock = refsFence(heldRefs);
+            const r = await ho.hand({ refs: refs(f.refs), ...(refBlock ? { refBlock } : {}), ...(str(f.note, 2000) ? { note: str(f.note, 2000)! } : {}), ...(notesOf(f.notes) ? { notes: notesOf(f.notes)! } : {}), ...(shape ? { shape } : {}), ...(str(f.group, 64) ? { group: str(f.group, 64)! } : {}), ...(str(f.device, 64) ? { device: str(f.device, 64)! } : {}), ...(str(f.harness, 40) ? { harness: str(f.harness, 40)! } : {}), ...(str(f.subject, 60) ? { subject: str(f.subject, 60)! } : {}), ...(f.bySubject === true ? { bySubject: true } : {}), ...(str(f.setId, 64) ? { setId: str(f.setId, 64)! } : {}) });
             out = { t: "pile_result", ...cid, op: "hand", ok: r.ok, done: r.handed, ...(r.groupId ? { groupId: r.groupId } : {}), ...(r.asked ? { asked: r.asked } : {}), ...(r.planning ? { planning: true } : {}), ...(r.error ? { error: r.error } : {}) };
           } else {
             const r = await pile.hand(refs(f.refs));
@@ -3030,7 +3036,8 @@ export function createWsHandler(deps: WsDeps) {
       case "live_ack":
       case "live_close":
       case "live_turn":
-      case "live_pause": {
+      case "live_pause":
+      case "live_point": {
         const b = deps.browser;
         // A view that can't open says so in its own frame (the client closes it with the
         // reason), never only as a generic error that leaves it at "Opening…".
@@ -3056,7 +3063,12 @@ export function createWsHandler(deps: WsDeps) {
         else if (f.t === "live_ack") b.live.ack(sink, String(f.id ?? ""), Number(f.seq));
         else if (f.t === "live_turn") await b.live.turn(sink, String(f.id ?? ""), !!f.mine);
         else if (f.t === "live_pause") await b.live.pause(sink, String(f.id ?? ""), !!f.paused);
-        else await b.live.close(sink, String(f.id ?? ""), !!f.done);
+        else if (f.t === "live_point") {
+          // #294 Phase 3: 点选 / Point in Ducter's browser — a read, answered to this socket only.
+          const pin = typeof f.pin === "string" ? f.pin.slice(0, 24) : "";
+          const r = await b.live.point(sink, String(f.id ?? ""), Number(f.x), Number(f.y), pin || undefined);
+          send(ws, { t: "live_point", id: String(f.id ?? ""), pin, ...r });
+        } else await b.live.close(sink, String(f.id ?? ""), !!f.done);
         return;
       }
       // D217: 用手机 / Use a phone: install (with the licenses accepted), erase, and its live view.

@@ -117,3 +117,14 @@ test("#295: a task's / lists its agent's skills as references, and a sent skill 
   await c.until((f) => f.t === "sent");
   expect(sent[0]).toContain("Its SKILL.md is at /w/.gemini/config/skills/kill-ai-slop/SKILL.md");
 });
+
+test("#295 phase 3: refsFence is withRefs's block alone; a note keeps only the references still in its words", async () => {
+  const { refsFence, withRefs, liveRefs, cleanRefs } = await import("@ducter/protocol/src/mentions.ts");
+  const held = [{ kind: "skill" as const, id: "kill-ai-slop", label: "kill-ai-slop", about: "Find and remove AI slop", path: "/w/SKILL.md" }];
+  expect(refsFence([])).toBe("");
+  expect(withRefs("words", held)).toBe(`words\n\n${refsFence(held)}`);
+  expect(refsFence(held).startsWith("<ducter-refs>\n")).toBe(true);
+  expect(refsFence(held).endsWith("</ducter-refs>")).toBe(true);
+  const refs = cleanRefs([{ kind: "skill", id: "kill-ai-slop", label: "kill-ai-slop" }, { kind: "task", id: "t1", label: "gone" }]);
+  expect(liveRefs("先用 kill-ai-slop 过一遍", refs).map((r) => r.id)).toEqual(["kill-ai-slop"]);
+});

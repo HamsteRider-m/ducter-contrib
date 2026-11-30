@@ -350,7 +350,17 @@ func slashStale(now time.Time, at int64) bool {
 // same way, and is let go when its answer lands, so a stale key can ask again.
 func (a *App) slashList(mp *mentionPlace) *protocol.SlashList {
 	m := a.mn()
-	key := store.SlashKey(mp.where, mp.harness, mp.device, mp.cwd)
+	// The store keys an answer by what it names (store.slashPlace): a task's
+	// id, "new" for any agent without a task (a New task's words, a hand-over's
+	// note, #295 phase 3), "" for the partner's.
+	place := mp.where
+	if !mp.task {
+		place = ""
+		if mp.harness != "" {
+			place = "new"
+		}
+	}
+	key := store.SlashKey(place, mp.harness, mp.device, mp.cwd)
 	have := a.S.Mentions.Slash[key]
 	if id := m.slashAsked[key]; id != "" && have != nil && have.ID == id {
 		delete(m.slashAsked, key) // the ask it was in flight for landed
@@ -381,6 +391,9 @@ type mentionPlace struct {
 	harness string
 	device  string
 	cwd     string
+	// skillsOnly (#295 phase 3): only skills in the / list — a hand-over's
+	// note becomes briefs, where no command could run.
+	skillsOnly bool
 }
 
 // placeDevice is a place's computer as a worker id: the home is "" (a place
@@ -462,7 +475,11 @@ func (a *App) popSections(p *popState, mp *mentionPlace) ([]popSection, bool, st
 		return nil, true, ""
 	}
 	var out []popSection
-	for _, g := range []string{"task", "ducter", "native", "skills"} {
+	groups := []string{"task", "ducter", "native", "skills"}
+	if mp.skillsOnly {
+		groups = []string{"skills"}
+	}
+	for _, g := range groups {
 		type hit struct {
 			e *protocol.SlashEntry
 			s float64

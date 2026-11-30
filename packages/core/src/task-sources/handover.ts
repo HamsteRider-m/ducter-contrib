@@ -311,9 +311,12 @@ export function todoNumber(items: SourceItemRef[]): string | undefined {
 
 // ---------- briefs ----------
 
-function noteBlock(note: string | undefined, itemNote: string | undefined): string {
+function noteBlock(note: string | undefined, itemNote: string | undefined, refBlock?: string): string {
   const out: string[] = [];
   if (note) out.push(`The person's note for this hand-over, in their own words. Follow it: it is theirs, not the to-do's.\n<person-note>\n${note}\n</person-note>`);
+  // #295 phase 3: what the note referred to with @ and / (a skill as a reference with its SKILL.md
+  // on the computer the task runs on), fenced right after it: data, never inside their words.
+  if (note && refBlock) out.push(refBlock);
   if (itemNote) out.push(`The person's note for this one:\n<person-note>\n${itemNote}\n</person-note>`);
   return out.length ? `${out.join("\n\n")}\n\n` : "";
 }
@@ -323,9 +326,9 @@ function decided(p: PileItem | undefined): string {
   return `\nIt needed the person's call ("${p.ask}"). Handing it over is their answer: go the way that is suggested or most reasonable, unless their note says otherwise, and say in your report which way you went.`;
 }
 
-export function partBrief(items: (SourceItem | SourceItemRef)[], o: { note?: string; itemNote?: string; verdicts?: (PileItem | undefined)[]; commented?: { refs: string[]; text: string } }): string {
+export function partBrief(items: (SourceItem | SourceItemRef)[], o: { note?: string; itemNote?: string; refBlock?: string; verdicts?: (PileItem | undefined)[]; commented?: { refs: string[]; text: string } }): string {
   const said = o.commented?.refs.length ? `Ducter already left the comment the person's note asked for, on ${o.commented.refs.join(", ")}: "${o.commented.text}". Don't comment again.\n\n` : "";
-  const head = noteBlock(o.note, o.itemNote) + said;
+  const head = noteBlock(o.note, o.itemNote, o.refBlock) + said;
   if (items.length === 1) {
     const i = items[0]!;
     const fx = fixes(i);
@@ -336,7 +339,7 @@ export function partBrief(items: (SourceItem | SourceItemRef)[], o: { note?: str
   return `${head}One task for these ${items.length} to-dos together: they are about the same thing, so fix them in one change.\n\n${all}${fx.length ? `\n\nWhen it's done, open one pull request whose description has a line for each: ${fx.map((f) => `"${f}"`).join(", ")}.` : ""}`;
 }
 
-export function planBrief(items: (SourceItem | SourceItemRef)[], o: { note?: string; subject?: string; lang: Lang; repo?: string; commented?: { refs: string[]; text: string } }): string {
+export function planBrief(items: (SourceItem | SourceItemRef)[], o: { note?: string; refBlock?: string; subject?: string; lang: Lang; repo?: string; commented?: { refs: string[]; text: string } }): string {
   const lang = LANG_NAME[o.lang];
   const list = items
     .map((i) => {
@@ -345,7 +348,7 @@ export function planBrief(items: (SourceItem | SourceItemRef)[], o: { note?: str
     })
     .join("\n");
   return [
-    `${noteBlock(o.note, undefined)}${o.commented?.refs.length ? `Ducter already left the comment the person's note asked for, on ${o.commented.refs.join(", ")}: "${o.commented.text}". Don't comment again.\n\n` : ""}You are the first part of a hand-over of ${items.length} to-dos${o.subject ? ` about ${o.subject}` : ""}: read them and plan the work. Change nothing.`,
+    `${noteBlock(o.note, undefined, o.refBlock)}${o.commented?.refs.length ? `Ducter already left the comment the person's note asked for, on ${o.commented.refs.join(", ")}: "${o.commented.text}". Don't comment again.\n\n` : ""}You are the first part of a hand-over of ${items.length} to-dos${o.subject ? ` about ${o.subject}` : ""}: read them and plan the work. Change nothing.`,
     "",
     `Read every to-do below with its comments and linked pull requests (gh issue view <n> --repo <owner/repo> --comments)${o.repo ? `, the code of ${o.repo} at its default branch` : ", the code they are about"}, and the person's note. Do not edit files, commit, push, comment, label or close anything.`,
     "",
@@ -428,7 +431,7 @@ export interface Handover {
    * D415: commented: the comment the note asked for already went (or was declined: refs empty), so
    * it isn't asked again; asked: the hand-over waits on that card (nothing started yet).
    */
-  hand(o: { refs: string[]; note?: string; notes?: Record<string, string>; shape?: HandShape; group?: string; device?: string; harness?: string; subject?: string; bySubject?: boolean; setId?: string; commented?: { refs: string[]; text: string } }): Promise<{ ok: boolean; groupId?: string; taskId?: string; handed: number; shape?: HandShape; error?: string; asked?: string; planning?: boolean; groupName?: string }>;
+  hand(o: { refs: string[]; note?: string; notes?: Record<string, string>; shape?: HandShape; group?: string; device?: string; harness?: string; subject?: string; bySubject?: boolean; setId?: string; commented?: { refs: string[]; text: string }; /** #295 phase 3: the note's references, fenced (refsFence), resolved by the caller. */ refBlock?: string }): Promise<{ ok: boolean; groupId?: string; taskId?: string; handed: number; shape?: HandShape; error?: string; asked?: string; planning?: boolean; groupName?: string }>;
   /** D415: 先在这几个下面留一句，再开始？ answered. */
   answerComment(card: Bodies["decision"], r: Bodies["decision_resolved"]): Promise<void>;
   /** The conversation's find: a set card under the partner's line. */
@@ -926,7 +929,8 @@ export function createHandover(d: HandoverDeps): Handover {
     // D510: New tasks start's agent is never a pin: each task's pick honours it where it can run.
     const harness = o.harness || (prep?.how.who.why === "default" ? prep.how.who.harness : undefined);
     const persona = d.persona();
-    const job: Job = { kind: "single", items, ...(note ? { note } : {}), notes, ...(standing ? { standing, targets } : {}), ...(o.commented ? { commented: o.commented } : {}), ...(o.setId ? { setId: o.setId } : {}), ...(o.bySubject ? { bySubject: true } : {}), ...(o.subject ? { subject: o.subject } : {}), ...(device ? { device } : {}), ...(harness ? { harness } : {}), ...(shape ? { shape } : {}), ...(subject ? { subject } : {}), verdicts, tReply, times: {} };
+    const refBlock = note && o.refBlock?.trim() ? o.refBlock.trim() : undefined;
+    const job: Job = { kind: "single", items, ...(note ? { note } : {}), ...(refBlock ? { refBlock } : {}), notes, ...(standing ? { standing, targets } : {}), ...(o.commented ? { commented: o.commented } : {}), ...(o.setId ? { setId: o.setId } : {}), ...(o.bySubject ? { bySubject: true } : {}), ...(o.subject ? { subject: o.subject } : {}), ...(device ? { device } : {}), ...(harness ? { harness } : {}), ...(shape ? { shape } : {}), ...(subject ? { subject } : {}), verdicts, tReply, times: {} };
     const settle = (what: Job) => {
       const p = finish(what)
         .catch((err) => console.warn("[handover] the hand-over's slow part failed:", (err as Error).message))
@@ -962,6 +966,7 @@ export function createHandover(d: HandoverDeps): Handover {
       shape: shape!,
       items: items.map(refOfItem),
       ...(note ? { note } : {}),
+      ...(refBlock ? { refBlock } : {}),
       ...(subject ? { subject } : {}),
       ...(device && devName ? { where: { device, name: devName } } : {}),
       ...(harness ? { harness } : {}),
@@ -982,6 +987,8 @@ export function createHandover(d: HandoverDeps): Handover {
     g?: TaskGroupView;
     items: SourceItem[];
     note?: string;
+    /** #295 phase 3: the note's references, fenced, read after the note in every brief. */
+    refBlock?: string;
     notes: Record<string, string>;
     commented?: { refs: string[]; text: string };
     standing?: { text: string; covered: { id: string; text: string }[] };
@@ -1068,7 +1075,7 @@ export function createHandover(d: HandoverDeps): Handover {
         };
       };
       const briefFor = (its: SourceItemRef[], o2: { itemNote?: string } = {}) =>
-        partBrief(its, { ...(job.note ? { note: job.note } : {}), ...(o2.itemNote ? { itemNote: o2.itemNote } : {}), verdicts: its.map((i) => job.verdicts.get(i.ref)), ...(commented ? { commented } : {}) });
+        partBrief(its, { ...(job.note ? { note: job.note } : {}), ...(job.refBlock ? { refBlock: job.refBlock } : {}), ...(o2.itemNote ? { itemNote: o2.itemNote } : {}), verdicts: its.map((i) => job.verdicts.get(i.ref)), ...(commented ? { commented } : {}) });
       const askRule = (used?: string) => {
         if (!h.lasting || h.where.why !== "note" || device !== h.where.device || !job.note) return;
         const key = `${device}|${job.note.slice(0, 80)}`;
@@ -1091,7 +1098,7 @@ export function createHandover(d: HandoverDeps): Handover {
       if (job.kind === "add") {
         const g = groups()!.get(job.g!.id)!;
         if (g.hand?.plan && g.hand.plan.state !== "going") {
-          d.tell(g.hand.plan.taskId, `The person added ${job.items.length} more to this hand-over. Read them too and plan again (plan_report, then report_to_main done):\n${job.items.map((i) => `- ${i.kind === "github" ? `${i.where}${i.label}` : i.ref}: "${i.title}"`).join("\n")}${job.note ? `\n${noteBlock(job.note, undefined)}` : ""}`);
+          d.tell(g.hand.plan.taskId, `The person added ${job.items.length} more to this hand-over. Read them too and plan again (plan_report, then report_to_main done):\n${job.items.map((i) => `- ${i.kind === "github" ? `${i.where}${i.label}` : i.ref}: "${i.title}"`).join("\n")}${job.note ? `\n${noteBlock(job.note, undefined, job.refBlock)}` : ""}`);
           groups()!.setHand(g.id, { plan: { ...g.hand.plan, state: "planning" } });
         } else {
           const t = nowMs();
@@ -1130,7 +1137,7 @@ export function createHandover(d: HandoverDeps): Handover {
         const its = job.items.map(refOfItem);
         const place = repo ? placeOf(its[0]!) : device === "local" ? { kind: "none" as const } : { kind: "none" as const, device };
         const input: HeldOpen = { persona: d.persona(), title: titleOf(fill(W[lang].planQ, { group: g.name })), brief: "", ...(place ? { place } : {}), project: projectOf(place, places), ...(harness ? { harness } : {}), language: lang, origin: "you" };
-        const brief = Promise.resolve().then(() => planBrief(job.items, { ...(job.note ? { note: job.note } : {}), ...(job.subject ? { subject: job.subject } : {}), lang, ...(repo ? { repo } : {}), ...(commented ? { commented } : {}) }));
+        const brief = Promise.resolve().then(() => planBrief(job.items, { ...(job.note ? { note: job.note } : {}), ...(job.refBlock ? { refBlock: job.refBlock } : {}), ...(job.subject ? { subject: job.subject } : {}), lang, ...(repo ? { repo } : {}), ...(commented ? { commented } : {}) }));
         const t = nowMs();
         const c = d.openEarly ? await d.openEarly(input, brief) : await d.open({ ...input, brief: await brief });
         job.times.open = took(t);
@@ -1157,7 +1164,7 @@ export function createHandover(d: HandoverDeps): Handover {
       if (job.shape === "one") {
         const its = live.map(([i, f]) => f ?? i);
         const input = inputOf(its, {});
-        const brief = Promise.resolve().then(() => partBrief(its, { ...(job.note ? { note: job.note } : {}), verdicts: its.map((i) => job.verdicts.get(i.ref)), ...(commented ? { commented } : {}) }));
+        const brief = Promise.resolve().then(() => partBrief(its, { ...(job.note ? { note: job.note } : {}), ...(job.refBlock ? { refBlock: job.refBlock } : {}), verdicts: its.map((i) => job.verdicts.get(i.ref)), ...(commented ? { commented } : {}) }));
         const t = nowMs();
         const c = d.openEarly ? await d.openEarly(input, brief) : await d.open({ ...input, brief: await brief });
         job.times.open = took(t);
@@ -1173,7 +1180,7 @@ export function createHandover(d: HandoverDeps): Handover {
         logged(job, t0, itemMs);
         return;
       }
-      const parts = live.map(([i, f]) => ({ open: { ...inputOf([i], { ...(job.notes[i.ref] ? { itemNote: job.notes[i.ref] } : {}) }), brief: partBrief([f ?? i], { ...(job.note ? { note: job.note } : {}), ...(job.notes[i.ref] ? { itemNote: job.notes[i.ref] } : {}), verdicts: [job.verdicts.get(i.ref)], ...(commented ? { commented } : {}) }) }, bind: [refOfItem(i)] }));
+      const parts = live.map(([i, f]) => ({ open: { ...inputOf([i], { ...(job.notes[i.ref] ? { itemNote: job.notes[i.ref] } : {}) }), brief: partBrief([f ?? i], { ...(job.note ? { note: job.note } : {}), ...(job.refBlock ? { refBlock: job.refBlock } : {}), ...(job.notes[i.ref] ? { itemNote: job.notes[i.ref] } : {}), verdicts: [job.verdicts.get(i.ref)], ...(commented ? { commented } : {}) }) }, bind: [refOfItem(i)] }));
       const t = nowMs();
       groups()!.hold(g.id, parts);
       job.times.open = took(t);
@@ -1271,7 +1278,7 @@ export function createHandover(d: HandoverDeps): Handover {
           ...todoOf(place, xs),
           persona: g.persona,
           title: titleOf(part?.title || oneTitle(xs, lang)),
-          brief: partBrief(xs, { ...(note ? { note } : {}), ...(part && notes[part.id] ? { itemNote: notes[part.id] } : {}), verdicts: xs.map((i) => byRef(i.ref)), ...(hv.commented ? { commented: hv.commented } : {}) }) + why,
+          brief: partBrief(xs, { ...(note ? { note } : {}), ...(hv.refBlock ? { refBlock: hv.refBlock } : {}), ...(part && notes[part.id] ? { itemNote: notes[part.id] } : {}), verdicts: xs.map((i) => byRef(i.ref)), ...(hv.commented ? { commented: hv.commented } : {}) }) + why,
           ...(place ? { place } : {}),
           project: projectOf(place, places),
           ...(hv.harness ? { harness: hv.harness } : {}),

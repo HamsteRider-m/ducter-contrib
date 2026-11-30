@@ -273,6 +273,9 @@ export interface GroupHandView {
   /** The to-dos handed over (refs), and their titles for the card. */
   items: SourceItemRef[];
   note?: string;
+  /** #295 phase 3: what the note referred to with @ and /, fenced (the home's, for the plan's later
+   *  parts' briefs; never drawn). */
+  refBlock?: string;
   subject?: string;
   where?: { device: string; name: string };
   harness?: string;

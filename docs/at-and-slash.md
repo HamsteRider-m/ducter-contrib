@@ -8,7 +8,8 @@ order: 2.55
 
 Wherever you write to Ducter or to a task, two keys help. In a New task they work too, and look at
 the computer and the AI agent you picked there: **@** finds the same things, and **/** lists that
-agent's skills on that computer.
+agent's skills on that computer. The note you write when you hand several to-dos over works the
+same way, and every task it starts reads the skills you picked.
 
 ## @: point at something
 

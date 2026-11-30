@@ -74,6 +74,15 @@ let stop = false;
 (async () => {
   while (!stop) {
     try {
+      // DEMO_STILL (#294 Phase 3 shots): the task opens one item's page and stays there, so Point
+      // has a page that holds still.
+      if (process.env.DEMO_STILL) {
+        await call("browser_open", { url: `${ORIGIN}/item/0` });
+        await Bun.sleep(1200);
+        console.log("[demo-browse] STILL");
+        stop = true;
+        break;
+      }
       let out = await call("browser_open", { url: `${ORIGIN}/` });
       await Bun.sleep(1500);
       await call("browser_type", { ref: ref(out, /\[(\d+)\] text field "Search"/), text: "V60 filter paper" });
@@ -89,7 +98,8 @@ let stop = false;
       out = await call("browser_read");
       await call("browser_click", { ref: ref(out, /\[(\d+)\] button "Add to cart"/) });
       await Bun.sleep(3000);
-    } catch {
+    } catch (e) {
+      if (process.env.DEMO_STILL) console.log("[demo-browse] step:", (e as Error).message);
       await Bun.sleep(1000); // the user's turn (or a step that missed): try again in a moment
     }
   }

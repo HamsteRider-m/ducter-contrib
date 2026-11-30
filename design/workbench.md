@@ -253,6 +253,17 @@ above the composer. Code: `packages/protocol/src/background.ts` (the fold, the t
   Point here; the chips flow is built on the web and the phone, and the Mac part is `todo.md`'s with
   its trigger.
 
+- **点选 / Point in the Browser page (D735; #294 Phase 3).** The live view is frames, so the
+  same quiet toggle in the Browser page's bar (beside the turn button) makes a click or tap on the
+  frame a question to the home instead of input, in either turn: the home finds the element under it
+  (`DOM.getNodeForLocation`) and describes it with the overlay's own describe code in an isolated
+  world the page can't touch. The pin is cleaned like any other, its page is the tab's address with
+  keys hidden, and it joins the same chips in the opened task's composer; the fence says it was seen
+  in Ducter's browser. Each pin dropped is outlined with its number for a moment; nothing there says
+  **那里没有能点选的东西 / Nothing to point at there**; Esc or the toggle lets Point go, the chips stay.
+  No hover outline and no note on the frame (the words carry the ask). Web and phone; the Mac's
+  Browser page waits on point chips in the Mac's task composer (`todo.md`).
+
 - **When the device can't reach that port** (a home behind one HTTPS address, an SSH tunnel of
   one port): the client checks first (a ping with a 2.5 s limit; an https page never tries) and
   offers **用 Ducter 的浏览器看 / View in Ducter's browser**: Ducter's browser on the task's
