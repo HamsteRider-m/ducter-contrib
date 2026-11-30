@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.135 - 2026-12-01
+
+<!-- whats-new
+zh: 只在你用的几种语言里认，说一声就换
+en: Ducter picks only among the languages you write in
+-->
+
+**Conversation**
+- Ducter now picks only among the languages you write in, so a short or unaccented line stays in your language instead of turning into a neighbour (Portuguese no longer becomes Spanish). They are guessed from what you write, or set in Settings › Replies in › Languages I write in.
+- Saying "keep this conversation in Portuguese" (or any language) now sets the reply language, and a task's summary in any of your languages is never held back or rewritten. Thanks to felladrin for the report.
+
 ## 0.1.134 - 2026-12-01
 
 <!-- whats-new
