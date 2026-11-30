@@ -667,7 +667,8 @@ export class Store {
         // D653: one living card per subject under the message that started the work. It is
         // revised in place, never a row of its own; a key that moved (a task joined its PR) and a
         // helper's card of the same task replace the one before.
-        const c = (ev.body as Bodies["subject_card"]).card;
+        const b = ev.body as Bodies["subject_card"];
+        const c = b.card;
         this.bySeq.set(ev.seq, null);
         const put = (list: SubjectCard[]) => {
           const i = list.findIndex((x) => x.key === c.key || (!!c.taskId && x.taskId === c.taskId));
@@ -675,7 +676,14 @@ export class Store {
           else list.push(c);
           return list;
         };
+        const remove = (list: SubjectCard[]) => list.filter((x) => x.key !== c.key && (!c.taskId || x.taskId !== c.taskId));
         const at = this.bySeq.get(c.msgSeq);
+        if (b.removed) {
+          if (at?.cards) (at.cards = remove(at.cards)), at.revision++;
+          const w = this.cardsWaiting.get(c.msgSeq);
+          if (w) this.cardsWaiting.set(c.msgSeq, remove(w));
+          return;
+        }
         if (at && (at.user || at.ai || at.job)) {
           at.cards = put([...(at.cards ?? [])]);
           at.revision++;

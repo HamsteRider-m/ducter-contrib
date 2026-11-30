@@ -72,7 +72,7 @@ test("the task starts from the call's head, before its brief; the ack ends the w
   expect(ack.seq).toBeLessThanOrEqual(early[0]!.at + 1);
 });
 
-test("the title opens it when the user named the place; a head that names another place replaces it", async () => {
+test("#304: the title opens nothing; the head opens the call once with its kind and place", async () => {
   let atTitle = 0;
   const { fc, fr, partner, user, early } = setup(async (_i, s) => {
     s.say("我去看看。");
@@ -80,18 +80,20 @@ test("the title opens it when the user named the place; a head that names anothe
     s.emit({ role: "tool", tool: { name: T, input: { title: "t" } }, raw: { kind: "tool_call_title", callId: "c1" } });
     await Bun.sleep(5);
     atTitle = early.length;
-    s.emit({ role: "tool", tool: { name: T, input: { title: "t", place: { kind: "folder", path: "/tmp/notes" } } }, raw: { kind: "tool_call_head", callId: "c1" } });
+    s.emit({ role: "tool", tool: { name: T, input: { title: "t", place: { kind: "folder", path: "/tmp/notes" }, kind: "writing" } }, raw: { kind: "tool_call_head", callId: "c1" } });
     await Bun.sleep(5);
-    await fc.callTool("task_open", { title: "t", place: { kind: "folder", path: "/tmp/notes" }, brief: "b" });
+    await fc.callTool("task_open", { title: "t", place: { kind: "folder", path: "/tmp/notes" }, kind: "writing", brief: "b" });
     s.end();
   });
   user("看看 ~/dev/foo 和别的");
   await partner.idle();
   await Bun.sleep(5);
-  expect(atTitle).toBe(1);
-  expect(early.map((e) => e.input.place?.kind)).toEqual(["repo", "folder"]);
-  expect(early[0]!.rejected).toBeDefined();
-  expect(early[1]!.brief).toContain("b");
+  expect(atTitle).toBe(0); // the title cannot know kind or place: it starts nothing
+  expect(early).toHaveLength(1);
+  expect(early[0]!.input.place).toEqual({ kind: "folder", device: "local", path: "/tmp/notes" });
+  expect(early[0]!.input.workKind).toBe("writing");
+  expect(early[0]!.rejected).toBeUndefined();
+  expect(early[0]!.brief).toContain("b");
   expect(fr.opened).toHaveLength(0);
   expect(fc.events.filter((e) => e.kind === "ack")).toHaveLength(1);
 });
@@ -164,6 +166,10 @@ test("a call whose needs the head didn't have drops the early task and opens it 
   expect(fr.opened).toHaveLength(1);
   expect(fr.opened[0]!.needs).toEqual({ phone: "mine" });
   expect(fc.events.filter((e) => e.kind === "ack")).toHaveLength(1);
+  // The replaced early open never binds a job line: one running line, for the task that stayed.
+  const running = fc.events.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "running");
+  expect(running).toHaveLength(1);
+  expect((running[0]!.body as { taskId: string }).taskId).toBe("t1");
 });
 
 test("a call with the head's own needs keeps the early task", async () => {
@@ -183,4 +189,33 @@ test("a call with the head's own needs keeps the early task", async () => {
   expect(early[0]!.rejected).toBeUndefined();
   expect(early[0]!.brief).toContain("b");
   expect(fr.opened).toHaveLength(0);
+});
+
+// #304: a follow-up message whose first task_open D373 will ask back opens nothing early,
+// so the refusal never leaves a dropped card or a cancelled line under the message.
+test("a follow-up that is asked back opens nothing early; the second call opens one task with one line", async () => {
+  let first: any;
+  const { fc, fr, partner, user, early } = setup(async (_i, s) => {
+    s.say("我接着看一下。");
+    s.emit({ role: "tool", tool: { name: T }, raw: { kind: "tool_call_started", callId: "c1" } });
+    s.emit({ role: "tool", tool: { name: T, input: { title: "foo: 不稳定的测试" } }, raw: { kind: "tool_call_title", callId: "c1" } });
+    s.emit({ role: "tool", tool: { name: T, input: { title: "foo: 不稳定的测试", place: { kind: "repo", repoPath: "~/dev/foo" }, kind: "code" } }, raw: { kind: "tool_call_head", callId: "c1" } });
+    await Bun.sleep(5);
+    first = await fc.callTool("task_open", { title: "foo: 不稳定的测试", place: { kind: "repo", repoPath: "~/dev/foo" }, kind: "code", brief: "修一下" });
+    await fc.callTool("task_open", { title: "foo: 不稳定的测试", place: { kind: "repo", repoPath: "~/dev/foo" }, kind: "code", brief: "修一下" });
+    s.end();
+  });
+  const now = new Date().toISOString();
+  fc.cards.set("t_prev", { taskId: "t_prev", persona: "p1", title: "上一件事", project: "", place: { kind: "none" }, harness: "claude-code", attention: "done", residency: "parked", openedAt: now, updatedAt: now });
+  fc.core.log.append({ stream: "channel", origin: "partner", kind: "ack", body: { jobId: "job_prev", text: "上一件事做好了。", replyTo: 1 } });
+  fc.core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId: "job_prev", text: "上一件事", state: "done", taskId: "t_prev" } });
+  user("修一下 ~/dev/foo 里那个不稳定的测试");
+  await partner.idle();
+  await Bun.sleep(5);
+  expect(first).toMatchObject({ ok: false });
+  expect(early).toHaveLength(0); // D373 will ask it back: nothing starts first
+  expect(fr.opened).toHaveLength(1);
+  const running = fc.events.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "running");
+  expect(running).toHaveLength(1);
+  expect((running[0]!.body as { taskId: string }).taskId).toBe("t1");
 });

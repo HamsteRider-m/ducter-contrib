@@ -48,6 +48,8 @@ export interface SubjectCard {
 /** The body of a `subject_card` Log event. */
 export interface SubjectCardBody {
   card: SubjectCard;
+  /** #304: this card is withdrawn (an early open that never started): clients remove it. */
+  removed?: true;
 }
 
 /** A report state as a card's state (a blocked task waits for the person too). */

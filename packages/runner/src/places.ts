@@ -71,6 +71,8 @@ export async function git(cwd: string, args: string[]): Promise<{ ok: boolean; o
 export interface ResolvedPlace {
   place: Place; // with resolved fields filled in (worktree, branch, baseBranch, absolute paths)
   cwd: string;
+  /** #309: this computer's Ducter data folder (scratch and evidence live under it). */
+  dataDir?: string;
   /** D157: a task moved here from another computer: its branch comes from origin. */
   fetch?: boolean;
   /** D204: the Ducter folder the new worktree goes in (made and marked when it is provisioned). */
@@ -155,11 +157,11 @@ export async function planPlace(place: Place | undefined, taskId: string, title:
   const p = place ?? { kind: "none" };
   switch (p.kind) {
     case "none":
-      return { place: p, cwd: join(dataDir, "scratch", taskId) };
+      return { place: p, cwd: join(dataDir, "scratch", taskId), dataDir };
     case "folder": {
       const path = resolve(expandHome(p.path));
       if (isDucterData(path, dataDir)) throw new DucterDataError(path);
-      return { place: { ...p, path }, cwd: path };
+      return { place: { ...p, path }, cwd: path, dataDir };
     }
     case "repo": {
       // D395: cloned here first: the folder the clone makes (or this computer's copy already there).
@@ -171,7 +173,7 @@ export async function planPlace(place: Place | undefined, taskId: string, title:
       if (p.worktree) {
         const wt = resolve(expandHome(p.worktree));
         if (isDucterData(wt, dataDir)) throw new DucterDataError(wt);
-        return { place: { ...p, repoPath, worktree: wt, ...hasRemote }, cwd: wt };
+        return { place: { ...p, repoPath, worktree: wt, ...hasRemote }, cwd: wt, dataDir };
       }
       let baseBranch = p.baseBranch;
       if (!baseBranch && existsSync(repoPath)) {
@@ -186,11 +188,11 @@ export async function planPlace(place: Place | undefined, taskId: string, title:
       void title;
       const folder = ducterFolder({ dataDir }).path;
       const worktree = worktreeFor(dataDir, repoPath, branch, folder);
-      return { place: { ...p, repoPath, worktree, branch, baseBranch, ...hasRemote }, cwd: worktree, folder, ...(p.clone && !existsSync(repoPath) ? { clone: { address: p.clone, dataDir } } : {}) };
+      return { place: { ...p, repoPath, worktree, branch, baseBranch, ...hasRemote }, cwd: worktree, dataDir, folder, ...(p.clone && !existsSync(repoPath) ? { clone: { address: p.clone, dataDir } } : {}) };
     }
     case "browser":
       // The browser itself is a sidecar (browser.ts); the task also gets a scratch dir.
-      return { place: { ...p, device: p.device || "local", profile: p.profile || "default" }, cwd: join(dataDir, "scratch", taskId) };
+      return { place: { ...p, device: p.device || "local", profile: p.profile || "default" }, cwd: join(dataDir, "scratch", taskId), dataDir };
   }
 }
 

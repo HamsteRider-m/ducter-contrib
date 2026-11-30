@@ -304,6 +304,40 @@ test("late helper reports and task_state working keep a finished PR card at done
   expect(subjects.cardOf("fix")).toMatchObject({ state: "done", line: "PR #578 合并了", taskId: "fix" });
 });
 
+test("an old never-started card is withdrawn for clients, and a restart keeps it gone", () => {
+  const { log, tasks } = setup();
+  log.append({ stream: "task:early", origin: "partner", kind: "task_open", body: { taskId: "early", title: "Fix the test", place: { kind: "none" }, harness: "claude-code", brief: "" } });
+  // An install from before the fix already had this card in its Log.
+  log.append({ stream: "channel", origin: "system", kind: "subject_card", body: { card: { key: "task:early", msgSeq: 1, title: "Fix the test", state: "working", line: "", taskId: "early", at: AT } } });
+  const old = createSubjects({ log, tasks });
+  expect(old.cards().some((c) => c.taskId === "early")).toBe(true);
+  const st = log.append({ stream: "task:early", origin: "system", kind: "task_state", body: { taskId: "early", attention: "dropped", residency: "archived", reason: "not started" } });
+  old.onEvent(st);
+  expect(old.cards().some((c) => c.taskId === "early")).toBe(false);
+  const remove = log.read({ stream: "channel", kinds: ["subject_card"] }).at(-1)!.body as { card: { taskId: string }; removed?: true };
+  expect(remove).toMatchObject({ card: { taskId: "early" }, removed: true });
+  const removals = () => log.read({ stream: "channel", kinds: ["subject_card"] }).filter((e) => (e.body as { removed?: true }).removed).length;
+  const n = removals();
+  const again = createSubjects({ log, tasks });
+  expect(again.cards().some((c) => c.taskId === "early")).toBe(false);
+  expect(removals()).toBe(n); // a later start never appends the same withdrawal twice
+});
+
+test("an early open replaced before its brief leaves no card, now or after a restart", () => {
+  const { log, tasks, subjects } = setup();
+  // D120: the streamed head logs a task_open with no brief; the call then replaced it.
+  log.append({ stream: "task:early", origin: "partner", kind: "task_open", body: { taskId: "early", title: "Fix the test", place: { kind: "none" }, harness: "claude-code", brief: "" } });
+  expect(subjects.cardOf("early")).toBeUndefined();
+  expect(subjects.cards().some((c) => c.taskId === "early")).toBe(false);
+  log.append({ stream: "task:early", origin: "system", kind: "task_state", body: { taskId: "early", attention: "dropped", residency: "archived", reason: "not started" } });
+  expect(subjects.cardOf("early")).toBeUndefined();
+  expect(subjects.cards().some((c) => c.taskId === "early")).toBe(false);
+  // A restart rebuilding from the Log leaves nothing behind either.
+  const again = createSubjects({ log, tasks });
+  expect(again.cardOf("early")).toBeUndefined();
+  expect(again.cards().some((c) => c.taskId === "early")).toBe(false);
+});
+
 test("restarting mid-continuation preserves working state so the next done wakes", () => {
   const { log, tasks, subjects, handoffs } = setup();
   openTask(log, "res", "Restart mid continuation");

@@ -721,6 +721,9 @@ export interface Bodies {
     /** D206: what the task chose to show the user (screenshots, generated images, files it
      *  made), copied into the home's media store by Ducter. */
     media?: MediaRef[];
+    /** #309: set by Ducter (never the task): `show` files that could not be attached, with why.
+     *  The report still went out because at least one file did; the partner must say what did not. */
+    notShown?: string[];
     /** D426: its word on each of its lines (what the person asked for), in the order it was given them. */
     asks?: import("./asks.ts").AskReport[];
     /** D437: set by Ducter (never the task): another AI read this result once before it went out. */

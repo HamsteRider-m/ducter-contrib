@@ -39,6 +39,21 @@ test("the card hangs from the message and is revised in place, one per subject",
   expect(s.channel.filter((e) => !e.user && !e.ai && !e.job).length).toBe(0);
 });
 
+test("#304: a withdrawn card leaves the message at once", () => {
+  const s = new Store();
+  s.applyEvent(ev(1, "user_msg", { text: "先修一下下载页。" }) as never);
+  const card = { key: "task:early", msgSeq: 1, title: "修下载页", state: "failed", line: "not started", taskId: "early", at: "2026-11-27T06:31:00.000Z" };
+  s.applyEvent(ev(2, "subject_card", { card }) as never);
+  expect(s.channel.find((e) => e.firstSeq === 1)!.cards).toHaveLength(1);
+  s.applyEvent(ev(3, "subject_card", { card, removed: true }) as never);
+  expect(s.channel.find((e) => e.firstSeq === 1)!.cards).toHaveLength(0);
+  // A card still waiting for its message goes too.
+  const waiting = new Store();
+  waiting.applyEvent(ev(4, "subject_card", { card: { ...card, msgSeq: 9 } }) as never);
+  waiting.applyEvent(ev(5, "subject_card", { card: { ...card, msgSeq: 9 }, removed: true }) as never);
+  expect(waiting.cardsWaiting.get(9) ?? []).toHaveLength(0);
+});
+
 test("a card that came before its message is kept until the message is loaded", () => {
   const s = new Store();
   s.applyEvent(ev(5, "subject_card", { card: { key: "task:a", msgSeq: 9, title: "Fix it", state: "working", line: "", taskId: "a", at: "2026-11-27T06:30:00.000Z" } }) as never);
