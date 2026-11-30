@@ -496,9 +496,11 @@ way; the sheet says both. The line is PowerShell, run as a string so no executio
 needed: `& ([scriptblock]::Create((irm https://ducter.ai/install.ps1))) worker <address> --code
 <code>`. It installs under `%LOCALAPPDATA%\Programs\Ducter`, checks SHA-256, adds that folder to
 the user's PATH once, and joins. The worker starts at logon from a per-user Scheduled Task
-(LeastPrivilege, InteractiveToken, `conhost --headless`, restarted on failure); if Windows refuses
+(LeastPrivilege, InteractiveToken, Priority 4, `conhost --headless`); if Windows refuses
 to register it, Ducter detects that and writes the per-user Run key instead, starts it at once
-(hidden) and records its pid; its `--keep` parent restarts the worker. `ducter service status --worker` and `uninstall --worker` read and remove
+(hidden). Both run the worker under its `--keep` parent, which restarts it after a non-zero exit
+and records its pid (Task Scheduler's RestartOnFailure covers only a launch that fails, never the
+program's exit code; research/256). `ducter service status --worker` and `uninstall --worker` read and remove
 both. Because Ducter cannot install agents on Windows yet (no win32 Node asset), the sheet shows
 each agent's own install line rather than 装上; the agent is found within seconds once installed.
 A compiled Windows worker updates itself from 0.1.109 on: the card's 更新, Update all and the night

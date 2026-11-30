@@ -3,7 +3,8 @@ name: CI
 # Every PR and every push to main. Four jobs in parallel, a few minutes each:
 #   ts  bun test (0 failures), both tsc configs, the committed web bundle is fresh, Markdown links
 #       resolve, no work evidence in git
-#   go  apps/desktop: gofmt, go vet (darwin + linux), go test, and a darwin build; go-views runs
+#   go  apps/desktop: gofmt, go vet (darwin + windows + linux), go test, and a darwin build (windows
+#       compiles); go-views runs
 #       the second half of the view tests beside it (D488)
 #   android  apps/android: its unit tests and a debug APK (D178)
 # The Go job runs on macOS, the app's only platform: its view tests measure text with the real
@@ -106,16 +107,20 @@ jobs:
             exit 1
           fi
 
-      - name: go vet (darwin arm64 + amd64, and linux)
+      - name: go vet (darwin arm64 + amd64, windows amd64, and linux)
         run: |
           GOOS=darwin GOARCH=arm64 go vet ./...
           GOOS=darwin GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
           go vet ./...
 
-      - name: go build (darwin/arm64 and darwin/amd64, the app's two targets)
+      # windows/amd64 is not a shipped target: it only keeps the macOS-only syscalls behind build
+      # tags so a Windows client stays one step away (#270, research/256).
+      - name: go build (darwin/arm64 and darwin/amd64, the app's two targets; windows/amd64 compiles)
         run: |
           GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o /dev/null .
           GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /dev/null .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /dev/null .
 
       # The view tests are most of this job (about 4 of its 5 minutes, one package run serially), so
       # they are split in two (D488): Test[A-K] here with every other package, the rest in go-views

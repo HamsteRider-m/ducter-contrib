@@ -34,7 +34,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -724,7 +723,7 @@ func (u *Updater) Begin(relaunch bool) (bool, error) {
 	}
 	cmd := exec.Command("/bin/sh", "-c", swapScript, "ducter-update",
 		fmt.Sprint(u.cfg.Pid), u.cfg.App, p.from, p.prev, u.cfg.AgentLabel, u.cfg.AgentPlist, rl, u.resultPath(), p.note, u.cfg.WorkerLabel, u.cfg.WorkerPlist)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = detached()
 	if err := cmd.Start(); err != nil {
 		return false, err
 	}
@@ -803,10 +802,6 @@ if [ -n "$ok" ] && [ -x "$ls" ]; then "$ls" -f "$target" >/dev/null 2>&1; fi
 if [ "$relaunch" = 1 ]; then exec /usr/bin/open "$target"; fi
 `
 
-// writable reports whether the person may rename the bundle away: moving a
-// folder to another parent needs write access to the folder itself.
-func writable(app string) bool { return syscall.Access(app, 2 /* W_OK */) == nil }
-
 // AuthorizeOwner gives the bundle to the person running the app, asking
 // macOS for an administrator's password (the standard prompt, with
 // prompt as its line when given).
@@ -843,14 +838,6 @@ func (u *Updater) previousPath() string {
 func (u *Updater) previousOK() bool {
 	_, err := ReadInfo(u.previousPath())
 	return err == nil
-}
-
-func sameVolume(a, b string) bool {
-	var sa, sb syscall.Stat_t
-	if syscall.Stat(a, &sa) != nil || syscall.Stat(b, &sb) != nil {
-		return false
-	}
-	return sa.Dev == sb.Dev
 }
 
 func (u *Updater) resultPath() string { return filepath.Join(u.cfg.Dir, "last-result.txt") }

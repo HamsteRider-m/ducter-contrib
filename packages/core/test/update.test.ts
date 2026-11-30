@@ -530,6 +530,34 @@ describe("Windows: the zip, the rename-aside swap, the task and Run-key restarts
     expect(readResult(dataDir)).toMatchObject({ ok: true, to: "0.0.4" });
   });
 
+  test("finish (task with its --keep parent): the parent's tree is stopped, then /End and /Run start the new binary once (#270)", async () => {
+    // Task Scheduler never restarts a task whose program exited non-zero (it only looks at whether
+    // the action launched), so the task's worker runs under the same --keep parent as the Run key.
+    // That parent would restart the old path itself and keep the task instance "Running" (so
+    // IgnoreNew swallows /Run): the helper stops its tree first, then ends and runs the task.
+    const dataDir = tmp();
+    writeFileSync(join(dataDir, "worker.pid"), "4242\n");
+    const calls: string[][] = [];
+    let clock = 0;
+    const sys: UpdateSys = {
+      ...realSys,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[0] === "schtasks" && argv[1] === "/Query") return { code: 0, out: "Status: Running" }; // the parent keeps it running
+        if (argv[1] === "/Run") writeAlive(dataDir, "0.0.4", new Date(clock).toISOString());
+        return { code: 0, out: "" };
+      },
+      fetch: async () => json({ ok: true }),
+    };
+    const plan: FinishPlan = { dataDir, target: "/d/ducter", from: "0.0.3", to: "0.0.4", role: "worker", port: 0, unit: "ducter.service", restart: "windows-task", task: "Ducter\\Worker", startedAt: "" };
+    expect(await finish(sys, plan, 5000)).toMatchObject({ ok: true });
+    expect(calls[0]).toEqual(["taskkill", "/T", "/F", "/PID", "4242"]);
+    expect(calls.slice(1).map((c) => c[1])).toEqual(["/End", "/Run"]);
+    expect(clock).toBeLessThan(30_000); // no 30 s wait for an instance the parent keeps alive
+  });
+
   test("finish (task, from a command line): /End stops the running worker before /Run", async () => {
     const dataDir = tmp();
     const calls: string[][] = [];
@@ -630,6 +658,10 @@ describe("Windows: the zip, the rename-aside swap, the task and Run-key restarts
     const finds = async (answer: (argv: string[]) => { code: number; out: string }) =>
       windowsSupervisor({ ...realSys, run: async (argv) => (ran.push(argv), answer(argv)) }, tmp());
     expect(await finds((argv) => (argv[1] === "/Query" ? { code: 0, out: "Status: Ready" } : { code: 1, out: "" }))).toEqual({ kind: "task" });
+    // The task's --keep parent records its pid; the helper needs it to stop the tree (#270).
+    const kept = tmp();
+    writeFileSync(join(kept, "worker.pid"), "4242\n");
+    expect(await windowsSupervisor({ ...realSys, run: async (argv) => (argv[1] === "/Query" ? { code: 0, out: "Status: Running" } : { code: 1, out: "" }) }, kept)).toEqual({ kind: "task", pid: "4242" });
     expect(
       await finds((argv) => (argv[0] === "reg" ? { code: 0, out: "HKEY_CURRENT_USER\\…\\Run\n    DucterWorker    REG_SZ    \"C:\\Windows\\System32\\conhost.exe\" --headless \"C:\\d\\ducter.exe\" worker --keep" } : { code: 1, out: "" })),
     ).toMatchObject({ kind: "run", command: '"C:\\Windows\\System32\\conhost.exe" --headless "C:\\d\\ducter.exe" worker --keep' });

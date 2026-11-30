@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -49,7 +48,7 @@ func StartJob(id, cmd string, env []string, dir string) (*Job, error) {
 	c := exec.Command("/bin/bash", "-c", cmd)
 	c.Env = env
 	c.Dir = dir
-	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	c.SysProcAttr = ownGroup()
 	in, err := c.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -205,12 +204,12 @@ func (j *Job) Cancel() {
 		j.Finish(ErrCanceled)
 		return
 	}
-	_ = syscall.Kill(-p.Pid, syscall.SIGTERM)
+	stopGroup(p.Pid, false)
 	go func() {
 		select {
 		case <-j.done:
 		case <-time.After(3 * time.Second):
-			_ = syscall.Kill(-p.Pid, syscall.SIGKILL)
+			stopGroup(p.Pid, true)
 		}
 	}()
 }

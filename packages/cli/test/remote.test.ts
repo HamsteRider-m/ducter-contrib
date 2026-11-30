@@ -361,6 +361,13 @@ describe("Windows worker service (D684, #270)", () => {
     expect(xml).toContain('--log "C:\\Users\\u\\.ducter\\worker.log"');
     expect(xml).toContain('worker --data-dir "C:\\Users\\u\\.ducter" --supervisor task');
     expect(xml).toContain("--log");
+    // #270: Task Scheduler restarts a task only when its action fails to launch, never on the
+    // program's non-zero exit, so the worker runs under the same --keep parent as the Run key.
+    expect(xml).toMatch(/<Arguments>[^<]* --keep<\/Arguments>/);
+    // #270: the default Priority 7 is BELOW_NORMAL with low I/O and memory priority, inherited by
+    // every agent and build the worker starts; 4 is NORMAL, the same as the Run key and a Mac.
+    expect(xml).toContain("<Priority>4</Priority>");
+    expect(xml).not.toContain("<Priority>7</Priority>");
   });
 
   test("install registers the task, runs it, and verifies the worker came up (never claims Ready)", async () => {

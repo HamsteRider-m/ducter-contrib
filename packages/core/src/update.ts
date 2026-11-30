@@ -496,7 +496,7 @@ export interface FinishPlan {
   task?: string;
   /** windows-run: the Run-key command, started again when the update has to be forced. */
   command?: string;
-  /** windows-run: the --keep supervisor's pid, so a failed new binary can be stopped before the old one is put back. */
+  /** windows-*: the --keep supervisor's pid, so its tree can be stopped before the other binary is started. */
   pid?: string;
   /** windows-*: the caller isn't the worker (a command line), so the running one has to be stopped first. */
   stop?: boolean;
@@ -611,7 +611,14 @@ export async function finish(sys: UpdateSys, p: FinishPlan, healthMs = HEALTH_WA
       }
       case "windows-task": {
         const task = p.task ?? WIN_TASK_NAME;
-        if (p.stop || force) await sys.run(["schtasks", "/End", "/TN", task], { timeoutMs: 60_000 });
+        // #270: a task registered with the --keep parent (research/256) keeps its instance
+        // Running and would restart the old path itself, and MultipleInstancesPolicy IgnoreNew
+        // would swallow /Run. Stop the parent's tree, end the instance, then run the task once.
+        const kept = p.pid ?? readWorkerPid(p.dataDir);
+        if (/^\d+$/.test(kept)) {
+          await sys.run(["taskkill", "/T", "/F", "/PID", kept], { timeoutMs: 30_000 });
+          await sys.run(["schtasks", "/End", "/TN", task], { timeoutMs: 60_000 });
+        } else if (p.stop || force) await sys.run(["schtasks", "/End", "/TN", task], { timeoutMs: 60_000 });
         else {
           // The worker leaves the task's instance itself (EXIT_UPDATE). Give it a moment; a task
           // still running after 30 s is ended, so a wedged old process never blocks the new one.
@@ -683,7 +690,7 @@ export function readWorkerPid(dataDir: string): string {
 }
 
 /** What keeps a Windows worker up: the Scheduled Task, the Run key, or nothing (a foreground worker). */
-export type WindowsSupervisor = { kind: "task" } | { kind: "run"; command: string; pid?: string };
+export type WindowsSupervisor = { kind: "task"; pid?: string } | { kind: "run"; command: string; pid?: string };
 
 /**
  * D690 (#280): which supervisor starts a Windows worker again. The task answers `/Query`; else
@@ -693,7 +700,7 @@ export type WindowsSupervisor = { kind: "task" } | { kind: "run"; command: strin
 export async function windowsSupervisor(sys: UpdateSys, dataDir: string): Promise<WindowsSupervisor | undefined> {
   try {
     const q = await sys.run(["schtasks", "/Query", "/TN", WIN_TASK_NAME, "/FO", "LIST", "/V"], { timeoutMs: 15_000 });
-    if (q.code === 0) return { kind: "task" };
+    if (q.code === 0) return { kind: "task", ...(readWorkerPid(dataDir) ? { pid: readWorkerPid(dataDir) } : {}) };
   } catch {}
   try {
     const r = await sys.run(["reg", "query", WIN_RUN_KEY, "/v", WIN_RUN_VALUE], { timeoutMs: 15_000 });
@@ -772,7 +779,8 @@ export async function runUpdate(sys: UpdateSys, i: RunInput): Promise<RunOutcome
       port: i.port,
       unit: UNIT,
       restart: sup.kind === "task" ? "windows-task" : "windows-run",
-      ...(sup.kind === "task" ? { task: WIN_TASK_NAME } : { command: sup.command, ...(sup.pid ? { pid: sup.pid } : {}) }),
+      ...(sup.kind === "task" ? { task: WIN_TASK_NAME } : { command: sup.command }),
+      ...(sup.pid ? { pid: sup.pid } : {}),
       ...(i.stopWorker ? { stop: true } : {}),
       startedAt: new Date(sys.now()).toISOString(),
     };

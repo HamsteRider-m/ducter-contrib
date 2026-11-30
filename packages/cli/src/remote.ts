@@ -533,8 +533,15 @@ async function taskWorkerUp(host: Host, dataDir: string, ms: number): Promise<bo
 
 /**
  * Task Scheduler 1.2 XML: at logon for this user, interactive token, least privilege, no console
- * window (conhost --headless), restart on failure, no execution time limit. Written as UTF-16LE
- * with a BOM because `schtasks /XML` expects that.
+ * window (conhost --headless), no execution time limit. Written as UTF-16LE with a BOM because
+ * `schtasks /XML` expects that.
+ *
+ * #270 (research/256): RestartOnFailure covers only an action that fails to launch; Task
+ * Scheduler never reads the program's exit code, so a worker that crashed would stay down until
+ * the next sign-in. The worker runs under the same --keep parent as the Run key (it restarts a
+ * non-zero exit after 10 s and records its pid for status, uninstall and the updater).
+ * Priority 4, not the default 7: 7 is BELOW_NORMAL with low I/O and memory priority, and every
+ * agent and build the worker starts would inherit it.
  */
 export function taskXml(o: { exe: string; dataDir: string; user: string; entry?: string; systemRoot?: string }): string {
   const systemRoot = o.systemRoot ?? "C:\\Windows";
@@ -577,7 +584,7 @@ export function taskXml(o: { exe: string; dataDir: string; user: string; entry?:
     "    <RunOnlyIfIdle>false</RunOnlyIfIdle>",
     "    <WakeToRun>false</WakeToRun>",
     "    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>",
-    "    <Priority>7</Priority>",
+    "    <Priority>4</Priority>",
     "    <RestartOnFailure>",
     "      <Interval>PT1M</Interval>",
     "      <Count>999</Count>",
@@ -586,7 +593,7 @@ export function taskXml(o: { exe: string; dataDir: string; user: string; entry?:
     '  <Actions Context="Author">',
     "    <Exec>",
     `      <Command>${esc(conhost)}</Command>`,
-    `      <Arguments>${esc(windowsWorkerArgs({ exe: o.exe, dataDir: o.dataDir, ...(o.entry ? { entry: o.entry } : {}), log }))}</Arguments>`,
+    `      <Arguments>${esc(windowsWorkerArgs({ exe: o.exe, dataDir: o.dataDir, ...(o.entry ? { entry: o.entry } : {}), log, keep: true }))}</Arguments>`,
     "    </Exec>",
     "  </Actions>",
     "</Task>",

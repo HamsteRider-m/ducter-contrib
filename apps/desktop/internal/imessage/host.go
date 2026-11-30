@@ -7,7 +7,6 @@ import (
 	"os/user"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -36,11 +35,7 @@ func (MacHost) Front() bool {
 	if err != nil {
 		return true // can't tell: don't warn
 	}
-	st, ok := fi.Sys().(*syscall.Stat_t)
-	if !ok {
-		return true
-	}
-	return int(st.Uid) == os.Getuid()
+	return ownedByMe(fi)
 }
 
 // User implements Host.
