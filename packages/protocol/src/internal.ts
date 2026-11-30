@@ -949,7 +949,9 @@ export interface Runner {
   openTaskEarly?(input: { persona: string; title: string; place?: Place; project?: string; harness?: string; model?: string; language?: LangTag; needs?: TaskNeeds; workKind?: WorkKind }, brief: Promise<string>, media?: Promise<MediaRef[]>): Promise<TaskCard>;
   // Logs the text as task_event {role:"user", from, clientId} before delivering it.
   // media (D206): pictures that go with the text (an agent that can't see them gets a line saying so).
-  send(taskId: string, text: string, mode?: "steer" | "queue", from?: "user" | "partner" | "ducter", clientId?: string, media?: MediaRef[]): Promise<{ delivered: Delivery }>;
+  // conversation: the partner's own words in the conversation (task_send), the only partner-origin
+  // input that may answer the person's open decision; wakes and watcher news leave it unset.
+  send(taskId: string, text: string, mode?: "steer" | "queue", from?: "user" | "partner" | "ducter", clientId?: string, media?: MediaRef[], opts?: { conversation?: boolean }): Promise<{ delivered: Delivery }>;
   // D325: the person's held words (TaskCard.held): change one, take it back, or say it now.
   // Throws when that id is no longer held (it already went).
   held?(taskId: string, id: string, op: "edit" | "drop" | "now", text?: string): Promise<{ delivered?: Delivery }>;

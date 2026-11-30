@@ -687,6 +687,10 @@ export interface Bodies {
     taskId: string;
     role: "assistant" | "user" | "tool" | "system";
     from?: "user" | "partner" | "runner" | "ducter"; // D271: "ducter" = Ducter's own note to the task (a phone lent, a Stop), not anyone's words
+    /** The partner said these words to the task in the conversation (task_send), not as an
+     *  automated wake or watcher news. Only this kind of partner message may answer the person's
+     *  open decision (`answeredByMessage`); every other partner-origin input is a fact for the task. */
+    conversation?: true;
     text?: string;
     clientId?: string; // a user's task_send carries the client's id (resends are deduped by it)
     media?: MediaRef[]; // D206: pictures sent into the task with the text

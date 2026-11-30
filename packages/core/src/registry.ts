@@ -164,6 +164,8 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           residency: prev?.residency ?? (b.imported ? "archived" : "provisioning"),
           reason: prev?.reason,
           lastReport: prev?.lastReport,
+          ...(prev?.reportAnswered ? { reportAnswered: true as const } : {}),
+          ...(prev?.acting ? { acting: true as const } : {}),
           pendingDecisionId: prev?.pendingDecisionId,
           pendingDecision: prev?.pendingDecision,
           // D651 (research/246): an imported thread keeps the day it had in its own app.
@@ -367,6 +369,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         const b = e.body as Bodies["task_gist"];
         const c = cards.get(b.taskId);
         if (!c || b.reportSeq < (reportSeqOf.get(b.taskId) ?? 0)) break;
+        if (c.reportAnswered && c.lastReport?.state === "needs_input" && b.reportSeq === reportSeqOf.get(b.taskId)) break;
         c.gist = { text: b.text, at: e.ts, reportSeq: b.reportSeq };
         break;
       }
@@ -400,6 +403,9 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           // read as a fresh ask (questionFor's fallback). The next report clears the fact.
           if (c.lastReport?.state === "needs_input") c.reportAnswered = true;
           else delete c.reportAnswered;
+          if (!left.length && c.lastReport?.state === "needs_input" && c.gist?.reportSeq === reportSeqOf.get(taskId)) {
+            delete c.gist;
+          }
           // D712: a real answer that sends the task on (a Go, a reply, a hold a key or checkout
           // carries on with) leaves it acting on that answer, whatever its residency: it reads
           // working until its report or a state that stops it. Core's own answers (a staged write,

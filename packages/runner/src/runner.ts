@@ -24,7 +24,7 @@ import { MEM_PLUGIN_IDS } from "@ducter/protocol/src/mem-plugins.ts";
 import { fill, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { directTurn, withDirectNote } from "./direct.ts";
 import { slashKeepsFirst } from "./slash-first.ts";
-import { turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
+import { questionFor, turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
 
 /** task_state reason for a task whose worker dropped; clients render it as "<device> 连不上 / Can't reach <device>". */
 export const unreachableReason = (device: string) => `device:unreachable:${device}`;
@@ -417,6 +417,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const now = opts.now ?? (() => new Date());
   const newId = opts.newId ?? shortId;
   const tasks = new Map<string, TaskRt>();
+  let disposed = false;
   const graceMs = opts.offlineGraceMs ?? Number(process.env.DUCTER_OFFLINE_GRACE_MS || 120_000);
   const freshRounds = opts.freshRounds ?? process.env.DUCTER_FRESH_ROUNDS !== "0";
   const parkMs = opts.parkIdleMs ?? Number(process.env.DUCTER_PARK_IDLE_MS || 15 * 60_000);
@@ -711,12 +712,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** Returns false when the turn was held for the folder question (askFirst). */
-  async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[]): Promise<boolean> {
+  async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[], conversation = false): Promise<boolean> {
     clearTimeout(t.parkTimer);
     if (folderOf(t) && !t.gated) {
       const cant = await keepCopy(t);
       if (cant) {
-        if (!logged && from !== "runner") logInput(t, text, from, "turn", undefined, media);
+        if (!logged && from !== "runner") logInput(t, text, from, "turn", undefined, media, conversation);
         askFirst(t, cant, text);
         return false;
       }
@@ -726,8 +727,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (from === "user") {
       // D645 (research/245 §3.7, B4): needs_you is owed only while a question is open. After
       // the person answered on the card, the stale state is not restored: the turn ends stopped.
+      // D712: the one rule (`questionFor`) decides what counts as an open question, so an offer and
+      // an answered report cannot bring the card back to needs_you by two different paths.
       const c = core.tasks.get(t.id);
-      const stillAsking = !!c?.pendingDecisionId || c?.lastReport?.state === "needs_input";
+      const stillAsking = !!c && !!questionFor(c);
       const was = t.askedFrom ?? currentAttention(t);
       t.personTurn = { before: was === "needs_you" && !stillAsking ? "blocked" : was };
       directTurn.start(core, t.id);
@@ -738,13 +741,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.askedFrom = undefined;
     t.running = true;
     setState(t, t.compactTurn ? currentAttention(t) : "working", "hot");
-    await deliver(t, text, "turn", from, logged, media);
+    await deliver(t, text, "turn", from, logged, media, undefined, conversation);
     return true;
   }
 
   // clientId: the client's id for a user's task_send, so core can tell a resend from a new message.
-  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[]) =>
-    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), raw: { delivered: mode } });
+  // conversation: the partner's own words in the conversation (task_send), the one partner input
+  // that may answer the person's open decision; a wake, a watcher's news and Ducter's notes do not.
+  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false) =>
+    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode } });
 
   /**
    * D206: the pictures for the agent, as files on the home (a worker's session ships their bytes),
@@ -787,7 +792,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** Logs the text first (the Log is the record even if delivery fails), then delivers it. */
-  async function deliver(t: TaskRt, text: string, mode: "turn" | "steer" | "queue", from: From, logged = false, media?: MediaRef[], inputId?: string) {
+  async function deliver(t: TaskRt, text: string, mode: "turn" | "steer" | "queue", from: From, logged = false, media?: MediaRef[], inputId?: string, conversation = false) {
     // D135: what waits for the next turn (the save ask; the brief and progress after a
     // compaction) goes first, logged as the runner's own words. Never before a /compact (D288): it
     // has to stay the message's first word to be a command; it waits for the words after.
@@ -802,7 +807,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // goes after a /command the person typed, so the command stays the message's first word.
       sent = slashKeepsFirst(said, pre, "\n\n---\n\n");
     }
-    if (!logged) logInput(t, text, from, mode, undefined, media);
+    if (!logged) logInput(t, text, from, mode, undefined, media, conversation);
     const pics = picturesFor(t, media);
     if (pics.note) sent = `${sent}\n\n${pics.note}`;
     const docs = filesFor(media);
@@ -1213,9 +1218,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   // ---------- workers: a task's machine drops and comes back (focus-window-states invariant 1) ----------
-  function deviceLost(t: TaskRt, midTurn: boolean) {
+  function deviceLost(t: TaskRt, midTurn: boolean, allowImmediate = true) {
     const d = t.ops.device;
-    if (!d || t.dropped) return;
+    if (!d || t.dropped || disposed) return;
     const was = currentAttention(t);
     t.resumeOnBack = t.resumeOnBack || midTurn || was === "working" || was === "queued";
     setState(t, was, "offline");
@@ -1227,12 +1232,22 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // Only work in flight is said out loud; an idle task just shows its machine as away.
     if (t.resumeOnBack) logEvent(t, { role: "system", from: "runner", text: `${d.name} disconnected; the task carries on when it is back`, raw: { device: d.id, name: d.name, offline: true } });
     clearTimeout(t.offlineTimer);
+    t.offlineOff?.();
+    t.offlineOff = undefined;
+    // If the worker already reconnected while the previous session was winding down (e.g. hello
+    // fired onOnline before pump caught DeviceOfflineError), resume immediately instead of waiting
+    // for an onOnline event that already passed.
+    if (allowImmediate && d.online()) {
+      queueMicrotask(() => {
+        if (!disposed && !t.dropped && !t.session) void deviceBack(t, true);
+      });
+      return;
+    }
     // Short blips stay silent (D52); past the grace, working tasks show as waiting on the device.
     if (t.resumeOnBack)
       t.offlineTimer = setTimeout(() => {
         if (!d.online() && !t.dropped && !t.session) setState(t, "blocked", "offline", unreachableReason(d.name));
       }, Math.max(0, graceMs - heldFor));
-    t.offlineOff?.();
     t.offlineOff = d.onOnline(() => {
       t.offlineOff?.();
       t.offlineOff = undefined;
@@ -1241,8 +1256,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     });
   }
 
-  async function deviceBack(t: TaskRt) {
-    if (t.dropped || t.session) return;
+  async function deviceBack(t: TaskRt, fromAlreadyOnline = false) {
+    if (disposed || t.dropped || t.session) return;
     const d = t.ops.device!;
     if (!t.resumeOnBack) return setState(t, currentAttention(t), "parked");
     t.resumeOnBack = false;
@@ -1257,7 +1272,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         await sendTurn(t, kickoff(t.card.title), "runner");
       }
     } catch (err) {
-      if (isOffline(err)) return deviceLost(t, true);
+      if (isOffline(err)) return deviceLost(t, true, !fromAlreadyOnline);
       // D472: one that never started says why it couldn't, with its fix, like any start that failed.
       if (neverStarted(t)) return startFailed(t, err);
       const reason = preview(err instanceof Error ? err.message : String(err), 500);
@@ -2403,11 +2418,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** D157: a task waiting for its computer starts there as soon as it is back. */
-  function waitThere(t: TaskRt, c: StartCtx) {
+  function waitThere(t: TaskRt, c: StartCtx, allowImmediate = true) {
     const d = t.ops.device;
-    if (!d) return;
+    if (!d || disposed) return;
     t.waiting = c;
     t.offlineOff?.();
+    t.offlineOff = undefined;
+    if (allowImmediate && d.online()) {
+      queueMicrotask(() => {
+        if (!disposed && !t.dropped && !t.session && t.waiting === c) void beginThere(t, true);
+      });
+      return;
+    }
     t.offlineOff = d.onOnline(() => {
       t.offlineOff?.();
       t.offlineOff = undefined;
@@ -2438,9 +2460,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** D157: the computer a waiting task waits for is here (or the user moved it): plan and start. */
-  async function beginThere(t: TaskRt) {
+  async function beginThere(t: TaskRt, fromAlreadyOnline = false) {
     const c = t.waiting;
-    if (!c || t.dropped || t.session) return;
+    if (disposed || !c || t.dropped || t.session) return;
     t.waiting = undefined;
     setState(t, "queued", "provisioning");
     let resolved: ResolvedPlace;
@@ -2453,7 +2475,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (isOffline(err)) {
         // Gone again before it started: keep waiting.
         setState(t, "blocked", "offline", unreachableReason(t.ops.device?.name ?? ""));
-        return waitThere(t, c);
+        return waitThere(t, c, !fromAlreadyOnline);
       }
       return startFailed(t, err);
     }
@@ -2661,7 +2683,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // D120: the card, the place and the session start while the partner still writes the brief.
     openTaskEarly: (input, brief, media) => open({ ...input, brief: "" }, brief, media),
 
-    async send(taskId, text, mode, from = "partner", clientId, media) {
+    async send(taskId, text, mode, from = "partner", clientId, media, opts) {
+      const conversation = opts?.conversation === true;
       const t = get(taskId);
       if (typeof text !== "string" || (!text.trim() && !media?.length)) throw new Error("send needs non-empty text");
       if (t.dropped) throw new Error(`task ${taskId} was dropped`);
@@ -2689,7 +2712,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         const held = t.gated.text;
         t.gated = undefined;
         t.direct = true;
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         logEvent(t, { role: "system", from: "runner", raw: { folder: { direct: true } } });
         if (!t.session) await startSession(t, !!t.sessionId);
         await sendTurn(t, `${held}\n\n${noCopyAnswer(text)}`, "runner", false, media);
@@ -2699,7 +2722,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // D415: words to a task that never started (it failed before its agent did: hel's
         // 改进 Mem 常规设置页, 2026-11-20) start it: its place asked again, fresh (D395's 再试一次),
         // its brief first, these words after it. Never a resume of a session that was never there.
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         const p = await core.places.replan(taskId, { action: "reopen" });
         if (!p.ok) {
           logEvent(t, { role: "system", from: "runner", text: `couldn't start it again: ${p.message}` });
@@ -2718,7 +2741,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // transcript shows it at once; a resumed session is idle, so it becomes the next turn.
         // D325: what the person held goes first.
         const before = compacting ? { text: "" } : withHeld(t, "");
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         const archived = t.residency === "archived";
         setState(t, currentAttention(t), "provisioning");
         let seed: string;
@@ -2747,7 +2770,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         t.seedAfter = undefined;
         const edits = takeEdits(taskId, said);
         // #295: a fresh session's seed goes after a /command the person typed, never before it.
-        await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined);
+        await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined, conversation);
         return { delivered: "prompted" };
       }
       if (isBusy(t) && t.stopping) {
@@ -2764,15 +2787,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           return { delivered: "queued" };
         }
         if (steer) {
-          const e = logInput(t, text, from, "steer", clientId, media);
+          const e = logInput(t, text, from, "steer", clientId, media, conversation);
           // D325: seen once the agent's next step echoes it (steerSeen).
           const id = randomUUID(); // OAR's input id (a UUID): the agent's echo names it
           if (from === "user") t.steers.push({ seq: e.seq, text, id });
-          await deliver(t, takeEdits(taskId, text), "steer", from, true, media, id);
+          await deliver(t, takeEdits(taskId, text), "steer", from, true, media, id, conversation);
           return { delivered: "steered" };
         }
-        logInput(t, text, from, "queue", clientId, media);
-        await deliver(t, takeEdits(taskId, text), "queue", from, true, media);
+        logInput(t, text, from, "queue", clientId, media, conversation);
+        await deliver(t, takeEdits(taskId, text), "queue", from, true, media, undefined, conversation);
         return { delivered: "queued" };
       }
       // Idle: the text becomes the next turn. A finished or held task goes back to work, except
@@ -2788,8 +2811,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const all = [...(before.media ?? []), ...(media ?? [])];
       const out = compacting ? text : takeEdits(taskId, said);
       const logged = !!clientId || out !== text;
-      if (logged) logInput(t, text, from, "turn", clientId, media);
-      await sendTurn(t, out, from, logged, all.length ? all : undefined);
+      if (logged) logInput(t, text, from, "turn", clientId, media, conversation);
+      await sendTurn(t, out, from, logged, all.length ? all : undefined, conversation);
       return { delivered: "prompted" };
     },
 
@@ -3270,6 +3293,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     },
 
     async dispose() {
+      disposed = true;
       unsubscribe();
       unsubscribeWhere();
       clearTimeout(sweepFirst);

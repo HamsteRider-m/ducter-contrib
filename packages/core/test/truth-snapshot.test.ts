@@ -89,4 +89,69 @@ describe("D661: the snapshot ships the one truth", () => {
     oh = core.tasks.onHand();
     expect(oh.tasks.map((c) => c.taskId)).not.toContain("t1");
   });
+
+  test("resolving a needs_input decision clears needsYou, stale gist, and late gists while preserving reportAnswered across retitle until a fresh ask arrives", async () => {
+    let releaseGist!: () => void;
+    const lateGist = new Promise<void>((r) => (releaseGist = r));
+    let gistCalls = 0;
+    const core = boot({
+      gists: {
+        ask: async () => {
+          gistCalls++;
+          if (gistCalls === 1) return { line: "Waiting for confirmation to push." };
+          await lateGist;
+          return { line: "Late stale gist for answered report." };
+        },
+      },
+    });
+    const log = core.log;
+    log.append({ stream: "task:t1", origin: "partner", kind: "task_open", body: { taskId: "t1", title: "Fix scroll bug", brief: "", place: { kind: "none" }, harness: "codex" } });
+    log.append({ stream: "task:t1", origin: "system", kind: "task_state", body: { taskId: "t1", attention: "working", residency: "hot" } });
+    log.append({
+      stream: "task:t1",
+      origin: "task",
+      kind: "report",
+      body: { taskId: "t1", state: "needs_input", summary: "Ready to push.", questions: [{ id: "push", text: "Confirm force push?", blocking: true, default: "Push", reversible: false }], evidence: [] },
+    });
+    for (let i = 0; i < 50 && (core.decisions.openIds().length === 0 || !core.tasks.onHand().tasks.find((c) => c.taskId === "t1")?.gist); i++) await Bun.sleep(10);
+    let oh = core.tasks.onHand();
+    expect(oh.counts).toMatchObject({ needs_you: 1, working: 0 });
+    expect(oh.truth!.needsYou[0]!.waitsFor).toContain("Confirm force push?");
+
+    const [decisionId] = core.decisions.openIds();
+    core.decisions.decide(decisionId!, "go");
+    core.tasks.setState("t1", "working", "hot");
+    oh = core.tasks.onHand();
+    expect(oh.counts).toMatchObject({ needs_you: 0, working: 1 });
+    expect(oh.truth!.needsYou).toEqual([]);
+    const answeredCard = oh.tasks.find((c) => c.taskId === "t1")!;
+    expect(answeredCard.truth?.state).toBe("working");
+    expect(answeredCard.reportAnswered).toBe(true);
+    expect(answeredCard.gist).toBeUndefined();
+
+    // Retitling via task_open keeps reportAnswered so stale lastReport never resurfaces.
+    log.append({ stream: "task:t1", origin: "partner", kind: "task_open", body: { taskId: "t1", title: "Fix scroll bug (renamed)", brief: "", place: { kind: "none" }, harness: "codex" } });
+    oh = core.tasks.onHand();
+    expect(oh.tasks.find((c) => c.taskId === "t1")?.reportAnswered).toBe(true);
+    expect(oh.counts).toMatchObject({ needs_you: 0, working: 1 });
+
+    // A late task_gist arriving for the already-answered report does not bring back stale words.
+    const reportSeq = log.read({ stream: "task:t1", kinds: ["report"] }).at(-1)!.seq;
+    log.append({ stream: "task:t1", origin: "system", kind: "task_gist", body: { taskId: "t1", reportSeq, text: "Still waiting for confirmation." } });
+    expect(core.tasks.get("t1")?.gist).toBeUndefined();
+
+    // A subsequent needs_input report clears reportAnswered and surfaces the new ask.
+    log.append({
+      stream: "task:t1",
+      origin: "task",
+      kind: "report",
+      body: { taskId: "t1", state: "needs_input", summary: "Need branch name.", questions: [{ id: "q2", text: "Which remote branch?", blocking: true, default: "main", reversible: true }], evidence: [] },
+    });
+    releaseGist();
+    await Bun.sleep(30);
+    oh = core.tasks.onHand();
+    expect(oh.counts).toMatchObject({ needs_you: 1, working: 0 });
+    expect(oh.tasks.find((c) => c.taskId === "t1")?.reportAnswered).toBeUndefined();
+    expect(oh.truth!.needsYou[0]!.waitsFor).toContain("Which remote branch?");
+  });
 });

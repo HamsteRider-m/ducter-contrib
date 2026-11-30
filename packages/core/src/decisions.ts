@@ -575,10 +575,12 @@ export function createDecisions(opts: {
       if (unseen.size) seen();
     } else if (e.kind === "decision_resolved") onResolved(e.body as Bodies["decision_resolved"]);
     else if (e.kind === "task_event") {
-      // The partner answering a task with task_send (the runner logs it first, from "partner").
-      // Decision forwards are logged from "user"; the user's own task_send goes through ws.
+      // Only the partner's own words in the conversation (task_send) answer a task's open decision.
+      // Decision forwards are logged from "user"; the user's own task_send goes through ws. A
+      // watcher's news, a wake or Ducter's own note is a fact for the task, never the person's reply,
+      // so it can never resolve a card they have not answered.
       const b = e.body as Bodies["task_event"];
-      if (b.role === "user" && b.from === "partner" && b.text) api.answeredByMessage(b.taskId, b.text, "partner");
+      if (b.role === "user" && b.from === "partner" && b.conversation === true && b.text) api.answeredByMessage(b.taskId, b.text, "partner");
     }
   });
 
