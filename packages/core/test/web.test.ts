@@ -93,6 +93,28 @@ describe("the phone/web client", () => {
     expect(root.status).toBe(302);
   });
 
+  test("art and fonts show from the cache at once, even a day later or offline (the iPad's faces after a resume)", async () => {
+    const core = boot();
+    const base = `http://127.0.0.1:${core.port}`;
+    // A page that comes back (its process reloaded after iOS took it away) paints from the cache.
+    // Art and fonts asked for by name are used as they are and checked in the background: past a
+    // day, a bare max-age made WebKit wait on the home (slow or not back yet after a resume) before
+    // it drew the faces at the top, and offline it drew none.
+    for (const path of ["/app/art/idle.webp", "/app/art/needsyou.webp", "/app/fonts/rounded-sc-bold.woff2", "/app/bricolage.woff", "/app/favicon-32.png"]) {
+      const cc = (await fetch(base + path, { headers: REMOTE })).headers.get("cache-control") ?? "";
+      const swr = Number(/stale-while-revalidate=(\d+)/.exec(cc)?.[1] ?? 0);
+      expect([path, swr >= 30 * 86400]).toEqual([path, true]);
+      expect(cc).not.toContain("immutable");
+    }
+    // Any file asked for by its content's name is kept for good, as code and styles are.
+    const art = await fetch(`${base}/app/art/idle.webp`, { headers: REMOTE });
+    const v = Bun.hash(await art.arrayBuffer()).toString(36).slice(0, 10);
+    expect((await fetch(`${base}/app/art/idle.webp?v=${v}`, { headers: REMOTE })).headers.get("cache-control")).toContain("immutable");
+    expect((await fetch(`${base}/app/art/idle.webp?v=old`, { headers: REMOTE })).headers.get("cache-control")).not.toContain("immutable");
+    // Code and styles by bare name still revalidate (an update shows on the next open).
+    expect((await fetch(`${base}/app/app.css`, { headers: REMOTE })).headers.get("cache-control")).toBe("no-cache");
+  });
+
   test("remote: a browser socket carries its device token as a subprotocol and gets \"ducter\" back", async () => {
     const core = boot();
     // The good socket first, and no fetch before it: Bun 1.3's own WebSocket client stumbles after
