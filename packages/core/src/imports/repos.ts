@@ -354,6 +354,13 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
         failure = clamp(r.stderr || r.stdout || "git clone failed");
         rmSync(cacheDir, { recursive: true, force: true });
       }
+    } else {
+      // D-PENDING (research/257 #1): a look reads the repository as it is now. The first clone
+      // was read forever before, so a plugin added later never reached the shelf and a newer
+      // version never showed Update. Offline, the last clone is still read: what is installed
+      // keeps working and the shelf says what it last saw.
+      const f = await git(["fetch", "--quiet", "--depth", "1", "origin"], { cwd: cacheDir });
+      if (f.code === 0) await git(["reset", "--quiet", "--hard", "FETCH_HEAD"], { cwd: cacheDir });
     }
     if (failure) {
       const repo: LookedRepository = { source, entries: [], state: "failed", problem: "git_failed", detail: failure };

@@ -111,6 +111,15 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
+- [ ] **The plugin plan after research/257** (the shelf's refresh is built, D-PENDING). In value
+  order: (2) one CLI for every kind (`plugin new importer`, `check` for importers with
+  `--stream`, `list` shows looks, every "Settings › Import" in the CLI words and the official
+  repository's README → Settings › Plugins); (3) keep the previous version and 回到上一个版本 /
+  Go back to the last version; (4) `ducter plugin dev <dir>`, a local look worn live; (5) a
+  docs page for writing a plugin; (6) one manifest (v2 importers install, `network` names hosts);
+  (7) host-scoped network for online readers; (8) a signed official index; (9) a streamed reader
+  with progress and a preview; (10) the Keep recipe as the next kind (a decision first).
+  *Trigger:* each is ready to build now; 2–5 can run in parallel.
 - [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
   there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
