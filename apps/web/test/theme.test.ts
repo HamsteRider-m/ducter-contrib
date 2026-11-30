@@ -96,5 +96,6 @@ test("the kept look is worn at boot, before the app starts its socket", () => {
   expect(wear).toBeGreaterThan(-1);
   expect(wear).toBeLessThan(main.indexOf("A.start("));
   const plugins = readFileSync(new URL("../src/plugins.tsx", import.meta.url), "utf8");
-  expect(plugins).toContain("saveTheme(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null)");
+  expect(plugins).toContain("const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;");
+  expect(plugins).toContain("saveTheme(kept);");
 });

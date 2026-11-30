@@ -53,5 +53,15 @@ export const deviceFromApp = () => nativeCall<{ token?: string; deviceId?: strin
  *  until the home has answered once. */
 export const tellReach = (ok: boolean) => void nativeCall({ t: "reach", ok });
 
+/**
+ * #302 (D262): the home's active look's paper, light and dark, for the Android app: it keeps it and
+ * draws its window and web view in it from the next open's first frame. Null is Pebble (the app's own).
+ * Only the Android app takes it; the iPhone app's shell doesn't yet.
+ */
+export const tellLook = (bg: { light: string; dark: string } | null) => {
+  if (nativeInfo()?.platform !== "android") return;
+  void nativeCall({ t: "look", light: bg?.light ?? "", dark: bg?.dark ?? "" });
+};
+
 /** Why this phone gets no notifications, when it can't: a browser, the Android app (not yet), the iPhone app. */
 export const unsupportedKey = () => (!inApp() ? "notify.unsupported" : nativeInfo()?.platform === "android" ? "notify.android.later" : "notify.app.unavailable");
