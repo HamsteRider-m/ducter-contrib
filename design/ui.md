@@ -1333,13 +1333,14 @@ it slides up once and goes with either button. Simulator shot: `.shots/d200/`.
    Send at the right edge; nothing is drawn under the box, at rest or on focus (a row that came with
    the focus moved the box under the pointer). Over it, **the foot** says only the moment (D268): Esc once,
    **再按一次 Esc 就暂停** with **继续** and **暂停**; over to you, **等你回复** in the needs ink and
-   the hint muted. Where it is at is the working line at the transcript's end. A task that works or waits on you opens
-   at its latest, a finished one at its head; while it works a reader at the end follows the
-   newest step, one who scrolled up gets **回到最新 / Jump to latest**, a 40 pt round raised
-   button (Surface, the floating shadow) centred over the transcript's foot. D271: the Mac's
+   the hint muted. Where it is at is the working line at the transcript's end. Every task opens
+   at its latest, a finished one too; a task the person left scrolled up reopens at that turn
+   (the web keeps it per device), and a reader at the end follows the newest step. One who
+   scrolled up gets **回到最新 / Jump to latest**, a 40 pt round raised button (Surface, the
+   floating shadow) centred over the transcript's foot, finished or not. D271: the Mac's
    page is one `ui.List` (MyGo's virtual list) of rows (the head, each turn, the tail), keyed
-   by the turn's seq, `FollowEnd` while it works or waits, so only turns near the view are built
-   and the end is followed only while the reader is at it; the transcript is made once per
+   by the turn's seq, `FollowEnd` on every task (a finished one opens at its latest too, D716
+   #306), so only turns near the view are built and the end is followed only while the reader is at it; the transcript is made once per
    change of the events, never per frame (1,501 events: 69 ms a frame before, 2.7 ms after, in
    the test renderer). Nothing inside the page scrolls on its own: an opened run grows in place,
    60 steps then **还有 n 步**. A task resting on its wait opens at its end too. The **locator**

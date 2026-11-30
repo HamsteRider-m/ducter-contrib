@@ -1,5 +1,6 @@
-// D210 + D254: where the reader is in an opened task, kept per device so opening a task
-// lands on its latest messages (or the turn you were reading) instead of restarting at the top.
+// D716 (#306, amending D210 (9)) + D254: where the reader is in an opened task, kept per
+// device so opening a task lands on its latest messages (or the turn you were reading), finished
+// or not, instead of restarting at the top.
 import { AT_END, gapOf } from "./follow.ts";
 
 export const TASK_PLACE_KEY = "ducter.taskplace.v1";
@@ -41,6 +42,9 @@ export type TaskLanding =
 let storeOverride: TaskPlaceStore | undefined;
 let cache: Map<string, TaskPlace> | undefined;
 let cachedStore: TaskPlaceStore | undefined;
+/** A disconnect clears everything, and a task view that was already mounted runs its unmount
+ *  save after that; the epoch it captured lets the save tell it belongs to the old pairing. */
+let epoch = 0;
 
 function activeStore(): TaskPlaceStore | undefined {
   if (storeOverride) return storeOverride;
@@ -93,6 +97,12 @@ export function resetTaskPlaces(store?: TaskPlaceStore) {
   storeOverride = store;
   cache = undefined;
   cachedStore = undefined;
+  epoch++;
+}
+
+/** The current pairing's generation: a view writes only while it still matches. */
+export function taskPlaceEpoch(): number {
+  return epoch;
 }
 
 /** Reads the saved reading position for `taskId`, or undefined if never visited on this device. */
@@ -126,6 +136,7 @@ export function saveTaskPlace(taskId: string, place: Omit<TaskPlace, "at"> & { a
 
 /** Clears all saved task reading positions (called on device disconnect / pairing reset). */
 export function clearTaskPlaces() {
+  epoch++;
   const s = activeStore();
   cache = new Map();
   cachedStore = s;

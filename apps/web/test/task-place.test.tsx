@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { ClientFrame, LogEvent, ServerFrame } from "@ducter/protocol";
 import { indexOf } from "@ducter/protocol/src/session.ts";
 import { AT_END, gapOf } from "../src/follow.ts";
-import { readTaskPlace, resetTaskPlaces, saveTaskPlace, TASK_JUMP_GAP } from "../src/task-place.ts";
+import { clearTaskPlaces, readTaskPlace, resetTaskPlaces, saveTaskPlace, TASK_JUMP_GAP } from "../src/task-place.ts";
 
 // ---- lightweight DOM with layout geometry for TaskView + VTurns scroll tests ----
 
@@ -446,7 +446,7 @@ function makeEv(taskId: string, seq: number, kind: string, body: unknown, origin
   } as LogEvent;
 }
 
-function buildTurnsEvents(taskId: string, turnCount: number, attention: "working" | "done"): LogEvent[] {
+function buildTurnsEvents(taskId: string, turnCount: number, attention: "working" | "done" | "failed"): LogEvent[] {
   const out: LogEvent[] = [
     makeEv(taskId, 1, "task_open", {
       taskId,
@@ -523,6 +523,25 @@ describe("TaskView scroll positioning and persistence", () => {
   test("first open of a finished (done) task lands at bottom instead of scrollTop=0", async () => {
     const id = "d1";
     const evs = buildTurnsEvents(id, 12, "done");
+    A.receive({ t: "task_history", taskId: id, events: evs } as ServerFrame);
+    A.receive({ t: "task_index", taskId: id, index: indexOf(evs) } as ServerFrame);
+    A.route = { name: "task", id };
+
+    const root = new El("div");
+    render(h(TaskView, { id, full: false }), root as never);
+    await flush();
+
+    const sc = findScroller(root);
+    expect(sc.scrollHeight).toBeGreaterThan(VIEWPORT_H);
+    expect(gapOf(sc)).toBe(0);
+
+    render(null, root as never);
+    await flush();
+  });
+
+  test("first open of a failed task lands at bottom too", async () => {
+    const id = "f1";
+    const evs = buildTurnsEvents(id, 12, "failed");
     A.receive({ t: "task_history", taskId: id, events: evs } as ServerFrame);
     A.receive({ t: "task_index", taskId: id, index: indexOf(evs) } as ServerFrame);
     A.route = { name: "task", id };
@@ -644,6 +663,27 @@ describe("TaskView scroll positioning and persistence", () => {
     await flush();
 
     expect(readTaskPlace(id)).toMatchObject({ following: false, seq: 7, offset: 12, top: 450 });
+  });
+
+  test("a disconnect clears places and the unmount right after cannot write one back", async () => {
+    const id = "gone1";
+    const evs = buildTurnsEvents(id, 14, "done");
+    A.receive({ t: "task_history", taskId: id, events: evs } as ServerFrame);
+    A.receive({ t: "task_index", taskId: id, index: indexOf(evs) } as ServerFrame);
+    A.route = { name: "task", id };
+
+    saveTaskPlace(id, { following: false, seq: 1, offset: 0, top: 420, at: 1000 });
+    const root = new El("div");
+    render(h(TaskView, { id, full: false }), root as never);
+    await flush();
+    expect(readTaskPlace(id)).toBeDefined();
+
+    // The home refused the token: main.tsx clears the pairing's device data, then the task
+    // view unmounts. The unmount must not put the reading place back (it is the pairing's).
+    clearTaskPlaces();
+    render(null, root as never);
+    await flush();
+    expect(readTaskPlace(id)).toBeUndefined();
   });
 
   test("sending a follow-up message while scrolled up jumps to bottom and saves following=true", async () => {

@@ -101,7 +101,7 @@ import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, 
 import { ComposerReply, HoverReply, Imprint, PartReply, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
 import { gapOf, stillFollowing } from "./follow.ts";
-import { captureTaskPlace, readTaskPlace, resolveTaskLanding, saveTaskPlace, TASK_JUMP_GAP, type TaskPlace, type TaskScrollBridge } from "./task-place.ts";
+import { captureTaskPlace, readTaskPlace, resolveTaskLanding, saveTaskPlace, TASK_JUMP_GAP, taskPlaceEpoch, type TaskPlace, type TaskScrollBridge } from "./task-place.ts";
 import { isImage, plainWords, type MediaRef } from "@ducter/protocol";
 import { FillButton, FullTop } from "./board.tsx";
 import { barDoorPartner, centerIn, doorItems, L as OnHandState, OnHandList, settledLine, storyOf, taskNext } from "./onhand.tsx";
@@ -2954,10 +2954,12 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   const wideNow = useWide();
   const compact = !phone || wideNow;
   const scroller = useRef<HTMLDivElement>(null);
-  // D210 + D254: open at latest messages on first visit (or when left at the end), or at the
-  // last-read turn when left scrolled up; stay pinned during streaming, index arrival, and sends.
+  // D716 (#306, amending D210 (9)) + D254: open at latest messages on first visit (or when
+  // left at the end), finished or not, or at the last-read turn when left scrolled up; stay pinned
+  // during streaming, index arrival, and sends.
   const [away, setAway] = useState(false);
   const saved = useRef<TaskPlace | undefined>(readTaskPlace(id));
+  const placeEpoch = useRef(taskPlaceEpoch());
   const restore = useRef({ done: false });
   const scrollSettled = useRef(false);
   const lastTop = useRef(0);
@@ -2984,6 +2986,7 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   if (prevId.current !== id) {
     prevId.current = id;
     saved.current = readTaskPlace(id);
+    placeEpoch.current = taskPlaceEpoch();
     restore.current.done = false;
     scrollSettled.current = false;
     lastTop.current = 0;
@@ -2991,10 +2994,14 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
     scroll.current.following = !saved.current || saved.current.following;
     scroll.current.initialSeq = saved.current && !saved.current.following ? saved.current.seq : undefined;
   }
+  const saveHere = (place: Omit<TaskPlace, "at"> & { at?: number }) => {
+    if (placeEpoch.current !== taskPlaceEpoch()) return;
+    saveTaskPlace(id, place);
+  };
   const persistNow = () => {
     const el = scroller.current;
     if (!scrollSettled.current || !el) return;
-    saveTaskPlace(id, captureTaskPlace(el, el.querySelector(".vturns"), scroll.current.following));
+    saveHere(captureTaskPlace(el, el.querySelector(".vturns"), scroll.current.following));
   };
   const scheduleSave = () => {
     clearTimeout(saveTimer.current);
@@ -3013,7 +3020,7 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       el.scrollTop = el.scrollHeight;
     }
     syncTop(el);
-    saveTaskPlace(id, { following: true, top: maxOf(el) });
+    saveHere({ following: true, top: maxOf(el) });
   };
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -3055,9 +3062,9 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       if (el) {
         el.scrollTop = el.scrollHeight;
         syncTop(el);
-        saveTaskPlace(id, { following: true, top: maxOf(el) });
+        saveHere({ following: true, top: maxOf(el) });
       } else {
-        saveTaskPlace(id, { following: true, top: 0 });
+        saveHere({ following: true, top: 0 });
       }
       setAway(false);
       return;
