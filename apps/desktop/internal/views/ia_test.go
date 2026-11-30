@@ -341,6 +341,33 @@ func TestSettingsUpdateReady(t *testing.T) {
 	_ = restarted
 }
 
+// Issue #324: an old copy of Ducter.app (the build an update kept) says so
+// plainly and offers to open the installed one, in both languages.
+func TestSettingsUpdateOldCopy(t *testing.T) {
+	for _, c := range []struct {
+		lang i18n.Lang
+		want []string
+	}{
+		{i18n.EN, []string{"This is an old copy of Ducter", "Open the installed Ducter"}},
+		{i18n.ZH, []string{"这是 Ducter 的一份旧副本", "打开装好的 Ducter"}},
+	} {
+		app, _ := iaApp(t, c.lang)
+		app.Updates = &fakeUpdates{st: update.Status{State: update.Available, Current: "0.1.108", Reason: update.ReasonCopy, Home: "/Applications/Ducter.app", InstallOnQuit: true}}
+		app.OpenUpdate()
+		tt := ui.NewTesterWith(app.View, 1280, 1600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+		tt.Frame()
+		tt.Frame()
+		for _, want := range c.want {
+			if !hasText(tt, want) {
+				t.Errorf("%s: no %q in %q", c.lang, want, tt.Texts())
+			}
+		}
+		if hasText(tt, "Download") || hasText(tt, "去下载") {
+			t.Errorf("%s: an old copy offers no download", c.lang)
+		}
+	}
+}
+
 // Every face in the Partner page's strip has a name in both languages (a
 // missing key shows itself: "partner.face.waiting" was on screen).
 func TestPartnerFaceNames(t *testing.T) {

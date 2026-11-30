@@ -67,6 +67,7 @@ const (
 	ReasonDisk      Reason = "disk"       // couldn't write the download or the copy
 	ReasonInstall   Reason = "install"    // the swap after quitting didn't happen: the old version came back
 	ReasonOwner     Reason = "owner"      // Ducter.app belongs to an administrator and the password was not given
+	ReasonCopy      Reason = "copy"       // an old or second copy, not the installed one: it never updates (Status.Home, issue #324)
 )
 
 // Status is what Settings and the app menu show.
@@ -91,6 +92,9 @@ type Status struct {
 	// Installed is the version the last swap put in, when this launch is
 	// its first (Settings says "Updated to" it once).
 	Installed string
+	// Home is the installed Ducter.app when this copy isn't it (ReasonCopy),
+	// for Settings' Open button; "" when not found.
+	Home string
 }
 
 // Config is where the app is and what to check with.
@@ -125,6 +129,12 @@ type Config struct {
 	// so it runs only when the person asked to restart into the update.
 	// Default: AuthorizeOwner.
 	Authorize func(app string) error
+	// AppDirs are where the installed copy lives (default AppDirs()): a copy
+	// elsewhere with the same bundle id while one is there is an old copy.
+	AppDirs []string
+	// Unregister takes a path out of LaunchServices (lsregister -u by
+	// default): the launchable previous build older versions left (#324).
+	Unregister func(path string)
 }
 
 // Updater is the one updater of the running app.
@@ -142,6 +152,12 @@ type Updater struct {
 	// GitHub's API can't say; hinted is when each one last started a check.
 	hint   string
 	hinted map[string]time.Time
+	// where is this copy (Locate): only the Installed one stages, swaps,
+	// rolls back and reads the last result; home is the installed one.
+	where Where
+	home  string
+	// healed is closed once what older versions left is cleaned (heal).
+	healed chan struct{}
 }
 
 type saved struct {
@@ -149,6 +165,28 @@ type saved struct {
 	Skip          string    `json:"skip,omitempty"` // a version rolled back from: never offered again
 	Staged        *staged   `json:"staged,omitempty"`
 	CheckedAt     time.Time `json:"checkedAt,omitzero"`
+	// Expect is the version the started swap puts in: the next launch
+	// trusts "installed" only when it is the version running (#324).
+	Expect string `json:"expect,omitempty"`
+	// Failed is a version whose swap didn't go in: automatic checks don't
+	// make it ready again until its back-off has passed (#324).
+	Failed *failedInstall `json:"failed,omitempty"`
+}
+
+type failedInstall struct {
+	Version string    `json:"version"`
+	At      time.Time `json:"at"`
+	Count   int       `json:"count"`
+}
+
+// backoff is how long automatic checks leave a version whose swap failed:
+// a day, doubling with each failure, at most a week. Check now still tries.
+func (f *failedInstall) backoff() time.Duration {
+	d := 24 * time.Hour
+	for i := 1; i < f.Count && d < 7*24*time.Hour; i++ {
+		d *= 2
+	}
+	return min(d, 7*24*time.Hour)
 }
 
 type staged struct {
@@ -161,6 +199,8 @@ type pending struct {
 	from string // the bundle that goes in
 	prev string // where the running one goes
 	note string // "update" or "rollback"
+	// version is what goes in: the result line names it.
+	version string
 }
 
 // assetArch is the release asset's word for a GOARCH: the Intel Mac ships as -x64.dmg, never the
@@ -209,36 +249,125 @@ func New(cfg Config) (*Updater, error) {
 	if cfg.Authorize == nil {
 		cfg.Authorize = AuthorizeOwner("")
 	}
+	if cfg.AppDirs == nil {
+		cfg.AppDirs = defaultAppDirs()
+	}
+	if cfg.Unregister == nil {
+		cfg.Unregister = lsUnregister
+	}
+	cfg.App, cfg.Dir = filepath.Clean(cfg.App), filepath.Clean(cfg.Dir)
+	u := &Updater{cfg: cfg, info: info, healed: make(chan struct{})}
+	var why string
+	u.where, why, u.home = Locate(cfg.App, cfg.AppDirs, cfg.Dir)
+	if u.where == Copy {
+		// Issue #324: an old copy (the kept build, a staging folder, a second
+		// Ducter.app) changes nothing: no staging, no swap, and the installed
+		// copy's last result and state stay for it.
+		cfg.Logf("ducter: this is an old copy of Ducter, not the installed one (%s); it doesn't update", why)
+		close(u.healed)
+		u.st = Status{State: Available, Current: info.Version, Reason: ReasonCopy, Detail: why, Home: u.home, InstallOnQuit: true}
+		return u, nil
+	}
 	if err := os.MkdirAll(cfg.Dir, 0o755); err != nil {
 		return nil, err
 	}
-	u := &Updater{cfg: cfg, info: info}
 	u.load()
-	u.st = Status{State: Idle, Current: info.Version, CheckedAt: u.saved.CheckedAt, InstallOnQuit: u.installOnQuit(), CanRollBack: u.previousOK()}
-	if r, err := os.ReadFile(u.resultPath()); err == nil {
-		res := strings.TrimSpace(string(r))
-		cfg.Logf("ducter: last update: %s", res)
-		os.Remove(u.resultPath())
-		// The swap ran but this is still the old version: say so in Settings,
-		// never open the old app again as if it had updated.
-		if !strings.HasSuffix(res, ": installed") {
-			u.st.State, u.st.Reason, u.st.Detail = Failed, ReasonInstall, res
-		} else if strings.HasPrefix(res, "update:") {
-			u.st.Installed = info.Version
-		}
+	u.st = Status{State: Idle, Current: info.Version, CheckedAt: u.saved.CheckedAt, InstallOnQuit: u.installOnQuit()}
+	if u.where == Installed {
+		u.readResult()
 	}
 	// A version staged by an earlier run: ready again if it is still newer
-	// and still there. It is checked again before every swap.
+	// and still there, next to this app (never in the updates folder). It
+	// is checked again before every swap.
 	if s := u.saved.Staged; s != nil {
-		if Compare(s.Version, info.Version) > 0 && exists(s.Path) && s.Version != u.saved.Skip {
+		if Compare(s.Version, info.Version) > 0 && exists(s.Path) && s.Version != u.saved.Skip && u.where == Installed &&
+			filepath.Dir(filepath.Dir(filepath.Clean(s.Path))) == filepath.Dir(cfg.App) {
 			u.st.State, u.st.Version, u.st.Page = Ready, s.Version, s.Page
-			u.pending = &pending{from: s.Path, prev: u.previousPath(), note: "update"}
+			u.pending = &pending{from: s.Path, prev: u.previousPath(), note: "update", version: s.Version}
 		} else {
 			u.dropStaged()
 		}
 	}
+	var gone []string
+	if u.where == Installed {
+		gone = u.heal()
+	}
+	u.st.CanRollBack = u.previousOK()
+	go func() {
+		defer close(u.healed)
+		for _, p := range gone {
+			if err := os.RemoveAll(p); err != nil {
+				cfg.Logf("ducter: update: couldn't clean %s: %v", p, err)
+				continue
+			}
+			cfg.Logf("ducter: update: cleaned %s (left by an older version)", p)
+		}
+	}()
 	return u, nil
 }
+
+// readResult takes the last swap's result (New): "installed" counts only
+// when it names the version running now (or, from an older app that didn't
+// name it, the version the swap was started for).
+func (u *Updater) readResult() {
+	r, err := os.ReadFile(u.resultPath())
+	if err != nil {
+		return
+	}
+	res := strings.TrimSpace(string(r))
+	u.cfg.Logf("ducter: last update: %s", res)
+	os.Remove(u.resultPath())
+	what, ok, v := parseResult(res)
+	if v == "" {
+		v = u.saved.Expect
+	}
+	u.saved.Expect = ""
+	switch {
+	case !ok:
+		// The swap ran but this is still the old version: say so in Settings,
+		// never open the old app again as if it had updated.
+		u.st.State, u.st.Reason, u.st.Detail = Failed, ReasonInstall, res
+		u.failedInstall(v)
+	case v != "" && v != u.info.Version:
+		u.st.State, u.st.Reason, u.st.Detail = Failed, ReasonInstall, res+"; but this is "+u.info.Version
+		u.cfg.Logf("ducter: update: the last swap said %s went in, but this is %s", v, u.info.Version)
+		u.failedInstall(v)
+	default:
+		u.saved.Failed = nil
+		if strings.HasPrefix(what, "update") {
+			u.st.Installed = u.info.Version
+		}
+	}
+	u.save()
+}
+
+func (u *Updater) failedInstall(v string) {
+	if v == "" {
+		return
+	}
+	n := 1
+	if f := u.saved.Failed; f != nil && f.Version == v {
+		n = f.Count + 1
+	}
+	u.saved.Failed = &failedInstall{Version: v, At: u.cfg.Now(), Count: n}
+}
+
+// parseResult reads the swap's result line: "update: installed 0.2.0",
+// "rollback to 0.1.0: installed 0.1.0", "update: couldn't …". An older
+// app's "update: installed" names no version.
+func parseResult(res string) (what string, installed bool, version string) {
+	what, out, _ := strings.Cut(res, ": ")
+	if out == "installed" {
+		return what, true, ""
+	}
+	if v, ok := strings.CutPrefix(out, "installed "); ok {
+		return what, true, strings.TrimSpace(v)
+	}
+	return what, false, ""
+}
+
+// Where is this copy of the app (Locate, at New).
+func (u *Updater) Where() Where { return u.where }
 
 // Status is the updater's state now.
 func (u *Updater) Status() Status {
@@ -268,7 +397,7 @@ func (u *Updater) Start(ctx context.Context, firstDelay time.Duration) {
 			return
 		case <-time.After(firstDelay):
 		}
-		u.CheckNow(ctx)
+		u.autoCheck(ctx)
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {
@@ -277,7 +406,7 @@ func (u *Updater) Start(ctx context.Context, firstDelay time.Duration) {
 				return
 			case <-t.C:
 				if st := u.Status(); st.State == Failed && (st.Reason == ReasonFeed || st.Reason == ReasonNetwork) || u.cfg.Now().Sub(st.CheckedAt) >= 24*time.Hour {
-					u.CheckNow(ctx)
+					u.autoCheck(ctx)
 				}
 			}
 		}
@@ -287,7 +416,12 @@ func (u *Updater) Start(ctx context.Context, firstDelay time.Duration) {
 // CheckNow reads the feed and, when there is a newer version, downloads and
 // checks it. It returns the resulting status; a check already running is not
 // started twice (the current status comes back).
-func (u *Updater) CheckNow(ctx context.Context) Status { return u.check(ctx) }
+func (u *Updater) CheckNow(ctx context.Context) Status { return u.check(ctx, false) }
+
+// autoCheck is a check nobody at this Mac asked for (at launch, hourly, a
+// hint, an ask from elsewhere): a version whose swap just failed waits out
+// its back-off (#324).
+func (u *Updater) autoCheck(ctx context.Context) Status { return u.check(ctx, true) }
 
 // Hint is told the newest version the home knows of, from its devices
 // frame (D187): the devices view and this updater answer "is there a newer
@@ -297,7 +431,7 @@ func (u *Updater) CheckNow(ctx context.Context) Status { return u.check(ctx) }
 // say. It reports whether it started one.
 func (u *Updater) Hint(ctx context.Context, v string) bool {
 	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
-	if _, ok := parse(v); !ok || Compare(v, u.info.Version) <= 0 || v == u.Skip() {
+	if _, ok := parse(v); !ok || Compare(v, u.info.Version) <= 0 || v == u.Skip() || u.where == Copy {
 		return false
 	}
 	now := u.cfg.Now()
@@ -316,7 +450,7 @@ func (u *Updater) Hint(ctx context.Context, v string) bool {
 	}
 	u.hinted[v] = now
 	u.mu.Unlock()
-	go u.check(ctx)
+	go u.autoCheck(ctx)
 	return true
 }
 
@@ -334,7 +468,7 @@ func (u *Updater) Get(ctx context.Context, v string) Status {
 	if st.State == Ready && Compare(st.Version, v) >= 0 {
 		return st
 	}
-	return u.check(ctx)
+	return u.autoCheck(ctx)
 }
 
 // Unattended reports whether a ready update can go in with nobody at the
@@ -345,7 +479,10 @@ func (u *Updater) Unattended() bool { return writable(u.cfg.App) }
 // hintEvery: a hint starts a check at most this often per version.
 const hintEvery = 15 * time.Minute
 
-func (u *Updater) check(ctx context.Context) Status {
+func (u *Updater) check(ctx context.Context, auto bool) Status {
+	if u.where == Copy {
+		return u.Status() // an old copy never stages (#324)
+	}
 	u.mu.Lock()
 	if u.busy {
 		st := u.st
@@ -397,6 +534,22 @@ func (u *Updater) check(ctx context.Context) Status {
 		u.set(func(s *Status) { s.State, s.CheckedAt = Ready, now })
 		return u.Status()
 	}
+	// A version whose swap just failed isn't made ready again by a check
+	// nobody asked for: that was a restart loop (#324). Check now still tries.
+	u.mu.Lock()
+	f := u.saved.Failed
+	u.mu.Unlock()
+	if auto && f != nil && f.Version == rel.Version && now.Sub(f.At) < f.backoff() {
+		u.cfg.Logf("ducter: update %s didn't go in last time; tried again after %s", rel.Version, f.At.Add(f.backoff()).Format(time.RFC3339))
+		detail := prevState.Detail
+		if prevState.Reason != ReasonInstall {
+			detail = "the last swap of " + rel.Version + " didn't go in"
+		}
+		u.set(func(s *Status) {
+			s.State, s.Reason, s.Detail, s.Version, s.Page, s.CheckedAt = Failed, ReasonInstall, detail, rel.Version, rel.Page, now
+		})
+		return u.Status()
+	}
 	u.set(func(s *Status) { s.Version, s.Page, s.CheckedAt = rel.Version, rel.Page, now })
 
 	// Only a copy that can replace itself downloads anything.
@@ -421,7 +574,7 @@ func (u *Updater) check(ctx context.Context) Status {
 	}
 	u.mu.Lock()
 	u.saved.Staged = &staged{Version: rel.Version, Path: path, Page: rel.Page}
-	u.pending = &pending{from: path, prev: u.previousPath(), note: "update"}
+	u.pending = &pending{from: path, prev: u.previousPath(), note: "update", version: rel.Version}
 	u.mu.Unlock()
 	u.save()
 	u.cfg.Logf("ducter: update %s is ready (%s)", rel.Version, path)
@@ -438,8 +591,11 @@ func (u *Updater) fail(r Reason, err error, now time.Time) {
 // place: not on a disk image or a translocated copy, and its folder writable.
 func (u *Updater) canReplace() (Reason, string) {
 	app := u.cfg.App
-	if strings.HasPrefix(app, "/Volumes/") || strings.Contains(app, "/AppTranslocation/") {
-		return ReasonLocation, "runs from " + app
+	switch w, why, _ := Locate(app, u.cfg.AppDirs, u.cfg.Dir); w {
+	case Mounted:
+		return ReasonLocation, why
+	case Copy:
+		return ReasonCopy, why
 	}
 	probe, err := os.MkdirTemp(filepath.Dir(app), ".ducter-update-probe-")
 	if err != nil {
@@ -478,6 +634,10 @@ func (u *Updater) fetchAndStage(ctx context.Context, rel Release, team string) (
 	}
 	// Next to the running app, so the swap is a rename on one volume.
 	stage := filepath.Join(filepath.Dir(u.cfg.App), "."+name+".update-"+rel.Version)
+	if within(stage, u.cfg.Dir) {
+		detach()
+		return "", ReasonLocation, fmt.Errorf("refused: %s would stage inside Ducter's updates folder", stage)
+	}
 	os.RemoveAll(stage)
 	if err := os.MkdirAll(stage, 0o755); err != nil {
 		detach()
@@ -620,6 +780,9 @@ func (u *Updater) Skip() string {
 // running one aside); the running version is never offered again. The app
 // then relaunches with Quit(relaunch=true).
 func (u *Updater) RollBackOnQuit() error {
+	if u.where != Installed {
+		return errors.New("only the installed Ducter rolls back")
+	}
 	prev := u.previousPath()
 	if !u.previousOK() {
 		return errors.New("no previous version is kept")
@@ -628,13 +791,9 @@ func (u *Updater) RollBackOnQuit() error {
 	if err != nil || in.ID != u.info.ID {
 		return fmt.Errorf("the kept version isn't this app: %v", err)
 	}
-	team, err := u.cfg.Check.Team(u.cfg.App)
-	if err == nil && team != "" {
-		if err := u.cfg.Check.Signature(prev, team); err != nil {
-			return fmt.Errorf("the kept version's signature: %w", err)
-		}
-	}
-	back := filepath.Join(u.cfg.Dir, "rollback", filepath.Base(u.cfg.App))
+	// The kept build gets its .app name back only now, for the swap (and for
+	// its signature check, which reads it as the bundle it is).
+	back := filepath.Join(u.cfg.Dir, "rollback.noindex", filepath.Base(u.cfg.App))
 	os.RemoveAll(filepath.Dir(back))
 	if err := os.MkdirAll(filepath.Dir(back), 0o755); err != nil {
 		return err
@@ -642,13 +801,20 @@ func (u *Updater) RollBackOnQuit() error {
 	if err := os.Rename(prev, back); err != nil {
 		return err
 	}
+	team, err := u.cfg.Check.Team(u.cfg.App)
+	if err == nil && team != "" {
+		if err := u.cfg.Check.Signature(back, team); err != nil {
+			_ = os.Rename(back, prev)
+			return fmt.Errorf("the kept version's signature: %w", err)
+		}
+	}
 	u.mu.Lock()
 	u.saved.Skip = u.info.Version
 	if u.saved.Staged != nil {
 		os.RemoveAll(filepath.Dir(u.saved.Staged.Path))
 		u.saved.Staged = nil
 	}
-	u.pending = &pending{from: back, prev: prev, note: "rollback to " + in.Version}
+	u.pending = &pending{from: back, prev: prev, note: "rollback to " + in.Version, version: in.Version}
 	u.mu.Unlock()
 	u.save()
 	u.set(func(s *Status) { s.State, s.Version, s.CanRollBack = Ready, in.Version, false })
@@ -691,6 +857,17 @@ func (u *Updater) Begin(relaunch bool) (bool, error) {
 	if p == nil || st.State != Ready || !(relaunch || st.InstallOnQuit || strings.HasPrefix(p.note, "rollback")) {
 		return false, nil
 	}
+	if u.where != Installed {
+		return false, errors.New("refused: this isn't the installed Ducter; it never swaps")
+	}
+	// Issue #324: never a swap whose paths overlap (the running copy kept
+	// onto itself, or a running copy inside the updates folder).
+	if err := safeSwap(u.cfg.App, p.from, p.prev, u.cfg.Dir); err != nil {
+		u.cfg.Logf("ducter: %s %v", p.note, err)
+		u.dropStaged()
+		u.fail(ReasonInstall, err, u.cfg.Now())
+		return false, err
+	}
 	// The copy is checked again: it sat on disk since it was staged. Its
 	// signature, so a changed file is caught; not Gatekeeper, whose verdict
 	// rests on the notarization ticket for this code's hash (the one the
@@ -722,7 +899,8 @@ func (u *Updater) Begin(relaunch bool) (bool, error) {
 		rl = "1"
 	}
 	cmd := exec.Command("/bin/sh", "-c", swapScript, "ducter-update",
-		fmt.Sprint(u.cfg.Pid), u.cfg.App, p.from, p.prev, u.cfg.AgentLabel, u.cfg.AgentPlist, rl, u.resultPath(), p.note, u.cfg.WorkerLabel, u.cfg.WorkerPlist)
+		fmt.Sprint(u.cfg.Pid), u.cfg.App, p.from, p.prev, u.cfg.AgentLabel, u.cfg.AgentPlist, rl, u.resultPath(), p.note, u.cfg.WorkerLabel, u.cfg.WorkerPlist,
+		u.cfg.Dir, p.version)
 	cmd.SysProcAttr = detached()
 	if err := cmd.Start(); err != nil {
 		return false, err
@@ -731,6 +909,7 @@ func (u *Updater) Begin(relaunch bool) (bool, error) {
 	u.mu.Lock()
 	u.begun = true
 	u.saved.Staged = nil // done or not, the next launch starts clean
+	u.saved.Expect = p.version
 	u.mu.Unlock()
 	u.save()
 	u.cfg.Logf("ducter: %s starts once the app has quit", p.note)
@@ -759,11 +938,21 @@ func (u *Updater) PrepareRestart() error {
 // swapScript: $1 pid, $2 the running app, $3 the new bundle, $4 where the
 // running one is kept, $5 the LaunchAgent label, $6 its plist, $7 relaunch,
 // $8 the result file, $9 what this is, $10 the worker LaunchAgent's label,
-// $11 its plist. The waits are capped: a stuck app leaves everything as it
-// was. DUCTER_LAUNCHCTL stands in for launchctl in tests.
-const swapScript = `pid=$1 target=$2 new=$3 prev=$4 label=$5 plist=$6 relaunch=$7 result=$8 what=$9 wlabel=${10} wplist=${11}
+// $11 its plist, $12 Ducter's updates folder, $13 the version going in.
+// The waits are capped: a stuck app leaves everything as it was. Paths that
+// overlap (#324: the running copy kept onto itself, or a running copy
+// inside the updates folder) move nothing. DUCTER_LAUNCHCTL and
+// DUCTER_LSREGISTER stand in for launchctl and lsregister in tests.
+const swapScript = `pid=$1 target=$2 new=$3 prev=$4 label=$5 plist=$6 relaunch=$7 result=$8 what=$9 wlabel=${10} wplist=${11} store=${12} want=${13}
 lc=${DUCTER_LAUNCHCTL:-/bin/launchctl}
+ls=${DUCTER_LSREGISTER:-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister}
 trap '' HUP
+why=
+case "$prev/" in "$target"/*) why="the kept copy would be the running one or inside it ($prev)";; esac
+case "$target/" in "$prev"/*) why="the running copy is the kept one or inside it ($target)";; esac
+case "$new/" in "$target"/*) why="the new copy is inside the running one ($new)";; esac
+if [ -n "$store" ]; then case "$target/" in "$store"/*) why="the running copy is inside Ducter's updates folder ($target)";; esac; fi
+if [ -n "$why" ]; then echo "$what: refused: $why; nothing changed" >"$result"; exit 1; fi
 i=0
 while kill -0 "$pid" 2>/dev/null; do
 	i=$((i+1)); [ "$i" -gt 6000 ] && { echo "$what: the app didn't quit; nothing changed" >"$result"; exit 1; }
@@ -777,7 +966,7 @@ if mv "$target" "$prev"; then
 		ok=1
 		rm -rf "$prev.old"
 		rmdir "$(dirname "$new")" 2>/dev/null
-		echo "$what: installed" >"$result"
+		echo "$what: installed${want:+ $want}" >"$result"
 	else
 		mv "$prev" "$target"
 		[ -e "$prev.old" ] && mv "$prev.old" "$prev"
@@ -796,9 +985,9 @@ if [ -n "$ok" ] && [ -n "$wlabel" ] && [ -f "$wplist" ]; then
 	"$lc" kickstart -k "gui/$(id -u)/$wlabel" >/dev/null 2>&1
 fi
 # Launch Services still holds the old bundle's record for this path: refresh it, so the open
-# below starts the new version with its own Info.plist, as a launch from the Dock would.
-ls=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-if [ -n "$ok" ] && [ -x "$ls" ]; then "$ls" -f "$target" >/dev/null 2>&1; fi
+# below starts the new version with its own Info.plist, as a launch from the Dock would. The kept
+# build is no app (no .app name); a record that followed it there goes (#324).
+if [ -n "$ok" ] && [ -x "$ls" ]; then "$ls" -u "$prev" >/dev/null 2>&1; "$ls" -f "$target" >/dev/null 2>&1; fi
 if [ "$relaunch" = 1 ]; then exec /usr/bin/open "$target"; fi
 `
 
@@ -825,10 +1014,12 @@ func AuthorizeOwner(prompt string) func(app string) error {
 }
 
 // previousPath is where the version before this one is kept: in Dir when
-// that is on the app's volume (a rename), else next to the app.
+// that is on the app's volume (a rename), else next to the app. Never as an
+// app (#324): no .app name, so LaunchServices and Spotlight never offer it,
+// in a .noindex folder Spotlight skips; RollBackOnQuit names it back.
 func (u *Updater) previousPath() string {
 	name := filepath.Base(u.cfg.App)
-	in := filepath.Join(u.cfg.Dir, "previous", name)
+	in := filepath.Join(u.cfg.Dir, "previous.noindex", name+".kept")
 	if sameVolume(u.cfg.Dir, filepath.Dir(u.cfg.App)) {
 		return in
 	}
@@ -846,10 +1037,15 @@ func (u *Updater) statePath() string { return filepath.Join(u.cfg.Dir, "state.js
 
 // JustInstalled reports, before New reads it, whether the last swap in dir
 // (Config.Dir) put a version in: the swap has already restarted the
-// background LaunchAgent on the new helper, so the app need not again.
-func JustInstalled(dir string) bool {
+// background LaunchAgent on the new helper, so the app need not again. A
+// line naming another version than version doesn't count (#324).
+func JustInstalled(dir, version string) bool {
 	b, err := os.ReadFile(filepath.Join(dir, "last-result.txt"))
-	return err == nil && strings.HasSuffix(strings.TrimSpace(string(b)), ": installed")
+	if err != nil {
+		return false
+	}
+	_, ok, v := parseResult(strings.TrimSpace(string(b)))
+	return ok && (v == "" || version == "" || v == version)
 }
 
 func (u *Updater) load() {

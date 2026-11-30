@@ -72,6 +72,13 @@ func (a *App) appUpdateSection(c *ui.Context) {
 	case update.Ready:
 		line, why = a.L.T("update.line.ready", st.Version), a.L.T("update.ready.body")
 	case update.Available:
+		if st.Reason == update.ReasonCopy { // issue #324: an old copy says so, and where the installed one is
+			line, why = a.L.T("update.copy.line"), a.L.T("update.reason.copy.none")
+			if st.Home != "" {
+				why = a.L.T("update.reason.copy", tildePath(st.Home))
+			}
+			break
+		}
 		line, why = a.L.T("update.line.available", st.Version), a.L.T("update.reason."+string(st.Reason))
 	case update.Failed:
 		line, why = a.L.T("update.failed"), a.L.T("update.reason."+string(st.Reason))
@@ -116,6 +123,19 @@ func (a *App) appUpdateSection(c *ui.Context) {
 		}
 	}
 	a.group(c, "update", a.L.T("settings.update.title"), "", func() {
+		if st.Reason == update.ReasonCopy {
+			// Issue #324: an old copy checks nothing and installs nothing; its one
+			// action opens the installed Ducter (and this copy goes).
+			a.row(c, "update", line, why, func() {
+				if st.Home != "" && a.button(c, a.L.T("update.copy.open"), btnPrimary, t.ControlMD, t.Surface) {
+					a.openLink(st.Home)
+					if a.Quit != nil {
+						a.Quit()
+					}
+				}
+			})
+			return
+		}
 		a.row(c, "update", line, help, func() {
 			if busy {
 				a.sideStatus(c, a.L.T("settings.data.checking"), sideMuted)
@@ -204,6 +224,10 @@ func (a *App) sayInstalled(c *ui.Context) {
 		return
 	}
 	a.installedSaid = true
+	if st := a.Updates.Status(); st.Reason == update.ReasonCopy && st.Home != "" {
+		c.Toast(a.L.T("update.copy.toast")) // issue #324: said once, plainly
+		return
+	}
 	if v := a.Updates.Status().Installed; v != "" {
 		c.Toast(a.L.T("update.installed", v))
 	}

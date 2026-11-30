@@ -174,12 +174,17 @@ the API answers 404 to an anonymous caller, and the app treats that as "no relea
 | Download | Into `~/Library/Application Support/Ducter/updates/<v>/`, size as listed, SHA-256 as in `SHA256SUMS.txt`; the DMG is deleted once the app is out |
 | Copy | `hdiutil attach -nobrowse -readonly`, `ditto` to `.Ducter.app.update-<v>` next to the running app (same volume, so the swap is a rename) |
 | The copy | Same bundle id; version equals the tag; `codesign --verify --deep --strict`; the requirement `anchor apple generic` + Developer ID CA + Developer ID Application leaf + `subject.OU` = the running app's own team, on the app and on `Contents/Helpers/ducter`; `spctl --assess --type execute` |
-| Swap | At the next quit (default; off in Settings) or Restart Now: the copy is checked again (Restart Now: before the quit, while the window says **Putting the new version in**; D160), then a detached `sh` waits for the app to exit, moves the running app to `updates/previous/`, moves the copy in (or puts the old one back), `launchctl kickstart -k` the background LaunchAgent when it is installed, and reopens the app on Restart Now |
+| Swap | At the next quit (default; off in Settings) or Restart Now: the copy is checked again (Restart Now: before the quit, while the window says **Putting the new version in**; D160), then a detached `sh` refuses overlapping paths (the running app kept onto itself, or a running app inside the updates folder), waits for the app to exit, moves the running app to `updates/previous.noindex/Ducter.app.kept` (no `.app` name: never offered by LaunchServices or Spotlight; `lsregister -u` on it), moves the copy in (or puts the old one back), writes `update: installed <version>`, `launchctl kickstart -k` the background LaunchAgent when it is installed, and reopens the app on Restart Now |
+| Next launch | `installed` counts only when it names the version running; a swap that didn't go in backs off automatic checks of that version (a day, doubling, at most a week; Check now still tries). The installed app heals what older versions left: `updates/previous/Ducter.app` kept in the new form, stray `.Ducter.app.update-*` folders and `updates/previous/`, `updates/rollback/` removed, a LaunchAgent plist naming another copy's helper rewritten (D736, #324) |
 
 The app is never replaced while it runs (the Dock tile would follow the moved bundle). A copy on
 the disk image, a translocated copy, or an ad-hoc signed build only says "Version X is out ·
-Download" (opens the release page). `RollBackOnQuit` puts `updates/previous/` back; there is no
-UI for it yet.
+Download" (opens the release page). Only the installed copy updates (`update.Locate`): an old or
+second copy (in the updates folder, Application Support, the Trash, a staging folder, or anywhere
+while a Ducter.app with the same bundle id is in /Applications or ~/Applications) never writes the
+LaunchAgent, never stages or swaps, and Settings says "This is an old copy of Ducter" with one
+button, "Open the installed Ducter". `RollBackOnQuit` names the kept build back to `updates/rollback.noindex/Ducter.app`,
+checks it and swaps it in; there is no UI for it yet.
 
 ### Testing an update locally
 

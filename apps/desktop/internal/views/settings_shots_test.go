@@ -120,5 +120,10 @@ func TestSettingsShots(t *testing.T) {
 			}
 			shot(app, tc.name, tc.h)
 		}
+		// Issue #324: an old copy of Ducter.app says so and opens the installed one.
+		old := mk(false)
+		old.Updates = &fakeUpdates{st: update.Status{State: update.Available, Current: "0.1.108", Reason: update.ReasonCopy, Home: "/Applications/Ducter.app", InstallOnQuit: true}}
+		old.openTab(TabAbout)
+		shot(old, "about-oldcopy", 1000)
 	}
 }

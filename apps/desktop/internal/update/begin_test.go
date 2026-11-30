@@ -30,17 +30,17 @@ func TestBeginStartsTheSwapBeforeTheQuit(t *testing.T) {
 		t.Fatalf("the quit after Begin: %v %v", started, err)
 	}
 	app.Wait()
-	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "update: installed" {
+	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "update: installed 0.2.0" {
 		t.Fatalf("result %q", r)
 	}
-	if !JustInstalled(w.support) {
+	if !JustInstalled(w.support, "0.2.0") {
 		t.Fatal("the next launch sees the swap put a version in")
 	}
 	u, err := New(Config{App: w.app, Feed: w.feed.url(), Arch: "arm64", Dir: w.support, Check: w.check})
 	if err != nil || u.Status().Installed != "0.2.0" || u.Status().State != Idle {
 		t.Fatalf("after: %+v %v", u.Status(), err)
 	}
-	if JustInstalled(w.support) {
+	if JustInstalled(w.support, "0.2.0") {
 		t.Fatal("said once: New takes the result")
 	}
 }
