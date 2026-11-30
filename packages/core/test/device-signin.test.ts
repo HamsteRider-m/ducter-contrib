@@ -18,6 +18,9 @@ let td: ReturnType<typeof tempDir>;
 let sends: { taskId: string; text: string }[];
 let ran: string[][];
 let signedIn: boolean;
+let scopes: string;
+let broken: boolean;
+let slowMs: number;
 
 const start = (waitMs: number) => {
   core = startCore({
@@ -30,7 +33,9 @@ const start = (waitMs: number) => {
     work: {
       exec: async (argv) => {
         ran.push(argv);
-        return { exitCode: signedIn ? 0 : 1, stdout: signedIn ? "github.com\n  ✓ Logged in to github.com account octo" : "You are not logged into any GitHub hosts." };
+        if (slowMs) await Bun.sleep(slowMs);
+        if (broken) throw new Error("spawn failed");
+        return { exitCode: signedIn ? 0 : 1, stdout: signedIn ? `github.com\n  ✓ Logged in to github.com account octo\n  - Token scopes: ${scopes}` : "You are not logged into any GitHub hosts." };
       },
     },
   } as never);
@@ -54,6 +59,9 @@ beforeEach(() => {
   sends = [];
   ran = [];
   signedIn = false;
+  scopes = "'repo'";
+  broken = false;
+  slowMs = 0;
 });
 afterEach(async () => {
   await core?.stop();
@@ -94,6 +102,64 @@ describe("sign_in_with_code", () => {
     signedIn = true;
     await until(() => sends.length === 1);
     expect(sends[0]!.text).toContain("Signed in to GitHub");
+    expect(resolutions().at(-1)).toMatchObject({ signedIn: true, settled: true });
+  });
+
+  test("already signed in (one more scope): the card stays until the status command prints something else", async () => {
+    signedIn = true;
+    start(30);
+    openTask("t1");
+    const out = await call("t1", { url: "https://github.com/login/device", code: "60B5-2897", cli: "gh" });
+    expect(out).toContain("already says signed in");
+    expect(out).toContain("signed_in true");
+    await until(() => ran.length >= 4);
+    const d = cards()[0]!;
+    expect(core.decisions.isPending(d.decisionId)).toBe(true);
+    expect(resolutions()).toEqual([]);
+    expect(core.tasks.get("t1")?.attention).toBe("needs_you");
+    scopes = "'repo', 'workflow'";
+    await until(() => sends.length === 1);
+    expect(sends[0]!.text).toContain("Signed in to GitHub");
+    expect(resolutions().at(-1)).toMatchObject({ decisionId: d.decisionId, signedIn: true, settled: true });
+  });
+
+  test("already signed in and nothing new printed: the task's own word closes the card", async () => {
+    signedIn = true;
+    start(30);
+    openTask("t1");
+    await call("t1", { url: "https://github.com/login/device", code: "60B5-2897", cli: "gh" });
+    await until(() => ran.length >= 4);
+    expect(resolutions()).toEqual([]);
+    expect(await call("t1", { signed_in: true })).toContain("signed in to GitHub");
+    expect(resolutions().at(-1)).toMatchObject({ signedIn: true, delivered: true });
+  });
+
+  test("already signed in and the first look is slow: still a baseline, judged by when it started", async () => {
+    signedIn = true;
+    slowMs = 100; // longer than two looks' time (2 x 20 ms)
+    start(30);
+    openTask("t1");
+    const out = await call("t1", { url: "https://github.com/login/device", code: "60B5-2897", cli: "gh" });
+    expect(out).toContain("already says signed in");
+    await until(() => ran.length >= 3);
+    const d = cards()[0]!;
+    expect(core.decisions.isPending(d.decisionId)).toBe(true);
+    expect(resolutions()).toEqual([]);
+    scopes = "'repo', 'workflow'";
+    await until(() => sends.length === 1);
+    expect(resolutions().at(-1)).toMatchObject({ decisionId: d.decisionId, signedIn: true, settled: true });
+  });
+
+  test("the status command could not run at first: a sign-in seen later is not taken for the baseline", async () => {
+    broken = true;
+    start(30);
+    openTask("t1");
+    await call("t1", { url: "https://github.com/login/device", code: "60B5-2897", cli: "gh" });
+    await until(() => ran.length >= 5);
+    expect(resolutions()).toEqual([]);
+    signedIn = true;
+    broken = false;
+    await until(() => sends.length === 1);
     expect(resolutions().at(-1)).toMatchObject({ signedIn: true, settled: true });
   });
 
