@@ -155,6 +155,10 @@ export interface KeepRound {
   report?: string;
   /** silent; told: its result went to the person; asked: it waits for the person's answer. */
   spoke: "silent" | "told" | "asked";
+  /** D711: this run is waiting for the person right now (needs_you or an open question):
+   *  the page says 等你 and what it asks once, and its hour's skips fold behind it. `decisionId`:
+   *  the ask, when it is a question — the page shows it in 待你处理, so the round needs only 问了你. */
+  waiting?: { decisionId?: string; question?: string };
   state: "running" | "done" | "failed" | "skipped";
   taskId?: string;
   /** D550: the round changed something by its own structured word (a review_report marking a PR
@@ -330,31 +334,48 @@ export function quietRound(r: KeepRound): boolean {
   return r.woke === "time" && r.spoke === "silent" && r.state === "done" && !r.changed && !r.edit;
 }
 
-/** D550: a run of quiet rounds as one row: its rounds (newest first), the newest's and the oldest's time. */
+/** D550: a run of quiet rounds — or, D711, a run of skipped ones with the same reason — as
+ *  one row: its rounds (newest first), the newest's and the oldest's time. */
 export interface RoundFold {
+  /** quiet: 又看过 {n} 次，都没有变化，{from} 到 {to} (D550); skipped: 跳过了 {n} 次：{reason} (D711). */
+  kind: "quiet" | "skipped";
   fold: KeepRound[];
   from: string;
   to: string;
 }
 
+/** D711: a firing that didn't run (the previous round was still going, the month's usage, a
+ *  missed time). Its reason is `did`, Ducter's own words; consecutive ones with the same reason
+ *  are one row, never one row an hour. */
+export function skippedRound(r: KeepRound): boolean {
+  return r.state === "skipped";
+}
+
 /**
  * D550: the rounds as drawn, newest first: every run of two or more consecutive quiet rounds,
  * anywhere in the list, is one fold (又看过 {n} 次，都没有变化，{from} 到 {to}), opened in place. The
- * newest round is never folded; a lone quiet round stands as itself.
+ * newest round is never folded when it is quiet; a lone quiet round stands as itself.
+ * D711: consecutive skipped rounds with the same reason fold the same way, the newest
+ * included (the reason is one fact, whether it happened once or fifteen times).
  */
 export function foldRounds(rounds: KeepRound[]): ({ round: KeepRound } | RoundFold)[] {
   const out: ({ round: KeepRound } | RoundFold)[] = [];
   const newest = rounds.findIndex((r) => r.woke !== "edit");
   let run: KeepRound[] = [];
+  let kind: RoundFold["kind"] | undefined;
   const close = () => {
-    if (run.length >= 2) out.push({ fold: run, from: run.at(-1)!.at, to: run[0]!.at });
+    if (run.length >= 2 && kind) out.push({ kind, fold: run, from: run.at(-1)!.at, to: run[0]!.at });
     else for (const r of run) out.push({ round: r });
     run = [];
+    kind = undefined;
   };
+  const same = (r: KeepRound) => (kind === "quiet" ? true : kind === "skipped" && (run.at(-1)?.did ?? "") === (r.did ?? ""));
   rounds.forEach((r, i) => {
-    if (i !== newest && quietRound(r)) return void run.push(r);
+    const k: RoundFold["kind"] | undefined = i !== newest && quietRound(r) ? "quiet" : skippedRound(r) ? "skipped" : undefined;
+    if (k && kind === k && same(r)) return void run.push(r);
     close();
-    out.push({ round: r });
+    if (k) (kind = k), run.push(r);
+    else out.push({ round: r });
   });
   close();
   return out;
