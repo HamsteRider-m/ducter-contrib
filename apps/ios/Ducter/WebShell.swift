@@ -73,6 +73,18 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         topTap.contentOffset = CGPoint(x: 0, y: 1)
         web.addSubview(topTap)
         web.allowsLinkPreview = false
+        // D-PENDING (native feel): never zoomed by accident. The page's viewport caps the scale
+        // (maximum-scale=1, which WKWebView honours), and the web view's own scroll view neither
+        // pinches nor double-taps into a zoom (`viewForZooming` is nil, the scales are 1). Nor does
+        // the page rubber-band as a whole, which showed the ground behind it: each list scrolls and
+        // bounces in a view of its own. The person's text size is the page's root size (D452).
+        web.scrollView.delegate = self
+        web.scrollView.minimumZoomScale = 1
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.bouncesZoom = false
+        web.scrollView.bounces = false
+        web.scrollView.alwaysBounceVertical = false
+        web.scrollView.alwaysBounceHorizontal = false
         #if DEBUG
         web.isInspectable = true
         #endif
@@ -145,6 +157,8 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         phase = .loading
         welcomed = false
         cacheFirst = !fresh && UserDefaults.standard.bool(forKey: Shell.namedKey(url))
+        keptTried = false
+        failing = false
         web.load(URLRequest(url: url, cachePolicy: cacheFirst ? .returnCacheDataElseLoad : .useProtocolCachePolicy))
     }
 
@@ -219,21 +233,73 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         // D209: only a page that names its code by content (?v=) checks itself against the home, so
         // only such a home's page opens from the cache next time. A cached page that doesn't (from
         // before, or an older home) is loaded again from the network now.
+        // D-PENDING: only Ducter's own page is ever shown (it has #app): a proxy's error page or a
+        // café's sign-in page in its place goes to the kept page once, then the can't-reach screen.
         let fromCache = cacheFirst
         fitText(force: true)
-        webView.evaluateJavaScript("!!document.querySelector('script[src*=\"app.js?v=\"]')") { [weak self] r, _ in
+        webView.evaluateJavaScript(Shell.pageCheck) { [weak self] r, _ in
             guard let self, let url = self.loaded else { return }
-            let named = (r as? Bool) ?? false
+            let (ours, named) = Shell.readPageCheck(r)
+            guard ours, !self.failing else { return self.fellOver(offline: true) }
             UserDefaults.standard.set(named, forKey: Shell.namedKey(url))
             if fromCache && !named {
                 self.loaded = nil
                 self.load(url, fresh: true)
+                return
             }
+            // A page from the cache is laid out before WebKit hands it the safe-area insets: its first
+            // frame would draw under the status bar and jump a moment later. Show it once the page's
+            // env(safe-area-inset-top) has caught up with the view's (a few frames at most).
+            if fromCache { self.revealWhenInset(tries: 20) } else { self.show() }
         }
-        // A page from the cache is laid out before WebKit hands it the safe-area insets: its first
-        // frame would draw under the status bar and jump a moment later. Show it once the page's
-        // env(safe-area-inset-top) has caught up with the view's (a few frames at most).
-        if fromCache { revealWhenInset(tries: 20) } else { show() }
+    }
+
+    /// Whether the page is Ducter's own, and whether it names its code by content (D209).
+    static let pageCheck = "[!!document.getElementById('app'), !!document.querySelector('script[src*=\"app.js?v=\"]')]"
+
+    static func readPageCheck(_ r: Any?) -> (ours: Bool, named: Bool) {
+        guard let a = r as? [Any], a.count == 2 else { return (false, false) }
+        return ((a[0] as? Bool) ?? false, (a[1] as? Bool) ?? false)
+    }
+
+    /// The errors that are the network's or the home's address, not the page's: the kept page is worth a try.
+    static func offline(_ e: NSError) -> Bool {
+        guard e.domain == NSURLErrorDomain else { return false }
+        return [NSURLErrorNotConnectedToInternet, NSURLErrorTimedOut, NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost,
+                NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed, NSURLErrorInternationalRoamingOff, NSURLErrorDataNotAllowed,
+                NSURLErrorSecureConnectionFailed, NSURLErrorCannotLoadFromNetwork, NSURLErrorBadServerResponse].contains(e.code)
+    }
+
+    /// The kept page, once: when this load didn't already come from the cache and the network failed.
+    static func tryKept(keptTried: Bool, cacheFirst: Bool, offline: Bool) -> Bool { !keptTried && !cacheFirst && offline }
+
+    /// This load already fell back to the kept page once.
+    private var keptTried = false
+    /// The page itself answered with a proxy's or tunnel's error (5xx).
+    private var failing = false
+
+    /// D-PENDING: the page couldn't load: the last screen the web view kept, once (D209, D543), so a
+    /// bad network shows what was there; with nothing kept, Ducter's own can't-reach screen. Never
+    /// the web view's error or a white page.
+    private func fellOver(offline: Bool) {
+        guard phase != .unreachable else { return }
+        if let u = loaded, Shell.tryKept(keptTried: keptTried, cacheFirst: cacheFirst, offline: offline || failing) {
+            keptTried = true
+            failing = false
+            cacheFirst = true
+            NSLog("[ducter] loading the kept page")
+            web.load(URLRequest(url: u, cachePolicy: .returnCacheDataDontLoad))
+            return
+        }
+        withAnimation(.easeOut(duration: 0.25)) { phase = .unreachable }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        // A proxy or tunnel in front of the home answering 502/503 for the page itself: never shown.
+        if navigationResponse.isForMainFrame, let h = navigationResponse.response as? HTTPURLResponse, h.statusCode >= 500 {
+            failing = true
+        }
+        return .allow
     }
 
     private func show() {
@@ -261,7 +327,15 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code == NSURLErrorCancelled { return }
         NSLog("[ducter] page failed to load: %@", (error as NSError).description)
-        withAnimation(.easeOut(duration: 0.25)) { phase = .unreachable }
+        fellOver(offline: Shell.offline(error as NSError))
+    }
+
+    /// The page started and then failed (the connection dropped mid-page): the same as never starting.
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        guard phase == .loading else { return }
+        NSLog("[ducter] page failed while loading: %@", (error as NSError).description)
+        fellOver(offline: Shell.offline(error as NSError))
     }
 
     // MARK: the page's process ending (D537 follow-up)
@@ -432,6 +506,18 @@ extension Shell: UIScrollViewDelegate {
     func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
         if scrollView === topTap { web.evaluateJavaScript("window.ducterTop && window.ducterTop()") }
         return false
+    }
+
+    /// D-PENDING: nothing to zoom, in the web view or the relay.
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+
+    func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+        scrollView.pinchGestureRecognizer?.isEnabled = false
+    }
+
+    /// A zoom that happened anyway (WebKit applying an older page's viewport) goes back to 1.
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        if scrollView.zoomScale != 1 { scrollView.setZoomScale(1, animated: false) }
     }
 }
 

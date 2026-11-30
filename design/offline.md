@@ -106,6 +106,19 @@ writes that lived only in memory, the browser with no shell, a line that flicker
     reconnect does the same check: a bar that is there is left untouched, so a resume never loses
     the scroll or the focus of a live page.
 
+13. **The shells never show a web view's error, and a tap never waits forever (D-PENDING).** The
+    iPhone and Android apps reveal a page only when it is Ducter's own (it has `#app`): a load that
+    fails for the network (`didFailProvisionalNavigation`, `didFail`, `onReceivedError`), or that
+    answers with a proxy's 5xx or a café's sign-in page, opens the page the web view kept, once
+    (the last screen, with the page's own 正在重新连上 line); only with nothing kept does the app's
+    own can't-reach screen show. A task action tapped with the link down is busy at once (D715) and
+    waits in memory through a blip (D209); at D715's 15 s it is taken back out of the connection's
+    outbox, so it never lands late, the control is tappable again, and the one toast says **还没连上
+    {home}。这一步不能晚点再发，连上后再点一次。** (`neverLate`, `Connection.unsend`). Measured
+    headless at 390 (`apps/web/shot-native-feel.ts`, `.shots/native-feel/`): a reload with the
+    network cut paints the kept conversation in 0.1–0.3 s; a send shows **连上就发出去**; 合进 main
+    shows 正在合进 main… and, at 15 s, the toast with the button back.
+
 ## What was not adopted, and why
 
 - **Everything in IndexedDB, the glance too.** The glance stays in localStorage because it reads
@@ -137,3 +150,5 @@ writes that lived only in memory, the browser with no shell, a line that flicker
 - A task window is kept only for tasks opened on this device; On hand's other tasks read their card.
 - Not yet on a real phone on a real train; the iPhone and Android checks here simulate the shell's
   bridge in headless Chrome.
+- The shells' kept-page fallback and the error-page gate (rule 13) are unit-tested on Android and
+  built for the iOS Simulator; neither was walked on a real phone with the network cut.
