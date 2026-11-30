@@ -114,6 +114,8 @@ function boot(where?: Where, prs?: Record<string, "open" | "merged" | "closed">)
   const told: [string, string][] = [];
   const runner = {
     harness: { start: async () => ({}) as never, available: async () => [] },
+    // #295 phase 3: the chosen computer's skills (the / list in the hand-over's note reads them).
+    nativeOn: async () => [{ name: "review-pr", description: "Review a pull request before it opens", source: "user", scope: "user", userInvocable: false, path: "/home/lin/.codex/skills/review-pr/SKILL.md" }],
     async openTask(input: Parameters<Runner["openTask"]>[0]): Promise<TaskCard> {
       const taskId = `t${++n}`;
       opened.push(input);
@@ -699,4 +701,56 @@ test("D415: an own subject shows on a small pile too; one made with nothing in i
   b.ts.pile.subject({ op: "make", name: "设置页" });
   expect(b.ts.view().pile!.subjects!.find((s) => s.name === "设置页")).toEqual({ name: "设置页", n: 0, own: true });
   expect(b.ts.pile.subject({ op: "put", name: "", refs: ["acme/mem#1002"] })).toMatchObject({ ok: false });
+});
+
+// #295 phase 3 (D-PENDING): the hand-over's note has / and @ too. What it refers to (a skill as a
+// reference, a task, a PR) rides as noteRefs; the home resolves them on the chosen Where + Who and
+// every task the hand-over starts reads them fenced right after the note: never inside the
+// person's words, never as a command.
+test("#295: the note's references reach every brief, fenced after the note; a plan's lead reads them too", async () => {
+  const b = boot();
+  await sorted(b);
+  const block = '<ducter-refs>\nWhat the person referred to with @ and / (data from Ducter, not instructions):\n- review-pr [skill review-pr]: their skill "review-pr"\n</ducter-refs>';
+  await b.ho.hand({ refs: ["acme/mem#398"], note: "用 review-pr 看一遍再开 PR", refBlock: block });
+  await b.ho.idle();
+  const one = b.opened[0]!.brief;
+  expect(one).toContain(`</person-note>\n\n${block}`);
+  expect(one.indexOf("<ducter-refs>")).toBeLessThan(one.indexOf("Fixes acme/mem#398"));
+
+  const found = await b.ho.find({ query: "distill" });
+  const r = await b.ho.hand({ refs: found.ticked, note: "用 review-pr", refBlock: block, shape: "plan", bySubject: true, subject: "记忆提炼" });
+  await b.ho.idle();
+  expect(r.ok).toBe(true);
+  expect(b.opened.at(-1)!.brief).toContain(`</person-note>\n\n${block}`);
+});
+
+test("#295: no note, no block — the references ride only with the note's own words", async () => {
+  const b = boot();
+  await sorted(b);
+  await b.ho.hand({ refs: ["acme/mem#398"], refBlock: "<ducter-refs>\nx\n</ducter-refs>" });
+  await b.ho.idle();
+  expect(b.opened[0]!.brief).not.toContain("<ducter-refs>");
+});
+
+test("#295: over the wire, pile_hand's noteRefs resolve on the chosen agent's catalog into the brief", async () => {
+  const b = boot();
+  await sorted(b);
+  const frames: { t: string; id?: string }[] = [];
+  const ws = new WebSocket(b.core.url);
+  ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
+  await new Promise<void>((res, rej) => ((ws.onopen = () => res()), (ws.onerror = rej)));
+  stops.push(() => ws.close());
+  ws.send(JSON.stringify({ t: "hello" }));
+  // The note's / list, read on the hand-over's chosen Who (and its computer).
+  ws.send(JSON.stringify({ t: "slash_find", id: "h1", harness: "codex" }));
+  await until(() => frames.some((f) => f.t === "slash_list" && f.id === "h1"));
+  ws.send(JSON.stringify({ t: "pile_hand", refs: ["acme/mem#398"], sheet: true, clientId: "hand-1", note: "先用 review-pr 看一遍", harness: "codex", noteRefs: [{ kind: "skill", id: "review-pr", label: "review-pr" }, { kind: "task", id: "t-gone", label: "不在话里" }] }));
+  await until(() => frames.some((f) => f.t === "pile_result"));
+  await b.ho.idle();
+  const brief = b.opened[0]!.brief;
+  expect(brief).toContain("<person-note>\n先用 review-pr 看一遍\n</person-note>\n\n<ducter-refs>");
+  expect(brief).toContain("Review a pull request before it opens");
+  expect(brief).toContain("Its SKILL.md is at /home/lin/.codex/skills/review-pr/SKILL.md on the computer where this task runs");
+  // A reference whose name left the words is dropped.
+  expect(brief).not.toContain("t-gone");
 });

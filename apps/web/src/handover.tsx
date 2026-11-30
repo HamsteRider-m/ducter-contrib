@@ -7,10 +7,12 @@
 // together live here too. Core decides every default (pile_how); this file only draws and asks.
 import type { FindSaid, FindSummary, FoundItem, GroupHandView, HandedItem, GroupReview, HandHow, HandShape, PileItem, SourcesServerFrame, SubjectOp, TaskGroupView, TodoSet } from "@ducter/protocol";
 import { PILE_HAND_DEFAULT, sizeSaid } from "@ducter/protocol";
+import { liveRefs } from "@ducter/protocol/src/mentions.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BrandMark } from "./brand.tsx";
 import { Btn, Chev } from "./controls.tsx";
+import { ComposerBox } from "./composer.tsx";
 import { harnessName } from "./format.ts";
 import { TS } from "./todos.tsx";
 import { foundLine, quietBecause, readingChips, handState, oneRepoOf, planSections, planTasks, refLabel, refsLabel, reviewKeep, sections, setTicks, shapeChoices, shapeLine, suggestedShape, type ShapeChoice } from "./handover-view.ts";
@@ -103,6 +105,7 @@ export function openHand(o: { door: "do" | "subject" | "set" | "find" | "make"; 
   const now = Date.now();
   const words = o.door === "subject" ? o.subject ?? "" : o.door === "set" ? o.query ?? o.subject ?? "" : o.query ?? "";
   const note = o.note?.trim() ?? "";
+  A.refsFor.delete(HAND_WORDS); // #295: a new sheet's note starts with no references
   Object.assign(HS, { cid: `hand-${now}`, findCid: "", howCid: "", items: undefined, found: undefined, known: new Map(), words, findWords: undefined, heard: undefined, said: undefined, suggest: undefined, noteAuto: note || undefined, browse: false, doCount: o.doCount, finding: false, subject: o.subject, bySubject: o.door === "subject" || o.door === "set", setId: o.setId, ticked: o.door === "do" || (o.door === "find" && !o.query) ? new Set<string>() : undefined, carried: o.ticked, note, notes: {}, noteOpen: new Set(), how: undefined, shape: undefined, device: undefined, harness: undefined, picking: undefined, step: 1, sending: false, error: false, door: o.door, make: o.door === "make" ? "" : undefined, putOpen: false, putName: "", renaming: false, renameTo: "", subjCid: "" });
   if (o.door === "subject" || o.door === "set") {
     HS.finding = true;
@@ -394,12 +397,17 @@ export function go() {
   // The per-to-do notes of the ticked ones only.
   const notes = Object.fromEntries(Object.entries(HS.notes).filter(([k, v]) => ticked().has(k) && v.trim()));
   const step = shape === "plan" && refs.length > 1;
+  // #295 phase 3: what the note refers to with @ and / (a skill as a reference), only those still
+  // in its words; the home resolves them on the chosen Where + Who and fences them after the note.
+  const noteRefs = HS.note.trim() ? liveRefs(HS.note, A.refsFor.get(HAND_WORDS) ?? []) : [];
+  A.refsFor.delete(HAND_WORDS);
   A.sendHand({
     t: "pile_hand",
     refs,
     clientId: HS.cid,
     sheet: true,
     ...(HS.note.trim() ? { note: HS.note.trim() } : {}),
+    ...(noteRefs.length ? { noteRefs } : {}),
     ...(Object.keys(notes).length ? { notes } : {}),
     ...(shape === "add" && how?.addTo ? { group: how.addTo.groupId } : shape && shape !== "add" && refs.length > 1 ? { shape: shape as HandShape } : {}),
     ...(HS.device ? { device: HS.device } : {}),
@@ -908,7 +916,23 @@ function How() {
         <label class="ho-h" for="ho-note">
           {t("ho.note", name())}
         </label>
-        <textarea id="ho-note" class="ho-ta" rows={3} value={HS.note} placeholder={t("ho.note.ph")} ref={grow} onInput={(e) => (grow(e.target as HTMLTextAreaElement), (HS.note = (e.target as HTMLTextAreaElement).value), askHow(), A.changed())} />
+        {/* #295 phase 3: the note is the shared composer, with the same / and @ as New task:
+            / lists the chosen Who's skills on the chosen Where as references (the home's own
+            skills while the usual agent is left to pick), @ the home's tasks, Keeps, partners, PRs
+            and issues. Enter makes a new line; Go stays the sheet's. */}
+        <ComposerBox
+          id="ho-note"
+          class="ho-note"
+          value={HS.note}
+          onInput={(v) => ((HS.note = v), askHow(), A.changed())}
+          label={t("ho.note", name())}
+          placeholder={t("ho.note.ph")}
+          onSend={() => {}}
+          canSend={false}
+          noSend
+          enterSends={false}
+          mentions={handMentions(how)}
+        />
       </div>
       {how ? (
         <WhereWho />
@@ -945,6 +969,16 @@ function How() {
       )}
     </div>
   );
+}
+
+/** #295 phase 3: the note's @ and / space: its own place, the chosen Who on the chosen Where;
+ *  skills only in its / (a hand-over's note becomes briefs, where no command could run). */
+export const HAND_WORDS = "hand";
+export function handMentions(how: HandHow | undefined): { where: string; task: false; skillsOnly: true; harness?: string; device?: string } {
+  const harness = HS.harness ?? how?.who.harness;
+  const where = (HS.device && how?.wheres.find((w) => w.device === HS.device)) || how?.where;
+  const device = where?.device && where.device !== "local" ? where.device : undefined;
+  return { where: HAND_WORDS, task: false, skillsOnly: true, ...(harness ? { harness } : {}), ...(device && harness ? { device } : {}) };
 }
 
 function GoButton({ wide }: { wide?: boolean }) {

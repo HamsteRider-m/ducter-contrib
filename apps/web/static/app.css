@@ -28504,3 +28504,60 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
   font-weight: 600;
 }
 .lens-fold::before, .lens-fold::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+/* Issue 295, phase 3: the hand-over's note is the shared composer (its @ and / pops), dressed as the
+   sheet's own note box (.ho-ta): no send button (the sheet's Go), Enter makes a new line. */
+.composer.ho-note {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+}
+/* The box is drawn by .words (under the marks layer), so a picked skill's tint shows through the
+   transparent words. */
+.composer.ho-note .words,
+.composer.ho-note.bare .words {
+  padding: 0;
+  flex: none;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 var(--line);
+  transition: box-shadow 160ms var(--ease);
+}
+.composer.ho-note .words:focus-within { box-shadow: inset 0 0 0 2px var(--accent), 0 2px 0 var(--line); }
+.composer.ho-note textarea,
+.composer.ho-note .words-marks {
+  min-height: 96px;
+  padding: 12px 14px;
+  font-size: max(16px, var(--md));
+  line-height: 1.55;
+}
+.composer.ho-note textarea {
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.composer.ho-note textarea:focus { outline: none; }
+.composer.ho-note textarea::placeholder { color: var(--ink-muted); opacity: 0.85; white-space: normal; }
+@media (max-height: 520px) {
+  .composer.ho-note textarea, .composer.ho-note .words-marks { min-height: 64px; }
+}
+/* The note draws its own focus ring on its box: never the composer card's second ring around it,
+   and its corners stay round while a list is open. */
+.composer.ho-note:has(textarea:focus-visible) { box-shadow: none; }
+.composer.ho-note.has-pop { border-radius: 16px; }
+/* Issue 295, phase 3, found while shooting: on a phone the list is a sheet glued to the card's top edge;
+   when the words sit near the top of their sheet it opens below them instead, glued to the card's
+   bottom edge (D534's "below where there is no room above"), never squeezed between the two. */
+.composer > .mention-pop.sheet.below {
+  top: 100%;
+  bottom: auto;
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+  box-shadow: 0 10px 28px -12px var(--scrim), 0 0 0 1px var(--line-soft);
+  clip-path: inset(0 -40px -40px -40px);
+}
+.composer.has-pop:has(> .mention-pop.sheet.below) {
+  border-top-left-radius: var(--r-xl);
+  border-top-right-radius: var(--r-xl);
+}

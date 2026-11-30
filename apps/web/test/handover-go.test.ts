@@ -80,3 +80,35 @@ test("a Go from a page before this one settles its outbox, and its failure is st
   expect(A.toasts.at(-1)!.text).toBe("没交出去：Those are taken already, or closed.");
   expect(A.sheet).toBeNull();
 });
+
+// #295 phase 3: the note has / and @ (the shared composer). Its / reads the chosen Who on the
+// chosen Where, skills only; what the note refers to rides with Go as noteRefs, only those still
+// in its words, and a new sheet starts with none.
+test("#295: the note's references ride with Go, only those still in the words; its / is the chosen Who's skills", async () => {
+  const { handMentions, HAND_WORDS } = await import("../src/handover.tsx");
+  HS.how = { where: { device: "w-haswell", name: "haswell", why: "rule" }, wheres: [{ device: "w-haswell", name: "haswell" }, { device: "local", name: "Mac" }], who: { harness: "codex", why: "rule" }, whos: ["codex", "claude-code"], shapes: [], cap: 3 } as never;
+  expect(handMentions(HS.how)).toEqual({ where: HAND_WORDS, task: false, skillsOnly: true, harness: "codex", device: "w-haswell" });
+  HS.device = "local";
+  HS.harness = "claude-code";
+  expect(handMentions(HS.how)).toEqual({ where: HAND_WORDS, task: false, skillsOnly: true, harness: "claude-code" });
+  // The usual agent: none named, so the home's own skills (no computer to read on).
+  HS.harness = undefined;
+  HS.how = { ...HS.how!, who: { why: "usual" } } as never;
+  expect(handMentions(HS.how)).toEqual({ where: HAND_WORDS, task: false, skillsOnly: true });
+
+  A.refsFor.set(HAND_WORDS, [{ kind: "skill", id: "review-pr", label: "review-pr" }, { kind: "task", id: "t9", label: "修复登录页" }]);
+  HS.note = "先用 review-pr 看一遍再开 PR";
+  A.sheet = { kind: "hand" };
+  go();
+  const kept = A.outbox.items.find((i) => i.kind === "hand");
+  const frame = kept && kept.kind === "hand" ? (kept.frame as { noteRefs?: unknown; note?: string }) : undefined;
+  expect(frame?.note).toBe("先用 review-pr 看一遍再开 PR");
+  expect(frame?.noteRefs).toEqual([{ kind: "skill", id: "review-pr", label: "review-pr" }]);
+  expect(A.refsFor.has(HAND_WORDS)).toBe(false);
+});
+
+test("#295: the note is the shared composer with / and @, never a bare textarea", () => {
+  expect(src).toMatch(/<ComposerBox\s+id="ho-note"\s+class="ho-note"/);
+  expect(src).toContain("mentions={handMentions(how)}");
+  expect(src).not.toMatch(/<textarea id="ho-note"/);
+});

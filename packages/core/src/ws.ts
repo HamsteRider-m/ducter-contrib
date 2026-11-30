@@ -37,7 +37,7 @@ import { profileName } from "@ducter/protocol/src/browser-profile.ts";
 import { DEFAULT_PARTNER, channelOf, partnerOfStream } from "@ducter/protocol/src/partners.ts";
 import type { Partners } from "./partners.ts";
 import { actAs } from "./acting.ts";
-import { cleanRefs, liveRefs, withRefs } from "@ducter/protocol/src/mentions.ts";
+import { cleanRefs, liveRefs, refsFence, withRefs } from "@ducter/protocol/src/mentions.ts";
 import { cleanPoints, pagePointFence } from "@ducter/protocol/src/app-point.ts";
 import { appIdeas } from "./app-ideas.ts";
 
@@ -2489,7 +2489,13 @@ export function createWsHandler(deps: WsDeps) {
           let out: ServerFrame;
           if (ho && (f.sheet === true || f.shape || f.note || f.notes || f.group || f.device || f.harness || f.setId || f.subject)) {
             const shape = (["plan", "one", "one_by_one", "side_by_side"] as const).find((s) => s === f.shape);
-            const r = await ho.hand({ refs: refs(f.refs), ...(str(f.note, 2000) ? { note: str(f.note, 2000)! } : {}), ...(notesOf(f.notes) ? { notes: notesOf(f.notes)! } : {}), ...(shape ? { shape } : {}), ...(str(f.group, 64) ? { group: str(f.group, 64)! } : {}), ...(str(f.device, 64) ? { device: str(f.device, 64)! } : {}), ...(str(f.harness, 40) ? { harness: str(f.harness, 40)! } : {}), ...(str(f.subject, 60) ? { subject: str(f.subject, 60)! } : {}), ...(f.bySubject === true ? { bySubject: true } : {}), ...(str(f.setId, 64) ? { setId: str(f.setId, 64)! } : {}) });
+            // #295 phase 3: what the note refers to with @ and / (a skill as a reference, read on
+            // the chosen Who's catalog), only those still in its words, fenced after it in each brief.
+            const noteIn = str(f.note, 2000) ?? "";
+            const wantedRefs = noteIn ? liveRefs(noteIn, cleanRefs(f.noteRefs)) : [];
+            const heldRefs = wantedRefs.length && deps.mentions ? await deps.mentions.resolve(wantedRefs).catch(() => []) : [];
+            const refBlock = refsFence(heldRefs);
+            const r = await ho.hand({ refs: refs(f.refs), ...(refBlock ? { refBlock } : {}), ...(str(f.note, 2000) ? { note: str(f.note, 2000)! } : {}), ...(notesOf(f.notes) ? { notes: notesOf(f.notes)! } : {}), ...(shape ? { shape } : {}), ...(str(f.group, 64) ? { group: str(f.group, 64)! } : {}), ...(str(f.device, 64) ? { device: str(f.device, 64)! } : {}), ...(str(f.harness, 40) ? { harness: str(f.harness, 40)! } : {}), ...(str(f.subject, 60) ? { subject: str(f.subject, 60)! } : {}), ...(f.bySubject === true ? { bySubject: true } : {}), ...(str(f.setId, 64) ? { setId: str(f.setId, 64)! } : {}) });
             out = { t: "pile_result", ...cid, op: "hand", ok: r.ok, done: r.handed, ...(r.groupId ? { groupId: r.groupId } : {}), ...(r.asked ? { asked: r.asked } : {}), ...(r.planning ? { planning: true } : {}), ...(r.error ? { error: r.error } : {}) };
           } else {
             const r = await pile.hand(refs(f.refs));

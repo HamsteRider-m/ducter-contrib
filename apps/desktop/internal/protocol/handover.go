@@ -327,6 +327,9 @@ type PileHandReq struct {
 	SetID     string            `json:"setId,omitempty"`
 	// D638: this Go came from the sheet: core answers at once, even for one to-do.
 	Sheet bool `json:"sheet,omitempty"`
+	// #295 phase 3: what the note refers to with @ and / (a skill as a
+	// reference), resolved on the chosen Where + Who, fenced after the note.
+	NoteRefs []Ref `json:"noteRefs,omitempty"`
 }
 
 // PileFindReq finds across the pile by words and meaning (Query), a 讲的是

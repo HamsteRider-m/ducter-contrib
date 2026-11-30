@@ -403,6 +403,9 @@ export type SourcesClientFrame =
       setId?: string;
       /** D638: this Go came from the hand-over sheet (answered at once, even for one to-do). */
       sheet?: boolean;
+      /** #295 phase 3: what the note refers to with @ and / (a skill as a reference), resolved by
+       *  the home on the chosen Where + Who and fenced after the note in every brief. */
+      noteRefs?: import("./mentions.ts").Ref[];
     }
   // D385: find across the pile by words and by meaning (找… / Find…), a 讲的是 chip's subject, or a
   // set card's refs: every sort group, each item with how it was found.

@@ -169,8 +169,17 @@ function runner(): Runner {
   let n = 0;
   const planMs = Number(process.env.DEMO_PLAN_MS ?? 4000);
   const taskMs = Number(process.env.DEMO_TASK_MS ?? 15000);
+  // #295 phase 3: the skills the chosen agent has on the chosen computer (the note's / list), as
+  // the author's own: names, descriptions and SKILL.md paths.
+  const skills = [
+    { name: "code-review", description: zh ? "开 PR 前先把改动审一遍：正确性、边界情况和测试" : "Review the change before the pull request opens: correctness, edge cases and tests", source: "user", scope: "user", path: "/home/lin/.codex/skills/code-review/SKILL.md" },
+    { name: "investigate", description: zh ? "先复现，再找根因，最后才动手修" : "Reproduce first, find the root cause, only then fix", source: "user", scope: "user", path: "/home/lin/.codex/skills/investigate/SKILL.md" },
+    { name: "kill-ai-slop", description: zh ? "去掉文字和界面里机器味太重的部分" : "Find and remove AI slop in copy and UI", source: "plugin", scope: "managed", path: "/home/lin/.codex/skills/kill-ai-slop/SKILL.md" },
+  ];
   return {
     harness: { start: async () => ({}) as never, available: async () => [] },
+    inventory: async (_h: string, kind: string) => (kind === "skills" ? skills : undefined),
+    nativeOn: async (_h: string, kind: string) => (kind === "skills" ? skills : undefined),
     async openTask(input: Parameters<Runner["openTask"]>[0]): Promise<TaskCard> {
       const taskId = `th${++n}`;
       const k = n;

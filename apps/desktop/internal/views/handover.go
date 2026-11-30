@@ -45,6 +45,9 @@ type handState struct {
 	heard    *protocol.FindSaid
 	suggest  []string
 	noteAuto string
+	// panel is the sheet's frame as last laid out: the note's @ and / list
+	// stays inside it (#295 phase 3).
+	panel ui.Rect
 	// D428: the reading's chips removed for these words (dropFor), and how
 	// many the last find ticked (先勾了最像的 n 个).
 	drop        []string
@@ -92,6 +95,7 @@ func (a *App) newHand() *handState {
 	a.nextClient++
 	h := &a.ho
 	*h = handState{open: true, cid: fmt.Sprintf("hand%d", a.nextClient), ticked: map[string]bool{}, notes: map[string]string{}, noteOpen: map[string]bool{}, focusFind: true, howKey: "\x01"}
+	delete(a.mn().refs, handWords) // #295: a new sheet's note starts with no references
 	return h
 }
 
@@ -322,6 +326,29 @@ func (h *handState) handShape() string {
 	return h.how.Shape
 }
 
+// handWords is the hand-over note's @ and / name space (#295 phase 3).
+const handWords = "hand"
+
+// handMentionPlace is the note's @ and / space: the chosen Who on the chosen
+// Where (the computer only with a named agent), skills only in its /.
+func (a *App) handMentionPlace() *mentionPlace {
+	h := &a.ho
+	mp := &mentionPlace{where: handWords, skillsOnly: true, harness: h.harness}
+	if how := h.how; how != nil {
+		if mp.harness == "" {
+			mp.harness = how.Who.Harness
+		}
+		dev := how.Where.Device
+		if h.device != "" {
+			dev = h.device
+		}
+		if mp.harness != "" {
+			mp.device = placeDevice(dev)
+		}
+	}
+	return mp
+}
+
 // handGo sends 交给{name}这 n 个.
 func (a *App) handGo() {
 	h := &a.ho
@@ -336,6 +363,11 @@ func (a *App) handGo() {
 		}
 	}
 	req := protocol.PileHandReq{T: "pile_hand", Refs: refs, Note: strings.TrimSpace(h.note), Notes: notes, Device: h.device, Harness: h.harness, SetID: h.setID}
+	// #295 phase 3: what the note refers to with @ and /, only those still in
+	// its words; the home resolves them and fences them after the note.
+	if nr := a.takeRefs(handWords, h.note); len(nr) > 0 && req.Note != "" {
+		req.NoteRefs = nr
+	}
 	if len(notes) == 0 {
 		req.Notes = nil
 	}
@@ -428,6 +460,7 @@ func (a *App) handSheet(c *ui.Context) {
 			pw = min(w-2*t.S4, 620)
 		}
 		panel.Width(pw).Height(ph).Radius(t.RadiusXL).Background(t.Bg).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Label(title).Role(ui.RoleDialog)
+		h.panel = panel.Bounds() // #295 phase 3: the note's @ and / list stays inside the sheet
 		a.enter(c, panel)
 		// Keyboard: Cmd+F goes to the words, Cmd+Enter is Go.
 		if c.Shortcut(ui.Cmd, ui.KeyF) {
@@ -1065,14 +1098,26 @@ func (a *App) handHowCol(c *ui.Context) {
 	sec := ui.Column(c.Key("note")).Gap(t.S2)
 	sec.Children(func() {
 		uiText(c.Key("h"), a.L.T("hand.note", name)).Font(t.Display).FontSize(t.MD).FontWeight(800).TextColor(t.Ink).Role(ui.RoleText)
+		// #295 phase 3: the note has the same @ and / as New task: / lists
+		// the chosen Who's skills on the chosen Where as references (the
+		// home's own while the usual agent is left to pick); Return stays a
+		// new line, Go stays the sheet's.
+		mp := a.handMentionPlace()
 		ta := ui.TextArea(c.Key("note-in"), &h.note).Lines(3, 8).MinHeight(0).Placeholder(a.L.T("hand.note.ph")).Label(a.L.T("hand.note", name)).
-			Background(t.Surface).Border(2, t.Line2).Radius(16).Padding(t.S3, t.S4).FontSize(t.Bubble).LineHeight(a.leading(1.55))
+			Background(t.Surface).Border(2, t.Line2).Radius(16).Padding(t.S3, t.S4).FontSize(t.Bubble).LineHeight(a.leading(1.55)).
+			OnTextKey(func(k ui.TextKey) bool { return a.mentionKeys("ho-note", mp, k) })
 		if ta.Focused() {
 			ta.Border(2, t.Accent)
 		}
 		if h.step == 1 && h.note == "" && !ta.Changed() {
 			ta.AutoFocus()
 		}
+		a.mentionMarks(ta, mp, h.note)
+		a.mentionsDetect("ho-note", mp, ta, h.note)
+		if p := a.mn().pops["ho-note"]; p != nil && p.kind != 0 {
+			sec.ZIndex(50)
+		}
+		a.mentionPop(c, "ho-note", mp, ta, &h.note, h.panel)
 	})
 	a.enter(c, sec)
 	how := h.how

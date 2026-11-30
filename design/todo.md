@@ -3862,6 +3862,9 @@ Codex first, once OAR is near 1.0. See `research/17`.
   under the person's own sign-in (the scratch home answered `not_authenticated`), a DeepSeek
   Harness task on a machine with dsh installed (its skills reader was never run), and a New
   task's `/` against a real worker's catalog. *Trigger:* the next such machine/session.
+- [x] **#295 phase 3, the hand-over's note** (D-PENDING): `/` and `@` in 给{name}的话 on the web,
+  the phone and the Mac, skills only, references fenced after the note in every brief. Trigger: the
+  lead's and the author's review.
 - [ ] **D703 (#295) reactive ACP command discovery:** Antigravity (`agy acp`) and OpenCode
   advertise `available_commands_update` as a `session/update` notification (research/242-opencode
   §2.6), often after `session/new`/`load` returns, sometimes twice; consuming it through OAR would
