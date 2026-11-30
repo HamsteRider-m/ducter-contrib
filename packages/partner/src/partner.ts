@@ -3236,7 +3236,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const t = turn;
         const was = core.tasks.get(args.taskId)?.attention;
         const sendWords = askList(args.asks);
-        const r = await runner.send(args.taskId, redactSecrets(args.text, t?.userTexts ?? []) + asksBrief(sendWords), args.mode, undefined, undefined, named.media.length ? named.media : undefined);
+        // The partner's own words in the conversation: the one partner-origin input that answers
+        // the task's open decision. Every automated wake or watcher news leaves this unset.
+        const r = await runner.send(args.taskId, redactSecrets(args.text, t?.userTexts ?? []) + asksBrief(sendWords), args.mode, undefined, undefined, named.media.length ? named.media : undefined, { conversation: true });
         linesUnder(t, args.taskId, sendWords);
         // D598: work handed to a helper, joined to the helper's task already on it: that task took it (its claim goes back).
         if (t) {

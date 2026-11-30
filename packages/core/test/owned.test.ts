@@ -307,4 +307,25 @@ test("open PR watcher news is held while a task has an open non-offer decision, 
   await work.owned.sweep();
   expect(sent).toHaveLength(1);
   expect(sent[0]!.text).toContain("ci/bundle");
+
+  // A merge is watcher news too: it must not answer a card the person has not decided, and it
+  // waits like the rest until they do.
+  report(log, "b7", {
+    state: "needs_input",
+    summary: "Merge it?",
+    questions: [{ id: "merge", text: "Merge it now?", blocking: true, default: "Merge", reversible: false }],
+  });
+  await flush();
+  const [mergeDecision] = decisions.openIds();
+  expect(decisions.isPending(mergeDecision!)).toBe(true);
+  gh.state = "MERGED";
+  gh.merged = true;
+  await work.owned.sweep();
+  expect(sent).toHaveLength(1);
+  expect(decisions.isPending(mergeDecision!)).toBe(true);
+  decisions.decide(mergeDecision!, "go");
+  await flush();
+  await work.owned.sweep();
+  expect(sent).toHaveLength(2);
+  expect(sent[1]!.text).toContain("merged");
 });

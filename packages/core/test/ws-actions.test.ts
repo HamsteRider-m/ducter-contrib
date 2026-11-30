@@ -64,14 +64,22 @@ test("task_send to a needs_you task resolves its open decision as reply, without
   expect(() => core.decisions.decide(d.decisionId, "go")).toThrow(/already resolved/);
 });
 
-test("the partner answering a task (task_event from partner) resolves its open decision too", async () => {
+test("only the partner's own words in the conversation answer a task; an automated partner input never does", async () => {
   const core = boot();
   const sent: string[] = [];
   core.decisions.setHook((_id, text) => void sent.push(text));
   openTask(core.log, "t1");
   needsInput(core, "t1");
   await Bun.sleep(5);
-  core.log.append({ stream: "task:t1", origin: "task", kind: "task_event", body: { taskId: "t1", role: "user", from: "partner", text: "a.ts is right" } });
+  const [decisionId] = core.decisions.openIds();
+  // A watcher's news (or any automated wake) is logged from "partner" so the transcript draws it
+  // under the partner, but it is a fact for the task, never the person's answer to their card.
+  core.log.append({ stream: "task:t1", origin: "task", kind: "task_event", body: { taskId: "t1", role: "user", from: "partner", text: "CI failed on the PR." } });
+  await Bun.sleep(5);
+  expect(core.log.read({ kinds: ["decision_resolved"] })).toHaveLength(0);
+  expect(core.decisions.isPending(decisionId!)).toBe(true);
+  // The partner's task_send is the one partner input marked as the conversation's.
+  core.log.append({ stream: "task:t1", origin: "task", kind: "task_event", body: { taskId: "t1", role: "user", from: "partner", conversation: true, text: "a.ts is right" } });
   await Bun.sleep(5);
   expect(core.log.read({ kinds: ["decision_resolved"] })[0]).toMatchObject({ origin: "partner", body: { option: "reply", text: "a.ts is right" } });
   expect(sent).toEqual([]);

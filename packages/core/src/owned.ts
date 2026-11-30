@@ -12,7 +12,8 @@
 //
 // Each look is a few read-only `gh api … --jq` calls through the check runner, where the task works
 // (its gh). What is new is sent to the task as one message, with the facts; the task judges what it
-// means. News waits while the task is in a turn and goes with its next look. What was delivered is
+// means. News waits while the task is in a turn or has an open question for the person, and goes
+// with its next look. What was delivered is
 // logged (`owned_news` on the task's stream), so a restart neither repeats nor loses it.
 import type { Bodies, CheckSpec, LogEvent, OwnedFact, OwnedSeen, OwnedStanding } from "@ducter/protocol";
 export type { OwnedSeen, OwnedStanding };
@@ -24,6 +25,7 @@ import { langOfText } from "./lang.ts";
 import { words } from "@ducter/protocol";
 import { prIdentity } from "@ducter/protocol/src/owned.ts";
 import { prSaid } from "@ducter/protocol/src/pr-state.ts";
+import { questionFor } from "@ducter/protocol/src/turn-end.ts";
 
 /** How often a task's owned PRs are looked at. */
 export const OWNED_EVERY_MS = 5 * 60_000;
@@ -361,7 +363,7 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
 
   const awaitingDecision = (taskId: string) => {
     const c = tasks.get(taskId);
-    return !!c?.pendingDecision && !c.pendingDecision.offer;
+    return !!c && !!questionFor(c);
   };
 
   /** One sweep at a time: a sweep asked for during another runs after it (its timer, a first look, a test). */
@@ -407,10 +409,13 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
             continue;
           }
           const busy = inTurn(taskId);
-          if (busy || (got.next.state === "open" && awaitingDecision(taskId))) {
-            // It goes with the next look, after this turn or open decision; where the PR stands is
-            // known now (for the task's own wake and the partner's [live] line). Only an active turn
-            // triggers the shorter HELD_LOOK_MS retry so an unanswered card doesn't poll GitHub every minute.
+          // Any PR news — a check failing, a review, a merge — waits while the task has an open
+          // question for the person. Delivering it would start a turn while they are deciding;
+          // with the run's `conversation` rule it could never resolve their card, but it would still
+          // move the task under them. Where the PR stands is known now (the task's wake and the
+          // partner's [live] line). Only an active turn triggers the shorter HELD_LOOK_MS retry, so
+          // an unanswered card does not poll GitHub every minute.
+          if (busy || awaitingDecision(taskId)) {
             if (busy) held = true;
             if (got.next.standing) {
               m.set(pr, { ...seen, standing: got.next.standing });
