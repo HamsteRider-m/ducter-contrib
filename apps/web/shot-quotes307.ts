@@ -1,4 +1,4 @@
-// #307 (D-PENDING, HamsteRider-m): shots of 引用 / Quote in the web and phone client. Drives the real
+// #307 (D737, HamsteRider-m): shots of 引用 / Quote in the web and phone client. Drives the real
 // client (demo-quotes307.ts) in headless Chrome over CDP, at 1180 with a mouse and at 390 with
 // touch, zh and en, light and dark, 2x. Wide: words selected in the plan (the pill), quoted with a
 // note typed and Enter, then a selection across the plan's last line and the TTL result (two chips

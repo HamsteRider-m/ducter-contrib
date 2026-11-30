@@ -1,4 +1,4 @@
-// D-PENDING (#307, HamsteRider-m): 引用 / Quote (design/remarks.md). Select words in any message of
+// D737 (#307, HamsteRider-m): 引用 / Quote (design/remarks.md). Select words in any message of
 // the conversation, one quiet 引用 / Quote, and the part becomes a numbered chip in the composer
 // with an optional one-line note; several parts from several messages go with the next send in
 // one turn. The client names each part (the message's seq, a find in it, the words); the home

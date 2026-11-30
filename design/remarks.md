@@ -1,6 +1,6 @@
 # 引用 / Quote: several parts of the conversation in one message, a note on each
 
-**Status: decided (D-PENDING), phase 1 built (web and phone, one client); the Mac is phase 1b.**
+**Status: decided (D737), phase 1 built (web and phone, one client); the Mac is phase 1b.**
 Issue [#307](https://github.com/wey-gu/ducter/issues/307) (HamsteRider-m), the conversation's part
 of #294's follow-up. It reuses three shipped things: D236's reply (`conversation.md` "Replies"),
 D704/D706's numbered chips and `<ducter-refs>` fence (`apps.md`, `workbench.md`), and #311's

@@ -184,7 +184,7 @@ function lookup(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingO
 }
 
 /**
- * #307 (D-PENDING): 引用 / Quote. The quotes a client sent, each read from the Log as a reply's
+ * #307 (D737): 引用 / Quote. The quotes a client sent, each read from the Log as a reply's
  * message is (the same lookup, the same conversation check), cleaned and numbered in the order
  * made. Unlike a reply: the words are checked against the message with its code kept, a part it
  * doesn't have is kept as the person saw it (found: false, never swapped for the whole message),

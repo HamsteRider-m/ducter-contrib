@@ -1,4 +1,4 @@
-// #307 (D-PENDING, HamsteRider-m): 引用 / Quote in the web and phone client (design/remarks.md).
+// #307 (D737, HamsteRider-m): 引用 / Quote in the web and phone client (design/remarks.md).
 // Source-level checks (the real behaviour is walked in headless Chrome for the shots,
 // shot-quotes307.ts): one quiet 引用 pill on a selection, in place of 回复这段; a selection across
 // two messages is one chip per message; the phone's Select text sheet offers 引用 first while

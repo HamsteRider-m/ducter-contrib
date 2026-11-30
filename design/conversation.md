@@ -413,7 +413,7 @@ the imprint of the user's reply it answers, pressed into the top of its bubble, 
 **Voice.** The partner never repeats the quote and never says the user replied ("关于你回复的那
 条"): it just answers. Its one line for a follow-up names the action, as any follow-up does.
 
-## Quotes: several parts in one message (D-PENDING, #307)
+## Quotes: several parts in one message (D737, #307)
 
 The design note is `remarks.md`. Words selected in any message (a wide screen's pill, the phone's
 Select text bar) are quoted with **引用 / Quote**: a numbered chip in the composer with an optional

@@ -3254,7 +3254,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **Reply inside an opened task's conversation** (to one of the task's own messages, steered with the quote). Trigger: the heavy developer asks for it.
 - [ ] **The partner's answer chooses what it replies to**: today a turn's messages reply to its last user message (each reply has its own turn). Trigger: one turn that answers two things.
 
-## 引用 / Quote (D-PENDING, #307; `remarks.md`)
+## 引用 / Quote (D737, #307; `remarks.md`)
 
 - [ ] **Phase 1b, the Mac**: 引用 / Quote as the first item of the right-click menu on a selection (`replyMenu`, through `autospaceCopy` so the words match), the chip row above `composerBox` (`appWinPointChips`' grammar), the note field, the Go mirror of `Send.Quotes` and `UserMsg.Quotes`, the sent bubble's chips, the words in `conv.go`. Trigger: right after phase 1 merges.
 - [ ] **A floating pill on the Mac**: needs the selection's bounds from MyGo (`textSelectionBounds` is unexported). Trigger: MyGo exposes them.
@@ -4191,3 +4191,5 @@ The live check on the real PC is the lead's. What waits:
 
 - **Widen the offer and shadow inputs to the to-do pile, the Keeps' rounds and the Bridge mailbox.** Today only a Ducter task that finishes with an open follow-up issue becomes a `next_step`; 600 open to-dos, 11 Keeps (a paused PR-review loop and PR babysitters), a held Bridge request and the PRs never reach the ledger, `wider` or `cross` (research/255 §3–§4: the four days' 38 messages, 25 tasks and 11 Keeps, and the five offers a partner should have made). The per-partner offer run (persoffer) is changing `wider`'s inputs; this builds on that shape: a `LeadSrc` for the Keeps' rounds first (they already carry typed state and a pause reason), the pile's own PRs next (D341 holds their state), Bridge last (the peer's words as data, D470/D480), each held to D453's offer rules and D458's "code gathers, a model picks, code writes the origin". Trigger: after persoffer lands (its `LeadSrc`/`WiderInput` shape is the base), and the author asks for the next source.
 - **The budget lane on a live home.** The urgent lane, the month's roll catch-up and the one raise card are checked over fakes only (the pinned suite); the next month a real home's budget crosses is the live check (does the card arrive once, does the lane read an outage, does the roll read what was held). Trigger: the first real crossing after the author sets a budget.
+
+- **The 引用 pill can sit over the line above a selection (D737 follow-up).** *Trigger:* the next conversation pass. Place it below the selection when the space above holds a divider or another message.

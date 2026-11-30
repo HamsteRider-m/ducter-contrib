@@ -1,4 +1,4 @@
-// #307 (D-PENDING): 引用 / Quote, parts of messages quoted into the composer with a note each
+// #307 (D737): 引用 / Quote, parts of messages quoted into the composer with a note each
 // (quotes.tsx, design/remarks.md). The Mac's phase 1b mirrors these when it draws them.
 export const quoteWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {

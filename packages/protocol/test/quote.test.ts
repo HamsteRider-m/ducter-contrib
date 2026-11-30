@@ -1,4 +1,4 @@
-// D-PENDING (#307, HamsteRider-m): 引用 / Quote, several parts of the conversation with a note
+// D737 (#307, HamsteRider-m): 引用 / Quote, several parts of the conversation with a note
 // each, in one message (design/remarks.md). This file locks the pure rules shared by the home and
 // every client: the caps (8 quotes, 600 code points a quote, 280 a note), the cleaning of what a
 // client sent, a cut that never splits a surrogate pair, a code quote keeping its lines, the chip's

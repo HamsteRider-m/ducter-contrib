@@ -1,4 +1,4 @@
-// D-PENDING (#307, HamsteRider-m): 引用 / Quote, through the real core and partner. Each quote names a
+// D737 (#307, HamsteRider-m): 引用 / Quote, through the real core and partner. Each quote names a
 // message and the words picked; the home checks them against that message (a code block's words
 // too), logs them numbered with their notes inside the one user_msg, and never answers a question
 // with them. The partner reads one <ducter-refs> fence after the person's words, one line per

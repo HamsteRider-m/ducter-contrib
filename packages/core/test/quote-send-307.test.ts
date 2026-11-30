@@ -1,4 +1,4 @@
-// #307 (D-PENDING): 引用 / Quote over the socket. A send carries quotes (each a message, the words
+// #307 (D737): 引用 / Quote over the socket. A send carries quotes (each a message, the words
 // picked and a note); the home cleans and resolves them into the one user_msg; quotes alone are a
 // message; and a quote of an open question never answers it.
 import { afterEach, expect, test } from "bun:test";

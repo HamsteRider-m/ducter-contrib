@@ -1,4 +1,4 @@
-// #307 (D-PENDING, HamsteRider-m): 引用 / Quote (design/remarks.md). Select words in any message of
+// #307 (D737, HamsteRider-m): 引用 / Quote (design/remarks.md). Select words in any message of
 // the conversation and one quiet pill offers 引用 / Quote (on a phone, the Select text sheet's bar
 // does). The part becomes a numbered chip in the composer, Point's shared chip (point-chips.tsx),
 // with a one-line note under the chips: Enter saves it and gives the reading back, ⌘/Ctrl+Enter

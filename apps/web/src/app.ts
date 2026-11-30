@@ -117,7 +117,7 @@ export interface Replying {
   quote: string;
   pics?: number;
 }
-/** #307 (D-PENDING): 引用 / Quote: a part of a message, quoted into the conversation's composer
+/** #307 (D737): 引用 / Quote: a part of a message, quoted into the conversation's composer
  *  with an optional note (quotes.tsx), until the send carries it. */
 export interface QuoteDraft {
   id: string;
@@ -617,7 +617,7 @@ class AppState {
   mentionFrame?: (f: Extract<ServerFrame, { t: "mention_list" } | { t: "slash_list" }>) => void;
   /** D236: the one message the composer replies to (its imprint sits above the field). */
   replying?: Replying;
-  /** #307 (D-PENDING): the parts quoted into the conversation's composer, in the order made (at most QUOTES_MAX). */
+  /** #307 (D737): the parts quoted into the conversation's composer, in the order made (at most QUOTES_MAX). */
   quotes: QuoteDraft[] = [];
   /** #307: the quote whose note is open (its one-line field under the chips). */
   quoteNote?: string;
