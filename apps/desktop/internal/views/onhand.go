@@ -540,6 +540,9 @@ func (a *App) needsCard(c *ui.Context, task *store.Task) {
 	a.doorCard(c, card, "t:"+task.ID) // D535
 	card.Children(func() {
 		a.askerRow(c, task)
+		if d != nil {
+			a.backstory(c, d, task.Title(), 0, false)
+		}
 		rep := task.Report()
 		q := ""
 		if d != nil {

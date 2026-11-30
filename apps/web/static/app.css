@@ -601,6 +601,7 @@ a.task-link {
 .pane.conv > .top,
 .pane.conv > .conn,
 .pane.conv > .scroll,
+.pane.conv > .lens-head,
 .pane.conv > .composer-wrap {
   padding-left: max(16px, calc((100% - 720px) / 2));
   padding-right: max(16px, calc((100% - 720px) / 2));
@@ -3354,14 +3355,15 @@ a.task-link {
 /* Jump to latest: a round raised button over the transcript's foot, never a pill. */
 .jump-dock {
   position: relative;
-  height: 0;
+  /* D722: the dock is a real lane, so a floating control never sits on a text line. */
+  height: 52px;
   display: flex;
+  align-items: center;
   justify-content: center;
   z-index: 2;
 }
 .jump {
-  position: absolute;
-  bottom: 10px;
+  position: static;
   display: grid;
   place-items: center;
   width: 40px;
@@ -11055,8 +11057,7 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
 }
 .way-back {
   --fill: var(--surface);
-  position: absolute;
-  bottom: 12px;
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28477,3 +28478,81 @@ button.fd-link,
   }
 }
 
+/* D722 — 前因后果 / How we got here: the backstory line above a needs-you card's question,
+   and its timeline, opened in place. One quiet line until asked; every entry its own element (a
+   caption and its words, never dot-joined, D291); the newest just above the question. The subject
+   lens's chip at the conversation's head, and the line each folded run of other messages leaves
+   behind (never removed, never reordered). */
+.bk {
+  max-width: min(88%, var(--bubble-measure));
+  align-self: flex-start;
+  min-width: 0;
+  margin: 0 0 4px;
+}
+.decision .bk { max-width: 100%; }
+.bk-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--xs);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+}
+.bk-line:hover .bk-quote { color: var(--ink-soft); }
+.bk-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+.bk-quote { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.bk-count { flex: none; color: var(--ink-muted); font-size: var(--xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk .chev-g { align-self: center; flex: none; opacity: 0.7; }
+.bk-tl { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 6px; padding: 8px 0 2px; border-top: 1px solid var(--line-soft); }
+.bk-step {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+button.bk-step { cursor: pointer; }
+button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover); }
+/* the who and when: a small muted caption; the words: body ink at the body-small size, regular */
+.bk-lead { color: var(--ink-muted); font-size: var(--xs); font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.bk-words { color: var(--ink); font-size: var(--sm); font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; text-wrap: pretty; }
+.bk-mid, .bk-foot { display: flex; padding: 0; }
+.bk-mid .btn.text, .bk-foot .btn.text { min-height: 24px; padding: 0; color: var(--ink-muted); font-size: var(--xs); font-weight: 600; }
+.bk-foot { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.lens-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 8px 16px 4px;
+}
+.lens-head .chip-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip-btn.close { display: inline-flex; align-items: center; gap: 7px; }
+.chip-btn .chip-x { flex: none; opacity: 0.8; }
+.lens-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 7px var(--s4);
+  color: var(--ink-muted);
+  font-size: var(--xs);
+  font-weight: 600;
+}
+.lens-fold::before, .lens-fold::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }

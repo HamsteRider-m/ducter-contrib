@@ -102,6 +102,8 @@ export function escUp(e: KeyboardEvent) {
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return;
   // D535: a drill-in inside On hand (a Keep's page) goes up to the overview first.
   if (A.route.name === "onhand" && A.upInPlace?.()) return void e.preventDefault();
+  // D722: the subject lens leaves first; Esc never takes the conversation away under it.
+  if (A.route.name === "conv" && A.lens) return void (e.preventDefault(), A.lensSet(undefined));
   const up = upFrom(A.route);
   if (up) A.go(up);
 }
