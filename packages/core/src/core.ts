@@ -801,6 +801,10 @@ export function startCore(opts: CoreOptions = {}): Core {
   });
   registerConnectionTools(mcp, connections);
   let workersRef: Workers | undefined;
+  // D511: 照看 / Looking after: every routine, task in rounds and helper is a Keep (keeps.ts).
+  // Declared before the work, because the loop keeper asks it which tasks are a Keep's own rounds
+  // (D711: one owner of the cadence; a routine's run task is never a loop of its own).
+  let keepsRef: Keeps | undefined;
   // D234, D235: an ability as a worker last said it (its hello, then its abilities frames).
   const workerAbility = (id: string, ability: "phone" | "computer") => workersRef?.online().find((w) => w.deviceId === id)?.hello?.abilities?.find((a) => a.id === ability);
   const work = createWork({
@@ -822,6 +826,9 @@ export function startCore(opts: CoreOptions = {}): Core {
     // D528: the person's zone (theirs from Settings or their device), not the server's clock.
     zone: () => zone(),
     lang: () => langNow(),
+    // D711: one owner of the cadence. A task that is one round of a Keep's own clock (a
+    // routine's run) is never a loop of its own: the loop keeper must not arm a second round.
+    roundOf: (taskId) => !!keepsRef?.isRound(taskId),
     // D540: a round's wake carries the person's one-off ask for it (keep_change next_round) and,
     // for a review task, the standing permission to post reviews with its means.
     roundNote: (taskId, l) => {
@@ -1050,8 +1057,6 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D507 (D494): which task is which helper's work (the helper's claim went out naming it), kept as the
   // Log grows, and the first messages each helper took (its week): On hand stands a helper's tasks under it.
   let helpersRef: Helpers | undefined;
-  // D511: 照看 / Looking after: every routine, task in rounds and helper is a Keep (keeps.ts).
-  let keepsRef: Keeps | undefined;
   let wsUp = false;
   const helperIndex = { tasks: new Map<string, string>(), ins: [] as { helper: string; at: number }[], questions: new Set<string>() };
   const indexHelper = (e: LogEvent) => {

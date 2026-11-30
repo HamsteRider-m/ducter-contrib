@@ -1129,7 +1129,6 @@ export function WorkHead(p: { words: string; failed: number; live?: boolean; ope
         </span>
       )}
       <Chev open={p.open} />
-      <span class="rule" aria-hidden="true" />
     </button>
   );
 }

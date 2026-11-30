@@ -1012,10 +1012,34 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 		at := store.ParseTime(r.At)
 		id := r.At + "|" + r.TaskID
 		open := ks.round == id
-		line(fmt.Sprint("rd", i)).Children(func() {
+		// D711: an ask the page already shows in 待你处理 is said there; this row only says
+		// 问了你, and its 详情 (or a tap) finds that card above (the door's own scroll and deepen).
+		askShown := false
+		if r.Waiting != nil && r.Waiting.DecisionID != "" {
+			for _, d := range k.Decisions {
+				if d == r.Waiting.DecisionID {
+					askShown = true
+				}
+			}
+		}
+		row := line(fmt.Sprint("rd", i))
+		if askShown {
+			row.Cursor(ui.CursorPointer)
+		}
+		row.Children(func() {
 			a.timeCol(c, "t", at)
 			ui.Column(c.Key("b")).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				uiText(c.Key("why"), a.keepRoundWoke(r, k)).FontSize(t.XS).TextColor(t.InkMuted)
+				// D711: a run waiting for the person says 等你 and what it asks, once — unless
+				// that ask stands in 待你处理 on this page already.
+				if r.Waiting != nil && !askShown {
+					waiting := a.L.T("keep.round.waiting.bare")
+					if r.Waiting.Question != "" {
+						waiting = a.L.T("keep.round.waiting", r.Waiting.Question)
+					}
+					e := uiText(c.Key("waiting"), keepWords(autospace(waiting))).FontSize(t.SM).TextColor(t.NeedsYou.Ink).LineHeight(a.leading(1.5))
+					e.FontWeight(600)
+				}
 				if r.Did != "" {
 					uiText(c.Key("did"), keepWords(autospace(r.Did))).FontSize(t.SM).TextColor(t.Ink).LineHeight(a.leading(1.5))
 				}
@@ -1057,7 +1081,11 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 				if rc := a.receiptText(a.S.TaskReceipt(r.TaskID)); rc != "" {
 					uiText(c.Key("rc"), rc).FontSize(t.XS).TextColor(t.InkMuted).SingleLine()
 				}
-				if r.Report != "" {
+				if askShown {
+					if a.quietButton(c, "detask", a.L.T("keep.round.details"), "", false, 1) {
+						a.askDoor(r.TaskID)
+					}
+				} else if r.Report != "" {
 					chev := 1
 					if open {
 						chev = 2
@@ -1072,6 +1100,9 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 				}
 			})
 		})
+		if askShown && row.Clicked() {
+			a.askDoor(r.TaskID)
+		}
 	}
 	for _, f := range foldKeepRounds(k.Rounds) {
 		if f.round != nil {
@@ -1079,8 +1110,23 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 			continue
 		}
 		id := "q" + f.to
+		if f.kind == "skipped" {
+			id = "k" + f.to
+		}
 		open := ks.quiet[id]
 		from, to := keepSpan(a.L.Lang, f.from, f.to, a.Now())
+		// D711: a run of skipped rounds is one row with its reason (上一轮还
+		// 在跑，这次没跑), never one row an hour; D550: a quiet run keeps its words.
+		var words string
+		if f.kind == "skipped" {
+			reason := ""
+			if len(f.fold) > 0 {
+				reason = f.fold[0].Did
+			}
+			words = a.L.T("keep.fold.skipped", len(f.fold), reason, from, to)
+		} else {
+			words = a.L.T("loop.quiet", len(f.fold), from, to)
+		}
 		row := ui.Row(c.Key(id)).Width(w).MinHeight(44).Padding(0, 10, 0, 16).AlignItems(ui.Center)
 		if !first {
 			row.BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft)
@@ -1088,7 +1134,7 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 		first = false
 		row.Children(func() {
 			ui.Column(c.Key("h")).Grow(1).MinWidth(0).Children(func() {
-				if a.workHead(c, id, a.L.T("loop.quiet", len(f.fold), from, to), 0, false, open) {
+				if a.workHead(c, id, words, 0, false, open) {
 					if ks.quiet == nil {
 						ks.quiet = map[string]bool{}
 					}
@@ -1102,6 +1148,12 @@ func (a *App) keepRounds(c *ui.Context, k *protocol.KeepPage, w float32) {
 			}
 		}
 	}
+}
+
+// askDoor (D711): a round's 详情 for an ask this page already shows in 待你处理 — the
+// card above is scrolled to and deepens once (the door's own find), never said twice here.
+func (a *App) askDoor(taskID string) {
+	a.door = doorState{last: a.door.last, target: "t:" + taskID, at: a.Now(), scroll: true}
 }
 
 // keepSendWait is how long the talk box waits for the home to have the

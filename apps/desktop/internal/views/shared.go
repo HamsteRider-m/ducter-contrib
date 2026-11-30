@@ -413,9 +413,6 @@ func (a *App) workHeadFacts(c *ui.Context, key, words string, facts []string, fa
 			})
 		}
 		a.glyph(c, 12, drawChevron(t.Faint, open))
-		if !counted {
-			ui.Box(c).Height(1).Grow(1).MinWidth(t.S4).Background(t.LineSoft)
-		}
 	})
 	return row.Clicked()
 }
