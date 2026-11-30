@@ -891,7 +891,12 @@ export function SectionHead(p: { label: string; end?: ComponentChildren }) {
 /** D542: a Tag's tint: on (done), needs, and the other states' own (working, waiting, failed); plain sunken. */
 export type TagTone = "on" | "needs" | "working" | "waiting" | "failed" | "";
 export function Tag(p: { text: string; tone?: TagTone }) {
-  return <span class={`tag${p.tone ? ` ${p.tone}` : ""}`}>{p.text}</span>;
+  // The title carries the whole word once the chip clips it (D715, tapnow).
+  return (
+    <span class={`tag${p.tone ? ` ${p.tone}` : ""}`} title={p.text}>
+      {p.text}
+    </span>
+  );
 }
 
 /** A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the

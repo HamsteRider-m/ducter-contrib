@@ -4093,3 +4093,10 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+- **D715 (tapnow), the shared busy control on the dense wait/ongoing rows.** A wait's 看看 /
+  取消 / 让它接, a routine's 暂停 / 继续 / 结束 and an Ongoing row's 换到… are on the shared action
+  path (ids, a second tap ignored, a timeout release), but they still draw their old button rather
+  than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
+  the next change to those rows (or the first report of a dead tap there) moves each onto
+  `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.

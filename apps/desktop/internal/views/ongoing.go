@@ -527,7 +527,7 @@ func ongoingUntil(choice string, now time.Time) string {
 
 // ongoingAct sends an action, and shows it at once (the home's fresh list follows).
 func (a *App) ongoingAct(it *protocol.OngoingItem, action, until string, trig *protocol.RoutineTrigger) {
-	a.send(protocol.OngoingAct{T: "ongoing_action", Kind: it.Kind, ID: it.ID, Action: action, Until: until, Trigger: trig})
+	a.actOngoing("ongoing:"+it.Kind+":"+it.ID+":"+action, it.Kind, it.ID, action, func(f *protocol.OngoingAct) { f.Until = until; f.Trigger = trig })
 	switch action {
 	case "pause":
 		it.State, it.PausedUntil, it.PausedBy, it.PauseWhy, it.NextAt = "paused", until, "user", "", ""
@@ -556,7 +556,7 @@ func (a *App) ongoingActs(c *ui.Context, it *protocol.OngoingItem) {
 		if h := it.Health; h != nil && h.Fix == "move" && h.MoveTo != nil && it.State != "paused" {
 			fix = true
 			if a.button(c, a.L.T("og.move"), btnPrimary, t.ControlSM, t.Surface) {
-				a.send(protocol.OngoingAct{T: "ongoing_action", Kind: it.Kind, ID: it.ID, Action: "move", Device: h.MoveTo.Device})
+				a.actOngoing("ongoing:"+it.Kind+":"+it.ID+":move", it.Kind, it.ID, "move", func(f *protocol.OngoingAct) { f.Device = h.MoveTo.Device })
 			}
 		}
 		if !fix && it.State != "paused" && it.State != "running" && it.State != "proposed" {

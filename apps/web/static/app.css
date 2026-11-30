@@ -23645,6 +23645,12 @@ html[data-text-size="large"] .brand-mark > svg {
   color: var(--ink-soft);
   font-size: var(--sm);
   white-space: nowrap;
+  /* D715 (tapnow): a chip's one line is clipped to its row by construction, with an
+     ellipsis (a length of data like a Keep's end must never push past its column). */
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tag.on {
   background: var(--done-surface);
@@ -26601,6 +26607,26 @@ button.fd-link,
 }
 .kp-release .g-confirm small {
   color: var(--ink);
+}
+/* D715 (tapnow): the ask stays said while the tap's busy control answers it; a refusal's
+   one-line why stands under the row in the failed ink, the timeout's in the muted ink. */
+.kp-release.releasing {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--control-sm, 36px);
+}
+.kp-release.releasing .ask {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--sm);
+  color: var(--ink);
+}
+.kp-why {
+  margin: 4px 0 0;
+  font-size: var(--sm);
+  color: var(--failed-ink);
+  line-height: 1.5;
 }
 /* D602: a held item on On hand's sheet: its row and a quiet ⋯ (不用跟了, 打开任务) at its end; the ⋯
    comes in on hover or focus with a pointer, and always stands on touch. */

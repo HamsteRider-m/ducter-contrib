@@ -138,6 +138,16 @@
   link opens it straight); the way back is the header's breadcrumb **对话 / 任务 / {the Keep}** (‹ 任务
   beside the conversation and on a phone), never a link in the page or its rail, which is one list under the
   shared section head. `on-hand.md` "Navigation".
+- **D715 (tapnow), a tap answers in the frame it lands in.** The page's actions (an item's
+  不用跟了, a hand-off's 让它现在接 and 不用跟了, the Keep's 暂停 / 恢复 / 立即运行 / 结束看守, the receipt's
+  撤销) go through one busy path on both clients (`actions.go`, web `acts.ts`): the tap's own id in the
+  request, the pressed control busy at once, its siblings held, a second tap ignored; released by the
+  outcome that echoes the id, the item leaving, one line of why, or 15 s with a gentle line. A dismiss
+  (不用跟了) closes its ask at once and keeps the row busy until core answers. Core settles 结束任务 / 不用跟了
+  and acks before the agent's session is dropped (the measured 1508 ms wait with a 1500 ms drop was that
+  await; it is now 6 ms), so the row leaves when the person taps, not when the agent lets go. The same
+  book carries every action frame a view sends (the guard fails one built outside it). Shots
+  `.shots/tapnow/`; the record is D715 in `design/decisions.md`.
 - **`keep_make`** makes one at once for times on the clock (a routine, `run: fresh`) or an address
   (a helper, `run: perItem`); a first look now is the model's call (a fare has a value today, a weekly
   report doesn't). Rounds that would act outward unasked still go through `routine_propose`'s Go.
@@ -318,7 +328,9 @@ rail beside an opened task, D244). Wide (≥ 1120): a reading column and a side 
 the side column after the rounds.
 
 1. **Head**: the lantern (64), **{name} 看守中**, the title (28/800), its life as chips (**看守中**, **1 个在等你**,
-   **11 月 24 日 08:47 起**, **这周接了 3 个**).
+   **11 月 24 日 08:47 起**, **这周接了 3 个**) and, when it has a testable end, its end as one more chip — one
+   line, clipped to the reading column with an ellipsis, the whole sentence on hover (D650's end; D715,
+   tapnow: it used to run across 怎么做, whose 做到什么时候 says the whole sentence anyway).
 2. **你的原话 / In your words**: the person's words, verbatim; editable (D533), the rules they change shown as a diff for one Go.
 3. **待你处理 / Waiting for you**: its asks, answered in place (the same card as in 待你处理).
 4. A picture only when the Keep has one number that moves toward its goal (the fare: one point a morning and

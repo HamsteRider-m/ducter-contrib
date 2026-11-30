@@ -792,18 +792,21 @@ type WaiterAction struct {
 	T        string `json:"t"` // "waiter_action"
 	WaiterID string `json:"waiterId"`
 	Action   string `json:"action"` // look | cancel
+	ClientID string `json:"clientId,omitempty"`
 }
 
 type RoutineAction struct {
 	T         string `json:"t"` // "routine_action"
 	RoutineID string `json:"routineId"`
 	Action    string `json:"action"` // pause | resume | end
+	ClientID  string `json:"clientId,omitempty"`
 }
 
 type UntilAction struct {
-	T      string `json:"t"` // "until_action"
-	TaskID string `json:"taskId"`
-	Action string `json:"action"` // stop
+	T        string `json:"t"` // "until_action"
+	TaskID   string `json:"taskId"`
+	Action   string `json:"action"` // stop
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // MemoryNoted is the partner saving something durable to the user's
@@ -1702,6 +1705,8 @@ type Decide struct {
 	Text       string `json:"text,omitempty"`
 	// Always (D601): Go and 以后这类直接做 / Always do this.
 	Always bool `json:"always,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id, so its outcome is matched to it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // Later (D382) puts a question off to Until (RFC 3339); a nil Until brings
@@ -1742,6 +1747,8 @@ type TaskAction struct {
 	Place *Place `json:"place,omitempty"`
 	// Job (D521, stop_background): the background job to stop.
 	Job string `json:"job,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // TaskBackground (D521) is a task's background work: every job still

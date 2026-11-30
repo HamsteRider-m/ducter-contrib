@@ -285,6 +285,8 @@ type KeepAct struct {
 	ID     string `json:"id"`
 	Action string `json:"action"`
 	Until  string `json:"until,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // KeepSay is words typed on a Keep's page: a send about that Keep.
