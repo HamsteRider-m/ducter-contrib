@@ -88,7 +88,9 @@ func (a *App) afPlaced(p protocol.PlaceChoice) {
 	if forTask != "" && (p.Place.Kind == "repo" || p.Place.Kind == "folder") {
 		a.addf.forTask = ""
 		pl := p.Place
-		a.cantSend(protocol.TaskAction{T: "task_action", TaskID: forTask, Action: "start_in", Place: &pl})
+		if f, ok := a.actTaskFrame("task:"+forTask+":start_in", forTask, "start_in", func(f *protocol.TaskAction) { f.Place = &pl }); ok {
+			a.cantSend(*f)
+		}
 		return
 	}
 	if p.Name != "" {

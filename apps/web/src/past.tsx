@@ -177,7 +177,7 @@ function open(it: PastItem) {
 function carryOn(it: PastItem, harness?: string) {
   // D651 (research/246): what another app had is read only: Open, never Continue.
   if (it.imported || (ACTIVE.has(it.attention) && !harness)) return open(it);
-  A.send({ t: "past_continue", taskId: it.taskId, ...(harness ? { harness } : {}) });
+  A.continueTask(`past:${it.taskId}:continue`, it.taskId, undefined, harness);
   A.toast(t("past.continued", it.title));
   open(it);
 }
@@ -896,7 +896,7 @@ function OutsideSection() {
 const RANK: Record<OngoingItem["state"], number> = { needs_you: 0, running: 1, resting: 2, proposed: 3, paused: 4 };
 
 function og(it: OngoingItem, a: OngoingAction) {
-  A.send({ t: "ongoing_action", kind: it.kind, id: it.id, ...a });
+  A.ongoingAction(`ongoing:${it.kind}:${it.id}:${a.action}`, it.kind, it.id, a);
   P.ogMenu = P.ogPause = P.ogEdit = P.ogRhythm = "";
   // The card settles (pause) or lifts (resume) at once; the home's ongoing_result follows.
   if (a.action === "pause") (it.state = "paused"), (P.settling = it.id), a.until ? (it.pausedUntil = a.until) : delete it.pausedUntil, delete it.nextAt;

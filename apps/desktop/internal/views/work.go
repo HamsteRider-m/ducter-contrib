@@ -353,7 +353,7 @@ func (a *App) tryStrip(c *ui.Context, task *store.Task) {
 		if u.State == "on" {
 			ui.Row(c.Key("stop")).Children(func() {
 				if a.button(c, a.L.T("until.stop"), btnText, t.ControlSM, t.Bg) {
-					a.send(protocol.UntilAction{T: "until_action", TaskID: task.ID, Action: "stop"})
+					a.actUntil("task:"+task.ID+":until-stop", task.ID, "stop")
 				}
 			})
 		}
@@ -700,10 +700,10 @@ func (a *App) watchCard(c *ui.Context, task *store.Task, m *taskMemo) {
 		if watches {
 			ui.Row(c.Key("waitbtns")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
 				if a.button(c, a.L.T("wait.look"), btnSecondary, t.ControlSM, t.Bg) {
-					a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "look"})
+					a.actWaiter("w:"+w.WaiterID+":look", w.WaiterID, "look")
 				}
 				if a.button(c, a.L.T("wait.cancel"), btnText, t.ControlSM, t.Bg) {
-					a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "cancel"})
+					a.actWaiter("w:"+w.WaiterID+":cancel", w.WaiterID, "cancel")
 				}
 			})
 		}
@@ -924,14 +924,14 @@ func (a *App) routineCard(c *ui.Context, r *protocol.Routine) {
 		if r.Trigger.Every == "once" && !paused {
 			// One start at a time (D185): nothing to pause; it can be called off.
 			if a.button(c, a.L.T("routine.cancel"), btnText, t.ControlSM, t.Surface) {
-				a.send(protocol.RoutineAction{T: "routine_action", RoutineID: r.RoutineID, Action: "end"})
+				a.actRoutine("routine:"+r.RoutineID+":end", r.RoutineID, "end")
 			}
 		} else if paused {
 			if a.button(c, a.L.T("routine.resume"), btnSecondary, t.ControlSM, t.Surface) {
-				a.send(protocol.RoutineAction{T: "routine_action", RoutineID: r.RoutineID, Action: "resume"})
+				a.actRoutine("routine:"+r.RoutineID+":resume", r.RoutineID, "resume")
 			}
 		} else if a.button(c, a.L.T("routine.pause"), btnText, t.ControlSM, t.Surface) {
-			a.send(protocol.RoutineAction{T: "routine_action", RoutineID: r.RoutineID, Action: "pause"})
+			a.actRoutine("routine:"+r.RoutineID+":pause", r.RoutineID, "pause")
 		}
 	})
 }

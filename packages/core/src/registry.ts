@@ -313,6 +313,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         const b = e.body as Bodies["task_state"];
         const c = cards.get(b.taskId);
         if (!c) return;
+        const was = c.attention;
         c.attention = b.attention;
         c.residency = b.residency;
         c.reason = b.reason;
@@ -325,6 +326,12 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         // D651 (research/246): an imported task's day is its source's; copying it in is not
         // work done that day, so the closing state never moves it.
         if (!c.imported) c.updatedAt = e.ts;
+        // D712: work that is not a turn (a question, a wait, an end) is not "acting on the answer";
+        // only a task the person answered and that is going (working/queued) keeps that fact. An
+        // *unchanged* attention is the D633 parked guard keeping the old rest (an answer-given flip
+        // into working may not write while parked): the answer is still being carried out, so the
+        // task keeps acting until its report or a real stop.
+        if (b.attention !== was && b.attention !== "working" && b.attention !== "queued") delete c.acting;
         break;
       }
       case "body_selected": {
@@ -347,6 +354,9 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         const c = cards.get(b.taskId);
         if (!c) return;
         c.lastReport = b;
+        // D712: the task spoke: its report is the truth now, never a stale "acting on the old answer".
+        delete c.acting;
+        delete c.reportAnswered;
         c.updatedAt = e.ts;
         reportSeqOf.set(b.taskId, e.seq);
         break;
@@ -374,7 +384,9 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         const b = e.body as Bodies["decision_resolved"];
         const taskId = decisionTask.get(b.decisionId);
         if (!taskId) return;
-        const left = (pending.get(taskId) ?? []).filter((d) => d !== b.decisionId);
+        // D712: kept before the resolution body is dropped, to know what the answer was about.
+        const d = decisionBody.get(b.decisionId);
+        const left = (pending.get(taskId) ?? []).filter((d0) => d0 !== b.decisionId);
         pending.set(taskId, left);
         decisionBody.delete(b.decisionId);
         const c = cards.get(taskId);
@@ -383,6 +395,19 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           c.pendingDecision = c.pendingDecisionId ? decisionBody.get(c.pendingDecisionId) : undefined;
           if (!c.pendingDecision) delete c.pendingDecision;
           if (!c.pendingDecisionId) delete c.pendingDecisionId;
+          // D712: an answered ask is not a question any more: the report that asked it is answered,
+          // closed or put aside (by "ended"). The person answered, so the stale report must never
+          // read as a fresh ask (questionFor's fallback). The next report clears the fact.
+          if (c.lastReport?.state === "needs_input") c.reportAnswered = true;
+          else delete c.reportAnswered;
+          // D712: a real answer that sends the task on (a Go, a reply, a hold a key or checkout
+          // carries on with) leaves it acting on that answer, whatever its residency: it reads
+          // working until its report or a state that stops it. Core's own answers (a staged write,
+          // a relay the partner carries out, an ended close, the person's words inside the task's
+          // own turn) are not the task acting on a forwarded answer.
+          const acting = b.by !== "ended" && !b.inTask && !!d && !d.relay && !(b.write ?? d.write) && (b.option !== "hold" || !!(d.key || d.copyKey || d.checkout));
+          if (acting) c.acting = true;
+          else delete c.acting;
           c.updatedAt = e.ts;
         }
         break;
@@ -416,6 +441,12 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         // D546: whose wait it is (On hand lists every partner's): the partner that set it.
         if (b.state === "armed") waiters.set(b.waiterId, e.persona && e.persona !== "default" ? { ...b, persona: e.persona } : b);
         else waiters.delete(b.waiterId);
+        // D712: a task that just armed a wait of its own is not acting on the answer any more: it
+        // waits on the named thing (the state change that armed the wait also leaves acting).
+        if (b.state === "armed" && b.taskId) {
+          const c = cards.get(b.taskId);
+          if (c) delete c.acting;
+        }
         break;
       }
     }

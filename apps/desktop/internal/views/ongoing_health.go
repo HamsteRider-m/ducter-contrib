@@ -170,6 +170,6 @@ func ongoingWhereFacts(w *protocol.OngoingWhere) []string {
 
 // ongoingRhythmPick sends a new rhythm and shows it at once (the home's list follows).
 func (a *App) ongoingRhythmPick(it *protocol.OngoingItem, minutes int) {
-	a.send(protocol.OngoingAct{T: "ongoing_action", Kind: it.Kind, ID: it.ID, Action: "every", Minutes: minutes})
+	a.actOngoing("ongoing:"+it.Kind+":"+it.ID+":every", it.Kind, it.ID, "every", func(f *protocol.OngoingAct) { f.Minutes = minutes })
 	it.EveryMs = int64(minutes) * 60_000
 }

@@ -169,6 +169,9 @@ func TestAliveRests(t *testing.T) {
 func TestAliveHiddenStill(t *testing.T) {
 	app, _ := iaApp(t, i18n.EN)
 	app.Receive(protocol.ServerFrame{T: "events", Events: []protocol.LogEvent{chEv(1, protocol.OriginUser, protocol.KindUserMsg, protocol.UserMsg{Text: "hi"})}})
+	// D712: the line is the home's activity fact — a partner turn really under way.
+	now := time.Now().UTC().Format(time.RFC3339)
+	app.Receive(protocol.ServerFrame{T: "activity", Activity: &protocol.PartnerActivity{Step: "thinking", Since: now, StepSince: now}})
 	tt := ui.NewTesterWith(app.View, 1280, 900, ui.TesterOptions{})
 	tt.Frame()
 	if !hasText(tt, "Thinking…") {

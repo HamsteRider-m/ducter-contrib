@@ -253,11 +253,13 @@ describe("turn loop", () => {
     user("first");
     await Bun.sleep(5);
     user("second");
+    // D712: a task's own question's answer is carried out by that task (never a trigger); the
+    // partner's own ask's answer is, so it is the mid-turn trigger this test coalesces.
     const dec = fc.core.log.append({
       stream: "channel",
-      origin: "task",
+      origin: "partner",
       kind: "decision",
-      body: { decisionId: "d1", taskId: "t9", question: "Rebase onto main?", goLabel: "Rebase", defaultOption: "go", reversible: true },
+      body: { decisionId: "d1", question: "Rebase onto main?", goLabel: "Rebase", defaultOption: "go", reversible: true },
     });
     const res = fc.core.log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: "d1", option: "go", by: "user" } });
     partner.onTrigger(res);
@@ -271,7 +273,7 @@ describe("turn loop", () => {
     expect(inputs[0]).toContain("[user] first");
     const second = inputs[1]!;
     expect(second).toContain("[user] second");
-    expect(second).toContain('[decision resolved: go] (task t9: "Rebase onto main?")');
+    expect(second).toContain('[your question answered: go] "Rebase onto main?": go ahead with "Rebase"');
     expect(second).toContain("[user] third");
     expect(second.indexOf("[user] second")).toBeLessThan(second.indexOf("[user] third"));
     expect(second).toContain("[time] ");

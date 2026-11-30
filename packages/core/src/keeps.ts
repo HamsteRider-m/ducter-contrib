@@ -583,6 +583,9 @@ export function createKeeps(o: {
       // (or another Keep) already holds is the holder's round, never a second Keep.
       const own = byFrom.get(keyOf({ kind: "loop", taskId: b.taskId }));
       if (holderOf(b.taskId, own)) continue;
+      // D711: one owner of the cadence. A loop on a task that is one of a routine's own rounds
+      // (a run task a tired agent re-armed) is that Keep's round, never a Keep of its own.
+      if (runTasks.has(b.taskId)) continue;
       out.push({ from: { kind: "loop", taskId: b.taskId }, made: "task_loop", shape: () => fromLoop(b) });
     }
     for (const r of o.routines.ever()) out.push({ from: { kind: "routine", routineId: r.routineId }, made: "routine", shape: () => fromRoutine(r) });
@@ -1146,8 +1149,13 @@ export function createKeeps(o: {
         const report = b.state === "skipped" ? undefined : c?.lastReport?.summary?.trim();
         // D650 (B11): a skip's reason is Ducter's own words, never the raw code the mechanism records.
         const did = b.state === "skipped" ? ((words(W, lang()).skip as Record<string, string | undefined>)[String(b.reason ?? "")] ?? (lang().startsWith("zh") ? "这次没跑" : "It didn't run")) : undefined;
+        // D711: a run waiting for the person is said once as 等你 — what it asks, in its own
+        // words — never as a skipped row per firing. Only the round whose task still waits has it.
+        const waiting = asked
+          ? { ...(c?.pendingDecision?.decisionId ? { decisionId: c.pendingDecision.decisionId } : {}), question: (c?.pendingDecision?.question ?? c?.reason ?? "").trim().slice(0, 300) || undefined }
+          : undefined;
         const prev = byRun.get(b.runId);
-        byRun.set(b.runId, { at: prev?.at ?? e.ts, woke: cond ? "change" : "time", ...(cond && r ? { wokeWhat: r.triggerWords, wokeMet: true as const } : {}), ...(did ? { did } : {}), ...(report ? { report: report.slice(0, REPORT_MAX), ...(state !== "running" ? { key: `run:${b.runId}` } : {}) } : {}), spoke: asked ? "asked" : told ? "told" : "silent", state, ...(b.taskId ? { taskId: b.taskId } : {}) });
+        byRun.set(b.runId, { at: prev?.at ?? e.ts, woke: cond ? "change" : "time", ...(cond && r ? { wokeWhat: r.triggerWords, wokeMet: true as const } : {}), ...(did ? { did } : {}), ...(report ? { report: report.slice(0, REPORT_MAX), ...(state !== "running" ? { key: `run:${b.runId}` } : {}) } : {}), ...(waiting ? { waiting } : {}), spoke: asked ? "asked" : told ? "told" : "silent", state, ...(b.taskId ? { taskId: b.taskId } : {}) });
       }
       out = [...byRun.values()];
     } else {
@@ -1908,11 +1916,23 @@ export function createKeeps(o: {
     return it ? sayOngoing({ ...it, title: k.title }, lang(), clock.now(), o.zone?.()) : fill(w.paused, { title: k.title });
   }
 
+  // D711: the task ids that are one round of a routine's own clock (its runs), followed live:
+  // the loop keeper asks on every sweep whether a task is a Keep's round, so this is read once at
+  // boot and kept on the events, never a Log read per ask.
+  const runTasks = new Set<string>();
+  const noteRun = (b: Bodies["routine_run"]) => {
+    if (b.taskId) runTasks.add(b.taskId);
+  };
+  for (const e of log.read({ fromSeq: 0, limit: Number.MAX_SAFE_INTEGER, kinds: ["routine_run"] })) noteRun(e.body as Bodies["routine_run"]);
+  const runUnsubscribe = log.subscribe((e) => {
+    if (e.kind === "routine_run") noteRun(e.body as Bodies["routine_run"]);
+  });
+
   return {
     all: () => [...byId.values()],
     get: (id) => byId.get(id),
     ofTask: (taskId) => ofTaskIndex().get(taskId),
-    isRound: (taskId) => [...byId.values()].some((k) => k.from.kind === "routine" && routineTasks(k.from.routineId).includes(taskId)),
+    isRound: (taskId) => runTasks.has(taskId),
     sheets(persona) {
       return [...byId.values()]
         .filter((k) => (k.life === "on" || k.life === "paused") && isOf(k.persona, persona))
@@ -2023,7 +2043,7 @@ export function createKeeps(o: {
       held = false;
       void sweep();
     },
-    stop: () => (clearInterval(timer), clearInterval(endTimer), asksUnsubscribe(), (roundAsk = undefined), (roundQueue = []), (stopped = true)),
+    stop: () => (clearInterval(timer), clearInterval(endTimer), asksUnsubscribe(), runUnsubscribe(), (roundAsk = undefined), (roundQueue = []), (stopped = true)),
   };
 }
 

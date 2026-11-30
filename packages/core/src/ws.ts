@@ -1272,9 +1272,10 @@ export function createWsHandler(deps: WsDeps) {
         // Logged as a user-origin job_status on the channel; it does not wake the partner.
         const noteUserAction = (taskId: string, text: string, act?: { act: "merge" | "open_pr"; ref?: string }) =>
           log.append({ stream: "channel", origin: "user", kind: "job_status", body: { jobId: `act_${taskId}_${f.action}`, taskId, state: "done", text, ...(act ? { act: act.act, ...(act.ref ? { ref: act.ref } : {}) } : {}) } });
-        // Every task_action is acked with action_result (ok or a user-facing reason).
+        // Every task_action is acked with action_result (ok or a user-facing reason). The tap's
+        // own id comes back, so the pressed control is released by its own outcome (D715).
         const result = (ok: boolean, message?: string, ref?: string, confirm?: UndoConfirm) =>
-          send(ws, { t: "action_result", taskId: f.taskId, action: f.action, ok, ...(message ? { message } : {}), ...(ref ? { ref } : {}), ...(confirm ? { confirm } : {}) });
+          send(ws, { t: "action_result", taskId: f.taskId, action: f.action, ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}), ...(ref ? { ref } : {}), ...(confirm ? { confirm } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
         // D651 (research/246): a task brought in from another app is read only: no action on
@@ -1298,16 +1299,15 @@ export function createWsHandler(deps: WsDeps) {
               // Issue #293: Put down on a task already put down is not a second drop and not a
               // silent success: the asker hears the fact in one line, and nothing is logged.
               if (card.attention === "dropped") {
-                send(ws, { t: "action_result", taskId: f.taskId, action: "drop", ok: true, already: "put_down", message: "It's already put down." });
+                send(ws, { t: "action_result", taskId: f.taskId, action: "drop", ok: true, ...(f.clientId ? { clientId: f.clientId } : {}), already: "put_down", message: "It's already put down." });
                 return;
               }
-              try {
-                await r?.drop(f.taskId);
-              } catch (err) {
-                console.warn(`[ws] runner.drop(${f.taskId}) failed; marking dropped anyway:`, (err as Error).message);
-              }
-              const now = tasks.get(f.taskId)!;
-              if (now.attention !== "dropped") tasks.setState(f.taskId, "dropped", now.residency);
+              // D715 (tapnow): the card is put down at once and the runner's drop follows in
+              // the background. The person's 放下去 used to wait for the agent's session to end
+              // before anything changed; the card's state is not the session's to decide.
+              const now = tasks.get(f.taskId);
+              if (now && now.attention !== "dropped") tasks.setState(f.taskId, "dropped", now.residency);
+              if (r?.drop) void r.drop(f.taskId).catch((err) => console.warn(`[ws] runner.drop(${f.taskId}) failed; marked dropped anyway:`, (err as Error).message));
               return result(true);
             }
             case "end": {
@@ -2772,9 +2772,15 @@ export function createWsHandler(deps: WsDeps) {
       }
       case "handoff_take": {
         // D616: 让它现在接 / Take it now: a fresh arrival wakes the helper's round for this record.
+        // D715 (tapnow): every tap that goes to core answers, with its own id, before the
+        // fresh page: the pressed control knows when it may be tapped again.
         const h = deps.core.handoffs?.get(String(f.id ?? "").slice(0, 64));
-        if (!h) throw new Error("I can't find that hand-off.");
+        if (!h) {
+          send(ws, { t: "action_result", taskId: String(f.id ?? ""), action: "take", ok: false, ...(f.clientId ? { clientId: f.clientId } : {}), message: "I can't find that hand-off." });
+          return;
+        }
         deps.core.handoffs?.wake(h.handoffId);
+        send(ws, { t: "action_result", taskId: h.handoffId, action: "take", ok: true, ...(f.clientId ? { clientId: f.clientId } : {}) });
         const keep = deps.past?.keeps?.all().find((k) => k.from.kind === "helper" && k.from.helperId === h.to.helper);
         if (keep) {
           const page = deps.past!.keeps!.page(keep.keepId);
@@ -2785,8 +2791,17 @@ export function createWsHandler(deps: WsDeps) {
       case "handoff_withdraw": {
         // D616: 不用跟了 / Stop following: the record is withdrawn and the sender hears it once.
         const h = deps.core.handoffs?.get(String(f.id ?? "").slice(0, 64));
-        if (!h) throw new Error("I can't find that hand-off.");
-        await deps.core.handoffs?.withdraw(h.handoffId, { say: true });
+        if (!h) {
+          send(ws, { t: "action_result", taskId: String(f.id ?? ""), action: "withdraw", ok: false, ...(f.clientId ? { clientId: f.clientId } : {}), message: "I can't find that hand-off." });
+          return;
+        }
+        let why: string | undefined;
+        try {
+          await deps.core.handoffs?.withdraw(h.handoffId, { say: true });
+        } catch (err) {
+          why = (err as Error).message;
+        }
+        send(ws, { t: "action_result", taskId: h.handoffId, action: "withdraw", ok: !why, ...(f.clientId ? { clientId: f.clientId } : {}), ...(why ? { message: why } : {}) });
         const keep = deps.past?.keeps?.all().find((k) => k.from.kind === "helper" && k.from.helperId === h.to.helper);
         if (keep) {
           const page = deps.past!.keeps!.page(keep.keepId);
@@ -2810,7 +2825,7 @@ export function createWsHandler(deps: WsDeps) {
         const kid = String(id ?? "").slice(0, 64);
         const act = a.action === "pause" ? { action: "pause" as const, ...(typeof a.until === "string" ? { until: a.until } : {}) } : a.action === "resume" || a.action === "look_now" || a.action === "stop" ? { action: a.action } : undefined;
         const r = act ? await k.act(kid, act).catch((err: Error) => ({ ok: false, message: err.message })) : { ok: false, message: "unknown action" };
-        send(ws, { t: "action_result", taskId: kid, action: String(a.action ?? ""), ok: r.ok, ...(r.message ? { message: r.message } : {}) });
+        send(ws, { t: "action_result", taskId: kid, action: String(a.action ?? ""), ok: r.ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(r.message ? { message: r.message } : {}) });
         const page = k.page(kid);
         send(ws, { t: "keep_result", id: kid, ...(page ? { keep: page } : {}) });
         ongoingChanged();
@@ -2821,7 +2836,7 @@ export function createWsHandler(deps: WsDeps) {
         if (!o) throw new Error("ongoing work is not available");
         const { t: _t, kind, id, ...a } = f;
         const r = await o.act(kind === "routine" ? "routine" : "task", String(id ?? ""), a as import("@ducter/protocol").OngoingAction).catch((err: Error) => ({ ok: false, message: err.message }));
-        send(ws, { t: "action_result", taskId: String(id ?? ""), action: a.action, ok: r.ok, ...(r.message ? { message: r.message } : {}) });
+        send(ws, { t: "action_result", taskId: String(id ?? ""), action: a.action, ok: r.ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(r.message ? { message: r.message } : {}) });
         ongoingChanged();
         return;
       }
@@ -2874,7 +2889,7 @@ export function createWsHandler(deps: WsDeps) {
         // (its saved progress carries over, D89); then the person's words, or Ducter's own
         // "carry on". A session that can't be resumed, or a worktree removed after a merge, is
         // the runner's to handle (resumeOrSeed, provision).
-        const result = (ok: boolean, message?: string) => send(ws, { t: "action_result", taskId: f.taskId, action: "continue", ok, ...(message ? { message } : {}) });
+        const result = (ok: boolean, message?: string) => send(ws, { t: "action_result", taskId: f.taskId, action: "continue", ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
         // D651 (research/246): a task brought in from another app is read only: no client's

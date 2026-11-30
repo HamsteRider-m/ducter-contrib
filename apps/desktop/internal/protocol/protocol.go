@@ -792,18 +792,21 @@ type WaiterAction struct {
 	T        string `json:"t"` // "waiter_action"
 	WaiterID string `json:"waiterId"`
 	Action   string `json:"action"` // look | cancel
+	ClientID string `json:"clientId,omitempty"`
 }
 
 type RoutineAction struct {
 	T         string `json:"t"` // "routine_action"
 	RoutineID string `json:"routineId"`
 	Action    string `json:"action"` // pause | resume | end
+	ClientID  string `json:"clientId,omitempty"`
 }
 
 type UntilAction struct {
-	T      string `json:"t"` // "until_action"
-	TaskID string `json:"taskId"`
-	Action string `json:"action"` // stop
+	T        string `json:"t"` // "until_action"
+	TaskID   string `json:"taskId"`
+	Action   string `json:"action"` // stop
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // MemoryNoted is the partner saving something durable to the user's
@@ -857,11 +860,13 @@ type MemoryListed struct {
 
 // RecallFixed is a corrected 想起了 line (D708): the card reads the corrected
 // words, and 忘掉 / Forget names the memory that now holds them (a fix supersedes
-// the old id, whoever wrote it; D652).
+// the old id, whoever wrote it; D652). D710: Past is the corrected memory's
+// past, when Nowledge Mem answered it.
 type RecallFixed struct {
-	Seq      int64  `json:"seq"`
-	Title    string `json:"title"`
-	MemoryID string `json:"memoryId,omitempty"`
+	Seq      int64        `json:"seq"`
+	Title    string       `json:"title"`
+	MemoryID string       `json:"memoryId,omitempty"`
+	Past     *MemItemPast `json:"past,omitempty"`
 }
 
 // Waiter states.
@@ -1702,6 +1707,8 @@ type Decide struct {
 	Text       string `json:"text,omitempty"`
 	// Always (D601): Go and 以后这类直接做 / Always do this.
 	Always bool `json:"always,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id, so its outcome is matched to it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // Later (D382) puts a question off to Until (RFC 3339); a nil Until brings
@@ -1742,6 +1749,8 @@ type TaskAction struct {
 	Place *Place `json:"place,omitempty"`
 	// Job (D521, stop_background): the background job to stop.
 	Job string `json:"job,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // TaskBackground (D521) is a task's background work: every job still
@@ -2340,6 +2349,8 @@ type Noted struct {
 	// D304: the person said it is right, or corrected its words.
 	Confirmed bool `json:"confirmed,omitempty"`
 	Corrected bool `json:"corrected,omitempty"`
+	// D710: the memory's past, when Nowledge Mem answered it.
+	Past *MemItemPast `json:"past,omitempty"`
 }
 
 // MemView is what the partner remembers, as far as this Ducter can tell:
@@ -2465,14 +2476,30 @@ type MemGlance struct {
 
 // MemItem is one memory as Settings › 记忆 shows it (D321): its title, Kind
 // (preference, decision, fact, other), By (said, tool, you, mem), From (the
-// tool's own name, for By tool) and when.
+// tool's own name, for By tool) and when. Past (D710) is the memory this one
+// replaced when it was corrected, when Nowledge Mem answered it.
 type MemItem struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	Kind  string `json:"kind"`
-	By    string `json:"by"`
-	From  string `json:"from,omitempty"`
-	At    string `json:"at,omitempty"`
+	ID    string       `json:"id"`
+	Title string       `json:"title"`
+	Kind  string       `json:"kind"`
+	By    string       `json:"by"`
+	From  string       `json:"from,omitempty"`
+	At    string       `json:"at,omitempty"`
+	Past  *MemItemPast `json:"past,omitempty"`
+}
+
+// MemItemPast is a corrected memory's past (D710), from Nowledge Mem's own
+// EVOLVES chain (`nmem graph evolves`, the supersede link a correction
+// writes): what it said before, who wrote the original and when, and when the
+// correction happened. Only the person's corrections count (the reason Ducter
+// writes on `m supersede`), never Mem's own "enriches" edges; a memory with no
+// such link has no past, and nothing is shown, never an invented one.
+type MemItemPast struct {
+	Title   string `json:"title"`
+	By      string `json:"by,omitempty"`
+	From    string `json:"from,omitempty"`
+	At      string `json:"at,omitempty"`
+	FixedAt string `json:"fixedAt"`
 }
 
 // MemTool is another AI tool on the same Mem, and how many working notes it

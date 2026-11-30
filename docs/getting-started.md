@@ -118,8 +118,7 @@ words at its next step, and under them you see **It'll see this at its next step
 once it has. To have it read them only once this turn is done, press Option-Return, or
 right-click **Send** (press and hold it on a phone) and choose **After this turn**: they wait in
 order above the box, where you can click one to change it, take it
-back with **×**, or **Say it now**. **Cancel task** is in the **⋯** at the top. Scrolled up while it
-works? **Jump to latest** brings you back.
+back with **×**, or **Say it now**. **Cancel task** is in the **⋯** at the top. Scrolled up? **Jump to latest** brings you back.
 
 A task that checks on something over time (a review queue every 45 minutes, a build until it's
 green) rests between looks: its last line says **Waiting: …** and when it looks next; click it to

@@ -565,7 +565,19 @@ the first open on the day after the first run; nothing to set up.
    `ignored` when the person's next message arrives without a tap. The chips go once settled;
    only Go adds the partner's one line. Asked once in a home's life, never again.
 
-## The living message (principle 7)
+**The living message (principle 7)**
+
+**The partner waits for the report (D712).** A task's own question answered is the task's to carry
+out: the answer (`decision_resolved`) does not wake the partner, so it never speaks a status of that
+work from before the Go — it waits for the task's report, or says nothing. While the task carries
+the answer out, its card says **在做 / Working** and carries no pre-Go line; the task's next report
+revises that one card, so an older line is replaced rather than stacked. The answers Ducter itself
+carries out — a relayed message (D448), another agent's question (X1), a first-message card
+(D334/D604), a kept saying (D379), a trust card (X2) — still wake the partner, which acts on them by
+code before any turn; a partner-level ask's answer wakes it as before. Answering a task's own
+question shows nothing more than the card going to 在做: the partner's presence (**在想… / Thinking**)
+is a turn really under way — the home's `activity` fact, set only for a turn the person is owed —
+never "the person just said something".
 
 **One living card per subject (research/244 rules 1 and 8; D653).** A task, the hand-off it
 joined and the PR it works on are one subject: keyed by the task id, the hand-off's one key per
