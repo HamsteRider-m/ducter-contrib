@@ -455,7 +455,13 @@ func (a *App) notifyPanel(c *ui.Context) {
 		if !st.Notify {
 			return
 		}
-		if v, ch := a.toggleRow(c, "quiet", a.L.T("partner.quiet"), a.L.T("partner.quiet.note"), st.Quiet != nil); ch {
+		// setpolish-mac: on, the preview above says the hours and what happens after; the row
+		// doesn't say it again. Off, the row says what it would do.
+		quietNote := a.L.T("partner.quiet.note")
+		if st.Quiet != nil {
+			quietNote = ""
+		}
+		if v, ch := a.toggleRow(c, "quiet", a.L.T("partner.quiet"), quietNote, st.Quiet != nil); ch {
 			if v {
 				q := &protocol.QuietHours{Start: "23:00", End: "08:00", TZ: localZone()}
 				st.Quiet = q

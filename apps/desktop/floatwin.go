@@ -40,7 +40,7 @@ func installFloat(app *views.App, changed func()) *mygo.Window {
 		CornerRadius:    16,
 		Panel:           true,
 		DisableResize:   true,
-		BackgroundColor: "light-dark(#FFF6EA, #17120E)",
+		BackgroundColor: app.Local.WindowBackground("#FFF6EA", "#17120E"),
 		StateKey:        "float",
 		Content:         ui.View(app.FloatView),
 	})

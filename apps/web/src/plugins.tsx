@@ -8,7 +8,8 @@ import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
 import { Btn, LinkBtn } from "./controls.tsx";
 import { GFoot, GRow, Waiting } from "./set-grid.tsx";
-import { applyThemeTokens, currentMode } from "./theme.ts";
+import { applyThemeTokens, currentMode, saveTheme, themeCss, wornCss } from "./theme.ts";
+import { tellLook } from "./native.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -43,9 +44,16 @@ function applyActive(f: ThemesView) {
 
 function onThemesFrame(f: ThemesServerFrame) {
   if (f.t === "themes") {
-    const was = TH.frame?.active;
     TH.frame = f;
-    if (was && was !== f.active && !TH.trying) wear(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null);
+    // #302: the home's look, kept for the next open's first frame (a look being tried isn't kept).
+    const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;
+    saveTheme(kept);
+    tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
+    // The page changes look only when the home's differs from what it wears: a cross-fade then (a
+    // switch on another device, or a kept copy the home has since replaced), nothing when the kept
+    // copy already matches (#302: no flash on open).
+    const differs = (kept ? themeCss(kept) : null) !== wornCss();
+    if (differs && !TH.trying) wear(kept);
     else applyActive(f);
     A.changed();
     return;

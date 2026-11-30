@@ -2577,7 +2577,7 @@ const devup: Record<Lang, Record<string, string>> = {
     "settings.versions.night": "自动更新",
     "settings.versions.night.note": "凌晨 3 点到 5 点，没事时一台一台地更新：%s。",
     "settings.versions.night.quiet": "免打扰时段（%s 到 %s）里，一台一台地更新：%s。",
-    "settings.versions.night.others": "「%s」不自动更新。",
+    "settings.versions.night.others": "%s 不自动更新。",
     "settings.versions.night.none": "现在没有电脑会自己更新；每一台怎么更新，看它那一行。",
     "settings.versions.night.how": "AI agent 只更新到 Ducter 验证过的版本。",
     "settings.versions.current": "%s检查过，已是最新",

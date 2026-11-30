@@ -10,8 +10,8 @@ import { ago, spoken } from "./format.ts";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BrandMark, BrandTile } from "./brand.tsx";
-import { AddRow, Btn, Chev, DangerButton, Facts, KindMark, Seg } from "./controls.tsx";
-import { GBlock, GFoot, Said, say, SecHead, Waiting } from "./set-grid.tsx";
+import { AddRow, Btn, Chev, DangerButton, Facts, KindMark, OpenRow, Seg } from "./controls.tsx";
+import { GBlock, GFoot, Said, say, SecHead, Tile, Waiting } from "./set-grid.tsx";
 import { GhSignIn } from "./gh-signin.tsx";
 import { onPileFrame, openRead, ReadLine } from "./pile.tsx";
 import { onHandFrame } from "./handover.tsx";
@@ -573,18 +573,42 @@ export function SourceFilters({ v }: { v: SourceView }) {
     A.send({ t: "source_set", id: v.id, ...patch });
   };
   const name = v.kind === "github" ? "GitHub" : v.name;
+  // D720 (setpolish-web): the fields wait behind one row that says the scope (所有仓库, 整个库);
+  // most people never narrow it, so the card shows the choice, not the empty fields.
+  const [open, setOpen] = useState(false);
+  const row = <OpenRow tile={<Tile />} title={t("todos.scope")} state={{ text: filterState(v) }} open={open} onClick={() => setOpen(!open)} />;
+  if (!open) return row;
   if (v.kind === "github")
     return (
-      <div class="chat-row todo-filters">
-        <FilterField id={`${v.id}-repos`} label={t("todos.repos")} about={name} hint={t("todos.repos.hint")} placeholder={t("todos.repos.all")} value={(v.repos ?? []).join(", ")} onSave={(x) => save({ repos: reposOf(x) })} />
-      </div>
+      <>
+        {row}
+        <div class="chat-row todo-filters">
+          <FilterField id={`${v.id}-repos`} label={t("todos.repos")} about={name} hint={t("todos.repos.hint")} placeholder={t("todos.repos.all")} value={(v.repos ?? []).join(", ")} onSave={(x) => save({ repos: reposOf(x) })} />
+        </div>
+      </>
     );
   return (
-    <div class="chat-row todo-filters">
-      <FilterField id={`${v.id}-folder`} label={t("todos.folder")} about={name} placeholder={t("todos.folder.all")} value={v.folder ?? ""} onSave={(x) => save({ folder: x.trim().replace(/^[/\\]+|[/\\]+$/g, "") })} />
-      <FilterField id={`${v.id}-tag`} label={t("todos.tag")} about={name} placeholder={t("todos.tag.any")} value={v.label ?? ""} onSave={(x) => save({ label: x.trim() })} />
-    </div>
+    <>
+      {row}
+      <div class="chat-row todo-filters">
+        <FilterField id={`${v.id}-folder`} label={t("todos.folder")} about={name} placeholder={t("todos.folder.all")} value={v.folder ?? ""} onSave={(x) => save({ folder: x.trim().replace(/^[/\\]+|[/\\]+$/g, "") })} />
+        <FilterField id={`${v.id}-tag`} label={t("todos.tag")} about={name} placeholder={t("todos.tag.any")} value={v.label ?? ""} onSave={(x) => save({ label: x.trim() })} />
+      </div>
+    </>
   );
+}
+
+/** D720 (setpolish-web): what a source reads, in a few words, as the scope row's state. */
+export function filterState(v: Pick<SourceView, "kind" | "repos" | "folder" | "label">): string {
+  if (v.kind === "github") {
+    const r = v.repos ?? [];
+    return r.length === 0 ? t("todos.repos.all") : r.length === 1 ? r[0]! : t("todos.repos.n", r.length);
+  }
+  const folder = (v.folder ?? "").trim();
+  const tag = (v.label ?? "").trim();
+  if (folder && tag) return t("todos.scope.both", folder, tag);
+  if (tag) return t("todos.scope.tag", tag);
+  return folder || t("todos.folder.all");
 }
 
 function FilterField(p: { id: string; label: string; about: string; value: string; placeholder: string; hint?: string; onSave: (v: string) => void }) {

@@ -3603,8 +3603,11 @@ function NotifySettings() {
       <section class="set">
         <h3>{t("partner.notify.title")}</h3>
         <div class="set-card">
-        <Toggle label={t("partner.notify.on")} help={t(s.notify ? "partner.notify.on.note" : "partner.notify.off.note")} checked={s.notify} onChange={(notify) => (A.setSettings({ notify }), cheer())} />
-        {s.notify && <Toggle label={t("partner.quiet")} help={t("partner.quiet.note")} checked={!!quiet} onChange={(on) => (A.setSettings({ quiet: on ? { start: "23:00", end: "08:00", tz: tz() } : null }), say("notify", on ? t("said.quiet", "23:00", "08:00") : t("said.quiet.off")), cheer())} />}
+        {/* D720 (setpolish-web): on, the switch is its title alone: the pane's lede says what a
+            notification is, and the preview above says quiet hours with their times. Off, it says where
+            things wait instead. */}
+        <Toggle label={t("partner.notify.on")} help={s.notify ? undefined : t("partner.notify.off.note")} checked={s.notify} onChange={(notify) => (A.setSettings({ notify }), cheer())} />
+        {s.notify && <Toggle label={t("partner.quiet")} checked={!!quiet} onChange={(on) => (A.setSettings({ quiet: on ? { start: "23:00", end: "08:00", tz: tz() } : null }), say("notify", on ? t("said.quiet", "23:00", "08:00") : t("said.quiet.off")), cheer())} />}
         {s.notify && quiet && (
           // D468: the hours as the Mac's (D445): a row titled 时间段, two pills of the half hours at its right edge,
           // 24-hour in every language; never the browser's own time field.
@@ -3971,7 +3974,8 @@ function PhoneSettings() {
     {/* D673: the installed themes, Pebble first, 换回 Pebble always one tap away. */}
     <LookThemes />
     <section class="set">
-      <div class="set-card">
+      {/* D720 (setpolish-web): its four choices share one column, so their tracks line up. */}
+      <div class="set-card choice-col">
         <PaperRow />
         <DensityRow />
         <GRow cls="flat" title={t("settings.lang.title")} line={t("settings.lang.help")}>
@@ -4082,7 +4086,8 @@ export function SettingsSheet() {
                 <SectionArt art={x.art} size={40} />
                 <span class="grow">
                   <b>{t(x.page === "peers" ? "settings.short.peers" : x.title)}</b>
-                  {x.page === "partner" ? <small>{partnerLede() || t("settings.list.partner")}</small> : x.page === "devices" && updatesWaiting() ? <small class="update">{updatesWaiting()}</small> : x.page === "memory" && memWaiting() ? <small class="update">{memWaiting()}</small> : <small>{t(`settings.list.${x.page}`)}</small>}
+                  {/* D720 (setpolish-web): kept as a row's line is, so 「Claude / Code」 never splits. */}
+                  {x.page === "partner" ? <small>{keepClauses(partnerLede() || t("settings.list.partner"))}</small> : x.page === "devices" && updatesWaiting() ? <small class="update">{updatesWaiting()}</small> : x.page === "memory" && memWaiting() ? <small class="update">{memWaiting()}</small> : <small>{keepClauses(t(`settings.list.${x.page}`))}</small>}
                 </span>
                 <Chev />
               </button>

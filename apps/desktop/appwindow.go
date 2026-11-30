@@ -135,7 +135,7 @@ func installApps(app *views.App) {
 			TitleBarStyle:        mygo.TitleBarHidden,
 			TrafficLightPosition: &mygo.Point{X: 20, Y: int((views.AppWinHeadH - 14) / 2)},
 			TitleBarHeight:       views.AppWinHeadH,
-			BackgroundColor:      "light-dark(#FFF6EA, #17120E)",
+			BackgroundColor:      app.Local.WindowBackground("#FFF6EA", "#17120E"),
 			StateKey:             "app-" + id,
 			Content:              ui.View(app.AppWinView(aw)),
 		})

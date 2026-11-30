@@ -7,7 +7,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Btn, DangerButton } from "./controls.tsx";
-import { keepClauses } from "./format.ts";
+import { keepClauses, keepNames } from "./format.ts";
 
 /** D432: a pane still being read: the shape of its first group, quietly breathing, and the word in it, so
  *  the page never jumps from a bare line to its cards. Same on the Mac (`paneWait`). */
@@ -54,7 +54,7 @@ export function GRow(p: { tile?: ComponentChildren; title?: string; line?: strin
     <div class={`chat-row${p.tile ? " tiled" : ""}${p.cls ? ` ${p.cls}` : ""}`}>
       {p.tile}
       <span class="grow">
-        {p.title && <b>{p.title}</b>}
+        {p.title && <b>{keepNames(p.title)}</b>}
         {p.line && <small>{keepClauses(p.line)}</small>}
       </span>
       {p.children}

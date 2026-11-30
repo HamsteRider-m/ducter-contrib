@@ -6,7 +6,7 @@
 // hairlines, the highlight and the scrim — all derived from the theme's own bg/surface/ink/line/
 // accent, so nothing keeps Pebble's warm brown beside a cool paper. Scene and art (the Devices
 // stage, the clay figures, the file-family colours) stay Pebble's.
-import type { ThemeModeTokens, ThemeTokens } from "@ducter/protocol";
+import { isColor, MODE_KEYS, STATE_KEYS, type ThemeModeTokens, type ThemeTokens } from "@ducter/protocol";
 
 /** Mixes two #rrggbb colours: k of b over (1-k) of a. */
 export function mixHex(a: string, b: string, k: number): string {
@@ -153,6 +153,9 @@ export function themeCss(tokens: ThemeTokens): string {
  */
 export function applyThemeTokens(tokens: ThemeTokens | null) {
   if (typeof document === "undefined") return;
+  applyBarColour(tokens);
+  // index.html's ground for the first frame (#302) gives way to the whole look, or to Pebble.
+  document.getElementById("ducter-theme-ground")?.remove();
   const old = document.getElementById(STYLE_ID);
   if (!tokens) {
     old?.remove();
@@ -167,4 +170,66 @@ export function applyThemeTokens(tokens: ThemeTokens | null) {
   el.id = STYLE_ID;
   el.textContent = css;
   document.head.appendChild(el);
+}
+
+/**
+ * #302: the browser's and the phone's bar (`<meta name="theme-color">`, one per paper in index.html)
+ * follows the look's paper; Pebble puts back the page's own. Which paper a tag is for is its own
+ * media query, as `applyPaper` keeps it in `data-media` (that function only moves `media`).
+ */
+function applyBarColour(tokens: ThemeTokens | null) {
+  for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    if (m.dataset.pebble === undefined) m.dataset.pebble = m.getAttribute("content") ?? "";
+    const own = m.dataset.media ?? m.getAttribute("media") ?? "";
+    const paper = own.includes("dark") ? "dark" : "light";
+    m.setAttribute("content", tokens ? tokens[paper].bg : m.dataset.pebble);
+  }
+}
+
+// #302 (D262, D673): the home's active look, kept on this device, so the next open's first frame
+// wears it instead of Pebble's. The home's `themes` frame stays the source of truth: each one
+// overwrites the copy, and 换回 Pebble / Back to Pebble removes it.
+const SAVED_KEY = "ducter.theme";
+
+/** Keeps (or, for Pebble, forgets) the home's active look on this device. */
+export function saveTheme(tokens: ThemeTokens | null) {
+  try {
+    if (tokens) localStorage.setItem(SAVED_KEY, JSON.stringify(tokens));
+    else localStorage.removeItem(SAVED_KEY);
+  } catch {
+    // No storage (a private window): the next open starts in Pebble, as before.
+  }
+}
+
+/** The look this device last wore, or null (Pebble, nothing kept, or a copy that no longer reads). */
+export function savedTheme(): ThemeTokens | null {
+  try {
+    const v = localStorage.getItem(SAVED_KEY);
+    if (!v) return null;
+    const t = JSON.parse(v) as ThemeTokens;
+    // Every colour the stylesheet reads, or none: a partial copy (an older shape, a hand edit)
+    // would throw in themeCss before the first paint and leave the page blank.
+    return t && modeReads(t.light) && modeReads(t.dark) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One paper of a kept copy has every colour key, each a #rrggbb. */
+function modeReads(m: unknown): boolean {
+  if (!m || typeof m !== "object") return false;
+  const o = m as Record<string, unknown>;
+  return (
+    MODE_KEYS.every((k) => isColor(o[k])) &&
+    STATE_KEYS.every((k) => {
+      const st = o[k] as Record<string, unknown> | undefined;
+      return !!st && isColor(st.dot) && isColor(st.surface) && isColor(st.ink);
+    })
+  );
+}
+
+/** The look the page wears now, as its injected stylesheet (null: Pebble's own app.css). */
+export function wornCss(): string | null {
+  if (typeof document === "undefined") return null;
+  return document.getElementById(STYLE_ID)?.textContent ?? null;
 }
