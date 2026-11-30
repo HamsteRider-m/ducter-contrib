@@ -49,6 +49,7 @@ export interface Args {
   receive?: string; // move --receive <file>: import a bundle into an empty data folder
   listen?: boolean; // move --receive --listen: wait once for the old home (D627)
   unfreeze?: boolean; // move --unfreeze: lift a frozen home (D627)
+  stream?: string | true; // plugin check <dir> --stream [<folder>]: run the reader against its fixture or a folder
   passphraseStdin?: boolean; // move --bundle/--receive: read the passphrase from stdin, never an argument
   /** Hidden: who supervises a Windows worker (task | run), so a refused worker exits 0 instead of looping. */
   supervisor?: string;
@@ -248,6 +249,12 @@ export function parseArgs(argv: string[]): ParseResult {
       case "--listen":
         args.listen = true;
         continue;
+      case "--stream": {
+        // plugin check <dir> --stream [<folder>]: the folder `~` means; none is the plugin's fixture/.
+        const v = value();
+        args.stream = v === undefined ? true : v;
+        continue;
+      }
       case "--unfreeze":
         args.unfreeze = true;
         continue;

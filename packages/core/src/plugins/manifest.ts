@@ -3,9 +3,9 @@
 // has one `kind` and only that kind's object. Phase 1 reads `importer` and `theme`; `ui`,
 // `connector` and `source` are reserved and refused with a clear message.
 //
-// A v2 importer is re-expressed as the v1 importer manifest, so the sandbox, the run and the
-// consent are D668/D670's, unchanged (an online reader keeps the v1 `uses`/`online` shape). A v2
-// theme points at its one token file; it carries no permission.
+// An importer has one manifest (D-PENDING, research/257 #2): `ducter-plugin/1`, which the sandbox,
+// the run and the consent read unchanged (D668/D670). A v2 manifest of kind importer is refused at
+// its format with that sentence. A v2 theme points at its one token file; it carries no permission.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -14,7 +14,6 @@ import {
   PLUGIN_FORMAT_V1,
   PLUGIN_FORMAT_V2,
   RESERVED_KINDS,
-  type ImporterObject,
   type PluginAuthor,
   type PluginManifestV2,
   type PluginName,
@@ -78,7 +77,6 @@ function relFile(v: unknown, what: string): string {
 /** The top-level keys a v2 manifest may carry. A typo is a refusal, never silence. */
 const TOP_KEYS = new Set(["format", "id", "kind", "version", "name", "summary", "icon", "author", "license", "repo", "ducter", "importer", "theme", "ui", "connector", "source", "permissions"]);
 const PERM_KEYS = new Set(["files", "exec", "network"]);
-const IMPORTER_KEYS = new Set(["run", "emits", "starts", "detect"]);
 const THEME_KEYS = new Set(["file"]);
 
 function checkUnknown(o: Record<string, unknown>, keys: Set<string>, what: string): void {
@@ -167,43 +165,10 @@ export function parseManifestV2(raw: unknown): PluginManifestV2 {
     return m;
   }
 
-  // importer
-  if (!isObj(raw.importer)) throw new ManifestError("bad_manifest", "an importer plugin has an importer object");
-  checkUnknown(raw.importer, IMPORTER_KEYS, "importer");
-  const imp: ImporterObject = {
-    run: strings(raw.importer.run, "importer.run", 16, true),
-    emits: str(raw.importer.emits),
-    starts: strings(raw.importer.starts, "importer.starts", 16),
-    detect: strings(raw.importer.detect, "importer.detect", 16),
-  };
-  if (imp.emits !== "ducter-import/1") throw new ManifestError("bad_manifest", "importer.emits must be ducter-import/1");
-  m.importer = { ...imp, emits: imp.emits as "ducter-import/1" };
-  const net = m.permissions.network ?? [];
-  if (net.length) throw new ManifestError("bad_manifest", "an importer that goes online keeps the v1 uses shape (D670)");
-  if (!(m.permissions.files?.read ?? []).length) throw new ManifestError("bad_manifest", "an importer declares at least one read path in permissions.files.read");
-  return m;
-}
-
-/** A v2 importer, re-expressed as the v1 manifest the importer runtime runs (D668/D670). */
-export function importerAsV1(m: PluginManifestV2): PluginManifest {
-  return {
-    format: PLUGIN_FORMAT_V1,
-    id: m.id,
-    kind: "importer",
-    version: m.version,
-    name: m.name,
-    app: { name: m.name.en },
-    author: m.author,
-    emits: "ducter-import/1",
-    run: [...(m.importer?.run ?? [])],
-    reads: [...(m.permissions.files?.read ?? [])],
-    starts: [...(m.permissions.exec ?? m.importer?.starts ?? [])],
-    uses: [],
-    online: false,
-    network: false,
-    detect: [...(m.importer?.detect ?? [])],
-    ducter: m.ducter,
-  };
+  // D-PENDING (research/257 #2): an importer has one manifest, ducter-plugin/1. It is the one the
+  // runtime, the sandbox, the consent and every repository read, and the only one that can say an
+  // online use; ducter-plugin/2 is a look's until the network list names hosts (research/257 #6).
+  throw new ManifestError("bad_manifest", `format: an importer is written as ${PLUGIN_FORMAT_V1}; ${PLUGIN_FORMAT_V2} is for a look (kind theme)`);
 }
 
 /** Reads and checks one manifest, returning a v2 manifest or the v1 importer shape. */

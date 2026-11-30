@@ -67,7 +67,41 @@ more line before **装上** works. After it installs, Ducter tells you in the co
 
 **插件仓库 / Plugin repositories** at the foot of the page lists the official repository and any you
 added; **加一个插件仓库 / Add a plugin repository** adds another. From a terminal,
-`ducter plugin add <folder-or-address>` still installs one plugin directly.
+`ducter plugin add <folder-or-address>` still installs one plugin directly, and
+`ducter plugin list` shows the look you're using, the looks you installed and your importers, each
+with its state.
+
+## Make one yourself
+
+```sh
+ducter plugin new theme calm            # a look: its manifest and one colour file
+ducter plugin new importer acme-notes   # an importer: a reader, its manifest, a README, a test, a fixture
+ducter plugin check acme-notes          # what an install would refuse, before you install
+ducter plugin check acme-notes --stream # runs the importer in Ducter's sandbox and says what it would bring in
+```
+
+`check` looks at a look's manifest, its colours in both light and dark, and that every text is
+readable on its paper. For an importer it looks at the manifest, the file it runs, its icon (a PNG
+or SVG of at most 256 KB), the places it reads, the Ducter versions it says it works with, and the
+content hash a repository pins. A problem names the field to fix, such as `app.name` or `run`.
+
+`--stream` runs the importer exactly as Ducter would, in the same sandbox with the same limits,
+with `~` meaning its `fixture/` folder. Give a folder to use that instead:
+`--stream ~/some-copy`, or `--stream ~` for your own home. Nothing is installed or brought in.
+
+Every importer is written as `ducter-plugin/1`; a look is `ducter-plugin/2`. The importer's
+manifest is described in [Bring past conversations in](import.md#the-manifest).
+
+`check` ends with one of these exit codes, so a script or an agent can follow it:
+
+| Code | Means |
+|---|---|
+| 0 | Nothing to fix |
+| 1 | Something to fix: a field, a file, a colour that's too faint, or what the importer printed |
+| 2 | Nothing was checked: no folder, or a manifest that can't be read |
+| 3 | The importer can't run on this computer, because there is no sandbox here |
+
+Add `--json` for the same answer as data.
 
 ## Have my agent make one
 

@@ -1,8 +1,9 @@
 // D668 (research/246 §3.5, §3.6): `ducter plugin add|list|remove|update`.
 //
-// The CLI is where the word "plugin" lives (the person sees imports). It installs a reader at a
-// pinned commit and content hash, never runs it, and leaves the Log to the import service. The
-// row it appears on is Settings › 导入 / Import; `add` only says that consent is owed there.
+// The CLI is where the word "plugin" lives. It installs a reader or a look at a pinned commit and
+// content hash, never runs an installed reader, and leaves the Log to the import service. Both
+// appear in Settings › 插件 / Plugins; `add` only says that consent is owed there. `new`, `check`
+// and `list` cover every kind (D-PENDING, research/257 #2).
 // `remove` removes the folder and ledger, hides what it brought in (the same import_removed the
 // pane writes), and forgets the consent so adding it again asks once more.
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -14,8 +15,10 @@ import { createRepositories, type RepositoryRuntime } from "@ducter/core/src/imp
 import { createThemeRuntime, type ThemeRuntime } from "@ducter/core/src/plugins/theme.ts";
 import { readManifest } from "@ducter/core/src/plugins/manifest.ts";
 import { IMPORTS_FILE } from "@ducter/core/src/imports/sources.ts";
-import { newTheme } from "./plugin-new.ts";
-import { checkTheme } from "./plugin-check.ts";
+import { newImporter, newTheme } from "./plugin-new.ts";
+import { checkPlugin } from "./plugin-check.ts";
+import type { ReaderRunOptions } from "@ducter/core/src/imports/plugins.ts";
+import type { ThemeEntry } from "@ducter/core/src/plugins/theme.ts";
 import type { T } from "./i18n.ts";
 
 export interface PluginCmdCtx {
@@ -31,6 +34,11 @@ export interface PluginCmdCtx {
   themes?: ThemeRuntime;
   /** Injected in tests: the repositories (official URL, git, the person's ledger). */
   repositories?: RepositoryRuntime;
+  /** `check --stream [<folder>]`: true runs against the plugin's fixture/, a string is the folder. */
+  stream?: string | true;
+  /** Injected in tests: the sandbox runner and platform `check --stream` uses. */
+  sandbox?: ReaderRunOptions["sandbox"];
+  platform?: NodeJS.Platform;
 }
 
 const short = (s: string | undefined, n = 8) => (s ? s.slice(0, n) : "");
@@ -53,6 +61,14 @@ function state(t: T, e: PluginEntry): string {
   if (e.problem === "hash_mismatch") return t("plugin.state.hashMismatch");
   if (e.update) return t("plugin.state.update", { version: e.update.version ?? short(e.update.commit) });
   return e.reviewed ? t("plugin.state.reviewed") : t("plugin.state.unreviewed");
+}
+
+function lookState(t: T, e: ThemeEntry, active: string): string {
+  if (e.problem === "needs_newer") return t("plugin.state.needsNewer");
+  if (e.problem === "broken") return t("plugin.state.broken");
+  if (e.problem === "hash_mismatch") return t("plugin.state.hashMismatch");
+  if (e.problem === "contrast") return t("plugin.state.contrast");
+  return e.record.id === active ? t("plugin.state.inUse") : t("plugin.state.installed");
 }
 
 function answerLine(t: T, a: PluginAnswer): string {
@@ -146,26 +162,48 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
   }
 
   if (what === "list") {
+    // Every kind: the look in use, the installed looks, then the importers.
     const entries = runtime.list();
+    const looks = themes.list();
+    const active = themes.activeId();
+    const activeName = active === "pebble" ? "Pebble" : (looks.find((l) => l.record.id === active)?.manifest?.name.en ?? active);
     if (c.json) {
       print(
         JSON.stringify(
           {
             ok: true,
-            plugins: entries.map((e) => ({
-              id: e.record.id,
-              app: e.manifest?.app.name ?? e.record.app,
-              version: e.record.version,
-              source: e.record.source,
-              folder: e.record.kind === "folder" ? e.record.dir : undefined,
-              commit: e.record.commit,
-              hash: e.record.hash,
-              reads: e.manifest?.reads ?? [],
-              reviewed: e.reviewed,
-              unreviewed: !e.reviewed,
-              update: e.update,
-              problem: e.problem,
-            })),
+            look: active,
+            plugins: [
+              ...looks.map((e) => ({
+                id: e.record.id,
+                kind: "theme",
+                name: e.manifest?.name.en ?? e.record.name ?? e.record.id,
+                version: e.record.version,
+                source: e.record.source,
+                folder: e.record.kind === "folder" ? e.record.dir : undefined,
+                commit: e.record.commit,
+                hash: e.record.hash,
+                inUse: e.record.id === active,
+                reviewed: e.reviewed,
+                unreviewed: !e.reviewed,
+                problem: e.problem,
+              })),
+              ...entries.map((e) => ({
+                id: e.record.id,
+                kind: "importer",
+                app: e.manifest?.app.name ?? e.record.app,
+                version: e.record.version,
+                source: e.record.source,
+                folder: e.record.kind === "folder" ? e.record.dir : undefined,
+                commit: e.record.commit,
+                hash: e.record.hash,
+                reads: e.manifest?.reads ?? [],
+                reviewed: e.reviewed,
+                unreviewed: !e.reviewed,
+                update: e.update,
+                problem: e.problem,
+              })),
+            ],
           },
           null,
           2,
@@ -173,10 +211,18 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       );
       return 0;
     }
-    if (!entries.length) {
-      print(t("plugin.list.empty"));
+    if (!entries.length && !looks.length) {
+      print(t("plugin.list.empty", { look: activeName }));
       return 0;
     }
+    print(t("plugin.list.look", { look: activeName }));
+    if (looks.length) print(t("plugin.list.looks"));
+    for (const e of looks) {
+      print(t("plugin.list.row", { id: e.record.id, app: e.manifest?.name.en ?? e.record.name ?? e.record.id, version: e.record.version, state: lookState(t, e, active) }));
+      if (e.record.source) print(t("plugin.list.source", { source: e.record.source }));
+      if (e.record.kind === "folder") print(t("plugin.list.folder", { folder: e.record.dir }));
+    }
+    if (entries.length) print(t("plugin.list.importers"));
     for (const e of entries) {
       print(t("plugin.list.row", { id: e.record.id, app: e.manifest?.app.name ?? e.record.app, version: e.record.version, state: state(t, e) }));
       if (e.record.source) print(t("plugin.list.source", { source: e.record.source }));
@@ -216,7 +262,13 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       let m: ReturnType<typeof readManifest> | undefined;
       try {
         m = readManifest(dir);
-      } catch {
+      } catch (err) {
+        // One importer manifest (ducter-plugin/1): a v2 importer is refused with that sentence.
+        const msg = (err as Error).message;
+        if (msg.startsWith("format: an importer")) {
+          print(c.json ? JSON.stringify({ ok: false, error: "bad_manifest", detail: msg }, null, 2) : t("plugin.error", { code: "bad_manifest", detail: msg }));
+          return 1;
+        }
         m = undefined;
       }
       if (m && m.v2 && m.v2.kind === "theme") {
@@ -225,10 +277,6 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
         else if (a.ok) print(t("plugin.theme.added", { name: a.name ?? a.id ?? raw }));
         else print(t("plugin.error", { code: a.error ?? "failed", detail: a.detail ?? "" }));
         return a.ok ? 0 : 1;
-      }
-      if (m && m.v2 && m.v2.kind === "importer") {
-        print(t("plugin.error", { code: "reserved_kind", detail: "a ducter-plugin/2 importer isn't installed yet; write ducter-plugin/1 (D668's shape)" }));
-        return 1;
       }
       // v1, or an unreadable folder: the importer runtime says what is wrong, in its own words.
       const a = await runtime.install(raw);
@@ -287,9 +335,9 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
   }
 
   if (what === "new") {
-    // D673: `ducter plugin new theme <dir>` writes a passing theme. The other kinds are
-    // owed later phases and refused with a clear message.
-    if (value !== "theme") {
+    // `ducter plugin new theme|importer <dir>` writes a plugin that passes `check`. The reserved
+    // kinds are refused with a clear message.
+    if (value !== "theme" && value !== "importer") {
       print(t("plugin.new.kind"));
       return 2;
     }
@@ -297,25 +345,33 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       print(t("plugin.new.usage"));
       return 2;
     }
-    const r = newTheme(third);
+    const r = value === "theme" ? newTheme(third) : newImporter(third);
     if (c.json) print(JSON.stringify(r, null, 2));
-    else if (r.ok) print(t("plugin.new.done", { dir: third }));
+    else if (r.ok) print(t(value === "theme" ? "plugin.new.done" : "plugin.new.importer", { dir: third }));
     else print(t("plugin.error", { code: r.error ?? "failed", detail: r.detail ?? "" }));
     return r.ok ? 0 : 1;
   }
 
   if (what === "check") {
-    // D673: `ducter plugin check <dir>` for a theme: the host's own manifest and token
-    // gates plus the contrast floors, both modes.
-    if (!value) {
+    // `ducter plugin check <dir> [--stream [<folder>]]`: a look's gates and contrast, or an
+    // importer's manifest, files, paths, range and hash; `--stream` runs the reader in the home's
+    // sandbox. Exit 0 nothing to fix, 1 a failure, 2 nothing checked, 3 no sandbox here.
+    let dir = value;
+    let stream = c.stream;
+    if (!dir && typeof stream === "string") [dir, stream] = [stream, true];
+    if (!dir) {
       print(t("plugin.check.usage"));
       return 2;
     }
-    const r = checkTheme(value);
+    const r = await checkPlugin(dir, { ...(stream ? { stream } : {}), tempRoot: c.dataDir, ...(c.sandbox ? { sandbox: c.sandbox } : {}), ...(c.platform ? { platform: c.platform } : {}) });
     if (c.json) print(JSON.stringify(r, null, 2));
     else {
-      print(t("plugin.check.head", { id: r.plugin?.id ?? "", kind: r.plugin?.kind ?? "", version: r.plugin?.version ?? "" }));
+      print(t("plugin.check.head", { format: r.plugin?.format ?? "ducter-plugin", id: r.plugin?.id ?? "", kind: r.plugin?.kind ?? "", version: r.plugin?.version ?? "" }));
       for (const ch of r.checks) print(t("plugin.check.row", { id: ch.id, ok: ch.ok ? t("plugin.check.ok") : t("plugin.check.fail"), detail: ch.detail ?? "" }));
+      if (r.stream) {
+        print(t("plugin.check.stream", { threads: String(r.stream.threads), messages: String(r.stream.messages) }));
+        for (const title of r.stream.titles) print(t("plugin.check.title", { title }));
+      }
       print(r.summary);
     }
     return r.exit;

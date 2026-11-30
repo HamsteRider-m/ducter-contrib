@@ -183,7 +183,17 @@ came from.
 ## Writing a reader
 
 A reader can be any language and any length; it only has to read the other app's store without
-changing it, and print these lines to standard output.
+changing it, and print these lines to standard output. The quickest start writes a working one:
+
+```sh
+ducter plugin new importer acme-notes
+ducter plugin check acme-notes --stream
+```
+
+It writes a small reader, its manifest, a README, a test and a `fixture/` folder laid out like a
+home folder. `check --stream` runs the reader in the same sandbox Ducter uses, with `~` meaning
+that fixture, and says what it would bring in. See [Plugins](plugins.md#make-one-yourself) for
+everything `check` looks at.
 
 1. Print **source** once.
 2. For each conversation, print **thread**, then its visible messages, then **skipped** if some
@@ -229,8 +239,9 @@ A plugin folder has a `ducter-plugin.json` at its top:
 }
 ```
 
-- **id** is lower-case letters, digits and `-`; **kind** is `importer` (the only kind now);
-  **version** is your reader's own version.
+- **format** is `ducter-plugin/1` for every importer; `ducter-plugin/2` is only for a look.
+- **id** is lower-case letters, digits and `-`; **kind** is `importer`; **version** is your
+  reader's own version.
 - **name** and **app** are what the card says; **author** is who made it, shown on the card.
 - **app.icon** is a PNG or SVG inside the plugin, at most 256 KB. Ducter shows it in the shared
   clay tile; without one the app's initial stays.
