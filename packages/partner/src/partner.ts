@@ -944,8 +944,19 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   let carried: Carried | undefined; // what a cut-off turn already did, for the turn that redoes it
   let requeuing = false; // queueing the triggers a restart left over
   let turn: TurnState | null = null;
-  // D744: the files each task has shown, by content hash: the same file is shown once.
+  // D744: the files each task has shown in the conversation, by content hash: the same file is
+  // shown once. A file counts only once a message carrying it is appended (a retried turn keeps it).
   const shownByTask = new Map<string, Set<string>>();
+  const showTask = new WeakMap<MediaRef, string>(); // which task's report a turn's shown file came from
+  const markShown = (media: MediaRef[]): void => {
+    for (const m of media) {
+      const id = showTask.get(m);
+      if (!id) continue;
+      const seen = shownByTask.get(id) ?? new Set<string>();
+      seen.add(m.id);
+      shownByTask.set(id, seen);
+    }
+  };
   let warming: Promise<void> | null = null; // pre-start of the session at boot
   let unseeded = false; // the live session was started fresh and has not had its seed yet
   const jobs = new Map<string, Job>(); // taskId -> job
@@ -1283,6 +1294,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // question's own files are on its card (D640, #254), so turn.shows holds only the
       // shows of reports that did not become a card.
       body.media = turn.shows;
+      markShown(turn.shows);
       turn.shows = undefined;
     }
     if (!decisionId && turn && (turn.madeMedia?.length || turn.madeUi?.length)) {
@@ -2493,17 +2505,17 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         e.kind === "report" && reportMakesCard(e.body as Bodies["report"]) ? ((e.body as Bodies["report"]).media ?? []).map((m) => m.id) : [],
       ),
     );
-    // D744: a file a task already showed (in the conversation or on a card) is not shown again.
+    // D744: a file the task already showed in the conversation is not shown again (once per turn too).
     const shows: MediaRef[] = [];
     for (const e of batch) {
       if (e.kind !== "report") continue;
       const r = e.body as Bodies["report"];
-      const seen = shownByTask.get(r.taskId) ?? new Set<string>();
+      const seen = shownByTask.get(r.taskId);
       for (const m of r.media ?? []) {
-        if (!seen.has(m.id) && !onCard.has(m.id)) shows.push(m);
-        seen.add(m.id);
+        if (seen?.has(m.id) || onCard.has(m.id) || shows.some((x) => x.id === m.id)) continue;
+        showTask.set(m, r.taskId);
+        shows.push(m);
       }
-      if (r.media?.length) shownByTask.set(r.taskId, seen);
     }
     if (shows.length) turn.shows = shows;
     if (redo) turn.carried = redo;
@@ -2567,6 +2579,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // travel only with this turn; a silent turn would drop them).
       if (turn.shows?.length) {
         core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "", media: turn.shows, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
+        markShown(turn.shows);
         turn.shows = undefined;
       }
       // D405: an app made with no words after it still shows its card; an ask left unanswered frees the app.

@@ -333,13 +333,12 @@ export function createSubjects(d: SubjectsDeps): Subjects {
   // D744: the files each task's reports have shown (by content hash), so the same file said again
   // does not wake the partner again.
   const shown = new Map<string, Set<string>>();
-  const showsNew = (r: Bodies["report"]): boolean => {
-    if (!r.media?.length) return false;
+  const showsNew = (r: Bodies["report"]): boolean => !!r.media?.some((m) => !shown.get(r.taskId)?.has(m.id));
+  // Only a report that wakes the partner counts its files as shown (a direct done's do not).
+  const markShown = (r: Bodies["report"]): void => {
     const seen = shown.get(r.taskId) ?? new Set<string>();
-    const fresh = r.media.some((m) => !seen.has(m.id));
-    for (const m of r.media) seen.add(m.id);
+    for (const m of r.media ?? []) seen.add(m.id);
     shown.set(r.taskId, seen);
-    return fresh;
   };
 
   const wakeFor = (e: LogEvent): boolean => {
@@ -348,7 +347,7 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     // D744: files a report shows reach the conversation only under the words of the turn it wakes
     // (D206), so a report that shows a file not shown before wakes: a progress report's first
     // draft, a second result, or one from a task still watching. The same file again does not.
-    if (showsNew(r)) return !(r.state === "done" && r.direct);
+    if (showsNew(r) && !(r.state === "done" && r.direct)) return markShown(r), true;
     if (r.state === "progress") return false;
     if (r.state === "done" && r.direct) return false;
     const s = startOf(r.taskId, e.ts);

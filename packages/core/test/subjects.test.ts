@@ -431,4 +431,8 @@ test("a report that shows a new file wakes the partner: a progress draft, a seco
   // A direct done stays quiet even with a new file: the person reads it in the task.
   const direct = report(log, "d", { state: "done", summary: "Done here.", direct: true, media: [file("f", "x.md")] });
   expect(triggersPartner(direct)).toBe(false);
+  // Its file was never in the conversation, so a later report showing it is heard.
+  const later = report(log, "d", { state: "progress", summary: "The same file, for the record.", media: [file("f", "x.md")] });
+  expect(subjectsWoke(woke, later)).toBe(true);
 });
+const subjectsWoke = (woke: LogEvent[], e: LogEvent): boolean => woke.some((w) => w.seq === e.seq);
