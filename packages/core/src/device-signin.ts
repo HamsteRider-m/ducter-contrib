@@ -32,6 +32,23 @@ export interface DeviceSignIn {
 
 const CODE_OK = /^[A-Za-z0-9-]{4,24}$/;
 
+/** A card being looked at. */
+interface Watched {
+  taskId: string;
+  ask: DeviceSignInAsk;
+  /** When the watch began. A baseline is only taken by a look that started in the first two looks'
+   * time, before anyone could have typed a code: a status command that could not run until later
+   * must not make a real sign-in the baseline. */
+  since: number;
+  timer?: ReturnType<typeof setTimeout>;
+  busy?: boolean;
+  /** What the status command printed when it already said signed in at the first look; null: it
+   * didn't; undefined: no look has run yet. */
+  base?: string | null;
+  /** The first look, which the call waits on. */
+  first?: Promise<void>;
+}
+
 export function createDeviceSignIn(o: {
   log: LogStore;
   mcp: CoreMcpHub;
@@ -51,11 +68,7 @@ export function createDeviceSignIn(o: {
   // A call waiting on its task's sign-in, by task: the news comes back in it.
   const waiters = new Map<string, (text: string) => void>();
   // Cards being looked at, by decision.
-  // base: what the status command printed when it already said signed in at the first look; null: it
-  // didn't; undefined: no look has run yet. since: when the watch began; a baseline is only taken in
-  // the first two looks' time, before anyone could have typed a code: a status command that could
-  // not run until later must not make a real sign-in the baseline.
-  const watched = new Map<string, { taskId: string; ask: DeviceSignInAsk; since: number; timer?: ReturnType<typeof setTimeout>; busy?: boolean; base?: string | null; first?: Promise<void> }>();
+  const watched = new Map<string, Watched>();
   let stopped = false;
 
   const openCard = (taskId: string) => tasks.pendingDecisions(taskId).find((id) => decisions.isPending(id) && !!decisions.get(id)?.deviceSignIn);
@@ -81,12 +94,15 @@ export function createDeviceSignIn(o: {
     if (!w || w.busy || stopped) return;
     if (!decisions.isPending(id) || codeExpired(w.ask, now())) return unwatch(id);
     w.busy = true;
+    // Judged by when the look started: a slow status command (the network, another computer) must
+    // not turn an already-signed-in first look into a fresh sign-in.
+    const started = now();
     const r = await o.look(statusCheck(w.ask.cli!), w.taskId).catch(() => undefined);
     w.busy = false;
     if (watched.get(id) !== w || !r?.ok) return;
     const printed = r.output ?? r.summary;
     if (w.base === undefined) {
-      if (now() - w.since <= 2 * every) {
+      if (started - w.since <= 2 * every) {
         w.base = r.met ? printed : null;
         return;
       }
@@ -106,7 +122,7 @@ export function createDeviceSignIn(o: {
 
   const watch = (d: Bodies["decision"]) => {
     if (!d.deviceSignIn?.cli || !d.taskId || watched.has(d.decisionId) || !decisions.isPending(d.decisionId) || codeExpired(d.deviceSignIn, now())) return;
-    const w: NonNullable<ReturnType<typeof watched.get>> = { taskId: d.taskId, ask: d.deviceSignIn, since: now() };
+    const w: Watched = { taskId: d.taskId, ask: d.deviceSignIn, since: now() };
     watched.set(d.decisionId, w);
     w.first = lookOnce(d.decisionId);
     schedule(d.decisionId);
@@ -192,10 +208,12 @@ export function createDeviceSignIn(o: {
       const body: Bodies["report"] = { taskId, state: "needs_input", summary: `Sign in to ${service}.`, questions: [q], evidence: [] };
       log.append({ persona: card.persona, stream: `task:${taskId}`, origin: "task", kind: "report", body });
       tasks.setState(taskId, "needs_you", (card.residency as never) ?? "hot");
-      // The baseline look, before the call waits: the task is told which way this card ends.
+      // The baseline look, before the call waits: the task is told which way this card ends. Its time
+      // comes out of the call's wait, so a slow look never runs the call past the harness's limit.
+      const asked = now();
       const w = watched.get(openCard(taskId) ?? "");
       await w?.first;
-      return wait(taskId, ask, waitFor(card.harness), typeof w?.base === "string");
+      return wait(taskId, ask, waitFor(card.harness) - (now() - asked), typeof w?.base === "string");
     },
     (ctx: Ctx) => {
       const c = ctx.taskId ? tasks.get(ctx.taskId) : undefined;
