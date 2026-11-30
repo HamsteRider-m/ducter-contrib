@@ -136,7 +136,7 @@ func TestBridgeRow(t *testing.T) {
 		// D324: another home answers the partner's mailbox: where, and 改由这台收 (no plain Connect).
 		{"elsewhere", TabPeers, protocol.BridgeView{State: "elsewhere", Identity: "ducter", Space: space, Others: []protocol.BridgeOther{{Label: "ducter-on-hel-1a2b3c", Home: "hel"}}},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.elsewhere", "小鸭", "hel"), L.T("peers.elsewhere.go")}
+				return []string{L.T("peers.elsewhere.title", "hel"), L.T("peers.elsewhere.line", "小鸭"), L.T("peers.elsewhere.go")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect")} }},
 		// D324: two homes read it (from before D324: the other's label names no computer).

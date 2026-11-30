@@ -1681,3 +1681,42 @@ Overview's list of all panes (the web's only navigation, the Mac's rail's twin).
 unchanged: `docs/plugins.md` quotes the look card's trust line, which did not change; the
 partners note and the grouped exception are not quoted there. Shots:
 `.shots/setcalm/{before,after}/` and `after/crops/` (2×).
+
+## Every pane on the Mac, said once (D719, 2026-11-30)
+
+The standing ask on the native Mac app alone (the web had its own pass in parallel): every pane
+shot headless from the real-shape demo core (`demo-settings-real.ts DEMO_PARTNERS=1 DEMO_NEEDS=1
+DEMO_USAGE=1`) at 1000, 1180 and 1400, zh and en, light and dark, with true 2x crops of the
+titlebar corners and each pane's first card (`TestSetPolishMacShots`). The ranked critique is
+`.shots/setpolish-mac/critique.md`; before and after in `.shots/setpolish-mac/{before,after}/`.
+
+**Who is here.** H scrolling Chat apps to find the one app they use; C opening Passwords & cards to
+check what is kept; F opening Notifications for the first time. *Before:* four identical cards that
+each said 还没连上, a sentence said twice in one card, the partner suddenly speaking of itself as
+"Ducter". *After:* 顺滑 (the pane reads top to bottom once) and 放心 (every line is said once, in
+one voice).
+
+| # | Where | Found | Now |
+|---|---|---|---|
+| 1 | 聊天软件 / Chat apps | Each app never set up was a card of its own: its mark, **还没连上**, 设置, and its trust line as a foot; four such cards were most of the pane | One group **其他聊天软件 / More chat apps** under the apps in use: a row each (the app's mark, its name, its trust line, **设置 / Set up** at the right edge). Set up opens that app's own card with its steps, which then says how it connects (WeChat's **用微信自己的 ClawBot 连**) |
+| 2 | 密码和银行卡 › 密钥 / Keys | **让任务向你要密钥**'s words on the card's edge, the key names 52 pt in on the text column: two left edges in one card | The switch row is a `tileRow` with no tile: its words on the text column with the key names |
+| 3 | 密码和银行卡 › 你的资料 | The group note **…只用来填表。** and the row's **也替你存着住址，只用来填。** | The row only adds what else is kept: **还存着住址。/ Also kept: Home address.** |
+| 4 | 密码和银行卡, en | A card's line **Wey Gu's card, expires 08/29** while zh says **Wey Gu，08/29 到期** (D697) | **Wey Gu, expires 08/29** |
+| 5 | 通知 / Notifications | Quiet hours said three times: the head, the preview's **23:00 到 08:00 不响，到点一起告诉你。** and the switch row's **这段时间里不发通知，结束时一起告诉你。** | With quiet hours on, the row has no line (the live preview above says the hours and what happens after); off, the row says what it would do |
+| 6 | 导入 / Import, nothing brought in | **在这台电脑上读，用的是这台电脑上的 app 和命令。** under the head, about a reader nobody has | The note shows once something has been brought in; empty, the card says where things come from and the way there |
+| 7 | 关于 / About › 自动更新 | **「Macbook Pro M3、MacBook Air」不自动更新。**; en **MacBook Air don't auto-update.** for one computer | **Macbook Pro M3、MacBook Air 不自动更新。**; en **… don't update themselves.** / **MacBook Air doesn't update itself.** |
+| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **现在在 {home} 上收 / Received on {home} now** and its line **你的其他 agent 发给{name}的消息在那台上收，这台不用再收。** |
+| 9 | 记忆 / Memory | Under **我知道的关于你 / What I know about you**, **Ducter 从你说过的话…那里知道的。** (the partner in the third person) | **来自你说过的话、你别的 AI 和 Nowledge Mem。/ From what you said, your other AI tools and Nowledge Mem.** (D501) |
+| 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
+
+Held: the rows' grammar (D273), the update hero and its section title (D707's two scopes), the
+Look card's swatch strip and **正在用** with its check, To-do sources' two count links (D357),
+Accounts' fault in the head and on the row (D475), Overview's usage tray (D591's sunken tray), the
+own-number card's **即将推出** on its why line. Left, ranked in the critique: the Partner pane's
+length (nine groups; it wants a structural decision about what folds), the installer command said
+under each Mac in About (D690), Agent messaging's picture and its foot saying the channel twice.
+
+Tests: `setpolish_mac_test.go` (8: one card for resting chat apps, the keys' one edge, the details
+and quiet hours said once, the empty Import, the plain auto-update names, the short elsewhere
+title, Memory's one voice); `wechat_test.go` and `bridge_test.go` follow the new words. Shots:
+`.shots/setpolish-mac/{before,after}/` and `crops/` (2x).

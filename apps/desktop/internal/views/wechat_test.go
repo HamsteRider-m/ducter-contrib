@@ -28,7 +28,9 @@ func TestWechatConnect(t *testing.T) {
 	tg := protocol.ChannelView{Kind: "telegram", State: "linked", Bot: &protocol.ChannelBot{Name: "小鸭", Handle: "xiaoya_bot"}, Linked: &protocol.ChannelLinked{Name: "Wey", At: at}}
 	sl := protocol.ChannelView{Kind: "slack", State: "linked", Bot: &protocol.ChannelBot{Name: "小鸭", Team: "Nowledge"}, Linked: &protocol.ChannelLinked{Name: "Wey", At: at}}
 	app, sent, tt := chatsApp(t, i18n.ZH, []protocol.ChannelView{tg, sl, {Kind: "wechat", State: "off"}})
-	for _, want := range []string{"微信", "用微信自己的 ClawBot 连", "断开微信"} {
+	// setpolish-mac: resting, WeChat is a row of 其他聊天软件 with its honest line; how it connects
+	// (用微信自己的 ClawBot 连) is its card's line once 设置 opens it.
+	for _, want := range []string{"微信", "其他聊天软件", "断开微信"} {
 		if want == "断开微信" {
 			if hasText(tt, want) {
 				t.Errorf("%q shown before connecting", want)
@@ -50,6 +52,9 @@ func TestWechatConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	if !hasText(tt, "用微信自己的 ClawBot 连") {
+		t.Errorf("set up open, the card doesn't say how it connects: %q", tt.Texts())
+	}
 	if err := tt.Click("连上"); err != nil {
 		t.Fatal(err)
 	}
