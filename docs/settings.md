@@ -25,7 +25,7 @@ On the left is a row of tabs; the one you pick shows on the right. Settings open
 
 | Tab | What's in it |
 |---|---|
-| **Overview** | Your partner telling you how everything stands, and your computers |
+| **Overview** | Your partner telling you how everything stands: what needs you first, then the tabs (on a Mac the few facts about your partner with each taking you to its tab) |
 | **Partner** | Its name, what it thinks with, who does the tasks, a pasted API key, what happens when a limit runs out, how it talks, what your AI agents keep, and what it does on its own or asks you first |
 | **Memory** | What it remembers about you, and Nowledge Mem: its version and updates |
 | **Agent messaging** | Your Claude Code, Codex or pi handing it work, and it asking them (shown if you use them yourself) |
@@ -37,8 +37,9 @@ On the left is a row of tabs; the one you pick shows on the right. Settings open
 | **Updates and about** | The version, updates, help links and credits |
 
 On a phone, tap the grid at the top right and then **Settings** (or your partner's name at the top of the conversation):
-Settings opens with the same overview at the top (your partner's few lines and your computers), then a list of the same sections (**Partner**, **Memory**, **Notifications**, **Accounts**, **To-do sources**, **Import**, **Your devices**, **This phone**), and tapping one opens
-it. **This phone** (**This computer** in a browser on a computer) holds what is this device's own: **Light and dark** (**Follow the system**, **Light** or **Dark**), **An opened task** (**Comfortable** or **Compact**),
+Settings opens with the same overview at the top (your partner's line, and what needs you when something does), then a list of the same sections (**Partner**, **Memory**, **Agent messaging**, **Notifications**, **Accounts**, **To-do sources**, **Import**, **Chat apps**, **Passwords & cards**, **This phone**, **Plugins**, **Your devices**), and tapping one opens
+it. In a browser window 1000 wide or more, Settings is a page like on a Mac: the tabs as a rail on
+the left, the pane beside it, and no dimmed app behind; below that it is the list. **This phone** (**This computer** in a browser on a computer) holds what is this device's own: **Light and dark** (**Follow the system**, **Light** or **Dark**), **An opened task** (**Comfortable** or **Compact**),
 the language of its screens, Details in the conversation, and reading replies aloud when you talk by voice.
 A small preview at the top shows your partner, a message of yours and its reply as they look here, and
 changes the moment you pick something.
@@ -61,16 +62,16 @@ ask it to change something just by saying it. **⌘K** finds the settings you na
 
 ## Overview
 
-Settings opens with your partner telling you, in a few lines, how things stand: where it runs, what it
-thinks with, which accounts it reads (and that anything sent or paid asks you first), what it
-remembers, and where else you can reach it (your chat apps, and your own agents that can reach it,
-such as **Your Codex, Claude Code**). Click a line to open its tab. When something needs you
+Settings opens with what needs you first. Your partner says so in one line (with a little flag
+when something does, or **All's well. I'm right here.**), and what needs you comes right under it,
+each with a button that takes you to where you fix it. Then come the tabs. On a Mac the few facts
+are underneath instead — where your partner runs, what it thinks with, which accounts it reads,
+what it remembers, and where else you can reach it — and each line takes you to its tab. When something needs you
 (a source of accounts that can't be reached, Nowledge Mem closed, signed out, out of reach or too
 old, a connection problem that stops your agents reaching your partner, a newer Nowledge Mem for one
 of your AI agents that can be updated from here (with the computer's name when it isn't the one your
 partner runs on, or you have more than one), updates ready), your partner raises its little flag,
-says so first, and gives you a button that takes you to where you fix it. When all is well it simply
-says **All's well. I'm right here.**
+says so first, and gives you a button that takes you to where you fix it.
 
 Updates ready start with one tap, right there. A newer Nowledge Mem for one of your AI agents opens
 **Memory**, where the row asks you first and then updates it on that computer (any AI signed in
@@ -80,17 +81,8 @@ and a connection problem on Agent messaging is named here too, with a way to tha
 Nowledge Mem itself isn't sure about never asks for your
 attention here; it waits quietly on the **Memory** page.
 
-Under it, **Your computers and phones** shows each computer, phone and tablet as a little clay
-picture with what it is to your partner (**Ducter runs here**, **Does tasks for Ducter**, **Reaches
-Ducter anywhere**) and what it is doing now (**2 tasks under way**, **Asleep**, **Connected now**).
-The computer Ducter runs on says your conversation and memory are there. Click one to open
-**Devices**.
-
-**Where your accounts are** shows each place your accounts come through (OOMOL, for example): the
-accounts it brings, that your mail, calendars and messages pass through it, and what your partner
-may do with them: read and draft on its own, and ask before anything goes out or costs money.
-
-Every other tab starts the same way: your partner says, in one sentence, what is true there right
+Your computers and your accounts have their own tabs — **Devices** (on the phone, **Your devices**)
+and **Accounts** — with the same clay pictures and marks. Every tab starts the same way: your partner says, in one sentence, what is true there right
 now ("I'm keeping an eye on 7 accounts…"), and anything on that tab that needs you comes right under
 it.
 
@@ -102,7 +94,11 @@ At the top is your partner, its name and one line: where it lives and what it th
 - **Its name.** Click **Rename**, type a new name, and press Return. The new name shows at once
   in every window and on your phone.
 - **What I think with.** The AI agent your partner itself runs on (Claude Code, Codex,
-  DeepSeek Harness or pi, whichever are signed in there), with how much of its limit is left. When
+  DeepSeek Harness or pi, whichever are signed in there), with how much of its limit is left.
+  Under it, **Where this week's allowance went** shows what used it up, when something has: the AI
+  agents' shares of this week's use said in words (**Claude Code took 62%**, never a bare number
+  that could read like a limit left), then the three tasks that used the most, each opening its
+  task, and the rest behind **More**. When
   you haven't picked one, your partner uses Claude Code if it is signed in, else Codex, else
   DeepSeek Harness, else pi. When the one it thinks with runs out of its limit, another signed-in
   one answers meanwhile and this row says which, why, and when it goes back; with no other, it

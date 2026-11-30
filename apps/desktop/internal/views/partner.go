@@ -110,6 +110,7 @@ func (a *App) partnerPanel(c *ui.Context, w float32) {
 	// D322: one story. What it thinks with, who does the tasks, one place
 	// to add another AI, then when a limit runs out (D297, D307).
 	a.thinksGroup(c)
+	a.usageWeek(c) // D591, D-PENDING: where the week's allowance went, under the thinks group
 	a.tasksGroup(c)
 	a.newTasksGroup(c) // D510: 新任务默认 / New tasks start
 	a.addGroup(c)

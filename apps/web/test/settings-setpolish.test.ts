@@ -64,14 +64,14 @@ test("Import: the head is what was brought in; what else can be brought in lives
   expect(pane).toContain('<DangerButton quiet label={t("imports.repo.remove")}');
 });
 
-test("a phone paired but never here says so on Overview, as Your devices does", async () => {
+test("D-PENDING (Batch A): a phone paired but never here is Your devices' own row, not Overview's map", async () => {
   const { A } = await import("../src/app.ts");
   const h = await import("../src/settings-home.tsx");
   A.L = strings("zh");
   A.devices = [] as never;
   A.reach = { clients: [{ id: "c1", name: "iPad", platform: "ios-app", connected: false }] } as never;
-  const ps = h.mapPlaces();
-  expect(ps.map((p) => [p.role, p.now])).toEqual([["随时找我", "还没连上过"]]);
+  // The map is gone: the Overview no longer draws the handhelds; Your devices' rows carry them.
+  expect(h).not.toHaveProperty("mapPlaces");
   A.reach = undefined as never;
 });
 

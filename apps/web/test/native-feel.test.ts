@@ -25,7 +25,7 @@ const CHROME = [
   "MoreButton", "RenameTitle", "CoinButton", "SocketButton", "Chip", "Fold", "StepRow", "ListRow", "BackRow", "Seg", "AppTile", "Pill", "Choice",
   "SelectRow", "MenuRow", "OpenRow", "Switch", "CrumbStep", "OptionRow", "SectionHead", "Tag", "ChipButton", "BackstoryLine", "BackstoryStep",
   "EditRow", "IconBtn", "TrayRow", "WorkHead", "FileChip", "KeyHint", "FactPill", "TaskLink", "TableRow", "SelectionBar", "KeyCaps", "TryBar",
-  "TimeCol", "StepNumber", "CountPebble", "CalLeaf",
+  "TimeCol", "StepNumber", "CountPebble", "CalLeaf", "RailTab",
 ];
 /** Quiet words around content (facts, a card's notice, a setup step's state, a plugin card): not selectable on a touch screen,
  *  where a long press must never start a selection; a mouse may still drag across them with the content beside them. */

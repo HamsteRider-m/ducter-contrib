@@ -3,7 +3,6 @@ package views
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -14,11 +13,12 @@ import (
 )
 
 // D469: Settings in On hand's language (D467). The partner reports on its own world in its own
-// voice: 概览 / Overview opens Settings with its brief (the figure in its pose, one lead line, a
-// few labelled lines that each open their pane, and what needs you with the way to the fix), then
-// where things live (each computer in its clay, what it is to the partner, and on the home what
-// lives there: the conversation, the memory, the accounts it reads). Every pane's head is the
-// partner saying that pane's state, never a description of the pane.
+// voice: 概览 / Overview opens Settings with its brief (the figure in its pose, one lead line,
+// labelled lines that each open their pane, and what needs you with the way to the fix).
+// D-PENDING (Batch A): that brief is the Overview — the needs first, then the facts, each a link to
+// its pane (so the rail is not a second copy of them). The computers, the accounts and the week's
+// usage moved out: they live on 在哪儿运行 / Where it runs, 账号 / Accounts and 伙伴 / Partner.
+// Every pane's head is the partner saying that pane's state, never a description of the pane.
 
 // TabHome is 概览 / Overview, Settings' first view.
 const TabHome = "home"
@@ -556,10 +556,10 @@ func (a *App) homePanel(c *ui.Context) {
 			})
 		})
 	})
-	a.placesMap(c)
-	a.accountPlaces(c)
-	a.usageWeek(c) // D591: where this week's allowance went
-	// A calm last word: everything here can also be said.
+	// D-PENDING (Batch A): the Overview is the brief only — the needs first, then the fact lines,
+	// each the link to its pane. The computers, the accounts and the week's usage live on
+	// 在哪儿运行, 账号 and 伙伴; nothing else is drawn here. A calm last word: everything here can
+	// also be said.
 	ui.Row(c.Key("home-foot")).Gap(t.S3).AlignItems(ui.Center).Padding(t.S4, t.S2, 0, t.S2).Children(func() {
 		a.avatar(c, theme.Idle, 28)
 		uiText(c.Key("foot"), a.L.T("home.foot")).FontSize(t.MD).TextColor(t.InkSoft)
@@ -815,75 +815,6 @@ func gridCardW(w, min, gap float32) float32 {
 		cols = 1
 	}
 	return float32(int((w-gap*float32(cols-1))/float32(cols)*100)) / 100
-}
-
-// accountPlaces is where the accounts are (D469 round 2): each source as its own place, its mark
-// and name, that the mail, calendars and messages pass through it, the accounts it brings (their
-// marks), and what the partner may do with them; a calling source says it asks before each call.
-// Honest to the flow: the accounts live with their source; the home reads them through it.
-func (a *App) accountPlaces(c *ui.Context) {
-	t := a.T
-	var list []protocol.ConnectionView
-	for _, cv := range a.S.Connections {
-		list = append(list, cv)
-	}
-	if len(list) == 0 {
-		return
-	}
-	ui.Column(c.Key("accts")).Gap(t.S3).Padding(t.S3, 0, 0, 0).Children(func() {
-		uiText(c.Key("accts-label"), a.L.T("home.accts")).FontSize(t.SM).FontWeight(700).TextColor(t.InkSoft).Padding(0, t.S5).Role(ui.RoleHeading)
-		row := ui.Row(c.Key("accts-row")).Gap(t.S3).Wrap().AlignItems(ui.Stretch)
-		cardW := gridCardW(row.LayoutBounds().W, 360, t.S3)
-		row.Children(func() {
-			for _, cv := range list {
-				cv := cv
-				var services []string
-				seen := map[string]bool{}
-				if cv.Phone == nil {
-					for _, w := range tilesOf(cv) {
-						if b := brandOf(w.Service); !w.Excluded && !seen[b] {
-							seen[b] = true
-							services = append(services, w.Service)
-						}
-					}
-				}
-				down := cv.Phone == nil && sourceDown(cv)
-				card := ui.Column(c.Key("acct:"+cv.ID)).Width(cardW).Padding(t.S4, t.S5).Gap(t.S2).Radius(t.RadiusLG).Background(t.Surface).
-					Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(cv.Name).Focusable()
-				card.Children(func() {
-					ui.Row(c.Key("head")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
-						a.sourceTile(c, cv)()
-						ui.Column(c.Key("words")).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-							uiText(c.Key("n"), cv.Name).FontSize(t.MD).FontWeight(700).SingleLine()
-							line, ink := a.L.T("home.acct.via"), t.InkMuted
-							switch {
-							case cv.Phone != nil:
-								line = a.L.T("home.acct.calls")
-							case down:
-								line, ink = a.L.T("card.unreachable"), t.Failed.Ink
-							}
-							uiText(c.Key("l"), keepWords(line)).FontSize(t.SM).LineHeight(1.4).TextColor(ink)
-						})
-					})
-					if len(services) > 0 {
-						ui.Row(c.Key("marks")).Gap(t.S2).AlignItems(ui.Center).Wrap().Children(func() {
-							for j, s := range services {
-								if j == 5 {
-									uiText(c.Key("more"), "+"+strconv.Itoa(len(services)-5)).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted)
-									break
-								}
-								ui.Box(c.Key("svc:"+s)).Size(28, 28).Radius(t.RadiusSM).Background(t.Surface).Border(1, t.LineSoft).Draw(a.drawAppMark(s)).AccessHidden(true)
-							}
-						})
-						uiText(c.Key("may"), keepWords(a.L.T("home.acct.may"))).FontSize(t.SM).LineHeight(1.4).TextColor(t.InkSoft)
-					}
-				})
-				if card.Clicked() {
-					a.openTab(TabAccounts)
-				}
-			}
-		})
-	})
 }
 
 // placeRole is what a computer is to the partner, in a few words.

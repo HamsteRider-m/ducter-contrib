@@ -82,9 +82,11 @@ describe("D547: Overview on a phone", () => {
   test("one column of the list's own rows, the fixes full buttons", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("function PhoneBrief");
-    expect(s).toContain("function PhonePlaces");
-    expect(s).toMatch(/class="set-row sb-row"/);
-    expect(s).toMatch(/class=\{`set-row map-line/);
     expect(s).toContain('{...(phone ? {} : { size: "sm" as const })}');
+    // D-PENDING (Batch A): the maps and the fact rows left the phone's Overview; the brief is the
+    // lead and the needs, and the panes' list follows right under it.
+    expect(s).not.toContain("function PhonePlaces");
+    expect(s).not.toMatch(/class="set-row sb-row"/);
+    expect(s).not.toMatch(/set-row map-line/);
   });
 });

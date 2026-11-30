@@ -50,14 +50,60 @@ func TestSettingsOpensOnOverviewD469(t *testing.T) {
 		if app.settingsTab() != TabHome {
 			t.Fatalf("%s: opened on %q", lang, app.settingsTab())
 		}
-		// The worker is awake with nothing running: its card says 待命, as its row in Your devices does.
-		for _, s := range []string{L.T("home.lead.ok"), L.T("home.lives.on", "hel"), L.T("home.l.reads"), L.T("home.map"), L.T("home.role.home"), L.T("list.state.ready")} {
+		// D-PENDING (Batch A): the Overview is the brief only — the lead, the needs and the fact
+		// lines as links. The devices and accounts maps and the usage tray moved out.
+		for _, s := range []string{L.T("home.lead.ok"), L.T("home.l.lives"), L.T("home.l.thinks"), L.T("home.l.reads")} {
 			if _, ok := tt.Find(s); !ok && lang == i18n.ZH {
 				t.Fatalf("%s: no %q in %q", lang, s, tt.Texts())
 			}
 		}
+		for _, s := range []string{L.T("home.map"), L.T("home.accts"), L.T("usage.head"), L.T("home.role.home")} {
+			if _, ok := tt.Find(s); ok {
+				t.Fatalf("%s: Overview still draws %q in %q", lang, s, tt.Texts())
+			}
+		}
 		if n := app.setNeeds(); len(n) != 0 {
 			t.Fatalf("%s: needs with nothing wrong: %v", lang, n)
+		}
+	}
+}
+
+// D-PENDING (Batch A): Overview is needs + the facts, the facts each a link to their pane (so the
+// rail is not a second copy); nothing of the old dashboard remains, at 1000 and 1400.
+func TestOverviewIsNeedsAndFactsOnlyDPending(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt := homeApp(t, lang, false)
+		L := app.L
+		home := app.homeLives()
+		if _, ok := tt.Find(home); !ok {
+			t.Fatalf("%s: no 运行在 line %q in %q", lang, home, tt.Texts())
+		}
+		// The facts are the links: the 运行在 line opens Where it runs.
+		if err := tt.Click(home); err != nil {
+			t.Fatalf("%s: %v in %q", lang, err, tt.Texts())
+		}
+		for i := 0; i < 4; i++ {
+			tt.Advance(150 * time.Millisecond)
+			tt.Frame()
+		}
+		if app.settings.tab != TabRun {
+			t.Fatalf("%s: the 运行在 line opened %q, want %q", lang, app.settings.tab, TabRun)
+		}
+		// Nothing of the map or the usage tray anywhere on 概览, at the window's usual widths.
+		app.openTab(TabHome)
+		tt.Frame()
+		for _, w := range []int{1000, 1400} {
+			tt.SetSize(w, 1400)
+			tt.Frame()
+			tt.Frame()
+			for _, s := range []string{L.T("home.map"), L.T("home.accts"), L.T("usage.head"), L.T("home.role.worker"), L.T("home.role.phone")} {
+				if _, ok := tt.Find(s); ok {
+					t.Fatalf("%s at %d: Overview still draws %q", lang, w, s)
+				}
+			}
+			if bad := paneGeometry(tt, float32(w)); len(bad) > 0 {
+				t.Fatalf("%s at %d: %v", lang, w, bad)
+			}
 		}
 	}
 }

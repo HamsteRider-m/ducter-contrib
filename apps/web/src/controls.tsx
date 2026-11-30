@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { A, routeHash } from "./app.ts";
 import { inApp } from "./native.ts";
 import { Coin } from "./coin.tsx";
-import { spoken } from "./format.ts";
+import { keepClauses, spoken } from "./format.ts";
 import { Menu, MenuItem } from "./menu.tsx";
 import { askTokens } from "@ducter/protocol/src/ask-text.ts";
 import { copyAndSay } from "./conv-copy.ts";
@@ -546,6 +546,27 @@ export function ListRow(p: { art: string; name: string; word: string; tone?: str
 }
 
 /** Back to the list a page was pushed from. */
+/** A Settings rail tab (D-PENDING, Batch A: the wide web's Settings rail; the Mac's `railTab`,
+ *  settings.go): the clay at 40, the name, its one quiet line of state; the chosen one stands on
+ *  the sliding knob. Shared: design/ui.md "Shared controls", the Settings rail tab row. */
+export function RailTab(p: { art: ComponentChildren; label: string; line?: string; on?: boolean; badge?: string; onClick: () => void }) {
+  return (
+    <button
+      class={`sr-tab${p.on ? " on" : ""}`}
+      onClick={p.onClick}
+      aria-current={p.on ? "page" : undefined}
+      aria-label={p.line || p.badge ? spoken(A.L, p.label, p.line ?? "", p.badge ?? "") : p.label}
+    >
+      <span class="g-tile">{p.art}</span>
+      <span class="grow">
+        <b>{p.label}</b>
+        {p.line && <small>{keepClauses(p.line)}</small>}
+        {p.badge && <small class="sr-badge">{p.badge}</small>}
+      </span>
+    </button>
+  );
+}
+
 export function BackRow(p: { label: string; onClick: () => void }) {
   return (
     <button class="set-back" onClick={p.onClick}>

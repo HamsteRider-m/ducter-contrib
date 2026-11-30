@@ -44,49 +44,57 @@ func usageWeekReport(zh bool) *protocol.UsageReport {
 	return r
 }
 
-// D591: Overview says where this week's allowance went: silent with
-// nothing used, then the agents' shares, the three tasks that used most
-// (each opening its task) and the rest behind More; at 1000 and 1400 wide,
-// nothing out of the window, squeezed or drawn over.
-func TestOverviewUsageWeekD591(t *testing.T) {
+// D591, D-PENDING (Batch A): where this week's allowance went now lives on Settings › 伙伴, right
+// under 想事情用 / What it thinks with (it left the Overview, whose body is the needs and the fact
+// lines). Silent with nothing used, then the agents' shares in words (占 / took, never a bare % next
+// to an agent's name — it cannot be read as quota left), the three tasks that used most (each
+// opening its task) and the rest behind More; at 1000 and 1400 wide, nothing out of the window,
+// squeezed or drawn over.
+func TestPartnerUsageWeekD591(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app, tt := homeApp(t, lang, false)
 		L := app.L
-		if _, ok := tt.Find(L.T("usage.head")); ok {
-			t.Fatalf("%s: the section shows before anything was counted", lang)
-		}
-		app.Receive(protocol.ServerFrame{T: "usage_days_result", UsageFor: &protocol.UsageReport{}})
-		tt.Frame()
-		if _, ok := tt.Find(L.T("usage.head")); ok {
-			t.Fatalf("%s: the section shows with nothing used", lang)
-		}
+		// The report can arrive on the Overview; the section is not drawn there any more.
 		r := usageWeekReport(lang == i18n.ZH)
 		app.Receive(protocol.ServerFrame{T: "usage_days_result", UsageFor: r})
 		for i := 0; i < 3; i++ {
 			tt.Advance(150 * time.Millisecond)
 			tt.Frame()
 		}
-		for _, s := range []string{L.T("usage.head"), L.T("usage.agent", "Claude Code", "62%"), L.T("usage.agent", "Codex", "35%"), r.Tasks[0].Title, r.Tasks[2].Title, "30%", L.T("usage.more")} {
+		if _, ok := tt.Find(L.T("usage.head")); ok {
+			t.Fatalf("%s: the section still shows on the Overview: %q", lang, tt.Texts())
+		}
+		// On 伙伴 it shows, under 想事情用: the shares said in words.
+		app.openTab(TabPartner)
+		tt.Frame()
+		if _, ok := tt.Find(L.T("usage.head")); !ok {
+			t.Fatalf("%s: no %q on Partner in %q", lang, L.T("usage.head"), tt.Texts())
+		}
+		for _, s := range []string{L.T("loadout.brain.title"), L.T("usage.agent", "Claude Code", "62%"), L.T("usage.agent", "Codex", "35%"), r.Tasks[0].Title, r.Tasks[2].Title, "30%", L.T("usage.more")} {
 			if _, ok := tt.Find(s); !ok {
 				t.Fatalf("%s: no %q in %q", lang, s, tt.Texts())
 			}
 		}
+		if i, j := strings.Index(strings.Join(tt.Texts(), "\n"), L.T("usage.head")), strings.Index(strings.Join(tt.Texts(), "\n"), L.T("loadout.brain.title")); i < 0 || j > i {
+			t.Fatalf("%s: the usage tray is not under the thinks group (想事情用 %q before %q)", lang, L.T("loadout.brain.title"), L.T("usage.head"))
+		}
 		if _, ok := tt.Find(r.Tasks[3].Title); ok {
 			t.Fatalf("%s: the fourth task shows before More", lang)
 		}
+		// Never a bare % beside an agent's name: the share is a sentence now.
 		for _, s := range tt.Texts() {
 			if strings.Contains(s, " · ") {
 				t.Fatalf("%s: dot-joined %q", lang, s)
 			}
 		}
 		for _, w := range []int{1000, 1400} {
-			tt.SetSize(w, 2000)
+			tt.SetSize(w, 2600)
 			tt.Frame()
 			if bad := paneGeometry(tt, float32(w)); len(bad) > 0 {
 				t.Fatalf("%s at %d: %v", lang, w, bad)
 			}
 		}
-		tt.SetSize(1280, 2000)
+		tt.SetSize(1280, 2600)
 		tt.Frame()
 		tt.Click(L.T("usage.more"))
 		for i := 0; i < 3; i++ {

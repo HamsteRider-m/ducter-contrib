@@ -119,18 +119,20 @@ describe("Settings' brief (D469)", () => {
     expect(h.paneSay("notify")).toBe("Notifications are off: what needs you waits in Tasks.");
   });
 
-  test("the computers say what each is to the partner", async () => {
-    const { A, h } = await setup("en");
-    expect(h.placeRole({ id: "local", home: true, state: "awake", kind: "server", harnesses: [] } as any)).toBe("I run here");
-    expect(h.placeRole({ id: "m", home: false, state: "awake", kind: "laptop", harnesses: [agent("codex")] } as any)).toBe("Does tasks for you");
-    expect(h.placeRole({ id: "m", home: false, state: "unreachable", kind: "laptop", harnesses: [] } as any)).toBe("Out of reach now");
-    void A;
+  test("D-PENDING (Batch A): devices are their own pane; the Overview no longer maps them", async () => {
+    // The map's helpers left with the map: the Devices pane (devcard.tsx) says what each computer is.
+    const { h } = await setup("en");
+    expect(h).not.toHaveProperty("placeRole");
+    expect(h).not.toHaveProperty("mapPlaces");
+    expect(h).not.toHaveProperty("accountPlaces");
   });
 
-  test("the list's head is the brief and the map; the panes' own ledes are the head's now", () => {
+  test("the list's head is the brief, then the panes; the panes' own ledes are the head's now", () => {
     const v = src("views.tsx");
     expect(v).toContain("<SetBrief go={go} />");
-    expect(v).toContain("<PlacesMap go={go} />");
+    // D-PENDING (Batch A): the map and the usage tray left the Overview; the list is right under
+    // the brief, and Partner draws the week's usage under 想事情用.
+    expect(v).not.toContain("<PlacesMap");
     expect(v).not.toContain('class="set-hero"');
     for (const f of ["todos.tsx", "channels.tsx", "autofill.tsx"]) expect(src(f)).not.toContain('class="af-lede"');
     expect(src("memory.tsx")).not.toContain('t("mem.first.title"');
@@ -233,51 +235,6 @@ describe("Settings' Overview, round 2 (D469)", () => {
     expect(h.setNeeds().filter((n) => n.key.startsWith("memp:"))).toEqual([]);
     const { memPluginRows } = await import("../src/mem-plugin.tsx");
     expect(memPluginRows(A.devices).map(({ h }) => h.mem?.version)).toEqual(["0.7.38"]);
-  });
-
-  test("the whole world: computers with what they do now, the handhelds, the accounts at their place", async () => {
-    const { A, h } = await setup();
-    A.devices = [home([agent("codex")]), { id: "w1", name: "haswell", kind: "server", home: false, state: "asleep", harnesses: [agent("codex")], abilities: [] }] as any;
-    A.reach = {
-      clients: [
-        { id: "c1", name: "iPhone", platform: "ios-app", connected: true },
-        { id: "c2", name: "Pixel Fold", platform: "android-app", connected: false, lastSeen: new Date(Date.now() - 2 * 3600_000).toISOString(), handset: { added: true, able: true, linked: false } },
-        { id: "c3", name: "haswell", platform: "linux-x64", connected: true, form: "cli", computer: "haswell" },
-      ],
-    } as any;
-    const ps = h.mapPlaces();
-    expect(ps.map((p) => p.name)).toEqual(["Hetzner Server", "haswell", "iPhone", "Pixel Fold"]);
-    expect(ps.map((p) => p.role)).toEqual(["我在这台上运行", "帮你做事", "随时找我", "借给任务用"]);
-    expect(ps.map((p) => p.now)).toEqual(["", "睡着了", "现在连着", "2 小时前来过"]);
-    A.connections = [oomol(), { id: "t", name: "Tuwa", source: "mcp", state: "ok", phone: { provider: "Tuwa" } }] as any;
-    const ac = h.accountPlaces();
-    expect(ac.map((a) => [a.name, a.calls, a.marks])).toEqual([
-      ["oo 里的账号", false, ["gmail", "googlecalendar", "slack", "discord"]],
-      ["Tuwa", true, []],
-    ]);
-    A.connections = [oomol("unreachable")] as any;
-    expect(h.accountPlaces()[0]!.down).toBe("连不上");
-    // No account marks painted on the home any more: they live on their source.
-    expect(src("settings-home.tsx")).not.toMatch(/p\.home[^\n]*marks\.slice/);
-  });
-
-  test("an awake computer for tasks says 待命 on its card, as its row in Your devices does", async () => {
-    const { A } = await import("../src/app.ts");
-    const h = await import("../src/settings-home.tsx");
-    A.L = strings("zh");
-    A.devices = [
-      { id: "local", name: "hel", kind: "server", home: true, state: "awake", harnesses: [], abilities: [] },
-      { id: "w1", name: "mini", kind: "mini", home: false, state: "awake", harnesses: [], abilities: [] },
-      { id: "w2", name: "MacBook", kind: "laptop", home: false, state: "asleep", harnesses: [], abilities: [] },
-    ] as any;
-    A.reach = { clients: [] } as any;
-    expect(h.mapPlaces().map((p) => [p.name, p.now])).toEqual([
-      ["hel", ""],
-      ["mini", "待命"],
-      ["MacBook", "睡着了"],
-    ]);
-    A.L = strings("en");
-    expect(h.mapPlaces().map((p) => p.now)).toEqual(["", "Ready", "Asleep"]);
   });
 
   test("quiet hours are half-hour pills, 24-hour; the partner's page head is in its own voice", async () => {

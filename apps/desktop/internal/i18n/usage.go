@@ -1,13 +1,13 @@
 package i18n
 
-// D591: where the week's allowance went: Settings › Overview's quiet section
-// and the limit card's line naming what used most of it. The same keys and
-// words as the web client (apps/web/src/i18n-usage.ts). The partner speaks
-// (我, I). No " · " joins (D291).
+// D591: where the week's allowance went: Settings › 伙伴 / Partner's quiet section (under
+// 想事情用, since D-PENDING) and the limit card's line naming what used most of it. Each share is
+// said in words (占 / took), never a bare % that could read as quota left. The same keys and words
+// as the web client (apps/web/src/i18n-usage.ts). The partner speaks (我, I). No " · " joins (D291).
 
 var zhUsage = Table{
 	"usage.head":     "这周的额度用在了哪儿",
-	"usage.agent":    "%s %s",
+	"usage.agent":    "%s 占 %s",
 	"usage.more":     "更多",
 	"usage.models":   "按模型",
 	"usage.talk":     "我回你的消息",
@@ -22,7 +22,7 @@ var zhUsage = Table{
 
 var enUsage = Table{
 	"usage.head":     "Where this week's allowance went",
-	"usage.agent":    "%s %s",
+	"usage.agent":    "%s took %s",
 	"usage.more":     "More",
 	"usage.models":   "By model",
 	"usage.talk":     "My replies to you",
