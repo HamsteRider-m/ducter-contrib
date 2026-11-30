@@ -20,9 +20,9 @@ import { actingPersona } from "./acting.ts";
 import type { CoreMcpHub } from "./mcp.ts";
 
 /** Body fields that tie later events to the partner whose conversation the first one was in. */
-const KEYS = ["decisionId", "waiterId", "callId", "routineId", "noteId"] as const;
+const KEYS = ["decisionId", "waiterId", "callId", "routineId", "noteId", "keepId"] as const;
 /** The kinds that carry those keys, read once at start (a restart keeps routing). */
-const KEYED_KINDS = ["decision", "waiter", "phone_call", "routine", "finds", "connection_call"] as const;
+const KEYED_KINDS = ["decision", "waiter", "phone_call", "routine", "finds", "connection_call", "keep"] as const;
 
 export interface Whose {
   /** The partner an event is for: another partner's id, or DEFAULT_PARTNER. */
@@ -47,6 +47,8 @@ export function createWhose(o: { log: LogStore; tasks: Pick<TaskRegistry, "get">
     if (stream === "partner") return DEFAULT_PARTNER;
     if (stream.startsWith("partner:")) return o.isOther(stream.slice(8)) ? stream.slice(8) : DEFAULT_PARTNER;
     if (stream.startsWith("task:")) return ofTask(stream.slice(5));
+    // A Keep's stream says whose it is once its `keep` event was learned (D713 persoffer).
+    if (stream.startsWith("keep:")) return keys.get(`keepId:${stream.slice(5)}`);
     return undefined;
   };
   /** Another partner named by a body's task or keys; undefined: none (the default's, or nobody's). */
@@ -71,7 +73,9 @@ export function createWhose(o: { log: LogStore; tasks: Pick<TaskRegistry, "get">
   const learn = (e: LogEvent) => {
     const b = e.body as Record<string, unknown> | undefined;
     if (!b || typeof b !== "object") return;
-    const owner = e.kind === "routine" ? (o.isOther(b.persona as string) ? (b.persona as string) : undefined) : (() => {
+    // A routine and a Keep name their owner in the body; everything else learns it from the stream
+    // its first event landed on.
+    const owner = e.kind === "routine" || e.kind === "keep" ? (o.isOther(b.persona as string) ? (b.persona as string) : undefined) : (() => {
       const s = ofStream(e.stream);
       return s && s !== DEFAULT_PARTNER ? s : undefined;
     })();
@@ -89,12 +93,21 @@ export function createWhose(o: { log: LogStore; tasks: Pick<TaskRegistry, "get">
       return ofBody(e.body) ?? (o.isOther(e.persona) ? e.persona : DEFAULT_PARTNER);
     },
     route(input) {
-      if (input.stream !== "channel") return input;
+      if (input.stream !== "channel") {
+        // D713 (persoffer): a stream that is not the default conversation keeps its stream, but
+        // a write about another partner's work is stamped with that partner — before, every such event
+        // (a waiter's look, a task_state, a Keep's round, a living message, a subject_info…) fell back
+        // to the home's persona and read "default" on a task or Keep of another partner's. Once a
+        // write names a partner (its caller passed the persona), it is never restamped.
+        const owner = ofBody(input.body) ?? ofStream(input.stream);
+        if (!owner || !o.isOther(owner) || input.persona != null) return input;
+        return { ...input, persona: owner };
+      }
       // D486: words passed on by another partner are for the conversation they were addressed to.
       if ((input.body as { passed?: unknown } | undefined)?.passed) return input;
       const acting = actingPersona();
       const owner = ofBody(input.body) ?? (o.isOther(acting) ? acting : undefined);
-      if (!owner) return input;
+      if (!owner || !o.isOther(owner)) return input;
       return { ...input, stream: channelOf(owner), persona: input.persona ?? owner };
     },
     learn,
