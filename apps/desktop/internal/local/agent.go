@@ -122,6 +122,38 @@ func (a *Agent) Installed() bool {
 	return err == nil
 }
 
+var programRE = regexp.MustCompile(`<key>ProgramArguments</key>\s*<array>\s*<string>([^<]*)</string>`)
+
+// Program is the helper the plist on disk runs (ok false: no plist, or none
+// named).
+func (a *Agent) Program() (string, bool) {
+	b, err := os.ReadFile(a.PlistPath())
+	if err != nil {
+		return "", false
+	}
+	m := programRE.FindSubmatch(b)
+	if m == nil {
+		return "", false
+	}
+	var s string
+	if err := xml.Unmarshal([]byte("<s>"+string(m[1])+"</s>"), &s); err != nil {
+		return string(m[1]), true
+	}
+	return s, true
+}
+
+// Heal writes the plist again, and reloads it, when it is there but runs
+// another helper than this app's: an old copy of Ducter.app (issue #324,
+// the build an update kept) or a bundle moved aside. It reports whether it
+// did. A Ducter the person stopped (no plist) stays stopped.
+func (a *Agent) Heal(env map[string]string) (bool, error) {
+	have, ok := a.Program()
+	if !ok || filepath.Clean(have) == filepath.Clean(a.CLI) {
+		return false, nil
+	}
+	return true, a.Install(env)
+}
+
 // Loaded reports whether launchd knows the agent.
 func (a *Agent) Loaded() bool {
 	_, err := a.launchctl("print", a.service())

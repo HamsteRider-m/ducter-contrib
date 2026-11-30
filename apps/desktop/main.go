@@ -116,14 +116,30 @@ func main() {
 		// The keep-running decision: Ducter keeps working when the window closes or the app
 		// quits, as a LaunchAgent. Not from the disk image or a
 		// translocated copy, whose path goes away: then it is the app's
-		// child and stops with it.
-		if local.Settled(bundle.CLI) {
+		// child and stops with it. Nor from an old copy (issue #324): it
+		// never touches the LaunchAgent the installed app keeps.
+		if !local.Settled(bundle.CLI) {
+			if home := local.InstalledHome(bundle.App, update.AppDirs()); home != "" {
+				log.Printf("ducter: this is an old copy of Ducter (%s); the installed one is %s: it changes nothing here", bundle.App, home)
+			}
+		} else {
 			sup.Agent = &local.Agent{Label: local.AgentLabel(bid), BundleID: bid, CLI: bundle.CLI, DataDir: sup.DataDir, Dir: local.LaunchAgentsDir()}
 			// Dragged in over an older Ducter.app: launchd still runs the old helper.
 			// Restart it on this one before the window connects (it resumes from the Log).
 			// Not right after an update: its swap already restarted it on this helper.
-			justUpdated := update.JustInstalled(filepath.Join(local.SupportDir(bid), "updates"))
-			if _, c := buildVersion(); !justUpdated && sup.Agent.Stale(sup.Port, c) {
+			v, c := buildVersion()
+			justUpdated := update.JustInstalled(filepath.Join(local.SupportDir(bid), "updates"), v)
+			// Issue #324: an old copy (the build an update kept) once pointed the
+			// LaunchAgent at its own helper. The installed app points it back.
+			was, _ := sup.Agent.Program()
+			healed, err := sup.Agent.Heal(local.AgentEnv(sup.Port, sup.DataDir, sup.Locale))
+			switch {
+			case healed && err != nil:
+				log.Printf("ducter: the background Ducter ran %s; pointing it at this app's helper: %v", was, err)
+			case healed:
+				log.Printf("ducter: the background Ducter ran %s; it runs this app's helper now", was)
+			}
+			if !healed && !justUpdated && sup.Agent.Stale(sup.Port, c) {
 				log.Printf("ducter: the background Ducter runs another build; restarting it on %s", c)
 				if err := sup.Agent.Restart(); err != nil {
 					log.Printf("ducter: %v", err)
@@ -205,8 +221,9 @@ func main() {
 		}(lc.version)
 	}
 	// D187: an update asked from the phone (or another Mac) reaches the
-	// Ducter on this Mac, which asks this app through the data folder.
-	if lc.upd != nil {
+	// Ducter on this Mac, which asks this app through the data folder. Not an
+	// old copy (#324): it answers nothing for the installed one.
+	if lc.upd != nil && lc.upd.Where() != update.Copy {
 		var worker *local.Agent
 		if mw, ok := app.MacWorker.(appWorker); ok {
 			worker = mw.w.Agent

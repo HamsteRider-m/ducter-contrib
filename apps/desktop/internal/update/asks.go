@@ -3,12 +3,10 @@ package update
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -229,10 +227,4 @@ func (u *Updater) begunNow() bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	return u.begun
-}
-
-// pidAlive: a process with that id runs (EPERM: it does, as another user).
-func pidAlive(pid int) bool {
-	err := syscall.Kill(pid, 0)
-	return err == nil || errors.Is(err, syscall.EPERM)
 }

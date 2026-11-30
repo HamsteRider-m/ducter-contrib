@@ -430,13 +430,13 @@ func TestSwapOnQuitThenRollBack(t *testing.T) {
 		t.Fatal("nothing moves while the app runs")
 	}
 	app.Wait()
-	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "update: installed" {
+	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "update: installed 0.2.0" {
 		t.Fatalf("result %q", r)
 	}
 	if version(t, w.app) != "0.2.0" {
 		t.Fatal("the new version is in place")
 	}
-	prev := filepath.Join(w.support, "previous", "Ducter.app")
+	prev := filepath.Join(w.support, "previous.noindex", "Ducter.app.kept")
 	if version(t, prev) != "0.1.0" {
 		t.Fatal("the previous version is kept")
 	}
@@ -459,7 +459,7 @@ func TestSwapOnQuitThenRollBack(t *testing.T) {
 		t.Fatalf("rollback quit: %v %v", started, err)
 	}
 	app.Wait()
-	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "rollback to 0.1.0: installed" {
+	if r := waitFor(t, filepath.Join(w.support, "last-result.txt")); r != "rollback to 0.1.0: installed 0.1.0" {
 		t.Fatalf("result %q", r)
 	}
 	if version(t, w.app) != "0.1.0" || version(t, prev) != "0.2.0" {

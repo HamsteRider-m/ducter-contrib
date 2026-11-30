@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/wey-gu/ducter/apps/desktop/internal/update"
 )
 
 // Host is everything Ducter.app does on this Mac for the window
@@ -71,10 +73,34 @@ func (h *Host) CLIState() CLIState {
 	return CLIStatus(LinkDir(), h.CLI)
 }
 
-// Settled reports whether the app runs from where it will stay: not a
-// mounted disk image, not a translocated copy.
-func Settled(p string) bool {
-	return !strings.HasPrefix(p, "/Volumes/") && !strings.Contains(p, "/AppTranslocation/")
+// Settled reports whether p (the app, or a path inside it such as its
+// helper) is the installed Ducter.app: not a mounted disk image, not a
+// translocated copy, and (issue #324) not an old or second copy: the build
+// an update kept, a staging folder, one in Application Support or the
+// Trash, or another copy while the installed one is in Applications. Only
+// the installed copy writes the LaunchAgent, links the CLI and updates.
+func Settled(p string) bool { return settledIn(p, update.AppDirs()) }
+
+func settledIn(p string, appDirs []string) bool {
+	w, _, _ := update.Locate(enclosingApp(p), appDirs)
+	return w == update.Installed
+}
+
+// InstalledHome is the installed Ducter.app when p is in another copy of
+// it ("" when p is the installed one, or none was found).
+func InstalledHome(p string, appDirs []string) string {
+	_, _, home := update.Locate(enclosingApp(p), appDirs)
+	return home
+}
+
+// enclosingApp is the .app bundle p is in (p itself when none).
+func enclosingApp(p string) string {
+	for q := filepath.Clean(p); q != "/" && q != "." && q != filepath.Dir(q); q = filepath.Dir(q) {
+		if strings.HasSuffix(q, ".app") {
+			return q
+		}
+	}
+	return p
 }
 
 // ClearQuarantine takes the download flag off the app's own helper, as
