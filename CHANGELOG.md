@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.136 - 2026-12-01
+
+<!-- whats-new
+zh: 设置更好找，更新只说一次
+en: Settings opens on what needs you, and an update is said once
+-->
+
+**Settings**
+- Settings opens on what needs you, with every pane one tap away. On a wide browser window it now looks like the Mac app: a sidebar of panes beside the page, and the conversation behind it is no longer dimmed.
+- An update is said in one place, with one Update button: About on the Mac, Your devices on the web. A computer that can't be updated from here shares one line to run, shown once, and that line is easy to read in dark mode.
+- How much each AI agent used this week is now under Partner, and says each agent's share in words, so it can't be mistaken for quota left.
+- The words are one voice throughout: Ducter speaks as itself, buttons say View, Install, Preview, and Notifications asks how long the budget should last.
+
+**Memory and Agent messaging**
+- When Nowledge Mem already says where your notes go, Ducter uses that place without asking. Agent messaging says it in one line, with Switch place behind it, and choosing a place is no longer a to-do on the Overview.
+
 ## 0.1.135 - 2026-12-01
 
 <!-- whats-new
