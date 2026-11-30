@@ -1312,6 +1312,13 @@ export interface TaskCard {
   /** D473, D471: Ducter is mending it right now (its newest event is a repair under way, not the
    *  partner's rethink): it stands at work on On hand, never as a failure. */
   mending?: { cls: import("./mend.ts").MendClass; how?: import("./mend.ts").MendHow; name?: string };
+  /** D712: the person answered it (a Go, a reply, or a hold it carries on with) and it is acting
+   *  on that answer now, even before its next turn starts: it reads as working, never as a rest.
+   *  Cleared by its next report or by a state that means work stopped (blocked, needs_you, an end). */
+  acting?: true;
+  /** D712: its last report's question was answered or closed (its decision resolved); the report's
+   *  words are no longer an ask of the person (questionFor's fallback). Cleared by its next report. */
+  reportAnswered?: true;
   /** D498 (D210): while it works, when this turn began (its last start to work), so a card says how
    *  long this turn has run, never how long ago the task was opened. */
   turnAt?: string;

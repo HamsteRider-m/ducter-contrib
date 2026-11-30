@@ -20,6 +20,7 @@ import { APP_SANDBOX, appCsp, appTasks, HARNESSES, HARNESS_IDS, TASK_STEP_ACTION
 import { intlLocale, talkLang } from "./lang.ts";
 import type { CoreApi, ListedModel, MemIdentity, MemLookPort, NativeEntry, Partner, Runner, TaskMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { jsonArg } from "@ducter/protocol/src/tool-schema.ts";
+import { answerWakesPartner } from "@ducter/protocol/src/answer-wake.ts";
 import { outwardOf } from "@ducter/protocol/src/outward.ts";
 import { migrateKeys, readKeys, scrubKeysFromEnv } from "@ducter/protocol/src/keys.ts";
 import { HeldClock, realClock, type Clock } from "./clock.ts";
@@ -561,7 +562,7 @@ const SKILL_READER_HARNESSES: readonly string[] = HARNESS_IDS.filter((h) => h !=
 export const directDone = (r: Bodies["report"]): boolean => r.state === "done" && !!r.direct;
 
 /** Events that wake the partner (principle 6): user messages, resolutions, non-progress reports, fired waiters. */
-export function triggersPartner(e: LogEvent): boolean {
+export function triggersPartner(e: LogEvent, decisionFor?: (id: string) => Bodies["decision"] | undefined): boolean {
   if (e.kind === "user_msg") return true;
   // D623: code found what was set up on the day after; the partner says it in its own words.
   if (e.kind === "day_after") return true;
@@ -578,10 +579,12 @@ export function triggersPartner(e: LogEvent): boolean {
   // D481: a question closed by what happened (by "ended") wakes nobody.
   // D499: one Ducter said Go to for them (by "said") came from the partner's own turn: it wakes nobody.
   // D585: one closed by the person's own words in the task (inTask) wakes nobody: the task heard them.
+  // D712: a task's own question answered is carried out by that task; the partner waits for its
+  // report and never wakes to speak a pre-Go status of the answer (answer-wake.ts).
   if (e.kind === "decision_resolved") {
     const r = e.body as Bodies["decision_resolved"];
     if (r.write) return false; // the write's outcome (the connection_call) is the wake
-    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said";
+    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said" && answerWakesPartner(decisionFor?.(r.decisionId));
   }
   // D341: new to-dos in a source the person wants told (or taken under the standing go); a write
   // they said Go to that didn't go through. A to-do closed by someone else while its task runs is a
@@ -1395,7 +1398,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   const gists: Gists = createGists({ log, ...(opts.gists?.ask ? { ask: opts.gists.ask } : {}) });
   log.subscribe((e) => gists.onEvent(e));
   const unsubscribePartner = log.subscribe((e) => {
-    if (!triggersPartner(e) || (e.kind === "report" && !subjects.shouldWake(e)) || !asks.wakes(e) || !work.wakes(e) || (proactiveRef && !proactiveRef.wakes(e)) || (calendarRef && !calendarRef.wakes(e)) || (taskSourcesRef && !taskSourcesRef.wakes(e)) || (kindRetryRef && !kindRetryRef.wakes(e)) || !appFill.wakes(e)) return;
+    if (!triggersPartner(e, (id) => decisions.get(id)) || (e.kind === "report" && !subjects.shouldWake(e)) || !asks.wakes(e) || !work.wakes(e) || (proactiveRef && !proactiveRef.wakes(e)) || (calendarRef && !calendarRef.wakes(e)) || (taskSourcesRef && !taskSourcesRef.wakes(e)) || (kindRetryRef && !kindRetryRef.wakes(e)) || !appFill.wakes(e)) return;
     wake(e);
   });
 

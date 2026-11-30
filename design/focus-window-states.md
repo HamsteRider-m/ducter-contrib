@@ -63,6 +63,15 @@ that ends leaves working at once; a resume with no delivery cannot move it, what
 `OnHandTruth` (the snapshot's `truth`) carries the six lists; a Keep's held item, a paused routine, a
 partner's own ask, a live call and a task-less wait are items in the same lists.
 
+**An answered ask leaves at the answer (D712).** `needs_you` drops the moment the person answers
+(`decision_resolved`), never when the task's report says the work went out. A report's question
+becomes a decision the moment the report lands, so once that decision is resolved the old report is
+not a second ask (`reportAnswered`, cleared by the next report). The task then reads `working` while
+it carries the answer out, even before its next turn is hot and even when the D633 parked guard kept
+its old attention: the answer leaves an `acting` fact, cleared by the task's next report or by a
+state that stops it (a waiter armed, a question, an end). `acting` never outlives the answer it
+belongs to: a stalled turn is `stopped`, not 在做.
+
 **Put down and superseded are endings, not rests (issue #293; D700).** `truthOf` answers
 `ended` for attention `dropped` or `superseded` before it reads a question, a waiter or a stop; an
 ending is the newest fact. `onHandTruth` leaves an ended card out of all six lists and every count

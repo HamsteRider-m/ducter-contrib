@@ -221,6 +221,12 @@ export function truthOf(i: TruthInput): TaskTruth {
   if (card.attention === "queued") return { state: "working", since };
   if (card.attention === "working" && card.residency === "hot") return { state: "working", since };
 
+  // 5a. D712: the person answered it and it is carrying that answer out (a Go, a reply, a hold it
+  //     carries on with), even before its next turn starts: it is at work, never a rest. The fact is
+  //     set by the registry at decision_resolved and cleared by its next report or a state that
+  //     stops it, so it can never go stale into 在做 (a warm rest has no `acting`).
+  if (card.acting) return { state: "working", since };
+
   // 5b. A task in rounds between rounds: the next round is the named thing that comes back.
   if (i.keepItem?.at === "rest" || card.rounds?.nextAt) {
     return { state: "waiting", wait: { name: w.nextRound, ...(card.rounds?.nextAt ? { back: card.rounds.nextAt } : {}) }, since };
