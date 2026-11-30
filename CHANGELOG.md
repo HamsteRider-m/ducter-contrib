@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.116 - 2026-11-30
+
+<!-- whats-new
+zh: 在预览里点出要改的地方
+en: Point at what to change in a preview
+-->
+
+**Tasks**
+- When you continue a finished task, your partner tells you again when the next round is done.
+- A new task's card links to what you just said, not to a message from long ago.
+
+**Workbench**
+- In a task's Preview, turn on Point, pin the spots on the page you want changed with a short note each, and send them to the task in one go.
+
+Thanks to HamsteRider-m for the fix and the idea in this release.
+
 ## 0.1.115 - 2026-11-30
 
 <!-- whats-new
