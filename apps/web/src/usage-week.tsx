@@ -1,7 +1,8 @@
 // D591: where this week's allowance went, where people look (design/settings.md "Where the
-// allowance went"): Settings › Overview's quiet section (the agents' shares, the three tasks that
-// used most, each opening its task, the rest behind 更多 / More) and the limit card's one line
-// naming what used most of that agent. The numbers are D588's count from the Log
+// allowance went"): Settings › 伙伴 / Partner's quiet section under 想事情用 (since D754, Batch
+// A; it left the Overview with the rest of the dashboard) — the agents' shares said in words, the
+// three tasks that used most, each opening its task, the rest behind 更多 / More — and the limit
+// card's one line naming what used most of that agent. The numbers are D588's count from the Log
 // (`usage_days`), asked when one of them shows and at most once a minute. Silent when nothing was
 // used or the home can't count. The Mac's twin is apps/desktop/internal/views/usage.go.
 import type { ServerFrame, UsageReport } from "@ducter/protocol";
@@ -36,7 +37,7 @@ export function onUsageFrame(f: Extract<ServerFrame, { t: "usage_days_result" }>
 
 const share = (s: number) => <span class="tray-time">{usageShare(s)}</span>;
 
-/** Settings › Overview: one quiet tray, nothing at all when nothing was used. */
+/** Settings › 伙伴 / Partner (under 想事情用): one quiet tray, nothing at all when nothing was used. */
 export function UsageWeek() {
   useEffect(() => askUsage(), []);
   const [more, setMore] = useState(false);

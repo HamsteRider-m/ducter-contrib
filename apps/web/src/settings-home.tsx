@@ -1,27 +1,25 @@
 // D469: Settings in On hand's language (D467), the same as the Mac's
 // (apps/desktop/internal/views/settings_home.go). The partner reports on its own world in its own
-// voice: the Settings list opens with its brief (the figure in its pose, one lead line, labelled lines
-// that each open their page, and what needs you with the way to the fix), then where things live
-// (each computer in its clay, what it is to the partner, and on the home what lives there). Every
-// pushed page's head is the partner saying that page's state, never a description of the page.
+// voice: the Settings list opens with its brief (the figure in its pose, one lead line, what needs
+// you with the way to the fix, and — from 1000, where the rail is the list — the fact lines that each
+// open their page). D754 (Batch A): the Overview is the brief only; the devices, the accounts
+// and the week's usage moved to their panes (Your devices, Accounts, Partner). Every pushed page's
+// head is the partner saying that page's state, never a description of the page.
 import type { ConnectionView, DeviceHarness, DeviceView } from "@ducter/protocol";
 import { A, type SettingsPage } from "./app.ts";
-import { Mailbox, status, tilesOf, tileWords } from "./accounts.tsx";
-import { BrandMark, BrandTile, brandOf } from "./brand.tsx";
+import { tilesOf, tileWords } from "./accounts.tsx";
 import { linkedChats } from "./channels.tsx";
-import { Btn, Chev } from "./controls.tsx";
-import { clientArt, deviceArt, foldClients, runningOn } from "./devcard.tsx";
-import { ago, harnessName, keepClauses, memWords, modelName, shownDeviceName } from "./format.ts";
+import { Btn } from "./controls.tsx";
+import { harnessName, keepClauses, memWords, modelName, shownDeviceName } from "./format.ts";
 import { memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
 import { groupNoted, memNeeds, memPhase, memStateView, peersSwitchOn } from "./mem-view.ts";
-import { failedWhy, Notebook, peersReaching, peersSay } from "./memory.tsx";
+import { peersReaching, peersSay } from "./memory.tsx";
 import { memSetupNow } from "./mem-setup.tsx";
 import { noBrain } from "./partner-story.tsx";
 import { activeThemeName, pluginsSay } from "./plugins.tsx";
 import { importsFrame } from "./imports.tsx";
 import { savedPaper } from "./settings-more.tsx";
 import { TS } from "./todos.tsx";
-import { UsageWeek } from "./usage-week.tsx";
 import { Avatar } from "./views.tsx";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -320,7 +318,7 @@ export function SetBrief({ go }: { go: (p: SettingsPage) => void }) {
   const needs = setNeeds();
   const lines = homeLines();
   const pose = needs.length ? "needsyou" : A.status === "offline" ? "napping" : "done";
-  if (phoneWidth()) return <PhoneBrief needs={needs} lines={lines} pose={pose} go={go} />;
+  if (phoneWidth()) return <PhoneBrief needs={needs} pose={pose} go={go} />;
   return (
     <div class={`set-brief${needs.length ? " needs" : ""}`}>
       <span class="sb-face">
@@ -368,10 +366,10 @@ const phoneWidth = () => typeof matchMedia === "function" && matchMedia("(max-wi
 /**
  * D547: the brief on a phone, one column for a thumb, the most important first: the partner and its
  * lead on one line, then what needs you (each sentence with its fix, a full 44 button) on the
- * needs tint, then the labelled lines as the Settings list's own rows (the label small over what is
- * true, the chevron, the whole row a target). Never the wide brief's two columns squeezed.
+ * needs tint. D754 (Batch A): no fact rows here — the panes' own list comes right under it and
+ * the list's lines say them; never the wide brief's two columns squeezed.
  */
-function PhoneBrief({ needs, lines, pose, go }: { needs: SetNeed[]; lines: HomeLine[]; pose: "needsyou" | "napping" | "done"; go: (p: SettingsPage) => void }) {
+function PhoneBrief({ needs, pose, go }: { needs: SetNeed[]; pose: "needsyou" | "napping" | "done"; go: (p: SettingsPage) => void }) {
   return (
     <div class={`set-brief phone${needs.length ? " needs" : ""}`}>
       <div class="sb-top">
@@ -389,21 +387,6 @@ function PhoneBrief({ needs, lines, pose, go }: { needs: SetNeed[]; lines: HomeL
           ))}
         </div>
       )}
-      <div class="set-card set-list sb-rows">
-        {lines.flatMap((l) => {
-          const rows = [{ key: l.key, label: l.label, text: l.text, page: l.page }];
-          if (l.more) rows.push({ key: `${l.key}-more`, label: l.more.label, text: l.more.text, page: l.more.page });
-          return rows.map((r) => (
-            <button key={r.key} class="set-row sb-row" onClick={() => go(r.page)}>
-              <span class="grow">
-                {r.label && <small class="sb-k">{r.label}</small>}
-                <b>{keepClauses(r.text)}</b>
-              </span>
-              <Chev />
-            </button>
-          ));
-        })}
-      </div>
     </div>
   );
 }
@@ -422,194 +405,12 @@ function NeedLine({ n, go, phone }: { n: SetNeed; go: (p: SettingsPage) => void;
   );
 }
 
-/** What a computer is to the partner, in a few words. */
-export function placeRole(dv: DeviceView): string {
-  const name = A.speakerFor().name;
-  if (dv.state === "unreachable") return t("home.role.away");
-  if (dv.home) return t("home.role.home");
-  if (dv.kind === "phone") return t("home.role.phone");
-  if ((dv.harnesses ?? []).some((h) => h.installed)) return t("home.role.worker");
-  return t("home.role.window", name);
-}
-
-/** One place on the map: a computer or a handheld, what it is to the partner, and what it is doing now (only when true). */
-export type MapPlace = { key: string; art: string; name: string; role: string; now: string; away: boolean; home: boolean };
-
-/** The person's computers (home first, then the ones that do tasks) and the handhelds that reach the home. */
-export function mapPlaces(): MapPlace[] {
-  const devs = [...(A.devices ?? [])].sort((a, b) => Number(b.home) - Number(a.home));
-  const out: MapPlace[] = devs.map((dv) => {
-    const n = runningOn(dv);
-    // D707 (setcalm): a computer for tasks that is awake with nothing to do says 待命, as its row in
-    // Your devices does; the card no longer ends in empty paper under its role.
-    const now = dv.state === "unreachable" ? "" : n > 0 ? (n === 1 ? t("home.now.tasks.one") : t("home.now.tasks", n)) : dv.state === "asleep" ? t("home.now.asleep") : !dv.home && dv.kind !== "phone" && dv.state === "awake" ? t("list.state.ready") : "";
-    return { key: `dev:${dv.id}`, art: deviceArt(dv), name: dv.name, role: placeRole(dv), now, away: dv.state === "unreachable", home: !!dv.home };
-  });
-  const clients = A.reach?.clients ?? [];
-  const hidden = foldClients(A.devices ?? [], clients).hidden;
-  for (const cl of clients) {
-    if (hidden.has(cl.id) || cl.form === "cli") continue;
-    const hand = /ios|iphone|android/i.test(cl.platform) || !/^(darwin|linux|win)/i.test(cl.platform);
-    // D551, as the Mac: a browser window on a computer the home doesn't know as one is not a place of its own.
-    if (!hand) continue;
-    const role = cl.handset?.added ? t("home.role.lent") : t("home.role.phone");
-    // A phone paired but never here says so, as Your devices does: 随时找我 alone overclaimed.
-    const now = cl.connected ? t("home.now.on") : cl.lastSeen ? t("home.now.seen", ago(A.L, cl.lastSeen)) : t("device.client.never");
-    out.push({ key: `cl:${cl.id}`, art: clientArt(cl), name: cl.name, role, now, away: false, home: false });
-  }
-  return out;
-}
-
-/** Where each account lives (motivation: "always see where your accounts live and what Ducter may do with them"): one place per source, its accounts' marks on it. */
-export type AcctPlace = { key: string; name: string; calls: boolean; down: string; marks: string[]; source: ConnectionView["source"] };
-export function accountPlaces(): AcctPlace[] {
-  return (A.connections ?? []).map((c) => {
-    const marks: string[] = [];
-    for (const w of tilesOf(c)) if (!w.excluded && brandOf(w.service) && !marks.includes(brandOf(w.service))) marks.push(brandOf(w.service));
-    const st = status(c);
-    return { key: c.id, name: c.source === "oo" ? t("acct.oo.name") : c.name, calls: !!c.phone, down: st.warn ? st.line : "", marks, source: c.source };
-  });
-}
-
-/** Where things are (D469 round 2): the computers and phones, the accounts at their real place, and the partner's calm last word. */
-export function PlacesMap({ go }: { go: (p: SettingsPage) => void }) {
-  const places = mapPlaces();
-  const accts = accountPlaces();
-  const memOn = !!A.settings && memPhase(!!A.settings.memory, A.mem, A.bridge) === "on";
-  if (phoneWidth()) return <PhonePlaces places={places} accts={accts} memOn={memOn} go={go} />;
+/** The partner's calm last word under the list (the Mac's home-foot). */
+export function SetFoot() {
   return (
-    <>
-      {places.length > 0 && (
-        <section class="set-map" aria-label={t("home.map")}>
-          <h3 class="map-label">{t("home.map")}</h3>
-          <div class="map-row">
-            {places.map((p) => (
-              <button key={p.key} class={`map-card${p.away ? " away" : ""}${p.home ? " home" : ""}`} onClick={() => go("devices")}>
-                <img src={p.art} alt="" width={64} height={64} />
-                <b>{p.name}</b>
-                <small class="map-role">{p.role}</small>
-                {p.now && <small class="map-now">{p.now}</small>}
-                {p.home && (
-                  <span class="map-here">
-                    <span class="map-here-marks" aria-hidden="true">
-                      <Avatar size={30} state="idle" still />
-                      {memOn && <Notebook size={24} />}
-                    </span>
-                    <small>{t(memOn ? "home.here" : "home.here.conv")}</small>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {accts.length > 0 && (
-        <section class="set-map acct-map" aria-label={t("home.accts")}>
-          <h3 class="map-label">{t("home.accts")}</h3>
-          <div class="map-row accts">
-            {accts.map((a) => (
-              <button key={a.key} class={`acct-place${a.down ? " down" : ""}`} onClick={() => go("accounts")}>
-                <span class="ap-head">
-                  {a.calls && /tuwa/i.test(a.name) ? <BrandTile name="tuwa" faded={!!a.down} /> : a.calls ? <img src="app/art/ab_call.webp" alt="" width={40} height={40} /> : a.source === "oomol" || a.source === "oo" ? <BrandTile name="oomol" faded={!!a.down} /> : <span class="g-tile mark"><Mailbox source={a.source} off={!!a.down} /></span>}
-                  <b>{a.name}</b>
-                </span>
-                {a.down ? <small class="ap-down">{a.down}</small> : <small>{t(a.calls ? "home.acct.calls" : "home.acct.via")}</small>}
-                {!a.calls && a.marks.length > 0 && (
-                  <span class="ap-marks" aria-hidden="true">
-                    {a.marks.slice(0, 5).map((m) => (
-                      <span key={m} class="map-mark">
-                        <BrandMark name={m} size={18} />
-                      </span>
-                    ))}
-                    {a.marks.length > 5 && <span class="map-more">+{a.marks.length - 5}</span>}
-                  </span>
-                )}
-                {!a.calls && !a.down && <small class="ap-may">{t("home.acct.may")}</small>}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      <UsageWeek />
-      <p class="set-foot">
-        <Avatar size={28} state="idle" still />
-        <span>{t("home.foot")}</span>
-      </p>
-    </>
-  );
-}
-
-/** The mark of a place where accounts live (a source's tile, the calling service, or the mailbox). */
-function AcctMark({ a }: { a: AcctPlace }) {
-  if (a.calls && /tuwa/i.test(a.name)) return <BrandTile name="tuwa" faded={!!a.down} />;
-  if (a.calls) return <img src="app/art/ab_call.webp" alt="" width={40} height={40} />;
-  if (a.source === "oomol" || a.source === "oo") return <BrandTile name="oomol" faded={!!a.down} />;
-  return (
-    <span class="g-tile mark">
-      <Mailbox source={a.source} off={!!a.down} />
-    </span>
-  );
-}
-
-/**
- * D547: where things live, on a phone: the computers and phones, then the accounts' places, each a
- * row of the Settings list (its clay at 40, its name, what it is to the partner and what it does now,
- * the chevron), under the list's own heads; never a column of tall cards a thumb scrolls past.
- */
-function PhonePlaces({ places, accts, memOn, go }: { places: MapPlace[]; accts: AcctPlace[]; memOn: boolean; go: (p: SettingsPage) => void }) {
-  return (
-    <>
-      {places.length > 0 && (
-        <section class="set-map phone" aria-label={t("home.map")}>
-          <h3 class="map-label">{t("home.map")}</h3>
-          <div class="set-card set-list">
-            {places.map((p) => (
-              <button key={p.key} class={`set-row map-line${p.away ? " away" : ""}`} onClick={() => go("devices")}>
-                <img src={p.art} alt="" width={40} height={40} />
-                <span class="grow">
-                  <b>{p.name}</b>
-                  <small class="map-role">{p.role}</small>
-                  {p.now && <small class="map-now">{p.now}</small>}
-                  {p.home && <small class="map-here">{t(memOn ? "home.here" : "home.here.conv")}</small>}
-                </span>
-                <Chev />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {accts.length > 0 && (
-        <section class="set-map phone" aria-label={t("home.accts")}>
-          <h3 class="map-label">{t("home.accts")}</h3>
-          <div class="set-card set-list">
-            {accts.map((a) => (
-              <button key={a.key} class={`set-row acct-line${a.down ? " down" : ""}`} onClick={() => go("accounts")}>
-                <AcctMark a={a} />
-                <span class="grow">
-                  <b>{a.name}</b>
-                  {a.down ? <small class="ap-down">{a.down}</small> : <small>{t(a.calls ? "home.acct.calls" : "home.acct.via")}</small>}
-                  {!a.calls && a.marks.length > 0 && (
-                    <span class="ap-marks" aria-hidden="true">
-                      {a.marks.slice(0, 5).map((m) => (
-                        <span key={m} class="map-mark">
-                          <BrandMark name={m} size={14} />
-                        </span>
-                      ))}
-                      {a.marks.length > 5 && <span class="map-more">+{a.marks.length - 5}</span>}
-                    </span>
-                  )}
-                </span>
-                <Chev />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      <UsageWeek />
-      <p class="set-foot">
-        <Avatar size={28} state="idle" still />
-        <span>{t("home.foot")}</span>
-      </p>
-    </>
+    <p class="set-foot">
+      <Avatar size={28} state="idle" still />
+      <span>{t("home.foot")}</span>
+    </p>
   );
 }

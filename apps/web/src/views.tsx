@@ -12,6 +12,7 @@ import { HandsetAskBody, HandsetLine, handsetAskTitle } from "./handset.tsx";
 import type { AgentUpdate, Attention, Bodies, Candidate, CantStart, DeviceHarness, DeviceUpdate, DeviceView, EvidenceRef, FolderChange, FolderSummary, LivingItem, OoDetect, Reach } from "@ducter/protocol";
 import { Fragment, type ComponentChildren } from "preact";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
+import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import { inTongue, proofLabel, sayable } from "@ducter/protocol/src/say.ts";
 import { autonym, LANGUAGES, words as byLang } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -34,7 +35,7 @@ import { ago, behind, cjkPad, clock, colTime, day, deviceLabel, duration, harnes
 import { markdown } from "./markdown.ts";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
-import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
+import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, RailTab, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
 import { deviceArt, deviceCardShown, DevicesSection } from "./devcard.tsx";
 import { CallsSection, ProactiveChips, QuietDay, SourceCards } from "./accounts.tsx";
 import { OwnPhoneCard } from "./own-phone.tsx";
@@ -62,7 +63,7 @@ import { FileLinkSheet, FileViewer } from "./fileview.tsx";
 import { NewTaskSheet } from "./newtask.tsx";
 import { AddFolderSheet } from "./addfolder.tsx";
 import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./memory.tsx";
-import { homeThinks, PaneSays, PlacesMap, SetBrief, speakerThinks } from "./settings-home.tsx";
+import { homeThinks, PaneSays, SetBrief, SetFoot, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
 import { benchable, openBenchAt, syncPreviewPoint } from "./workbench.tsx";
 import { PointChips } from "./point-chips.tsx";
@@ -70,7 +71,7 @@ import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 import { headPrs, PrChip, TaskHeadActs, TaskVerb } from "./task-head.tsx";
 import { prSaid } from "@ducter/protocol/src/pr-state.ts";
-import { NARROW, usePhone, useRoomy } from "./wide.ts";
+import { NARROW, SETTINGS_PAGE, usePhone, useRoomy } from "./wide.ts";
 import { prNumber } from "./task-words.ts";
 
 /** A pull request's drawn mark (D484): two branches meeting, never a font glyph. */
@@ -95,6 +96,7 @@ import { ChatAppsSettings } from "./channels.tsx";
 import { SourceCardBody, TodoSourcesSettings, TS } from "./todos.tsx";
 import { ImportSettings } from "./imports.tsx";
 import { DensityRow, HandoffSettings, PaperRow, RecordsSettings } from "./settings-more.tsx";
+import { UsageWeek } from "./usage-week.tsx";
 import { LookThemes, PluginsSettings } from "./plugins.tsx";
 import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers itself with plugins.tsx
 import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
@@ -123,7 +125,7 @@ import { ComposerTune } from "./composer-tune.tsx";
 import { LoopLine } from "./loop-line.tsx";
 import { Goal, Groove, RoutineFacts, RoutineShelf, TryStrip, untilLine, backWords, WatchCard } from "./work.tsx";
 import { CantStartView, cantClause, cantFixes } from "./cant.tsx";
-import { SECTIONS } from "./set-sections.ts";
+import { HOME_SECTION, SECTIONS } from "./set-sections.ts";
 import { SetFindBox, SetFindResults, SetLanding, setFindKey, SF } from "./setfind-view.tsx";
 import { EndAsk, HandoffNote, Locator, safe, saidSince, shortGo, shortTitle, taskBlocks, TaskFoot, TaskMeta, TimerPie, wakesOf, WhatItDid } from "./transcript.tsx";
 import { outcomeSaidBefore } from "./task-result.tsx";
@@ -4196,18 +4198,23 @@ function updatesWaiting(): string {
   return n ? t(n === 1 ? "upall.title.one" : "upall.title", n) : "";
 }
 
-/** Settings (D150): the same sections as the Mac's rail, as a list; a tap pushes its page. */
+/** Settings (D150): the same sections as the Mac's rail. Below 1000 it is a list; a tap pushes its
+ *  page. From 1000 (D754, Batch A) it is the Mac's place: the rail on the left (找设置 first,
+ *  the panes in the Mac's order, 概览 first), the pane beside it, no dimmed app behind. */
 export function SettingsSheet() {
   useEffect(() => {
     if (!A.settings && A.S.welcomed) A.send({ t: "settings" });
   }, []);
   const page = (A.sheet?.kind === "settings" && A.sheet.page) || "";
   const go = (p: SettingsPage) => ((A.sheet = { kind: "settings", page: p }), A.changed());
+  const close = () => ((A.sheet = null), A.changed());
   // D290: the list comes back from the leading side, as a pushed page's way back.
   const was = useRef(page);
   const popped = !page && was.current !== "";
   useEffect(() => void (was.current = page), [page]);
   const sec = SECTIONS.find((x) => x.page === page);
+  // D754 (Batch A): from 1000 Settings is a place with the Mac's rail; below, the phone's list.
+  const wide = useRoomy(SETTINGS_PAGE);
   // D311: a device's card pushed inside 你的设备 brings its own ‹ 你的设备, the one way back shown.
   const [dev, setDev] = useState<string | null>(null);
   useEffect(() => setDev(null), [page]);
@@ -4226,28 +4233,34 @@ export function SettingsSheet() {
   }, []);
   return (
     <Sheet label={t("settings.title")} frameClass="settings-sheet" resetKey={page || "overview"}>
+      {wide && <SettingsRail page={page} go={go} close={close} />}
       {!sec ? (
         <div class={`set-page${popped ? " popped" : ""}`} key="list" data-page="overview">
-          {/* D644 amendment: a full-height Settings is a place, not a glance; the list's way back
-              is the conversation, the panes' is 设置. Hidden on a wide sheet, where a tap outside
-              closes and the list keeps its one title. */}
-          <button class="set-back list-back" onClick={() => ((A.sheet = null), A.changed())} aria-label={t("nav.conversation")}>
-            <span class="back-chev" aria-hidden="true">
-              <Chev back />
-            </span>
-            {t("nav.conversation")}
-          </button>
-          <h2>{t("settings.title")}</h2>
-          {/* D663: 找设置 / Find a setting, under the title; with words, what they find stands in
-              place of the brief and the list, each a setting (never a pane). */}
-          <SetFindBox />
+          {!wide && (
+            <>
+              {/* D644 amendment: a full-height Settings is a place, not a glance; the list's way back
+                  is the conversation, the panes' is 设置. Hidden on a wide sheet, where the rail's own
+                  back and a tap outside close, and the list keeps its one title. */}
+              <button class="set-back list-back" onClick={close} aria-label={t("nav.conversation")}>
+                <span class="back-chev" aria-hidden="true">
+                  <Chev back />
+                </span>
+                {t("nav.conversation")}
+              </button>
+              <h2>{t("settings.title")}</h2>
+              {/* D663: 找设置 / Find a setting, under the title; with words, what they find stands in
+                  place of the brief and the list, each a setting (never a pane). */}
+              <SetFindBox />
+            </>
+          )}
           {SF.q.trim() ? (
             <SetFindResults art={(p) => <SectionArt art={SECTIONS.find((x) => x.page === p)!.art} size={32} />} />
           ) : (
           <>
-          {/* D469: the partner's brief on its own world, then where things live; the pages after. */}
+          {/* D469, D754: the partner's brief (what needs you first, the fact lines from 1000
+              where the rail is the list), then the panes. Nothing else sits between. */}
           <SetBrief go={go} />
-          <PlacesMap go={go} />
+          {!wide && (
           <div class="set-card set-list">
             {/* D469: the brief replaced the partner's hero, so the partner is a row of the list again. */}
             {SECTIONS.filter((x) => x.page !== "peers" || peersPageShown()).map((x) => (
@@ -4262,6 +4275,8 @@ export function SettingsSheet() {
               </button>
             ))}
           </div>
+          )}
+          <SetFoot />
           </>
           )}
         </div>
@@ -4294,6 +4309,9 @@ export function SettingsSheet() {
               <PartnersSection at="top" />
               {/* D322: one story: what it thinks with, who does the tasks, adding another AI (a key too), then the hand-off (D297). */}
               <ThinksSection />
+              {/* D591, D754: where the week's allowance went, under the thinks group, its shares
+                  in words (占 / took) so they can't read as quota left. */}
+              <UsageWeek />
               <TasksSection />
               <NewTasksSection />
               <AddSection />
@@ -4321,6 +4339,42 @@ export function SettingsSheet() {
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** The wide Settings' rail (D754, Batch A: the Mac's `settingsRail`, settings.go): the way
+ *  back to the conversation, the title, 找设置 / Find a setting, then the panes in the Mac's order —
+ *  概览 / Overview first — the chosen one standing on the knob, and the version quietly at its foot.
+ *  The row states the list carries (updates waiting, a Nowledge Mem update) badge the same tabs. */
+function SettingsRail({ page, go, close }: { page: SettingsPage; go: (p: SettingsPage) => void; close: () => void }) {
+  // 概览's clay is the home computer's, as the Mac's rail tab (settings.go's tabIcon); deviceArt
+  // names the file as `app/art/….webp`, which SectionArt's own `app/art/` prefix would double.
+  const home = A.devices?.find((d) => d.home);
+  const homeArt = home ? deviceArt(home).replace(/^app\/art\//, "").replace(/\.webp$/, "") : HOME_SECTION.art;
+  const rows = [{ ...HOME_SECTION, art: homeArt }, ...SECTIONS.filter((x) => x.page !== "peers" || peersPageShown())];
+  const at = Math.max(0, rows.findIndex((x) => (x.page || "") === (page || "")));
+  const badge = (p: string) => (p === "memory" ? memWaiting() : p === "devices" ? updatesWaiting() : "");
+  return (
+    <aside class="settings-rail" aria-label={t("nav.settings")}>
+      <div class="sr-head">
+        <button class="set-back list-back sr-back" onClick={close} aria-label={t("nav.conversation")}>
+          <span class="back-chev" aria-hidden="true">
+            <Chev back />
+          </span>
+          {t("nav.conversation")}
+        </button>
+        <h2 class="sr-title">{t("settings.title")}</h2>
+        <SetFindBox />
+      </div>
+      <div class="sr-tabs">
+        {/* The chosen tab's knob slides to it on Across's spring, as the Mac's rail knob (D296). */}
+        <span class="sr-knob" style={{ transform: `translateY(${at * 64}px)` }} aria-hidden="true" />
+        {rows.map((x) => (
+          <RailTab key={x.page || "home"} art={<SectionArt art={x.art} size={40} />} label={t(x.page === "peers" ? "settings.short.peers" : x.title)} on={(x.page || "") === (page || "")} badge={badge(x.page)} onClick={() => go(x.page)} />
+        ))}
+      </div>
+      <div class="sr-version">Ducter {DUCTER_VERSION}</div>
+    </aside>
   );
 }
 

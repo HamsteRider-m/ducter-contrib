@@ -147,7 +147,8 @@ window.__sheet = () => {
   const r = f.getBoundingClientRect();
   const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
   const back = document.querySelector('.list-back');
-  return { top: r.top, height: r.height, width: r.width, vh: innerHeight, safe, pad: parseFloat(getComputedStyle(b).paddingTop) || 0, back: back ? getComputedStyle(back).display : '' };
+  const scrim = document.querySelector('.scrim');
+  return { top: r.top, height: r.height, width: r.width, vh: innerHeight, safe, pad: parseFloat(getComputedStyle(b).paddingTop) || 0, back: back ? getComputedStyle(back).display : '', scrim: scrim ? getComputedStyle(scrim).display : '' };
 };
 </script></body></html>`;
 
@@ -164,7 +165,7 @@ async function cdp(port: number) {
 }
 
 describe("Settings' shared controls hold at every width", () => {
-  test("no control under 44 on touch, none under 36 on a desktop, nothing past the sheet, and Settings at its top detent at 390", async () => {
+  test("no control under 44 on touch, none under 36 on a desktop, nothing past the sheet; Settings at its top detent at 390, the form sheet at 999 and the whole-window page from 1000", async () => {
     if (!CHROME) return; // a machine without Chrome already skips the other rendered geometry tests
     const dir = mkdtempSync(join(tmpdir(), "ducter-setgeom-"));
     const html = join(dir, "probe.html");
@@ -217,9 +218,10 @@ describe("Settings' shared controls hold at every width", () => {
         const bad = r.result?.value as string[];
         expect(bad, `${w}px: ${bad?.join("; ")}`).toEqual([]);
       }
-      // The full-height Settings on a phone / a split under 700; the 640 form sheet at 1180.
+      // The full-height Settings on a phone / a split under 700; from 1000 (Batch A) the whole-window
+      // page with the rail, not the 640 form sheet.
       const sheetHtml = join(dir, "sheet.html");
-      for (const [w, h, safe] of [[390, 844, 47], [320, 640, 0], [1180, 820, 47]] as const) {
+      for (const [w, h, safe] of [[390, 844, 47], [320, 640, 0], [999, 820, 47], [1000, 820, 47], [1180, 820, 47]] as const) {
         writeFileSync(sheetHtml, sheetProbe(w, safe));
         await sc("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700, screenWidth: w, screenHeight: h });
         if (w < 700) await sc("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -227,18 +229,27 @@ describe("Settings' shared controls hold at every width", () => {
         await sc("Page.navigate", { url: `file://${sheetHtml}` });
         await Bun.sleep(250);
         const r = await sc("Runtime.evaluate", { expression: "window.__sheet()", returnByValue: true });
-        const v = r.result?.value as { top: number; height: number; width: number; vh: number; safe: number; pad: number; back: string };
+        const v = r.result?.value as { top: number; height: number; width: number; vh: number; safe: number; pad: number; back: string; scrim: string };
         if (w < 700) {
           expect(v.top, `${w}: Settings top ${v.top} ≤ safe ${v.safe} + 16`).toBeLessThanOrEqual(v.safe + 16);
           expect(v.height, `${w}: full height`).toBeGreaterThanOrEqual(h - 1);
           expect(v.width, `${w}: full width`).toBeCloseTo(w, 0);
           expect(v.back, `${w}: the list's way back`).not.toBe("none");
           expect(v.pad, `${w}: content below the safe area`).toBeGreaterThanOrEqual(v.safe + 12);
+        } else if (w < 1000) {
+          // 700–999 keeps the wide form sheet (D644).
+          expect(v.top, `${w}: still the wide form sheet`).toBeGreaterThan(16);
+          expect(v.height, `${w}: not full height`).toBeLessThanOrEqual(h - 32);
+          expect(v.width, `${w}: the 640 form sheet`).toBeLessThanOrEqual(641);
+          expect(v.back, `${w}: no list back on the wide sheet`).toBe("none");
+          expect(v.scrim, `${w}: the sheet keeps its dimmed app`).not.toBe("none");
         } else {
-          expect(v.top, "1180: still the wide form sheet").toBeGreaterThan(16);
-          expect(v.height, "1180: not full height").toBeLessThanOrEqual(h - 32);
-          expect(v.width, "1180: the 640 form sheet").toBeLessThanOrEqual(641);
-          expect(v.back, "1180: no list back on the wide sheet").toBe("none");
+          // D754 (Batch A): from 1000 Settings is a page, not a sheet over a dimmed app.
+          expect(v.top, `${w}: the page starts at the window's top`).toBeLessThanOrEqual(1);
+          expect(v.height, `${w}: the whole window high`).toBeGreaterThanOrEqual(h - 1);
+          expect(v.width, `${w}: the whole window wide`).toBeCloseTo(w, 0);
+          expect(v.back, `${w}: no list back (the rail is the way)`).toBe("none");
+          expect(v.scrim, `${w}: no dimmed app behind`).toBe("none");
         }
       }
       await send("Target.closeTarget", { targetId });

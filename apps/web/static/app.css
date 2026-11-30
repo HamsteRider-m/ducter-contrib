@@ -3648,6 +3648,220 @@ textarea,
   font-size: var(--t20);
   line-height: 1.3;
 }
+/* D754 (Batch A): the place. Below 1000 the brief is the lead and what needs you — the facts
+   stay out, because the panes' list right under it says them — and there is no rail. From 1000
+   Settings is a page with the Mac's rail (see the marked block below): the rail is the list and the
+   facts come back as the Overview's body, as on the Mac. */
+.sheet .set-brief .sb-lines {
+  display: none;
+}
+.settings-rail {
+  display: none;
+}
+.sr-back {
+  display: none;
+}
+/* D754 (settings-place): from 1000 Settings is a page with the Mac's rail. */
+@media (min-width: 1000px) {
+  /* The app behind is not dimmed: Settings is a place, not a modal (the Mac's RouteSettings). */
+  .scrim:has(~ .sheet-frame.settings-sheet) {
+    display: none;
+  }
+  /* The frame is the whole window, square, with no grab and no rise from the bottom. */
+  .sheet-frame.settings-sheet {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    translate: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .sheet-frame.settings-sheet > .grab {
+    display: none;
+  }
+  /* The body is the row: the rail at the left, the pane at the right; the body scrolls, the rail
+     sticks. The browser's own grey scrollbar is replaced by the line ink (tokens only). */
+  .sheet-frame.settings-sheet > .sheet {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar {
+    width: 10px;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar-thumb {
+    background: var(--line-2);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+  }
+  /* The rail: 264 wide, the Mac's, on the deep paper with one hairline at its right. */
+  .settings-rail {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    align-self: stretch;
+    flex: 0 0 264px;
+    width: 264px;
+    padding: var(--s4) 0 var(--s3);
+    gap: var(--s3);
+    background: var(--bg-deep);
+    border-right: 1px solid var(--line-soft);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .settings-rail .sr-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: 0 var(--s4);
+  }
+  .settings-rail .sr-back {
+    display: flex;
+  }
+  .settings-rail .sr-title {
+    margin: 2px 0 0;
+    font-family: var(--head);
+    font-size: var(--t20);
+  }
+  .settings-rail .set-find {
+    margin: 0;
+  }
+  /* The tabs are the Mac's: 56 tall, the clay at 40, the chosen one standing on the sliding knob. */
+  .settings-rail .sr-tabs {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: 0 var(--s4);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .settings-rail .sr-knob {
+    position: absolute;
+    left: var(--s4);
+    right: var(--s4);
+    top: 0;
+    height: 56px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--knob);
+    transition: transform 300ms var(--spring);
+    pointer-events: none;
+  }
+  .settings-rail .sr-tab {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    height: 56px;
+    min-height: 56px;
+    padding: 0 var(--s2) 0 var(--s3);
+    border-radius: var(--r-md);
+    text-align: start;
+    color: inherit;
+  }
+  .settings-rail .sr-tab:not(.on):hover {
+    background: var(--row-hover);
+  }
+  .settings-rail .sr-tab:active {
+    background: var(--surface-sunken);
+  }
+  .settings-rail .sr-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .settings-rail .sr-tab .g-tile {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Direct children only: a composed tile (Agent 通信's two coins) keeps its own sizes. */
+  .settings-rail .sr-tab .g-tile > img,
+  .settings-rail .sr-tab .g-tile > svg {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+  .settings-rail .sr-tab .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .settings-rail .sr-tab b {
+    display: block;
+    font-size: var(--md);
+    font-weight: 700;
+    color: var(--ink-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .settings-rail .sr-tab.on b {
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .settings-rail .sr-tab .sr-badge {
+    display: block;
+    margin-top: 1px;
+    font-size: var(--xs);
+    font-weight: 700;
+    color: var(--highlight-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .settings-rail .sr-version {
+    padding: 0 calc(var(--s4) + var(--s1));
+    font-size: var(--xs);
+    color: var(--ink-muted);
+  }
+  /* The pane: the Mac's 820 measure, its own padding, the whole height beside the rail. */
+  .settings-sheet .sheet > .set-page {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: var(--s6) var(--s6) var(--s7);
+  }
+  /* The rail is the way back: a pushed page keeps its title, not its ‹ 设置 row; the sheet's own
+     关闭 is gone too (the rail's 对话 is the one way out). */
+  .settings-sheet .sheet > .set-page.pushed .set-back {
+    display: none;
+  }
+  .settings-sheet .sheet > .sheet-close {
+    display: none;
+  }
+  /* The facts return as the Overview's body (the rail's tabs are names only, as on the Mac). */
+  .settings-sheet .sheet .set-brief .sb-lines {
+    display: grid;
+  }
+}
+@media (min-width: 1000px) and (prefers-reduced-motion: reduce) {
+  .settings-rail .sr-knob {
+    transition: none;
+  }
+}
 .switch {
   display: flex;
   align-items: center;
