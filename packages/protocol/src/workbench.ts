@@ -47,6 +47,11 @@ export type WbRequest =
   | { op: "ports" }
   // The address the client shows this port's page at (a preview of its own, preview.ts).
   | { op: "preview"; port: number }
+  // D706 (#294, Phase 2): 点选 / Point on the preview — while on, the proxy injects the overlay
+  // script into this page's text/html answers (an opt-in at its reserved path, never anything
+  // inline, nothing when off) and the workbench reloads once; off, the overlay leaves at once.
+  // origin/dark/lang are the workbench's own: the overlay's one allowed talker and its look.
+  | { op: "point"; port: number; on: boolean; origin?: string; dark?: boolean; lang?: string }
   // D220: the booted iOS Simulators on the task's computer, when they are this task's business
   // (it touched one, or its working copy is an app project); none elsewhere.
   | { op: "sims" }
@@ -81,6 +86,8 @@ export type WbAnswer =
   | { op: "revert"; path: string; message: string }
   | { op: "ports"; ports: WbPort[] }
   | { op: "preview"; port: number; /** Where the page is, from the client's own address: a port of its own. */ previewPort: number; token: string }
+  // D706 (#294, Phase 2): the preview's Point mode as it stands now.
+  | { op: "point"; port: number; on: boolean }
   | { op: "sims"; sims: WbSim[] }
   | { op: "sim_frame"; udid: string; /** data: URL (JPEG) */ image: string; w: number; h: number }
   // shot: the full screenshot (a PNG data: URL); otherwise the simulator's settings after the act.

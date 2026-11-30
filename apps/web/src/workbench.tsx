@@ -11,7 +11,7 @@
 //                    Simulator booted on its computer when that is its business (D220, sim.tsx);
 //   成果 / Results   what it made: pictures, links and files it showed.
 // Everything is asked for only while the workbench is open and the page is in sight (D209).
-import type { EvidenceRef, MediaRef } from "@ducter/protocol";
+import type { AppPoint, EvidenceRef, MediaRef } from "@ducter/protocol";
 import type { WbAnswer, WbChange, WbEntry, WbError, WbPort, WbRequest, WbSim } from "@ducter/protocol/src/workbench.ts";
 import { WB_HEAVY } from "@ducter/protocol/src/workbench.ts";
 import type { ComponentChildren, JSX } from "preact";
@@ -31,6 +31,8 @@ import { ask, wbSender } from "./workbench-ask.ts";
 import { Select } from "./menu.tsx";
 import { scaledRow } from "./text-scale.ts";
 import { keyHint } from "./keys-label.ts";
+import { pinOnPage, previewOriginOf, previewPointMessage } from "./preview-point.ts";
+import { currentMode } from "./theme.ts";
 
 wbSender((f) => A.send(f));
 
@@ -107,7 +109,16 @@ interface Data {
   expanded: Set<string>;
   file?: FileView;
   ports?: WbPort[];
-  preview?: { port: number; url?: string; base?: string; reach?: "yes" | "no"; width: "phone" | "tablet" | "fill"; nonce: number };
+  preview?: {
+    port: number;
+    url?: string;
+    base?: string;
+    reach?: "yes" | "no";
+    width: "phone" | "tablet" | "fill";
+    nonce: number;
+    /** D706 (#294, Phase 2): 点选 / Point is on for this preview (the proxy injects the overlay). */
+    pointing?: boolean;
+  };
   asking?: string;
   revert?: string;
   /** D220: booted iOS Simulators on its computer that are this task's business. */
@@ -1007,6 +1018,11 @@ function previewBase(previewPort: number): string {
 async function openPreview(task: Task, port: number) {
   const d = dataOf(task.id);
   d.preview = { port, width: d.preview?.width ?? "fill", nonce: 0 };
+  // D706 (#294, Phase 2): a page opened now starts with Point off — the pins pointed at the page
+  // before it are gone, and a preview entry left in point mode by an earlier session (a reloaded
+  // client) never shows an overlay the toolbar says is off.
+  A.removePreviewPoint(task.id);
+  void ask(task.id, { op: "point", port, on: false }).catch(() => {});
   A.changed();
   try {
     const a = (await ask(task.id, { op: "preview", port })) as Extract<WbAnswer, { op: "preview" }>;
@@ -1028,11 +1044,61 @@ function PreviewPage({ task }: { task: Task }) {
   const d = dataOf(task.id);
   const ports = d.ports ?? [];
   const p = d.preview && ports.some((x) => x.port === d.preview!.port) ? d.preview : undefined;
+  const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     if (!p && ports[0]) void openPreview(task, ports[0].port);
   }, [ports.map((x) => x.port).join(), !!p]);
+  // D706 (#294, Phase 2): the page's pins come only from its own frame, at its own origin, marked
+  // by the overlay's script — a message from any other page is not believed (preview-point.ts).
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const now = dataOf(task.id).preview;
+      const m = previewPointMessage(e, frame.current, now?.base);
+      if (!m) return;
+      if (m.t === "point") {
+        if (!m.point.id) return;
+        A.addPreviewPoint(task.id, pinOnPage(m.point, now!.port));
+      } else if (now?.pointing) {
+        // Esc in the page left point mode: the toolbar lets go (the pins stay, as D704).
+        now.pointing = false;
+        A.changed();
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [task.id]);
   const where = computerName(placeOf(task).device);
   const cur = ports.find((x) => x.port === p?.port);
+  // D706: 点选 / Point. On: the proxy injects the overlay into the page and the frame runs again
+  // (only a page loaded while Point is on carries it); off: the overlay leaves at once, no reload,
+  // so the page the person was reading stays where it was.
+  const togglePoint = async () => {
+    const now = dataOf(task.id).preview;
+    if (!now?.url) return;
+    const on = !now.pointing;
+    try {
+      await ask(task.id, { op: "point", port: now.port, on, ...(on ? { origin: location.origin, dark: currentMode() === "dark", lang: A.L.lang } : {}) });
+    } catch (e) {
+      A.toast(errWords(e as { error: WbError }));
+      return;
+    }
+    if (dataOf(task.id).preview !== now) return; // another page opened meanwhile
+    if (on) {
+      now.pointing = true;
+      now.nonce += 1;
+      A.removePreviewPoint(task.id); // pins pointed at the page before it runs again are gone
+    } else {
+      now.pointing = false;
+      frame.current?.contentWindow?.postMessage({ ducterPoint: true, t: "pointing", on: false }, previewOriginOf(now.base!));
+    }
+    A.changed();
+  };
+  const reload = () => {
+    if (!p) return;
+    if (p.pointing) A.removePreviewPoint(task.id);
+    p.nonce += 1;
+    A.changed();
+  };
   return (
     <div class="wb-preview">
       <div class="wb-bar">
@@ -1058,7 +1124,19 @@ function PreviewPage({ task }: { task: Task }) {
             </button>
           ))}
         </div>
-        <button class="wb-icon" aria-label={t("wb.preview.reload")} title={t("wb.preview.reload")} disabled={!p?.url} onClick={() => p && ((p.nonce += 1), A.changed())}>
+        {/* D706 (#294, Phase 2): one quiet 点选 / Point beside the width controls and Reload — the
+            shared pressed state (D161), nothing else over the page. */}
+        <Btn
+          kind="text"
+          size="sm"
+          class="wb-point"
+          label={t("app.point")}
+          about={t("wb.preview.point.about")}
+          pressed={!!p?.pointing}
+          disabled={!p?.url || p.reach !== "yes"}
+          onClick={() => void togglePoint()}
+        />
+        <button class="wb-icon" aria-label={t("wb.preview.reload")} title={t("wb.preview.reload")} disabled={!p?.url} onClick={reload}>
           <Reload />
         </button>
         <button class="wb-icon" aria-label={t("wb.preview.open")} title={t("wb.preview.open")} disabled={!p?.url || p.reach !== "yes"} onClick={() => p?.url && window.open(p.url, "_blank", "noopener")}>
@@ -1075,6 +1153,7 @@ function PreviewPage({ task }: { task: Task }) {
       ) : (
         <div class={`wb-stage w-${p.width}`}>
           <iframe
+            ref={frame}
             key={`${p.port}:${p.nonce}`}
             class="wb-frame"
             title={cur?.title ?? `localhost:${p.port}`}

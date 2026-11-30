@@ -45,15 +45,32 @@ export function createWbFrames(o: { log: LogStore; runner: () => Runner | undefi
     async handle(taskId, req) {
       const r = o.runner();
       if (!r?.workbench) return { ok: false, error: "unsupported" };
+      const previews = o.previews;
       try {
+        // Only a page the task serves gets an address or a Point mode (never an arbitrary port of
+        // that computer).
+        const pagePort = async (v: unknown): Promise<number | undefined> => {
+          const port = Number(v);
+          if (!previews || !Number.isInteger(port)) return undefined;
+          const pages = (await r.workbench!(taskId, { op: "ports" }, { said: said(taskId), exclude: o.exclude() })) as Extract<WbAnswer, { op: "ports" }>;
+          return pages.ports.some((p) => p.port === port) ? port : undefined;
+        };
         if (req?.op === "preview") {
-          const port = Number(req.port);
-          if (!o.previews || !Number.isInteger(port)) return { ok: false, error: "unsupported" };
-          // Only a page the task serves gets an address (never an arbitrary port of that computer).
-          const pages = (await r.workbench(taskId, { op: "ports" }, { said: said(taskId), exclude: o.exclude() })) as Extract<WbAnswer, { op: "ports" }>;
-          if (!pages.ports.some((p) => p.port === port)) return { ok: false, error: "missing" };
-          const p = o.previews.open(taskId, port);
+          const port = await pagePort(req.port);
+          if (!previews) return { ok: false, error: "unsupported" };
+          if (port === undefined) return { ok: false, error: "missing" };
+          const p = previews.open(taskId, port);
           return { ok: true, answer: { op: "preview", port, previewPort: p.previewPort, token: p.token } };
+        }
+        if (req?.op === "point") {
+          // D706 (#294, Phase 2): 点选 / Point on that page's preview, for the workbench's own
+          // origin only (the overlay's one allowed talker).
+          const port = await pagePort(req.port);
+          if (!previews) return { ok: false, error: "unsupported" };
+          if (port === undefined) return { ok: false, error: "missing" };
+          const on = req.on === true;
+          previews.point(taskId, port, on, { origin: req.origin, dark: req.dark, lang: req.lang });
+          return { ok: true, answer: { op: "point", port, on } };
         }
         const extra = req?.op === "ports" ? { said: said(taskId), exclude: o.exclude() } : req?.op === "sims" ? { simSaid: saidSims(o.log.read({ stream: `task:${taskId}`, limit: 600 })) } : {};
         return { ok: true, answer: await r.workbench(taskId, req, extra) };

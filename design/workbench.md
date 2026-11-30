@@ -53,7 +53,7 @@ with while an agent works, hidden until asked for.
 |---|---|---|
 | 改动 / Changes | Files changed, against where the branch left its base (D471's fork point: the newer of the merge bases with the local base and origin's) (repo) or the copy kept before it wrote (folder, D142): status, +adds −dels; a file opens its diff (both line numbers, colour per side) | 还原 / Undo one file, asked first (repo: back to that fork point, a new file removed; folder: D142's per-file undo); 查看完整文件 / See the whole file. Not while it works |
 | 文件 / Files | The working copy as a tree, listed a folder at a time, windowed (thousands of rows draw only what is in view), changed files in their status ink, dependency folders muted and listed only when opened | A file opens with its colours; 编辑 / Edit, 保存 / Save (⌘S). Pictures show; binary and files over 1 MB say so |
-| 预览 / Preview | The page the task serves: its title, its computer and port, the page itself in a frame; 手机 / 平板 / 全宽 widths (wide only) | 刷新 / Reload, 在浏览器中打开 / Open in browser; when this device can't reach the page directly, 在 Ducter 的浏览器中查看 / View in Ducter's browser |
+| 预览 / Preview | The page the task serves: its title, its computer and port, the page itself in a frame; 手机 / 平板 / 全宽 widths (wide only) | 刷新 / Reload, 在浏览器中打开 / Open in browser; when this device can't reach the page directly, 在 Ducter 的浏览器中查看 / View in Ducter's browser; **点选 / Point** (D706, #294 Phase 2 — its own bullet below) |
 | 浏览器 / Browser | Ducter's own browser while the task uses it: the D190 live view, inside the workbench. D339: a task on the person's own phone (it asked for it) shows this page, and the header's 看它上网, only once it opened a page in Ducter's browser; a phone task that never browsed has none. The person's phone keeps no screenshot in the Log, so there is no phone page for it either | 接手 / My turn, 还给它 / Hand it back, as in D190 |
 | 手机 / Phone | Ducter's phone while the task uses it (the live view, D217, registered through `workbench-screens.ts`); an iOS Simulator booted on its computer when that is the task's business (D220, below); a choice of screens when there are two, and **并排 / Side by side** (D244: both screens in one row, each in its own frame with its own label and driver line; kept on the device) | Ducter's phone: its own turns. The simulator: Home, dark/light, text size, open a link, a screenshot into the composer; view only |
 | 成果 / Results | Pictures and files it showed (D206) and the links of its result | Open them: a picture in the picture viewer, a file it showed read inside Ducter (D239, `media.md`), a link to its working copy in Files |
@@ -226,6 +226,27 @@ above the composer. Code: `packages/protocol/src/background.ts` (the fold, the t
   cookie never reaches the page. Ducter's page lets only its own host's ports be framed and
   pinged (CSP `frame-src`), and frames the page sandboxed (scripts, forms, popups; its own
   origin). Previews close after 30 minutes unused.
+- **点选 / Point (D706; #294 Phase 2, HamsteRider-m).** One quiet text toggle in the Preview
+  toolbar, beside the width controls and Reload, with D704's shared pressed state; at rest nothing
+  else stands over the page. On, the home's preview proxy injects **the same overlay** (D704's,
+  `packages/protocol/src/app-point.ts`: a closed shadow root with adopted stylesheets, the accent
+  hover outline, a numbered badge at each pin's corner and a quiet ring, the one-line note, Esc not
+  while an IME composes, 完成 / Done on touch) into the page's **text/html answers only**, as an
+  external same-origin script at `/__ducter/point.js`; the page's own CSP is never touched and its
+  source never edited. Off, nothing is read, rewritten or added — the page is served byte for byte
+  as its dev server sent it. The overlay talks to the workbench at **one exact origin** and takes
+  its orders back only from it; the workbench believes a pin only from that frame, that origin and
+  its marker. Each pin carries the page's url, route and viewport. **Pins are chips in the opened
+  task's composer** (the shared ref chip, with its number, label, note and ×), and one send carries
+  them all as `task_send.points`: the home cleans them and appends one fenced `<ducter-refs>` block
+  after the person's words — page url/route, viewport, selector, role, name, text, html, attrs,
+  note — saying the text/html is the find text to land the edit exactly once. The url is the page's
+  route on the task's own dev-server port (`http://localhost:<port>…`), never this home's preview
+  address. A send with only pins is allowed (the notes carry the ask). The Mac's Preview is not an
+  embedded web view yet (it lists pages and opens one in the system browser), so the Mac has no
+  Point here; the chips flow is built on the web and the phone, and the Mac part is `todo.md`'s with
+  its trigger.
+
 - **When the device can't reach that port** (a home behind one HTTPS address, an SSH tunnel of
   one port): the client checks first (a ping with a 2.5 s limit; an https page never tries) and
   offers **用 Ducter 的浏览器看 / View in Ducter's browser**: Ducter's browser on the task's

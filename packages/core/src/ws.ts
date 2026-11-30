@@ -38,7 +38,7 @@ import { DEFAULT_PARTNER, channelOf, partnerOfStream } from "@ducter/protocol/sr
 import type { Partners } from "./partners.ts";
 import { actAs } from "./acting.ts";
 import { cleanRefs, liveRefs, withRefs } from "@ducter/protocol/src/mentions.ts";
-import { cleanAppPoints } from "@ducter/protocol/src/app-point.ts";
+import { cleanPoints, pagePointFence } from "@ducter/protocol/src/app-point.ts";
 import { appIdeas } from "./app-ideas.ts";
 
 export interface WsData {
@@ -1007,7 +1007,7 @@ export function createWsHandler(deps: WsDeps) {
         const refs = held.length ? { refs: held } : {};
         // D704 (#294): the pins the person pointed at in the app (点选), cleaned here; only in an
         // app's own sheet do they ride (the partner reads them fenced, as data).
-        const pts = typeof f.app === "string" ? cleanAppPoints(f.points) : [];
+        const pts = typeof f.app === "string" ? cleanPoints(f.points) : [];
         const points = pts.length ? { points: pts } : {};
         // D652: the id the person's 这条不对 tap named, for the partner's correction; shaped here.
         const corrects = typeof f.corrects === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(f.corrects) ? { corrects: f.corrects } : {};
@@ -1217,7 +1217,11 @@ export function createWsHandler(deps: WsDeps) {
         const r = deps.runner();
         if (!r) throw new Error("runner is not available");
         const media = mediaOf(f.media);
-        if (!f.text?.trim() && !media.length) throw new Error("empty message");
+        // D706 (#294, Phase 2): the pins the person pointed at in the workbench's preview ride as
+        // fenced data after their words, the same rules as D704's app pins plus each page's url,
+        // route and viewport. A send whose only content is pins is allowed (the notes carry the ask).
+        const points = cleanPoints(f.points);
+        if (!f.text?.trim() && !media.length && !points.length) throw new Error("empty message");
         // Before answeredByMessage: a dropped task's question must not be answered by a message
         // the runner then refuses to deliver.
         if (target.attention === "dropped") throw new Error("That task was dropped. Undo the drop first.");
@@ -1241,7 +1245,8 @@ export function createWsHandler(deps: WsDeps) {
         // D534: what the words refer to with @, resolved (a task's report and changes), read by the task after the words.
         const wanted = liveRefs(f.text ?? "", cleanRefs(f.refs));
         const held = wanted.length && deps.mentions ? await deps.mentions.resolve(wanted, { forTask: f.taskId }).catch(() => []) : [];
-        const delivering = r.send(f.taskId, withRefs(f.text ?? "", held), mode, "user", f.clientId, media.length ? media : undefined).then((x) => x.delivered);
+        const words = (withRefs(f.text ?? "", held) + (points.length ? `\n\n${pagePointFence(points)}` : "")).trim();
+        const delivering = r.send(f.taskId, words, mode, "user", f.clientId, media.length ? media : undefined).then((x) => x.delivered);
         if (key) taskSending.set(key, delivering);
         try {
           send(ws, { t: "sent", taskId: f.taskId, delivered: await delivering, ...(f.clientId ? { clientId: f.clientId } : {}) });

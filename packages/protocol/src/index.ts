@@ -1792,7 +1792,7 @@ export type ClientFrame =
   // one's decision event and its resolution, so every surface agrees with the home.
   | { t: "asks_get"; ids: string[] }
   // clientId (optional): a resend with the same id is not delivered twice; it gets the same "sent".
-  | { t: "task_send"; taskId: string; text: string; clientId?: string; media?: string[]; /** D268: steer (default while it works) or queue for after this turn. */ mode?: "steer" | "queue"; /** D534: what the words refer to with @ (mentions.ts). */ refs?: import("./mentions.ts").Ref[] }
+  | { t: "task_send"; taskId: string; text: string; clientId?: string; media?: string[]; /** D268: steer (default while it works) or queue for after this turn. */ mode?: "steer" | "queue"; /** D534: what the words refer to with @ (mentions.ts). */ refs?: import("./mentions.ts").Ref[]; /** D706 (#294, Phase 2): the pins the person pointed at in the workbench's preview, sent in one turn (cleaned by the home). */ points?: import("./app-point.ts").AppPoint[] }
   // D534: the @ list for what is typed after @: tasks (on hand and earlier), Keeps, partners, PRs
   // and issues Ducter knows, and (taskId) files in that task's place. Answered by mention_list.
   | { t: "mention_find"; id: string; q: string; taskId?: string }

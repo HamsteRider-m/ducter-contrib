@@ -5,7 +5,8 @@
 // goes into the conversation and its answer comes back), and a line under the app asks the
 // partner to change it. Facts are separate elements (D291), never joined.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { APP_GLYPH_STROKE, APP_GLYPHS, APP_POINTS_MAX, APP_SANDBOX, appIcon, appPointLabel, appShowRef, appState, appTint, type AppCard, type AppIcon, type AppIdea, type AppMeta, type AppOpen, type AppPoint, type Bodies, type LogEvent, type ServerFrame } from "@ducter/protocol";
+import { APP_GLYPH_STROKE, APP_GLYPHS, APP_POINTS_MAX, APP_SANDBOX, appIcon, appShowRef, appState, appTint, type AppCard, type AppIcon, type AppIdea, type AppMeta, type AppOpen, type AppPoint, type Bodies, type LogEvent, type ServerFrame } from "@ducter/protocol";
+import { PointChips } from "./point-chips.tsx";
 import { A } from "./app.ts";
 import { ComposerBox } from "./composer.tsx";
 import { Btn } from "./controls.tsx";
@@ -473,30 +474,6 @@ function StateStrip({ m }: { m: AppMeta }) {
           <span class="lbl">{a.label}</span>
         </button>
       )}
-    </div>
-  );
-}
-
-/** D704 (#294): one pin's chip in the app's edit composer: its number, what it points at, its
- *  note, and × to drop the pin. The shared RefChip grammar (D534), in the composer's own row. */
-function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove: (id: string) => void }) {
-  if (!points.length) return null;
-  return (
-    <div class="point-chips" role="list" aria-label={t("app.point.chips")}>
-      {points.map((p, i) => (
-        <span class="ref-chip k-point" role="listitem" key={p.id}>
-          <b class="point-n" aria-hidden="true">
-            {i + 1}
-          </b>
-          <span class="ref-w" title={p.name || p.text || p.selector}>
-            {appPointLabel(p)}
-          </span>
-          {p.note && <span class="point-note">{p.note}</span>}
-          <button type="button" class="point-x" aria-label={t("app.point.remove")} onClick={() => onRemove(p.id)}>
-            ×
-          </button>
-        </span>
-      ))}
     </div>
   );
 }

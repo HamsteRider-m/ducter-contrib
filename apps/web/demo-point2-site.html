@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fika Corner · 今日特调</title>
+<style>
+  :root{color-scheme:light;--bg:#faf6ef;--card:#ffffff;--ink:#2b2620;--soft:#5d564c;--muted:#8b8377;--line:#e9e2d6;--accent:#ff8a3d;--accent-ink:#2b2118;--ledge:#c9642a;--good:#1f5e2f;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",system-ui,sans-serif}
+  @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#171410;--card:#241f19;--ink:#f4ead9;--soft:#d8c9b6;--muted:#a3927b;--line:#3a322a;--accent:#ff8a3d;--accent-ink:#2b2118;--ledge:#c9642a;--good:#a6ecbb}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+  .top h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.01em}
+  .top .tag{font-size:12px;color:var(--muted);font-weight:600}
+  .top .new{margin-left:8px;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;white-space:nowrap;flex:none}
+  .top .tag{white-space:nowrap}
+  @media (max-width:480px){.top .tag{display:none}.top h1{font-size:16px}}
+  main{max-width:560px;margin:0 auto;padding:18px 16px 48px;display:flex;flex-direction:column;gap:16px}
+  .card{padding:16px;border-radius:18px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 var(--line)}
+  h2{margin:0 0 4px;font-size:14px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+  .items{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+  li .nm{flex:1;min-width:0}
+  li .nm b{display:block;font-weight:750}
+  li .nm small{display:block;color:var(--muted);font-size:12px}
+  li .pr{font-weight:800;font-variant-numeric:tabular-nums}
+  .add{flex:none;min-height:36px;padding:0 13px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .add:active{transform:translateY(1px)}
+  .bill{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .bill .row{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+  .bill .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding-top:10px;border-top:1px solid var(--line);font-weight:800}
+  .bill .total em{font-style:normal;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .go{margin-top:12px;min-height:48px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.38),0 3px 0 var(--ledge)}
+  .go:active{transform:translateY(3px);box-shadow:none}
+  .note{margin-top:10px;padding:0 4px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>Fika Corner <span class="tag">咖啡与轻食 · a tiny dev site</span><span class="new">周四上新</span></h1>
+  </header>
+  <main>
+    <section class="card" id="menu">
+      <h2>今日特调 / Today's specials</h2>
+      <ul class="items" id="items">
+        <li id="item-1">
+          <span class="nm"><b>桂花拿铁 Osmanthus Latte</b><small>桂花、燕麦奶 · osmanthus &amp; oat</small></span>
+          <span class="pr">¥28</span>
+          <button class="add" id="add-1" type="button">加一杯</button>
+        </li>
+        <li id="item-2">
+          <span class="nm"><b>海盐芝士 Dirty</b><small>海盐芝士奶盖 · salted cheese</small></span>
+          <span class="pr">¥32</span>
+          <button class="add" id="add-2" type="button">加一杯</button>
+        </li>
+        <li id="item-3">
+          <span class="nm"><b>焙茶可颂 Croissant</b><small>现烤 · baked to order</small></span>
+          <span class="pr">¥18</span>
+          <button class="add" id="add-3" type="button">加一个</button>
+        </li>
+      </ul>
+    </section>
+    <section class="card" id="bill">
+      <h2>这一单 / This order</h2>
+      <div class="bill">
+        <div class="row"><span>桂花拿铁 × 1</span><span>¥28</span></div>
+        <div class="row"><span>海盐芝士 Dirty × 2</span><span>¥64</span></div>
+        <div class="row" id="fee"><span>配送费</span><span>¥4</span></div>
+        <div class="total"><span>合计</span><em id="total">¥96</em></div>
+      </div>
+      <button class="go" id="checkout" type="button">去结算</button>
+      <p class="note">Milk options at the counter · 如需备注请备注</p>
+    </section>
+    <p id="foot">Demo page served by the task's dev server · 演示页面</p>
+  </main>
+</body>
+</html>

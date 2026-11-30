@@ -64,7 +64,10 @@ describe("D547: one row of buttons", () => {
   });
 
   test("the pictures sit inside the card, above the words; their remove is a 44 target", () => {
-    expect(src("views.tsx")).toContain("top={<Tray where={where} />}");
+    // D706 (#294 Phase 2): the preview's pins sit in the same top slot, before the pictures.
+    expect(src("views.tsx")).toContain("<Tray where={where} />");
+    expect(src("views.tsx")).toContain("top={<>");
+    expect(src("views.tsx")).toContain("<PointChips points={points}");
     expect(tail).toMatch(/\.chosen \.x::after \{\s*inset: -12px;/);
   });
 

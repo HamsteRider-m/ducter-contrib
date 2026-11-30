@@ -10,8 +10,17 @@
 import { randomBytes } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
 import type { Runner } from "@ducter/protocol/src/internal.ts";
+import { previewPointScript } from "@ducter/protocol/src/app-point.ts";
 
 type Route = NonNullable<ReturnType<NonNullable<Runner["pageRoute"]>>>;
+
+/** D706 (#294, Phase 2): the workbench's Point mode for one preview: the one origin the overlay
+ *  talks to and takes orders from, and the look it starts in. */
+interface PointMode {
+  origin: string;
+  dark: boolean;
+  lang: string;
+}
 
 interface Entry {
   key: string;
@@ -22,6 +31,8 @@ interface Entry {
   /** The cookie this port answers to (cookies don't keep ports apart, so its name does). */
   cookie: string;
   usedAt: number;
+  /** D706: 点选 / Point is on for this preview (absent when off: the page is served untouched). */
+  point?: PointMode;
 }
 
 interface WsData {
@@ -35,6 +46,9 @@ interface WsData {
 export interface Previews {
   /** An address for this task's page on `port` (reused while it is in use). */
   open(taskId: string, port: number): { previewPort: number; token: string };
+  /** D706 (#294, Phase 2): 点选 / Point on one preview: on, its text/html answers carry the
+   *  overlay's script tag (and `/__ducter/point.js` answers); off, the page is served untouched. */
+  point(taskId: string, port: number, on: boolean, o?: { origin?: string; dark?: boolean; lang?: string }): void;
   /** Every preview of a task (it finished, was archived) or all of them. */
   close(taskId?: string): void;
   /** Open previews (tests). */
@@ -95,6 +109,27 @@ export function backHeaders(h: Iterable<[string, string]>, port: number): Header
   return out;
 }
 
+/** A page's answer is HTML when its Content-Type says so (the only answers Point is injected into). */
+export const isHtml = (ct: string | null | undefined): boolean => /^text\/html\b/i.test(String(ct ?? ""));
+
+/**
+ * D706 (#294, Phase 2): the page's own bytes with the overlay's opt-in script put at the end of the
+ * body. Never inline (the page's CSP stays exactly as it was) and never anything else: with Point
+ * off this is not called at all, so the page is served byte for byte as it was. A page that can't
+ * run the script (its CSP blocks `'self'` scripts, or it isn't HTML) simply has no overlay.
+ */
+export function injectPointScript(html: string, reqUrl: string): string {
+  let origin: string;
+  try {
+    origin = new URL(reqUrl).origin;
+  } catch {
+    return html;
+  }
+  const tag = `<script src="${origin}/__ducter/point.js" defer></script>`;
+  const at = html.search(/<\/body\s*>/i);
+  return at < 0 ? html + tag : html.slice(0, at) + tag + html.slice(at);
+}
+
 const loopbacks = new Map<number, string>();
 /** Which loopback address a page on this machine answers on (127.0.0.1, else [::1]), remembered. */
 export async function loopbackOf(port: number): Promise<string> {
@@ -139,6 +174,9 @@ export function createPreviews(o: {
     const path = url.pathname + url.search;
     const headers = forwardHeaders(req, e.cookie, e.port);
     const hasBody = req.method !== "GET" && req.method !== "HEAD";
+    // D706 (#294, Phase 2): only while Point is on, and only the page's own HTML, is the overlay's
+    // tag added. A HEAD answer has no body; everything else is exactly what the page sent.
+    const point = e.point && req.method !== "HEAD" ? e.point : undefined;
     try {
       if (route.here) {
         const host = await o.loopback(e.port);
@@ -146,10 +184,18 @@ export function createPreviews(o: {
         const h: [string, string][] = [];
         r.headers.forEach((v, k) => void (k !== "set-cookie" && h.push([k, v])));
         for (const c of r.headers.getSetCookie?.() ?? []) h.push(["set-cookie", c]);
+        if (point && isHtml(r.headers.get("content-type"))) {
+          const body = injectPointScript(await r.text(), req.url);
+          return new Response(body, { status: r.status, statusText: r.statusText, headers: backHeaders(h, e.port) });
+        }
         return new Response(r.body, { status: r.status, statusText: r.statusText, headers: backHeaders(h, e.port) });
       }
       const body = hasBody ? Buffer.from(await req.arrayBuffer()).toString("base64") : undefined;
       const r = await route.fetch({ port: e.port, method: req.method, path, headers, ...(body ? { body } : {}) });
+      if (point && isHtml(r.headers.find(([k]) => k.toLowerCase() === "content-type")?.[1]) && r.body) {
+        const html = Buffer.from(r.body, "base64").toString("utf8");
+        return new Response(injectPointScript(html, req.url), { status: r.status, headers: backHeaders(r.headers, e.port) });
+      }
       return new Response(r.status === 204 || r.status === 304 ? null : Buffer.from(r.body, "base64"), { status: r.status, headers: backHeaders(r.headers, e.port) });
     } catch (err) {
       const code = (err as { code?: string })?.code;
@@ -177,6 +223,13 @@ export function createPreviews(o: {
           return new Response(null, { status: 302, headers: { location: safe, "set-cookie": `${entry.cookie}=${entry.token}; Path=/; HttpOnly; SameSite=Lax`, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
         }
         if (cookieOf(req, entry.cookie) !== entry.token) return refuse(403, "Open this preview from the task in Ducter.");
+        // D706 (#294, Phase 2): the overlay's own file, at its reserved path, only while Point is
+        // on. The cookie above already proved this is the page this address let in; off, there is
+        // nothing here to fetch.
+        if (url.pathname === "/__ducter/point.js") {
+          if (!entry.point) return refuse(404, "Point is off.");
+          return new Response(previewPointScript(entry.point), { status: 200, headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+        }
         if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
           const route = o.route(entry.taskId);
           // A worker's page has no websocket through the home yet: its hot reload falls back to reloading (the client does).
@@ -227,6 +280,31 @@ export function createPreviews(o: {
       entries.set(key, e);
       e.usedAt = now();
       return { previewPort: e.server.port!, token: e.token };
+    },
+    point(taskId, port, on, o) {
+      const key = `${taskId}:${port}`;
+      const e = entries.get(key) ?? serve(taskId, port);
+      entries.set(key, e);
+      if (!on) {
+        // Off: the page is served untouched from now on. (The workbench tells the overlay to leave
+        // at once; what is already on screen is its page's own DOM, not this server's.)
+        delete e.point;
+        return;
+      }
+      // The one origin the overlay may talk to and take orders from: the workbench's own address,
+      // nothing else (a page must never redirect the pin elsewhere or be bossed by another site).
+      let origin = String(o?.origin ?? "");
+      try {
+        const u = new URL(origin);
+        if ((u.protocol !== "http:" && u.protocol !== "https:") || u.origin !== origin) origin = "";
+      } catch {
+        origin = "";
+      }
+      if (!origin) {
+        delete e.point;
+        return;
+      }
+      e.point = { origin, dark: !!o?.dark, lang: String(o?.lang ?? "en").slice(0, 32) };
     },
     close(taskId) {
       for (const e of [...entries.values()]) if (!taskId || e.taskId === taskId) stop(e);
