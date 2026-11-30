@@ -79,6 +79,9 @@ type App struct {
 	L      *i18n.Strings
 	// Send sends a client frame; nil drops it (tests may set it).
 	Send func(frame any) error
+	// actBook (D715, tapnow): the taps that sent an action and await its outcome, by key
+	// (actions.go). Nil until the first tap.
+	actBook map[string]*actState
 	// meets is which thing carries each first-time line here (D451).
 	meets firstMeets
 	// memSent is the Mem installs and updates this window asked for, and when (D552: "device:harness").
@@ -617,6 +620,9 @@ func (a *App) settleInDoubt() {
 		}
 	}
 	a.inDoubt = nil
+	// D715 (tapnow): a tap whose socket went away will hear no outcome; it is released, and
+	// Try again is a fresh tap.
+	a.actBook = nil
 }
 
 // RetryAction sends an action again after its result was lost.
@@ -671,6 +677,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	c.SetTheme(a.uiTheme)
 	a.winW, a.winH = c.Size()
+	a.actSweep(c) // D715 (tapnow): no tap stays busy past actWait without a word
 	a.drainActionResults(c)
 	a.watchStopAfter() // D161: 做完再停 lands wherever the window is
 	a.shortcuts(c)
@@ -1136,7 +1143,7 @@ func (a *App) SendHeld() {
 // from the home's action_result, so On hand's Put down and ⋯'s Cancel task behave the same and
 // neither claims a drop that did not happen.
 func (a *App) DropTask(id string) {
-	a.send(protocol.TaskAction{T: "task_action", TaskID: id, Action: "drop"})
+	a.actTask("task:"+id+":drop", id, "drop", nil) // D715 (tapnow): the shared path
 }
 
 // EndTask (D602) is 结束任务 / End task on a finished task an open PR still
@@ -1144,7 +1151,7 @@ func (a *App) DropTask(id string) {
 // GitHub), so the task is done as it is.
 func (a *App) EndTask(id string) {
 	a.ending = ""
-	a.send(protocol.TaskAction{T: "task_action", TaskID: id, Action: "end"})
+	a.actTask("task:"+id+":end", id, "end", nil) // D715 (tapnow): the shared path
 }
 
 // UndoDrop picks the task just dropped up again.
@@ -1152,20 +1159,22 @@ func (a *App) UndoDrop() {
 	if a.dropped == "" || a.Now().After(a.undoUntil) {
 		return
 	}
-	a.send(protocol.TaskAction{T: "task_action", TaskID: a.dropped, Action: "reopen"})
+	a.actTask("task:"+a.dropped+":reopen", a.dropped, "reopen", nil) // D715 (tapnow)
 	a.dropped = ""
 }
 
 // TaskAction sends interrupt or reopen.
 func (a *App) TaskAction(id, action string) {
-	a.send(protocol.TaskAction{T: "task_action", TaskID: id, Action: action})
+	a.actTask("task:"+id+":"+action, id, action, nil) // D715 (tapnow): the shared path
 }
 
 // CantAction (D395) fixes a task that couldn't start: start_at starts it on
 // that computer's copy, clone_here clones it where it was, reopen asks the
 // computers again.
 func (a *App) CantAction(id, action, device string) {
-	a.cantSend(protocol.TaskAction{T: "task_action", TaskID: id, Action: action, Device: device})
+	if f, ok := a.actTaskFrame("task:"+id+":"+action, id, action, func(f *protocol.TaskAction) { f.Device = device }); ok {
+		a.cantSend(*f)
+	}
 }
 
 // GoOnAllDefaults takes the default of every open decision.
@@ -1306,6 +1315,9 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.send(protocol.Hello{T: "hello", Locale: string(a.L.Lang), TZ: localZone(), Client: "desktop"})
 	}
 	a.noteResults(f)
+	if f.T == "action_result" {
+		a.actResolve(f) // D715 (tapnow): the tap whose id it echoes is released
+	}
 	a.S.Apply(f)
 	if a.bridge != nil {
 		a.bridge.receive(f) // D405: an app window's data, answers, refusals

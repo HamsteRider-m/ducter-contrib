@@ -308,6 +308,10 @@ const (
 	tagFailed
 )
 
+// tagMaxW is how wide a tag may grow before it is cut with an ellipsis (D715, tapnow): a
+// state word is one line, and a length of data like a Keep's end must never push past its column.
+const tagMaxW = 320
+
 // tag is a small state word on its own tint (照看中, 1 件在等你, 11 月 22 日起).
 func (a *App) tag(c *ui.Context, key, text string, tone tagTone) {
 	t := a.T
@@ -324,7 +328,11 @@ func (a *App) tag(c *ui.Context, key, text string, tone tagTone) {
 	case tagFailed:
 		bg, ink, w = t.Failed.Surface, t.Failed.Ink, 700
 	}
-	uiText(c.Key("tag:"+key), text).FontSize(t.SM).FontWeight(w).TextColor(ink).Padding(3, 10).Radius(999).Background(bg).SingleLine().Shrink(0)
+	// D715 (tapnow): one line, and clipped to its column by construction: the tag shrinks
+	// to the room the row gives it (Shrink 1, MinWidth 0), never past tagMaxW, with an ellipsis;
+	// the whole word is on hover and in its spoken name.
+	uiText(c.Key("tag:"+key), text).FontSize(t.SM).FontWeight(w).TextColor(ink).Padding(3, 10).Radius(999).Background(bg).
+		SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW).Tooltip(text)
 }
 
 // timeCol is a list's time column: one line, tabular figures, one width, so

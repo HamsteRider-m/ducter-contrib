@@ -29,4 +29,6 @@ type HandoffLine struct {
 type HandoffReq struct {
 	T  string `json:"t"`
 	ID string `json:"id"`
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }

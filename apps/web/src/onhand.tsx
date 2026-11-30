@@ -1852,7 +1852,7 @@ const TaskCard = memo(function TaskCard({ task, room, focus, sel }: RowProps) {
           {w && (w.check || w.event) ? (
             <Btn kind="secondary" size="sm" label={t("onhand.quiet.look")} about={title(task)} onClick={() => A.waiterAction(w.waiterId, "look")} />
           ) : (
-            <Btn kind="secondary" size="sm" label={t("onhand.quiet.go")} about={title(task)} onClick={() => A.send({ t: "past_continue", taskId: task.id, words: t("onhand.quiet.go") })} />
+            <Btn kind="secondary" size="sm" label={t("onhand.quiet.go")} about={title(task)} onClick={() => A.continueTask(`past:${task.id}:continue`, task.id, t("onhand.quiet.go"))} />
           )}
           <Btn kind="text" size="sm" label={t("onhand.quiet.drop")} about={title(task)} onClick={() => A.drop(task.id)} />
           {joined}
@@ -2643,7 +2643,7 @@ function GroupCard({ b, room }: { b: BoardGroup; room: Room }) {
         <div class="gstop">
           <p>{b.stopped.waiting > 1 ? t(`group.stopped.${b.stopped.why}.many`, stopWords!.ended) : t(`group.stopped.${b.stopped.why}`, stopWords!.ended, stopWords!.next)}</p>
           <span class="gacts">
-            <Btn kind="secondary" size="sm" label={t("group.retry")} onClick={() => A.send({ t: "past_continue", taskId: b.stopped!.taskId, words: t("group.retry") })} />
+            <Btn kind="secondary" size="sm" label={t("group.retry")} onClick={() => A.continueTask(`past:${b.stopped!.taskId}:continue`, b.stopped!.taskId, t("group.retry"))} />
             <Btn kind="secondary" size="sm" label={t("group.go")} onClick={() => send("next")} />
             <Btn kind="text" size="sm" label={t("group.drop")} onClick={() => send("drop_rest")} />
           </span>
