@@ -1206,10 +1206,10 @@ export class Store {
   /** What to send again after a welcome, in order: messages to the partner not yet echoed, then
    *  direct task messages not yet acked. Core dedupes both by clientId, so a copy it already has
    *  is echoed (or acked) again, never appended twice. */
-  resends(pending: { clientId: string; text: string; media?: string[]; reply?: import("@ducter/protocol").ReplyWant; refs?: import("@ducter/protocol").Ref[] }[]): ClientFrame[] {
+  resends(pending: { clientId: string; text: string; media?: string[]; reply?: import("@ducter/protocol").ReplyWant; refs?: import("@ducter/protocol").Ref[]; quotes?: import("@ducter/protocol").QuoteWant[] }[]): ClientFrame[] {
     const echoed = new Set<string>();
     for (const e of this.channel) if (e.user?.clientId) echoed.add(e.user.clientId);
-    const out: ClientFrame[] = pending.filter((p) => !echoed.has(p.clientId)).map((p) => ({ t: "send", text: p.text, clientId: p.clientId, ...(p.media?.length ? { media: p.media } : {}), ...(p.reply ? { reply: p.reply } : {}), ...(p.refs?.length ? { refs: p.refs } : {}) }));
+    const out: ClientFrame[] = pending.filter((p) => !echoed.has(p.clientId)).map((p) => ({ t: "send", text: p.text, clientId: p.clientId, ...(p.media?.length ? { media: p.media } : {}), ...(p.reply ? { reply: p.reply } : {}), ...(p.refs?.length ? { refs: p.refs } : {}), ...(p.quotes?.length ? { quotes: p.quotes } : {}) }));
     for (const t of this.tasks.values())
       for (const sd of t.sends)
         if (sd.clientId && !sd.delivered && !sd.failed && (!sd.pics || sd.media)) out.push({ t: "task_send", taskId: t.id, text: sd.text, clientId: sd.clientId, ...(sd.media?.length ? { media: sd.media } : {}), ...(sd.mode ? { mode: sd.mode } : {}), ...(sd.refs?.length ? { refs: sd.refs } : {}), ...(sd.points?.length ? { points: sd.points } : {}) });

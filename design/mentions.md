@@ -102,6 +102,13 @@ sheet docked over the composer with only a grabber and 收起 / Close over the f
 at most between them; the group names say what it holds), rows 48 tall. While the home answers it breathes and says so
 (在找… / 在读 Claude Code 的命令…); nothing found says the words typed.
 
+## Quotes are not references (#307)
+
+A quote (引用 / Quote, `remarks.md`) is a place in the conversation: a part of one message with the
+person's note, checked against that message as `ReplyRef` describes it. A reference is an object
+(a task, a file, a PR, a skill) resolved to what it is now. They share the `<ducter-refs>` fence
+and its escaping and nothing else; a quote never becomes a `Ref`.
+
 ## What it is not
 
 - Not a rich-text editor: the words stay plain text; the chip is drawn in sent messages only.

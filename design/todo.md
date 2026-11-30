@@ -3251,9 +3251,17 @@ Codex first, once OAR is near 1.0. See `research/17`.
 
 - [ ] **A human comprehension pass on the imprint**: five people who don't use Telegram, cold, on the phone shots (research/72 §6 is LLM raters only). Trigger: before calling the look settled.
 - [ ] **Reach an original that left the screen**: the clients hold the last 200 conversation events; a tap on an older imprint says so. Add a channel history frame (before a seq) and load toward it, up to 20 pages. Trigger: the first "where was that" from the author.
-- [ ] **Reply to a part on the phone and the Mac**: the wide web has 回复这段; the phone needs a selection toolbar, the Mac a text selection hook in MyGo. Trigger: a long partner answer the author wants to answer in pieces.
 - [ ] **Reply inside an opened task's conversation** (to one of the task's own messages, steered with the quote). Trigger: the heavy developer asks for it.
 - [ ] **The partner's answer chooses what it replies to**: today a turn's messages reply to its last user message (each reply has its own turn). Trigger: one turn that answers two things.
+
+## 引用 / Quote (D-PENDING, #307; `remarks.md`)
+
+- [ ] **Phase 1b, the Mac**: 引用 / Quote as the first item of the right-click menu on a selection (`replyMenu`, through `autospaceCopy` so the words match), the chip row above `composerBox` (`appWinPointChips`' grammar), the note field, the Go mirror of `Send.Quotes` and `UserMsg.Quotes`, the sent bubble's chips, the words in `conv.go`. Trigger: right after phase 1 merges.
+- [ ] **A floating pill on the Mac**: needs the selection's bounds from MyGo (`textSelectionBounds` is unexported). Trigger: MyGo exposes them.
+- [ ] **Quotes in an opened task's transcript and in the file view (D239)**, sent fenced with `task_send.quotes` beside D706's points. Trigger: phase 1 is used.
+- [ ] **The exact part found on a tap** (prefix and suffix around the quote, #307's idea), not only the message. Trigger: finding the message proves not enough.
+- [ ] **A quote carried from one page to another** (a task's words into the partner's composer). Trigger: asked for.
+- [ ] **A code quote's chip in mono from the phone's sheet**: the sheet shows the message's words without its code blocks' bounds, so its chip is mono only once sent (the home marks it). Trigger: a code quote made on a phone looks wrong to someone.
 
 ## 用这台手机 / Use this phone (D238)
 

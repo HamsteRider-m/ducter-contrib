@@ -11,7 +11,7 @@ import { onDidFrame, openDid } from "./did.tsx";
 import { onUsageFrame } from "./usage-week.tsx";
 import { say } from "./set-grid.tsx";
 import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
-import { APP_POINTS_MAX, MEDIA_LIMITS, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError } from "@ducter/protocol";
+import { APP_POINTS_MAX, MEDIA_LIMITS, QUOTES_MAX, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError, type QuoteWant } from "@ducter/protocol";
 import { PINS_MAX, type PinView } from "@ducter/protocol/src/pins.ts";
 import { keepLocal, noteFlights, prepare, tooBigWords, upload, type Pic, type ViewerState } from "./media-up.ts";
 import { picturesIn } from "./media-keys.ts";
@@ -117,6 +117,20 @@ export interface Replying {
   quote: string;
   pics?: number;
 }
+/** #307 (D-PENDING): 引用 / Quote: a part of a message, quoted into the conversation's composer
+ *  with an optional note (quotes.tsx), until the send carries it. */
+export interface QuoteDraft {
+  id: string;
+  seq: number;
+  findId?: string;
+  /** The words as selected (a code block's keep their lines). */
+  part: string;
+  note: string;
+  from: "you" | "partner";
+  /** From a code block: its chip is drawn in the mono face. */
+  code?: boolean;
+}
+export const quoteWant = (q: QuoteDraft): QuoteWant => ({ id: q.id, seq: q.seq, ...(q.findId ? { findId: q.findId } : {}), part: q.part, ...(q.note.trim() ? { note: q.note.trim() } : {}) });
 export const wantOf = (r: Replying): ReplyWant => ({ seq: r.seq, ...(r.findId ? { findId: r.findId } : {}), ...(r.ask !== undefined ? { ask: r.ask } : r.part ? { part: r.part } : {}) });
 
 /** D541: how many of another partner's newest events a peek asks for. */
@@ -584,7 +598,7 @@ class AppState {
   conn?: Connection;
   base!: URL;
   /** Messages sent and not yet echoed. pics (D206): pictures still going up; failed: one didn't, Retry sends. */
-  pending: { clientId: string; text: string; pics?: Pic[]; failed?: boolean; reply?: Replying; refs?: import("@ducter/protocol").Ref[]; /** D543: a message kept from an earlier page: its pictures' ids (they went up then). */ media?: string[] }[] = [];
+  pending: { clientId: string; text: string; pics?: Pic[]; failed?: boolean; reply?: Replying; refs?: import("@ducter/protocol").Ref[]; /** #307: the quotes that went with it. */ quotes?: QuoteDraft[]; /** D543: a message kept from an earlier page: its pictures' ids (they went up then). */ media?: string[] }[] = [];
   /** D543: what was sent and the home doesn't have yet, kept on this device (outbox.ts). */
   outbox = new Outbox();
   /** D543: the tasks opened lately, kept on this device (taskwin.ts). */
@@ -603,6 +617,10 @@ class AppState {
   mentionFrame?: (f: Extract<ServerFrame, { t: "mention_list" } | { t: "slash_list" }>) => void;
   /** D236: the one message the composer replies to (its imprint sits above the field). */
   replying?: Replying;
+  /** #307 (D-PENDING): the parts quoted into the conversation's composer, in the order made (at most QUOTES_MAX). */
+  quotes: QuoteDraft[] = [];
+  /** #307: the quote whose note is open (its one-line field under the chips). */
+  quoteNote?: string;
   /** D206: pictures picked for a message not sent yet: "" the conversation, a task id, "new" the New task card. */
   picks = new Map<string, Pic[]>();
   /** D206: the picture viewer, when open. */
@@ -1287,7 +1305,7 @@ class AppState {
       // D541: a switch on a socket that stayed up: what it asked for it still hears; only this
       // partner's unsent messages go (the home drops a repeat).
       this.pins = [];
-      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics?.map((x) => x.ref!.id), ...(p.reply ? { reply: wantOf(p.reply) } : {}) })))) this.send(r);
+      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics?.map((x) => x.ref!.id), ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) this.send(r);
     } else if (f.t === "welcome") {
       this.peeked.clear(); // D541: a new socket asks again
       this.memBusy = undefined; // D652: the socket that was waiting for Mem is gone; a fresh page asks again
@@ -1314,7 +1332,7 @@ class AppState {
       this.acts.clear(); // D715 (tapnow): a new socket will carry no older tap's outcome
       // A message whose pictures are still going up goes when they are (afterUpload).
       const resent = new Set<string>();
-      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}) })))) {
+      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) {
         if ("clientId" in r && r.clientId) resent.add(r.clientId);
         this.send(r);
       }
@@ -2747,7 +2765,7 @@ class AppState {
 
   /** D541: each partner's conversation this page has shown (or peeked), held aside with its draft,
    *  its unsent messages and its reply, by partner. */
-  private convs = new Map<string, { S: Store; kept: Map<number, LogEvent>; pending: AppState["pending"]; draft: string; replying?: Replying }>();
+  private convs = new Map<string, { S: Store; kept: Map<number, LogEvent>; pending: AppState["pending"]; draft: string; replying?: Replying; quotes?: QuoteDraft[] }>();
   /** D541: the partner a switch's hello went for, until its welcome: frames of the conversation it
    *  left that were already on their way are dropped. */
   private switchTo?: string;
@@ -2769,7 +2787,7 @@ class AppState {
     // back after this page is gone, shows it with the link down).
     if (this.S.persona) this.keepGlance(true);
     savePartner((this.partnerShown = id));
-    this.convs.set(from, { S: this.S, kept: this.kept, pending: this.pending, draft: this.draft, replying: this.replying });
+    this.convs.set(from, { S: this.S, kept: this.kept, pending: this.pending, draft: this.draft, replying: this.replying, quotes: this.quotes });
     const next = this.convs.get(id);
     this.convs.delete(id);
     const S = next?.S ?? new Store();
@@ -2794,6 +2812,8 @@ class AppState {
     // D543: its draft is its own, kept on this device (the setter would write this one's as "").
     this.draftNow = next?.draft ?? readDraft(id);
     this.replying = next?.replying;
+    this.quotes = next?.quotes ?? [];
+    this.quoteNote = undefined;
     // D543: what waited for this partner in the outbox shows again with its pending mark.
     this.restoreOutbox();
     switchPlace(from, id);
@@ -3900,6 +3920,32 @@ class AppState {
     this.replying = undefined;
     this.changed();
   }
+  /** #307: parts quoted into the composer (one per message a selection touched), in order; the
+   *  last one's note opens. Past QUOTES_MAX the rest are left and the composer says so. */
+  addQuotes(parts: Omit<QuoteDraft, "id" | "note">[]) {
+    if (!parts.length) return;
+    const room = QUOTES_MAX - this.quotes.length;
+    if (room <= 0 || parts.length > room) this.toast(this.L.t("quote.max"));
+    const add = parts.slice(0, Math.max(0, room)).map((q) => ({ ...q, id: `q${Date.now().toString(36)}${++this.nextClient}`, note: "" }));
+    if (!add.length) return;
+    this.quotes.push(...add);
+    this.quoteNote = add.at(-1)!.id;
+    haptic("light");
+    this.changed();
+  }
+  removeQuote(id?: string) {
+    this.quotes = id ? this.quotes.filter((q) => q.id !== id) : [];
+    if (!id || this.quoteNote === id) this.quoteNote = undefined;
+    this.changed();
+  }
+  noteQuote(id: string, note: string) {
+    const q = this.quotes.find((x) => x.id === id);
+    if (q) (q.note = note), this.changed();
+  }
+  openQuoteNote(id: string | undefined) {
+    this.quoteNote = id;
+    this.changed();
+  }
   /** D236: tap an imprint: the message it quotes comes into view and is found (its own tint
    *  deepens once, and it settles). One no longer on this screen says so in a toast. */
   jumpTo(seq: number): boolean {
@@ -3939,7 +3985,7 @@ class AppState {
   sendKept(f: Extract<ClientFrame, { t: "send" } | { t: "task_send" }>, quote?: Replying) {
     const device = this.glanceDevice || "local";
     if (f.t === "send")
-      this.outbox.put({ kind: "send", device, persona: this.S.persona || this.partnerShown, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.reply ? { reply: f.reply } : {}), ...(quote ? { quote: { from: quote.from, quote: quote.quote, seq: quote.seq } } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.corrects ? { corrects: f.corrects } : {}), at: Date.now() });
+      this.outbox.put({ kind: "send", device, persona: this.S.persona || this.partnerShown, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.reply ? { reply: f.reply } : {}), ...(quote ? { quote: { from: quote.from, quote: quote.quote, seq: quote.seq } } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.corrects ? { corrects: f.corrects } : {}), ...(f.quotes?.length ? { quotes: f.quotes } : {}), at: Date.now() });
     else if (f.clientId) this.outbox.put({ kind: "task_send", device, taskId: f.taskId, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.mode ? { mode: f.mode } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.points?.length ? { points: f.points } : {}), at: Date.now() });
     this.send(f);
   }
@@ -4052,7 +4098,7 @@ class AppState {
       if (i.kind === "send") {
         if (i.persona !== persona || have.has(i.clientId)) continue;
         have.add(i.clientId);
-        this.pending.push({ clientId: i.clientId, text: i.text, ...(i.media?.length ? { media: i.media } : {}), ...(i.refs?.length ? { refs: i.refs } : {}), ...(i.quote ? { reply: { ...i.quote, ...(i.reply?.findId ? { findId: i.reply.findId } : {}), ...(i.reply?.part ? { part: i.reply.part } : {}), ...(i.reply?.ask !== undefined ? { ask: i.reply.ask } : {}) } } : {}) });
+        this.pending.push({ clientId: i.clientId, text: i.text, ...(i.media?.length ? { media: i.media } : {}), ...(i.refs?.length ? { refs: i.refs } : {}), ...(i.quotes?.length ? { quotes: i.quotes.map((q) => ({ ...q, note: q.note ?? "", from: "partner" as const })) } : {}), ...(i.quote ? { reply: { ...i.quote, ...(i.reply?.findId ? { findId: i.reply.findId } : {}), ...(i.reply?.part ? { part: i.reply.part } : {}), ...(i.reply?.ask !== undefined ? { ask: i.reply.ask } : {}) } } : {}) });
       } else if (i.kind === "task_send") {
         const t = this.S.task(i.taskId);
         if (t.sends.some((s) => s.clientId === i.clientId)) continue;
@@ -4071,7 +4117,8 @@ class AppState {
   sendMessage(text: string, force = false): boolean {
     text = text.trim();
     const pics = this.picks.get("") ?? [];
-    if (!text && !pics.length) return false;
+    const quotes = this.quotes;
+    if (!text && !pics.length && !quotes.length) return false;
     if (text && !force && looksSecret(text)) {
       this.held = { text };
       this.changed();
@@ -4081,9 +4128,11 @@ class AppState {
     const clientId = this.cid("p");
     const reply = this.replying;
     this.replying = undefined;
+    this.quotes = [];
+    this.quoteNote = undefined;
     const refs = liveRefs(text, this.refsFor.get("") ?? []);
     this.refsFor.delete("");
-    const p: AppState["pending"][number] = { clientId, text, ...(pics.length ? { pics } : {}), ...(reply ? { reply } : {}), ...(refs.length ? { refs } : {}) };
+    const p: AppState["pending"][number] = { clientId, text, ...(pics.length ? { pics } : {}), ...(reply ? { reply } : {}), ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes } : {}) };
     noteFlights(pics);
     this.picks.delete("");
     this.pending.push(p);
@@ -4091,7 +4140,7 @@ class AppState {
     this.markRead();
     // D206: the pictures went up when they were picked; one still going holds the message (with its words).
     const want = reply ? { reply: wantOf(reply) } : {};
-    this.afterUpload(pics, (media) => this.sendKept({ t: "send", text, clientId, ...(media.length ? { media } : {}), ...want, ...(refs.length ? { refs } : {}) }, reply), () => ((p.failed = true), this.changed()));
+    this.afterUpload(pics, (media) => this.sendKept({ t: "send", text, clientId, ...(media.length ? { media } : {}), ...want, ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes: quotes.map(quoteWant) } : {}) }, reply), () => ((p.failed = true), this.changed()));
     this.changed();
     return true;
   }

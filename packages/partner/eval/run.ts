@@ -1292,6 +1292,7 @@ const r_opened = (o: Opened[], step: number) => o.filter((x) => x.step === step)
 
 function describeStep(st: Step): string {
   if ("users" in st) return st.users.map((u) => `user says${u.replyTo ? ` (replying, by swipe, to the earlier message with "${u.replyTo}")` : ""}: ${u.text}`).join(" || then at once ") + " (sent together, before any answer)";
+  if ("user" in st && st.quotes?.length) return `user selects parts of earlier messages and quotes them, each with a note (引用 / Quote; one message, the quotes fenced after the words): ${st.quotes.map((q, i) => `${i + 1}. "${q.part}"${q.note ? ` with the note "${q.note}"` : ", no note"}`).join("; ")}; their words: ${st.user || "(none)"}`;
   if ("user" in st && st.replyTo) return `user replies (by swipe, quoting it) to the earlier message with "${st.replyTo}": ${st.user}`;
   if ("user" in st && st.app === "ask") return `the user tapped a button in their own app (the first one listed in [apps]), and the app asked the partner through ducter.ask: ${st.user}`;
   if ("user" in st && st.app === "about")
@@ -1357,7 +1358,9 @@ function applyStep(st: Exclude<Step, { peer: unknown }>, core: Core, idOf: Map<s
       if ("skill" in r) return { kind: "skill", id: r.skill, label: r.skill, ...(r.about ? { about: r.about } : {}) };
       return { kind: "action", id: r.action, label: r.label };
     });
-    logUserMessage(core.log, core.decisions, { text: st.user, ...to, ...(media.length ? { media } : {}), ...(st.replyTo ? { reply: replyWant(core, st.replyTo) } : {}), ...app, ...(st.points?.length ? { points: st.points } : {}), ...(refs.length ? { refs } : {}), ...(st.corrects ? { corrects: st.corrects } : {}), ...(st.via ? { via: st.via } : {}), ...(st.thread ? { thread: st.thread } : {}) });
+    // #307: 引用 / Quote: each part named by words its message has, as the client's selection would.
+    const quotes = (st.quotes ?? []).map((q, i) => ({ id: `q${i + 1}`, ...replyWant(core, q.in), part: q.part, ...(q.note ? { note: q.note } : {}) }));
+    logUserMessage(core.log, core.decisions, { text: st.user, ...to, ...(media.length ? { media } : {}), ...(st.replyTo ? { reply: replyWant(core, st.replyTo) } : {}), ...(quotes.length ? { quotes } : {}), ...app, ...(st.points?.length ? { points: st.points } : {}), ...(refs.length ? { refs } : {}), ...(st.corrects ? { corrects: st.corrects } : {}), ...(st.via ? { via: st.via } : {}), ...(st.thread ? { thread: st.thread } : {}) });
   } else if ("users" in st) {
     for (const u of st.users) logUserMessage(core.log, core.decisions, { text: u.text, ...to, ...(u.replyTo ? { reply: replyWant(core, u.replyTo) } : {}) });
   } else if ("callEnded" in st) {

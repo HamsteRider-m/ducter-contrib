@@ -3,16 +3,20 @@
 
 const flat = (s: string) => s.replace(/\s+/g, " ").trim();
 
-/** The words of a message as a person reads them: Markdown marks dropped, one line. */
+/** The words of a message as a person reads them: Markdown marks dropped, one line. A fenced code
+ *  block keeps its words (its fence marks and language go): the person reads them, and a quote
+ *  from one (#307) must be found in them. Its inline marks are left alone. */
 export function plainWords(md: string): string {
+  const code: string[] = [];
   return flat(
     md
-      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/```[^\n`]*\n?([\s\S]*?)```/g, (_m, body: string) => ` \u0000${code.push(body) - 1}\u0000 `)
       .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/(^|\n)\s{0,3}(#{1,6}|[-*+]|\d+[.)])\s+/g, "$1")
       .replace(/(\*\*|__|`|~~)/g, "")
-      .replace(/(^|[\s(])[*_]([^*_\n]+)[*_]/g, "$1$2"),
+      .replace(/(^|[\s(])[*_]([^*_\n]+)[*_]/g, "$1$2")
+      .replace(/\u0000(\d+)\u0000/g, (_m, i: string) => code[Number(i)] ?? ""),
   );
 }
 

@@ -378,8 +378,8 @@ the user's bubble, right of the partner's, outside a note's card beside a find),
 message's bottom line and never on a bubble's or a card's content. The pebble is the mark alone
 (D495): pointing at it tints the mark, nothing else; no word appears on it or beside it, it never
 grows, and the message's own words, colour and place never change on hover. Its name (**回复 /
-Reply**) is its accessible label and the system's own tooltip after the usual delay. Right click opens the same menu, and a selected part of the partner's words
-offers **回复这段 / Reply to this part**. The Mac: the same pebble. Touch has no pebble: the swipe
+Reply**) is its accessible label and the system's own tooltip after the usual delay. Right click opens the same menu. Words selected in any message are quoted, not replied to:
+**引用 / Quote** (see "Quotes" below). The Mac: the same pebble. Touch has no pebble: the swipe
 reveals it. Esc or the × puts a
 reply away (**不回复了 / Cancel reply**).
 
@@ -412,6 +412,15 @@ the imprint of the user's reply it answers, pressed into the top of its bubble, 
 
 **Voice.** The partner never repeats the quote and never says the user replied ("关于你回复的那
 条"): it just answers. Its one line for a follow-up names the action, as any follow-up does.
+
+## Quotes: several parts in one message (D-PENDING, #307)
+
+The design note is `remarks.md`. Words selected in any message (a wide screen's pill, the phone's
+Select text bar) are quoted with **引用 / Quote**: a numbered chip in the composer with an optional
+note, up to 8, from several messages, sent in one turn with the words (or alone). The partner
+reads them in one `<ducter-refs>` fence after the words and answers once, taking each note in
+order; work about a quoted task goes to that task, as for a reply. A quote never answers a
+question (D236's reply does); a reply and quotes can go together, the imprint above the chips.
 
 ## Keeping your place and copying (D254)
 

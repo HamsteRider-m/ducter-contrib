@@ -10007,6 +10007,26 @@ button.imprint:focus-visible {
 .user.has-reply > .words {
   white-space: pre-wrap;
 }
+/* 引用 / Quote: a sent message with quotes: its words, then the same numbered chips (no ×), a tap finds the message. */
+.user.has-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.user.has-quotes > .words {
+  white-space: pre-wrap;
+}
+.user > .sent-quotes {
+  padding: 0;
+  margin: 0 -4px 2px;
+}
+.user > .sent-quotes .ref-chip {
+  max-width: 100%;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.user > .sent-quotes .ref-w { max-width: 100%; }
+.user > .sent-quotes.point-chips .point-note { color: inherit; opacity: 0.85; font-weight: 500; }
 /* A partner answer that needs to say which reply it answers: pressed into the top of its bubble. */
 .partner > .bubble.has-reply {
   display: flex;
@@ -10332,8 +10352,8 @@ button.imprint:focus-visible {
   }
 }
 
-/* A part of the partner's words picked on a wide screen. */
-.part-reply {
+/* 引用 / Quote (issue 307): one quiet pill over words selected in any message (a wide screen). */
+.quote-pill {
   position: fixed;
   z-index: 60;
   display: flex;
@@ -18780,6 +18800,65 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .point-chips .point-clear { position: relative; flex: none; }
 /* Its thumb target is 44 round it (the chip × does the same). */
 .point-chips .point-clear::after { content: ""; position: absolute; inset: -4px; border-radius: var(--r-sm); }
+/* 引用 / Quote: a chip whose label opens something (a quote's note; a sent quote's message): the label is
+   the button, its note beside it; the open one stands pressed in. A code quote reads in mono. */
+.point-chips .point-open {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.point-chips .point-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: var(--r-xs); }
+.point-chips .point-open .ref-w { min-width: 0; }
+.point-chips .point-open .point-note { flex: 0 1 auto; min-width: 0; }
+.point-chips .ref-chip { transition: background var(--t-fast) var(--ease); }
+.point-chips .ref-chip:has(.point-open):hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+.point-chips .ref-chip[data-on] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.point-chips .ref-chip[data-mono] .ref-w { font-family: var(--mono); font-size: 0.8125rem; }
+/* 引用 / Quote: the quotes in the conversation's composer: the chips, then the open one's note on one line,
+   its number bead on the chips' left edge. */
+.quote-chips { display: flex; flex-direction: column; }
+.quote-chips .point-chips { align-items: center; }
+.quote-chips .point-chips .ref-w { max-width: 14rem; }
+.quote-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) 8px 2px;
+  animation: menu-in var(--t-fast) var(--ease) both;
+}
+.quote-note .point-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.quote-note .field { flex: 1; }
+@media (max-width: 640px) {
+  /* On a phone the chips wrap, and past about four rows scroll inside the composer, never pushing the words off. */
+  .quote-chips .point-chips { max-height: 9.5rem; overflow-x: hidden; overflow-y: auto; }
+  .quote-chips .point-chips .ref-w { max-width: 12rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quote-note { animation: none; }
+}
 @media (max-width: 640px) {
   .app-sheet { width: 100vw; }
   .app-line { margin: 4px 16px calc(8px + var(--safe-bottom, 0px)); }

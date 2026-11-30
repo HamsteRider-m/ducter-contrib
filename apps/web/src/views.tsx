@@ -98,7 +98,8 @@ import { DensityRow, HandoffSettings, PaperRow, RecordsSettings } from "./settin
 import { LookThemes, PluginsSettings } from "./plugins.tsx";
 import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers itself with plugins.tsx
 import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
-import { ComposerReply, HoverReply, Imprint, PartReply, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
+import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
+import { QuoteChips, QuotePill, SentQuotes } from "./quotes.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
 import { gapOf, stillFollowing } from "./follow.ts";
 import { captureTaskPlace, readTaskPlace, resolveTaskLanding, saveTaskPlace, TASK_JUMP_GAP, taskPlaceEpoch, type TaskPlace, type TaskScrollBridge } from "./task-place.ts";
@@ -1615,16 +1616,18 @@ function picsAspect(media: MediaRef[]): JSX.CSSProperties | undefined {
   return one?.w && one.h ? { "--pa": (one.h / one.w).toFixed(4) } as JSX.CSSProperties : undefined;
 }
 
-/** D236: the user's words, with the imprint of what they reply to pressed into the top of the bubble. */
-export function UserWords({ text, reply, cls, rk, seq, peb, refs }: { text: string; reply?: Bodies["user_msg"]["reply"]; cls: string; rk?: string; seq?: number; peb?: string; refs?: Bodies["user_msg"]["refs"] }) {
+/** D236: the user's words, with the imprint of what they reply to pressed into the top of the bubble;
+ *  #307: the parts they quoted under the words, as chips (a tap finds the message). */
+export function UserWords({ text, reply, cls, rk, seq, peb, refs, quotes }: { text: string; reply?: Bodies["user_msg"]["reply"]; cls: string; rk?: string; seq?: number; peb?: string; refs?: Bodies["user_msg"]["refs"]; quotes?: Bodies["user_msg"]["quotes"] }) {
   // D256: under pictures (peb), the words carry the whole message's pebble, on its last line.
   const k = rk ?? peb;
   // D534: what the words refer to with @ or /, drawn as chips where their names stand.
-  if (!reply) return <div class={cls} dir="auto" data-reply={rk} data-seq={seq}><WordsWithRefs text={text} refs={refs} /><HoverReply k={k} /></div>;
+  if (!reply && !quotes?.length) return <div class={cls} dir="auto" data-reply={rk} data-seq={seq}><WordsWithRefs text={text} refs={refs} /><HoverReply k={k} /></div>;
   return (
-    <div class={`${cls} has-reply`} data-reply={rk} data-seq={seq}>
-      <SentImprint r={reply} />
+    <div class={`${cls}${reply ? " has-reply" : ""}${quotes?.length ? " has-quotes" : ""}`} data-reply={rk} data-seq={seq}>
+      {reply && <SentImprint r={reply} />}
       {text && <span class="words" dir="auto"><WordsWithRefs text={text} refs={refs} /></span>}
+      <SentQuotes quotes={quotes} />
       <HoverReply k={k} />
     </div>
   );
@@ -1735,7 +1738,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             <AppRefGlyph id={a.id} />
             <span>{t("app.about", appNameNow(a))}</span>
           </button>
-          <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} cls="user" peb={rk} />
+          <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} quotes={e.user.quotes} cls="user" peb={rk} />
         </div>
       );
     }
@@ -1744,15 +1747,15 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
       return (
         <div class={`user-m user-app${join ? " join" : ""}`} data-reply={rk} data-seq={e.firstSeq}>
           <PassedFrom from={e.user.passed.from} />
-          <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} cls="user" peb={rk} />
+          <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} quotes={e.user.quotes} cls="user" peb={rk} />
         </div>
       );
     // D206: the pictures stand above the words, on their own, as in a messaging app.
-    if (!e.user.media?.length) return <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} cls={`user${join ? " join" : ""}`} rk={rk} seq={e.firstSeq} />;
+    if (!e.user.media?.length) return <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} quotes={e.user.quotes} cls={`user${join ? " join" : ""}`} rk={rk} seq={e.firstSeq} />;
     return (
       <div class={`user-m${join ? " join" : ""}`} data-reply={rk} data-seq={e.firstSeq} style={picsAspect(e.user.media)}>
         <MediaBlock media={e.user.media} side="user" ctx={{ kind: "conv" }} />
-        {e.user.text || e.user.reply ? <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} cls="user" peb={rk} /> : <HoverReply k={rk} copy={false} />}
+        {e.user.text || e.user.reply || e.user.quotes?.length ? <UserWords text={e.user.text} reply={e.user.reply} refs={e.user.refs} quotes={e.user.quotes} cls="user" peb={rk} /> : <HoverReply k={rk} copy={false} />}
       </div>
     );
   }
@@ -2200,7 +2203,9 @@ function Composer({ taskId }: { taskId?: string }) {
   // D706 (#294, Phase 2): the pins pointed at in the task's preview are chips in its composer and
   // ride with the send (the notes carry the ask; a send with only pins is allowed, as D704's).
   const points = taskId ? (A.previewPoints.get(taskId) ?? []) : [];
+  // #307: quotes alone may be sent ("say more about these"), as pins alone are.
   const canSend = !!value.trim() || !!pics.length || !!points.length;
+  const quoted = !taskId && !!A.quotes.length;
   const agent = task ? harnessOf(task) : "";
   const steers = !isHarnessId(agent) || HARNESSES[agent].steer;
   // D542: an agent that can't steer says so in the words' place on every screen (no row under the box for it).
@@ -2226,10 +2231,10 @@ function Composer({ taskId }: { taskId?: string }) {
         value={value}
         onInput={set}
         onSend={() => submit()}
-        canSend={canSend}
+        canSend={canSend || quoted}
         label={label}
         placeholder={place}
-        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => (A.removePreviewPoint(taskId, id), syncPreviewPoint(taskId, { t: "pointRemove", id }))} onClear={() => (A.removePreviewPoint(taskId), syncPreviewPoint(taskId, { t: "pointClear" }))} />}<Tray where={where} /></>}
+        top={<>{!taskId && <QuoteChips onSend={() => submit()} />}{taskId && !!points.length && <PointChips points={points} onRemove={(id) => (A.removePreviewPoint(taskId, id), syncPreviewPoint(taskId, { t: "pointRemove", id }))} onClear={() => (A.removePreviewPoint(taskId), syncPreviewPoint(taskId, { t: "pointClear" }))} />}<Tray where={where} /></>}
         onKeyDownCapture={(ev) => {
           if (busy && ev.key === "Enter" && ev.altKey && !ev.isComposing) ev.preventDefault(), ev.stopPropagation(), submit(true);
         }}
@@ -2542,9 +2547,11 @@ function ConvBody() {
               )}
             </div>
           ) : (
-            <div key={p.clientId} class={`user pending${p.reply ? " has-reply" : ""}${i > 0 || rows.at(-1)?.user ? " join" : ""}`}>
+            <div key={p.clientId} class={`user pending${p.reply ? " has-reply" : ""}${p.quotes?.length ? " has-quotes" : ""}${i > 0 || rows.at(-1)?.user ? " join" : ""}`}>
               {p.reply && <Imprint from={p.reply.from} quote={p.reply.part ?? p.reply.quote} pics={p.reply.pics} part={!!p.reply.part} still />}
-              {p.reply ? <span class="words"><WordsWithRefs text={p.text} refs={p.refs} /></span> : <WordsWithRefs text={p.text} refs={p.refs} />}
+              {p.reply || p.quotes?.length ? p.text && <span class="words"><WordsWithRefs text={p.text} refs={p.refs} /></span> : <WordsWithRefs text={p.text} refs={p.refs} />}
+              {/* #307: the quotes wait with the words, as they will be drawn once the home has them. */}
+              {!!p.quotes?.length && <SentQuotes quotes={p.quotes.map((q, n) => ({ n: n + 1, id: q.id, seq: q.seq, from: q.from, kind: "message", quote: q.part, ts: "", found: true, ...(q.note.trim() ? { note: q.note.trim() } : {}), ...(q.code ? { code: true } : {}) }))} />}
             </div>
           ),
         )}
@@ -2568,7 +2575,8 @@ function ConvBody() {
       <WayBack f={follow} />
       <ReplyMenu menu={menu} />
       <SelectText />
-      {wide && <PartReply scroller={scroller} />}
+      {/* #307: 引用 / Quote on a selection (a phone quotes from Select text's bar). */}
+      {wide && <QuotePill scroller={scroller} />}
       {/* D535's door reads this conversation's list; the composer stays outside, in Conversation (D541). */}
       <DoorLine scroller={scroller} />
     </>

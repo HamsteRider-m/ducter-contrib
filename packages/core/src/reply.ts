@@ -6,6 +6,7 @@
 import type { Bodies, LogEvent, MediaRef, ReplyRef, ReplyWant } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import { clipQuote, plainWords } from "@ducter/protocol/src/reply.ts";
+import { QUOTE_MAX, cleanQuotes, clipPart, type QuoteRef, type QuoteWant } from "@ducter/protocol/src/quote.ts";
 
 export { clipQuote, plainWords };
 const flat = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -52,6 +53,42 @@ function taskOfJob(log: LogStore, jobId: string, from: number, stream = "channel
  * user could have replied to (a task's own stream, a seq that isn't there).
  */
 export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingOf">, want: ReplyWant, stream = "channel"): ReplyRef {
+  const { e, from, kind, words, taskIds, decisionId, findId, media, line } = lookup(log, decisions, want, stream);
+  const whole = flat(words);
+  // A part the user picked: only words the message really has (or the line under it they replied to).
+  const part = line ? flat(line.words) : want.part ? flat(String(want.part)) : "";
+  const picked = line ? part : part && whole.includes(part) ? part : "";
+  const q = clipQuote(picked || whole);
+  const ref: ReplyRef = { seq: e.seq, from, kind, quote: q.text, ts: e.ts };
+  if (picked) ref.part = true;
+  if (line) ref.ask = line.i;
+  if (q.clipped || (picked && !line && picked.length < whole.length)) ref.clipped = true;
+  if (taskIds.length) ref.taskIds = taskIds.slice(0, 3);
+  if (decisionId) ref.decisionId = decisionId;
+  if (findId) ref.findId = findId;
+  if (media?.length) ref.media = media.slice(0, 4);
+  return ref;
+}
+
+/** What a reply or a quote names, read from the Log: the message, whose it is, its words, its tasks. */
+interface Found {
+  e: LogEvent;
+  from: ReplyRef["from"];
+  kind: ReplyRef["kind"];
+  /** Its words as a person reads them (a code block's kept). */
+  words: string;
+  /** The fenced code blocks' words (a quote from one is kept verbatim). */
+  code: string[];
+  taskIds: string[];
+  decisionId?: string;
+  findId?: string;
+  media?: MediaRef[];
+  line?: { i: number; words: string };
+}
+
+const codeOf = (md: string) => [...md.matchAll(/```[^\n`]*\n?([\s\S]*?)```/g)].map((m) => m[1] ?? "");
+
+function lookup(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingOf">, want: ReplyWant, stream: string): Found {
   const seq = Math.floor(Number(want.seq));
   const e = Number.isFinite(seq) && seq > 0 ? log.read({ fromSeq: seq, limit: 1 })[0] : undefined;
   if (!e || e.seq !== seq || e.stream !== stream) throw new Error("that message isn't in the conversation");
@@ -63,6 +100,7 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
   let findId: string | undefined;
   let media: MediaRef[] | undefined;
   let line: { i: number; words: string } | undefined;
+  let code: string[] = [];
   const ofDecision = (id: string) => {
     const d = decisions.get(id);
     decisionId = id;
@@ -75,6 +113,7 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
       const b = e.body as Bodies["user_msg"];
       from = "you";
       words = b.text;
+      code = codeOf(b.text);
       media = b.media;
       taskIds = tasksStartedBy(log, e.seq, stream);
       // D430: 回复这一条 / Reply to this one: one line under it, its words and its own task only.
@@ -102,6 +141,7 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
     case "ai_msg": {
       const b = e.body as Bodies["ai_msg"];
       words = plainWords(b.text);
+      code = codeOf(b.text);
       media = b.media;
       if (b.decisionId) ofDecision(b.decisionId);
       else if (b.replyTo) taskIds = tasksStartedBy(log, b.replyTo, stream);
@@ -140,19 +180,49 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
     default:
       throw new Error("that can't be replied to");
   }
-  const whole = flat(words);
-  // A part the user picked: only words the message really has (or the line under it they replied to).
-  const part = line ? flat(line.words) : want.part ? flat(String(want.part)) : "";
-  const picked = line ? part : part && whole.includes(part) ? part : "";
-  const q = clipQuote(picked || whole);
-  const ref: ReplyRef = { seq: e.seq, from, kind, quote: q.text, ts: e.ts };
-  if (picked) ref.part = true;
-  if (line) ref.ask = line.i;
-  if (q.clipped || (picked && !line && picked.length < whole.length)) ref.clipped = true;
-  if (taskIds.length) ref.taskIds = taskIds.slice(0, 3);
-  if (decisionId) ref.decisionId = decisionId;
-  if (findId) ref.findId = findId;
-  if (media?.length) ref.media = media.slice(0, 4);
+  return { e, from, kind, words, code, taskIds, ...(decisionId ? { decisionId } : {}), ...(findId ? { findId } : {}), ...(media ? { media } : {}), ...(line ? { line } : {}) };
+}
+
+/**
+ * #307 (D-PENDING): 引用 / Quote. The quotes a client sent, each read from the Log as a reply's
+ * message is (the same lookup, the same conversation check), cleaned and numbered in the order
+ * made. Unlike a reply: the words are checked against the message with its code kept, a part it
+ * doesn't have is kept as the person saw it (found: false, never swapped for the whole message),
+ * and a quote never answers a question (an open one is only marked open). A quote naming nothing
+ * in this conversation is dropped.
+ */
+export function resolveQuotes(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingOf"> & Partial<Pick<ReplyDecisions, "isPending">>, wants: unknown, stream = "channel"): QuoteRef[] {
+  const out: QuoteRef[] = [];
+  for (const w of cleanQuotes(wants)) {
+    try {
+      out.push(resolveQuote(log, decisions, w, out.length + 1, stream));
+    } catch (err) {
+      console.warn("[quote]", (err as Error).message);
+    }
+  }
+  return out;
+}
+
+function resolveQuote(log: LogStore, decisions: Pick<ReplyDecisions, "get" | "pendingOf"> & Partial<Pick<ReplyDecisions, "isPending">>, w: QuoteWant, n: number, stream: string): QuoteRef {
+  const f = lookup(log, decisions, { seq: w.seq, ...(w.findId ? { findId: w.findId } : {}) }, stream);
+  // A part the client cut at the cap ends in an ellipsis: the words before it are what is checked.
+  const cut = w.part.endsWith("…");
+  const part = flat(cut ? w.part.slice(0, -1) : w.part);
+  const found = flat(f.words).includes(part);
+  // From a code block: its lines kept; anything else is one line.
+  const code = found && f.code.some((c) => flat(c).includes(part));
+  const q = clipPart(code ? w.part : cut ? `${part}…` : part, QUOTE_MAX, code);
+  const ref: QuoteRef = { n, id: w.id, seq: f.e.seq, from: f.from, kind: f.kind, quote: q.text, ts: f.e.ts, found };
+  if (w.note) ref.note = w.note;
+  if (code) ref.code = true;
+  if (q.clipped || cut) ref.clipped = true;
+  if (f.taskIds.length) ref.taskIds = f.taskIds.slice(0, 3);
+  if (f.decisionId) {
+    ref.decisionId = f.decisionId;
+    if (decisions.isPending?.(f.decisionId)) ref.open = true;
+  }
+  if (f.findId) ref.findId = f.findId;
+  if (f.media?.length) ref.media = f.media.slice(0, 4);
   return ref;
 }
 
@@ -163,7 +233,7 @@ export function resolveReply(log: LogStore, decisions: Pick<ReplyDecisions, "get
 export function logUserMessage(
   log: LogStore,
   decisions: ReplyDecisions,
-  m: { text: string; clientId?: string; media?: MediaRef[]; reply?: ReplyWant; via?: Bodies["user_msg"]["via"]; forwarded?: Bodies["user_msg"]["forwarded"]; /** D580: the chat-app thread before these words. */ thread?: Bodies["user_msg"]["thread"]; /** D405: about one of the person's apps, or its ask. */ app?: Bodies["user_msg"]["app"]; /** D537: through the share sheet. */ shared?: Bodies["user_msg"]["shared"]; /** D511: typed on a Keep's page. */ keep?: Bodies["user_msg"]["keep"]; /** D534: what the words refer to with @ or /, resolved. */ refs?: Bodies["user_msg"]["refs"]; /** D704 (#294): the pins pointed at in the app, as the home cleaned them. */ points?: Bodies["user_msg"]["points"]; /** D652: the memory id a 这条不对 tap named. */ corrects?: Bodies["user_msg"]["corrects"]; /** D309: a second partner's conversation (channelOf); absent: the default's. */ stream?: string },
+  m: { text: string; clientId?: string; media?: MediaRef[]; reply?: ReplyWant; via?: Bodies["user_msg"]["via"]; forwarded?: Bodies["user_msg"]["forwarded"]; /** D580: the chat-app thread before these words. */ thread?: Bodies["user_msg"]["thread"]; /** D405: about one of the person's apps, or its ask. */ app?: Bodies["user_msg"]["app"]; /** D537: through the share sheet. */ shared?: Bodies["user_msg"]["shared"]; /** D511: typed on a Keep's page. */ keep?: Bodies["user_msg"]["keep"]; /** D534: what the words refer to with @ or /, resolved. */ refs?: Bodies["user_msg"]["refs"]; /** D704 (#294): the pins pointed at in the app, as the home cleaned them. */ points?: Bodies["user_msg"]["points"]; /** #307: 引用 / Quote, the parts quoted with their notes, as the client sent them (resolved here). */ quotes?: unknown; /** D652: the memory id a 这条不对 tap named. */ corrects?: Bodies["user_msg"]["corrects"]; /** D309: a second partner's conversation (channelOf); absent: the default's. */ stream?: string },
 ): LogEvent<"user_msg"> {
   let reply: ReplyRef | undefined;
   if (m.reply) {
@@ -173,6 +243,8 @@ export function logUserMessage(
       console.warn("[reply]", (err as Error).message);
     }
   }
+  // #307: quotes within this conversation, read from the Log; they never answer anything.
+  const quotes = m.quotes ? resolveQuotes(log, decisions, m.quotes, m.stream ?? "channel") : [];
   const id = reply?.decisionId;
   const d = id ? decisions.get(id) : undefined;
   // D276: forwarded words are someone else's: they never answer a question by themselves.
@@ -190,6 +262,7 @@ export function logUserMessage(
     ...(m.keep ? { keep: m.keep } : {}),
     ...(m.refs?.length ? { refs: m.refs } : {}),
     ...(m.points?.length ? { points: m.points } : {}),
+    ...(quotes.length ? { quotes } : {}),
     ...(m.corrects ? { corrects: m.corrects } : {}),
     ...(m.shared ? { shared: m.shared } : {}),
   };

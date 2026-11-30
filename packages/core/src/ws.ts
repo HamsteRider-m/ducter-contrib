@@ -39,6 +39,7 @@ import type { Partners } from "./partners.ts";
 import { actAs } from "./acting.ts";
 import { cleanRefs, liveRefs, withRefs } from "@ducter/protocol/src/mentions.ts";
 import { cleanPoints, pagePointFence } from "@ducter/protocol/src/app-point.ts";
+import { cleanQuotes } from "@ducter/protocol/src/quote.ts";
 import { appIdeas } from "./app-ideas.ts";
 
 export interface WsData {
@@ -997,7 +998,10 @@ export function createWsHandler(deps: WsDeps) {
         }
         // D206: pictures come as ids the upload answered; words may be empty then.
         const media = mediaOf(f.media);
-        if (!f.text?.trim() && !media.length) throw new Error("empty message");
+        // #307: 引用 / Quote: quotes alone are a message ("say more about these"), as pins alone are.
+        const qs = cleanQuotes(f.quotes);
+        const quotes = qs.length ? { quotes: qs } : {};
+        if (!f.text?.trim() && !media.length && !("quotes" in quotes)) throw new Error("empty message");
         // D236: a reply carries its quote from the Log; one to an open question answers it.
         // D277: only the Mac app's iMessage bridge says via (a desktop socket); anything else is dropped.
         const via = f.via === "imessage" && (ws.data.client ?? "desktop") === "desktop" ? f.via : undefined;
@@ -1014,7 +1018,7 @@ export function createWsHandler(deps: WsDeps) {
         // D309: words to a second partner go into its own conversation; D312: a reply quotes within it.
         if (ws.data.partner && deps.partners?.has(ws.data.partner)) {
           // D516: iMessage on a Mac showing it: the bridge marks the turn by its via and answers there.
-          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...points, ...corrects, stream: channelOf(ws.data.partner) });
+          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...points, ...quotes, ...corrects, stream: channelOf(ws.data.partner) });
           return;
         }
         // D405: typed in an app's sheet: about that app.
@@ -1023,7 +1027,7 @@ export function createWsHandler(deps: WsDeps) {
         // D511: typed on a Keep's page: about that Keep (the partner changes it with keep_change).
         const kp = typeof f.keep === "string" ? deps.past?.keeps?.get(f.keep) : undefined;
         const keep = kp ? { keep: { id: kp.keepId, title: kp.title } } : {};
-        logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...app, ...keep, ...points, ...refs, ...corrects });
+        logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...app, ...keep, ...points, ...quotes, ...refs, ...corrects });
         return; // the partner is triggered by core's user_msg subscription
       }
       case "partners": {

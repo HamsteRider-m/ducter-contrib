@@ -4,7 +4,7 @@
 // the reply is written, inside the sent bubble after, and a tap brings the original back and finds
 // it (its own tint deepens once). Gestures: swipe right on the phone (a drawn reply mark eases in
 // and settles at the arming point, with a light tap), hover Reply on a wide screen, long press or
-// right click for Reply / Copy, and on a wide screen a selected part of the partner's words.
+// right click for Reply / Copy. A selected part of any message is quoted instead (#307, quotes.tsx).
 import { clipQuote, isImage, plainWords, type MediaRef, type ReplyRef } from "@ducter/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { A, type Replying } from "./app.ts";
@@ -15,6 +15,7 @@ import { COPY_GLYPH, readingWords } from "./markdown.ts";
 import { haptic } from "./native.ts";
 import type { Entry } from "./store.ts";
 import { Menu as DMenu, MenuItem } from "./menu.tsx";
+import { Btn } from "./controls.tsx";
 import { readingNow, SpeakerGlyph, toggleRead } from "./voice.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -80,6 +81,9 @@ export function SentImprint({ r }: { r: ReplyRef }) {
 // ---------- what can be replied to ----------
 
 const targets = new Map<string, Replying>();
+
+/** #307: what a [data-reply] key names (the message a quote comes from). */
+export const targetOf = (key: string | undefined): Replying | undefined => (key ? targets.get(key) : undefined);
 
 /** Registers a message as one the user can reply to; the key goes on its element as data-reply. */
 export function replyKey(r: Replying | undefined): string | undefined {
@@ -324,8 +328,8 @@ export function useReplyGestures(scroller: { current: HTMLElement | null }): Men
   return menu;
 }
 
-/** D254: the words a message gets in 选择文字 / Select text, while that sheet is open. */
-let selecting: string | undefined;
+/** D254: the words a message gets in 选择文字 / Select text, while that sheet is open, and its key (#307: what 引用 quotes). */
+let selecting: { text: string; key: string } | undefined;
 /** Puts the open menu away (set by useReplyGestures, which holds it). */
 let closeMenu = () => {};
 
@@ -372,7 +376,7 @@ export function ReplyMenu({ menu }: { menu?: Menu }) {
         </MenuItem>
       )}
       {coarse() && (
-        <MenuItem onClick={() => (closeMenu(), (selecting = readingWords(menu.text)), A.changed())}>
+        <MenuItem onClick={() => (closeMenu(), (selecting = { text: readingWords(menu.text), key: menu.key }), A.changed())}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 6h14M5 12h9M5 18h11" />
             <path d="M18 14v7" />
@@ -385,25 +389,56 @@ export function ReplyMenu({ menu }: { menu?: Menu }) {
 }
 
 /** 选择文字 / Select text (D254): the message's words on a sheet where the system's own selection
- *  works, to copy a part; Copy all and Done under them. */
+ *  works, to copy a part; Copy all and Done under them. #307: while words are picked, 引用 / Quote
+ *  comes first in the bar: the part goes to the composer as a chip, its note open. */
 export function SelectText() {
   const open = selecting !== undefined;
+  const [picked, setPicked] = useState("");
+  const words = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && ((selecting = undefined), A.changed());
+    // The bar follows the system's selection inside the words (none: the bar as it was).
+    // A tap on 引用 may collapse the selection first: the words picked stay a moment for the tap.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const sel = () => {
+      const s = window.getSelection();
+      const inside = !!s && s.rangeCount > 0 && !!words.current?.contains(s.getRangeAt(0).commonAncestorContainer);
+      const now = inside ? (s!.toString() ?? "").trim() : "";
+      clearTimeout(later);
+      if (now) setPicked(now);
+      else later = setTimeout(() => setPicked(""), 400);
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    document.addEventListener("selectionchange", sel);
+    return () => {
+      clearTimeout(later);
+      window.removeEventListener("keydown", key);
+      document.removeEventListener("selectionchange", sel);
+      setPicked("");
+    };
   }, [open]);
   if (selecting === undefined) return null;
-  const text = selecting;
+  const { text, key } = selecting;
   const close = () => ((selecting = undefined), A.changed());
+  const r = targetOf(key);
   return (
     <div class="select-text" role="dialog" aria-modal="true" aria-label={t("conv.select")}>
       <div class="scrim" onClick={close} />
       <div class="select-card">
-        <div class="select-words">{text}</div>
+        <div class="select-words" ref={words}>
+          {text}
+        </div>
         <div class="btns">
-          <button type="button" class="btn primary" onClick={close}>
+          {picked && r && (
+            <Btn kind="primary" class="select-quote" label={t("quote.action")} onClick={() => {
+                A.addQuotes([{ seq: r.seq, ...(r.findId ? { findId: r.findId } : {}), from: r.from, part: picked }]);
+                window.getSelection()?.removeAllRanges();
+                close();
+              }}
+            />
+          )}
+          <button type="button" class={`btn ${picked && r ? "secondary" : "primary"}`} onClick={close}>
             {t("conv.select.done")}
           </button>
           <button type="button" class="btn secondary" onClick={() => void copyAndSay(text, (ok) => (A.toast(t(ok ? "conv.copied" : "conv.copy.failed")), ok && close()))}>
@@ -467,51 +502,6 @@ function HoverRead({ seq }: { seq: number; k: string }) {
       }}
     >
       <SpeakerGlyph size={16} on={on} />
-    </button>
-  );
-}
-
-/** A part of the partner's words selected on a wide screen: 回复这段 / Reply to this part. */
-export function PartReply({ scroller }: { scroller: { current: HTMLElement | null } }) {
-  const [at, setAt] = useState<{ x: number; y: number; key: string; part: string } | undefined>();
-  const last = useRef<string>("");
-  useEffect(() => {
-    const check = () => {
-      const sel = window.getSelection();
-      const text = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
-      if (!sel || !text || sel.rangeCount === 0 || text === last.current) return void (!text && setAt(undefined));
-      const range = sel.getRangeAt(0);
-      const host = (range.commonAncestorContainer instanceof HTMLElement ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest<HTMLElement>("[data-reply]");
-      if (!host || !scroller.current?.contains(host)) return void setAt(undefined);
-      const r = range.getBoundingClientRect();
-      last.current = text;
-      setAt({ x: r.left + r.width / 2, y: r.top, key: host.dataset.reply!, part: text.slice(0, 400) });
-    };
-    const clear = () => ((last.current = ""), setAt(undefined));
-    document.addEventListener("mouseup", check);
-    document.addEventListener("keyup", check);
-    document.addEventListener("selectionchange", () => !window.getSelection()?.toString().trim() && clear());
-    return () => {
-      document.removeEventListener("mouseup", check);
-      document.removeEventListener("keyup", check);
-    };
-  }, []);
-  if (!at) return null;
-  return (
-    <button
-      type="button"
-      class="part-reply"
-      style={{ left: `${at.x}px`, top: `${Math.max(8, at.y - 44)}px` }}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        const r = targets.get(at.key);
-        if (r) A.startReply({ ...r, part: at.part });
-        window.getSelection()?.removeAllRanges();
-        setAt(undefined);
-      }}
-    >
-      <ReplyGlyph size={16} />
-      <span>{t("reply.part")}</span>
     </button>
   );
 }
