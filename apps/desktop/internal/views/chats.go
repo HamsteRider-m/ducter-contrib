@@ -173,19 +173,24 @@ func (a *App) chatsPanel(c *ui.Context) {
 			}
 			a.saidLine(c, "chat:"+v.Kind)
 		}
-		a.chatsResting(c, resting)
+		a.chatsResting(c, resting, len(resting) < len(f.Channels))
 	}
 	a.imessageGroup(c)
 }
 
-// chatsResting is the apps never set up, one card titled 还能连上 / You can also connect: each a
-// row with the app's own mark, its name, what goes through it (its trust line, said before setup),
-// and 设置 / Set up at the right edge. Set up opens that app's own card with its steps.
-func (a *App) chatsResting(c *ui.Context, vs []protocol.ChannelView) {
+// chatsResting is the apps never set up, one card titled 还能连上 / You can also connect (可以连上这些
+// / You can connect these when none is in use yet, as on the web, D720): each a row with the app's
+// own mark, its name, what goes through it (its trust line, said before setup), and 设置 / Set up at
+// the right edge. Set up opens that app's own card with its steps.
+func (a *App) chatsResting(c *ui.Context, vs []protocol.ChannelView, inUse bool) {
 	if len(vs) == 0 {
 		return
 	}
-	a.group(c, "chats-more", a.L.T("chats.more.title"), "", func() {
+	title := a.L.T("chats.more.first")
+	if inUse {
+		title = a.L.T("chats.more")
+	}
+	a.group(c, "chats-more", title, "", func() {
 		for _, v := range vs {
 			name := a.chatName(v.Kind)
 			a.tileRow(c, "rest:"+v.Kind, func() { a.chatTile(c, v.Kind) }, name, a.chatWho(v), a.chatSetUp(c, v.Kind, name))

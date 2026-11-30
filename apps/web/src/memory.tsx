@@ -303,7 +303,7 @@ function MemAbout() {
   return (
     <section class="set mem-sec">
       <h3>{t("mem.about.title")}</h3>
-      <p class="g-note">{t("mem.about.note", name)}</p>
+      <p class="g-note">{t("mem.about.note")}</p>
       {/* D444: what it knows, said back in its own words: the question goes to the conversation. */}
       {groups.length > 0 && !A.memQuery && (
         <div class="mem-ask">

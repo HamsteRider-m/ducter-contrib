@@ -338,7 +338,7 @@ func (a *App) peersProblem(c *ui.Context, b *protocol.BridgeView, name string) {
 		ask, goLabel, title, line := a.L.T("peers.twice.ask", where, name), a.L.T("peers.twice.go"), a.L.T("peers.twice.title", name, where), a.L.T("peers.twice.line")
 		stuck := false
 		if b.State == "elsewhere" {
-			ask, goLabel, title, line = a.L.T("peers.elsewhere.ask", where, name), a.L.T("peers.elsewhere.go"), a.L.T("peers.elsewhere.title", where), a.L.T("peers.elsewhere.line", name)
+			ask, goLabel, title, line = a.L.T("peers.elsewhere.ask", where, name), a.L.T("peers.elsewhere.go"), a.L.T("peers.elsewhere.title", name, where), a.L.T("peers.elsewhere.line")
 			// D433: the other home Mem hasn't seen for over a day: its messages wait there.
 			if len(b.Others) == 1 && awayFor(b.Others[0].SeenAt, a.Now()) {
 				title = a.L.T("peers.elsewhere.away", name, where)

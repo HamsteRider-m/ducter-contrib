@@ -149,7 +149,7 @@ a computer nobody looks at, and Mem's list can't say which is which (both were l
 
 | The home | The row (Settings › 和你的其他 agent 通信) | The tap runs |
 |---|---|---|
-| another home holds it | **现在在 {home} 上收**, under it **你的其他 agent 发给{name}的消息在那台上收，这台不用再收。** · **改由这台收**, asking in place: **改由这台收？{home} 上就不再收了，{name} 只在这台上收你的其他 agent 发来的消息。** | connect here, then `bridge connections revoke` the other's |
+| another home holds it | **{name} 的消息在 {home} 上收**, under it **这台不用再收。** (D719, D720: both clients) · **改由这台收**, asking in place: **改由这台收？{home} 上就不再收了，{name} 只在这台上收你的其他 agent 发来的消息。** | connect here, then `bridge connections revoke` the other's |
 | connected here and elsewhere (from before D324) | under the head: **{name} 也在 {home} 上收** (an old label: **另一台电脑**) · **两台都在收，你别的 AI 发来的消息会被先查收的那台拿走，可能落到你不看的那边。只留一台就好。** · **只留这台**, asking in place | revoke the other's |
 | Mem won't end that one from here (another login's) | the same row: **{home} 上的连接只能在那台上断开：在那台的 Ducter 里打开 设置 › 和你的其他 agent 通信，把开关关掉。**, no button | nothing |
 

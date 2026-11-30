@@ -29,8 +29,15 @@ func TestChatsRestingAppsShareOneCard(t *testing.T) {
 	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		for _, w := range []int{1000, 1400} {
 			app, tt := setPolish3Tester(t, lg, w, seedRestingChats, TabChats)
-			if !hasText(tt, app.L.T("chats.more.title")) {
-				t.Fatalf("%s %d: no %q group: %q", lg, w, app.L.T("chats.more.title"), tt.Texts())
+			// D719/D720: one heading on both clients, 还能连上 / You can also connect.
+			if want := map[i18n.Lang]string{i18n.ZH: "还能连上", i18n.EN: "You can also connect"}[lg]; app.L.T("chats.more") != want || !hasText(tt, want) {
+				t.Fatalf("%s %d: no %q group: %q", lg, w, want, tt.Texts())
+			}
+			// Each row keeps its app's one trust line under its name.
+			for _, k := range []string{"chats.sl.who", "chats.fs.who", "chats.dt.who", "chats.wc.who"} {
+				if n := countText(tt, app.L.T(k)); n != 1 {
+					t.Fatalf("%s %d: trust line %q shown %d times: %q", lg, w, app.L.T(k), n, tt.Texts())
+				}
 			}
 			if n := countText(tt, app.L.T("chats.state.off")); n != 0 {
 				t.Fatalf("%s %d: %q said %d times; the group title says it once", lg, w, app.L.T("chats.state.off"), n)
@@ -52,6 +59,22 @@ func TestChatsRestingAppsShareOneCard(t *testing.T) {
 					t.Fatalf("%s %d: the resting rows' names don't share one edge: %v", lg, w, xs)
 				}
 			}
+		}
+	}
+}
+
+// With no chat app in use yet, the group has no "also": 可以连上这些 / You can connect these.
+func TestChatsRestingFirstHeading(t *testing.T) {
+	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt := setPolish3Tester(t, lg, 1180, func(t *testing.T, app *App) {
+			seedRestingChats(t, app)
+			app.S.Channels.Channels[0] = protocol.ChannelView{Kind: "telegram", State: "off"}
+		}, TabChats)
+		if want := map[i18n.Lang]string{i18n.ZH: "可以连上这些", i18n.EN: "You can connect these"}[lg]; !hasText(tt, want) || hasText(tt, app.L.T("chats.more")) {
+			t.Fatalf("%s: want only %q: %q", lg, want, tt.Texts())
+		}
+		if !hasText(tt, app.L.T("chats.tg.who")) {
+			t.Fatalf("%s: Telegram's row has no trust line: %q", lg, tt.Texts())
 		}
 	}
 }
@@ -158,7 +181,11 @@ func TestPeersElsewhereTitleIsShort(t *testing.T) {
 			f.Bridge = &protocol.BridgeView{State: "elsewhere", Identity: "ducter", Space: &protocol.BridgeSpace{ID: "6f1c0d2e-personal", Label: "Only me"}, Others: []protocol.BridgeOther{{Label: "ducter-on-hel-1a2b3c", Home: "hel"}}}
 			app.Receive(f)
 		}, TabPeers)
-		title := app.L.T("peers.elsewhere.title", "hel")
+		title := app.L.T("peers.elsewhere.title", "小鸭", "hel")
+		// D719/D720: one title on both clients, the web's words.
+		if want := map[i18n.Lang]string{i18n.ZH: "小鸭的消息在 hel 上收", i18n.EN: "小鸭's messages go to hel"}[lg]; title != want {
+			t.Fatalf("%s: title %q, want %q", lg, title, want)
+		}
 		r, ok := tt.Find(title)
 		if !ok {
 			t.Fatalf("%s: no %q: %q", lg, title, tt.Texts())
@@ -166,7 +193,7 @@ func TestPeersElsewhereTitleIsShort(t *testing.T) {
 		if r.H > 30 {
 			t.Fatalf("%s: the title wraps (%.0f tall)", lg, r.H)
 		}
-		if !hasText(tt, app.L.T("peers.elsewhere.line", "小鸭")) {
+		if !hasText(tt, app.L.T("peers.elsewhere.line")) {
 			t.Fatalf("%s: no line under it: %q", lg, tt.Texts())
 		}
 	}

@@ -42,7 +42,7 @@ export function chatLinkedNow(prev: ChannelView["state"] | undefined, next: Chan
 /**
  * D365 (as D337's own number): an app never connected rests until the person opens its steps; a
  * refused key or a connect on its way keeps them open. D720 (setpolish-web): resting, it is one
- * row of the 还能连上 group (`RestRow`); its note is said in its steps, once opened.
+ * row of the 还能连上 group (`RestRow`), its trust line under its name as on the Mac (D719).
  */
 const resting = (v: ChannelView) => v.state === "off" && !v.reason && !S.open[v.kind] && !S.bad[v.kind] && !S.busy[v.kind];
 
@@ -95,9 +95,9 @@ export function ChatAppsSettings() {
   const apps = chatOrder(f.channels, order.current);
   order.current = apps.map((v) => v.kind);
   // D720 (setpolish-web): the apps never set up are rows of one group under 还能连上, each its mark,
-  // its name and 设置; pressed, it opens as its own card in the same place (its privacy line is in its
-  // steps). An app being set up keeps its place, so a run may split around it; iMessage, not on, is the
-  // run's last row.
+  // its name, its one trust line under the name (as on the Mac, D719) and 设置; pressed, it opens as
+  // its own card in the same place. An app being set up keeps its place, so a run may split around
+  // it; iMessage, not on, is the run's last row.
   const imOn = !!f.imessage?.some((m) => m.state === "on");
   const runs = chatRuns(apps, resting);
   const lastRest = runs.map((r) => r.rest).lastIndexOf(true);
@@ -147,10 +147,17 @@ export function chatRuns<T>(apps: readonly T[], rest: (v: T) => boolean): { rest
 function RestRow({ v }: { v: ChannelView }) {
   const name = nameOf(v.kind);
   return (
-    <GRow tile={<BrandTile name={v.kind} />} title={name}>
+    <GRow tile={<BrandTile name={v.kind} />} title={name} line={chatWho(v)}>
       <Btn kind="secondary" size="sm" label={t("own.setup")} about={name} onClick={() => ((S.open[v.kind] = true), A.changed())} />
     </GRow>
   );
+}
+
+/** An app's one trust line: who can see what is said through it. */
+export function chatWho(v: Pick<ChannelView, "kind" | "domain">): string {
+  if (v.kind === "wechat") return t("chats.wx.who");
+  if (v.kind === "feishu") return t(v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
+  return t(v.kind === "slack" ? "chats.sl.who" : v.kind === "dingtalk" ? "chats.dt.who" : v.kind === "wecom" ? "chats.wc.who" : "chats.tg.who");
 }
 
 /** D500: the apps in the order held (an app new to the list re-orders all), else in use first. */
@@ -275,7 +282,7 @@ function ChannelCard({ v, manifest }: { v: ChannelView; manifest: string }) {
   const needsTokens = v.state === "off" || (v.state === "cant_connect" && (v.reason === "token" || ((v.kind === "feishu" || v.kind === "dingtalk" || v.kind === "wecom") && v.reason === "setup")));
   const stranger = v.strangerAt && Date.now() - Date.parse(v.strangerAt) < 24 * 3600_000;
   const [line, tone] = stateLine(v);
-  const who = t(v.kind === "telegram" ? "chats.tg.who" : v.kind === "slack" ? "chats.sl.who" : v.kind === "dingtalk" ? "chats.dt.who" : v.kind === "wecom" ? "chats.wc.who" : v.domain === "lark" ? "chats.fs.who.lark" : "chats.fs.who");
+  const who = chatWho(v);
   return (
     <section class="set-card chat-app" aria-label={name}>
       <Head kind={v.kind} name={name} line={line} tone={tone} />

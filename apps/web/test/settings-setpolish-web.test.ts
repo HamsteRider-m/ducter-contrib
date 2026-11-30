@@ -15,7 +15,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { keepClauses, keepNames } from "../src/format.ts";
 import { strings } from "../src/i18n.ts";
-import { chatRuns } from "../src/channels.tsx";
+import { chatRuns, chatWho } from "../src/channels.tsx";
 import { filterState } from "../src/todos.tsx";
 import { A } from "../src/app.ts";
 
@@ -71,6 +71,16 @@ describe("Chat apps: the ones never set up are one group", () => {
     expect(zh.t("chats.im.mac.line")).toBe("在 Mac 上的 Ducter 里设置");
     expect(en.t("chats.im.mac.line")).toBe("Set up in Ducter on your Mac");
     expect(src("channels.tsx")).not.toContain('t("chats.im.mac")');
+  });
+  test("each resting row keeps its app's one trust line under its name, as on the Mac (D719)", () => {
+    A.L = zh;
+    expect(chatWho({ kind: "telegram" })).toBe(zh.t("chats.tg.who"));
+    expect(chatWho({ kind: "slack" })).toBe(zh.t("chats.sl.who"));
+    expect(chatWho({ kind: "wechat" })).toBe(zh.t("chats.wx.who"));
+    expect(chatWho({ kind: "feishu", domain: "lark" })).toBe(zh.t("chats.fs.who.lark"));
+    expect(chatWho({ kind: "dingtalk" })).toBe(zh.t("chats.dt.who"));
+    expect(chatWho({ kind: "wecom" })).toBe(zh.t("chats.wc.who"));
+    expect(src("channels.tsx")).toContain("title={name} line={chatWho(v)}");
   });
 });
 
