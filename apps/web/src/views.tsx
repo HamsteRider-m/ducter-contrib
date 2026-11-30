@@ -411,17 +411,18 @@ export function DecideRow({ d, about, sm, foot, dflt = true, lead }: { d: Decisi
       ) : (
         <div class="dk-acts" role="group" aria-describedby={lineId}>
           {/* D599: a card whose lead is not a Go (Open {service} on a one-time-code sign-in). */}
-          {lead ?? <Btn kind="primary" size={size} label={d.asker ? d.goLabel : goLabel(d)} about={about} onClick={() => A.decide(id, "go")} />}
+          {/* #327: a long Go (an agent's own option, a card's action) takes two lines in the card, never past it. */}
+          {lead ?? <Btn kind="primary" size={size} two label={d.asker ? d.goLabel : goLabel(d)} about={about} onClick={() => A.decide(id, "go")} />}
           {/* D601: 以后这类直接做 / Always do this: Go now and from now on, beside Go; never the default. */}
-          {d.always && !lead && <Btn kind="secondary" size={size} label={alwaysLabel(d)} about={about} onClick={() => A.decideAlways(id)} />}
+          {d.always && !lead && <Btn kind="secondary" size={size} two label={alwaysLabel(d)} about={about} onClick={() => A.decideAlways(id)} />}
           {/* D493: the quiet ways wrap as one group: beside the Go, or under it with the first word's
               letters at the card's edge (never one word alone on a line, indented by its padding). */}
           <span class="dk-quiet">
             {d.asker?.other ? (
               // X1: its second option, answered in its own words (a reply), never Hold.
-              <Btn kind="text" size={size} label={d.asker.other} about={about} onClick={() => A.decide(id, "reply", d.asker!.other)} />
+              <Btn kind="text" size={size} two label={d.asker.other} about={about} onClick={() => A.decide(id, "reply", d.asker!.other)} />
             ) : (
-              <Btn kind="text" size={size} label={holdWords(d)} about={about} onClick={() => A.decide(id, "hold")} />
+              <Btn kind="text" size={size} two label={holdWords(d)} about={about} onClick={() => A.decide(id, "hold")} />
             )}
             {/* D650: the stall ask's third choice: change when it ends, on the Keep's own page. */}
             {d.keep?.ask === "stall" && <Btn kind="text" size={size} label={t("keep.ask.changeEnd")} about={about} onClick={() => openKeep(d.keep!.id, "until")} />}
@@ -2458,6 +2459,12 @@ export function Conversation() {
   );
 }
 
+/** #327: the feed never stays panned sideways. Its CSS hides x and nothing in it is wider than the
+ *  column, but a focus, a scrollIntoView or a swipe's passing transform can still move scrollLeft. */
+export function unpan(el: HTMLElement) {
+  if (el.scrollLeft !== 0) el.scrollLeft = 0;
+}
+
 function ConvBody() {
   const all = A.rows();
   const { livingItems, chipOwner } = all;
@@ -2507,7 +2514,7 @@ function ConvBody() {
           <ChipButton label={fill(backstoryWords(A.L.lang).lensOnly, { t: lens.title })} about={t("conv.lens.off")} on close onClick={() => A.lensSet(undefined)} />
         </div>
       )}
-      <main class="scroll" ref={scroller} role="log" aria-label={t("conv.log", A.S.personaName || "Ducter")} onScroll={(e) => (follow.onScroll(e.currentTarget as HTMLDivElement), older.onScroll(e.currentTarget as HTMLDivElement))}>
+      <main class="scroll" ref={scroller} role="log" aria-label={t("conv.log", A.S.personaName || "Ducter")} onScroll={(e) => (unpan(e.currentTarget as HTMLElement), follow.onScroll(e.currentTarget as HTMLDivElement), older.onScroll(e.currentTarget as HTMLDivElement))}>
         <OlderWait />
         <div class="spacer" />
         <DropHint on={dropping} />

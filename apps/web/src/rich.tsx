@@ -248,8 +248,9 @@ function RichChoices({ m, at }: { m: M<"choices">; at: RichAt }) {
       {m.options.map((o) => {
         const picked = at.picked === o;
         return (
-          <button type="button" class={`btn ${picked ? "accent" : "secondary"} sm rich-chip${picked ? " picked" : ""}`} disabled={!at.live} aria-pressed={at.live ? undefined : picked} onClick={() => A.sendWords(o)}>
-            {o}
+          <button type="button" class={`btn ${picked ? "accent" : "secondary"} sm two rich-chip${picked ? " picked" : ""}`} disabled={!at.live} aria-pressed={at.live ? undefined : picked} onClick={() => A.sendWords(o)}>
+            {/* #327: a long choice wraps to a second line in the column, never past it. */}
+            <span class="lbl">{o}</span>
           </button>
         );
       })}
