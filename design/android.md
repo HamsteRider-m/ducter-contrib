@@ -51,6 +51,24 @@ nothing changed on any failure, said plainly), 惊喜 (the fold becomes the spin
   `#settings=devices`) and **知道了** (held per home and pair of versions). The app's own update
   card speaks first. `HomeVersion` in `Core.kt`, tested beside the iPhone app's same cases.
 
+## Native feel (D743)
+
+The author (2026-11-30): "手机 app 感觉很不 native，网络不好时候很明显，而且 ui 文字都能选，有时候还不小心放大
+恢复不回来了". The shell's part (`NativeFeel.kt`, `NativeFeelTest`), beside the page's (`design/ui.md`
+"Platform conventions", `design/offline.md` rule 13):
+
+- **No zoom.** `setSupportZoom(false)`, no built-in or displayed zoom controls, and the page's
+  viewport caps the scale. The text zoom is the phone's own font scale (`textZoom = fontScale ×
+  100`), set when the WebView is made and again in `onConfigurationChanged` (the activity handles
+  `fontScale` itself), so the person's font size still works and never re-lays the page as a zoom.
+- **Never the WebView's error page.** A page is revealed only when it is Ducter's (`#app`, checked
+  with the D209 named-code check in one script). A main-frame load that fails for the network, or
+  that a proxy answers with 5xx, loads the kept page once (`LOAD_CACHE_ONLY`); with nothing kept,
+  the app's own can't-reach screen. The WebView's own error page finishing is never judged as a
+  page (`erred`).
+- **Edges.** `OVER_SCROLL_NEVER` (as before); the ground is the look's paper (D721); the page's own
+  CSS keeps chrome unselectable and stops links and pictures from being dragged out.
+
 ## Updating itself (D181)
 
 Quiet by default: at most every hour (6 h until 0.0.51), after the page says hello (or 3 s after a page that never
