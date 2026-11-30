@@ -30,7 +30,14 @@ async function home() {
   const { A } = await import("../src/app.ts");
   const o = await import("../src/onhand.tsx");
   const { Store } = await import("../src/store.ts");
+  // Other files stub A's methods as own properties (thinking, receive…); drop them so this home runs
+  // the real ones (the same pollution fix as offline-d543's page()).
+  const proto = Object.getPrototypeOf(A);
+  for (const k of Object.keys(A)) if (typeof proto[k] === "function") delete (A as unknown as Record<string, unknown>)[k];
   A.S = new Store();
+  // thinking() reads these off A itself, not the store: a message another file left pending reads as thinking.
+  A.pending = [];
+  A.brainNow = undefined;
   A.L = strings("zh");
   A.send = () => {};
   A.S.welcomed = true;
