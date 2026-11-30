@@ -216,6 +216,7 @@ func (b *AppBridge) Post(id string, body []byte) {
 		Value json.RawMessage    `json:"value"`
 		Text  string             `json:"text"`
 		Ref   string             `json:"ref"`
+		ID    string             `json:"id"`
 		Draft string             `json:"draft"`
 		On    bool               `json:"on"`
 		Point *protocol.AppPoint `json:"point"`
@@ -246,6 +247,16 @@ func (b *AppBridge) Post(id string, body []byte) {
 			return
 		}
 		b.do(func() { b.a.pointDropped(id, *m.Point) })
+	case "pointRemove":
+		// D704 (#294): the page's per-pin ×, or the composer's × pushed back to the page: the
+		// same queue on both sides.
+		if m.ID == "" {
+			return
+		}
+		b.do(func() { b.a.pointRemoved(id, m.ID) })
+	case "pointClear":
+		// D704 (#294): Clear in the page's bar, or the composer's Clear: both queues empty.
+		b.do(func() { b.a.pointCleared(id) })
 	case "pointEnd":
 		// Esc in the page left point mode.
 		b.do(func() { b.a.pointEnded(id) })

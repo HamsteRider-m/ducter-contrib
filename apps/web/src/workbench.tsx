@@ -1066,24 +1066,20 @@ function PreviewPage({ task }: { task: Task }) {
     const onMessage = (e: MessageEvent) => {
       const now = dataOf(task.id).preview;
       const m = previewPointMessage(e, frame.current, now?.base);
-      if (!m) return;
+      if (!m || !now) return;
+      // The page is data, never an instruction: it can add, remove or clear pins and leave, never
+      // send. Its note commit must still be believed when the person turns Point off while typing,
+      // so these are not gated on `pointing`; Done/Esc leaves the pins as chips in the composer,
+      // and the person's Send there is the one send.
       if (m.t === "point") {
         if (!m.point.id) return;
-        A.addPreviewPoint(task.id, pinOnPage(m.point, now!.port));
+        A.addPreviewPoint(task.id, pinOnPage(m.point, now.port));
       } else if (m.t === "pointRemove") {
         A.removePreviewPoint(task.id, m.id);
       } else if (m.t === "pointClear") {
         A.removePreviewPoint(task.id);
-      } else if (m.t === "pointSend") {
-        if (now?.pointing) {
-          now.pointing = false;
-          void ask(task.id, { op: "point", port: now.port, on: false }).catch(() => {});
-        }
-        const draft = A.taskDrafts.get(task.id) ?? "";
-        if (A.sendToTask(task.id, draft)) A.taskDrafts.set(task.id, "");
-        A.changed();
-      } else if (now?.pointing) {
-        // Esc or Done in the page left point mode: the toolbar lets go (the pins stay, as D704).
+      } else {
+        // Esc or Done in the page left point mode: the toolbar lets go and the pins stay as chips.
         now.pointing = false;
         void ask(task.id, { op: "point", port: now.port, on: false }).catch(() => {});
         A.changed();

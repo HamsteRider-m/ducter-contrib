@@ -186,11 +186,18 @@ test("D706: the preview's overlay posts to one exact origin, takes orders only f
   // The app's own copy never carries a page (D704's payload is unchanged).
   expect(APP_POINT_JS).toContain("typeof POINT_PAGE!==");
   expect(APP_POINT_JS).not.toContain("var POINT_PAGE=true");
-  // Preview forwards id for pin deletion and supports two-way remove/clear sync while remaining fetch-gated on macOS.
+  // Preview forwards id for pin deletion and supports two-way remove/clear sync; every host now
+  // carries those, the Mac included (its Go bridge handles pointRemove/pointClear).
   expect(js).toContain("out.id=m.id");
   expect(js).toContain('m.t==="pointRemove"');
   expect(js).toContain('m.t==="pointClear"');
-  expect(APP_POINT_JS).toContain('B.transport!=="fetch"');
+  // The page is data, never an instruction: it cannot make the host send a message. A page can
+  // forge any postMessage, so a Send in the overlay only opens the composer; the person's own
+  // Send in the composer is the one Send (D706's "the page's source is data throughout").
+  expect(js).not.toContain("pointSend");
+  expect(APP_POINT_JS).not.toContain("pointSend");
+  expect(APP_POINT_JS).not.toContain("dup-send");
+  expect(APP_POINT_JS).not.toContain('B.transport!=="fetch"');
 });
 
 test("marquee selection: picks atomic targets inside wrappers, prunes descendants, sorts in reading order, and caps", () => {

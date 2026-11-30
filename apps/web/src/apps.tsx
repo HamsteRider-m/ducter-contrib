@@ -28,7 +28,7 @@ export const AP = {
   seen: false,
   // first (D410): the partner's line of what it filled in, shown the first time it is opened.
   // focus: the line to change it is focused (the shelf's 「让…改」).
-  open: undefined as undefined | { id: string; app?: AppOpen; gone?: boolean; asks: Set<string>; sent: Map<string, string>; frame?: HTMLIFrameElement; changed?: { version: number; note?: string; undone?: boolean }; first?: string; focus?: boolean; undoing?: boolean; home?: boolean; compose?: boolean; /** D704 (#294): 点选 / Point. pointing: the overlay is on in the page; points: the pins it dropped (one per id). */ pointing?: boolean; points?: Map<string, AppPoint>; sendNow?: () => void },
+  open: undefined as undefined | { id: string; app?: AppOpen; gone?: boolean; asks: Set<string>; sent: Map<string, string>; frame?: HTMLIFrameElement; changed?: { version: number; note?: string; undone?: boolean }; first?: string; focus?: boolean; undoing?: boolean; home?: boolean; compose?: boolean; /** D704 (#294): 点选 / Point. pointing: the overlay is on in the page; points: the pins it dropped (one per id). */ pointing?: boolean; points?: Map<string, AppPoint> },
 };
 
 /** The app mark, drawn (never an emoji): a small window with a title bar and two rows. */
@@ -219,34 +219,26 @@ function onMessage(e: MessageEvent) {
   } else if (m.t === "summary") {
     // D410: ducter.summary: the line its shelf tile shows.
     A.send({ t: "app_summary", id: o.id, text: String(m.text ?? "").slice(0, 200) });
-  } else if (m.t === "point") {
-    // D704 (#294): a pin dropped in the page (or its note committed): one chip per id.
-    const p = m.point as AppPoint | undefined;
-    if (!p || !p.id) return;
-    if (!o.points) o.points = new Map();
-    o.points.set(p.id, p);
-    if (o.points.size > APP_POINTS_MAX) {
-      const first = [...o.points.keys()][0];
-      if (first) o.points.delete(first);
-    }
-    A.changed();
-  } else if (m.t === "pointRemove") {
-    if (typeof m.id === "string" && m.id && o.points?.delete(m.id)) A.changed();
-  } else if (m.t === "pointClear") {
-    if (o.points?.size) o.points.clear(), A.changed();
-  } else if (m.t === "pointSend") {
-    o.pointing = false;
-    if (o.sendNow) o.sendNow();
-    else if (o.points?.size) {
-      const points = [...o.points.values()];
-      A.send({ t: "send", text: "", clientId: `p${Date.now().toString(36)}app`, app: o.id, points });
-      o.points = undefined;
-      o.compose = false;
+  } else if (m.t === "point" || m.t === "pointRemove" || m.t === "pointClear" || m.t === "pointEnd") {
+    // D704 (#294): the page's pins. The page is data, never an instruction: it can add, remove or
+    // clear pins and leave, never send (no page-triggered send). Its note commit must still be
+    // believed when the person turns Point off while typing, so these are not gated on `pointing`.
+    if (m.t === "point") {
+      const p = m.point as AppPoint | undefined;
+      if (!p || !p.id) return;
+      if (!o.points) o.points = new Map();
+      o.points.set(p.id, p);
+      if (o.points.size > APP_POINTS_MAX) {
+        const first = [...o.points.keys()][0];
+        if (first) o.points.delete(first);
+      }
       A.changed();
-    } else A.changed();
-  } else if (m.t === "pointEnd") {
-    // Esc or Done in the page left point mode: open the composer directly when pins were queued.
-    if (o.pointing) {
+    } else if (m.t === "pointRemove") {
+      if (typeof m.id === "string" && m.id && o.points?.delete(m.id)) A.changed();
+    } else if (m.t === "pointClear") {
+      if (o.points?.size) o.points.clear(), A.changed();
+    } else {
+      // Esc or Done in the page left point mode: open the composer directly when pins were queued.
       o.pointing = false;
       if (o.points?.size) (o.compose = true), (o.focus = true);
       A.changed();
@@ -611,15 +603,6 @@ export function AppSheet({ id }: { id: string }) {
     if (o) (o.changed = undefined), (o.compose = false), (o.pointing = false), (o.points = undefined);
     A.changed();
   };
-  const sendRef = useRef(send);
-  sendRef.current = send;
-  useEffect(() => {
-    if (!o) return;
-    o.sendNow = () => sendRef.current();
-    return () => {
-      if (o.sendNow) o.sendNow = undefined;
-    };
-  }, [o]);
   const name = meta?.name ?? o?.app?.name ?? "";
   const partner = A.defaultName() || "Ducter";
   // A change under way is said under the app where it was asked; asked elsewhere, over it.

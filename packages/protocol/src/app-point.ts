@@ -416,9 +416,11 @@ export const APP_POINT_CSS = [
   `.dup-hint .dup-clear{display:none;align-items:center;min-height:30px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--p-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}`,
   `.dup-hint .dup-clear:hover{color:var(--p-ink);background:var(--p-tint)}`,
   `.dup-hint .dup-done{pointer-events:auto;display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--p-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px var(--p-line)}`,
-  `.dup-hint .dup-done.primary,.dup-hint .dup-send{pointer-events:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--p-accent);color:var(--p-on-accent);font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 var(--p-hi),0 2px 0 var(--p-ledge)}`,
+  `.dup-hint .dup-done.primary{pointer-events:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--p-accent);color:var(--p-on-accent);font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 var(--p-hi),0 2px 0 var(--p-ledge)}`,
   `.dup-hint .dup-done:hover{background:var(--p-tint)}`,
-  `.dup-hint .dup-done.primary:hover,.dup-hint .dup-send:hover{filter:brightness(.97)}`,
+  `.dup-hint .dup-done.primary:hover{filter:brightness(.97)}`,
+  // D161's touch target: 44 on a finger, without making the mouse bar bulky.
+  `@media (pointer: coarse){.dup-hint .dup-esc,.dup-hint .dup-clear,.dup-hint .dup-done{min-height:44px}}`,
   `.dup-ring{position:fixed;z-index:1;border:2px solid var(--p-accent);border-radius:8px;opacity:.62;pointer-events:none}`,
   `.dup-cand{position:fixed;z-index:1;border:1.5px dashed var(--p-accent);border-radius:8px;opacity:.78;pointer-events:none}`,
   `.dup-hover{position:fixed;z-index:2;border:2px solid var(--p-accent);border-radius:8px;box-shadow:0 0 0 1px var(--p-hi),0 2px 8px rgba(43,33,24,.22);pointer-events:none;transition:left 90ms linear,top 90ms linear,width 90ms linear,height 90ms linear}`,
@@ -430,6 +432,8 @@ export const APP_POINT_CSS = [
   `.dup-del{pointer-events:auto;display:none;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--p-surface);color:var(--p-muted);font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 0 0 1px var(--p-line),0 2px 6px rgba(43,33,24,.18);cursor:pointer}`,
   `.dup-pin:hover .dup-del,.dup-pin.editing .dup-del,.dup-pin.show .dup-del,.dup.coarse .dup-del{display:flex}`,
   `.dup-del:hover{color:var(--p-ink);box-shadow:inset 0 0 0 1.5px var(--p-accent)}`,
+  // On a touch screen the × gets a 44 hit square without covering the bead beside it.
+  `@media (pointer: coarse){.dup.coarse .dup-head{gap:8px}.dup.coarse .dup-del{position:relative;width:28px;height:28px;font-size:15px}.dup.coarse .dup-del::after{content:"";position:absolute;inset:-8px;border-radius:999px}}`,
   `.dup-tip{display:none;position:absolute;top:26px;right:0;width:max-content;max-width:220px;padding:5px 9px;border-radius:9px;background:var(--p-surface);color:var(--p-ink);font-size:12px;font-weight:600;line-height:1.35;box-shadow:inset 0 0 0 1px var(--p-line),0 3px 10px rgba(43,33,24,.2);white-space:normal}`,
   `.dup-pin:hover .dup-tip,.dup-pin.show .dup-tip{display:block}`,
   `.dup-pin.editing .dup-tip{display:none!important}`,
@@ -449,10 +453,11 @@ export const APP_POINT_CSS = [
  * whose own Pebble tokens are set inline and whose styles are adopted, so the page's CSS never touches
  * it. Hovering outlines the element in the accent token; click/tap drops a pin and opens its inline
  * note editor (clicking an existing pin or its bead edits its note); dragging a >=10px marquee box
- * selects multiple targets without grabbing outer page wrappers. Each pin can be deleted individually,
- * the whole queue can be cleared, and when supported by the host (`pntOps`), the bar offers direct
- * Send (`pointSend`) as well as Done (`pointEnd`). Esc (not while IME composing) commits the open
- * note and exits.
+ * selects multiple targets without grabbing outer page wrappers. Each pin can be deleted individually
+ * and the whole queue can be cleared; Done/Esc closes the overlay and the host opens the composer with
+ * the pins as chips. The page never sends: a forged postMessage must not be able to send the person's
+ * words (the page's source is data, never an instruction). Esc (not while IME composing) commits the
+ * open note and exits.
  */
 export const APP_POINT_JS = `var pointing=false,P=null,pseq=0;
 var PT=${JSON.stringify(APP_POINT_TOKENS)};
@@ -477,7 +482,7 @@ function pointCommit(){if(!P||!P.active)return;var pin=P.active;P.active=null;va
 function pointRemoveById(id,notify){if(P&&P.rmById)P.rmById(id,notify!==false);}
 function pointClearAll(notify){if(P&&P.clearAll)P.clearAll(notify!==false);}
 function pointOff(done){if(!P)return;pointCommit();var Q=P;P=null;pointing=false;cancelAnimationFrame(Q.raf);if(Q.mraf)cancelAnimationFrame(Q.mraf);document.removeEventListener("pointermove",Q.onMove,true);document.removeEventListener("pointerdown",Q.onDown,true);document.removeEventListener("pointerup",Q.onUp,true);document.removeEventListener("pointercancel",Q.onCancel,true);document.removeEventListener("click",Q.onClick,true);document.removeEventListener("selectstart",Q.onSel,true);document.removeEventListener("keydown",Q.onKey,true);if(Q.cur!==null)document.documentElement.style.cursor=Q.cur;document.body.style.paddingBottom=Q.padWas||"";if(Q.host.parentNode)Q.host.parentNode.removeChild(Q.host);if(done)post({t:"pointEnd"});}
-function pointOn(){if(P)return;var coarse=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);var pntOps=(typeof POINT_PAGE!=="undefined"&&POINT_PAGE)||B.transport!=="fetch";
+function pointOn(){if(P)return;var coarse=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);
 var host=document.createElement("div");host.id="__ducter_point";var root=host.attachShadow({mode:"closed"});try{if(root.adoptedStyleSheets!==undefined){var sh=new CSSStyleSheet();sh.replaceSync(PCSS);root.adoptedStyleSheets=[sh];}else throw 0;}catch(e){var st=document.createElement("style");st.textContent=PCSS;root.appendChild(st);}
 var style=host.style;var t=B.dark?PT.dark:PT.light;for(var k in t)style.setProperty("--p-"+k,t[k],"important");style.setProperty("position","fixed","important");style.setProperty("inset","0","important");style.setProperty("pointer-events","none","important");style.setProperty("z-index","2147483000","important");style.setProperty("display","block","important");style.setProperty("color-scheme",B.dark?"dark":"light","important");
 var hint=document.createElement("div");hint.className="dup-hint";
@@ -487,14 +492,13 @@ var sep=document.createElement("span");sep.className="dup-sep";sep.setAttribute(
 var clearBtn=document.createElement("button");clearBtn.type="button";clearBtn.className="dup-clear";clearBtn.textContent=pntWords()?"清空":"Clear";
 var doneBtn=document.createElement("button");doneBtn.type="button";doneBtn.className="dup-done";doneBtn.textContent=pntWords()?"完成":"Done";
 var escBtn=document.createElement("button");escBtn.type="button";escBtn.className="dup-esc";escBtn.textContent=pntWords()?"Esc 退出":"Esc to leave";
-var sendBtn=document.createElement("button");sendBtn.type="button";sendBtn.className="dup-send";sendBtn.textContent=pntWords()?"发送":"Send";
-hint.appendChild(w1);hint.appendChild(c);hint.appendChild(sep);hint.appendChild(clearBtn);hint.appendChild(doneBtn);hint.appendChild(escBtn);hint.appendChild(sendBtn);
+hint.appendChild(w1);hint.appendChild(c);hint.appendChild(sep);hint.appendChild(clearBtn);hint.appendChild(doneBtn);hint.appendChild(escBtn);
 var hv=document.createElement("div");hv.className="dup-hover";hv.setAttribute("aria-hidden","true");hv.style.display="none";
 var mrq=document.createElement("div");mrq.className="dup-marquee";mrq.setAttribute("aria-hidden","true");
 var mcnt=document.createElement("span");mcnt.className="dup-mcount";mcnt.style.display="none";mrq.appendChild(mcnt);
 var lay=document.createElement("div");lay.className="dup"+(coarse?" coarse":"");
 root.appendChild(hint);root.appendChild(hv);root.appendChild(mrq);root.appendChild(lay);
-var padWas=document.body.style.paddingBottom;var padNow=parseFloat(getComputedStyle(document.body).paddingBottom)||0;document.body.style.paddingBottom=(padNow+56)+"px";
+var padWas=document.body.style.paddingBottom;var padNow=parseFloat(getComputedStyle(document.body).paddingBottom)||0;document.body.style.paddingBottom=(padNow+(coarse?64:56))+"px";
 var pins=[],candBoxes=[],hover=null,cur0=document.documentElement.style.cursor;
 document.documentElement.style.cursor="crosshair";
 function syncBar(){
@@ -502,35 +506,27 @@ function syncBar(){
   if(n===0){
     w1.textContent=coarse?(pntWords()?"点一下要改的地方":"Point at what to change"):(pntWords()?"点选或框选要改的地方":"Click or drag to point");
     w1.style.display="inline";c.style.display="none";
-    clearBtn.style.display="none";sendBtn.style.display="none";
+    clearBtn.style.display="none";
     if(coarse){doneBtn.style.display="inline-flex";doneBtn.className="dup-done primary";escBtn.style.display="none";}
     else{doneBtn.style.display="none";escBtn.style.display="inline-flex";}
-  }else if(pntOps){
-    w1.textContent=n>=8?(pntWords()?"已选满 8 处":"8 of 8 pinned"):(pntWords()?"已选":"Pinned");
+  }else{
+    w1.textContent=n>=8?(pntWords()?"已选满 8 处":"8 of 8 selected"):(pntWords()?"已选":"Selected");
     w1.style.display="inline";
     c.textContent=String(n);c.style.display=n>=8?"none":"inline";
     clearBtn.style.display="inline-flex";
-    doneBtn.style.display="inline-flex";doneBtn.className="dup-done";
-    sendBtn.style.display="inline-flex";
-    escBtn.style.display="none";
-  }else{
-    w1.textContent=pntWords()?"点一下要改的地方":"Point at what to change";
-    w1.style.display="inline";c.textContent=String(n);c.style.display="inline";
-    clearBtn.style.display="none";sendBtn.style.display="none";
     if(coarse){doneBtn.style.display="inline-flex";doneBtn.className="dup-done primary";escBtn.style.display="none";}
     else{doneBtn.style.display="none";escBtn.style.display="inline-flex";}
   }
 }
-function renumber(){for(var i=0;i<pins.length;i++)pins[i].bead.textContent=String(i+1);syncBar();}
+function pntPinName(n){return pntWords()?"第 "+n+" 个点选":"Pin "+n;}
+function renumber(){for(var i=0;i<pins.length;i++){var pin=pins[i];pin.bead.textContent=String(i+1);pin.bead.setAttribute("aria-label",(pntWords()?"编辑":"Edit ")+pntPinName(i+1));if(pin.del)pin.del.setAttribute("aria-label",(pntWords()?"去掉":"Remove ")+pntPinName(i+1));}syncBar();}
 function holdBtn(btn,fn){
   btn.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();});
   btn.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();fn();});
 }
-function pointSendNow(){if(!P||!pntOps)return;pointCommit();if(!pins.length)return;pointOff(false);post({t:"pointSend"});}
-holdBtn(clearBtn,function(){if(pntOps)clearAll(true);});
+holdBtn(clearBtn,function(){clearAll(true);});
 holdBtn(doneBtn,function(){pointCommit();pointOff(true);});
 holdBtn(escBtn,function(){pointCommit();pointOff(true);});
-holdBtn(sendBtn,function(){pointSendNow();});
 function removePin(pin,notify){
   if(P&&P.active===pin)P.active=null;
   var idx=pins.indexOf(pin);
@@ -562,9 +558,9 @@ function openPinNote(pin){
   pin.box.classList.add("editing");
   pin.note.focus({preventScroll:true});
 }
-function frame(){if(!P)return;if(hover&&hover.isConnected&&!drag.on){var r=hover.getBoundingClientRect();if(r.width&&r.height){hv.style.display="block";hv.style.left=(r.left-4)+"px";hv.style.top=(r.top-4)+"px";hv.style.width=(r.width+8)+"px";hv.style.height=(r.height+8)+"px";}else hv.style.display="none";}else hv.style.display="none";
-for(var i=0;i<pins.length;i++){var p=pins[i];if(!p.el.isConnected){p.box.style.display="none";p.ring.style.display="none";continue;}var pr=p.el.getBoundingClientRect();if(!pr.width&&!pr.height){p.box.style.display="none";p.ring.style.display="none";continue;}p.ring.style.display="block";p.ring.style.left=(pr.left-4)+"px";p.ring.style.top=(pr.top-4)+"px";p.ring.style.width=(pr.width+8)+"px";p.ring.style.height=(pr.height+8)+"px";p.box.style.display="block";var bx=Math.round(pr.right-16),by=Math.round(pr.top-24);bx=Math.max(2,Math.min(bx,innerWidth-(pntOps?48:24)));by=Math.max(2,Math.min(by,innerHeight-24));p.box.style.left=bx+"px";p.box.style.top=by+"px";p.box.classList.toggle("flip-x",bx<240);p.box.classList.toggle("flip-y",by>innerHeight-120);}
-P.raf=requestAnimationFrame(frame);}
+function paint(){if(!P)return;if(hover&&hover.isConnected&&!drag.on){var r=hover.getBoundingClientRect();if(r.width&&r.height){hv.style.display="block";hv.style.left=(r.left-4)+"px";hv.style.top=(r.top-4)+"px";hv.style.width=(r.width+8)+"px";hv.style.height=(r.height+8)+"px";}else hv.style.display="none";}else hv.style.display="none";
+for(var i=0;i<pins.length;i++){var p=pins[i];if(!p.el.isConnected){p.box.style.display="none";p.ring.style.display="none";continue;}var pr=p.el.getBoundingClientRect();if(!pr.width&&!pr.height){p.box.style.display="none";p.ring.style.display="none";continue;}p.ring.style.display="block";p.ring.style.left=(pr.left-4)+"px";p.ring.style.top=(pr.top-4)+"px";p.ring.style.width=(pr.width+8)+"px";p.ring.style.height=(pr.height+8)+"px";p.box.style.display="block";var bx=Math.round(pr.right-16),by=Math.round(pr.top-24);var headW=coarse?58:46;bx=Math.max(2,Math.min(bx,innerWidth-headW-2));by=Math.max(2,Math.min(by,innerHeight-28));p.box.style.left=bx+"px";p.box.style.top=by+"px";var popW=Math.min(210,innerWidth*0.66),popH=40,downFit=by+26+popH<=innerHeight-2,upFit=by-26-popH>=2;var flipX=(bx+headW-popW<2)&&(bx+popW<=innerWidth-2);p.box.classList.toggle("flip-x",flipX);p.box.classList.toggle("flip-y",!downFit&&upFit);}}
+function frame(){if(!P)return;paint();P.raf=requestAnimationFrame(frame);}
 var SKIP_TAG=/^(HTML|BODY|HEAD|SCRIPT|STYLE|META|LINK|NOSCRIPT|TEMPLATE|BR|HR)$/;
 var ATOMIC_TAG=/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY|IMG|SVG|H[1-6]|LABEL|LI|TR)$/;
 var ATOMIC_ROLE=/^(button|link|tab|menuitem|checkbox|radio|switch|listitem|row|option)$/;
@@ -590,12 +586,12 @@ function marqueeHits(box){
     var atomic=ATOMIC_TAG.test(tag)||ATOMIC_ROLE.test(role)||el.childElementCount===0;
     els.push(el);rects.push(r);atomics.push(atomic);
   }
-  var parents=[];
+  var parents=[],byEl=new Map();
+  for(i=0;i<els.length;i++)byEl.set(els[i],i);
   for(i=0;i<els.length;i++){
     var cur=els[i].parentElement,pidx=-1;
     while(cur&&cur!==document.body&&cur!==document.documentElement){
-      pidx=els.indexOf(cur);
-      if(pidx>=0)break;
+      if(byEl.has(cur)){pidx=byEl.get(cur);break;}
       cur=cur.parentElement;
     }
     parents.push(pidx);
@@ -713,20 +709,20 @@ function dropEl(el,focusNote){
   var ring=document.createElement("div");ring.className="dup-ring";ring.setAttribute("aria-hidden","true");
   var box=document.createElement("div");box.className="dup-pin";
   var head=document.createElement("div");head.className="dup-head";
-  var bead=document.createElement("button");bead.type="button";bead.className="dup-bead";bead.textContent=String(pins.length+1);
-  var del=document.createElement("button");del.type="button";del.className="dup-del";del.textContent="×";del.setAttribute("aria-label",pntWords()?"去掉这个点选":"Remove this pin");
+  var bead=document.createElement("button");bead.type="button";bead.className="dup-bead";bead.textContent=String(pins.length+1);bead.setAttribute("aria-label",(pntWords()?"编辑":"Edit ")+pntPinName(pins.length+1));
+  var del=document.createElement("button");del.type="button";del.className="dup-del";del.textContent="×";del.setAttribute("aria-label",(pntWords()?"去掉":"Remove ")+pntPinName(pins.length+1));
   var pop=document.createElement("div");pop.className="dup-pop";
   var note=document.createElement("input");note.type="text";note.className="dup-note";note.setAttribute("aria-label",pntWords()?"一句话说明要改什么":"Say in a line what to change");note.placeholder=pntWords()?"一句话说明要改什么":"What to change";
   var tip=document.createElement("span");tip.className="dup-tip";tip.setAttribute("aria-hidden","true");
-  head.appendChild(bead);if(pntOps)head.appendChild(del);
+  head.appendChild(bead);head.appendChild(del);
   pop.appendChild(note);
   box.appendChild(head);box.appendChild(pop);box.appendChild(tip);lay.appendChild(ring);lay.appendChild(box);
-  var pin={el:el,p:pt,box:box,bead:bead,note:note,tip:tip,ring:ring};
-  pins.push(pin);syncBar();
+  var pin={el:el,p:pt,box:box,bead:bead,del:del,note:note,tip:tip,ring:ring};
+  pins.push(pin);syncBar();paint();
   bead.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();});
   bead.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();if(P&&P.active===pin)pointCommit();else openPinNote(pin);});
   holdBtn(del,function(){removePin(pin,true);});
-  note.addEventListener("keydown",function(e){if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();if((e.metaKey||e.ctrlKey)&&pntOps)pointSendNow();else pointCommit();}});
+  note.addEventListener("keydown",function(e){if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();pointCommit();}});
   note.addEventListener("blur",function(){if(P&&P.active===pin)pointCommit();});
   if(focusNote)openPinNote(pin);
   return pin;
@@ -751,8 +747,9 @@ export function previewPointScript(o: { origin: string; dark: boolean; lang: str
   const boot = JSON.stringify({ dark: !!o.dark, lang: String(o.lang || "en").slice(0, 32) });
   return (
     `(function(){var B=${boot};var POINT_PAGE=true;\n` +
-    // One shape out: the pin, pin deletion/clear, send, or exit, marked so the workbench can tell
-    // its frame's message from any other postMessage, sent to the one origin the workbench gave.
+    // One shape out: the pin, pin deletion/clear, or exit, marked so the workbench can tell its
+    // frame's message from any other postMessage, sent to the one origin the workbench gave. The
+    // page never sends: a page can forge this message, so only the person's Send in the composer does.
     `function post(m){var out={t:m.t};if(m.point!==undefined)out.point=m.point;if(m.id!==undefined)out.id=m.id;out.ducterPoint=true;try{parent.postMessage(out,${origin});}catch(e){}}\n` +
     APP_POINT_JS +
     // Orders in: leave, theme change, or chip removal/clear from the composer; only this origin.

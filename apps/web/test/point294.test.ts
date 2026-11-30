@@ -34,13 +34,15 @@ test("one quiet 点选 control beside 修改; nothing else floats over the app a
   expect(css).toContain("text-wrap: balance");
 });
 
-test("the page's point, remove, clear, send and pointEnd messages: one chip per pin, auto-open composer", () => {
+test("the page's point, remove, clear and pointEnd messages: one chip per pin, auto-open composer", () => {
   expect(apps).toContain('m.t === "point"');
   expect(apps).toContain("o.points.set(p.id, p)");
   expect(apps).toContain(`o.points.size > APP_POINTS_MAX`);
   expect(apps).toContain('m.t === "pointRemove"');
   expect(apps).toContain('m.t === "pointClear"');
-  expect(apps).toContain('m.t === "pointSend"');
+  // The page is data, never an instruction: it cannot send. Only the person's Send sends.
+  expect(apps).not.toContain('m.t === "pointSend"');
+  expect(apps).not.toContain("sendNow");
   expect(apps).toContain('m.t === "pointEnd"');
   expect(apps).toContain('t: "pointing"');
   expect(apps).toContain("pointApp(false)");
@@ -62,6 +64,7 @@ test("the pins ride with the send in one turn, and the chips are the shared ref-
   expect(chips).toContain('appPointLabel(p)');
   expect(chips).toContain('label={t("app.point.remove")}');
   expect(chips).toContain('class="point-clear"');
+  expect(chips).toContain("import { Btn }"); // the clear action is the shared text button
   expect(apps).toContain("<PointChips"); // the app's edit box uses it too
 });
 
@@ -91,7 +94,7 @@ test("the page's overlay: pins anchored to their element, no note on the page, a
   expect(APP_POINT_JS).toContain('"完成":"Done"');
   expect(APP_POINT_JS).toContain("dup-done");
   expect(APP_POINT_JS).toContain('"Esc 退出":"Esc to leave"');
-  expect(APP_POINT_JS).toContain('document.body.style.paddingBottom=(padNow+56)+"px"');
+  expect(APP_POINT_JS).toContain('document.body.style.paddingBottom=(padNow+(coarse?64:56))+"px"');
 });
 
 test("the chips' rules are tokens only", () => {

@@ -7,12 +7,7 @@
 import type { AppPoint } from "@ducter/protocol";
 
 /** A message the preview page posted, once the workbench's checks passed. */
-export type PreviewPointMessage =
-  | { t: "point"; point: AppPoint }
-  | { t: "pointRemove"; id: string }
-  | { t: "pointClear" }
-  | { t: "pointSend" }
-  | { t: "pointEnd" };
+export type PreviewPointMessage = { t: "point"; point: AppPoint } | { t: "pointRemove"; id: string } | { t: "pointClear" } | { t: "pointEnd" };
 
 /**
  * Whether a message event is the preview page's own, and which it is. Only when all three hold —
@@ -28,7 +23,8 @@ export function previewPointMessage(e: { origin?: string; source?: unknown; data
   if (m.t === "point" && m.point) return { t: "point", point: m.point };
   if (m.t === "pointRemove" && typeof m.id === "string" && m.id) return { t: "pointRemove", id: m.id };
   if (m.t === "pointClear") return { t: "pointClear" };
-  if (m.t === "pointSend") return { t: "pointSend" };
+  // No page-triggered send: any page can forge a postMessage, so the page's source stays data.
+  // The overlay's Done only opens the composer; the person's Send there is the one send.
   if (m.t === "pointEnd") return { t: "pointEnd" };
   return undefined;
 }

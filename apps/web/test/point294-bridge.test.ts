@@ -143,7 +143,17 @@ waitFor(function(){return window.__ptRoot;})
 .then(function(){
   return step(function(){
     window.__afterClear=window.__ptRoot.querySelectorAll(".dup-pin").length;
-    // Pin #b3, type a note without Enter, and click Send directly.
+    // A pin at the left/bottom edge: its note popover flips into the viewport.
+    var r4=document.getElementById("b4").getBoundingClientRect();
+    down(r4.left+r4.width/2,r4.top+r4.height/2);up(r4.left+r4.width/2,r4.top+r4.height/2);
+  });
+})
+.then(function(){
+  return step(function(){
+    var pin=window.__ptRoot.querySelector(".dup-pin");
+    window.__edgeFlip={x:!!(pin&&pin.classList.contains("flip-x")),y:!!(pin&&pin.classList.contains("flip-y"))};
+    // Drop the edge pin again, then pin #b3 and type a note without Enter.
+    window.__ptRoot.querySelector(".dup-del").click();
     var r3=document.getElementById("b3").getBoundingClientRect();
     down(r3.left+r3.width/2,r3.top+r3.height/2);up(r3.left+r3.width/2,r3.top+r3.height/2);
   });
@@ -153,7 +163,8 @@ waitFor(function(){return window.__ptRoot;})
     var note=window.__ptRoot.querySelector(".dup-pin.editing .dup-note");
     if(!note)throw new Error("expected active note editor");
     note.value="Make bigger";
-    window.__ptRoot.querySelector(".dup-send").click();
+    // Done/Esc commits the note and opens the composer at the host; the page never sends.
+    window.__ptRoot.querySelector(".dup-esc").click();
   });
 })
 .then(function(){
@@ -164,6 +175,7 @@ waitFor(function(){return window.__ptRoot;})
       editingAfterSwitch:window.__editingAfterSwitch,
       afterDel:window.__afterDel,
       afterClear:window.__afterClear,
+      edgeFlip:window.__edgeFlip,
       hostLeft:!!document.querySelector("#__ducter_point"),
       padOff:document.body.style.paddingBottom,
       wins:wins
@@ -173,7 +185,7 @@ waitFor(function(){return window.__ptRoot;})
 .catch(function(e){out.textContent="ERR: "+(e&&e.stack||e);});
 `;
 
-test("the bridge: marquee selection, no duplicate pin, single delete, clear all, and direct send", () => {
+test("the bridge: marquee selection, no duplicate pin, single delete, clear all, edge flip, and Done", () => {
   if (!CHROME) return;
   const doc = appDocument(
     {
@@ -185,6 +197,7 @@ test("the bridge: marquee selection, no duplicate pin, single delete, clear all,
           <button id="b2" type="button" style="width:120px;height:40px">Second</button>
         </div>
         <button id="b3" type="button" style="width:120px;height:40px;margin-top:24px">Third</button>
+        <button id="b4" type="button" style="position:fixed;left:0;bottom:-10px;width:100px;height:40px">Edge</button>
       </main>`,
       data: {},
     },
@@ -206,14 +219,17 @@ test("the bridge: marquee selection, no duplicate pin, single delete, clear all,
   expect(r.editingAfterSwitch).toBe("1");
   expect(r.afterDel).toEqual({ count: 1, beads: ["1"] });
   expect(r.afterClear).toBe(0);
+  expect(r.edgeFlip).toEqual({ x: true, y: true });
   expect(r.hostLeft).toBe(false);
   expect(r.padOff).toBe("");
   const dropped = r.wins.filter((w: any) => w.t === "point").map((w: any) => w.point);
   expect(dropped.map((p: any) => p.selector).slice(0, 2)).toEqual(["#b1", "#b2"]);
+  expect(dropped.some((p: any) => p.selector === "#b4")).toBe(true);
   expect(r.wins.some((w: any) => w.t === "pointRemove" && w.id === dropped[0].id)).toBe(true);
   expect(r.wins.some((w: any) => w.t === "pointClear")).toBe(true);
   const lastPoint = dropped.at(-1);
   expect(lastPoint.selector).toBe("#b3");
   expect(lastPoint.note).toBe("Make bigger");
-  expect(r.wins.at(-1).t).toBe("pointSend");
+  expect(r.wins.at(-1).t).toBe("pointEnd");
+  expect(r.wins.some((w: any) => w.t === "pointSend")).toBe(false);
 });

@@ -236,13 +236,19 @@ above the composer. Code: `packages/protocol/src/background.ts` (the fold, the t
   source never edited. Off, nothing is read, rewritten or added — the page is served byte for byte
   as its dev server sent it. The overlay talks to the workbench at **one exact origin** and takes
   its orders back only from it; the workbench believes a pin only from that frame, that origin and
-  its marker. Each pin carries the page's url, route and viewport. **Pins are chips in the opened
-  task's composer** (the shared ref chip, with its number, label, note and ×), and one send carries
-  them all as `task_send.points`: the home cleans them and appends one fenced `<ducter-refs>` block
-  after the person's words — page url/route, viewport, selector, role, name, text, html, attrs,
-  note — saying the text/html is the find text to land the edit exactly once. The url is the page's
-  route on the task's own dev-server port (`http://localhost:<port>…`), never this home's preview
-  address. A send with only pins is allowed (the notes carry the ask). The Mac's Preview is not an
+  its marker. Each pin can be removed on its own (its ×) or all at once
+  (the chip strip's **Clear**), both ways in step; a drag of 10 px or more on a fine pointer picks
+  the controls and rows inside a box without grabbing outer wrappers, and clicking a pinned element
+  edits its note instead of adding a duplicate. Each pin carries the page's url, route and viewport.
+  **Pins are chips in the opened task's composer** (the shared ref chip, with its number, label,
+  note, × and the strip's Clear), and one send carries them all as `task_send.points`: the home
+  cleans them and appends one fenced `<ducter-refs>` block after the person's words — page
+  url/route, viewport, selector, role, name, text, html, attrs, note — saying the text/html is the
+  find text to land the edit exactly once. The url is the page's route on the task's own dev-server
+  port (`http://localhost:<port>…`), never this home's preview address. A send with only pins is
+  allowed (the notes carry the ask). **The page never sends**: any page can forge a `postMessage`,
+  so `pointSend` is not believed; **Done/Esc** leaves the overlay; the pins stay as chips in
+  the task's composer, and the person's own Send there is the one send. The Mac's Preview is not an
   embedded web view yet (it lists pages and opens one in the system browser), so the Mac has no
   Point here; the chips flow is built on the web and the phone, and the Mac part is `todo.md`'s with
   its trigger.
