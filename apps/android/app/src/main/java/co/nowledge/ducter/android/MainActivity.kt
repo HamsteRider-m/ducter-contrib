@@ -16,6 +16,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -165,6 +166,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        // D743: the phone's font size changed: the page's words follow it (never a zoom).
+        web.settings.textZoom = NativeFeel.textZoom(newConfig.fontScale)
         Notify.channels(this) // the phone's language changed: the channels' names follow
         Glance.channel(this)
     }
@@ -220,6 +223,8 @@ class MainActivity : ComponentActivity() {
         // The pairing names this phone "Android phone", platform "android-app" (apps/web/src/conn.ts deviceName; D291).
         settings.userAgentString = "${settings.userAgentString} DucterApp/${BuildConfig.VERSION_NAME}${Foldable.agent(Handset.foldable(this@MainActivity))}"
         overScrollMode = View.OVER_SCROLL_NEVER
+        // D743 (native feel): no pinch, no double-tap zoom, no zoom buttons; the phone's own text size.
+        NativeFeel.noZoom(settings, resources.configuration.fontScale)
         webViewClient = Client()
         webChromeClient = pictures.chrome
         setDownloadListener { url, _, contentDisposition, mime, _ -> pictures.download(url, contentDisposition, mime) }
@@ -243,31 +248,34 @@ class MainActivity : ComponentActivity() {
 
         override fun onPageFinished(view: WebView, url: String?) {
             view.settings.cacheMode = WebSettings.LOAD_DEFAULT
+            if (phase == "unreachable" || url == null || url.startsWith("about:")) return
+            // The WebView's own error page finishing: onReceivedError already chose what comes next.
+            if (erred) return run { erred = false }
+            // D743: only Ducter's own page is ever shown: the WebView's error page or a proxy's
+            // page (no #app) goes to the kept page once, then Ducter's can't-reach screen.
             // D209: only a page that names its code by content checks itself against the home, so
             // only such a home's page opens from the cache next time; a cached one that doesn't
             // is loaded again from the network now.
             val fromCache = cacheFirst
-            view.evaluateJavascript("!!document.querySelector('script[src*=\"app.js?v=\"]')") { r ->
-                val named = r == "true"
+            view.evaluateJavascript(NativeFeel.PAGE_CHECK) { r ->
+                val (ours, named) = NativeFeel.pageCheck(r)
+                if (!ours) return@evaluateJavascript fellOver(offline = true)
                 store.pageNamed = named
                 if (fromCache && !named) loaded?.let { u -> loaded = null; load(u, fresh = true) }
+                else reveal()
             }
-            if (phase == "unreachable") return
-            phase = "ready"
-            pushInsets()
-            pushFold()
-            web.animate().alpha(1f).setDuration(250).start()
-            setOverlay(null)
-            Notify.askOnce(this@MainActivity, store)
-            // The page says hello with its language first; a page from before the Android app
-            // never does, so the update check goes ahead without it a moment later.
-            root.postDelayed({ quietCheck() }, 3000)
+        }
+
+        override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, res: WebResourceResponse) {
+            // A proxy or tunnel in front of the home answering 502/503 for the page itself.
+            if (req.isForMainFrame && NativeFeel.badGateway(res.statusCode)) failing = true
         }
 
         override fun onReceivedError(view: WebView, req: WebResourceRequest, err: WebResourceError) {
             if (!req.isForMainFrame) return
             android.util.Log.w("ducter", "page failed to load: ${err.errorCode} ${err.description}")
-            unreachable()
+            erred = true
+            fellOver(offline = NativeFeel.offline(err.errorCode))
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -281,6 +289,49 @@ class MainActivity : ComponentActivity() {
             loaded = null
             at?.let { load(it) }
             return true
+        }
+    }
+
+    /** A main-frame load that answered with a proxy's error page: shown as the network's failure. */
+    private var failing = false
+
+    /** The main frame's load failed; its error page's finish is not a page to judge. */
+    private var erred = false
+
+    /** This load already fell back to the kept page once. */
+    private var keptTried = false
+
+    /** D743: the page failed to load: the last screen the WebView kept, once; else Ducter's own can't-reach screen. */
+    private fun fellOver(offline: Boolean) {
+        if (phase == "unreachable") return
+        val u = loaded
+        if (u != null && NativeFeel.next(keptTried, cacheFirst, offline || failing) == NativeFeel.Next.KEPT_PAGE) {
+            keptTried = true
+            failing = false
+            android.util.Log.w("ducter", "loading the kept page")
+            web.post {
+                web.stopLoading()
+                web.settings.cacheMode = WebSettings.LOAD_CACHE_ONLY
+                web.loadUrl(u)
+            }
+            return
+        }
+        unreachable()
+    }
+
+    private fun reveal() {
+        if (phase == "unreachable" || phase == "ready") return
+        if (failing) return fellOver(offline = true)
+        run {
+            phase = "ready"
+            pushInsets()
+            pushFold()
+            web.animate().alpha(1f).setDuration(250).start()
+            setOverlay(null)
+            Notify.askOnce(this@MainActivity, store)
+            // The page says hello with its language first; a page from before the Android app
+            // never does, so the update check goes ahead without it a moment later.
+            root.postDelayed({ quietCheck() }, 3000)
         }
     }
 
@@ -315,6 +366,9 @@ class MainActivity : ComponentActivity() {
         setOverlay(loadingView(this))
         bridge()
         cacheFirst = !fresh && store.pageNamed
+        keptTried = false
+        failing = false
+        erred = false
         web.settings.cacheMode = if (cacheFirst) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
         web.loadUrl(url)
     }

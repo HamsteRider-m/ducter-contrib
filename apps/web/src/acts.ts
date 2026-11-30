@@ -46,6 +46,11 @@ export class Acts {
     return st && !st.err ? st.id : undefined;
   }
 
+  /** idOf is the key's last tap's id, in flight or let go (native feel: taking an unsent one back). */
+  idOf(key: string): string | undefined {
+    return this.byKey.get(key)?.id;
+  }
+
   /** done ends a tap with its outcome (or because its item is gone). */
   done(key: string): void {
     this.byKey.delete(key);

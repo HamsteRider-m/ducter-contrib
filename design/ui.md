@@ -922,6 +922,29 @@ and `TestEveryWindowRemembersItsPlace` (apps/desktop), `TestDialogsCloseWithCmdW
   sheet shares. Edge-to-edge insets on Android (`--safe-*`).
 - iOS: one back gesture on the left edge, the page's own (WebKit's history swipe is off, D578); a
   tap on the status bar moves the view being read to its top (a relay view, `ducterTop`).
+- **Native feel (D743).** Never zoomed by accident: the viewport is `width=device-width,
+  initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content`, the
+  shell is `touch-action: manipulation` (no double-tap zoom, no tap delay), the iPhone app's scroll
+  view and the Android WebView neither pinch nor double-tap into a zoom, and a page zoomed anyway (a
+  browser that ignores the cap) is set back to 1 on the next resize or turn (`zoom.ts`). The text
+  size is the person's own and never a zoom: iOS's Dynamic Type is the root size (D452), Android's
+  font scale is the WebView's text zoom, a browser's own zoom (⌘+) is untouched.
+- **Chrome is not text, content is (D743).** A button, a link drawn as a button, a switch, a
+  tab, a menu, a label, a chip (`Tag`), a section head, a time column, a key, a list row and the
+  try bar never start a selection or the system's callout, with a mouse or a finger. On a touch
+  screen the whole app is denied by default and content is let back in by class: the fields, code
+  (`.code`, `CodeChip`, `CodeToCopy`), a document (`.fv-doc`), a file, an opened task's transcript,
+  Markdown outside the bubbles, an ask's words, and 选择文字 / Select text's words. A partner's
+  message keeps D254: selectable with a mouse (D236's part, #307's Quote); on a touch screen a long
+  press is Ducter's menu, whose Select text gives the words a sheet of their own. A new shared
+  control is put in a list in `native-feel.test.ts` (deny by default), which checks every one
+  under the real app.css in headless Chrome, with a mouse and with touch.
+- **Edges (D743).** The page never rubber-bands as a whole (`overscroll-behavior: none` on the
+  root; the iPhone's web scroll view doesn't bounce; Android's WebView never overscrolls); each
+  list scrolls and bounces in its own view. No grey tap flash (`-webkit-tap-highlight-color:
+  transparent`), the shared controls' own pressed state instead. No picture or link is dragged out
+  or previewed by the system (`-webkit-user-drag`, `-webkit-touch-callout: none`, iOS link previews
+  off). The shell's ground is the look's paper (D721), so nothing flashes white.
 
 
 v1 has five places, and every one is reachable from the menu bar, a shortcut and the window:

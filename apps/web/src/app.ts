@@ -699,7 +699,7 @@ class AppState {
   onAmbient?: () => void;
   changed() {
     // D715 (tapnow): a tap core never answered is released at the wait, with a gentle line.
-    if (this.L) this.acts.sweep(Date.now(), this.L.t("act.timeout"));
+    if (this.L) for (const key of this.acts.sweep(Date.now(), this.L.t("act.timeout"))) this.neverLate(key);
     // A listener that throws must not keep the read receipts or the stale reload from running
     // (2026-11-19: a test file's leftover listener held the reload on CI).
     try {
@@ -867,6 +867,22 @@ class AppState {
   async refreshPush() {
     this.push = await pushState().catch(() => "unsupported" as PushState);
     this.changed();
+  }
+
+  /**
+   * D743 (native feel; D543, D209): a tap let go at the wait whose frame never left this
+   * device (the home was away the whole time) is taken back, so it never lands late; the control
+   * is tappable again and one toast says why, as for every tap that can't wait for the link.
+   */
+  private neverLate(key: string) {
+    if (!this.conn?.unsend(this.acts.idOf(key))) return;
+    const why = this.L.t("conn.ask.again", this.linkHome());
+    this.acts.fail(key, why);
+    const m = /^task:(.+):(\w+)$/.exec(key);
+    const t = m ? this.S.tasks.get(m[1]!) : undefined;
+    if (t && t.acting === m![2]) t.acting = undefined;
+    haptic("warning");
+    this.toast(why);
   }
 
   /** D715 (tapnow): begins a tap and schedules its repaint at the wait; undefined while the
