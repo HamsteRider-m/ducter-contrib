@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.117 - 2026-11-30
+
+<!-- whats-new
+zh: 想起错了，当场就能改
+en: Fix a memory right where it comes up
+-->
+
+**Memory**
+- When your partner recalls something wrong, tap Fix on the card that shows what it recalled, correct it in place, and Nowledge Mem keeps the new version.
+- If Mem refuses the change, the memory stays as it was and the card says why.
+
+**Settings**
+- Every pane got a pass: an update card says each reason once, a page you opened has one way back, and an idle computer says Ready.
+- Buttons inside cards line up with the words above them.
+
 ## 0.1.116 - 2026-11-30
 
 <!-- whats-new
