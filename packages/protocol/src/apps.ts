@@ -454,7 +454,9 @@ function post(m){m.ducterApp=B.id;if(B.transport==="fetch"){fetch("/bridge",{met
 function onMsg(m){if(!m||m.ducterApp!==B.id)return;if(m.t==="data"){if(m.value===null||m.value===undefined)delete data[m.key];else data[m.key]=m.value;subs.forEach(function(f){try{f(m.key,m.value,m.by)}catch(e){}});}
 else if(m.t==="answer"||m.t==="refused"){var p=asks[m.ref];if(p){delete asks[m.ref];m.t==="answer"?p[0](m.text):p[1](new Error(m.why||"refused"));}}
 else if(m.t==="theme"){B.dark=!!m.dark;document.documentElement.setAttribute("data-theme",B.dark?"dark":"light");ducter.dark=B.dark;if(P)pntTheme();}
-else if(m.t==="pointing"){if(m.on)pointOn();else pointOff(false);}}
+else if(m.t==="pointing"){if(m.on)pointOn();else pointOff(false);}
+else if(m.t==="pointRemove"){if(P&&m.id)pointRemoveById(m.id,false);}
+else if(m.t==="pointClear"){if(P)pointClearAll(false);}}
 if(B.transport==="fetch"){(function poll(after){fetch("/events?after="+after).then(function(r){return r.json()}).then(function(j){(j.events||[]).forEach(onMsg);poll(j.after);}).catch(function(){setTimeout(function(){poll(after)},2000)});})(0);}
 else{window.addEventListener("message",function(e){if(e.source===parent)onMsg(e.data);});}
 var ducter={id:B.id,name:B.name,lang:B.lang,dark:B.dark,
