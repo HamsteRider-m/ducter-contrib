@@ -116,6 +116,9 @@ type state struct {
 	// Downloads, or the file the person sent from here), by its id (the
 	// sha256 of its bytes), so Show in Finder can find it again.
 	FilesOnMac map[string]string `json:"filesOnMac,omitempty"`
+	// D262, D673 (#302): the installed look last worn here, so the next
+	// launch's first frame is already in it (theme.go).
+	Theme *LastTheme `json:"theme,omitempty"`
 }
 
 // filesOnMacMax is how many of those places are kept (past it, one is let go
