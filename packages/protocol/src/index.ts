@@ -3652,12 +3652,12 @@ export interface MemView {
   /** connected: Nowledge Mem answers; missing: not installed or not connected; off: switched off. */
   state: "connected" | "missing" | "off";
   /** Recent 记下了 / Noted lines from the conversation, newest first, without forgotten ones. */
-  noted: { seq: number; title: string; at: string; memoryId?: string; confirmed?: boolean; corrected?: boolean }[];
+  noted: { seq: number; title: string; at: string; memoryId?: string; confirmed?: boolean; corrected?: boolean; /** D710: the memory's past, when Nowledge Mem answered it. */ past?: MemItemPast }[];
   /** D304: the 想起了 / Remembered lines the person had it forget (their seqs): the conversation stops showing them. */
   forgotten?: number[];
   /** D708: the 想起了 lines the person corrected in the conversation (their seqs): the card reads
    *  the corrected words, and 忘掉 / Forget afterwards names the memory that now holds them. */
-  recallFixed?: { seq: number; title: string; memoryId?: string }[];
+  recallFixed?: { seq: number; title: string; memoryId?: string; past?: MemItemPast }[];
   /** D329: the Noted lines taken back with 撤销 / Undo (their seqs): each reads 不记了 / Not kept. */
   undone?: number[];
   /** D329: the Noted lines still waiting in the outbox for Nowledge Mem to answer again (their seqs). */
@@ -3774,6 +3774,27 @@ export interface MemItem {
   by: "said" | "tool" | "you" | "mem";
   from?: string;
   at?: string;
+  /** D710: the memory this one replaced when it was corrected, when Nowledge Mem answered it. */
+  past?: MemItemPast;
+}
+
+/**
+ * D710: a corrected memory's past, from Nowledge Mem's own EVOLVES chain (`nmem graph evolves`,
+ * the supersede link a correction writes): what it said before, who wrote the original and when,
+ * and when the correction happened. Only the person's corrections count (the reason Ducter writes
+ * on `m supersede`), never Mem's own "enriches" edges. A memory with no such link has no past:
+ * the clients show nothing, never an invented one.
+ */
+export interface MemItemPast {
+  /** What it said before the correction. */
+  title: string;
+  /** Who wrote the original, when Mem names it (the page's own `by` shape). */
+  by?: "said" | "tool" | "you" | "mem";
+  from?: string;
+  /** When the original was written (Mem's created_at). */
+  at?: string;
+  /** When the correction happened (the supersede link's date). */
+  fixedAt: string;
 }
 /** D652: the two changes Settings › 记忆 makes by a memory's own id. */
 export type MemDoneOp = "fix" | "forget";

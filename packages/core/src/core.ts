@@ -1654,6 +1654,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     run: opts.bridgeLink?.run ?? nmemCall({ env: opts.bridgeLink?.env }),
     on: () => settings.get().memory && process.env.DUCTER_MEMORY !== "off" && process.env.DUCTER_BRIDGE !== "0" && !settings.memMissing() && (process.env.NODE_ENV !== "test" || !!opts.bridgeLink?.run),
     changed: () => settings.bridgeChanged(),
+    // D710: the glance's and the pasts' TTL follow the home's clock (a demo's fake one included).
+    now: () => clock.now(),
   });
   settings.setGlance(() => memGlance.get(), memGlance);
   // D465: what Mem would like the person to settle, and the rules on, for the same page, gated like the glance.
