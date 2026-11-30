@@ -153,6 +153,7 @@ export function themeCss(tokens: ThemeTokens): string {
  */
 export function applyThemeTokens(tokens: ThemeTokens | null) {
   if (typeof document === "undefined") return;
+  applyBarColour(tokens);
   const old = document.getElementById(STYLE_ID);
   if (!tokens) {
     old?.remove();
@@ -167,6 +168,20 @@ export function applyThemeTokens(tokens: ThemeTokens | null) {
   el.id = STYLE_ID;
   el.textContent = css;
   document.head.appendChild(el);
+}
+
+/**
+ * #302: the browser's and the phone's bar (`<meta name="theme-color">`, one per paper in index.html)
+ * follows the look's paper; Pebble puts back the page's own. Which paper a tag is for is its own
+ * media query, as `applyPaper` keeps it in `data-media` (that function only moves `media`).
+ */
+function applyBarColour(tokens: ThemeTokens | null) {
+  for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    if (m.dataset.pebble === undefined) m.dataset.pebble = m.getAttribute("content") ?? "";
+    const own = m.dataset.media ?? m.getAttribute("media") ?? "";
+    const paper = own.includes("dark") ? "dark" : "light";
+    m.setAttribute("content", tokens ? tokens[paper].bg : m.dataset.pebble);
+  }
 }
 
 // #302 (D262, D673): the home's active look, kept on this device, so the next open's first frame

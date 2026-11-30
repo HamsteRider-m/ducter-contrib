@@ -68,6 +68,7 @@ test("a kept look is on the page before the socket connects; Back to Pebble forg
       return el;
     },
     head: { appendChild: (el: { id: string; textContent: string; remove(): void }) => void styles.set(el.id, el) },
+    querySelectorAll: () => [],
   };
   try {
     // A themes frame with Midnight active kept it; this open reads it back and wears it at once.
@@ -98,4 +99,47 @@ test("the kept look is worn at boot, before the app starts its socket", () => {
   const plugins = readFileSync(new URL("../src/plugins.tsx", import.meta.url), "utf8");
   expect(plugins).toContain("const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;");
   expect(plugins).toContain("saveTheme(kept);");
+});
+
+// #302: the bar's colour (`theme-color`, one tag per paper) follows the look, whichever paper this
+// device forced (applyPaper moves `media`, keeping the tag's own in data-media); Pebble puts back
+// the page's own colours.
+test("the bar's colour follows the look's paper, and Pebble's comes back", () => {
+  const g = globalThis as unknown as { document?: unknown };
+  const before = g.document;
+  const tag = (content: string, media: string) => {
+    const attrs = new Map([["content", content], ["media", media]]);
+    return {
+      dataset: {} as Record<string, string | undefined>,
+      getAttribute: (k: string) => attrs.get(k) ?? null,
+      setAttribute: (k: string, v: string) => void attrs.set(k, v),
+      removeAttribute: (k: string) => void attrs.delete(k),
+    };
+  };
+  const light = tag("#FFF6EA", "(prefers-color-scheme: light)");
+  const dark = tag("#17120E", "(prefers-color-scheme: dark)");
+  g.document = {
+    getElementById: () => null,
+    createElement: () => ({ id: "", textContent: "" }),
+    head: { appendChild: () => {} },
+    querySelectorAll: () => [light, dark],
+  };
+  try {
+    applyThemeTokens(midnight.tokens);
+    expect(light.getAttribute("content")).toBe(midnight.tokens.light.bg);
+    expect(dark.getAttribute("content")).toBe(midnight.tokens.dark.bg);
+    // This device forced dark (applyPaper): the dark tag lost its media and still gets dark's paper.
+    dark.dataset.media = "(prefers-color-scheme: dark)";
+    dark.removeAttribute("media");
+    light.dataset.media = "(prefers-color-scheme: light)";
+    light.setAttribute("media", "not all");
+    applyThemeTokens(midnight.tokens);
+    expect(dark.getAttribute("content")).toBe(midnight.tokens.dark.bg);
+    expect(light.getAttribute("content")).toBe(midnight.tokens.light.bg);
+    applyThemeTokens(null);
+    expect(light.getAttribute("content")).toBe("#FFF6EA");
+    expect(dark.getAttribute("content")).toBe("#17120E");
+  } finally {
+    g.document = before;
+  }
 });
