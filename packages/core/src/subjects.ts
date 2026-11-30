@@ -219,6 +219,8 @@ export function createSubjects(d: SubjectsDeps): Subjects {
         default:
           state = "working";
       }
+      // A done or a failure prefers what the task last said; a wait says its own reason; a task back at
+      // work (#296) keeps its own reason, never the last round's result line.
       const said = r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
       line = subjectLine(
         state === "waiting"
@@ -257,6 +259,10 @@ export function createSubjects(d: SubjectsDeps): Subjects {
       }
       line = subjectLine(c.reason ?? "");
     }
+    // A subject that finished stays finished: a late progress from a helper on the same PR, or a second
+    // done, never moves it back (its card is one place, and its result was said once); its fact line and
+    // how long it took stay frozen at the result. Only its own task going back to work or waiting
+    // reopens it (#296), so the next round's result wakes the partner again.
     const reopened = taskId === owner && (state === "waiting" || (byState && state === "working"));
     if (prevCard?.state === "done" && state !== "failed" && !reopened) {
       state = "done";
