@@ -1303,12 +1303,12 @@ export function createProactive(o: ProactiveOptions): Proactive {
       for (const n of spoken) counted.set(n.owner ?? "", (counted.get(n.owner ?? "") ?? 0) + n.finds.length);
       const most = Math.max(0, ...[...counted.values()]);
       const top = [...counted.entries()].filter(([, n]) => n === most && n > 0).map(([o]) => o);
-      const title = !top.length ? o.persona.name : top.length === 1 ? partnerName(top[0]) : top.map(partnerName).join(z === "zh" ? "、" : ", ");
+      const pj = W.partnerJoin(z);
+      const title = !top.length ? o.persona.name : top.length === 1 ? partnerName(top[0]) : top.map(partnerName).join(pj.names);
       const withFinds = spoken.filter((n) => n.finds.length);
       const several = withFinds.filter((n) => n.owner !== undefined).length + (withFinds.some((n) => !n.owner) ? 1 : 0) > 1;
       // zh says 「小新：…；Ducter：…」; en says "Xin: …; Ducter: …" (never a Chinese colon in English).
-      const lead = z === "zh" ? "：" : ": ";
-      const between = z === "zh" ? "；" : "; ";
+      const { lead, between } = pj;
       const body = several ? withFinds.map((n) => `${partnerName(n.owner)}${lead}${W.lockBody(z, n.finds.map((f) => f.text))}`).join(between) : W.lockBody(z, withFinds.flatMap((n) => n.finds.map((f) => f.text)));
       // D497 (4): a push about another partner's own thing opens that partner's conversation, at its
       // first offer; the default partner's (or a quiet morning) opens the app as before.
