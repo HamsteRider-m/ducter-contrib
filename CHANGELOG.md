@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.130 - 2026-12-01
+
+<!-- whats-new
+zh: 任务给你看的文件，一定会到对话里
+en: Files a task shows you always reach the conversation
+-->
+
+**Conversation**
+- A file a task shows you now always reaches the conversation, once: a draft in a progress report, a second result, or one from a task still watching a PR. Before, these stayed only on the task's own page. Thanks to kikko-me for the report and the fix.
+
 ## 0.1.129 - 2026-11-30
 
 <!-- whats-new
