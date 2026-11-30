@@ -51,6 +51,8 @@ These pages are for using Ducter. If you want to build it or change it, start wi
   reader can print.
 - **[Plugins](plugins.md):** looks and importers other people made, on one shelf; try a look on
   the whole window before you keep it, and anything that reads asks you first.
+- **[Make a plugin](plugin-authors.md):** write a look or an importer, check it, try it on your
+  own computer and publish it from your own repository.
 - **[Pictures and files](pictures.md):** send a screenshot, a photo or any file, share from
   another app on your phone, see what a task made, ask for a drawing, and look through every
   picture in the conversation.

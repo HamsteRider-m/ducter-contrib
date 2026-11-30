@@ -70,6 +70,11 @@ more line before **装上** works. After it installs, Ducter tells you in the co
 added; **加一个插件仓库 / Add a plugin repository** adds another. From a terminal,
 `ducter plugin add <folder-or-address>` still installs one plugin directly.
 
+## Make your own
+
+To write a look or an importer yourself, check it and publish it from your own repository, see
+[Make a plugin](plugin-authors.md).
+
 ## Have my agent make one
 
 Your own AI agent can write a plugin for you. Give it this one sentence and the address of
