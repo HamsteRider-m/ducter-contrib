@@ -2561,6 +2561,7 @@ export function createWsHandler(deps: WsDeps) {
       case "import_run":
       case "import_remove":
       case "import_update":
+      case "import_rollback":
       case "import_offer":
       case "import_source_add":
       case "import_source_remove":
@@ -2615,6 +2616,12 @@ export function createWsHandler(deps: WsDeps) {
           send(ws, { t: "import_answer", id, op: "remove", ok: removed.ok, removed: n, ...(removed.error ? { error: removed.error } : {}) });
           return send(ws, { t: "imports", ...imp.view() });
         }
+        // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version.
+        if (f.t === "import_rollback") {
+          const r = await imp.rollback(id);
+          send(ws, { t: "import_answer", id, op: "rollback", ok: r.ok, ...(r.error ? { error: r.error } : {}), ...(r.version ? { version: r.version } : {}), ...(r.from ? { from: r.from } : {}) });
+          return send(ws, { t: "imports", ...imp.view() });
+        }
         if (f.t === "import_update") {
           const r = await imp.update(id);
           send(ws, {
@@ -2638,6 +2645,7 @@ export function createWsHandler(deps: WsDeps) {
       case "theme_set":
       case "theme_consent":
       case "theme_remove":
+      case "theme_rollback":
       case "theme_install": {
         const th = deps.themes?.();
         if (!th) throw new Error("themes aren't available here");
@@ -2675,6 +2683,12 @@ export function createWsHandler(deps: WsDeps) {
           th.consent(id);
           th.activate(id);
           return send(ws, { t: "theme_answer", id, op: "consent", ok: true, active: th.activeId() });
+        }
+        // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The look
+        // keeps its id, so one in use stays worn and the themes frame carries its previous tokens.
+        if (f.t === "theme_rollback") {
+          const r = th.rollback(id);
+          return send(ws, { t: "theme_answer", id, op: "rollback", ok: r.ok, active: th.activeId(), ...(r.error ? { error: r.error } : {}), ...(r.version ? { version: r.version } : {}), ...(r.from ? { from: r.from } : {}) });
         }
         const r = th.remove(id);
         return send(ws, { t: "theme_answer", id, op: "remove", ok: r.ok, active: th.activeId(), ...(r.error ? { error: r.error } : {}) });

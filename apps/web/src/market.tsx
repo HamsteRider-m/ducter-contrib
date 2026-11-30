@@ -11,6 +11,7 @@ import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { A } from "./app.ts";
+import { ACT_WAIT_MS } from "./acts.ts";
 import { Btn, DangerButton, Facts, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
 import { IM, ImportTile, Repositories, whyWords } from "./imports.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
@@ -229,8 +230,33 @@ function ImporterArt({ app, icon, locked }: { app: string; icon?: string; locked
   );
 }
 
-/** The ⋯ on an installed card: where it came from, Import for an importer, and Remove. */
-function CardMore({ id, name, url, importer }: { id: string; name: string; url?: string; importer?: boolean }) {
+/** D-PENDING (research/257 #3): the key of one plugin's 回到上一个版本 in the D715 book. */
+const backKey = (id: string) => `plugin-back:${id}`;
+
+/** 回到上一个版本 / Go back to the previous version: busy in the frame it lands in (D715), until
+ *  the answer, a no with its why, or the wait's gentle line. A second tap sends nothing. */
+function goBack(id: string, look: boolean) {
+  if (!A.acts.begin(backKey(id), Date.now())) return;
+  setTimeout(() => A.changed(), ACT_WAIT_MS + 60);
+  A.send(look ? { t: "theme_rollback", id } : { t: "import_rollback", id });
+  A.changed();
+}
+
+/** A rollback's answer: the line says where it is now, or why it couldn't. */
+function backAnswer(f: { id: string; ok: boolean; error?: string; version?: string }, look: boolean) {
+  if (f.ok) {
+    A.acts.done(backKey(f.id));
+    const name = look ? lookName(TH.frame?.themes.find((r) => r.id === f.id)?.name ?? { en: f.id }) : (IM.frame?.sources.find((s) => s.id === f.id)?.app ?? f.id);
+    say(look ? "plugins:looks" : "plugins:importers", t("plugins.rolledBack", name, f.version ?? ""));
+    return;
+  }
+  const k = `plugins.rollback.why.${f.error ?? "failed"}`;
+  A.acts.fail(backKey(f.id), t("plugins.rollback.failed", A.L.t(k) !== k ? t(k) : t("plugins.rollback.why.failed")));
+}
+
+/** The ⋯ on an installed card: where it came from, Import for an importer, 回到上一个版本 when an
+ *  update kept the one before, and Remove. */
+function CardMore({ id, name, url, importer, previous }: { id: string; name: string; url?: string; importer?: boolean; previous?: string }) {
   const at = useRef<HTMLSpanElement>(null);
   const open = MK.more === id;
   return (
@@ -245,7 +271,12 @@ function CardMore({ id, name, url, importer }: { id: string; name: string; url?:
               </MenuHead>
             )}
             {importer && <MenuItem onClick={() => ((MK.more = undefined), (A.sheet = { kind: "settings", page: "import" }), A.changed())}>{t("plugins.open.import")}</MenuItem>}
-            {(url || importer) && <MenuSep />}
+            {previous && (
+              <MenuItem disabled={A.acts.busy(backKey(id))} onClick={() => ((MK.more = undefined), goBack(id, !importer))}>
+                {t("plugins.rollback")}
+              </MenuItem>
+            )}
+            {(url || importer || previous) && <MenuSep />}
             <MenuItem danger onClick={() => ((MK.more = undefined), (MK.removing = id), A.changed())}>
               {t("plugins.remove")}
             </MenuItem>
@@ -307,12 +338,21 @@ function InstalledLookCard({ r }: { r: ThemeRow }) {
   };
   let line: string | undefined;
   let bad = false;
+  const going = A.acts.busy(backKey(r.id));
+  const backErr = A.acts.err(backKey(r.id));
   if (locked) (line = t("plugins.locked")), (bad = true);
   else if (r.problem) (line = t("plugins.cant", t(`plugins.cant.${r.problem}`))), (bad = true);
+  else if (backErr) (line = backErr), (bad = true);
   else if (withdrawn(r.id)) line = t("plugins.withdrawn");
   else if (newer) line = t("plugins.newer");
   let foot;
-  if (MK.removing === r.id) {
+  if (going)
+    foot = (
+      <span class="g-acts">
+        <Btn kind="secondary" size="sm" label={t("plugins.rollback.busy")} about={name} busy onClick={() => {}} />
+      </span>
+    );
+  else if (MK.removing === r.id) {
     line = t(r.active ? "plugins.remove.look.on" : "plugins.remove.look", name);
     bad = false;
     foot = (
@@ -349,7 +389,7 @@ function InstalledLookCard({ r }: { r: ThemeRow }) {
       trust={locked ? "" : trustWord(!!r.official, !!r.reviewed, !!r.repoId)}
       line={line}
       bad={bad}
-      more={<CardMore id={r.id} name={name} url={repoUrl(r.repoId)} />}
+      more={<CardMore id={r.id} name={name} url={repoUrl(r.repoId)} previous={r.previous?.version} />}
       foot={foot}
     />
   );
@@ -400,6 +440,10 @@ function OfferedLookCard({ l }: { l: ImportAvailableLook }) {
 /** An installed importer's one fact: how many conversations it brought in, or a fault in its place. */
 function importerFact(r: ImportSourceRow): { line: string; bad: boolean } {
   if (r.problem === "hash_mismatch") return { line: t("plugins.locked"), bad: true };
+  const backErr = A.acts.err(backKey(r.id));
+  if (backErr) return { line: backErr, bad: true };
+  // D-PENDING (research/257 #3): the new version's first run didn't work; the way back is the row's action.
+  if (r.firstRunFailed && r.previous) return { line: t("plugins.newFailed"), bad: true };
   if (r.state !== "ready" && r.state !== "looking") return { line: t(`imports.problem.${r.problem ?? "failed"}`), bad: true };
   if (withdrawn(r.id)) return { line: t("plugins.withdrawn"), bad: false };
   if (r.update) return { line: t("plugins.newer"), bad: false };
@@ -413,8 +457,21 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
   const busy = !!MK.busy[r.id] || !!IM.updating[r.id] || !!r.running;
   const trust = trustWord(!!r.official, !!r.reviewed, !!(r.repo && IM.frame?.repositories?.some((x) => x.url === r.repo)));
   let { line, bad } = importerFact(r);
+  const going = A.acts.busy(backKey(r.id));
+  const failedNew = !!(r.firstRunFailed && r.previous);
   let acts;
-  if (MK.removing === r.id) {
+  if (going || failedNew)
+    acts = (
+      <span class="g-acts plug-row-acts">
+        {going ? (
+          <Btn kind="secondary" size="sm" label={t("plugins.rollback.busy")} about={r.app} busy onClick={() => {}} />
+        ) : (
+          <Btn kind="secondary" size="sm" label={t("plugins.rollback")} about={r.app} onClick={() => goBack(r.id, false)} />
+        )}
+        <CardMore id={r.id} name={r.app} url={r.repo} importer previous={r.previous?.version} />
+      </span>
+    );
+  else if (MK.removing === r.id) {
     line = t(r.imported === 0 ? "imports.remove.ask.none" : r.imported === 1 ? "imports.remove.ask.one" : "imports.remove.ask", r.imported);
     bad = false;
     acts = (
@@ -439,7 +496,7 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
         ) : (
           <small class="plug-installed">{t("plugins.installed")}</small>
         )}
-        <CardMore id={r.id} name={r.app} url={r.repo} importer />
+        <CardMore id={r.id} name={r.app} url={r.repo} importer previous={r.previous?.version} />
       </span>
     );
   return (
@@ -667,8 +724,10 @@ export function Market() {
   );
 }
 
-/** A theme answer for Plugins: an install that failed says why on its card. */
-export function marketThemeAnswer(f: { id: string; op: string; ok: boolean; error?: string }) {
+/** A theme answer for Plugins: an install that failed says why on its card; a rollback says
+ *  where the look is now. */
+export function marketThemeAnswer(f: { id: string; op: string; ok: boolean; error?: string; version?: string }) {
+  if (f.op === "rollback") return backAnswer(f, true);
   if (f.op !== "install") return;
   delete MK.busy[f.id];
   if (!f.ok) {
@@ -680,3 +739,4 @@ export function marketThemeAnswer(f: { id: string; op: string; ok: boolean; erro
 MARKET.say = marketSay;
 MARKET.pane = Market;
 TH.answer = marketThemeAnswer;
+IM.answer = (f) => backAnswer(f, false);

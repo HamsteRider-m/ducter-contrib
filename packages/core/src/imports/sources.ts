@@ -37,6 +37,10 @@ interface StoredSource {
   offeredAt?: string;
   declinedAt?: string;
   mentionedAt?: string;
+  /** D-PENDING (research/257 #3): the last version whose run worked, and a version whose first
+   *  run after an update didn't (its row offers 回到上一个版本 / Go back to the previous version). */
+  workedVersion?: string;
+  failedVersion?: string;
 }
 
 interface Stored {
@@ -78,6 +82,9 @@ export interface ImportSources {
   remove(id: ImportSourceId): ImportAnswer;
   /** 更新 / Update an added source; a widened read list asks again. */
   update(id: ImportSourceId): Promise<ImportAnswer>;
+  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The
+   *  conversations it brought in stay; the consent the kept version had comes back with it. */
+  rollback(id: ImportSourceId): Promise<ImportAnswer>;
   /** Install a plugin the sources list (Bring them in opens its consent card next). D678
    *  (D677 part 4): with `consent`, the yes was said on Plugins' sheet: keep it and bring them in. */
   install(sourceId: string, id: ImportSourceId, consent?: { online: boolean }): Promise<ImportAnswer>;
@@ -95,6 +102,40 @@ export interface ImportSources {
   /** What the partner may say once, when the person mentions Lody and nothing was brought in. */
   offerLine(): { app: string; total?: number } | undefined;
   onChange(fn: () => void): () => void;
+}
+
+/** The pane's own yes, made to match the consent a plugin record carries (or cleared without one). */
+function keepConsent(st: StoredSource, consent: { reads: string[]; online?: boolean; at: string } | undefined): void {
+  if (consent) {
+    st.consented = true;
+    st.consentedAt = consent.at;
+    st.reads = [...consent.reads];
+    st.onlineConsented = consent.online === true;
+  } else {
+    delete st.consented;
+    delete st.consentedAt;
+    delete st.onlineConsented;
+  }
+}
+
+/**
+ * D-PENDING: the CLI's `ducter plugin rollback` writes the same yes into `imports.json` that the
+ * pane's rollback keeps, so the source runs again without asking when the kept version had a yes.
+ */
+export function keepSourceConsent(dataDir: string, id: string, consent: { reads: string[]; online?: boolean; at: string } | undefined): void {
+  const file = join(dataDir, IMPORTS_FILE);
+  try {
+    const raw = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Stored) : { sources: {} };
+    const stored: Stored = raw && typeof raw === "object" && raw.sources && typeof raw.sources === "object" ? raw : { sources: {} };
+    const st = (stored.sources[id] ??= {});
+    keepConsent(st, consent);
+    delete st.failedVersion;
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, `${JSON.stringify(stored, null, 2)}\n`, { mode: 0o600 });
+    renameSync(tmp, file);
+  } catch {
+    /* a missing yes only asks again */
+  }
 }
 
 const day = (iso: string, zone: string | undefined): string => {
@@ -226,6 +267,8 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
       unreviewed: !p.reviewed,
       ...(icon ? { icon } : {}),
       ...(p.update ? { update: { ...(p.update.version ? { version: p.update.version } : {}), ...(p.update.commit ? { commit: p.update.commit } : {}) } } : {}),
+      ...(p.record.previous ? { previous: { version: p.record.previous.version } } : {}),
+      ...(p.record.previous && st.failedVersion === p.record.version ? { firstRunFailed: true } : {}),
     };
   };
 
@@ -276,7 +319,36 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
     changed();
   };
 
-  const doRun = async (id: ImportSourceId): Promise<ImportAnswer> => {
+  /** Failures that are not the reader's own (no yes yet, the computer has no sandbox, a race). */
+  const notTheReader = new Set(["not_consented", "already_running", "not_found", "sandbox_unavailable"]);
+
+  /**
+   * D-PENDING (research/257 #3): a run's outcome, against the version that ran. A version whose
+   * first run after an update fails is remembered, so its row says so with the way back; a run
+   * that works clears it.
+   */
+  const noteRun = (id: ImportSourceId, r: ImportAnswer): ImportAnswer => {
+    const p = plugins.get(id);
+    if (!p) return r;
+    const st = of(id);
+    const v = p.record.version;
+    if (r.ok) {
+      if (st.workedVersion === v && st.failedVersion === undefined) return r;
+      st.workedVersion = v;
+      delete st.failedVersion;
+    } else if (r.error && notTheReader.has(r.error)) {
+      return r;
+    } else if (p.record.previous && st.workedVersion !== v) {
+      st.failedVersion = v;
+    } else return r;
+    save();
+    changed();
+    return r;
+  };
+
+  const doRun = async (id: ImportSourceId): Promise<ImportAnswer> => noteRun(id, await runOnce(id));
+
+  const runOnce = async (id: ImportSourceId): Promise<ImportAnswer> => {
     if (running.has(id)) return { ok: false, threads: 0, messages: 0, skipped: 0, error: "already_running" };
     if (!of(id).consented) return { ok: false, threads: 0, messages: 0, skipped: 0, error: "not_consented" };
     const p = plugins.get(id);
@@ -390,6 +462,17 @@ export function createImportSources(d: ImportSourcesDeps): ImportSources {
         ...(r.widened ? { widened: true } : {}),
         ...(r.upToDate ? { upToDate: true } : {}),
       };
+    },
+    rollback: async (id) => {
+      const r = plugins.rollback(id);
+      if (!r.ok) return { ok: false, threads: 0, messages: 0, skipped: 0, error: r.error ?? "rollback_failed" };
+      const st = of(id);
+      delete st.failedVersion;
+      // The kept version's consent comes back with it (the ledger has it); the pane's own yes follows.
+      keepConsent(st, plugins.get(id)?.record.consent);
+      save();
+      changed();
+      return { ok: true, threads: 0, messages: 0, skipped: 0, ...(r.version ? { version: r.version } : {}), ...(r.from ? { from: r.from } : {}) };
     },
     offerSeen(id) {
       const st = of(id);

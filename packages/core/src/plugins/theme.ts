@@ -14,6 +14,7 @@ import type { PluginManifestV2 } from "@ducter/protocol/src/plugins.ts";
 import { contentHash, gitRunner, hostRangeOk, looksGit, splitRef, type CuratedEntry, type GitExec } from "../imports/plugins.ts";
 import { INSTALLED_LEDGER, readInstalledLedger, writeInstalledKind, type InstalledRecord } from "./ledger.ts";
 import { ManifestError, readManifest } from "./manifest.ts";
+import { dropPrevious, keepPrevious, prunePrevious, restoreKept, swapToPrevious, type Kept } from "./previous.ts";
 import type { ThemeRow, ThemesView } from "@ducter/protocol/src/themes.ts";
 
 const ACTIVE_FILE = "theme-state.json";
@@ -41,6 +42,8 @@ export interface ThemeAnswer {
   hash?: string;
   reviewed?: boolean;
   needsConsent?: boolean;
+  /** D-PENDING: a rollback's version gone back from. */
+  from?: string;
   error?: string;
   detail?: string;
 }
@@ -52,6 +55,8 @@ export interface ThemeRuntime {
   /** A folder checked out of a repository index, at its pinned commit and hash. */
   installPrepared(input: PreparedThemeInstall): Promise<ThemeAnswer>;
   remove(id: string): { ok: boolean; deletedFolder: boolean; error?: string };
+  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. */
+  rollback(id: string): ThemeAnswer;
   consent(id: string): void;
   consented(id: string): boolean;
   activeId(): string;
@@ -234,6 +239,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     }
   };
   let curatedList: CuratedEntry[] = [];
+  prunePrevious(o.dataDir);
 
   const themeRecords = () => {
     const all = readInstalledLedger(o.dataDir);
@@ -394,14 +400,19 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     const existing = themeRecords()[manifest.id];
     if (existing && !input.replace) return { ok: false, error: "already_installed" };
     const dir = join(o.dataDir, "plugins", manifest.id);
+    // D-PENDING: an update sets the installed version aside, as it was, before the new one goes in.
+    let kept: Kept<InstalledRecord> | undefined;
     try {
       mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
+      if (existing && existing.hash !== input.hash && existing.dir === dir) kept = keepPrevious(o.dataDir, existing, new Date(now()).toISOString());
       if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
       copyTree(input.dir, dir);
     } catch (err) {
+      if (kept) restoreKept(o.dataDir, manifest.id, dir);
       return { ok: false, error: "install_failed", detail: (err as Error).message };
     }
-    const record = recordFor(dir, manifest, { kind: "repo", source: input.source, repoId: input.repoId, official: input.official, commit: input.commit, ...(existing?.consented ? { consented: true, consentedAt: existing.consentedAt } : {}) });
+    const previous = kept ?? existing?.previous;
+    const record = recordFor(dir, manifest, { kind: "repo", source: input.source, repoId: input.repoId, official: input.official, commit: input.commit, ...(existing?.consented ? { consented: true, consentedAt: existing.consentedAt } : {}), ...(previous ? { previous } : {}) });
     const records = themeRecords();
     records[record.id] = record;
     save(records);
@@ -423,11 +434,36 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         return { ok: false, deletedFolder: false, error: "remove_failed" };
       }
     }
+    dropPrevious(o.dataDir, id);
     delete records[id];
     save(records);
     if (readActiveTheme(o.dataDir) === id) saveActiveTheme(o.dataDir, "pebble");
     changed();
     return { ok: true, deletedFolder };
+  }
+
+  /**
+   * D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
+   * must still hash to its pin; it is swapped in by renames under the same id, so a look in use
+   * stays the active one and only its tokens move back (the next themes frame carries them; no
+   * Pebble in between). The person's yes is kept.
+   */
+  function rollback(id: string): ThemeAnswer {
+    const records = themeRecords();
+    const record = records[id];
+    if (!record) return { ok: false, error: "not_found" };
+    const prev = record.previous;
+    if (!prev) return { ok: false, error: "no_previous" };
+    const swapped = swapToPrevious(o.dataDir, id, record.dir, prev.hash, contentHash);
+    if (!swapped.ok) return { ok: false, error: swapped.error, ...(swapped.detail ? { detail: swapped.detail } : {}) };
+    const { keptAt: _keptAt, ...was } = prev;
+    const consented = !!record.consented || !!was.consented;
+    const back: InstalledRecord = { ...was, pluginKind: "theme", dir: record.dir, installedAt: record.installedAt, ...(consented ? { consented: true, consentedAt: record.consentedAt ?? was.consentedAt } : {}) };
+    records[id] = back;
+    save(records);
+    changed();
+    const name = back.themeName?.en ?? id;
+    return { ok: true, id, name, ...(back.author ? { author: back.author } : {}), version: back.version, ...(back.commit ? { commit: back.commit } : {}), hash: back.hash, reviewed: entryOf(back).reviewed, from: record.version };
   }
 
   return {
@@ -436,6 +472,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     install,
     installPrepared,
     remove,
+    rollback,
     consent(id) {
       const records = themeRecords();
       const record = records[id];
@@ -478,6 +515,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         ...(e.record.official ? { official: true } : {}),
         ...(e.record.repoId ? { repoId: e.record.repoId } : {}),
         ...(e.theme ? { theme: e.theme } : {}),
+        ...(e.record.previous ? { previous: { version: e.record.previous.version } } : {}),
       }));
       return { active, themes };
     },

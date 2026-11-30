@@ -20,6 +20,7 @@ import { whichNow } from "@ducter/protocol/src/which.ts";
 import { iconPathOk } from "./icon.ts";
 import { pluginArgv, pluginTempDir, removePluginTempDir, resolveUse, runSandboxed, sandboxAvailable, type PluginUseRun, type SandboxResult } from "./sandbox.ts";
 import { readInstalledLedger, writeInstalledKind, type InstalledRecord } from "../plugins/ledger.ts";
+import { dropPrevious, keepPrevious, prunePrevious, restoreKept, swapToPrevious, type Kept } from "../plugins/previous.ts";
 
 export const PLUGIN_FORMAT = "ducter-plugin/1";
 export const PLUGIN_KIND = "importer";
@@ -114,6 +115,8 @@ export interface PluginRecord {
   consent?: { reads: string[]; online?: boolean; at: string };
   checkedAt?: string;
   latest?: { commit?: string; hash?: string; version?: string };
+  /** D-PENDING (research/257 #3): the version before the last update, kept inert. */
+  previous?: Kept<PluginRecord>;
 }
 
 export interface PluginEntry {
@@ -147,6 +150,8 @@ export interface PluginAnswer {
   needsConsent?: boolean;
   widened?: boolean;
   upToDate?: boolean;
+  /** D-PENDING: a rollback's version gone back from. */
+  from?: string;
   error?: string;
   detail?: string;
 }
@@ -230,6 +235,8 @@ export interface PluginRuntime {
   installPrepared(input: PreparedInstall): Promise<PluginAnswer>;
   update(id: string): Promise<PluginAnswer>;
   remove(id: string): { ok: boolean; deletedFolder: boolean; error?: string };
+  /** D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. */
+  rollback(id: string): PluginAnswer;
   consent(id: string, reads: string[], online?: boolean): void;
   consented(id: string, reads: string[], online?: boolean): boolean;
   run(id: string): Promise<PluginRunResult>;
@@ -470,6 +477,8 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
     }
   };
   let plugins = loadLedger(o.dataDir);
+  // A kept folder no record names any more (a crash mid-swap, a hand-edited ledger) is pruned.
+  prunePrevious(o.dataDir);
   /** The CLI may add or remove a reader while this home runs: every public read sees the file. */
   const reload = () => {
     plugins = loadLedger(o.dataDir);
@@ -681,11 +690,15 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
     const widened = !!existing && widenedFor(existing, manifest);
     const needsConsent = !existing || widened;
     const dir = join(o.dataDir, "plugins", manifest.id);
+    // D-PENDING: an update sets the installed version aside, as it was, before the new one goes in.
+    let kept: Kept<PluginRecord> | undefined;
     try {
       mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
+      if (existing && existing.hash !== hash && existing.dir === dir) kept = keepPrevious(o.dataDir, existing, new Date(now()).toISOString());
       if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
       copyTree(input.dir, dir);
     } catch (err) {
+      if (kept) restoreKept(o.dataDir, manifest.id, dir);
       return { ok: false, error: "install_failed", detail: (err as Error).message };
     }
     const record: PluginRecord = {
@@ -708,6 +721,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
       uses: manifest.uses.map((u) => ({ ...u, why: { ...u.why } })),
       online: manifest.online,
       ...(existing?.consent && !widened ? { consent: existing.consent } : {}),
+      ...(kept ? { previous: kept } : existing?.previous ? { previous: existing.previous } : {}),
     };
     const e = installRecord(record);
     return answer(e, { needsConsent, widened });
@@ -795,10 +809,18 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
         if (manifest.id !== record.id) throw new PluginError("bad_manifest", "the update changes the plugin's id");
         checkApp(manifest);
         hash = contentHash(staging);
-        rmSync(record.dir, { recursive: true, force: true });
-        mkdirSync(dirname(record.dir), { recursive: true, mode: 0o700 });
-        renameSync(staging, record.dir);
+        // D-PENDING: the installed version is set aside, as it was, before the new one goes in.
+        const kept = keepPrevious(o.dataDir, record, new Date(now()).toISOString());
+        try {
+          rmSync(record.dir, { recursive: true, force: true });
+          mkdirSync(dirname(record.dir), { recursive: true, mode: 0o700 });
+          renameSync(staging, record.dir);
+        } catch (err) {
+          if (kept) restoreKept(o.dataDir, record.id, record.dir);
+          throw err;
+        }
         staging = undefined;
+        if (kept) record.previous = kept;
       } else {
         manifest = readManifest(record.dir);
         hash = contentHash(record.dir);
@@ -841,10 +863,40 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
         return { ok: false, deletedFolder: false, error: "remove_failed" };
       }
     }
+    // Both versions go; what it brought in stays in the Log (sources.ts hides it, never deletes).
+    dropPrevious(o.dataDir, id);
     delete plugins[id];
     save();
     changed();
     return { ok: true, deletedFolder };
+  }
+
+  /**
+   * D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version. The kept folder
+   * must still hash to its pin; it is swapped in by renames, its record comes back as it was, and
+   * the consent it had comes back with it unless the person's current yes already covers it. The
+   * version gone back from is dropped and offered again as an update.
+   */
+  function rollback(id: string): PluginAnswer {
+    reload();
+    const record = plugins[id];
+    if (!record) return { ok: false, error: "not_found" };
+    const prev = record.previous;
+    if (!prev) return { ok: false, error: "no_previous" };
+    const swapped = swapToPrevious(o.dataDir, id, record.dir, prev.hash, contentHash);
+    if (!swapped.ok) return { ok: false, error: swapped.error, ...(swapped.detail ? { detail: swapped.detail } : {}) };
+    const from = { version: record.version, ...(record.commit ? { commit: record.commit } : {}), hash: record.hash };
+    const { keptAt: _keptAt, ...was } = prev;
+    const current = record.consent;
+    const covered = !!current && covers(current.reads, was.reads ?? []) && (!was.online || current.online === true);
+    const consent = covered ? current : was.consent;
+    const back: PluginRecord = { ...was, dir: record.dir, installedAt: record.installedAt, latest: from, checkedAt: new Date(now()).toISOString() };
+    if (consent) back.consent = consent;
+    else delete back.consent;
+    plugins[id] = back;
+    save();
+    changed();
+    return answer(entryOf(back), { from: from.version });
   }
 
   async function run(id: string): Promise<PluginRunResult> {
@@ -905,6 +957,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
     installPrepared,
     update,
     remove,
+    rollback,
     consent(id, reads, online = false) {
       reload();
       const record = plugins[id];

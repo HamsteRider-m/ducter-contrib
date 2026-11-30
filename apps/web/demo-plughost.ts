@@ -9,7 +9,8 @@
 // shelf is the content), looks (Midnight installed and worn, Lody brought in), offline (the
 // official repository can't be reached; Midnight still worn), mismatch (Midnight's files don't
 // hash to the index's pin: its card is locked), withdrawn (Midnight installed, then the official
-// index stopped listing it).
+// index stopped listing it); rollback (D-PENDING, research/257 #3: Lody and Midnight updated to
+// 0.2.0 with 0.1.0 kept, Lody's first run since the update failed).
 //   DUCTER_PORT=7541 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh DEMO_STATE=after bun apps/web/demo-plughost.ts
 // Then http://127.0.0.1:7541/app#settings=import (or #settings=plugins).
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -81,7 +82,7 @@ const OFFICIAL_URL = "https://github.com/wey-gu/ducter-plugins";
 const PERSON_URL = "https://github.com/lin/ducter-plugins";
 /** Every plugin the local official repository's index lists, read as data (never named here). */
 const officialIds = (JSON.parse(readFileSync(join(officialRepo, "index.json"), "utf8")) as { plugins: { id: string }[] }).plugins.map((p) => p.id);
-const officialPlugins = (o: { lodyVersion?: string; lodyReads?: string[]; without?: string; midnightHash?: string } = {}): RepoIn[] =>
+const officialPlugins = (o: { lodyVersion?: string; lodyReads?: string[]; without?: string; midnightHash?: string; midnightVersion?: string } = {}): RepoIn[] =>
   officialIds
     .filter((id) => id !== o.without && existsSync(join(pluginRepo, id)))
     .map((id) =>
@@ -89,7 +90,9 @@ const officialPlugins = (o: { lodyVersion?: string; lodyReads?: string[]; withou
         ? { from: join(pluginRepo, id), detect: ["./main.ts"], version: o.lodyVersion ?? "0.1.0", ...(o.lodyReads ? { reads: o.lodyReads } : {}) }
         : id === "midnight" && o.midnightHash
           ? { from: join(pluginRepo, id), hash: o.midnightHash }
-          : { from: join(pluginRepo, id) },
+          : id === "midnight" && o.midnightVersion
+            ? { from: join(pluginRepo, id), version: o.midnightVersion }
+            : { from: join(pluginRepo, id) },
     );
 const officialDir = makeRepo(join(dataDir, "official-repo"), officialPlugins({ lodyVersion: state === "update" ? "0.2.0" : "0.1.0", ...(state === "mismatch" ? { midnightHash: "0".repeat(64) } : {}) }));
 const personDir = makeRepo(join(dataDir, "person-repo"), [
@@ -139,7 +142,8 @@ const core = startCore({
   ooSource: noOo,
   importsOfficialUrl: OFFICIAL_URL,
   importsGit: git,
-  importsPlugins: { git },
+  // rollback: the new reader's first run fails at the sandbox boundary (nothing runs in a demo).
+  importsPlugins: { git, ...(state === "rollback" ? { sandbox: async () => ({ code: 1, stdout: "", stderr: "TypeError: the store's new format can't be read" }) } : {}) },
 });
 core.setRunner(stubRunner(core));
 core.setPartner({ onTrigger() {} });
@@ -152,7 +156,7 @@ if (state !== "before" && state !== "market" && state !== "mismatch") {
   if (!a.ok) throw new Error(a.error ?? "install failed");
 }
 // Plugins: Midnight installed from the official repository and worn.
-if (state === "looks" || state === "offline" || state === "withdrawn") {
+if (state === "looks" || state === "offline" || state === "withdrawn" || state === "rollback") {
   await imp.look(true);
   const r = await imp.installLook("official", "midnight");
   if (!r.ok) throw new Error(r.error ?? "look install failed");
@@ -161,7 +165,7 @@ if (state === "looks" || state === "offline" || state === "withdrawn") {
   th.consent("midnight");
   th.activate("midnight");
 }
-if (state === "after" || state === "update" || state === "looks" || state === "offline" || state === "withdrawn") {
+if (state === "after" || state === "update" || state === "looks" || state === "offline" || state === "withdrawn" || state === "rollback") {
   imp.consent("lody", true);
   const threads = [
     {
@@ -208,6 +212,15 @@ if (state === "update") {
   makeRepo(officialDir, officialPlugins({ lodyVersion: "0.2.0", lodyReads: ["~/.lody/**", "~/.lody-oss/**", "~/.config/lody/**"] }));
 }
 if (state === "withdrawn") makeRepo(officialDir, officialPlugins({ without: "midnight" }));
+if (state === "rollback") {
+  makeRepo(officialDir, officialPlugins({ lodyVersion: "0.2.0", midnightVersion: "0.2.0" }));
+  await imp.look(true);
+  const u = await imp.update("lody");
+  if (!u.ok) throw new Error(u.error ?? "update failed");
+  const l = await imp.installLook("official", "midnight");
+  if (!l.ok) throw new Error(l.error ?? "look update failed");
+  await imp.run("lody");
+}
 if (state === "offline") officialDown = true;
 await imp.look(true);
 

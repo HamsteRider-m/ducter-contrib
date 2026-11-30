@@ -61,7 +61,21 @@ more line before **装上** works. After it installs, Ducter tells you in the co
   and nothing installs or opens. A look already on that changed after it was pinned is set aside,
   and Ducter shows Pebble.
 - **仓库撤下了它 / Its repository withdrew it**: it keeps working here; it won't get a newer version.
-- To remove a plugin, open its card's **⋯** and choose **删掉 / Remove**; the card asks once.
+- To remove a plugin, open its card's **⋯** and choose **删掉 / Remove**; the card asks once. Both
+  its versions go; the conversations an importer brought in are hidden, not deleted, and come back if
+  you install it again.
+
+## Go back to the previous version
+
+When a plugin updates, Ducter keeps the version you had, exactly as it was, and never runs it. If the
+new one doesn't suit you, open the card's **⋯** and choose **回到上一个版本 / Go back to the previous
+version**. A look you're using changes back in place; an importer keeps everything it brought in and
+the yes you gave it. The newer version is offered again as **更新 / Update** whenever you want to try
+it once more.
+
+If an importer's new version fails the first time it runs, its row says **新版本没能带进来 / The new
+version didn't work**, with **回到上一个版本** right there. One previous version is kept for each
+plugin. From a terminal: `ducter plugin rollback <name>`.
 
 ## Add a repository, or a single plugin
 

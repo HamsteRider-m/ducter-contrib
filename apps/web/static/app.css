@@ -27468,7 +27468,7 @@ button.fd-link,
 .import-repo-ask { flex-wrap: wrap; justify-content: flex-end; }
 .import-repo-ask small { flex: 1 1 100%; text-align: end; font-size: var(--xs); color: var(--ink-muted); }
 /* A row's ⋯ is portaled to the page's top layer: over the Settings sheet (z 21), like the shared select's list. */
-.pmenu.import-menu { z-index: 80; }
+.pmenu.import-menu, .pmenu.plug-menu { z-index: 80; }
 /* D666 on D670: a repository added or removed says so under the repositories, never a toast. */
 .import-repos > .import-notice { margin: 0; }
 @media (max-width: 520px) {

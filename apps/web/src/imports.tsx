@@ -51,6 +51,8 @@ export const IM: {
   removeRepo: Record<string, boolean>;
   /** A consent card opened from Past tasks' offer: the pane shows it as it opens. */
   opening?: ImportSourceId;
+  /** D-PENDING (research/257 #3): Plugins' own reading of a rollback's answer (market.tsx). */
+  answer?: (f: Extract<ImportsServerFrame, { t: "import_answer" }>) => void;
 } = { busy: {}, installing: {}, updating: {}, consent: {}, read: {}, more: {}, remove: {}, online: {}, err: {}, pendingConsent: {}, addRepo: false, adding: false, repoUrl: "", removeRepo: {} };
 
 function onImportsFrame(f: ImportsServerFrame) {
@@ -73,6 +75,11 @@ function onImportsFrame(f: ImportsServerFrame) {
   delete IM.busy[f.id];
   delete IM.updating[f.id];
   delete IM.installing[f.id];
+  if (f.op === "rollback") {
+    IM.answer?.(f);
+    A.changed();
+    return;
+  }
   if (f.op === "install") {
     if (f.ok) {
       IM.pendingConsent[f.id] = true;

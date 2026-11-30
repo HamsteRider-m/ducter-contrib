@@ -27,6 +27,9 @@ export interface ThemeRow {
   repoId?: string;
   /** The resolved theme (missing tokens already fall back to Pebble), for the preview and apply. */
   theme?: ThemeManifest;
+  /** D-PENDING (research/257 #3): the version before the last update is kept, so the card's ⋯
+   *  offers 回到上一个版本 / Go back to the previous version. */
+  previous?: { version: string };
 }
 
 /** What Look and sound and Plugins read, one frame, kept current on every change. */
@@ -48,9 +51,11 @@ export type ThemesClientFrame =
   // D678 (D677 part 4): Plugins' 装上 / Install (or 留着 / Keep after 试试 / Try it) on a look a
   // repository lists: install at the index's pin, keep the consent (a look reads nothing; the card
   // said so), and wear it. On an installed look whose repository lists a newer version, it updates.
-  | { t: "theme_install"; source: string; id: string };
+  | { t: "theme_install"; source: string; id: string }
+  // D-PENDING (research/257 #3): 回到上一个版本 / Go back to the previous version, from the card's ⋯.
+  | { t: "theme_rollback"; id: string };
 
 export type ThemesServerFrame =
   | ({ t: "themes" } & ThemesView)
   // The answer to a set, consent or remove; the themes frame that follows carries the new rows.
-  | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install"; ok: boolean; active?: string; error?: string; detail?: string };
+  | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install" | "rollback"; ok: boolean; active?: string; error?: string; detail?: string; /** rollback: the version now in place, and the one gone back from. */ version?: string; from?: string };

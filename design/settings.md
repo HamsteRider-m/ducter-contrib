@@ -1579,6 +1579,29 @@ for an importer, **删掉**. The status line (a card's) or the fact (a row's) be
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
+**Go back (D-PENDING, research/257 #3).** An update keeps **上一个版本 / the previous version**: the
+installed folder is renamed aside to `<home>/plugins/.previous/<id>` (bytes as they were) and the
+ledger keeps its old record, pinned by its commit and content hash; nothing loads it. One per plugin:
+the next update prunes the older one, **删掉** removes both folders (never the conversations an
+importer brought in, which stay in the Log, hidden as before), and a kept folder no record names is
+pruned at start. Then the card's or row's ⋯ has **回到上一个版本 / Go back to the previous version**
+above **删掉**. Choosing it sends `theme_rollback` / `import_rollback` through the D715 book: the foot
+or the row's action turns to the shared busy control **正在换回… / Going back…** in the frame it lands
+in, a second tap sends nothing, and it ends with the answer, a no (**没能换回上一个版本：{why}** in the
+failed ink, tappable again) or the 15 s gentle line. Core checks the kept folder still hashes to its
+pin, swaps it in by renames, brings back its record and its consent (the person's current yes when
+it already covers the older read list; for a look, its yes), drops the version gone back from and
+offers it again as **更新**. A look keeps its id, so one in use stays worn and the next themes frame
+carries its previous tokens: the usual cross-fade on the web, `rememberTheme` on the Mac, never Pebble
+in between (D721). After it, **换回了{name}的 {v} 版。 / {name} is back to {v}.** under the shelf.
+**The failed first run.** When an importer's new version fails its first run since the update (its
+own failure, not a missing yes or sandbox), its fact is **新版本没能带进来 / The new version didn't
+work** in the failed ink and its action is **回到上一个版本**; a run that works clears it. The CLI
+says the same with `ducter plugin rollback <name>` (an id or the name the person sees). On the web the
+card's ⋯ is portaled above the Settings sheet (z 80, as Import's), which it wasn't before.
+Shots: `.shots/plugins-rollback/` (Mac 1180 and web 390/1180, zh and en, light and dark: the ⋯ open,
+the failed first run, busy, after).
+
 **Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
 `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
 looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),

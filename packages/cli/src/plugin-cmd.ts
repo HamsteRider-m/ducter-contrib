@@ -13,7 +13,7 @@ import { createPluginRuntime, gitRunner, looksGit, splitRef, type PluginAnswer, 
 import { createRepositories, type RepositoryRuntime } from "@ducter/core/src/imports/repos.ts";
 import { createThemeRuntime, type ThemeRuntime } from "@ducter/core/src/plugins/theme.ts";
 import { readManifest } from "@ducter/core/src/plugins/manifest.ts";
-import { IMPORTS_FILE } from "@ducter/core/src/imports/sources.ts";
+import { IMPORTS_FILE, keepSourceConsent } from "@ducter/core/src/imports/sources.ts";
 import { newTheme } from "./plugin-new.ts";
 import { checkTheme } from "./plugin-check.ts";
 import type { T } from "./i18n.ts";
@@ -100,6 +100,7 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
 
   if (!what || what === "help") {
     print(t("plugin.usage"));
+    print(t("plugin.usage.rollback"));
     return what ? 0 : 2;
   }
 
@@ -283,6 +284,35 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       print(t("plugin.updated", { id: value, version: a.version ?? "" }));
       print(a.needsConsent ? t("plugin.updated.consent") : t("plugin.updated.same"));
     }
+    return a.ok ? 0 : 1;
+  }
+
+  // D-PENDING (research/257 #3): `ducter plugin rollback <name>` goes back to the version the last
+  // update set aside (an importer or a look, by id or by the name the person sees). The importer's
+  // conversations stay; the yes the kept version had comes back with it.
+  if (what === "rollback") {
+    if (!value) {
+      print(t("plugin.usage.rollback"));
+      return 2;
+    }
+    const want = value.trim().toLowerCase();
+    const imp = runtime.get(value) ?? runtime.list().find((e) => [e.record.app, e.manifest?.app.name, e.record.name].some((n) => n?.toLowerCase() === want));
+    const look = imp ? undefined : (themes.get(value) ?? themes.list().find((e) => [e.record.themeName?.en, e.record.themeName?.zh].some((n) => n?.toLowerCase() === want)));
+    if (!imp && !look) {
+      if (c.json) print(JSON.stringify({ ok: false, error: "not_found" }, null, 2));
+      else print(t("plugin.error", { code: "not_found", detail: value }));
+      return 1;
+    }
+    const id = (imp ?? look)!.record.id;
+    const name = imp ? (imp.manifest?.app.name ?? imp.record.app) : (look!.record.themeName?.en ?? id);
+    const a = imp ? runtime.rollback(id) : themes.rollback(id);
+    if (a.ok && imp) keepSourceConsent(c.dataDir, id, runtime.get(id)?.record.consent);
+    if (c.json) print(JSON.stringify(a, null, 2));
+    else if (a.ok) {
+      print(t("plugin.rolledBack", { name, version: a.version ?? "" }));
+      if (a.from) print(t("plugin.rolledBack.newer", { from: a.from }));
+    } else if (a.error === "no_previous") print(t("plugin.rollback.none", { name }));
+    else print(t("plugin.error", { code: a.error ?? "rollback_failed", detail: a.detail ?? "" }));
     return a.ok ? 0 : 1;
   }
 
