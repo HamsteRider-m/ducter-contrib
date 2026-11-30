@@ -355,7 +355,7 @@ export function createRepositories(o: RepositoryOptions): RepositoryRuntime {
         rmSync(cacheDir, { recursive: true, force: true });
       }
     } else {
-      // D-PENDING (research/257 #1): a look reads the repository as it is now. The first clone
+      // D738 (research/257 #1): a look reads the repository as it is now. The first clone
       // was read forever before, so a plugin added later never reached the shelf and a newer
       // version never showed Update. Offline, the last clone is still read: what is installed
       // keeps working and the shelf says what it last saw.

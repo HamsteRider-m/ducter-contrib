@@ -190,7 +190,7 @@ function commitAll(root: string, message: string) {
   git(["commit", "-qm", message]);
 }
 
-// D-PENDING (research/257 #1): the passive look reads a repository as it is now. A home that cloned
+// D738 (research/257 #1): the passive look reads a repository as it is now. A home that cloned
 // the official repository once kept reading that first clone forever: a plugin added later never
 // reached the shelf and a newer version never showed 更新 / Update.
 test("a git source's later commits reach the shelf on the next look, with no re-add", async () => {

@@ -111,7 +111,7 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
-- [ ] **The plugin plan after research/257** (the shelf's refresh is built, D-PENDING). In value
+- [ ] **The plugin plan after research/257** (the shelf's refresh is built, D738). In value
   order: (2) one CLI for every kind (`plugin new importer`, `check` for importers with
   `--stream`, `list` shows looks, every "Settings › Import" in the CLI words and the official
   repository's README → Settings › Plugins); (3) keep the previous version and 回到上一个版本 /

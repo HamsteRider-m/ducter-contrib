@@ -1279,7 +1279,7 @@ list in a `textBlock`.
   address**, **加进来 / Add it**. Adding doesn't install anything; its plugins appear under
   Available. Each repository is looked at again at most hourly while Plugins is open, fetched as it
   is now, so a plugin added later and a newer version (**更新 / Update**) arrive by themselves;
-  offline, the last look is kept (D-PENDING, research/257).
+  offline, the last look is kept (D738, research/257).
 - **The consent card**, once per read list and again if it widens, all literal: **它会读： / It will
   read:** then every declared path, one line each (a glob stays literal); every command the reader
   starts (`uses`), the command in mono and the manifest's own `why` in the person's language — an
