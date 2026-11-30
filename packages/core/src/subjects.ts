@@ -201,7 +201,13 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     let state: SubjectCard["state"] = "working";
     let line = "";
     let took: number | undefined;
-    if (byState && c) {
+    // D712: the person answered the task's question; the task is carrying that answer out. The
+    // living card says 在做 and never carries the pre-Go status: the report that asked is answered,
+    // not news, so its summary is not drawn (the task's own next report revises the one card).
+    if (c?.acting) {
+      state = "working";
+      line = "";
+    } else if (byState && c) {
       switch (c.attention) {
         case "done":
         case "done_claimed":

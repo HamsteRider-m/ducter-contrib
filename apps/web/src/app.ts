@@ -4637,15 +4637,12 @@ class AppState {
     if (this.pending.some((p) => !p.failed)) return this.link() === "up";
     // D435: nobody can answer until its own agent is back: the messages wait, it isn't thinking (the header says when).
     if (this.brainNow?.held?.waits) return false;
-    // D380: a quick web look is out: its line stays under the words that named it, until the answer.
-    if (this.S.activity?.step === "web") return true;
-    for (let i = this.S.channel.length - 1; i >= 0; i--) {
-      const e = this.S.channel[i]!;
-      // A turn that ended after the message without a word (an ask, or nothing to say) answered it.
-      if (e.user) return e.firstSeq > this.S.activityEndedAt;
-      if (e.ai || e.job || (e.decision && !e.decision.taskId)) return false;
-    }
-    return false;
+    // D712: the partner is thinking only when a turn is really under way — the home's own
+    // activity fact (the partner sets it when its turn starts, and only for a turn the person is
+    // owed: their message, or an answer to the partner's own ask). Never "the person just said
+    // something": an answer to a task's own question wakes no turn, so nothing is being thought of
+    // (the card alone says 在做).
+    return this.S.activity != null;
   }
 
   presence(): "idle" | "working" | "needsyou" | "done" | "napping" | "waiting" {
