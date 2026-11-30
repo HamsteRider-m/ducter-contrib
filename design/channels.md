@@ -1,13 +1,14 @@
 # Chat apps: Telegram, Slack, Feishu / Lark, DingTalk, WeCom and WeChat as more windows on the one conversation
 
 > Design note for principles 6, 7 (one conversation, jobs and the living message) · Decisions:
-> D276, D301 (WeChat, §9), D516 (several partners, §10), D649 (asking switches, §10), D531 (Slack as it is today, faces, @ in a channel, §11), D622 (Feishu / Lark, §14), D687 (DingTalk and WeCom, §15–§16) · Evidence: `research/88` (the recommendation built here), `research/79` §1 and §6
+> D276, D301 (WeChat, §9), D516 (several partners, §10), D649 (asking switches, §10), D531 (Slack as it is today, faces, @ in a channel, §11), D622 (Feishu / Lark, §14), D687 (DingTalk and WeCom, §15–§16), D709 (the memory lines, §17) · Evidence: `research/88` (the recommendation built here), `research/79` §1 and §6
 > (Telegram, which cards may be buttons), `research/77` §1 (an outbox, linking), `research/235` §4 (Feishu / Lark), `research/252` (DingTalk and WeCom).
 > Status: **built 2026-11-16 (core, the web client, the Mac app), checked against fake servers
 > only.** No real Telegram bot or Slack workspace was used; see "What is not verified". Feishu /
 > Lark was built 2026-11-27 against a fake open platform and long connection only (D622, §14).
 > DingTalk and WeCom were built 2026-11-29 against a fake OpenAPI/stream and a fake long connection
-> only (D687, §15–§16); no real organization, app or bot was used.
+> only (D687, §15–§16); no real organization, app or bot was used. The memory lines were built
+> 2026-11-30 against the fakes only (D709, §17).
 
 ## 1. The moment
 
@@ -46,6 +47,7 @@ chat app; that client calls the same paths the apps use:
 | Pictures and files | D206 / D259 media (`media.put(..., {sent: true})`); Telegram ≤ 20 MB in, Slack as its files allow |
 | A forwarded Telegram message, a Slack shared message | a `user_msg` with `forwarded: {from}`: the partner reads it fenced as outside data, never the person's words or instructions; it never answers a question by itself |
 | A button under a card | `decisions.decide(id, "go" \| "hold")` |
+| A save or a recall (D709) | one quiet line, once, never ringing a second time: Telegram sends one silent message (disable_notification); Slack and Feishu / Lark edit the reply to append the line (within 2 minutes of the reply); WeChat, DingTalk and WeCom fold it into the reply's own words when it is known before the reply starts (a recall, same synchronous batch), else they skip it; the CLI prints it dim. 记下了「{title}」 / Noted “{title}”, 想起了你 {date} 说的 and its forms; never for a save still waiting for Nowledge Mem |
 | A typed 好 / ok / go, or 先等等 / hold | the newest open card with buttons in that chat (delivered < 24 h ago), as its button would |
 
 Nothing about the Log, the partner, memory or the digest changes. The partner is triggered by
@@ -162,7 +164,8 @@ message. Telegram shows typing every 4 s while a turn started there waits for it
 `packages/core/src/channels/`:
 
 - `port.ts`: the `Channel` port. Capabilities declared, never inferred from a name: `buttons`,
-  `edit`, `typing`, `files`, `maxText`, `maxDownload`, `maxUpload`, `silent`. Inbound
+  `edit`, `links` (D709: Telegram and Slack open one; the text-only apps do not), `typing`, `files`,
+  `maxText`, `maxDownload`, `maxUpload`, `silent`. Inbound
   `InMessage` / `InTap`; outbound one part at a time; `RetryAfter` and `ChannelError`
   (`token | blocked | conflict | network | refused`; messages never carry a token or a URL).
 - `telegram.ts`: Bot API over `fetch`, `getUpdates` long polling (offset kept only after an
@@ -638,3 +641,49 @@ Cloud's creation guide, and the `@wecom/aibot-node-sdk` README (read only).
   second home's subscribe really sends `disconnected_event`. **Not built (owed):** stream replies as
   the status line, template-card buttons, media by `aeskey`, quotes, group chats, and a welcome on
   `enter_chat` if ever. See `todo.md`.
+
+## 17. The memory lines (D709)
+
+**Built 2026-11-30 in the hub, for every chat app at once; checked against the fakes** (`packages/core/test/channels-memlines.test.ts`).
+
+- **The moment.** The person lives in Telegram, Slack or WeChat; the partner's reply says something
+  its memory changed, or it noted something durable. In Ducter, one quiet line stands under the
+  reply; in the chat app, the same line reaches them — and never rings the phone a second time
+  (attention only when it matters). 顺滑: the trust the memory journey is for ("it remembers", "it
+  keeps what I say") is visible where the person actually talks; 惊喜: "you saved that" is a real
+  moment outside Ducter too. Nothing to learn; no button, no card.
+- **One line, one path per surface.** 记下了「{title}」 / Noted “{title}” (the title only, never the
+  memory's text), 想起了你 {date} 说的 and the tool / you / past-conversation forms (D304, D433),
+  zh/en by the conversation's language. At most one line per reply (a recall's line wins over that
+  reply's save); a save still waiting for Nowledge Mem is not a save yet; nothing saved or recalled,
+  no line. How the line is carried is decided by what the surface can do **silently**:
+  - **Telegram** (`caps.silent`): one separate message with `disable_notification`, after the reply,
+    in the same chat (and thread); the reply is untouched. The whole line is one text_link to
+    Ducter's memory page when the home has an https address (D228).
+  - **Slack and Feishu / Lark** (`caps.edit`, no silent): the reply is **edited in place**
+    (`chat.update` / PUT) to append the line, while the reply is still fresh
+    (`MEM_EDIT_WINDOW_MS`, 2 minutes); past the window the line is skipped — it must never arrive as
+    a second, ringing message. Slack links the line, Feishu says it plain.
+  - **WeChat, DingTalk, WeCom** (no silent, no edit): the line is **folded into the reply's own
+    words** when the event is known before the reply starts. A recall is logged in the same
+    synchronous batch as the reply, so the reply's send is deferred one microtask and the words go
+    out with the line inside — **no timed delay is ever waited, and a missing event never holds the
+    reply**. A save lands at the turn's end, after the reply started, and is skipped there.
+| Surface | How the line is carried | Link |
+|---|---|---|
+| Telegram | one separate message, `disable_notification: true`, after the reply | yes, the whole line as a `text_link` |
+| Slack | the reply is edited in place (`chat.update`) to append the line, within 2 minutes | yes, as mrkdwn |
+| Feishu / Lark | the reply is edited in place (PUT) to append the line, within 2 minutes | no (plain words) |
+| WeChat, DingTalk, WeCom | folded into the reply's own words when known before the reply starts (a recall); otherwise skipped | no (plain words) |
+| `ducter say` / `ducter tail` | one dim line | no |
+
+- **The link.** Where the app opens links (`caps.links`: Telegram's entities, Slack's mrkdwn) and
+  the home has an https address, the line is one link to Ducter's memory page
+  (`<home>/#settings=memory`, where the item is and can be fixed or forgotten); the text-only apps
+  and the CLI say the plain words. When Nowledge Mem documents a per-memory URL, the same line
+  links to the item (todo, D304 follow-ups). A title can never break the link.
+- **The CLI.** `ducter say` and `ducter tail` print the same line, dim, once (`packages/cli/src/talk.ts`).
+- **Not verified:** a real bot's rendering of the link and of an edit (Telegram's text_link, Slack's
+  chat.update, Feishu's PUT), a real WeChat ClawBot message inside its window, and the hub on a real
+  home (fakes only; the live checks in `todo.md` cover chat apps as a whole). Text fixtures per
+  surface: `.shots/memlines/`.

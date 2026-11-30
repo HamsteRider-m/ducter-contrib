@@ -111,7 +111,8 @@ function inline(s: string, base: number, spans: Span[]): string {
       }
     }
     if (c === "[") {
-      const m = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(s.slice(i));
+      // D709: a label may escape a bracket ("a \[b\]"); inline() unescapes it after the match.
+      const m = /^\[((?:\\.|[^\]\\\n])+)\]\(([^)\s]+)\)/.exec(s.slice(i));
       if (m && SAFE_URL.test(m[2]!)) {
         const at = base + out.length;
         const body = inline(m[1]!, at, spans);

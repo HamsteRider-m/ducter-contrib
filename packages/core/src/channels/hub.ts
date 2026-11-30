@@ -31,6 +31,7 @@ import type { Bodies, ChannelKind, ChannelView, ChatThread, LangTag, LogEvent, R
 import { fill, THREAD_CHARS, THREAD_MESSAGES, words as wordsIn } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import { redact } from "@ducter/protocol/src/redact.ts";
+import { memoryLineLink, notedLine, recallLineWords } from "@ducter/protocol/src/memory-line.ts";
 import { DEFAULT_PARTNER, channelOf, partnerOfStream } from "@ducter/protocol/src/partners.ts";
 import { realClock, type Clock } from "../clock.ts";
 import type { MediaStore } from "../media.ts";
@@ -54,6 +55,9 @@ export const TURN_MS = 15 * 60_000;
 export const WORDS_MS = 20_000;
 /** A job still running this long after its ack gets one status line, edited in place after. */
 export const STATUS_AFTER_MS = 60_000;
+/** D709: a memory line may edit the reply it belongs to this long after the reply was sent; later,
+ *  the person may have read it, so the line is skipped rather than ring a second time. */
+export const MEM_EDIT_WINDOW_MS = 2 * 60_000;
 /** Telegram's typing lasts about 5 s: it is said again every 4 s, at most this long. */
 export const TYPING_EVERY_MS = 4_000;
 export const TYPING_MAX_MS = 120_000;
@@ -214,6 +218,19 @@ interface Job {
   done?: boolean;
   finalLine?: string;
 }
+/** D709: where one reply went, so its memory line can follow it there (the same chat or thread). */
+interface SentTo {
+  kind: ChannelKind;
+  chat: string;
+  thread?: string;
+}
+/** D709: the reply as it was sent: where, its last message (edits append there), its words, when. */
+interface SentReply {
+  to: SentTo;
+  id: string;
+  text: string;
+  at: number;
+}
 
 export function createChannels(deps: ChannelDeps): Channels {
   const clock = deps.clock ?? realClock;
@@ -227,6 +244,27 @@ export function createChannels(deps: ChannelDeps): Channels {
   const seenIds = new Set<string>(); // clientIds already logged
   const seqOf = new Map<string, number>(); // "<kind>:<chat>:<service id>" → Log seq
   const svcOf = new Map<number, { kind: ChannelKind; chat: string; id: string }>(); // Log seq → the message there
+  // D709: the quiet memory line, one per reply, never ringing a second time:
+  //  - a surface that can send silently (Telegram) gets the line as one silent message;
+  //  - a surface that can edit (Slack, Feishu / Lark) gets it appended to the reply by an edit,
+  //    while the reply is still fresh (MEM_EDIT_WINDOW_MS);
+  //  - WeChat, DingTalk and WeCom can only fold it into the reply's words when the event is known
+  //    before the reply starts: a recall arrives in the same synchronous batch, so the reply's
+  //    send is deferred one microtask; a save at the turn's end arrives too late there and skips.
+  // `replySends` lets an after-the-reply line wait for its send; `lastReply` is the reply a 记下了
+  // line belongs under; `replyKind` says which surface each reply goes to before it starts.
+  const replySends = new Map<number, Promise<SentReply | undefined>>();
+  const lastReply = new Map<string, { seq: number; done: Promise<SentReply | undefined> }>(); // "<partner>:<person's seq>" → its last reply
+  const sentTo = new Map<number, SentReply>();
+  const memLineSent = new Set<number>();
+  const memWait = new Map<number, (rec: SentReply) => void>(); // a line waiting for its reply's send
+  const pendingLine = new Map<number, string>(); // seq → the line folded into a reply not yet started
+  const replyKind = new Map<number, ChannelKind>();
+  const deferredReplies: (() => void)[] = [];
+  let deferScheduled = false;
+  const keepFew = <K, V>(map: Map<K, V> | Set<K>, n = 500) => {
+    if (map.size > n) map.delete(map.keys().next().value!);
+  };
   const cards = new Map<string, Card>();
   const words = new Map<string, { timer: unknown; send: (w: string) => void }>();
   const jobs = new Map<string, Job>();
@@ -665,6 +703,104 @@ export function createChannels(deps: ChannelDeps): Channels {
     // A late result: to the person's place, once.
     return place ? { kind: place, mode: "own" } : undefined;
   };
+  /** D709: the chat and thread a route really reaches (the linked chat unless a mention named one). */
+  const whereOf = (r: Route): SentTo | undefined => {
+    const chat = r.chat ?? linkedOf(r.kind)?.chat;
+    return chat ? { kind: r.kind, chat, ...(r.thread ? { thread: r.thread } : {}) } : undefined;
+  };
+  /** D709: the line as that surface shows it: a whole-line link where the app opens links, else plain words. */
+  const decorateLine = (kind: ChannelKind, text: string): string => {
+    const base = deps.openUrl?.();
+    const url = base ? `${base.replace(/\/?$/, "/")}#settings=memory` : undefined;
+    return live.get(kind)?.ch.caps.links ? memoryLineLink(text, url) : text;
+  };
+  /** D709: a surface that must fold the line into the reply's own words (no silent send, no edit). */
+  const folds = (replySeq: number, kind: ChannelKind): boolean => {
+    const caps = live.get(kind)?.ch.caps;
+    return !!caps && !caps.silent && !caps.edit;
+  };
+  /** D709: one line per reply; the first event wins (a recall, then a save). */
+  const claimLine = (replySeq: number): boolean => {
+    if (memLineSent.has(replySeq)) return false;
+    memLineSent.add(replySeq);
+    keepFew(memLineSent);
+    return true;
+  };
+  /** D709: runs every reply whose send was deferred, now (idle() flushes it first, so no
+   *  test ever stops the hub with a reply still scheduled one microtask ahead). */
+  const flushDeferredReplies = () => {
+    for (const run of deferredReplies.splice(0)) run();
+  };
+  /** D709: the reply's send is deferred one microtask, so a recall logged in the same synchronous
+   *  batch is already known before the words leave — WeChat, DingTalk and WeCom fold it in. No
+   *  timed delay is ever waited; a missing event never holds the reply. */
+  const deferReply = (send: () => void) => {
+    deferredReplies.push(send);
+    if (deferScheduled) return;
+    deferScheduled = true;
+    queueMicrotask(() => {
+      deferScheduled = false;
+      flushDeferredReplies();
+    });
+  };
+  /** D709: sends a reply on the next microtask (so a same-batch recall is folded in where the
+   *  surface cannot edit or send silently), then remembers where and how it went. */
+  const deferSay = (seq: number, kind: ChannelKind, replyTo: number | undefined, who: string, at: SentTo | undefined, text: string, options: { seq: number; who: string; chat?: string; replyTo?: string }) => {
+    replyKind.set(seq, kind);
+    keepFew(replyKind);
+    deferReply(() => {
+      const line = pendingLine.get(seq);
+      // Fold only when the whole reply plus the line fits in one message: a split would be a
+      // second message (and on these surfaces a second ring), which is worse than no line.
+      const max = (live.get(kind)?.ch.caps.maxText ?? Infinity) - 64;
+      const fold = !!line && folds(seq, kind) && text.length + 2 + line!.length <= max;
+      const final = fold ? `${text}\n\n${line}` : text;
+      pendingLine.delete(seq);
+      // The words as they leave: redacted, and the reply an edit may append to (Slack / Feishu).
+      sent(seq, replyTo, at, redact(final), say(kind, final, options), who);
+    });
+  };
+  /** D709: remembers where a reply went once its send finished, which reply answers which words,
+   *  and lets a memory line that was waiting for it act (edit or silent follow-up). */
+  const sent = (seq: number, replyTo: number | undefined, at: SentTo | undefined, text: string, sending: Promise<string[]>, who: string): Promise<SentReply | undefined> => {
+    const done = sending.then((ids) => (ids.length && at ? { to: at, id: ids[ids.length - 1]!, text, at: clock.now() } : undefined));
+    replySends.set(seq, done);
+    keepFew(replySends);
+    if (replyTo !== undefined && at) {
+      lastReply.set(`${who}:${replyTo}`, { seq, done });
+      keepFew(lastReply);
+    }
+    void done.then((rec) => {
+      const wait = memWait.get(seq);
+      memWait.delete(seq);
+      if (!rec) return;
+      sentTo.set(seq, rec);
+      keepFew(sentTo);
+      if (wait) wait(rec);
+    });
+    return done;
+  };
+  /** D709: appends the line to the reply's last message (Slack chat.update, Feishu's PUT), while
+   *  the reply is still fresh; past the window, or when the line would overrun one message, skip. */
+  const appendEdit = (rec: SentReply, line: string) => {
+    const caps = live.get(rec.to.kind)?.ch.caps;
+    if (!caps?.edit) return;
+    if (clock.now() - rec.at > MEM_EDIT_WINDOW_MS) return;
+    const max = caps.maxText - 64;
+    const parts = cutPoints(rec.text, max);
+    const added = `${parts.length > 1 ? parts.at(-1)! : rec.text}\n\n${line}`;
+    if (added.length > max) return; // never cut the line off a long reply
+    void edit(rec.to.kind, rec.to.chat, rec.id, added);
+  };
+  /** D709: one quiet line after the reply, by what the surface allows: a silent message, or an
+   *  edit of the reply. A surface that can do neither was already folded or is skipped. */
+  const afterReply = (rec: SentReply | undefined, lineText: string) => {
+    if (!rec) return;
+    const caps = live.get(rec.to.kind)?.ch.caps;
+    const line = decorateLine(rec.to.kind, lineText);
+    if (caps?.silent) return void say(rec.to.kind, line, { silent: true, chat: rec.to.chat, ...(rec.to.thread ? { replyTo: rec.to.thread } : {}) });
+    if (caps?.edit) return void appendEdit(rec, line);
+  };
   type UserAt = { seq: number; via?: ChannelKind; at: number };
   /** D277: iMessage is the Mac app's own bridge, not one of this hub's chat apps: for routing here it
    *  counts as the apps (the bridge answers its own turns; its push rule is core's channelUp). */
@@ -802,7 +938,7 @@ export function createChannels(deps: ChannelDeps): Channels {
     const acc = linkedOf(r.kind);
     if (!acc) return;
     const at = r.chat ? { chat: r.chat, ...(r.thread ? { replyTo: r.thread } : {}) } : {};
-    const run = () => void say(r.kind, voiced(r.kind, who, b.text, !r.thread), { seq, who, ...at });
+    const run = () => deferSay(seq, r.kind, b.replyTo, who, whereOf(r), voiced(r.kind, who, b.text, !r.thread), { seq, who, ...at });
     if (r.mode === "own") own(run);
     else run();
     const job: Job = { kind: r.kind, who, chat: r.chat ?? acc.chat, ...(r.thread ? { thread: r.thread } : {}), title: b.text, replyTo: b.replyTo };
@@ -892,11 +1028,48 @@ export function createChannels(deps: ChannelDeps): Channels {
           // A late answer quotes the message it answers, so it never reads as about the last one.
           const quoted = r.mode === "own" && b.replyTo !== undefined ? svcOf.get(b.replyTo) : undefined;
           const run = () => {
-            if (b.text.trim()) void say(r.kind, voiced(r.kind, whoseOf(e.stream), b.text, !r.thread), { seq: e.seq, who: whoseOf(e.stream), ...(r.chat ? { chat: r.chat, ...(r.thread ? { replyTo: r.thread } : {}) } : quoted && quoted.kind === r.kind ? { replyTo: quoted.id } : {}) });
+            if (b.text.trim()) {
+              const to = whereOf(r);
+              const who = whoseOf(e.stream);
+              const options = { seq: e.seq, who, ...(r.chat ? { chat: r.chat, ...(r.thread ? { replyTo: r.thread } : {}) } : quoted && quoted.kind === r.kind ? { replyTo: quoted.id } : {}) };
+              deferSay(e.seq, r.kind, b.replyTo, who, to, voiced(r.kind, who, b.text, !r.thread), options);
+            }
             sendMedia(r.kind, b.media);
           };
           if (r.mode === "own") own(run);
           else run();
+          return;
+        }
+        // D709: the partner saved something or recalled one; one quiet line, once, never ringing
+        // a second time. A save still waiting for Mem is not saved yet: no line.
+        case "memory_noted": {
+          const b = e.body as Bodies["memory_noted"];
+          if (b.waiting || b.replyTo === undefined) return;
+          const last = lastReply.get(`${whoseOf(e.stream)}:${b.replyTo}`);
+          if (!last || !claimLine(last.seq)) return;
+          // A surface that folds into the reply (WeChat, DingTalk, WeCom) can only take a line
+          // known before the reply started; a save lands at the turn's end, after it, so skip.
+          const kind = replyKind.get(last.seq);
+          if (kind && folds(last.seq, kind)) return;
+          void last.done.then((rec) => afterReply(rec, notedLine(deps.lang(), b.title)));
+          return;
+        }
+        case "memory_recalled": {
+          const b = e.body as Bodies["memory_recalled"];
+          const seq = b.aboutSeq;
+          if (!claimLine(seq)) return;
+          const text = recallLineWords(b, deps.lang(), clock.now());
+          const kind = replyKind.get(seq);
+          if (kind && folds(seq, kind)) {
+            // The reply has not started yet (its send is deferred one microtask): fold it in.
+            pendingLine.set(seq, decorateLine(kind, text));
+            return;
+          }
+          const rec = sentTo.get(seq);
+          if (rec) return void afterReply(rec, text);
+          const done = replySends.get(seq);
+          if (done) return void done.then((r) => afterReply(r, text));
+          memWait.set(seq, (r) => afterReply(r, text)); // the reply's send hasn't started yet
           return;
         }
         case "finds": {
@@ -1304,7 +1477,7 @@ export function createChannels(deps: ChannelDeps): Channels {
       for (const k of [...typing.keys()]) stopTyping(k);
       if (releaseTimer) clock.clearTimeout(releaseTimer);
     },
-    idle: () => outbox.idle(),
+    idle: () => (flushDeferredReplies(), outbox.idle()),
   };
 }
 

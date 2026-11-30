@@ -175,7 +175,7 @@ export function createTelegram(o: TelegramOpts): Channel {
 
   return {
     kind: "telegram",
-    caps: { buttons: true, edit: true, typing: true, files: true, maxText: TELEGRAM_MAX_TEXT, maxDownload: 20 * 1024 * 1024, maxUpload: 50 * 1024 * 1024, silent: true },
+    caps: { buttons: true, edit: true, links: true, typing: true, files: true, maxText: TELEGRAM_MAX_TEXT, maxDownload: 20 * 1024 * 1024, maxUpload: 50 * 1024 * 1024, silent: true },
     async start(on) {
       abort = new AbortController();
       const me = await call<{ id: number; first_name: string; username?: string }>("getMe");

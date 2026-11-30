@@ -202,9 +202,15 @@ test("D531: the linked person's @-mention in a channel is answered in a thread u
   const t = sl.mentions("UWEY", "C0TIME", "来吧！");
   const u = await waitFor(() => rig!.userMsgs()[0]);
   expect(u).toMatchObject({ text: "来吧！", via: "slack", clientId: `slack:C0TIME:${t}` });
-  rig.say("我在。", u.seq);
+  const ai = rig.say("我在。", u.seq);
   const a = await waitFor(() => sl.sent("chat.postMessage").find((m) => m.text === "我在。"));
   expect(a).toMatchObject({ channel: "C0TIME", thread_ts: t });
+  // D709: its memory line is appended to that same reply by chat.update, never a new message.
+  rig.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "m1", title: "周报", by: "said", date: "2026-11-10", aboutSeq: ai.seq, replyTo: u.seq } });
+  const postBefore = sl.sent("chat.postMessage").length;
+  const edited = await waitFor(() => sl.sent("chat.update").find((m) => String(m.text).includes("Remembered from what you said on Nov 10")));
+  expect(edited).toMatchObject({ channel: "C0TIME" });
+  expect(sl.sent("chat.postMessage").length).toBe(postBefore);
   // The DM stays the person's window.
   sl.says("UWEY", "and here?");
   const d = await waitFor(() => rig!.userMsgs()[1]);

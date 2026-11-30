@@ -58,7 +58,13 @@ beforeAll(() => {
       const at = new Date().toISOString();
       core.activity?.set({ step: "thinking", since: at, stepSince: at });
       setTimeout(() => {
-        core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "你好！我在。", replyTo: e.seq } });
+        const text = (e.body as Bodies["user_msg"]).text;
+        const reply = core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: text.includes("记住") ? "好，记下了，周五下午发周报。" : "你好！我在。", replyTo: e.seq } });
+        // D709: a save and a recall on the same reply; the CLI says one quiet line, the recall's.
+        if (text.includes("记住")) {
+          core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "m1", title: "周报每周五下午发", by: "said", date: "2026-11-10", aboutSeq: reply.seq, replyTo: e.seq } });
+          core.log.append({ stream: "channel", origin: "partner", kind: "memory_noted", body: { title: "周报每周五下午发", memoryId: "m1", replyTo: e.seq } });
+        }
         core.log.append({ stream: "channel", origin: "partner", kind: "decision", body: { decisionId: "d_hello", question: "要我先看看 tinycart 的 CI 吗？", goLabel: "看 CI", defaultOption: "hold", reversible: true } });
         setTimeout(() => core.activity?.set(null), 30);
       }, 40);
@@ -222,5 +228,22 @@ describe("lines", () => {
     expect(taskLine(ev({ role: "tool", tool: { name: "Edit", input: { file_path: "/r/a.ts" }, ok: true } }), en)).toBe("· Edit  /r/a.ts");
     expect(taskLine(ev({ taskId: "t", attention: "needs_you", residency: "hot" }, "task_state"), en)).toBe("— needs you");
     expect(channelLine({ ...ev({ text: "hi" }, "ai_msg"), origin: "peer", stream: "channel" }, "D", en, () => undefined)).toBeNull();
+    expect(channelLine(ev({ title: "周报每周五下午发" }, "memory_noted"), "D", zh, () => undefined)).toBe("  记下了「周报每周五下午发」");
+    expect(channelLine(ev({ title: "Weekly report every Friday", waiting: "k-1" }, "memory_noted"), "D", en, () => undefined)).toBeNull();
+    expect(channelLine(ev({ memoryId: "m1", title: "t", by: "said", date: "2026-11-10", aboutSeq: 1 }, "memory_recalled"), "D", en, () => undefined)).toBe("  Remembered from what you said on Nov 10");
+  });
+});
+
+describe("memory lines", () => {
+  test("say: one dim line for a save or a recall, once per reply, in the glossary's words", async () => {
+    const c = ctx({ rest: ["记住周五下午发周报"] });
+    expect(await cmdSay(c)).toBe(0);
+    // The recall's line (the save's would be a second line on the same reply).
+    expect(c.lines).toContain("想起了你 11 月 10 日 说的");
+    expect(c.lines.filter((l) => l.startsWith("想起了") || l.startsWith("记下了"))).toEqual(["想起了你 11 月 10 日 说的"]);
+    const english = ctx({ rest: ["记住周五下午发周报"], t: en });
+    expect(await cmdSay(english)).toBe(0);
+    expect(english.lines).toContain("Remembered from what you said on Nov 10");
+    expect(english.lines.filter((l) => l.includes("Remembered") || l.includes("Noted"))).toEqual(["Remembered from what you said on Nov 10"]);
   });
 });

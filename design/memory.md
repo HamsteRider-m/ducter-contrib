@@ -145,8 +145,8 @@ and tools (principle 17). The slice gives the partner two tools, both through th
   text and task plumbing (task ids, branches, worktrees, commit hashes) are refused by the tool. At
   most two per turn.
   Provenance as in `system.md`. Each save appends `memory_noted {title, memoryId?, replyTo?}`
-  on the channel after the turn's text. Clients show it as one quiet line, 记下了 · <title>
-  / Noted · <title>, and the partner's words never announce it.
+  on the channel after the turn's text. Clients show it as one quiet line, 记下了「<title>」
+  / Noted “<title>”, and the partner's words never announce it.
 - **Mem missing or down** (D590): with no Mem on the home, recall answers "not available" and the
   partner asks like a colleague who forgot, never mentioning memory. With a Mem that is there but
   can't be read (signed out, not answering) or memory switched off, the note says so (`recallUnavailable`,
@@ -263,6 +263,21 @@ read is never shown; only the one memory that changed an answer is.
 - **Tapped:** 我想起的这条 / What I remembered: title, source and date as separate facts, 改 (D708, below), 忘掉 (asks; for
   another tool's: "…，{tool} 那边也一样"), 在 Nowledge Mem 里打开 (Mem's site; a link to the one memory is
   todo). A forgotten line is hidden everywhere (`MemView.forgotten`: the hidden seqs among `memory_recalled`).
+- **In the other windows (D709).** A chat app (Telegram, Slack, WeChat ClawBot — and Feishu / Lark,
+  DingTalk, WeCom, as the same hub) gets the same line once, **never ringing the phone a second time**:
+  Telegram sends one silent message (`disable_notification`) after the reply; Slack and Feishu / Lark
+  **edit the reply in place** to append the line, while the reply is still fresh (`MEM_EDIT_WINDOW_MS`,
+  2 minutes, then the line is skipped); WeChat, DingTalk and WeCom **fold the line into the reply's own
+  words** when the event is known before the reply starts (a recall is logged in the same synchronous
+  batch, so the reply's send is deferred one microtask — no timed wait, never a delayed reply), and a
+  save at the turn's end arrives too late there and is skipped. At most one line per reply (a recall's
+  line wins over that reply's save); a save still waiting for Nowledge Mem is not said as saved; no
+  buttons anywhere. On a surface that opens links (Telegram, Slack) with an https home address, the
+  whole line is one link to the memory page (`<home>/#settings=memory`); the rest say the plain words.
+  In the terminal, `ducter say` and `ducter tail` print the same line dim. Words are the glossary's,
+  zh/en by the conversation's language. Code: `packages/protocol/src/memory-line.ts` (shared words), the
+  hub's `memory_noted` / `memory_recalled` cases, `packages/cli/src/talk.ts`; tests per channel adapter
+  and the CLI; text fixtures `.shots/memlines/`.
 - **改, in the card (D708).** The correction the person wants at the moment the wrong memory is recalled is
   there, with D652's exact meaning: the title becomes the shared multi-line field at the card's content
   width (2–6 lines as the memory grows, the whole memory in view, the caret at its end; its only actions

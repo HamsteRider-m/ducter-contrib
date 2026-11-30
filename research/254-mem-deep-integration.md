@@ -142,8 +142,9 @@ go look at it elsewhere", but not "you may fix it right here". Fixing means leav
 conversation for Settings › 记忆, finding the row, opening it, editing — three zoom levels away
 from the moment the wrongness was felt.
 
-**Owed.** The 想起了 line in chat apps (Telegram, Slack, WeChat show none) and in `ducter talk`
-(todo, "D304 follow-ups"); a link to the one memory in Nowledge Mem — today **在 Nowledge Mem 里
+**Owed.** ~~The 想起了 line in chat apps (Telegram, Slack, WeChat show none) and in `ducter talk`~~ — built
+after this walk (D709: every chat app and `ducter say` / `ducter tail` get the line once, once per reply,
+never ringing the phone a second time; `.shots/memlines/`); a link to the one memory in Nowledge Mem — today **在 Nowledge Mem 里
 打开** opens the site's home, `mem.nowledge.co` (web `recall.tsx` `MEM_SITE`) or opens the local
 app without an address (todo, same paragraph); the full partner eval at merge.
 
@@ -350,7 +351,7 @@ check 2026-11-25 (D557, research/226 §4). Rated in its own files; here it only 
 |---|---|---|---|---|
 | **1** | **Correcting a memory at the moment it is recalled — the 想起了 card has no 改** | The card offers 忘掉 and 在 Nowledge Mem 里打开 only (`apps/web/src/recall.tsx:98-116`, `apps/desktop/internal/views/recall.go:145-185`); the Settings row has 改, the week's sheet has 改, the words "这条不对" work — but the most felt moment, "what it recalled just now is wrong", sends the person to a different zoom level. A thread recall has no dismiss at all. | The consumer whose recalled preference is a few months stale ("记得我上次说…" and it recalls the older one); the developer whose recall of a decision is superseded; the fresh user's first wrong recall — the moment trust is either deepened or not. | 顺滑 3→5, 放心 3→5, 惊喜 2→4. The whole correcting stack (D321/D652/D669) already exists; this is the one door it doesn't open. |
 | **2** | **A memory has no past** | 改 swaps words and returns a new id; the row never says what it replaced, who wrote the old one, or that a fix happened; `graph evolves`/`memories evolves` is unused (research/247 §3.5, VERIFIED). | The developer re-checking what they originally said ("did it really say that, or did I fix it?"); the consumer building trust that correction *does* something. | 放心 4→5. Small, visible, finishable in Settings and the week's sheet with the data Mem already keeps. |
-| **3** | **The memory layer in every window — chat apps and `ducter talk` show no 记下了/想起了** | The D304 follow-ups list it: Telegram, Slack and WeChat show no quiet line, and the CLI's `talk` shows none either (todo, "D304 follow-ups"). The person who lives in a chat app never sees being remembered or a recall — the awareness that makes the trust real is invisible there. | The heavy developer in Telegram/iMessage; the consumer whose only window is WeChat. | 顺滑/惊喜 for a whole audience the memory journey currently misses. Per-surface work, medium. |
+| **3** | **The memory layer in every window — chat apps and `ducter talk` show no 记下了/想起了** (built after this walk: D709, every chat app and the CLI get the lines; `.shots/memlines/`) | The D304 follow-ups list it: Telegram, Slack and WeChat show no quiet line, and the CLI's `talk` shows none either (todo, "D304 follow-ups"). The person who lives in a chat app never sees being remembered or a recall — the awareness that makes the trust real is invisible there. | The heavy developer in Telegram/iMessage; the consumer whose only window is WeChat. | 顺滑/惊喜 for a whole audience the memory journey currently misses. Per-surface work, medium. |
 
 Not ranked but close, with their own todo triggers: the per-memory open (**在 Nowledge Mem 里打开**
 opens the site's home; a `nowledgemem://` form is verified only for artifacts, research/231),

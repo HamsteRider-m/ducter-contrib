@@ -807,7 +807,7 @@ type UntilAction struct {
 }
 
 // MemoryNoted is the partner saving something durable to the user's
-// long-term memory. It shows as one quiet line: "记下了 · <title>".
+// long-term memory. It shows as one quiet line: "记下了「<title>」".
 type MemoryNoted struct {
 	Title    string `json:"title"`
 	MemoryID string `json:"memoryId,omitempty"`

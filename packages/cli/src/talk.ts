@@ -6,6 +6,7 @@
 import { basename, resolve } from "node:path";
 import type { Bodies, Candidate, LogEvent, Place, ServerFrame, TaskCard } from "@ducter/protocol";
 import { harnessName } from "@ducter/protocol";
+import { notedLine, recallLineWords } from "@ducter/protocol/src/memory-line.ts";
 import { realGit, repoTop, type GitRun } from "@ducter/core/src/newtask.ts";
 import { connect, type Conn } from "./client.ts";
 import { plainStyle, type Style } from "./doctor.ts";
@@ -153,6 +154,8 @@ export async function cmdSay(c: TalkCtx): Promise<number> {
   const clientId = newClientId();
   const said: Said[] = [];
   const asked: Bodies["decision"][] = [];
+  // D709: at most one quiet memory line per reply, whichever came first (a recall, then a save).
+  const memLine = new Set<number>();
   let mine: number | undefined;
   let started = false; // the partner's turn showed activity
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -176,7 +179,18 @@ export async function cmdSay(c: TalkCtx): Promise<number> {
       const d = e.body as Bodies["decision"];
       asked.push(d);
       if (!c.json) p(decisionLine(d, t));
-    } else if (e.kind === "memory_noted" && !c.json) p(st(c).dim(t("say.noted", { title: (e.body as Bodies["memory_noted"]).title })));
+    } else if (e.kind === "memory_noted" && !c.json) {
+      const b = e.body as Bodies["memory_noted"];
+      const at = said.at(-1)?.seq;
+      if (b.waiting || at === undefined || memLine.has(at)) return;
+      memLine.add(at);
+      p(st(c).dim(notedLine(t.lang, b.title)));
+    } else if (e.kind === "memory_recalled" && !c.json) {
+      const b = e.body as Bodies["memory_recalled"];
+      if (memLine.has(b.aboutSeq)) return;
+      memLine.add(b.aboutSeq);
+      p(st(c).dim(recallLineWords(b, t.lang)));
+    }
   };
   const off = k.on((f) => {
     if (f.t === "events") f.events.forEach(onEvent);
@@ -225,7 +239,10 @@ export function channelLine(e: LogEvent, name: string, t: T, title: (id: string)
     case "decision_resolved":
       return `  ✓ ${t("tail.answered", { option: b.option === "go" ? t("status.go") : b.option === "hold" ? t("status.hold") : one(b.text ?? "", 80) })}${b.by === "default" ? ` (${t("tail.byDefault")})` : ""}`;
     case "memory_noted":
-      return `  ${t("say.noted", { title: b.title })}`;
+      // D709: a save still waiting for Mem is not saved yet, so it is not said as one.
+      return b.waiting ? null : `  ${notedLine(t.lang, b.title)}`;
+    case "memory_recalled":
+      return `  ${recallLineWords(b, t.lang)}`;
     default:
       return null;
   }
@@ -287,9 +304,18 @@ export async function cmdTail(c: TalkCtx): Promise<number> {
   if (!k) return 1;
   const titles = new Map(k.onHand.tasks.map((x) => [x.taskId, x.title]));
   const titleOf = (id: string) => k.onHand.tasks.find((x) => x.taskId === id)?.title ?? titles.get(id);
+  // D709: at most one memory line per reply, whichever came first.
+  const memSeen = new Set<number>();
+  let lastReplySeq: number | undefined;
   const emit = (e: LogEvent, line: string | null) => {
+    if (e.kind === "ai_msg" || e.kind === "ack") lastReplySeq = e.seq;
+    const memKey = e.kind === "memory_recalled" ? (e.body as Bodies["memory_recalled"]).aboutSeq : e.kind === "memory_noted" ? lastReplySeq : undefined;
+    if (memKey !== undefined) {
+      if (memSeen.has(memKey)) return;
+      memSeen.add(memKey);
+    }
     if (c.json) p(JSON.stringify(e));
-    else if (line) p(line);
+    else if (line) p(e.kind === "memory_noted" || e.kind === "memory_recalled" ? st(c).dim(line) : line);
   };
   let stream = "channel";
   if (name) {

@@ -10,6 +10,8 @@ export interface ChannelCaps {
   buttons: boolean;
   /** A sent message can be edited (status lines, a card's end state). */
   edit: boolean;
+  /** D709: a message's words may carry a link (Telegram entities, Slack mrkdwn); false: plain text only. */
+  links?: boolean;
   /** A typing indicator a bot may show. */
   typing: boolean;
   /** Pictures and files both ways. */
