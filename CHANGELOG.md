@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.127 - 2026-11-30
+
+<!-- whats-new
+zh: 选几段话引用，一起说清要改哪
+en: Quote several parts, say what to change in one go
+-->
+
+**Conversation**
+- Select words in any message and tap Quote: each quote becomes a numbered chip with a short note in your message, up to eight, across messages, and your partner answers them one by one. On the web and the phone; the Mac comes next.
+
+**Plugins**
+- The plugin shelf now picks up plugins added to a repository after you first looked, and shows their updates.
+- A new guide, Make a plugin, walks through a look and an importer from the first command to publishing.
+
+**Under the hood**
+- Updated the agent runtime layer (OAR 0.141.3); Antigravity is checked up to 1.5.20.
+
+Thanks to HamsteRider-m for the idea behind quotes in this release.
+
 ## 0.1.126 - 2026-11-30
 
 <!-- whats-new
