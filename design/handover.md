@@ -69,7 +69,7 @@ carries the suggestion as the answer (its note can change it).
 task's brief, fenced as the person's words. Per item: **给这个的话… / A note for this one…**, added
 to that item's task only. A note that names a computer fills Where; one that states a lasting rule
 ("验证都去 haswell") is offered once as a rule after the hand-over (D379's ask, unchanged). The note
-has `/` and `@` like New task's words (D-PENDING, #295 phase 3; `mentions.md`): `/` lists the
+has `/` and `@` like New task's words (D734, #295 phase 3; `mentions.md`): `/` lists the
 chosen Who's skills on the chosen Where as references, and what the note still names is fenced right
 after it in every task's brief.
 

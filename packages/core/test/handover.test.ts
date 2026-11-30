@@ -703,7 +703,7 @@ test("D415: an own subject shows on a small pile too; one made with nothing in i
   expect(b.ts.pile.subject({ op: "put", name: "", refs: ["acme/mem#1002"] })).toMatchObject({ ok: false });
 });
 
-// #295 phase 3 (D-PENDING): the hand-over's note has / and @ too. What it refers to (a skill as a
+// #295 phase 3 (D734): the hand-over's note has / and @ too. What it refers to (a skill as a
 // reference, a task, a PR) rides as noteRefs; the home resolves them on the chosen Where + Who and
 // every task the hand-over starts reads them fenced right after the note: never inside the
 // person's words, never as a command.

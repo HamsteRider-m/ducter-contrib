@@ -253,7 +253,7 @@ above the composer. Code: `packages/protocol/src/background.ts` (the fold, the t
   Point here; the chips flow is built on the web and the phone, and the Mac part is `todo.md`'s with
   its trigger.
 
-- **点选 / Point in the Browser page (D-PENDING; #294 Phase 3).** The live view is frames, so the
+- **点选 / Point in the Browser page (D735; #294 Phase 3).** The live view is frames, so the
   same quiet toggle in the Browser page's bar (beside the turn button) makes a click or tap on the
   frame a question to the home instead of input, in either turn: the home finds the element under it
   (`DOM.getNodeForLocation`) and describes it with the overlay's own describe code in an isolated
