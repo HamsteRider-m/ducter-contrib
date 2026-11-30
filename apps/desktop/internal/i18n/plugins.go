@@ -155,7 +155,7 @@ var enPlugins = Table{
 	"plugins.shelf.pages":              "Pages",
 	"plugins.shelf.connectors":         "Connectors",
 	"plugins.coming":                   "Coming",
-	"plugins.ghost.pages":              "A page someone made",
+	"plugins.ghost.pages":              "Someone's page",
 	"plugins.ghost.pages.line":         "A small page inside Ducter",
 	"plugins.ghost.connectors":         "Another service",
 	"plugins.ghost.connectors.line":    "Connects Ducter to a service you use",

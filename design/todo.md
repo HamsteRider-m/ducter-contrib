@@ -9,6 +9,14 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## The Mac's Settings said once, after D719 (`settings.md` "Every pane on the Mac, said once")
+
+- [ ] The web's 聊天软件 / Chat apps takes the same **其他聊天软件 / More chat apps** group for apps at
+  rest, and the same copy (the details' **还存着{things}。**, quiet hours said once, the plain
+  auto-update names, Agent messaging's elsewhere title and line, Memory's note in one voice).
+  Trigger: the next web Settings pass.
+- [ ] The Partner pane's length on the Mac (nine groups): decide what folds behind its group.
+
 ## Ending a task held by its PR, after D602 (`focus-window.md` "How a task is shown")
 
 - **Open draft PR on a task whose work went into a PR it took over** (the origin of hel's #11179):
