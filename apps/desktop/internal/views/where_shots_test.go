@@ -123,6 +123,25 @@ func TestWhereShots(t *testing.T) {
 		app.lo.pick = candKeyOn(cands[1])
 		shot(tester(app, 1180, true), "switch")
 
+		// 4b. A worker comes back while its switch sheet is open: the old waits, then the refreshed rows.
+		app = setup("unreachable")
+		app.OpenTask("t_hn")
+		app.openSwitch("t_hn")
+		cands = []protocol.Candidate{
+			{Harness: "codex", Current: true, Device: "local", DeviceName: "hel", Uses: "ducter", Reason: protocol.CandidateReason{Kind: "current"}},
+			{Harness: "claude-code", Model: "opus", Device: "dev_mac", DeviceName: "MacBook", Uses: "chrome", Widens: true, Waits: "unreachable", Reason: protocol.CandidateReason{Kind: "fit"}},
+			{Harness: "codex", Device: "dev_mac", DeviceName: "MacBook", Uses: "chrome", Widens: true, Waits: "unreachable", Reason: protocol.CandidateReason{Kind: "fit"}},
+		}
+		app.Receive(protocol.ServerFrame{T: "candidates", TaskID: "t_hn", Candidates: cands})
+		shot(tester(app, 1180, true), "switch-device-stale")
+		app.Receive(whereDevices("awake"))
+		shot(tester(app, 1180, true), "switch-device-stale-awake")
+		for i := range cands {
+			cands[i].Waits = ""
+		}
+		app.Receive(protocol.ServerFrame{T: "candidates", TaskID: "t_hn", Candidates: cands})
+		shot(tester(app, 1180, true), "switch-device-refreshed")
+
 		// 5. New task: No folder · hel ▾, the computer list open; Claude Code tagged on MacBook.
 		app = setup("asleep")
 		app.OpenNewTask(nil)

@@ -1196,6 +1196,9 @@ class AppState {
       this.afterUpdateAll(f.updateAll);
       // D532: the home's name, for the link's words on a later open while it can't be reached.
       if (home?.name && this.linkMemo.get().home !== home.name) this.linkMemo.set({ ...this.linkMemo.get(), home: home.name });
+      // The open switch's group heads read this frame; refresh its candidates too, whose waits
+      // were computed from the device states in the previous one.
+      if (this.switchFor) this.send({ t: "candidates", taskId: this.switchFor });
       return void ((this.agents = devices.find((d) => d.home)?.harnesses ?? home?.harnesses ?? []), (this.homeName = home?.name), (this.devices = devices), (this.reach = f.reach && { ...f.reach, clients: f.reach.clients.map((c) => ({ ...c, name: shownDeviceName(c.name) })) }), this.changed());
     }
     if (f.t === "lend") return void ((this.lend = applyLend(this.lend, f)), this.changed());
