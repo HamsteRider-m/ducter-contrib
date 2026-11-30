@@ -45,14 +45,15 @@ func uaApp(t *testing.T, lang i18n.Lang, ua *protocol.UpdateAllView, auto bool) 
 
 func TestUpdateAllOffer(t *testing.T) {
 	_, tt, sent := uaApp(t, i18n.ZH, &protocol.UpdateAllView{Offer: uaItems(), NotNow: []protocol.UpdateAllNotNow{{Device: "w2", DeviceName: "MacBook", Why: "offline", Items: 2}}}, false)
-	for _, w := range []string{"有 4 项更新", "hel 上的 Ducter", "mini 上的 Codex", "2.1.319 → 2.1.322",
+	// Batch C: one hero line, the same words as the need's, instead of a count title.
+	for _, w := range []string{"有 4 项更新可以装。", "hel 上的 Ducter", "mini 上的 Codex", "2.1.319 → 2.1.322",
 		"MacBook 现在连不上，醒来后再更新。", "先更新 hel，再更新其他电脑，最后是各台电脑上的 AI。正在做的事不会被打断。"} {
 		if !hasText(tt, w) {
 			t.Errorf("no %q in %q", w, tt.Texts())
 		}
 	}
-	title, _ := tt.Find("有 4 项更新")
-	if night, ok := tt.Find("自动更新"); ok && night.Y < title.Y {
+	hero, _ := tt.Find("有 4 项更新可以装。")
+	if night, ok := tt.Find("自动更新"); ok && night.Y < hero.Y {
 		t.Error("Update all isn't first on the tab")
 	}
 	if err := tt.Click("全部更新"); err != nil {

@@ -25,53 +25,14 @@ const updAllShown = 4
 
 func (a *App) updateAllSection(c *ui.Context) {
 	ua := a.S.UpdateAll
+	if ua == nil || ua.Plan == nil {
+		return // Batch C: the offer is About's one hero (updateOfferDetails); a plan is what draws here.
+	}
 	own := a.ownAppStep()
-	if ua == nil {
-		return
-	}
 	plan := ua.Plan
-	if plan == nil && len(ua.Offer) == 0 {
-		return
-	}
 	t := a.T
 	a.restartForPlan()
-	switch {
-	case plan == nil:
-		n := len(ua.Offer)
-		if own.show {
-			n++
-		}
-		title := a.L.T("upall.title", n)
-		if n == 1 {
-			title = a.L.T("upall.title.one")
-		}
-		a.sheetCard(c, "updateall", title, func() {
-			shown := updAllOfferShown(ua.Offer, updAllShown)
-			for _, i := range shown {
-				it := &ua.Offer[i]
-				a.valueRow(c, "ua:"+it.Key, a.updAllName(it), "", nil, a.updAllVersions(it), nil, nil)
-			}
-			if len(ua.Offer) > len(shown) {
-				a.note(c, a.L.T("upall.more", len(ua.Offer)-len(shown)))
-			}
-			if own.show {
-				a.ownAppRow(c, own)
-			}
-			a.note(c, a.updAllOrder())
-			for _, line := range a.updAllNotNowLines() {
-				a.note(c, line)
-			}
-			label := a.L.T("upall.button")
-			if n == 1 {
-				label = a.L.T("upall.button.one")
-			}
-			a.actionRow(c).Children(func() {
-				if a.button(c, label, btnPrimary, t.ControlMD, t.Surface) {
-					a.startUpdateAll()
-				}
-			})
-		})
-	case plan.FinishedAt == "":
+	if plan.FinishedAt == "" {
 		c.After(500 * time.Millisecond)
 		title := a.L.T("upall.running")
 		if len(plan.Items) == 1 {
@@ -90,57 +51,122 @@ func (a *App) updateAllSection(c *ui.Context) {
 				}
 			})
 		})
-	default:
-		done, failed := 0, 0
-		for _, it := range plan.Items {
-			switch it.State {
-			case "done":
-				done++
-			case "failed":
-				failed++
+		return
+	}
+	done, failed := 0, 0
+	for _, it := range plan.Items {
+		switch it.State {
+		case "done":
+			done++
+		case "failed":
+			failed++
+		}
+	}
+	title := a.L.T("upall.done.all")
+	switch {
+	case plan.Stopped:
+		title = a.L.T("upall.done.stopped", done)
+	case failed > 0:
+		title = a.L.T("upall.done.some", done, failed)
+	}
+	a.sheetCard(c, "updateall", title, func() {
+		for i := range plan.Items {
+			a.updAllRow(c, &plan.Items[i])
+		}
+		if own.show {
+			a.ownAppRow(c, own)
+		}
+		if st := a.S.Settings; st != nil && !st.AutoUpdate {
+			if v, ch := a.switchRow(c, "upall-auto", a.L.T("upall.auto"), a.L.T("upall.auto.note"), false); ch {
+				a.send(protocol.SettingsSet{T: "settings_set", Patch: protocol.SettingsPatch{AutoUpdate: &v}})
 			}
 		}
-		title := a.L.T("upall.done.all")
-		switch {
-		case plan.Stopped:
-			title = a.L.T("upall.done.stopped", done)
-		case failed > 0:
-			title = a.L.T("upall.done.some", done, failed)
-		}
-		a.sheetCard(c, "updateall", title, func() {
-			for i := range plan.Items {
-				a.updAllRow(c, &plan.Items[i])
-			}
-			if own.show {
-				a.ownAppRow(c, own)
-			}
-			if st := a.S.Settings; st != nil && !st.AutoUpdate {
-				if v, ch := a.switchRow(c, "upall-auto", a.L.T("upall.auto"), a.L.T("upall.auto.note"), false); ch {
-					a.send(protocol.SettingsSet{T: "settings_set", Patch: protocol.SettingsPatch{AutoUpdate: &v}})
-				}
-			}
-			// D314: the card's one decision is a small secondary clay button at
-			// the right edge, as 检查更新 is; with something to retry, 再试一次 is
-			// that button and 完成 steps back to a quiet text button before it.
-			var quiet func()
-			if failed > 0 {
-				quiet = func() {
-					if a.button(c, a.L.T("upall.dismiss"), btnText, t.ControlSM, t.Surface) {
-						a.send(protocol.UpdateAllReq{T: "update_all", Dismiss: true})
-					}
-				}
-			}
-			a.cardEnd(c, t.ControlSM, quiet, func() {
-				if failed > 0 {
-					if a.button(c, a.L.T("upall.retry"), btnSecondary, t.ControlSM, t.Surface) {
-						a.startUpdateAll()
-					}
-				} else if a.button(c, a.L.T("upall.dismiss"), btnSecondary, t.ControlSM, t.Surface) {
+		// D314: the card's one decision is a small secondary clay button at
+		// the right edge, as 检查更新 is; with something to retry, 再试一次 is
+		// that button and 完成 steps back to a quiet text button before it.
+		var quiet func()
+		if failed > 0 {
+			quiet = func() {
+				if a.button(c, a.L.T("upall.dismiss"), btnText, t.ControlSM, t.Surface) {
 					a.send(protocol.UpdateAllReq{T: "update_all", Dismiss: true})
 				}
-			})
+			}
+		}
+		a.cardEnd(c, t.ControlSM, quiet, func() {
+			if failed > 0 {
+				if a.button(c, a.L.T("upall.retry"), btnSecondary, t.ControlSM, t.Surface) {
+					a.startUpdateAll()
+				}
+			} else if a.button(c, a.L.T("upall.dismiss"), btnSecondary, t.ControlSM, t.Surface) {
+				a.send(protocol.UpdateAllReq{T: "update_all", Dismiss: true})
+			}
 		})
+	})
+}
+
+// updateOfferWaiting is an Update all offer waiting for the person's Go (nothing running, nothing
+// finished): the one place About says the update, with one 更新 (Batch C).
+func (a *App) updateOfferWaiting() bool {
+	ua := a.S.UpdateAll
+	return ua != nil && ua.Plan == nil && len(ua.Offer) > 0
+}
+
+// updateOfferCount is what the hero's line counts: the home's offer and this app's own step.
+func (a *App) updateOfferCount() int {
+	ua := a.S.UpdateAll
+	if ua == nil {
+		return 0
 	}
+	n := len(ua.Offer)
+	if own := a.ownAppStep(); own.show {
+		n++
+	}
+	return n
+}
+
+// updateOfferDetails is what the one 更新 will do, under the hero's line and button: the first
+// steps, the order, and the computers that can't take part (D224, D707). It is a detail list now,
+// never a second card with its own title and button.
+func (a *App) updateOfferDetails(c *ui.Context) {
+	ua := a.S.UpdateAll
+	if ua == nil || ua.Plan != nil || len(ua.Offer) == 0 {
+		return
+	}
+	own := a.ownAppStep()
+	t := a.T
+	a.sheetCard(c, "updateall", "", func() {
+		// Batch C: the one hero line and the one shared primary 更新, at the card's text column.
+		n := a.updateOfferCount()
+		line := a.L.T("need.update.one")
+		if n > 1 {
+			line = a.L.T("need.update", n)
+		}
+		uiText(c.Key("update-need"), keepWords(autospace(line))).FontSize(t.MD).FontWeight(600).LineHeight(a.leading(1.5)).TextColor(t.NeedsYou.Ink)
+		label := a.L.T("upall.button")
+		if n == 1 {
+			label = a.L.T("upall.button.one")
+		}
+		a.actionRow(c).Children(func() {
+			if a.button(c, label, btnPrimary, t.ControlMD, t.Surface) {
+				a.startUpdateAll()
+			}
+		})
+		shown := updAllOfferShown(ua.Offer, updAllShown)
+		for _, i := range shown {
+			it := &ua.Offer[i]
+			a.valueRow(c, "ua:"+it.Key, a.updAllName(it), "", nil, a.updAllVersions(it), nil, nil)
+		}
+		if len(ua.Offer) > len(shown) {
+			a.note(c, a.L.T("upall.more", len(ua.Offer)-len(shown)))
+		}
+		if own.show {
+			a.ownAppRow(c, own)
+		}
+		a.note(c, a.updAllOrder())
+		for _, line := range a.updAllNotNowLines() {
+			a.note(c, line)
+		}
+	})
 }
 
 // updAllRow is one step of a plan: its name, from → to, and its state at

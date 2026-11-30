@@ -34,7 +34,7 @@ func TestSetPolish3Shots(t *testing.T) {
 	}{
 		{"autofill", TabAutofill, "我替你锁着", "I keep", seedAutofill, 220},
 		{"chats", TabChats, "飞书", "Feishu", seedChats, 330},
-		{"update", TabAbout, "有 1 项更新", "1 update", seedDevices, 360},
+		{"update", TabAbout, "有一项更新可以装。", "One update is ready.", seedDevices, 360},
 		{"memory", TabMemory, "记得你", "I remember you", seedMemory, 220},
 		{"todos", TabTodos, "个人知识库（工作、生活和读书笔记）", "个人知识库（工作、生活和读书笔记）", seedTodos, 280},
 	}

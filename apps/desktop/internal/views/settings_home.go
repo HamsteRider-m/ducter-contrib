@@ -109,13 +109,9 @@ func (a *App) setNeeds() []setNeed {
 		}
 		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("need.go.look"), tab: TabMemory, dv: r.dv, h: r.h, row: true})
 	}
-	if n, running := a.updatesWaiting(); n > 0 && !running {
-		s := a.L.T("need.update.one")
-		if n > 1 {
-			s = a.L.T("need.update", n)
-		}
-		out = append(out, setNeed{key: "update", text: s, goLabel: a.L.T("need.go.update"), tab: TabAbout})
-	}
+	// Batch C: an update is said once, in About's own hero (one line, the one shared primary 更新);
+	// Overview no longer carries a second update need with its second button. The titlebar's 更新
+	// pill stays the way there.
 	return out
 }
 
@@ -435,17 +431,6 @@ func (a *App) needFix(c *ui.Context, n setNeed) {
 		if action != "" && memCant(n.dv) == "" {
 			if a.devState().card.memAsk != key && a.buttonFor(c, action, n.text, btnSecondary, t.ControlSM, t.Bg) {
 				a.devState().card.memAsk = key
-			}
-			return
-		}
-	case n.key == "update":
-		if _, running := a.updatesWaiting(); !running && a.S.UpdateAll != nil && len(a.S.UpdateAll.Offer) > 0 {
-			label := a.L.T("upall.button")
-			if len(a.S.UpdateAll.Offer) == 1 {
-				label = a.L.T("upall.button.one")
-			}
-			if a.buttonFor(c, label, n.text, btnSecondary, t.ControlSM, t.Bg) {
-				a.startUpdateAll()
 			}
 			return
 		}

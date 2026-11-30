@@ -651,7 +651,8 @@ func (a *App) aboutPanel(c *ui.Context) {
 			}
 		})
 	})
-	a.updateAllSection(c) // D224: 全部更新 / Update all, first: one tap for everything behind
+	a.updateOfferDetails(c) // Batch C: the one hero line, the one 更新, and what it will do
+	a.updateAllSection(c)   // D224: a running or finished 全部更新 / Update all
 	a.appUpdateSection(c)
 	a.updateSection(c) // D148: every computer's Ducter version, the update work's own slot (devupdate.go)
 	a.group(c, "help", a.L.T("settings.help.group"), "", func() {

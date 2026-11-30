@@ -178,6 +178,16 @@ func (a *App) lendCard(c *ui.Context, at richAt) {
 	})
 }
 
+// codeLineColors is the line-to-run slab's ground and ink: the ink's slab in
+// the light, the sunken dark surface in the dark (Batch C: never the ink
+// inverted to a cream slab on a dark paper). The web's --cmd-ground/--cmd-ink.
+func codeLineColors(t *theme.Tokens) (ground, ink ui.Color) {
+	if t.Dark {
+		return t.SurfaceSunken, t.Ink
+	}
+	return t.Ink, t.Bg
+}
+
 // lendCopy is a line to copy: the text, selectable, and its own Copy button.
 // kind is the web's CopyLine kind (D459): "line" a line to run, on the ink's
 // slab with the accent's $ before it (`.lend-copy.line`); "check" a short mono
@@ -186,7 +196,8 @@ func (a *App) lendCopy(c *ui.Context, key, text, kind string) {
 	t := a.T
 	ground, ink, pad := t.Sunken, t.Ink, t.S3
 	if kind == "line" {
-		ground, ink, pad = t.Ink, t.Bg, t.S4
+		ground, ink = codeLineColors(t)
+		pad = t.S4
 	}
 	box := ui.Row(c.Key("lend-copy:"+key)).Gap(t.S2).Padding(t.S2, t.S2, t.S2, pad).Radius(t.RadiusSM).Background(ground).AlignItems(ui.Center)
 	box.Children(func() {

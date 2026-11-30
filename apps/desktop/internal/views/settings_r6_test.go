@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
+	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
 // D618: the Settings round after D589. These are the geometry rules the
@@ -155,5 +156,44 @@ func TestR6SpaceNamesWholeAndPathsCutInTheMiddle(t *testing.T) {
 	}
 	if strings.Contains(path, "\u200b") {
 		t.Error("the path grew zero-width breaks")
+	}
+}
+
+// Batch C: one update is said once. 关于 / About's hero carries the one line and the one shared
+// primary 更新; a computer's row speaks only when the hero can't update it; and the Overview no
+// longer carries an update of its own. D690/D707's plan, stop, retry and notNow lines are untouched.
+func TestAboutSaysAnUpdateOnce(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt, _ := uaApp(t, lang, &protocol.UpdateAllView{Offer: uaItems()}, false)
+		hero := app.L.T("need.update", 4)
+		found := 0
+		for _, s := range tt.Texts() {
+			if asSaid(s) == asSaid(hero) {
+				found++
+			}
+		}
+		if found != 1 {
+			t.Errorf("%s: the hero line %q is said %d times: %q", lang, hero, found, tt.Texts())
+		}
+		// One button, the one look: the hero's; no row's second 更新.
+		btns := 0
+		for _, e := range tt.AccessAll() {
+			if e.Role == ui.RoleButton && strings.Contains(e.Name, app.L.T("upall.button")) {
+				btns++
+			}
+		}
+		if btns != 1 {
+			t.Errorf("%s: %d update buttons, want one: %q", lang, btns, tt.Texts())
+		}
+		// A computer the hero updates says its version only: no 有新版本 in its row.
+		if hasText(tt, app.L.T("devup.available", "0.0.31")) {
+			t.Errorf("%s: a covered computer's row still says 有新版本: %q", lang, tt.Texts())
+		}
+		// Overview's head (setNeeds) no longer carries the update; the titlebar pill is the way.
+		for _, n := range app.setNeeds() {
+			if n.key == "update" {
+				t.Errorf("%s: Overview still has an update need: %q", lang, n.text)
+			}
+		}
 	}
 }

@@ -32,7 +32,7 @@ describe("Settings, one pass (0.1.111)", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("row: true");
     expect(s).toContain('t("need.go.look")');
-    expect(s).toContain("if (n.row) return go(n.page);");
+    expect(s).toContain("const press = () => go(n.page);");
     expect(s).not.toContain('n.fix?.kind === "memp"');
     expect(src("i18n-settings.ts")).toContain('"need.go.look"');
   });

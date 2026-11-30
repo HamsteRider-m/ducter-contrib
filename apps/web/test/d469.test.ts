@@ -77,17 +77,18 @@ describe("Settings' brief (D469)", () => {
     A.devices = [home([agent("claude-code", { mem: { state: "update" } })])] as any;
     A.updateAll = { offer: [{ key: "x" }, { key: "y" }], notNow: [] } as any;
     const needs = h.setNeeds();
-    // D569: Mem's asks are its own bookkeeping, never a need.
-    expect(needs.map((n) => n.page)).toEqual(["partner", "accounts", "memory", "devices"]);
+    // D569: Mem's asks are its own bookkeeping, never a need. Batch C: an update is said by the
+    // Your devices hero alone, never as a fourth need with its own button.
+    expect(needs.map((n) => n.page)).toEqual(["partner", "accounts", "memory"]);
     expect(needs.map((n) => n.text)).toEqual([
       "我还没有能想事情的 AI agent。",
       "OOMOL 连不上了，它连着的账号我先看不到。",
       "Claude Code 里的 Nowledge Mem 有新版本。",
-      "有 2 项更新可以装。",
     ]);
+    expect(needs.some((n) => n.key === "update")).toBe(false);
     expect(h.homeLead(needs)).toBe("还差一步，我就能想事情了。");
     A.agents = [agent("codex")] as any;
-    expect(h.homeLead(h.setNeeds())).toBe("有 3 处要你看一眼。");
+    expect(h.homeLead(h.setNeeds())).toBe("有 2 处要你看一眼。");
     expect(h.needsOf("memory").length).toBe(1);
   });
 
@@ -169,7 +170,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     for (const k of keys) (A as any)[k] = kept[k];
     (A.S as any).tasks = tasks;
   });
-  test("a plugin behind is fixed in place with the page's own ask; Update all is Devices' one tap", async () => {
+  test("a plugin behind is fixed in place with the page's own ask; Update all is the Your devices hero, not a need", async () => {
     const { A, h } = await setup();
     A.devices = [home([agent("claude-code", { mem: { state: "update", version: "0.7.34", available: "0.7.37" } })])] as any;
     A.updateAll = { offer: [{ key: "x" }], notNow: [] } as any;
@@ -181,11 +182,12 @@ describe("Settings' Overview, round 2 (D469)", () => {
     expect(memp.go).toBe("查看");
     expect(memp.row).toBe(true);
     expect(memp.fix).toBeUndefined();
-    const upd = needs.find((n) => n.key === "update")!;
-    expect(upd.fix).toEqual({ kind: "update", label: upd.go });
+    // Batch C: the update is the Your devices hero's one line and one button.
+    expect(needs.find((n) => n.key === "update")).toBeUndefined();
+    expect(src("updateall.tsx")).toContain("offerLine(");
     const s = src("settings-home.tsx");
     expect(s).toContain('t("need.go.look")');
-    expect(s).toContain("if (n.row) return go(n.page);");
+    expect(s).toContain("const press = () => go(n.page);");
     expect(s).not.toContain('n.fix?.kind === "memp"');
     expect(sent).toEqual([]);
     // D569: a computer that is asleep, or one with no AI signed in, is no need (nothing claims 去更新);

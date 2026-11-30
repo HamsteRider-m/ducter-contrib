@@ -677,13 +677,15 @@ that does tasks for it, a phone you reach it from) and what it is doing now when
 
 ## Updates and about
 
-The version, and your partner's word on it: *I'm up to date on every computer*, or the update that is
-waiting. Then **Updates**: whether this version is the newest, **Check now**, and **Update
-automatically when quitting**. When Ducter runs on this Mac, that one line and button cover both the
-app and Ducter itself. When a new version is ready, **Restart Now** installs it: the window says it's putting the new
-version in, and Ducter opens again on it. Under
-**Help** are the docs, **Report a problem…** and the licenses; **Credits** opens the recordings
-behind the intro's sound.
+The version, and your partner's word on it: *I'm up to date on every computer*, or one line saying
+an update is waiting, with one **Update** button. That button updates everything it can from here;
+under it you see what will update and in what order. When Ducter runs on this Mac, that one line and
+button cover both the app and Ducter itself. Below are **Ducter on each computer**, each computer's
+version. A computer that can't be updated from here says why, and the computers that need the same
+command share it once: run it on each of them. **Update automatically** names the computers it
+covers. When a new version is ready, **Restart Now** installs it: the window says it's putting the
+new version in, and Ducter opens again on it. Under **Help** are the docs, **Report a problem…** and
+the licenses; **Credits** opens the recordings behind the intro's sound.
 
 ## The menu bar
 

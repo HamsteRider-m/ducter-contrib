@@ -34,8 +34,6 @@ export type SetNeed = {
   about?: string;
   /** D552: its fix is under way (更新中…): the button says so and takes no tap. */
   busy?: boolean;
-  /** D469 round 2: a fix that can happen right here, the same one the page's button does. */
-  fix?: { kind: "memp"; dv: DeviceView; h: DeviceHarness } | { kind: "update"; label: string };
   /** D697: its one fix is the row on the page itself (a Mem plugin's 更新 on Memory); here the need is
    *  the sentence and the way there, never a second button doing the same update. */
   row?: boolean;
@@ -43,13 +41,6 @@ export type SetNeed = {
 
 const down = (c: ConnectionView) => c.state === "unreachable" || c.state === "unauthorized";
 const sources = () => (A.connections ?? []).filter((c) => !c.phone);
-
-/** How many updates wait, and whether Update all is under way (views.tsx's updatesWaiting, as a number). */
-function updatesWaiting(): { n: number; running: boolean } {
-  const v = A.updateAll;
-  if (v?.plan && !v.plan.finishedAt) return { n: 0, running: true };
-  return { n: v?.offer.length ?? 0, running: false };
-}
 
 /** Everything on Settings that needs the person, most blocking first (the Mac's setNeeds). */
 export function setNeeds(): SetNeed[] {
@@ -89,12 +80,8 @@ export function setNeeds(): SetNeed[] {
     const text = several || !dv.home ? t("need.memplug.on", harnessName(h.harness), shownDeviceName(dv.name)) : t("need.memplug", harnessName(h.harness));
     out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? t("need.go.look"), page: "memory", ...(w.busy ? { busy: true } : {}), row: true });
   }
-  const u = updatesWaiting();
-  if (u.n > 0 && !u.running) {
-    // Devices' own one tap (Update all), which asks nothing more there either.
-    const label = t(u.n === 1 ? "upall.button.one" : "upall.button");
-    out.push({ key: "update", text: u.n > 1 ? t("need.update", u.n) : t("need.update.one"), go: label, page: "devices", fix: { kind: "update", label } });
-  }
+  // Batch C: an update is said once, in Its devices' own hero (macOS: 关于), never as a second need
+  // with a second button here; the Settings list's 你的设备 row stays the quiet way in.
   return out;
 }
 
@@ -421,18 +408,12 @@ function PhoneBrief({ needs, lines, pose, go }: { needs: SetNeed[]; lines: HomeL
   );
 }
 
-/** One thing that needs you, and its fix: in place when the page's own action can run here (the D466 ask, Update all), else the way to the page. */
+/** One thing that needs you, and the way to its fix: the page that carries the one action (D697). */
 function NeedLine({ n, go, phone }: { n: SetNeed; go: (p: SettingsPage) => void; phone?: boolean }) {
-  const f = n.fix;
   // D697: while a plugin's update runs the button says so; otherwise the need opens the pane where
   // its row carries the one 更新 (never a second update button here).
   const label = n.row && !n.busy ? t("need.go.look") : n.go;
-  const press = () => {
-    if (n.row) return go(n.page);
-    if (!f) return go(n.page);
-    if (f.kind === "update") return A.startUpdateAll();
-    return go(n.page);
-  };
+  const press = () => go(n.page);
   return (
     <span class="sb-need">
       <span class="sb-words">{n.text}</span>

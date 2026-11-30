@@ -20,7 +20,7 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (each a live preview tile), then the light/dark, language and sound groups |
 | 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The lede and the looks as plugin rows, each with its consent card and 删掉这个主题 |
 | 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working | The row and its sentence; Rest, data and Remove further down, quiet |
-| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); a computer that can't be updated from here says why and the one line to run on it, copyable, and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
+| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); one update is one hero line and one 更新 (Batch C); a computer that can't be updated from here says why, and every such computer shares one copyable line under the group (D690, Batch C), and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
 
 ## The flows walked
 
@@ -284,6 +284,32 @@ too, not only on its device card.
 aren't in it, that those rows say how they update (**「MacBook」不自动更新，那一行说了怎么更新。**);
 with nothing self, it says no computer updates itself. The night's default window is D399's quiet
 hours, or 3–5 am.
+
+## An update is said once: one hero line, one 更新, one installer block (Batch C)
+
+One update is never announced five times. On the Mac, **关于 / About**'s update card, under the brand card, says it
+**once** — **有一项更新可以装。 / One update is ready.** (or **有 n 项更新可以装。 / n updates are
+ready.**) with one **更新 / Update** button (the shared primary; **全部更新 / Update all** when
+several wait) that starts the same D224 plan. On the web the same line and button are the update
+card at the top of **你的设备 / Your devices**. The titlebar's **更新** pill still points there
+(About; on the web the Settings list's 你的设备 row is the quiet way in). **Overview** no longer
+carries an update need with a second button, and the update card below the hero has no title or
+button of its own: what will update, the order and the computers that can't take part are its
+detail (D224, D707 unchanged).
+
+A computer's row says its version, and speaks only when it differs from the hero: one the hero
+can update from here (`how self` awake, or an app that asks its app from here) says nothing more;
+one that can't says **有新版本** and why (D690's words). Every such computer shares **one installer
+block under the versions group**, one entry per distinct line (the shared `lendCopy` /
+`CopyLine`), the note naming all the computers it is for (**在 MacBook Pro M3、MacBook Air 上各运行
+一次。 / Run this once on each of MacBook Pro M3, MacBook Air.**): two Macs behind the same way are
+one slab, never two. The line block is a dark surface in both papers — the ink's slab in the light,
+`surface-sunken` with the ink in the dark, never the ink inverted to cream (Batch C;
+`codeLineColors`, web `--cmd-ground` / `--cmd-ink`).
+
+**The Mac titlebar pill** (`placeNav`'s 更新, with its count) still opens 关于, where the one line
+and button are; a phone or the wide web gets there from the Settings list. D690's one notNow line
+per reason and the plan's stop / retry / done states are unchanged.
 
 ## The third pass: the person's real counts (D399)
 

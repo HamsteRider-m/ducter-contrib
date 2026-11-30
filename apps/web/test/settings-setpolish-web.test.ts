@@ -134,6 +134,103 @@ describe("Your devices: who doesn't update itself is said plainly", () => {
   });
 });
 
+// Batch C: one update is said once. The hero line and the shared primary 更新 button live in one
+// place (Your devices on the web, 关于 on the Mac); a row speaks only when the hero can't update it;
+// the computers that need a hand share one installer block. D690/D707's plan and notNow lines stay.
+describe("Updates are said once (Batch C)", () => {
+  const dv = (o: Record<string, unknown>) => ({ id: "d", name: "MacBook", kind: "laptop", platform: "darwin-arm64", state: "awake", version: "0.0.93", harnesses: [], abilities: [], ...o }) as any;
+  const at = { current: "0.0.93", latest: "0.0.94", available: true };
+
+  test("one hero line and one primary button; the Overview no longer carries the update", async () => {
+    const { A } = await import("../src/app.ts");
+    const { offerLine } = await import("../src/updateall.tsx");
+    A.L = zh;
+    expect(offerLine(1)).toBe("有一项更新可以装。");
+    expect(offerLine(4)).toBe("有 4 项更新可以装。");
+    expect(en.t("need.update.one")).toBe("One update is ready.");
+    // The offer card's head is the hero line, not the old count title; it has one primary button.
+    const body = src("updateall.tsx");
+    expect(body).toContain("offerLine(");
+    expect(body).not.toContain('t(n === 1 ? "upall.title.one" : "upall.title", n)');
+    expect(body.match(/kind="primary"/g)?.length).toBe(1);
+    // The Settings brief and a pushed pane's head no longer say it with their own button.
+    const { setNeeds } = await import("../src/settings-home.tsx");
+    const saved = { settings: A.settings, connections: A.connections, devices: A.devices, agents: A.agents, updateAll: A.updateAll };
+    try {
+      A.settings = {} as any;
+      A.connections = [];
+      A.devices = [];
+      A.agents = [];
+      A.updateAll = { offer: [{ key: "ducter:local", kind: "ducter", device: "local", deviceName: "hel", from: "0.0.93", to: "0.0.94", state: "queued", at: "" }], notNow: [] } as any;
+      expect(setNeeds().some((n) => n.key === "update")).toBe(false);
+    } finally {
+      Object.assign(A, saved);
+    }
+  });
+
+  test("a device row says 有更新 only when the hero can't update it", async () => {
+    const { updatableFromHere } = await import("../src/updateall.tsx");
+    const self = dv({ id: "h", update: { ...at, how: "self" } });
+    expect(updatableFromHere(self)).toBe(true);
+    expect(updatableFromHere({ ...self, state: "asleep" })).toBe(false);
+    const app = dv({ id: "m", update: { ...at, how: "app", fromHere: true } });
+    expect(updatableFromHere(app)).toBe(true);
+    expect(updatableFromHere({ ...app, update: { ...at, how: "app" } })).toBe(false);
+    expect(updatableFromHere(dv({ update: { ...at, how: "manual" } }))).toBe(false);
+    // The devices list asks this, not the bare 有更新.
+    expect(src("devcard.tsx")).toContain("behind(dv.update) && !updatableFromHere(dv)");
+  });
+
+  test("two computers that need the same line share one installer block", async () => {
+    const { installerLines } = await import("../src/updateall.tsx");
+    const groups = installerLines([
+      dv({ id: "m1", name: "MacBook Pro M3", update: { ...at, how: "app" } }),
+      dv({ id: "m2", name: "MacBook Air", update: { ...at, how: "app" } }),
+      dv({ id: "h", name: "Hetzner Server", update: { ...at, how: "self" } }),
+    ]);
+    expect(groups).toEqual([{ line: "curl -fsSL https://ducter.ai/install.sh | sh", names: ["MacBook Pro M3", "MacBook Air"] }]);
+    // The offer card renders them once each, on the shared code-block control.
+    const body = src("updateall.tsx");
+    expect(body).toContain("installerLines(");
+    expect(body).toContain("<CopyLine");
+    expect(body.match(/<CopyLine/g)?.length).toBe(1);
+  });
+
+  test("the code block is a dark surface in dark mode, with contrast", () => {
+    // The line block reads the code-line tokens; the dark paper uses surface-sunken, never the ink inverted.
+    expect(css).toMatch(/\.lend-copy\.line \{[^}]*background: var\(--cmd-ground\)/);
+    expect(css).toMatch(/\.lend-copy\.line code \{[^}]*color: var\(--cmd-ink\)/);
+    const vars = (block: string) => {
+      const out: Record<string, string> = {};
+      for (const m of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
+      return out;
+    };
+    const root = vars(/:root \{([\s\S]*?)\n\}/.exec(css)![1]!);
+    const dark = vars(/:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/.exec(css)![1]!);
+    const resolve = (v: Record<string, string>, name: string, depth = 0): string => {
+      const key = name.replace(/^--/, "");
+      const raw = v[key] ?? root[key] ?? "";
+      const m = /^var\(--([\w-]+)\)/.exec(raw);
+      return m && depth < 5 ? resolve(v, m[1]!, depth + 1) : raw;
+    };
+    const lin = (hex: string) => {
+      const n = parseInt(hex.replace("#", ""), 16);
+      const ch = (x: number) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * ch(((n >> 16) & 255) / 255) + 0.7152 * ch(((n >> 8) & 255) / 255) + 0.0722 * ch((n & 255) / 255);
+    };
+    const ratio = (a: string, b: string) => {
+      const x = lin(a), y = lin(b);
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    };
+    for (const [mode, v] of [["light", root], ["dark", { ...root, ...dark }]] as const) {
+      const ground = resolve(v, "--cmd-ground");
+      const ink = resolve(v, "--cmd-ink");
+      expect(ratio(ground, ink), `${mode}: code ink on its ground`).toBeGreaterThanOrEqual(4.5);
+      if (mode === "dark") expect(lin(ground), "dark: a dark slab, not the ink inverted").toBeLessThan(lin(ink));
+    }
+  });
+});
+
 // ---------- geometry, under the real app.css ----------
 
 const CHROME = [
