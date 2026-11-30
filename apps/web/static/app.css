@@ -3640,7 +3640,7 @@ textarea,
   font-size: var(--t20);
   line-height: 1.3;
 }
-/* D-PENDING (Batch A): the place. Below 1000 the brief is the lead and what needs you — the facts
+/* D754 (Batch A): the place. Below 1000 the brief is the lead and what needs you — the facts
    stay out, because the panes' list right under it says them — and there is no rail. From 1000
    Settings is a page with the Mac's rail (see the marked block below): the rail is the list and the
    facts come back as the Overview's body, as on the Mac. */
@@ -3653,7 +3653,7 @@ textarea,
 .sr-back {
   display: none;
 }
-/* D-PENDING (settings-place): from 1000 Settings is a page with the Mac's rail. */
+/* D754 (settings-place): from 1000 Settings is a page with the Mac's rail. */
 @media (min-width: 1000px) {
   /* The app behind is not dimmed: Settings is a place, not a modal (the Mac's RouteSettings). */
   .scrim:has(~ .sheet-frame.settings-sheet) {

@@ -83,7 +83,7 @@ describe("D547: Overview on a phone", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("function PhoneBrief");
     expect(s).toContain('{...(phone ? {} : { size: "sm" as const })}');
-    // D-PENDING (Batch A): the maps and the fact rows left the phone's Overview; the brief is the
+    // D754 (Batch A): the maps and the fact rows left the phone's Overview; the brief is the
     // lead and the needs, and the panes' list follows right under it.
     expect(s).not.toContain("function PhonePlaces");
     expect(s).not.toMatch(/class="set-row sb-row"/);

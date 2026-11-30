@@ -2,7 +2,7 @@
 // (apps/desktop/internal/views/settings_home.go). The partner reports on its own world in its own
 // voice: the Settings list opens with its brief (the figure in its pose, one lead line, what needs
 // you with the way to the fix, and — from 1000, where the rail is the list — the fact lines that each
-// open their page). D-PENDING (Batch A): the Overview is the brief only; the devices, the accounts
+// open their page). D754 (Batch A): the Overview is the brief only; the devices, the accounts
 // and the week's usage moved to their panes (Your devices, Accounts, Partner). Every pushed page's
 // head is the partner saying that page's state, never a description of the page.
 import type { ConnectionView, DeviceHarness, DeviceView } from "@ducter/protocol";
@@ -379,7 +379,7 @@ const phoneWidth = () => typeof matchMedia === "function" && matchMedia("(max-wi
 /**
  * D547: the brief on a phone, one column for a thumb, the most important first: the partner and its
  * lead on one line, then what needs you (each sentence with its fix, a full 44 button) on the
- * needs tint. D-PENDING (Batch A): no fact rows here — the panes' own list comes right under it and
+ * needs tint. D754 (Batch A): no fact rows here — the panes' own list comes right under it and
  * the list's lines say them; never the wide brief's two columns squeezed.
  */
 function PhoneBrief({ needs, pose, go }: { needs: SetNeed[]; pose: "needsyou" | "napping" | "done"; go: (p: SettingsPage) => void }) {

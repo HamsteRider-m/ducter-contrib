@@ -1,4 +1,4 @@
-// Settings Batch A (D-PENDING): the place. Shots of the real client over demo cores (fakes, never
+// Settings Batch A (D754): the place. Shots of the real client over demo cores (fakes, never
 // the network): the Overview (what needs you, then the panes) at 390, 1180 and 1400, and Partner
 // with the week's usage under 想事情用, zh and en, light and dark. Below 1000 the sheet; from 1000
 // the whole-window page with the Mac's rail (no dimmed app behind).

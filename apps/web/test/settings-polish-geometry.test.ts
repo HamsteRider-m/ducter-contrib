@@ -244,7 +244,7 @@ describe("Settings' shared controls hold at every width", () => {
           expect(v.back, `${w}: no list back on the wide sheet`).toBe("none");
           expect(v.scrim, `${w}: the sheet keeps its dimmed app`).not.toBe("none");
         } else {
-          // D-PENDING (Batch A): from 1000 Settings is a page, not a sheet over a dimmed app.
+          // D754 (Batch A): from 1000 Settings is a page, not a sheet over a dimmed app.
           expect(v.top, `${w}: the page starts at the window's top`).toBeLessThanOrEqual(1);
           expect(v.height, `${w}: the whole window high`).toBeGreaterThanOrEqual(h - 1);
           expect(v.width, `${w}: the whole window wide`).toBeCloseTo(w, 0);

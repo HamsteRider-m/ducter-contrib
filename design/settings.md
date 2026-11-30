@@ -778,7 +778,7 @@ column, read in one glance, every row a target for a thumb. Under 600 wide, on t
    fix as a full 44 button at its right (it drops under the sentence when they don't fit).
 3. **The partner's last word**, then **the panes' list**.
 
-**D-PENDING (Batch A):** the labelled lines (运行在, 想事情用, 能看的, 记得, 也能找我) as rows, and the
+**D754 (Batch A):** the labelled lines (运行在, 想事情用, 能看的, 记得, 也能找我) as rows, and the
 **你的电脑和手机** / **你的账号在哪儿** maps, are gone from the phone's Overview: the facts repeated the
 list's rows right under them and the devices and accounts already have their panes. The lead and the
 needs stay first; the panes' list (and the partner's last word under it) follows. The wide Overview
@@ -1013,12 +1013,12 @@ sees it until something was used. *Felt before:* the count existed (D588) only i
 - **Where:** Overview, after **你的账号在哪儿** and before the partner's last word; the Mac and the web
   alike, the phone's one column too. Nothing at all before the first counted turn, or while the home
   hasn't answered (no waiting square: it is a footnote, not a pane).
-  *(D-PENDING, Batch A: the tray moved to 伙伴 / Partner, under **想事情用 / What it thinks with**;
+  *(D754, Batch A: the tray moved to 伙伴 / Partner, under **想事情用 / What it thinks with**;
   see "Batch A" below. This paragraph is kept for D591's record, superseded in the decisions log.)*
 - **What:** the head **这周的额度用在了哪儿** on the text edge (the places' head); one quiet tray (D521's
   tray: the sunken surface, the line-soft edge): the agents' shares as facts (**Claude Code 占 62%**
   **Codex 占 35%** — in English **Claude Code took 62%**; up to three, none under 1%, each share said in
-  words, never a bare % beside an agent's name, so it can't read as quota left; D-PENDING, Batch A),
+  words, never a bare % beside an agent's name, so it can't read as quota left; D754, Batch A),
   then the three tasks that used most as tray rows, the
   title cut at its end and its share at the right edge, each opening its task (`goes`: the chevron
   points on). **更多 / More** folds the rest: the other two of the five, **我回你的消息** and **我做的检查**
@@ -1214,7 +1214,7 @@ filled with `demo-settings-real.ts` (`DEMO_PARTNERS=1`), plus `demo-first.ts DEM
   **Folded keeps the conversation…** and its voice help.
 - **Held**: Devices (64 rows, 40 clay, hairlines, versions, the night switch), Agent messaging (the
   picture names Ducter among an agent's words, D501's exception). The 640 form sheet stays from 700 to
-  999; from 1000 it is the whole-window page with the rail (D-PENDING, Batch A); a phone or a split
+  999; from 1000 it is the whole-window page with the rail (D754, Batch A); a phone or a split
   pane under 700 is now full height (D644 amendment, below).
 - **Proposed, not built**: per-computer version rows on the web; a live D296 flow walk of every
   said line and ask. (Built since: the Settings find/jump, D663, "Find a setting" below; one shared
@@ -1232,7 +1232,7 @@ split pane under 700 the Settings frame is **`top: 0; height: 100dvh`**, square-
 the content below `--safe-top`, the conversation not visible; the list has **‹ 对话 /
 Conversation** and each pane keeps **‹ 设置 / Settings**. The body resets to its top on every page
 change, so a list scrolled to its last row opens the next pane at its head. Dragging down at the
-top and the back rows close; from 700 to 999 the wide form sheet stays (D-PENDING, Batch A makes
+top and the back rows close; from 700 to 999 the wide form sheet stays (D754, Batch A makes
 1000 and up the whole-window page with the rail). Checked by `settings-polish-geometry.test.ts`
 (top 0 ≤ safe + 16 at 390, full height at 390 and 320, 1180 the whole-window page with no scrim)
 and shots `.shots/settings-polish/fullheight/` (every pane's first screen at 390 × 844 and 320 ×
@@ -1784,7 +1784,7 @@ one voice).
 
 Held: the rows' grammar (D273), the update hero and its section title (D707's two scopes), the
 Look card's swatch strip and **正在用** with its check, To-do sources' two count links (D357),
-Accounts' fault in the head and on the row (D475), the usage tray (D591's sunken tray; moved to 伙伴 by D-PENDING), the
+Accounts' fault in the head and on the row (D475), the usage tray (D591's sunken tray; moved to 伙伴 by D754), the
 own-number card's **即将推出** on its why line. Left, ranked in the critique: the Partner pane's
 length (nine groups; it wants a structural decision about what folds), the installer command said
 under each Mac in About (D690), Agent messaging's picture and its foot saying the channel twice.
@@ -1832,7 +1832,7 @@ state, the coming-soon row, the elsewhere row, and a Chrome probe of the keys sw
 shared choice column at 390 and 1180). Shots: `.shots/setpolish-web/{before,after}/`,
 `after/crops/` (2×).
 
-## Batch A: the place — Overview lists the panes, and from 1000 the web is the Mac's rail (D-PENDING)
+## Batch A: the place — Overview lists the panes, and from 1000 the web is the Mac's rail (D754)
 
 The 2026-12-01 review's ranks 1 and 4 (its "The five a person feels most" 1 and 5), built on both
 clients. Shots: `.shots/settings-place/` (before and after; web 390/1180/1400, Mac 1000/1180/1400,

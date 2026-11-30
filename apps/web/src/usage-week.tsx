@@ -1,5 +1,5 @@
 // D591: where this week's allowance went, where people look (design/settings.md "Where the
-// allowance went"): Settings › 伙伴 / Partner's quiet section under 想事情用 (since D-PENDING, Batch
+// allowance went"): Settings › 伙伴 / Partner's quiet section under 想事情用 (since D754, Batch
 // A; it left the Overview with the rest of the dashboard) — the agents' shares said in words, the
 // three tasks that used most, each opening its task, the rest behind 更多 / More — and the limit
 // card's one line naming what used most of that agent. The numbers are D588's count from the Log

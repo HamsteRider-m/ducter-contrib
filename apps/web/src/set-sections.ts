@@ -1,4 +1,4 @@
-// The panes of Settings, in the rail's order (D-PENDING: the Mac's order, settings.go's
+// The panes of Settings, in the rail's order (D754: the Mac's order, settings.go's
 // settingsTabs, so the wide web's rail and the phone's list are the same rail as the Mac's; each
 // its page, its clay and its title key). One list for the Settings sheet (views.tsx) and 找设置 /
 // Find a setting (setfind.ts, D663), so a pane added here without findable settings fails

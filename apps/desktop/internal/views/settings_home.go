@@ -15,7 +15,7 @@ import (
 // D469: Settings in On hand's language (D467). The partner reports on its own world in its own
 // voice: 概览 / Overview opens Settings with its brief (the figure in its pose, one lead line,
 // labelled lines that each open their pane, and what needs you with the way to the fix).
-// D-PENDING (Batch A): that brief is the Overview — the needs first, then the facts, each a link to
+// D754 (Batch A): that brief is the Overview — the needs first, then the facts, each a link to
 // its pane (so the rail is not a second copy of them). The computers, the accounts and the week's
 // usage moved out: they live on 在哪儿运行 / Where it runs, 账号 / Accounts and 伙伴 / Partner.
 // Every pane's head is the partner saying that pane's state, never a description of the pane.
@@ -556,7 +556,7 @@ func (a *App) homePanel(c *ui.Context) {
 			})
 		})
 	})
-	// D-PENDING (Batch A): the Overview is the brief only — the needs first, then the fact lines,
+	// D754 (Batch A): the Overview is the brief only — the needs first, then the fact lines,
 	// each the link to its pane. The computers, the accounts and the week's usage live on
 	// 在哪儿运行, 账号 and 伙伴; nothing else is drawn here. A calm last word: everything here can
 	// also be said.

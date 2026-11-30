@@ -119,7 +119,7 @@ describe("Settings' brief (D469)", () => {
     expect(h.paneSay("notify")).toBe("Notifications are off: what needs you waits in Tasks.");
   });
 
-  test("D-PENDING (Batch A): devices are their own pane; the Overview no longer maps them", async () => {
+  test("D754 (Batch A): devices are their own pane; the Overview no longer maps them", async () => {
     // The map's helpers left with the map: the Devices pane (devcard.tsx) says what each computer is.
     const { h } = await setup("en");
     expect(h).not.toHaveProperty("placeRole");
@@ -130,7 +130,7 @@ describe("Settings' brief (D469)", () => {
   test("the list's head is the brief, then the panes; the panes' own ledes are the head's now", () => {
     const v = src("views.tsx");
     expect(v).toContain("<SetBrief go={go} />");
-    // D-PENDING (Batch A): the map and the usage tray left the Overview; the list is right under
+    // D754 (Batch A): the map and the usage tray left the Overview; the list is right under
     // the brief, and Partner draws the week's usage under 想事情用.
     expect(v).not.toContain("<PlacesMap");
     expect(v).not.toContain('class="set-hero"');

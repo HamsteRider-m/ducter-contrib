@@ -546,7 +546,7 @@ export function ListRow(p: { art: string; name: string; word: string; tone?: str
 }
 
 /** Back to the list a page was pushed from. */
-/** A Settings rail tab (D-PENDING, Batch A: the wide web's Settings rail; the Mac's `railTab`,
+/** A Settings rail tab (D754, Batch A: the wide web's Settings rail; the Mac's `railTab`,
  *  settings.go): the clay at 40, the name, its one quiet line of state; the chosen one stands on
  *  the sliding knob. Shared: design/ui.md "Shared controls", the Settings rail tab row. */
 export function RailTab(p: { art: ComponentChildren; label: string; line?: string; on?: boolean; badge?: string; onClick: () => void }) {

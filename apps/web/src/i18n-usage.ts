@@ -1,5 +1,5 @@
 // D591: where the week's allowance went (glossary in design/product-model.md, "what was used"):
-// Settings › 伙伴 / Partner's quiet section under 想事情用 (since D-PENDING; it left the Overview),
+// Settings › 伙伴 / Partner's quiet section under 想事情用 (since D754; it left the Overview),
 // and the limit card's line naming what used most of it. Each share is said in words (占 / took),
 // never a bare % that could read as quota left. The same keys and words as the Mac
 // (apps/desktop/internal/i18n/usage.go). The partner speaks (我, I). No " · " joins (D291).

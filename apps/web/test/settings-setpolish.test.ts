@@ -64,7 +64,7 @@ test("Import: the head is what was brought in; what else can be brought in lives
   expect(pane).toContain('<DangerButton quiet label={t("imports.repo.remove")}');
 });
 
-test("D-PENDING (Batch A): a phone paired but never here is Your devices' own row, not Overview's map", async () => {
+test("D754 (Batch A): a phone paired but never here is Your devices' own row, not Overview's map", async () => {
   const { A } = await import("../src/app.ts");
   const h = await import("../src/settings-home.tsx");
   A.L = strings("zh");

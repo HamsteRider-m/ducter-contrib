@@ -39,11 +39,11 @@ describe("Settings after D589 (D618)", () => {
   });
 });
 
-// D-PENDING (Batch A): the place. Overview is the partner's line and what needs you, then the pane
+// D754 (Batch A): the place. Overview is the partner's line and what needs you, then the pane
 // list; the facts card, the devices and accounts maps and the usage tray leave the Overview (devices
 // and accounts already have their panes; the usage tray moves to Partner and says its share in
 // words). From 1000 the web is a page with the Mac's rail, not a phone sheet over a dimmed app.
-describe("Settings Batch A: the place (D-PENDING)", () => {
+describe("Settings Batch A: the place (D754)", () => {
   const views = readFileSync(join(import.meta.dir, "../src/views.tsx"), "utf8");
   const home = readFileSync(join(import.meta.dir, "../src/settings-home.tsx"), "utf8");
   const sections = readFileSync(join(import.meta.dir, "../src/set-sections.ts"), "utf8");
@@ -82,7 +82,7 @@ describe("Settings Batch A: the place (D-PENDING)", () => {
 
   test("from 1000 the frame is a page, not a sheet: full window, no scrim, the pane's scrollbar from tokens", () => {
     // The one media block the wide Settings page lives in (app.css, marked by its comment).
-    const at = css.indexOf("/* D-PENDING (settings-place): from 1000 Settings is a page");
+    const at = css.indexOf("/* D754 (settings-place): from 1000 Settings is a page");
     expect(at, "the wide Settings block").toBeGreaterThan(0);
     const open = css.indexOf("@media (min-width: 1000px) {", at);
     expect(open).toBeGreaterThan(at);

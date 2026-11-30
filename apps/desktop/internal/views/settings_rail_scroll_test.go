@@ -44,7 +44,7 @@ func TestSettingsRailScrollsOnAShortWindow(t *testing.T) {
 	}
 }
 
-// D-PENDING (Batch A): the rail is the same width and the same order at the window's usual widths,
+// D754 (Batch A): the rail is the same width and the same order at the window's usual widths,
 // and 概览 / Overview is its first tab (the web's wide Settings shares this order).
 func TestSettingsRailHoldsAt1000And1400(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {

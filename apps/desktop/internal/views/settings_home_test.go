@@ -50,7 +50,7 @@ func TestSettingsOpensOnOverviewD469(t *testing.T) {
 		if app.settingsTab() != TabHome {
 			t.Fatalf("%s: opened on %q", lang, app.settingsTab())
 		}
-		// D-PENDING (Batch A): the Overview is the brief only — the lead, the needs and the fact
+		// D754 (Batch A): the Overview is the brief only — the lead, the needs and the fact
 		// lines as links. The devices and accounts maps and the usage tray moved out.
 		for _, s := range []string{L.T("home.lead.ok"), L.T("home.l.lives"), L.T("home.l.thinks"), L.T("home.l.reads")} {
 			if _, ok := tt.Find(s); !ok && lang == i18n.ZH {
@@ -68,7 +68,7 @@ func TestSettingsOpensOnOverviewD469(t *testing.T) {
 	}
 }
 
-// D-PENDING (Batch A): Overview is needs + the facts, the facts each a link to their pane (so the
+// D754 (Batch A): Overview is needs + the facts, the facts each a link to their pane (so the
 // rail is not a second copy); nothing of the old dashboard remains, at 1000 and 1400.
 func TestOverviewIsNeedsAndFactsOnlyDPending(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {

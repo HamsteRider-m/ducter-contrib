@@ -1,7 +1,7 @@
 package i18n
 
 // D591: where the week's allowance went: Settings › 伙伴 / Partner's quiet section (under
-// 想事情用, since D-PENDING) and the limit card's line naming what used most of it. Each share is
+// 想事情用, since D754) and the limit card's line naming what used most of it. Each share is
 // said in words (占 / took), never a bare % that could read as quota left. The same keys and words
 // as the web client (apps/web/src/i18n-usage.ts). The partner speaks (我, I). No " · " joins (D291).
 

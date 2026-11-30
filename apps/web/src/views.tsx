@@ -4199,7 +4199,7 @@ function updatesWaiting(): string {
 }
 
 /** Settings (D150): the same sections as the Mac's rail. Below 1000 it is a list; a tap pushes its
- *  page. From 1000 (D-PENDING, Batch A) it is the Mac's place: the rail on the left (找设置 first,
+ *  page. From 1000 (D754, Batch A) it is the Mac's place: the rail on the left (找设置 first,
  *  the panes in the Mac's order, 概览 first), the pane beside it, no dimmed app behind. */
 export function SettingsSheet() {
   useEffect(() => {
@@ -4213,7 +4213,7 @@ export function SettingsSheet() {
   const popped = !page && was.current !== "";
   useEffect(() => void (was.current = page), [page]);
   const sec = SECTIONS.find((x) => x.page === page);
-  // D-PENDING (Batch A): from 1000 Settings is a place with the Mac's rail; below, the phone's list.
+  // D754 (Batch A): from 1000 Settings is a place with the Mac's rail; below, the phone's list.
   const wide = useRoomy(SETTINGS_PAGE);
   // D311: a device's card pushed inside 你的设备 brings its own ‹ 你的设备, the one way back shown.
   const [dev, setDev] = useState<string | null>(null);
@@ -4257,7 +4257,7 @@ export function SettingsSheet() {
             <SetFindResults art={(p) => <SectionArt art={SECTIONS.find((x) => x.page === p)!.art} size={32} />} />
           ) : (
           <>
-          {/* D469, D-PENDING: the partner's brief (what needs you first, the fact lines from 1000
+          {/* D469, D754: the partner's brief (what needs you first, the fact lines from 1000
               where the rail is the list), then the panes. Nothing else sits between. */}
           <SetBrief go={go} />
           {!wide && (
@@ -4309,7 +4309,7 @@ export function SettingsSheet() {
               <PartnersSection at="top" />
               {/* D322: one story: what it thinks with, who does the tasks, adding another AI (a key too), then the hand-off (D297). */}
               <ThinksSection />
-              {/* D591, D-PENDING: where the week's allowance went, under the thinks group, its shares
+              {/* D591, D754: where the week's allowance went, under the thinks group, its shares
                   in words (占 / took) so they can't read as quota left. */}
               <UsageWeek />
               <TasksSection />
@@ -4342,7 +4342,7 @@ export function SettingsSheet() {
   );
 }
 
-/** The wide Settings' rail (D-PENDING, Batch A: the Mac's `settingsRail`, settings.go): the way
+/** The wide Settings' rail (D754, Batch A: the Mac's `settingsRail`, settings.go): the way
  *  back to the conversation, the title, 找设置 / Find a setting, then the panes in the Mac's order —
  *  概览 / Overview first — the chosen one standing on the knob, and the version quietly at its foot.
  *  The row states the list carries (updates waiting, a Nowledge Mem update) badge the same tabs. */

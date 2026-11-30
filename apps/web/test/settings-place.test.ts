@@ -1,4 +1,4 @@
-// D-PENDING: Settings Batch A (design/reviews/2026-12-01-settings.md, ranks 1 and 4): the place.
+// D754: Settings Batch A (design/reviews/2026-12-01-settings.md, ranks 1 and 4): the place.
 // (1) Overview is the partner's line and what needs you, then the pane list — the facts card, the
 // device and account maps and the usage tray all moved out (devices and accounts live in their own
 // panes; the usage tray is on Partner now, its share said in words). The first pane row is within

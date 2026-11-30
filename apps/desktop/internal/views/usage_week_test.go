@@ -44,7 +44,7 @@ func usageWeekReport(zh bool) *protocol.UsageReport {
 	return r
 }
 
-// D591, D-PENDING (Batch A): where this week's allowance went now lives on Settings › 伙伴, right
+// D591, D754 (Batch A): where this week's allowance went now lives on Settings › 伙伴, right
 // under 想事情用 / What it thinks with (it left the Overview, whose body is the needs and the fact
 // lines). Silent with nothing used, then the agents' shares in words (占 / took, never a bare % next
 // to an agent's name — it cannot be read as quota left), the three tasks that used most (each

@@ -105,7 +105,7 @@ describe("找设置 / Find a setting (D663)", () => {
     expect(new Set(SET_INDEX.map((e) => e.id)).size).toBe(SET_INDEX.length);
   });
 
-  test("the list follows the Mac's rail order (D-PENDING, Batch A)", async () => {
+  test("the list follows the Mac's rail order (D754, Batch A)", async () => {
     // The Mac's settingsTabs is the one order the wide web's rail shares (settings.go). 概览 / home is
     // the list's own page on the web; 更新和关于 / about has no web pane; the Mac's 外观和声音 / look is
     // the web's 这台电脑 / This computer and its 在哪儿运行 / run is 你的设备 / Your devices.
