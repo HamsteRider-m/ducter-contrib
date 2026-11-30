@@ -168,6 +168,12 @@ At the top is your partner, its name and one line: where it lives and what it th
   Español and more under **Other language…**) and it always answers in that one. Ducter's own
   screens are in Chinese or English for now; a task's results are shown in the language you
   talk in. Under the choice, a short reply from your partner shows how it sounds in that language.
+  If you ask in the conversation ("keep this in Brazilian Portuguese"), it sets this for you.
+- **Languages I write in.** The languages you use, for example Português (Brasil) and English. With
+  nothing set they are guessed from what you've written and your screen's language. Ducter only
+  chooses among them when it reads a short message or one without accents, so "voce esta" stays
+  Portuguese, and a result your task wrote in any of them is shown as it is. Pick them yourself
+  from the list, or choose **Guess from what I write** to go back.
 - **What your AI agents keep.** **Read what they keep**: lists the conversations you had in Claude
   Code, Codex and pi on your home computer in Past tasks, and lets your partner find what to pick up
   when you ask it to look. Tap **How it works** under the switch to see exactly what is read: only

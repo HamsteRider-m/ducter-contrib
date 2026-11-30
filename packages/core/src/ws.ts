@@ -912,6 +912,8 @@ export function createWsHandler(deps: WsDeps) {
         else delete ws.data.partner;
         const tag = typeof f.locale === "string" ? normalizeTag(f.locale) : undefined;
         if (tag) ws.data.locale = tag;
+        // D750 (issue #340): the interface's language is one of the person's (an app, not the CLI).
+        if (tag && f.client !== "cli") deps.settings?.sawLocale?.(tag);
         if (typeof f.tz === "string" && f.tz) ws.data.tz = f.tz;
         // D298: the first words go in before the read below, so this hello already carries them.
         if (f.client === "desktop" || f.client === "web") {

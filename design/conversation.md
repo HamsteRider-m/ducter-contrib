@@ -14,9 +14,12 @@ and draft, and comes back in the next frame. With one partner there is no list a
 **Language (D292, research/99).** The partner answers in the language of the person's latest
 message, any language; each turn names it (`[language] … Korean (한국어)`), a message with none of
 its own (OK, a number, an emoji, code) keeps the conversation's, and the conversation's is read
-from the Log, so a restart keeps it. A fixed **Replies in** language wins. Tasks report in it (the
-task's `language` tag), and a result said in another language is held back and said again once
-(D154). Lines Ducter's code writes itself come from zh/en tables through the fallback chain.
+from the Log, so a restart keeps it. A fixed **Replies in** language wins, and a language the person asks for in the chat sets it
+(`partner do=set language`, D750). **Languages I write in** (D750, issue #340), chosen or
+inferred, narrow detection where the script is shared: short or unaccented Latin text stays among
+them, and only a strong sentence in another Latin language leaves them. Tasks report in the
+conversation's language (the task's `language` tag), and a result said in a language that is none
+of the person's is held back and said again once (D154). Lines Ducter's code writes itself come from zh/en tables through the fallback chain.
 
 **How the partner speaks (D491).** Written as behaviour, not adjectives, at the top of the
 persona and held for every reply: the reply's size follows the question's weight (a status or a

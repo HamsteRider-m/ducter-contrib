@@ -1,5 +1,5 @@
 // The server's side of languages (D292): the shared core is @ducter/protocol's lang.ts.
-import { detect, languageOfTexts, type Bodies, type LangTag } from "@ducter/protocol";
+import { detect, languageOfTexts, yourLanguagesFor, type Bodies, type LangTag } from "@ducter/protocol";
 import type { LogStore, SettingsApi } from "@ducter/protocol/src/internal.ts";
 
 /** The language some words are in (a routine's name and brief, a wait's reason), else English. */
@@ -27,5 +27,6 @@ export function talkLang(settings: SettingsApi | undefined, log: LogStore | unde
   if (l && l !== "auto") return l;
   if (!log) return undefined;
   const texts = log.read({ stream: "channel", kinds: ["user_msg"], limit: RECENT }).map((e) => (e.body as Bodies["user_msg"]).text ?? "");
-  return languageOfTexts(texts);
+  // D750 (issue #340): within the person's languages where the script is shared.
+  return languageOfTexts(texts, undefined, yourLanguagesFor(settings?.get().languages));
 }

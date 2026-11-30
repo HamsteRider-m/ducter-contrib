@@ -23,7 +23,7 @@ import { ANSWER_TTL_MS, frameOf, Outbox, type OutItem } from "./outbox.ts";
 import { taskWindows } from "./taskwin.ts";
 import { destructiveChoice } from "@ducter/protocol/src/destructive.ts";
 import { detectLang, langOfText, strings, TABLE_LANGS, type Handheld, type Lang, type Strings, type TableLang } from "./i18n.ts";
-import { languageOfTexts, normalizeTag } from "@ducter/protocol/src/lang.ts";
+import { languageOfTexts, normalizeTag, yourLanguagesFor } from "@ducter/protocol/src/lang.ts";
 import { pushState, type PushState } from "./push-client.ts";
 import { isLayerEntry } from "./layer-history.ts";
 import { haptic, inApp, nativeCall, nativeInfo, tellReach, tellWays } from "./native.ts";
@@ -2920,7 +2920,11 @@ class AppState {
 
   /** Changes partner settings: shown at once, then confirmed by the server's frame. */
   setSettings(patch: SettingsPatch) {
-    if (this.settings) this.settings = { ...this.settings, ...patch };
+    if (this.settings) {
+      // Issue #340: languages go as a list and come back as the person's (chosen, else inferred again).
+      const { languages, ...rest } = patch;
+      this.settings = { ...this.settings, ...rest, ...(languages?.length ? { languages: { tags: languages, by: "chosen" as const } } : {}) };
+    }
     if (patch.name && this.showsDefault()) this.S.personaName = patch.name;
     this.send({ t: "settings_set", patch });
     this.changed();
@@ -3484,10 +3488,16 @@ class AppState {
   /** D292: the conversation's language, from the person's own messages (oldest first). */
   get convLang(): Lang | undefined {
     const ch = this.S.channel;
-    const key = `${ch.length}:${ch[0]?.firstSeq ?? 0}:${ch[ch.length - 1]?.firstSeq ?? 0}:${ch[ch.length - 1]?.revision ?? 0}`;
+    // Issue #340: within the person's languages where the script is shared.
+    const mine = yourLanguagesFor(this.settings?.languages);
+    const key = `${ch.length}:${ch[0]?.firstSeq ?? 0}:${ch[ch.length - 1]?.firstSeq ?? 0}:${ch[ch.length - 1]?.revision ?? 0}:${mine?.join(",") ?? ""}`;
     if (key !== this.convKey) {
       this.convKey = key;
-      this.convVal = languageOfTexts(ch.flatMap((e) => (e.user?.text ? [e.user.text] : [])));
+      this.convVal = languageOfTexts(
+        ch.flatMap((e) => (e.user?.text ? [e.user.text] : [])),
+        undefined,
+        mine,
+      );
     }
     return this.convVal;
   }

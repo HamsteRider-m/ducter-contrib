@@ -51,7 +51,7 @@ func TestReplyLanguageAnyLanguage(t *testing.T) {
 	if !hasText(tt, "Svenska") {
 		t.Fatalf("Other language… shows no rest: %q", tt.Texts())
 	}
-	scrollTo("Nederlands", "Svenska")
+	scrollTo("Português (Brasil)", "Svenska")
 	set, ok := lastSent[protocol.SettingsSet](*sent)
 	if !ok || set.Patch.Language != "sv" {
 		t.Fatalf("picking Svenska sent %+v", set)

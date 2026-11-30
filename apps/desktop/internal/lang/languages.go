@@ -24,6 +24,7 @@ var Languages = []Language{
 	{Tag: "it", Name: "Italiano", En: "Italian", Common: true, HasUI: false},
 	{Tag: "ru", Name: "Русский", En: "Russian", Common: true, HasUI: false},
 	{Tag: "ar", Name: "العربية", En: "Arabic", Common: true, HasUI: false},
+	{Tag: "pt-BR", Name: "Português (Brasil)", En: "Brazilian Portuguese", Common: false, HasUI: false},
 	{Tag: "nl", Name: "Nederlands", En: "Dutch", Common: false, HasUI: false},
 	{Tag: "sv", Name: "Svenska", En: "Swedish", Common: false, HasUI: false},
 	{Tag: "da", Name: "Dansk", En: "Danish", Common: false, HasUI: false},

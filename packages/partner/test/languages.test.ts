@@ -127,6 +127,74 @@ describe("D292: the language of each message, by name", () => {
   });
 });
 
+describe("issue #340: your languages", () => {
+  const mine = { language: "auto", languages: { tags: ["pt-BR", "en"], by: "chosen" } };
+
+  test("short unaccented Portuguese is read as Brazilian Portuguese, never Spanish", async () => {
+    const { fr, partner, user } = setup(ok, { settings: mine });
+    for (const t of ["voce esta", "pode mesclar"]) {
+      user(t);
+      await partner.idle();
+      expect(lastInput(fr)).toContain("[language] The user wrote this in Brazilian Portuguese (Português (Brasil)): reply in Brazilian Portuguese (Português (Brasil)), including the first line.");
+      expect(lastInput(fr)).not.toContain("Spanish");
+    }
+  });
+
+  test("without your languages, the same line falls back as before", async () => {
+    const { fr, partner, user } = setup(ok);
+    user("voce esta");
+    await partner.idle();
+    expect(lastInput(fr)).toContain("[language] The user wrote this in Spanish (Español)");
+  });
+
+  test("a result in another of your languages is shown as it is, never held back or asked again", async () => {
+    const REPORT = "Done: the build passed and all the tests are green, you can merge it now.";
+    let turn = 0;
+    let fc!: ReturnType<typeof fakeCore>;
+    const s = setup(
+      async (_i, sess) => {
+        turn++;
+        if (turn === 1) await fc.callTool("task_open", { title: "Mesclar o PR", brief: "b" });
+        else sess.say(REPORT);
+        sess.end();
+      },
+      { settings: mine },
+    );
+    fc = s.fc;
+    s.user("pode mesclar o PR quando os testes passarem");
+    await s.partner.idle();
+    expect(s.fr.opened[0]!.language).toBe("pt-BR");
+    s.partner.onTrigger(fc.core.log.append({ stream: "task:t1", origin: "task", kind: "report", body: { taskId: "t1", state: "done", summary: REPORT, questions: [], evidence: [] } }));
+    await s.partner.idle();
+    const msgs = s.fc.events.filter((e) => e.kind === "ai_msg").map((e) => (e.body as Bodies["ai_msg"]).text);
+    expect(msgs).toEqual([REPORT]);
+    expect(s.fr.sessions[0]!.inputs.join("\n")).not.toContain("Say it again now");
+  });
+
+  test("a result in a language that is not yours is still held back", async () => {
+    const REPORT = "Listo: ya está hecho, puedes revisar el informe cuando quieras, gracias.";
+    let turn = 0;
+    let fc!: ReturnType<typeof fakeCore>;
+    const s = setup(
+      async (_i, sess) => {
+        turn++;
+        if (turn === 1) await fc.callTool("task_open", { title: "Relatório", brief: "b" });
+        else if (turn === 2) sess.say(REPORT);
+        else sess.say("Pronto, o relatório está feito.");
+        sess.end();
+      },
+      { settings: mine },
+    );
+    fc = s.fc;
+    s.user("Faz o relatório de vendas, obrigado, você pode fazer isso hoje?");
+    await s.partner.idle();
+    s.partner.onTrigger(fc.core.log.append({ stream: "task:t1", origin: "task", kind: "report", body: { taskId: "t1", state: "done", summary: REPORT, questions: [], evidence: [] } }));
+    await s.partner.idle();
+    const msgs = s.fc.events.filter((e) => e.kind === "ai_msg").map((e) => (e.body as Bodies["ai_msg"]).text);
+    expect(msgs).toEqual(["Pronto, o relatório está feito."]);
+  });
+});
+
 describe("D292: what the code says to other agents and on its own", () => {
   test("another agent's request: its language when there is a table, English otherwise", () => {
     expect(claimText("帮我修测试", "Fix runner tests")).toBe("接了：「Fix runner tests」。做完把结果回你。");

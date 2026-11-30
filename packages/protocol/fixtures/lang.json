@@ -1,5 +1,5 @@
 {
-  "_": "D292 (research/99): the language of a message, of a conversation, and of the words an app shows. detect: the language a message is in (null = none of its own; sure = the language and not only its script). conversation: messages oldest first and the language after each. inLanguage: may this text be shown as is to a reader of that language. normalize, chain, negotiate: tags and the interface's fallback. The TypeScript (packages/protocol/src/lang.ts) and Go (apps/desktop/internal/lang) versions both pass these cases.",
+  "_": "D292 (research/99): the language of a message, of a conversation, and of the words an app shows. detect: the language a message is in (null = none of its own; sure = the language and not only its script). conversation: messages oldest first and the language after each. inLanguage: may this text be shown as is to a reader of that language. normalize, chain, negotiate: tags and the interface's fallback. The TypeScript (packages/protocol/src/lang.ts) and Go (apps/desktop/internal/lang) versions both pass these cases. D750 (issue #340): a conversation case may carry `mine`, the person’s languages: Latin text chooses only among them unless a sentence says another Latin language strongly; an ambiguous line keeps the last; another script still switches. infer (TypeScript only, the home’s): the languages inferred from the person’s messages and the interface’s.",
   "detect": [
     { "text": "안녕하세요. 오늘 어떤 일을 도와줄 수 있나요?", "lang": "ko", "sure": true },
     { "text": "이 PR 리뷰해줘 please", "lang": "ko", "sure": true },
@@ -46,7 +46,12 @@
     { "_": "Spanish with a command stays Spanish", "texts": ["¿Puedes revisar el informe?", "deploy now", "OK"], "want": ["es", "es", "es"] },
     { "_": "a first message with no language says nothing", "texts": ["OK", "👍"], "want": [null, null] },
     { "_": "English then a Chinese two-character reply moves to Chinese", "texts": ["Can you check the tests?", "好的"], "want": ["en", "zh"] },
-    { "_": "Russian then Ukrainian", "texts": ["Привет, как дела?", "Дякую, ти все зробив і перевірив"], "want": ["ru", "uk"] }
+    { "_": "Russian then Ukrainian", "texts": ["Привет, как дела?", "Дякую, ти все зробив і перевірив"], "want": ["ru", "uk"] },
+    { "_": "#340: unaccented Portuguese with your languages pt-BR and en stays Portuguese", "mine": ["pt-BR", "en"], "texts": ["voce esta", "pode mesclar", "obrigado, pode fazer"], "want": ["pt-BR", "pt-BR", "pt-BR"] },
+    { "_": "#340: the same without your languages falls back as before (Spanish first)", "texts": ["voce esta", "pode mesclar", "obrigado, pode fazer"], "want": ["es", "es", "pt"] },
+    { "_": "#340: with pt and en, short Spanish stays Portuguese; a clear Spanish sentence switches", "mine": ["pt", "en"], "texts": ["Obrigado, você pode fazer isso hoje?", "hola, que tal", "¿puedes ver esto?", "¿Puedes revisar el informe de ventas y decirme qué cambió desde la semana pasada? Gracias."], "want": ["pt", "pt", "pt", "es"] },
+    { "_": "#340: a bilingual person switches between their own languages; an ambiguous line keeps the last", "mine": ["pt-BR", "en"], "texts": ["pode mesclar", "Thanks, can you check the build?", "ok", "voce esta", "Não, você pode fazer isso depois"], "want": ["pt-BR", "en", "en", "en", "pt-BR"] },
+    { "_": "#340: another script still switches, outside your languages too", "mine": ["pt-BR", "en"], "texts": ["pode mesclar", "これを確認してください", "ok"], "want": ["pt-BR", "ja", "ja"] }
   ],
   "inLanguage": [
     { "text": "Installed standalone CLI 0.10.116 and native Codex plugin 0.1.49 with hooks enabled; all doctor checks pass.", "lang": "en", "want": true },
@@ -79,5 +84,11 @@
   ],
   "negotiate": [
     [["ko-KR", "zh-CN"], "zh"], [["ko"], "en"], [["ja", "en-US"], "en"], [["zh-TW"], "zh"], [["fr-FR", "zh-Hans"], "zh"], [[], "en"]
+  ],
+  "infer": [
+    { "_": "#340: a Portuguese and English writer with an English interface", "ui": ["en"], "texts": ["voce esta", "Não, você pode fazer isso depois, obrigado", "pode mesclar", "Thanks, can you check the build please?"], "want": ["pt", "en"], "heard": ["pt", "en"] },
+    { "_": "short lines say nothing: the interface's language alone", "ui": ["zh"], "texts": ["voce esta", "pode mesclar", "ok"], "want": ["zh"], "heard": [] },
+    { "_": "Japanese written once joins", "ui": ["en"], "texts": ["これを確認してください"], "want": ["ja", "en"], "heard": ["ja"] },
+    { "_": "most written first, the interface's last", "ui": ["en"], "texts": ["帮我看一下这个报告", "你能把测试跑一下吗", "Thanks, can you check the build please?"], "want": ["zh", "en"], "heard": ["zh", "en"] }
   ]
 }

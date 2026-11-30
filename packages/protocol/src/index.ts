@@ -9,7 +9,7 @@ import type { FirstMeet } from "./first-meet.ts";
 export * from "./api-keys.ts";
 export * from "./key-routes.ts";
 export * from "./lang.ts";
-import type { LangTag } from "./lang.ts";
+import type { LangTag, YourLanguages } from "./lang.ts";
 import type { HarnessId } from "./harnesses.ts";
 import type { KeyResult } from "./api-keys.ts";
 export * from "./loadout.ts";
@@ -3530,6 +3530,13 @@ export interface QuietHours {
 export interface Settings {
   name: string; // the partner's name (default "Ducter")
   language: TalkLanguage;
+  /**
+   * D750 (issue #340): 我用的语言 / Languages I write in: chosen by the person, else inferred
+   * (the interface's language and every language their messages said clearly). Detection chooses
+   * within them where the script is shared, and a task's summary in any of them is never held back.
+   * Absent: a home before it.
+   */
+  languages?: YourLanguages;
   memory: boolean; // remember things in Nowledge Mem (off: no recall, no saving)
   /** D348: memory is held off for this run by the home's start (DUCTER_MEMORY=off): the switch can't turn it on. Clients never set it. */
   memoryPinned?: boolean;
@@ -3690,7 +3697,10 @@ export interface BrainHeld {
   free?: import("./free-budget.ts").FreeProvider;
 }
 
-export type SettingsPatch = Partial<Settings>;
+export type SettingsPatch = Omit<Partial<Settings>, "languages"> & {
+  /** D750: the person's languages as they chose them; [] goes back to inferring them. */
+  languages?: LangTag[];
+};
 
 /** What the partner remembers, as far as this Ducter can tell. */
 export interface MemView {

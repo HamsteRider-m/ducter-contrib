@@ -2304,6 +2304,31 @@ type Settings struct {
 	// NewTasks (D510) is 新任务默认 / New tasks start: where ("local" or a
 	// worker's id) and which agent every new task starts with; nil: Ducter picks.
 	NewTasks *NewTasks `json:"newTasks,omitempty"`
+	// Languages (issue #340) is 我用的语言 / Languages I write in: chosen
+	// by the person, else inferred; nil from a home before it.
+	Languages *YourLanguages `json:"languages,omitempty"`
+}
+
+// YourLanguages are the person's languages (issue #340): Tags chosen
+// ("chosen") or inferred from the interface and what they wrote
+// ("inferred"); Heard is the part their messages said.
+type YourLanguages struct {
+	Tags  []string `json:"tags"`
+	By    string   `json:"by"`
+	Heard []string `json:"heard,omitempty"`
+}
+
+// Narrowing is the set detection chooses within: the chosen ones, or the
+// inferred ones once the person's messages said one; nil otherwise
+// (packages/protocol/src/lang.ts yourLanguagesFor).
+func (y *YourLanguages) Narrowing() []string {
+	if y == nil || len(y.Tags) == 0 {
+		return nil
+	}
+	if y.By == "chosen" || len(y.Heard) > 0 {
+		return y.Tags
+	}
+	return nil
 }
 
 // NewTasks is the person's default for new tasks (D510); an empty field is
@@ -2340,6 +2365,9 @@ type SettingsPatch struct {
 	// NewTasks replaces New tasks start whole (D510); a pointer to an empty
 	// value clears it.
 	NewTasks *NewTasks `json:"newTasks,omitempty"`
+	// Languages sets 我用的语言 / Languages I write in (issue #340); a
+	// pointer to an empty list goes back to inferring them.
+	Languages *[]string `json:"languages,omitempty"`
 }
 
 // Peers is the partner's link with the person's own agents (D332, one

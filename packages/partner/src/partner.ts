@@ -80,7 +80,6 @@ import { realFs, resolvePlace, type PlaceFs } from "./place.ts";
 import { ducterDataRefusal, isDucterData } from "../../protocol/src/ducter-folder.ts";
 import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, renderPromises, renderTime, renderTrigger, renderYourWords, reportMakesCard, setRenderZone, type RenderCtx } from "./render.ts";
 import { namesAgent, relayAnswer, relayHead, relayLocal, relayNotSent, relayQuestion, relayWaiting, whoForTask } from "./bridge-relay.ts";
-import { inTongue } from "../../protocol/src/say.ts";
 import { destructiveChoice } from "../../protocol/src/destructive.ts";
 import { parseRich, RICH_LIMITS, wordsOnly, type RichUi } from "../../protocol/src/rich.ts";
 import { MADE_KINDS, type MadeItem, type MadeKind, type MadeQuery } from "../../protocol/src/made.ts";
@@ -97,7 +96,7 @@ interface RedoPort {
   steps(taskId: string): Promise<{ steps: PastStep[]; report?: string; repo: boolean }>;
   fork(input: PastForkInput): Promise<{ ok: true; card: TaskCard; step: number } | { ok: false; step: number; message: string }>;
 }
-import { detect, inLanguage, langName, languageOfTexts, normalizeTag, words, type LangTag } from "../../protocol/src/lang.ts";
+import { detect, inYourLanguages, langName, languageOfTexts, normalizeTag, words, yourLanguagesFor, type LangTag } from "../../protocol/src/lang.ts";
 import { clockWords, NO_WORDS_YET, said } from "./words.ts";
 import { limitHit, mergeLimits } from "../../protocol/src/limit-hit.ts";
 import { isConnectCode, redactWith } from "../../protocol/src/redact.ts";
@@ -1488,14 +1487,16 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   /**
    * D154: a result the partner said in a language the user doesn't read (the task's English
    * report pasted for a Chinese user) is held back and asked for once more. Only for a turn woken
-   * by reports with no user words in it, and never in the correction turn itself.
+   * by reports with no user words in it, and never in the correction turn itself. D750 (issue
+   * #340): never one in any of the person's languages (an English result for a Portuguese and
+   * English reader): the reply language says what is expected, theirs what may pass.
    */
   const heldForLanguage = (t: TurnState, text: string): boolean => {
     if (t.userTexts.length || t.quiet) return false;
     if (t.triggers.some((e) => e.seq < 0)) return false;
     if (!t.triggers.some((e) => e.kind === "report" && (e.body as Bodies["report"]).state !== "progress")) return false;
     const lang = userLang();
-    if (lang === undefined || text.trim().length < 16 || inTongue(text, lang)) return false;
+    if (lang === undefined || text.trim().length < 16 || inYourLanguages(text, lang, readsAll())) return false;
     relang.push({ text: text.trim(), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) });
     return true;
   };
@@ -4301,7 +4302,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // (dogfood: an English request put an English card in front of a Chinese-speaking user).
       if (bridge && bridgeOnly(turn) && typeof args.question === "string") {
         const want = userLang();
-        if (want !== undefined && !inLanguage(args.question, want))
+        // D750 (issue #340): a card in any of the person's languages stands.
+        if (want !== undefined && !inYourLanguages(args.question, want, readsAll()))
           return { ok: false, error: `The user reads ${langName(want)}: write this card (question and goLabel) in ${langName(want)}, whatever language the other agent used. Call ask again.` };
         // D108: the user's own agent is "你的 <agent>"; the card never names the user to the user.
         // D412: Mem names no member, so the name is the one the agent's own words give the user.
@@ -5302,7 +5304,16 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const talk = core.settings?.get().language ?? "auto";
     if (talk !== "auto") return normalizeTag(talk) ?? talk;
     const prev = core.log.read({ stream: "channel", kinds: ["user_msg"], beforeSeq: core.log.head() + 1, limit: 40 });
-    return languageOfTexts(prev.map((e) => (e.body as Bodies["user_msg"]).text));
+    // D750 (issue #340): within the person's languages where the script is shared.
+    return languageOfTexts(prev.map((e) => (e.body as Bodies["user_msg"]).text), undefined, mine());
+  }
+  /** D750 (issue #340): the languages detection chooses within (chosen, or inferred once their messages said one). */
+  function mine(): LangTag[] | undefined {
+    return yourLanguagesFor(core.settings?.get().languages);
+  }
+  /** D750 (issue #340): every language the person reads: the reply language and all of theirs (the interface's too). */
+  function readsAll(): LangTag[] {
+    return core.settings?.get().languages?.tags ?? [];
   }
   /** The language a task reports in: the setting, else this turn's, else the conversation's
    *  (fresh-user QA: a haiku task with an English brief reported in Chinese). */

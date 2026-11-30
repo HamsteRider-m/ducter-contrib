@@ -7,6 +7,7 @@ import type { ServerFrame } from "@ducter/protocol";
 import { WINDOW_DEFAULTS } from "@ducter/protocol/src/harness-facts.ts";
 import { startCore, type Core } from "../src/core.ts";
 import { openPushStore } from "../src/push.ts";
+import { talkLang } from "../src/lang.ts";
 import { tempDir } from "./helpers.ts";
 
 let stops: (() => Promise<void> | void)[] = [];
@@ -52,7 +53,7 @@ test("defaults: follow the user, remember, notifications on, quiet 23:00–08:00
   const c = await client(core.url);
   c.send({ t: "settings" });
   const f = await c.until<SettingsFrame>((x) => x.t === "settings");
-  expect(f.settings).toEqual({ name: "Ducter", language: "auto", memory: true, notify: true, quiet: { start: "23:00", end: "08:00", tz: zone() }, defaultAfterMin: 30, brain: { harness: "claude-code", model: "opus" }, windows: WINDOW_DEFAULTS, autoUpdate: false, met: [], proactive: "useful", proactiveBy: "default", proactiveBudget: 4_000_000, peers: { reach: "own", trusted: [], muted: [] } });
+  expect(f.settings).toEqual({ name: "Ducter", language: "auto", memory: true, notify: true, quiet: { start: "23:00", end: "08:00", tz: zone() }, defaultAfterMin: 30, brain: { harness: "claude-code", model: "opus" }, windows: WINDOW_DEFAULTS, autoUpdate: false, met: [], proactive: "useful", proactiveBy: "default", proactiveBudget: 4_000_000, peers: { reach: "own", trusted: [], muted: [] }, languages: { tags: [], by: "inferred" } });
   expect(f.mem.state).toBe("missing"); // nothing has answered from Mem yet
   expect(f.mem.noted).toEqual([]);
 });
@@ -117,6 +118,31 @@ test("D292: the partner can talk in any language, kept as its canonical tag", as
   expect(core.settings.get().language).toBe("zh-Hant");
   expect(core.settings.set({ language: "auto" })).toEqual(["language"]);
   expect(core.settings.get().language).toBe("auto");
+});
+
+test("issue #340: your languages, inferred from the interface and what you write, set by you, kept as tags", async () => {
+  const { core, dir } = boot();
+  const c = await client(core.url);
+  c.send({ t: "hello", locale: "en-US" });
+  const said = (text: string) => core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text } });
+  said("voce esta");
+  said("Não, você pode fazer isso depois, obrigado");
+  said("pode mesclar");
+  for (let i = 0; i < 100 && !core.settings.get().languages?.tags.includes("en"); i++) await Bun.sleep(10);
+  // Short unaccented lines say nothing; the clear one says Portuguese; the interface says English.
+  expect(core.settings.get().languages).toEqual({ tags: ["pt", "en"], by: "inferred", heard: ["pt"] });
+  // The conversation reads the short lines as Portuguese, never Spanish.
+  expect(talkLang(core.settings, core.log)).toBe("pt");
+  // Set by the person: canonical tags, junk dropped, kept across a restart.
+  expect(core.settings.set({ languages: ["pt_br", "EN", "xx-invalid!!", "en"] })).toEqual(["languages"]);
+  expect(core.settings.get().languages).toEqual({ tags: ["pt-BR", "en"], by: "chosen" });
+  expect(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")).languages).toEqual(["pt-BR", "en"]);
+  expect(core.settings.set({ languages: ["pt-BR", "en"] })).toEqual([]);
+  said("voce esta");
+  expect(talkLang(core.settings, core.log)).toBe("pt-BR");
+  // An empty list goes back to inferring them.
+  expect(core.settings.set({ languages: [] })).toEqual(["languages"]);
+  expect(core.settings.get().languages?.by).toBe("inferred");
 });
 
 test("D59: quiet hours default on; the user's off is kept, through a restart and a later phone's subscribe", async () => {

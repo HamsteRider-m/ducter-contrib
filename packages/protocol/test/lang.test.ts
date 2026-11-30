@@ -2,7 +2,7 @@
 // with the Go port in apps/desktop/internal/lang).
 import { describe, expect, test } from "bun:test";
 import cases from "../fixtures/lang.json" with { type: "json" };
-import { autonym, detect, fallbackChain, fill, inLanguage, isRtl, LANGUAGES, langName, languageOfTexts, negotiate, normalizeTag, plural, resolveLanguage, UI_LANGS, words } from "../src/lang.ts";
+import { autonym, detect, fallbackChain, fill, inferLanguages, inLanguage, inYourLanguages, isRtl, LANGUAGES, langName, languageOfTexts, negotiate, normalizeTag, plural, resolveLanguage, UI_LANGS, words } from "../src/lang.ts";
 
 describe("lang", () => {
   test("detect", () => {
@@ -15,11 +15,27 @@ describe("lang", () => {
 
   test("a conversation keeps its language through words with none", () => {
     for (const c of cases.conversation) {
+      const mine = (c as { mine?: string[] }).mine;
       let lang: string | undefined;
-      const got = c.texts.map((t) => (lang = resolveLanguage(t, lang)) ?? null);
+      const got = c.texts.map((t) => (lang = resolveLanguage(t, lang, mine)) ?? null);
       expect({ case: c._, got }).toEqual({ case: c._, got: c.want });
-      expect(languageOfTexts(c.texts) ?? null).toBe(c.want[c.want.length - 1]!);
+      expect(languageOfTexts(c.texts, undefined, mine) ?? null).toBe(c.want[c.want.length - 1]!);
     }
+  });
+
+  test("#340: your languages, inferred from what you write and the interface's", () => {
+    for (const c of cases.infer) expect({ case: c._, ...inferLanguages(c.texts, c.ui) }).toEqual({ case: c._, tags: c.want, heard: c.heard });
+  });
+
+  test("#340: a text in any of your languages", () => {
+    // A Spanish summary for a reader of Brazilian Portuguese and English is still held back.
+    expect(inYourLanguages("Listo: ya está hecho, puedes revisar el informe cuando quieras, gracias.", "pt-BR", ["pt-BR", "en"])).toBe(false);
+    // A short German line is not "in English" because it is unsure.
+    expect(inYourLanguages("Fertig, alles grün", "zh", ["zh", "en"])).toBe(false);
+    expect(inYourLanguages("Done: the build passed and the tests are green.", "zh", ["zh", "en"])).toBe(true);
+    expect(inYourLanguages("Done: the build passed and the tests are green.", "zh", undefined)).toBe(false);
+    expect(inYourLanguages("Done: the build passed and the tests are green.", "zh", ["zh", "ko"])).toBe(false);
+    expect(inYourLanguages("Pronto, o build passou e você pode mesclar isso agora, obrigado.", "en", ["pt-BR", "en"])).toBe(true);
   });
 
   test("inLanguage", () => {
@@ -36,7 +52,8 @@ describe("lang", () => {
     expect(langName("ko")).toBe("Korean (한국어)");
     expect(langName("en")).toBe("English");
     expect(langName("zh")).toBe("Chinese (简体中文)");
-    expect(langName("pt-BR")).toBe("Portuguese (Português)");
+    expect(langName("pt-BR")).toBe("Brazilian Portuguese (Português (Brasil))");
+    expect(langName("pt-PT")).toBe("Portuguese (Português)");
     expect(autonym("ja")).toBe("日本語");
     expect(words({ zh: { a: "好" }, en: { a: "OK" } }, "zh-TW").a).toBe("好");
     expect(words({ zh: { a: "好" }, en: { a: "OK" } }, "ko").a).toBe("OK");

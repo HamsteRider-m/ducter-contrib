@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/client"
@@ -114,6 +115,7 @@ type talkCache struct {
 	n           int
 	first, last *store.Entry
 	start, lang string
+	mine        string
 }
 
 // talkLang is the conversation's language from the user's messages,
@@ -129,8 +131,13 @@ func (a *App) talkLang() string {
 		return start
 	}
 	ch := a.S.Channel
-	k := talkCache{n: len(ch), first: ch[0], last: ch[len(ch)-1], start: start}
-	if a.talk.n == k.n && a.talk.first == k.first && a.talk.last == k.last && a.talk.start == start {
+	// Issue #340: within the person's languages where the script is shared.
+	var mine []string
+	if a.S.Settings != nil {
+		mine = a.S.Settings.Languages.Narrowing()
+	}
+	k := talkCache{n: len(ch), first: ch[0], last: ch[len(ch)-1], start: start, mine: strings.Join(mine, ",")}
+	if a.talk.n == k.n && a.talk.first == k.first && a.talk.last == k.last && a.talk.start == start && a.talk.mine == k.mine {
 		return a.talk.lang
 	}
 	var texts []string
@@ -139,7 +146,15 @@ func (a *App) talkLang() string {
 			texts = append(texts, e.User.Text)
 		}
 	}
-	k.lang = lang.OfTexts(texts, start)
+	if len(mine) > 0 {
+		// The interface's language is not where the conversation starts: an
+		// ambiguous first line chooses among the person's own.
+		if k.lang = lang.OfTextsIn(texts, "", mine); k.lang == "" {
+			k.lang = start
+		}
+	} else {
+		k.lang = lang.OfTexts(texts, start)
+	}
 	a.talk = k
 	return k.lang
 }

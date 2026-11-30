@@ -5,7 +5,7 @@
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemItemPast, MemView, NewTasks, PeersSettings, QuietHours, Settings, SettingsPatch, TalkLanguage } from "@ducter/protocol";
-import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, isHarnessId, normalizeTag, type Brain, type HarnessId, type ProactiveMode } from "@ducter/protocol";
+import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, baseTag, inferLanguages, isHarnessId, normalizeTag, type Brain, type HarnessId, type LangTag, type ProactiveMode, type YourLanguages } from "@ducter/protocol";
 import type { LogStore, MemIdentity, SettingsApi } from "@ducter/protocol/src/internal.ts";
 import { resolveWindows, type WindowsInput } from "@ducter/protocol/src/harness-facts.ts";
 import type { PushStore } from "./push.ts";
@@ -76,6 +76,25 @@ interface SettingsFile {
   newTasks?: NewTasks;
   /** D204: the Ducter folder the person chose per computer (device id; "local" for the home). */
   folderPaths?: Record<string, string>;
+  /** D750 (issue #340): 我用的语言 / Languages I write in, as the person chose them (absent: inferred). */
+  languages?: string[];
+  /** D750: the interface languages the person's apps said hello in, newest first (at most 3). */
+  uiLocales?: string[];
+}
+
+/** How many of the person's messages say which languages they write in, and how many languages they may choose. */
+const LANG_READ = 200;
+const LANGS_MAX = 8;
+
+/** D750: languages as kept: canonical tags, no repeats, at most LANGS_MAX; junk dropped. */
+export function cleanLanguages(v: unknown): LangTag[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: LangTag[] = [];
+  for (const x of v) {
+    const t = typeof x === "string" ? normalizeTag(x) : undefined;
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, LANGS_MAX);
 }
 
 /** A list of agent names as kept: trimmed, one line, at most 80 characters, 50 names, no repeats. */
@@ -104,6 +123,8 @@ export interface SettingsStore extends SettingsApi {
   set(patch: SettingsPatch): string[];
   /** D298: may the first words look at this computer's AI agents' own records (on unless the person said no). */
   localAgents(): boolean;
+  /** D750 (issue #340): an app said hello in this interface language; it counts among the person's languages. */
+  sawLocale(tag: LangTag): void;
   setLocalAgents(on: boolean): void;
   /** D298: a pasted key's brain, only when nothing was chosen (the person's own choice stays). */
   brainFromKey(harness: HarnessId, model?: string): boolean;
@@ -208,6 +229,28 @@ export function openSettings(opts: {
   const windowsNow = () => resolveWindows(data.windows, opts.env ?? process.env);
   for (const p of windowsNow().problems) console.warn(`[settings] windows: ${p}`);
 
+  // D750 (issue #340): the person's languages, inferred from the Log (so a restart reads the
+  // same) and the interface's, kept until the Log or the locales move.
+  let langKey = "";
+  let langVal: YourLanguages = { tags: [], by: "inferred" };
+  const yourLanguages = (): YourLanguages => {
+    const chosen = cleanLanguages(data.languages);
+    if (chosen?.length) return { tags: chosen, by: "chosen" };
+    const ui = data.uiLocales ?? [];
+    try {
+      const key = `${opts.log.head()}|${ui.join(",")}`;
+      if (key !== langKey) {
+        // Oldest first, so a tie between two languages goes to the one written first.
+        const texts = opts.log.read({ stream: "channel", kinds: ["user_msg"], limit: LANG_READ }).map((e) => (e.body as Bodies["user_msg"]).text ?? "");
+        const { tags, heard } = inferLanguages(texts, ui);
+        langKey = key;
+        langVal = { tags, by: "inferred", ...(heard.length ? { heard } : {}) };
+      }
+    } catch {
+      // The Log is closed (the home is stopping): the last reading stands; settings never throw for it.
+    }
+    return langVal;
+  };
   const get = (): Settings => {
     const p = opts.push.settings();
     return {
@@ -237,6 +280,7 @@ export function openSettings(opts: {
       // D505 (rev.): only when there is one (Settings › 上网 lists them, each with 移除 / Remove).
       ...(data.chromeSites?.length ? { chromeSites: data.chromeSites } : {}),
       ...(data.folderPaths && Object.keys(data.folderPaths).length ? { folderPaths: data.folderPaths } : {}),
+      languages: yourLanguages(),
     };
   };
   /** D170: a change to who may reach the partner, from a client or from the partner itself. */
@@ -476,6 +520,14 @@ export function openSettings(opts: {
       changed();
     },
     localAgents: () => data.localAgents !== false,
+    sawLocale(tag) {
+      const n = normalizeTag(tag);
+      const t = n && baseTag(n); // the interface says a language, not a region
+      if (!t || data.uiLocales?.[0] === t) return;
+      data.uiLocales = [t, ...(data.uiLocales ?? []).filter((x) => x !== t)].slice(0, 3);
+      save();
+      if (!cleanLanguages(data.languages)?.length) changed();
+    },
     setLocalAgents(on) {
       if ((data.localAgents !== false) === on) return;
       if (on) delete data.localAgents;
@@ -531,6 +583,13 @@ export function openSettings(opts: {
       const language: TalkLanguage | undefined = patch.language === "auto" ? "auto" : typeof patch.language === "string" ? normalizeTag(patch.language) : undefined;
       if (language) {
         if ((data.language ?? "auto") !== language) (data.language = language), did.push("language");
+      }
+      // D750 (issue #340): the person's languages as they chose them; [] goes back to inferring them.
+      const langs = cleanLanguages(patch.languages);
+      if (langs && langs.join(",") !== (cleanLanguages(data.languages) ?? []).join(",")) {
+        if (langs.length) data.languages = langs;
+        else delete data.languages;
+        did.push("languages");
       }
       if (typeof patch.memory === "boolean" && !opts.memoryPinnedOff) {
         if ((data.memory !== false) !== patch.memory) (data.memory = patch.memory), did.push("memory");

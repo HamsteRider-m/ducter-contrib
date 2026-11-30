@@ -266,9 +266,26 @@ func (a *App) menuRow(c *ui.Context, key, label string, on, off bool, body func(
 
 // menuRowEl is menuRow, with its row (to bring the chosen one into sight).
 func (a *App) menuRowEl(c *ui.Context, key, label string, on, off bool, body func()) (ui.Element, bool) {
+	return a.menuRowAs(c, key, label, on, off, false, body)
+}
+
+// menuTick is menuRow in a list where several may be chosen (issue #340,
+// Languages I write in): the same look, a check box to a screen reader; a
+// tick or an untick doesn't close the list.
+func (a *App) menuTick(c *ui.Context, key, label string, on bool, body func()) bool {
+	_, hit := a.menuRowAs(c, key, label, on, false, true, body)
+	return hit
+}
+
+func (a *App) menuRowAs(c *ui.Context, key, label string, on, off, tick bool, body func()) (ui.Element, bool) {
 	t := a.T
 	row := ui.Row(c.Key(key)).MinHeight(t.ControlSM).Padding(t.S1+2, t.S3).Gap(t.S3).Radius(t.RadiusSM).AlignItems(ui.Center).
-		Role(ui.RoleRadio).Label(label).AccessSelected(on)
+		Label(label)
+	if tick {
+		row.Role(ui.RoleCheckBox).Checked(on)
+	} else {
+		row.Role(ui.RoleRadio).AccessSelected(on)
+	}
 	switch {
 	case off:
 		row.Opacity(0.5)
