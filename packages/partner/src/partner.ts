@@ -2301,8 +2301,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
    */
   function picturesOf(batch: LogEvent[]): SendImage[] | undefined {
     if (!ctx.seesPictures || !core.media) return undefined;
-    // D236: a reply to a message with pictures shows them again, after the reply's own.
-    const sent = batch.flatMap((e) => (e.kind === "user_msg" ? [...((e.body as Bodies["user_msg"]).media ?? []), ...((e.body as Bodies["user_msg"]).reply?.media ?? [])] : []));
+    // D236: a reply to a message with pictures shows them again, after the reply's own; #307: a quote's too.
+    const sent = batch.flatMap((e) => (e.kind === "user_msg" ? [...((e.body as Bodies["user_msg"]).media ?? []), ...((e.body as Bodies["user_msg"]).reply?.media ?? []), ...((e.body as Bodies["user_msg"]).quotes ?? []).flatMap((q) => q.media ?? [])] : []));
     const shown = batch.flatMap((e) => (e.kind === "report" ? ((e.body as Bodies["report"]).media ?? []) : [])).slice(0, 4);
     const out: SendImage[] = [];
     for (const m of [...sent, ...shown].filter(isImage).slice(0, MEDIA_LIMITS.perMessage)) {

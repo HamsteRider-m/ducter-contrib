@@ -226,8 +226,13 @@ In our own runs, a small "fix the failing tests" task came back done in under a 
   Your partner takes it as being about that message: "add one more test" goes to the task that
   message was about, even if something else spoke last, and a reply to a question answers it. Send
   a few replies in a row and each gets its own answer. Tap the small copy to go back to the
-  original. On a computer you can also select part of your partner's words and press **Reply to
-  this part**.
+  original.
+- **Quote a few parts at once.** Select words in any message and press **Quote** (on the phone:
+  press and hold the message, **Select text**, pick the words, then **Quote**). The part waits as a
+  numbered chip above where you type, with a line for a note about it (Enter keeps the note,
+  ⌘Enter sends). Quote more parts, from other messages too, up to 8, then send once: your partner
+  answers them together, taking each note in order. × removes one, **Clear** removes them all. A
+  quote never answers a question by itself: answer it on its card, or with **Reply**.
 - **Copy a whole message.** On a computer, point at a message and press **Copy** beside it (or
   right-click it). On the phone, press and hold it and choose **Copy**. You get the whole message:
   pasted into a notes app or a document it keeps its headings, lists and bold; pasted into an

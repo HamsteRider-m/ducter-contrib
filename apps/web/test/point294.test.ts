@@ -62,7 +62,7 @@ test("the pins ride with the send in one turn, and the chips are the shared ref-
   expect(apps).toContain("canSend={!!said.trim() || !!o?.points?.size}");
   expect(chips).toContain('class="ref-chip k-point"');
   expect(chips).toContain('appPointLabel(p)');
-  expect(chips).toContain('label={t("app.point.remove")}');
+  expect(chips).toContain('remove: "app.point.remove"'); // the pins' words by default (#307 shares the chip)
   expect(chips).toContain('class="point-clear"');
   expect(chips).toContain("import { Btn }"); // the clear action is the shared text button
   expect(apps).toContain("<PointChips"); // the app's edit box uses it too

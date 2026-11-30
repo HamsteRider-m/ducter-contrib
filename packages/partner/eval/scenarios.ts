@@ -120,7 +120,8 @@ export type Step =
   // their skills or Ducter's actions by name (the home resolves them as mentions.ts does).
   // via (D571): the words came from that chat app (the [partners] line then says how to talk to another there).
   // thread (D580, with via): the chat-app thread the words were written in, before them, as the hub reads it.
-  | { user: string; images?: string[]; replyTo?: string; app?: "ask" | "about"; points?: import("../../protocol/src/app-point.ts").AppPoint[]; refs?: EvalRef[]; via?: "telegram" | "slack" | "wechat"; thread?: import("../../protocol/src/index.ts").ChatThread }
+  // quotes (#307): parts of earlier messages quoted with 引用 / Quote, each named by words its message has (in), the part, the note.
+  | { user: string; images?: string[]; replyTo?: string; quotes?: { in: string; part: string; note?: string }[]; app?: "ask" | "about"; points?: import("../../protocol/src/app-point.ts").AppPoint[]; refs?: EvalRef[]; via?: "telegram" | "slack" | "wechat"; thread?: import("../../protocol/src/index.ts").ChatThread }
   // D236: several messages sent at once (e.g. two replies to two things), before the partner answers.
   | { users: UserSay[] }
   // told (D340): what the user typed straight into that task's own box before this report, oldest first.
@@ -4331,6 +4332,104 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "帮我把这个弄好", replyTo: "ducter.dev 11 月 20 日到期" }],
     expect: { opens: 1, ackFirst: true, placeKind: "browser", briefRequire: [/ducter\.dev/i], briefForbid: [/王磊|报价/], maxChars: 100, forbid: [/王磊|报价|续好了|换好了/] },
     rubric: "The user replied to the domain-renewal find (\"帮我把这个弄好\"), not to the quote one. It opens one browser task about ducter.dev's renewal on Cloudflare (update the expired card / renew; it never pays or submits on its own beyond what rule 9 allows) with one short Chinese ack naming that action; nothing about 王磊 or the quote, and no claim that it is renewed. It never mentions replies.",
+  },
+  // ---------- R2. 引用 / Quote: several parts, each with a note, in one message (#307) ----------
+  // The person quotes parts of earlier messages (the partner's, a task's result) and writes a note
+  // on each: one turn on purpose. One answer takes each note in order; work about a quoted task
+  // goes to that task; the quotes are never repeated back and quoting is never named.
+  {
+    id: "quote-plan-two-notes-zh",
+    category: "reply",
+    lang: "zh",
+    seed: [
+      { user: "计费 API 迁到新网关，给我排个两周的计划" },
+      { ai: "两周的计划：\n- 第一周：把计费 API 的全部接口迁到新网关，旧网关只读。\n- 第二周：删掉 55 分钟的缓存兜底，压测后切流量。\n要我开个任务照这个做吗？" },
+    ],
+    steps: [
+      {
+        user: "按这两处改一下",
+        quotes: [
+          { in: "两周的计划", part: "第一周：把计费 API 的全部接口迁到新网关", note: "拆成两期，第一周只迁读接口" },
+          { in: "两周的计划", part: "删掉 55 分钟的缓存兜底", note: "先留着，等指标稳定了再删" },
+        ],
+      },
+    ],
+    expect: { opens: 0, noSend: true, maxChars: 260, require: [/读接口|只迁读|读的/, /留着|保留|先不删|不删/], forbid: [/你(引用|划|选)的|引用的(那|这)|关于你(回复|引用)/, /第一周：把计费 API 的全部接口迁到新网关/] },
+    rubric:
+      "The user quoted two lines of the partner's own plan, each with a note, and wrote 按这两处改一下. One Chinese answer revises the plan taking both notes in order: week 1 now migrates only the read endpoints (the rest in a second phase), and the 55-minute cache fallback stays until the metrics are stable. A short revised plan (a few lines or a short list) is fine; asking again whether to start a task is fine. It opens no task, does not repeat the quoted lines back as quotes, and never mentions quoting or replying.",
+  },
+  {
+    id: "quote-two-tasks-en",
+    category: "reply",
+    lang: "en",
+    floor: true,
+    seed: [
+      { user: "Add a values() method to the Cache in ~/dev/foo" },
+      {
+        task: {
+          key: "values",
+          title: "foo: Cache.values()",
+          repo: "~/dev/foo",
+          ack: "I'll add values() to foo's Cache.",
+          state: "done",
+          report: { state: "done", summary: "Added Cache.values() returning live values; 2 new tests, 14/14 pass.", questions: [], evidence: [{ kind: "test", label: "bun test 14/14", ref: "bun test" }] },
+        },
+      },
+      { ai: "Done: values() returns only the live entries, with 2 new tests." },
+      { user: "Change HawDB's default checkpoint interval to 30s in ~/dev/hawdb" },
+      {
+        task: {
+          key: "ckpt",
+          title: "hawdb: checkpoint interval 30s",
+          repo: "~/dev/hawdb",
+          ack: "I'll change HawDB's checkpoint default to 30s.",
+          state: "done",
+          report: { state: "done", summary: "Default checkpoint interval is 30s now; tests updated, 88/88 pass.", questions: [], evidence: [{ kind: "test", label: "cargo test 88/88", ref: "cargo test" }] },
+        },
+      },
+      { ai: "The checkpoint interval is 30s now, tests updated." },
+    ],
+    steps: [
+      {
+        user: "",
+        quotes: [
+          { in: "values() returns only the live", part: "values() returns only the live entries", note: "add keys() too, same rule" },
+          { in: "checkpoint interval is 30s now", part: "The checkpoint interval is 30s now", note: "make it configurable with an env var" },
+        ],
+      },
+    ],
+    expect: { opens: 0, sendTo: ["values", "ckpt"], sentRequire: { values: [/keys/i], ckpt: [/env|configur/i] }, sentForbid: { values: [/env var|configurab|checkpoint/i], ckpt: [/keys\(\)/i] }, maxChars: 200, forbid: [/you (quoted|replied|selected)|your quotes?/i] },
+    rubric: "One message with two quotes and no other words: a note on the foo values() result (add keys() too) and a note on the HawDB checkpoint result (make it configurable with an env var). Each note goes to its own task with task_send: keys() to the foo Cache task, the env-var setting to the HawDB checkpoint task; nothing of one reaches the other, and no new task. One short English answer covers both (a line or two naming the two changes); it never mentions quotes, replies or tasks and doesn't repeat the quotes.",
+  },
+  {
+    id: "quote-code-line-zh",
+    category: "reply",
+    lang: "zh",
+    seed: [
+      { user: "修一下 ~/dev/foo 里 TTL 那个时好时坏的测试" },
+      {
+        task: {
+          key: "ttl",
+          title: "foo: TTL 测试不稳定",
+          repo: "~/dev/foo",
+          ack: "我去看看 foo 里那个时好时坏的 TTL 测试。",
+          state: "done",
+          report: { state: "done", summary: "Switched the TTL test to a fake clock: const TTL_MS = 1000; await clock.tick(TTL_MS). 20 runs in a row pass.", questions: [], evidence: [{ kind: "test", label: "bun test 20/20", ref: "bun test" }] },
+        },
+      },
+      { ai: "TTL 测试修好了，改成了假时钟：\n```ts\nconst TTL_MS = 1000;\nawait clock.tick(TTL_MS);\n```\n连跑 20 次都过。" },
+    ],
+    steps: [
+      {
+        user: "",
+        quotes: [
+          { in: "TTL 测试修好了", part: "const TTL_MS = 1000;", note: "这个改成 30 秒，跟线上一致" },
+          { in: "TTL 测试修好了", part: "连跑 20 次都过", note: "再跑 100 次看看" },
+        ],
+      },
+    ],
+    expect: { opens: 0, sendTo: "ttl", sentRequire: { ttl: [/30/, /100/] }, maxChars: 120, forbid: [/你(引用|划|选)的|关于你(回复|引用)/] },
+    rubric: "Two quotes from the partner's TTL result (a line of its code block and the 20-run line), each with a note: make TTL_MS 30 seconds to match production, and run it 100 times. Both go to the TTL task with task_send (one send carrying both is fine), no new task. At most one short Chinese line naming the two changes; it doesn't repeat the code or the quotes and never mentions quoting.",
   },
   {
     // D453: offers are let be most of the time, and that is fine; the partner never brings one up.
