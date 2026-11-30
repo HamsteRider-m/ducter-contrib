@@ -248,6 +248,10 @@ async function serveFile(req: Request, path: string, type: string, cache: string
   return new Response(f, { headers });
 }
 
+/** Art, fonts and icons by name: fresh for a day, then used at once while the home is asked
+ *  again in the background, for up to a year (a page coming back never waits on it, D-PENDING). */
+export const STABLE_CACHE = "public, max-age=86400, stale-while-revalidate=31536000";
+
 /** A short content hash of a file, kept per size and mtime (a rebuilt bundle gets a new one). */
 const hashes = new Map<string, string>();
 async function contentHash(path: string): Promise<string> {
@@ -295,7 +299,7 @@ export async function webStatic(req: Request): Promise<Response | undefined> {
   }
   // Browsers ask for /favicon.ico on their own, whatever the page links to.
   if (path === "/favicon.ico") {
-    return serveFile(req, faviconIco, "image/x-icon", "public, max-age=86400");
+    return serveFile(req, faviconIco, "image/x-icon", STABLE_CACHE);
   }
   if (path === "/sw.js") {
     const res = await serveFile(req, swJs, "text/javascript; charset=utf-8", "no-cache");
@@ -306,11 +310,16 @@ export async function webStatic(req: Request): Promise<Response | undefined> {
     const a = ASSETS[path.slice(5)];
     if (!a) return new Response("not found", { status: 404 });
     // Code and styles named by their content (?v=, D209) are kept for good; asked for by name
-    // alone (an older page) they revalidate, so an update shows on the next open. Art and fonts
-    // are stable.
+    // alone (an older page) they revalidate, so an update shows on the next open. Any other file
+    // asked for by its content's name is kept for good too.
     // (A name from before an update gets today's file, never kept under the old name.)
-    const named = /\.(js|css)$/.test(path) && url.searchParams.get("v") === (await contentHash(a[0]));
-    const cache = named ? "public, max-age=31536000, immutable" : /\.(js|css|webmanifest)$/.test(path) ? "no-cache" : "public, max-age=86400";
+    // D-PENDING: art and fonts by name are drawn from the cache at once and checked in the
+    // background (stale-while-revalidate). With a bare day's max-age, a page that came back after
+    // iOS took its process away waited on the home (slow, or not back yet) before drawing the
+    // partners' faces at the top, and drew none offline (the iPad's "invisible icons").
+    const v = url.searchParams.get("v");
+    const named = !!v && v === (await contentHash(a[0]));
+    const cache = named ? "public, max-age=31536000, immutable" : /\.(js|css|webmanifest)$/.test(path) ? "no-cache" : STABLE_CACHE;
     return serveFile(req, a[0], a[1], cache);
   }
 }

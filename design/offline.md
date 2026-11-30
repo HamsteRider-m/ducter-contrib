@@ -119,6 +119,18 @@ writes that lived only in memory, the browser with no shell, a line that flicker
     network cut paints the kept conversation in 0.1–0.3 s; a send shows **连上就发出去**; 合进 main
     shows 正在合进 main… and, at 15 s, the toast with the button back.
 
+14. **The art at the top never waits on the home (D-PENDING).** The phone apps have no service
+    worker (WKWebView allows one only for app-bound domains), so after iOS ends a page's process
+    the reloaded page takes its art from WebKit's HTTP cache. The home serves art, fonts and icons
+    by name as `public, max-age=86400, stale-while-revalidate=31536000` (`STABLE_CACHE` in
+    `packages/core/src/web.ts`): past the day the cached face is drawn at once and asked for again
+    in the background, so a slow link or none never leaves the partners' faces in the column and
+    the bar blank while the kept screen's words are there. Any file asked for by its content's name
+    (`?v=<hash>`) is immutable, as code and styles are (D209). Measured headless as the iPad app at
+    1180x820 and 820x1180 (`apps/web/shot-ipad-resume.ts`, `.shots/ipad-resume/`): before, the
+    faces stayed blank for the link's 6 s round trip and never came offline; after, they are drawn
+    in the first frames, either way.
+
 ## What was not adopted, and why
 
 - **Everything in IndexedDB, the glance too.** The glance stays in localStorage because it reads
