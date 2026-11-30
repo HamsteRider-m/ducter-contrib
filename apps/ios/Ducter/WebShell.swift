@@ -52,8 +52,8 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         web.navigationDelegate = self
         web.uiDelegate = self
         web.isOpaque = false
-        web.backgroundColor = Pebble.uiBg
-        web.scrollView.backgroundColor = Pebble.uiBg
+        web.backgroundColor = Look.paper // #302: the chosen look's paper from the first frame
+        web.scrollView.backgroundColor = Look.paper
         // The page lays itself out under the bars with env(safe-area-inset-*).
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.keyboardDismissMode = .interactive
@@ -363,6 +363,14 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         case "haptic":
             Haptics.play(m["kind"] as? String ?? "light")
             return (nil, nil)
+        case "look":
+            // #302: the home's active look's paper, kept for the next open and worn now.
+            Look.keep(light: m["light"] as? String, dark: m["dark"] as? String)
+            let paper = Look.paper
+            web.backgroundColor = paper
+            web.scrollView.backgroundColor = paper
+            web.superview?.backgroundColor = paper
+            return (nil, nil)
         case "push.state":
             return (["state": await AppDelegate.shared?.state() ?? "unsupported"], nil)
         case "push.enable":
@@ -434,7 +442,7 @@ struct WebShellView: UIViewRepresentable {
     @ObservedObject var shell: Shell
     func makeUIView(context: Context) -> UIView {
         let v = Host()
-        v.backgroundColor = Pebble.uiBg
+        v.backgroundColor = Look.paper
         adopt(into: v)
         return v
     }
