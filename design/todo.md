@@ -102,6 +102,8 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
+- [ ] **A filter on Plugins again** (D-PENDING). The 全部 / 装了的 / 可以装的 choice was dropped while
+  there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
   Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into

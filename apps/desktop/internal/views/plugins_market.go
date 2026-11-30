@@ -25,7 +25,6 @@ const tryLen = 10 * time.Second
 // marketState is Plugins' own: the segment, installs in flight, the card asking to remove, the
 // consent sheet, a try, and what failed.
 type marketState struct {
-	seg        int
 	installing map[string]time.Time
 	remove     string
 	err        map[string]string
@@ -135,76 +134,112 @@ func (a *App) officialRepo() *protocol.ImportRepository {
 	return nil
 }
 
-// pluginsSay is what is true on Plugins now (D475: the head is the state): how many are installed
-// and how many more the official repository has, or that it can't be reached.
+// pluginsSay is what is true on Plugins now (D475: the head is the state): the look in use, then
+// how many looks and importers can still be installed (D-PENDING), or that the official repository
+// can't be reached, or that everything on offer is installed. Each fact is its own sentence.
 func (a *App) pluginsSay() string {
 	th, im := a.S.Themes, a.S.Imports
 	if th == nil && im == nil {
 		return ""
 	}
-	n := 0
-	if th != nil {
-		n += len(th.Themes)
-	}
-	if im != nil {
-		n += len(im.Sources)
-	}
+	wearing := a.L.T("say.plugins.wearing", a.wornName())
 	off := a.officialRepo()
 	if off != nil && off.State == "failed" {
-		return a.L.T("say.plugins.market.offline")
+		return a.L.T("say.plugins.two", wearing, a.L.T("say.plugins.market.offline"))
 	}
 	if im == nil || off == nil || off.State == "looking" || off.Plugins == nil {
-		if n == 0 {
-			return a.L.T("say.plugins.none")
+		if im == nil {
+			return wearing
 		}
-		return a.L.T("say.plugins.market.looking", fmt.Sprint(n))
+		return a.L.T("say.plugins.two", wearing, a.L.T("say.plugins.looking"))
 	}
-	k := 0
-	for _, l := range im.Looks {
-		if l.Official && l.Problem == "" {
-			k++
-		}
-	}
-	for _, p := range im.Available {
-		if p.Official && p.Problem == "" {
-			k++
-		}
-	}
-	switch {
-	case n == 0:
-		return a.L.T("say.plugins.market.none", fmt.Sprint(k))
-	case k == 0:
-		return a.L.T("say.plugins.market.all", fmt.Sprint(n))
-	}
-	return a.L.T("say.plugins.market", fmt.Sprint(n), fmt.Sprint(k))
+	looks, importers := a.canInstall()
+	return a.L.T("say.plugins.two", wearing, a.canWords(looks, importers))
 }
 
-// plugGrid is the shelves' grid: how many cards stand side by side and each one's width, from the
-// pane's own width (about 220 each; three at 1000, four at 1400).
-func (a *App) plugGrid(c *ui.Context) (cols int, cw float32) {
+// wornName is the look in use, in this language (Pebble when none is installed).
+func (a *App) wornName() string {
+	if v := a.S.Themes; v != nil && v.Active != "" && v.Active != "pebble" {
+		for _, r := range v.Themes {
+			if r.ID == v.Active {
+				return a.pick(r.Name)
+			}
+		}
+	}
+	return "Pebble"
+}
+
+// canInstall counts what the repositories offer that can be installed now (never a locked one).
+func (a *App) canInstall() (looks, importers int) {
+	if v := a.S.Imports; v != nil {
+		for _, l := range v.Looks {
+			if l.Problem == "" {
+				looks++
+			}
+		}
+		for _, p := range v.Available {
+			if p.Problem == "" {
+				importers++
+			}
+		}
+	}
+	return looks, importers
+}
+
+// canWords is 还有 1 套外观、2 个导入能装。 from the two counts, each its own phrase.
+func (a *App) canWords(looks, importers int) string {
+	n := func(key string, k int) string {
+		if k == 1 {
+			return a.L.T(key + ".one")
+		}
+		return a.L.T(key, fmt.Sprint(k))
+	}
+	switch {
+	case looks > 0 && importers > 0:
+		return a.L.T("say.plugins.can.two", n("plugins.n.looks", looks), n("plugins.n.importers", importers))
+	case looks > 0:
+		return a.L.T("say.plugins.can.one", n("plugins.n.looks", looks))
+	case importers > 0:
+		return a.L.T("say.plugins.can.one", n("plugins.n.importers", importers))
+	}
+	return a.L.T("say.plugins.can.none")
+}
+
+// plugCardMin is the least width of a look's card (D-PENDING): the grid fills the pane with as many
+// as fit at this width, and a shelf of two never leaves a third of the pane empty.
+const plugCardMin = 260
+
+// plugGrid is a shelf's grid for n cards: how many stand side by side and each one's width, from
+// the pane's own width.
+func (a *App) plugGrid(c *ui.Context, n int) (cols int, cw float32) {
 	w, _ := c.Size()
 	if w <= 0 {
 		w = a.winW
 	}
-	return a.plugGridW(w)
+	return a.plugGridW(w, n)
 }
 
-// plugGridW is plugGrid for a window w wide.
-func (a *App) plugGridW(w float32) (cols int, cw float32) {
+// plugGridW is plugGrid for a window w wide: auto-fill at plugCardMin, and with fewer cards than
+// columns (two or more) the cards share the whole width.
+func (a *App) plugGridW(w float32, n int) (cols int, cw float32) {
 	t := a.T
 	avail := min(float32(820), w-railW-2*t.S6) - 1
 	gap := t.S4
-	cols = max(1, int((avail+gap)/(190+gap)))
+	cols = max(1, int((avail+gap)/(plugCardMin+gap)))
+	if n >= 2 && n < cols {
+		cols = n
+	}
 	cw = float32(math.Floor(float64((avail - gap*float32(cols-1)) / float32(cols))))
 	return cols, cw
 }
 
-// shelf is one kind's title and note, then its cards in the grid.
-func (a *App) plugShelf(c *ui.Context, key, title, note string, cw float32, cards []plugCard) {
+// plugShelf is the looks' title and note, then their cards in the grid.
+func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard) {
 	if len(cards) == 0 {
 		return
 	}
 	t := a.T
+	_, cw := a.plugGrid(c, len(cards))
 	ui.Column(c.Key("shelf:" + key)).Gap(t.S2).Children(func() {
 		a.sectionHead(c, title, note)
 		ui.Row(c.Key("grid:" + key)).Gap(t.S4).Wrap().AlignItems(ui.Stretch).Children(func() {
@@ -216,71 +251,44 @@ func (a *App) plugShelf(c *ui.Context, key, title, note string, cw float32, card
 	})
 }
 
-// pluginsPanel is Settings › 插件 / Plugins.
+// pluginsPanel is Settings › 插件 / Plugins: the looks as cards, the importers as rows, the
+// repositories at the foot (D-PENDING).
 func (a *App) pluginsPanel(c *ui.Context) {
 	a.marketInit()
 	a.themesInit()
 	a.importsInit()
 	t := a.T
-	m := &a.market
-	a.panelHead(c, TabPlugins, a.L.T("plugins.lede"))
-	a.ledeNote(c, "plugins-note", a.L.T("plugins.lede"))
+	a.panelHead(c, TabPlugins, "")
 	if a.S.Themes == nil && a.S.Imports == nil {
 		a.paneWait(c, "plugins", a.L.T("imports.state.looking"))
 		return
 	}
-	segs := []string{a.L.T("plugins.seg.all"), a.L.T("plugins.seg.installed"), a.L.T("plugins.seg.available")}
-	ui.Row(c.Key("plugins-seg")).Padding(0, t.S5).Children(func() {
-		if i := a.choices(c, "plugins-seg", a.L.T("plugins.seg.label"), segs, m.seg); i >= 0 {
-			m.seg = i
-		}
-	})
-	_, cw := a.plugGrid(c)
-	inst, avail := m.seg != 2, m.seg != 1
-	var looks, importers []plugCard
-	if inst {
-		looks = append(looks, a.pebbleCard(c))
-		if v := a.S.Themes; v != nil {
-			for _, r := range v.Themes {
-				looks = append(looks, a.installedLookCard(c, r))
-			}
-		}
-		if v := a.S.Imports; v != nil {
-			for _, s := range v.Sources {
-				importers = append(importers, a.installedImporterCard(c, s))
-			}
+	looks := []plugCard{a.pebbleCard(c)}
+	if v := a.S.Themes; v != nil {
+		for _, r := range v.Themes {
+			looks = append(looks, a.installedLookCard(c, r))
 		}
 	}
-	if avail {
-		if v := a.S.Imports; v != nil {
-			for _, l := range v.Looks {
-				looks = append(looks, a.availableLookCard(c, l))
-			}
-			for _, p := range v.Available {
-				importers = append(importers, a.availableImporterCard(c, p))
-			}
+	if v := a.S.Imports; v != nil {
+		for _, l := range v.Looks {
+			looks = append(looks, a.availableLookCard(c, l))
 		}
 	}
-	if len(looks)+len(importers) == 0 {
-		none := a.L.T("plugins.seg.none.available")
-		if m.seg == 1 {
-			none = a.L.T("plugins.seg.none.installed")
-		}
-		uiText(c.Key("plugins-none"), none).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).Padding(0, t.S5)
-	}
-	a.plugShelf(c, "looks", a.L.T("plugins.shelf.looks"), a.L.T("plugins.shelf.looks.note"), cw, looks)
-	a.plugShelf(c, "importers", a.L.T("plugins.shelf.importers"), a.L.T("plugins.shelf.importers.note"), cw, importers)
-	if m.seg == 0 {
-		// 页面 / Pages and 连接 / Connectors: still being made, one ghost each, side by side.
-		ui.Row(c.Key("plugins-coming")).Gap(t.S4).Wrap().Children(func() {
-			for _, g := range []string{"pages", "connectors"} {
-				ui.Column(c.Key("coming:" + g)).Gap(t.S2).Width(cw).Children(func() {
-					a.sectionHead(c, a.L.T("plugins.shelf."+g), "")
-					a.pluginCard(c, cw, a.ghostCard(c, g))
-				})
-			}
+	a.plugShelf(c, "looks", a.L.T("plugins.shelf.looks"), a.L.T("plugins.shelf.looks.note"), looks)
+	if v := a.S.Imports; v != nil && len(v.Sources)+len(v.Available) > 0 {
+		ui.Column(c.Key("shelf:importers")).Gap(t.S2).Children(func() {
+			a.group(c, "importers", a.L.T("plugins.shelf.importers"), a.L.T("plugins.shelf.importers.note"), func() {
+				for _, s := range v.Sources {
+					a.installedImporterRow(c, s)
+				}
+				for _, p := range v.Available {
+					a.availableImporterRow(c, p)
+				}
+			})
+			a.saidLine(c, "plugins-importers")
 		})
 	}
+	a.paperNote(c, a.L.T("plugins.coming.note"))
 	if a.S.Imports != nil {
 		a.importRepositories(c)
 	}
@@ -307,11 +315,13 @@ func (a *App) lookTokens(m *protocol.ThemeManifest) *theme.Tokens {
 	return theme.OverlayTheme(base, m.Tokens.Light)
 }
 
-// trustWord is the card's trust mark: 官方, Ducter 查过, 你加的仓库, or 你自己加的 (never stars).
+// trustWord is the quiet fact for a look or importer from outside Ducter's official repository:
+// Ducter 查过, 你加的仓库 or 你自己加的. Official and built-in say nothing (D-PENDING: the mark is
+// shown only when it tells the person something).
 func (a *App) trustWord(official, reviewed, repo bool) string {
 	switch {
 	case official:
-		return a.L.T("plugins.trust.official")
+		return ""
 	case reviewed:
 		return a.L.T("plugins.trust.reviewed")
 	case repo:
@@ -320,35 +330,58 @@ func (a *App) trustWord(official, reviewed, repo bool) string {
 	return a.L.T("plugins.trust.added")
 }
 
-// touchesWords is the literal line of what an importer touches, from its declared reads.
-func (a *App) touchesWords(reads []string, online bool) string {
-	var paths []string
-	for _, r := range reads {
-		r = strings.TrimSuffix(strings.TrimSuffix(r, "/**"), "/*")
-		if r != "" {
-			paths = append(paths, r)
-		}
+// lookChar is a look's character in a word or two, measured from its own light paper and accent,
+// never its author's prose: 深色 when even its light paper is dark, 素色 when its accent has
+// little colour, else 暖色 or 冷色 by the accent's hue (D-PENDING).
+func lookChar(lightBg, accent ui.Color) string {
+	lum := func(c ui.Color) float64 {
+		return (0.2126*float64(c.R) + 0.7152*float64(c.G) + 0.0722*float64(c.B)) / 255
 	}
-	where := ""
-	if len(paths) > 0 {
-		where = paths[0]
-		if len(paths) > 1 {
-			where = a.L.T("plugins.touch.more", paths[0], fmt.Sprint(len(paths)-1))
-		}
+	if lum(lightBg) < 0.35 {
+		return "dark"
 	}
-	if online {
-		return a.L.T("plugins.touch.read.online", where)
+	r, g, b := float64(accent.R)/255, float64(accent.G)/255, float64(accent.B)/255
+	mx, mn := math.Max(r, math.Max(g, b)), math.Min(r, math.Min(g, b))
+	if mx-mn < 0.15 {
+		return "plain"
 	}
-	return a.L.T("plugins.touch.read", where)
+	var h float64
+	switch mx {
+	case r:
+		h = math.Mod((g-b)/(mx-mn), 6)
+	case g:
+		h = (b-r)/(mx-mn) + 2
+	default:
+		h = (r-g)/(mx-mn) + 4
+	}
+	h *= 60
+	if h < 0 {
+		h += 360
+	}
+	if h < 90 || h >= 330 {
+		return "warm"
+	}
+	return "cool"
+}
+
+// lookCharWords is lookChar in this language, for a manifest (nil: Pebble).
+func (a *App) lookCharWords(m *protocol.ThemeManifest) string {
+	if m == nil {
+		pb := theme.For(false)
+		return a.L.T("plugins.char.default", a.L.T("plugins.char."+lookChar(pb.Bg, pb.Accent)))
+	}
+	return a.L.T("plugins.char." + lookChar(ui.Hex(m.Tokens.Light.Bg), ui.Hex(m.Tokens.Light.Accent)))
 }
 
 // lookArt is a look's own mini-window, drawn in its tokens in the current paper: its title bar, the
-// partner's pebble and bubble, the person's bubble, a knob and a decision's chip. Never swatches.
+// partner's pebble and bubble, the person's bubble, a knob and a decision's chip. Never swatches. It
+// rises from the stage's foot, so the stage reads as the look's own ground, not a frame.
 func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
 	return func(w, h float32) {
-		pad := float32(14)
-		ui.Column(c.Key("mini")).Absolute().Left(pad).Top(pad).Right(pad).Bottom(0).Radius(10).Background(lt.Surface).
-			Border(1, lt.LineSoft).Shadow(0, 6, 16, 0, ui.Hex("#000000").Alpha(0.10)).Clip().Children(func() {
+		mw := min(w-2*24, 236)
+		side := (w - mw) / 2
+		ui.Column(c.Key("mini")).Absolute().Left(side).Width(mw).Top(20).Bottom(-12).Background(lt.Surface).
+			Radius(10).Border(1, lt.LineSoft).Shadow(0, 6, 16, 0, ui.Hex("#000000").Alpha(0.10)).Clip().Children(func() {
 			ui.Row(c.Key("bar")).Height(18).Gap(4).Padding(0, 8).AlignItems(ui.Center).Background(lt.Chrome).Children(func() {
 				for i := 0; i < 3; i++ {
 					ui.Box(c.Key(fmt.Sprint("d", i))).Size(6, 6).Radius(3).Background(lt.Line2)
@@ -365,13 +398,13 @@ func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
 						p.FillPath(&e1, lt.OnAccent)
 						p.FillPath(&e2, lt.OnAccent)
 					})
-					ui.Column(c.Key("pb")).Gap(4).Padding(7, 9).Radius(10).Background(lt.PartnerBubble).Border(1, lt.LineSoft).Width(w * 0.46).Children(func() {
+					ui.Column(c.Key("pb")).Gap(4).Padding(7, 9).Radius(10).Background(lt.PartnerBubble).Border(1, lt.LineSoft).Width(mw * 0.5).Children(func() {
 						ui.Box(c.Key("l1")).Height(4).WidthPercent(90).Radius(2).Background(lt.OnPartnerBubble.Alpha(0.55))
 						ui.Box(c.Key("l2")).Height(4).WidthPercent(55).Radius(2).Background(lt.OnPartnerBubble.Alpha(0.35))
 					})
 				})
 				ui.Row(c.Key("me")).Justify(ui.End).Children(func() {
-					ui.Column(c.Key("ub")).Gap(4).Padding(7, 9).Radius(10).Background(lt.UserBubble).Width(w * 0.38).Children(func() {
+					ui.Column(c.Key("ub")).Gap(4).Padding(7, 9).Radius(10).Background(lt.UserBubble).Width(mw * 0.42).Children(func() {
 						ui.Box(c.Key("l1")).Height(4).WidthPercent(80).Radius(2).Background(lt.OnUserBubble.Alpha(0.7))
 					})
 				})
@@ -387,62 +420,17 @@ func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
 	}
 }
 
-// importerArt is an importer's app icon on its white tile meeting Ducter's clay tile (a page of
-// lines, things carried in).
-func (a *App) importerArt(c *ui.Context, app, icon string) func(w, h float32) {
-	t := a.T
-	return func(w, h float32) {
-		s := min(h*0.5, 72)
-		ui.Row(c.Key("meet")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			ui.Box(c.Key("app")).Size(s, s).Radius(s*0.24).Background(t.Surface).Rotate(-7).ZIndex(1).
-				Shadow(0, 3, 0, 0, t.Line).Shadow(0, 8, 18, 0, ui.Hex("#000000").Alpha(0.10)).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				if img := a.importIcon(icon); img != nil {
-					ui.Image(c.Key("icon"), img).Size(s*0.72, s*0.72).Radius(s * 0.16).AccessHidden(true)
-				} else {
-					uiText(c.Key("letter"), strings.ToUpper(string([]rune(app)[:1]))).FontSize(s * 0.4).FontWeight(800).TextColor(t.InkSoft)
-				}
-			})
-			ui.Box(c.Key("ducter")).Size(s, s).Radius(s*0.24).Background(t.Bg).Rotate(6).Margin(0, 0, 0, -s*0.18).
-				Shadow(0, 3, 0, 0, t.Line).Shadow(0, 8, 18, 0, ui.Hex("#000000").Alpha(0.10)).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				if bmp := theme.Clay(importsArt); bmp != nil {
-					ui.Image(c.Key("clay"), bmp).Size(s*0.7, s*0.7).AccessHidden(true)
-				}
-			})
-		})
-	}
-}
-
-// ghostArt is a kind still being made: a dashed page, or two dashed rings that will join.
-func (a *App) ghostArt(c *ui.Context, kind string) func(w, h float32) {
-	t := a.T
-	return func(w, h float32) {
-		ui.Row(c.Key("ghost")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Justify(ui.Center).AlignItems(ui.Center).Gap(-10).Children(func() {
-			if kind == "pages" {
-				ui.Box(c.Key("page")).Size(h*0.42, h*0.54).Radius(8).Border(2, t.Faint).BorderStyle(ui.BorderDashed)
-				return
-			}
-			ui.Box(c.Key("a")).Size(h*0.36, h*0.36).Radius(h).Border(2, t.Faint).BorderStyle(ui.BorderDashed)
-			ui.Box(c.Key("b")).Size(h*0.36, h*0.36).Radius(h).Border(2, t.Faint).BorderStyle(ui.BorderDashed)
-		})
-	}
-}
-
-func (a *App) ghostCard(c *ui.Context, kind string) plugCard {
-	t := a.T
-	return plugCard{
-		key: "ghost:" + kind, name: a.L.T("plugins.ghost." + kind), does: a.L.T("plugins.ghost." + kind + ".line"),
-		stage: t.SurfaceSunken, art: a.ghostArt(c, kind), ghost: true,
-		foot: func() { a.tag(c, "coming:"+kind, a.L.T("plugins.coming"), tagPlain) },
-	}
-}
+// lookStage is a look's ground on its card: its own paper, a shade toward its ink.
+func lookStage(lt *theme.Tokens) ui.Color { return lt.Bg.Mix(lt.Ink, 0.06) }
 
 // pebbleCard is the look Ducter ships: always first, always here (the way back).
 func (a *App) pebbleCard(c *ui.Context) plugCard {
 	t := a.T
 	on := a.activeThemeID() == "pebble" || (a.market.try != nil && (a.S.Themes == nil || a.S.Themes.Active == "pebble"))
+	pb := theme.For(t.Dark)
 	return plugCard{
-		key: "pebble", name: "Pebble", does: a.L.T("plugins.does.pebble"), trust: a.L.T("plugins.trust.builtin"), touches: a.L.T("plugins.touch.look"),
-		stage: theme.For(t.Dark).Bg.Mix(theme.For(t.Dark).Ink, 0.06), art: a.lookArt(c, theme.For(t.Dark)),
+		key: "pebble", name: "Pebble", char: a.lookCharWords(nil), on: on,
+		stage: lookStage(pb), art: a.lookArt(c, pb),
 		foot: func() {
 			if on {
 				a.plugOn(c, "pebble", a.L.T("plugins.on"))
@@ -462,13 +450,9 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 	m := &a.market
 	name := a.pick(r.Name)
 	lt := a.lookTokens(r.Theme)
-	does := a.L.T("plugins.does.look")
-	if r.Summary != nil {
-		does = a.pick(*r.Summary)
-	}
 	p := plugCard{
-		key: "look:" + r.ID, name: name, does: does, trust: a.trustWord(r.Official, r.Reviewed, r.RepoID != ""),
-		touches: a.L.T("plugins.touch.look"), stage: lt.Bg.Mix(lt.Ink, 0.06), art: a.lookArt(c, lt),
+		key: "look:" + r.ID, name: name, char: a.lookCharWords(r.Theme), trust: a.trustWord(r.Official, r.Reviewed, r.RepoID != ""),
+		stage: lookStage(lt), art: a.lookArt(c, lt), on: r.Active,
 	}
 	upd := ""
 	if v := a.S.Imports; v != nil {
@@ -490,7 +474,8 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 		if r.Active {
 			ask = a.L.T("plugins.remove.look.on", name)
 		}
-		p.foot = a.removeAsk(c, r.ID, name, "looks", ask, func() { a.send(protocol.ThemeRemoveReq{T: "theme_remove", ID: r.ID}) })
+		p.line, p.lineTone = ask, sideMuted
+		p.foot = a.removeAsk(c, r.ID, name, "looks", func() { a.send(protocol.ThemeRemoveReq{T: "theme_remove", ID: r.ID}) })
 	} else {
 		p.foot = func() {
 			if since, ok := m.installing[r.ID]; ok {
@@ -510,17 +495,20 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 				if a.buttonFor(c, a.L.T("plugins.try"), name, btnText, t.ControlSM, t.Surface) && r.Theme != nil {
 					m.try = &tryOn{id: r.ID, name: name, tokens: r.Theme.Tokens, installed: true, consented: r.Consented, until: a.Now().Add(tryLen)}
 				}
-				if a.buttonFor(c, a.L.T("plugins.wear"), name, btnSecondary, t.ControlSM, t.Surface) {
+				if upd == "" && a.buttonFor(c, a.L.T("plugins.wear"), name, btnSecondary, t.ControlSM, t.Surface) {
 					a.wearInstalled(r.ID, r.Consented)
 				}
 			}
 			if upd != "" {
-				a.tag(c, "newer:"+r.ID, a.L.T("plugins.newer"), tagNeeds)
+				ui.Spacer(c)
 				if a.buttonFor(c, a.L.T("plugins.update"), name, btnSecondary, t.ControlSM, t.Surface) {
 					m.installing[r.ID] = a.Now()
 					a.send(protocol.ThemeInstallReq{T: "theme_install", Source: r.RepoID, ID: r.ID})
 				}
 			}
+		}
+		if upd != "" && p.line == "" {
+			p.line, p.lineTone = a.L.T("plugins.newer"), sideMuted
 		}
 	}
 	p.more = func(mn *ui.Menu) {
@@ -550,22 +538,20 @@ func (a *App) withdrawn(id string) bool {
 	return false
 }
 
-// removeAsk is a card's foot asking in place before a removal: the ask, 先不 and 删掉.
-func (a *App) removeAsk(c *ui.Context, id, name, shelf, ask string, do func()) func() {
+// removeAsk is the two answers to a removal asked in place (the ask itself is the card's or the
+// row's line): 先不 and 删掉.
+func (a *App) removeAsk(c *ui.Context, id, name, shelf string, do func()) func() {
 	t := a.T
 	return func() {
-		ui.Column(c.Key("ask:" + id)).Gap(t.S1).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			uiText(c.Key("ask"), ask).FontSize(t.SM).LineHeight(a.leading(1.45)).TextColor(t.Ink)
-			ui.Row(c.Key("acts")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
-				if a.quietButton(c, "rm-no:"+id, a.L.T("plugins.remove.no"), name, false, 0) {
-					a.market.remove = ""
-				}
-				if a.dangerText(c, "rm-yes:"+id, a.L.T("plugins.remove"), name) {
-					a.market.remove = ""
-					a.market.removed = &struct{ id, name, shelf string }{id, name, shelf}
-					do()
-				}
-			})
+		ui.Row(c.Key("ask:" + id)).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+			if a.quietButton(c, "rm-no:"+id, a.L.T("plugins.remove.no"), name, false, 0) {
+				a.market.remove = ""
+			}
+			if a.dangerText(c, "rm-yes:"+id, a.L.T("plugins.remove"), name) {
+				a.market.remove = ""
+				a.market.removed = &struct{ id, name, shelf string }{id, name, shelf}
+				do()
+			}
 		})
 	}
 }
@@ -576,13 +562,12 @@ func (a *App) availableLookCard(c *ui.Context, l protocol.ImportAvailableLook) p
 	m := &a.market
 	name := a.pick(l.Name)
 	lt := a.lookTokens(l.Theme)
-	does := a.L.T("plugins.does.look")
-	if l.Summary != nil {
-		does = a.pick(*l.Summary)
-	}
 	p := plugCard{
-		key: "look:" + l.ID, name: name, does: does, trust: a.trustWord(l.Official, l.Reviewed, true),
-		touches: a.L.T("plugins.touch.look"), stage: lt.Bg.Mix(lt.Ink, 0.06), art: a.lookArt(c, lt),
+		key: "look:" + l.ID, name: name, char: a.lookCharWords(l.Theme), trust: a.trustWord(l.Official, l.Reviewed, true),
+		stage: lookStage(lt), art: a.lookArt(c, lt),
+	}
+	if l.Theme == nil {
+		p.char = ""
 	}
 	switch {
 	case l.Problem == "hash_mismatch":
@@ -619,104 +604,147 @@ func (a *App) availableLookCard(c *ui.Context, l protocol.ImportAvailableLook) p
 	return p
 }
 
-// installedImporterCard is an importer on this computer: in use, installed, an update, can't run.
-func (a *App) installedImporterCard(c *ui.Context, s protocol.ImportSourceRow) plugCard {
-	t := a.T
-	m := &a.market
-	p := plugCard{
-		key: "imp:" + s.ID, name: s.App, does: a.L.T("plugins.does.importer", s.App),
-		trust:   a.trustWord(s.Official, s.Reviewed, strings.Contains(s.Repo, "://") || strings.HasPrefix(s.Repo, "git@")),
-		touches: a.touchesWords(s.Reads, s.Online), stage: t.SurfaceSunken, art: a.importerArt(c, s.App, s.Icon),
-	}
+// importerFact is an installed importer's one fact: how many conversations it brought in, or that
+// it hasn't yet; a fault or the repository's withdrawal in its place.
+func (a *App) importerFact(s protocol.ImportSourceRow) (string, sideTone) {
 	switch {
 	case s.Problem == "hash_mismatch":
-		p.locked, p.line, p.lineTone = true, a.L.T("plugins.locked"), sideFailed
+		return a.L.T("plugins.locked"), sideFailed
 	case s.Problem == "sandbox_unavailable" || s.Problem == "needs_newer" || s.Problem == "broken":
-		p.line, p.lineTone = a.plugCant(s.Problem), sideFailed
+		return a.plugCant(s.Problem), sideFailed
 	case a.withdrawn(s.ID):
-		p.line, p.lineTone = a.L.T("plugins.withdrawn"), sideMuted
+		return a.L.T("plugins.withdrawn"), sideMuted
+	case s.Update != nil:
+		return a.L.T("plugins.newer"), sideMuted
+	case !s.Consented || s.Imported == 0:
+		return a.L.T("plugins.imp.none"), sideMuted
+	case s.Imported == 1:
+		return a.L.T("plugins.imp.count.one"), sideMuted
 	}
-	if m.remove == s.ID {
-		ask := a.L.T("imports.remove.ask.none")
-		switch {
-		case s.Imported == 1:
-			ask = a.L.T("imports.remove.ask.one")
-		case s.Imported > 1:
-			ask = a.L.T("imports.remove.ask", fmt.Sprint(s.Imported))
-		}
-		p.foot = a.removeAsk(c, s.ID, s.App, "importers", ask, func() { a.send(protocol.ImportRemoveReq{T: "import_remove", ID: s.ID}) })
-	} else {
-		p.foot = func() {
-			if since, ok := m.installing[s.ID]; ok {
-				a.fillButton(c, a.L.T("plugins.installing"), s.App, since)
-				return
-			}
-			if p.locked || p.lineTone == sideFailed {
-				return
-			}
-			if s.Consented {
-				a.plugOn(c, s.ID, a.L.T("plugins.on"))
-			} else {
-				a.tag(c, "installed:"+s.ID, a.L.T("plugins.installed"), tagPlain)
-			}
-			if s.Update != nil {
-				a.tag(c, "newer:"+s.ID, a.L.T("plugins.newer"), tagNeeds)
-				if a.buttonFor(c, a.L.T("plugins.update"), s.App, btnSecondary, t.ControlSM, t.Surface) {
-					a.imports.updating[s.ID] = true
-					a.send(protocol.ImportUpdateReq{T: "import_update", ID: s.ID})
-				}
-			}
-		}
-	}
-	p.more = func(mn *ui.Menu) {
-		if s.Repo != "" {
-			mn.Item(s.Repo).Disabled(true)
-			mn.Separator()
-		}
-		if mn.Item(a.L.T("plugins.open.import")).Chosen() {
-			a.openTab(TabImport)
-		}
-		mn.Separator()
-		if mn.Item(a.L.T("plugins.remove")).Danger().Chosen() {
-			m.remove = s.ID
-		}
-	}
-	return p
+	return a.L.T("plugins.imp.count", fmt.Sprint(s.Imported)), sideMuted
 }
 
-// availableImporterCard is an importer a repository lists: 装上 opens the 它会 / 它不会 sheet.
-func (a *App) availableImporterCard(c *ui.Context, av protocol.ImportAvailable) plugCard {
+// installedImporterRow is an importer on this computer as one row of the importers' card: its app's
+// mark, its name, one fact, and 已装 (or 更新, or 带进来) with its ⋯.
+func (a *App) installedImporterRow(c *ui.Context, s protocol.ImportSourceRow) {
 	t := a.T
 	m := &a.market
-	p := plugCard{
-		key: "imp:" + av.ID, name: av.App, does: a.L.T("plugins.does.importer", av.App),
-		trust: a.trustWord(av.Official, av.Reviewed, true), touches: a.touchesWords(av.Reads, av.Online),
-		stage: t.SurfaceSunken, art: a.importerArt(c, av.App, av.Icon),
-	}
-	if av.Problem == "hash_mismatch" {
-		p.locked, p.line, p.lineTone = true, a.L.T("plugins.locked"), sideFailed
-	}
-	if e := m.err[av.ID]; e != "" && p.line == "" {
-		p.line, p.lineTone = e, sideFailed
-	}
-	p.foot = func() {
-		if since, ok := m.installing[av.ID]; ok {
-			a.fillButton(c, a.L.T("plugins.installing"), av.App, since)
-			return
+	fact, tone := a.importerFact(s)
+	bad := tone == sideFailed
+	var control func()
+	if m.remove == s.ID {
+		fact, tone = a.L.T("imports.remove.ask.none"), sideMuted
+		switch {
+		case s.Imported == 1:
+			fact = a.L.T("imports.remove.ask.one")
+		case s.Imported > 1:
+			fact = a.L.T("imports.remove.ask", fmt.Sprint(s.Imported))
 		}
-		if p.locked {
-			return
-		}
-		if a.buttonFor(c, a.L.T("plugins.install"), av.App, btnSecondary, t.ControlSM, t.Surface) {
-			cp := av
-			m.sheet = &cp
-			m.online = false
+		control = a.removeAsk(c, s.ID, s.App, "importers", func() { a.send(protocol.ImportRemoveReq{T: "import_remove", ID: s.ID}) })
+	} else {
+		control = func() {
+			ui.Row(c.Key("imp-acts:" + s.ID)).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+				if tw := a.trustWord(s.Official, s.Reviewed, strings.Contains(s.Repo, "://") || strings.HasPrefix(s.Repo, "git@")); tw != "" {
+					a.tag(c, "trust:"+s.ID, tw, tagPlain)
+				}
+				since, busy := m.installing[s.ID]
+				switch {
+				case busy:
+					a.fillButton(c, a.L.T("plugins.installing"), s.App, since)
+				case bad:
+				case s.Update != nil:
+					if a.buttonFor(c, a.L.T("plugins.update"), s.App, btnSecondary, t.ControlSM, t.Surface) {
+						a.imports.updating[s.ID] = true
+						a.send(protocol.ImportUpdateReq{T: "import_update", ID: s.ID})
+					}
+				case !s.Consented:
+					if a.buttonFor(c, a.L.T("plugins.imp.bring"), s.App, btnSecondary, t.ControlSM, t.Surface) {
+						a.openTab(TabImport)
+					}
+				default:
+					uiText(c.Key("installed:"+s.ID), a.L.T("plugins.installed")).FontSize(t.SM).FontWeight(600).TextColor(t.InkMuted).SingleLine()
+				}
+				a.menuDots(c, "plugmore:imp:"+s.ID, a.L.T("plugins.more"), func(mn *ui.Menu) {
+					if s.Repo != "" {
+						mn.Item(s.Repo).Disabled(true)
+						mn.Separator()
+					}
+					if mn.Item(a.L.T("plugins.open.import")).Chosen() {
+						a.openTab(TabImport)
+					}
+					mn.Separator()
+					if mn.Item(a.L.T("plugins.remove")).Danger().Chosen() {
+						m.remove = s.ID
+					}
+				})
+			})
 		}
 	}
-	p.more = func(mn *ui.Menu) {
-		mn.Item(av.SourceURL).Disabled(true)
+	a.tileRowTone(c, "imp:"+s.ID, a.importTile(c, s.App, s.Icon, tone == sideFailed), s.App, fact, tone, control)
+}
+
+// availableImporterRow is an importer a repository lists: whether its app is on this computer, and
+// 装上, which opens the 它会 / 它不会 sheet.
+func (a *App) availableImporterRow(c *ui.Context, av protocol.ImportAvailable) {
+	t := a.T
+	m := &a.market
+	fact, tone := a.L.T("plugins.imp.absent"), sideMuted
+	if av.Detected {
+		fact = a.L.T("imports.avail.detected")
 	}
-	return p
+	locked := av.Problem == "hash_mismatch"
+	if locked {
+		fact, tone = a.L.T("plugins.locked"), sideFailed
+	} else if av.Problem != "" {
+		fact, tone = a.plugCant(av.Problem), sideFailed
+	}
+	if e := m.err[av.ID]; e != "" {
+		fact, tone = e, sideFailed
+	}
+	a.tileRowTone(c, "imp:"+av.ID, a.importTile(c, av.App, av.Icon, locked), av.App, fact, tone, func() {
+		ui.Row(c.Key("imp-acts:" + av.ID)).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			if tw := a.trustWord(av.Official, av.Reviewed, true); tw != "" {
+				a.tag(c, "trust:"+av.ID, tw, tagPlain)
+			}
+			if since, ok := m.installing[av.ID]; ok {
+				a.fillButton(c, a.L.T("plugins.installing"), av.App, since)
+				return
+			}
+			if locked || av.Problem != "" {
+				return
+			}
+			if a.buttonFor(c, a.L.T("plugins.install"), av.App, btnSecondary, t.ControlSM, t.Surface) {
+				cp := av
+				m.sheet = &cp
+				m.online = false
+			}
+		})
+	})
+}
+
+// importerArt is an importer's app icon on its white tile meeting Ducter's clay tile (a page of
+// lines, things carried in).
+func (a *App) importerArt(c *ui.Context, app, icon string) func(w, h float32) {
+	t := a.T
+	return func(w, h float32) {
+		s := min(h*0.5, 72)
+		ui.Row(c.Key("meet")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+			ui.Box(c.Key("app")).Size(s, s).Radius(s*0.24).Background(t.Surface).Rotate(-7).ZIndex(1).
+				Shadow(0, 3, 0, 0, t.Line).Shadow(0, 8, 18, 0, ui.Hex("#000000").Alpha(0.10)).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+				if img := a.importIcon(icon); img != nil {
+					ui.Image(c.Key("icon"), img).Size(s*0.72, s*0.72).Radius(s * 0.16).AccessHidden(true)
+				} else {
+					uiText(c.Key("letter"), strings.ToUpper(string([]rune(app)[:1]))).FontSize(s * 0.4).FontWeight(800).TextColor(t.InkSoft)
+				}
+			})
+			ui.Box(c.Key("ducter")).Size(s, s).Radius(s*0.24).Background(t.Bg).Rotate(6).Margin(0, 0, 0, -s*0.18).
+				Shadow(0, 3, 0, 0, t.Line).Shadow(0, 8, 18, 0, ui.Hex("#000000").Alpha(0.10)).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+				if bmp := theme.Clay(importsArt); bmp != nil {
+					ui.Image(c.Key("clay"), bmp).Size(s*0.7, s*0.7).AccessHidden(true)
+				}
+			})
+		})
+	}
 }
 
 // ---------- 试试 / Try it ----------
@@ -824,7 +852,9 @@ func (a *App) plugSheet(c *ui.Context) {
 			ui.Column(c).Gap(t.S3).Children(func() {
 				ui.Row(c.Key("sheet-head")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
 					a.heading(c, av.App, t.XL)
-					a.tag(c, "sheet-trust", a.trustWord(av.Official, av.Reviewed, true), tagPlain)
+					if tw := a.trustWord(av.Official, av.Reviewed, true); tw != "" {
+						a.tag(c, "sheet-trust", tw, tagPlain)
+					}
 				})
 				ui.Column(c.Key("will")).Gap(t.S1).Children(func() {
 					uiText(c.Key("h"), a.L.T("plugins.sheet.will")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading)
