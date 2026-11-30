@@ -1268,7 +1268,7 @@ list in a `textBlock`.
   under the installed rows moved to 插件 / Plugins' **带进来 / Importers** shelf (below): each plugin a
   card, detected apps first, locked when its files don't hash to the index's pin. Import keeps the
   installed rows and ends with **想从别的 app 带进来？插件里有。 / Another app to bring in? Plugins has
-  them.** and **去插件 ›**. A source that can't be read still says **读不到这个仓库 / That repository
+  them.** and **插件市场 / Plugin marketplace ›**. A source that can't be read still says **读不到这个仓库 / That repository
   can't be reached** on its repository row, never a silent empty shelf.
 - **插件仓库 / Plugin repositories** (drawn at the foot of Plugins since D678). The official repository as one quiet row (its URL, **{n} 个
   插件 / {n} plugins**), the person's sources with **删掉这个仓库 / Remove this repository** (it asks
@@ -1591,8 +1591,8 @@ after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule
   the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
   `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
-  group (**可以带进来的 / What can come in**) with the page's clay, one line and **去插件 /
-  Plugins**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
+  group (**可以带进来的 / What can come in**) with the page's clay, one line and **插件市场 /
+  Plugin marketplace**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
   its search until there is something to find.
 - **A head never contradicts its page.** A connected Mem with nothing kept says **Nowledge Mem
   连上了；我还没记下什么…** instead of **我都记在 Nowledge Mem 里**; a Partner row with no usable
