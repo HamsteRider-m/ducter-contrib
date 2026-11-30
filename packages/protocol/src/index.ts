@@ -593,6 +593,10 @@ export interface Bodies {
     // card), which does this one now and keeps a standing permission there; with often (GQ4) it leads
     // with 这类你已经点过两次了，以后直接做？. Set by code only (never by a task, never on the floor).
     always?: AlwaysAsk;
+    // 前因后果 / How we got here: how this subject got to this question, as Log facts (the person's
+    // origin words, the task's report gists since, the person's earlier answers, the partner's
+    // lines). Computed by core at ask time; travels with the card to every surface.
+    backstory?: import("./backstory.ts").Backstory;
   };
   // now (D208): a call's Go given as 现在就打 / Call now, over the callee's courtesy hours.
   // delivered (D233): the task already has the answer (it came back in the tool call it was waiting
@@ -4078,3 +4082,4 @@ export interface LendFrame {
 export * from "./names.ts";
 export * from "./pr-state.ts";
 export * from "./truth.ts";
+export * from "./backstory.ts";

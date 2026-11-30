@@ -896,12 +896,62 @@ export function Tag(p: { text: string; tone?: TagTone }) {
 
 /** A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the
  *  folded columns): a sunken clay pill 30 tall in the muted ink, the accent when open. Never a
- *  grey button: it stays quieter than the one clay verb beside it. The Mac's `chipButton`. */
-export function ChipButton(p: { label: string; about?: string; on?: boolean; onClick: () => void }) {
+ *  grey button: it stays quieter than the one clay verb beside it. The Mac's `chipButton`.
+ *  D722: `close` draws the small × after the words (the subject lens's chip: the whole
+ *  pill is one press and leaves the lens; the × is its affordance, never a second target). */
+export function ChipButton(p: { label: string; about?: string; on?: boolean; close?: boolean; onClick: () => void }) {
   return (
-    <button type="button" class={`chip-btn${p.on ? " on" : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : p.label} aria-pressed={p.on} title={p.about} onClick={p.onClick}>
+    <button type="button" class={`chip-btn${p.on ? " on" : ""}${p.close ? " close" : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : p.label} aria-pressed={p.on} title={p.about} onClick={p.onClick}>
       {p.label}
+      {p.close && (
+        <svg class="chip-x" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M2 2l6 6M8 2 2 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      )}
     </button>
+  );
+}
+
+/**
+ * D722 — 前因后果 / How we got here: a needs-you card's one quiet line, above its question.
+ * Collapsed it says the person's own words that started this subject, with when, and how many
+ * steps happened since; a press opens the timeline in place (the newest step ends just above the
+ * question). Each entry its own element, a caption and its words, never dot-joined (D291). Words
+ * come from `backstoryWords` (packages/protocol/src/backstory.ts), the facts from the Log.
+ */
+export function BackstoryLine(p: { quote: string; count?: string; open: boolean; label: string; onToggle: () => void; children?: ComponentChildren }) {
+  return (
+    <div class={`bk${p.open ? " open" : ""}`}>
+      <button type="button" class="bk-line" aria-expanded={p.open} aria-label={p.label} onClick={p.onToggle}>
+        <span class="bk-quote">{p.quote}</span>
+        {p.count && <span class="bk-count">{p.count}</span>}
+        <Chev open={p.open} />
+      </button>
+      {p.open && <div class="bk-tl" role="list">{p.children}</div>}
+    </div>
+  );
+}
+
+/**
+ * D722: one step of the backstory timeline — its own element: a caption (who and when) and
+ * the words, apart. A step with a place in the conversation is one press that goes there and is
+ * found (a report step has no channel seq: it stays a line). The Mac's `backstoryStep`.
+ */
+export function BackstoryStep(p: { lead: string; words: string; about?: string; onClick?: () => void }) {
+  const inner = (
+    <>
+      <span class="bk-lead">{p.lead}</span>
+      <span class="bk-words">{p.words}</span>
+    </>
+  );
+  return p.onClick ? (
+    <button type="button" class="bk-step" role="listitem" aria-label={p.about} onClick={p.onClick}>
+      {inner}
+    </button>
+  ) : (
+    <div class="bk-step" role="listitem">
+      {inner}
+    </div>
   );
 }
 

@@ -4103,3 +4103,21 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+## The backstory, after D722 (`conversation.md` "前因后果 / How we got here")
+
+- A report step in the timeline opens the task scrolled to that report (its own Log step), not just
+  the task: `task_history` has the report's seq and the opened task pages around it.
+- The lens from a card's title on Tasks (and the opened task's head): today it is entered from the
+  timeline's foot in the conversation; from Tasks it should switch to the conversation with the
+  lens on, keeping the person's place.
+- The same line on payment, sign-in, call and other typed ask bodies (their bodies draw their own
+  cards; v1 is the ordinary ask, which is the case that raised it).
+- The iOS Simulator and a real phone at 390 (the web shots are headless), and the author's review of
+  the before/after shots.
+- The task page's rounds strip (D544's `FactPill`) still floats over the top of a task in rounds.
+  A lane that appears with it would jump the reading column; a lane kept for every task in rounds
+  costs height at rest. Needs the author's call before it changes.
+- A backstory for a subject whose card was asked before its first report (a subject card may not
+  exist yet; core falls back to the person's latest message before the task opened — check it on a
+  real home with a task sent to mid-thread).

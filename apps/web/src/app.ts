@@ -2679,6 +2679,8 @@ class AppState {
   switchPartner(id: string) {
     if (id === (this.S.persona || this.partnerShown) || !this.partners?.some((p) => p.id === id)) return;
     this.partnersOpen = false;
+    // D722: a lens is about one partner's subject: a switch leaves it.
+    this.lens = undefined;
     // D517: a partner never shown and not peeked waits for its welcome: the rows keep their numbers.
     if (this.S.welcomed) this.railHeld = Object.fromEntries(this.partners.map((p) => [p.id, this.needsCount(p.id)]));
     this.partnerSwitchedAt = Date.now();
@@ -3408,6 +3410,20 @@ class AppState {
   /** The conversation, in front and visible, counts as read after READ_AFTER_MS. */
   /** D254: the reader is scrolled up the conversation (conv-follow.tsx): nothing new is read yet. */
   convAway = false;
+  /**
+   * D722 — the subject lens: while it is on, the one conversation keeps only this subject's
+   * lines (everything else folds to a count in place, never removed). It is a lens on the one
+   * conversation, never a page of its own; the chip at the head of the conversation and Esc leave it.
+   */
+  lens?: { key: string; title: string; thread: number[] };
+  /** The chip at the conversation's head: the subject it shows, its own words. */
+  lensOn(): boolean {
+    return !!this.lens;
+  }
+  lensSet(l: { key: string; title: string; thread: number[] } | undefined): void {
+    this.lens = l;
+    this.changed();
+  }
   private scheduleRead() {
     if (this.readTimer) return;
     // D254: not while the reader is up the conversation: what came is read when it is seen.

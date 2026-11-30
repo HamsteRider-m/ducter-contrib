@@ -1843,6 +1843,12 @@ func drawLock(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 // over the folded columns): a sunken clay pill 30 tall in the muted ink, the surface and its knob
 // when open; it never reads as a grey button, and never louder than the one clay verb beside it.
 func (a *App) chipButton(c *ui.Context, key, label, about string, on bool, click func()) bool {
+	return a.chipButtonClose(c, key, label, about, on, false, click)
+}
+
+// chipButtonClose is the chip with D722's small × after its words (the subject lens's chip:
+// the whole pill is one press and leaves the lens; the × is its affordance, never a second target).
+func (a *App) chipButtonClose(c *ui.Context, key, label, about string, on, close bool, click func()) bool {
 	t := a.T
 	b := ui.Box(c.Key("chip:"+key)).Height(30).Padding(0, t.S3).Radius(15).Shrink(0).
 		Role(ui.RoleButton).Label(about).Tooltip(about).Focusable().Cursor(ui.CursorPointer)
@@ -1856,7 +1862,15 @@ func (a *App) chipButton(c *ui.Context, key, label, about string, on bool, click
 		b.Background(t.Surface)
 	}
 	b.Children(func() {
-		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+		if !close {
+			uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+			return
+		}
+		// the words and the × on one centred line, the pill's full height
+		ui.Row(c).Height(30).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+			ui.Box(c).Size(10, 10).Shrink(0).Draw(drawCrossSmall(t.InkMuted))
+		})
 	})
 	if b.Clicked() {
 		click()
@@ -1893,4 +1907,56 @@ func (a *App) columnTab(c *ui.Context, key, label, about string, on bool) bool {
 		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
 	})
 	return b.Clicked() && !on
+}
+
+// D722 — 前因后果 / How we got here: the backstory line above a needs-you card's question
+// (the web's BackstoryLine). One quiet line — the person's own words that started the subject,
+// with when, and how many steps since — and the whole line is one press that opens the timeline
+// in place (children). Never a box, never a bar (D441): a line on the card's own text edge.
+func (a *App) backstoryLine(c *ui.Context, key, quote, count, label string, open bool, toggle func(), children func()) {
+	t := a.T
+	// On the question bubble's measure, so the line and its timeline end where the question ends;
+	// the count follows the quote (never pushed to the far edge).
+	ui.Column(c.Key("bk:" + key)).MaxWidth(t.BubbleMeasure).MinWidth(0).Children(func() {
+		line := ui.Row(c.Key("bkline:" + key)).AlignItems(ui.Center).Gap(t.S2).MinWidth(0).Cursor(ui.CursorPointer).
+			Role(ui.RoleButton).Label(label).Focusable()
+		line.Padding(1, 0, 2, 0)
+		line.Children(func() {
+			uiText(c, quote).FontSize(t.XS).FontWeight(600).TextColor(t.InkMuted).MaxLines(2).Shrink(1).MinWidth(0)
+			if count != "" {
+				uiText(c, count).FontSize(t.XS).FontWeight(600).TextColor(t.InkMuted).Shrink(0)
+			}
+			a.glyph(c, 12, drawChevron(t.InkMuted, open))
+		})
+		if line.Clicked() {
+			toggle()
+		}
+		if open && children != nil {
+			children()
+		}
+	})
+}
+
+// D722: one step of the backstory timeline (the web's BackstoryStep): its caption (who and
+// when) and its words, apart, never dot-joined (D291). A step with a place in the conversation is
+// one press that goes there and is found; a report step has no channel seq and stays a line.
+func (a *App) backstoryStep(c *ui.Context, key, lead, words, about string, click func()) {
+	t := a.T
+	// The hover wash reaches 6 past the words; the margin gives it back, so the words keep the
+	// line's left edge.
+	row := ui.Column(c.Key("bkstep:"+key)).Gap(1).MinWidth(0).Padding(3, 6).Margin(0, -6).Radius(t.RadiusXS)
+	if click != nil {
+		row.Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(about).Focusable()
+		if row.Hovered() {
+			row.Background(t.SurfaceSunken)
+		}
+		if row.Clicked() {
+			click()
+		}
+	}
+	row.Children(func() {
+		// the who and when: a small muted caption; the words: regular body ink at the body-small size
+		uiText(c, lead).FontSize(t.XS).FontWeight(500).TextColor(t.InkMuted).SingleLine()
+		uiText(c, words).FontSize(t.SM).FontWeight(400).TextColor(t.Ink).LineHeight(1.5).MaxLines(3)
+	})
 }

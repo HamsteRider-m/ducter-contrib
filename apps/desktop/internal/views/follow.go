@@ -187,7 +187,9 @@ func (a *App) wayBack(c *ui.Context, rows []row) {
 			words = a.L.T("conv.new.one")
 		}
 	}
-	ui.Row(c.Key("wayback")).Absolute().Left(0).Right(0).Bottom(t.S3).Justify(ui.Center).Children(func() {
+	// D722: the way back gets a real lane of its own under the list, so it never sits on
+	// a text line (the list shrinks by the lane's height while it shows, and nothing overlaps).
+	ui.Row(c.Key("wayback")).Height(t.ControlMD + t.S3 + t.S2).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 		key := "wayback:plain"
 		if f.fresh > 0 {
 			key = "wayback:fresh"

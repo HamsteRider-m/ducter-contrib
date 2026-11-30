@@ -649,3 +649,54 @@ the subject card is drawn under its message, not inside that message.
   core-rendered living message changes in place.
 - Not built: revising inside the partner's session (truncate to before the message, then
   append the new version).
+
+## 前因后果 / How we got here, and the subject lens (D722)
+
+**The problem.** A needs-you card is complete as a sentence and incomplete as a situation. On the
+author's screen a card asked whether the review might read GitHub read-only; nothing on it said what
+they originally asked (the key design, the brief, the before/after and the impact), what the task had
+done since, or what they already decided on that subject. Reconstructing it meant scrolling a
+conversation where the subject sat between two other subjects; and an answer to an unrelated to-dos
+offer (「你说：先不用」) sat directly above the review's question and read as if it answered it.
+
+**One quiet line, then a short timeline.** Every needs-you card (the conversation's ask, Tasks' card,
+the opened task's dock, a phone) carries the subject's backstory above its question, from the Log, by
+code: `Backstory` in `packages/protocol/src/backstory.ts`, computed at ask time by
+`packages/core/src/backstory.ts` and carried on `Bodies["decision"].backstory`. Collapsed it is one
+quiet line — the person's own words that started the work, with when, cut at a word's end, and the
+count of steps since as its own element (**之后 n 步 / n steps since**). Opened in place, it is the
+timeline: the origin, then the task's report gists, the person's own earlier answers on this subject
+(`decision_resolved`) and the partner's lines about it, oldest first, each entry its own element (a
+small muted caption of who and when — 你, the partner by name, or the task by its short title,
+never 它 / it; a relay of the task's earlier question is the task's ask, 「想问你：…」 — then the
+words in regular body ink, never dot-joined, D291); the newest ends just above the
+question. A subject longer than four steps counts its middle (**中间还有 n 步 / n more in between**)
+and opens it in place. No model summary is made for it and no words are invented: a person's entry is
+their message, a report's is the task's gist (else its own first line), an answer's is the resolved
+words. It is shown only when it adds something: something happened since, or the origin is not the
+entry right above the card — a card under a fresh ask stays as quiet as before, and a task Ducter
+started (no person's words to quote) has none. Once the card is answered the line goes: an answered card is
+history, not something that needs the person.
+
+**Every entry goes somewhere.** A step with a place in the conversation is one press: the message is
+scrolled to and found (D236's `jumpTo`, the tint deepens once and settles). A report step has no
+channel seq and stays a line; opening the task at that step is owed (`todo.md`).
+
+**The subject lens: one conversation, filtered, never forked.** The timeline's foot (**只看这事 /
+Only this subject**) puts the conversation's lens on: it keeps this subject's rows — the thread core
+computed (the origin, the answers' own bubbles, the partner's lines, the subject's cards) plus the
+card's own seq — and folds every other row to a count in place (**其他 n 条 / n others**), never
+removing, hiding or reordering one. A message whose subject is unknown is one of the folded rows: the
+lens never guesses it into the subject. The chip at the conversation's head (**只看「…」 ✕ / Only
+“…”**) and Esc leave it; so does a switch of partner. It is a filter on the one conversation
+(D236/principle 6): no thread, no page, no second scroll. From a card's title on Tasks is owed.
+
+**An answer names its question when it can't stand alone.** When the item after an answered ask is
+another question (the case), or the answer is not directly under its question, the line becomes
+**你对「待办里 14 个新的」说：先不用 / You said about “…”: Not now** — the task's title, else the
+question's first clause, cut at a word's end. A default that applied, Ducter's word for the person,
+or what happened keeps its own sentence (it is not their answer to name).
+
+**The words** are the glossary's (`product-model.md`, 前因后果 / How we got here): 之后 n 步 · 中间
+还有 n 步 · 只看这事 · 只看「…」 · 其他 n 条 · 你对「…」说：…. zh and en are designed together;
+the web reads the protocol's table, the Mac mirrors it in its own.

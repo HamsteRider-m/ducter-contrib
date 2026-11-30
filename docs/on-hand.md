@@ -20,6 +20,23 @@ picked out and briefly lit up. Tap again for the next one; after the last, it st
 The way back is always at the top: **Conversation / Tasks / …** on a Mac or a wide screen, **‹**
 on a phone. Esc goes back one step.
 
+## What a question remembers
+
+A question on a card is only the end of a story. Above it one quiet line says how you got here:
+your own words that started this, when you said them, and how many steps have happened since.
+Tap it and it opens in place into a short timeline — your original words, what the task reported
+since, what you decided along the way, and what your partner said about it, oldest first, with
+the newest just above the question. A line that is a message in the conversation goes to it: the
+conversation scrolls there and lights it up briefly. The line only appears when it adds
+something; a question that arrives right under your own message needs no reminder.
+
+**Just this one thing.** From the timeline, choose **Only this subject** to keep this one thing in
+the conversation. Everything else folds to a count ("2 others") right where it was, so nothing is
+lost and nothing moves. The chip at the top ("Only “…” ✕"), or Esc, brings it all back.
+
+An answer under a question names it when another question follows — "You said about “14 new
+to-dos”: Not now" — so it never reads as the answer to the next one.
+
 ## What you see
 
 At the top is your partner, with one short line: whether anything needs you, and if not, what

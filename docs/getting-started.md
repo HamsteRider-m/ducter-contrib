@@ -171,6 +171,10 @@ moves; a progress note never becomes a new message. You hear from your partner o
 needs you, fails, or is finally done — once. A card that is only information and not answered by
 tomorrow leaves the conversation; the task keeps it.
 
+A question that needs an answer carries its own before: one quiet line above it with your own
+words that started the work and how many steps have happened since. Open it for the short
+timeline, or to see just this one thing. Tasks has the details.
+
 ## 3. Get your first result
 
 While a task works, there's nothing to watch. **Silence means it's going fine.** When it's done,

@@ -229,6 +229,34 @@ type LivingItem struct {
 	Back string `json:"back,omitempty"`
 }
 
+// Backstory (D722) — 前因后果 / How we got here: how a needs-you card's subject got to its
+// question, as Log facts chosen by code (the person's origin words, the task's report gists since,
+// their earlier answers, the partner's lines). Computed by core at ask time; it travels with the
+// card. The client draws one quiet line and a timeline in place, and the lens filters by Thread.
+type BackstoryOrigin struct {
+	Seq  int64  `json:"seq"`
+	At   string `json:"at"`
+	Text string `json:"text"`
+}
+
+type BackstoryStep struct {
+	Kind       string `json:"kind"` // report | answer | partner
+	At         string `json:"at"`
+	Text       string `json:"text"`
+	Seq        int64  `json:"seq"`
+	DecisionID string `json:"decisionId,omitempty"`
+}
+
+type Backstory struct {
+	Key     string          `json:"key,omitempty"`
+	Origin  BackstoryOrigin `json:"origin"`
+	Steps   []BackstoryStep `json:"steps"`
+	Total   int             `json:"total"`
+	Omitted int             `json:"omitted"`
+	// Thread: the conversation seqs of this subject (the lens keeps them; everything else folds).
+	Thread []int64 `json:"thread"`
+}
+
 type Decision struct {
 	DecisionID string `json:"decisionId"`
 	TaskID     string `json:"taskId,omitempty"` // "" = a partner-level decision
@@ -321,6 +349,8 @@ type Decision struct {
 	// Always (D601): its Go is a standing action a tap may keep: the card
 	// shows 以后这类直接做 / Always do this beside Go; Often leads with GQ4's offer.
 	Always *AlwaysAsk `json:"always,omitempty"`
+	// Backstory (D722): how this subject got to the question, as Log facts.
+	Backstory *Backstory `json:"backstory,omitempty"`
 	// Call (D189/D193): a phone call's Go card, or a question from the line.
 	Call *CallAsk `json:"call,omitempty"`
 	// Cal (D222): a calendar change (add, move, cancel, answer); its

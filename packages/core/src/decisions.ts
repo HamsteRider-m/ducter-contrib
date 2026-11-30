@@ -13,6 +13,7 @@ import { settlesByDefault } from "@ducter/protocol/src/open-asks.ts";
 import { detect, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { alwaysForward } from "./always.ts";
 import { codeExpired, deviceNewCodeText, deviceSaidInText, deviceSignedInText } from "@ducter/protocol/src/device-signin.ts";
+import { computeBackstory } from "./backstory.ts";
 
 /** The Go of a task's question that names none, in the task's language (the card reads "好，继续", never "好，Continue"). */
 const GO_PLAIN = { en: "Continue", zh: "继续", "zh-Hant": "繼續", ja: "続ける", ko: "계속" } as const;
@@ -272,7 +273,7 @@ export function createDecisions(opts: {
     const open = log.read({ stream: `task:${taskId}`, fromSeq: 0, limit: 1, kinds: ["task_open"] })[0]?.body as Bodies["task_open"] | undefined;
     return open?.language ?? detect(text)?.lang;
   };
-  const onReport = (r: Bodies["report"]) => {
+  const onReport = (r: Bodies["report"], reportSeq?: number) => {
     let blocking = r.questions.filter((q) => q.blocking && q.text.trim());
     if (r.state === "needs_input" && !blocking.length) blocking = r.questions.filter((q) => q.text.trim());
     if (r.state === "needs_input" || blocking.length) {
@@ -321,6 +322,11 @@ export function createDecisions(opts: {
         // D601: a step a tap may keep: its second choice; one the person already let go: Go for them.
         const dressed = opts.dress?.(body, q.step);
         if (dressed?.always) body.always = dressed.always;
+        // 前因后果 / How we got here, from the Log at the moment it is asked: the person's own
+        // words that started this subject, the task's reports since, their earlier answers, and
+        // the partner's lines. Computed once; it travels with the card to every surface.
+        const backstory = computeBackstory(log, r.taskId, undefined, reportSeq);
+        if (backstory) body.backstory = backstory;
         log.append({ stream: "channel", origin: "system", kind: "decision", body });
         const covered = dressed?.covered;
         if (covered && q.step)
@@ -540,7 +546,7 @@ export function createDecisions(opts: {
       const taskId = (e.body as Bodies["task_state"]).taskId;
       queueMicrotask(() => ENDS.has(tasks.get(taskId)?.attention as Attention) && closeEnded(taskId));
     }
-    if (e.kind === "report") onReport(e.body as Bodies["report"]);
+    if (e.kind === "report") onReport(e.body as Bodies["report"], e.seq);
     else if (e.kind === "decision") {
       const d = e.body as Bodies["decision"];
       all.set(d.decisionId, d);

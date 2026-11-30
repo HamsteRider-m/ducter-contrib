@@ -58,6 +58,9 @@ var sharedControls = map[string]bool{
 	// D685 (D677 (2)): the columns' quiet chip, their title as the way to focus one, and a
 	// folded column's tab
 	"chipButton": true, "titleButton": true, "columnTab": true,
+	// D722: the backstory line above a needs-you card's question and its timeline's steps;
+	// the chip with the small × after its words (the subject lens)
+	"backstoryLine": true, "backstoryStep": true, "chipButtonClose": true,
 }
 
 // controlFiles are the cards and settings pages the rule covers.

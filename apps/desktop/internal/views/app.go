@@ -258,6 +258,14 @@ type App struct {
 	bgRefused  map[string]time.Time
 	heldFocus  bool
 	replyOpen  map[string]bool
+	// D722: the backstory timeline's open and middle-expanded cards, and the subject lens.
+	bkOpen map[string]bool
+	bkAll  map[string]bool
+	lens   *lensState
+	// the row above and below the one being drawn (the backstory's quiet rule and an answer
+	// naming its question); 0 / false where the surface isn't the conversation.
+	bkPrevSeq int64
+	bkNextAsk bool
 	// decideSent are the decisions this window answered, oldest first, so a
 	// refusal can put the right card back (the error frame names no decision).
 	decideSent []string
@@ -521,6 +529,8 @@ func New(s *store.Store, t *theme.Tokens, l *i18n.Strings) *App {
 		Status:        client.Connecting,
 		taskDrafts:    map[string]string{},
 		replyOpen:     map[string]bool{},
+		bkOpen:        map[string]bool{},
+		bkAll:         map[string]bool{},
 		laterOpen:     map[string]bool{},
 		laterPick:     map[string]*laterPick{},
 		replyDraft:    map[string]string{},
@@ -809,6 +819,11 @@ func (a *App) shortcuts(c *ui.Context) {
 		}
 		if a.Route == RouteConversation && a.CancelReply() {
 			break // D236: Esc puts a reply away first
+		}
+		if a.Route == RouteConversation && a.lens != nil {
+			a.lens = nil // D722: the subject lens leaves; the conversation stays
+			c.Invalidate()
+			break
 		}
 		if a.Route == RouteConversation && a.recallEsc() {
 			break // D304: the 想起了 card or 这周记下的 closes, one step at a time

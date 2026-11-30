@@ -147,7 +147,12 @@ func (a *App) relayDueIn(d *store.DecisionState) time.Duration {
 
 // answeredWords says how an ask was answered, in the user's own words:
 // "你说：好，rebase" / "You said: Rebase"; a default that applied says so.
-func (a *App) answeredWords(d *store.DecisionState) string {
+func (a *App) answeredWords(d *store.DecisionState) string { return a.answeredWordsAbout(d, "") }
+
+// answeredWordsAbout is answeredWords; D722, when `named` is the subject's name the answer
+// names its question ("你对「待办里 14 个新的」说：先不用") so a line followed by another question
+// still stands alone. A default, Ducter's word for them, or what happened keeps its own sentence.
+func (a *App) answeredWordsAbout(d *store.DecisionState, named string) string {
 	if d.Call != nil && d.Call.Kind == "question" {
 		return a.callAnswered(d) // D189: a question from the line, answered
 	}
@@ -176,6 +181,12 @@ func (a *App) answeredWords(d *store.DecisionState) string {
 	if d.Resolved != nil {
 		opt, text, by = d.Resolved.Option, d.Resolved.Text, d.Resolved.By
 	}
+	answer := a.goLabel(d)
+	if opt == "reply" {
+		answer = text
+	} else if opt == "hold" {
+		answer = a.L.T("decision.hold")
+	}
 	switch {
 	case by == "default":
 		return a.L.T("decision.resolved.default")
@@ -183,6 +194,11 @@ func (a *App) answeredWords(d *store.DecisionState) string {
 		return a.L.T("decision.resolved.said")
 	case opt == "go" && d.Resolved != nil && d.Resolved.Always: // D601: Go, and Always do this
 		return a.L.T("always.resolved", a.goLabel(d))
+	}
+	if named != "" && d.Where == nil {
+		return a.L.T("decision.resolved.named", named, answer)
+	}
+	switch {
 	case opt == "reply":
 		return a.L.T("decision.resolved.reply", text)
 	case opt == "hold" && d.Where != nil:
@@ -194,14 +210,18 @@ func (a *App) answeredWords(d *store.DecisionState) string {
 }
 
 // answeredLine is an answered ask: one tiny line on the user's side.
-func (a *App) answeredLine(c *ui.Context, d *store.DecisionState) {
+func (a *App) answeredLine(c *ui.Context, d *store.DecisionState) { a.answeredLineAbout(c, d, "") }
+
+// answeredLineAbout is answeredLine; D722: `named` makes the line name its question when the
+// answer isn't directly under it (another question follows), so the line stands alone.
+func (a *App) answeredLineAbout(c *ui.Context, d *store.DecisionState, named string) {
 	t := a.T
 	if d.Resolved != nil && d.Resolved.MsgSeq != 0 {
 		return // D236: answered by a reply: its words show as that bubble, not here
 	}
 	ui.Row(c.Key("said:"+d.DecisionID)).Padding(0, t.S2, 0, 0).Children(func() {
 		ui.Spacer(c)
-		uiText(c, autospace(a.answeredWords(d))).FontSize(t.SM).TextColor(t.InkMuted).LineHeight(1.4).MaxLines(2).MaxWidthPercent(72)
+		uiText(c, autospace(a.answeredWordsAbout(d, named))).FontSize(t.SM).TextColor(t.InkMuted).LineHeight(1.4).MaxLines(2).MaxWidthPercent(72)
 	})
 }
 
