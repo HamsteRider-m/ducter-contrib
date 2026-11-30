@@ -19,7 +19,7 @@ import { Coin } from "./coin.tsx";
 import { copy } from "./conv-copy.ts";
 import { Btn, DangerButton, Facts, LinkBtn, MenuRow, Switch } from "./controls.tsx";
 import { ago, calDay, harnessName, keepClauses, receiptWords, spoken } from "./format.ts";
-import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
+import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, memUpdateRow, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
 import { CopyLine } from "./lend.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 import { MemPluginRows } from "./mem-plugin.tsx";
@@ -621,6 +621,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
   const [more, setMore] = useState(false);
   const mem = A.mem;
   const u = memUpdate(b);
+  const row = memUpdateRow(b);
   const where = memWhere(b);
   const open = memOpen(b);
   return (
@@ -647,7 +648,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
             </GRow>
           )}
           {/* D664: an update Mem needs before it works is the setup's first step, not a row here. */}
-          {u && b && u.kind !== "needed" && u.kind !== "updating" && <MemUpdateRow u={u} b={b} />}
+          {row && b && <MemUpdateRow u={row} b={b} />}
           {/* D466: an agent's Nowledge Mem with a newer version out, or in more than once: one row each, asked in place. */}
           <MemPluginRows />
           {more && b && (

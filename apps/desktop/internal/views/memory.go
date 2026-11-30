@@ -362,6 +362,17 @@ func memHealthLook(h *protocol.MemHealth, b *protocol.BridgeView, home []protoco
 	return memHealthView{Look: "unread"}
 }
 
+// memUpdateRowOf is the version row under Memory's setup: never an update the setup's own step
+// offers (D664: an update Mem needs; D730 review: local_needs_update's step carries it — one place,
+// one button). The web's memUpdateRow.
+func memUpdateRowOf(b *protocol.BridgeView) *memUpd {
+	u := memUpdate(b)
+	if u == nil || u.Kind == "needed" || u.Kind == "updating" || b.State == "local_needs_update" {
+		return nil
+	}
+	return u
+}
+
 func memUpdate(b *protocol.BridgeView) *memUpd {
 	if b == nil {
 		return nil

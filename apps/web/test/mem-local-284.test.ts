@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BridgeView } from "@ducter/protocol";
 import { memSetup } from "../src/mem-setup-view.ts";
-import { memNeeds, memStateView, peersPhase } from "../src/mem-view.ts";
+import { memNeeds, memStateView, memUpdateRow, peersPhase } from "../src/mem-view.ts";
 import { strings, TABLES } from "../src/i18n.ts";
 
 const words = (w: { key: string; args: string[] }, lang: "zh" | "en") => strings(lang).t(w.key, ...w.args);
@@ -43,12 +43,12 @@ describe("issue 284: the self-hosted Local Bridge states", () => {
     expect(o.line).toEqual({ key: "bridge.local_old.other", args: ["hel", "0.10.125", "0.10.126"] });
   });
 
-  test("local_needs_update: the setup's nmem step is a failed step with the update as its one action; the steps after it claim nothing", () => {
+  test("local_needs_update: the setup's nmem step is the next step (not a failure) with the update as its one action; the steps after it claim nothing", () => {
     const b = { state: "local_needs_update", identity: "ducter", home: "hel", version: "0.10.125", where: "server", canRun: true } as BridgeView;
     const s = memSetup({ state: "connected", keptUnder: "Ducter" } as never, b, { home: "hel", partner: "Ducter", mailbox: true });
     const next = s.steps[s.steps.findIndex((x) => x.look !== "done")]!;
     expect(next.id).toBe("nmem");
-    expect(next.look).toBe("failed");
+    expect(next.look).toBe("now");
     expect(next.act).toBe("update");
     for (const lang of ["zh", "en"] as const) {
       noRaw(lang, words(next.title!, lang), next.title!.key);
@@ -84,5 +84,54 @@ describe("issue 284: the self-hosted Local Bridge states", () => {
     expect(memNeeds(undefined, b, "hel")).toEqual([]);
     expect(b.backend).toBe("local");
     expect(b.coverage).toBe("selected_space_only");
+  });
+});
+
+describe("D730 review: local_needs_update says its true cause, calmly, once, without Cloud's words", () => {
+  const old = (more: Partial<BridgeView> = {}) => ({ state: "local_needs_update", identity: "ducter", home: "hel", version: "0.10.125", where: "server", canRun: true, newer: "0.10.126", ...more }) as BridgeView;
+  test("the title names this computer's nmem, not the server; the server's words stay for local_unsupported", () => {
+    const s = memSetup({ state: "connected", keptUnder: "Ducter" } as never, old(), { home: "hel", partner: "Ducter", mailbox: true });
+    const next = s.steps.find((x) => x.look !== "done")!;
+    expect(words(next.title!, "zh")).toContain("nmem");
+    expect(words(next.title!, "zh")).not.toContain("服务器");
+    expect(words(next.title!, "en").toLowerCase()).toContain("nmem");
+    expect(words(next.title!, "en").toLowerCase()).not.toContain("server");
+    // Without Ducter's update, the title names the home whose nmem it is.
+    const o = memSetup({ state: "connected", keptUnder: "Ducter" } as never, old({ canRun: false }), { home: "hel", partner: "Ducter", mailbox: true });
+    expect(words(o.steps.find((x) => x.look !== "done")!.title!, "en")).toContain("hel");
+    expect(TABLES.zh["bridge.local_unsupported.title"]).toContain("服务器");
+  });
+  test("a pending step, never the failure head: memory works and the Bridge is optional", () => {
+    const s = memSetup({ state: "connected", keptUnder: "Ducter" } as never, old(), { home: "hel", partner: "Ducter", mailbox: true });
+    expect(s.tone).not.toBe("bad");
+    expect(s.head.key).not.toBe("memsetup.head.failed");
+    expect(s.steps.some((x) => x.look === "failed")).toBe(false);
+  });
+  test("one update, one place: while the step offers it, the new-version row is not shown", () => {
+    expect(memUpdateRow(old())).toBeUndefined();
+    expect(memUpdateRow(old({ upkeep: { kind: "update" } } as never))).toBeUndefined();
+    // Elsewhere the row still says a newer Mem is out.
+    expect(memUpdateRow({ state: "connected", identity: "ducter", newer: "0.10.127" } as BridgeView)).toBeDefined();
+  });
+  test("no 注册, sign-up or Cloud account words on any Local state", () => {
+    const states: BridgeView[] = [
+      old(),
+      old({ canRun: false }),
+      { state: "local_unsupported", identity: "ducter", home: "hel", version: "0.10.126", where: "server" } as BridgeView,
+      { state: "ready", identity: "ducter", home: "hel", version: "0.10.126", where: "server", backend: "local", coverage: "selected_space_only", space: { id: "p1", label: "Only me" } } as BridgeView,
+      { state: "sign_in", identity: "ducter", home: "hel", version: "0.10.126", where: "server", canRun: true } as BridgeView,
+    ];
+    for (const b of states)
+      for (const mailbox of [true, false]) {
+        const s = memSetup({ state: "connected", keptUnder: "Ducter" } as never, b, { home: "hel", partner: "Ducter", mailbox });
+        for (const st of s.steps) {
+          expect([b.state, st.id, !!st.account]).toEqual([b.state, st.id, false]);
+          for (const lang of ["zh", "en"] as const)
+            for (const w of [st.title, st.line, st.why].filter(Boolean)) {
+              const text = words(w!, lang);
+              expect([b.state, st.id, lang, /注册|账号|sign up|sign-up|account/i.test(text)]).toEqual([b.state, st.id, lang, false]);
+            }
+        }
+      }
   });
 });

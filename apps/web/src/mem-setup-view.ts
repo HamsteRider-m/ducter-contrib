@@ -110,8 +110,10 @@ function nmemStep(mem: MemView | undefined, b: BridgeView | undefined, home: str
       const v = b.version ?? "";
       return {
         id,
-        look: "failed",
-        title: w("bridge.local_old.title"),
+        // D730 review: a pending step, not a failure (memory works; Bridge is optional), titled by
+        // its true cause: this computer's nmem, never the server.
+        look: "now",
+        title: b.canRun ? w("bridge.local_old.title") : w("bridge.local_old.title.other", home),
         line: b.canRun ? w("bridge.local_old.line", v, BRIDGE_LOCAL_MIN) : w("bridge.local_old.other", home, v, BRIDGE_LOCAL_MIN),
         act: b.canRun ? "update" : "check_again",
         label: b.canRun ? "mem.health.old.go" : "mem.health.again",
@@ -148,7 +150,7 @@ function signinStep(mem: MemView | undefined, b: BridgeView | undefined, home: s
     const said = b.signIn === "used" ? w("bridge.mem.signin.used") : b.signIn === "bad" ? w("bridge.mem.signin.bad") : b.signIn === "failed" ? w("bridge.mem.signin.failed", b.detail ?? "") : undefined;
     return said
       ? { id, look: "failed", title: w("mem.step.signin"), line: w("bridge.mem.signin", home), why: said, act: "sign_in", label: "bridge.mem.signin.go" }
-      : { id, look: "now", title: w("mem.step.signin"), line: w("bridge.mem.signin", home), act: "sign_in", label: "bridge.mem.signin.go", account: true };
+      : { id, look: "now", title: w("mem.step.signin"), line: w("bridge.mem.signin", home), act: "sign_in", label: "bridge.mem.signin.go", ...(whereOf(b) === "server" ? {} : { account: true as const }) };
   }
   if (b.state === "signing_in") return { id, look: "busy", title: w("mem.step.signin"), line: w("bridge.mem.signin.busy"), act: "none" };
   const sv = memStateView(mem, b, home, why);
@@ -248,7 +250,8 @@ export function memSetup(mem: MemView | undefined, b: BridgeView | undefined, o:
     if (next >= 0) {
       // After the next step: its own words as a title, no line that claims a state, no action.
       // D554: the sign-in says, even before its turn, that it needs a Nowledge Mem account.
-      steps.push({ id: s.id, look: "later", title: laterTitle(s.id), act: "none", ...(s.id === "signin" ? { line: w("mem.step.account", o.home), account: true as const } : {}) });
+      // D730 review: on the person's own server there is no Nowledge Mem account to sign up for.
+      steps.push({ id: s.id, look: "later", title: laterTitle(s.id), act: "none", ...(s.id === "signin" ? (whereOf(b) === "server" ? { line: w("mem.step.account.server") } : { line: w("mem.step.account", o.home), account: true as const }) : {}) });
       continue;
     }
     if (s.look === "done") {

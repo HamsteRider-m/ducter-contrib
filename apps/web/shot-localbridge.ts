@@ -23,7 +23,7 @@ const evalIn = (c: CdpConn, expr: string, sid: string) => c.send("Runtime.evalua
 
 /** The text the state must show before a shot (the Local step / note), so a blank shell is never shot. */
 const WANT: Record<string, Record<string, string>> = {
-  "local-old": { zh: "还不会走 Local Bridge", en: "can't use Local Bridge yet" },
+  "local-old": { zh: "nmem 要更新", en: "nmem needs an update" },
   "local-unsupported": { zh: "还没开放收发", en: "doesn't offer messaging yet" },
   "local-on": { zh: "断开只停这台电脑", en: "disconnecting stops only this computer" },
 };

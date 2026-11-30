@@ -712,7 +712,7 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 			}
 		}
 		// D664: an update Mem needs before it works is the setup's first step, not a row here.
-		if u := memUpdate(b); u != nil && u.Kind != "needed" && u.Kind != "updating" {
+		if u := memUpdateRowOf(b); u != nil {
 			a.memUpdateRow(c, u, b)
 		}
 		// D466: an agent's Nowledge Mem with a newer version out, or in more

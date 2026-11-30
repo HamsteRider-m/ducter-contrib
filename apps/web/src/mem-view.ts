@@ -68,6 +68,16 @@ export function memUpdate(b: BridgeView | undefined): MemUpdate | undefined {
 }
 
 /**
+ * The version row under Memory's setup: never an update the setup's own step offers (D664: an
+ * update Mem needs; D730 review: local_needs_update's step already carries it — one place, one button).
+ */
+export function memUpdateRow(b: BridgeView | undefined): MemUpdate | undefined {
+  const u = memUpdate(b);
+  if (!u || u.kind === "needed" || u.kind === "updating" || b?.state === "local_needs_update") return undefined;
+  return u;
+}
+
+/**
  * D375: what the Nowledge Mem head on Memory says about Mem's own health (its doctor on the home):
  * unread (not read yet, or it can't tell: the plain "Connected"), ok (one calm line), or the one thing
  * wrong with its one action: old (this nmem has no doctor; Update when Ducter can run it, and not
