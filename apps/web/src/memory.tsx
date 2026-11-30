@@ -17,8 +17,8 @@ import { A } from "./app.ts";
 import { BrandTile, toolBrand } from "./brand.tsx";
 import { Coin } from "./coin.tsx";
 import { copy } from "./conv-copy.ts";
-import { Btn, DangerButton, LinkBtn, MenuRow, Switch } from "./controls.tsx";
-import { ago, harnessName, keepClauses, receiptWords, spoken } from "./format.ts";
+import { Btn, DangerButton, Facts, LinkBtn, MenuRow, Switch } from "./controls.tsx";
+import { ago, calDay, harnessName, keepClauses, receiptWords, spoken } from "./format.ts";
 import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
 import { CopyLine } from "./lend.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
@@ -174,6 +174,17 @@ type Noted = NonNullable<typeof A.mem>["noted"][number];
 /** D582: a list with no tool's row (`bare`) has no tile column: its titles sit on the text edge. */
 const bareList = (ms: MemItem[]) => !ms.some((m) => m.by === "tool" && m.from);
 
+/** D710: the pair behind a corrected memory's quiet fact: what it said, who wrote it and when. */
+export function PastPair({ past }: { past: NonNullable<MemItem["past"]> }) {
+  const src = past.by ? bySource({ by: past.by, ...(past.from ? { from: past.from } : {}) }) : undefined;
+  return (
+    <span class="mem-past-pair">
+      <small dir="auto">{t("mem.past.was", past.title)}</small>
+      <Facts items={[src && <small>{t(src.key, ...src.args)}</small>, past.at && <small>{calDay(A.L, past.at)}</small>]} class="mem-past-who" />
+    </span>
+  );
+}
+
 function MemRow({ m, open, onOpen, bare }: { m: MemItem; open: boolean; onOpen: (id: string) => void; bare?: boolean }) {
   const [mode, setMode] = useState<"" | "fix" | "ask">("");
   const [words, setWords] = useState(m.title);
@@ -207,9 +218,13 @@ function MemRow({ m, open, onOpen, bare }: { m: MemItem; open: boolean; onOpen: 
         <span class="grow">
           <b dir="auto">{m.title}</b>
           {m.by !== "said" && <small>{t(src.key, ...src.args)}</small>}
+          {/* D710: a corrected memory says so, quietly, with the day Mem recorded the correction. */}
+          {m.past && <small class="mem-past-mark" dir="auto">{t("mem.past.fixed", calDay(A.L, m.past.fixedAt))}</small>}
         </span>
         {m.at && <span class="g-state">{ago(A.L, m.at)}</span>}
       </button>
+      {/* D710: opened, the pair behind the fact: what it said before, who wrote the original and when. */}
+      {open && m.past && !busy && <div class="chat-foot mem-item-past"><PastPair past={m.past} /></div>}
       {open && failed && (
         <div class="chat-foot mem-item-acts">
           <small class="grow mem-failed" role="alert">{failLine}</small>
@@ -288,7 +303,7 @@ function MemAbout() {
   return (
     <section class="set mem-sec">
       <h3>{t("mem.about.title")}</h3>
-      <p class="g-note">{t("mem.about.note", name)}</p>
+      <p class="g-note">{t("mem.about.note")}</p>
       {/* D444: what it knows, said back in its own words: the question goes to the conversation. */}
       {groups.length > 0 && !A.memQuery && (
         <div class="mem-ask">
@@ -1212,7 +1227,7 @@ function PeersProblem({ b, name }: { b: BridgeView; name: string }) {
     // D433: the other home Mem hasn't seen for over a day: its messages wait there, said plainly.
     const away = b.others?.length === 1 && awayFor(b.others[0]!.seenAt) ? b.others[0]! : undefined;
     return (
-      <GRow cls="act-under" tile={<CoinsTile faded />} title={away ? t("peers.elsewhere.away", name, otherWhere(b)) : t("peers.elsewhere", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : undefined}>
+      <GRow cls="act-under" tile={<CoinsTile faded />} title={t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : t("peers.elsewhere.line")}>
         <Btn kind="secondary" size="sm" label={t("peers.elsewhere.go")} about={b.identity} onClick={() => A.onlyHereBridge()} />
       </GRow>
     );

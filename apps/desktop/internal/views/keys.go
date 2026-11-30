@@ -32,7 +32,13 @@ func (a *App) keysGroup(c *ui.Context, f *protocol.ServerFrame) {
 	s := &a.af
 	a.group(c, "af-keys", a.L.T("af.keys"), "", func() {
 		on := f.AskKeys == nil || *f.AskKeys
-		if v, ch := a.toggleRow(c, "af-ask-keys", a.L.T("af.keys.ask"), a.L.T("af.keys.ask.help"), on); ch {
+		// setpolish-mac: the switch's words on the text column with the key rows' names, one left
+		// edge in the card (the key rows carry a tile; this row's column stays empty).
+		v, ch := on, false
+		a.tileRow(c, "af-ask-keys", nil, a.L.T("af.keys.ask"), a.L.T("af.keys.ask.help"), func() {
+			ch = a.switchControl(c, "af-ask-keys", a.L.T("af.keys.ask"), &v)
+		})
+		if ch {
 			f.AskKeys = &v
 			a.send(protocol.SavedAskKeys{T: "saved_ask_keys", On: v})
 		}

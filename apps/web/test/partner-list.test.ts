@@ -78,7 +78,7 @@ describe("D513: the list of partners", () => {
     expect(main).toMatch(/A\.partnersOpen && A\.manyPartners\(\) \? <PartnerList at="home"/);
     // The phone's edge swipe from a conversation goes up to the list.
     expect(main).toContain('if (A.route.name === "conv") return A.railMode === "hidden" && !phoneNow() ? A.setRail("") : A.showPartners();');
-    expect(src("views.tsx")).toContain('{((!wide && phoneBar) || fold) && <PartnersBack />}');
+    expect(src("views.tsx")).toContain('<PartnersBack withShown={stackShown} />');
     expect(src("app.ts")).toContain('hash === "#partners"');
   });
   test("D545: the list beside the conversation narrows, hides and comes back, by the bar's toggle; remembered here", async () => {
@@ -97,7 +97,7 @@ describe("D513: the list of partners", () => {
     expect(main).toContain('A.manyPartners() && !phone && A.railMode !== "hidden" ? (');
     // Hidden on a phone or a fold: the others' faces are the way back; at a wide width the toggle
     // is the one way back, so the partners' back is not drawn twice (D635).
-    expect(src("views.tsx")).toContain('{((!wide && phoneBar) || fold) && <PartnersBack />}');
+    expect(src("views.tsx")).toContain('<PartnersBack withShown={stackShown} />');
     expect(src("views.tsx")).toContain("{!phoneBar && !fold && <RailToggle />}");
     expect(fn("RailToggle")).toContain("<IconBtn label={label} onClick={() => A.setRail(next)}>");
     expect(css).toContain(".pane.partners.thin { flex-basis: 56px; }");
@@ -116,7 +116,7 @@ describe("D513: the list of partners", () => {
     // The bar's way up is never a bare ‹: the others' own figures, with what waits in them.
     const back = fn("PartnersBack");
     expect(back).toContain('<Chev back cls="pb-chev" />');
-    expect(back).toContain('class="pb-face stone" data-look={p.look}');
+    expect(back).toContain('class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look}');
     expect(back).toContain("<CountPebble n={elsewhere} />");
     expect(back).not.toContain("<svg");
   });

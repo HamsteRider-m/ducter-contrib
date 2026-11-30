@@ -195,10 +195,12 @@ func (a *App) tsOf(task *store.Task, seq int64) string {
 	return ""
 }
 
-// opensAtEnd: the page opens at its latest (D210), and a reader at the end
-// follows the newest: while it works, waits on the user or on its wait.
-func opensAtEnd(att protocol.Attention) bool {
-	return att == protocol.Working || att == protocol.Queued || att == protocol.NeedsYou || att == protocol.Blocked
+// opensAtEnd: the page opens at its latest (D210 (9), amended by D716 #306),
+// and a reader at the end follows the newest. A finished task opens at its last
+// turn too: the result is read where the agent left it, not at the outcome card
+// that summarizes it.
+func opensAtEnd(_ protocol.Attention) bool {
+	return true
 }
 
 // taskList is the task's page list state.
@@ -312,7 +314,9 @@ func (a *App) taskBody(c *ui.Context, task *store.Task) {
 		}
 		a.locator(c, task, turns, ls)
 		a.loopLine(c, task, ls) // D544: a task in rounds keeps who it is while it is read
-		if opensAtEnd(att) && n > 2 && !ls.AtEnd() {
+		// D716 (#306): Jump to latest is offered on every task scrolled up,
+		// finished or not (the same round button).
+		if n > 2 && !ls.AtEnd() {
 			a.jumpToLatest(c, ls)
 		}
 	})

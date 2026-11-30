@@ -64,6 +64,55 @@ extension UIColor {
     }
 }
 
+/// #302 (D262, D673): the home's active look, as far as the shell needs it: the paper behind the
+/// page in light and in dark. The page hands it over on every `themes` frame ("look"); the app
+/// keeps it, so the next open's root, loading screen and web view are the chosen look's paper
+/// instead of Pebble's. Nothing kept is Pebble. The launch screen (Info.plist `Paper`) is static
+/// and stays Pebble.
+enum Look {
+    private static let key = "look"
+
+    /// "#RRGGBB" (or "#RGB") to its number; nil for anything else.
+    static func hex(_ s: String?) -> UInt32? {
+        guard var h = s?.trimmingCharacters(in: .whitespaces) else { return nil }
+        if h.hasPrefix("#") { h.removeFirst() }
+        if h.count == 3 { h = h.map { "\($0)\($0)" }.joined() }
+        guard h.count == 6, h.allSatisfy(\.isHexDigit) else { return nil }
+        return UInt32(h, radix: 16)
+    }
+
+    /// The page's message: both papers kept, or nothing kept (Pebble) when either doesn't read.
+    static func keep(light: String?, dark: String?) {
+        if let l = hex(light), let d = hex(dark) {
+            UserDefaults.standard.set([Int(l), Int(d)], forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    private static var kept: (light: UInt32, dark: UInt32)? {
+        guard let a = UserDefaults.standard.array(forKey: key) as? [Int], a.count == 2,
+              let l = UInt32(exactly: a[0]), let d = UInt32(exactly: a[1]) else { return nil }
+        return (l, d)
+    }
+
+    /// The paper behind the page, in the phone's light or dark.
+    static var paper: UIColor {
+        guard let k = kept else { return Pebble.uiBg }
+        return UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: k.dark) : UIColor(hex: k.light) }
+    }
+
+    /// The loading screen's line on that paper: Pebble's muted ink for a light paper or for a dark one.
+    static var inkMuted: Color {
+        guard let k = kept else { return Pebble.inkMuted }
+        return Color(UIColor { t in
+            let p = t.userInterfaceStyle == .dark ? k.dark : k.light
+            let luma = 0.299 * Double((p >> 16) & 0xFF) + 0.587 * Double((p >> 8) & 0xFF) + 0.114 * Double(p & 0xFF)
+            return UIColor(hex: luma < 128 ? 0xA8957E : 0x75654F)
+        })
+    }
+}
+
 /// How one clay button is built (D76): a fill (flat or a top-to-bottom gradient), a 1.5pt inner
 /// top highlight, a 1pt inner rim, a 1pt seam right under the fill, then the ledge; 4pt in all
 /// at the 52 size. Pressed, it sinks: seam and ledge go to 0 and the drop tightens.

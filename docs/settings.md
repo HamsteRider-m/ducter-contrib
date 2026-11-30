@@ -277,7 +277,8 @@ computer.
   saved it**, or **Nowledge Mem drew it from your conversations**). Tap a line to **Fix** its words or
   **Forget** it. **Fix** keeps your corrected words as the one every AI tool reads next: the old memory
   is retired, whoever wrote it, and the row waits for Nowledge Mem before the partner says **OK, it now
-  reads "…"**. **Forget** asks first and reaches Nowledge Mem, so your other AI tools won't recall it
+  reads "…"**. A memory you fixed says **Fixed Nov 28** quietly on its row; open it and you also see
+  what it said before, who wrote the original and when. **Forget** asks first and reaches Nowledge Mem, so your other AI tools won't recall it
   either (it is hidden, never deleted), and the partner says **OK, forgetting "…"** once Nowledge Mem
   agrees. If Nowledge Mem didn't take a change (its sign-in lapsed, it can't be reached, or it refused),
   one line says which right under the row, the memory stays exactly as it was, and the line tells you the
@@ -285,7 +286,9 @@ computer.
   what it remembers about you** goes back to your conversation with that question ready to send; your
   partner answers in a few lines of its own, and you can tell it what's wrong there. Under that answer,
   one quiet line opens **Memory** with the whole list, where you can fix or forget any of it.
-- **Check this week's**, under the switch, opens what it noted about you in the last seven days.
+- **Check this week's**, under the switch, opens what it noted about you in the last seven days. A line
+  you corrected says **Fixed Nov 28** there too; tap it to see what it said before, who wrote the
+  original and when.
 - **Nowledge Mem isn't sure about n things** is one quiet row for what Nowledge Mem couldn't settle while
   tidying your memories. It never asks for your attention; **Look** opens it. Each is two memories that
   **seem to disagree** (**The later one holds**, **The earlier one holds** or **Both hold**) or a rule it
@@ -385,7 +388,8 @@ grows with them; **Done fixing** sends your corrected words back to Nowledge Mem
 old memory, so every other AI tool reads the new one, and **Cancel** leaves it as it was; the card
 waits for Nowledge Mem, and a refusal says why with the one way through), **Forget** (it asks first;
 forgetting reaches Nowledge Mem, so your other tools won't recall it either) and **Open in
-Nowledge Mem**. Once you fix one, its card reads **You fixed it** from then on.
+Nowledge Mem**. Once Nowledge Mem answers, its card says **Fixed Nov 28** quietly, and tapping that
+shows what it said before, who wrote the original and when.
 
 When the answer came from one of your past conversations with another AI tool that Nowledge Mem
 keeps, the line says so: **Remembered your talk with Codex on Nov 12**. Tapping it shows that

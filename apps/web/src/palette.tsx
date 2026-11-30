@@ -222,7 +222,7 @@ function openTask(id: string) {
 
 function carryOn(r: TaskRow) {
   if (!r.done) return openTask(r.id);
-  A.send({ t: "past_continue", taskId: r.id });
+  A.continueTask(`past:${r.id}:continue`, r.id);
   A.toast(t("past.continued", r.title));
   openTask(r.id);
 }

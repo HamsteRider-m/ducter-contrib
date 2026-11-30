@@ -225,7 +225,7 @@ export function stuckClause(n: BriefNeed): string {
 /** The fix for what stopped, as its buttons (the same in the brief and on a card). */
 export function StuckActs({ n, onRetry }: { n: BriefNeed; onRetry?: () => void }) {
   const x = n.task;
-  const go = (words: string) => A.send({ t: "past_continue", taskId: x.id, words });
+  const go = (words: string) => A.continueTask(`past:${x.id}:continue`, x.id, words);
   const drop = <Btn kind="text" size="sm" label={t("onhand.quiet.drop")} about={title(x)} onClick={() => A.drop(x.id)} />;
   switch (n.kind) {
     case "cant": {

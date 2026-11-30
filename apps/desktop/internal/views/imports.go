@@ -185,8 +185,11 @@ func (a *App) importsPanel(c *ui.Context) {
 	a.importsInit()
 	t := a.T
 	a.panelHead(c, TabImport, a.L.T("imports.lede"))
-	a.ledeNote(c, "imports-where", a.L.T("imports.where"))
 	v := a.S.Imports
+	// setpolish-mac: how a reader reads is said once there is a reader; empty, the card says the way.
+	if v != nil && len(v.Sources) > 0 {
+		a.ledeNote(c, "imports-where", a.L.T("imports.where"))
+	}
 	if v == nil {
 		a.paneWait(c, "import", a.L.T("imports.state.looking"))
 		return

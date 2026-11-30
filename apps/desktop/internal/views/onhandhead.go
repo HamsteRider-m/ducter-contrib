@@ -611,13 +611,13 @@ func (a *App) taskCard(c *ui.Context, task *store.Task, w float32) {
 				w := a.S.WaiterFor(task.ID)
 				if a.button(c, a.L.T("limit.handoff", harnessName(w.Limit.HandTo.Harness)), btnSecondary, t.ControlSM, t.Surface) {
 					acted = true
-					a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "handoff"})
+					a.actWaiter("w:"+w.WaiterID+":handoff", w.WaiterID, "handoff")
 				}
 			case quiet:
 				if w := a.S.WaiterFor(task.ID); w != nil && (w.Check != nil || w.Event != nil) {
 					if a.button(c, a.L.T("onhand.quiet.look"), btnSecondary, t.ControlSM, t.Surface) {
 						acted = true
-						a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "look"})
+						a.actWaiter("w:"+w.WaiterID+":look", w.WaiterID, "look")
 					}
 				}
 			case prStands == "needs":

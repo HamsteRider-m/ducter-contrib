@@ -39,6 +39,39 @@ describe("Mem glance (D295, D321)", () => {
     expect(f[0]).toMatchObject({ id: "s", kind: "decision", by: "mem" });
   });
 
+  test("D710: a corrected row carries its past, and so does a search hit; a row Mem didn't answer for has none", async () => {
+    const pastCalls: string[] = [];
+    const g = createMemGlance({
+      run: async (args) => {
+        pastCalls.push(args.join(" "));
+        if (args[0] === "graph") {
+          const id = args.at(-1);
+          return id === "p1"
+            ? { code: 0, out: JSON.stringify({ edges: [{ older_id: "p0", older_title: "Conclusion last, details first", newer_id: "p1", reason: "Corrected by the person in Ducter", created_at: "2026-11-16T09:00:00Z" }] }), err: "" }
+            : { code: 0, out: JSON.stringify({ edges: [] }), err: "" };
+        }
+        if (args[0] === "m" && args[1] === "show") return { code: 0, out: JSON.stringify({ id: "p0", source: "codex", created_at: "2026-11-09T08:00:00Z" }), err: "" };
+        if (args.includes("--unit-type")) return { code: 0, out: list(args.includes("preference") ? [m("p1", "ducter", "Conclusion first")] : [m("d1", "ducter", "Reports on Fridays")]), err: "" };
+        if (args[1] === "search") return { code: 0, out: JSON.stringify({ memories: [m("p1", "ducter", "Conclusion first")] }), err: "" };
+        return { code: 0, out: list([m("a", "codex", "One")], 7), err: "" };
+      },
+      on: () => true,
+      changed: () => {},
+      now: () => NOW,
+      ttlMs: 1000,
+    });
+    await g.refresh();
+    const about = g.get()!.about;
+    expect(about.find((x) => x.id === "p1")?.past).toEqual({ title: "Conclusion last, details first", by: "tool", from: "Codex", at: "2026-11-09T08:00:00.000Z", fixedAt: "2026-11-16T09:00:00.000Z" });
+    // A memory Mem has no correction link for: no past at all (never an invented one).
+    expect(about.find((x) => x.id === "d1")?.past).toBeUndefined();
+    expect(pastCalls).toContain("graph evolves -n 4 -- p1");
+    const found = await g.find("conclusion");
+    expect(found?.[0]?.past?.title).toBe("Conclusion last, details first");
+    expect(g.past("p1")?.title).toBe("Conclusion last, details first");
+    expect(g.past("nothing")).toBeUndefined();
+  });
+
   test("read in the background, once per while, only when on; forget and fix change it at once", async () => {
     const calls: string[] = [];
     let changed = 0;
@@ -60,10 +93,12 @@ describe("Mem glance (D295, D321)", () => {
     await g.refresh();
     expect(g.get()).toMatchObject({ total: 7, about: [{ id: "p1", by: "said" }], tools: [{ from: "Codex", count: 1 }] });
     expect(changed).toBe(1);
-    expect(calls.length).toBe(4);
+    // D710: the four lists, then the corrected row's own past (one `graph evolves`; no edge, no show).
+    expect(calls.length).toBe(5);
+    expect(calls.at(-1)).toBe("graph evolves -n 4 -- p1");
     now += 500;
     g.get();
-    expect(calls.length).toBe(4); // still fresh
+    expect(calls.length).toBe(5); // still fresh
     g.fixed("p1", "Details after");
     expect(g.get()!.about[0]!.title).toBe("Details after");
     g.forgot("p1");
@@ -71,7 +106,8 @@ describe("Mem glance (D295, D321)", () => {
     expect(g.get()!.total).toBe(6);
     expect(changed).toBe(3);
     expect((await g.find("  report  "))!.map((x) => x.title)).toEqual(["Found"]);
-    expect(calls.at(-1)).toBe("m search -n 8 -- report");
+    expect(calls).toContain("m search -n 8 -- report");
+    expect(calls).toContain("graph evolves -n 4 -- s1"); // the hit's past, read with it
     on = false;
     expect(g.get()).toBeUndefined();
   });

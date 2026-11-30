@@ -106,7 +106,7 @@ var zhPlugins = Table{
 	"plugins.sheet.go":                 "装上",
 	"plugins.sheet.no":                 "先不装",
 	"imports.more.plugins":             "想从别的 app 带进来？插件里有。",
-	"imports.more.plugins.go":          "去插件",
+	"imports.more.plugins.go":          "插件市场",
 }
 
 var enPlugins = Table{
@@ -155,7 +155,7 @@ var enPlugins = Table{
 	"plugins.shelf.pages":              "Pages",
 	"plugins.shelf.connectors":         "Connectors",
 	"plugins.coming":                   "Coming",
-	"plugins.ghost.pages":              "A page someone made",
+	"plugins.ghost.pages":              "Someone's page",
 	"plugins.ghost.pages.line":         "A small page inside Ducter",
 	"plugins.ghost.connectors":         "Another service",
 	"plugins.ghost.connectors.line":    "Connects Ducter to a service you use",
@@ -212,7 +212,7 @@ var enPlugins = Table{
 	"plugins.sheet.go":                 "Install",
 	"plugins.sheet.no":                 "Not now",
 	"imports.more.plugins":             "Another app to bring in? Plugins has them.",
-	"imports.more.plugins.go":          "Open Plugins",
+	"imports.more.plugins.go":          "Plugin marketplace",
 }
 
 func init() {

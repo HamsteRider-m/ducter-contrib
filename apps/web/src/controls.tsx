@@ -20,14 +20,14 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
  *  that goes somewhere ends in a right chevron, turned down while open; menu: a menu opener points down at every
  *  width (it opens in place, D421), never a font's
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
-export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; /** A toggle that is on: the shared pressed state (sunken, no ledge), as a quiet text button that stays open reads. */ pressed?: boolean; chev?: boolean; menu?: boolean; busy?: boolean; fill?: boolean }) {
+export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; /** A toggle that is on: the shared pressed state (sunken, no ledge), as a quiet text button that stays open reads. */ pressed?: boolean; chev?: boolean; menu?: boolean; busy?: boolean; fill?: boolean; /** D710: a quiet text button that starts a line in a card (a fact that opens more): no side padding, so its words keep the card's one left edge (design/ui.md Buttons). */ flush?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
   // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
   // an install's short clay fill instead of the spinner: the accent rises across the button
   // under a second and holds until the answer (still under reduced motion: only the words).
   return (
     <button
-      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.busy && p.fill ? " filling" : ""}${p.class ? ` ${p.class}` : ""}`}
+      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.busy && p.fill ? " filling" : ""}${p.flush ? " flush" : ""}${p.class ? ` ${p.class}` : ""}`}
       onClick={p.onClick}
       title={p.kind === "primary" ? p.label : undefined}
       aria-label={p.about ? spoken(A.L, p.label, p.about) : undefined}
@@ -272,10 +272,11 @@ export function AddRow(p: { label: string; help?: string; onClick: () => void })
   );
 }
 
-/** The one switch, with its words and an optional note. */
-export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string }) {
+/** The one switch, with its words and an optional note. `col` (D720, setpolish-web): in a card
+ *  whose other rows carry the 40 mark column, its words start on that text column, not the inset. */
+export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string; col?: boolean }) {
   const row = (
-    <label class={`switch${p.lead ? " lead" : ""}`}>
+    <label class={`switch${p.lead ? " lead" : ""}${p.col ? " col" : ""}`}>
       {p.lead}
       <span>
         {p.label}
@@ -891,7 +892,12 @@ export function SectionHead(p: { label: string; end?: ComponentChildren }) {
 /** D542: a Tag's tint: on (done), needs, and the other states' own (working, waiting, failed); plain sunken. */
 export type TagTone = "on" | "needs" | "working" | "waiting" | "failed" | "";
 export function Tag(p: { text: string; tone?: TagTone }) {
-  return <span class={`tag${p.tone ? ` ${p.tone}` : ""}`}>{p.text}</span>;
+  // The title carries the whole word once the chip clips it (D715, tapnow).
+  return (
+    <span class={`tag${p.tone ? ` ${p.tone}` : ""}`} title={p.text}>
+      {p.text}
+    </span>
+  );
 }
 
 /** A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the
@@ -1129,7 +1135,6 @@ export function WorkHead(p: { words: string; failed: number; live?: boolean; ope
         </span>
       )}
       <Chev open={p.open} />
-      <span class="rule" aria-hidden="true" />
     </button>
   );
 }

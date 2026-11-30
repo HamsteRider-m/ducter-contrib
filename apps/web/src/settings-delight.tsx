@@ -50,6 +50,8 @@ export function NotifyPreview() {
   const s = A.settings;
   const face = useCheerFace();
   if (!s) return null;
+  // D568: both previews speak for the partner you are talking with, in its own figure and clay.
+  const sp = A.speakerFor();
   // D475: what it sends when it notices something follows 发现了就说 (shown wherever the page offers it):
   // the urgent one now, or the morning's one note; with 不用主动找我 a line that it keeps it until asked.
   const find = (s.proactive && s.proactiveBy !== "default") || !!A.connections?.length ? s.proactive || "off" : "";
@@ -58,7 +60,7 @@ export function NotifyPreview() {
   return (
     <section class="set pv-stage notify-pv" role="group" aria-label={t("notify.pv")}>
       <div class={`pv-note${s.notify ? "" : " off"}`}>
-        <Avatar size={44} state={face} />
+        <Avatar size={44} state={face} who={sp.name} wear={sp.wear} />
         <span class="grow">
           <span class="pv-head">
             <b>{A.S.personaName}</b>
@@ -70,7 +72,7 @@ export function NotifyPreview() {
       </div>
       {find && find !== "off" && (
         <div class={`pv-note pv-find${s.notify ? "" : " off"}`} key={find} role="group" aria-label={t("notify.pv.find")}>
-          <Avatar size={32} state="idle" />
+          <Avatar size={32} state="idle" who={sp.name} wear={sp.wear} />
           <span class="grow">
             <span class="pv-head">
               <b>{A.S.personaName}</b>

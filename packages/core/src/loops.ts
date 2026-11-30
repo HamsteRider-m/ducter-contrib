@@ -178,6 +178,9 @@ export function createLoops(o: {
   zone?: () => string | undefined;
   /** D429: the computers: a name by device id ("local" is the home), another one awake that can take a task's rounds, and the move itself. */
   where?: LoopWhere;
+  /** D711: a task that is one round of a Keep Ducter already keeps on its own clock (a
+   *  routine's run task): it is never a loop of its own. One owner of the cadence — the Keep's. */
+  roundOf?: (taskId: string) => boolean;
 }): Loops {
   const { log, tasks, waiters } = o;
   const clock = o.clock ?? realClock;
@@ -274,6 +277,9 @@ export function createLoops(o: {
   /** A loop with nothing armed and no round going gets its next round. */
   function ensure(s: State, from: NonNullable<TaskLoopBody["back"]>["from"] = "lost") {
     if (stopped || s.b.state !== "on") return;
+    // D711: a loop on a task that is one round of a Keep's own clock is retired at once:
+    // whatever the state of its waits, it must never arm a second round beside the Keep.
+    if (o.roundOf?.(s.b.taskId)) return void end(s.b.taskId, "condition");
     const c = tasks.get(s.b.taskId);
     if (!c) return;
     if (GONE.has(c.attention)) return void end(s.b.taskId, "user");
@@ -320,6 +326,13 @@ export function createLoops(o: {
         return;
       }
       if (w.state !== "armed" || arming || mine.has(w.waiterId)) return;
+      // D711: a task that is one round of a Keep's own clock is never a loop: a stale loop
+      // from before the rule is ended at once, and nothing starts one on a run task again.
+      if (o.roundOf?.(taskId)) {
+        const s0 = loops.get(taskId);
+        if (s0?.b.state === "on") end(taskId, "condition");
+        return;
+      }
       let s = loops.get(taskId);
       if (s && kindOf(w) !== "timer") s.spent = false; // the task armed a look of its own again
       if (!s || s.b.state === "ended") {
@@ -606,6 +619,8 @@ export function createLoops(o: {
   const revived: { s: State; stoppedAt: string }[] = [];
   for (const [taskId, last] of lastOwnEnd) {
     if (loops.has(taskId)) continue;
+    // D711: never a loop on a task that is one round of a Keep's own clock.
+    if (o.roundOf?.(taskId)) continue;
     const fires = ownFires.get(taskId) ?? 0;
     if (fires < 2 && !(fires >= 1 && repeatsIn(briefOf(taskId)))) continue;
     const a = att.get(taskId);
