@@ -27,6 +27,7 @@ import { disablePush } from "./push-client.ts";
 import { turnOnPush } from "./views.tsx";
 import { liveSize } from "./live.tsx";
 import { Mark, UpdateAllCard } from "./updateall.tsx";
+import { isWin, updateLine, updatableFromHere } from "./update-lines.ts";
 import { Qr } from "./phone.tsx";
 import { AddDeviceRow, CopyLine, LendSheet } from "./lend.tsx";
 import { AgentRow, SetupAnswer, canSignOut } from "./agent-setup.tsx";
@@ -43,18 +44,8 @@ const art = (n: string) => `app/art/${n}.webp`;
 // D690 (#280): the one line to run on a computer whose Ducter can't be updated from here: its
 // platform's installer, or the checkout's own update. A Windows worker from before this release
 // reports source although it is a compiled zip install, so it gets the installer, and self-update
-// works from then on.
-const updateLineSh = "curl -fsSL https://ducter.ai/install.sh | sh";
-const updateLinePs1 = `powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"`;
-const isWin = (dv: DeviceView) => /^win/i.test(dv.platform ?? "");
-export function updateLine(dv: DeviceView): string {
-  const u = dv.update;
-  if (!u) return "";
-  if (u.how === "manual" || (u.how === "source" && isWin(dv))) return isWin(dv) ? updateLinePs1 : updateLineSh;
-  if (u.how === "source") return "git pull";
-  if (u.how === "app") return updateLineSh;
-  return "";
-}
+// works from then on. Batch C: the list row speaks only where the hero can't update the computer.
+export { updateLine };
 
 // D155: one computer, one card. The command line (and the app window on a computer that does
 // tasks) folds into its computer's card; alone, it stands as its computer, never "CLI on …".
@@ -176,7 +167,8 @@ export function DevicesSection({ open, setOpen }: { open: string | null; setOpen
       <div class="plist">
         {list.map((dv) => {
           const w = listWord(A.L, dv, { persona: A.S.personaName, running: runningOn(dv) });
-          return <ListRow key={dv.id} art={deviceArt(dv)} name={dv.name} word={w.text} tone={w.tone} update={dv.update && behind(dv.update) ? t("devices.update_word") : undefined} onClick={() => setOpen(`dev:${dv.id}`)} />;
+          // Batch C: only a computer the one 更新 can't reach speaks in its row; the others are in the hero.
+          return <ListRow key={dv.id} art={deviceArt(dv)} name={dv.name} word={w.text} tone={w.tone} update={dv.update && behind(dv.update) && !updatableFromHere(dv) ? t("devices.update_word") : undefined} onClick={() => setOpen(`dev:${dv.id}`)} />;
         })}
         {A.reach?.clients
           .filter((cl) => !f.hidden.has(cl.id))

@@ -10,10 +10,18 @@ import { A } from "./app.ts";
 import { isSlow, keepWaiting, updatingWords } from "./agent-progress.ts";
 import { Btn, Toggle } from "./controls.tsx";
 import { harnessName } from "./format.ts";
+import { CopyLine } from "./lend.tsx";
 import { nativeInfo } from "./native.ts";
+import { installerLines } from "./update-lines.ts";
+
+// Batch C: the hero's reach and the one installer block are the same rules the Mac's About uses.
+export { installerLines, updateLine, updatableFromHere } from "./update-lines.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const SHOWN = 4;
+
+/** Batch C: the offer's one hero line, the same words the Mac's About hero uses. */
+export const offerLine = (n: number): string => t(n === 1 ? "need.update.one" : "need.update", n);
 
 // D329: the home's Nowledge Mem is a step too; its states read as an agent's.
 export const itemName = (i: Pick<UpdateAllItem, "kind" | "deviceName" | "harness">) => (i.kind === "ducter" ? t("upall.item.ducter", i.deviceName) : i.kind === "mem" ? t("upall.item.mem", i.deviceName) : t("upall.item.agent", harnessName(i.harness ?? ""), i.deviceName));
@@ -220,10 +228,17 @@ export function UpdateAllCard() {
   const marker = items.length > 1;
   if (!p) {
     const n = items.length;
+    // Batch C: the one update is said once, here: the hero line and the shared primary 更新. The
+    // computers the hero can't reach share one installer block under the list (their line to run).
+    const installers = installerLines(A.devices ?? []);
     return (
-      <section class="ua" aria-label={t(n === 1 ? "upall.title.one" : "upall.title", n)}>
+      <section class="ua" aria-label={offerLine(n)}>
         <div class="ua-head">
-          <b>{t(n === 1 ? "upall.title.one" : "upall.title", n)}</b>
+          <b>{offerLine(n)}</b>
+        </div>
+        {/* The one 更新 sits under its line, as the Mac's About hero does; the detail follows. */}
+        <div class="ua-act">
+          <Btn kind="primary" grow label={t(n === 1 ? "upall.button.one" : "upall.button")} onClick={() => A.startUpdateAll()} />
         </div>
         <div class="ua-list" role="list">
           {shownOffer(items).map((i) => (
@@ -232,15 +247,19 @@ export function UpdateAllCard() {
           {n > shownOffer(items).length && <div class="ua-more">{t("upall.more", n - shownOffer(items).length)}</div>}
         </div>
         <div class="ua-note">{orderWords(items, home, computers)}</div>
-        {notNowNotes(v.notNow).map((line) => (
+        {/* A Mac the block below names isn't said twice: its line to run says it (said once). */}
+        {notNowNotes(v.notNow.filter((x) => !(x.why === "app_old" && installers.some((g) => g.names.includes(x.deviceName))))).map((line) => (
           <div class="ua-note quiet" key={line}>
             {line}
           </div>
         ))}
+        {installers.map((g) => (
+          <div class="ua-install" key={g.line}>
+            <div class="ua-note quiet">{t(g.names.length === 1 ? "upall.run.one" : "upall.run.many", g.names.join(t("acct.sep")))}</div>
+            <CopyLine text={g.line} kind="line" />
+          </div>
+        ))}
         {foot && <div class="ua-note quiet">{foot}</div>}
-        <div class="ua-act">
-          <Btn kind="primary" grow label={t(n === 1 ? "upall.button.one" : "upall.button")} onClick={() => A.startUpdateAll()} />
-        </div>
       </section>
     );
   }

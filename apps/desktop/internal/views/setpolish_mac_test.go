@@ -4,9 +4,13 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
+	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
 // The Mac Settings polish of 2026-11-30 (setpolish-mac, D719): each pane says a thing once,
@@ -213,4 +217,73 @@ func TestMemoryAboutNoteInOneVoice(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Batch C: the computers that can't be updated from here share one installer block under the
+// versions group (never one per row), and the line block is a dark surface in dark mode, not the
+// ink inverted to cream. D690: each row still says why and the one line to run.
+func TestAboutOneInstallerBlockAndDarkCode(t *testing.T) {
+	at := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+	mac := func(id, name string) protocol.DeviceView {
+		return protocol.DeviceView{ID: id, Name: name, Kind: "laptop", Platform: "darwin-arm64", State: protocol.DeviceAwake, Version: "0.0.93",
+			Update: &protocol.DeviceUpdate{Current: "0.0.93", Latest: "0.0.94", Available: true, How: "app", CheckedAt: at}}
+	}
+	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, _ := iaApp(t, lg)
+		app.Receive(protocol.ServerFrame{T: "devices", Devices: []protocol.DeviceView{mac("m1", "MacBook Pro M3"), mac("m2", "MacBook Air")},
+			UpdateAll: &protocol.UpdateAllView{Offer: []protocol.UpdateAllItem{{Key: "ducter:local", Kind: "ducter", Device: "local", DeviceName: "Hetzner Server", From: "0.0.93", To: "0.0.94", State: "queued", At: at}}}})
+		app.Receive(protocol.ServerFrame{T: "settings", Settings: &protocol.Settings{}})
+		app.openTab(TabAbout)
+		tt := ui.NewTesterWith(app.View, 1180, 2100, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+		tt.Frame()
+		blocks := 0
+		for _, s := range tt.Texts() {
+			if strings.Contains(s, updateLineSh) {
+				blocks++
+			}
+		}
+		if blocks != 1 {
+			t.Errorf("%s: %d installer blocks, want one: %q", lg, blocks, tt.Texts())
+		}
+		note := app.L.T("upall.run.many", app.listWords([]string{"MacBook Pro M3", "MacBook Air"}))
+		if !hasText(tt, note) {
+			t.Errorf("%s: no one-block note %q in %q", lg, note, tt.Texts())
+		}
+		for _, name := range []string{"MacBook Pro M3", "MacBook Air"} {
+			if !hasText(tt, app.L.T("devup.how.app", name)) {
+				t.Errorf("%s: %s's row no longer says why: %q", lg, name, tt.Texts())
+			}
+		}
+	}
+	// The line block's own colours: dark surface in both papers, contrast checked in the dark.
+	for _, tok := range []*theme.Tokens{theme.Pebble(), theme.PebbleDark()} {
+		ground, ink := codeLineColors(tok)
+		if r := wcag(ink, ground); r < 4.5 {
+			t.Errorf("%s: the line block's ink on its ground is %.2f:1, want 4.5", tok.Name, r)
+		}
+		if tok.Dark && luminance(ground) >= luminance(ink) {
+			t.Errorf("%s: the dark line block is the ink inverted (a light slab): %v on %v", tok.Name, ground, ink)
+		}
+	}
+}
+
+// wcag is the WCAG 2.x contrast ratio of fg on an opaque bg.
+func wcag(fg, bg ui.Color) float64 {
+	a, b := luminance(fg), luminance(bg)
+	if a < b {
+		a, b = b, a
+	}
+	return (a + 0.05) / (b + 0.05)
+}
+
+// luminance is WCAG 2.x relative luminance.
+func luminance(c ui.Color) float64 {
+	ch := func(v uint8) float64 {
+		s := float64(v) / 255
+		if s <= 0.03928 {
+			return s / 12.92
+		}
+		return math.Pow((s+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(c.R) + 0.7152*ch(c.G) + 0.0722*ch(c.B)
 }
