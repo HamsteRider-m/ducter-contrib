@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.131 - 2026-12-01
+
+<!-- whats-new
+zh: 已经登录时，一次性验证码卡片不会自己关掉
+en: A sign-in code card stays up when you were already signed in
+-->
+
+**Tasks**
+- When a task signs in again to something you're already signed in to (one more permission, another account), the sign-in card with its page and code now stays until that sign-in is really done, instead of closing by itself after a few seconds. Thanks to kikko-me for the report and the fix.
+
 ## 0.1.130 - 2026-12-01
 
 <!-- whats-new
