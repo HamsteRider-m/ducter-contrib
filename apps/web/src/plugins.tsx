@@ -49,7 +49,7 @@ function onThemesFrame(f: ThemesServerFrame) {
     // #302: the home's look, kept for the next open's first frame (a look being tried isn't kept).
     const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;
     saveTheme(kept);
-    tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the Android app's own paper
+    tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
     if (was && was !== f.active && !TH.trying) wear(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null);
     else applyActive(f);
     A.changed();

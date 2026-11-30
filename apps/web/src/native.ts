@@ -54,12 +54,13 @@ export const deviceFromApp = () => nativeCall<{ token?: string; deviceId?: strin
 export const tellReach = (ok: boolean) => void nativeCall({ t: "reach", ok });
 
 /**
- * #302 (D262): the home's active look's paper, light and dark, for the Android app: it keeps it and
- * draws its window and web view in it from the next open's first frame. Null is Pebble (the app's own).
- * Only the Android app takes it; the iPhone app's shell doesn't yet.
+ * #302 (D262): the home's active look's paper, light and dark, for the app: it keeps it and draws its
+ * shell (Android: window, root, web view; iPhone: root, loading screen, web view) in it from the next
+ * open's first frame. Null is Pebble (the app's own). An older app answers "unknown", which nativeCall
+ * only logs.
  */
 export const tellLook = (bg: { light: string; dark: string } | null) => {
-  if (nativeInfo()?.platform !== "android") return;
+  if (!inApp()) return;
   void nativeCall({ t: "look", light: bg?.light ?? "", dark: bg?.dark ?? "" });
 };
 
