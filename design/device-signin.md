@@ -55,6 +55,13 @@ documentation (`todo.md` holds the live check). When the command says signed in,
 in, or as Ducter's message. A CLI not in the table is settled by the task's own word
 (`sign_in_with_code` with `signed_in`) once its command ends and D515 wakes it.
 
+**Already signed in.** The first look runs at once and is only a baseline. When the status command
+already says signed in then (one more scope with `gh auth refresh -s workflow`, a second account, a
+sign-in again), it proves nothing about this code, so the card stays up. It settles when the command
+still says signed in and prints something else (the new scope, the other account), or by the task's
+own word once its sign-in command ends; the task is told which in the call. Before this the card
+closed by itself at the first look, five seconds after it appeared, with nothing done.
+
 **再要一个码** tells the task the code ran out and to run the sign-in again; the new code takes the
 old card's place.
 
