@@ -220,6 +220,10 @@ await tick();
   await tick();
 }
 
+// #304/#309 shots: one message with the leftovers an early open used to leave (before) and the
+// one task and one line it leaves now (after); the report tells the truth about a refused file.
+if (process.env.DEMO_TASKOPEN) await (await import("./demo-taskopen.ts")).seedTaskOpen(core as never, zh, tick, process.env.DEMO_TASKOPEN);
+
 // D320: DEMO_LONG=50000 adds a review loop of that many events (the long-session fixture), to scroll and jump through.
 if (process.env.DEMO_LONG) {
   const { longTask } = await import("@ducter/protocol/fixtures/longtask.ts");

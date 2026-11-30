@@ -201,6 +201,12 @@ function renderReport(r: Bodies["report"], title?: string, told?: string[], undo
     lines.push(
       `  it shows the user: ${mediaWords(r.media)}. ${reportMakesCard(r) ? "They are on the question's card, shown with the question: say what they are in a few words; never describe the path or the file name." : "They appear under your message about this report: say what they are in a few words; never describe the path or the file name."}`,
     );
+  // #309: files it meant to show that could not be attached are a fact. The model words it, and
+  // never repeats the task's claim that everything is attached.
+  if (r.notShown?.length)
+    lines.push(
+      `  files it meant to show but could not be attached (they are NOT shown): ${r.notShown.map((x) => `"${clip(x, 160)}"`).join("; ")}. Tell the user plainly, in their language, which files did not arrive and that they are not attached; never say or imply they are attached, below, or in this message${r.media?.length ? "; the files that did arrive are the ones above" : ""}. Do not read out a path.`,
+    );
   // D142: a folder that isn't a repo. Ducter kept a copy from before; the user can undo it all.
   const f = r.folder;
   if (f && f.undo === "open" && f.added + f.changed + f.removed + f.moved + f.renamed + f.folders > 0) {

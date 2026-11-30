@@ -28,6 +28,12 @@ import { turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
 
 /** task_state reason for a task whose worker dropped; clients render it as "<device> 连不上 / Can't reach <device>". */
 export const unreachableReason = (device: string) => `device:unreachable:${device}`;
+/** #309: a worker's scratch cwd names its data folder (`<dataDir>/scratch/<taskId>`). */
+function dataDirFromCwd(cwd: string, taskId: string): string | undefined {
+  const m = new RegExp(`^(.*)[\\/]scratch[\\/]${taskId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`).exec(cwd);
+  return m?.[1];
+}
+
 /** D157: a task waits for a computer that said it was going to sleep: 在等 · MacBook 睡着了. */
 export const asleepReason = (device: string) => `device:asleep:${device}`;
 /** D538: heavy work waits for room on that computer (its memory free, its heavy tasks under its share). */
@@ -89,7 +95,7 @@ export interface RunnerOptions {
 /** Runner plus test/ops helpers that are not part of the contract. */
 export interface RunnerExt extends Runner {
   /** D206: copies the files a report shows into the home's media (report_to_main `show`). */
-  shown(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[] }>;
+  shown(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[]; evidenceDir?: string }>;
   /** Resolves when the task's session is started and its first turn sent (or provisioning failed). */
   whenStarted(taskId: string): Promise<void>;
   /** Native session id of a task (for resume), if started. */
@@ -152,6 +158,8 @@ interface TaskRt {
   /** D472: a start again is under way (its place asked, its launch not settled): a second 再试一次 is the same one. */
   restarting?: boolean;
   card: TaskCard;
+  /** #309: the Ducter data folder on the computer that holds the working copy. */
+  dataDir?: string;
   /** What a session starts with: `base` plus the browser's parts (withBrowser), rebuilt in startSession. */
   spec: SessionSpec;
   /** The spec without any browser parts: who does it, the brief, the place's cwd. */
@@ -1781,7 +1789,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** briefed=false: the brief is still being written and comes as the first turn (D120). */
-  function specFor(id: string, open: Bodies["task_open"], cwd: string, briefed = true): SessionSpec {
+  function specFor(id: string, open: Bodies["task_open"], cwd: string, briefed = true, dataDir: string | undefined = core.dataDir): SessionSpec {
     const mcp = core.mcp.configFor({ taskId: id });
     const spec: SessionSpec = {
       harness: open.harness as HarnessId,
@@ -1795,6 +1803,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         cwd,
         project: open.project || undefined,
         mcpServerName: mcp.name,
+        // #309: absolute paths, so a refused `show` names the one folder that would work.
+        ...(dataDir ? { folders: { scratch: join(dataDir, "scratch", id), evidence: join(dataDir, "evidence", id) } } : {}),
         ...(open.language ? { language: open.language } : {}),
         // D528: the person's zone: the times they read are written in it, never UTC.
         ...((z) => (z ? { zone: z } : {}))(core.zone?.()),
@@ -1941,9 +1951,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     return knownTurn(notes, partnerNameOf(t.persona)) + turn;
   }
 
-  function newRt(id: string, persona: string, card: TaskCard, spec: SessionSpec, ops: PlaceOps = localOps): TaskRt {
+  function newRt(id: string, persona: string, card: TaskCard, spec: SessionSpec, ops: PlaceOps = localOps, dataDir?: string): TaskRt {
     return {
       ops,
+      dataDir,
       id,
       persona,
       card,
@@ -1988,7 +1999,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // After a switch (D89) the card holds who does it now, not who it opened with.
     const now = { ...(card.body ? { ...open, harness: card.body.harness, model: card.body.model, effort: card.body.effort } : open), place };
     if (!now.effort) delete now.effort;
-    const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops);
+    const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops, ops.device ? dataDirFromCwd(cwd, open.taskId) : core.dataDir);
     if (open.language) t.lang = open.language;
     let asked = false; // D142: it asked before changing a folder it couldn't copy
     for (const ev of core.log.read({ stream: stream(open.taskId), kinds: ["task_event"], limit: 50_000 })) {
@@ -2162,7 +2173,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       openedAt: opened.ts,
       updatedAt: opened.ts,
     };
-    const t = newRt(id, persona, card, specFor(id, body, resolved.cwd, !later), ops);
+    const t = newRt(id, persona, card, specFor(id, body, resolved.cwd, !later, resolved.dataDir ?? core.dataDir), ops, resolved.dataDir ?? core.dataDir);
     if (sidecar) (t.sidecar = sidecar), (t.sidecarInput = sidecarInput);
     t.spec = withBrowser(t.base, sidecar, partnerName);
     if (input.language) t.lang = input.language;
@@ -2637,7 +2648,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const t = tasks.get(taskId);
       const media: MediaRef[] = [];
       const refused: string[] = [];
-      if (!t || !core.media) return { media, refused: paths.length ? ["pictures can't be shown here"] : [] };
+      const evidenceDir = t?.dataDir ? join(t.dataDir, "evidence", taskId) : undefined;
+      if (!t || !core.media) return { media, refused: paths.length ? ["pictures can't be shown here"] : [], ...(evidenceDir ? { evidenceDir } : {}) };
       for (const path of paths) {
         try {
           const f = await t.ops.shown({ path, cwd: t.spec.cwd ?? "", taskId });
@@ -2647,7 +2659,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           refused.push(preview(err instanceof Error ? err.message : String(err), 200) ?? "couldn't show it");
         }
       }
-      return { media, refused };
+      return { media, refused, ...(evidenceDir ? { evidenceDir } : {}) };
     },
 
     async checkEvidence(taskId, evidence) {
@@ -2905,6 +2917,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return { ok: false, message: `${to.name} couldn't take it: ${(err as Error).message}` };
       }
       t.ops = ops;
+      t.dataDir = resolved.dataDir ?? core.dataDir;
       const open = core.log.read({ stream: stream(taskId), kinds: ["task_open"], limit: 1000 }).at(-1)?.body as Bodies["task_open"] | undefined;
       const body: Bodies["task_open"] = { ...(open ?? { taskId, title: t.card.title, project: t.card.project, brief: "" }), place: resolved.place, harness: h, ...(model ? { model } : {}) } as Bodies["task_open"];
       if (!model) delete body.model;
@@ -2913,7 +2926,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "task_open", body });
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
       t.card = { ...t.card, place: resolved.place, harness: h, ...(model ? { model } : {}) };
-      t.base = { ...specFor(taskId, body, resolved.cwd, true), harness: h };
+      t.base = { ...specFor(taskId, body, resolved.cwd, true, t.dataDir), harness: h };
       t.movedFrom = { from: here === "local" ? (to.homeName ?? "the home") : here, to: to.name, repo: place.kind === "repo", ...(to.signIn ? { signIn: to.signIn } : {}) };
       t.past = t.backFrom = undefined; // D282: the sessions it had stay on the computer it left
       if (fromHarness !== h) t.handedFrom = fromHarness;

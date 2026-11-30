@@ -137,6 +137,35 @@ test("report_to_main show: files from the task's own folders become media; anyth
   expect(reply).toContain("Not shown:");
   expect(reply).toContain("only files in your working folder");
   expect(reply).toContain("missing.png: no such file");
+  expect(r.notShown?.length).toBe(3);
+  await runner.dispose();
+});
+
+test("#309: a report whose show files were all refused is not sent, and names the evidence folder to fix it", async () => {
+  const port = new Port();
+  const runner = createRunner(core, { harness: port, newId: () => "tsk5" });
+  registerTaskTools(core, { shown: (id, paths) => runner.shown(id, paths) });
+  const card = await runner.openTask({ persona: "p1", title: "整理两份报告", brief: "把报告拼好", harness: "codex" });
+  await runner.whenStarted(card.taskId);
+  const a = join(dir, "a.md");
+  const b = join(dir, "b.md");
+  writeFileSync(a, "# A");
+  writeFileSync(b, "# B");
+  const reply = (await core.call("report_to_main", { state: "needs_input", summary: "两份文件在下面。", questions: [{ id: "q1", text: "这样可以吗？", blocking: true }], show: [a, b] }, card.taskId)) as string;
+  expect(reply).toStartWith("Not sent yet");
+  expect(reply).toContain(join(dir, "data", "evidence", card.taskId));
+  expect(core.events.filter((e) => e.kind === "report")).toHaveLength(0);
+  await runner.dispose();
+});
+
+test("#309: a task's brief names the absolute scratch and evidence folders it may show files from", async () => {
+  const port = new Port();
+  const runner = createRunner(core, { harness: port, newId: () => "tsk6" });
+  const card = await runner.openTask({ persona: "p1", title: "t", brief: "b", harness: "codex" });
+  await runner.whenStarted(card.taskId);
+  const brief = port.specs[0]!.appendSystemPrompt!;
+  expect(brief).toContain(join(dir, "data", "scratch", card.taskId));
+  expect(brief).toContain(join(dir, "data", "evidence", card.taskId));
   await runner.dispose();
 });
 

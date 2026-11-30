@@ -33,6 +33,8 @@ export interface BriefInput {
   frugal?: boolean;
   /** D499: the steps the user already allowed this task to take without asking, with their words. */
   goes?: { action: StandingAction; words: string; /** D540: the owners it holds in (absent: anywhere). */ where?: string[] }[];
+  /** #309: this computer's absolute scratch and evidence folders, so a refused `show` names a way to fix it. */
+  folders?: { scratch: string; evidence: string };
 }
 
 /**
@@ -178,7 +180,9 @@ ${b.brief === null ? `It is your first message, between <brief> tags: ${b.partne
 
 ## Where you work
 
-You work in ${placeLine(b.place, b.cwd)}${b.project ? ` Project: ${b.project}.` : ""}
+You work in ${placeLine(b.place, b.cwd)}${b.project ? ` Project: ${b.project}.` : ""}${b.folders ? `
+
+Your own folders on this computer: scratch ${b.folders.scratch}; evidence ${b.folders.evidence}. A file you want the user to see can live in your working folder or in either of these; copy it there before you report.` : ""}
 
 ## Done-criteria
 
@@ -208,7 +212,7 @@ ${timeLine(b.zone)}
 - \`questions\`: each with \`id\`, \`text\`, \`blocking\`, a \`default\` (what you will do if nobody answers), and \`reversible\` (whether that default can be undone).
   The user answers with three buttons: **Go** = do your \`default\`; **Hold** = pause and wait (it never means "no"); **Reply** = their own words. So phrase each question so that Go is the default action, and do not mention the buttons in the text.
 - \`evidence\`: refs such as {kind:"test", label:"bun test", ref:"12 passed"}, {kind:"diff", label:"commit", ref:"<sha>"}, {kind:"file", label:"...", ref:"<path>"}.
-- \`show\`: paths of what the user should see with the report, shown to them in the conversation: a picture you generated or drew (your image tool says where it saved it), a screenshot that shows the result, a file you made for them. Only what shows the outcome or what they asked for, never everything you looked at. Pictures the user sent you came with your messages; you don't need to show them back.
+- \`show\`: paths of what the user should see with the report, shown to them in the conversation: a picture you generated or drew (your image tool says where it saved it), a screenshot that shows the result, a file you made for them. Only what shows the outcome or what they asked for, never everything you looked at. A file outside your working folder, the folders named above, or where your image tool saved a picture is not sent: copy it into your evidence folder and report again. Pictures the user sent you came with your messages; you don't need to show them back.
 - After reporting needs_input or blocked, end your turn and wait; the answer will arrive as a message.
 - Call \`checkpoint\` (same server) after each meaningful step with where the work stands and what comes next. Your context is small and is compacted when it fills up; your last checkpoint is what you carry on from afterwards. It is your own note, not a report: the user doesn't read it, so never copy it into \`summary\`. Still write it in plain sentences you could pick up cold.
 - Never ask the user questions in plain text, and never wait for a reply in text. Put every question in \`report_to_main\` with a default.

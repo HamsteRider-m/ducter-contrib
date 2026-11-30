@@ -1588,6 +1588,16 @@ func (s *Store) ApplyEvent(ev protocol.LogEvent) {
 	case *protocol.SubjectCardBody:
 		// D653: the latest card per subject, on its message; no row of its own.
 		s.bySeq[ev.Seq] = nil
+		if b.Removed {
+			if at := s.bySeq[b.Card.MsgSeq]; at != nil && at.Cards != nil {
+				at.Cards = subjectCardsDrop(at.Cards, b.Card)
+				at.Revision++
+			}
+			if s.cardsWaiting != nil {
+				s.cardsWaiting[b.Card.MsgSeq] = subjectCardsDrop(s.cardsWaiting[b.Card.MsgSeq], b.Card)
+			}
+			return
+		}
 		if at := s.bySeq[b.Card.MsgSeq]; at != nil && (at.User != nil || at.AI != nil || at.Job != nil) {
 			at.Cards = subjectCardsPut(at.Cards, b.Card)
 			at.Revision++
@@ -2541,6 +2551,17 @@ type AccountAnswer struct {
 // subjectCardsPut puts a card in place: the same subject (its key) or the same
 // task (its key moved when a task joined its hand-off's PR) replaces the one
 // before, so a message shows one card per subject.
+func subjectCardsDrop(list []protocol.SubjectCard, c protocol.SubjectCard) []protocol.SubjectCard {
+	out := list[:0]
+	for _, x := range list {
+		if x.Key == c.Key || (c.TaskID != "" && x.TaskID == c.TaskID) {
+			continue
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
 func subjectCardsPut(list []protocol.SubjectCard, c protocol.SubjectCard) []protocol.SubjectCard {
 	for i, x := range list {
 		if x.Key == c.Key || (c.TaskID != "" && x.TaskID == c.TaskID) {

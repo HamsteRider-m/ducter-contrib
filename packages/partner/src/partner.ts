@@ -1571,6 +1571,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       });
     }
   };
+  // #304: the first task_open of a turn whose message follows a finished task is asked back by
+  // D373, so no task may start before that answer. Shared by the handler and the streamed head.
+  const followsFinished = (t: TurnState) => {
+    if (t.openWeighed || t.carried || !t.userTexts.length) return undefined;
+    const u = [...t.triggers].reverse().find((e) => e.kind === "user_msg" && !(e.body as Bodies["user_msg"]).reply && !(e.body as Bodies["user_msg"]).forwarded);
+    const f = u ? ctx.follows?.(u.seq) : undefined;
+    return f && FINISHED.has(f.attention) && !f.merged ? f : undefined;
+  };
   const flushPending = () => {
     if (!turn || turn.pending === null) return;
     const p = turn.pending;
@@ -1777,7 +1785,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           if (typeof title === "string" && title.trim()) (turn.ackedTitles ??= new Set()).add(title.trim());
           // Title and place are written, the brief is still coming: start the task now (D120).
           const callId = (ev.raw as { callId?: string } | undefined)?.callId;
-          if (kind === "tool_call_title" || kind === "tool_call_head") openEarly(turn, ev.tool.input as Record<string, unknown>, kind === "tool_call_head" ? "head" : "title", callId);
+          // #304: the title names no place or kind yet. The head does: one open, no speculative one
+          // to replace when the title's guess differs from the call's own fields.
+          if (kind === "tool_call_head") openEarly(turn, ev.tool.input as Record<string, unknown>, callId);
         }
       } else if (QUIET_TOOL_RE.test(ev.tool.name)) {
         // Lookups between the ack line and task_open (Claude Code's deferred-tool ToolSearch,
@@ -1798,26 +1808,21 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   };
 
   // ---------- ack and go (D120) ----------
-  // At the title: only when the user's words already name the place (a repo or folder path).
-  // At the head (title + place written): the call's own place; a speculative open that guessed
-  // another place (or another AI) is dropped and this one opens instead.
-  function openEarly(t: TurnState, head: Record<string, unknown>, at: "title" | "head", callId: string | undefined) {
+  // At the head (title + place written, before the brief): the call's own place and kind.
+  // #304: never at the title — it names neither, so every call would replace one open with another.
+  function openEarly(t: TurnState, head: Record<string, unknown>, callId: string | undefined) {
     if (!runner.openTaskEarly || bridgeOnly(t)) return;
     const title = typeof head.title === "string" ? head.title.trim() : "";
     if (!title) return;
+    // #304: D373 will ask this turn's first open back; starting it now would leave a dropped task.
+    if (!(typeof head.group === "string" && head.group.trim()) && followsFinished(t)) return;
     const s = (k: string) => (typeof head[k] === "string" && (head[k] as string).trim() ? { [k]: (head[k] as string).trim() } : {});
     const needs = parseNeeds(head.needs);
     const who = { ...s("project"), ...s("harness"), ...s("model"), ...(needs ? { needs } : {}), ...(isWorkKind(head.kind) ? { workKind: head.kind } : {}) };
-    let place: Place;
-    if (at === "title") {
-      place = resolvePlace(undefined, [title, ...t.userTexts], myTasks(), fs);
-      if (place.kind === "none") return;
-    } else {
-      const given = head.place as Place | undefined;
-      // Without a place in the head, where it works may only be in the brief: wait for the call.
-      if (!given || typeof given !== "object" || typeof given.kind !== "string") return;
-      place = resolvePlace(given, [title, ...t.userTexts], myTasks(), fs);
-    }
+    const given = head.place as Place | undefined;
+    // Without a place in the head, where it works may only be in the brief: wait for the call.
+    if (!given || typeof given !== "object" || typeof given.kind !== "string") return;
+    const place = resolvePlace(given, [title, ...t.userTexts], myTasks(), fs);
     if (dataPlace(place)) return; // the call itself is refused (D207)
     // D395: a repository place opens early only when it is that repository on this computer now
     // (read at once); anything else waits for the call, whose pre-flight finds or clones it. A
@@ -1830,8 +1835,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       if (head.effort === "high" || head.effort === "low") return;
     }
     // D360: a part of a split opens at its call, in order: a later one in the same folder is held.
-    // A title before its group, in a turn that already named one, waits for the call too.
-    if ((typeof head.group === "string" && head.group.trim()) || (at === "title" && t.groupsSeen?.size)) return;
+    if (typeof head.group === "string" && head.group.trim()) return;
     const prev = t.early.find((e) => !e.used && e.callId === callId);
     if (prev && samePlace(prev.place, place) && JSON.stringify(prev.who) === JSON.stringify(who)) return;
     if (prev) {
@@ -1848,13 +1852,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     brief.catch(() => mediaSettle([]));
     const replyTo = replyToFor(t);
     const card = runner.openTaskEarly({ persona: core.persona.id, title, place, ...who, language: taskLanguage(t) }, brief, media).then(
-      (c) => {
-        t.failedOpens?.delete(jobId);
-        t.lastOpenFailed = false;
-        jobs.set(c.taskId, { jobId, title: c.title || title, replyTo, state: "running" });
-        core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: c.title || title, state: "running", taskId: c.taskId } });
-        return c;
-      },
+      (c) => c,
       () => null,
     );
     t.early.push({ jobId, title, place, who, callId, card, brief: settle, media: mediaSettle });
@@ -2920,11 +2918,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // each time): carry that task on with task_send, or call again for separate work (the user
       // asking for a new one included: the partner reads their words, D478). Not for a split or a
       // cut-off turn redone.
-      if (t && !t.openWeighed && !grouped && !t.carried && t.userTexts.length) {
-        t.openWeighed = true;
-        const u = [...t.triggers].reverse().find((e) => e.kind === "user_msg" && !(e.body as Bodies["user_msg"]).reply && !(e.body as Bodies["user_msg"]).forwarded);
-        const f = u ? ctx.follows?.(u.seq) : undefined;
-        if (f && FINISHED.has(f.attention) && !f.merged) {
+      if (t && !grouped && !t.openWeighed) {
+        const f = followsFinished(t);
+        if (f) {
+          t.openWeighed = true;
           t.opensHandled++;
           const early = t.early.find((e) => !e.used);
           if (early) {
@@ -3051,6 +3048,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (card && !effort && samePlace(place, early.place) && (args.harness ?? "") === (early.who.harness ?? "") && (args.model ?? "") === (early.who.model ?? "") && JSON.stringify(parseNeeds(raw.needs) ?? null) === JSON.stringify(early.who.needs ?? null) && (isWorkKind(raw.kind) ? raw.kind : undefined) === early.who.workKind) {
           t.failedOpens?.delete(jobId);
           t.lastOpenFailed = false;
+          // #304: a task gets its line only when the call confirms this is the task that opened.
+          jobs.set(card.taskId, { jobId, title: card.title || args.title, replyTo: replyToFor(t), state: "running" });
+          core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: card.title || args.title, state: "running", taskId: card.taskId } });
           // #268: the call's own answer is the structure: "write nothing more" means exactly that, once
           // the task is really open (#301: a refused open leaves the partner free to explain it).
           t.silentAfterAck = note.includes("write nothing more");

@@ -42,8 +42,9 @@ human opens them.
 1. **Ack.** One sentence that names the *action* ("I'll check the CI"), never the outcome, and
    may say it will report back and, when something grounds it, how long it usually takes
    (D120). OpenAI documents that models invent results for calls still pending. The task starts
-   with the ack, from the streamed head of its `task_open` call, not after the brief
-   (`quiet-conversation.md`).
+   with the ack, from the streamed head of its `task_open` call (title and place written), not
+   after the brief (`quiet-conversation.md`); the title alone starts nothing, because it cannot
+   know the call's kind or place yet (D726, #304).
    **Lines around calls, and promises (D462, D490).** Where a line stands decides what it is, never
    its words: before `task_open` or `task_send` it is the ack; before any other call that does
    something it waits, and a line written after the call says it instead (Codex writes a preamble
@@ -185,7 +186,9 @@ to where the person last spoke.
   finished or continued in the conversation, within 12 h), and adds that a follow-up's line says
   the change itself, never the task (D581); `task_send`'s answer says the same for a line after
   the call, and that a widened task is retitled; the first `task_open` of a turn whose
-  message follows a finished task is asked back once. Separate work, work after a merge, or a
+  message follows a finished task is asked back once, and nothing is opened early for it (a
+  refused open leaves no task, no subject card, no cancelled line, and never binds a job line;
+  D726, #304). Separate work, work after a merge, or a
   new one the user asks for ("开个新的") opens a new task; a task is retitled when its job
   widens (D67). A task taken up again goes back under the follow-up's own line (its ack and a
   `job_status` with the same task), so the conversation shows it under the newest ask and On

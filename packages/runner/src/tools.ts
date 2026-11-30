@@ -81,7 +81,7 @@ export const reportToMainSchema = {
       type: "array",
       maxItems: MEDIA_LIMITS.perReport,
       description:
-        "Files the user should see with this report, as paths: a screenshot that shows the result, a picture you generated or drew, a file you made for them. They appear in the conversation. Only what shows the outcome or what they asked to see, never everything you read or tried. Paths in your working folder, your evidence folder, or where your image tool saved a picture.",
+        "Files the user should see with this report, as paths: a screenshot that shows the result, a picture you generated or drew, a file you made for them. They appear in the conversation. Only what shows the outcome or what they asked to see, never everything you read or tried. Paths in your working folder, the evidence folder your brief names, or where your image tool saved a picture. A file outside those is not sent: copy it into the evidence folder and report again.",
       items: { type: "string" },
     },
     remember: {
@@ -220,7 +220,7 @@ export interface TaskToolOptions {
   freshLook?: { take(taskId: string, body: Bodies["report"], also?: { words: string; found: string }): boolean; readonly heldWords: string; readonly heldWithDocWords?: string; waiting?(taskId: string): boolean };
   /** D206: copies the files a report shows into the home's media store (the runner's shown):
    *  what could be shown, and a line for each that couldn't. */
-  shown?(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[] } | undefined>;
+  shown?(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[]; evidenceDir?: string } | undefined>;
   /** What the task's branch holds that its base doesn't, checked when a done or failed report
    *  lands (the runner's branchChanges). Clients offer Merge / Open draft PR only when it has some. */
   branchChanges?(taskId: string): Promise<BranchChanges | undefined>;
@@ -364,11 +364,21 @@ export function registerTaskTools(core: CoreApi, opts: TaskToolOptions = {}): vo
       // D206: what the task shows the user, copied in before the report is logged (the Log keeps refs).
       const show = normalizeShow(args?.show);
       let refused: string[] = [];
+      let evidenceDir: string | undefined;
       if (show.length && opts.shown) {
-        const r = await opts.shown(ctx.taskId, show).catch((err) => ({ media: [] as MediaRef[], refused: [String((err as Error)?.message ?? err)] }));
+        const r = await opts.shown(ctx.taskId, show).catch((err) => ({ media: [] as MediaRef[], refused: show.map((path) => `${path}: ${String((err as Error)?.message ?? err)}`), evidenceDir: undefined }));
         if (r?.media.length) body.media = r.media;
         refused = r?.refused ?? [];
+        evidenceDir = r?.evidenceDir;
       }
+      // #309: every file refused means the user would read "attached" with nothing there. The report
+      // is not sent; the task gets the absolute folder and one more try. Nothing is logged.
+      if (show.length && refused.length === show.length && !body.media?.length) {
+        const where = evidenceDir ? ` Copy them into ${evidenceDir} (your evidence folder)` : " Copy them into your evidence folder";
+        return `Not sent yet: none of the files in show could be attached, so the user has not seen this report: ${refused.join("; ")}.${where} and call report_to_main again. Nothing was sent.`;
+      }
+      // #309: a partial refusal goes out with the files that did arrive, and the fact that others did not.
+      if (refused.length) body.notShown = refused;
       // D439: a document to send is checked page by page before the user sees it; what it finds goes
       // back to the task once (it fixes it in this turn), what is still so after that rides on the report.
       // D450: when another AI also reads this result, what both find goes back in one message (one
