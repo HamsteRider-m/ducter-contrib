@@ -359,6 +359,14 @@ again for 14 days. With no model, only the two joins code can word (a follow-up 
 cause closed now). Go opens a task with Ducter's own instruction; the lead rides along as data; a
 task's lead runs where that task ran. Measured with `packages/core/eval/offers/` (research/199 §4).
 
+**With several partners (D713 persoffer), a partner's own material is its own leads.** The
+gatherer is asked once per partner and reads that partner's tasks (a Keep in rounds is a task, so
+the rounds it runs are among them), its own conversation, and — for the default partner only — the
+home's to-do pile and Nowledge Mem. The offer is spoken by that partner in its own conversation:
+its note, its finds' Go decisions and the tasks those Go cards open are all that partner's. A
+routine's own runs stay excluded from offers as before; the fix is that the partner offers from
+everything else it owns, never that a routine announces itself.
+
 Asked the way Mem searches (D461, checked live and read-only, research/200): a preference meets an
 event only when the memory names that kind of thing (seat, 航班, hotel, 会议 …), or is Mem's own
 `preference` sharing a word with the event; decisions by kind (`--unit-type decision`) with the
@@ -379,8 +387,10 @@ beside the detectors and changing nothing they do, a **shadow pass** asks the ge
   payment, commitment, change, meeting, service, billing, plan; not the asks and replies the
   waiting kinds own): those whose own date is at most a day behind, the soonest first, then news
   of the last 14 days about something past (a payment that failed on Sunday bears on next week's
-  renewal), the newest first; 160 at most. Each as its id, type,
-  source, label, sender and typed fields: exactly what the detectors read, never a body.
+  renewal), the newest first; 160 at most. A `service` fact whose `what` is `resolved` stays out
+  (D729, research/255 B): a resolved incident is not a risk, and the detectors already use it
+  to mark `undone`; on hel 30 of 39 shown rows were one stale ALERT/RESOLVED storm. Each fact as
+  its id, type, source, label, sender and typed fields: exactly what the detectors read, never a body.
 - **Who reads:** the cheapest model of the agent the partner thinks with (`createHarnessAsk` cheap,
   tool-less, its own folder `cross/`), one call (`proactive/cross.ts`).
 - **What comes back:** records, no kind: `{facts: [ids], text, why, next, confidence}`, the text in
@@ -390,7 +400,10 @@ beside the detectors and changing nothing they do, a **shadow pass** asks the ge
   pass; a fact set logged once in 30 days; at most 3 passes and 150 k tokens a day. Nothing outward:
   the pass returns records and has no tools, no task, no message, no push.
 - **When:** once a day, after that day's morning note (any mode but 不用主动找我), never awaited;
-  and on asking: **`ducter proactive cross [--json]`** on the home (counts against the day's 3).
+  a daily pass whose shown fact set is identical to the last one's is skipped (`skipped:
+  "unchanged"`; the same rows cannot contradict differently — D729, research/255 B), while an
+  asked pass always answers; and on asking: **`ducter proactive cross [--json]`** on the home
+  (counts against the day's 3).
 - **Where it goes:** the Log only, as `shadow_finds` on the partner stream (no client shows it).
   Each finding carries which detectors' candidates rest only on facts it cites (`alsoBy`; a trip's or
   meeting's heads-up doesn't count) and whether a find on its facts was already said; the pass also
@@ -524,6 +537,15 @@ is broken. *First time:* under the chips in Settings › 通知 / Notifications,
   night update, a Mac asleep at 08:00) makes the note at its next tick, up to 4 hours late; later
   than that the day is skipped rather than sent as a "morning" note in the afternoon. A home that
   never had a morning (just set up) starts with tomorrow's.
+- **With several partners (D713 persoffer), each partner's own offers are its own note.** A
+  partner with something to offer posts its short note (**早。 / Morning.** and its finds) in its own
+  conversation, under its own name; a partner with nothing posts nothing; the home's own questions
+  and the to-do pile stay the default partner's. Attention is the person's: the day's one budget
+  (OFFERS_A_DAY, or the chosen 3) is split round-robin over the partners with something, and there
+  is one notification for the morning — its title is the partner with the most offers (or their
+  names on a tie); when several partners speak, each one's name leads its clause in the body, and a
+  tap opens the partner with the most at its first offer (D497 (4)). Quiet hours, rules, weights and
+  learning stay per person; every event about an offer is recorded with the partner whose it is.
 - **On the lock screen:** the notification's title is the partner's name, its body the finds'
   own first clauses ("ducter.dev 11/16 到期还没续费；11/21 那晚还没订到住处"), never an "N things"
   summary (D173). It goes
@@ -642,11 +664,21 @@ minds being left alone (放心). The partner answering "你这周提醒得怎么
 | 3. Judge | the partner's model over at most 10 candidates (urgent first), once before the morning note and, during the day, only for what can't wait (urgent, or due today); at most 4 runs a day, a verdict remembered per candidate and content hash; past that, or with the sources over budget, code's tests (D174) | ≤ 4 calls a day; 8 in a synthetic busy 24 h of 144 looks (`proactive-cost.test.ts`) |
 | 4. Say | the morning note, fold-ins, "Now", rendered from typed finds | none |
 
-**Budget:** each source has a monthly model budget (the routine mechanism, D114; default 2M
-tokens), shown in the card's detail as **这个月用了 3%**. Triage and the judge both count; a judge
-call is shared by the sources its candidates came from, and cache reads count at a tenth (D174).
-At the budget that source drops to **只说急的** for the rest of the month (the others don't) and
-says so once. "Only when you ask" costs nothing.
+**Budget (D729, research/255 A):** each source has a monthly model budget, the person's
+setting — Settings › Notifications › **每月额度**: 2M, 4M, 8M or 不限, **4M by default**. This
+home's own heavy mailbox spent 2M in 21 days (~95k a day → ~2.9M a month), so 4M keeps a heavy
+month inside one default, the urgent reserve included; the old code-only 2M died on the 21st and
+froze the funnel. Triage and the judge both count; a judge call is shared by the sources its
+candidates came from, and cache reads count at a tenth (D174). The card's detail shows **这个月用了 3%**
+(0% with 不限). At 90% of the budget that source drops to **只说急的** for the rest of the month
+(the others don't): the normal funnel stops, but a real lane keeps reading — stage1's code rules
+pick the mail that can be urgent (a notice, a booking, a renewal, a payment), at most 20 items and
+20k tokens a day, and only urgent finds are said from it; the reserve's end stops reads too. Nothing
+is marked seen unread: what the cap does not read waits (pending) and, when the month rolls, a
+source the cap silenced gets the D226 catch-up look so what it held back is read. When the budget
+runs out the person hears it **once, plainly, with the one action** — the cap line and a card whose
+Go raises the month's budget to the next clean number (D650's shape) and sets it; Hold leaves the
+month on 只说急的. "Only when you ask" costs nothing.
 
 ## 11. The first account: one moment, one question
 

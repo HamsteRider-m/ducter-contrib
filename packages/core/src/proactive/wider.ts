@@ -39,8 +39,13 @@ export type LeadHint = "follow_up" | "noticed" | "fixed_upstream" | "routine_cha
 export interface Lead {
   /** Short, for the model ("t1", "m2", "c3"). */
   id: string;
-  /** Said once: the same lead is never offered twice. */
+  /**
+   * Said once: the same lead is never offered twice. D713 (persoffer): the gatherer of one
+   * partner's own material prefixes it with the partner's id, so two partners can never collide.
+   */
   key: string;
+  /** D713 (persoffer): whose material this lead came from; absent: the default partner's. */
+  owner?: string;
   src: LeadSrc;
   hint: LeadHint;
   /** What it rests on, in a line (data). */
@@ -562,6 +567,7 @@ export function spotsToCandidates(leads: Lead[], spots: Spot[], lang: LangTag): 
 export function leadCandidate(l: Lead, text: { zh: string; en: string }, go: { zh: string; en: string }, task?: string): Candidate {
   return {
     key: `wide:${l.key}`,
+    ...(l.owner ? { owner: l.owner } : {}),
     kind: KIND_OF[l.src],
     cost: l.cost,
     urgent: false,

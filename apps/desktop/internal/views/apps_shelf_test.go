@@ -389,10 +389,7 @@ func TestAppWinPointToChange(t *testing.T) {
 	if len(w.points) != 2 {
 		t.Errorf("pins lost: %#v", w.points)
 	}
-	// 修改 brings the composer up with the pins as chips.
-	if err := tt.Click(spoken(app.L, "修改", "北京出差 11/20–21")); err != nil {
-		t.Fatalf("%v %q", err, tt.Texts())
-	}
+	// Done/Esc with pins queued opens the composer with the pins as chips (no second tap).
 	tt.Frame()
 	for _, want := range []string{"北京出差 合计", "放大", "记一笔", "点选要改的地方"} {
 		if !hasText(tt, want) {
@@ -411,6 +408,41 @@ func TestAppWinPointToChange(t *testing.T) {
 	}
 	if len(w.points) != 0 {
 		t.Errorf("pins kept after send: %#v", w.points)
+	}
+}
+
+// D704 + PR #311: the composer draws the per-pin × and Clear, and the bridge's own
+// pointRemove/pointClear keep the page's queue in step. (The page's side is in apps_test.go.)
+func TestAppWinPointChipsHaveRemoveAndClear(t *testing.T) {
+	app, _ := shelfApp(t, i18n.ZH, shelfFixture(i18n.ZH), nil)
+	w := app.NewAppWin("a1b2c3")
+	tt := ui.NewTesterWith(app.AppWinView(w), 520, 860, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Frame()
+	if err := tt.Click("点选"); err != nil {
+		t.Fatalf("%v %q", err, tt.Texts())
+	}
+	tt.Frame()
+	app.Bridge().Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"北京出差 合计","text":"¥1,698","note":"放大"}}`))
+	app.Bridge().Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":""}}`))
+	tt.Frame()
+	if err := tt.Click(spoken(app.L, "修改", "北京出差 11/20–21")); err != nil {
+		t.Fatalf("%v %q", err, tt.Texts())
+	}
+	tt.Frame()
+	for _, want := range []string{"去掉这个点选", "清空"} {
+		if !hasText(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	// The page's per-pin × and Clear (the web's pointRemove/pointClear) keep the Mac in step.
+	w.pointing = true
+	app.pointRemoved("a1b2c3", "p1")
+	if len(w.points) != 1 || w.points[0].ID != "p2" {
+		t.Fatalf("pointRemoved %#v", w.points)
+	}
+	app.pointCleared("a1b2c3")
+	if len(w.points) != 0 {
+		t.Fatalf("pointCleared %#v", w.points)
 	}
 }
 

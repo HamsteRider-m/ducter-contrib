@@ -24,10 +24,16 @@ import { MEM_PLUGIN_IDS } from "@ducter/protocol/src/mem-plugins.ts";
 import { fill, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { directTurn, withDirectNote } from "./direct.ts";
 import { slashKeepsFirst } from "./slash-first.ts";
-import { turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
+import { questionFor, turnEndAttention } from "@ducter/protocol/src/turn-end.ts";
 
 /** task_state reason for a task whose worker dropped; clients render it as "<device> 连不上 / Can't reach <device>". */
 export const unreachableReason = (device: string) => `device:unreachable:${device}`;
+/** #309: a worker's scratch cwd names its data folder (`<dataDir>/scratch/<taskId>`). */
+function dataDirFromCwd(cwd: string, taskId: string): string | undefined {
+  const m = new RegExp(`^(.*)[\\/]scratch[\\/]${taskId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`).exec(cwd);
+  return m?.[1];
+}
+
 /** D157: a task waits for a computer that said it was going to sleep: 在等 · MacBook 睡着了. */
 export const asleepReason = (device: string) => `device:asleep:${device}`;
 /** D538: heavy work waits for room on that computer (its memory free, its heavy tasks under its share). */
@@ -89,7 +95,7 @@ export interface RunnerOptions {
 /** Runner plus test/ops helpers that are not part of the contract. */
 export interface RunnerExt extends Runner {
   /** D206: copies the files a report shows into the home's media (report_to_main `show`). */
-  shown(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[] }>;
+  shown(taskId: string, paths: string[]): Promise<{ media: MediaRef[]; refused: string[]; evidenceDir?: string }>;
   /** Resolves when the task's session is started and its first turn sent (or provisioning failed). */
   whenStarted(taskId: string): Promise<void>;
   /** Native session id of a task (for resume), if started. */
@@ -152,6 +158,8 @@ interface TaskRt {
   /** D472: a start again is under way (its place asked, its launch not settled): a second 再试一次 is the same one. */
   restarting?: boolean;
   card: TaskCard;
+  /** #309: the Ducter data folder on the computer that holds the working copy. */
+  dataDir?: string;
   /** What a session starts with: `base` plus the browser's parts (withBrowser), rebuilt in startSession. */
   spec: SessionSpec;
   /** The spec without any browser parts: who does it, the brief, the place's cwd. */
@@ -417,6 +425,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const now = opts.now ?? (() => new Date());
   const newId = opts.newId ?? shortId;
   const tasks = new Map<string, TaskRt>();
+  let disposed = false;
   const graceMs = opts.offlineGraceMs ?? Number(process.env.DUCTER_OFFLINE_GRACE_MS || 120_000);
   const freshRounds = opts.freshRounds ?? process.env.DUCTER_FRESH_ROUNDS !== "0";
   const parkMs = opts.parkIdleMs ?? Number(process.env.DUCTER_PARK_IDLE_MS || 15 * 60_000);
@@ -711,12 +720,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** Returns false when the turn was held for the folder question (askFirst). */
-  async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[]): Promise<boolean> {
+  async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[], conversation = false): Promise<boolean> {
     clearTimeout(t.parkTimer);
     if (folderOf(t) && !t.gated) {
       const cant = await keepCopy(t);
       if (cant) {
-        if (!logged && from !== "runner") logInput(t, text, from, "turn", undefined, media);
+        if (!logged && from !== "runner") logInput(t, text, from, "turn", undefined, media, conversation);
         askFirst(t, cant, text);
         return false;
       }
@@ -726,8 +735,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (from === "user") {
       // D645 (research/245 §3.7, B4): needs_you is owed only while a question is open. After
       // the person answered on the card, the stale state is not restored: the turn ends stopped.
+      // D712: the one rule (`questionFor`) decides what counts as an open question, so an offer and
+      // an answered report cannot bring the card back to needs_you by two different paths.
       const c = core.tasks.get(t.id);
-      const stillAsking = !!c?.pendingDecisionId || c?.lastReport?.state === "needs_input";
+      const stillAsking = !!c && !!questionFor(c);
       const was = t.askedFrom ?? currentAttention(t);
       t.personTurn = { before: was === "needs_you" && !stillAsking ? "blocked" : was };
       directTurn.start(core, t.id);
@@ -738,13 +749,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.askedFrom = undefined;
     t.running = true;
     setState(t, t.compactTurn ? currentAttention(t) : "working", "hot");
-    await deliver(t, text, "turn", from, logged, media);
+    await deliver(t, text, "turn", from, logged, media, undefined, conversation);
     return true;
   }
 
   // clientId: the client's id for a user's task_send, so core can tell a resend from a new message.
-  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[]) =>
-    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), raw: { delivered: mode } });
+  // conversation: the partner's own words in the conversation (task_send), the one partner input
+  // that may answer the person's open decision; a wake, a watcher's news and Ducter's notes do not.
+  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false) =>
+    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode } });
 
   /**
    * D206: the pictures for the agent, as files on the home (a worker's session ships their bytes),
@@ -787,7 +800,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** Logs the text first (the Log is the record even if delivery fails), then delivers it. */
-  async function deliver(t: TaskRt, text: string, mode: "turn" | "steer" | "queue", from: From, logged = false, media?: MediaRef[], inputId?: string) {
+  async function deliver(t: TaskRt, text: string, mode: "turn" | "steer" | "queue", from: From, logged = false, media?: MediaRef[], inputId?: string, conversation = false) {
     // D135: what waits for the next turn (the save ask; the brief and progress after a
     // compaction) goes first, logged as the runner's own words. Never before a /compact (D288): it
     // has to stay the message's first word to be a command; it waits for the words after.
@@ -802,7 +815,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // goes after a /command the person typed, so the command stays the message's first word.
       sent = slashKeepsFirst(said, pre, "\n\n---\n\n");
     }
-    if (!logged) logInput(t, text, from, mode, undefined, media);
+    if (!logged) logInput(t, text, from, mode, undefined, media, conversation);
     const pics = picturesFor(t, media);
     if (pics.note) sent = `${sent}\n\n${pics.note}`;
     const docs = filesFor(media);
@@ -1213,9 +1226,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   // ---------- workers: a task's machine drops and comes back (focus-window-states invariant 1) ----------
-  function deviceLost(t: TaskRt, midTurn: boolean) {
+  function deviceLost(t: TaskRt, midTurn: boolean, allowImmediate = true) {
     const d = t.ops.device;
-    if (!d || t.dropped) return;
+    if (!d || t.dropped || disposed) return;
     const was = currentAttention(t);
     t.resumeOnBack = t.resumeOnBack || midTurn || was === "working" || was === "queued";
     setState(t, was, "offline");
@@ -1227,12 +1240,22 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // Only work in flight is said out loud; an idle task just shows its machine as away.
     if (t.resumeOnBack) logEvent(t, { role: "system", from: "runner", text: `${d.name} disconnected; the task carries on when it is back`, raw: { device: d.id, name: d.name, offline: true } });
     clearTimeout(t.offlineTimer);
+    t.offlineOff?.();
+    t.offlineOff = undefined;
+    // If the worker already reconnected while the previous session was winding down (e.g. hello
+    // fired onOnline before pump caught DeviceOfflineError), resume immediately instead of waiting
+    // for an onOnline event that already passed.
+    if (allowImmediate && d.online()) {
+      queueMicrotask(() => {
+        if (!disposed && !t.dropped && !t.session) void deviceBack(t, true);
+      });
+      return;
+    }
     // Short blips stay silent (D52); past the grace, working tasks show as waiting on the device.
     if (t.resumeOnBack)
       t.offlineTimer = setTimeout(() => {
         if (!d.online() && !t.dropped && !t.session) setState(t, "blocked", "offline", unreachableReason(d.name));
       }, Math.max(0, graceMs - heldFor));
-    t.offlineOff?.();
     t.offlineOff = d.onOnline(() => {
       t.offlineOff?.();
       t.offlineOff = undefined;
@@ -1241,8 +1264,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     });
   }
 
-  async function deviceBack(t: TaskRt) {
-    if (t.dropped || t.session) return;
+  async function deviceBack(t: TaskRt, fromAlreadyOnline = false) {
+    if (disposed || t.dropped || t.session) return;
     const d = t.ops.device!;
     if (!t.resumeOnBack) return setState(t, currentAttention(t), "parked");
     t.resumeOnBack = false;
@@ -1257,7 +1280,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         await sendTurn(t, kickoff(t.card.title), "runner");
       }
     } catch (err) {
-      if (isOffline(err)) return deviceLost(t, true);
+      if (isOffline(err)) return deviceLost(t, true, !fromAlreadyOnline);
       // D472: one that never started says why it couldn't, with its fix, like any start that failed.
       if (neverStarted(t)) return startFailed(t, err);
       const reason = preview(err instanceof Error ? err.message : String(err), 500);
@@ -1781,7 +1804,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** briefed=false: the brief is still being written and comes as the first turn (D120). */
-  function specFor(id: string, open: Bodies["task_open"], cwd: string, briefed = true): SessionSpec {
+  function specFor(id: string, open: Bodies["task_open"], cwd: string, briefed = true, dataDir: string | undefined = core.dataDir): SessionSpec {
     const mcp = core.mcp.configFor({ taskId: id });
     const spec: SessionSpec = {
       harness: open.harness as HarnessId,
@@ -1795,6 +1818,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         cwd,
         project: open.project || undefined,
         mcpServerName: mcp.name,
+        // #309: absolute paths, so a refused `show` names the one folder that would work.
+        ...(dataDir ? { folders: { scratch: join(dataDir, "scratch", id), evidence: join(dataDir, "evidence", id) } } : {}),
         ...(open.language ? { language: open.language } : {}),
         // D528: the person's zone: the times they read are written in it, never UTC.
         ...((z) => (z ? { zone: z } : {}))(core.zone?.()),
@@ -1941,9 +1966,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     return knownTurn(notes, partnerNameOf(t.persona)) + turn;
   }
 
-  function newRt(id: string, persona: string, card: TaskCard, spec: SessionSpec, ops: PlaceOps = localOps): TaskRt {
+  function newRt(id: string, persona: string, card: TaskCard, spec: SessionSpec, ops: PlaceOps = localOps, dataDir?: string): TaskRt {
     return {
       ops,
+      dataDir,
       id,
       persona,
       card,
@@ -1988,7 +2014,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // After a switch (D89) the card holds who does it now, not who it opened with.
     const now = { ...(card.body ? { ...open, harness: card.body.harness, model: card.body.model, effort: card.body.effort } : open), place };
     if (!now.effort) delete now.effort;
-    const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops);
+    const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops, ops.device ? dataDirFromCwd(cwd, open.taskId) : core.dataDir);
     if (open.language) t.lang = open.language;
     let asked = false; // D142: it asked before changing a folder it couldn't copy
     for (const ev of core.log.read({ stream: stream(open.taskId), kinds: ["task_event"], limit: 50_000 })) {
@@ -2162,7 +2188,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       openedAt: opened.ts,
       updatedAt: opened.ts,
     };
-    const t = newRt(id, persona, card, specFor(id, body, resolved.cwd, !later), ops);
+    const t = newRt(id, persona, card, specFor(id, body, resolved.cwd, !later, resolved.dataDir ?? core.dataDir), ops, resolved.dataDir ?? core.dataDir);
     if (sidecar) (t.sidecar = sidecar), (t.sidecarInput = sidecarInput);
     t.spec = withBrowser(t.base, sidecar, partnerName);
     if (input.language) t.lang = input.language;
@@ -2403,11 +2429,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** D157: a task waiting for its computer starts there as soon as it is back. */
-  function waitThere(t: TaskRt, c: StartCtx) {
+  function waitThere(t: TaskRt, c: StartCtx, allowImmediate = true) {
     const d = t.ops.device;
-    if (!d) return;
+    if (!d || disposed) return;
     t.waiting = c;
     t.offlineOff?.();
+    t.offlineOff = undefined;
+    if (allowImmediate && d.online()) {
+      queueMicrotask(() => {
+        if (!disposed && !t.dropped && !t.session && t.waiting === c) void beginThere(t, true);
+      });
+      return;
+    }
     t.offlineOff = d.onOnline(() => {
       t.offlineOff?.();
       t.offlineOff = undefined;
@@ -2438,9 +2471,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** D157: the computer a waiting task waits for is here (or the user moved it): plan and start. */
-  async function beginThere(t: TaskRt) {
+  async function beginThere(t: TaskRt, fromAlreadyOnline = false) {
     const c = t.waiting;
-    if (!c || t.dropped || t.session) return;
+    if (disposed || !c || t.dropped || t.session) return;
     t.waiting = undefined;
     setState(t, "queued", "provisioning");
     let resolved: ResolvedPlace;
@@ -2453,7 +2486,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (isOffline(err)) {
         // Gone again before it started: keep waiting.
         setState(t, "blocked", "offline", unreachableReason(t.ops.device?.name ?? ""));
-        return waitThere(t, c);
+        return waitThere(t, c, !fromAlreadyOnline);
       }
       return startFailed(t, err);
     }
@@ -2637,7 +2670,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const t = tasks.get(taskId);
       const media: MediaRef[] = [];
       const refused: string[] = [];
-      if (!t || !core.media) return { media, refused: paths.length ? ["pictures can't be shown here"] : [] };
+      const evidenceDir = t?.dataDir ? join(t.dataDir, "evidence", taskId) : undefined;
+      if (!t || !core.media) return { media, refused: paths.length ? ["pictures can't be shown here"] : [], ...(evidenceDir ? { evidenceDir } : {}) };
       for (const path of paths) {
         try {
           const f = await t.ops.shown({ path, cwd: t.spec.cwd ?? "", taskId });
@@ -2647,7 +2681,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           refused.push(preview(err instanceof Error ? err.message : String(err), 200) ?? "couldn't show it");
         }
       }
-      return { media, refused };
+      return { media, refused, ...(evidenceDir ? { evidenceDir } : {}) };
     },
 
     async checkEvidence(taskId, evidence) {
@@ -2661,7 +2695,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // D120: the card, the place and the session start while the partner still writes the brief.
     openTaskEarly: (input, brief, media) => open({ ...input, brief: "" }, brief, media),
 
-    async send(taskId, text, mode, from = "partner", clientId, media) {
+    async send(taskId, text, mode, from = "partner", clientId, media, opts) {
+      const conversation = opts?.conversation === true;
       const t = get(taskId);
       if (typeof text !== "string" || (!text.trim() && !media?.length)) throw new Error("send needs non-empty text");
       if (t.dropped) throw new Error(`task ${taskId} was dropped`);
@@ -2689,7 +2724,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         const held = t.gated.text;
         t.gated = undefined;
         t.direct = true;
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         logEvent(t, { role: "system", from: "runner", raw: { folder: { direct: true } } });
         if (!t.session) await startSession(t, !!t.sessionId);
         await sendTurn(t, `${held}\n\n${noCopyAnswer(text)}`, "runner", false, media);
@@ -2699,7 +2734,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // D415: words to a task that never started (it failed before its agent did: hel's
         // 改进 Mem 常规设置页, 2026-11-20) start it: its place asked again, fresh (D395's 再试一次),
         // its brief first, these words after it. Never a resume of a session that was never there.
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         const p = await core.places.replan(taskId, { action: "reopen" });
         if (!p.ok) {
           logEvent(t, { role: "system", from: "runner", text: `couldn't start it again: ${p.message}` });
@@ -2718,7 +2753,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // transcript shows it at once; a resumed session is idle, so it becomes the next turn.
         // D325: what the person held goes first.
         const before = compacting ? { text: "" } : withHeld(t, "");
-        logInput(t, text, from, "turn", clientId, media);
+        logInput(t, text, from, "turn", clientId, media, conversation);
         const archived = t.residency === "archived";
         setState(t, currentAttention(t), "provisioning");
         let seed: string;
@@ -2747,7 +2782,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         t.seedAfter = undefined;
         const edits = takeEdits(taskId, said);
         // #295: a fresh session's seed goes after a /command the person typed, never before it.
-        await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined);
+        await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined, conversation);
         return { delivered: "prompted" };
       }
       if (isBusy(t) && t.stopping) {
@@ -2764,15 +2799,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           return { delivered: "queued" };
         }
         if (steer) {
-          const e = logInput(t, text, from, "steer", clientId, media);
+          const e = logInput(t, text, from, "steer", clientId, media, conversation);
           // D325: seen once the agent's next step echoes it (steerSeen).
           const id = randomUUID(); // OAR's input id (a UUID): the agent's echo names it
           if (from === "user") t.steers.push({ seq: e.seq, text, id });
-          await deliver(t, takeEdits(taskId, text), "steer", from, true, media, id);
+          await deliver(t, takeEdits(taskId, text), "steer", from, true, media, id, conversation);
           return { delivered: "steered" };
         }
-        logInput(t, text, from, "queue", clientId, media);
-        await deliver(t, takeEdits(taskId, text), "queue", from, true, media);
+        logInput(t, text, from, "queue", clientId, media, conversation);
+        await deliver(t, takeEdits(taskId, text), "queue", from, true, media, undefined, conversation);
         return { delivered: "queued" };
       }
       // Idle: the text becomes the next turn. A finished or held task goes back to work, except
@@ -2788,8 +2823,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const all = [...(before.media ?? []), ...(media ?? [])];
       const out = compacting ? text : takeEdits(taskId, said);
       const logged = !!clientId || out !== text;
-      if (logged) logInput(t, text, from, "turn", clientId, media);
-      await sendTurn(t, out, from, logged, all.length ? all : undefined);
+      if (logged) logInput(t, text, from, "turn", clientId, media, conversation);
+      await sendTurn(t, out, from, logged, all.length ? all : undefined, conversation);
       return { delivered: "prompted" };
     },
 
@@ -2905,6 +2940,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return { ok: false, message: `${to.name} couldn't take it: ${(err as Error).message}` };
       }
       t.ops = ops;
+      t.dataDir = resolved.dataDir ?? core.dataDir;
       const open = core.log.read({ stream: stream(taskId), kinds: ["task_open"], limit: 1000 }).at(-1)?.body as Bodies["task_open"] | undefined;
       const body: Bodies["task_open"] = { ...(open ?? { taskId, title: t.card.title, project: t.card.project, brief: "" }), place: resolved.place, harness: h, ...(model ? { model } : {}) } as Bodies["task_open"];
       if (!model) delete body.model;
@@ -2913,7 +2949,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "task_open", body });
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
       t.card = { ...t.card, place: resolved.place, harness: h, ...(model ? { model } : {}) };
-      t.base = { ...specFor(taskId, body, resolved.cwd, true), harness: h };
+      t.base = { ...specFor(taskId, body, resolved.cwd, true, t.dataDir), harness: h };
       t.movedFrom = { from: here === "local" ? (to.homeName ?? "the home") : here, to: to.name, repo: place.kind === "repo", ...(to.signIn ? { signIn: to.signIn } : {}) };
       t.past = t.backFrom = undefined; // D282: the sessions it had stay on the computer it left
       if (fromHarness !== h) t.handedFrom = fromHarness;
@@ -3270,6 +3306,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     },
 
     async dispose() {
+      disposed = true;
       unsubscribe();
       unsubscribeWhere();
       clearTimeout(sweepFirst);

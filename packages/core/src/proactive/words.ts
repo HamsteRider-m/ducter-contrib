@@ -27,6 +27,10 @@ export const KIND_WORDS: Record<FindKind, { zh: string; en: string }> = {
 const T = {
   zh: {
     join: (xs: string[]) => xs.join("、"),
+    // D713: the morning's one notification when several partners spoke: 「小新：…；Ducter：…」.
+    names: "、",
+    nameLead: "：",
+    nameBetween: "；",
     open: "早。",
     notices: "{n} 封通知和收据，看标题就知道",
     promo: "{n} 封像推销，没理它",
@@ -48,6 +52,10 @@ const T = {
     dayAfterAsk: "要不要我每天早上给你一句话？",
     dayAfterTaken: "好，每天早上给你一句话。",
     budget: "{name} 这个月的额度用完了，这个月剩下的日子我只说急的。",
+    budgetAsk: "「{name}」这个月的用量到了上限（{n}），我只替你看急事。要放宽到 {to} 吗？",
+    budgetGo: "放宽到 {to}",
+    budgetHold: "先这样",
+    budgetOut: "{name} 连急事的额度也用完了，这个月先不看了。",
     ooAccounts: "oo 里的账号",
     calendar: "日历",
     muteFrom: "{sender} 的「{kind}」不用告诉我",
@@ -57,6 +65,9 @@ const T = {
   },
   en: {
     join: (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`),
+    names: ", ",
+    nameLead: ": ",
+    nameBetween: "; ",
     open: "Morning.",
     notices: "{n} notices and receipts the subject says all of",
     promo: "{n} looked like marketing",
@@ -78,6 +89,10 @@ const T = {
     dayAfterAsk: "Want me to say one line each morning?",
     dayAfterTaken: "Good — one line each morning.",
     budget: "{name} used this month's budget; for the rest of the month I'll only say what's urgent.",
+    budgetAsk: "“{name}” used this month's limit ({n}); I'll only look for what's urgent now. Raise it to {to}?",
+    budgetGo: "Raise it to {to}",
+    budgetHold: "Leave it",
+    budgetOut: "{name} used the urgent reserve too; I'll stay quiet for the rest of the month.",
     ooAccounts: "Accounts in oo",
     calendar: "calendar",
     muteFrom: 'Don\'t tell me "{kind}" from {sender}',
@@ -87,12 +102,17 @@ const T = {
   },
 };
 
+/** D650: a token count in the person's words ("5.27M", "76K"), never digits with no unit. */
+const tokensWords = (n: number) => (n >= 1_000_000 ? `${Math.round(n / 10_000) / 100}M` : n >= 1_000 ? `${Math.round(n / 100) / 10}K` : String(Math.round(n)));
+
 export const W = {
   /**
    * The morning note's opening: a greeting and nothing else (D173). It never says what or how much
    * was read ("看了 214 封信"): restraint; the things themselves follow.
    */
   open: (lang: LangTag) => words(T, lang).open,
+  /** D713: how partners' names and their clauses join in the morning's one notification. */
+  partnerJoin: (lang: LangTag) => { const t = words(T, lang); return { names: t.names, lead: t.nameLead, between: t.nameBetween }; },
   /** 没说的：12 封通知和收据，看标题就知道；1 封像推销，没理它；还有 2 条没说。 (more: worth saying, over one note's cap) */
   leftOut(lang: LangTag, l: { notices: number; promo: number; muted: number; more?: number }): string | undefined {
     const t = words(T, lang);
@@ -123,6 +143,12 @@ export const W = {
   dayAfterAsk: (lang: LangTag) => words(T, lang).dayAfterAsk,
   dayAfterTaken: (lang: LangTag) => words(T, lang).dayAfterTaken,
   budget: (lang: LangTag, name: string) => fill(words(T, lang).budget, { name }),
+  /** D729: the month's one raise card (D650's shape: twice what stands, a clean number). */
+  budgetAsk: (lang: LangTag, name: string, cap: number, next: number) => fill(words(T, lang).budgetAsk, { name, n: tokensWords(cap), to: tokensWords(next) }),
+  budgetGo: (lang: LangTag, next: number) => fill(words(T, lang).budgetGo, { to: tokensWords(next) }),
+  budgetHold: (lang: LangTag) => words(T, lang).budgetHold,
+  /** D729: the urgent lane's reserve is gone too: said once, plainly. */
+  budgetOut: (lang: LangTag, name: string) => fill(words(T, lang).budgetOut, { name }),
   /** The name said for the accounts kept in oo. */
   ooAccounts: (lang: LangTag) => words(T, lang).ooAccounts,
   /** A calendar among the apps it can read. */

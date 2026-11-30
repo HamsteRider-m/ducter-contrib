@@ -13,6 +13,7 @@ import { channelOf, subjectKey, subjectLine, subjectStateOf, words } from "@duct
 import type { LogStore, TaskRegistry } from "@ducter/protocol/src/internal.ts";
 import type { HandoffBody } from "@ducter/protocol/src/handoff.ts";
 import { langOfText } from "./lang.ts";
+import { neverStarted } from "./registry.ts";
 
 const GITHUB_REF = /(?:^|[\s(（「“"'])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)(?=$|[\s)）」”"',，。:：;；])/;
 const URL_REF = /https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)\/(?:pull|issues)\/(\d+)/i;
@@ -73,12 +74,29 @@ export function createSubjects(d: SubjectsDeps): Subjects {
 
   // Rebuilt from the Log so a restart keeps every card and the one already-done subject stays quiet.
   // A card whose key changed (a task joined its hand-off's PR) replaces the old one: one per subject.
+  const withdrawn: SubjectCard[] = [];
   for (const e of log.read({ fromSeq: 0, limit: Number.MAX_SAFE_INTEGER, kinds: ["subject_card"] })) {
-    const c = (e.body as Bodies["subject_card"]).card;
+    const b = e.body as Bodies["subject_card"];
+    const c = b.card;
     if (!c) continue;
+    if (b.removed) {
+      byKey.delete(c.key);
+      for (const [k, v] of byKey) if (k !== c.key && c.taskId && v.taskId === c.taskId) byKey.delete(k);
+      // Already withdrawn by an earlier start: never append the same withdrawal again.
+      for (let i = withdrawn.length - 1; i >= 0; i--) if (withdrawn[i]!.key === c.key || (!!c.taskId && withdrawn[i]!.taskId === c.taskId)) withdrawn.splice(i, 1);
+      continue;
+    }
+    // D120/#304: an early open replaced before its brief was never a task and never a card.
+    const task = c.taskId ? tasks.get(c.taskId) : undefined;
+    if (task && neverStarted(task)) {
+      withdrawn.push(c);
+      continue;
+    }
     for (const [k, v] of byKey) if (k !== c.key && v.taskId && v.taskId === c.taskId) byKey.delete(k);
     byKey.set(c.key, c);
   }
+  // Clean an older Log once: a card already drawn for an early open that never started is withdrawn.
+  for (const c of withdrawn) log.append({ stream: channelOf(c.taskId ? tasks.get(c.taskId)?.persona : undefined), origin: "system", kind: "subject_card", body: { card: c, removed: true } });
 
   const openOf = (taskId: string): { body: Bodies["task_open"]; seq: number } | undefined => {
     const e = log.read({ stream: `task:${taskId}`, fromSeq: 0, limit: 1, kinds: ["task_open"] })[0];
@@ -334,10 +352,26 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     }
   };
 
+  /** #304: withdraw a card that an early open left before it was dropped unstarted. */
+  const drop = (taskId: string): void => {
+    let key = starts.get(taskId)?.key;
+    if (!key) for (const [k, c] of byKey) if (c.taskId === taskId) key = k;
+    if (!key) return;
+    const c = byKey.get(key);
+    if (!c || (c.taskId && c.taskId !== taskId)) return;
+    byKey.delete(key);
+    const persona = tasks.get(taskId)?.persona;
+    log.append({ stream: channelOf(persona), origin: "system", kind: "subject_card", body: { card: c, removed: true }, ...(persona ? { persona } : {}) } as never);
+  };
+
   const onEvent = (e: LogEvent): void => {
     switch (e.kind) {
       case "task_open": {
-        const id = (e.body as Bodies["task_open"]).taskId;
+        const open = e.body as Bodies["task_open"];
+        // #304: a streamed head (D120) logs an empty-brief task_open before the call arrives.
+        // It is not a task yet: the real (briefed) open or its task_state decides whether one shows.
+        if (!open.brief.trim()) break;
+        const id = open.taskId;
         const s = startOf(id, e.ts);
         // A retitle says the work in new words; a hand-off's item title stays the subject's.
         if (!handoffOf(id)) s.title = tasks.get(id)?.title || s.title;
@@ -377,6 +411,11 @@ export function createSubjects(d: SubjectsDeps): Subjects {
         const b = e.body as Bodies["task_state"];
         const c = tasks.get(b.taskId);
         if (!c) break;
+        // #304: a dropped early open that never started leaves no card behind.
+        if (neverStarted(c)) {
+          drop(b.taskId);
+          break;
+        }
         // The card follows the task's own state (paused, waiting, done) even without a new report.
         put(cardFor(b.taskId, e.ts, undefined, true));
         break;
@@ -410,13 +449,14 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     onEvent,
     shouldWake: (e) => pendingWake.get(e.seq) ?? false,
     cardOf(taskId) {
+      const c = tasks.get(taskId);
+      if (c && neverStarted(c)) return undefined;
       const s = starts.get(taskId);
       if (s) return byKey.get(s.key);
-      const c = tasks.get(taskId);
       if (!c) return undefined;
       return byKey.get(startOf(taskId, c.updatedAt).key);
     },
-    cards: () => [...byKey.values()],
+    cards: () => [...byKey.values()].filter((c) => !(c.taskId && tasks.get(c.taskId) && neverStarted(tasks.get(c.taskId)!))),
     info,
   };
 }

@@ -154,12 +154,37 @@ func (a *App) rows() []row {
 func (a *App) conversation(c *ui.Context) {
 	t := a.T
 	rows := a.rows()
+	if a.lens != nil && a.lens.persona != a.shownPartnerID() {
+		a.lens = nil // a lens is one partner's subject: a switch leaves it
+	}
+	// D722 — the subject lens: keep this subject's rows, fold every other (or unknown-
+	// subject) row to a count in place, never removed and never reordered.
+	skip := make([]bool, len(rows))
+	folds := map[int]int{}
+	if a.lens != nil {
+		for i := range rows {
+			e := rows[i].entry
+			skip[i] = e == nil || !a.lens.thread[e.FirstSeq]
+		}
+		n := 0
+		for i := range rows {
+			if !skip[i] {
+				continue
+			}
+			n++
+			if i == len(rows)-1 || !skip[i+1] {
+				folds[i] = n
+				n = 0
+			}
+		}
+	}
 	a.noteRows(rows)     // D236: for the jump and the answer tab
 	a.takePlanJump(c)    // D385: 看方案 from Tasks
 	a.followBefore(rows) // D254: the divider, what is new since the reader left the end
 	a.header(c)
 	a.pinStrip(c) // D381: what is pinned, under the bar
 	a.appPins(c)  // D410: the pinned apps, one line of chips
+	a.lensHead(c) // D722: the chip that says which subject the conversation is showing
 	a.list.Key = func(i int) any {
 		if i >= len(rows) {
 			return i
@@ -189,6 +214,12 @@ func (a *App) conversation(c *ui.Context) {
 	a.toastsOver(pane) // D527: toasts centre over the conversation, beside the list of partners
 	pane.Children(func() {
 		ui.List(c, &a.list, len(rows), func(i int) {
+			if skip[i] {
+				if n := folds[i]; n > 0 {
+					a.lensFold(c, n)
+				}
+				return
+			}
 			e := rows[i].entry
 			var prev *store.Entry
 			if i > 0 {
@@ -232,6 +263,14 @@ func (a *App) conversation(c *ui.Context) {
 					}
 					if when {
 						a.timeLine(c, a.whenOf(e.Event.TS))
+					}
+					// D722: the row above the card and whether another question follows it.
+					a.bkPrevSeq, a.bkNextAsk = 0, false
+					if i > 0 && rows[i-1].entry != nil {
+						a.bkPrevSeq = rows[i-1].entry.FirstSeq
+					}
+					if i+1 < len(rows) && rows[i+1].entry != nil && rows[i+1].entry.Decision != nil {
+						a.bkNextAsk = true
 					}
 					a.entry(c, e)
 				})
@@ -933,6 +972,7 @@ func (a *App) decisionCard(c *ui.Context, d *store.DecisionState, taskID string)
 		} else if task := a.S.Task(id); task != nil && task.Title() != "" && !(a.Route == RouteTask && a.TaskID == id) {
 			uiText(c, task.Title()).FontSize(t.SM).FontWeight(700).TextColor(t.NeedsYou.Ink)
 		}
+		a.backstory(c, d, taskTitle(a.S.Task(id)), 0, a.Route == RouteConversation)
 		a.decisionBody(c, d, taskID)
 	})
 }

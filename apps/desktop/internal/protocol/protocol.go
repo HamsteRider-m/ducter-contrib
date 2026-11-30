@@ -229,6 +229,34 @@ type LivingItem struct {
 	Back string `json:"back,omitempty"`
 }
 
+// Backstory (D722) — 前因后果 / How we got here: how a needs-you card's subject got to its
+// question, as Log facts chosen by code (the person's origin words, the task's report gists since,
+// their earlier answers, the partner's lines). Computed by core at ask time; it travels with the
+// card. The client draws one quiet line and a timeline in place, and the lens filters by Thread.
+type BackstoryOrigin struct {
+	Seq  int64  `json:"seq"`
+	At   string `json:"at"`
+	Text string `json:"text"`
+}
+
+type BackstoryStep struct {
+	Kind       string `json:"kind"` // report | answer | partner
+	At         string `json:"at"`
+	Text       string `json:"text"`
+	Seq        int64  `json:"seq"`
+	DecisionID string `json:"decisionId,omitempty"`
+}
+
+type Backstory struct {
+	Key     string          `json:"key,omitempty"`
+	Origin  BackstoryOrigin `json:"origin"`
+	Steps   []BackstoryStep `json:"steps"`
+	Total   int             `json:"total"`
+	Omitted int             `json:"omitted"`
+	// Thread: the conversation seqs of this subject (the lens keeps them; everything else folds).
+	Thread []int64 `json:"thread"`
+}
+
 type Decision struct {
 	DecisionID string `json:"decisionId"`
 	TaskID     string `json:"taskId,omitempty"` // "" = a partner-level decision
@@ -321,6 +349,8 @@ type Decision struct {
 	// Always (D601): its Go is a standing action a tap may keep: the card
 	// shows 以后这类直接做 / Always do this beside Go; Often leads with GQ4's offer.
 	Always *AlwaysAsk `json:"always,omitempty"`
+	// Backstory (D722): how this subject got to the question, as Log facts.
+	Backstory *Backstory `json:"backstory,omitempty"`
 	// Call (D189/D193): a phone call's Go card, or a question from the line.
 	Call *CallAsk `json:"call,omitempty"`
 	// Cal (D222): a calendar change (add, move, cancel, answer); its
@@ -792,18 +822,21 @@ type WaiterAction struct {
 	T        string `json:"t"` // "waiter_action"
 	WaiterID string `json:"waiterId"`
 	Action   string `json:"action"` // look | cancel
+	ClientID string `json:"clientId,omitempty"`
 }
 
 type RoutineAction struct {
 	T         string `json:"t"` // "routine_action"
 	RoutineID string `json:"routineId"`
 	Action    string `json:"action"` // pause | resume | end
+	ClientID  string `json:"clientId,omitempty"`
 }
 
 type UntilAction struct {
-	T      string `json:"t"` // "until_action"
-	TaskID string `json:"taskId"`
-	Action string `json:"action"` // stop
+	T        string `json:"t"` // "until_action"
+	TaskID   string `json:"taskId"`
+	Action   string `json:"action"` // stop
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // MemoryNoted is the partner saving something durable to the user's
@@ -1704,6 +1737,8 @@ type Decide struct {
 	Text       string `json:"text,omitempty"`
 	// Always (D601): Go and 以后这类直接做 / Always do this.
 	Always bool `json:"always,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id, so its outcome is matched to it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // Later (D382) puts a question off to Until (RFC 3339); a nil Until brings
@@ -1744,6 +1779,8 @@ type TaskAction struct {
 	Place *Place `json:"place,omitempty"`
 	// Job (D521, stop_background): the background job to stop.
 	Job string `json:"job,omitempty"`
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // TaskBackground (D521) is a task's background work: every job still
@@ -2246,6 +2283,10 @@ type Settings struct {
 	// ProactiveBy (D250): "default", "chosen" or "keep_note"; "" = chosen
 	// before the source was kept.
 	ProactiveBy string `json:"proactiveBy,omitempty"`
+	// ProactiveBudget (D729, research/255): the model tokens one source
+	// may spend a month (0 = no limit). Always sent by a core that has it;
+	// nil from an older core, and then the row is not drawn.
+	ProactiveBudget *int64 `json:"proactiveBudget,omitempty"`
 	// Peers: who of the user's other agents may reach the partner (D170).
 	Peers *Peers `json:"peers,omitempty"`
 	// LimitHandoff (D297): hand a task to another agent right away when a
@@ -2286,9 +2327,11 @@ type SettingsPatch struct {
 	TaskAccounts    map[string]TaskAccount `json:"taskAccounts,omitempty"`
 	AutoUpdate      *bool                  `json:"autoUpdate,omitempty"`
 	Proactive       string                 `json:"proactive,omitempty"`
-	Peers           *Peers                 `json:"peers,omitempty"`
-	LimitHandoff    *bool                  `json:"limitHandoff,omitempty"`
-	MemFiles        *bool                  `json:"memFiles,omitempty"` // D566
+	// ProactiveBudget: the month's tokens per source (0 = no limit); nil = unchanged (D729).
+	ProactiveBudget *int64 `json:"proactiveBudget,omitempty"`
+	Peers           *Peers `json:"peers,omitempty"`
+	LimitHandoff    *bool  `json:"limitHandoff,omitempty"`
+	MemFiles        *bool  `json:"memFiles,omitempty"` // D566
 	// Met adds first-time lines met here (D451); never removes.
 	Met []string `json:"met,omitempty"`
 	// ChromeSites (D505 rev.) keeps only these sites (移除 / Remove); never adds.
@@ -2631,6 +2674,17 @@ type BridgeView struct {
 	// D444: Mailboxes, on "connected": the person's own agents in Mem's
 	// grouped contact list, by tool, and whether each mailbox takes messages.
 	Mailboxes []BridgeMailbox `json:"mailboxes,omitempty"`
+	// D730 (issue 284): Backend is the Bridge backend Mem itself
+	// reports ("cloud" or "local", never guessed from the URL): on a
+	// self-hosted Local server it says the Local Bridge is in use.
+	Backend string `json:"backend,omitempty"`
+	// D730 (issue 284): Coverage, on Local: "selected_space_only" —
+	// a Context reads one exact Space, so no line claims another Space's
+	// mail was read by this one.
+	Coverage string `json:"coverage,omitempty"`
+	// D730 (issue 284): Transport is the configured endpoint nmem status
+	// reports for a self-hosted server (api_url), behind 详情; empty otherwise.
+	Transport string `json:"transport,omitempty"`
 }
 
 // BridgeMailbox is one tool's mailbox as Mem's contact list says (D444).

@@ -1,5 +1,96 @@
 # Changelog
 
+## 0.1.124 - 2026-11-30
+
+<!-- whats-new
+zh: 自己的 Nowledge Mem 服务器也能互发消息
+en: Agent messaging on your own Nowledge Mem server
+-->
+
+**Agent messaging**
+- On your own Nowledge Mem server, Bridge works once this computer's nmem is 0.10.126 or newer; Settings names your server and walks you through it. A message whose sending was uncertain is retried exactly, so it arrives once.
+
+**Proactive**
+- The monthly amount Ducter spends reading your accounts is now yours to set, 4M by default. When it runs out, urgent mail still gets through, you're told once with a way to raise it, and the next month catches up on what waited.
+
+## 0.1.123 - 2026-11-30
+
+<!-- whats-new
+zh: 每个问题都带上来龙去脉
+en: Every question shows how it got here
+-->
+
+**Conversation**
+- A question that needs you carries one line of how it got here: what you first said, and how many steps followed. Open it for the short timeline, or show only that subject in the conversation.
+- When your answer isn't right under its question, it says which question it answered.
+- The jump-to-latest button never covers words any more.
+
+**Tasks**
+- One request leaves one card, never extra "not started" or cancelled lines.
+- A report whose files didn't all reach you says which ones are missing, and never claims they are attached.
+- A person's decision is only ever answered by you or your partner's own words, never by automatic news.
+
+**Apps and Point**
+- Point picks several things with a drag, and a pin can be removed one at a time or all cleared. The page itself can no longer send for you: Done puts the pins in your message and you send it.
+
+**Getting started**
+- On first run you can say your Ducter lives on another computer, with no AI sign-in and nothing started here.
+
+**Settings**
+- Plugins is calmer: looks in one even grid, importers as rows, and a head that says what you use and what's left.
+
+Thanks to HamsteRider-m for the fixes and Point work in this release.
+
+## 0.1.122 - 2026-11-30
+
+<!-- whats-new
+zh: 打开就是你选的样子，设置更清爽
+en: Opens in your look, and calmer Settings
+-->
+
+**Looks**
+- Ducter opens straight in the look you chose, on the Mac, the web, iPhone and Android, with no flash of the default paper first.
+
+**Settings**
+- Chat apps you haven't connected sit together as rows under You can also connect, each with who can read what you say there.
+- To-do sources keep their filters behind one row, notes are said once, and switches and choices line up with the words above them.
+- Import's empty card points to the Plugin marketplace.
+
+Thanks to kikko-me for the first-frame fixes in this release.
+
+## 0.1.121 - 2026-11-30
+
+<!-- whats-new
+zh: 打开任务就在最新处，伙伴的脸各是各的
+en: Tasks open at the latest, each partner shows its own face
+-->
+
+**Tasks**
+- Opening a task lands on its latest messages, or where you left off if you had scrolled up, on finished tasks too; Jump to latest is there whenever you're away from the end. On the Mac too.
+
+**Partners**
+- On a phone, a partner's page shows its own face first, and every partner mark draws that partner, never cropped.
+
+Thanks to HamsteRider-m for the reading-place fix in this release.
+
+## 0.1.120 - 2026-11-30
+
+<!-- whats-new
+zh: 每个伙伴都会主动说，点了立刻有回应
+en: Every partner offers, and every tap answers at once
+-->
+
+**Partners**
+- Each of your partners now offers things from its own work, in its own conversation. Your daily limit and the morning notification stay one, shared by all of them.
+
+**Everywhere**
+- A button you tap shows it is working at once, the other buttons on that item wait, and a second tap does nothing. If it fails you see why in one line and can tap again.
+- Stopping a task answers right away instead of after a second or two.
+- Long labels stay inside their column instead of running under the next one.
+
+**For contributors**
+- Tests clean up their temporary folders even when interrupted, and never reach the network.
+
 ## 0.1.119 - 2026-11-30
 
 <!-- whats-new

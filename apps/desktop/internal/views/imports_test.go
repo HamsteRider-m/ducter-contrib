@@ -246,7 +246,7 @@ func TestImportAvailableAndRepositories(t *testing.T) {
 		},
 	}})
 	tt.Frame()
-	for _, want := range []string{L.T("plugins.shelf.importers"), "Lody", L.T("plugins.trust.official"), L.T("imports.repo.title"), "https://example.test/theirs", L.T("imports.repo.count", "1")} {
+	for _, want := range []string{L.T("plugins.shelf.importers"), "Lody", L.T("imports.avail.detected"), L.T("imports.repo.title"), "https://example.test/theirs", L.T("imports.repo.count", "1")} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}

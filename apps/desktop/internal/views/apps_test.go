@@ -146,17 +146,8 @@ func TestAppsBridgePoints(t *testing.T) {
 	app, _ := appsApp(t, i18n.ZH)
 	b := app.Bridge()
 	w := app.NewAppWin("a1b2c3")
-	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"合计","text":"¥1,698","html":"<section class=\"k-sum\">…</section>","note":"放大"}}`))
-	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":""}}`))
-	if len(w.points) != 2 || w.points[0].Selector != "section.k-sum" || w.points[0].Note != "放大" || w.points[1].Role != "button" {
-		t.Fatalf("points %#v", w.points)
-	}
-	// The note commit replaces the same pin in place (the queue's order stays).
-	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":"改成蓝色"}}`))
-	if len(w.points) != 2 || w.points[1].Note != "改成蓝色" {
-		t.Fatalf("updated %#v", w.points)
-	}
-	// The window's 点选 toggles the page's overlay through the long poll.
+	// The window's 点选 turns the page's overlay on through the long poll; only while it is on are
+	// the page's point messages believed (the page is data, never an instruction).
 	app.setPointing("a1b2c3", true)
 	evs, _ := b.Events("a1b2c3", 0, 20*time.Millisecond)
 	if len(evs) != 1 {
@@ -167,13 +158,46 @@ func TestAppsBridgePoints(t *testing.T) {
 	if e0["t"] != "pointing" || e0["on"] != true || e0["ducterApp"] != "a1b2c3" {
 		t.Fatalf("on %v", e0)
 	}
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"合计","text":"¥1,698","html":"<section class=\"k-sum\">…</section>","note":"放大"}}`))
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":""}}`))
+	if len(w.points) != 2 || w.points[0].Selector != "section.k-sum" || w.points[0].Note != "放大" || w.points[1].Role != "button" {
+		t.Fatalf("points %#v", w.points)
+	}
+	// The note commit replaces the same pin in place (the queue's order stays).
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":"改成蓝色"}}`))
+	if len(w.points) != 2 || w.points[1].Note != "改成蓝色" {
+		t.Fatalf("updated %#v", w.points)
+	}
+	// The page's per-pin × and Clear keep the Mac's chips in step (the web's pointRemove/pointClear).
+	b.Post("a1b2c3", []byte(`{"t":"pointRemove","id":"p1"}`))
+	if len(w.points) != 1 || w.points[0].ID != "p2" {
+		t.Fatalf("pointRemove %#v", w.points)
+	}
+	b.Post("a1b2c3", []byte(`{"t":"pointClear"}`))
+	if len(w.points) != 0 {
+		t.Fatalf("pointClear %#v", w.points)
+	}
+	// Another page opens with 点选 still on: the two pins come back for the queue below.
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p1","selector":"section.k-sum","role":"heading","name":"合计","text":"¥1,698","note":"放大"}}`))
+	b.Post("a1b2c3", []byte(`{"t":"point","point":{"id":"p2","selector":"details.k-add > summary","role":"button","name":"记一笔","text":"记一笔","note":"改成蓝色"}}`))
+	if len(w.points) != 2 {
+		t.Fatalf("re-added %#v", w.points)
+	}
 	// Esc in the page: the head lets go, the pins stay.
 	b.Post("a1b2c3", []byte(`{"t":"pointEnd"}`))
 	if w.pointing {
 		t.Fatalf("still pointing")
 	}
+	if !w.compose {
+		t.Fatalf("Done/Esc with pins did not open the composer")
+	}
 	if len(w.points) != 2 {
 		t.Fatalf("pins lost: %#v", w.points)
+	}
+	// A page's later pin data is still data: it can remove one, never send.
+	b.Post("a1b2c3", []byte(`{"t":"pointRemove","id":"p1"}`))
+	if len(w.points) != 1 {
+		t.Fatalf("pointRemove after Point off: %#v", w.points)
 	}
 	// A page that opens again starts with 点选 off: a queued on is not replayed.
 	app.setPointing("a1b2c3", true)

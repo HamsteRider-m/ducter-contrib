@@ -3,6 +3,7 @@ package views
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +29,9 @@ func TestWechatConnect(t *testing.T) {
 	tg := protocol.ChannelView{Kind: "telegram", State: "linked", Bot: &protocol.ChannelBot{Name: "小鸭", Handle: "xiaoya_bot"}, Linked: &protocol.ChannelLinked{Name: "Wey", At: at}}
 	sl := protocol.ChannelView{Kind: "slack", State: "linked", Bot: &protocol.ChannelBot{Name: "小鸭", Team: "Nowledge"}, Linked: &protocol.ChannelLinked{Name: "Wey", At: at}}
 	app, sent, tt := chatsApp(t, i18n.ZH, []protocol.ChannelView{tg, sl, {Kind: "wechat", State: "off"}})
-	for _, want := range []string{"微信", "用微信自己的 ClawBot 连", "断开微信"} {
+	// setpolish-mac: resting, WeChat is a row of 还能连上 with its honest line; how it connects
+	// (用微信自己的 ClawBot 连) is its card's line once 设置 opens it.
+	for _, want := range []string{"微信", "还能连上", "断开微信"} {
 		if want == "断开微信" {
 			if hasText(tt, want) {
 				t.Errorf("%q shown before connecting", want)
@@ -42,14 +45,17 @@ func TestWechatConnect(t *testing.T) {
 	if !hasTextLike(tt.Texts(), "我不登录你的微信") {
 		t.Errorf("the honest line is missing: %q", tt.Texts())
 	}
-	// D365: it rests as its row until 设置 opens the steps.
-	if hasText(tt, "连上") {
+	// D365: it rests as its row until 设置 opens the steps (its 连上 button, not the 还能连上 heading).
+	if slices.Contains(tt.Texts(), "连上") {
 		t.Errorf("the steps are open before 设置: %q", tt.Texts())
 	}
 	if err := tt.Click("设置，微信"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	if !hasText(tt, "用微信自己的 ClawBot 连") {
+		t.Errorf("set up open, the card doesn't say how it connects: %q", tt.Texts())
+	}
 	if err := tt.Click("连上"); err != nil {
 		t.Fatal(err)
 	}

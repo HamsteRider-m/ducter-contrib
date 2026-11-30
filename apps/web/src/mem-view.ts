@@ -7,6 +7,12 @@ import { compareVersions, isVersion } from "@ducter/protocol/src/version.ts";
 
 /** D225: the first nmem with `bridge connections` (bridge-link.ts BRIDGE_CONNECT_SINCE). */
 export const MEM_MIN = "0.10.118";
+/**
+ * D730 (issue 284): the first nmem with the Local Bridge routing (nowledge-co/mem#11743,
+ * released as 0.10.126). A self-hosted Local server on an older CLI is
+ * local_needs_update, never the old Cloud-403 line and never a Cloud fallback.
+ */
+export const BRIDGE_LOCAL_MIN = "0.10.126";
 
 /**
  * Where the partner's memory stands, from the person's side: off (switched off), missing (no Mem
@@ -59,6 +65,16 @@ export function memUpdate(b: BridgeView | undefined): MemUpdate | undefined {
   if (b.upkeep?.kind === "update") return { kind: "newer", newer: b.newer ?? "", ...(b.version ? { version: b.version } : {}), ...(b.upkeep.detail ? { detail: b.upkeep.detail } : {}), ...(b.upkeep.kept ? { kept: true } : {}) };
   if (b.newer !== undefined) return { kind: "app", newer: b.newer, ...(b.version ? { version: b.version } : {}) };
   return undefined;
+}
+
+/**
+ * The version row under Memory's setup: never an update the setup's own step offers (D664: an
+ * update Mem needs; D730 review: local_needs_update's step already carries it — one place, one button).
+ */
+export function memUpdateRow(b: BridgeView | undefined): MemUpdate | undefined {
+  const u = memUpdate(b);
+  if (!u || u.kind === "needed" || u.kind === "updating" || b?.state === "local_needs_update") return undefined;
+  return u;
 }
 
 /**
@@ -123,10 +139,13 @@ export function memHealthLook(h: MemHealth | undefined, b: BridgeView | undefine
  * picks one in the setup's place step (never a guess, and never the false "make one" line);
  * remote_no_bridge (#277): the Mem is a remote server of the person's own (never this computer's)
  * whose Bridge endpoints are not exposed (memory-center APIs only), so the way through is on Mem's
- * server / Cloud; a refusal, a failed connect and an unconfirmed one: what the person can do in
- * their own words.
+ * server / Cloud; local_needs_update (D730, issue 284): a self-hosted Local server whose nmem
+ * predates the Local Bridge CLI (0.10.126), with the update as the one action when Ducter can run
+ * it; local_unsupported (D730, issue 284): the CLI can route but the server still lacks the
+ * capability, and the way through is on the server; a refusal, a failed connect and an unconfirmed
+ * one: what the person can do in their own words.
  */
-export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "remote_no_bridge" | "no_space" | "pick_space" | "refused" | "failed" | "unconfirmed";
+export type MemProblem = "signed_out" | "closed" | "unreachable" | "old" | "old_elsewhere" | "local_mem" | "remote_no_bridge" | "local_needs_update" | "local_unsupported" | "no_space" | "pick_space" | "refused" | "failed" | "unconfirmed";
 /** The one action a state offers, if any: the sign-in field, opening Mem, looking again, updating Mem, a new connect. */
 export type MemAction = "sign_in" | "open_mem" | "check_again" | "update" | "retry" | "none";
 export type MemWord = { key: string; args: string[] };
@@ -155,6 +174,10 @@ const MEM_STATE: Record<MemProblem, MemStateDef> = {
   old_elsewhere: { title: "mem.health.old", line: "mem.health.old.elsewhere", overview: "home.mem.old", need: "need.mem.old", page: "memory", action: "none", act: "", tone: "bad" },
   local_mem: { title: "bridge.mem.local.title", line: "bridge.mem.local", overview: "home.mem.local", need: "need.mem.local", page: "peers", action: "retry", act: "bridge.retry", tone: "bad" },
   remote_no_bridge: { title: "bridge.remote.title", line: "bridge.remote.line", overview: "home.mem.remote", need: "need.mem.remote", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
+  // D730 (issue 284): the Local Bridge CLI (0.10.126+) is the step; memory keeps working.
+  local_needs_update: { title: "bridge.local_old.title", line: "bridge.local_old.line", overview: "home.mem.local_old", need: "need.mem.local_old", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
+  // D730 (issue 284): the server hasn't opened its Local mailbox yet; the CLI is current.
+  local_unsupported: { title: "bridge.local_unsupported.title", line: "bridge.local_unsupported.line", overview: "home.mem.local_unsupported", need: "need.mem.local_unsupported", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
   no_space: { title: "bridge.no_space.title", line: "bridge.no_space", overview: "home.mem.no_space", need: "need.mem.no_space", page: "peers", action: "check_again", act: "mem.health.again", tone: "bad" },
   // D705 (issue 284): several "Only me" places, none marked. The people-facing choice (the places
   // as rows) lives in the setup's place step; the table itself has no single action.
@@ -198,6 +221,15 @@ export function memStateView(mem: MemView | undefined, b: BridgeView | undefined
       return make("local_mem");
     case "remote_no_bridge":
       return make("remote_no_bridge");
+    case "local_needs_update": {
+      // D730 (issue 284): the CLI is the blocker; the update is the one action when Ducter can
+      // run it, else the person updates it where it was installed (one look again), and the line
+      // says that instead of naming a button that isn't there.
+      const line = b.canRun ? word("bridge.local_old.line", b.version ?? "", BRIDGE_LOCAL_MIN) : word("bridge.local_old.other", home || b.home || "", b.version ?? "", BRIDGE_LOCAL_MIN);
+      return make("local_needs_update", { line, ...(b.canRun ? { action: "update" as const, act: "mem.health.old.go" } : {}) });
+    }
+    case "local_unsupported":
+      return make("local_unsupported");
     case "no_space":
       return make("no_space");
     case "pick_space": // D705 (issue 284): the places as a choice live in the setup's place step.

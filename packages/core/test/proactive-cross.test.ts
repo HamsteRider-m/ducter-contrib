@@ -3,7 +3,7 @@
 // day's budget; the engine logs a pass on the partner stream and says nothing; the week counts it.
 import { afterEach, expect, test } from "bun:test";
 import type { Bodies, LogEvent } from "@ducter/protocol";
-import { CROSS_FINDINGS_MAX, CROSS_RUNS_A_DAY, guardFindings, parseFindings, shadowPass, type CrossAsk } from "../src/proactive/cross.ts";
+import { CROSS_FINDINGS_MAX, CROSS_RUNS_A_DAY, crossFacts, guardFindings, parseFindings, shadowPass, type CrossAsk } from "../src/proactive/cross.ts";
 import type { Candidate } from "../src/proactive/candidate.ts";
 import type { Fact } from "../src/proactive/ledger.ts";
 import { shadowWeek } from "../src/proactive/week.ts";
@@ -92,4 +92,35 @@ test("the engine logs a pass on the partner stream, says nothing, and keeps to t
   expect(w).toMatchObject({ runs: CROSS_RUNS_A_DAY, findings: 1, shadowOnly: 1 });
   expect(w.list[0]!.text).toBe("Lands in Osaka, sleeps in Tokyo.");
   expect((logged[0]!.body as Bodies["shadow_finds"]).by).toBe("asked");
+});
+
+test("D729 (research/255 B): a resolved incident is not a risk, so it never reaches the prompt", () => {
+  const resolved: Fact = { id: "f_res", ref: ref("m4"), label: "All clear", at: "2026-11-20T10:00:00+08:00", date: "2026-11-20T10:00:00+08:00", type: "service", what: "resolved", name: "Cloud Run job", prod: true };
+  const outage: Fact = { id: "f_out", ref: ref("m5"), label: "Cloud Run failing", at: "2026-11-20T10:00:00+08:00", date: "2026-11-20T10:00:00+08:00", type: "service", what: "failing", name: "Cloud Run job", prod: true };
+  expect(crossFacts([resolved, outage, flight], NOW).map((f) => f.id)).toEqual(["f_fl", "f_out"]);
+});
+
+test("D729 (research/255 B): a daily pass over an unchanged fact set is skipped; an asked pass always answers", async () => {
+  let asked = 0;
+  const counting: CrossAsk = async () => {
+    asked++;
+    return { findings: [], tokens: 900 };
+  };
+  const base = { now: NOW, ctx: { lang: "en" as const, today: "2026-11-24", zone: "Asia/Shanghai" }, facts: [flight, hotel], saidFacts: new Set<string>(), seen: {}, candidates: [] as Candidate[] };
+  const key: { h?: string } = {};
+  const first = await shadowPass({ ...base, runId: "u1", by: "daily", ask: counting, key });
+  expect(first.skipped).toBeUndefined();
+  expect(asked).toBe(1);
+  // The same rows, found again the next morning: no call, and the run says why.
+  const second = await shadowPass({ ...base, runId: "u2", by: "daily", ask: counting, last: key.h, key });
+  expect(second).toMatchObject({ skipped: "unchanged", facts: 2 });
+  expect(asked).toBe(1);
+  // The person asked now: the pass answers whatever the last one saw.
+  expect((await shadowPass({ ...base, runId: "u3", by: "asked", ask: counting, last: key.h, key })).skipped).toBeUndefined();
+  expect(asked).toBe(2);
+  // A fact that changed (a new one) makes it a new set: asked again.
+  const renewal: Fact = { id: "f_new", ref: ref("m6"), label: "Domain renews", at: "2026-11-24T08:00:00+08:00", date: "2026-12-01", type: "renewal", name: "ducter.dev", due: "2026-12-01", amount: "$10.44" };
+  const third = await shadowPass({ ...base, runId: "u4", by: "daily", facts: [flight, hotel, renewal], ask: counting, last: key.h, key });
+  expect(third.skipped).toBeUndefined();
+  expect(asked).toBe(3);
 });

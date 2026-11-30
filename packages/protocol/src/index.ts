@@ -593,6 +593,10 @@ export interface Bodies {
     // card), which does this one now and keeps a standing permission there; with often (GQ4) it leads
     // with 这类你已经点过两次了，以后直接做？. Set by code only (never by a task, never on the floor).
     always?: AlwaysAsk;
+    // 前因后果 / How we got here: how this subject got to this question, as Log facts (the person's
+    // origin words, the task's report gists since, the person's earlier answers, the partner's
+    // lines). Computed by core at ask time; travels with the card to every surface.
+    backstory?: import("./backstory.ts").Backstory;
   };
   // now (D208): a call's Go given as 现在就打 / Call now, over the callee's courtesy hours.
   // delivered (D233): the task already has the answer (it came back in the tool call it was waiting
@@ -687,6 +691,10 @@ export interface Bodies {
     taskId: string;
     role: "assistant" | "user" | "tool" | "system";
     from?: "user" | "partner" | "runner" | "ducter"; // D271: "ducter" = Ducter's own note to the task (a phone lent, a Stop), not anyone's words
+    /** The partner said these words to the task in the conversation (task_send), not as an
+     *  automated wake or watcher news. Only this kind of partner message may answer the person's
+     *  open decision (`answeredByMessage`); every other partner-origin input is a fact for the task. */
+    conversation?: true;
     text?: string;
     clientId?: string; // a user's task_send carries the client's id (resends are deduped by it)
     media?: MediaRef[]; // D206: pictures sent into the task with the text
@@ -717,6 +725,9 @@ export interface Bodies {
     /** D206: what the task chose to show the user (screenshots, generated images, files it
      *  made), copied into the home's media store by Ducter. */
     media?: MediaRef[];
+    /** #309: set by Ducter (never the task): `show` files that could not be attached, with why.
+     *  The report still went out because at least one file did; the partner must say what did not. */
+    notShown?: string[];
     /** D426: its word on each of its lines (what the person asked for), in the order it was given them. */
     asks?: import("./asks.ts").AskReport[];
     /** D437: set by Ducter (never the task): another AI read this result once before it went out. */
@@ -1828,7 +1839,7 @@ export type ClientFrame =
   // D415: clear_lock: 清掉旧的再试, the lock git left is cleared (no git running) and it starts again.
   // D472: start_in (place): a task that couldn't start starts in the folder the person chose on that computer (D455's sheet).
   // D521: stop_background (job): stop one of its agent's background jobs (TaskCard.background), through the agent's own stop.
-  | { t: "task_action"; taskId: string; action: "interrupt" | "drop" | "end" | "undrop" | "reopen" | "merge" | "open_pr" | "undo" | "keep" | "start_at" | "clone_here" | "clear_lock" | "start_in" | "stop_background"; path?: string; force?: boolean; device?: string; place?: Place; job?: string }
+  | { t: "task_action"; taskId: string; action: "interrupt" | "drop" | "end" | "undrop" | "reopen" | "merge" | "open_pr" | "undo" | "keep" | "start_at" | "clone_here" | "clear_lock" | "start_in" | "stop_background"; path?: string; force?: boolean; device?: string; place?: Place; job?: string; /** D715 (tapnow): the tap's own id; the answer echoes it in action_result. */ clientId?: string }
   // D142: the list behind a folder task's Changes; answered with a folder_changes frame.
   | { t: "folder_changes"; taskId: string }
   // D214: one op of the opened task's workbench (its files, changes, pages), answered with a wb
@@ -2100,9 +2111,9 @@ export type ClientFrame =
   // Work over time (D112-D114), each answered with action_result (taskId = the waiter or routine
   // id). waiter_action look: look now; cancel: 不等了 / Stop waiting. routine_action pause, resume
   // (only a person resumes), end. waiter_action rearm: 接着等 / Keep waiting, on a missed wait (D144). until_action stop: stop the loop after this try.
-  | { t: "waiter_action"; waiterId: string; action: "look" | "cancel" | "rearm" | "handoff" } // handoff (D297): a limit wait's task goes to its handTo agent now
-  | { t: "routine_action"; routineId: string; action: "pause" | "resume" | "end" }
-  | { t: "until_action"; taskId: string; action: "stop" }
+  | { t: "waiter_action"; waiterId: string; action: "look" | "cancel" | "rearm" | "handoff"; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string } // handoff (D297): a limit wait's task goes to its handTo agent now
+  | { t: "routine_action"; routineId: string; action: "pause" | "resume" | "end"; clientId?: string }
+  | { t: "until_action"; taskId: string; action: "stop"; clientId?: string }
   // 开一个任务 / New task (D128). task_new_options: what the card offers (places, recent first,
   // and who could do it at `place`, best first); answered with a task_new_options frame.
   // task_new: open a task with the user's words as they are, as its brief (no partner rewrite);
@@ -2429,7 +2440,7 @@ export type ServerFrame =
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths). already says the action was a no-op because
   // the task had already ended (issue #293: Put down on a task already put down answers so).
-  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down" }
+  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down"; /** D715 (tapnow): the tap's own id, echoed from the request, so the pressed control is released when its outcome arrives. */ clientId?: string }
   // D662 (research/245 §3.5): the person's views as they stand at the home, after a save or a
   // removal (the same list OnHand.views carries).
   | { t: "view_saved"; views: import("./views.ts").BoardView[] }
@@ -3526,6 +3537,13 @@ export interface Settings {
   proactive?: ProactiveMode;
   /** D250: where the mode came from (absent: chosen before the source was kept). Clients never set it. */
   proactiveBy?: ProactiveSource;
+  /**
+   * The model tokens one proactive source may spend in a month (research/255: the old code-only 2M
+   * default died on a heavy mailbox by the 21st of the month and froze the whole funnel). 0: no
+   * limit. Absent: the 4M default (this home's real usage was ~95k a day → ~2.9M a month; 4M keeps
+   * a heavy month inside one default).
+   */
+  proactiveBudget?: number;
   /** D170: who of the user's other agents may reach the partner (through Nowledge Bridge). */
   peers?: PeersSettings;
   /** D297: when an agent's usage limit runs out, hand the task to another signed-in agent at once instead of waiting for the reset. Off by default; chosen on the task's own limit card. */
@@ -3884,8 +3902,33 @@ export interface BridgeCandidate {
  * Mem's server / Cloud, so the row offers one look again. Detail carries Mem's clipped words for 详情.
  */
 export interface BridgeView {
-  /** D329: mem_closed: the home's Nowledge Mem is the app on that computer, and the app isn't open (canOpen: the home can open it). */
-  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "ready" | "elsewhere" | "no_space" | "pick_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  /**
+   * D730 (issue 284): where the partner's mailbox actually lives in Mem's own words. On a
+   * self-hosted server with backend "local" and nmem 0.10.126+ (mem#11743's Local Bridge CLI) the
+   * row is local_needs_update when the CLI is too old for the Local journey, local_unsupported
+   * when the server lacks the capability, and ready/connected with `backend: "local"` when it
+   * works. Memory still works in every Local state; no Cloud-only words are said on Local.
+   */
+  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "local_needs_update" | "local_unsupported" | "ready" | "elsewhere" | "no_space" | "pick_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  /**
+   * D730 (issue 284): the Bridge backend Mem itself reports (`nmem status`.backend, and
+   * `bridge setup`'s `backend` when it says): "local" on a self-hosted Local server (and the app's
+   * own Mem), "cloud" on Mem Cloud, absent before Mem names it. Never guessed from the URL. On a
+   * self-hosted remote alone this is what "the Local backend, named truthfully" means.
+   */
+  backend?: "cloud" | "local";
+  /**
+   * D730 (issue 284): on Local, a Context reads one exact Space and `coverage` is
+   * "selected_space_only": the UI says what is reachable (the chosen Space and, per Space, its
+   * own Context) and never claims mail from another Space was read. Absent on Cloud.
+   */
+  coverage?: "selected_space_only";
+  /**
+   * D730 (issue 284): on a self-hosted server, the configured endpoint `nmem status` reports
+   * (the `api_url`, e.g. `https://mem.example.com/remote-api`): the transport the Local Bridge is
+   * reached over, behind 详情 for support. Absent for Cloud and when status doesn't name one.
+   */
+  transport?: string;
   /**
    * D705 (issue 284): on pick_space, the "Only me" places Mem lists that carry no mark, each by
    * its exact id, current label and the one real fact that tells it apart (`fact`): the person
@@ -4109,3 +4152,4 @@ export interface LendFrame {
 export * from "./names.ts";
 export * from "./pr-state.ts";
 export * from "./truth.ts";
+export * from "./backstory.ts";

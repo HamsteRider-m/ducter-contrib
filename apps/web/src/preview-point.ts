@@ -7,7 +7,7 @@
 import type { AppPoint } from "@ducter/protocol";
 
 /** A message the preview page posted, once the workbench's checks passed. */
-export type PreviewPointMessage = { t: "point"; point: AppPoint } | { t: "pointEnd" };
+export type PreviewPointMessage = { t: "point"; point: AppPoint } | { t: "pointRemove"; id: string } | { t: "pointClear" } | { t: "pointEnd" };
 
 /**
  * Whether a message event is the preview page's own, and which it is. Only when all three hold —
@@ -18,9 +18,13 @@ export type PreviewPointMessage = { t: "point"; point: AppPoint } | { t: "pointE
 export function previewPointMessage(e: { origin?: string; source?: unknown; data?: unknown }, frame: { contentWindow?: unknown } | null | undefined, base: string | undefined): PreviewPointMessage | undefined {
   if (!frame || !base) return undefined;
   if (e.origin !== previewOriginOf(base) || e.source !== frame.contentWindow) return undefined;
-  const m = e.data as { ducterPoint?: unknown; t?: unknown; point?: AppPoint } | undefined;
+  const m = e.data as { ducterPoint?: unknown; t?: unknown; point?: AppPoint; id?: unknown } | undefined;
   if (!m || m.ducterPoint !== true) return undefined;
   if (m.t === "point" && m.point) return { t: "point", point: m.point };
+  if (m.t === "pointRemove" && typeof m.id === "string" && m.id) return { t: "pointRemove", id: m.id };
+  if (m.t === "pointClear") return { t: "pointClear" };
+  // No page-triggered send: any page can forge a postMessage, so the page's source stays data.
+  // The overlay's Done only opens the composer; the person's Send there is the one send.
   if (m.t === "pointEnd") return { t: "pointEnd" };
   return undefined;
 }

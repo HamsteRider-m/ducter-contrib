@@ -5,7 +5,7 @@
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemItemPast, MemView, NewTasks, PeersSettings, QuietHours, Settings, SettingsPatch, TalkLanguage } from "@ducter/protocol";
-import { FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, isHarnessId, normalizeTag, type Brain, type HarnessId, type ProactiveMode } from "@ducter/protocol";
+import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, isHarnessId, normalizeTag, type Brain, type HarnessId, type ProactiveMode } from "@ducter/protocol";
 import type { LogStore, MemIdentity, SettingsApi } from "@ducter/protocol/src/internal.ts";
 import { resolveWindows, type WindowsInput } from "@ducter/protocol/src/harness-facts.ts";
 import type { PushStore } from "./push.ts";
@@ -58,6 +58,8 @@ interface SettingsFile {
   proactive?: ProactiveMode;
   /** D250: who set it (absent with a mode: set before D250, source unknown). */
   proactiveBy?: "chosen" | "keep_note";
+  /** The model tokens one proactive source may spend in a month. 0: no limit. Absent: the 4M default. */
+  proactiveBudget?: number;
   /** D170: who of the user's other agents may reach the partner; learned rules; muted senders. */
   peers?: PeersSettings;
   /** D297: hand a task to another signed-in agent at once when a usage limit runs out (off by default). */
@@ -227,6 +229,9 @@ export function openSettings(opts: {
       met: FIRST_MEETS.filter((m) => data.met?.includes(m)),
       // D250: never chosen is the default (proactive with a morning note), said as such.
       ...(data.proactive ? { proactive: data.proactive, ...(data.proactiveBy ? { proactiveBy: data.proactiveBy } : {}) } : { proactive: DEFAULT_PROACTIVE, proactiveBy: "default" as const }),
+      // D729 (research/255 A): the effective month budget is always sent (a client reads the
+      // absence of the row as a home too old to have it); 0 is the person's 不限.
+      proactiveBudget: data.proactiveBudget ?? DEFAULT_PROACTIVE_BUDGET,
       // D332: one switch; a stored "team" (D170) reads as on. D334: 答应 per sender.
       peers: { reach: (data.peers?.reach as string) === "off" ? "off" : "own", trusted: data.peers?.trusted ?? [], muted: data.peers?.muted ?? [], ...(data.peers?.allowed?.length ? { allowed: data.peers.allowed } : {}) },
       // D505 (rev.): only when there is one (Settings › 上网 lists them, each with 移除 / Remove).
@@ -533,6 +538,13 @@ export function openSettings(opts: {
       // D250: a mode from a client is the person's choice, even the one already on (it settles a default).
       if (typeof patch.proactive === "string" && (PROACTIVE_MODES as readonly string[]).includes(patch.proactive) && (data.proactive !== patch.proactive || data.proactiveBy !== "chosen"))
         (data.proactive = patch.proactive), (data.proactiveBy = "chosen"), did.push("proactive");
+      // The proactive month budget: 0 = no limit; anything at least a clean token value is kept as
+      // sent (the settings row offers 2M/4M/8M/不限, the raise card D650's clean number).
+      if (typeof patch.proactiveBudget === "number" && Number.isFinite(patch.proactiveBudget) && patch.proactiveBudget >= 0 && patch.proactiveBudget <= 1e12) {
+        const v = Math.round(patch.proactiveBudget);
+        // Unset and 4M are the same budget, but 0 (不限) must be stored, not read as "unset".
+        if ((data.proactiveBudget ?? DEFAULT_PROACTIVE_BUDGET) !== v) (data.proactiveBudget = v), did.push("proactiveBudget");
+      }
       if (typeof patch.autoUpdate === "boolean" && (data.autoUpdate === true) !== patch.autoUpdate) (data.autoUpdate = patch.autoUpdate), did.push("autoUpdate");
       if (typeof patch.limitHandoff === "boolean" && (data.limitHandoff === true) !== patch.limitHandoff) (data.limitHandoff = patch.limitHandoff), did.push("limitHandoff");
       if (typeof patch.memFiles === "boolean" && (data.memFiles === true) !== patch.memFiles) (data.memFiles = patch.memFiles), did.push("memFiles");

@@ -3429,15 +3429,22 @@ export function startCore(opts: CoreOptions = {}): Core {
         return !hs || hs.some((x) => x.loggedIn && x.installed !== false && !!(HARNESSES as Record<string, { partner?: boolean } | undefined>)[x.harness]?.partner);
       },
     },
+    // D713 (persoffer): with several partners, each gathers its own offers from its own
+    // material: its tasks (a Keep's rounds are among them), its conversation. The home's to-do pile
+    // and the Mem reads stay the default partner's.
+    ...(partners.on() ? { partners: () => partners.list().filter((p) => isOther(p.id)).map((p) => ({ id: p.id, name: p.name })) } : {}),
     // D458: offers from past the accounts: the default partner's finished tasks, what it was told, Mem.
-    wider: (c) => {
-      const mine = tasks.list().filter((t) => !isOther(t.persona));
+    wider: (c, who) => {
+      const owner = who?.id;
+      const mine = tasks.list().filter((t) => (owner ? t.persona === owner : !isOther(t.persona)));
       const talk = log
-        .read({ stream: "channel", kinds: ["user_msg"], limit: 500 })
-        .filter((e) => e.origin === "user" && !isOther(e.persona) && !(e.body as { forwarded?: unknown }).forwarded)
+        .read({ stream: channelOf(owner), kinds: ["user_msg"], limit: 500 })
+        .filter((e) => e.origin === "user" && (!!owner || !isOther(e.persona)) && !(e.body as { forwarded?: unknown }).forwarded)
         .map((e) => ({ text: (e.body as { text?: string }).text ?? "", at: Date.parse(e.ts) }));
-      const refs = [...taskSources.pile.all(), ...taskSources.pile.handedOver()].map((p) => ({ ref: p.item.ref, label: p.item.label, title: p.item.title, state: p.item.state, ...(p.item.url ? { url: p.item.url } : {}), ...(p.item.updatedAt ? { updatedAt: p.item.updatedAt } : {}) }));
-      return gatherLeads({ ...c, tasks: mine, talk, refs, ...(memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
+      const refs = owner
+        ? []
+        : [...taskSources.pile.all(), ...taskSources.pile.handedOver()].map((p) => ({ ref: p.item.ref, label: p.item.label, title: p.item.title, state: p.item.state, ...(p.item.url ? { url: p.item.url } : {}), ...(p.item.updatedAt ? { updatedAt: p.item.updatedAt } : {}) }));
+      return gatherLeads({ ...c, tasks: mine, talk, refs, ...(!owner && memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
     },
     ...(opts.proactive?.spotter ? { spotter: opts.proactive.spotter } : {}),
     ...(opts.proactive?.cross ? { cross: opts.proactive.cross } : {}),

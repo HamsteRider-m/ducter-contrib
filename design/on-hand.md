@@ -181,6 +181,15 @@ row under the head line; the section heads are h2 under the page's h1.
    A question leaves when answered; a stop, a failure or a PR to merge leaves once opened on this
    device after it last changed, then stands with the rest (a stop in 等结果, a failure with that
    day's finished, a PR in 等结果), its action kept. Offers and questions put off never count.
+   **Each needs-you card carries its own before (D722).** Above the question, one quiet
+   backstory line from the Log: the person's own words that started the subject, with when, cut at a
+   word's end, and how many steps happened since as its own element; a press opens the short
+   timeline in place (the origin, the task's report gists, the person's earlier answers on this
+   subject, the partner's lines — the newest ending just above the question). Only when it adds
+   something: something happened since, or the origin isn't the message right above the card. The
+   facts are core's (`Bodies["decision"].backstory`), never a model summary; a card whose title
+   already says the subject still gets it, because the title cannot say how we got here. Full
+   anatomy and the lens: `conversation.md` "前因后果 / How we got here".
    **The asks are calm (D586).** An ask card's question (On hand's, and the same shared card in an
    opened task and on a call) is the reading face at 18/600 (tokens `AskSize`/`AskWeight` on the
    Mac, `--ask-face`/`--ask-size`/`--ask-weight` on the web), one step under D287's 20/800 heading:

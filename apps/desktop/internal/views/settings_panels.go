@@ -205,7 +205,7 @@ func (a *App) runPanel(c *ui.Context) {
 	// D475: a window on a home elsewhere has the head and the home's card below; the group shows
 	// only when there is something to do here (let this Mac work, use one here, connect elsewhere).
 	showWhere := true
-	if a.Backend == nil && !a.askStopHere {
+	if a.Backend == nil && !a.askStopHere && a.LocalHome == nil && a.hereBackend == nil {
 		host := hostOf(a.URL)
 		remote := host != "" && !isLoopback(host)
 		if home := a.homeDevice(); home != nil && (home.Kind == "server" || !a.onThisMachine()) {
@@ -252,6 +252,24 @@ func (a *App) runPanel(c *ui.Context) {
 				}
 				if a.Pair != nil && a.linkRow(c, "elsewhere", a.L.T("settings.home.elsewhere"), a.L.T("settings.where.elsewhere.help"), false) {
 					a.connectElsewhere()
+				}
+				if a.LocalHome != nil && a.LocalHome.Running() {
+					b := a.LocalHome
+					a.row(c, "local-home", a.L.T("settings.home.still"), a.L.T("settings.home.still.help", host), func() {
+						if a.button(c, a.L.T("settings.home.stop"), btnSecondary, t.ControlSM, t.Surface) {
+							a.async(func() { _ = b.Stop() }, func() {})
+						}
+					})
+				} else if a.hereBackend != nil && !a.askStopHere {
+					// Switched in this window and kept it running: the ask card is gone, the way to
+					// stop it stays here.
+					b := a.hereBackend
+					a.row(c, "local-home", a.L.T("settings.home.still"), a.L.T("settings.home.still.help", host), func() {
+						if a.button(c, a.L.T("settings.home.stop"), btnSecondary, t.ControlSM, t.Surface) {
+							a.hereBackend = nil
+							a.async(func() { _ = b.Rest() }, func() {})
+						}
+					})
 				}
 				return
 			}
@@ -327,20 +345,43 @@ func (a *App) placeRow(c *ui.Context, art, place, line string) {
 // is lost either way, and its data stays in ~/.ducter.
 func (a *App) askStopHereCard(c *ui.Context, host string) {
 	t := a.T
+	unused := a.askStopUnused
 	ui.Column(c.Key("ask-stop-here")).Gap(t.S2).Padding(t.S3, t.S4).Radius(t.RadiusMD).Background(t.SurfaceSunken).Children(func() {
 		uiText(c, a.L.T("settings.home.ask")).FontSize(t.MD).FontWeight(700).LineHeight(1.4)
 		uiText(c, a.L.T("settings.home.ask.body", host)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkSoft)
+		if unused {
+			uiText(c, a.L.T("settings.home.ask.unused")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkSoft)
+		}
+		stop := func() {
+			a.askStopHere = false
+			b := a.hereBackend
+			a.hereBackend = nil
+			a.async(func() { _ = b.Rest() }, func() {})
+		}
 		ui.Row(c).Gap(t.S2).Children(func() {
+			// A Ducter only the first run made, never used: stopping is the suggested default.
+			if unused {
+				if a.button(c, a.L.T("settings.home.stop"), btnPrimary, t.ControlMD, t.SurfaceSunken) {
+					stop()
+				}
+				if a.button(c, a.L.T("settings.home.keep"), btnSecondary, t.ControlMD, t.SurfaceSunken) {
+					a.askStopHere = false
+				}
+				return
+			}
 			if a.button(c, a.L.T("settings.home.keep"), btnPrimary, t.ControlMD, t.SurfaceSunken) {
 				a.askStopHere = false
 			}
 			if a.button(c, a.L.T("settings.home.stop"), btnSecondary, t.ControlMD, t.SurfaceSunken) {
-				a.askStopHere = false
-				b := a.hereBackend
-				a.async(func() { _ = b.Rest() }, func() {})
+				stop()
 			}
 		})
 	})
+}
+
+// localUnused: this Mac's Ducter was made by the first run and has never had a word or a task.
+func (a *App) localUnused() bool {
+	return a.S.LastUserSeq == 0 && (a.S.OnHand == nil || len(a.S.OnHand.Tasks) == 0)
 }
 
 // dataGroup: the data folder, the log, and the same checks the first run

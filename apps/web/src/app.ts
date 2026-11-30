@@ -1,4 +1,5 @@
 // The phone app's state and actions (the views read it and call these). One store, one socket.
+import { ACT_WAIT_MS, Acts } from "./acts.ts";
 import { onWbFrame } from "./workbench-ask.ts";
 import { onFileOpenFrame } from "./filelink-ask.ts";
 import { onMemFileFrame } from "./mem-keep-state.ts";
@@ -641,6 +642,8 @@ class AppState {
   private nextClient = 0;
   /** merge / open_pr written to this socket and not yet answered (task -> action). */
   private actSent = new Map<string, string>();
+  /** D715 (tapnow): every tap that sent an action, by key, until its own outcome arrives. */
+  readonly acts = new Acts();
   /** Those of the socket that went away, settled from the Log once the replay is in. */
   private inDoubt?: Map<string, string>;
   private nextToast = 0;
@@ -673,6 +676,8 @@ class AppState {
   /** D306: after each frame, the glances the app shows are kept true (ambient.tsx). */
   onAmbient?: () => void;
   changed() {
+    // D715 (tapnow): a tap core never answered is released at the wait, with a gentle line.
+    if (this.L) this.acts.sweep(Date.now(), this.L.t("act.timeout"));
     // A listener that throws must not keep the read receipts or the stale reload from running
     // (2026-11-19: a test file's leftover listener held the reload on CI).
     try {
@@ -842,15 +847,85 @@ class AppState {
     this.changed();
   }
 
+  /** D715 (tapnow): begins a tap and schedules its repaint at the wait; undefined while the
+   *  same control is in flight, so a second tap is ignored. */
+  private actBegin(key: string): string | undefined {
+    const id = this.acts.begin(key, Date.now());
+    if (id) setTimeout(() => this.changed(), ACT_WAIT_MS + 60);
+    return id;
+  }
+  /** Whether the control at key is in flight now. */
+  acting(key: string): boolean {
+    return this.acts.busy(key);
+  }
+  /** The one-line why under a control that came back with no (undefined while it waits). */
+  actErr(key: string): string | undefined {
+    return this.acts.err(key);
+  }
+  /** One task_action from a tap: its own id, its own busy, and no second tap while it waits. */
+  taskActionKey(key: string, taskId: string, action: string, extra: Record<string, unknown> = {}) {
+    const id = this.actBegin(key);
+    if (!id) return;
+    this.send({ t: "task_action", taskId, action: action as never, clientId: id, ...extra } as never);
+    this.changed();
+  }
+  /** 不用跟了 / Stop following on a Keep's item: the ask leaves at once (a dismiss), the row is
+   *  busy until core's outcome carries this tap's id; a refusal brings its why back. */
+  releaseItem(key: string, taskId: string) {
+    this.taskActionKey(key, taskId, "end");
+  }
+  takeHandoff(key: string, id: string) {
+    const aid = this.actBegin(key);
+    if (!aid) return;
+    this.send({ t: "handoff_take", id, clientId: aid });
+    this.changed();
+  }
+  withdrawHandoff(key: string, id: string) {
+    const aid = this.actBegin(key);
+    if (!aid) return;
+    this.send({ t: "handoff_withdraw", id, clientId: aid });
+    this.changed();
+  }
+  /** One Keep gesture (pause, resume, look now, stop), with its own busy and id. */
+  keepAction(key: string, id: string, a: { action: "pause"; until?: string } | { action: "resume" } | { action: "look_now" } | { action: "stop" }) {
+    const aid = this.actBegin(key);
+    if (!aid) return;
+    this.send({ t: "keep_action", id, clientId: aid, ...a });
+    this.changed();
+  }
+  /** One Ongoing gesture (a wait's look or cancel, a routine's pause, resume or end). */
+  ongoingAction(key: string, kind: "routine" | "task", id: string, a: { action: string } & Record<string, unknown>) {
+    const aid = this.actBegin(key);
+    if (!aid) return;
+    this.send({ t: "ongoing_action", kind, id, clientId: aid, ...a } as never);
+    this.changed();
+  }
+  /** 接着做 / Continue a task again (a stopped wait, a past task), matched by its own id. */
+  continueTask(key: string, taskId: string, words?: string, harness?: string) {
+    const aid = this.actBegin(key);
+    if (!aid) return;
+    this.send({ t: "past_continue", taskId, clientId: aid, ...(words ? { words } : {}), ...(harness ? { harness } : {}) } as never);
+    this.changed();
+  }
+
   /** Work over time (D112-D114, D279): Check now / Stop checking, Pause / Resume / End, Stop the loop. */
   waiterAction(waiterId: string, action: "look" | "cancel" | "rearm" | "handoff") {
-    this.send({ t: "waiter_action", waiterId, action });
+    const id = this.actBegin(`w:${waiterId}:${action}`);
+    if (!id) return;
+    this.send({ t: "waiter_action", waiterId, action, clientId: id });
+    this.changed();
   }
   routineAction(routineId: string, action: "pause" | "resume" | "end") {
-    this.send({ t: "routine_action", routineId, action });
+    const id = this.actBegin(`routine:${routineId}:${action}`);
+    if (!id) return;
+    this.send({ t: "routine_action", routineId, action, clientId: id });
+    this.changed();
   }
   untilAction(taskId: string) {
-    this.send({ t: "until_action", taskId, action: "stop" });
+    const id = this.actBegin(`task:${taskId}:until-stop`);
+    if (!id) return;
+    this.send({ t: "until_action", taskId, action: "stop", clientId: id });
+    this.changed();
   }
 
   send(f: ClientFrame) {
@@ -1195,7 +1270,11 @@ class AppState {
       else if (f.message) this.toast(f.message);
       return;
     }
-    if (f.t === "action_result") this.actSent.delete(f.taskId);
+    if (f.t === "action_result") {
+      this.actSent.delete(f.taskId);
+      // D715 (tapnow): the tap whose id it echoes is released (or comes back with its why).
+      this.acts.resolve(f.clientId, f.ok, f.message, this.L.t("act.refused"));
+    }
     // D521: a stop the agent refused: the row runs on, and says so once.
     if (f.t === "action_result" && f.action === "stop_background" && !f.ok) {
       for (const k of this.bgStopping.keys()) if (k.startsWith(`${f.taskId}|`)) this.bgStopping.delete(k);
@@ -1232,6 +1311,7 @@ class AppState {
       // messages go again, in order (core dedupes them, so none shows or lands twice).
       if (this.actSent.size) this.inDoubt = new Map([...(this.inDoubt ?? []), ...this.actSent]);
       this.actSent.clear();
+      this.acts.clear(); // D715 (tapnow): a new socket will carry no older tap's outcome
       // A message whose pictures are still going up goes when they are (afterUpload).
       const resent = new Set<string>();
       for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}) })))) {
@@ -2679,6 +2759,8 @@ class AppState {
   switchPartner(id: string) {
     if (id === (this.S.persona || this.partnerShown) || !this.partners?.some((p) => p.id === id)) return;
     this.partnersOpen = false;
+    // D722: a lens is about one partner's subject: a switch leaves it.
+    this.lens = undefined;
     // D517: a partner never shown and not peeked waits for its welcome: the rows keep their numbers.
     if (this.S.welcomed) this.railHeld = Object.fromEntries(this.partners.map((p) => [p.id, this.needsCount(p.id)]));
     this.partnerSwitchedAt = Date.now();
@@ -3408,6 +3490,20 @@ class AppState {
   /** The conversation, in front and visible, counts as read after READ_AFTER_MS. */
   /** D254: the reader is scrolled up the conversation (conv-follow.tsx): nothing new is read yet. */
   convAway = false;
+  /**
+   * D722 — the subject lens: while it is on, the one conversation keeps only this subject's
+   * lines (everything else folds to a count in place, never removed). It is a lens on the one
+   * conversation, never a page of its own; the chip at the head of the conversation and Esc leave it.
+   */
+  lens?: { key: string; title: string; thread: number[] };
+  /** The chip at the conversation's head: the subject it shows, its own words. */
+  lensOn(): boolean {
+    return !!this.lens;
+  }
+  lensSet(l: { key: string; title: string; thread: number[] } | undefined): void {
+    this.lens = l;
+    this.changed();
+  }
   private scheduleRead() {
     if (this.readTimer) return;
     // D254: not while the reader is up the conversation: what came is read when it is seen.
@@ -4141,12 +4237,13 @@ class AppState {
     this.changed();
   }
 
-  /** D706: drop one pin (its chip's ×), or all of them (the preview opened a page again). */
+  /** D706: drop one pin (its chip's ×), or all of them (the preview opened a page again, or Clear). */
   removePreviewPoint(taskId: string, id?: string) {
     const list = this.previewPoints.get(taskId);
     if (!list) return;
     if (!id) {
       this.previewPoints.delete(taskId);
+      this.changed();
       return;
     }
     const next = list.filter((p) => p.id !== id);
@@ -4476,15 +4573,13 @@ class AppState {
   /** D602: 结束任务 / End task: a finished task an open PR still holds lets each one go (it stays open on GitHub). */
   endTask(id: string) {
     this.ending = undefined;
-    this.send({ t: "task_action", taskId: id, action: "end" });
-    this.changed();
+    this.taskActionKey(`task:${id}:end`, id, "end"); // D715 (tapnow): its own id and busy
   }
 
   taskAction(id: string, action: "interrupt" | "drop" | "reopen" | "merge" | "open_pr") {
     const t = this.S.tasks.get(id);
     if (t && (action === "merge" || action === "open_pr")) t.acting = action;
-    this.send({ t: "task_action", taskId: id, action });
-    this.changed();
+    this.taskActionKey(`task:${id}:${action}`, id, action); // D715 (tapnow): its own id and busy
   }
 
   /** D662 (research/245 §3.5): one gesture on a selection; core runs each through its own
@@ -4520,8 +4615,7 @@ class AppState {
     const k = `${id}|${job}`;
     if (this.bgStopping.has(k)) return;
     this.bgStopping.set(k, Date.now());
-    this.send({ t: "task_action", taskId: id, action: "stop_background", job });
-    this.changed();
+    this.taskActionKey(`task:${id}:sb:${job}`, id, "stop_background", { job }); // D715 (tapnow)
   }
 
   /** D395: a task that couldn't start: start it on another computer's copy, clone it here, or ask again. */
@@ -4530,8 +4624,7 @@ class AppState {
     const now = Date.now();
     if ((this.cantSent.get(id) ?? 0) > now - 2000) return;
     this.cantSent.set(id, now);
-    this.send({ t: "task_action", taskId: id, action, ...(device ? { device } : {}), ...(place ? { place } : {}) });
-    this.changed();
+    this.taskActionKey(`task:${id}:${action}`, id, action, { ...(device ? { device } : {}), ...(place ? { place } : {}) });
   }
   private cantSent = new Map<string, number>();
 
@@ -4564,8 +4657,7 @@ class AppState {
   folderAction(id: string, action: "undo" | "keep", o: { path?: string; force?: boolean } = {}) {
     const t = this.S.tasks.get(id);
     if (t) (t.confirm = undefined), (t.acting = o.path ? undefined : action);
-    this.send({ t: "task_action", taskId: id, action, ...o });
-    this.changed();
+    this.taskActionKey(`task:${id}:${action}${o.path ? `:${o.path}` : ""}`, id, action, o);
   }
 
   /** D142: ask for a folder task's list (a walk of the folder on the machine that holds it). */

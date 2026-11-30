@@ -172,6 +172,11 @@ func (a *App) setPointing(id string, on bool) {
 		return
 	}
 	w.pointing = on
+	// D704 + PR #311: turning Point off with pins queued opens the composer, exactly as the web's
+	// pointApp(false) does — the pins are waiting as chips and the person can send them.
+	if !on && len(w.points) > 0 {
+		w.compose, w.focusAsk = true, true
+	}
 	if w.Invalidate != nil {
 		w.Invalidate()
 	}
@@ -202,10 +207,47 @@ func (a *App) pointDropped(id string, p protocol.AppPoint) {
 	}
 }
 
+// pointRemoved is the page's per-pin × (or the composer's × pushed to the page): one pin
+// leaves the queue on both sides.
+func (a *App) pointRemoved(id, pin string) {
+	w := a.appWins[id]
+	if w == nil {
+		return
+	}
+	for i := range w.points {
+		if w.points[i].ID == pin {
+			w.points = append(w.points[:i], w.points[i+1:]...)
+			if w.Invalidate != nil {
+				w.Invalidate()
+			}
+			return
+		}
+	}
+}
+
+// pointCleared is Clear on either side: the page's bar or the composer's chips.
+func (a *App) pointCleared(id string) {
+	w := a.appWins[id]
+	if w == nil {
+		return
+	}
+	if len(w.points) > 0 {
+		w.points = nil
+		if w.Invalidate != nil {
+			w.Invalidate()
+		}
+	}
+}
+
 // pointEnded is the page saying Esc left point mode (the pins stay).
 func (a *App) pointEnded(id string) {
 	if w := a.appWins[id]; w != nil && w.pointing {
 		w.pointing = false
+		// Done/Esc with pins queued opens the composer with the chips, as the web's pointEnd does;
+		// the person's Send there is the one send (the page never sends).
+		if len(w.points) > 0 {
+			w.compose, w.focusAsk = true, true
+		}
 		if w.Invalidate != nil {
 			w.Invalidate()
 		}
@@ -215,6 +257,11 @@ func (a *App) pointEnded(id string) {
 // AppWinView is the app window's view.
 func (a *App) AppWinView(w *AppWin) func(c *ui.Context) {
 	return func(c *ui.Context) {
+		// Light or dark and the look as the main window (D302, #302): followed here too, as the
+		// float does, since an app window can paint before the main window (or with it hidden).
+		if a.followAppearance(c) {
+			a.uiTheme = nil
+		}
 		if a.uiTheme != nil {
 			c.SetTheme(a.uiTheme)
 		} else {
@@ -621,10 +668,21 @@ func (a *App) appWinPointChips(c *ui.Context, w *AppWin, id string) {
 			// × to drop the pin; the redraw shows the queue without it.
 			if a.iconButtonTip(c, fmt.Sprintf("px%d", i), a.L.T("app.point.remove"), a.L.T("app.point.remove"), 22, btnText, drawCrossSmall) {
 				w.points = append(w.points[:i], w.points[i+1:]...)
+				// The page's pin leaves too: one queue on both sides (the web pushes pointRemove
+				// back to its overlay the same way).
+				a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointRemove", "id": p.ID})
 				if w.Invalidate != nil {
 					w.Invalidate()
 				}
 				return
+			}
+		}
+		// Clear the whole queue: the shared text button, beside the chips (the web's point-clear).
+		if a.buttonFor(c, a.L.T("app.point.clear"), a.L.T("app.point.clear.about"), btnText, t.ControlSM, t.Bg) {
+			w.points = nil
+			a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointClear"})
+			if w.Invalidate != nil {
+				w.Invalidate()
 			}
 		}
 	})

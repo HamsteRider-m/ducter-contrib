@@ -93,6 +93,14 @@ async function pagePoint(conn: CdpConn, pageSess: string, appSess: string, sel: 
   return { x: frame.x + r.x + r.w / 2, y: frame.y + r.y + r.h / 2 };
 }
 
+/** A point at a fraction of sel's own box (the marquee needs both x and y to span). */
+async function pagePointAt(conn: CdpConn, pageSess: string, appSess: string, sel: string, fx: number, fy: number): Promise<{ x: number; y: number }> {
+  const frame = await evalIn(conn, `(()=>{const r=document.querySelector(".app-frame").getBoundingClientRect();return{x:r.left,y:r.top};})()`, pageSess);
+  const r = await rectOf(conn, appSess, sel);
+  if (!r) throw new Error(`nothing at ${sel}`);
+  return { x: frame.x + r.x + r.w * fx, y: frame.y + r.y + r.h * fy };
+}
+
 async function hover(conn: CdpConn, pageSess: string, appSess: string, sel: string) {
   const p = await pagePoint(conn, pageSess, appSess, sel);
   await conn.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y }, pageSess);
@@ -105,6 +113,22 @@ async function tap(conn: CdpConn, pageSess: string, appSess: string, sel: string
   await conn.send("Input.dispatchMouseEvent", { type: "mousePressed", x: p.x, y: p.y, button: "left", clickCount: 1 }, pageSess);
   await conn.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x, y: p.y, button: "left", clickCount: 1 }, pageSess);
   await sleep(150);
+}
+
+/** A mouse drag across two elements; `shootMid` captures the marquee while the button is held. */
+async function dragMarquee(conn: CdpConn, pageSess: string, appSess: string, from: string, to: string, shootMid: () => Promise<void>) {
+  const a = await pagePointAt(conn, pageSess, appSess, from, 0.04, 0.08);
+  const b = await pagePointAt(conn, pageSess, appSess, to, 0.96, 0.92);
+  await conn.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: a.x, y: a.y }, pageSess);
+  await conn.send("Input.dispatchMouseEvent", { type: "mousePressed", x: a.x, y: a.y, button: "left", clickCount: 1 }, pageSess);
+  for (let i = 1; i <= 6; i++) {
+    await conn.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: a.x + ((b.x - a.x) * i) / 6, y: a.y + ((b.y - a.y) * i) / 6, button: "left" }, pageSess);
+    await sleep(35);
+  }
+  await sleep(250);
+  await shootMid();
+  await conn.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: b.x, y: b.y, button: "left", clickCount: 1 }, pageSess);
+  await sleep(350);
 }
 
 async function typeNote(conn: CdpConn, sid: string, text: string) {
@@ -201,13 +225,34 @@ async function runLang(lang: string) {
     console.log("pins posted:", JSON.stringify(await evalIn(conn, "window.__pts", light.sid)));
     console.log("page errors:", JSON.stringify(await evalIn(conn, "window.__errs", light.sid)));
 
+    // Esc with pins queued opens the composer by itself (PR #311): no second tap.
     await esc(conn, light.app);
-    await sleep(150);
-    await evalIn(conn, 'document.querySelector(".app-change").click()', light.sid);
+    for (let i = 0; i < 80; i++) {
+      if (await evalIn(conn, 'document.querySelector(".app-foot.open")', light.sid)) break;
+      await sleep(120);
+    }
     await sleep(300);
     await shoot(conn, { sid: light.sid, w: 390, dark: false }, tag("composer", 390, false));
     await shoot(conn, { sid: light.sid, w: 320, dark: false }, tag("composer", 320, false));
     await shoot(conn, { sid: light.sid, w: 1180, dark: false }, tag("composer", 1180, false));
+
+    // The marquee (a fine pointer only): clear the chips, close the composer and drag a box over
+    // the total and the next line; the shot is mid-drag, the pins after release.
+    await evalIn(conn, 'document.querySelector(".app-foot .point-clear")?.click()', light.sid);
+    await sleep(200);
+    await evalIn(conn, 'document.querySelector(".app-change").click()', light.sid);
+    await sleep(200);
+    // A 1180 window is a fine pointer: the 390 sheet opened with touch emulation, so turn it off
+    // in the app frame before Point samples the pointer for the marquee.
+    await conn.send("Emulation.setTouchEmulationEnabled", { enabled: false }, light.app);
+    await conn.send("Emulation.setTouchEmulationEnabled", { enabled: false }, light.sid);
+    await sleep(150);
+    await evalIn(conn, 'document.querySelector(".app-point").click()', light.sid);
+    await sleep(250);
+    await dragMarquee(conn, light.sid, light.app, "#total", "#next", async () => {
+      await shoot(conn, { sid: light.sid, w: 1180, dark: false }, tag("marquee", 1180, false));
+    });
+    await shoot(conn, { sid: light.sid, w: 1180, dark: false }, tag("marquee-pins", 1180, false));
 
     // ---- dark: a fresh sheet under emulated dark, the pointed states.
     const dark = await openSheet(conn, base, { w: 390, dark: true, lang });
@@ -221,8 +266,10 @@ async function runLang(lang: string) {
     await sleep(200);
     await shoot(conn, { sid: dark.sid, w: 390, dark: true }, tag("pins", 390, true));
     await esc(conn, dark.app);
-    await sleep(150);
-    await evalIn(conn, 'document.querySelector(".app-change").click()', dark.sid);
+    for (let i = 0; i < 80; i++) {
+      if (await evalIn(conn, 'document.querySelector(".app-foot.open")', dark.sid)) break;
+      await sleep(120);
+    }
     await sleep(300);
     await shoot(conn, { sid: dark.sid, w: 390, dark: true }, tag("composer", 390, true));
   } finally {

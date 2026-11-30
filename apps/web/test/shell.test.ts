@@ -50,6 +50,7 @@ describe("the shell (D262)", () => {
 
   test("a page opens in the language it followed last, not the system's", async () => {
     const store = new Map<string, string>();
+    const was = (globalThis as { localStorage?: unknown }).localStorage;
     (globalThis as { localStorage?: unknown }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
@@ -61,5 +62,6 @@ describe("the shell (D262)", () => {
     expect(startLang("en")).toBe("en"); // this device's own choice wins
     store.delete("ducter.spoke");
     expect(["zh", "en"]).toContain(startLang("auto"));
+    (globalThis as { localStorage?: unknown }).localStorage = was; // no stand-in storage leaks to later files
   });
 });

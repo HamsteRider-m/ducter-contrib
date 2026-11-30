@@ -9,6 +9,7 @@ import type { Exec } from "@ducter/protocol/src/checks-run.ts";
 import { prIdentity } from "@ducter/protocol/src/owned.ts";
 import { FakeClock } from "../src/clock.ts";
 import { openLog } from "../src/log.ts";
+import { createDecisions } from "../src/decisions.ts";
 import { createMcpHub } from "../src/mcp.ts";
 import { createRegistry } from "../src/registry.ts";
 import { createWork } from "../src/work.ts";
@@ -244,4 +245,87 @@ test("a done report naming its own PR: Ducter watches it, the card says where it
   await work.owned.sweep();
   expect(card("own").prs?.[0]?.state).toBe("merged");
   expect(tasks.onHand().counts).toMatchObject({ needs_you: 0, waiting: 0, done_today: 2 });
+});
+
+test("open PR watcher news is held while a task has an open non-offer decision, without resolving it", async () => {
+  const { gh, exec } = fakeGitHub();
+  const t = tempDir();
+  const clock = new FakeClock(Date.parse("2026-11-22T18:40:00Z"));
+  const log = openLog({ path: join(t.dir, "ducter.db"), persona: "default", clock });
+  const tasks = createRegistry(log, clock);
+  const decisions = createDecisions({ log, tasks, clock });
+  const sent: { taskId: string; text: string }[] = [];
+  const runner = {
+    async send(taskId: string, text: string, _mode?: "steer" | "queue", from: "user" | "partner" | "ducter" = "partner") {
+      sent.push({ taskId, text });
+      log.append({ stream: `task:${taskId}`, origin: "system", kind: "task_event", body: { taskId, role: "user", from, text } });
+      return { delivered: "prompted" as const };
+    },
+    async openTask() {
+      return {} as TaskCard;
+    },
+    async interrupt() {},
+  } as unknown as Runner;
+  const mcp = createMcpHub({ secret: "s" });
+  const work = createWork({ log, tasks, mcp, runner: () => runner, clock, persona: "default", exec, ownedEveryMs: 60 * 60_000 });
+  cleanup = () => {
+    decisions.stop();
+    work.stop();
+    log.close();
+    t.cleanup();
+  };
+
+  openTask(log, "b7", "Fix task list bug");
+  checkpoint(log, "b7", { gitRef: gh.head, owns: ["acme/app#42"] });
+  await work.owned.sweep();
+  expect(sent).toEqual([]);
+
+  // Task pauses to ask the user to confirm a push.
+  report(log, "b7", {
+    state: "needs_input",
+    summary: "Ready to push.",
+    questions: [{ id: "push", text: "Confirm push to fork?", blocking: true, default: "Push", reversible: false }],
+  });
+  await flush();
+  const open = decisions.openIds();
+  expect(open).toHaveLength(1);
+  const decisionId = open[0]!;
+
+  // Stale CI failure arrives on the open PR while the user has not answered yet.
+  gh.runs = [{ name: "ci/bundle", status: "completed", conclusion: "failure" }];
+  await work.owned.sweep();
+
+  // News is held, PR standing is updated quietly, and the pending decision stays open.
+  expect(sent).toEqual([]);
+  expect(decisions.isPending(decisionId)).toBe(true);
+  expect(tasks.get("b7")?.prs?.[0]?.standing?.checks?.failed).toEqual(["ci/bundle"]);
+
+  // Once the user answers, the held PR news can be delivered on the next sweep.
+  decisions.decide(decisionId, "go");
+  await flush();
+  expect(decisions.isPending(decisionId)).toBe(false);
+  await work.owned.sweep();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.text).toContain("ci/bundle");
+
+  // A merge is watcher news too: it must not answer a card the person has not decided, and it
+  // waits like the rest until they do.
+  report(log, "b7", {
+    state: "needs_input",
+    summary: "Merge it?",
+    questions: [{ id: "merge", text: "Merge it now?", blocking: true, default: "Merge", reversible: false }],
+  });
+  await flush();
+  const [mergeDecision] = decisions.openIds();
+  expect(decisions.isPending(mergeDecision!)).toBe(true);
+  gh.state = "MERGED";
+  gh.merged = true;
+  await work.owned.sweep();
+  expect(sent).toHaveLength(1);
+  expect(decisions.isPending(mergeDecision!)).toBe(true);
+  decisions.decide(mergeDecision!, "go");
+  await flush();
+  await work.owned.sweep();
+  expect(sent).toHaveLength(2);
+  expect(sent[1]!.text).toContain("merged");
 });

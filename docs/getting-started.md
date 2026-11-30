@@ -118,8 +118,7 @@ words at its next step, and under them you see **It'll see this at its next step
 once it has. To have it read them only once this turn is done, press Option-Return, or
 right-click **Send** (press and hold it on a phone) and choose **After this turn**: they wait in
 order above the box, where you can click one to change it, take it
-back with **×**, or **Say it now**. **Cancel task** is in the **⋯** at the top. Scrolled up while it
-works? **Jump to latest** brings you back.
+back with **×**, or **Say it now**. **Cancel task** is in the **⋯** at the top. Scrolled up? **Jump to latest** brings you back.
 
 A task that checks on something over time (a review queue every 45 minutes, a build until it's
 green) rests between looks: its last line says **Waiting: …** and when it looks next; click it to
@@ -170,6 +169,10 @@ cost, a loop that came back — and only the newest one shows. The card changes 
 moves; a progress note never becomes a new message. You hear from your partner only when something
 needs you, fails, or is finally done — once. A card that is only information and not answered by
 tomorrow leaves the conversation; the task keeps it.
+
+A question that needs an answer carries its own before: one quiet line above it with your own
+words that started the work and how many steps have happened since. Open it for the short
+timeline, or to see just this one thing. Tasks has the details.
 
 ## 3. Get your first result
 

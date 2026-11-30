@@ -464,6 +464,8 @@ func (a *App) ask(c *ui.Context, d *store.DecisionState, taskID string) {
 		}
 	}
 	col.Children(func() {
+		// D722: 前因后果 / how we got here, one quiet line above the question.
+		a.backstory(c, d, firstNonEmpty(taskTitle(task), d.Said), a.bkPrevSeq, a.Route == RouteConversation)
 		if d.Asker != nil {
 			a.peerAskerRow(c, d.Asker) // X1: who asks, before the question
 		}
@@ -534,7 +536,11 @@ func (a *App) ask(c *ui.Context, d *store.DecisionState, taskID string) {
 			return
 		}
 		if !openAsk(d) {
-			a.answeredLine(c, d)
+			named := ""
+			if a.bkNextAsk {
+				named = subjectNameMac(a.questionOf(d), taskTitle(task))
+			}
+			a.answeredLineAbout(c, d, named)
 			return
 		}
 		details := task != nil && task.Title() != "" && !inTask

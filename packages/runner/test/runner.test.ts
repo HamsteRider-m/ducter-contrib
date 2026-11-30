@@ -372,6 +372,14 @@ describe("send: steer vs queue", () => {
     await runner.send(card.taskId, "d", undefined, "user", "cid-d");
     const input = core.log.read({ stream: `task:${card.taskId}`, kinds: ["task_event"] }).find((e) => (e.body as { text?: string }).text === "d");
     expect(input?.body).toMatchObject({ role: "user", from: "user", clientId: "cid-d", raw: { delivered: "turn" } });
+    // Only the partner's own words in the conversation carry the marker that may answer a decision;
+    // a partner-origin wake or watcher news (no opts) does not.
+    await runner.send(card.taskId, "e", undefined, "partner", undefined, undefined, { conversation: true });
+    const conversation = core.log.read({ stream: `task:${card.taskId}`, kinds: ["task_event"] }).find((e) => (e.body as { text?: string }).text === "e");
+    expect(conversation?.body).toMatchObject({ role: "user", from: "partner", conversation: true });
+    await runner.send(card.taskId, "f", undefined, "partner");
+    const automated = core.log.read({ stream: `task:${card.taskId}`, kinds: ["task_event"] }).find((e) => (e.body as { text?: string }).text === "f");
+    expect(automated?.body.conversation).toBeUndefined();
 
     await runner.interrupt(card.taskId);
     expect(s.interrupted).toBe(1);

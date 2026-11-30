@@ -19,7 +19,7 @@ import { Coin } from "./coin.tsx";
 import { copy } from "./conv-copy.ts";
 import { Btn, DangerButton, Facts, LinkBtn, MenuRow, Switch } from "./controls.tsx";
 import { ago, calDay, harnessName, keepClauses, receiptWords, spoken } from "./format.ts";
-import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
+import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, memUpdateRow, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
 import { CopyLine } from "./lend.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 import { MemPluginRows } from "./mem-plugin.tsx";
@@ -303,7 +303,7 @@ function MemAbout() {
   return (
     <section class="set mem-sec">
       <h3>{t("mem.about.title")}</h3>
-      <p class="g-note">{t("mem.about.note", name)}</p>
+      <p class="g-note">{t("mem.about.note")}</p>
       {/* D444: what it knows, said back in its own words: the question goes to the conversation. */}
       {groups.length > 0 && !A.memQuery && (
         <div class="mem-ask">
@@ -527,6 +527,8 @@ function MemFacts({ b }: { b: BridgeView }) {
     ["mem.details.identity", b.identity],
     ["mem.details.space", b.space?.label],
     ["mem.details.spaceid", b.space?.id],
+    // D730 (issue 284): the configured endpoint behind 详情, for a self-hosted server.
+    ["mem.details.transport", b.where === "server" ? b.transport : undefined],
     ["mem.details.code", b.code],
   ];
   return (
@@ -619,6 +621,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
   const [more, setMore] = useState(false);
   const mem = A.mem;
   const u = memUpdate(b);
+  const row = memUpdateRow(b);
   const where = memWhere(b);
   const open = memOpen(b);
   return (
@@ -645,7 +648,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
             </GRow>
           )}
           {/* D664: an update Mem needs before it works is the setup's first step, not a row here. */}
-          {u && b && u.kind !== "needed" && u.kind !== "updating" && <MemUpdateRow u={u} b={b} />}
+          {row && b && <MemUpdateRow u={row} b={b} />}
           {/* D466: an agent's Nowledge Mem with a newer version out, or in more than once: one row each, asked in place. */}
           <MemPluginRows />
           {more && b && (
@@ -1225,7 +1228,7 @@ function PeersProblem({ b, name }: { b: BridgeView; name: string }) {
     // D433: the other home Mem hasn't seen for over a day: its messages wait there, said plainly.
     const away = b.others?.length === 1 && awayFor(b.others[0]!.seenAt) ? b.others[0]! : undefined;
     return (
-      <GRow cls="act-under" tile={<CoinsTile faded />} title={away ? t("peers.elsewhere.away", name, otherWhere(b)) : t("peers.elsewhere", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : undefined}>
+      <GRow cls="act-under" tile={<CoinsTile faded />} title={t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : t("peers.elsewhere.line")}>
         <Btn kind="secondary" size="sm" label={t("peers.elsewhere.go")} about={b.identity} onClick={() => A.onlyHereBridge()} />
       </GRow>
     );
@@ -1275,7 +1278,7 @@ export function PeersPage() {
         <GHead tile={<CoinsTile faded={!on} />} name={t("peers.switch.title", name)} line={on ? undefined : t("peers.switch.off", name)}>
           <Switch label={t("peers.switch", name)} on={on} onChange={flip} />
         </GHead>
-        <GFoot note={on ? t("peers.switch.on", name) : t("peers.off.kept")} />
+        <GFoot note={on ? (b?.backend === "local" && b.space?.label ? t("peers.switch.on.local", b.space.label) : t("peers.switch.on", name)) : t("peers.off.kept")} />
       </Group>
       <Said k="peers" />
     </section>

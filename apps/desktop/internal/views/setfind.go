@@ -93,6 +93,12 @@ var setIndex = []setEntry{
 		}
 		return ""
 	})},
+	{id: "budget", tab: TabNotify, key: "proactive.budget.title", near: "proactive.group", value: sfSet(func(a *App) string {
+		if b := a.S.Settings.ProactiveBudget; b != nil {
+			return a.proactiveBudgetWords(*b)
+		}
+		return ""
+	})},
 	{id: "wait", tab: TabNotify, key: "partner.default.line", near: "partner.default.title", value: sfSet(func(a *App) string { return a.defaultWaitLabel(a.S.Settings.DefaultAfterMin) })},
 	// 账号 / Accounts
 	{id: "read", tab: TabAccounts, key: "acct.sec.read"},

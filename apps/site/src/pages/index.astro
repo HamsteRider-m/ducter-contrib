@@ -53,9 +53,10 @@ const forYou = [
   "You want to read every line of the software that holds your keys and your mail.",
 ];
 
-// D639: the fifth way in, beside the four device cards. Official simple marks, drawn in the
-// site's ink (not brand colours); Feishu / Lark has no Simple Icons mark, so a plain drawn speech
-// bubble instead of an invented logo.
+// D639: the fifth way in, beside the four device cards, with all seven apps the reach card names
+// (D723). Official simple marks, or the app's own traced ones, drawn in the site's ink (not
+// brand colours); Feishu / Lark has no Simple Icons mark, so a plain drawn speech bubble instead of
+// an invented logo.
 const chatApps = [
   {
     name: "iMessage",
@@ -69,6 +70,16 @@ const chatApps = [
     name: "Feishu\u00A0/ Lark",
     // No Feishu / Lark mark in Simple Icons: a plain drawn speech bubble, not an invented logo.
     mark: `<path fill-rule="evenodd" d="M4 2.25h16A2.75 2.75 0 0 1 22.75 5v9A2.75 2.75 0 0 1 20 16.75h-6.4l-4.36 3.55c-.63.51-1.57.06-1.57-.75v-2.8H4A2.75 2.75 0 0 1 1.25 14V5A2.75 2.75 0 0 1 4 2.25Zm3.3 5.15a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7Zm5.05 0a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7Zm5.05 0a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7Z"/>`,
+  },
+  {
+    name: "DingTalk",
+    // DingTalk's own mark as the app draws it (apps/web/src/brand/dingtalk.svg), the disc with its wing cut out.
+    mark: `<path fill-rule="evenodd" d="M10.97 0.05L9.24 0.27L7.68 0.76L6.16 1.46L4.54 2.54L3.14 3.84L2.22 4.97L1.46 6.16L0.59 8.11L0.27 9.24L0 10.97L0 13.03L0.32 14.97L0.97 16.86L1.68 18.22L2.76 19.73L3.84 20.86L5.62 22.22L7.03 22.97L8.27 23.46L10.05 23.89L13.03 24L14.76 23.73L16.32 23.24L17.84 22.54L19.03 21.78L20.16 20.86L21.46 19.46L22.54 17.84L23.24 16.32L23.73 14.76L24 13.03L23.95 10.49L23.41 8.11L22.32 5.78L20.86 3.84L19.03 2.22L17.84 1.46L16.32 0.76L13.57 0.05L10.97 0ZM7.24 2.05L7.73 2.38L9.3 4.38L11.19 6.11L13.84 8L17.62 10.16L18.11 10.65L18.32 11.19L18.32 12.05L17.89 12.92L15.19 15.68L15.19 15.84L16.92 15.84L17.08 15.95L17.08 16.22L13.57 18.59L9.73 21.68L9.51 21.62L9.41 21.35L11.46 18L11.35 17.62L10.22 17.62L9.95 17.46L9.95 17.19L11.3 15.57L11.3 15.35L9.62 15.46L8.59 15.08L7.95 14.54L7.46 13.84L7.24 13.24L7.24 12.7L7.57 12.65L8.54 13.14L9.78 13.46L10.81 13.51L11.19 13.46L11.19 13.35L9.08 12.92L8 12.38L7.14 11.62L6.59 10.86L6.16 9.84L6 9.03L6 7.95L6.22 7.62L6.49 7.57L7.84 8.86L9.14 9.78L10.86 10.59L11.73 10.86L11.84 10.7L10.92 10.38L9.24 9.41L7.95 8.16L7.14 6.97L6.59 5.57L6.43 3.95L6.76 2.54L7.19 2.05Z"/>`,
+  },
+  {
+    name: "WeCom",
+    // WeCom's own mark as the app draws it (apps/web/src/brand/wecom.svg): the ring and its four bubbles.
+    mark: `<path fill-rule="evenodd" d="M7.66 2.3L6.64 2.3L6.64 2.55L5.87 2.55L5.87 2.81L5.36 2.81L5.36 3.06L4.85 3.06L4.85 3.32L4.34 3.32L4.34 3.57L3.83 3.57L3.83 3.83L3.57 3.83L3.57 4.09L3.32 4.09L3.32 4.34L2.81 4.34L2.81 4.6L2.55 4.6L2.55 4.85L2.3 4.85L2.3 5.11L2.04 5.11L2.04 5.36L1.79 5.36L1.79 5.87L1.53 5.87L1.53 6.13L1.28 6.13L1.28 6.38L1.02 6.38L1.02 6.89L0.77 6.89L0.77 7.4L0.51 7.4L0.51 7.91L0.26 7.91L0.26 8.94L0 8.94L0 12.26L0.26 12.26L0.26 13.02L0.51 13.02L0.51 13.79L0.77 13.79L0.77 14.3L1.02 14.3L1.02 14.55L1.28 14.55L1.28 15.06L1.53 15.06L1.53 15.32L1.79 15.32L1.79 15.57L2.04 15.57L2.04 16.09L2.55 16.09L2.55 16.34L2.81 16.34L2.81 16.6L3.06 16.6L3.06 17.36L2.81 17.36L2.81 19.15L3.06 19.15L3.06 19.66L3.57 19.66L3.57 19.91L5.11 19.91L5.11 19.66L5.36 19.66L5.36 19.4L5.87 19.4L5.87 19.15L6.38 19.15L6.38 18.89L6.64 18.89L6.64 18.64L6.89 18.64L6.89 18.89L8.17 18.89L8.17 19.15L11.49 19.15L11.49 18.89L12.77 18.89L12.77 18.64L13.28 18.64L13.28 18.38L13.02 18.38L13.02 18.13L12.77 18.13L12.77 17.36L12.51 17.36L12.51 17.11L12.26 17.11L12.26 17.36L10.98 17.36L10.98 17.62L8.94 17.62L8.94 17.36L7.4 17.36L7.4 17.11L6.38 17.11L6.38 17.36L5.87 17.36L5.87 17.62L5.36 17.62L5.36 17.87L4.85 17.87L4.85 18.13L4.6 18.13L4.6 18.38L4.34 18.38L4.34 17.87L4.6 17.87L4.6 16.85L4.85 16.85L4.85 16.34L4.6 16.34L4.6 15.83L4.09 15.83L4.09 15.57L3.83 15.57L3.83 15.32L3.57 15.32L3.57 15.06L3.32 15.06L3.32 14.81L3.06 14.81L3.06 14.3L2.81 14.3L2.81 14.04L2.55 14.04L2.55 13.79L2.3 13.79L2.3 13.28L2.04 13.28L2.04 12.51L1.79 12.51L1.79 11.74L1.53 11.74L1.53 9.19L1.79 9.19L1.79 8.43L2.04 8.43L2.04 7.91L2.3 7.91L2.3 7.4L2.55 7.4L2.55 6.89L2.81 6.89L2.81 6.64L3.06 6.64L3.06 6.38L3.32 6.38L3.32 6.13L3.57 6.13L3.57 5.87L3.83 5.87L3.83 5.62L4.09 5.62L4.09 5.36L4.34 5.36L4.34 5.11L4.85 5.11L4.85 4.85L5.36 4.85L5.36 4.6L5.87 4.6L5.87 4.34L6.38 4.34L6.38 4.09L7.15 4.09L7.15 3.83L8.17 3.83L8.17 3.57L11.49 3.57L11.49 3.83L12.51 3.83L12.51 4.09L13.28 4.09L13.28 4.34L14.04 4.34L14.04 4.6L14.3 4.6L14.3 4.85L14.81 4.85L14.81 5.11L15.32 5.11L15.32 5.36L15.57 5.36L15.57 5.62L15.83 5.62L15.83 5.87L16.09 5.87L16.09 6.13L16.34 6.13L16.34 6.38L16.6 6.38L16.6 6.64L16.85 6.64L16.85 6.89L17.11 6.89L17.11 7.4L17.36 7.4L17.36 7.66L17.62 7.66L17.62 8.43L17.87 8.43L17.87 9.19L18.13 9.19L18.13 10.72L19.66 10.72L19.66 8.68L19.4 8.68L19.4 7.91L19.15 7.91L19.15 7.15L18.89 7.15L18.89 6.89L18.64 6.89L18.64 6.38L18.38 6.38L18.38 6.13L18.13 6.13L18.13 5.62L17.87 5.62L17.87 5.36L17.62 5.36L17.62 5.11L17.36 5.11L17.36 4.85L17.11 4.85L17.11 4.6L16.85 4.6L16.85 4.34L16.6 4.34L16.6 4.09L16.09 4.09L16.09 3.83L15.83 3.83L15.83 3.57L15.32 3.57L15.32 3.32L14.81 3.32L14.81 3.06L14.3 3.06L14.3 2.81L13.79 2.81L13.79 2.55L13.02 2.55L13.02 2.3L12 2.3L12 2.04L7.66 2.04ZM22.47 15.57L21.7 15.57L21.7 15.83L21.45 15.83L21.45 16.34L21.19 16.34L21.19 17.36L20.94 17.36L20.94 17.87L20.68 17.87L20.68 18.13L20.43 18.13L20.43 18.64L20.17 18.64L20.17 18.89L19.91 18.89L19.91 19.4L20.17 19.4L20.17 19.66L20.43 19.66L20.43 19.4L20.68 19.4L20.68 19.15L20.94 19.15L20.94 18.89L21.45 18.89L21.45 18.64L21.96 18.64L21.96 18.38L22.72 18.38L22.72 18.13L23.49 18.13L23.49 17.87L23.74 17.87L23.74 17.36L24 17.36L24 16.09L23.74 16.09L23.74 15.83L23.49 15.83L23.49 15.57L22.98 15.57L22.98 15.32L22.47 15.32Z"/><path fill-rule="evenodd" d="M16.34 18.13L16.09 18.13L16.09 18.38L16.34 18.38L16.34 18.64L16.6 18.64L16.6 18.89L16.85 18.89L16.85 19.4L17.11 19.4L17.11 19.91L17.36 19.91L17.36 20.68L17.62 20.68L17.62 21.45L17.87 21.45L17.87 21.7L18.38 21.7L18.38 21.96L19.15 21.96L19.15 21.7L19.66 21.7L19.66 21.45L19.91 21.45L19.91 20.94L20.17 20.94L20.17 20.17L19.91 20.17L19.91 19.66L19.66 19.66L19.66 19.4L18.89 19.4L18.89 19.15L18.13 19.15L18.13 18.89L17.62 18.89L17.62 18.64L17.11 18.64L17.11 18.38L16.85 18.38L16.85 18.13L16.6 18.13L16.6 17.87L16.34 17.87Z"/><path fill-rule="evenodd" d="M17.11 14.3L16.85 14.3L16.85 14.55L16.6 14.55L16.6 14.81L16.09 14.81L16.09 15.06L15.57 15.06L15.57 15.32L14.55 15.32L14.55 15.57L14.04 15.57L14.04 15.83L13.79 15.83L13.79 16.34L13.53 16.34L13.53 17.36L13.79 17.36L13.79 17.62L14.04 17.62L14.04 17.87L14.3 17.87L14.3 18.13L15.57 18.13L15.57 17.87L16.09 17.87L16.09 18.13L16.34 18.13L16.34 17.87L16.09 17.87L16.09 17.62L16.34 17.62L16.34 16.85L16.6 16.85L16.6 16.09L16.85 16.09L16.85 15.57L17.11 15.57L17.11 15.06L17.36 15.06L17.36 14.81L17.62 14.81L17.62 14.55L17.87 14.55L17.87 14.3L17.62 14.3L17.62 14.04L17.11 14.04ZM17.36 12.77L17.36 13.53L17.62 13.53L17.62 12.51L17.36 12.51Z"/><path fill-rule="evenodd" d="M18.13 12L17.87 12L17.87 12.26L17.62 12.26L17.62 13.79L17.87 13.79L17.87 14.04L18.13 14.04L18.13 14.3L18.89 14.3L18.89 14.55L19.66 14.55L19.66 14.81L20.17 14.81L20.17 15.06L20.43 15.06L20.43 15.32L20.94 15.32L20.94 15.57L21.45 15.57L21.45 15.06L21.19 15.06L21.19 14.81L20.94 14.81L20.94 14.55L20.68 14.55L20.68 14.04L20.43 14.04L20.43 13.28L20.17 13.28L20.17 12.51L19.91 12.51L19.91 12L19.4 12L19.4 11.74L18.13 11.74Z"/>`,
   },
   {
     name: "Telegram",
@@ -118,22 +129,34 @@ const reach: Reach[] = [
 <main id="main">
 
 <!-- ============ HERO: what it is, in one breath, and a real screen ============ -->
+<!-- D723: the promise in a left column and the whole product on the right, sized as the hero:
+     Tasks on a Mac in its clay window, running off the page's right edge past the Needs-you cards,
+     and the conversation on a phone, a dinner it booked, in front of the Mac's sidebar. Below 1000 px
+     it is D718's narrow hero: the promise, the buttons, then the framed whole product and its caption.
+     Neither figure's pictures load eagerly, so the one hidden at a width is never fetched. -->
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>Hand it ten things. Hear back only what needs you. <span class="line quiet">A personal AI for builders, on your own computers or servers.</span></h1>
-      <p class="lede lines">
-        <span>You talk to one partner, from your phone, your desk or the chat app you already use.</span>
-        <span>It hands the work to the AI agents you already pay for, like Claude Code or Codex, and brings it back with how it was checked.</span>
-      </p>
+      <Face id="hero-face" faces={["idle"]} start="idle" sizes="96px" eager />
+      <h1><span class="line">Hand it ten things.</span> <span class="line">Hear back only what needs you.</span> <span class="line quiet">A personal AI for builders, on your own computers or servers.</span></h1>
       <div class="cta-row">
         <a class="btn lg" href="/start">Get started</a>
         <a class="btn secondary lg" href="#how">See how it goes</a>
       </div>
-      <p class="facts">Free and open source. It lives on your Mac or a Linux server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
+    <figure class="hero-pair">
+      <div class="pair-mac">
+        <Shot name="many" width={1920} height={1000} sizes="(min-width: 1000px) 66vw, 120vw"
+          alt="Ducter on a Mac and a phone. On the Mac, Tasks: 18 tasks across hawdb, ducter, mem, Receipts and Other, and 6 things need you. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later, and says it will go with Rebase in 23 minutes if you don't answer, since that can be undone." />
+      </div>
+      <div class="pair-phone">
+        <Shot name="errand-phone" width={780} height={1320} sizes="(min-width: 1000px) 18vw, 40vw"
+          alt="On the phone, the conversation: you asked for a table for four on Saturday around 7, somewhere Mom can get into without stairs. It answers: booked, a table for four at Olive and Ash, Saturday at 7:15, on the ground floor with no step at the door; the confirmation is in your mail, and it's free to cancel until Friday noon." />
+      </div>
+      <figcaption>On the Mac, six things need you across 18 tasks. On your phone, the dinner it booked while you worked. Everything else is quiet.</figcaption>
+    </figure>
     <figure class="hero-shot whole">
-      <Shot name="whole" width={1600} height={947} eager sizes="(min-width: 1240px) 1180px, 94vw"
+      <Shot name="whole" width={1600} height={947} sizes="94vw"
         alt="Ducter on a Mac and a phone. On the Mac, Tasks: 18 tasks across hawdb, ducter, mem, Receipts and Other, and 6 things need you. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later, and says it will go with Rebase in 23 minutes if you don't answer, since that can be undone. On the phone, 2 things need you from your mail: ducter.dev expires on Nov 16 and isn't renewed yet, with Open the renewal page; you land in Tokyo on Nov 21 but the hotel starts on the 22nd, with Find a place to stay." />
       <figcaption>Six things need you across 18 tasks; on your phone, the two your mail turned up. Everything else is quiet.</figcaption>
     </figure>
@@ -141,10 +164,17 @@ const reach: Reach[] = [
 </section>
 
 <!-- ============ HOW IT GOES: one real job, in three steps (D558) ============ -->
+<!-- D718: the hero keeps only the promise, its line and the buttons over the product, so the
+     product is in the first screen; the lede and the trust line open How it goes instead. -->
 <section class="sec how" id="how">
   <div class="wrap">
     <div class="sec-head">
       <h2>How it goes.</h2>
+      <p class="lede lines">
+        <span>You talk to one partner, from your phone, your desk or the chat app you already use.</span>
+        <span>It hands the work to the AI agents you already pay for, like Claude Code or Codex, and brings it back with how it was checked.</span>
+      </p>
+      <p class="facts">Free and open source. It lives on your Mac or a Linux server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
     <ol class="does how-steps">
       <li class="card reveal">
@@ -176,8 +206,8 @@ const reach: Reach[] = [
       <p class="lede">Each thing you hand it becomes a task with an AI agent of its own, running side by side on your computers or servers. You don't watch any of them: what needs you comes to the top with what it would do, and the rest stays quiet until it's done.</p>
     </div>
     <div class="wide-shot many-shot reveal">
-      <Shot name="many" width={1920} height={1000} phone={{ width: 780, height: 1454 }} sizes="(min-width: 1180px) 1080px, 94vw"
-        alt="Tasks at full width: 6 things need you across 18 tasks in hawdb, ducter, mem, Receipts and Other. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later; the second asks you to sign in to App Store Connect in Chrome. On the right, the peek shows PR #1592, fix the compaction test, at work." />
+      <Shot name="task-open" width={1920} height={1000} phone={{ width: 780, height: 960 }} sizes="(min-width: 1180px) 1080px, 94vw"
+        alt="A task opened at full width, Write amplification in compaction, working on Claude Code with Opus in hawdb on home-server. Its one step so far: every L0 to L1 merge reads the whole of L1, which is most of the write amplification, and it is reading compaction.rs. On the left, every other task at once: two that need you, six working, and the ones waiting." />
     </div>
     <ul class="points three">
       <li><span><b>Open any task, any time.</b> See every step and every change, steer it in your own words, or hand it to another AI agent mid-way.</span></li>
@@ -318,7 +348,7 @@ const reach: Reach[] = [
       <li class="where-card reveal">
         <div class="where-art"><Art name="laptop_awake" alt="" sizes="160px" /></div>
         <h3>Mac</h3>
-        <p>The desktop app, for a Mac with Apple silicon or Intel (macOS 13 or later). Ducter can live here and work here.</p>
+        <p>The desktop app, for a Mac with Apple silicon or Intel. Ducter can live here and work here.</p>
         <p class="where-state"><b>Ready</b><a href={dl.href}>Download</a></p>
       </li>
       <li class="where-card reveal">

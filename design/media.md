@@ -144,9 +144,12 @@ long (`MEDIA_KEY`).
   the result, a picture it generated, a file it made. Only from the task's working folder, its
   evidence folder (Ducter's browser screenshots) or Codex's generated images
   (`$CODEX_HOME/generated_images/<thread>/<item>.png`, research/56); links resolved first. Read
-  where the task runs, copied into the home's store, carried on the report as `media`. What can't
-  be shown is one line back to the task. Nothing the task merely read comes along (proactive
-  restraint).
+  where the task runs, copied into the home's store, carried on the report as `media`. Every
+  file refused means the report is **not sent**: the task gets `Not sent yet` and the absolute
+  evidence folder, and reports again after copying the files there. A partial refusal goes out
+  with the files that did arrive, and the report carries `notShown` as a fact the partner must
+  say plainly (never "all attached"). The task's brief names its absolute scratch and evidence
+  folders (D727, #309). Nothing the task merely read comes along (proactive restraint).
 - **The partner relays** them: the media of the reports that woke a turn go under the partner's
   first words in that turn (`ai_msg.media`), once. It also sees them (up to 4), so it can name
   what they are; the persona says to, in a few words, never a path or "see below".

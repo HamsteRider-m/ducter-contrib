@@ -54,7 +54,8 @@ describe("Settings, one pass (0.1.111)", () => {
   });
 
   test("plugin cards share their inner rows across a grid", () => {
-    expect(css).toMatch(/\.plug-does \{[^}]*min-height: calc\(2 \* 1\.4em\);/);
+    // D731 replaced the two-line .plug-does row with one grid of equal cards (market.test.ts holds the rest).
+    expect(css).toMatch(/\.plug-grid \{[^}]*grid-template-columns: repeat\(auto-fit/);
   });
 
   test("the copy that said the same thing twice is shorter in both languages", () => {

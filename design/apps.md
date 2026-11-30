@@ -324,10 +324,15 @@ page says 点一下要改的地方 · Esc 退出 while it is on.
   corner, outside the text** — it never covers the thing it points at. The note is **not drawn on the
   page**: it lives in the pin's chip, and hovering or tapping the badge shows it as a small tooltip
   (一句话说明要改什么 / What to change while it is typed). Pins follow their element on scroll and resize;
-  several queue (at most eight). **Esc leaves** where there is a keyboard — never while an IME is
-  composing — and on a touch screen the bar offers **完成 / Done** instead; the bar **reserves its own
-  strip** at the page's bottom, so the app's content scrolls clear of it. The page's own taps, clicks,
-  selections, keys and shortcuts are swallowed while pointing.
+  several queue (at most eight); each has its own **×** to remove it, and the bar's **清空 / Clear**
+  empties the queue. On a fine pointer a drag of 10 px or more draws a quiet selection box and picks
+  the controls and rows inside it (never the outer wrappers); clicking an element already pinned
+  edits its note instead of adding a duplicate. **Esc leaves** where there is a keyboard — never while
+  an IME is composing — and on a touch screen the bar offers **完成 / Done** instead; the bar
+  **reserves its own strip** at the page's bottom, so the app's content scrolls clear of it. The page's
+  own taps, clicks, selections, keys and shortcuts are swallowed while pointing. The page never
+  sends: a forged message can only add, remove or clear pins, or leave; the person's own **Send** in
+  the edit box is the one send. A note committed while the person turns Point off is still kept.
 - **The payload is an anchor, and data.** Each pin carries a compact selector (`#id` for a human anchor;
   otherwise `tag.classes:nth-of-type(n)` up to six steps, framework and hashed ids skipped, the element
   kept when over 200 characters), the role in a word, the accessible name, only allowlisted attributes
@@ -335,25 +340,31 @@ page says 点一下要改的地方 · Esc 退出 while it is on.
   `inputmode`, `href`), a text excerpt (≤ 140 code points) and an HTML excerpt (≤ 350), each **never
   splitting a surrogate pair**, and the note (≤ 120).
 - **Then one turn.** The pins become chips in the app's edit composer (the shared `ref-chip`: its number
-  bead, what it points at, its note, × to drop one). Send hands them in one turn: the home cleans them and
-  the partner reads them fenced as **`<ducter-refs>`** data after the person's words — one line per pin,
+  bead, what it points at, its note, × to drop one, and one quiet **Clear** for the queue). The person's
+  **Send** there hands them in one turn: the home cleans them and the partner reads them fenced as
+  **`<ducter-refs>`** data after the person's words — one line per pin,
   the selector, role, name, text, HTML, attributes and the note, and one line saying the excerpt is the find
   text to land an edit exactly once. Every string is escaped (`<`/`>` → `‹`/`›`, newlines, controls,
   quotes), so the page can never close the fence. A send with pins and no words is allowed: the notes carry
   the ask. **The partner's app edit uses the anchor**: it makes its `edits` find/replace land on that
   piece — the same `app` tool, no new one. Pins ride only from an app's own sheet.
 - **No CSP or network change.** The page already has one way to its window (`postMessage` on the web and the
-  phone, `POST /bridge` on the Mac); point mode adds only two messages (`point` with a pin, `pointEnd` on
-  Esc) and the window turns it on with `pointing`. The bridge stays inline and in the same document.
+  phone, `POST /bridge` on the Mac); point mode adds four messages from the page (`point` with a pin,
+  `pointRemove` and `pointClear` for its own × and Clear, `pointEnd` on Esc/Done) and the window turns it on
+  with `pointing` and pushes removal/clear back the same way. The page never sends. The bridge stays inline
+  and in the same document.
 - **Checks.** The pure rules are `packages/protocol/src/app-point.ts` (cutting, selector, role and
   accessible name, attributes, escaping, the fence, the home's cleaning) with `packages/protocol/test/
   app-point.test.ts`; the page's own copy is pinned by `apps/web/test/point294-bridge.test.ts`, which runs
   the real `appDocument` in headless Chrome (point mode on, a hover, three taps — a human id, a generated
-  id skipped, a 300-character text at its cap — an Esc while composing that never leaves, then a real one
-  that leaves once); `apps/web/test/point294.test.ts`, `packages/core/test/apps.test.ts`,
+  id skipped, a 300-character text at its cap — a marquee over two buttons, one per-pin ×, Clear, a note
+  committed by Done, edge flipping, an Esc while composing that never leaves, then a real one that leaves
+  once); `apps/web/test/point294.test.ts`, `packages/core/test/apps.test.ts`,
   `packages/partner/test/apps.test.ts` (the fence reaching the model) and the Mac's
-  `TestAppsBridgePoints` / `TestAppWinPointToChange` cover the clients. Shots `.shots/point294/` (web/phone
-  320, 390, 430; Mac 600/1150; zh and en; light and dark).
+  `TestAppsBridgePoints` / `TestAppWinPointToChange` / `TestAppWinPointChipsHaveRemoveAndClear` cover the
+  clients (the Mac's chip × and Clear push `pointRemove`/`pointClear` to the page; the page's own × and Clear
+  update the chips). Shots `.shots/point294/` (web/phone 320, 390, 430; Mac 600/1150; zh and en; light and
+  dark).
 - **Not yet (todo.md, with triggers).** Phase 2: the same chip in **file previews** (Markdown, reports, code,
   tables, PDFs) and on **Ducter's long replies** and task transcripts, the Mac's reply menu and touch's
   Select text included. Phase 3: the **workbench's** Preview, Browser, diff and file pages (D214 (3)).

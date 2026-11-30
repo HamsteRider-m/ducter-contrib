@@ -70,6 +70,11 @@ class Store(context: Context) {
         return "${b}app"
     }
 
+    /** #302: the home's active look's paper (Look.kt), as the page last handed it over; null is Pebble. */
+    var look: Look?
+        get() = Look.read(p.getString("look", null))
+        set(v) = if (v == null) p.edit().remove("look").apply() else p.edit().putString("look", v.keep()).apply()
+
     var locale: String
         get() = p.getString("locale", null) ?: if (Locale.getDefault().language == "zh") "zh" else "en"
         set(v) = p.edit().putString("locale", v).apply()

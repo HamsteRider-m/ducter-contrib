@@ -62,7 +62,7 @@ test("the row's state: brought in when, what's new, or why not", async () => {
   expect(stateWords(row() as never)).toBe("Installed");
 });
 
-test("what can be brought in is a card per plugin on Plugins: its trust mark, detected first (D678, D677 part 4)", async () => {
+test("what can be brought in is a row per plugin on Plugins: whether its app is here (D678, D731)", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   A.L = strings("zh");
@@ -79,8 +79,8 @@ test("what can be brought in is a card per plugin on Plugins: its trust mark, de
   expect(src("../src/imports.tsx")).toContain('t("imports.more.plugins.go")');
   const market = src("../src/market.tsx");
   expect(market).toContain("im?.available");
-  expect(market).toContain("<OfferedImporterCard");
-  expect(market).toContain('t("imports.avail.detected")');
+  expect(market).toContain("<OfferedImporterRow");
+  expect(market).toContain('"imports.avail.detected"');
   // The repository's address is the ⋯'s head on an installed card, never the card's words.
   expect(market).toContain("<MenuHead");
   expect(IM.frame?.available?.[0]?.app).toBe("Lody");

@@ -30,11 +30,11 @@ import { HARNESSES, isHarnessId, ownAgentSelf, splitRefs, TRY_LIVE, type HeldMsg
 import type { PingGroup } from "./store.ts";
 import { keyHint } from "./keys-label.ts";
 import { closingWords, computerApart, computerOf, computers, computerState, manyComputers, whereAsk, watchesBrowser, whereCandReason } from "./where.ts";
-import { ago, behind, cjkPad, day, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
+import { ago, behind, cjkPad, clock, colTime, day, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
 import { markdown } from "./markdown.ts";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
-import { AddRow, AppsMark, Btn, Chev, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
+import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
 import { deviceArt, deviceCardShown, DevicesSection } from "./devcard.tsx";
 import { CallsSection, ProactiveChips, QuietDay, SourceCards } from "./accounts.tsx";
 import { OwnPhoneCard } from "./own-phone.tsx";
@@ -47,7 +47,7 @@ import { cheer, LookPreview, NotifyPreview, TalkSample } from "./settings-deligh
 import { AskLines, TaskAsks } from "./asks.tsx";
 import { SubjectCards } from "./subjects.tsx";
 import { CallDecision, CallRow, PhoneCard, PhoneOffer } from "./phone.tsx";
-import { callEnded, cutAtWord } from "@ducter/protocol";
+import { BACKSTORY_STEP_MAX, backstoryWords, callEnded, taskShortName, cutAtWord, fill, needsBackstory, stepText, subjectNameOf } from "@ducter/protocol";
 import { FindsNote } from "./finds.tsx";
 import { LaterAway, LaterBack, LaterButton, LaterTimes } from "./later.tsx";
 import { LearnedSheet, MemoryListLine, RecallLine, RecallSheet } from "./recall.tsx";
@@ -64,7 +64,7 @@ import { AddFolderSheet } from "./addfolder.tsx";
 import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./memory.tsx";
 import { homeThinks, PaneSays, PlacesMap, SetBrief, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
-import { benchable, openBenchAt } from "./workbench.tsx";
+import { benchable, openBenchAt, syncPreviewPoint } from "./workbench.tsx";
 import { PointChips } from "./point-chips.tsx";
 import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
@@ -100,6 +100,8 @@ import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers its
 import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
 import { ComposerReply, HoverReply, Imprint, PartReply, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
+import { gapOf, stillFollowing } from "./follow.ts";
+import { captureTaskPlace, readTaskPlace, resolveTaskLanding, saveTaskPlace, TASK_JUMP_GAP, taskPlaceEpoch, type TaskPlace, type TaskScrollBridge } from "./task-place.ts";
 import { isImage, plainWords, type MediaRef } from "@ducter/protocol";
 import { FillButton, FullTop } from "./board.tsx";
 import { barDoorPartner, centerIn, doorItems, L as OnHandState, OnHandList, settledLine, storyOf, taskNext } from "./onhand.tsx";
@@ -447,8 +449,10 @@ function useTick(ms: number) {
   }, [ms]);
 }
 
-/** How an ask was answered, in the user's own words (D129): "你说：好，rebase" / "You said: Rebase". */
-function answeredWords(d: DecisionState): string {
+/** How an ask was answered, in the user's own words (D129): "你说：好，rebase" / "You said: Rebase".
+ *  D722: when the answer isn't directly under its question (its card is followed by another
+ *  question), it names the question instead of a bare 你说：先不用 — the line stands alone. */
+export function answeredWords(d: DecisionState, named?: string): string {
   const opt = d.resolved?.option ?? (d.pending || "go");
   // D375: D169's offer closed by itself once the plugin was in.
   if (d.resolved?.settled && d.memPlugin) return t("memp.card.done");
@@ -464,9 +468,66 @@ function answeredWords(d: DecisionState): string {
   if (d.resolved?.by === "said") return t("decision.resolved.said");
   // D601: Go, and Always do this.
   if (opt === "go" && d.resolved?.always) return t("always.resolved", goLabel(d));
-  if (opt === "reply") return t("decision.resolved.reply", d.resolved?.text ?? "");
+  // The answer alone, for a line that names its question.
+  const answer = opt === "reply" ? d.resolved?.text ?? "" : opt === "hold" ? t("decision.hold") : goLabel(d);
+  if (named && !d.where) return t("decision.resolved.named", named, answer);
+  if (opt === "reply") return t("decision.resolved.reply", answer);
   if (opt === "hold") return d.where ? t("where.ask.waited", d.where.device) : t("decision.resolved.hold");
-  return t("decision.resolved.go", goLabel(d));
+  return t("decision.resolved.go", answer);
+}
+
+/**
+ * D722 — 前因后果 / How we got here: the one quiet line above a needs-you card's question.
+ * Collapsed it says the person's own words that started the subject, with when, and how many steps
+ * happened since; a press opens the timeline in place. Every entry its own element (a caption and
+ * its words, never dot-joined), the newest just above the question; the middle of a long subject
+ * is counted and can be opened in place. All facts come from the Log by code (`Backstory`).
+ */
+function AskBackstory({ d, taskId, prevSeq, lens }: { d: DecisionState; taskId?: string; prevSeq?: number; lens?: boolean }) {
+  const b = d.backstory;
+  const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
+  // Only on a card that still needs the person: an answered card is history, and stays quiet.
+  if (!b || d.resolved || d.pending || !needsBackstory(b, prevSeq)) return null;
+  const w = backstoryWords(A.L.lang);
+  const id = taskId || d.taskId;
+  const task = id ? A.S.tasks.get(id) : undefined;
+  const name = subjectNameOf(d.question, task && title(task) ? title(task) : undefined);
+  const time = (iso: string) => colTime(A.L, iso);
+  const quote = fill(w.collapsedQuote, { time: time(b.origin.at), quote: stepText(b.origin.text) });
+  const count = b.total > 0 ? fill(b.total === 1 ? w.stepsSinceOne : w.stepsSince, { n: b.total }) : undefined;
+  const shown = all ? b.steps : b.steps.slice(Math.max(0, b.steps.length - 4));
+  // Every entry names who (every line stands alone): the person, the partner by its name, or the
+  // task by its short title, never 它 / it. A task's earlier ask reads as the task asking.
+  const who = taskShortName(task && title(task) ? title(task) : name);
+  const lead = (kind: string, iso: string) =>
+    kind === "partner"
+      ? fill(w.leadName, { name: A.S.personaName || "Ducter", time: time(iso) })
+      : kind === "report" || kind === "ask"
+        ? fill(w.leadTask, { task: who, time: time(iso) })
+        : fill(w.leadYou, { time: time(iso) });
+  const said = (kind: string, text: string) => {
+    const words = stepText(text, BACKSTORY_STEP_MAX);
+    return kind === "ask" ? fill(w.asked, { q: words }) : words;
+  };
+  return (
+    <BackstoryLine quote={quote} count={count} open={open} label={[quote, count].filter(Boolean).join(" ")} onToggle={() => setOpen(!open)}>
+      <BackstoryStep lead={lead("origin", b.origin.at)} words={stepText(b.origin.text, BACKSTORY_STEP_MAX)} about={`${lead("origin", b.origin.at)} ${stepText(b.origin.text, BACKSTORY_STEP_MAX)}`} onClick={b.origin.seq ? () => A.jumpTo(b.origin.seq) : undefined} />
+      {!all && b.omitted > 0 && (
+        <div class="bk-mid">
+          <Btn kind="text" size="sm" label={fill(b.omitted === 1 ? w.middleOne : w.middle, { n: b.omitted })} onClick={() => setAll(true)} />
+        </div>
+      )}
+      {shown.map((s, i) => (
+        <BackstoryStep key={`${s.kind}:${s.seq}:${i}`} lead={lead(s.kind, s.at)} words={said(s.kind, s.text)} about={`${lead(s.kind, s.at)} ${said(s.kind, s.text)}`} onClick={s.seq ? () => A.jumpTo(s.seq) : undefined} />
+      ))}
+      {lens && !A.lens && (
+        <div class="bk-foot">
+          <Btn kind="text" size="sm" label={w.lensOpen} onClick={() => A.lensSet({ key: b.key ?? "", title: name, thread: [...b.thread, d.seq] })} />
+        </div>
+      )}
+    </BackstoryLine>
+  );
 }
 
 /**
@@ -486,10 +547,10 @@ function LeftDraft({ d, text }: { d: DecisionState; text: string }) {
   );
 }
 
-export function Resolved({ d }: { d: DecisionState }) {
+export function Resolved({ d, named }: { d: DecisionState; named?: string }) {
   // D236: answered by a reply: its words are that bubble, not a line under the question.
   if (d.resolved?.msgSeq) return null;
-  const msg = answeredWords(d);
+  const msg = answeredWords(d, named);
   return (
     <div class="resolved" role="status">
       <span class="tick">
@@ -583,6 +644,8 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
         </button>
       )}
       {open && <LaterBack d={d} />}
+      {/* D722: 前因后果 / how we got here, one quiet line above the question. */}
+      {open && <AskBackstory d={d} taskId={taskId} />}
       {/* D599: a task's own words keep their links and codes real (AskText); the card's own words are plain. */}
       <div class="q">
         {!d.cal && askKind(d) && <KindMark kind={askKind(d)} size={16} />}
@@ -1229,7 +1292,7 @@ function AskHeadMark({ d }: { d: DecisionState }) {
 }
 const askLine = (d: DecisionState) => `bubble ask-line${askKind(d) ? " has-kind" : ""}`;
 
-export function Ask({ d, taskId, buttons = true, rk, seq }: { d: DecisionState; taskId?: string; buttons?: boolean; rk?: string; seq?: number }) {
+export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion }: { d: DecisionState; taskId?: string; buttons?: boolean; rk?: string; seq?: number; prevSeq?: number; nameQuestion?: boolean }) {
   useTick(1000);
   const ref = useRef<HTMLDivElement>(null);
   const flash = A.flash === d.decisionId;
@@ -1387,6 +1450,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq }: { d: DecisionState; 
   return (
     <div ref={ref} class={`partner askq${flash ? " flash" : ""}`} id={`d-${d.decisionId}`} data-reply={rk} data-seq={seq}>
       {d.asker && <PeerAsker d={d} />}
+      {/* D722: how this subject got to this question, one quiet line above it. */}
+      <AskBackstory d={d} taskId={taskId} prevSeq={prevSeq} lens />
       {/* D599: a link or a code in the words is real. */}
       <div class={askLine(d)} dir="auto">
         <AskHeadMark d={d} />
@@ -1435,10 +1500,11 @@ export function Ask({ d, taskId, buttons = true, rk, seq }: { d: DecisionState; 
       ) : d.cal ? (
         <CalSettle d={d} />
       ) : (
-        // Answered: one tiny line on the user's side, in their own words.
+        // Answered: one tiny line on the user's side, in their own words (D722: naming its
+        // question when another question follows it, so the line stands alone).
         <>
           <div class="said" role="status">
-            {answeredWords(d)}
+            {answeredWords(d, nameQuestion ? subjectNameOf(d.question, task && title(task) ? title(task) : undefined) : undefined)}
           </div>
           {draft.trim() && <LeftDraft d={d} text={draft.trim()} />}
         </>
@@ -1493,7 +1559,8 @@ function Living({ e, items: given, chipOwner }: { e: Entry; items: LivingItem[];
         </div>
       )}
       {answered.map(({ it, d }) => (
-        <Ask key={d.decisionId} d={d} taskId={it.taskId} />
+        // D722: the next item is another question (head), so this answer names its own.
+        <Ask key={d.decisionId} d={d} taskId={it.taskId} nameQuestion={head.length > 0} />
       ))}
       {head.map(({ it, d }) => (
         <Ask key={d.decisionId} d={d} taskId={it.taskId} />
@@ -1626,7 +1693,7 @@ function DayAfterBlock({ d }: { d: NonNullable<Bodies["ai_msg"]["dayAfter"]> }) 
   );
 }
 
-function EntryView(p: { e: Entry; chipOwner: Map<string, number>; livingItems: (e: Entry) => LivingItem[]; join?: boolean; prevUser?: number }) {
+function EntryView(p: { e: Entry; chipOwner: Map<string, number>; livingItems: (e: Entry) => LivingItem[]; join?: boolean; prevUser?: number; nextIsQuestion?: boolean }) {
   // D426: the several things a message asked for stand under its words, line by line.
   const a = p.e.user ? p.e.asks : undefined;
   // D653: the work that message started stands under it as one living card per subject.
@@ -1643,7 +1710,7 @@ function EntryView(p: { e: Entry; chipOwner: Map<string, number>; livingItems: (
   return <EntryBody {...p} />;
 }
 
-function EntryBody({ e, chipOwner, livingItems, join, prevUser }: { e: Entry; chipOwner: Map<string, number>; livingItems: (e: Entry) => LivingItem[]; join?: boolean; prevUser?: number }) {
+function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }: { e: Entry; chipOwner: Map<string, number>; livingItems: (e: Entry) => LivingItem[]; join?: boolean; prevUser?: number; nextIsQuestion?: boolean }) {
   const rk = replyKey(replyOf(e));
   if (e.user) {
     // D405: an app's ask, or words typed in an app's sheet: a small line names the app (a tap opens it).
@@ -1704,7 +1771,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser }: { e: Entry; ch
         {/* D298: the clay partner over its first words, while nothing else was said. */}
         {e.ai.first && !e.ai.first.look && firstOpening() && (
           <span class="first-face">
-            <Avatar size={128} state="idle" />
+            <Avatar size={128} state="idle" who={A.speakerFor().name} wear={A.shownWear()} />
           </span>
         )}
         {/* D256: the pebble rests beside the bubble itself, on its bottom line (a day card or
@@ -1752,7 +1819,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser }: { e: Entry; ch
     if (!d) return null;
     // D385: plan first's card: the plan itself, its parts and its three answers.
     if (d.src?.kind === "plan") return <PlanCard d={d} seq={e.firstSeq} />;
-    return <Ask d={d} rk={rk} seq={e.firstSeq} />;
+    return <Ask d={d} rk={rk} seq={e.firstSeq} nameQuestion={nextIsQuestion} />;
   }
   if (e.peer) {
     // research/244 §5.2: traffic between Ducter's own partner, tasks and helpers is not conversation.
@@ -1885,7 +1952,7 @@ function Presence({ kind }: { kind?: "result" | "relay" }) {
       motion={motion}
       words={w.arg !== undefined ? t(w.key, w.arg) : t(w.key)}
       sub={sub ? t(sub) : undefined}
-      figure={<Avatar size={32} state={aliveFace(step)} still={motion === "still"} />}
+      figure={<Avatar size={32} state={aliveFace(step)} still={motion === "still"} who={A.speakerFor().name} wear={A.shownWear()} />}
     />
   );
 }
@@ -1953,8 +2020,12 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
   // D541: the others' faces in the bar on a phone, and on a fold (no list stands beside there).
   const phoneBar = usePhone();
   const fold = useSplit();
-  // D548: up to 560 wide the bar is one line: the others, the name over its one count, the places.
+  // D548: on a phone or a fold the bar is one line: the partner's own face (leading the stack,
+  // where the bar has no separate one), the name over its one count, the places.
   const narrow = useRoomy(NARROW);
+  const stackShown = (phoneBar || !!fold) && A.manyPartners();
+  // D568: the bar speaks for the shown partner; its own figure and clay, never the product's.
+  const sp = A.speakerFor();
   // D290: back at the conversation, the partner glances round at where you were (app.css .look).
   const face = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -1999,14 +2070,14 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
       {/* D513: on a phone with more than one partner, ‹ goes up to the list of them, with what waits elsewhere. */}
       {/* D545: beside the list (not a phone, not a fold), its toggle: narrower, hidden, back. */}
       {!phoneBar && !fold && <RailToggle />}
-      {((!wide && phoneBar) || fold) && <PartnersBack />}
+      {((!wide && phoneBar) || fold) && <PartnersBack withShown={stackShown} />}
       <div class="who">
-        {/* D497: with more than one partner, the figure is in its partner's own clay. D548: on a narrow
-            phone with others beside, none (their stack holds the left; the composer says who); with one
-            partner a small one (24) before its name. */}
-        {!(narrow && A.manyPartners()) && (
-          <button class="who-face" ref={face} tabIndex={-1} aria-hidden="true" data-look={A.shownPartner()?.look} title={t("nav.partner.about", A.S.personaName)} onClick={() => A.openSettings("partner")}>
-            <Avatar size={narrow ? 24 : phoneBar && A.manyPartners() ? 34 : 44} />
+        {/* D497, D568: the bar shows the partner you are talking with, in its own figure and clay.
+            D548: on a phone or a fold with others beside, the stack itself leads with its own 44 face
+            (the others tucked behind it), so the bar has no second face; with one partner it is 24. */}
+        {!stackShown && (
+          <button class="who-face" ref={face} tabIndex={-1} aria-hidden="true" data-look={sp.wear.look} title={t("nav.partner.about", sp.name)} onClick={() => A.openSettings("partner")}>
+            <Avatar size={narrow && !A.manyPartners() ? 24 : 44} who={sp.name} wear={sp.wear} />
           </button>
         )}
         <span class="who-words">
@@ -2158,7 +2229,7 @@ function Composer({ taskId }: { taskId?: string }) {
         canSend={canSend}
         label={label}
         placeholder={place}
-        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => A.removePreviewPoint(taskId, id)} />}<Tray where={where} /></>}
+        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => (A.removePreviewPoint(taskId, id), syncPreviewPoint(taskId, { t: "pointRemove", id }))} onClear={() => (A.removePreviewPoint(taskId), syncPreviewPoint(taskId, { t: "pointClear" }))} />}<Tray where={where} /></>}
         onKeyDownCapture={(ev) => {
           if (busy && ev.key === "Enter" && ev.altKey && !ev.isComposing) ev.preventDefault(), ev.stopPropagation(), submit(true);
         }}
@@ -2328,7 +2399,7 @@ function NotifyAsk() {
     // in its weight, the note under it; never a headline at the end of the conversation.
     <div class="ask notify-ask" role="status">
       <div class="ask-head">
-        <Avatar size={48} state="needsyou" still />
+        <Avatar size={48} state="needsyou" still who={A.speakerFor().name} wear={A.shownWear()} />
         <div class="notify-words">
           <div class="q">{t("notify.ask")}</div>
           {/* D584: the quiet hours are one thing: never broken at their dash (23:00– / 08:00). */}
@@ -2406,22 +2477,54 @@ function ConvBody() {
   useReadback(lastRow ? { seq: lastRow.firstSeq, ts: lastRow.ev.ts, text: lastRow.ai?.text ?? "", partner: !!lastRow.ai } : undefined);
   // D442: while talking hands-free, the partner's new messages and cards are said.
   useTalkFeed(rows);
+  // D722 — the subject lens: keep this subject's lines, fold every other row to a count in
+  // place (never removed, never reordered). A message whose subject is unknown is one of the
+  // folded rows: the lens never guesses it into the subject. The chip and Esc leave the lens.
+  const lens = A.lens;
+  const skip = lens ? rows.map((e) => !lens.thread.includes(e.firstSeq)) : [];
+  const folds = new Map<number, number>();
+  if (lens) {
+    let n = 0;
+    rows.forEach((_, i) => {
+      if (!skip[i]) return;
+      n++;
+      if (i === rows.length - 1 || !skip[i + 1]) {
+        folds.set(i, n);
+        n = 0;
+      }
+    });
+  }
   return (
     <>
+      {/* D722: the lens's chip is a row of its own above the list (never a strip over it). */}
+      {lens && (
+        <div class="lens-head">
+          <ChipButton label={fill(backstoryWords(A.L.lang).lensOnly, { t: lens.title })} about={t("conv.lens.off")} on close onClick={() => A.lensSet(undefined)} />
+        </div>
+      )}
       <main class="scroll" ref={scroller} role="log" aria-label={t("conv.log", A.S.personaName || "Ducter")} onScroll={(e) => (follow.onScroll(e.currentTarget as HTMLDivElement), older.onScroll(e.currentTarget as HTMLDivElement))}>
         <OlderWait />
         <div class="spacer" />
         <DropHint on={dropping} />
         {empty && <Hello />}
         {rows.map((e, i) => {
+          if (skip[i]) {
+            const n = folds.get(i);
+            return n ? (
+              <div key={`fold:${i}`} class="lens-fold" role="separator">
+                <span>{n === 1 ? t("conv.lens.folded.one") : t("conv.lens.folded", n)}</span>
+              </div>
+            ) : null;
+          }
           const gap = timeGap(rows[i - 1], e);
           const prevUser = lastUser;
           if (e.user) lastUser = e.firstSeq;
+          const nextIsQuestion = !!lens ? false : !!rows[i + 1]?.decision;
           return (
             <Fragment key={e.firstSeq}>
               {e.firstSeq === divider && !e.ai?.first && <NewDivider />}
               {gap && !(e.living && A.livingAway.get(e.firstSeq)) && <div class="when">{when(A.L, e.ev.ts)}</div>}
-              <EntryView e={e} chipOwner={chipOwner} livingItems={livingItems} join={!gap && stacks(rows[i - 1], e, chipOwner)} prevUser={prevUser} />
+              <EntryView e={e} chipOwner={chipOwner} livingItems={livingItems} join={!gap && stacks(rows[i - 1], e, chipOwner)} prevUser={prevUser} nextIsQuestion={nextIsQuestion} />
             </Fragment>
           );
         })}
@@ -2952,26 +3055,145 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   const wideNow = useWide();
   const compact = !phone || wideNow;
   const scroller = useRef<HTMLDivElement>(null);
-  // D210: it opens at its latest while it works or waits on you, at its head once finished (the
-  // outcome is there). While it works, a reader at the end follows the newest step; one who
-  // scrolled up stays, with Jump to latest.
-  const atEnd = useRef(false);
+  // D716 (#306, amending D210 (9)) + D254: open at latest messages on first visit (or when
+  // left at the end), finished or not, or at the last-read turn when left scrolled up; stay pinned
+  // during streaming, index arrival, and sends.
   const [away, setAway] = useState(false);
-  const opened = useRef("");
-  const moving = !!task && ["working", "queued"].includes(attention(task));
-  // D271: a task resting on its wait opens at its end too, where its end line says what it waits for.
-  const live = moving || (!!task && ["needs_you", "blocked"].includes(attention(task)));
+  const saved = useRef<TaskPlace | undefined>(readTaskPlace(id));
+  const placeEpoch = useRef(taskPlaceEpoch());
+  const restore = useRef({ done: false });
+  const scrollSettled = useRef(false);
+  const lastTop = useRef(0);
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const sentCount = useRef(task?.sends.length ?? 0);
+  const prevId = useRef(id);
+  const maxOf = (el: HTMLElement) => Math.max(0, el.scrollHeight - el.clientHeight);
+  const syncTop = (el: HTMLElement) => {
+    lastTop.current = Math.min(el.scrollTop, maxOf(el));
+  };
+  const scroll = useRef<TaskScrollBridge>({
+    following: !saved.current || saved.current.following,
+    initialSeq: saved.current && !saved.current.following ? saved.current.seq : undefined,
+    syncTop: (top) => {
+      const el = scroller.current;
+      lastTop.current = el ? Math.min(top, maxOf(el)) : Math.max(0, top);
+    },
+    detach: () => {
+      restore.current.done = true;
+      scrollSettled.current = true;
+      scroll.current.following = false;
+    },
+  });
+  if (prevId.current !== id) {
+    prevId.current = id;
+    saved.current = readTaskPlace(id);
+    placeEpoch.current = taskPlaceEpoch();
+    restore.current.done = false;
+    scrollSettled.current = false;
+    lastTop.current = 0;
+    sentCount.current = task?.sends.length ?? 0;
+    scroll.current.following = !saved.current || saved.current.following;
+    scroll.current.initialSeq = saved.current && !saved.current.following ? saved.current.seq : undefined;
+  }
+  const saveHere = (place: Omit<TaskPlace, "at"> & { at?: number }) => {
+    if (placeEpoch.current !== taskPlaceEpoch()) return;
+    saveTaskPlace(id, place);
+  };
+  const persistNow = () => {
+    const el = scroller.current;
+    if (!scrollSettled.current || !el) return;
+    saveHere(captureTaskPlace(el, el.querySelector(".vturns"), scroll.current.following));
+  };
+  const scheduleSave = () => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(persistNow, 250);
+  };
+  const jumpToEnd = (smooth: boolean) => {
+    const el = scroller.current;
+    restore.current.done = true;
+    scrollSettled.current = true;
+    scroll.current.following = true;
+    setAway(false);
+    if (!el) return;
+    if (smooth && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    syncTop(el);
+    saveHere({ following: true, top: maxOf(el) });
+  };
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (!el || !task?.historyLoaded || opened.current === id) return;
-    opened.current = id;
-    if (live) el.scrollTop = el.scrollHeight;
-    atEnd.current = live;
-  }, [id, task?.historyLoaded]);
+    if (!el || !task?.historyLoaded || restore.current.done) return;
+    const land = resolveTaskLanding(saved.current, {
+      historyLoaded: !!task.historyLoaded,
+      histStale: !!task.histStale,
+      indexStale: !!task.indexStale,
+      findTurnTop: (seq) => scroll.current.turnTop?.(seq),
+      maxScroll: maxOf(el),
+    });
+    if (land.kind === "wait") return;
+    if (land.kind === "end") {
+      scroll.current.following = true;
+      el.scrollTop = el.scrollHeight;
+    } else if (land.kind === "turn") {
+      scroll.current.following = false;
+      if (!scroll.current.jumpToTurn?.(land.seq, saved.current?.offset ?? 0)) {
+        el.scrollTop = land.top;
+      }
+    } else {
+      scroll.current.following = false;
+      if (scroll.current.jumpToTop) scroll.current.jumpToTop(land.top);
+      else el.scrollTop = land.top;
+    }
+    syncTop(el);
+    restore.current.done = true;
+    scrollSettled.current = true;
+    setAway(!scroll.current.following && gapOf(el) > TASK_JUMP_GAP);
+  }, [id, task?.historyLoaded, task?.histStale, task?.index?.n, task?.indexStale, task?.events.length]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!task) return;
+    if (task.sends.length > sentCount.current) {
+      sentCount.current = task.sends.length;
+      restore.current.done = true;
+      scrollSettled.current = true;
+      scroll.current.following = true;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+        syncTop(el);
+        saveHere({ following: true, top: maxOf(el) });
+      } else {
+        saveHere({ following: true, top: 0 });
+      }
+      setAway(false);
+      return;
+    }
+    sentCount.current = task.sends.length;
+    if (el && scroll.current.following) {
+      el.scrollTop = el.scrollHeight;
+      syncTop(el);
+    }
+  }, [task?.events.length, task?.sends.length, task?.index?.n, task?.version]);
   useEffect(() => {
     const el = scroller.current;
-    if (el && moving && atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [task?.events.length, task?.sends.length, moving]);
+    if (!el || typeof ResizeObserver !== "function" || typeof MutationObserver !== "function") return;
+    const keepEnd = () => {
+      if (!scroll.current.following) return;
+      el.scrollTop = el.scrollHeight;
+      syncTop(el);
+    };
+    const ro = new ResizeObserver(keepEnd);
+    ro.observe(el);
+    const watch = () => {
+      for (const c of Array.from(el.children)) ro.observe(c);
+    };
+    watch();
+    const mo = new MutationObserver(watch);
+    mo.observe(el, { childList: true });
+    return () => (ro.disconnect(), mo.disconnect());
+  }, [id, !!task, scroller.current]);
   // D284: an older page lands above the reader: they stay on what they were reading (WebKit has
   // no scroll anchoring); at the end, the end stays.
   const held = useRef({ from: 0, height: 0 });
@@ -2981,11 +3203,31 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
     const from = task?.histFrom ?? 0;
     // D320: with a session index the virtual list keeps the place itself.
     if (!task?.index && held.current.from && from && from < held.current.from) {
-      if (atEnd.current) el.scrollTop = el.scrollHeight;
+      if (scroll.current.following) el.scrollTop = el.scrollHeight;
       else el.scrollTop += el.scrollHeight - held.current.height;
+      syncTop(el);
     }
     held.current = { from, height: el.scrollHeight };
   });
+  useLayoutEffect(
+    () => () => {
+      clearTimeout(saveTimer.current);
+      persistNow();
+    },
+    [id],
+  );
+  useEffect(() => {
+    const onVis = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") persistNow();
+    };
+    const onHide = () => persistNow();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVis);
+    if (typeof addEventListener === "function") addEventListener("pagehide", onHide);
+    return () => {
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVis);
+      if (typeof removeEventListener === "function") removeEventListener("pagehide", onHide);
+    };
+  }, [id]);
   useEffect(() => A.history(id), [id, A.S.welcomed]);
   // D320: an open task's window is kept by what is on screen; one nobody has open keeps its newest.
   useEffect(() => (A.S.open.add(id), () => void A.S.open.delete(id)), [id]);
@@ -3066,7 +3308,23 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       )}
       {/* D544: a task in rounds keeps who it is while its transcript is read. */}
       <LoopLine task={task} scroller={scroller} />
-      <main class="scroll task-page" data-look={A.lookOf(task.card?.persona)} ref={scroller} onScroll={(e) => { const el = e.currentTarget; const gap = el.scrollHeight - el.scrollTop - el.clientHeight; atEnd.current = gap < 48; if (gap > 240 !== away) setAway(gap > 240); if (el.scrollTop < 400) A.moreAtHead(id); }}>
+      <main class="scroll task-page" data-look={A.lookOf(task.card?.persona)} ref={scroller} onScroll={(e) => {
+        const el = e.currentTarget;
+        if (!scrollSettled.current && Math.abs(el.scrollTop - lastTop.current) > 4) {
+          restore.current.done = true;
+          scrollSettled.current = true;
+        }
+        if (scrollSettled.current) {
+          scroll.current.following = stillFollowing(scroll.current.following, lastTop.current, el);
+          syncTop(el);
+          scheduleSave();
+        } else {
+          syncTop(el);
+        }
+        const far = !scroll.current.following && gapOf(el) > TASK_JUMP_GAP;
+        if (far !== away) setAway(far);
+        if (el.scrollTop < 400) A.moreAtHead(id);
+      }}>
         <div class="task-head" data-hero={id}>
           {/* D542: the partner's mark at the title's size, inline before it, never a poster beside the
               page (what it waits for is the wait line's words). */}
@@ -3143,15 +3401,15 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
         <WatchCard task={task} {...wakeTally(task)} />
         <TryStrip task={task} />
         <FolderChangesView task={task} />
-        <WhatItDid task={task} blocks={blocks} />
+        <WhatItDid task={task} blocks={blocks} scroll={scroll} />
         {/* D609: the record's one line, under the last report; no card. */}
         {task.card?.handoff && <HandoffNote h={task.card.handoff} />}
         <OutsideActs task={task} />
       </main>
-      {full && !column && <Locator task={task} scroller={scroller} />}
-      {live && away && (
+      {full && !column && <Locator task={task} scroller={scroller} onJump={() => { scroll.current.detach(); scheduleSave(); }} />}
+      {away && (
         <div class="jump-dock">
-          <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
+          <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => jumpToEnd(true)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" />
             </svg>
@@ -3442,8 +3700,11 @@ function NotifySettings() {
       <section class="set">
         <h3>{t("partner.notify.title")}</h3>
         <div class="set-card">
-        <Toggle label={t("partner.notify.on")} help={t(s.notify ? "partner.notify.on.note" : "partner.notify.off.note")} checked={s.notify} onChange={(notify) => (A.setSettings({ notify }), cheer())} />
-        {s.notify && <Toggle label={t("partner.quiet")} help={t("partner.quiet.note")} checked={!!quiet} onChange={(on) => (A.setSettings({ quiet: on ? { start: "23:00", end: "08:00", tz: tz() } : null }), say("notify", on ? t("said.quiet", "23:00", "08:00") : t("said.quiet.off")), cheer())} />}
+        {/* D720 (setpolish-web): on, the switch is its title alone: the pane's lede says what a
+            notification is, and the preview above says quiet hours with their times. Off, it says where
+            things wait instead. */}
+        <Toggle label={t("partner.notify.on")} help={s.notify ? undefined : t("partner.notify.off.note")} checked={s.notify} onChange={(notify) => (A.setSettings({ notify }), cheer())} />
+        {s.notify && <Toggle label={t("partner.quiet")} checked={!!quiet} onChange={(on) => (A.setSettings({ quiet: on ? { start: "23:00", end: "08:00", tz: tz() } : null }), say("notify", on ? t("said.quiet", "23:00", "08:00") : t("said.quiet.off")), cheer())} />}
         {s.notify && quiet && (
           // D468: the hours as the Mac's (D445): a row titled 时间段, two pills of the half hours at its right edge,
           // 24-hour in every language; never the browser's own time field.
@@ -3810,7 +4071,8 @@ function PhoneSettings() {
     {/* D673: the installed themes, Pebble first, 换回 Pebble always one tap away. */}
     <LookThemes />
     <section class="set">
-      <div class="set-card">
+      {/* D720 (setpolish-web): its four choices share one column, so their tracks line up. */}
+      <div class="set-card choice-col">
         <PaperRow />
         <DensityRow />
         <GRow cls="flat" title={t("settings.lang.title")} line={t("settings.lang.help")}>
@@ -3921,7 +4183,8 @@ export function SettingsSheet() {
                 <SectionArt art={x.art} size={40} />
                 <span class="grow">
                   <b>{t(x.page === "peers" ? "settings.short.peers" : x.title)}</b>
-                  {x.page === "partner" ? <small>{partnerLede() || t("settings.list.partner")}</small> : x.page === "devices" && updatesWaiting() ? <small class="update">{updatesWaiting()}</small> : x.page === "memory" && memWaiting() ? <small class="update">{memWaiting()}</small> : <small>{t(`settings.list.${x.page}`)}</small>}
+                  {/* D720 (setpolish-web): kept as a row's line is, so 「Claude / Code」 never splits. */}
+                  {x.page === "partner" ? <small>{keepClauses(partnerLede() || t("settings.list.partner"))}</small> : x.page === "devices" && updatesWaiting() ? <small class="update">{updatesWaiting()}</small> : x.page === "memory" && memWaiting() ? <small class="update">{memWaiting()}</small> : <small>{keepClauses(t(`settings.list.${x.page}`))}</small>}
                 </span>
                 <Chev />
               </button>

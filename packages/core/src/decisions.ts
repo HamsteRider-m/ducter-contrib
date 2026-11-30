@@ -13,6 +13,7 @@ import { settlesByDefault } from "@ducter/protocol/src/open-asks.ts";
 import { detect, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { alwaysForward } from "./always.ts";
 import { codeExpired, deviceNewCodeText, deviceSaidInText, deviceSignedInText } from "@ducter/protocol/src/device-signin.ts";
+import { computeBackstory } from "./backstory.ts";
 
 /** The Go of a task's question that names none, in the task's language (the card reads "好，继续", never "好，Continue"). */
 const GO_PLAIN = { en: "Continue", zh: "继续", "zh-Hant": "繼續", ja: "続ける", ko: "계속" } as const;
@@ -272,7 +273,7 @@ export function createDecisions(opts: {
     const open = log.read({ stream: `task:${taskId}`, fromSeq: 0, limit: 1, kinds: ["task_open"] })[0]?.body as Bodies["task_open"] | undefined;
     return open?.language ?? detect(text)?.lang;
   };
-  const onReport = (r: Bodies["report"]) => {
+  const onReport = (r: Bodies["report"], reportSeq?: number) => {
     let blocking = r.questions.filter((q) => q.blocking && q.text.trim());
     if (r.state === "needs_input" && !blocking.length) blocking = r.questions.filter((q) => q.text.trim());
     if (r.state === "needs_input" || blocking.length) {
@@ -322,6 +323,11 @@ export function createDecisions(opts: {
         // D601: a step a tap may keep: its second choice; one the person already let go: Go for them.
         const dressed = opts.dress?.(body, q.step);
         if (dressed?.always) body.always = dressed.always;
+        // 前因后果 / How we got here, from the Log at the moment it is asked: the person's own
+        // words that started this subject, the task's reports since, their earlier answers, and
+        // the partner's lines. Computed once; it travels with the card to every surface.
+        const backstory = computeBackstory(log, r.taskId, undefined, reportSeq);
+        if (backstory) body.backstory = backstory;
         log.append({ stream: "channel", origin: "system", kind: "decision", body });
         made.push(body.decisionId);
         const covered = dressed?.covered;
@@ -547,7 +553,7 @@ export function createDecisions(opts: {
       const taskId = (e.body as Bodies["task_state"]).taskId;
       queueMicrotask(() => ENDS.has(tasks.get(taskId)?.attention as Attention) && closeEnded(taskId));
     }
-    if (e.kind === "report") onReport(e.body as Bodies["report"]);
+    if (e.kind === "report") onReport(e.body as Bodies["report"], e.seq);
     else if (e.kind === "decision") {
       const d = e.body as Bodies["decision"];
       all.set(d.decisionId, d);
@@ -575,10 +581,12 @@ export function createDecisions(opts: {
       if (unseen.size) seen();
     } else if (e.kind === "decision_resolved") onResolved(e.body as Bodies["decision_resolved"]);
     else if (e.kind === "task_event") {
-      // The partner answering a task with task_send (the runner logs it first, from "partner").
-      // Decision forwards are logged from "user"; the user's own task_send goes through ws.
+      // Only the partner's own words in the conversation (task_send) answer a task's open decision.
+      // Decision forwards are logged from "user"; the user's own task_send goes through ws. A
+      // watcher's news, a wake or Ducter's own note is a fact for the task, never the person's reply,
+      // so it can never resolve a card they have not answered.
       const b = e.body as Bodies["task_event"];
-      if (b.role === "user" && b.from === "partner" && b.text) api.answeredByMessage(b.taskId, b.text, "partner");
+      if (b.role === "user" && b.from === "partner" && b.conversation === true && b.text) api.answeredByMessage(b.taskId, b.text, "partner");
     }
   });
 

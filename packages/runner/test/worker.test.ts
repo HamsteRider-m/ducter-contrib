@@ -107,6 +107,17 @@ function fakeWorker(turn: (t: ScriptedTurn) => void | Promise<void>, seen: { opt
       for (const [key, fn] of sessions) fn({ t: "back", key });
       for (const fn of onOnline) fn();
     },
+    /**
+     * D293 reconnect within grace where the worker lost its in-memory session (e.g. restarted):
+     * workers.ts sets online=true, emits offline end on the session, and schedules onOnline before
+     * pump() catches DeviceOfflineError and enters deviceLost().
+     */
+    blipReconnectLost() {
+      online = true;
+      host = makeHost();
+      for (const [key, fn] of [...sessions]) sessions.delete(key), fn({ t: "end", key, offline: true });
+      for (const fn of onOnline) queueMicrotask(fn);
+    },
   };
 }
 
@@ -558,5 +569,81 @@ test("#295: a worker's own catalog answers the home's / (inventory over the sock
   // The worker away: the read fails — never an answer to cache.
   await w.drop();
   await expect(runner.nativeOn!("antigravity", "skills", "vps-2", "/work/repo")).rejects.toThrow();
+  await runner.dispose();
+});
+
+test("D293 race: worker reconnects without held session before pump enters deviceLost; task still resumes immediately", async () => {
+  const seen = { options: [] as any[] };
+  let release!: () => void;
+  const hold = new Promise<void>((r) => (release = r));
+  const w = fakeWorker(async (t) => {
+    if (t.input.includes(DEVICE_BACK)) {
+      await t.tool("mcp__ducter__report_to_main", "{}", () => core.call("report_to_main", { state: "done", summary: "Resumed after fast reconnect" }, "tsk00061"));
+      return;
+    }
+    await t.tool("Bash", JSON.stringify({ command: "make" }), () => "building");
+    await Promise.race([hold, new Promise((r) => t.signal.addEventListener("abort", r))]);
+  }, seen);
+  core.workers = { link: (d) => (d === "vps-2" || d === "w1" ? w.link : undefined), list: () => [] };
+  const runner = createRunner(core, { newId: () => "tsk00061", offlineGraceMs: 10_000 });
+  const card = await runner.openTask({ persona: "p1", title: "Fast reconnect build", brief: "make", place: { kind: "none", device: "vps-2" } });
+  await runner.whenStarted(card.taskId);
+  await waitFor(() => core.events.some((e) => e.kind === "task_event" && (e.body as any).tool?.name === "Bash"), "working");
+
+  w.blip();
+  await waitFor(() => core.tasks.get(card.taskId)?.residency === "offline", "away offline");
+  w.blipReconnectLost();
+
+  await waitFor(() => core.tasks.get(card.taskId)?.attention === "done_claimed", "resumed and finished");
+  expect(seen.options.length).toBe(2);
+  const logs = core.events.filter((e) => e.kind === "task_event").map((e) => (e.body as Bodies["task_event"]).text ?? "");
+  expect(logs.some((x) => x.includes("is back; resuming the session"))).toBe(true);
+  release();
+  await runner.dispose();
+});
+
+test("deviceLost does not spin when deviceBack fails offline while d.online() stays true", async () => {
+  const seen = { options: [] as any[] };
+  let release!: () => void;
+  const hold = new Promise<void>((r) => (release = r));
+  const w = fakeWorker(async (t) => {
+    if (t.input.includes(DEVICE_BACK)) {
+      await t.tool("mcp__ducter__report_to_main", "{}", () => core.call("report_to_main", { state: "done", summary: "Recovered on next online" }, "tsk00062"));
+      return;
+    }
+    await t.tool("Bash", JSON.stringify({ command: "make" }), () => "building");
+    await Promise.race([hold, new Promise((r) => t.signal.addEventListener("abort", r))]);
+  }, seen);
+  let failResume = false;
+  let resumeStarts = 0;
+  const origCall = w.link.call.bind(w.link);
+  w.link.call = ((op: string, args: any, ms?: number) => {
+    if (op === "start" && args?.spec?.resumeSessionId) {
+      resumeStarts++;
+      if (failResume) return Promise.reject(Object.assign(new Error("gone"), { offline: true }));
+    }
+    return origCall(op, args, ms);
+  }) as typeof w.link.call;
+  core.workers = { link: (d) => (d === "vps-2" || d === "w1" ? w.link : undefined), list: () => [] };
+  const runner = createRunner(core, { newId: () => "tsk00062", offlineGraceMs: 10_000 });
+  const card = await runner.openTask({ persona: "p1", title: "Guarded resume", brief: "make", place: { kind: "none", device: "vps-2" } });
+  await runner.whenStarted(card.taskId);
+  await waitFor(() => core.events.some((e) => e.kind === "task_event" && (e.body as any).tool?.name === "Bash"), "working");
+
+  w.blip();
+  await waitFor(() => core.tasks.get(card.taskId)?.residency === "offline", "away offline");
+  failResume = true;
+  w.blipReconnectLost();
+
+  await waitFor(() => resumeStarts === 1, "single immediate resume attempt");
+  await Bun.sleep(60);
+  expect(resumeStarts).toBe(1); // must wait for next onOnline rather than looping
+  expect(core.tasks.get(card.taskId)?.residency).toBe("offline");
+
+  failResume = false;
+  w.reattach();
+  await waitFor(() => core.tasks.get(card.taskId)?.attention === "done_claimed", "recovered on onOnline");
+  expect(resumeStarts).toBe(2);
+  release();
   await runner.dispose();
 });

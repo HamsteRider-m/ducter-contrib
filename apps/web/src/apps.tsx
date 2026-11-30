@@ -131,7 +131,10 @@ export function pointApp(on: boolean) {
   if (on && o.compose) o.compose = false; // pointing and the composer take turns
   o.pointing = on;
   if (on && !o.points) o.points = new Map();
-  if (!on) o.pointing = false;
+  if (!on) {
+    o.pointing = false;
+    if (o.points?.size) (o.compose = true), (o.focus = true);
+  }
   post({ t: "pointing", on });
   A.changed();
 }
@@ -199,7 +202,7 @@ export function onAppsFrame(f: ServerFrame): boolean {
 /** The bridge: what the open app's frame posts. Only from that frame, only for its id. */
 function onMessage(e: MessageEvent) {
   const o = AP.open;
-  const m = e.data as { ducterApp?: string; t?: string; key?: string; value?: unknown; text?: string; ref?: string; point?: AppPoint };
+  const m = e.data as { ducterApp?: string; t?: string; key?: string; value?: unknown; text?: string; ref?: string; point?: AppPoint; id?: string };
   if (!o?.frame || e.source !== o.frame.contentWindow || !m || m.ducterApp !== o.id) return;
   if (m.t === "put" && typeof m.key === "string") {
     o.sent.set(m.key, JSON.stringify(m.value ?? null));
@@ -216,20 +219,30 @@ function onMessage(e: MessageEvent) {
   } else if (m.t === "summary") {
     // D410: ducter.summary: the line its shelf tile shows.
     A.send({ t: "app_summary", id: o.id, text: String(m.text ?? "").slice(0, 200) });
-  } else if (m.t === "point") {
-    // D704 (#294): a pin dropped in the page (or its note committed): one chip per id.
-    const p = m.point as AppPoint | undefined;
-    if (!p || !p.id) return;
-    if (!o.points) o.points = new Map();
-    o.points.set(p.id, p);
-    if (o.points.size > APP_POINTS_MAX) {
-      const first = [...o.points.keys()][0];
-      if (first) o.points.delete(first);
+  } else if (m.t === "point" || m.t === "pointRemove" || m.t === "pointClear" || m.t === "pointEnd") {
+    // D704 (#294): the page's pins. The page is data, never an instruction: it can add, remove or
+    // clear pins and leave, never send (no page-triggered send). Its note commit must still be
+    // believed when the person turns Point off while typing, so these are not gated on `pointing`.
+    if (m.t === "point") {
+      const p = m.point as AppPoint | undefined;
+      if (!p || !p.id) return;
+      if (!o.points) o.points = new Map();
+      o.points.set(p.id, p);
+      if (o.points.size > APP_POINTS_MAX) {
+        const first = [...o.points.keys()][0];
+        if (first) o.points.delete(first);
+      }
+      A.changed();
+    } else if (m.t === "pointRemove") {
+      if (typeof m.id === "string" && m.id && o.points?.delete(m.id)) A.changed();
+    } else if (m.t === "pointClear") {
+      if (o.points?.size) o.points.clear(), A.changed();
+    } else {
+      // Esc or Done in the page left point mode: open the composer directly when pins were queued.
+      o.pointing = false;
+      if (o.points?.size) (o.compose = true), (o.focus = true);
+      A.changed();
     }
-    A.changed();
-  } else if (m.t === "pointEnd") {
-    // Esc in the page left point mode: the control lets go (the pins stay).
-    if (o.pointing) (o.pointing = false), A.changed();
   } else if (m.t === "show") {
     // D407: ducter.open({ draft }): that PR's draft sheet over the app; closing it comes back here.
     const ref = appShowRef(m);
@@ -255,8 +268,11 @@ export function stateAction(m: AppMeta): { label: string; run: () => void } | un
   const partner = A.defaultName() || "Ducter";
   const k = m.live?.kept;
   const ongoing = (action: "run_now" | "resume") => {
-    if (k?.of.kind === "keep") return A.send({ t: "keep_action", id: k.of.id, action: action === "run_now" ? "look_now" : "resume" });
-    if (k) A.send({ t: "ongoing_action", kind: k.of.kind, id: k.of.id, action });
+    if (k?.of.kind === "keep") {
+      const a = action === "run_now" ? "look_now" : "resume";
+      return A.keepAction(`keep:${k.of.id}:${a === "look_now" ? "look" : "resume"}`, k.of.id, { action: a });
+    }
+    if (k) A.ongoingAction(`ongoing:${k.of.kind}:${k.of.id}:${action}`, k.of.kind, k.of.id, { action });
   };
   switch (appState(m)) {
     case "broke":
@@ -663,7 +679,21 @@ export function AppSheet({ id }: { id: string }) {
               canSend={!!said.trim() || !!o?.points?.size}
               top={
                 <>
-                  {o?.points?.size ? <PointChips points={[...o.points.values()]} onRemove={(pid) => void (o.points?.delete(pid), A.changed())} /> : undefined}
+                  {o?.points?.size ? (
+                    <PointChips
+                      points={[...o.points.values()]}
+                      onRemove={(pid) => {
+                        o.points?.delete(pid);
+                        post({ t: "pointRemove", id: pid });
+                        A.changed();
+                      }}
+                      onClear={() => {
+                        o.points?.clear();
+                        post({ t: "pointClear" });
+                        A.changed();
+                      }}
+                    />
+                  ) : undefined}
                   {/* D704 (#294): on the narrowest phones 点选 lives here (the D603 edit strip),
                       where the head keeps its one row and the whole name. */}
                   {meta && !o?.gone && (
@@ -679,8 +709,8 @@ export function AppSheet({ id }: { id: string }) {
             />
           </div>
         </div>
-        {/* Left empty, it goes away again. */}
-        {compose && <FootBlur onLeave={() => !said.trim() && setCompose(false)} />}
+        {/* Left empty, it goes away again (keep open while pins are queued). */}
+        {compose && <FootBlur onLeave={() => !said.trim() && !o?.points?.size && setCompose(false)} />}
         {!compose && asked && (
           <div class="app-line" role="status">
             <span class="app-state s-changing">

@@ -272,10 +272,11 @@ export function AddRow(p: { label: string; help?: string; onClick: () => void })
   );
 }
 
-/** The one switch, with its words and an optional note. */
-export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string }) {
+/** The one switch, with its words and an optional note. `col` (D720, setpolish-web): in a card
+ *  whose other rows carry the 40 mark column, its words start on that text column, not the inset. */
+export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string; col?: boolean }) {
   const row = (
-    <label class={`switch${p.lead ? " lead" : ""}`}>
+    <label class={`switch${p.lead ? " lead" : ""}${p.col ? " col" : ""}`}>
       {p.lead}
       <span>
         {p.label}
@@ -891,17 +892,72 @@ export function SectionHead(p: { label: string; end?: ComponentChildren }) {
 /** D542: a Tag's tint: on (done), needs, and the other states' own (working, waiting, failed); plain sunken. */
 export type TagTone = "on" | "needs" | "working" | "waiting" | "failed" | "";
 export function Tag(p: { text: string; tone?: TagTone }) {
-  return <span class={`tag${p.tone ? ` ${p.tone}` : ""}`}>{p.text}</span>;
+  // The title carries the whole word once the chip clips it (D715, tapnow).
+  return (
+    <span class={`tag${p.tone ? ` ${p.tone}` : ""}`} title={p.text}>
+      {p.text}
+    </span>
+  );
 }
 
 /** A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the
  *  folded columns): a sunken clay pill 30 tall in the muted ink, the accent when open. Never a
- *  grey button: it stays quieter than the one clay verb beside it. The Mac's `chipButton`. */
-export function ChipButton(p: { label: string; about?: string; on?: boolean; onClick: () => void }) {
+ *  grey button: it stays quieter than the one clay verb beside it. The Mac's `chipButton`.
+ *  D722: `close` draws the small × after the words (the subject lens's chip: the whole
+ *  pill is one press and leaves the lens; the × is its affordance, never a second target). */
+export function ChipButton(p: { label: string; about?: string; on?: boolean; close?: boolean; onClick: () => void }) {
   return (
-    <button type="button" class={`chip-btn${p.on ? " on" : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : p.label} aria-pressed={p.on} title={p.about} onClick={p.onClick}>
+    <button type="button" class={`chip-btn${p.on ? " on" : ""}${p.close ? " close" : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : p.label} aria-pressed={p.on} title={p.about} onClick={p.onClick}>
       {p.label}
+      {p.close && (
+        <svg class="chip-x" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M2 2l6 6M8 2 2 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      )}
     </button>
+  );
+}
+
+/**
+ * D722 — 前因后果 / How we got here: a needs-you card's one quiet line, above its question.
+ * Collapsed it says the person's own words that started this subject, with when, and how many
+ * steps happened since; a press opens the timeline in place (the newest step ends just above the
+ * question). Each entry its own element, a caption and its words, never dot-joined (D291). Words
+ * come from `backstoryWords` (packages/protocol/src/backstory.ts), the facts from the Log.
+ */
+export function BackstoryLine(p: { quote: string; count?: string; open: boolean; label: string; onToggle: () => void; children?: ComponentChildren }) {
+  return (
+    <div class={`bk${p.open ? " open" : ""}`}>
+      <button type="button" class="bk-line" aria-expanded={p.open} aria-label={p.label} onClick={p.onToggle}>
+        <span class="bk-quote">{p.quote}</span>
+        {p.count && <span class="bk-count">{p.count}</span>}
+        <Chev open={p.open} />
+      </button>
+      {p.open && <div class="bk-tl" role="list">{p.children}</div>}
+    </div>
+  );
+}
+
+/**
+ * D722: one step of the backstory timeline — its own element: a caption (who and when) and
+ * the words, apart. A step with a place in the conversation is one press that goes there and is
+ * found (a report step has no channel seq: it stays a line). The Mac's `backstoryStep`.
+ */
+export function BackstoryStep(p: { lead: string; words: string; about?: string; onClick?: () => void }) {
+  const inner = (
+    <>
+      <span class="bk-lead">{p.lead}</span>
+      <span class="bk-words">{p.words}</span>
+    </>
+  );
+  return p.onClick ? (
+    <button type="button" class="bk-step" role="listitem" aria-label={p.about} onClick={p.onClick}>
+      {inner}
+    </button>
+  ) : (
+    <div class="bk-step" role="listitem">
+      {inner}
+    </div>
   );
 }
 
@@ -1448,16 +1504,17 @@ export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   );
 }
 
-/** D678 (D677 part 4): a plugin as an art-first clay card on Settings › 插件 / Plugins. The
- *  top is the work itself (a look's live mini-window in its own tokens, an importer's app meeting
- *  Ducter's clay); then its name in the display face, one plain line of what it does, its facts
- *  (the trust mark), one literal line of what it touches, and its state at the foot. locked: its
- *  files don't match what was registered (faded, nothing to tap); ghost: a kind still coming. The
- *  Mac's `pluginCard`. */
-export function PluginCard(p: { id?: string; name: string; art: ComponentChildren; does: string; facts?: (ComponentChildren | false | null | undefined)[]; touches?: string; foot: ComponentChildren; more?: ComponentChildren; locked?: boolean; ghost?: boolean; on?: boolean }) {
+/** D678, D731: a look as a clay card on Settings › 插件 / Plugins. The preview runs to the card's
+ *  top edge inside the card's own radius (no inner frame); then one inner grid, the same on every
+ *  card: the name row (and its ⋯), the character line in a word or two (and the trust fact only when
+ *  it tells the person something), an optional status line, and the actions at the card's foot, so a
+ *  row of cards (one height in the grid) puts its actions on one baseline. locked: its files don't
+ *  match what was registered (faded, nothing to tap); on: the look in use, ringed. The Mac's
+ *  `pluginCard`. */
+export function PluginCard(p: { id?: string; name: string; art: ComponentChildren; char: string; trust?: string; line?: string; bad?: boolean; foot: ComponentChildren; more?: ComponentChildren; locked?: boolean; on?: boolean; stage?: string }) {
   return (
-    <article class={`plug-card${p.locked ? " locked" : ""}${p.ghost ? " ghost" : ""}${p.on ? " on" : ""}`} aria-label={p.name} data-plugin={p.id} aria-disabled={p.ghost || p.locked || undefined}>
-      <div class="plug-art" aria-hidden="true">
+    <article class={`plug-card${p.locked ? " locked" : ""}${p.on ? " on" : ""}`} aria-label={p.name} data-plugin={p.id} aria-disabled={p.locked || undefined}>
+      <div class="plug-art" aria-hidden="true" style={p.stage ? { background: p.stage } : undefined}>
         {p.art}
       </div>
       <div class="plug-words">
@@ -1465,9 +1522,15 @@ export function PluginCard(p: { id?: string; name: string; art: ComponentChildre
           <b class="plug-name">{p.name}</b>
           {p.more}
         </span>
-        <p class="plug-does">{p.does}</p>
-        {p.facts && <Facts items={p.facts} class="plug-facts" />}
-        {p.touches && <p class="plug-touch">{p.touches}</p>}
+        <span class="plug-char">
+          <span class="plug-char-words">{p.char}</span>
+          {p.trust && <Tag text={p.trust} />}
+        </span>
+        {p.line && (
+          <small class={`plug-state${p.bad ? " bad" : ""}`} role="status">
+            {p.line}
+          </small>
+        )}
       </div>
       <div class="plug-foot">{p.foot}</div>
     </article>

@@ -36,7 +36,7 @@ export function questionFor(c: Pick<TaskCard, "pendingDecision" | "lastReport" |
  * What the card should say now that its turn is over. Undefined: nothing to change (the report
  * settled it: done, failed, blocked on something else, or it asked in its own words).
  */
-export function turnEndAttention(c: Pick<TaskCard, "attention" | "pendingDecision" | "lastReport">): TurnEndState | undefined {
+export function turnEndAttention(c: Pick<TaskCard, "attention" | "pendingDecision" | "lastReport" | "reportAnswered">): TurnEndState | undefined {
   const asked = questionFor(c);
   if (asked) return { attention: "needs_you", waitsFor: asked };
   // A turn that ended with nothing running is not work. Progress is not a rest: only a waiter, a

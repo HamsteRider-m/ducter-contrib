@@ -83,7 +83,7 @@ function MarginMark({ persona }: { persona?: string }) {
   const w = A.wearOf(persona);
   return (
     <span class="rl-mark" aria-hidden="true">
-      <Stone look={w?.look as PartnerLook} figure={w?.figure} size={16} />
+      <Stone look={w?.look as PartnerLook} figure={w?.figure} size={16} who={A.nameOf(persona)} />
     </span>
   );
 }

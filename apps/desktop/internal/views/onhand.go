@@ -356,7 +356,7 @@ func (a *App) missedRow(c *ui.Context, w *protocol.Waiter) {
 			uiText(c, a.L.T("wait.missed", why)).FontSize(t.XS).TextColor(t.InkMuted).MaxLines(2)
 		})
 		if a.button(c, a.L.T("wait.rearm"), btnText, t.ControlSM, t.Bg) {
-			a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "rearm"})
+			a.actWaiter("w:"+w.WaiterID+":rearm", w.WaiterID, "rearm")
 		}
 	})
 }
@@ -540,6 +540,9 @@ func (a *App) needsCard(c *ui.Context, task *store.Task) {
 	a.doorCard(c, card, "t:"+task.ID) // D535
 	card.Children(func() {
 		a.askerRow(c, task)
+		if d != nil {
+			a.backstory(c, d, task.Title(), 0, false)
+		}
 		rep := task.Report()
 		q := ""
 		if d != nil {

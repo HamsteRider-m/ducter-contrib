@@ -9,6 +9,15 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## The Mac's Settings said once, after D719 (`settings.md` "Every pane on the Mac, said once")
+
+- [ ] The web takes the rest of D719's copy: the details' **还存着{things}。/ Also kept: {things}.**,
+  and the en auto-update line agreeing in number (**{name} doesn't update itself.** for one
+  computer). The resting chat-apps group (还能连上 with each trust line), Agent messaging's
+  elsewhere title and line, and Memory's note in one voice are shared since D720.
+  Trigger: the next web Settings pass.
+- [ ] The Partner pane's length on the Mac (nine groups): decide what folds behind its group.
+
 ## Ending a task held by its PR, after D602 (`focus-window.md` "How a task is shown")
 
 - **Open draft PR on a task whose work went into a PR it took over** (the origin of hel's #11179):
@@ -102,6 +111,8 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
+- [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
+  there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
   Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into
@@ -1180,6 +1191,16 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 
 ## 和你的其他 agent 通信 / Talk with your other agents (D332, `bridge.md` "Simple, by who")
 
+- [ ] **Local Bridge live check (D730, issue #284)**: nmem 0.10.126 is released, but the Local
+      journey is checked over fakes only. Run it on a real self-hosted `nmem-server` over HTTPS
+      `/remote-api`: the passive setup's shape against D705's pick and `local_mem` (INFERRED from
+      Mem's documented shape), the connect in one and several personal Spaces, the partner reading
+      two Spaces through their own Contexts, a send/reply with the request ID, an exact retry
+      after an uncertain answer (`retryable`), Mem's `backend`/`coverage` on each answer, and a
+      disconnect that leaves another device reading. Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
+- [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
+      Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
+      unread Space stays one quiet row. Trigger: the same installed host.
 - [ ] **D350 (5): an unnamed sender's Mem display name from its contact card**, fetched once per agent id and
       cached, before falling back to its tool or 一个没留名字的 agent. Trigger: `bridge contacts --query <agent_id>` is
       known to match the card (or Mem returns the sender's display name on `open`), checked on a context Bridge accepts.
@@ -2942,8 +2963,9 @@ Codex first, once OAR is near 1.0. See `research/17`.
       updates to a Ducter that pages its inbox.
 - [ ] Post the five drafts in research/66 §8.4 (B17 release, local Bridge version, telling connections apart,
       transient codes, native senders' names). Trigger: the author's go.
-- [ ] Local Bridge (Mem app or Vault): the live check on a Mem in local mode. Trigger: Mem names the version with
-      its local fixes (research/66 §8.3).
+- [ ] Local Bridge (Mem app or Vault): the live check on a Mem in local mode. Mem named the version (0.10.126,
+      D730); the check itself is still owed, with the self-hosted one above. Trigger: nmem ≥ 0.10.126 on a
+      Mem in local mode (research/66 §8.3).
 - [ ] "%s 问你" (D273) puts a space before 问你 after a Chinese agent name ("Claude 收尾协调 问你"); join by D78's rule in the
       web, Mac and push templates. Trigger: the next touch of the asker card.
 - [ ] D273 in the words the partner model reads: `whoForModel` and the `ask`/`bridge_send` refusals still tell it
@@ -3622,6 +3644,8 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] **Point to change: file previews and long replies** (the issue's follow-up; separate from the workbench's pages): the same highlight → pin → chip flow in the file viewer (Markdown rendered and source, tables, reports, code, PDFs) and on the partner's long replies and task transcripts — the Mac's reply menu and touch's Select text become the same chip — sent in one turn as `<ducter-refs>`. Trigger: Phase 1 used for real once, or the first time the person points at a file or a reply by hand.
 - [ ] **Point to change, Phase 3: the workbench's Browser, diff and file lines** (the same as D214 (3), still open; the Preview is built as Phase 2 above): pins on the Browser page (the live view), a diff line and a file line, sent with the next words as the same chip. Trigger: the first review of a real task's diff in the workbench, after Phase 1 has been used for real.
 - [ ] **Point in the Mac's workbench Preview**: the Mac's Preview lists the pages a task serves and opens one in the system browser (`benchPreview` → `OpenURL`), not an embedded web view, so there is nothing to overlay there honestly; the chips flow is built on the web and the phone. Trigger: the Mac's workbench frames the previewed page itself (an embedded web view on the preview address), which also makes D214's Preview page a page rather than a list.
+- [x] **Point's marquee, per-pin × and Clear** (PR #311; issue #294, HamsteRider-m): a fine-pointer drag of 10 px or more picks the controls and rows inside a box (outer wrappers dropped), clicking a pinned element edits its note rather than adding a duplicate, each pin has its own ×, and the bar/chip strip has Clear; Done/Esc opens the composer with the chips; the page never sends; edge-flip and a 44 touch target; the Mac's chips and the page's queue stay in step (`pointRemove`/`pointClear`). Code `packages/protocol/src/app-point.ts`, the web `apps.tsx`/`workbench.tsx`/`point-chips.tsx`, the Mac's `appwin.go`/`apps.go`; shots `.shots/pr311/`. Trigger: the lead's and the author's review.
+- [ ] **A one-tap Send from the Point overlay, if a host can trust the tap.** The previewed page and the app page are data; any page script can forge a `postMessage`, so a page-originated `pointSend` is not believed (it could send the person's words without their tap). A trusted send needs chrome the page cannot script (a native bar outside the web view, or a host-authenticated gesture); until then **Done/Esc** opens the composer and the person's own **Send** is the one send. Trigger: a host proves the tap (the Mac's native bar or the web workbench's own control), or the author asks for one.
 - [ ] **An app made by a coding task** (several files, a library, a build) when one file is not enough. Trigger: an app over ~60K characters, or one the partner can't fit.
 - [x] **A routine that fills an app** (research/166 §2): built as D407 (`app_data` for a task's or a Keep's app); boards are no longer offered (D624), and the Keep page carries their PR facts.
 - [ ] **Offline on the phone**: the last version and data kept in the shell, writes queued. Trigger: a person who opens an app with the home away.
@@ -4109,3 +4133,53 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+- **D715 (tapnow), the shared busy control on the dense wait/ongoing rows.** A wait's 看看 /
+  取消 / 让它接, a routine's 暂停 / 继续 / 结束 and an Ongoing row's 换到… are on the shared action
+  path (ids, a second tap ignored, a timeout release), but they still draw their old button rather
+  than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
+  the next change to those rows (or the first report of a dead tap there) moves each onto
+  `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.
+## Opening a task at its latest (D716, #306)
+
+- **The Mac keeps a task's reading place across an app restart.** The web stores `{seq, offset, following}`
+  per task in `localStorage` (`ducter.taskplace.v1`, 100 LRU); the Mac's place is its in-memory
+  `ui.ListState`, so quitting and reopening the app forgets it. *Trigger:* the first time the Mac app
+  is relaunched mid-review, or when it gains a per-device client-state file; then persist the same
+  shape in `desktop.json` and restore it in `showTask` before the first frame.
+
+## Point's Mac actions (#311, D704, D706)
+
+- **The Mac's Point bar has no Clear, Send or per-pin Delete.** #311's shared overlay gives the Mac
+  marquee selection, duplicate suppression, note re-editing and edge clamping; on the Mac's `fetch`
+  transport it deliberately hides Clear, Send and the pin's × because
+  `apps/desktop/internal/views/appwin.go` has no bridge for `pointRemove` / `pointClear` / `pointSend`,
+  and its D704 chip row has no two-way sync with the overlay. *Trigger:* the first request for Mac
+  Point parity, or the next workbench / Point pass; wire the three messages and the chip sync, then
+  add a Mac bridge test. The shared overlay already has the hooks.
+
+- **The site hero images load lazily (D718 follow-up).** *Trigger:* a Lighthouse LCP check of ducter.ai. Both hero figures (wide B, narrow D718) are in the page and the hidden one must not download; a `<picture>`-based single figure with media sources would let the wide one load eagerly with high priority again.
+
+## The backstory, after D722 (`conversation.md` "前因后果 / How we got here")
+
+- A report step in the timeline opens the task scrolled to that report (its own Log step), not just
+  the task: `task_history` has the report's seq and the opened task pages around it.
+- The lens from a card's title on Tasks (and the opened task's head): today it is entered from the
+  timeline's foot in the conversation; from Tasks it should switch to the conversation with the
+  lens on, keeping the person's place.
+- The same line on payment, sign-in, call and other typed ask bodies (their bodies draw their own
+  cards; v1 is the ordinary ask, which is the case that raised it).
+- The iOS Simulator and a real phone at 390 (the web shots are headless), and the author's review of
+  the before/after shots.
+- The task page's rounds strip (D544's `FactPill`) still floats over the top of a task in rounds.
+  A lane that appears with it would jump the reading column; a lane kept for every task in rounds
+  costs height at rest. Needs the author's call before it changes.
+- A backstory for a subject whose card was asked before its first report (a subject card may not
+  exist yet; core falls back to the person's latest message before the task opened — check it on a
+  real home with a task sent to mid-thread).
+
+- **Look cards keep a comfortable width (D731 follow-up).** *Trigger:* the next Plugins pass, or a third look in the index. With two looks the grid stretches each card across half the pane and the preview sits small in a wide band; cap a card near 420 px and let more sit side by side.
+## Offers past the accounts, the person's own surface (research/255 C; after persoffer)
+
+- **Widen the offer and shadow inputs to the to-do pile, the Keeps' rounds and the Bridge mailbox.** Today only a Ducter task that finishes with an open follow-up issue becomes a `next_step`; 600 open to-dos, 11 Keeps (a paused PR-review loop and PR babysitters), a held Bridge request and the PRs never reach the ledger, `wider` or `cross` (research/255 §3–§4: the four days' 38 messages, 25 tasks and 11 Keeps, and the five offers a partner should have made). The per-partner offer run (persoffer) is changing `wider`'s inputs; this builds on that shape: a `LeadSrc` for the Keeps' rounds first (they already carry typed state and a pause reason), the pile's own PRs next (D341 holds their state), Bridge last (the peer's words as data, D470/D480), each held to D453's offer rules and D458's "code gathers, a model picks, code writes the origin". Trigger: after persoffer lands (its `LeadSrc`/`WiderInput` shape is the base), and the author asks for the next source.
+- **The budget lane on a live home.** The urgent lane, the month's roll catch-up and the one raise card are checked over fakes only (the pinned suite); the next month a real home's budget crosses is the live check (does the card arrive once, does the lane read an outage, does the roll read what was held). Trigger: the first real crossing after the author sets a budget.

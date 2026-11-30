@@ -156,6 +156,14 @@ func main() {
 			host.Stop(8 * time.Second)
 		})
 	}
+	// Issue #303: the window may now talk to a home elsewhere while a Ducter an earlier first run
+	// left on this Mac still runs. Keep a way to stop it in Settings, without starting one.
+	if host == nil && local.Settled(bundle.CLI) {
+		ag := &local.Agent{Label: local.AgentLabel(bid), BundleID: bid, CLI: bundle.CLI, DataDir: hints.DataDir(), Dir: local.LaunchAgentsDir()}
+		if ag.Installed() {
+			app.LocalHome = hereAgent{ag}
+		}
+	}
 
 	// Updates and Help (D72): the app updates itself whether its Ducter
 	// is on this Mac or elsewhere.
@@ -240,8 +248,9 @@ func main() {
 			TitleBarStyle:        mygo.TitleBarHidden,
 			TrafficLightPosition: &mygo.Point{X: int(views.TrafficLights.X), Y: int(views.TrafficLights.Y)},
 			TitleBarHeight:       views.ChromeH,
-			// The paper until the first frame paints, light or dark (D302).
-			BackgroundColor: "light-dark(#FFF6EA, #17120E)",
+			// The paper until the first frame paints, light or dark (D302), in
+			// the look last worn here (#302), else Pebble's.
+			BackgroundColor: local0.WindowBackground("#FFF6EA", "#17120E"),
 			// D573: where and how large the window was, at the next launch.
 			StateKey: "main",
 			Content:  ui.View(app.View),
@@ -538,7 +547,9 @@ func mygoLocale(l i18n.Lang) string {
 }
 
 func appMenu(app *views.App, l *i18n.Strings, win *mygo.Window, lc *lifecycle) *mygo.Menu {
-	ours := lc.host != nil
+	// Stop Ducter only when this app really runs one now; a window onto a home elsewhere stops
+	// the local one in Settings instead (issue #303).
+	ours := lc.host != nil && app.Backend != nil
 	floatAccel, floatSub := app.FloatMenu()
 	show := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
 		return func(*mygo.MenuItem, *mygo.Window) {
@@ -903,6 +914,13 @@ func (a appWorker) Stop() (string, error) { return a.w.Stop() }
 // (its card's 重启它, D172).
 func (a appWorker) Restart() error { return a.w.Agent.Restart() }
 func (a appWorker) Log() string    { return a.w.Agent.LogPath() }
+
+// hereAgent is this Mac's Ducter the app no longer runs, but which may still run as a LaunchAgent:
+// Settings can stop it (issue #303). It never starts one.
+type hereAgent struct{ a *local.Agent }
+
+func (h hereAgent) Running() bool { return h.a.Loaded() }
+func (h hereAgent) Stop() error   { return h.a.Remove() }
 
 // target is the server to dial and its device token: DUCTER_URL (and
 // DUCTER_TOKEN) win; then the saved connection; then the local default.

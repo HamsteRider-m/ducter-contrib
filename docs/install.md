@@ -335,9 +335,11 @@ ssh -N -L 7777:127.0.0.1:7777 root@203.0.113.7
 
 The address is then `http://127.0.0.1:7777`. This works for that computer, not your phone.
 
-**3. Connect your Mac.** Open the Mac app and choose **My Ducter is on another computer**, then
-**Connect to your Ducter**. Type the **Address** and **Code** that `ducter tailscale` or
-`ducter domain` (or `ducter pair`) showed, or paste the whole link. Each code works once, for one device, for 10 minutes.
+**3. Connect your Mac.** Open the Mac app and choose **My Ducter is on another computer** on the
+first card, then **Connect to your Ducter**. Type the **Address** and **Code** that `ducter
+tailscale` or `ducter domain` (or `ducter pair`) showed, or paste the whole link. On this path you
+don't need to sign in to an AI tool, and no Ducter starts on this Mac: it is only a window onto
+the one you already have. Each code works once, for one device, for 10 minutes.
 For your phone or another computer, get a new one: `ducter pair` on the computer Ducter runs on, or **Devices › Add a device › To talk with Ducter** in the Mac app (it works when the app is connected to a Ducter on a server, too).
 
 Ducter's own messages on the server go to the system journal:

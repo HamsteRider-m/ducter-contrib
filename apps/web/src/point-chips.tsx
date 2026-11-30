@@ -4,8 +4,9 @@
 // composer for the workbench's Preview (Phase 2). The words are the one shared set.
 import { appPointLabel, type AppPoint } from "@ducter/protocol";
 import { A } from "./app.ts";
+import { Btn } from "./controls.tsx";
 
-export function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove: (id: string) => void }) {
+export function PointChips({ points, onRemove, onClear }: { points: AppPoint[]; onRemove: (id: string) => void; onClear?: () => void }) {
   const t = (k: string) => A.L.t(k);
   if (!points.length) return null;
   return (
@@ -24,6 +25,12 @@ export function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove:
           </button>
         </span>
       ))}
+      {onClear && (
+        // The shared text button, not a chip of its own: Clear is an action on the strip, not a pin.
+        <span class="point-clear-item" role="listitem">
+          <Btn kind="text" size="sm" class="point-clear" label={t("app.point.clear")} about={t("app.point.clear.about")} onClick={onClear} />
+        </span>
+      )}
     </div>
   );
 }

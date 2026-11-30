@@ -34,4 +34,6 @@ type SubjectCard struct {
 // SubjectCardBody is the body of a subject_card Log event.
 type SubjectCardBody struct {
 	Card SubjectCard `json:"card"`
+	// Removed (#304): the card is withdrawn (an early open that never started); clients remove it.
+	Removed bool `json:"removed,omitempty"`
 }

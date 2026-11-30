@@ -40,13 +40,13 @@ const writes = (calls: string[][]) => calls.filter((c) => !c.includes("--help") 
 const SELF_HOSTED = { NMEM_FAKE_MODE: "remote", NMEM_FAKE_BACKEND: "local", NMEM_FAKE_API_URL: "https://mem.example.com/remote-api" };
 
 /** One hand-made status + passive setup answer (the shapes 0.10.125 printed), never a write. */
-function pureRig(status: object, setup: { code: number; out: string; err?: string }) {
+function pureRig(status: object, setup: { code: number; out: string; err?: string }, version = "0.10.125") {
   const t = tempDir();
   stops.push(t.cleanup);
   const data = join(t.dir, "data");
   mkdirSync(data);
   const run: NmemCall = async (args) => {
-    if (args[0] === "--version") return { code: 0, out: "nmem 0.10.125", err: "" };
+    if (args[0] === "--version") return { code: 0, out: `nmem ${version}`, err: "" };
     if (args.join(" ") === "bridge connections --help") return { code: 0, out: "", err: "" };
     if (args[0] === "status") return { code: 0, out: JSON.stringify(status), err: "" };
     if (args.join(" ") === "bridge setup") return { code: setup.code, out: setup.out, err: setup.err ?? "" };
@@ -97,14 +97,26 @@ describe("the link over a fake nmem (#277)", () => {
     expect(await vault.link.view()).toMatchObject({ state: "ready", space: { label: "My vault" }, where: "local" });
   });
 
-  test("self-hosted remote: mode remote, backend local, a non-cloud api_url — ready with the personal Space, where server, never local_mem", async () => {
+  test("self-hosted remote: mode remote, backend local, a non-cloud api_url — but nmem 0.10.118 can't route the Local Bridge yet: local_needs_update (issue 284, #11743)", async () => {
     const r = rig(SELF_HOSTED);
-    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "local_needs_update", identity: "ducter", home: "hel", version: "0.10.118", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
+    // The row knows the CLI is the blocker: even the passive probe (the Cloud route, which would 403)
+    // is not run; nothing was written.
+    expect(r.calls().some((c) => c.join(" ") === "bridge setup")).toBe(false);
     expect(writes(r.calls())).toEqual([]);
   });
 
-  test("self-hosted remote whose Bridge endpoints are not exposed: 403 on passive setup — remote_no_bridge, where server, no write ran", async () => {
-    const r = rig({ ...SELF_HOSTED, NMEM_FAKE_BRIDGE_403: "1" });
+  test("self-hosted remote on nmem 0.10.126 (Local Bridge in the CLI): ready with the personal Space, backend local, selected-Space coverage, where server", async () => {
+    const r = rig({ ...SELF_HOSTED, NMEM_FAKE_VERSION: "0.10.126" });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.126", where: "server", backend: "local", coverage: "selected_space_only", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
+    expect(writes(r.calls())).toEqual([]);
+  });
+
+  test("a self-hosted Cloud API whose Bridge endpoints are not exposed: 403 on passive setup — remote_no_bridge, where server, no write ran", async () => {
+    // A self-hosted server with a Cloud backend (not Local) still has no Local Bridge route: the old 403 path.
+    const r = rig({ ...SELF_HOSTED, ...{ NMEM_FAKE_BACKEND: "cloud" }, NMEM_FAKE_BRIDGE_403: "1" });
     const v = await r.link.view();
     expect(v).toMatchObject({ state: "remote_no_bridge", identity: "ducter", home: "hel", version: "0.10.118", where: "server" });
     expect(v!.detail).toBe("Target endpoint is not exposed in remote mode. Remote mode only exposes memory-center APIs.");
@@ -115,8 +127,16 @@ describe("the link over a fake nmem (#277)", () => {
     expect(writes(r.calls())).toEqual([]);
   });
 
+  test("a self-hosted Local server on nmem 0.10.126 whose Local endpoints still answer 403: local_unsupported, never remote_no_bridge Cloud words", async () => {
+    const r = rig({ ...SELF_HOSTED, NMEM_FAKE_VERSION: "0.10.126", NMEM_FAKE_BRIDGE_403: "1" });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "local_unsupported", identity: "ducter", home: "hel", version: "0.10.126", where: "server" });
+    expect(v!.detail).toBeTruthy();
+    expect(writes(r.calls())).toEqual([]);
+  });
+
   test("a 403 without the remote-mode words: where server is enough; the words alone are too; a local 403 without them is local_mem", async () => {
-    const plain = pureRig({ status: "ok", mode: "remote", backend: "local", api_url: "https://mem.example.com/remote-api" }, { code: 1, out: JSON.stringify({ message: "Forbidden", http_status: 403 }) });
+    const plain = pureRig({ status: "ok", mode: "remote", backend: "cloud", api_url: "https://mem.example.com/remote-api" }, { code: 1, out: JSON.stringify({ message: "Forbidden", http_status: 403 }) });
     expect(await plain.view()).toMatchObject({ state: "remote_no_bridge", where: "server", detail: "Forbidden" });
     // A local Mem that somehow says the remote-mode words: still remote_no_bridge, never local_mem.
     const said = pureRig({ status: "ok", mode: "local", backend: "local", api_url: "http://127.0.0.1:14242" }, { code: 1, out: JSON.stringify({ error: { message: "Target endpoint is not exposed in remote mode. Remote mode only exposes memory-center APIs." }, http_status: 403 }) });
@@ -127,8 +147,8 @@ describe("the link over a fake nmem (#277)", () => {
   });
 
   test("a remote Mem that lists no personal Space and no 403 is no_space, never local_mem", async () => {
-    const r = rig({ ...SELF_HOSTED, NMEM_FAKE_SPACES: "none" });
-    expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.118", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
+    const r = rig({ ...SELF_HOSTED, NMEM_FAKE_VERSION: "0.10.126", NMEM_FAKE_SPACES: "none" });
+    expect(await r.link.view()).toEqual({ state: "no_space", identity: "ducter", home: "hel", version: "0.10.126", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" }, transport: "https://mem.example.com/remote-api" });
   });
 
   test("several personal Spaces: Mem's write_default mark picks the one; none marked is no_space, never local_mem", async () => {
@@ -181,6 +201,7 @@ describe("serverFrom (#277): a server of the person's own, named and opened", ()
     const link = pureRig(
       { status: "healthy", mode: "remote", backend: "local", api_url: "https://mem.example.com/remote-api" },
       { code: 0, out: JSON.stringify({ state: "selection_needed", candidates: [{ id: "personal-m-1", label: "Only me", kind: "personal", write_default: true }] }) },
+      "0.10.126", // the Local Bridge CLI (issue 284): 0.10.125 would be local_needs_update
     );
     const v = await link.view();
     expect(v).toMatchObject({ state: "ready", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });

@@ -601,6 +601,7 @@ a.task-link {
 .pane.conv > .top,
 .pane.conv > .conn,
 .pane.conv > .scroll,
+.pane.conv > .lens-head,
 .pane.conv > .composer-wrap {
   padding-left: max(16px, calc((100% - 720px) / 2));
   padding-right: max(16px, calc((100% - 720px) / 2));
@@ -3354,14 +3355,15 @@ a.task-link {
 /* Jump to latest: a round raised button over the transcript's foot, never a pill. */
 .jump-dock {
   position: relative;
-  height: 0;
+  /* D722: the dock is a real lane, so a floating control never sits on a text line. */
+  height: 52px;
   display: flex;
+  align-items: center;
   justify-content: center;
   z-index: 2;
 }
 .jump {
-  position: absolute;
-  bottom: 10px;
+  position: static;
   display: grid;
   place-items: center;
   width: 40px;
@@ -4511,6 +4513,18 @@ a.btn {
 }
 .pairing .face {
   align-self: center;
+}
+/* D536's one-line `.field` is the input itself; the pair card's `.field` is its label's column.
+   Keep the column, so a phone's label and code never sit on top of each other (issue #303 walk). */
+.pairing .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .pairing h1 {
   margin: 0;
@@ -11043,8 +11057,7 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
 }
 .way-back {
   --fill: var(--surface);
-  position: absolute;
-  bottom: 12px;
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18763,6 +18776,10 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 }
 .point-chips .point-x:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 .point-chips .point-x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.point-chips .point-clear-item { display: flex; align-items: center; flex: none; margin-left: auto; }
+.point-chips .point-clear { position: relative; flex: none; }
+/* Its thumb target is 44 round it (the chip × does the same). */
+.point-chips .point-clear::after { content: ""; position: absolute; inset: -4px; border-radius: var(--r-sm); }
 @media (max-width: 640px) {
   .app-sheet { width: 100vw; }
   .app-line { margin: 4px 16px calc(8px + var(--safe-bottom, 0px)); }
@@ -23347,12 +23364,24 @@ html[data-text-size="large"] .brand-mark > svg {
   box-shadow: 0 0 0 2px var(--bg);
   overflow: hidden;
   align-items: center;
+  justify-content: center;
 }
+/* D548: a phone's stack leads with the shown partner's own face at the bar's 44, the others
+   tucked behind it in their own 24-point discs (never a second face beside the name). */
+.pb-face.shown {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.pb-face.shown img { width: 40px; height: 40px; }
 .pb-face + .pb-face { margin-inline-start: -7px; }
+.pb-face.shown + .pb-face { margin-inline-start: -10px; }
+.pb-face + .pb-face.shown { margin-inline-start: -10px; }
 .pb-face:nth-child(1) { z-index: 3; }
 .pb-face:nth-child(2) { z-index: 2; }
 .pb-face:nth-child(3) { z-index: 1; }
-.pb-face img { width: 22px; margin-top: 3px; }
+/* D565: the figure is fitted whole inside its 24-point disc, never cropped by the ring. */
+.pb-face img { width: 22px; height: 22px; object-fit: contain; object-position: 50% 100%; margin-top: 0; }
 .top .partners-back .pb-chev { width: 16px; height: 16px; margin-inline-end: 2px; }
 .top .partners-back .pb-chev path { stroke-width: 2.2; }
 .pb-faces:has(> .pl-n) { margin-inline-end: 15px; }
@@ -23651,6 +23680,12 @@ html[data-text-size="large"] .brand-mark > svg {
   color: var(--ink-soft);
   font-size: var(--sm);
   white-space: nowrap;
+  /* D715 (tapnow): a chip's one line is clipped to its row by construction, with an
+     ellipsis (a length of data like a Keep's end must never push past its column). */
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tag.on {
   background: var(--done-surface);
@@ -26622,6 +26657,26 @@ button.fd-link,
 .kp-release .g-confirm small {
   color: var(--ink);
 }
+/* D715 (tapnow): the ask stays said while the tap's busy control answers it; a refusal's
+   one-line why stands under the row in the failed ink, the timeout's in the muted ink. */
+.kp-release.releasing {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--control-sm, 36px);
+}
+.kp-release.releasing .ask {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--sm);
+  color: var(--ink);
+}
+.kp-why {
+  margin: 4px 0 0;
+  font-size: var(--sm);
+  color: var(--failed-ink);
+  line-height: 1.5;
+}
 /* D602: a held item on On hand's sheet: its row and a quiet ⋯ (不用跟了, 打开任务) at its end; the ⋯
    comes in on hover or focus with a pointer, and always stands on touch. */
 .kp-hrow {
@@ -27811,100 +27866,80 @@ button.fd-link,
   .top .info-btn.pr-chip .pr-w,
   .top .info-btn.pr-chip .pr-more { display: none; }
 }
-/* D678 (D677 part 4, research/249): Settings › 插件 / Plugins as one clay marketplace.
-   Shelves of art-first cards in a grid (about 220 wide on a wide screen, two columns on a phone,
-   one under 340); the card's top is the work itself; the try bar floats at the window's foot. */
+/* D678, D731: Settings › 插件 / Plugins. The looks fill the pane in one grid of equal cards (at
+   least 260 wide; a shelf of two shares the whole width); the importers are rows in one card; the try
+   bar floats at the window's foot. */
 @media (min-width: 700px) {
   .sheet-frame.settings-sheet:has(.set.market) {
     max-width: 780px;
   }
 }
-.market-seg {
-  margin: var(--s4) 0 0;
-}
-.market-seg + .plug-shelf,
-.market-empty + .plug-shelf {
-  margin-top: var(--s4);
-}
-.market-seg .seg {
-  max-width: 21rem;
-}
-.market-empty {
-  margin-top: var(--s4);
-}
 .plug-shelf {
   margin-top: var(--s5);
+}
+.set.market > .plug-shelf:first-child {
+  margin-top: var(--s4);
 }
 .plug-shelf > h3 {
   margin-bottom: var(--s1);
 }
 .plug-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: var(--s4);
   margin-top: var(--s3);
 }
-@media (max-width: 699px) {
-  .plug-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3);
-  }
+.plug-grid.one {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 }
-@media (max-width: 339px) {
-  .plug-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.plug-rows {
+  margin-top: var(--s3);
+}
+.chat-row small.tone-bad {
+  color: var(--failed-ink);
+}
+.plug-row-acts {
+  flex: none;
+  align-items: center;
+}
+.plug-installed {
+  font-size: var(--sm);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .market-coming {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0 var(--s4);
-}
-.market-coming .plug-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (max-width: 699px) {
-  .market-coming {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--s3);
-  }
-}
-@media (max-width: 339px) {
-  .market-coming {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  margin-top: var(--s5);
 }
 .plug-card {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 260px;
-  padding: var(--s2);
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--base);
   margin-bottom: 4px;
+  overflow: hidden;
   transition: box-shadow var(--t-hover) var(--ease);
 }
-.plug-card:hover:not(.ghost):not(.locked) {
+.plug-card:hover:not(.locked) {
   box-shadow: var(--base), var(--drop);
 }
 .plug-art {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  height: 140px;
-  border-radius: var(--r-md);
+  flex: none;
+  height: 132px;
   background: var(--sunken);
   overflow: hidden;
 }
 .plug-words {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--s3) var(--s2) 0;
+  gap: 2px;
+  padding: var(--s3) var(--s3) 0 var(--s4);
   min-width: 0;
 }
 .plug-name-row {
@@ -27912,6 +27947,7 @@ button.fd-link,
   align-items: center;
   gap: var(--s1);
   min-width: 0;
+  min-height: 36px;
 }
 .plug-name {
   flex: 1;
@@ -27928,60 +27964,47 @@ button.fd-link,
   height: 28px;
   margin: -4px -6px -4px 0;
 }
-.plug-does {
-  margin: 0;
-  /* D-: one line and two-line descriptions keep the same block, so the trust tag, the touches
-     line and the foot share one baseline across a row of cards. */
-  min-height: calc(2 * 1.4em);
-  font-size: var(--sm);
-  line-height: 1.4;
-  color: var(--ink-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+.plug-char {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  min-height: 24px;
+}
+.plug-char-words {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sm);
+  color: var(--ink-soft);
 }
-.plug-facts {
-  margin-top: 2px;
-}
-.plug-facts .tag {
+.plug-char .tag {
   padding: 2px 8px;
   font-size: var(--xs);
 }
-.plug-touch {
-  margin: 0;
-  font-size: var(--xs);
-  line-height: 1.45;
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
-}
 .plug-foot {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
   margin-top: auto;
-  padding: var(--s3) var(--s2) var(--s1);
+  min-height: 56px;
+  padding: var(--s2) var(--s3) var(--s3);
 }
 .plug-foot .g-acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
-  width: 100%;
-}
-.plug-foot .g-acts > .btn.secondary:last-child {
-  margin-left: auto;
 }
 .plug-state {
-  margin: 0;
+  margin: 4px 0 0;
   font-size: var(--xs);
   line-height: 1.4;
   color: var(--ink-muted);
 }
 .plug-state.bad {
   color: var(--failed-ink);
-  font-size: var(--sm);
 }
 .plug-on {
   display: inline-flex;
@@ -27992,18 +28015,13 @@ button.fd-link,
   font-weight: 700;
   color: var(--done-ink);
 }
-.plug-card.on {
-  box-shadow: var(--base), 0 0 0 2px var(--done-dot);
-}
-.plug-ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  width: 100%;
-}
-.plug-ask small {
-  font-size: var(--sm);
-  line-height: 1.4;
+.plug-card.on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--done-dot);
+  pointer-events: none;
 }
 .plug-card.locked .plug-art > :not(.plug-lock) {
   opacity: 0.5;
@@ -28022,22 +28040,6 @@ button.fd-link,
   box-shadow: var(--base);
   color: var(--failed-ink);
 }
-.plug-card.ghost {
-  min-height: 0;
-  background: transparent;
-  box-shadow: none;
-  border: 1.5px dashed var(--line-2);
-  opacity: 0.75;
-}
-.plug-card.ghost .plug-art {
-  height: 96px;
-  background: transparent;
-  color: var(--faint);
-}
-.plug-card.ghost .plug-name,
-.plug-card.ghost .plug-does {
-  color: var(--ink-muted);
-}
 
 /* A look's live mini-window, in its own tokens (set inline from the look's theme). */
 .mini-win {
@@ -28045,10 +28047,11 @@ button.fd-link,
   display: flex;
   flex-direction: column;
   gap: 7px;
-  width: 84%;
-  height: 112px;
-  padding: 0 10px 10px;
-  border-radius: 14px;
+  width: min(236px, calc(100% - 48px));
+  height: 124px;
+  margin-bottom: -12px;
+  padding: 0 10px 22px;
+  border-radius: 12px;
   background: var(--mw-bg);
   box-shadow: 0 3px 0 var(--mw-line), var(--drop);
   overflow: hidden;
@@ -28171,6 +28174,22 @@ button.fd-link,
   height: 64px;
   object-fit: contain;
   transform: rotate(5deg);
+}
+/* D720 (setpolish-web): in a phone's two-column grid the stage is about 150 wide; the pair at
+   full size ran the app's tile over the stage's left edge. A size smaller keeps both inside it. */
+@media (max-width: 440px) {
+  .imp-app .g-tile {
+    width: 44px;
+    height: 44px;
+  }
+  .imp-app .import-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .imp-clay {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 /* The install's short clay fill: the accent rises across the button under a second, then holds. */
@@ -28387,3 +28406,101 @@ button.fd-link,
   padding-right: var(--s3);
 }
 
+/* ---------- D720 (setpolish-web): one left edge and one choice column per card ---------- */
+/* Toggle's `col`: a switch in a card whose other rows have the 40 mark column (Passwords & cards'
+   keys) keeps its words on that text column, never a second left edge at the card's inset. */
+.switch.col,
+.set-page.pushed .set-card > .switch.col {
+  padding-left: calc(var(--set-in, var(--s4)) + 40px + var(--s3));
+}
+/* `choice-col` on a card: its choice rows share one column (D618, as To-do sources' two do), the
+   widest track's, so every track starts and ends on the same x. A phone already drops each under its
+   words at the text column's width (D432). */
+@media (min-width: 521px) {
+  .choice-col > .chat-row > .seg {
+    flex: 0 0 var(--choice-col, 17rem);
+    max-width: 100%;
+  }
+  .choice-col > .chat-row > .seg button {
+    flex: 1 1 auto;
+  }
+}
+
+/* D722 — 前因后果 / How we got here: the backstory line above a needs-you card's question,
+   and its timeline, opened in place. One quiet line until asked; every entry its own element (a
+   caption and its words, never dot-joined, D291); the newest just above the question. The subject
+   lens's chip at the conversation's head, and the line each folded run of other messages leaves
+   behind (never removed, never reordered). */
+.bk {
+  max-width: min(88%, var(--bubble-measure));
+  align-self: flex-start;
+  min-width: 0;
+  margin: 0 0 4px;
+}
+.decision .bk { max-width: 100%; }
+.bk-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--xs);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+}
+.bk-line:hover .bk-quote { color: var(--ink-soft); }
+.bk-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+.bk-quote { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.bk-count { flex: none; color: var(--ink-muted); font-size: var(--xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk .chev-g { align-self: center; flex: none; opacity: 0.7; }
+.bk-tl { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 6px; padding: 8px 0 2px; border-top: 1px solid var(--line-soft); }
+.bk-step {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+button.bk-step { cursor: pointer; }
+button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover); }
+/* the who and when: a small muted caption; the words: body ink at the body-small size, regular */
+.bk-lead { color: var(--ink-muted); font-size: var(--xs); font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.bk-words { color: var(--ink); font-size: var(--sm); font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; text-wrap: pretty; }
+.bk-mid, .bk-foot { display: flex; padding: 0; }
+.bk-mid .btn.text, .bk-foot .btn.text { min-height: 24px; padding: 0; color: var(--ink-muted); font-size: var(--xs); font-weight: 600; }
+.bk-foot { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.lens-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 8px 16px 4px;
+}
+.lens-head .chip-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip-btn.close { display: inline-flex; align-items: center; gap: 7px; }
+.chip-btn .chip-x { flex: none; opacity: 0.8; }
+.lens-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 7px var(--s4);
+  color: var(--ink-muted);
+  font-size: var(--xs);
+  font-weight: 600;
+}
+.lens-fold::before, .lens-fold::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }

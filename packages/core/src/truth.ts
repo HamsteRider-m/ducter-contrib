@@ -216,10 +216,15 @@ export function truthOf(i: TruthInput): TaskTruth {
   if (ask && later) return { state: "waiting", wait: { name: namedQuestion(ask, card, lang, i.keepName), back: later }, since };
 
   // 5. A live turn (or a queued start): working. A question above it wins. D661's invariant:
-  //    a turn that ended leaves working at once, so `working` needs the live residency `hot` too; a
-  //    card left saying working/warm is a rest, and the rest of this function says what it really is.
+  //    a turn that ended leaves working at once, so `working` needs an active residency (`hot`,
+  //    `provisioning` while resuming a parked session, or `offline` during a short reconnect blip
+  //    before offlineTimer transitions to blocked/unreachable); working/warm and working/parked are rests.
+  //    `provisioning` and `offline` are only a moment: a card left there by a process that died
+  //    before it could ask, resume or set the grace's blocked state is a rest, never 在做 for ever.
   if (card.attention === "queued") return { state: "working", since };
-  if (card.attention === "working" && card.residency === "hot") return { state: "working", since };
+  const quiet = i.now - Date.parse(card.updatedAt || card.openedAt);
+  const staleRest = Number.isFinite(quiet) && quiet >= STOPPED_AFTER_MS;
+  if (card.attention === "working" && (card.residency === "hot" || (!staleRest && (card.residency === "provisioning" || card.residency === "offline")))) return { state: "working", since };
 
   // 5a. D712: the person answered it and it is carrying that answer out (a Go, a reply, a hold it
   //     carries on with), even before its next turn starts: it is at work, never a rest. The fact is

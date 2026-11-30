@@ -63,10 +63,10 @@ func (a *App) appStateAction(m *protocol.AppMeta) (string, func()) {
 		k := m.Live.Kept
 		return func() {
 			if k.Of.Kind == "keep" {
-				a.send(protocol.KeepAct{T: "keep_action", ID: k.Of.ID, Action: map[string]string{"run_now": "look_now", "resume": "resume"}[action]})
+				a.actKeep("keep:"+k.Of.ID+":"+action, k.Of.ID, map[string]string{"run_now": "look_now", "resume": "resume"}[action], "")
 				return
 			}
-			a.send(protocol.OngoingAct{T: "ongoing_action", Kind: k.Of.Kind, ID: k.Of.ID, Action: action})
+			a.actOngoing("ongoing:"+k.Of.Kind+":"+k.Of.ID+":"+action, k.Of.Kind, k.Of.ID, action, nil)
 		}
 	}
 	switch m.StateOf() {

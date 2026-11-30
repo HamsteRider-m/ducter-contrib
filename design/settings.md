@@ -48,7 +48,7 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A switch alone at a row's right edge | `switchControl` in `tileRow` | `Switch` (`controls.tsx`, D295) | Use my voice; a service's 自己留意 |
 | The partner's one word after a change | `say` / `saidLine` (`settings_rows.go`) | `say` / `Said` (`set-grid.tsx`) | Quiet hours, the default wait, a service's watch switch, To-do sources' choices and removal, Agent messaging's trust changes, a rule's removal, a folder move |
 | A list of names of one kind | `listWords` (、 / , ) | `t("acct.sep")` | oo's accounts; your details |
-| A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `Resting` (`channels.tsx`); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
+| A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `RestRow`, the rows of one 还能连上 / You can also connect group (`channels.tsx`, D720 setpolish-web); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
 | A choice of a few as a row, the choice at the right edge (D432) | `tileRow` with `choices` | `chat-row` with `Seg` | 等多久再按默认做, 每天最多, To-do sources' 新的来了 and 做完以后 |
 | A pane still being read (D432) | `paneWait` | `Waiting` | Partner and Notifications (Mac), To-do sources, Chat apps (web), Passwords & cards |
 | A line to copy (D432; one look D459) | `lendCopy` (kind `line`, `check`, `ask`) | `CopyLine` | Memory's and Agent messaging's missing tool |
@@ -424,8 +424,11 @@ Mac at 1400 and 760 and the web at 1400 and 390, zh and en, light and dark). The
   Memory's and Agent messaging's missing tool (**{home} 上还缺一个小工具。在它的终端里运行这一行，再点「再试一次」。**
   over `brew install pipx` or `sudo apt install pipx`, the bridge view's `cmd`), with **复制 → 已复制**
   (Mac `lendCopy`, web `CopyLine`).
-- **A setting lives on one pane.** **发现了就说** is Notifications' (with 今天看了什么); Accounts starts
-  with **它能看的**.
+- **A setting lives on one pane.** **发现了就说** is Notifications' (with **每月额度** and 今天看了什么);
+  Accounts starts with **它能看的**. **每月额度** is the month's model tokens one source may spend
+  (2M / 4M / 8M / 不限, 4M by default — D729, research/255 A): the same choice row as 发现了就说,
+  drawn only while noticing is on; a cap's one way up is the card in the conversation, and the row
+  follows it at once.
 - **A waiting pane keeps its shape**: its first group with a soft sunken square in the tile column and the
   word on the text column (Mac `paneWait`, web `Waiting`), never a bare grey line on the paper.
 - **One text edge.** Under a pushed page's lede, 怎么做到的 keeps the lede's edge (web).
@@ -1268,7 +1271,7 @@ list in a `textBlock`.
   under the installed rows moved to 插件 / Plugins' **带进来 / Importers** shelf (below): each plugin a
   card, detected apps first, locked when its files don't hash to the index's pin. Import keeps the
   installed rows and ends with **想从别的 app 带进来？插件里有。 / Another app to bring in? Plugins has
-  them.** and **去插件 ›**. A source that can't be read still says **读不到这个仓库 / That repository
+  them.** and **插件市场 / Plugin marketplace ›**. A source that can't be read still says **读不到这个仓库 / That repository
   can't be reached** on its repository row, never a silent empty shelf.
 - **插件仓库 / Plugin repositories** (drawn at the foot of Plugins since D678). The official repository as one quiet row (its URL, **{n} 个
   插件 / {n} plugins**), the person's sources with **删掉这个仓库 / Remove this repository** (it asks
@@ -1525,31 +1528,37 @@ and should meet something to look at, never an empty page. *Before:* 卡住, 无
 the whole window in one tap, gone again by itself) and 放心 (a sheet that says 它会 and 它不会 before
 anything reads).
 
-**The pane, top to bottom.**
+**The pane, top to bottom** (D731, after the author's critique of D678's tiles and words).
 
-1. The head is the partner's state (`marketSay` / `pluginsSay`): installed looks and importers
-   counted (never Pebble) and what the official repository still offers (not locked), or that it
-   can't be reached and what is installed works as usual; while it is first read, **正在看官方仓库里有什么**.
-2. The note: what plugins are and their limit (D673's lede).
-3. **全部 / 装了的 / 可以装的** on the shared segmented control. An empty segment says so in one line
-   (**还没装别的，Pebble 是自带的。** / **能装的都装上了。**).
-4. Shelves, each titled above its grid with its note, the partner's said line under it (D296):
-   **外观 / Looks** (Pebble first, always installed; then installed looks; then looks on offer),
-   **带进来 / Importers** (installed, then on offer, detected first), and under 全部 only **页面 /
-   Pages** and **连接 / Connectors**, one dashed ghost card each, **快有了 / Coming**, not pressable.
+1. The head is the partner's state (`marketSay` / `pluginsSay`), each fact its own sentence from real
+   counts: **你在用 {look}。** then **还有 1 套外观、2 个导入能装。** (one count alone; **能装的都装上了。**;
+   **官方仓库现在连不上，装了的照常用。**; **正在看仓库里有什么。** while it is read). No note under it.
+2. **外观 / Looks**, its note **只换颜色和手感，不读任何东西。**, then one grid of cards: Pebble first,
+   installed looks, looks on offer; the partner's said line under it (D296).
+3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
+   then one card of rows: installed first, then on offer.
+4. One line on the paper: **以后还能装页面和连接。**
 5. **插件仓库 / Plugin repositories**, the same group Import had.
 
-**The card** (`PluginCard` / `pluginCard`, ui.md's shared set): about 220 wide on a wide window (the
-web's Settings sheet widens to 780 on this pane so three stand in a row; the Mac's column fits three
-at 1000 and four at 1400), two columns on a phone, one under 340. The top stage (140 tall) is the work
-itself: a look's mini-window drawn in **its own** tokens for the current paper (its ground and line,
-the partner's bubble beside a small figure in its accent, the person's bubble, a decide chip and an
-accent knob on its ledge); an importer's own icon on its white tile tilted -6°, a drawn arrow, and
-Import's clay page tilted +5°. Then the name (display face, 15/700, one line), one plain line (two at
-most), the trust mark as a Tag, the touches line (XS muted), and the foot. In use, the card is ringed
-2 pt in the done tint and the foot says **正在用** with a drawn check. A locked card fades its art under
-a drawn lock on a clay disc, drops its trust mark (a mark on files that don't match would mislead),
-and says why in the failed ink, with nothing to tap.
+No filter: with this few, **全部 / 装了的 / 可以装的** filtered nothing a glance doesn't (it returns past
+about a dozen on a shelf, `todo.md`).
+
+**A look's card** (`PluginCard` / `pluginCard`, ui.md's shared set): the grid gives each card at least
+260, and two or more cards share the whole width (no empty third at 1180, no empty half at 1000); one
+column on a phone. The preview (132) runs to the card's top edge inside its radius, the look's own
+paper as its ground and its mini-window (in its own tokens for the current paper) rising from the
+stage's foot. Then one inner grid on every card: the name row (36) with ⋯ when installed, the
+character line (24, one line: **暖色，默认** for Pebble; for a look, measured from its light paper and
+accent: **深色**, **素色**, **暖色** or **冷色**), a trust tag beside it only for a look from outside the
+official repository (**Ducter 查过**, **你加的仓库**, **你自己加的**), an optional status line, and the
+actions at the foot on one baseline across the row. In use, the card is ringed 2 pt in the done tint
+(drawn over the card) and the foot says **正在用** with a drawn check. A locked card fades its preview
+under a drawn lock, drops its trust tag, and says why in the failed ink, with nothing to tap.
+
+**An importer's row** (`tileRowTone` / `GRow` with `tone`): the app's own mark, its name, one fact
+(**这台电脑上有它** / **这台电脑上没找到**; **带进来 {n} 段对话** / **还没带进来**; or locked, can't run,
+withdrawn, **有新版本**) and the action (**装上**, **更新**, **带进来**, or **已装** with ⋯). What it reads is
+on the sheet, never on the row.
 
 **Try it.** For a look on offer, installed and not worn, or Pebble while another is worn. The web
 injects the look's tokens (D673's `applyThemeTokens`) under a 320 ms colour cross-fade on the root;
@@ -1565,12 +1574,13 @@ second line was ticked) installs, keeps the consent and runs, and the partner sa
 The button fills with the accent over 700 ms and holds until the frames show it installed; a failure
 says **装不了：{why}** on the card.
 
-**Remove.** The card's ⋯ (the one clay menu): the repository's address as its head, **在导入里看** for an
-importer, **删掉**. The foot becomes the ask in place (a look: **删掉{name}？**, **…会换回 Pebble。** when
+**Remove.** The card's or row's ⋯ (the one clay menu): the repository's address as its head, **在导入里看**
+for an importer, **删掉**. The status line (a card's) or the fact (a row's) becomes the ask in place (a look: **删掉{name}？**, **…会换回 Pebble。** when
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
-**Shots:** `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
+**Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
+`.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
 looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),
 `.shots/market/mac/` (1000 and 1400). **Left:** the rail's clay is an interim (`todo.md`); a look's
 shape and motion aren't drawn on its card until the clients overlay them.
@@ -1591,8 +1601,8 @@ after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule
   the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
   `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
-  group (**可以带进来的 / What can come in**) with the page's clay, one line and **去插件 /
-  Plugins**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
+  group (**可以带进来的 / What can come in**) with the page's clay, one line and **插件市场 /
+  Plugin marketplace**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
   its search until there is something to find.
 - **A head never contradicts its page.** A connected Mem with nothing kept says **Nowledge Mem
   连上了；我还没记下什么…** instead of **我都记在 Nowledge Mem 里**; a Partner row with no usable
@@ -1681,3 +1691,80 @@ Overview's list of all panes (the web's only navigation, the Mac's rail's twin).
 unchanged: `docs/plugins.md` quotes the look card's trust line, which did not change; the
 partners note and the grouped exception are not quoted there. Shots:
 `.shots/setcalm/{before,after}/` and `after/crops/` (2×).
+
+## Every pane on the Mac, said once (D719, 2026-11-30)
+
+The standing ask on the native Mac app alone (the web had its own pass in parallel): every pane
+shot headless from the real-shape demo core (`demo-settings-real.ts DEMO_PARTNERS=1 DEMO_NEEDS=1
+DEMO_USAGE=1`) at 1000, 1180 and 1400, zh and en, light and dark, with true 2x crops of the
+titlebar corners and each pane's first card (`TestSetPolishMacShots`). The ranked critique is
+`.shots/setpolish-mac/critique.md`; before and after in `.shots/setpolish-mac/{before,after}/`.
+
+**Who is here.** H scrolling Chat apps to find the one app they use; C opening Passwords & cards to
+check what is kept; F opening Notifications for the first time. *Before:* four identical cards that
+each said 还没连上, a sentence said twice in one card, the partner suddenly speaking of itself as
+"Ducter". *After:* 顺滑 (the pane reads top to bottom once) and 放心 (every line is said once, in
+one voice).
+
+| # | Where | Found | Now |
+|---|---|---|---|
+| 1 | 聊天软件 / Chat apps | Each app never set up was a card of its own: its mark, **还没连上**, 设置, and its trust line as a foot; four such cards were most of the pane | One group **还能连上 / You can also connect** under the apps in use (**可以连上这些 / You can connect these** when none is in use; the web's name, D720): a row each (the app's mark, its name, its trust line, **设置 / Set up** at the right edge). Set up opens that app's own card with its steps, which then says how it connects (WeChat's **用微信自己的 ClawBot 连**) |
+| 2 | 密码和银行卡 › 密钥 / Keys | **让任务向你要密钥**'s words on the card's edge, the key names 52 pt in on the text column: two left edges in one card | The switch row is a `tileRow` with no tile: its words on the text column with the key names |
+| 3 | 密码和银行卡 › 你的资料 | The group note **…只用来填表。** and the row's **也替你存着住址，只用来填。** | The row only adds what else is kept: **还存着住址。/ Also kept: Home address.** |
+| 4 | 密码和银行卡, en | A card's line **Wey Gu's card, expires 08/29** while zh says **Wey Gu，08/29 到期** (D697) | **Wey Gu, expires 08/29** |
+| 5 | 通知 / Notifications | Quiet hours said three times: the head, the preview's **23:00 到 08:00 不响，到点一起告诉你。** and the switch row's **这段时间里不发通知，结束时一起告诉你。** | With quiet hours on, the row has no line (the live preview above says the hours and what happens after); off, the row says what it would do |
+| 6 | 导入 / Import, nothing brought in | **在这台电脑上读，用的是这台电脑上的 app 和命令。** under the head, about a reader nobody has | The note shows once something has been brought in; empty, the card says where things come from and the way there |
+| 7 | 关于 / About › 自动更新 | **「Macbook Pro M3、MacBook Air」不自动更新。**; en **MacBook Air don't auto-update.** for one computer | **Macbook Pro M3、MacBook Air 不自动更新。**; en **… don't update themselves.** / **MacBook Air doesn't update itself.** |
+| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **{name} 的消息在 {home} 上收 / {name}'s messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (the web's words, D720) |
+| 9 | 记忆 / Memory | Under **我知道的关于你 / What I know about you**, **Ducter 从你说过的话…那里知道的。** (the partner in the third person) | **来自你说过的话、你别的 AI 和 Nowledge Mem。/ From what you said, your other AI tools and Nowledge Mem.** (D501) |
+| 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
+
+Held: the rows' grammar (D273), the update hero and its section title (D707's two scopes), the
+Look card's swatch strip and **正在用** with its check, To-do sources' two count links (D357),
+Accounts' fault in the head and on the row (D475), Overview's usage tray (D591's sunken tray), the
+own-number card's **即将推出** on its why line. Left, ranked in the critique: the Partner pane's
+length (nine groups; it wants a structural decision about what folds), the installer command said
+under each Mac in About (D690), Agent messaging's picture and its foot saying the channel twice.
+
+Tests: `setpolish_mac_test.go` (8: one card for resting chat apps, the keys' one edge, the details
+and quiet hours said once, the empty Import, the plain auto-update names, the short elsewhere
+title, Memory's one voice); `wechat_test.go` and `bridge_test.go` follow the new words. Shots:
+`.shots/setpolish-mac/{before,after}/` and `crops/` (2x).
+
+## The web, calm (D720, setpolish-web, 2026-11-30)
+
+Every web pane shot at 390 and 1180, zh and en, light and dark, against the author's real shape
+and a fresh home (`demo-first.ts`), ranked in `.shots/setpolish-web/critique.md`, in parallel with
+the Mac's pass above; where the two named one thing differently, both now use one name (below).
+What changed, as rules:
+
+- **What was never set up is a row, not a card.** Chat apps' apps never connected are rows of one
+  group under **还能连上 / You can also connect** (none connected yet: **可以连上这些 / You can connect
+  these**): its mark, its name, its one trust line under the name, **设置**, the same rows as the
+  Mac's; pressed, one opens as its own card where its row was. iMessage, not on, is that group's
+  last row (**在 Mac 上的 Ducter 里设置**). Supersedes D365's resting card on the web.
+- **A choice most people never make waits behind its state.** A to-do source's filter is one
+  `OpenRow`, **我看哪些 / What I look at**, its state the scope (**所有仓库**, **整个库**, a repository,
+  **{n} 个仓库**, a folder, a tag); it opens D348's fields in place.
+- **The lede and the preview are not repeated by the rows.** Notifications' two switches, on, are
+  their titles alone.
+- **One left edge, one choice column per card.** `Toggle col` puts a switch's words on the mark
+  column of the rows around it (Passwords & cards' keys); `choice-col` gives a card's choice tracks
+  one width (This computer), as To-do sources' two already had (D618).
+- **Coming soon is named.** On a server home, calls from your own number say **我替你在电话里说**
+  with its one-line why and **即将推出**, not a squeezed foot.
+- **A name stays whole.** In a Chinese line, Nowledge Mem, Claude Code, Hetzner Server, Ada's
+  MacBook Air never break at their spaces (`keepNames`, through `keepClauses` and `GRow`'s title;
+  the Settings list's lines too).
+- **A bold sentence is a title and a line.** Agent messaging received elsewhere: **{name} 的消息在
+  {home} 上收** over **这台不用再收。**, the same words on the Mac.
+- Small: an importer's art fits its stage in a phone's two-column grid; the auto-update line names
+  the computers that don't update themselves without 「」.
+
+Left, with reasons in the critique: the update head and card title (D707), Partner's ten groups
+(D322's story) and its quota said twice, To-do's two count links (D357), Memory's 3 setup steps
+against Agent messaging's 5 (D664), the 拿不定 pebble (D295) and the plugins filter's width. Tests:
+`apps/web/test/settings-setpolish-web.test.ts` (names whole, said once, the chat runs, the scope
+state, the coming-soon row, the elsewhere row, and a Chrome probe of the keys switch's edge and the
+shared choice column at 390 and 1180). Shots: `.shots/setpolish-web/{before,after}/`,
+`after/crops/` (2×).
