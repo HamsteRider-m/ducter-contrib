@@ -140,3 +140,50 @@ test("forget: a refusal is unreachable, a success Logs the intent and carries th
   const logged = core.log.read({ stream: "channel", kinds: ["memory_feedback"], limit: 10 });
   expect(logged.at(-1)!.body as Bodies["memory_feedback"]).toEqual({ memoryId: "codex-1", op: "forget", sent: false });
 });
+
+// D708: the 想起了 card's 改. The corrected words go to Mem like the Settings row's (a new memory
+// supersedes the old id, whoever wrote it), and the answer is kept against the line's seq so every
+// client reads the corrected title and 忘掉 / Forget names the memory that now holds it.
+test("a fix from a 想起了 line keeps its words against that line, and Forget names the replacement", async () => {
+  const { core } = boot();
+  const c = await client(core.url);
+  c.send({ t: "settings" });
+  await c.until((f) => f.t === "settings");
+  const rec = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "m-old", title: "周报每周五下午发", by: "said", date: "2026-11-10", kind: "preference", aboutSeq: 1 } });
+  const written: string[] = [];
+  core.settings.setReplacer(async (id, title, kind) => (written.push(`${id}:${title}:${kind}`), { ok: true, id: "m-new" }));
+  const n = c.frames.length;
+  c.send({ t: "mem_fix", id: "m-old", title: "周报每周四下午发", kind: "preference", seq: rec.seq });
+  expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "m-old", op: "fix", ok: true, title: "周报每周四下午发", newId: "m-new", seq: rec.seq });
+  expect(written).toEqual(["m-old:周报每周四下午发:preference"]);
+  const f = await c.until<SettingsFrame>((x) => x.t === "settings" && !!x.mem.recallFixed?.length, n);
+  expect(f.mem.recallFixed).toEqual([{ seq: rec.seq, title: "周报每周四下午发", memoryId: "m-new" }]);
+
+  // D652/D708: 忘掉 afterwards reaches the memory that now holds the words, never the retired id.
+  const forgot: string[] = [];
+  core.settings.setForgetter(async (id) => (forgot.push(id), { ok: true, id }));
+  const m = c.frames.length;
+  c.send({ t: "memory_forget", seq: rec.seq });
+  await c.until((x) => x.t === "settings" && (x as SettingsFrame).mem.forgotten?.includes(rec.seq) === true, m);
+  expect(forgot).toEqual(["m-new"]);
+});
+
+test("a refused fix on a 想起了 line leaves it as it was; a conversation with another tool can't be fixed", async () => {
+  const { core } = boot();
+  const c = await client(core.url);
+  c.send({ t: "settings" });
+  await c.until((f) => f.t === "settings");
+  const rec = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "m-old", title: "周五发周报", by: "said", aboutSeq: 1 } });
+  core.settings.setReplacer(async () => ({ ok: false, reason: "not_configured", why: "signed_out" }));
+  let n = c.frames.length;
+  c.send({ t: "mem_fix", id: "m-old", title: "周四发周报", seq: rec.seq });
+  expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "m-old", op: "fix", ok: false, why: "signed_out", seq: rec.seq });
+  // No corrected line, no success frame.
+  expect(c.frames.slice(n).some((f) => f.t === "settings" && (f as SettingsFrame).mem.recallFixed?.length)).toBe(false);
+
+  // D433: a past conversation with another tool is that tool's; there is no memory to correct.
+  const th = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "t-1", title: "Fix flaky recall test", by: "tool", from: "Codex", thread: true, aboutSeq: 1 } });
+  n = c.frames.length;
+  c.send({ t: "mem_fix", id: "t-1", title: "Anything", seq: th.seq });
+  expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "t-1", op: "fix", ok: false, why: "refused", seq: th.seq });
+});

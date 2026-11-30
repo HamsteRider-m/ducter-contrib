@@ -258,11 +258,29 @@ read is never shown; only the one memory that changed an answer is.
 - **Mechanism.** memory_search returns each hit with a ref (`m1`…) and who saved it, never Mem's id; its
   note asks for `[[mN]]` at the end of a message only when that memory changed what it says. The partner
   strips every mark before logging the words (`takeRecallMark`), resolves the first against this turn's
-  refs only, and logs `memory_recalled {memoryId, title, by, from?, date?, aboutSeq, replyTo?}` right
+  refs only, and logs `memory_recalled {memoryId, title, by, from?, date?, kind?, aboutSeq, replyTo?}` right
   after the message. No new tool and no persona change (the tool list's fingerprint is unchanged).
-- **Tapped:** 我想起的这条 / What I remembered: title, source and date as separate facts, 忘掉 (asks; for
+- **Tapped:** 我想起的这条 / What I remembered: title, source and date as separate facts, 改 (D708, below), 忘掉 (asks; for
   another tool's: "…，{tool} 那边也一样"), 在 Nowledge Mem 里打开 (Mem's site; a link to the one memory is
   todo). A forgotten line is hidden everywhere (`MemView.forgotten`: the hidden seqs among `memory_recalled`).
+- **改, in the card (D708).** The correction the person wants at the moment the wrong memory is recalled is
+  there, with D652's exact meaning: the title becomes the shared multi-line field at the card's content
+  width (2–6 lines as the memory grows, the whole memory in view, the caret at its end; its only actions
+  while open are 改好 — the primary first on the left, disabled until the words changed — and 取消 after
+  it; Esc takes the editor away first, then closes the card); 改好 sends `mem_fix {id, title, kind, seq}`,
+  and core's `fixRecall` writes the new
+  memory of the same kind and supersedes the old id, whoever wrote it. The card waits (正在等 Nowledge Mem
+  回应…); on success the corrected title and its quiet **你改过** are the confirmation (no standing said
+  line), and a refusal leaves the card as it was with **没改成功：{why}** in the failed ink and the one way
+  through. The corrected words are kept
+  against the line's seq (`MemView.recallFixed`, like the noted lines' `corrected`), so every client reads
+  the corrected title with **你改过** after a reload, and **忘掉** afterwards names the memory that now holds
+  them, never the retired copy. A past conversation's card (D433) keeps only 在 Nowledge Mem 里打开: that
+  conversation is the tool's. The line's `kind` rides the event so a corrected preference stays under
+  你喜欢的做法. Code: `packages/core/src/settings.ts` `fixRecall`, `packages/core/src/ws.ts`, web
+  `apps/web/src/recall.tsx` / `app.ts`, Mac `apps/desktop/internal/views/recall.go` / `memory_pane.go`.
+  Tests: core `mem-done.test.ts`, partner `recall-source.test.ts`, web `mem-recall-fix.test.ts`, Mac
+  `mem_recall_fix_test.go`; shots `.shots/memdeep/{before,after}/`.
 - **这周记下的 / What I learned this week.** The week's first morning note (Monday's, or the first after a
   missed Monday; `ProactiveState.learnedWeek`) carries `learned: {count}` when anything was noted in the
   last 7 days and memory is on; never in the push; on a quiet Monday the note is just 早。 and the line. The

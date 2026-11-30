@@ -214,6 +214,22 @@ func (a *App) memDone(f *protocol.MemDone) {
 	if f == nil {
 		return
 	}
+	// D708: a fix from the 想起了 card settles that card (its own waiting and failed ink).
+	// The corrected reading and its quiet 你改过 mark are the confirmation; the partner's word is
+	// not repeated as a standing line. Settings' own rows settle as below.
+	if f.Seq != 0 {
+		rs := &a.recall
+		rs.busySeq, rs.busyTitle = 0, ""
+		if f.OK {
+			rs.failedSeq = 0
+		} else {
+			rs.failedSeq, rs.failedOp, rs.failedWhy = f.Seq, f.Op, f.Why
+			if rs.failedWhy == "" {
+				rs.failedWhy = "refused"
+			}
+		}
+		return
+	}
 	ps := &a.memPage
 	title := ps.busyTitle
 	ps.busy, ps.busyOp, ps.busyTitle = "", "", ""

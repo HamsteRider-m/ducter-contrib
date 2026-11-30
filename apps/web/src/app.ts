@@ -1031,7 +1031,9 @@ class AppState {
           this.memFound = { ...this.memFound, items: this.memFound.items.map((x) => (x.id === f.id ? { ...x, ...(f.newId ? { id: f.newId } : {}), title } : x)) };
         }
         if (f.op === "forget" && this.memFound) this.memFound = { ...this.memFound, items: this.memFound.items.filter((x) => x.id !== f.id) };
-        say("mem-about", this.L.t(f.op === "fix" ? "said.mem.fix" : "said.mem.forget", f.title || was?.title || ""));
+        // D708: a fix from the 想起了 card's own change is its confirmation (the corrected
+        // reading and its quiet 你改过), so no standing said line is added for it.
+        if (!f.seq) say("mem-about", this.L.t(f.op === "fix" ? "said.mem.fix" : "said.mem.forget", f.title || was?.title || ""));
       } else {
         this.memFailed = { id: f.id, op: f.op, why: f.why ?? "refused" };
       }
@@ -3223,12 +3225,12 @@ class AppState {
     this.send({ t: "mem_forget", id });
     this.changed();
   }
-  memFix(id: string, title: string, kind?: MemItem["kind"]) {
+  memFix(id: string, title: string, kind?: MemItem["kind"], seq?: number) {
     const words = title.replace(/\s+/g, " ").trim();
     if (!words) return;
     this.memFailed = undefined;
     this.memBusy = { id, op: "fix", title: words };
-    this.send({ t: "mem_fix", id, title: words, ...(kind ? { kind } : {}) });
+    this.send({ t: "mem_fix", id, title: words, ...(kind ? { kind } : {}), ...(seq ? { seq } : {}) });
     this.changed();
   }
   /**

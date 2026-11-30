@@ -544,6 +544,7 @@ line.
   beside it. Done (D689): while the setup is not done the plugin's update is no need at the head or on Overview;
   its row waits under the sign-in in the setup group, on web and Mac (`setNeeds`, `memFirst`/`memPluginRows`),
   with the before/after in `.shots/memlist/`.
+- [ ] **A past conversation's 想起了 line has no way to dismiss it** (D433, D708): its card offers only 在 Nowledge Mem 里打开; a person who doesn't want that line has no 不再提这条 (the hidden-line machinery already exists, and no Mem write is needed). Trigger: the first person asks, or a thread recall draws a line they would rather not see; then add the quiet action and both clients' words.
 - [ ] **Mem hears that a recall was wrong** (D652): 改, 忘掉 and 修正这条记忆 record the intent in the Log
   (`memory_feedback`) and send it to Mem only when its nmem has a feedback verb. Trigger: **nmem gains
   `m feedback`**. Then read that verb's own `--help` and correct `createNmemClient.feedback`'s argv before

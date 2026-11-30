@@ -376,8 +376,12 @@ computer.
 When something your partner remembered changed its answer, one quiet line sits under that reply:
 **Remembered from what you said on Nov 10**, or **Remembered from what Claude Code saved on Nov 16**.
 It never lists what it looked through, only the one thing that mattered, and only then. Tap the line
-to see that memory, who it is from and when, with **Forget** (it asks first; forgetting reaches
-Nowledge Mem, so your other tools won't recall it either) and **Open in Nowledge Mem**.
+to see that memory, who it is from and when, with **Fix** (the memory's words open in a field that
+grows with them; **Done fixing** sends your corrected words back to Nowledge Mem and retires the
+old memory, so every other AI tool reads the new one, and **Cancel** leaves it as it was; the card
+waits for Nowledge Mem, and a refusal says why with the one way through), **Forget** (it asks first;
+forgetting reaches Nowledge Mem, so your other tools won't recall it either) and **Open in
+Nowledge Mem**. Once you fix one, its card reads **You fixed it** from then on.
 
 When the answer came from one of your past conversations with another AI tool that Nowledge Mem
 keeps, the line says so: **Remembered your talk with Codex on Nov 12**. Tapping it shows that

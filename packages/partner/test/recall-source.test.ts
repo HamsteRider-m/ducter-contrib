@@ -71,7 +71,8 @@ describe("the source line", () => {
     expect(msgs.map((e) => (e.body as Bodies["ai_msg"]).text)).toEqual(["周五下午发，发给产品组。"]);
     const lines = channel().filter((e) => e.kind === "memory_recalled");
     expect(lines.length).toBe(1);
-    expect(lines[0]!.body).toEqual({ memoryId: "m_week", title: SEED[0]!.title, by: "said", date: "2026-11-10", aboutSeq: msgs[0]!.seq, replyTo: u.seq });
+    // D708: the memory's kind rides the line, so the card's 改 keeps the same group.
+    expect(lines[0]!.body).toEqual({ memoryId: "m_week", title: SEED[0]!.title, by: "said", date: "2026-11-10", kind: "preference", aboutSeq: msgs[0]!.seq, replyTo: u.seq });
   });
 
   // D487: what the session was given about them (no search this turn): its ref says which, the same line.
@@ -87,6 +88,7 @@ describe("the source line", () => {
     expect(input).toContain("k1 preference 2026-11-10: 周报每周五下午发，发给产品组");
     const line = channel().find((e) => e.kind === "memory_recalled")!.body as Bodies["memory_recalled"];
     expect(line).toMatchObject({ memoryId: "m_week", by: "said", date: "2026-11-10" });
+    expect(line.kind).toBe("preference");
   });
 
   test("another AI tool's memory: by tool, with its name", async () => {

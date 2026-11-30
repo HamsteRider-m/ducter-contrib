@@ -15373,12 +15373,18 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .recall-card { display: flex; align-items: flex-start; gap: 14px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 var(--line); }
 .recall-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; }
 .recall-mark .mem-tool-letter { width: 40px; height: 40px; }
-.recall-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.recall-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .recall-t { margin: 0; font-weight: 700; line-height: var(--lh-read); overflow-wrap: anywhere; }
 .recall-facts, .learned-facts { font-size: var(--sm); color: var(--ink-muted); }
 .recall-why { margin: 0; font-size: var(--sm); color: var(--ink-muted); line-height: var(--lh-read); }
 .recall-ask p { margin: 0 0 8px; line-height: var(--lh-read); }
 .recall-acts, .learned-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+/* D708: the editor's row reads from its left edge, its primary first (D533/ui.md Buttons). */
+.recall-acts.fix { justify-content: flex-start; }
+/* D708: the shared multi-line field at the card's full content width, 2–6 lines, then it scrolls. */
+.recall-fix { width: 100%; }
+.recall-fix .textbox { box-sizing: border-box; width: 100%; min-height: calc(2 * 1.5em + 2 * var(--s2)); max-height: calc(6 * 1.5em + 2 * var(--s2)); padding: var(--s2) var(--s3); border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; line-height: 1.5; resize: none; overflow-y: auto; field-sizing: content; }
+.recall-fix .textbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .learned-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .learned-line .ftext { flex: 1 1 16em; }
 .learned-lede { margin: 2px 28px 8px; font-size: var(--sm); color: var(--ink-muted); line-height: var(--lh-read); }

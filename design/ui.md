@@ -565,7 +565,7 @@ A new control is added to the set (and to this table) before it is used.
 
 | Control | Mac (`apps/desktop/internal/views`) | Phone (`apps/web/src/controls.tsx`) |
 |---|---|---|
-| The button family: primary, secondary, accent, text (D76) | `button`, `buttonFor` (`components.go`); `iconButton`, `navButton` | `Btn` |
+| The button family: primary, secondary, accent, text (D76), and the same clay disabled (half its opacity, no tap) | `button`, `buttonFor`, `buttonForState` (`components.go`); `iconButton`, `navButton` | `Btn` (its `disabled`) |
 | A secondary button at work (更新中… / Updating… while what it started runs; D552): its clay on its ledge, the shared spinner before its words in the soft ink, no hover, no press, no tap | `busyButton` (`components.go`) | `Btn` with `busy` |
 | A bar button: a place's own action, the way to another place, Update (D262) | `navButton` (`components.go`), `placeNav`, `newTaskButton` (`chrome.go`) | `NavBtn` |
 | Quiet text button and link (检查更新, 看日志) | `quietButton`, `quietLink` (`quiet.go`) | `Btn` kind `text` |
