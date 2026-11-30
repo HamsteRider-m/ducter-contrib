@@ -47,7 +47,7 @@ function onThemesFrame(f: ThemesServerFrame) {
     TH.frame = f;
     // #302: the home's look, kept for the next open's first frame (a look being tried isn't kept).
     const kept = f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null;
-    // D-PENDING: a look `ducter plugin dev` wears for now is worn, never kept for the next open.
+    // D741: a look `ducter plugin dev` wears for now is worn, never kept for the next open.
     if (!f.dev) {
       saveTheme(kept);
       tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)

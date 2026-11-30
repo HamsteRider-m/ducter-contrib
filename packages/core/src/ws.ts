@@ -65,7 +65,7 @@ export interface WsData {
   themes?: boolean;
   /** The paired device behind a remote socket (core.ts). */
   device?: { id: string };
-  /** D-PENDING: the socket came in over this computer's loopback with no device token (core.ts). */
+  /** D741: the socket came in over this computer's loopback with no device token (core.ts). */
   local?: boolean;
   /** Settles when this socket's hello is handled: frames sent right behind it wait for it. */
   greeting?: Promise<void>;
@@ -126,7 +126,7 @@ export interface WsDeps {
   importSources?: () => import("./imports/sources.ts").ImportSources | undefined;
   /** D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
-  /** D-PENDING: `ducter plugin dev`'s local look (plugins/dev.ts). */
+  /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
   /** D347: 加一台做事的电脑 / Add a computer for tasks (lend.ts); absent in tests that don't need it. */
   lend?: () => import("./lend.ts").Lend | undefined;
@@ -2637,7 +2637,7 @@ export function createWsHandler(deps: WsDeps) {
         send(ws, { t: "import_answer", id, op: f.t === "import_consent" ? "consent" : "run", ok: r.ok, ...(r.threads ? { threads: r.threads } : {}), ...(r.messages ? { messages: r.messages } : {}), ...(r.skipped ? { skipped: r.skipped } : {}), ...(r.error ? { error: r.error } : {}), ...(r.stopped ? { stopped: true } : {}) });
         return send(ws, { t: "imports", ...imp.view() });
       }
-      // D-PENDING (research/257 #4): `ducter plugin dev <dir>` wears a local look. Only the CLI on
+      // D741 (research/257 #4): `ducter plugin dev <dir>` wears a local look. Only the CLI on
       // this computer (loopback, no device token) holding the home's dev key may start or stop it;
       // an app's page, a paired device and a plugin are refused.
       case "plugin_dev": {
@@ -2656,7 +2656,7 @@ export function createWsHandler(deps: WsDeps) {
         const name = deps.themes?.()?.devLook()?.name;
         return send(ws, { t: "plugin_dev_answer", op: "wear", ok: r.ok, ...(r.ok && name ? { name } : {}), ...(r.error ? { error: r.error } : {}), ...(r.detail ? { detail: r.detail } : {}) });
       }
-      // D-PENDING: Plugins' 停止 / Stop on the dev look's line (any client: it takes off something temporary).
+      // D741: Plugins' 停止 / Stop on the dev look's line (any client: it takes off something temporary).
       case "theme_dev_stop": {
         deps.pluginDev?.()?.stop("settings");
         return;
@@ -2675,7 +2675,7 @@ export function createWsHandler(deps: WsDeps) {
           return send(ws, { t: "themes", ...th.view() });
         }
         const id = typeof f.id === "string" ? f.id : "";
-        // D-PENDING: a look picked (or installed and worn) in Settings ends a dev look first.
+        // D741: a look picked (or installed and worn) in Settings ends a dev look first.
         if ((f.t === "theme_set" || f.t === "theme_consent" || f.t === "theme_install") && th.devLook()) deps.pluginDev?.()?.stop("look");
         // D678 (D677 part 4): Plugins' 装上 / Install or 留着 / Keep on a look a repository
         // lists: install at the pin, keep the consent (a look reads nothing; its card said so), wear
@@ -3353,7 +3353,7 @@ export function createWsHandler(deps: WsDeps) {
         sockets.delete(ws);
         if (ws.data.sink) void deps.browser?.live.drop(ws.data.sink);
         if (ws.data.phoneSink) void deps.ownPhone?.drop(ws.data.phoneSink);
-        // D-PENDING: the CLI running `plugin dev` went away (Ctrl+C): the look before comes back.
+        // D741: the CLI running `plugin dev` went away (Ctrl+C): the look before comes back.
         if (ws.data.client === "cli") deps.pluginDev?.()?.release(ws);
         if (ws.data.handset && ws.data.device) deps.handsets?.gone(ws.data.device.id, ws.data.handset);
         if (ws.data.device) devicesView()?.changed();

@@ -27,12 +27,12 @@ export interface ThemeRow {
   repoId?: string;
   /** The resolved theme (missing tokens already fall back to Pebble), for the preview and apply. */
   theme?: ThemeManifest;
-  /** D-PENDING: the look `ducter plugin dev` wears from a local folder: worn like any row (its id
+  /** D741: the look `ducter plugin dev` wears from a local folder: worn like any row (its id
    *  is `active`), never installed, never on a shelf; Plugins shows it as one quiet line instead. */
   dev?: boolean;
 }
 
-/** D-PENDING: the local look `ducter plugin dev <dir>` wears for now, and the look it returns to. */
+/** D741: the local look `ducter plugin dev <dir>` wears for now, and the look it returns to. */
 export interface ThemeDevLook {
   /** The dev row's id (`dev:<manifest id>`), also the view's `active` while it is on. */
   id: string;
@@ -48,7 +48,7 @@ export interface ThemesView {
   /** "pebble", or an installed theme's id; the dev look's id while `ducter plugin dev` runs. */
   active: string;
   themes: ThemeRow[];
-  /** D-PENDING: a local look worn by `ducter plugin dev`, nothing installed. */
+  /** D741: a local look worn by `ducter plugin dev`, nothing installed. */
   dev?: ThemeDevLook;
 }
 
@@ -65,11 +65,11 @@ export type ThemesClientFrame =
   // repository lists: install at the index's pin, keep the consent (a look reads nothing; the card
   // said so), and wear it. On an installed look whose repository lists a newer version, it updates.
   | { t: "theme_install"; source: string; id: string }
-  // D-PENDING: `ducter plugin dev <dir>` wears a local look (the home re-reads it on every save) or
+  // D741: `ducter plugin dev <dir>` wears a local look (the home re-reads it on every save) or
   // stops it. Only the CLI on the home's own computer, holding the home's dev key, may send it; a
   // paired device, an app's page or a plugin is refused.
   | { t: "plugin_dev"; op: "wear" | "stop"; dir?: string; key: string }
-  // D-PENDING: Plugins' 停止 / Stop on the dev look's line: back to the look in use before. Any
+  // D741: Plugins' 停止 / Stop on the dev look's line: back to the look in use before. Any
   // client may stop it (it only takes something temporary off).
   | { t: "theme_dev_stop" };
 
@@ -77,7 +77,7 @@ export type ThemesServerFrame =
   | ({ t: "themes" } & ThemesView)
   // The answer to a set, consent or remove; the themes frame that follows carries the new rows.
   | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install"; ok: boolean; active?: string; error?: string; detail?: string }
-  // D-PENDING: to the CLI running `plugin dev`: worn (wear), worn again after a save (reload), a
+  // D741: to the CLI running `plugin dev`: worn (wear), worn again after a save (reload), a
   // save that didn't pass (ok false: the last good look stays on), or stopped (by Settings, by
   // `--stop`, by another dev run, or by a look picked in Settings).
   | { t: "plugin_dev_answer"; op: "wear" | "reload" | "stop" | "stopped"; ok: boolean; name?: { en: string; zh?: string }; error?: string; detail?: string; by?: "settings" | "cli" | "another" | "look" };

@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): `ducter plugin dev <dir>` against a real home on a loopback port:
+// D741 (research/257 #4): `ducter plugin dev <dir>` against a real home on a loopback port:
 // it checks the folder like `plugin check`, wears it on the home (nothing installed), says each
 // save, keeps the last good look on a bad save, and Ctrl+C or `--stop` puts the look before back.
 import { afterEach, expect, test } from "bun:test";

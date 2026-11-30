@@ -586,7 +586,7 @@ export function marketSay(): string {
   return t("say.plugins.two", wearing, can);
 }
 
-/** D-PENDING: the dev look's line in this language: the local look's name, the look Stop goes back
+/** D741: the dev look's line in this language: the local look's name, the look Stop goes back
  *  to. Undefined when `ducter plugin dev` isn't wearing anything. The Mac's `devLineWords`. */
 export function devLineWords(): { title: string; note: string; stop: string } | undefined {
   const d = TH.frame?.dev;
@@ -595,7 +595,7 @@ export function devLineWords(): { title: string; note: string; stop: string } | 
   return { title: t("plugins.dev.on", lookName(d.name)), note: t("plugins.dev.note", was ? lookName(was.name) : "Pebble"), stop: t("plugins.dev.stop") };
 }
 
-/** D-PENDING: while `ducter plugin dev` wears a local look, one quiet row above the looks says so,
+/** D741: while `ducter plugin dev` wears a local look, one quiet row above the looks says so,
  *  with 停止 / Stop (back to the look before). The dev look is never a card. */
 export function DevLine() {
   const w = devLineWords();

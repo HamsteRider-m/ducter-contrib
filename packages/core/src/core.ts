@@ -351,7 +351,7 @@ export interface CoreOptions {
   ghInstaller?: GhInstaller;
   /** D668/D670 (research/246 §3.6): test seams for a plugin's git, sandbox and curated list. */
   importsPlugins?: Partial<Omit<import("./imports/plugins.ts").PluginOptions, "dataDir" | "now">>;
-  /** D-PENDING: test seams for `ducter plugin dev`'s folder watch (the wait after a save). */
+  /** D741: test seams for `ducter plugin dev`'s folder watch (the wait after a save). */
   pluginDev?: Partial<Omit<import("./plugins/dev.ts").DevLookOptions, "dataDir" | "themes">>;
   /** D673 (research/248 phase 1): test seams for the theme runtime's git and host range. */
   themePlugins?: Partial<Omit<import("./plugins/theme.ts").ThemeOptions, "dataDir" | "now">>;
@@ -520,7 +520,7 @@ export interface Core extends CoreApi {
   keyCopy: import("./key-copy.ts").KeyCopy;
   port: number;
   url: string; // ws URL for clients
-  /** D673: the looks (Settings › Plugins); D-PENDING: the dev look over them. */
+  /** D673: the looks (Settings › Plugins); D741: the dev look over them. */
   themes: import("./plugins/theme.ts").ThemeRuntime;
   setRunner(r: Runner): void;
   /** D228: 从外面连 / From outside (the tunnel and its guided setup). */
@@ -1760,7 +1760,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D655 (research/246): Settings › 导入 / Import. The reader runs only when the pane, Past's
   // offer or a run asks; a look at startup costs one `lody workspace list` (the index only).
   const themeRuntime = createThemeRuntime({ dataDir, now: () => clock.now(), ...opts.themePlugins });
-  // D-PENDING: `ducter plugin dev` wears a local look over the active one, nothing installed.
+  // D741: `ducter plugin dev` wears a local look over the active one, nothing installed.
   const pluginDev = createDevLook({ dataDir, themes: themeRuntime, ...opts.pluginDev });
   const importSources = createImportSources({
     log,
@@ -3763,7 +3763,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     },
     async stop() {
       keepsRef?.stop(); // D519: its rounds' reading stops with the home
-      pluginDev.close(); // D-PENDING: its folder watch ends with the home
+      pluginDev.close(); // D741: its folder watch ends with the home
       clearInterval(homeLookTimer);
       clearInterval(hintsTimer);
       ws.stop();

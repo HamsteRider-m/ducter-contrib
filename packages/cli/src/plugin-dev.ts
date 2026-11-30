@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): `ducter plugin dev <dir>`, a look author's loop. The folder is
+// D741 (research/257 #4): `ducter plugin dev <dir>`, a look author's loop. The folder is
 // checked like `plugin check`; then the running home on this computer wears it as a temporary
 // look (nothing installed, the ledger untouched) and re-reads it on every save, so every open
 // window re-skins. A save that doesn't pass is said here and the last good look stays on. Ctrl+C

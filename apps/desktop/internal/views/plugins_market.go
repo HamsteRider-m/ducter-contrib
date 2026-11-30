@@ -270,7 +270,7 @@ func (a *App) pluginsPanel(c *ui.Context) {
 	if v := a.S.Themes; v != nil {
 		for _, r := range v.Themes {
 			if r.Dev {
-				continue // D-PENDING: the dev look is one line above the looks, never a card
+				continue // D741: the dev look is one line above the looks, never a card
 			}
 			looks = append(looks, a.installedLookCard(c, r))
 		}
@@ -927,7 +927,7 @@ func (a *App) plugSheet(c *ui.Context) {
 	}
 }
 
-// devLineText is the dev look's line in this language (D-PENDING): the local look's name, the look
+// devLineText is the dev look's line in this language (D741): the local look's name, the look
 // Stop goes back to. Not ok when `ducter plugin dev` isn't wearing anything. The web's devLineWords.
 func (a *App) devLineText() (title, note string, ok bool) {
 	v := a.S.Themes
@@ -946,7 +946,7 @@ func (a *App) devLineText() (title, note string, ok bool) {
 }
 
 // devLine is one quiet row above the looks while `ducter plugin dev` wears a local look, with
-// 停止 / Stop (back to the look before). The dev look is never a card (D-PENDING).
+// 停止 / Stop (back to the look before). The dev look is never a card (D741).
 func (a *App) devLine(c *ui.Context) {
 	title, note, ok := a.devLineText()
 	if !ok {

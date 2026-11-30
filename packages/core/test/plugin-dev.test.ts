@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): `ducter plugin dev <dir>` wears a local look on the running home,
+// D741 (research/257 #4): `ducter plugin dev <dir>` wears a local look on the running home,
 // nothing installed and the ledger untouched; the home re-reads the folder on every save and every
 // client re-skins; a save that doesn't pass keeps the last good look on; Stop (the CLI's, Settings'
 // or the CLI's socket closing) returns to the look in use before. Only the CLI on the home's own

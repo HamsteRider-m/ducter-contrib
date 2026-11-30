@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): `ducter plugin dev <dir>`, a look author's loop. The home wears a
+// D741 (research/257 #4): `ducter plugin dev <dir>`, a look author's loop. The home wears a
 // local folder's look over the active one (nothing installed, the ledger and `theme-state.json`
 // untouched), watches the folder, and wears it again on every save, so every client re-skins live.
 // A save that doesn't pass is said to the CLI and the last good look stays on. Stop (the CLI's

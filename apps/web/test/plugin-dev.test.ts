@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): while `ducter plugin dev` wears a local look, Settings › 插件 /
+// D741 (research/257 #4): while `ducter plugin dev` wears a local look, Settings › 插件 /
 // Plugins says so in one quiet line with 停止 / Stop (shared controls only, D161); the dev look is
 // worn like any look but never sits on a shelf, and this device doesn't keep it for its next open.
 import { expect, test } from "bun:test";

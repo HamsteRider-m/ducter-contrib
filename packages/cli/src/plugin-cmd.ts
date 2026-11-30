@@ -32,7 +32,7 @@ export interface PluginCmdCtx {
   themes?: ThemeRuntime;
   /** Injected in tests: the repositories (official URL, git, the person's ledger). */
   repositories?: RepositoryRuntime;
-  /** D-PENDING: `plugin dev` talks to this computer's home on this port; `--stop`; Ctrl+C in tests. */
+  /** D741: `plugin dev` talks to this computer's home on this port; `--stop`; Ctrl+C in tests. */
   port?: number;
   stop?: boolean;
   interrupt?: Promise<void>;
@@ -108,7 +108,7 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
     return what ? 0 : 2;
   }
 
-  // D-PENDING (research/257 #4): wear a local look on this computer's home, live on every save.
+  // D741 (research/257 #4): wear a local look on this computer's home, live on every save.
   if (what === "dev") return cmdPluginDev({ t, dataDir: c.dataDir, json: c.json, port: c.port ?? Number(process.env.DUCTER_PORT || 7777), print, lang: t.lang, ...(value ? { dir: value } : {}), ...(c.stop ? { stop: true } : {}), ...(c.interrupt ? { interrupt: c.interrupt } : {}) });
 
   // D670: a plugin repository is a source. `source add|list|remove`; the official repository

@@ -1579,7 +1579,7 @@ for an importer, **删掉**. The status line (a card's) or the fact (a row's) be
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
-**A local look while it is written (D-PENDING).** While `ducter plugin dev <dir>` wears a folder's
+**A local look while it is written (D741).** While `ducter plugin dev <dir>` wears a folder's
 look, one quiet row stands between the looks' note and their grid: **正在试本地外观：{name} / Trying a
 local look: {name}** over **每存一次就换上一次。停止后换回{look}。 / Each save shows here. Stop goes back
 to {look}.**, with **停止 / Stop** (`theme_dev_stop`). The whole window wears it on every client and

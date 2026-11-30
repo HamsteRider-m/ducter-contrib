@@ -61,11 +61,11 @@ export interface ThemeRuntime {
   view(): ThemesView;
   setCurated(list: CuratedEntry[]): void;
   onChange(fn: () => void): () => void;
-  /** D-PENDING: wears a local folder's look over the active one (`ducter plugin dev`), nothing
+  /** D741: wears a local folder's look over the active one (`ducter plugin dev`), nothing
    *  installed or persisted. Read and gated as an install would be; a folder that doesn't pass
    *  leaves the last good dev look on. */
   devWear(dir: string): ThemeAnswer;
-  /** D-PENDING: takes the dev look off; the look in use before shows again. False when none. */
+  /** D741: takes the dev look off; the look in use before shows again. False when none. */
   devStop(): boolean;
   devLook(): ThemeDevLook | undefined;
 }
@@ -241,7 +241,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
     }
   };
   let curatedList: CuratedEntry[] = [];
-  // D-PENDING: the look `ducter plugin dev` wears, in memory only (a restart ends it).
+  // D741: the look `ducter plugin dev` wears, in memory only (a restart ends it).
   let dev: { id: string; dir: string; manifest: PluginManifestV2; theme: ThemeManifest } | undefined;
 
   function devWear(dir: string): ThemeAnswer {
@@ -508,7 +508,7 @@ export function createThemeRuntime(o: ThemeOptions): ThemeRuntime {
         ...(e.theme ? { theme: e.theme } : {}),
       }));
       if (!dev) return { active, themes };
-      // D-PENDING: the dev look is worn like any row (its id is `active`), so every client,
+      // D741: the dev look is worn like any row (its id is `active`), so every client,
       // old ones too, re-skins; the shelves leave it out and show one line instead.
       const name = dev.manifest.name;
       themes.push({ id: dev.id, name, ...(dev.manifest.author.name ? { author: dev.manifest.author.name } : {}), version: dev.manifest.version, consented: true, active: true, reviewed: false, unreviewed: true, dev: true, theme: dev.theme });

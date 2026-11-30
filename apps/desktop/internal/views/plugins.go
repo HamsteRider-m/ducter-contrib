@@ -185,7 +185,7 @@ func (a *App) themeList(c *ui.Context, includePebble bool) {
 	}
 	for _, r := range rows {
 		if r.Dev {
-			continue // D-PENDING: a look `ducter plugin dev` wears for now is not an installed row
+			continue // D741: a look `ducter plugin dev` wears for now is not an installed row
 		}
 		a.sep(c)
 		a.themeRow(c, r, r.ID == active)

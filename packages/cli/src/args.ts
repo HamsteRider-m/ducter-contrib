@@ -45,7 +45,7 @@ export interface Args {
   week?: boolean; // proactive review --week (D674): only the last full week, the unit the gate counts
   labels?: string[]; // proactive review --label <id>=yes|no|stop (D674), repeatable
   plan?: boolean; // move --plan (D504): only the plan, nothing changed; move --to <computer> reuses `to`
-  stop?: boolean; // plugin dev --stop (D-PENDING): take the local look off, back to the look before
+  stop?: boolean; // plugin dev --stop (D741): take the local look off, back to the look before
   bundle?: string; // move --bundle <file>: one encrypted archive of what moves
   receive?: string; // move --receive <file>: import a bundle into an empty data folder
   listen?: boolean; // move --receive --listen: wait once for the old home (D627)

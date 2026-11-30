@@ -113,7 +113,7 @@ line.
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
 - [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
   there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
-- [ ] **`plugin dev` on an importer folder** (D-PENDING, research/257 #4). Today it says it wears looks
+- [ ] **`plugin dev` on an importer folder** (D741, research/257 #4). Today it says it wears looks
   only and points at `ducter plugin check --stream <file>`. Next: watch the folder in the CLI and, on each
   save, run the same check `--stream` runs (`parseImport` on a sample the author names, e.g.
   `plugin dev <dir> --stream <sample>`), printing its rows; nothing reaches the home. *Trigger:*

@@ -65,7 +65,7 @@ func (a *App) rememberTheme() bool {
 	f := a.S.Themes
 	a.appear.remembered = f
 	if f.Dev != nil {
-		return false // D-PENDING: a look `ducter plugin dev` wears for now is never kept for the next open
+		return false // D741: a look `ducter plugin dev` wears for now is never kept for the next open
 	}
 	changed := false
 	if f.Active == "" || f.Active == "pebble" {

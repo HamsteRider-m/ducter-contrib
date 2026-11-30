@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): the dev look's line on Settings › 插件 / Plugins, web at 390 and
+// D741 (research/257 #4): the dev look's line on Settings › 插件 / Plugins, web at 390 and
 // 1180, zh and en, light and dark: Midnight is the person's look and `ducter plugin dev` wears Moss
 // over it. Drives the real client against demo-plugdev.ts in headless Chrome over CDP; each PNG
 // under 4096 px, into .shots/plugins-dev.

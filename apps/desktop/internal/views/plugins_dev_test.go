@@ -13,7 +13,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (research/257 #4): while `ducter plugin dev` wears a local look, Settings › 插件 /
+// D741 (research/257 #4): while `ducter plugin dev` wears a local look, Settings › 插件 /
 // Plugins says so in one quiet row above the looks with 停止 / Stop; the window wears the dev look
 // like any look; the dev look is never a card nor a Look and sound row, and the Mac doesn't keep it
 // for its next open.

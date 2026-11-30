@@ -1,4 +1,4 @@
-// D-PENDING (research/257 #4): a demo core for the dev look's line on Settings › 插件 / Plugins.
+// D741 (research/257 #4): a demo core for the dev look's line on Settings › 插件 / Plugins.
 // Midnight is installed and worn; `ducter plugin dev` then wears a local folder (Moss) over it, so
 // the line reads 正在试本地外观：苔绿 with 停止, and Stop would go back to Midnight. The official
 // repository is a local, empty one (nothing more to install); no network, nothing run.
