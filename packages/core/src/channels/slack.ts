@@ -292,7 +292,7 @@ export function createSlack(o: SlackOpts): Channel {
 
   return {
     kind: "slack",
-    caps: { buttons: true, edit: true, typing: false, files: true, as: true, maxText: SLACK_MAX_TEXT, maxDownload: 50 * 1024 * 1024, maxUpload: 50 * 1024 * 1024, silent: false },
+    caps: { buttons: true, edit: true, links: true, typing: false, files: true, as: true, maxText: SLACK_MAX_TEXT, maxDownload: 50 * 1024 * 1024, maxUpload: 50 * 1024 * 1024, silent: false },
     async start(on) {
       events = on;
       const r = await call<{ user_id: string; user?: string; team?: string; team_id?: string; bot_id?: string }>("auth.test", {});

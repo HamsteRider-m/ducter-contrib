@@ -1224,9 +1224,19 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   `t search`, so "how did we fix it in Codex last week" is found. Needs the haiku eval (D175).
 - **D304 follow-ups:** the full partner eval at merge (only the memory scenarios ran, with `--only`);
   a link to the one memory in Nowledge Mem (Open in Nowledge Mem opens Mem's site; trigger: Mem documents
-  a per-memory URL or `nowledgemem://` form); the 想起了 line in chat apps (Telegram, Slack, WeChat show
-  none; trigger: the author asks); the CLI's `talk` shows none either; an eval case for a task brief's
+  a per-memory URL or `nowledgemem://` form — when one exists, the chat-app line (D709) and the card link to
+  it on the surfaces that open links); an eval case for a task brief's
   `<from_your_other_tools>` actually read by the agent through its plugin (live, with a real plugin).
+  **Built 2026-11-30 (D709):** the 想起了 / 记下了 line in every chat app, once per reply and never
+  ringing a second time — Telegram sends it as one silent (`disable_notification`) message; Slack and
+  Feishu / Lark edit the reply in place to append it (within `MEM_EDIT_WINDOW_MS`, 2 minutes, then
+  skipped); WeChat ClawBot, DingTalk and WeCom fold it into the reply's words when it is known before
+  the reply starts (a recall, same synchronous batch; the send is deferred one microtask, never a
+  timed wait) and skip a save that lands at the turn's end (`.shots/memlines/`); `ducter say` /
+  `ducter tail` print the same line dim. Still owed under D709: verify on a real home/real bots (the
+  same live triggers as the chat-app section below), a Slack channel thread's edited-in line reading
+  in-thread (the hub edits the thread message; only the fakes have seen it), and a real bot's silence
+  (Slack's edit really not notifying, Feishu's PUT, WeChat's second-in-reply rendering).
 - **Cloud or local in one flow:** when the home has the Mem app and a Cloud sign-in is offered, one calm
   choice. Trigger: a home where both exist (research first: what `nmem status` says then).
 - **Forget another tool's memory from Settings:** read-only there (D295); from a 想起了 line it can be

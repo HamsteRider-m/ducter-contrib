@@ -29,6 +29,13 @@ test("slack: mrkdwn marks, escaped words, links as <url|label>", () => {
   expect(toSlack(parseMarkdown("**a & b** <@U123> `x<y` [go](https://e.com/?a=1&b=2)"))).toBe("*a &amp; b* &lt;@U123&gt; `x&lt;y` <https://e.com/?a=1&b=2|go>");
 });
 
+test("a link label may carry an escaped bracket: D709's memory line keeps its title whole", () => {
+  const line = "[记下了「a \\[b\\] c」](https://home.test/#settings=memory)";
+  expect(toTelegram(parseMarkdown(line)).text).toBe("记下了「a [b] c」");
+  expect(toTelegram(parseMarkdown(line)).entities).toEqual([{ type: "text_link", offset: 0, length: 12, url: "https://home.test/#settings=memory" }]);
+  expect(toSlack(parseMarkdown(line))).toBe("<https://home.test/#settings=memory|记下了「a [b] c」>");
+});
+
 test("splitting: at a paragraph, else a line, else a space; never inside a surrogate pair; spans follow", () => {
   const text = "a".repeat(60) + "\n\n" + "b".repeat(60);
   expect(cutPoints(text, 100).map(([s, e]) => text.slice(s, e))).toEqual(["a".repeat(60), "b".repeat(60)]);

@@ -185,7 +185,6 @@ const en = {
   "task.opened": "Opened: \"{title}\" · {where} · {who}",
   "task.next": "Watch it: {tail}   Open it in the app: {open}",
   "say.usage": "Usage: ducter say \"<words>\" [--timeout <seconds>]",
-  "say.noted": "Noted · {title}",
   "say.timeout": "No reply yet after {s} s. Keep watching: {tail}",
   "say.closed": "Ducter stopped before it replied.",
   "say.answerHint": "Answer one: {answer} <id or part of the question> go|hold|\"<reply>\"",
@@ -1258,7 +1257,6 @@ const zh: Record<MsgKey, string> = {
   "task.opened": "开始了：「{title}」· {where} · {who}",
   "task.next": "看它做：{tail}   在应用里打开：{open}",
   "say.usage": "用法：ducter say \"<要说的话>\" [--timeout <秒>]",
-  "say.noted": "记下了 · {title}",
   "say.timeout": "等了 {s} 秒还没回复。接着看：{tail}",
   "say.closed": "Ducter 在回复前停了。",
   "say.answerHint": "回答其中一个：{answer} <编号或问题里的几个字> go|hold|\"<回复>\"",
@@ -2167,7 +2165,8 @@ export function detectLocale(env: Record<string, string | undefined> = process.e
   return "en";
 }
 
-export type T = (key: MsgKey, vars?: Record<string, string | number>) => string;
+/** The CLI's words, and the language they are in (for the shared memory-line words, D709). */
+export type T = ((key: MsgKey, vars?: Record<string, string | number>) => string) & { lang: UiLocale };
 
 /** The commands a hint names, with the --port / --data-dir this run was given (fresh-user QA:
  *  `up --port 7798` said "ducter status", which then looked at 7777). */
@@ -2193,10 +2192,12 @@ export function commandsFor(flags: { port?: number; dataDir?: string } = {}): Co
 export function translator(locale: Locale, commands: Commands = commandsFor()): T {
   const table = words(STRINGS, locale);
   const flush = table === STRINGS.zh;
-  return (key, vars) => {
+  const t = ((key, vars) => {
     if (/\{(up|status|pair|merge)\}/.test(table[key])) vars = { ...commands, ...vars };
     const out = table[key].replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m));
     // zh copy spaces around a name so "Ducter" reads well; a Chinese name ("小鸭") sits flush.
     return flush && vars ? out.replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, "$1") : out;
-  };
+  }) as T;
+  t.lang = flush ? "zh" : "en";
+  return t;
 }

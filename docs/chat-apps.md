@@ -15,6 +15,13 @@ Your partner speaks there as itself, through a bot or app of your own: your own 
 own Slack app, your own Feishu / Lark app, your own DingTalk app, your own WeCom bot. It never writes
 as you, and nobody else can talk to it.
 
+What it remembers reaches you there too: when it saves something or remembers something that changed
+its answer, one short line carries it — **Noted “…”** or **Remembered from what you said on …** — the
+same line you see in Ducter, and it never rings your phone a second time. In Telegram the line arrives
+as one silent message; in Slack and Feishu / Lark it is added to the reply itself; in WeChat, DingTalk
+and WeCom it is part of the reply when it is known in time. Where Ducter reaches you through a web
+address, the line opens **Settings › Memory**, where you can change or forget it.
+
 Once an app is linked, it is named wherever Ducter says where you can reach it: on the overview,
 and at the top of **Settings › Chat apps**.
 

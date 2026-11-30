@@ -69,6 +69,7 @@ export * from "./background.ts";
 export * from "./first-meet.ts";
 export * from "./mem-source.ts";
 export * from "./mem-health.ts";
+export * from "./memory-line.ts";
 export * from "./task-sources.ts";
 export * from "./handover.ts";
 export * from "./hand-group.ts";
@@ -874,7 +875,7 @@ export interface Bodies {
   // error after the spacing reached 24 h: from then on it counts toward "3 in a row".
   routine_run: { routineId: string; runId: string; scheduledFor: string; state: "started" | "skipped" | "done" | "failed"; taskId?: string; catchUp?: boolean; coalesced?: number; reason?: string; tokens?: number; lateMin?: number; attempt?: number; retryAt?: string; trouble?: RoutineTrouble; acted?: boolean; spent?: boolean };
   // The partner saved something durable to the user's long-term memory (Nowledge Mem). Clients
-  // show one quiet line under the reply: "记下了 · <title>" / "Noted · <title>". Never a card,
+  // show one quiet line under the reply: "记下了「<title>」" / "Noted “<title>”". Never a card,
   // never a notification. Provenance lives in Mem, not here.
   /**
    * D329: replaced: the title of the partner's own earlier memory this one took the place of (Mem's
