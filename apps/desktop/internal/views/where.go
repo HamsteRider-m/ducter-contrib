@@ -168,7 +168,7 @@ func (a *App) closingQuestion(p *protocol.ClosingPlan) string {
 // closingRow is 合上之前搬走 / Move before closing on a laptop's card.
 func (a *App) closingRow(c *ui.Context, dv *protocol.DeviceView) {
 	t := a.T
-	a.textRow(c, t.ControlSM).Children(func() {
+	a.actionRow(c).Children(func() {
 		if a.button(c, a.L.T("move.closing.button"), btnSecondary, t.ControlSM, t.Surface) {
 			a.send(protocol.CloseComputer{T: "close_computer", Device: dv.ID})
 		}

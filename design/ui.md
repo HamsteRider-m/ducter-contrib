@@ -1062,6 +1062,14 @@ One vocabulary on every tab:
   280 ms; none under reduced motion) with **‹ 设置** to go back. Its fourth section is **这台手机 /
   This phone** (language, Details); its Notifications page also holds this phone's own push.
   `#settings=<section>` deep-links a page.
+- **A pushed Settings page has one exit (D707).** Its way back is its own **‹ 设置**; the
+  sheet's **关闭** is not drawn at its foot on the web. The list keeps the close, where a wide sheet
+  has no back row. A second close under a pane's content read as a stray button in the paper.
+- **One left edge inside a card (D707).** A card's left-aligned clay action's face sits on the
+  card's text column; its drop and ledge may overhang, the face may not. A leading text button's
+  words sit there, so its hover padding is pulled into the row. The update card's **更新**, the
+  device update card's **更新/重启**, the laptop's **合上之前搬走** and the imports consent's lone
+  **先不** follow it.
 - **A pushed page on the phone keeps the list's discipline (D273).** Two edges only: the page edge
   (‹ 设置, the title, every group) and the text edge one row inset (16) in: section headers (13/700
   `ink-soft`, not the 20 heading), notes and ledes (13 muted), and every row's 40 icon tile and

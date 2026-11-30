@@ -64,6 +64,34 @@ func TestUpdateAllOffer(t *testing.T) {
 	}
 }
 
+func TestUpdateAllNotNowOneLinePerReason(t *testing.T) {
+	_, tt, _ := uaApp(t, i18n.ZH, &protocol.UpdateAllView{Offer: uaItems(), NotNow: []protocol.UpdateAllNotNow{
+		{Device: "w2", DeviceName: "MacBook", Why: "app_old", Items: 1},
+		{Device: "w3", DeviceName: "MacBook Air", Why: "app_old", Items: 1},
+		{Device: "w4", DeviceName: "old-mac", Why: "offline", Items: 1},
+	}}, false)
+	grouped := "MacBook、MacBook Air 上的 Ducter 要在那台 Mac 上各更新一次。"
+	if !hasText(tt, grouped) {
+		t.Fatalf("no grouped line %q in %q", grouped, tt.Texts())
+	}
+	// The same sentence once per computer is what this replaces.
+	if hasText(tt, "MacBook 上的 Ducter 要在那台 Mac 上更新一次。") {
+		t.Error("the same exception once per computer")
+	}
+	if !hasText(tt, "old-mac 现在连不上，醒来后再更新。") {
+		t.Errorf("no offline line in %q", tt.Texts())
+	}
+	// The order reads before the computers that can't take part (the web's card says the same order).
+	order, ok := tt.Find(i18n.New(i18n.ZH).T("upall.order", "hel"))
+	if !ok {
+		t.Fatalf("no order line in %q", tt.Texts())
+	}
+	ex, ok := tt.Find(grouped)
+	if !ok || order.Y > ex.Y {
+		t.Errorf("the order does not come before the exceptions: %v then %v", order.Y, ex.Y)
+	}
+}
+
 func TestUpdateAllRunningAndFinished(t *testing.T) {
 	items := uaItems()
 	items[0].State = "done"

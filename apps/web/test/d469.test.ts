@@ -261,6 +261,25 @@ describe("Settings' Overview, round 2 (D469)", () => {
     expect(src("settings-home.tsx")).not.toMatch(/p\.home[^\n]*marks\.slice/);
   });
 
+  test("an awake computer for tasks says 待命 on its card, as its row in Your devices does", async () => {
+    const { A } = await import("../src/app.ts");
+    const h = await import("../src/settings-home.tsx");
+    A.L = strings("zh");
+    A.devices = [
+      { id: "local", name: "hel", kind: "server", home: true, state: "awake", harnesses: [], abilities: [] },
+      { id: "w1", name: "mini", kind: "mini", home: false, state: "awake", harnesses: [], abilities: [] },
+      { id: "w2", name: "MacBook", kind: "laptop", home: false, state: "asleep", harnesses: [], abilities: [] },
+    ] as any;
+    A.reach = { clients: [] } as any;
+    expect(h.mapPlaces().map((p) => [p.name, p.now])).toEqual([
+      ["hel", ""],
+      ["mini", "待命"],
+      ["MacBook", "睡着了"],
+    ]);
+    A.L = strings("en");
+    expect(h.mapPlaces().map((p) => p.now)).toEqual(["", "Ready", "Asleep"]);
+  });
+
   test("quiet hours are half-hour pills, 24-hour; the partner's page head is in its own voice", async () => {
     expect(src("views.tsx")).not.toContain('type="time" aria-label={t("partner.quiet")}');
     // D468's pills (kept over D469's copy): every half hour, 24-hour; an odd time set elsewhere stays listed.

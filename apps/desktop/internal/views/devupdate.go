@@ -349,7 +349,7 @@ func (a *App) updateAction(c *ui.Context, dv *protocol.DeviceView) {
 		if u.Phase == "failed" {
 			label = a.L.T("devup.retry")
 		}
-		a.textRow(c, t.ControlSM).Children(func() {
+		a.actionRow(c).Children(func() {
 			if a.buttonFor(c, label, dv.Name, btnSecondary, t.ControlSM, t.Surface) {
 				d.card.answer, d.card.asked = nil, dv.ID
 				a.send(protocol.DeviceUpdateReq{T: "device_update", Device: dv.ID})
@@ -360,7 +360,7 @@ func (a *App) updateAction(c *ui.Context, dv *protocol.DeviceView) {
 			if u.FromHere && dv.State == protocol.DeviceAwake {
 				// D187: that Mac's app updates when asked from here.
 				a.note(c, a.L.T("devup.how.app.here", a.deviceNameIn(dv)))
-				a.textRow(c, t.ControlSM).Children(func() {
+				a.actionRow(c).Children(func() {
 					if a.buttonFor(c, a.L.T("devup.button"), dv.Name, btnSecondary, t.ControlSM, t.Surface) {
 						d.card.answer, d.card.asked = nil, dv.ID
 						a.send(protocol.DeviceUpdateReq{T: "device_update", Device: dv.ID})
@@ -380,7 +380,7 @@ func (a *App) updateAction(c *ui.Context, dv *protocol.DeviceView) {
 			}
 			a.note(c, a.L.T("devup.how.helper", v, a.personaName()))
 			if r, ok := a.MacWorker.(workerRestarter); ok {
-				a.textRow(c, t.ControlSM).Children(func() {
+				a.actionRow(c).Children(func() {
 					if a.buttonFor(c, a.L.T("devup.restart"), dv.Name, btnSecondary, t.ControlSM, t.Surface) {
 						a.devState().card.restarted, a.devState().card.restartedAt = dv.ID, a.Now()
 						go func() { _ = r.Restart() }()
@@ -390,7 +390,7 @@ func (a *App) updateAction(c *ui.Context, dv *protocol.DeviceView) {
 			return
 		}
 		// The Mac's own app updater (D72): restart into a ready copy, or open its card.
-		a.textRow(c, t.ControlSM).Children(func() {
+		a.actionRow(c).Children(func() {
 			if a.buttonFor(c, a.L.T("devup.button"), dv.Name, btnSecondary, t.ControlSM, t.Surface) {
 				a.updateThisMac()
 			}

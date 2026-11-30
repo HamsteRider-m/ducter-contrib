@@ -6,7 +6,7 @@ package i18n
 
 var zhPartners = Table{
 	"partners.title":             "伙伴们",
-	"partners.help":              "每个伙伴有自己的名字和对话，互相看不到；设备、账号和任务大家一起用。",
+	"partners.help":              "每个伙伴的对话是分开的；设备、账号和任务大家一起用。",
 	"partners.add":               "再加一个伙伴",
 	"partners.add.help":          "比如一个管工作、一个管家里，或者家里每人一个。",
 	"partners.add.name":          "叫它什么",
@@ -87,7 +87,7 @@ var zhPartners = Table{
 
 var enPartners = Table{
 	"partners.title":             "Your partners",
-	"partners.help":              "Each partner has its own name and conversation, private from the others; devices, accounts and tasks are shared.",
+	"partners.help":              "Each partner's conversation is private; devices, accounts and tasks are shared.",
 	"partners.add":               "Add a partner",
 	"partners.add.help":          "One for work and one for home, say, or one for each person in the family.",
 	"partners.add.name":          "Its name",

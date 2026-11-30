@@ -5,8 +5,8 @@
 //   DUCTER_PORT=7951 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-settings-real.ts
 // What is laid over it:
 // - the home is Hetzner Server (a server) with Codex and Claude Code signed in; Codex lists six
-//   models; a MacBook Pro M3 does tasks with four AI agents (DeepSeek Harness among them), haswell
-//   with two; an iPhone, an iPad and a Pixel Fold (lent to tasks) reach it;
+//   models; a MacBook Pro M3 does tasks with four AI agents (DeepSeek Harness among them), a
+//   MacBook Air with two; an iPhone, an iPad and a Pixel Fold (lent to tasks) reach it;
 // - OOMOL with seven accounts (two Gmail, two Google Calendar, Slack, the Slack bot, a Discord bot,
 //   one left out) and Tuwa for calls;
 // - To-do sources: GitHub with 557 open, and an Obsidian vault whose name is long;
@@ -209,7 +209,8 @@ core.channels.code = (kind) => {
   return r;
 };
 core.setPartner({ onTrigger() {} });
-core.settings.set({ language: zh ? "zh" : "en", quiet: { start: "23:00", end: "08:00", tz: "Asia/Shanghai" }, proactive: "three", proactiveBy: "user", autoUpdate: true, brain: { harness: "codex" } } as never);
+// DEMO_AUTOUPDATE=0: a paused night's update, so a shot set never has the update start under it.
+core.settings.set({ language: zh ? "zh" : "en", quiet: { start: "23:00", end: "08:00", tz: "Asia/Shanghai" }, proactive: "three", proactiveBy: "user", autoUpdate: process.env.DEMO_AUTOUPDATE !== "0", brain: { harness: "codex" } } as never);
 
 // The computers that do tasks, and the handhelds.
 async function worker(name: string, os: string, kind: string, abilities: unknown[], harnesses: unknown[]) {
@@ -224,7 +225,9 @@ await worker("Macbook Pro M3", "darwin", "laptop", [{ id: "web", state: "on", wh
   { id: "pi", installed: true, loggedIn: true, version: "1.4.0", how: "installer" },
   { id: "deepseek-harness", installed: true, loggedIn: true, version: "0.3.0", how: "npm" },
 ]);
-await worker("haswell", "linux", "server", [{ id: "web", state: "on", where: "ducter" }], [
+// A second Mac: the update card may name it in its "on each Mac" line, so it is a Mac, not the
+// Linux home under a Mac's name (D707, setcalm).
+await worker("MacBook Air", "darwin", "laptop", [{ id: "web", state: "on", where: "ducter" }], [
   { id: "claude-code", installed: true, loggedIn: true, version: "2.1.400", how: "installer" },
   { id: "codex", installed: true, loggedIn: true, version: "0.169.1", how: "npm" },
 ]);

@@ -714,6 +714,10 @@ func (a *App) placesMap(c *ui.Context) {
 				p.now, p.nowInk = a.L.T("home.now.tasks", n), t.Working.Ink
 			case dv.State == protocol.DeviceAsleep:
 				p.now = a.L.T("home.now.asleep")
+			// The same word its row in Your devices and its chip say; the card no longer ends in
+			// empty paper under its role.
+			case dv.State == protocol.DeviceAwake && !dv.Home && dv.Kind != "phone":
+				p.now = a.L.T("list.state.ready")
 			}
 			places = append(places, p)
 		}

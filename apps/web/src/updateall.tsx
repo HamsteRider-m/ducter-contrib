@@ -4,7 +4,7 @@
 // single update's own words, 停止剩下的. After: what happened, why for what didn't, 再试一次, and
 // the offer to keep everything up to date. The plan lives on the home; this only shows it. Every
 // control is a shared one (controls.tsx); the marks are drawn.
-import type { UpdateAllItem, UpdateAllPlan, UpdateAllView } from "@ducter/protocol";
+import type { UpdateAllItem, UpdateAllNotNow, UpdateAllPlan, UpdateAllView } from "@ducter/protocol";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { isSlow, keepWaiting, updatingWords } from "./agent-progress.ts";
@@ -107,6 +107,22 @@ export function planTitle(p: UpdateAllPlan): string {
   const failed = p.items.filter((i) => i.state === "failed").length;
   if (p.stopped) return t("upall.done.stopped", done);
   return failed ? t("upall.done.some", done, failed) : t("upall.done.all");
+}
+
+/**
+ * The computers the offer can't take in, one sentence per reason: two Macs behind in the same way
+ * are one line naming both, never the same sentence twice with a different name. The same rule as
+ * the Mac's (updAllNotNowLines).
+ */
+export function notNowNotes(nn: UpdateAllNotNow[]): string[] {
+  const groups: { why: string; names: string[] }[] = [];
+  for (const x of nn) {
+    const why = x.why === "offline" || x.why === "app_old" ? x.why : "other";
+    const g = groups.find((g) => g.why === why);
+    if (g) g.names.push(x.deviceName);
+    else groups.push({ why, names: [x.deviceName] });
+  }
+  return groups.map(({ why, names }) => t(names.length === 1 ? `upall.notnow.${why}` : `upall.notnow.${why}.many`, names.join(t("acct.sep"))));
 }
 
 /** A drawn mark for a step's state (never a symbol a phone might draw as an emoji). */
@@ -216,9 +232,9 @@ export function UpdateAllCard() {
           {n > shownOffer(items).length && <div class="ua-more">{t("upall.more", n - shownOffer(items).length)}</div>}
         </div>
         <div class="ua-note">{orderWords(items, home, computers)}</div>
-        {v.notNow.map((x) => (
-          <div class="ua-note quiet" key={x.device}>
-            {t(x.why === "offline" ? "upall.notnow.offline" : x.why === "app_old" ? "upall.notnow.app_old" : "upall.notnow.other", x.deviceName)}
+        {notNowNotes(v.notNow).map((line) => (
+          <div class="ua-note quiet" key={line}>
+            {line}
           </div>
         ))}
         {foot && <div class="ua-note quiet">{foot}</div>}

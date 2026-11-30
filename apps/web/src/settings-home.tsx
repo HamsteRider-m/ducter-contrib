@@ -459,7 +459,9 @@ export function mapPlaces(): MapPlace[] {
   const devs = [...(A.devices ?? [])].sort((a, b) => Number(b.home) - Number(a.home));
   const out: MapPlace[] = devs.map((dv) => {
     const n = runningOn(dv);
-    const now = dv.state === "unreachable" ? "" : n > 0 ? (n === 1 ? t("home.now.tasks.one") : t("home.now.tasks", n)) : dv.state === "asleep" ? t("home.now.asleep") : "";
+    // D707 (setcalm): a computer for tasks that is awake with nothing to do says 待命, as its row in
+    // Your devices does; the card no longer ends in empty paper under its role.
+    const now = dv.state === "unreachable" ? "" : n > 0 ? (n === 1 ? t("home.now.tasks.one") : t("home.now.tasks", n)) : dv.state === "asleep" ? t("home.now.asleep") : !dv.home && dv.kind !== "phone" && dv.state === "awake" ? t("list.state.ready") : "";
     return { key: `dev:${dv.id}`, art: deviceArt(dv), name: dv.name, role: placeRole(dv), now, away: dv.state === "unreachable", home: !!dv.home };
   });
   const clients = A.reach?.clients ?? [];
