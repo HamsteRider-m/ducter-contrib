@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.133 - 2026-12-01
+
+<!-- whats-new
+zh: Ducter 用浏览器更稳，不会点错
+en: Ducter's browser is steadier and never clicks blind
+-->
+
+**Tasks in the browser**
+- A click only goes through on a button that is shown, enabled and on top; when something covers it, the task is told what to close first. Typing is read back, so a field that didn't take the text is caught.
+- Every click, type and scroll tells the task what happened (a new page, a new tab, a download, a pop-up) and what it sees now.
+- Pop-ups a page opens on its own (alerts, confirms) are dismissed safely; a confirm is never accepted for you.
+- The numbers a task uses to point at things on a page can't be changed by the page, and parts inside embedded frames and components can be read and clicked.
+
 ## 0.1.132 - 2026-12-01
 
 <!-- whats-new
