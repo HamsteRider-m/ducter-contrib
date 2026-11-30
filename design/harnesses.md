@@ -13,7 +13,7 @@
 | Claude Code | 2.1.319–2.1.322 | env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (100K–1M) | env `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`: min(⌊(W − 20K) × pct⌋, W − 33K) | env `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` |
 | Codex | 0.167.0–0.169.1 (D352) | `-c model_context_window` (never above the model's own window) | `-c model_auto_compact_token_limit` (clamped to 90% of the window, INFERRED) | n/a |
 | pi | 1.4.0–1.5.1 | none per session | settings.json `compaction.reserveTokens` only (DOCUMENTED) | n/a |
-| Antigravity | 1.5.0–1.5.12, OAR's own range (D416; not run by Ducter) | none: the model's own (1M on a Gemini account) | none: agy's own | n/a |
+| Antigravity | 1.5.0–1.5.20, OAR's own range (D416, D-PENDING: OAR 0.141.2's CI pin; not run by Ducter) | none: the model's own (1M on a Gemini account) | none: agy's own | n/a |
 | DeepSeek Harness | 0.2.2-rc.1 (D177) | none: the model's window (1M for both official models) | profile layer `compaction-basic.thresholdRatio` (+ `retainTokens`), in a Ducter-owned home only; VERIFIED live | n/a |
 | Cursor | SDK 1.4.1 (D600; D630: installed on demand, run in a subprocess child) | none: tokens only, no window | none: Cursor's own | n/a |
 | Devin CLI | 3000.12.57–3000.14.30821 (D600; not run by Ducter) | none: no window reported | none: Devin's own | n/a |
@@ -157,7 +157,8 @@ host). Under the pinned Bun 1.4.4 the same runs finish. Ducter ships 1.4.4; run 
   (`pickOnly`).
 - **The command line.** `agy` ≥ 1.5.0, stable only (`ANTIGRAVITY.minVersion`, OAR's floor),
   found at `OAR_ANTIGRAVITY_BIN`, else on PATH, else `~/.local/bin/agy`. The desktop app carries
-  none. Verified range in the registry: OAR's own, 1.5.0–1.5.12.
+  none. Verified range in the registry: OAR's own, 1.5.0–1.5.20 (OAR 0.141.2 pins 1.5.20 in CI
+  on Linux, macOS and Windows; D-PENDING).
 - **Session.** Instructions appended (`appendSystemPrompt`), again on every resume; Ducter's MCP
   over its stdio bridge (no env or headers in an entry); steer and pictures; effort per model
   from its list (`thought_level`); no window or compaction knob (agy compacts by itself; 1M on
@@ -178,8 +179,8 @@ host). Under the pinned Bun 1.4.4 the same runs finish. Ducter ships 1.4.4; run 
   `FunctionDeclaration.parameters`, an OpenAPI subset; a schema outside it fails the whole request
   (hel 2026-11-22, 1.5.14: `wait_for`'s array without `items`, every task at its first call). A
   model named by its label ("Gemini 4 Neon") is read as the agent's id from its own list when a
-  task opens (OAR accepts only catalog ids). The verified range is still OAR's; 1.5.14 shows
-  "Ducter hasn't verified this version", which only holds back the night-time update.
+  task opens (OAR accepts only catalog ids). The verified range is still OAR's; an agy past 1.5.20
+  shows "Ducter hasn't verified this version", which only holds back the night-time update.
 
 ## Cursor, Devin CLI, Kimi Code and OpenCode (D600, research/239–242): OAR's facts
 

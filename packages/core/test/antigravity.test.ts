@@ -50,7 +50,8 @@ test("the registry: a task agent that is never the partner, picked not chosen, n
   expect(ANTIGRAVITY.minVersion).toBe("1.5.0");
   expect(HARNESS_FACTS.antigravity.effort?.value.levels).toEqual(["low", "medium", "high"]);
   expect(versionStanding("antigravity", "1.5.11")).toBe("verified");
-  expect(versionStanding("antigravity", "1.5.13")).toBe("newer");
+  expect(versionStanding("antigravity", "1.5.20")).toBe("verified");
+  expect(versionStanding("antigravity", "1.5.21")).toBe("newer");
   expect(versionStanding("antigravity", "1.4.9")).toBe("older");
   expect(agyVersion("1.5.13\n")).toBe("1.5.13");
   // OAR refuses prereleases and anything but the bare line (the retired agy_acp_server's stamp too).
