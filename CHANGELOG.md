@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.120 - 2026-11-30
+
+<!-- whats-new
+zh: 每个伙伴都会主动说，点了立刻有回应
+en: Every partner offers, and every tap answers at once
+-->
+
+**Partners**
+- Each of your partners now offers things from its own work, in its own conversation. Your daily limit and the morning notification stay one, shared by all of them.
+
+**Everywhere**
+- A button you tap shows it is working at once, the other buttons on that item wait, and a second tap does nothing. If it fails you see why in one line and can tap again.
+- Stopping a task answers right away instead of after a second or two.
+- Long labels stay inside their column instead of running under the next one.
+
+**For contributors**
+- Tests clean up their temporary folders even when interrupted, and never reach the network.
+
 ## 0.1.119 - 2026-11-30
 
 <!-- whats-new
