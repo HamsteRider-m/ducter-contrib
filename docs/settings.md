@@ -580,6 +580,9 @@ notifications off it shows where the question waits instead.
 - **When I notice something** (once you have accounts, under **What I find**): how your partner tells you what it
   noticed by itself: **Only urgent**, **Up to 3 a day**, **Whenever useful** (until you choose) or **Only when I
   ask**; see [When I notice something](accounts.md#when-i-notice-something).
+  Under it, **Monthly budget** sets how much each account may use a month to read and judge:
+  **2M**, **4M** (the default), **8M** or **No limit**. When it runs out, your partner says so once
+  and offers the one way to raise it; until the month turns it only looks for what's urgent.
   Under it, **What I looked at today** shows, in numbers only, what it looked at, what it read
   closely and why it said nothing about the rest (not urgent, waiting for the morning message,
   not worth interrupting you for, today's three already said). If it can't read your mail

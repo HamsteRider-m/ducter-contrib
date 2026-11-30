@@ -1,6 +1,7 @@
 package views
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -75,6 +76,45 @@ func (a *App) proactiveChips(c *ui.Context, key string) {
 	})
 }
 
+// D729 (research/255 A): the values 每月额度 offers, and the one in force
+// (a raised value the month's card set joins them, so the row shows it chosen).
+var proactiveBudgets = []int64{2_000_000, 4_000_000, 8_000_000, 0}
+
+func proactiveBudgetValues(cur int64) []int64 {
+	for _, v := range proactiveBudgets {
+		if v == cur {
+			return proactiveBudgets
+		}
+	}
+	out := append([]int64{}, proactiveBudgets...)
+	return append(out, cur)
+}
+
+// proactiveBudgetWords is the value as the person reads it: 4M, 16M, or 不限.
+func (a *App) proactiveBudgetWords(v int64) string {
+	if v == 0 {
+		return a.L.T("proactive.budget.none")
+	}
+	return strconv.FormatFloat(float64(v)/1e6, 'f', -1, 64) + "M"
+}
+
+func (a *App) proactiveBudgetSel(st *protocol.Settings) ([]int64, int, []string) {
+	cur := int64(0)
+	if st.ProactiveBudget != nil {
+		cur = *st.ProactiveBudget
+	}
+	vals := proactiveBudgetValues(cur)
+	sel := 0
+	labels := make([]string, len(vals))
+	for i, v := range vals {
+		labels[i] = a.proactiveBudgetWords(v)
+		if v == cur {
+			sel = i
+		}
+	}
+	return vals, sel, labels
+}
+
 // proactiveSection is 发现了就说 as a Settings section (D289): its header
 // on the text edge, one group holding the choice and the note that says
 // what it means; on Notifications also 今天看了什么 (D226) as its next row.
@@ -99,6 +139,18 @@ func (a *App) proactiveSection(c *ui.Context, key string, day bool) {
 				a.cheer()
 			}
 		})
+		if day && st.ProactiveBudget != nil {
+			// D729 (research/255 A): 每月额度, the month's tokens one source may
+			// spend; at the cap it still reads the news that can be urgent.
+			vals, bsel, blabels := a.proactiveBudgetSel(st)
+			a.row(c, "proactive-budget:"+key, a.L.T("proactive.budget.title"), keepClauses(a.L.T("proactive.budget.note")), func() {
+				if i := a.choices(c, "proactive-budget-"+key, a.L.T("proactive.budget.title"), blabels, bsel); i >= 0 {
+					v := vals[i]
+					a.SetSettings(protocol.SettingsPatch{ProactiveBudget: &v})
+					a.cheer()
+				}
+			})
+		}
 		if day {
 			a.quietDay(c)
 		}

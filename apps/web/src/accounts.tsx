@@ -6,7 +6,7 @@
 // passes, and its quiet actions; a destructive one asks in place. Then 打电话 / Phone calls. The
 // Mac's accounts.go. Only shared controls (controls.tsx; test/controls.test.ts).
 import type { AppWatch, ConnectionView, ProactiveMode } from "@ducter/protocol";
-import { PROACTIVE_MODES } from "@ducter/protocol";
+import { DEFAULT_PROACTIVE_BUDGET, PROACTIVE_BUDGET_CHOICES, PROACTIVE_MODES } from "@ducter/protocol";
 import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
@@ -67,9 +67,41 @@ export function ProactiveChips(p: { inNote?: boolean; children?: preact.Componen
             <Select<ProactiveMode> label={t("proactive.title")} value={v as ProactiveMode} options={opts} placeholder={t("proactive.title")} onPick={(m) => A.setSettings({ proactive: m })} />
           </span>
         </div>
+        {st.proactive && st.proactive !== "off" && <BudgetRow />}
         {p.children}
       </div>
     </section>
+  );
+}
+
+/** D729 (research/255 A): 每月额度, the value as the person reads it (2M, 4M, 8M, 不限). */
+const budgetLabel = (v: number) => (v === 0 ? t("proactive.budget.none") : `${Math.round(v / 100_000) / 10}M`);
+const budgetOptions = (v: number) => {
+  const all = [...new Set([...PROACTIVE_BUDGET_CHOICES, v])].sort((a, b) => (a === 0 ? 1 : b === 0 ? -1 : a - b));
+  return all.map((x) => ({ v: x, label: budgetLabel(x) }));
+};
+/** How much one account may spend a month reading and judging; at the cap it still reads what can be
+ *  urgent, and the budget card in the conversation offers the one way up. */
+function BudgetRow() {
+  const st = A.settings;
+  if (!st) return null;
+  const v = st.proactiveBudget ?? DEFAULT_PROACTIVE_BUDGET;
+  const opts = budgetOptions(v);
+  // The phone's one pill is string-keyed (menu.tsx), so the numbers go as their words.
+  const sopts = opts.map((o) => ({ v: String(o.v), label: o.label }));
+  return (
+    <div class="chat-row pro-row">
+      <span class="grow">
+        <b>{t("proactive.budget.title")}</b>
+        <small>{t("proactive.budget.note")}</small>
+      </span>
+      <span class="pro-seg">
+        <Seg<number> label={t("proactive.budget.title")} value={v} options={opts} onPick={(proactiveBudget) => A.setSettings({ proactiveBudget })} />
+      </span>
+      <span class="pro-pick">
+        <Select<string> label={t("proactive.budget.title")} value={String(v)} options={sopts} placeholder={t("proactive.budget.title")} onPick={(x) => A.setSettings({ proactiveBudget: Number(x) })} />
+      </span>
+    </div>
   );
 }
 

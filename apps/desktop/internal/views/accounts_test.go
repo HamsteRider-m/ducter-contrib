@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -466,6 +467,113 @@ func TestQuietDayShots(t *testing.T) {
 				t.Fatal(err)
 			}
 			f.Close()
+		}
+	}
+}
+
+// D729 (research/255 A): 每月额度 on Notifications — the month's tokens one source may spend,
+// from the shared choice row; absent from a home too old to send it. Choosing sends the patch.
+func TestBudgetRow255(t *testing.T) {
+	app, sent := iaApp(t, i18n.ZH)
+	app.Status = client.Connected
+	budget := int64(4_000_000)
+	f := settingsFrame()
+	f.Settings.Proactive = "useful"
+	f.Settings.ProactiveBudget = &budget
+	app.Receive(f)
+	app.openTab(TabNotify)
+	tt := ui.NewTesterWith(app.View, 1280, 1600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Frame()
+	tt.Frame()
+	for _, want := range []string{"每月额度", "每个账号一个月用来读信和判断的用量；到上限后，只替你看急事。", "2M", "4M", "8M", "不限"} {
+		if !hasText(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	// The row sits under 发现了就说's group, not on Accounts.
+	app.openTab(TabAccounts)
+	tt.Frame()
+	if hasText(tt, "每月额度") {
+		t.Error("Accounts shows 每月额度")
+	}
+	// Choosing 8M sends the person's pick.
+	app.openTab(TabNotify)
+	tt.Frame()
+	tt.Frame()
+	*sent = nil
+	if err := tt.Click("8M"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tt.Frame()
+	found := false
+	for _, x := range *sent {
+		if s, ok := x.(protocol.SettingsSet); ok && s.Patch.ProactiveBudget != nil && *s.Patch.ProactiveBudget == 8_000_000 {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("the budget row didn't set the month: %#v", *sent)
+	}
+	// An older core sends no budget: the row is not drawn (never a guessed 不限).
+	app.Receive(protocol.ServerFrame{T: "settings", Settings: &protocol.Settings{Name: "小鸭", Language: "auto", Memory: true, Notify: true, DefaultAfterMin: 30, Proactive: "useful"}, Mem: &protocol.MemView{State: "connected"}})
+	tt.Frame()
+	tt.Frame()
+	if hasText(tt, "每月额度") {
+		t.Error("a core without the budget still draws the row")
+	}
+}
+
+// D729 (research/255 A): shots of 每月额度 on Notifications, Mac at 1150 and 1400, zh and en,
+// light and dark, plus a 2x crop of the row. DUCTER_SHOTS_DIR points at .shots/shadowzero.
+func TestBudgetRowShots(t *testing.T) {
+	if os.Getenv("DUCTER_SHOTS_DIR") == "" {
+		t.Skip("DUCTER_SHOTS_DIR not set")
+	}
+	budget := int64(4_000_000)
+	L := i18n.New(i18n.ZH)
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		L = i18n.New(lang)
+		for _, dark := range []bool{false, true} {
+			paper := "light"
+			if dark {
+				paper = "dark"
+			}
+			for _, w := range []int{1150, 1400} {
+				app, _ := iaApp(t, lang)
+				app.Status = client.Connected
+				f := settingsFrame()
+				f.Settings.Proactive = "useful"
+				f.Settings.ProactiveBudget = &budget
+				app.Receive(f)
+				app.openTab(TabNotify)
+				tt := ui.NewTesterWith(app.View, w, 1500, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+				tt.SetDark(dark)
+				tt.SetScale(2) // the shots are 2x (research/255 A: the author reads them at 2x)
+				tt.Frame()
+				tt.Frame()
+				for _, want := range []string{L.T("proactive.budget.title"), L.T("proactive.budget.note"), "2M", "4M", "8M", L.T("proactive.budget.none")} {
+					if !hasText(tt, want) {
+						t.Fatalf("%s %s %d: missing %q", lang, paper, w, want)
+					}
+				}
+				shot, err := os.Create(filepath.Join(shotsDir(t), fmt.Sprintf("mac-%d-%s-%s.png", w, lang, paper)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := png.Encode(shot, tt.Image()); err != nil {
+					t.Fatal(err)
+				}
+				shot.Close()
+				if r, ok := tt.Find(L.T("proactive.budget.note")); ok {
+					content := w - 267 - 48
+					if content > 813 {
+						content = 813
+					}
+					left := int(267 + 24 + max(0, (w-267-48-content)/2))
+					d539Crop(t, tt, w, image.Rect(left, int(r.Y)-92, left+content, int(r.Y)+98), fmt.Sprintf("mac-%d-%s-%s-budget@2x", w, lang, paper))
+				}
+			}
 		}
 	}
 }

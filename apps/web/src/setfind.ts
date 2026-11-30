@@ -8,6 +8,7 @@
 // rule for finding: never a model). The Mac's twin is views/setfind.go.
 import type { SettingsPage } from "./app.ts";
 import { A } from "./app.ts";
+import { DEFAULT_PROACTIVE_BUDGET } from "@ducter/protocol";
 import { autonym } from "@ducter/protocol/src/lang.ts";
 import { looseMatch } from "@ducter/protocol/src/fuzzy.ts";
 import { TABLES } from "./i18n.ts";
@@ -42,6 +43,7 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const onOff = (v: boolean | undefined) => t(v ? "setfind.on" : "setfind.off");
 const S = () => A.settings;
 const waitWords = (m: number) => (m < 60 ? t("partner.default.min", m) : t("partner.default.hour", m / 60));
+const budgetWords = (v: number) => (v === 0 ? t("proactive.budget.none") : `${Math.round(v / 100_000) / 10}M`);
 const name = () => [A.speakerFor().name];
 
 /** Every setting a person may come looking for, pane by pane in the list's order. */
@@ -81,6 +83,7 @@ export const SET_INDEX: SetEntry[] = [
     },
   },
   { id: "proactive", page: "notify", key: "proactive.title", near: "proactive.group", value: () => (S()?.proactive ? t(`proactive.${S()!.proactive}`) : "") },
+  { id: "budget", page: "notify", key: "proactive.budget.title", near: "proactive.group", value: () => (S() ? budgetWords(S()!.proactiveBudget ?? DEFAULT_PROACTIVE_BUDGET) : "") },
   { id: "wait", page: "notify", key: "partner.default.line", near: "partner.default.title", value: () => (S() ? waitWords(S()!.defaultAfterMin) : "") },
   // 账号 / Accounts
   { id: "read", page: "accounts", key: "acct.sec.read" },

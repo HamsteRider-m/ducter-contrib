@@ -2283,6 +2283,10 @@ type Settings struct {
 	// ProactiveBy (D250): "default", "chosen" or "keep_note"; "" = chosen
 	// before the source was kept.
 	ProactiveBy string `json:"proactiveBy,omitempty"`
+	// ProactiveBudget (D729, research/255): the model tokens one source
+	// may spend a month (0 = no limit). Always sent by a core that has it;
+	// nil from an older core, and then the row is not drawn.
+	ProactiveBudget *int64 `json:"proactiveBudget,omitempty"`
 	// Peers: who of the user's other agents may reach the partner (D170).
 	Peers *Peers `json:"peers,omitempty"`
 	// LimitHandoff (D297): hand a task to another agent right away when a
@@ -2323,9 +2327,11 @@ type SettingsPatch struct {
 	TaskAccounts    map[string]TaskAccount `json:"taskAccounts,omitempty"`
 	AutoUpdate      *bool                  `json:"autoUpdate,omitempty"`
 	Proactive       string                 `json:"proactive,omitempty"`
-	Peers           *Peers                 `json:"peers,omitempty"`
-	LimitHandoff    *bool                  `json:"limitHandoff,omitempty"`
-	MemFiles        *bool                  `json:"memFiles,omitempty"` // D566
+	// ProactiveBudget: the month's tokens per source (0 = no limit); nil = unchanged (D729).
+	ProactiveBudget *int64 `json:"proactiveBudget,omitempty"`
+	Peers           *Peers `json:"peers,omitempty"`
+	LimitHandoff    *bool  `json:"limitHandoff,omitempty"`
+	MemFiles        *bool  `json:"memFiles,omitempty"` // D566
 	// Met adds first-time lines met here (D451); never removes.
 	Met []string `json:"met,omitempty"`
 	// ChromeSites (D505 rev.) keeps only these sites (移除 / Remove); never adds.
