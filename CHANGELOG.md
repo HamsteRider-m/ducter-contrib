@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.128 - 2026-11-30
+
+<!-- whats-new
+zh: 手机更像原生 app，插件能回到上一个版本
+en: The phone feels native; plugins can go back a version
+-->
+
+**Phone**
+- No more accidental zoom: pinch and double-tap no longer zoom the app, and a zoomed page resets itself.
+- Buttons, labels and headings are no longer selected by a long press; messages, code and documents still are.
+- The page no longer stretches past its edges, and with no network the app shows your last screen at once instead of a blank or an error page.
+- A button tapped while offline comes back after 15 seconds and says so, instead of spinning and acting much later.
+- The conversation never scrolls sideways; long buttons and choices wrap inside the column. Thanks to HamsteRider-m for the exact report.
+
+**Plugins**
+- An update keeps the version before it: Go back to the previous version is on the plugin's menu, and `ducter plugin rollback`. An importer whose new version fails says so, with the way back.
+- `ducter plugin dev <folder>` wears a look from your own folder and re-skins every window on each save.
+- `ducter plugin new importer`, `plugin check` for importers (with `--stream` to run it in the sandbox), and `plugin list` shows looks too.
+
 ## 0.1.127 - 2026-11-30
 
 <!-- whats-new
