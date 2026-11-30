@@ -106,20 +106,22 @@ describe("chrome is not text, content is", () => {
       join(dir, "probe.html"),
       `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="${VIEWPORT}"><style>${css}</style></head><body><div id="app"></div><script type="module" src="probe.js"></script></body></html>`,
     );
-    const port = 9100 + Math.floor(Math.random() * 400);
     const proc = spawn(CHROME_BIN, [
       "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-crash-reporter", "--no-first-run", "--no-default-browser-check",
-      "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--user-data-dir=${join(dir, "profile")}`, "about:blank",
+      "--allow-file-access-from-files", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "profile")}`, "about:blank",
     ], { stdio: "ignore" });
     try {
+      // Chrome picks its own port and writes it to DevToolsActivePort (a random port can be taken,
+      // D663); a loaded CI runner can take well over 10 s to start it.
       let wsUrl = "";
-      for (let i = 0; i < 100 && !wsUrl; i++) {
+      for (let i = 0; i < 300 && !wsUrl; i++) {
         try {
-          wsUrl = ((await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()) as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl;
-        } catch {
-          await Bun.sleep(100);
-        }
+          const [p, path] = readFileSync(join(dir, "profile", "DevToolsActivePort"), "utf8").split("\n");
+          if (p && path) wsUrl = `ws://127.0.0.1:${p.trim()}${path.trim()}`;
+        } catch {}
+        if (!wsUrl) await Bun.sleep(100);
       }
+      if (!wsUrl) throw new Error("headless Chrome did not start in 30 s");
       const ws = new WebSocket(wsUrl);
       await new Promise<void>((ok, bad) => ((ws.onopen = () => ok()), (ws.onerror = () => bad(new Error("ws")))));
       let id = 0;
