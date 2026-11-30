@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.124 - 2026-11-30
+
+<!-- whats-new
+zh: 自己的 Nowledge Mem 服务器也能互发消息
+en: Agent messaging on your own Nowledge Mem server
+-->
+
+**Agent messaging**
+- On your own Nowledge Mem server, Bridge works once this computer's nmem is 0.10.126 or newer; Settings names your server and walks you through it. A message whose sending was uncertain is retried exactly, so it arrives once.
+
+**Proactive**
+- The monthly amount Ducter spends reading your accounts is now yours to set, 4M by default. When it runs out, urgent mail still gets through, you're told once with a way to raise it, and the next month catches up on what waited.
+
 ## 0.1.123 - 2026-11-30
 
 <!-- whats-new
