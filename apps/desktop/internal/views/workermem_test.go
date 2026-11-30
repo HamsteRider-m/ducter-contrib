@@ -71,7 +71,7 @@ func TestMemOnDeviceCard(t *testing.T) {
 	if _, ok := tt.Find("haswell 上做事还不记得你"); !ok {
 		t.Fatal("no Mem row on haswell's card")
 	}
-	if err := tt.Click("装上"); err != nil {
+	if err := tt.Click("安装"); err != nil {
 		t.Fatal(err)
 	}
 	if got := memSent(*sent); len(got) != 1 || got[0].Action != "install" || got[0].Device != "hw1" {
@@ -138,7 +138,7 @@ func TestMemFailedWordsClean(t *testing.T) {
 	}
 }
 
-// D386: the person's own nmem too old: its own line, 装上新的 sends install,
+// D386: the person's own nmem too old: its own line, 安装新的 sends install,
 // no paste box, how to update theirs; once Ducter's own is used, the box is
 // back; a paste that wasn't spent stays after a failure, a spent one goes.
 func TestMemTheirsOld(t *testing.T) {

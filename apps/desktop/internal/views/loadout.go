@@ -459,7 +459,7 @@ func (a *App) thinksGroup(c *ui.Context) {
 	// D536: with more than one partner this is the default every partner without its own follows.
 	note := ""
 	if a.manyPartners() {
-		title, note = a.L.T("loadout.brain.title.default"), a.L.T("loadout.brain.default.note", a.defaultName())
+		title, note = a.L.T("loadout.brain.title.default"), a.L.T("loadout.brain.default.note")
 	}
 	if a.noBrain() {
 		a.group(c, "brain", title, "", func() {

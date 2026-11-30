@@ -76,7 +76,7 @@ var setIndex = []setEntry{
 	{id: "about", tab: TabMemory, key: "mem.about.title"},
 	{id: "rules", tab: TabMemory, key: "mem.rules.title"},
 	// Agent 通信 / Agent messaging
-	{id: "peers", tab: TabPeers, key: "peers.switch.title", args: func(a *App) []any { return []any{a.personaName()} }},
+	{id: "peers", tab: TabPeers, key: "peers.switch.title"},
 	{id: "peerrules", tab: TabPeers, key: "peers.rules.title"},
 	// 通知 / Notifications
 	{id: "notify", tab: TabNotify, key: "partner.notify.on", value: sfSet(func(a *App) string { return sfOnOff(a, a.S.Settings.Notify) })},

@@ -71,7 +71,7 @@ var zhSetFind = Table{
 	"setfind.syn.look":       "主题、外观、深色、浅色、颜色",
 	"setfind.syn.plugins":    "插件、外观、页面、来源",
 	"setfind.syn.looks":      "外观、主题、配色、皮肤、换回 Pebble",
-	"setfind.syn.sound":      "声音、开场、音乐、音效",
+	"setfind.syn.sound":      "声音、欢迎、音乐、音效",
 	"setfind.syn.run":        "后台、停止、关掉、服务器、这台 Mac",
 	"setfind.syn.remove":     "卸载、删除 Ducter、移除",
 	"setfind.syn.logs":       "日志、数据、排错",

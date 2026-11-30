@@ -52,7 +52,9 @@ describe("Settings at 390px phone width", () => {
     expect(partnersWords.en["partners.help"]).not.toContain("name");
   });
 
-  test("Partner default note names the actual button (修改)", () => {
-    expect(partnersWords.zh["loadout.brain.default.note"]).toContain(`「${partnersWords.zh["partners.change"]}」`);
+  test("Partner default note is one voice and never instructs (Batch D)", () => {
+    expect(partnersWords.zh["loadout.brain.default.note"]).not.toContain("修改");
+    expect(partnersWords.zh["loadout.brain.default.note"]).not.toContain("Ducter");
+    expect(partnersWords.en["loadout.brain.default.note"]).not.toContain("Change");
   });
 });

@@ -169,11 +169,11 @@ At the top is your partner, its name and one line: where it lives and what it th
   screens are in Chinese or English for now; a task's results are shown in the language you
   talk in. Under the choice, a short reply from your partner shows how it sounds in that language.
   If you ask in the conversation ("keep this in Brazilian Portuguese"), it sets this for you.
-- **Languages I write in.** The languages you use, for example Português (Brasil) and English. With
+- **Languages you write in.** The languages you use, for example Português (Brasil) and English. With
   nothing set they are guessed from what you've written and your screen's language. Ducter only
   chooses among them when it reads a short message or one without accents, so "voce esta" stays
   Portuguese, and a result your task wrote in any of them is shown as it is. Pick them yourself
-  from the list, or choose **Guess from what I write** to go back.
+  from the list, or choose **Guess from what you write** to go back.
 - **What your AI agents keep.** **Read what they keep**: lists the conversations you had in Claude
   Code, Codex and pi on your home computer in Past tasks, and lets your partner find what to pick up
   when you ask it to look. Tap **How it works** under the switch to see exactly what is read: only
@@ -309,13 +309,13 @@ computer.
   wrote to the same Nowledge Mem this week and how many working notes. Those notes are about their
   work, not about you, so they aren't listed; your partner can still recall them.
 - **Nowledge Mem** says it is connected, **Where it's kept** (Nowledge Mem Cloud, the Nowledge Mem
-  app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all and **Open Nowledge Mem**: for Nowledge Mem Cloud that opens its website; for the app on a computer it opens the app there, and for your own server it opens that server's page (with no page to open, there is no button). When a newer Nowledge Mem is
+  app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all, and the row's **View** opens Nowledge Mem itself: for Nowledge Mem Cloud that is its website; for the app on a computer the button opens the app there, and for your own server it opens that server's page (with no page to open, there is no button). When a newer Nowledge Mem is
   out, a row says so with **Update** (your sign-in and your memories stay as they are), and the
   Settings entry for Memory says it too. **Details** shows the exact computer, version, identity,
   space and, on your own server, its address, for when you need help. When Nowledge Mem is in one of your AI agents twice, its row
   says so with **Keep one**; if that didn't work last time, the row says **Last try: …** with
   **See the task** and **Try again**, and disappears once one copy is left. When you use agents of
-  your own, **Your other agents reach {name} through it too** leads to **Agent messaging**. When
+  your own, **Your other agents reach me through it too** leads to **Agent messaging**. When
   Nowledge Mem's sign-in stopped
   working, it can't be reached, or it is too old, this group comes first on the page, with its one
   button (**Sign in**, **Check again** or **Update**), right under the line that says so. While that
@@ -415,17 +415,17 @@ it's back**, and it does, by itself. If Nowledge Mem refuses to take one back, t
 taken back, so it won't say it forgot; you can try again or change the memory in **Memory**.
 
 Once a week, in the first morning note of the week, one line offers to show what it noted about you
-in the last seven days. **Have a look** opens **What I learned this week**: mark a line **Right**,
+in the last seven days. **View** opens **What I learned this week**: mark a line **Right**,
 **Fix** its words (the fix goes back to Nowledge Mem), or **Forget** it.
 
-## Talk with your other agents
+## Agent messaging
 
 Any agent of yours connected to Nowledge Mem, such as Claude Code, Codex or Grok Build (in a
 terminal, a desktop app or your editor), can message your partner through Nowledge Bridge, and
-your partner can message it back. **Talk with your other agents** is where that lives: your agents
-hand your partner work, or send it what needs your call, and your partner asks them things for you.
-It shows in Settings, as **Agent messaging**, once Ducter sees you use such an agent; otherwise the
-end of the **Partner** page has one line, **Have a look**, that opens it.
+your partner can message it back. **Agent messaging** (its full name is **Talk with your other
+agents**) is where that lives: your agents hand your partner work, or send it what needs your call,
+and your partner asks them things for you. It shows in Settings once Ducter sees you use such an
+agent; otherwise the end of the **Partner** page has one line, **View**, that opens it.
 
 They find each other through Nowledge Mem, which is free; an agent joins in once Nowledge Mem's
 plugin is in it. If Nowledge Mem isn't on your computer yet, the page puts it in and signs you in,
@@ -436,9 +436,9 @@ Your partner speaks first at the top of the page, saying how things stand now, f
 **Codex and I talk both ways; Claude Code is one step away.** When one of your agents can hand your
 partner work but your partner's answers can't get back to it yet, the same step waits for you on
 Settings' **Overview**. The picture at the top shows who they are: agents connected to Nowledge
-Mem. Then comes the one switch, **Let them reach {name}**, and under it what it gives you: they can
-hand {name} work and ask it things, {name} asks them for you, and anything that needs your call shows
-up in your conversation. A message {name} sends one of them for you says quietly beside its time
+Mem. Then comes the one switch, **Let them reach me**, and under it what it gives you: they can
+hand your partner work and ask it things, your partner asks them for you, and anything that needs
+your call shows up in your conversation. A message {name} sends one of them for you says quietly beside its time
 whether it arrived and whether it has been read: **Delivered** while nobody has opened it, **Read**
 once someone has, and **2/5 read** in a Space with several people. When Nowledge Mem has no read
 receipt for it, nothing is shown rather than a guess.
@@ -590,8 +590,8 @@ notifications off it shows where the question waits instead.
 - **When I notice something** (once you have accounts, under **What I find**): how your partner tells you what it
   noticed by itself: **Only urgent**, **Up to 3 a day**, **Whenever useful** (until you choose) or **Only when I
   ask**; see [When I notice something](accounts.md#when-i-notice-something).
-  Under it, **Monthly budget** sets how much each account may use a month to read and judge:
-  **2M**, **4M** (the default), **8M** or **No limit**. When it runs out, your partner says so once
+  Under it, **How long it lasts** sets how much each account may use a month to read and judge:
+  **Lightly**, **Usually** (the default), **Generously** or **No limit**. When it runs out, your partner says so once
   and offers the one way to raise it; until the month turns it only looks for what's urgent.
   Under it, **What I looked at today** shows, in numbers only, what it looked at, what it read
   closely and why it said nothing about the rest (not urgent, waiting for the morning message,
@@ -646,8 +646,8 @@ something.
   partner says, with each message's checks, changes and task one click away under **Details**.
   **Shown** opens them all, lists what is still being worked on, and shows every question that
   waits for you. On a phone, the same choice is under **This phone**.
-- **The intro's sound:** the sound of the intro when Ducter opens for the first time. **Play**
-  lets you hear it. **Replay the intro** shows the intro again.
+- **Sound on open:** the sound when Ducter opens. **Watch the welcome again** plays the welcome
+  (with its sound) again.
 - **Voice:** **Key to hold** to talk (**Right Option**, **Fn** or **None**) and **Read replies aloud
   when I talk by voice**. See [Voice](voice.md).
 

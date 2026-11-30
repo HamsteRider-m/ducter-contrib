@@ -66,7 +66,7 @@ export const voiceWords: { zh: Record<string, string>; en: Record<string, string
     "talk.yes": "好",
     "talk.no": "先等等",
     "talk.floor": "这个要你在屏幕上点一下。",
-    "talk.floor.show": "去看看",
+    "talk.floor.show": "查看",
     "talk.ended.quiet": "一分钟没听到声音，先停了。",
     // D450: a tap on the microphone while nothing can think (D440): why, and the way to a key.
     "talk.cant.title": "还没法放手说",
@@ -144,7 +144,7 @@ export const voiceWords: { zh: Record<string, string>; en: Record<string, string
     "talk.yes": "OK",
     "talk.no": "Wait",
     "talk.floor": "This one needs a tap on the screen.",
-    "talk.floor.show": "Show it",
+    "talk.floor.show": "View",
     "talk.ended.quiet": "Nothing heard for a minute, so it stopped.",
     "talk.cant.title": "Can't talk hands-free yet",
     "talk.cant.why": "It has no AI to think with yet, so it couldn't answer. Paste an API key, or sign in to Claude Code or Codex, and you can start. Hold the microphone to say something now: it's kept and answered first.",

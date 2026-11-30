@@ -29,7 +29,7 @@ var zhMemPlugin = Table{
 	"memp.why.off":         "「记住事情」关着：打开以后再装。",
 	"memp.why.unknown":     "出了点问题，再试一次。",
 	"memp.why.failed":      "出了点问题，再试一次。",
-	"memp.card.question":   "%[2]s 上的 %[1]s 还没装 Nowledge Mem。装上以后，我在那儿做事和你自己用 %[1]s 时都记得你；会改 %[1]s 自己的设置。",
+	"memp.card.question":   "%[2]s 上的 %[1]s 还没装 Nowledge Mem。安装以后，我在那儿做事和你自己用 %[1]s 时都记得你；会改 %[1]s 自己的设置。",
 	"memp.card.go":         "安装",
 	"memp.card.hold":       "暂不安装",
 	"memp.card.done":       "已装好",
@@ -61,11 +61,11 @@ var zhMemPlugin = Table{
 	// D683: a setup task that ended with the same trouble still there, and its two ways on.
 	"memp.last.tidy":    "上次没理成：%s",
 	"memp.last.review":  "上次没检查成：%s",
-	"memp.last.install": "上次没装上：%s",
+	"memp.last.install": "上次没能安装：%s",
 	"memp.last.failed":  "任务没做成",
 	"memp.last.stopped": "任务停下了",
 	"memp.last.still":   "任务做完了，检查还是原样",
-	"memp.last.open":    "看看",
+	"memp.last.open":    "查看",
 	"memp.last.retry":   "再试一次",
 }
 
@@ -131,7 +131,7 @@ var enMemPlugin = Table{
 	"memp.last.failed":  "the task didn't work out",
 	"memp.last.stopped": "the task stopped",
 	"memp.last.still":   "the check is unchanged",
-	"memp.last.open":    "See the task",
+	"memp.last.open":    "View",
 	"memp.last.retry":   "Try again",
 }
 

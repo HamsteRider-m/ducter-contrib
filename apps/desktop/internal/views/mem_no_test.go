@@ -76,7 +76,15 @@ func TestMemNoAppLink(t *testing.T) {
 		app.S.Bridge = &protocol.BridgeView{State: "connected", Identity: "ducter", Home: "hel"}
 		app.openTab(TabMemory)
 		tt := memNoTester(app)
-		if _, ok := tt.Find(L.T("mem.all.open")); ok {
+		// Batch D: every row link is 查看, so the page has others (Agent messaging's row); a link
+		// for the count row would add one more. It draws none when the place isn't known.
+		n := 0
+		for _, s := range tt.Texts() {
+			if s == L.T("mem.all.open") {
+				n++
+			}
+		}
+		if n != 2 {
 			t.Errorf("%s: a link with no known place: %q", lang, tt.Texts())
 		}
 	}
@@ -93,7 +101,7 @@ func TestMemNoStuckCodeBehindDetails(t *testing.T) {
 		if hasText(tt, code) {
 			t.Fatalf("%s: the code is the line: %q", lang, tt.Texts())
 		}
-		if !hasText(tt, L.T("peers.stuck.line", "小鸭")) && !hasText(tt, L.T("peers.stuck.line", "Duckie")) {
+		if !hasText(tt, L.T("peers.stuck.line")) && !hasText(tt, L.T("peers.stuck.line")) {
 			t.Fatalf("%s: no stuck line: %q", lang, tt.Texts())
 		}
 		if err := tt.Click(L.T("mem.details")); err != nil {

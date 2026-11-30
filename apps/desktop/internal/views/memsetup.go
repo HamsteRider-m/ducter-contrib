@@ -315,12 +315,12 @@ func memStepMailbox(m *protocol.MemView, b *protocol.BridgeView, home, why, part
 	case "connected", "disconnecting", "elsewhere":
 		s.Look, s.Title = "done", mw("memsetup.mailbox.done")
 	case "connecting":
-		s.Look, s.Line = "busy", mwp("peers.joining", partner)
+		s.Look, s.Line = "busy", mwp("peers.joining")
 	case "ready":
 		if b.Asks {
 			s.Look, s.Line, s.Act, s.Label = "now", mwp("memsetup.mailbox.asks"), "connect", "memsetup.mailbox.go"
 		} else {
-			s.Look, s.Line = "busy", mwp("peers.joining", partner)
+			s.Look, s.Line = "busy", mwp("peers.joining")
 		}
 	case "remote_no_bridge": // D691: same line as the space step's; memory still works.
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"

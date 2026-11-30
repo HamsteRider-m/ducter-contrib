@@ -676,7 +676,7 @@ func (a *App) drawNotebook() func(p *ui.Painter, r ui.Rect) {
 // peersPanel is the persona's connection with the person's other agents
 // (D205) and who may reach it (D170). Mem's own steps live in Memory.
 func (a *App) peersPanel(c *ui.Context) {
-	a.panelHead(c, TabPeers, a.L.T("settings.lede.peers", a.personaName()))
+	a.panelHead(c, TabPeers, a.L.T("settings.lede.peers"))
 	if a.loadingLine(c) {
 		return
 	}

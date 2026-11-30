@@ -28,10 +28,10 @@ test("the head is the state: the look in use, then what can still be installed, 
   IM.frame = { t: "imports", sources: [{ id: "reader-a", app: "Reader A", state: "ready", imported: 2, consented: true }], repositories: repo("ready"), looks: [], available: [{ ...offered("reader-c"), app: "C" }] } as never;
   expect(marketSay()).toBe("你在用午夜。还有 1 个导入能装。");
   IM.frame = { ...IM.frame!, available: [] } as never;
-  expect(marketSay()).toBe("你在用午夜。能装的都装上了。");
+  expect(marketSay()).toBe("你在用午夜。能安装的都安装好了。");
   // A locked offer is not something to install.
   IM.frame = { ...IM.frame!, looks: [{ ...offered("dusk"), problem: "hash_mismatch" }] } as never;
-  expect(marketSay()).toBe("你在用午夜。能装的都装上了。");
+  expect(marketSay()).toBe("你在用午夜。能安装的都安装好了。");
   IM.frame = { ...IM.frame!, repositories: repo("failed") } as never;
   expect(marketSay()).toBe("你在用午夜。官方仓库现在连不上，装了的照常用。");
   A.L = strings("en");

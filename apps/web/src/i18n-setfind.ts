@@ -70,7 +70,7 @@ export const setFindWords: { zh: Record<string, string>; en: Record<string, stri
     "setfind.syn.details2": "细节、展开、折叠",
     "setfind.syn.readback": "朗读、念出来、语音、声音",
     "setfind.syn.look": "主题、外观、深色、浅色、颜色",
-    "setfind.syn.sound": "声音、开场、音乐、音效",
+    "setfind.syn.sound": "声音、欢迎、音乐、音效",
     "setfind.syn.run": "后台、停止、关掉、服务器、这台 Mac",
     "setfind.syn.remove": "卸载、删除 Ducter、移除",
     "setfind.syn.logs": "日志、数据、排错",

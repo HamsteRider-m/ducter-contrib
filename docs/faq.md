@@ -348,7 +348,7 @@ your **Go**. See [Accounts your partner can read](accounts.md).
 ### Can it work with my own Claude Code, Codex or other agents?
 
 Yes. Any agent of yours connected to Nowledge Mem (such as Claude Code, Codex or Grok Build) can
-message your partner through Nowledge Bridge: **Settings › Talk with your other agents** lets the
+message your partner through Nowledge Bridge: **Settings › Agent messaging** lets the
 session you have open hand your partner a job or ask for your call, and lets your partner ask that
 session what it knows. At first your partner checks with you before it takes on a job; on that page
 you can let one of your agents hand it work directly, up to a few tasks a day (past that it asks

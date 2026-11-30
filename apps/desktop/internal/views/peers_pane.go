@@ -62,14 +62,12 @@ func drawWay(col ui.Color, back bool) func(p *ui.Painter, r ui.Rect) {
 }
 
 // peersPicture is the page's picture, literal (D321 (6): no metaphor): the
-// person's own agents' coins, the partner, and the two ways between them,
-// each said in words.
-func (a *App) peersPicture(c *ui.Context, name string) {
+// person's own agents' coins and the partner facing each other with the two
+// ways between them. Batch D: no labels (D53, D43 "shown, not explained");
+// the head and the switch's foot say what they can do.
+func (a *App) peersPicture(c *ui.Context) {
 	t := a.T
-	label := func(s string) {
-		uiText(c, s).FontSize(t.SM).FontWeight(600).TextColor(t.InkSoft).TextAlign(ui.Center)
-	}
-	ui.Row(c.Key("peers-pic")).Gap(t.S3).AlignItems(ui.Center).Justify(ui.Center).Padding(t.S4, t.S5).Radius(t.RadiusLG).Background(t.SurfaceSunken).Children(func() {
+	ui.Row(c.Key("peers-pic")).Gap(t.S3).AlignItems(ui.Center).Justify(ui.Center).Padding(t.S4, t.S5).Radius(t.RadiusLG).Background(t.SurfaceSunken).Label(a.L.T("peers.pic.alt")).Children(func() {
 		ui.Column(c).Gap(t.S2).AlignItems(ui.Center).Shrink(0).Children(func() {
 			ui.Row(c).AlignItems(ui.Center).AccessHidden(true).Children(func() {
 				for i, art := range []string{"coin_claude_code", "coin_codex"} {
@@ -81,21 +79,13 @@ func (a *App) peersPicture(c *ui.Context, name string) {
 					}
 				}
 			})
-			label(a.L.T("peers.pic.them"))
 		})
 		ui.Column(c).Gap(t.S3).Grow(1).Basis(0).MinWidth(120).MaxWidth(260).Children(func() {
-			ui.Column(c).Gap(2).Children(func() {
-				label(a.L.T("peers.pic.to", name))
-				ui.Box(c).Height(14).AccessHidden(true).Draw(drawWay(t.InkMuted, false))
-			})
-			ui.Column(c).Gap(2).Children(func() {
-				ui.Box(c).Height(14).AccessHidden(true).Draw(drawWay(t.InkMuted, true))
-				label(a.L.T("peers.pic.back", name))
-			})
+			ui.Box(c).Height(14).AccessHidden(true).Draw(drawWay(t.InkMuted, false))
+			ui.Box(c).Height(14).AccessHidden(true).Draw(drawWay(t.InkMuted, true))
 		})
 		ui.Column(c).Gap(t.S2).AlignItems(ui.Center).Shrink(0).Children(func() {
 			a.avatar(c, theme.Idle, 56)
-			label(name)
 		})
 	})
 }
@@ -135,13 +125,13 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 			// D470: the switch is the page's first group; the partner's sentence above says how things stand.
 			// D583: the picture above names who they are; the title says 它们, the switch's
 			// accessible name stays whole.
-			title, line, tone := a.L.T("peers.switch.title", name), "", sideMuted
+			title, line, tone := a.L.T("peers.switch.title"), "", sideMuted
 			if !on {
-				line = a.L.T("peers.switch.off", name)
+				line = a.L.T("peers.switch.off")
 			}
 			a.headRow(c, "peers", a.coinsTile(c, !on), title, line, tone, func() {
 				v := on
-				if !a.switchControl(c, "peers", a.L.T("peers.switch", name), &v) {
+				if !a.switchControl(c, "peers", a.L.T("peers.switch"), &v) {
 					return
 				}
 				if v && p.Reach != "off" {
@@ -159,7 +149,7 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 				set(next)
 				a.say("peers", said)
 			})
-			note := a.L.T("peers.switch.on", name)
+			note := a.L.T("peers.switch.on")
 			if !on {
 				note = a.L.T("peers.off.kept")
 			} else if b.Backend == "local" && b.Space != nil && b.Space.Label != "" {
@@ -174,12 +164,12 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 	if phase == "on" {
 		head()
 		if !b.Pinned && len(b.Others) > 0 {
-			a.group(c, "peers-problem", "", "", func() { a.peersProblem(c, b, name) })
+			a.group(c, "peers-problem", "", "", func() { a.peersProblem(c, b) })
 		}
-		a.peersNames(c, b, name)
-		a.peersStuck(c, b, name)
-		a.peersNotices(c, b, name)
-		a.peersAgents(c, name)
+		a.peersNames(c, b)
+		a.peersStuck(c, b)
+		a.peersNotices(c, b)
+		a.peersAgents(c)
 		a.peersHelpers(c)
 		threads := exchangeThreads(peerFeed(a.S.Channel, a.S.TaskPeers), a.S.OutOps, a.S.Decisions, 3)
 		a.peersThreads(c, name, threads, p)
@@ -190,7 +180,7 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 		// D664: the setup, done, as one calm line at the foot (its steps one tap away).
 		a.memSetup(c, "peers-setup", true, nil, nil, nil)
 	} else {
-		a.peersPicture(c, name)
+		a.peersPicture(c)
 		head()
 	}
 	// D664: the one Nowledge Mem setup, the same group as Memory's, with the mailbox as its last step.
@@ -211,11 +201,11 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 	switch phase {
 	case "problem":
 		if b.State == "elsewhere" {
-			a.group(c, "peers-problem", "", "", func() { a.peersProblem(c, b, name) })
+			a.group(c, "peers-problem", "", "", func() { a.peersProblem(c, b) })
 		}
 	case "none":
 		a.group(c, "peers-none", "", "", func() {
-			a.tileRow(c, "peers-none", nil, a.L.T("peers.none", name), "", func() {
+			a.tileRow(c, "peers-none", nil, a.L.T("peers.none"), "", func() {
 				if a.button(c, a.L.T("peers.mem.go"), btnSecondary, t.ControlSM, t.Surface) {
 					a.openTab(TabMemory)
 				}
@@ -250,14 +240,14 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 // peersNames is D364's one quiet row: an nmem too old to say who wrote
 // while a newer one is out, its update said by what it gives here. The
 // Nowledge Mem app's own copy is updated in the app.
-func (a *App) peersNames(c *ui.Context, b *protocol.BridgeView, name string) {
+func (a *App) peersNames(c *ui.Context, b *protocol.BridgeView) {
 	u := peersNamesUpdate(b)
 	if u == nil {
 		return
 	}
 	t := a.T
 	home := a.memHome()
-	title := a.L.T("peers.names.title", name)
+	title := a.L.T("peers.names.title")
 	line := a.L.T("peers.names.line")
 	var control func()
 	if u.Kind == "app" {
@@ -283,13 +273,13 @@ func (a *App) peersNames(c *ui.Context, b *protocol.BridgeView, name string) {
 // peersStuck is D369's one quiet line: Mem said the partner's mailbox
 // can't be read until Mem sorts it out on its side. D669 (#4): Mem's
 // code is a fact behind 详情, never the line; gone once a read works again.
-func (a *App) peersStuck(c *ui.Context, b *protocol.BridgeView, name string) {
+func (a *App) peersStuck(c *ui.Context, b *protocol.BridgeView) {
 	if b == nil || b.Stuck == nil {
 		return
 	}
 	t := a.T
 	a.group(c, "peers-stuck", "", "", func() {
-		a.tileRow(c, "peers-stuck", nil, a.L.T("peers.stuck.title", name), a.L.T("peers.stuck.line", name), nil)
+		a.tileRow(c, "peers-stuck", nil, a.L.T("peers.stuck.title"), a.L.T("peers.stuck.line"), nil)
 		a.footRow(c, "peers-stuck", "", func() {
 			if a.quietButton(c, "peers-stuck-fact", a.L.T("mem.details"), "Nowledge Mem", a.peersStuckFact, 0) {
 				a.peersStuckFact = !a.peersStuckFact
@@ -309,12 +299,12 @@ func (a *App) peersStuck(c *ui.Context, b *protocol.BridgeView, name string) {
 // peersNotices is D400's one quiet line: Nowledge Mem itself also tells
 // the person about mail to the partner's identity, so one message may
 // announce itself twice. Nothing to tap; Mem's settings are Mem's.
-func (a *App) peersNotices(c *ui.Context, b *protocol.BridgeView, name string) {
+func (a *App) peersNotices(c *ui.Context, b *protocol.BridgeView) {
 	if b == nil || b.State != "connected" || !b.Notices {
 		return
 	}
 	a.group(c, "peers-notices", "", "", func() {
-		a.tileRow(c, "peers-notices", nil, a.L.T("peers.notices.title", name), a.L.T("peers.notices.line", name), nil)
+		a.tileRow(c, "peers-notices", nil, a.L.T("peers.notices.title"), a.L.T("peers.notices.line"), nil)
 	})
 }
 
@@ -334,18 +324,18 @@ func (a *App) otherWhere(b *protocol.BridgeView) string {
 // two homes reading (只留这台), another home answering (改由这台收), Mem's
 // refusal or failure (its step, 再试一次), Mem here offering no place, the
 // Nowledge Mem app closed (D329: 打开 Nowledge Mem when the home can).
-func (a *App) peersProblem(c *ui.Context, b *protocol.BridgeView, name string) {
+func (a *App) peersProblem(c *ui.Context, b *protocol.BridgeView) {
 	t := a.T
 	where := a.otherWhere(b)
 	switch b.State {
 	case "connected", "elsewhere":
-		ask, goLabel, title, line := a.L.T("peers.twice.ask", where, name), a.L.T("peers.twice.go"), a.L.T("peers.twice.title", name, where), a.L.T("peers.twice.line")
+		ask, goLabel, title, line := a.L.T("peers.twice.ask", where), a.L.T("peers.twice.go"), a.L.T("peers.twice.title", where), a.L.T("peers.twice.line")
 		stuck := false
 		if b.State == "elsewhere" {
-			ask, goLabel, title, line = a.L.T("peers.elsewhere.ask", where, name), a.L.T("peers.elsewhere.go"), a.L.T("peers.elsewhere.title", name, where), a.L.T("peers.elsewhere.line")
+			ask, goLabel, title, line = a.L.T("peers.elsewhere.ask", where), a.L.T("peers.elsewhere.go"), a.L.T("peers.elsewhere.title", where), a.L.T("peers.elsewhere.line")
 			// D433: the other home Mem hasn't seen for over a day: its messages wait there.
 			if len(b.Others) == 1 && awayFor(b.Others[0].SeenAt, a.Now()) {
-				title = a.L.T("peers.elsewhere.away", name, where)
+				title = a.L.T("peers.elsewhere.away", where)
 				line = a.L.T("peers.away", where, a.agoLong(time.UnixMilli(b.Others[0].SeenAt).UTC().Format(time.RFC3339)))
 			}
 		} else {

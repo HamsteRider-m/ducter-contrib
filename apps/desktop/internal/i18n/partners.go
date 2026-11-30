@@ -63,7 +63,7 @@ var zhPartners = Table{
 	"partners.thinks.acct":        "%s想事情也用它",
 	"partners.thinks.and":         "、",
 	"loadout.brain.title.default": "默认用什么想事情",
-	"loadout.brain.default.note":  "%s 和没单独选的伙伴都用这个；要给哪一个单独选，点它的「修改」。",
+	"loadout.brain.default.note":  "没单独选的伙伴都用这个。每个伙伴可以想得不一样。",
 	"said.effort":                 "好，从你的下一句话开始，思考深度用「%s」。",
 	// D565: each partner's figure, its shape, and the one line of how it carries itself.
 	"partners.look.butter":       "奶黄",
@@ -144,7 +144,7 @@ var enPartners = Table{
 	"partners.thinks.acct":        "Also thinks for %s",
 	"partners.thinks.and":         " and ",
 	"loadout.brain.title.default": "What partners think with by default",
-	"loadout.brain.default.note":  "%s and every partner without its own choice use this; to give one its own, choose Change on its row.",
+	"loadout.brain.default.note":  "Partners without their own choice use this. Each partner can think differently.",
 	"said.effort":                 "Got it: from your next message, I use %s effort.",
 	// D565: each partner's figure, its shape, and the one line of how it carries itself.
 	"partners.look.butter":       "Butter",

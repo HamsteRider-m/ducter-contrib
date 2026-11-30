@@ -78,6 +78,9 @@ func TestAccountsCardSheet(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	*sent = nil
+	// Batch D: 发现了就说 is one pill, as the web's; its choices are in the list it opens.
+	tt.Click("每天最多 3 条")
+	tt.Frame()
 	tt.Click("只说急的")
 	tt.Frame()
 	found := false
@@ -485,7 +488,7 @@ func TestBudgetRow255(t *testing.T) {
 	tt := ui.NewTesterWith(app.View, 1280, 1600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Frame()
 	tt.Frame()
-	for _, want := range []string{"每月额度", "每个账号一个月用来读信和判断的用量；到上限后，只替你看急事。", "2M", "4M", "8M", "不限"} {
+	for _, want := range []string{"够用多久", "每个账号一个月用来读信和判断的用量；用完了，我只替你看急事。", "省着", "平常", "宽松", "不限"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -493,15 +496,15 @@ func TestBudgetRow255(t *testing.T) {
 	// The row sits under 发现了就说's group, not on Accounts.
 	app.openTab(TabAccounts)
 	tt.Frame()
-	if hasText(tt, "每月额度") {
-		t.Error("Accounts shows 每月额度")
+	if hasText(tt, "够用多久") {
+		t.Error("Accounts shows 够用多久")
 	}
 	// Choosing 8M sends the person's pick.
 	app.openTab(TabNotify)
 	tt.Frame()
 	tt.Frame()
 	*sent = nil
-	if err := tt.Click("8M"); err != nil {
+	if err := tt.Click("宽松"); err != nil {
 		t.Fatalf("click: %v", err)
 	}
 	tt.Frame()
@@ -518,7 +521,7 @@ func TestBudgetRow255(t *testing.T) {
 	app.Receive(protocol.ServerFrame{T: "settings", Settings: &protocol.Settings{Name: "小鸭", Language: "auto", Memory: true, Notify: true, DefaultAfterMin: 30, Proactive: "useful"}, Mem: &protocol.MemView{State: "connected"}})
 	tt.Frame()
 	tt.Frame()
-	if hasText(tt, "每月额度") {
+	if hasText(tt, "够用多久") {
 		t.Error("a core without the budget still draws the row")
 	}
 }
@@ -552,7 +555,7 @@ func TestBudgetRowShots(t *testing.T) {
 				tt.SetScale(2) // the shots are 2x (research/255 A: the author reads them at 2x)
 				tt.Frame()
 				tt.Frame()
-				for _, want := range []string{L.T("proactive.budget.title"), L.T("proactive.budget.note"), "2M", "4M", "8M", L.T("proactive.budget.none")} {
+				for _, want := range []string{L.T("proactive.budget.title"), L.T("proactive.budget.note"), L.T("proactive.budget.sparing"), L.T("proactive.budget.usual"), L.T("proactive.budget.generous"), L.T("proactive.budget.none")} {
 					if !hasText(tt, want) {
 						t.Fatalf("%s %s %d: missing %q", lang, paper, w, want)
 					}

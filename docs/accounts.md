@@ -142,7 +142,7 @@ You can change the same choice any time in **Settings › Notifications**:
   nothing: no news is good news.
 - **Only when you ask**: it doesn't look by itself.
 
-Under them, **Monthly budget** sets how much each account may use in a month to read and judge
+Under them, **How long it lasts** sets how much each account may use in a month to read and judge
 mail: **2M**, **4M** (the default), **8M** or **No limit**. When a month's budget runs out your
 partner says so once, plainly, and keeps just one thing going: it still reads the mail that can be
 urgent and says only what can't wait; a card in the conversation offers the one way to raise the

@@ -70,14 +70,21 @@ func setPolish3Tester(t *testing.T, lang i18n.Lang, w int, seed func(t *testing.
 }
 
 func TestMemoryEmptyStateIsCalm(t *testing.T) {
+	// Batch D: a connected Mem says "nothing yet" once, in the pane's head; the empty card is for
+	// a Mem that isn't connected, and it keeps the partner's calm figure.
 	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		for _, w := range []int{1000, 1400} {
-			app, tt := setPolish3Tester(t, lg, w, seedMemory, TabMemory)
+			app, tt := setPolish3Tester(t, lg, w, seedMemoryNotConnected, TabMemory)
 			if !hasText(tt, app.L.T("mem.about.empty")) {
 				t.Fatalf("%s %d: no empty state", lg, w)
 			}
 			if !hasText(tt, app.L.T("face.idle", app.personaName())) {
 				t.Fatalf("%s %d: the empty state has no calm figure", lg, w)
+			}
+			// Connected and empty: no third "nothing" under the head's one.
+			app2, tt2 := setPolish3Tester(t, lg, w, seedMemory, TabMemory)
+			if hasText(tt2, app2.L.T("mem.about.empty")) {
+				t.Fatalf("%s %d: a connected Mem still draws the empty card", lg, w)
 			}
 		}
 	}

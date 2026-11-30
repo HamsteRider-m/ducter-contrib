@@ -189,14 +189,14 @@ and tools (principle 17). The slice gives the partner two tools, both through th
   a stated preference (zh and en), no save of a task result or a pasted key, no recall for a
   general question, Mem down.
 
-## Settings › 记忆 / Memory and › 和你的其他 agent 通信 (D295, built 2026-11-17; was D257; the second page is D332's)
+## Settings › 记忆 / Memory and › Agent 通信 / Agent messaging (D295, built 2026-11-17; was D257; the second page is D332's)
 
 ### Who, what they feel, how it starts
 
 - **A fresh user without Mem.** Before: they never thought about "memory"; repeating themselves is a
   quiet tax they accept. After: a small partner holding its notebook says **让 {name} 记住你 / Let
   {name} remember you** and one sentence of what it gives (never repeating yourself; it knows what
-  Claude Code or Codex saved too). How it starts: two steps on one card, **装上 Nowledge Mem** (one
+  Claude Code or Codex saved too). How it starts: two steps on one card, **安装 Nowledge Mem** (one
   tap on the home) and **登录你的 Nowledge Mem** (a one-time link), and the app's way as its note
   (already have the Nowledge Mem app? open it). No concept to learn: no "CLI", "Space", "identity".
 - **A Mem user (Cloud, or the local app / Vault).** Before: Mem is theirs, and they want to see that
@@ -216,7 +216,7 @@ whether Mem forgets or the line only leaves the list; nothing another tool saved
 
 ### The panes (both clients, wide and phone; D289's grid)
 
-**Memory, on:** (1) one group: the notebook in the tile column, **{name} 记得你**, **这周新记了 N 条** in
+**Memory, on:** (1) one group: the notebook in the tile column, **记得你**, **这周新记了 N 条** in
 the done ink (or **这周还没有新记的**), the switch at the right edge; its foot says what the switch does.
 (2)–(3) are D321's now ("What I know about you" below): the groups by kind, the search, the other tools as a
 count, each tool's own mark (D314). (4) **Nowledge Mem** as one group: Mem's own app icon as the tile (D314), its head saying Mem's own health (D375, "Mem's own health" below); **记在哪儿**,
@@ -226,7 +226,7 @@ partner at 84–96 on the paper (an empty state, never inside a group), then one
 letter, how it stands (**还没接上 / {home} 上还没装 / 装好了，还差登录**), the two steps (D283's step
 marks) with D225's words, and the app's way as the foot.
 
-**和你的其他 agent 通信 / Talk with your other agents (D332):** on, 最近 (both ways), 试试看 and the switch, problems first as one row
+**Agent 通信 / Agent messaging (D332):** on, 最近 (both ways), 试试看 and the switch, problems first as one row
 each; before Mem, the literal picture, one sentence of what Nowledge Mem is and the two steps in place; off, the
 picture and the switch. Only **已不再听 X · 恢复** rows as rules. `bridge.md` "Simple, by who".
 
@@ -378,10 +378,10 @@ change waits for Nowledge Mem (D652): the row says it is waiting,
 and only the core's success answer says the partner's line; a refusal leaves the row as it was and one line in
 the failed ink says why (signed out, out of reach, refused) and the one way through. **你别的 AI 也在用这份记忆**: a row per tool, its mark, **这周记了 N 条工作笔记**
 (**N 条以上** when the whole read was this week), and the foot that says why they aren't listed. Then the
-Nowledge Mem group (where it's kept, its name, **Nowledge Mem 里一共有 N 条记忆** with **去 Nowledge Mem 看**
+Nowledge Mem group (where it's kept, its name, **Nowledge Mem 里一共有 N 条记忆** with **查看**
 (the site only for Cloud; a local Mem or your own server opens the app on that computer, and a server's
 label names it — D669 #4),
-D459's **你的其他 agent 也通过它找到{name}** with **看看谁能找到 ›** when Agent messaging is shown, an update, 详情).
+D459's **你的其他 agent 也通过它找到我** with **查看 ›** when Agent messaging is shown, an update, 详情).
 A forget or a fix is answered in the partner's word under the section (**好，忘掉「…」。 / 好，改成「…」。**, D459) only after Nowledge Mem did it (D652); a refusal says **没忘掉：… / 没改成功：…** in the failed ink with the reason and the way through, and the row comes back exactly as it was. Searching replaces the groups with **找到的** until cleared.
 
 **Which memories are "about you"** (`core/src/mem-glance.ts`, the source rules in `protocol/src/mem-source.ts`
@@ -602,7 +602,7 @@ like a friend who knows them. *How it starts:* nothing to set up; the first "以
   remembers about the person carries the mark); code has no phrase regex, and the mark never reaches the person.
   Nothing shows when the mark isn't there, including an unrelated question.
 - **The Memory pane** (walked, D432's shape kept): the head's foot now says the one thing a person needs to feel in
-  control, **哪条不想让我记，说一声「别记这个」就好。**; under 我知道的关于你, **让{name}说说记得你什么** puts the
+  control, **哪条不想让我记，说一声「别记这个」就好。**; under 我知道的关于你, **让我说说记得你什么** puts the
   question in the composer (never sent for them): the page is the inventory, the conversation is where it feels
   like being known.
 - **Measured:** unit tests over fakes (core `mem-takeback.test.ts` and `mem-no.test.ts` for the refused

@@ -22,9 +22,9 @@ func TestLanguagesIWriteIn(t *testing.T) {
 		tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
 		tt.Frame()
-		row, guess, sep := "我用的语言", "按你写过的话猜的", "、"
+		row, guess, sep := "你用的语言", "按你写过的话猜的", "、"
 		if l == i18n.EN {
-			row, guess, sep = "Languages I write in", "Guessed from what you've written", ", "
+			row, guess, sep = "Languages you write in", "Guessed from what you've written", ", "
 		}
 		shown := "Português" + sep + "English"
 		for _, want := range []string{row, guess, shown} {

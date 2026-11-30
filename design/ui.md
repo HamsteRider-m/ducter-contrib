@@ -861,7 +861,9 @@ Apple zh, WeChat, Feishu and Things say them.
   (暂不发送, 暂不购买, 暂不关闭); D212's 先不用 stays only as an ask's decline. Never 算了, 先不,
   先不X or 不X了 (不登录了, 不连了, 不借了) on a control.
 - **Details is 详情.** Never 看细节. Looking at a list is 查看; 看看 is the partner's word, not a
-  button's.
+  button's. Every row link says one of 查看, 怎么做到的 or 详情 and nothing else.
+- **Switch is 换到 {name} / Switch to {name}** for one partner; a list of agents is **换一个 AI
+  agent / Switch AI agent**, never a bare 换一个 (Batch D).
 - **State words say the fact.** Under way **正在 + verb** (正在做, 正在保存…, 正在连接…; 这一轮正在做),
   done **已 + verb** (已停止, 已结束, 已撤销), failed **没能 + verb** (没能完成, 没能保存). What woke a
   round says it plainly (按计划（每 45 分钟一轮）, 你让它立即运行, 第一轮), and a round that said nothing

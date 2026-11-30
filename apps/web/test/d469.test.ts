@@ -178,7 +178,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     const needs = h.setNeeds();
     const memp = needs.find((n) => n.key.startsWith("memp:"))!;
     // D-: one 更新 per act: the need opens the pane, whose row carries the update.
-    expect(memp.go).toBe("去看看");
+    expect(memp.go).toBe("查看");
     expect(memp.row).toBe(true);
     expect(memp.fix).toBeUndefined();
     const upd = needs.find((n) => n.key === "update")!;
@@ -205,7 +205,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.updateAll = undefined as any;
     expect(memCant(haswell as any)).toBe("");
     const n = h.setNeeds().find((x) => x.key === "memp:w1:claude-code")!;
-    expect(n).toMatchObject({ go: "去看看", page: "memory", row: true });
+    expect(n).toMatchObject({ go: "查看", page: "memory", row: true });
     expect(n.fix).toBeUndefined();
     expect(memCant({ ...haswell, state: "unreachable" } as any)).toBe("away");
     expect(memCant({ ...haswell, harnesses: [agent("claude-code", { loggedIn: false })] } as any)).toBe("no_agent");
@@ -247,7 +247,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     } as any;
     const ps = h.mapPlaces();
     expect(ps.map((p) => p.name)).toEqual(["Hetzner Server", "haswell", "iPhone", "Pixel Fold"]);
-    expect(ps.map((p) => p.role)).toEqual(["我在这台上运行", "帮你做事", "随时找我", "借给任务用"]);
+    expect(ps.map((p) => p.role)).toEqual(["我在这台上运行", "帮你做事", "随时找我", "能借给任务"]);
     expect(ps.map((p) => p.now)).toEqual(["", "睡着了", "现在连着", "2 小时前来过"]);
     A.connections = [oomol(), { id: "t", name: "Tuwa", source: "mcp", state: "ok", phone: { provider: "Tuwa" } }] as any;
     const ac = h.accountPlaces();

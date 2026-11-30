@@ -181,9 +181,9 @@ func TestPeersElsewhereTitleIsShort(t *testing.T) {
 			f.Bridge = &protocol.BridgeView{State: "elsewhere", Identity: "ducter", Space: &protocol.BridgeSpace{ID: "6f1c0d2e-personal", Label: "Only me"}, Others: []protocol.BridgeOther{{Label: "ducter-on-hel-1a2b3c", Home: "hel"}}}
 			app.Receive(f)
 		}, TabPeers)
-		title := app.L.T("peers.elsewhere.title", "小鸭", "hel")
+		title := app.L.T("peers.elsewhere.title", "hel")
 		// D719/D720: one title on both clients, the web's words.
-		if want := map[i18n.Lang]string{i18n.ZH: "小鸭的消息在 hel 上收", i18n.EN: "小鸭's messages go to hel"}[lg]; title != want {
+		if want := map[i18n.Lang]string{i18n.ZH: "我的消息在 hel 上收", i18n.EN: "My messages go to hel"}[lg]; title != want {
 			t.Fatalf("%s: title %q, want %q", lg, title, want)
 		}
 		r, ok := tt.Find(title)

@@ -139,7 +139,7 @@ export function ThinksSection() {
   return (
     <section class="set">
       <h3>{title}</h3>
-      {many && <p class="g-note">{t("loadout.brain.default.note", A.defaultName())}</p>}
+      {many && <p class="g-note">{t("loadout.brain.default.note")}</p>}
       <Group label={title}>
         <GHead tile={<AgentTile harness={b.harness} />} name={harnessName(b.harness)} line={lines.join("\n")}>
           {choosing ? (

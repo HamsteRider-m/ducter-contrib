@@ -1,7 +1,6 @@
 package views
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -58,8 +57,9 @@ func (a *App) proactiveSel(st *protocol.Settings) (int, []string, string) {
 	return sel, labels, note
 }
 
-// proactiveChips is 发现了就说 (D165 §5) inside the morning note: the
-// segmented choice and its note; never answered shows none chosen.
+// proactiveChips is 发现了就说 (D165 §5) inside the morning note: the one
+// pill and its note; never answered shows none chosen. Batch D: the same
+// control the web uses (and Notifications), not four long words in a track.
 func (a *App) proactiveChips(c *ui.Context, key string) {
 	t := a.T
 	st := a.S.Settings
@@ -68,9 +68,10 @@ func (a *App) proactiveChips(c *ui.Context, key string) {
 	}
 	sel, labels, note := a.proactiveSel(st)
 	ui.Column(c.Key("proactive:" + key)).Gap(t.S2).Children(func() {
-		if i := a.choices(c, "proactive-"+key, a.L.T("proactive.title"), labels, sel); i >= 0 {
+		if i := a.pickPill(c, "proactive-"+key, a.L.T("proactive.title"), labels, sel, false); i >= 0 {
 			st.Proactive = protocol.ProactiveModes[i]
 			a.SetSettings(protocol.SettingsPatch{Proactive: st.Proactive})
+			a.cheer()
 		}
 		a.note(c, a.L.T(note))
 	})
@@ -90,12 +91,19 @@ func proactiveBudgetValues(cur int64) []int64 {
 	return append(out, cur)
 }
 
-// proactiveBudgetWords is the value as the person reads it: 4M, 16M, or 不限.
+// proactiveBudgetWords is the value as the person reads it (D729 rev., Batch
+// D): 省着 / 平常 / 宽松 / 不限 — a share of a month, never a bare token count.
 func (a *App) proactiveBudgetWords(v int64) string {
-	if v == 0 {
+	switch {
+	case v == 0:
 		return a.L.T("proactive.budget.none")
+	case v <= 2_000_000:
+		return a.L.T("proactive.budget.sparing")
+	case v <= 4_000_000:
+		return a.L.T("proactive.budget.usual")
+	default:
+		return a.L.T("proactive.budget.generous")
 	}
-	return strconv.FormatFloat(float64(v)/1e6, 'f', -1, 64) + "M"
 }
 
 func (a *App) proactiveBudgetSel(st *protocol.Settings) ([]int64, int, []string) {
@@ -133,7 +141,8 @@ func (a *App) proactiveSection(c *ui.Context, key string, day bool) {
 	}
 	a.group(c, "proactive:"+key, head, "", func() {
 		a.row(c, "proactive:"+key, a.L.T("proactive.title"), keepClauses(a.L.T(note)), func() { // D561: never 急的随 / 时说
-			if i := a.choices(c, "proactive-"+key, a.L.T("proactive.title"), labels, sel); i >= 0 {
+			// Batch D: four long choices as one pill, as the web (never a track of them).
+			if i := a.pickPill(c, "proactive-"+key, a.L.T("proactive.title"), labels, sel, false); i >= 0 {
 				st.Proactive = protocol.ProactiveModes[i]
 				a.SetSettings(protocol.SettingsPatch{Proactive: st.Proactive})
 				a.cheer()

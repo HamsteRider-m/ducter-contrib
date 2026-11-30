@@ -2,7 +2,7 @@
 
 How each pane of Settings feels to the person in it, and the small pieces every pane shares. The
 grid and its rows are D273's and D289's (`ui.md`, `settings_rows.go`, `set-grid.tsx`); the
-words are the glossary's (`product-model.md`). 记忆 / Memory is D295's and 和你的其他 agent 通信 / Talk with
+words are the glossary's (`product-model.md`). 记忆 / Memory is D295's and Agent 通信 / Agent messaging (the rail and pane title; its full name 和你的其他 agent 通信 is its lede) is
 your other agents (short in the list: Agent 通信 / Agent messaging) is D332's (`bridge.md` "Simple, by who"); neither is covered here, except where D459 made them one hand with the rest and D470 gave Agent messaging the partner's voice (below).
 
 ## Who is here, and what they feel
@@ -62,7 +62,7 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 
 ### Languages I write in (D750, issue #340)
 
-Under **回你用的语言 / Replies in**, in the same card: **我用的语言 / Languages I write in**, its pill
+Under **回你用的语言 / Replies in**, in the same card: **你用的语言 / Languages you write in** (Batch D: the group reads as one voice), its pill
 at the row's right edge with the languages by their own names (**Português (Brasil)、English**), and
 while they are inferred **按你写过的话猜的 / Guessed from what you've written** under the words. The
 list ticks several and stays open: **按我写的话猜 / Guess from what I write** (back to inferring),
@@ -143,8 +143,8 @@ sunken tray and a 128-pt coin breaking D289's grid; three stacked lines under th
 | Case | 想事情用 / What I think with | 做事的 / Who does the tasks | 再添一个 AI agent / Add another AI agent | 额度用完的时候 |
 |---|---|---|---|---|
 | **First run, none signed in** | One row: **还没有能想事情的 AI agent**, **在下面登录一个，或者贴一个 API 密钥。** | Not shown (nothing to say that the row above didn't) | Its note says what it unlocks (**…就能开始想事情、做事**); a row per agent to install or sign in, then the key | Not shown: no limit can run out |
-| **One agent** (the author: Codex on a server) | The agent, its model (or **用它自己默认的模型**), its limit when it reports one; no Switch, no reassurance | One line on the paper: **现在每个任务都由 Codex 来做。** (its row would repeat the one above) | **有了第二个，Ducter 就能按事情挑；一个的额度用完了，另一个接着做。**; Claude Code **去装上** / **去登录**; the key | The switch, and **现在只有一个 AI agent 能做事：额度用完时，等它恢复再接着做。** |
-| **Several agents** | The agent with **换一个** (the others listed in place, each **用它**), the model's choice with its one phrase, the reassurance as the group's last line | A row per signed-in agent (limit, **Ducter 想事情也用它** on the one it thinks with) with its **用它做事** switch; how it picks as the section's note; the rules; **打开任何一个任务，都能换别的 AI agent 接着做。** | **多一个，我挑的时候就多一个选择。** (D551) and the key | The switch |
+| **One agent** (the author: Codex on a server) | The agent, its model (or **用它自己默认的模型**), its limit when it reports one; no Switch, no reassurance | One line on the paper: **现在每个任务都由 Codex 来做。** (its row would repeat the one above) | **有了第二个，Ducter 就能按事情挑；一个的额度用完了，另一个接着做。**; Claude Code **去安装** / **去登录**; the key | The switch, and **现在只有一个 AI agent 能做事：额度用完时，等它恢复再接着做。** |
+| **Several agents** | The agent with **换一个 AI agent** (the others listed in place, each **用它**), the model's choice with its one phrase, the reassurance as the group's last line | A row per signed-in agent (limit, **Ducter 想事情也用它** on the one it thinks with) with its **用它做事** switch; how it picks as the section's note; the rules; **打开任何一个任务，都能换别的 AI agent 接着做。** | **多一个，我挑的时候就多一个选择。** (D551) and the key | The switch |
 | **On a server** | Same rows; the header says **住在 hel 上**, sign-in rows say **在 hel 上登录** | Same | The buttons go to Devices, where the server's card signs it in | Same |
 | **A pay-per-use key only** | The agent the key runs (DeepSeek Harness) with **用你贴的 API 密钥，按用量付费** | One line, as with one agent | The subscription agents, and the key row again (a second key) | As with one agent |
 | **A free key** (D449: OpenRouter's free models, a Gemini key) | pi with **OpenRouter 的免费额度，今天还剩约 12 次** (Gemini without a cap said: **Gemini 的免费额度，每天有上限，用完了到它的时间就恢复**) and **结果不再让另一个 AI 复查，额度先留给你自己的事**, in place of **按用量付费**; spent: **OpenRouter 的免费额度今天用完了，明天 8:00 恢复；想不等的话，充 $10 就能多很多。这期间发来的消息到时按顺序回** | pi's row **用免费额度，和伙伴共用** (with two or more agents) | As with a key | As with one agent |
@@ -375,7 +375,7 @@ The walk's other leftovers are D408 (below).
   `setAccessibilitySelectedText:` posting an event; not run against the driver). `set_value` doesn't
   double. A real keyboard was not tried.
 - **The window doesn't change page by itself.** The 关于 jump reproduced in a test: the settings rail
-  dropped 和你的其他 agent 通信 when a frame no longer called for it, every tab under it moved up one row,
+  dropped Agent 通信 when a frame no longer called for it, every tab under it moved up one row,
   and a click meant for 在哪儿运行 landed on 关于. The rail now keeps a tab it listed for the session. A
   restart into an update that fails opens Updates and about only after the person's own Restart to
   update here (within two minutes); one asked from the phone or by an Update all plan leaves the page
@@ -438,8 +438,7 @@ Mac at 1400 and 760 and the web at 1400 and 390, zh and en, light and dark). The
   over `brew install pipx` or `sudo apt install pipx`, the bridge view's `cmd`), with **复制 → 已复制**
   (Mac `lendCopy`, web `CopyLine`).
 - **A setting lives on one pane.** **发现了就说** is Notifications' (with **每月额度** and 今天看了什么);
-  Accounts starts with **它能看的**. **每月额度** is the month's model tokens one source may spend
-  (2M / 4M / 8M / 不限, 4M by default — D729, research/255 A): the same choice row as 发现了就说,
+  Accounts starts with **它能看的**. **够用多久** (Batch D: a share of a month, never a bare token count — **省着 / 平常 / 宽松 / 不限**, 平常 by default — D729, research/255 A): the same choice row as 发现了就说,
   drawn only while noticing is on; a cap's one way up is the card in the conversation, and the row
   follows it at once.
 - **A waiting pane keeps its shape**: its first group with a soft sunken square in the tile column and the
@@ -492,14 +491,14 @@ one shape kept:
 | Seen | Kept |
 |---|---|
 | Memory's switch is its first group's head row; Agent messaging's sat in a last card of its own, its words pushed in by an empty tile column, its title the lede again | **A pane's one switch is its first group's head row** (Memory, Agent messaging): its mark, who it is about, this week in a few words (**这周新记了 5 条**, **这周来往了 3 次**, done ink when there is any), the switch at the right edge, and where it shows up as the group's last line; the said line under that group |
-| Who can reach the partner came after Recently | **Who, then what happened:** 能找到{name}的 before 最近, then 试试看 |
+| Who can reach the partner came after Recently | **Who, then what happened:** 能找到我的 before 最近, then 试试看 |
 | Every memory row a 10-point dot and **你跟我说的**, six times | **A row speaks only when it differs (D399):** what the person told it is said once in the section's note; a row from another tool says so with that tool's coin; a lone 别的 / Other is not titled |
 | A row's title ending in 。 (全部的都在 Nowledge Mem 里。) | A title is a phrase, never a sentence with a full stop |
 | A line to run: a sunken tint on the Mac, the ink's slab with **$** on the web | One look (`lendCopy` kind `line`, web `CopyLine kind="line"`): the ink's slab, the accent's $, bold mono; a check and a sentence to say stay on the sunken tint |
 | The web's Memory, Notifications and Accounts had no lede; Agent messaging drew its own | Every pane's lede sits under its title on both clients (web `PANE_LEDE`); To-do sources, Chat apps and Passwords & cards keep theirs with their lede note |
 | Forgetting or fixing a memory in Settings said nothing (every other change has the partner's word) | **好，忘掉「…」。 / 好，改成「…」。** under the section, D296's said line |
 | Memory's notes two sentences each (D424 says one clause) | One: **哪条不想让我记，说一声「别记这个」就好。**; off: **记下的都还在 Nowledge Mem 里，一条没删；再打开就接着用。** |
-| Memory and Agent messaging read as two products of one Mem | Memory's Nowledge Mem group says **你的其他 agent 也通过它找到{name}** with **看看谁能找到 ›** whenever Agent messaging is shown |
+| Memory and Agent messaging read as two products of one Mem | Memory's Nowledge Mem group says **你的其他 agent 也通过它找到我** with **查看 ›** whenever Agent messaging is shown |
 | The Mac's `explainedRow` kept its control beside squeezed words at 760 | It drops the control under the words as `row` and `tileRow` do (D445) |
 
 ## One more hand (D468)
@@ -510,7 +509,7 @@ Every pane but Memory, Agent messaging and On hand rendered against `demo-settin
 
 - **A control stays beside its row's words on every width** while the words keep about 160; then it drops
   under them. The Mac's rule (D445, `rowWordsMin`) is now the web's on a phone too (`.chat-row`, `.chat-foot`,
-  the language's row): 贴密钥, 换一个, 试试 and the model's pill no longer open a line of their own. A group's
+  the language's row): 贴密钥, 换一个 AI agent, 预览 and the model's pill no longer open a line of their own. A group's
   last line on the Mac (`footRow`) follows it, so its note never squeezes to a word a line beside two actions.
 - **A choice of a few is one track or one clean stack.** When its options can't stand in one line even
   under the words, they stack across the text column, one per line (Mac `choices` measures, web `Seg`); four
@@ -623,7 +622,7 @@ with its fix. Candidates, rubric and diagnosis are D469's; what it leaves, on bo
 - **Partner** says its head in the first person (**我在 {home} 上运行，用 {model} 想事情。**). **Notifications**'
   发现了就说 is a row (title and the choice's meaning on the text column, the four choices at the right edge,
   D432), cheering the preview on a pick; every other row already had the right control. **Look and sound**
-  needed nothing (its rows are segmented choices, a switch and the live stage; the intro's sound has 试听).
+  needed nothing (its rows are one choice each, a switch and the live stage; the sound on open has 再看一遍欢迎).
   The web's quiet hours are the 24-hour pills, as the Mac's.
 - **Where it runs names the home this window talks to** (its device, a server or another machine) in its head
   and its row, never 这台 Mac beside a home with another name.
@@ -731,7 +730,7 @@ Every pane's head is the partner speaking (D469). D501 makes the whole pane one 
 - **你 / you is the person, and only the person.** A choice or a button they tap names the act and, when it
   needs a person, says 你 / you: **说一声 / Say so**, **直接接下 / Take it on**, **不用说 / Stay quiet**,
   **先问你 / Ask you first**, **仍然先问你 / Keep asking you**, **等你来问 / Only when you ask**,
-  **跟着你 / Same as yours**, **录好了 / Done recording**, **Have a look**. Never 我 / me meaning the person.
+  **跟着你 / Same as yours**, **录好了 / Done recording**, **查看 / View**. Never 我 / me meaning the person.
 - **它 / it is never the partner.** An account, a calendar, a key, a phone, a connection still are.
 - **Kept as they are:** a line the person sends (the preview's **明天早上提醒我看 PR**) is their own words; pane
   names are the glossary's (**在哪儿运行 / Where it runs**); a line naming the partner among others keeps
@@ -893,7 +892,7 @@ D582's leftovers, then the review D582 skipped, on every pane at Mac 1150 and we
 
 | # | Where | Found | Now |
 |---|---|---|---|
-| 1 | Agent messaging | **接上 Nowledge Mem 的 agent** in the lede, the picture and the switch | Said once, as the picture's label (D501's exception). Lede **你的其他 agent 能和我互相发消息。**; switch title **让它们能找到{name}**, its accessible name whole; **你的其他 agent** for 你别的 AI in its rows |
+| 1 | Agent messaging | **接上 Nowledge Mem 的 agent** in the lede, the picture and the switch | Said once (Batch D: the picture is drawn with no labels). Lede **你的其他 agent 能和我互相发消息。**; switch title **让它们能找到我**, its accessible name whole; **你的其他 agent** for 你别的 AI in its rows |
 | 2 | Partner, en at 390 | **Switch to Dobby / Change / Remove**: Remove wrapped to a line of its own | At rest **换到 / 改一下**; **移除** inside the open row, at the far end across from **好**, the shared quiet destructive action asking in place; the ask's **移除** in the danger ink |
 | 3 | Chat apps, phone | **换个账号** and **断开** each on a line of its own | One group in the card's last line, as Accounts' connection: one line when they fit; **Switch account** in en |
 | 4 | Accounts, phone | **去 Tuwa 录 ›** and **录好了** on two lines | One group, one line |
@@ -921,7 +920,7 @@ figure, the files switch) and held.
 
 | # | Where | Found | Now |
 |---|---|---|---|
-| 1 | Overview with needs (Mac, web 1000) | **去看看 / 更新 / 更新** each right after its sentence: three x | The words take the line; the ways sit at one right edge, as the phone's |
+| 1 | Overview with needs (Mac, web 1000) | **查看 / 更新 / 更新** each right after its sentence: three x | The words take the line; the ways sit at one right edge, as the phone's |
 | 2 | Partner, the one you're talking with | **正在聊** a third line; its **改一下** alone below, off the actions' edge | **正在聊** the shared state word (`tag` on) where the others have **换到**; **改一下** after it |
 | 3 | Passwords & cards › Your details, phone | **+86 / 138 0000 0000** | A phone number never breaks at its spaces |
 | 4 | Where it runs, a home on this Mac this window didn't start | A card with only **这台 Mac**, over the map naming it again | The group shows only with something to do |
@@ -1655,7 +1654,7 @@ ranked per-pane critique and every crop name are in `.shots/setpass/critique.md`
 after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule it leaves:
 
 - **One update per act.** A Nowledge Mem plugin's update is a need on Overview that opens Memory
-  (**去看看 / Take a look**) and one **更新 / Update** on its row there; a pane's head never repeats
+  (**查看 / View**) and one **更新 / Update** on its row there; a pane's head never repeats
   the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
   `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
@@ -1773,7 +1772,7 @@ one voice).
 | 5 | 通知 / Notifications | Quiet hours said three times: the head, the preview's **23:00 到 08:00 不响，到点一起告诉你。** and the switch row's **这段时间里不发通知，结束时一起告诉你。** | With quiet hours on, the row has no line (the live preview above says the hours and what happens after); off, the row says what it would do |
 | 6 | 导入 / Import, nothing brought in | **在这台电脑上读，用的是这台电脑上的 app 和命令。** under the head, about a reader nobody has | The note shows once something has been brought in; empty, the card says where things come from and the way there |
 | 7 | 关于 / About › 自动更新 | **「Macbook Pro M3、MacBook Air」不自动更新。**; en **MacBook Air don't auto-update.** for one computer | **Macbook Pro M3、MacBook Air 不自动更新。**; en **… don't update themselves.** / **MacBook Air doesn't update itself.** |
-| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **{name} 的消息在 {home} 上收 / {name}'s messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (the web's words, D720) |
+| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **我的消息在 {home} 上收 / My messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (Batch D: the partner's own voice) |
 | 9 | 记忆 / Memory | Under **我知道的关于你 / What I know about you**, **Ducter 从你说过的话…那里知道的。** (the partner in the third person) | **来自你说过的话、你别的 AI 和 Nowledge Mem。/ From what you said, your other AI tools and Nowledge Mem.** (D501) |
 | 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
 

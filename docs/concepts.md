@@ -50,7 +50,7 @@ Only what you turn on, and each one where you can see it:
 - **Your saved sign-ins and cards**, to book and buy up to the checkout, where you pay
   ([Buying and booking](buying-and-booking.md)).
 - **Your memory**, shared with your other AI tools through Nowledge Mem, and **your other agents**,
-  which can hand your partner work ([Your partner and settings](settings.md#talk-with-your-other-agents)).
+  which can hand your partner work ([Your partner and settings](settings.md#agent-messaging)).
 
 Reading and drafting just happen. Anything that sends, pays, calls or can't be taken back waits for
 your **Go**, and **[Done for you](done-for-you.md)** lists all of it afterwards.

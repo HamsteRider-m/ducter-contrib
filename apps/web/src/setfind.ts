@@ -43,7 +43,7 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const onOff = (v: boolean | undefined) => t(v ? "setfind.on" : "setfind.off");
 const S = () => A.settings;
 const waitWords = (m: number) => (m < 60 ? t("partner.default.min", m) : t("partner.default.hour", m / 60));
-const budgetWords = (v: number) => (v === 0 ? t("proactive.budget.none") : `${Math.round(v / 100_000) / 10}M`);
+const budgetWords = (v: number) => (v === 0 ? t("proactive.budget.none") : v <= 2_000_000 ? t("proactive.budget.sparing") : v <= 4_000_000 ? t("proactive.budget.usual") : t("proactive.budget.generous"));
 const name = () => [A.speakerFor().name];
 
 /** Every setting a person may come looking for, pane by pane in the list's order. */

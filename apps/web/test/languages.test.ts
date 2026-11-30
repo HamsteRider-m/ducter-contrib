@@ -123,18 +123,18 @@ describe("replies in any language (D292)", () => {
 });
 
 describe("issue #340: Languages I write in", () => {
-  test("Guess from what I write, the person's own first, then the common ones, then More languages", async () => {
+  test("Guess from what you write, the person's own first, then the common ones, then More languages", async () => {
     const { A } = await import("../src/app.ts");
     const v = await import("../src/views.tsx");
     A.L = strings("en");
     const opts = v.langsOptions(["pt-BR", "en"]);
-    expect(opts[0]).toEqual({ v: "auto", label: "Guess from what I write" });
+    expect(opts[0]).toEqual({ v: "auto", label: "Guess from what you write" });
     expect(opts.slice(1, 4)).toEqual([{ v: "pt-BR", label: "Português (Brasil)" }, { v: "en", label: "English" }, { v: "pt", label: "Português" }]); // another form of theirs next
     expect(opts.filter((o) => o.v === "en").length).toBe(1); // never twice
     expect(opts.find((o) => o.head)?.head).toBe("More languages");
     expect(v.langsShown(["pt-BR", "en"])).toBe("Português (Brasil), English");
     A.L = strings("zh");
-    expect(v.langsOptions(["pt-BR"])[0]!.label).toBe("按我写的话猜");
+    expect(v.langsOptions(["pt-BR"])[0]!.label).toBe("按你写的话猜");
     expect(v.langsShown(["pt-BR", "en"])).toBe("Português (Brasil)、English");
     A.L = strings("en");
   });

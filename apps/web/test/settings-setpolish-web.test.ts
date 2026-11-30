@@ -119,10 +119,11 @@ describe("Accounts: calls from your own number", () => {
 
 describe("Agent messaging: received on another computer", () => {
   test("a short title and one line, never a bold two-line sentence", () => {
-    expect(zh.t("peers.elsewhere.title", "Ducter", "另一台电脑")).toBe("Ducter 的消息在另一台电脑上收");
+    // Batch D: the row is the partner's own voice: 我的消息, with the other home as the only name.
+    expect(zh.t("peers.elsewhere.title", "另一台电脑")).toBe("我的消息在另一台电脑上收");
     expect(zh.t("peers.elsewhere.line")).toBe("这台不用再收。");
-    expect(en.t("peers.elsewhere.title", "Ducter", "another computer")).toBe("Ducter's messages go to another computer");
-    expect(src("memory.tsx")).toContain('t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", name, otherWhere(b))');
+    expect(en.t("peers.elsewhere.title", "another computer")).toBe("My messages go to another computer");
+    expect(src("memory.tsx")).toContain('t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", otherWhere(b))');
   });
 });
 

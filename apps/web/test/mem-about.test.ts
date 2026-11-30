@@ -95,13 +95,13 @@ describe("What it knows about you (D321)", () => {
     // D424 cut the lede to one line; the drawing below it shows both directions.
     // D583: the picture's label names them once (接上 Nowledge Mem 的 agent); the lede says the pane's own
     // words and the switch's title says 它们, its accessible name kept whole.
-    expect(zh["settings.lede.peers"]).toBe("你的其他 agent 能和%[1]s互相发消息。");
-    expect(en["settings.lede.peers"]).toBe("Your other agents and %[1]s can message each other.");
-    expect(zh["peers.pic.them"]).toBe("连上 Nowledge Mem 的 agent");
-    expect(zh["peers.switch.title"]).toBe("让它们能找到%s");
-    expect(en["peers.switch.title"]).toBe("Let them reach %s");
-    expect(zh["peers.switch"]).toBe("让连上 Nowledge Mem 的 agent 能找到%s");
-    expect(en["peers.switch"]).toBe("Let agents connected to Nowledge Mem reach %s");
+    expect(zh["settings.lede.peers"]).toBe("和你的其他 agent 通信：它们能和我互相发消息。");
+    expect(en["settings.lede.peers"]).toBe("Talk with your other agents: they and I can message each other.");
+    expect(zh["peers.pic.alt"]).toBe("连上 Nowledge Mem 的 agent 和我");
+    expect(zh["peers.switch.title"]).toBe("让它们能找到我");
+    expect(en["peers.switch.title"]).toBe("Let them reach me");
+    expect(zh["peers.switch"]).toBe("让连上 Nowledge Mem 的 agent 能找到我");
+    expect(en["peers.switch"]).toBe("Let agents connected to Nowledge Mem reach me");
     // The switch's line stays about what shows up in the conversation.
     expect(zh["peers.switch.on"]).toContain("对话");
     expect(en["peers.switch.on"]).toContain("conversation");
