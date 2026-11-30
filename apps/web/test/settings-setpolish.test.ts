@@ -10,8 +10,8 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 
 test("Plugins' head is what is installed, never what the pane is for", async () => {
-  // D678 (D677 part 4): the head counts every installed plugin and what the official
-  // repository still has (apps/web/test/market.test.ts); with nothing read yet it is Pebble's line.
+  // D678, D731: the head is the look in use, then what can still be installed
+  // (apps/web/test/market.test.ts); with only the looks read it is the look in use.
   const { A } = await import("../src/app.ts");
   const { TH, pluginsSay } = await import("../src/plugins.tsx");
   await import("../src/market.tsx");
@@ -22,9 +22,9 @@ test("Plugins' head is what is installed, never what the pane is for", async () 
   IM.frame = undefined;
   expect(pluginsSay()).toBe("");
   TH.frame = { t: "themes", active: "pebble", themes: [] } as never;
-  expect(paneSay("plugins")).toBe("还没装别人做的外观；现在是 Ducter 自带的 Pebble。");
+  expect(paneSay("plugins")).toBe("你在用 Pebble。");
   A.L = strings("en");
-  expect(pluginsSay()).toBe("No looks from other people yet; you're on Pebble, the one Ducter ships.");
+  expect(pluginsSay()).toBe("You're using Pebble.");
   TH.frame = undefined;
 });
 

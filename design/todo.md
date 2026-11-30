@@ -111,6 +111,8 @@ line.
 ## Settings, after the 2026-11-28 pass (`settings.md` "Every pane a pleasure")
 
 - [ ] **The author's review of `.shots/setpolish/`** (`findings.md` first, then the before/after pairs it names).
+- [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
+  there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
   Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into
@@ -4164,3 +4166,5 @@ The live check on the real PC is the lead's. What waits:
 - A backstory for a subject whose card was asked before its first report (a subject card may not
   exist yet; core falls back to the person's latest message before the task opened — check it on a
   real home with a task sent to mid-thread).
+
+- **Look cards keep a comfortable width (D731 follow-up).** *Trigger:* the next Plugins pass, or a third look in the index. With two looks the grid stretches each card across half the pane and the preview sits small in a wide band; cap a card near 420 px and let more sit side by side.

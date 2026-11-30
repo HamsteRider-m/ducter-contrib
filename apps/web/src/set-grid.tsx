@@ -47,15 +47,16 @@ export function GHead(p: { tile: ComponentChildren; name: string; line?: string;
   );
 }
 
-/** A row: the tile column (a tile, or empty so the words keep the text edge), title, one line, control. */
+/** A row: the tile column (a tile, or empty so the words keep the text edge), title, one line (in the failed
+ *  ink with tone "bad", D731; the Mac's `tileRowTone`), control. */
 /** cls "one-line" (D372): a short quiet action stays beside the words on a phone (a rule's 删除). */
-export function GRow(p: { tile?: ComponentChildren; title?: string; line?: string; cls?: string; children?: ComponentChildren }) {
+export function GRow(p: { tile?: ComponentChildren; title?: string; line?: string; tone?: "bad"; cls?: string; children?: ComponentChildren }) {
   return (
     <div class={`chat-row${p.tile ? " tiled" : ""}${p.cls ? ` ${p.cls}` : ""}`}>
       {p.tile}
       <span class="grow">
         {p.title && <b>{keepNames(p.title)}</b>}
-        {p.line && <small>{keepClauses(p.line)}</small>}
+        {p.line && <small class={p.tone ? `tone-${p.tone}` : undefined}>{keepClauses(p.line)}</small>}
       </span>
       {p.children}
     </div>

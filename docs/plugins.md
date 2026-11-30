@@ -8,25 +8,27 @@ order: 2.75
 
 A plugin adds something to Ducter that someone else made: a **look** (colours and feel) or an
 **importer** that brings your past conversations in from another app. Pages and connectors come
-later; their places are on the shelf already, marked **快有了 / Coming**.
+later.
 
-Open **Settings › 插件 / Plugins**. At the top Ducter says what is installed and how many more the
-official repository has. **全部 / All**, **装了的 / Installed** and **可以装的 / Available** pick what
-the shelves show.
+Open **Settings › 插件 / Plugins**. At the top Ducter says which look you're using and how many looks
+and importers you can still install.
 
-## The cards
+## Looks
 
-Each card shows the plugin itself: a look draws a small window in its own colours, an importer
-shows its app's icon meeting Ducter's page. Under it:
+Each look is a card: a small window in its own colours, its name, and its character in a word or two
+(**暖色 / Warm**, **冷色 / Cool**, **素色 / Plain** or **深色 / Dark**). A look only changes colours and
+feel, and reads nothing. On the card: **试试 / Try it**, **装上 / Install**, **换上 / Use it** or
+**正在用 / In use**, and **更新 / Update** when its repository has a newer version.
 
-- its name and one plain line of what it does;
-- where it comes from: **自带 / Built in** (Pebble), **官方 / Official** (Ducter's official
-  repository), **Ducter 查过 / Reviewed** (the official repository lists this exact version),
-  **你加的仓库 / From your repository**, or **你自己加的 / Added by you**;
-- one line of what it touches, in plain words: a look says **只改外观，不读任何东西 / Changes only
-  the look; reads nothing**; an importer names the places it reads and whether it goes online;
-- what you can do now: **装上 / Install**, **试试 / Try it**, **换上 / Use it**, or **正在用 /
-  In use**. **有新版本 / New version** with **更新 / Update** when its repository has a newer one.
+## Importers
+
+Each importer is a row: the app's icon, its name, one fact (whether the app is on this computer, or
+how many conversations it brought in), and **装上 / Install**, **更新 / Update** or **已装 /
+Installed**. What it brings in shows in Past tasks, read only.
+
+A plugin from outside Ducter's official repository says where it comes from: **Ducter 查过 /
+Reviewed** (the official repository lists this exact version), **你加的仓库 / From your
+repository**, or **你自己加的 / Added by you**.
 
 ## Try a look first
 

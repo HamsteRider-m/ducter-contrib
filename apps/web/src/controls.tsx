@@ -1504,16 +1504,17 @@ export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   );
 }
 
-/** D678 (D677 part 4): a plugin as an art-first clay card on Settings › 插件 / Plugins. The
- *  top is the work itself (a look's live mini-window in its own tokens, an importer's app meeting
- *  Ducter's clay); then its name in the display face, one plain line of what it does, its facts
- *  (the trust mark), one literal line of what it touches, and its state at the foot. locked: its
- *  files don't match what was registered (faded, nothing to tap); ghost: a kind still coming. The
- *  Mac's `pluginCard`. */
-export function PluginCard(p: { id?: string; name: string; art: ComponentChildren; does: string; facts?: (ComponentChildren | false | null | undefined)[]; touches?: string; foot: ComponentChildren; more?: ComponentChildren; locked?: boolean; ghost?: boolean; on?: boolean }) {
+/** D678, D731: a look as a clay card on Settings › 插件 / Plugins. The preview runs to the card's
+ *  top edge inside the card's own radius (no inner frame); then one inner grid, the same on every
+ *  card: the name row (and its ⋯), the character line in a word or two (and the trust fact only when
+ *  it tells the person something), an optional status line, and the actions at the card's foot, so a
+ *  row of cards (one height in the grid) puts its actions on one baseline. locked: its files don't
+ *  match what was registered (faded, nothing to tap); on: the look in use, ringed. The Mac's
+ *  `pluginCard`. */
+export function PluginCard(p: { id?: string; name: string; art: ComponentChildren; char: string; trust?: string; line?: string; bad?: boolean; foot: ComponentChildren; more?: ComponentChildren; locked?: boolean; on?: boolean; stage?: string }) {
   return (
-    <article class={`plug-card${p.locked ? " locked" : ""}${p.ghost ? " ghost" : ""}${p.on ? " on" : ""}`} aria-label={p.name} data-plugin={p.id} aria-disabled={p.ghost || p.locked || undefined}>
-      <div class="plug-art" aria-hidden="true">
+    <article class={`plug-card${p.locked ? " locked" : ""}${p.on ? " on" : ""}`} aria-label={p.name} data-plugin={p.id} aria-disabled={p.locked || undefined}>
+      <div class="plug-art" aria-hidden="true" style={p.stage ? { background: p.stage } : undefined}>
         {p.art}
       </div>
       <div class="plug-words">
@@ -1521,9 +1522,15 @@ export function PluginCard(p: { id?: string; name: string; art: ComponentChildre
           <b class="plug-name">{p.name}</b>
           {p.more}
         </span>
-        <p class="plug-does">{p.does}</p>
-        {p.facts && <Facts items={p.facts} class="plug-facts" />}
-        {p.touches && <p class="plug-touch">{p.touches}</p>}
+        <span class="plug-char">
+          <span class="plug-char-words">{p.char}</span>
+          {p.trust && <Tag text={p.trust} />}
+        </span>
+        {p.line && (
+          <small class={`plug-state${p.bad ? " bad" : ""}`} role="status">
+            {p.line}
+          </small>
+        )}
       </div>
       <div class="plug-foot">{p.foot}</div>
     </article>

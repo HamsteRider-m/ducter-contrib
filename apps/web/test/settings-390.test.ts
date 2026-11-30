@@ -44,9 +44,10 @@ describe("Settings at 390px phone width", () => {
     expect(css).toMatch(/\.sheet > \.set-page\.pushed ~ \.sheet-close \{[^}]*display: none;/);
   });
 
-  test("a group's note does not repeat the trust line every card already says", () => {
-    expect(pluginWords.zh["plugins.shelf.looks.note"]).not.toContain("不读");
-    expect(pluginWords.en["plugins.shelf.looks.note"]).not.toContain("reads nothing");
+  test("the looks' promise is said once, by the group note, never on every card (D731)", () => {
+    expect(pluginWords.zh["plugins.shelf.looks.note"]).toContain("不读");
+    expect(pluginWords.en["plugins.shelf.looks.note"]).toContain("reads nothing");
+    expect(pluginWords.zh["plugins.touch.look"]).toBeUndefined();
     expect(partnersWords.zh["partners.help"]).not.toContain("名字");
     expect(partnersWords.en["partners.help"]).not.toContain("name");
   });

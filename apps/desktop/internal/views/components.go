@@ -1674,21 +1674,22 @@ func (a *App) keyCaps(c *ui.Context, key string, items [][2]string) {
 
 // ---------- Plugins: the card, the clay fill and the try bar (D678, D677 part 4) ----------
 
-// plugCard is what one Plugins card says (the web's PluginCard props): its art on the stage, its
-// name, one plain line of what it does, its trust mark, one literal line of what it touches, and its
-// state at the foot.
+// plugCard is what one look's card on Plugins says (the web's PluginCard props, D731): its
+// preview, its name, its character in a word or two, the trust fact only when it tells the person
+// something, a status line when there is one, and its state at the foot.
 type plugCard struct {
-	key     string
-	name    string
-	does    string
-	trust   string
-	touches string
-	// stage is the art stage's ground; art draws on it (w and h are the stage's size).
+	key  string
+	name string
+	// char is the look's character (暖色，默认 / 冷色); trust the quiet fact for a look from outside
+	// the official repository ("" for official and built in).
+	char  string
+	trust string
+	// stage is the preview's ground; art draws on it (w and h are the stage's size).
 	stage ui.Color
 	art   func(w, h float32)
-	// ghost: a kind still being made, muted and not pressable; locked: its files don't match.
-	ghost, locked bool
-	// line is one line under the facts (withdrawn, locked, can't install), in tone.
+	// locked: its files don't match; on: it is the look in use.
+	locked, on bool
+	// line is one status line (withdrawn, locked, can't install, a removal's ask), in tone.
 	line     string
 	lineTone sideTone
 	// foot draws the state controls; more fills the card's ⋯ (nil: no ⋯).
@@ -1696,51 +1697,43 @@ type plugCard struct {
 	more func(m *ui.Menu)
 }
 
-// pluginCard is one art-first clay card of Plugins (the web's PluginCard): the work itself on the
-// top ~60%, then its words, then its state. w is the card's width from the shelf's grid.
+// plugArtH is a card's preview height: the same on every card, so names and lines share rows.
+const plugArtH = 132
+
+// pluginCard is one look's clay card on Plugins (the web's PluginCard, D731): the preview runs
+// to the card's top edge inside the card's own radius (no inner frame), then one inner grid, the
+// same on every card: the name row, the character line, an optional status line, and the actions
+// at the card's foot, so a row of cards (stretched to one height) puts its actions on one baseline.
+// w is the card's width from the shelf's grid.
 func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 	t := a.T
-	artH := float32(math.Round(float64(w * 0.66)))
-	card := ui.Column(c.Key("plugcard:"+p.key)).Width(w).Shrink(0).Gap(t.S2).Padding(t.S2).Radius(t.RadiusLG).
+	card := ui.Column(c.Key("plugcard:"+p.key)).Width(w).Shrink(0).Radius(t.RadiusLG).Clip().
 		Background(t.Surface).Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color).Role(ui.RoleGroup).Label(p.name)
-	if p.ghost {
-		card.Opacity(0.6).Shadow(0, 0, 0, 0, ui.Color{})
-		card.Background(t.Surface.Mix(t.Bg, 0.5)).Border(1, t.Line).BorderStyle(ui.BorderDashed)
-	}
 	card.Children(func() {
-		stage := ui.Box(c.Key("stage")).Height(artH).Radius(t.RadiusMD).Background(p.stage).Clip().AccessHidden(true)
+		stage := ui.Box(c.Key("stage")).Height(plugArtH).Shrink(0).Background(p.stage).Clip().AccessHidden(true)
 		if p.locked {
 			stage.Opacity(0.45).Grayscale()
 		}
 		stage.Children(func() {
 			if p.art != nil {
-				p.art(w-2*t.S2, artH)
+				p.art(w, plugArtH)
 			}
 		})
-		ui.Column(c.Key("words")).Gap(t.S1).Padding(t.S1, t.S2, 0, t.S2).MinWidth(0).Children(func() {
-			ui.Row(c.Key("head")).Gap(t.S2).AlignItems(ui.Center).MinWidth(0).MinHeight(t.ControlSM).Children(func() {
+		ui.Column(c.Key("words")).Gap(2).Padding(t.S3, t.S3, 0, t.S4).MinWidth(0).Children(func() {
+			ui.Row(c.Key("head")).Gap(t.S2).AlignItems(ui.Center).MinWidth(0).Height(t.ControlSM).Children(func() {
 				uiText(c.Key("name"), p.name).Font(t.Display).FontSize(t.MD).FontWeight(700).TextColor(t.Ink).SingleLine().Grow(1).Basis(0).MinWidth(0)
 				if p.more != nil {
 					a.menuDots(c, "plugmore:"+p.key, a.L.T("plugins.more"), p.more)
 				}
 			})
-			if p.does != "" {
-				// D697: one line and two-line descriptions keep the same block, so the trust tag, the
-				// touches line and the foot share one baseline across a row of cards.
-				ui.Box(c.Key("doesbox")).MinHeight(t.SM * 2 * 1.45).Children(func() {
-					uiText(c.Key("does"), keepClauses(p.does)).FontSize(t.SM).LineHeight(a.leading(1.45)).TextColor(t.InkSoft)
-				})
-			}
-			if p.trust != "" {
-				ui.Row(c.Key("facts")).Gap(t.S2).Wrap().AlignItems(ui.Center).Children(func() {
+			ui.Row(c.Key("char")).Gap(t.S2).AlignItems(ui.Center).MinWidth(0).Height(24).Children(func() {
+				uiText(c.Key("chartext"), p.char).FontSize(t.SM).TextColor(t.InkSoft).SingleLine().Shrink(1).MinWidth(0)
+				if p.trust != "" {
 					a.tag(c, "trust:"+p.key, p.trust, tagPlain)
-				})
-			}
-			if p.touches != "" {
-				uiText(c.Key("touch"), p.touches).FontSize(t.XS).LineHeight(a.leading(1.45)).TextColor(t.InkMuted)
-			}
+				}
+			})
 			if p.line != "" {
-				ui.Row(c.Key("line")).Gap(t.S1).AlignItems(ui.Start).Role(ui.RoleStatus).Children(func() {
+				ui.Row(c.Key("line")).Gap(t.S1).AlignItems(ui.Start).Padding(t.S1, 0, 0, 0).Role(ui.RoleStatus).Children(func() {
 					if p.locked {
 						a.glyph(c, 14, drawLock(t.Failed.Ink))
 					}
@@ -1749,9 +1742,16 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 			}
 		})
 		ui.Spacer(c)
-		if p.foot != nil {
-			ui.Row(c.Key("foot")).Gap(t.S1).Padding(0, t.S1, t.S1, t.S1).MinHeight(t.ControlSM).AlignItems(ui.Center).Wrap().Children(p.foot)
+		if p.on {
+			// The look in use is ringed in the done tint, drawn over the card so nothing inside moves.
+			ui.Box(c.Key("ring")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(t.RadiusLG).Border(2, t.Done.Dot).
+				ZIndex(1).IgnoreInput(true).AccessHidden(true)
 		}
+		ui.Row(c.Key("foot")).Gap(t.S1).Padding(t.S2, t.S3, t.S3, t.S3).Height(t.ControlSM + t.S2 + t.S3).Shrink(0).AlignItems(ui.Center).Children(func() {
+			if p.foot != nil {
+				p.foot()
+			}
+		})
 	})
 }
 

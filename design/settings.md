@@ -1525,31 +1525,37 @@ and should meet something to look at, never an empty page. *Before:* 卡住, 无
 the whole window in one tap, gone again by itself) and 放心 (a sheet that says 它会 and 它不会 before
 anything reads).
 
-**The pane, top to bottom.**
+**The pane, top to bottom** (D731, after the author's critique of D678's tiles and words).
 
-1. The head is the partner's state (`marketSay` / `pluginsSay`): installed looks and importers
-   counted (never Pebble) and what the official repository still offers (not locked), or that it
-   can't be reached and what is installed works as usual; while it is first read, **正在看官方仓库里有什么**.
-2. The note: what plugins are and their limit (D673's lede).
-3. **全部 / 装了的 / 可以装的** on the shared segmented control. An empty segment says so in one line
-   (**还没装别的，Pebble 是自带的。** / **能装的都装上了。**).
-4. Shelves, each titled above its grid with its note, the partner's said line under it (D296):
-   **外观 / Looks** (Pebble first, always installed; then installed looks; then looks on offer),
-   **带进来 / Importers** (installed, then on offer, detected first), and under 全部 only **页面 /
-   Pages** and **连接 / Connectors**, one dashed ghost card each, **快有了 / Coming**, not pressable.
+1. The head is the partner's state (`marketSay` / `pluginsSay`), each fact its own sentence from real
+   counts: **你在用 {look}。** then **还有 1 套外观、2 个导入能装。** (one count alone; **能装的都装上了。**;
+   **官方仓库现在连不上，装了的照常用。**; **正在看仓库里有什么。** while it is read). No note under it.
+2. **外观 / Looks**, its note **只换颜色和手感，不读任何东西。**, then one grid of cards: Pebble first,
+   installed looks, looks on offer; the partner's said line under it (D296).
+3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
+   then one card of rows: installed first, then on offer.
+4. One line on the paper: **以后还能装页面和连接。**
 5. **插件仓库 / Plugin repositories**, the same group Import had.
 
-**The card** (`PluginCard` / `pluginCard`, ui.md's shared set): about 220 wide on a wide window (the
-web's Settings sheet widens to 780 on this pane so three stand in a row; the Mac's column fits three
-at 1000 and four at 1400), two columns on a phone, one under 340. The top stage (140 tall) is the work
-itself: a look's mini-window drawn in **its own** tokens for the current paper (its ground and line,
-the partner's bubble beside a small figure in its accent, the person's bubble, a decide chip and an
-accent knob on its ledge); an importer's own icon on its white tile tilted -6°, a drawn arrow, and
-Import's clay page tilted +5°. Then the name (display face, 15/700, one line), one plain line (two at
-most), the trust mark as a Tag, the touches line (XS muted), and the foot. In use, the card is ringed
-2 pt in the done tint and the foot says **正在用** with a drawn check. A locked card fades its art under
-a drawn lock on a clay disc, drops its trust mark (a mark on files that don't match would mislead),
-and says why in the failed ink, with nothing to tap.
+No filter: with this few, **全部 / 装了的 / 可以装的** filtered nothing a glance doesn't (it returns past
+about a dozen on a shelf, `todo.md`).
+
+**A look's card** (`PluginCard` / `pluginCard`, ui.md's shared set): the grid gives each card at least
+260, and two or more cards share the whole width (no empty third at 1180, no empty half at 1000); one
+column on a phone. The preview (132) runs to the card's top edge inside its radius, the look's own
+paper as its ground and its mini-window (in its own tokens for the current paper) rising from the
+stage's foot. Then one inner grid on every card: the name row (36) with ⋯ when installed, the
+character line (24, one line: **暖色，默认** for Pebble; for a look, measured from its light paper and
+accent: **深色**, **素色**, **暖色** or **冷色**), a trust tag beside it only for a look from outside the
+official repository (**Ducter 查过**, **你加的仓库**, **你自己加的**), an optional status line, and the
+actions at the foot on one baseline across the row. In use, the card is ringed 2 pt in the done tint
+(drawn over the card) and the foot says **正在用** with a drawn check. A locked card fades its preview
+under a drawn lock, drops its trust tag, and says why in the failed ink, with nothing to tap.
+
+**An importer's row** (`tileRowTone` / `GRow` with `tone`): the app's own mark, its name, one fact
+(**这台电脑上有它** / **这台电脑上没找到**; **带进来 {n} 段对话** / **还没带进来**; or locked, can't run,
+withdrawn, **有新版本**) and the action (**装上**, **更新**, **带进来**, or **已装** with ⋯). What it reads is
+on the sheet, never on the row.
 
 **Try it.** For a look on offer, installed and not worn, or Pebble while another is worn. The web
 injects the look's tokens (D673's `applyThemeTokens`) under a 320 ms colour cross-fade on the root;
@@ -1565,12 +1571,13 @@ second line was ticked) installs, keeps the consent and runs, and the partner sa
 The button fills with the accent over 700 ms and holds until the frames show it installed; a failure
 says **装不了：{why}** on the card.
 
-**Remove.** The card's ⋯ (the one clay menu): the repository's address as its head, **在导入里看** for an
-importer, **删掉**. The foot becomes the ask in place (a look: **删掉{name}？**, **…会换回 Pebble。** when
+**Remove.** The card's or row's ⋯ (the one clay menu): the repository's address as its head, **在导入里看**
+for an importer, **删掉**. The status line (a card's) or the fact (a row's) becomes the ask in place (a look: **删掉{name}？**, **…会换回 Pebble。** when
 worn; an importer: Import's own words with how many conversations will be hidden), **先不** and the
 destructive **删掉**; after it, **删掉了{name}。** under the shelf.
 
-**Shots:** `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
+**Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
+`.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,
 looks, offline, mismatch, withdrawn, the try bar, reduced motion, the consent sheet, Import after),
 `.shots/market/mac/` (1000 and 1400). **Left:** the rail's clay is an interim (`todo.md`); a look's
 shape and motion aren't drawn on its card until the clients overlay them.
