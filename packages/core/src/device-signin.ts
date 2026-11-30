@@ -52,8 +52,10 @@ export function createDeviceSignIn(o: {
   const waiters = new Map<string, (text: string) => void>();
   // Cards being looked at, by decision.
   // base: what the status command printed when it already said signed in at the first look; null: it
-  // didn't; undefined: no look has run yet.
-  const watched = new Map<string, { taskId: string; ask: DeviceSignInAsk; timer?: ReturnType<typeof setTimeout>; busy?: boolean; base?: string | null; first?: Promise<void> }>();
+  // didn't; undefined: no look has run yet. since: when the watch began; a baseline is only taken in
+  // the first two looks' time, before anyone could have typed a code: a status command that could
+  // not run until later must not make a real sign-in the baseline.
+  const watched = new Map<string, { taskId: string; ask: DeviceSignInAsk; since: number; timer?: ReturnType<typeof setTimeout>; busy?: boolean; base?: string | null; first?: Promise<void> }>();
   let stopped = false;
 
   const openCard = (taskId: string) => tasks.pendingDecisions(taskId).find((id) => decisions.isPending(id) && !!decisions.get(id)?.deviceSignIn);
@@ -84,8 +86,11 @@ export function createDeviceSignIn(o: {
     if (watched.get(id) !== w || !r?.ok) return;
     const printed = r.output ?? r.summary;
     if (w.base === undefined) {
-      w.base = r.met ? printed : null;
-      return;
+      if (now() - w.since <= 2 * every) {
+        w.base = r.met ? printed : null;
+        return;
+      }
+      w.base = null;
     }
     if (r.met && (w.base === null || printed !== w.base)) return settle(id);
   };
@@ -101,7 +106,7 @@ export function createDeviceSignIn(o: {
 
   const watch = (d: Bodies["decision"]) => {
     if (!d.deviceSignIn?.cli || !d.taskId || watched.has(d.decisionId) || !decisions.isPending(d.decisionId) || codeExpired(d.deviceSignIn, now())) return;
-    const w: NonNullable<ReturnType<typeof watched.get>> = { taskId: d.taskId, ask: d.deviceSignIn };
+    const w: NonNullable<ReturnType<typeof watched.get>> = { taskId: d.taskId, ask: d.deviceSignIn, since: now() };
     watched.set(d.decisionId, w);
     w.first = lookOnce(d.decisionId);
     schedule(d.decisionId);
