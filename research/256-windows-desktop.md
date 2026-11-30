@@ -109,7 +109,7 @@ Windows screen.
 3. The native Windows client is the MyGo app itself, not a new app: it compiles for windows/amd64
    now and CI keeps it that way. Next: `-H=windowsgui`, MyGo tray in place of the status item, the
    Windows font stack in `internal/theme`, NSIS + signing in `release.yml`, then the UI bar on a
-   Windows screen. Proposed as D-PENDING in `design/decisions.md` (not decided).
+   Windows screen. Proposed as D732 in `design/decisions.md` (not decided).
 
 ## Summary
 
