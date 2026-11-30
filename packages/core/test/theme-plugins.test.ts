@@ -57,20 +57,21 @@ test("a v2 theme manifest parses; a reserved kind is refused with a clear messag
   }
 });
 
-test("a v2 importer parses and maps to the v1 shape; a wrong kind object and unknown keys are refused", () => {
-  const v2 = parseManifestV2({
-    format: PLUGIN_FORMAT_V2,
-    id: "acme-notes",
-    kind: "importer",
-    version: "0.3.1",
-    name: { en: "Acme Notes" },
-    author: { name: "Acme" },
-    ducter: "^0.1",
-    importer: { run: ["bun", "main.ts"], emits: "ducter-import/1", starts: [], detect: [] },
-    permissions: { files: { read: ["./notes.json"] } },
-  });
-  expect(v2.importer?.emits).toBe("ducter-import/1");
-  expect(v2.permissions.files?.read).toEqual(["./notes.json"]);
+test("an importer has one manifest, ducter-plugin/1: a v2 importer is refused at its format; a wrong kind object and unknown keys are refused", () => {
+  // D740 (research/257 #2): importers are written as ducter-plugin/1 only; v2 is a look's.
+  expect(() =>
+    parseManifestV2({
+      format: PLUGIN_FORMAT_V2,
+      id: "acme-notes",
+      kind: "importer",
+      version: "0.3.1",
+      name: { en: "Acme Notes" },
+      author: { name: "Acme" },
+      ducter: "^0.1",
+      importer: { run: ["bun", "main.ts"], emits: "ducter-import/1", starts: [], detect: [] },
+      permissions: { files: { read: ["./notes.json"] } },
+    }),
+  ).toThrow(/format: an importer is written as ducter-plugin\/1/);
 
   // A theme object on an importer is a manifest error, not an ignored extra.
   expect(() =>

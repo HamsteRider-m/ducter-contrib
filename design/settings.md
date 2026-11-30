@@ -1319,7 +1319,19 @@ list in a `textBlock`.
   at a pinned commit and content hash; `ducter plugin source add|list|remove` manages repositories;
   `list`/`update`/`remove` stay. `scripts/index.ts` in the plugin repository is the one writer of
   `index.json`: it hashes every plugin folder exactly as the host does and pins the commit. Nothing
-  is run at install or update time.
+  is run at install or update time. Every pointer the CLI prints names **设置 › 插件 / Settings ›
+  Plugins**, where installing and consent happen (D740).
+- **One CLI for every kind (D740, research/257 #2).** `ducter plugin new theme|importer <dir>`
+  writes a plugin that passes its check (an importer: a `ducter-plugin/1` manifest, a reader that
+  prints `ducter-import/1`, a README, a `bun test`, a `fixture/` laid out as a home).
+  `ducter plugin check <dir> [--stream [<folder>]] [--json]` checks a look (manifest, tokens, both
+  papers, contrast) or an importer (manifest by the home's parser with the failing `field`, the
+  entry file, the icon ≤ 256 KB, the declared paths, the Ducter range, the content hash);
+  `--stream` runs the reader through core's `runReader`, the home's own sandboxed run, with `~` as
+  the fixture or the folder, and reports what `parseImport` would bring in. Exit 0 nothing to fix,
+  1 something to fix, 2 nothing checked, 3 no sandbox. `ducter plugin list` says the look in use,
+  then installed looks and importers with their states. An importer has one manifest,
+  `ducter-plugin/1`; a v2 manifest of kind importer is refused at `format`.
 - **The sandbox.** macOS runs the reader under `sandbox-exec` with a generated Seatbelt profile
   (deny default, read the plugin folder, Ducter's Bun and system libraries plus the declared
   paths, write only the temporary folder, exec the reader, its declared commands and their

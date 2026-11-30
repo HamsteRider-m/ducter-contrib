@@ -31,7 +31,7 @@ test("plugin add installs a pinned folder and says consent is owed in Settings",
   const text = out.join("\n");
   expect(text).toContain("Added Fixture Notes 0.1.0");
   expect(text).toContain("Nobody has checked it for you.");
-  expect(text).toContain("Open Settings › Import");
+  expect(text).toContain("Open Settings › Plugins");
   expect(readFileSync(join(d.dir, "plugins.json"), "utf8")).toContain("fixture-reader");
   d.cleanup();
 });
@@ -43,7 +43,7 @@ test("plugin list is quiet when empty and JSON when asked", async () => {
   expect(existsSync(missing)).toBe(false);
   const empty: string[] = [];
   expect(await cmdPlugin({ t, dataDir: d.dir, json: false, rest: ["list"], print: (s) => empty.push(s) })).toBe(0);
-  expect(empty.join("\n")).toContain("No added reader is installed.");
+  expect(empty.join("\n")).toContain("Nothing is installed yet.");
 
   const install: string[] = [];
   await cmdPlugin({ t, dataDir: d.dir, json: true, rest: ["add", reader(d)], print: (s) => install.push(s) });

@@ -862,39 +862,7 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
       return { stream: "", code: -1, error: "broken", detail: (err as Error).message };
     }
     if (hash !== e.record.hash) return { stream: "", code: -1, error: "hash_mismatch" };
-    // D670: a use is resolved to the exact program this run may start. A declared command
-    // that isn't on this computer fails before the sandbox: the card promised that command.
-    const uses: PluginUseRun[] = [];
-    for (const u of m.uses) {
-      const r = resolveUse(u.command, { dir: e.record.dir, path: o.path ?? process.env.PATH ?? "" });
-      if (!r) return { stream: "", code: -1, error: "plugin_failed", detail: `the ${u.command} command isn't on this computer` };
-      uses.push({ ...r, online: u.online });
-    }
-    const useDirs = [...new Set(uses.map((u) => dirname(u.real)))];
-    const temp = pluginTempDir(o.dataDir);
-    try {
-      const runSpec = {
-        id,
-        dir: e.record.dir,
-        argv: pluginArgv(m.run, { dir: e.record.dir, bunPath: o.bunPath, path: o.path }),
-        reads: m.reads,
-        starts: m.starts.map((s) => pluginArgv([s], { dir: e.record.dir, bunPath: o.bunPath, path: o.path })[0]!).filter(Boolean),
-        uses,
-        network: m.online,
-        tempDir: temp,
-        timeoutMs,
-        home,
-        // A single-binary Ducter is also Bun: with this it runs the reader's script, not itself.
-        // The declared commands' own folders lead PATH so the reader can name `lody` as it does.
-        env: { ...o.env, BUN_BE_BUN: "1", PATH: [...useDirs, o.path ?? "/usr/local/bin:/usr/bin:/bin"].join(":") },
-      };
-      const r = o.sandbox ? await o.sandbox(runSpec) : await runSandboxed(runSpec, { platform: o.platform, bunPath: o.bunPath, path: o.path });
-      if (r.error) return { stream: r.stdout, code: r.code, error: r.error, ...(r.stderr ? { detail: r.stderr.slice(0, 2000) } : {}) };
-      if (r.code !== 0 && !r.stdout.trim()) return { stream: "", code: r.code, error: "plugin_failed", ...(r.stderr ? { detail: r.stderr.slice(0, 2000) } : {}) };
-      return { stream: r.stdout, code: r.code, ...(r.code !== 0 ? { detail: r.stderr.slice(0, 2000) } : {}), ...(r.stderr ? { stderr: r.stderr.slice(0, 2000) } : {}) };
-    } finally {
-      removePluginTempDir(temp);
-    }
+    return runReader(id, e.record.dir, m, { tempRoot: o.dataDir, home, timeoutMs, ...(o.bunPath ? { bunPath: o.bunPath } : {}), ...(o.platform ? { platform: o.platform } : {}), ...(o.path ? { path: o.path } : {}), ...(o.env ? { env: o.env } : {}), ...(o.sandbox ? { sandbox: o.sandbox } : {}) });
   }
 
   return {
@@ -927,6 +895,63 @@ export function createPluginRuntime(o: PluginOptions): PluginRuntime {
       return () => listeners.delete(fn);
     },
   };
+}
+
+/** How one reader run is set up: the home's own run and `ducter plugin check --stream` share it. */
+export interface ReaderRunOptions {
+  /** The folder the reader's one writable temporary folder is made in. */
+  tempRoot: string;
+  /** The home the `~` in its declarations means, and its HOME. */
+  home: string;
+  timeoutMs?: number;
+  bunPath?: string;
+  platform?: NodeJS.Platform;
+  path?: string;
+  env?: Record<string, string>;
+  sandbox?: (run: import("./sandbox.ts").PluginRun) => Promise<SandboxResult>;
+}
+
+/**
+ * Runs one reader folder under the platform sandbox, exactly as the home runs an installed one
+ * (D668/D670): its declared reads, its resolved uses, network only for an online use, one temp
+ * folder. No sandbox means no run. The caller checks the pin first; this never touches the Log.
+ */
+export async function runReader(id: string, dir: string, m: PluginManifest, o: ReaderRunOptions): Promise<PluginRunResult> {
+  const avail = o.sandbox ? { ok: true } : sandboxAvailable(o.platform, o.path);
+  if (!avail.ok) return { stream: "", code: -1, error: "sandbox_unavailable", ...(avail.reason ? { detail: avail.reason } : {}) };
+  // D670: a use is resolved to the exact program this run may start. A declared command
+  // that isn't on this computer fails before the sandbox: the card promised that command.
+  const uses: PluginUseRun[] = [];
+  for (const u of m.uses) {
+    const r = resolveUse(u.command, { dir, path: o.path ?? process.env.PATH ?? "" });
+    if (!r) return { stream: "", code: -1, error: "plugin_failed", detail: `the ${u.command} command isn't on this computer` };
+    uses.push({ ...r, online: u.online });
+  }
+  const useDirs = [...new Set(uses.map((u) => dirname(u.real)))];
+  const temp = pluginTempDir(o.tempRoot);
+  try {
+    const runSpec = {
+      id,
+      dir,
+      argv: pluginArgv(m.run, { dir, bunPath: o.bunPath, path: o.path }),
+      reads: m.reads,
+      starts: m.starts.map((s) => pluginArgv([s], { dir, bunPath: o.bunPath, path: o.path })[0]!).filter(Boolean),
+      uses,
+      network: m.online,
+      tempDir: temp,
+      timeoutMs: o.timeoutMs ?? 5 * 60_000,
+      home: o.home,
+      // A single-binary Ducter is also Bun: with this it runs the reader's script, not itself.
+      // The declared commands' own folders lead PATH so the reader can name `lody` as it does.
+      env: { ...o.env, BUN_BE_BUN: "1", PATH: [...useDirs, o.path ?? "/usr/local/bin:/usr/bin:/bin"].join(":") },
+    };
+    const r = o.sandbox ? await o.sandbox(runSpec) : await runSandboxed(runSpec, { platform: o.platform, bunPath: o.bunPath, path: o.path });
+    if (r.error) return { stream: r.stdout, code: r.code, error: r.error, ...(r.stderr ? { detail: r.stderr.slice(0, 2000) } : {}) };
+    if (r.code !== 0 && !r.stdout.trim()) return { stream: "", code: r.code, error: "plugin_failed", ...(r.stderr ? { detail: r.stderr.slice(0, 2000) } : {}) };
+    return { stream: r.stdout, code: r.code, ...(r.code !== 0 ? { detail: r.stderr.slice(0, 2000) } : {}), ...(r.stderr ? { stderr: r.stderr.slice(0, 2000) } : {}) };
+  } finally {
+    removePluginTempDir(temp);
+  }
 }
 
 /** A row's app name and version are facts of the manifest, never the folder name. */
