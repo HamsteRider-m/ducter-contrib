@@ -155,4 +155,31 @@ describe("D661: one state per task, derived once", () => {
     // A question still on the card is not owed either: the ending is the newest fact.
     expect(truthOf({ now, card: { ...ZQ, attention: "dropped" as const, residency: "parked" as const } }).state).toBe("ended");
   });
+
+  test("a resolved needs_input report does not pin a working or held task back to needs_you", () => {
+    const needsInputCard = {
+      ...ZQ,
+      attention: "needs_you" as const,
+      residency: "warm" as const,
+      pendingDecisionId: undefined,
+      pendingDecision: undefined,
+      waitsFor: undefined,
+      lastReport: {
+        taskId: "zqcpawnf",
+        state: "needs_input" as const,
+        summary: "Ready to push.",
+        questions: [{ id: "push", text: "Push branch to fork?", blocking: true, default: "Push", reversible: false }],
+        evidence: [],
+      },
+      reportAnswered: true as const,
+    };
+    expect(truthOf({ now, card: { ...needsInputCard, attention: "working", residency: "hot" } })).toMatchObject({ state: "working" });
+    expect(truthOf({ now, card: { ...needsInputCard, attention: "working", residency: "provisioning" } })).toMatchObject({ state: "working" });
+    expect(truthOf({ now, card: { ...needsInputCard, attention: "blocked", residency: "parked", updatedAt: new Date(now - 5 * 60_000).toISOString() } }).state).toBe("stopped");
+  });
+
+  test("working during provisioning or a short reconnect blip stays working rather than flickering to stopped", () => {
+    expect(truthOf({ now, card: { ...JX, attention: "working", residency: "provisioning" } }).state).toBe("working");
+    expect(truthOf({ now, card: { ...JX, attention: "working", residency: "offline" } }).state).toBe("working");
+  });
 });

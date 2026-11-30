@@ -34,11 +34,19 @@ export function createFakeCore(dataDir: string): FakeCore {
       if (c) (c.pendingDecisionId = b.decisionId), (c.pendingDecision = { ...b, askedAt: e.ts });
     } else if (e.kind === "decision_resolved") {
       const b = e.body as Bodies["decision_resolved"];
-      for (const c of cards.values()) if (c.pendingDecisionId === b.decisionId) { delete c.pendingDecisionId; delete c.pendingDecision; }
+      for (const c of cards.values())
+        if (c.pendingDecisionId === b.decisionId) {
+          delete c.pendingDecisionId;
+          delete c.pendingDecision;
+          if (c.lastReport?.state === "needs_input") c.reportAnswered = true;
+        }
     } else if (e.kind === "report") {
       const b = e.body as Bodies["report"];
       const c = cards.get(b.taskId);
-      if (c) c.lastReport = b;
+      if (c) {
+        c.lastReport = b;
+        delete c.reportAnswered;
+      }
     }
   };
 

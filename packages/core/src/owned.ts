@@ -359,6 +359,11 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
     return !!c && c.residency === "hot" && (c.attention === "working" || c.attention === "queued");
   };
 
+  const awaitingDecision = (taskId: string) => {
+    const c = tasks.get(taskId);
+    return !!c?.pendingDecision && !c.pendingDecision.offer;
+  };
+
   /** One sweep at a time: a sweep asked for during another runs after it (its timer, a first look, a test). */
   async function sweep(): Promise<void> {
     while (running) await running;
@@ -401,10 +406,12 @@ export function createOwned(o: { log: LogStore; tasks: CoreRegistry; runner: () 
             if (moved(seen, got.next)) log.append({ stream: `task:${taskId}`, origin: "system", kind: "owned_news", body: { taskId, pr, news: [], seen: got.next } });
             continue;
           }
-          if (inTurn(taskId)) {
-            // It goes with the next look, after this turn; where the PR stands is known now (for
-            // the task's own wake and the partner's [live] line).
-            held = true;
+          const busy = inTurn(taskId);
+          if (busy || (got.next.state === "open" && awaitingDecision(taskId))) {
+            // It goes with the next look, after this turn or open decision; where the PR stands is
+            // known now (for the task's own wake and the partner's [live] line). Only an active turn
+            // triggers the shorter HELD_LOOK_MS retry so an unanswered card doesn't poll GitHub every minute.
+            if (busy) held = true;
             if (got.next.standing) {
               m.set(pr, { ...seen, standing: got.next.standing });
               // D671: the standing is a fact of the card too, even while the news waits for the

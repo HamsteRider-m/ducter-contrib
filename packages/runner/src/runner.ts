@@ -727,7 +727,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // D645 (research/245 §3.7, B4): needs_you is owed only while a question is open. After
       // the person answered on the card, the stale state is not restored: the turn ends stopped.
       const c = core.tasks.get(t.id);
-      const stillAsking = !!c?.pendingDecisionId || c?.lastReport?.state === "needs_input";
+      const stillAsking = !!c?.pendingDecisionId || (c?.lastReport?.state === "needs_input" && !c?.reportAnswered);
       const was = t.askedFrom ?? currentAttention(t);
       t.personTurn = { before: was === "needs_you" && !stillAsking ? "blocked" : was };
       directTurn.start(core, t.id);

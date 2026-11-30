@@ -92,4 +92,31 @@ describe("D645 B4: 在做 only while a turn really runs", () => {
     expect(core.states(ID).filter((s) => s.startsWith("working/")).length).toBeGreaterThan(1);
     await runner.dispose();
   });
+
+  test("after a needs_input report is answered, a turn that ends without a new report becomes stopped, not needs_you again", async () => {
+    const { runner } = await taskThat(
+      async (t) => {
+        core.log.append({ persona: "p1", stream: `task:${ID}`, origin: "system", kind: "decision", body: { decisionId: "d_push", taskId: ID, question: "Confirm push?", goLabel: "Push", holdLabel: "Hold", defaultOption: "hold", reversible: false } });
+        await t.tool("mcp__ducter__report_to_main", "{}", () => report("needs_input", "Ready to push."));
+        t.say("Waiting for confirmation.");
+      },
+      async (t) => {
+        await Bun.sleep(40);
+        t.say("Pushed the update.");
+      },
+    );
+    expect(attention()).toBe("needs_you");
+    expect(waitsFor()).toContain("Confirm push?");
+
+    // Answered directly in the task (or via card Go): decision resolved, user turn runs, no new report.
+    core.log.append({ persona: "p1", stream: `task:${ID}`, origin: "user", kind: "decision_resolved", body: { decisionId: "d_push", option: "reply", text: "go ahead", by: "user", inTask: true } });
+    await runner.send(ID, "go ahead", undefined, "user", "c_push");
+    await waitFor(() => attention() === "working", "answer turn working");
+    expect(waitsFor()).toBeUndefined();
+    await waitFor(() => turnsEnded() >= 2, "answer turn end");
+    await Bun.sleep(40);
+    expect(attention()).toBe("blocked");
+    expect(waitsFor()).toBeUndefined();
+    await runner.dispose();
+  });
 });
