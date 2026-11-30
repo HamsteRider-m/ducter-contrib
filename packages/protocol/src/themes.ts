@@ -69,7 +69,7 @@ export type ThemesClientFrame =
   // said so), and wear it. On an installed look whose repository lists a newer version, it updates.
   | { t: "theme_install"; source: string; id: string }
   // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version, from the card's ⋯.
-  | { t: "theme_rollback"; id: string };
+  | { t: "theme_rollback"; id: string }
   // D741: `ducter plugin dev <dir>` wears a local look (the home re-reads it on every save) or
   // stops it. Only the CLI on the home's own computer, holding the home's dev key, may send it; a
   // paired device, an app's page or a plugin is refused.
@@ -81,7 +81,7 @@ export type ThemesClientFrame =
 export type ThemesServerFrame =
   | ({ t: "themes" } & ThemesView)
   // The answer to a set, consent or remove; the themes frame that follows carries the new rows.
-  | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install" | "rollback"; ok: boolean; active?: string; error?: string; detail?: string; /** rollback: the version now in place, and the one gone back from. */ version?: string; from?: string };
+  | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install" | "rollback"; ok: boolean; active?: string; error?: string; detail?: string; /** rollback: the version now in place, and the one gone back from. */ version?: string; from?: string }
   // D741: to the CLI running `plugin dev`: worn (wear), worn again after a save (reload), a
   // save that didn't pass (ok false: the last good look stays on), or stopped (by Settings, by
   // `--stop`, by another dev run, or by a look picked in Settings).
