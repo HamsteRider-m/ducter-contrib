@@ -39,8 +39,10 @@ export interface RigOptions {
   /** D403: a recorded drafter (never a model). */
   drafter?: ProactiveOptions["drafter"];
   /** D458: the leads past the accounts, and the spotter that picks among them (fakes). */
-  wider?: ProactiveOptions["wider"];
+  wider?: (ctx: Parameters<NonNullable<ProactiveOptions["wider"]>>[0], who?: { id: string; name: string }) => Promise<import("../src/proactive/wider.ts").Lead[]>;
   spotter?: ProactiveOptions["spotter"];
+  /** D713 (persoffer): the other partners on this home, each with its own conversation and material. */
+  partners?: { id: string; name: string }[];
 }
 
 export function rig(o: RigOptions = {}) {
@@ -96,6 +98,7 @@ export function rig(o: RigOptions = {}) {
     ...(o.drafter ? { drafter: o.drafter } : {}),
     ...(o.wider ? { wider: o.wider } : {}),
     ...(o.spotter ? { spotter: o.spotter } : {}),
+    ...(o.partners ? { partners: () => o.partners! } : {}),
     present: () => present,
     zone: () => ZONE,
   };

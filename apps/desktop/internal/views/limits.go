@@ -105,11 +105,11 @@ func (a *App) limitCard(c *ui.Context, w *protocol.Waiter) {
 		ui.Row(c.Key("limitbtns")).Gap(t.S2).Children(func() {
 			if l.HandTo != nil {
 				if a.button(c, a.L.T("limit.handoff", harnessName(l.HandTo.Harness)), btnSecondary, t.ControlSM, t.Bg) {
-					a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "handoff"})
+					a.actWaiter("w:"+w.WaiterID+":handoff", w.WaiterID, "handoff")
 				}
 			}
 			if a.button(c, a.L.T("limit.cancel"), btnText, t.ControlSM, t.Bg) {
-				a.send(protocol.WaiterAction{T: "waiter_action", WaiterID: w.WaiterID, Action: "cancel"})
+				a.actWaiter("w:"+w.WaiterID+":cancel", w.WaiterID, "cancel")
 			}
 		})
 		if l.HandTo != nil || w.LimitAuto {

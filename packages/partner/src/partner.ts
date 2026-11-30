@@ -55,6 +55,7 @@ import { join } from "node:path";
 import type { AliveSource } from "../../protocol/src/alive.ts";
 import { ASKS_MAX, SAME_CAUSE_WHYS, type AskLine, callWakes, STANDING_ACTIONS, type StandingAction, FREE_TIERS, fileView, harnessName, HARNESSES, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL, pickTag, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, isHarnessId, relaysBridge, isImage, isWorkKind, WORK_KINDS, type WorkKind, MEDIA_LIMITS, viewText, type MediaRef, type ActivityStep, type Bodies, type BodyWhy, type Brain, type CalEvent, type CalGlance, type DayAfter, type EventKind, type HarnessId, type LogEvent, type Place, type TaskBound, type TaskCard, type TaskGroupFrame, type TaskGroupView, type TaskNeeds } from "../../protocol/src/index.ts";
 import { boundWords } from "../../protocol/src/where.ts";
+import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
 import { roomFor } from "../../protocol/src/resources.ts";
 import type { DeviceResources } from "../../protocol/src/index.ts";
 import type { CoreApi, HarnessEvent, HarnessSession, Partner, Runner, SendImage, ToolHandler, WebLookPort, WorkingMemoryView } from "../../protocol/src/internal.ts";
@@ -470,8 +471,13 @@ export const PR_OPEN_NEW =
 /** Task plumbing never goes to Mem: ids, branches, worktrees, commits (a hex run with a digit). */
 const PLUMBING_RE = /\/worktrees\/|\.ducter\/|\bjob_[a-z0-9]{6,}|\bducter\/[a-z0-9][a-z0-9-]*|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/i;
 
-/** Same rule as core's triggersPartner (principle 6). */
-export function isTrigger(e: LogEvent): boolean {
+/**
+ * Same rule as core's triggersPartner (principle 6). `decisionFor` (optional) resolves the decision
+ * a decision_resolved answers: a task's own answer is carried out by that task and never wakes the
+ * partner to speak about it (D712); the answers Ducter carries out itself (a relay, another agent's
+ * question, a first-message card, a saying kept, a trust card) still reach it.
+ */
+export function isTrigger(e: LogEvent, decisionFor?: (id: string) => Bodies["decision"] | undefined): boolean {
   // D659 (#257): the outcome of a staged write is the partner's wake. It is written by core
   // (origin "partner"), so it is checked before the origin filter.
   if (e.kind === "connection_call") {
@@ -488,7 +494,7 @@ export function isTrigger(e: LogEvent): boolean {
   if (e.kind === "decision_resolved") {
     const r = e.body as Bodies["decision_resolved"];
     if (r.write) return false; // the write's outcome (the connection_call) is the wake
-    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said";
+    return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said" && answerWakesPartner(decisionFor?.(r.decisionId));
   }
   // D587: a done made in a turn the person opened in the task (direct) wakes nobody: they read it there.
   if (e.kind === "report") return (e.body as Bodies["report"]).state !== "progress" && !((e.body as Bodies["report"]).state === "done" && (e.body as Bodies["report"]).direct);
@@ -2358,7 +2364,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // S3: the user is here now. Say a due follow-through first, so this turn knows it was said
     // and doesn't say it again (live: the partner and the code both said it).
     if (userEvents.length) followThrough();
-    if (userEvents.length && core.activity) {
+    // D712: the person is waiting on the partner's words when this turn answers them
+    // directly — their own message, or an answer to the partner's own ask. A task's own answer
+    // never reaches a turn (answer-wake.ts), so a turn carries no presence for it: the clients
+    // draw "thinking" only from this activity fact, never from "the person just said something".
+    const answersThePerson = userEvents.length > 0 || batch.some((e) => e.kind === "decision_resolved");
+    if (answersThePerson && core.activity) {
       const at = new Date(now()).toISOString();
       shown = { since: at, step: "thinking" };
       core.activity.set({ step: "thinking", since: at, stepSince: at });
@@ -6901,6 +6912,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // done reports were held back while it kept going.
       if (e.kind === "until" && (e.body as Bodies["until"]).state === "met")
         onReport({ taskId: (e.body as Bodies["until"]).taskId, state: "done", summary: "", questions: [], evidence: [] });
+      // D712: a task's own question answered is carried out by that task: never a partner turn, so
+      // the partner can never speak a status of that action from before the Go. The answers Ducter
+      // carries out itself returned above; the task's own report is the wake.
+      if (e.kind === "decision_resolved" && !answerWakesPartner(ctx.decision((e.body as Bodies["decision_resolved"]).decisionId))) return;
       queue.push(e);
       if (!requeuing) kick();
     },
@@ -6975,7 +6990,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // Re-queue triggers that no finished turn covered (cut off by a restart, or arrived while down).
   if (persist && handledSeq !== undefined) {
     const from = handledSeq + 1;
-    const wanted = (e: LogEvent) => isTrigger(e) && (!core.mine || core.mine.event(e));
+    const wanted = (e: LogEvent) => isTrigger(e, (id) => ctx.decision(id)) && (!core.mine || core.mine.event(e));
     const missed = core.log
       .read({ fromSeq: from, limit: 200, kinds: ["user_msg", "decision_resolved", "report", "waiter", "until", "routine", "bridge_msg", "web_look"] })
       .filter(wanted);

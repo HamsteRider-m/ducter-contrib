@@ -16,7 +16,7 @@ import { A } from "./app.ts";
 import { Coin } from "./coin.tsx";
 import { Btn, Chev, DangerButton, Facts, LinkBtn, TextBox } from "./controls.tsx";
 import { ago, calDay } from "./format.ts";
-import { MEM_SITE, Notebook } from "./memory.tsx";
+import { MEM_SITE, Notebook, PastPair } from "./memory.tsx";
 import { recallLine, weekNoted } from "./mem-view.ts";
 import { Check } from "./views.tsx";
 
@@ -71,6 +71,8 @@ export function RecallSheet({ seq }: { seq: number }) {
   const r = [...A.S.recalled.values()].find((x) => x.seq === seq);
   const [asking, setAsking] = useState(false);
   const [fixing, setFixing] = useState(false);
+  // D710: the pair behind a corrected memory's quiet fact, on request.
+  const [showPast, setShowPast] = useState(false);
   const [words, setWords] = useState(r ? r.title : "");
   const panel = useRef<HTMLDivElement>(null);
   const fixBox = useRef<HTMLDivElement>(null);
@@ -78,6 +80,7 @@ export function RecallSheet({ seq }: { seq: number }) {
   useEffect(() => {
     setFixing(false);
     setAsking(false);
+    setShowPast(false);
     setWords("");
   }, [seq]);
   useEffect(() => {
@@ -96,6 +99,8 @@ export function RecallSheet({ seq }: { seq: number }) {
   const fx = A.mem?.recallFixed?.find((x) => x.seq === seq);
   const id = fx?.memoryId ?? r.memoryId;
   const title = fx?.title ?? r.title;
+  // D710: the corrected memory's past, when Nowledge Mem answered it (nothing otherwise).
+  const past = fx?.past;
   const tool = r.by === "tool" && r.from ? r.from : undefined;
   const thread = !!r.thread && !!tool;
   const from = thread ? t("recall.from.thread", tool) : tool ? t("recall.from.tool", tool) : r.by === "said" ? t("recall.from.said") : t("recall.from.you");
@@ -147,14 +152,19 @@ export function RecallSheet({ seq }: { seq: number }) {
                 items={[
                   from,
                   calDay(A.L, r.date),
-                  fx && !fixing && (
+                  // D710: a corrected memory says so, quietly, with the day Mem recorded it; tapped,
+                  // the pair behind it (what it said before, who wrote the original and when).
+                  past && !fixing ? (
+                    <Btn kind="text" size="sm" flush chev expanded={showPast} label={t("mem.past.fixed", calDay(A.L, past.fixedAt))} about={title} onClick={() => setShowPast(!showPast)} />
+                  ) : fx && !fixing ? (
                     <span class="learned-ok">
                       <Check />
                       {t("learned.fixed")}
                     </span>
-                  ),
+                  ) : undefined,
                 ]}
               />
+              {past && showPast && !fixing && <PastPair past={past} />}
             </div>
           </div>
           <p class="recall-why">{thread ? t("recall.thread.why") : t("recall.why")}</p>
@@ -211,6 +221,7 @@ type Noted = NonNullable<typeof A.mem>["noted"][number];
 
 function LearnedRow({ n }: { n: Noted }) {
   const [mode, setMode] = useState<"" | "fix" | "forget">("");
+  const [showPast, setShowPast] = useState(false);
   const [words, setWords] = useState(n.title);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -268,7 +279,13 @@ function LearnedRow({ n }: { n: Noted }) {
           class="learned-facts"
           items={[
             ago(A.L, n.at),
-            n.corrected && t("learned.fixed"),
+            // D710: a corrected line says so, quietly, with the day Mem recorded the correction;
+            // tapped, the pair behind it. Without Mem's answer the older plain mark stands.
+            n.past ? (
+              <Btn kind="text" size="sm" flush chev expanded={showPast} label={t("mem.past.fixed", calDay(A.L, n.past.fixedAt))} about={n.title} onClick={() => setShowPast(!showPast)} />
+            ) : (
+              n.corrected && t("learned.fixed")
+            ),
             n.confirmed && (
               <span class="learned-ok">
                 <Check />
@@ -277,6 +294,7 @@ function LearnedRow({ n }: { n: Noted }) {
             ),
           ]}
         />
+        {n.past && showPast && <PastPair past={n.past} />}
       </div>
       <div class="learned-acts">
         {!n.confirmed && <Btn kind="secondary" size="sm" label={t("learned.right")} about={n.title} onClick={() => A.confirmNoted(n.seq)} />}

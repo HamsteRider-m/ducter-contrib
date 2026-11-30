@@ -53,7 +53,7 @@ describe("Fix on the card the partner recalled from", () => {
     expect(r).toMatch(/thread \? \(\s*\/\/ D433:[\s\S]*?\) : busy \? \(/);
     // The corrected words are kept by the home for every client (MemView).
     const p = readFileSync(join(import.meta.dir, "../../../packages/protocol/src/index.ts"), "utf8");
-    expect(p).toMatch(/recallFixed\?: \{ seq: number; title: string; memoryId\?: string \}\[\]/);
+    expect(p).toMatch(/recallFixed\?: \{ seq: number; title: string; memoryId\?: string; past\?: MemItemPast \}\[\]/);
   });
 
   test("zh and en carry every word the card uses", () => {

@@ -8,9 +8,10 @@ user docs rendered from `docs/` at `/docs`. What it says was audited in
 
 - **`/`** (D326, D414, D558) answers a visitor's questions in their order, each section with a real
   screen of the app or the app's clay art where it shows the product: the hero (D558's promise as
-  the `<h1>`, D414's line as its quiet line, a two-line lede, **Get started** and **See how it
-  goes**, the trust line, the real morning note and a finished errand), **How it goes** (one real job
-  in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (On hand
+  the `<h1>`, one sentence per line, D414's line as its quiet line, **Get started** and **See how it
+  goes**, then the whole product, a Mac and a phone, starting in the first screen; D718),
+  **How it goes** (the hero's former two-line lede and the trust line as its opening, then one real
+  job in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (On hand
   on a Mac with 18 tasks, `many`), **Ducter is for you if** with **Before / With Ducter**, **For the
   rest of your day: a partner that looks out for you**, **On your computers, and as far as you let
   it reach** (the Isles, still drawn, then **Everything it can reach**: twelve cards into the docs),
@@ -424,3 +425,23 @@ pass / 0 fail), `bun scripts/check-links.ts` (791 files), and `.shots/site251/v3
 390/1240/1440 light and dark, the agents card at 1240 in both papers, and `/download`'s coins at
 2x (every image under 4096 px); geometry at 320, 390, 1240 and 1440 found 0 card overlaps, 0
 horizontal scroll and 0 visible elements past the viewport.
+
+## 2026-11-30: the product in the first screen (D718; amends D681's hero)
+
+The author's screenshot of the live home at about 1900 × 1000: the headline, its quiet line, the
+two-sentence lede, the buttons and the trust line stood above the product, so the Mac and phone began
+at ~87% of the window and barely showed. The centred hero over the whole product (D681) stays; the
+copy above it is now only the promise, its quiet line and the two buttons. The promise sets one
+sentence per line (`Hand it ten things.` / `Hear back only what needs you.`, the copy column widened
+to 64em from 900 up), the gap to the picture is a step smaller (`clamp(36px, 3.5vw, 52px)`, the
+picture carries its own paper margin around the Mac), and the top padding follows the viewport's
+height too (`clamp(24px, min(5vw, 6vh), 64px)`). The lede and the trust line, word for word, open
+**How it goes** under its heading (lede at 42em, trust balanced at 40em). The headline's size, the
+picture and the phone's left-aligned column are unchanged. Top of the product picture, before → after
+(CSS px, % of the viewport's height): 1280 × 720 782 (109%) → 405 (56%); 1440 × 900 803 (89%) → 435
+(48%); 1512 × 982 803 (82%) → 442 (45%); 1728 × 1117 803 (72%) → 447 (40%); 1920 × 1080 803 (74%) →
+447 (41%); 390 × 844 683 (81%) → 380 (45%). At 1440 × 900 about 84% of the Mac window is in the first
+screen, at 1280 × 720 about half. `apps/site/test/copy.test.ts` now holds the order: in the hero,
+only the `<h1>` and the buttons come before the picture, and How it goes carries the lede and the
+trust line. Shots: `.shots/site-hero/{before,after}/` (the five desktop viewports in light and dark,
+and 390 × 844).

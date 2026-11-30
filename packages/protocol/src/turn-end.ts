@@ -14,12 +14,20 @@ export interface TurnEndState {
   waitsFor?: string;
 }
 
-/** The question the person owes it, if any: an open decision, or the question in its last report. */
-export function questionFor(c: Pick<TaskCard, "pendingDecision" | "lastReport">): string | undefined {
+/**
+ * The question the person owes it, if any: an open decision, or the question in its last report.
+ * D712: a report's question becomes a decision the moment the report lands (`core/src/decisions.ts`
+ * onReport), so once that decision is answered or closed the report is not an ask any more — the
+ * person answered it, and the task is carrying that answer out. The registry marks that fact on the
+ * card (`reportAnswered`); the last report is only a fallback for one whose decision never existed
+ * (a crash between the report and its decision), never a second, stale question for a live one.
+ */
+export function questionFor(c: Pick<TaskCard, "pendingDecision" | "lastReport" | "reportAnswered">): string | undefined {
   // D453: an offer is not a question; it never counts as needs-you.
   const asked = c.pendingDecision && !c.pendingDecision.offer ? c.pendingDecision.question?.trim() : "";
   if (asked) return asked;
   if (c.lastReport?.state !== "needs_input") return undefined;
+  if (c.reportAnswered) return undefined;
   const q = c.lastReport.questions?.map((x) => x.text?.trim()).find(Boolean);
   return q || c.lastReport.summary?.trim() || undefined;
 }

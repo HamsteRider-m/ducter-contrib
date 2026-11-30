@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { whichNow } from "@ducter/protocol/src/which.ts";
 
 type Env = Record<string, string | undefined>;
-export type Exec = (argv: string[], opts?: { timeoutMs?: number; env?: Record<string, string> }) => Promise<{ code: number; out: string }>;
+export type Exec = (argv: string[], opts?: { timeoutMs?: number; env?: Record<string, string>; signal?: AbortSignal }) => Promise<{ code: number; out: string }>;
 
 export const CFT_INDEX = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json";
 
@@ -78,14 +78,22 @@ export function findChrome(dataDir: string, o: FindOptions = {}): { path: string
 }
 
 const defaultExec: Exec = async (argv, opts = {}) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let kill: (() => void) | undefined;
+  const onAbort = () => kill?.();
   try {
     const p = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe", stdin: "ignore", env: { ...process.env, ...opts.env } });
-    const timer = setTimeout(() => p.kill(), opts.timeoutMs ?? 120_000);
+    kill = () => p.kill();
+    timer = setTimeout(() => kill?.(), opts.timeoutMs ?? 120_000);
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
+    if (opts.signal?.aborted) kill();
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-    clearTimeout(timer);
     return { code, out: [out.trim(), err.trim()].filter(Boolean).join("\n") };
   } catch (e) {
     return { code: -1, out: (e as Error).message };
+  } finally {
+    if (timer) clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onAbort);
   }
 };
 
@@ -164,13 +172,15 @@ export interface InstallOptions {
   sandboxBlocked?: () => boolean;
   /** The start check (default: launch headless once and ask CDP for its version). */
   check?: (chrome: string) => Promise<string | undefined>;
+  /** Stop an install in progress (the home stopping, a person leaving). Partial files are removed. */
+  signal?: AbortSignal;
   onStep?: (s: InstallStep) => void;
 }
 
 /** Unpack a zip into dir: unzip, else python3's zipfile (then mark the files executable, which zipfile drops). */
-async function unpack(zip: string, dir: string, exec: Exec): Promise<boolean> {
-  if ((await exec(["unzip", "-q", "-o", zip, "-d", dir], { timeoutMs: 300_000 })).code === 0) return true;
-  if ((await exec(["python3", "-I", "-m", "zipfile", "-e", zip, dir], { timeoutMs: 300_000 })).code !== 0) return false;
+async function unpack(zip: string, dir: string, exec: Exec, signal?: AbortSignal): Promise<boolean> {
+  if ((await exec(["unzip", "-q", "-o", zip, "-d", dir], { timeoutMs: 300_000, signal })).code === 0) return true;
+  if ((await exec(["python3", "-I", "-m", "zipfile", "-e", zip, dir], { timeoutMs: 300_000, signal })).code !== 0) return false;
   const walk = (d: string) => {
     for (const f of readdirSync(d)) {
       const p = join(d, f);
@@ -187,6 +197,9 @@ async function unpack(zip: string, dir: string, exec: Exec): Promise<boolean> {
 export async function installChrome(o: InstallOptions): Promise<InstallResult> {
   const plat = cftPlatform(o.platform, o.arch);
   if (!plat) return { ok: false, reason: "failed", message: `Chrome for Testing has no build for ${o.platform ?? process.platform}/${o.arch ?? process.arch}` };
+  const cancelled = (): InstallResult | undefined => (o.signal?.aborted ? { ok: false, reason: "failed", message: "cancelled" } : undefined);
+  const stopped = cancelled();
+  if (stopped) return stopped;
   const exec = o.exec ?? defaultExec;
   const get = o.fetch ?? fetch;
   const dir = browserDir(o.dataDir);
@@ -195,7 +208,7 @@ export async function installChrome(o: InstallOptions): Promise<InstallResult> {
   let url: string;
   o.onStep?.("download");
   try {
-    const idx = (await (await get(CFT_INDEX)).json()) as any;
+    const idx = (await (await get(CFT_INDEX, { signal: o.signal })).json()) as any;
     const stable = idx?.channels?.Stable;
     version = String(stable?.version ?? "");
     url = (stable?.downloads?.chrome as { platform: string; url: string }[] | undefined)?.find((d) => d.platform === plat)?.url ?? "";
@@ -203,30 +216,43 @@ export async function installChrome(o: InstallOptions): Promise<InstallResult> {
   } catch (e) {
     return { ok: false, reason: "failed", message: `couldn't read Chrome for Testing's index: ${(e as Error).message}` };
   }
+  const stoppedAfterIndex = cancelled();
+  if (stoppedAfterIndex) return stoppedAfterIndex;
   const target = join(dir, version);
   const chrome = join(target, chromeInZip(plat));
   if (!existsSync(chrome)) {
     const zip = join(dir, `chrome-${plat}-${version}.zip`);
+    const part = `${target}.part`;
     try {
-      const res = await get(url);
+      const res = await get(url, { signal: o.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await Bun.write(zip, res);
+      const stoppedAfterDownload = cancelled();
+      if (stoppedAfterDownload) return stoppedAfterDownload;
+      o.onStep?.("unpack");
+      rmSync(part, { recursive: true, force: true });
+      mkdirSync(part, { recursive: true });
+      if (!(await unpack(zip, part, exec, o.signal))) {
+        return { ok: false, reason: "failed", message: "couldn't unpack Chrome: install unzip or python3" };
+      }
+      const stoppedAfterUnpack = cancelled();
+      if (stoppedAfterUnpack) return stoppedAfterUnpack;
+      rmSync(target, { recursive: true, force: true });
+      renameSync(part, target);
+      rmSync(zip, { force: true });
+      if (!existsSync(chrome)) return { ok: false, reason: "failed", message: `the Chrome ${version} zip has no ${chromeInZip(plat)}` };
     } catch (e) {
-      return { ok: false, reason: "failed", message: `couldn't download Chrome ${version}: ${(e as Error).message}` };
+      return { ok: false, reason: "failed", message: o.signal?.aborted ? "cancelled" : `couldn't download Chrome ${version}: ${(e as Error).message}` };
+    } finally {
+      // An interrupted install leaves no zip and no half-unpacked folder (issue #308).
+      if (cancelled() || !existsSync(chrome)) {
+        rmSync(part, { recursive: true, force: true });
+        if (!existsSync(target)) rmSync(zip, { force: true });
+      }
     }
-    o.onStep?.("unpack");
-    const tmp = `${target}.part`;
-    rmSync(tmp, { recursive: true, force: true });
-    mkdirSync(tmp, { recursive: true });
-    if (!(await unpack(zip, tmp, exec))) {
-      rmSync(tmp, { recursive: true, force: true });
-      return { ok: false, reason: "failed", message: "couldn't unpack Chrome: install unzip or python3" };
-    }
-    rmSync(target, { recursive: true, force: true });
-    renameSync(tmp, target);
-    rmSync(zip, { force: true });
-    if (!existsSync(chrome)) return { ok: false, reason: "failed", message: `the Chrome ${version} zip has no ${chromeInZip(plat)}` };
   }
+  const stoppedBeforeCheck = cancelled();
+  if (stoppedBeforeCheck) return stoppedBeforeCheck;
   let installedLibs: string[] | undefined;
   if (plat.startsWith("linux")) {
     o.onStep?.("libraries");

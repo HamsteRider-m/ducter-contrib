@@ -344,6 +344,9 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "recall.fix.save": "改好",
     "learned.cancel": "取消",
     "learned.fixed": "你改过",
+    // D710: a corrected memory's past (Mem's own EVOLVES link): says so quietly, with the day.
+    "mem.past.fixed": "改过了 %s",
+    "mem.past.was": "之前是「%s」",
     "learned.fixed.mem": "改好了，Nowledge Mem 里那条也改了。",
     "learned.fixed.here": "这里改好了；Nowledge Mem 里那条没改成。",
     "learned.none": "这周没有新记下的。",
@@ -722,6 +725,9 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "recall.fix.save": "Done fixing",
     "learned.cancel": "Cancel",
     "learned.fixed": "You fixed it",
+    // D710: a corrected memory's past (Mem's own EVOLVES link): says so quietly, with the day.
+    "mem.past.fixed": "Fixed %s",
+    "mem.past.was": "It said “%s”",
     "learned.fixed.mem": "Fixed, in Nowledge Mem too.",
     "learned.fixed.here": "Fixed here; the one in Nowledge Mem didn't change.",
     "learned.none": "Nothing new noted this week.",

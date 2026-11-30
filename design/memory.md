@@ -260,9 +260,10 @@ read is never shown; only the one memory that changed an answer is.
   strips every mark before logging the words (`takeRecallMark`), resolves the first against this turn's
   refs only, and logs `memory_recalled {memoryId, title, by, from?, date?, kind?, aboutSeq, replyTo?}` right
   after the message. No new tool and no persona change (the tool list's fingerprint is unchanged).
-- **Tapped:** 我想起的这条 / What I remembered: title, source and date as separate facts, 改 (D708, below), 忘掉 (asks; for
-  another tool's: "…，{tool} 那边也一样"), 在 Nowledge Mem 里打开 (Mem's site; a link to the one memory is
-  todo). A forgotten line is hidden everywhere (`MemView.forgotten`: the hidden seqs among `memory_recalled`).
+- **Tapped:** 我想起的这条 / What I remembered: title, source and date as separate facts, 改 (D708, below),
+  **改过了 {day}** (D710, below) when the memory was corrected, 忘掉 (asks; for another tool's: "…，{tool} 那边也一样"),
+  在 Nowledge Mem 里打开 (Mem's site; a link to the one memory is todo). A forgotten line is hidden everywhere
+  (`MemView.forgotten`: the hidden seqs among `memory_recalled`).
 - **In the other windows (D709).** A chat app (Telegram, Slack, WeChat ClawBot — and Feishu / Lark,
   DingTalk, WeCom, as the same hub) gets the same line once, **never ringing the phone a second time**:
   Telegram sends one silent message (`disable_notification`) after the reply; Slack and Feishu / Lark
@@ -300,8 +301,10 @@ read is never shown; only the one memory that changed an answer is.
   missed Monday; `ProactiveState.learnedWeek`) carries `learned: {count}` when anything was noted in the
   last 7 days and memory is on; never in the push; on a quiet Monday the note is just 早。 and the line. The
   sheet lists the week's noted lines: 对 (`memory_confirm`, kept as `confirmed`), 改 (`memory_correct` →
-  settings `corrected`, and `nmem m update <id> --title --content` through the partner's client; the frame
-  says `mem` or `here`), 忘掉 (asks).
+  settings `corrected`; D710: the same correction that sticks as everywhere else, D652 — a new memory of
+  the same kind that supersedes the old id, the partner's in-place `m update` the fallback, and the line
+  bound to the memory that now holds its words, so its past shows; the frame says `mem` or `here`),
+  忘掉 (asks). A corrected line says **改过了 {day}** (D710).
 - **Task briefs.** At a task's start the recall (title + brief, 4 hits) runs in both modes. With the
   person's Mem plugin there, only other AI tools' memories are named, ≤ 3 (`OTHERS_MAX`), as
   `<from_your_other_tools>` with id, tool and title, for the agent to read through its plugin; contents
@@ -359,7 +362,9 @@ note and the search; the groups by Mem's own kind, each with its caption in smal
 tool's coin when it came from one, the title, the source as the line only when it isn't the person's own words
 (**{tool} 记的 / 你自己记的 / Nowledge Mem 从你的对话里整理的**; D459: 你跟我说的 is the usual source, said once in the
 section's note, never a dot and the same line on every row), the age at the right. Tapped, the row opens in place: **不对？改一下，或者让
-它忘掉。** with **改** and **忘掉**. A change waits for Nowledge Mem (D652): the row says it is waiting,
+它忘掉。** with **改** and **忘掉**. A corrected row (D710) says **改过了 {day}** quietly on the row, and
+opened it shows the pair above them: **之前是「{what it said}」**, who wrote the original and when. A
+change waits for Nowledge Mem (D652): the row says it is waiting,
 and only the core's success answer says the partner's line; a refusal leaves the row as it was and one line in
 the failed ink says why (signed out, out of reach, refused) and the one way through. **你别的 AI 也在用这份记忆**: a row per tool, its mark, **这周记了 N 条工作笔记**
 (**N 条以上** when the whole read was this week), and the foot that says why they aren't listed. Then the
@@ -395,6 +400,47 @@ own words (the tap or the answer that follows it); the page's 改 writes a new m
 records its intent in the Log (`memory_feedback`, `sent: false`) and `todo.md` carries the trigger. The page's
 own row says why a change didn't happen in D590's words, with the one way through (sign in again, look again,
 or retry).
+
+## A corrected memory's past (D710, built 2026-11-30)
+
+*Who and how it feels:* the developer re-checking what they originally said ("did it really say that,
+or did I fix it?"); the consumer building trust that a correction does something. The fresh user never
+meets it (nothing corrected). *Before:* a correction was bookkeeping — 改 swapped the words and
+returned a new id, and nothing said what it replaced, who wrote the old one, or that a fix happened.
+*After:* a corrected memory says **改过了 {day}**, and opening it shows the pair behind the fact: what
+it said before, who wrote the original and when. *How it starts:* nothing to set up; it shows the
+first time a memory is corrected in place.
+
+- **Where.** Settings › 记忆's row carries the fact quietly on the row (D710), and opened it shows the
+  pair above 改 / 忘掉. The 想起了 card (D708) and 这周记下的's line make the fact itself the shared
+  quiet button with its chevron, opening the same pair under their facts; Esc closes the pair first,
+  then the card. Nothing but the fact is drawn until the person asks.
+- **The words.** zh **改过了 {day}** / en **Fixed {day}** (the day by the client's own formatter, the
+  year only when it isn't this one); the pair's line zh **之前是「…」** / en **It said “…”**, then who
+  wrote the original (the page's own `mem.by.*` words) and when, as separate facts — never one joined
+  line (D291).
+- **Only Mem's answer, never an invention** (`core/src/mem-past.ts`). A correction writes a new memory
+  that supersedes the old id with its own reason (`m supersede --reason "Corrected by the person in
+  Ducter"`, D652); Mem keeps that link, and `nmem graph evolves <id>` returns it. Only an edge whose
+  `newer_id` is this memory and whose `reason` is that one counts: Mem's own `enriches` edges are
+  Mem tidying its graph, never a person's correction. The original's words are the edge's
+  `older_title`; who wrote it and when are read back with `m show <older_id>`; a memory with no
+  correction link, a silent Mem or an unreadable answer shows **nothing at all**. The read is
+  per-memory, cached like the glance (TTL 2 minutes, gated with it, never on a test without a fake
+  nmem); the frame carries the result only (`MemItem.past`, `Noted.past`, `recallFixed[].past`) — no
+  new persisted object in Ducter.
+- **The week's 改 now sticks the same way.** `settings.correct` took the partner's in-place `m update`;
+  it now uses the same correction that sticks as everywhere else (D652): a new memory of the same kind
+  supersedes the old id, the in-place edit is the fallback, and the line is bound to the memory that
+  now holds its words (`settings.json` `corrected[seq]` = `{words, memoryId}`; the old string shape is
+  still read), so the week's line has a past to show. A refusal says **这里改好了；Nowledge Mem 里那条
+  没改成。** as before and binds nothing.
+- **Measured.** Core `mem-past.test.ts` (which edge counts, what it says, no invention, the cache),
+  `mem-glance.test.ts` (about rows and search hits carry pasts; a row with none), `learned-week.test.ts`
+  (a week's correction supersedes, binds and shows its past; a refusal binds nothing); web
+  `mem-past.test.ts`; Mac `mem_past_test.go`; shots `.shots/mempast/{before,after}/`. Not against a
+  real Mem: the shape read read-only (`nmem 0.10.125`) shows Mem's own edges; the correction edge's
+  exact `reason` on a real one is INFERRED (see `todo.md`'s trigger). No live D329-style write was made.
 
 ## Nowledge Mem, deeper (D329, built 2026-11-17)
 

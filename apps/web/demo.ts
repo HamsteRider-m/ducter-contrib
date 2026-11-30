@@ -281,6 +281,15 @@ if (process.env.DEMO_RICH === "1") {
 }
 // D304: DEMO_RECALL=1 adds the week's what-it-learned note and two replies with their 想起了 line.
 if (process.env.DEMO_RECALL === "1" && memOn) (await import("./demo-mem.ts")).seedRecall(core as never, zh, (ms) => (skew = ms));
+// D710: DEMO_MEMPAST=1 corrects one memory in the week's list and one on the 想起了 card (the real
+// settings paths, against the pretend Mem), so their pasts show on every surface.
+if (process.env.DEMO_MEMPAST === "1" && memOn) {
+  await (await import("./demo-mem.ts")).seedMemPast(core);
+  // D710: the demo's corrections land after its first settings frame may have been read; the glance
+  // keeps an answer for 2 minutes, so the demo's clock jumps past that, and the next look (the shot's
+  // own warm, or the page's first) reads the corrected memories and their pasts. Shots only.
+  skew = 3 * 60_000;
+}
 
 // D321: DEMO_PEER=first: the first hand-off from the terminal's Claude Code arrived a minute ago (the
 // conversation explains itself once; Settings › 连上的 AI agent says it worked). Unset: nothing came yet.

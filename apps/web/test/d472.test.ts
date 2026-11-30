@@ -75,7 +75,10 @@ describe("D472: a task that couldn't start says why, with the real fix", () => {
     expect(A.addf).toMatchObject({ device: "home_hel", way: "choose", forTask: "smx2jjb3" });
     A.afPlaced({ name: "nowledge-mem", place: { kind: "repo", device: "local", repoPath: "/root/code/nowledge-mem" } });
     const go = sent.filter((f) => f.t === "task_action");
-    expect(go).toEqual([{ t: "task_action", taskId: "smx2jjb3", action: "start_in", place: { kind: "repo", device: "local", repoPath: "/root/code/nowledge-mem" } }]);
+    // D715 (tapnow): the tap carries its own id (the outcome is matched to it).
+    expect(go).toHaveLength(1);
+    expect(go[0]).toMatchObject({ t: "task_action", taskId: "smx2jjb3", action: "start_in", place: { kind: "repo", device: "local", repoPath: "/root/code/nowledge-mem" } });
+    expect(typeof (go[0] as { clientId?: string }).clientId).toBe("string");
     A.cantAction("smx2jjb3", "reopen");
     expect(sent.filter((f) => f.t === "task_action").length).toBe(1);
   });

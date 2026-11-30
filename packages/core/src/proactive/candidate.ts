@@ -30,6 +30,12 @@ export interface Candidate {
   facts: string[];
   /** D243: what it is about, in a few words ("NH 108", "Conductor"): a later notice on the same thing is an update to it. */
   topic?: string;
+  /**
+   * D713 (persoffer): the partner whose material it came from, when it is not the default's;
+   * absent means the default partner's. Its offer is spoken in that partner's conversation and
+   * stamped with that partner.
+   */
+  owner?: string;
   /** D243: typed details for the bar only (an effect, a count), never said as they are. */
   notes?: string[];
   /** D388: what each `how` line's source says about it, in both languages (the same order as how). */

@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.1.121 - 2026-11-30
+
+<!-- whats-new
+zh: 打开任务就在最新处，伙伴的脸各是各的
+en: Tasks open at the latest, each partner shows its own face
+-->
+
+**Tasks**
+- Opening a task lands on its latest messages, or where you left off if you had scrolled up, on finished tasks too; Jump to latest is there whenever you're away from the end. On the Mac too.
+
+**Partners**
+- On a phone, a partner's page shows its own face first, and every partner mark draws that partner, never cropped.
+
+Thanks to HamsteRider-m for the reading-place fix in this release.
+
+## 0.1.120 - 2026-11-30
+
+<!-- whats-new
+zh: 每个伙伴都会主动说，点了立刻有回应
+en: Every partner offers, and every tap answers at once
+-->
+
+**Partners**
+- Each of your partners now offers things from its own work, in its own conversation. Your daily limit and the morning notification stay one, shared by all of them.
+
+**Everywhere**
+- A button you tap shows it is working at once, the other buttons on that item wait, and a second tap does nothing. If it fails you see why in one line and can tap again.
+- Stopping a task answers right away instead of after a second or two.
+- Long labels stay inside their column instead of running under the next one.
+
+**For contributors**
+- Tests clean up their temporary folders even when interrupted, and never reach the network.
+
+## 0.1.119 - 2026-11-30
+
+<!-- whats-new
+zh: 答了就算数，看守的每一轮都看得见
+en: An answer counts at once, and every round shows
+-->
+
+**Tasks**
+- When you answer a task's question, it leaves your to-do count at once and the card says it's working; no thinking dots and no stale status after you answer.
+
+**Looking after**
+- A Keep runs on one clock: each round starts on schedule and ends when it reports, so the page no longer fills with skipped rounds. Repeated skips fold into one line, and a question already shown above is not repeated below.
+
+**Memory**
+- A memory you corrected says when, and opened, shows what it said before and who wrote it, read from Nowledge Mem.
+
 ## 0.1.118 - 2026-11-30
 
 <!-- whats-new

@@ -31,6 +31,9 @@ function memories(zh: boolean) {
     m("m_cx1", "codex", "context", "nowledge-co/mem#10358: AI Now subject continuity after assistant alternatives", 0.3),
     m("m_cx3", "codex", "plan", zh ? "HawDB compaction：先修 Linux CI 的偶发失败" : "HawDB compaction: fix the Linux CI flake first", 0.6),
     m("m_p1", "ducter", "preference", zh ? "喜欢先看结论，细节放后面" : "Likes the conclusion first, details after", 1),
+    // D710: the noted 周报 line's own memory, corrected in the demo's week's sheet (its past is the
+    //  reason the 想起了 card, the week's list and Settings › 记忆 can all show 改过了).
+    m("m_week1", "ducter", "preference", zh ? "周报每周五下午发，发给 Nowledge 全组" : "The weekly report goes out Friday afternoons, to the whole Nowledge team", 2),
     m("m_cx4", "codex", "context", "Nowledge Labs company SVG A — repository rollout", 1.1),
     m("m_p2", "codex", "preference", zh ? "聊天用中文，仓库里的文档和代码用英文" : "Chat in Chinese; docs and code in the repo in English", 1.5),
     m("m_d1", "ducter", "decision", zh ? "周报每周五下午发，发给 Nowledge 全组" : "The weekly report goes out Friday afternoon, to the whole Nowledge team", 2),
@@ -47,7 +50,11 @@ function memories(zh: boolean) {
 
 type Mem = ReturnType<typeof memories>[number];
 let kept: Mem[] | undefined;
-const store = (zh: boolean) => (kept ??= memories(zh));
+let langNow = "zh";
+const store = (zh: boolean) => {
+  langNow = zh;
+  return (kept ??= memories(zh));
+};
 
 /** D321: the pretend Mem forgets and fixes like the real one (the partner's Mem client in the demo). */
 export const demoForget = async (id: string) => {
@@ -62,15 +69,49 @@ export const demoFix = async (id: string, title: string) => {
 };
 /** D652: the page's 改: a new memory takes the old one's place (a new id), like `m supersede`. */
 export const demoReplace = async (id: string, title: string) => {
+  // The seed may correct a memory before any list read made the pretend store (it is this
+  // process's language either way).
+  kept ??= memories(langNow !== "en");
   const i = kept?.findIndex((x) => x.id === id) ?? -1;
   if (i < 0) return { ok: false as const, reason: "rejected" as const };
+  const old = kept![i]!;
   const next = `m_fix${i}_${Date.now()}`;
   kept = kept!.map((x, j) => (j === i ? { ...x, id: next, title } : x));
+  // D710: the pretend Mem keeps the supersede link the real one does (read back by `graph evolves`).
+  superseded.set(next, { older_id: id, older_title: old.title, created_at: new Date().toISOString() });
+  replacedOld.set(id, { title: old.title, source: old.source, created_at: old.created_at });
   return { ok: true as const, id: next };
 };
 
+/** D710: the pretend Mem's EVOLVES links (a corrected memory → the one it replaced) and the
+ *  original memories behind them, for the read-only `graph evolves` and `m show` answers. */
+const superseded = new Map<string, { older_id: string; older_title: string; created_at: string }>();
+const replacedOld = new Map<string, { title: string; source: string; created_at: string }>();
+
+/** D710: seed one correction made in the week's list and one on the 想起了 card (the real settings
+ *  paths, which reach the pretend Mem through the hooks above): both memories keep their pasts, so
+ *  the week's sheet, the card and Settings › 记忆 can show them. */
+export async function seedMemPast(core: {
+  log: { read(q: { stream: string; kinds: string[]; limit?: number }): { seq: number; body: { title?: string; memoryId?: string } }[] };
+  settings: { correct(seq: number, title: string): Promise<unknown>; fixRecall(seq: number, title: string, kind?: string): Promise<unknown> };
+}) {
+  const zh = (process.env.DEMO_LANG ?? "zh") === "zh";
+  const before = zh ? "周报每周五下午发，发给 Nowledge 全组" : "The weekly report goes out Friday afternoon, to the whole Nowledge team";
+  const after = zh ? "周报每周四下午发，发给 Nowledge 全组" : "The weekly report goes out Thursday afternoons, to the whole Nowledge team";
+  const afterGofmt = zh ? "先跑 gofmt -l apps/desktop，列出来的文件用 gofmt -w 格式化再提交" : "Run gofmt -l apps/desktop first; format anything it lists with gofmt -w before committing";
+  const week = core.log.read({ stream: "channel", kinds: ["memory_noted"], limit: 200 }).find((e) => e.body.title === before);
+  const rec = core.log.read({ stream: "channel", kinds: ["memory_recalled"], limit: 200 }).find((e) => e.body.title?.includes("gofmt") || e.body.memoryId === "m_cc1");
+  // The week's 改 first: it supersedes m_week1 (the corrected line's memory keeps its past).
+  if (week) await core.settings.correct(week.seq, after);
+  // The card's 改: the Claude Code memory, so "who wrote the original" is a tool.
+  if (rec) await core.settings.fixRecall(rec.seq, afterGofmt, "other");
+}
+
 /** The fake `nmem --json …` for core's Bridge row and Mem glance. */
 export function fakeNmem(state: DemoMem, zh: boolean) {
+  // D710: a seed may correct a memory before any list read makes the pretend store; the process's
+  // language is the one its fake answers in.
+  langNow = zh ? "zh" : "en";
   const ok = (o: unknown) => ({ code: 0, out: JSON.stringify(o), err: "" });
   let connected = false;
   return async (args: string[]) => {
@@ -105,6 +146,19 @@ export function fakeNmem(state: DemoMem, zh: boolean) {
       const words = args.slice(args.indexOf("--") + 1).join(" ").toLowerCase().split(/\s+/).filter(Boolean);
       const hits = store(zh).filter((x) => words.some((w) => x.title.toLowerCase().includes(w)));
       return ok({ query: words.join(" "), total: hits.length, memories: hits });
+    }
+    // D710: the read-only reads behind a corrected memory's past (the real `nmem graph evolves`
+    // and `nmem m show` shapes, simplified to what Ducter reads).
+    if (args[0] === "graph" && args[1] === "evolves") {
+      const id = args.at(-1) ?? "";
+      const e = superseded.get(id);
+      return e ? ok({ edges: [{ ...e, newer_id: id, content_relation: "supersedes", reason: "Corrected by the person in Ducter", detected_by: "agent" }] }) : ok({ edges: [] });
+    }
+    if (args[0] === "m" && args[1] === "show") {
+      const id = args.at(-1) ?? "";
+      const live = store(zh).find((x) => x.id === id);
+      const old = replacedOld.get(id);
+      return ok(live ?? (old ? { id, title: old.title, source: old.source, created_at: old.created_at } : { id, title: "", source: "", created_at: "" }));
     }
     return { code: 1, out: "", err: "not in the demo" };
   };

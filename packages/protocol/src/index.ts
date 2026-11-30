@@ -1316,6 +1316,13 @@ export interface TaskCard {
   /** D473, D471: Ducter is mending it right now (its newest event is a repair under way, not the
    *  partner's rethink): it stands at work on On hand, never as a failure. */
   mending?: { cls: import("./mend.ts").MendClass; how?: import("./mend.ts").MendHow; name?: string };
+  /** D712: the person answered it (a Go, a reply, or a hold it carries on with) and it is acting
+   *  on that answer now, even before its next turn starts: it reads as working, never as a rest.
+   *  Cleared by its next report or by a state that means work stopped (blocked, needs_you, an end). */
+  acting?: true;
+  /** D712: its last report's question was answered or closed (its decision resolved); the report's
+   *  words are no longer an ask of the person (questionFor's fallback). Cleared by its next report. */
+  reportAnswered?: true;
   /** D498 (D210): while it works, when this turn began (its last start to work), so a card says how
    *  long this turn has run, never how long ago the task was opened. */
   turnAt?: string;
@@ -1821,7 +1828,7 @@ export type ClientFrame =
   // D415: clear_lock: 清掉旧的再试, the lock git left is cleared (no git running) and it starts again.
   // D472: start_in (place): a task that couldn't start starts in the folder the person chose on that computer (D455's sheet).
   // D521: stop_background (job): stop one of its agent's background jobs (TaskCard.background), through the agent's own stop.
-  | { t: "task_action"; taskId: string; action: "interrupt" | "drop" | "end" | "undrop" | "reopen" | "merge" | "open_pr" | "undo" | "keep" | "start_at" | "clone_here" | "clear_lock" | "start_in" | "stop_background"; path?: string; force?: boolean; device?: string; place?: Place; job?: string }
+  | { t: "task_action"; taskId: string; action: "interrupt" | "drop" | "end" | "undrop" | "reopen" | "merge" | "open_pr" | "undo" | "keep" | "start_at" | "clone_here" | "clear_lock" | "start_in" | "stop_background"; path?: string; force?: boolean; device?: string; place?: Place; job?: string; /** D715 (tapnow): the tap's own id; the answer echoes it in action_result. */ clientId?: string }
   // D142: the list behind a folder task's Changes; answered with a folder_changes frame.
   | { t: "folder_changes"; taskId: string }
   // D214: one op of the opened task's workbench (its files, changes, pages), answered with a wb
@@ -2093,9 +2100,9 @@ export type ClientFrame =
   // Work over time (D112-D114), each answered with action_result (taskId = the waiter or routine
   // id). waiter_action look: look now; cancel: 不等了 / Stop waiting. routine_action pause, resume
   // (only a person resumes), end. waiter_action rearm: 接着等 / Keep waiting, on a missed wait (D144). until_action stop: stop the loop after this try.
-  | { t: "waiter_action"; waiterId: string; action: "look" | "cancel" | "rearm" | "handoff" } // handoff (D297): a limit wait's task goes to its handTo agent now
-  | { t: "routine_action"; routineId: string; action: "pause" | "resume" | "end" }
-  | { t: "until_action"; taskId: string; action: "stop" }
+  | { t: "waiter_action"; waiterId: string; action: "look" | "cancel" | "rearm" | "handoff"; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string } // handoff (D297): a limit wait's task goes to its handTo agent now
+  | { t: "routine_action"; routineId: string; action: "pause" | "resume" | "end"; clientId?: string }
+  | { t: "until_action"; taskId: string; action: "stop"; clientId?: string }
   // 开一个任务 / New task (D128). task_new_options: what the card offers (places, recent first,
   // and who could do it at `place`, best first); answered with a task_new_options frame.
   // task_new: open a task with the user's words as they are, as its brief (no partner rewrite);
@@ -2422,7 +2429,7 @@ export type ServerFrame =
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths). already says the action was a no-op because
   // the task had already ended (issue #293: Put down on a task already put down answers so).
-  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down" }
+  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down"; /** D715 (tapnow): the tap's own id, echoed from the request, so the pressed control is released when its outcome arrives. */ clientId?: string }
   // D662 (research/245 §3.5): the person's views as they stand at the home, after a save or a
   // removal (the same list OnHand.views carries).
   | { t: "view_saved"; views: import("./views.ts").BoardView[] }
@@ -3655,12 +3662,12 @@ export interface MemView {
   /** connected: Nowledge Mem answers; missing: not installed or not connected; off: switched off. */
   state: "connected" | "missing" | "off";
   /** Recent 记下了 / Noted lines from the conversation, newest first, without forgotten ones. */
-  noted: { seq: number; title: string; at: string; memoryId?: string; confirmed?: boolean; corrected?: boolean }[];
+  noted: { seq: number; title: string; at: string; memoryId?: string; confirmed?: boolean; corrected?: boolean; /** D710: the memory's past, when Nowledge Mem answered it. */ past?: MemItemPast }[];
   /** D304: the 想起了 / Remembered lines the person had it forget (their seqs): the conversation stops showing them. */
   forgotten?: number[];
   /** D708: the 想起了 lines the person corrected in the conversation (their seqs): the card reads
    *  the corrected words, and 忘掉 / Forget afterwards names the memory that now holds them. */
-  recallFixed?: { seq: number; title: string; memoryId?: string }[];
+  recallFixed?: { seq: number; title: string; memoryId?: string; past?: MemItemPast }[];
   /** D329: the Noted lines taken back with 撤销 / Undo (their seqs): each reads 不记了 / Not kept. */
   undone?: number[];
   /** D329: the Noted lines still waiting in the outbox for Nowledge Mem to answer again (their seqs). */
@@ -3777,6 +3784,27 @@ export interface MemItem {
   by: "said" | "tool" | "you" | "mem";
   from?: string;
   at?: string;
+  /** D710: the memory this one replaced when it was corrected, when Nowledge Mem answered it. */
+  past?: MemItemPast;
+}
+
+/**
+ * D710: a corrected memory's past, from Nowledge Mem's own EVOLVES chain (`nmem graph evolves`,
+ * the supersede link a correction writes): what it said before, who wrote the original and when,
+ * and when the correction happened. Only the person's corrections count (the reason Ducter writes
+ * on `m supersede`), never Mem's own "enriches" edges. A memory with no such link has no past:
+ * the clients show nothing, never an invented one.
+ */
+export interface MemItemPast {
+  /** What it said before the correction. */
+  title: string;
+  /** Who wrote the original, when Mem names it (the page's own `by` shape). */
+  by?: "said" | "tool" | "you" | "mem";
+  from?: string;
+  /** When the original was written (Mem's created_at). */
+  at?: string;
+  /** When the correction happened (the supersede link's date). */
+  fixedAt: string;
 }
 /** D652: the two changes Settings › 记忆 makes by a memory's own id. */
 export type MemDoneOp = "fix" | "forget";

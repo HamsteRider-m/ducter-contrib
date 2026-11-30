@@ -1334,6 +1334,11 @@ a.task-link {
   height: max(36px, calc((1.2em + 20px) * var(--grow, 1)));
   padding: 0 10px;
 }
+/* D710: a quiet text button that starts a line in a card (a fact that opens more): its words
+   keep the card's one left edge (design/ui.md Buttons); inline, the row's own gap parts it. */
+.btn.text.flush {
+  padding-inline: 0;
+}
 .btn:active:not(:disabled):not(.text) {
   transform: translateY(var(--lh));
   box-shadow: inset 0 1.5px 0 var(--hi), inset 0 0 0 1px var(--rim-c), 0 0 0 var(--seam), 0 0 0 var(--ledge-c), var(--drop-pressed);
@@ -12055,12 +12060,6 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   flex: none;
   color: var(--faint);
 }
-:is(.turns, .kp-quiet) .work-head .rule {
-  flex: 1 1 16px;
-  min-width: 16px;
-  height: 1px;
-  background: var(--line-soft);
-}
 @media (hover: hover), (any-hover: hover) {
   :is(.turns, .kp-quiet) .work-head:hover {
     color: var(--ink-soft);
@@ -15419,6 +15418,13 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .learned-t { margin: 0; line-height: var(--lh-read); overflow-wrap: anywhere; }
 .learned-ask { margin: 0; line-height: var(--lh-read); }
 .learned-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--done-ink); }
+/* D710: a corrected memory's quiet fact and the pair it opens: what it said before, who wrote it
+   and when, as their own small facts, never one joined line. */
+.mem-past-pair { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mem-past-pair > small { color: var(--ink-soft); overflow-wrap: anywhere; }
+.mem-past-pair .mem-past-who { color: var(--ink-muted); }
+.chat-foot.mem-item-past { align-items: flex-start; }
+
 .learned-fix { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .learned-fix input { width: 100%; box-sizing: border-box; height: max(40px, 2.5rem); padding: 0 12px; border: 0; border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; box-shadow: inset 0 0 0 1px var(--line); }
 .learned-fix input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
@@ -23341,12 +23347,24 @@ html[data-text-size="large"] .brand-mark > svg {
   box-shadow: 0 0 0 2px var(--bg);
   overflow: hidden;
   align-items: center;
+  justify-content: center;
 }
+/* D548: a phone's stack leads with the shown partner's own face at the bar's 44, the others
+   tucked behind it in their own 24-point discs (never a second face beside the name). */
+.pb-face.shown {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.pb-face.shown img { width: 40px; height: 40px; }
 .pb-face + .pb-face { margin-inline-start: -7px; }
+.pb-face.shown + .pb-face { margin-inline-start: -10px; }
+.pb-face + .pb-face.shown { margin-inline-start: -10px; }
 .pb-face:nth-child(1) { z-index: 3; }
 .pb-face:nth-child(2) { z-index: 2; }
 .pb-face:nth-child(3) { z-index: 1; }
-.pb-face img { width: 22px; margin-top: 3px; }
+/* D565: the figure is fitted whole inside its 24-point disc, never cropped by the ring. */
+.pb-face img { width: 22px; height: 22px; object-fit: contain; object-position: 50% 100%; margin-top: 0; }
 .top .partners-back .pb-chev { width: 16px; height: 16px; margin-inline-end: 2px; }
 .top .partners-back .pb-chev path { stroke-width: 2.2; }
 .pb-faces:has(> .pl-n) { margin-inline-end: 15px; }
@@ -23645,6 +23663,12 @@ html[data-text-size="large"] .brand-mark > svg {
   color: var(--ink-soft);
   font-size: var(--sm);
   white-space: nowrap;
+  /* D715 (tapnow): a chip's one line is clipped to its row by construction, with an
+     ellipsis (a length of data like a Keep's end must never push past its column). */
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tag.on {
   background: var(--done-surface);
@@ -23838,6 +23862,15 @@ html[data-text-size="large"] .brand-mark > svg {
 .kp-detail .btn {
   margin-left: -10px;
 }
+/* D711: the round whose ask stands above in 待你处理: its 详情 (or a tap) finds that card. */
+.kp-rd.ask {
+  cursor: pointer;
+}
+@media (hover: hover), (any-hover: hover) {
+  .kp-rd.ask:hover {
+    background: var(--row-hover);
+  }
+}
 .kp-rd .why {
   font-size: var(--xs);
   color: var(--ink-muted);
@@ -23845,6 +23878,11 @@ html[data-text-size="large"] .brand-mark > svg {
 .kp-rd .did {
   color: var(--ink);
   line-height: 1.5;
+}
+/* D711: a run waiting for the person says 等你 and what it asks, in the needs-you ink. */
+.kp-rd .did.waiting {
+  color: var(--needs-ink);
+  font-weight: 600;
 }
 .kp-rd .out {
   font-size: var(--xs);
@@ -26602,6 +26640,26 @@ button.fd-link,
 .kp-release .g-confirm small {
   color: var(--ink);
 }
+/* D715 (tapnow): the ask stays said while the tap's busy control answers it; a refusal's
+   one-line why stands under the row in the failed ink, the timeout's in the muted ink. */
+.kp-release.releasing {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--control-sm, 36px);
+}
+.kp-release.releasing .ask {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--sm);
+  color: var(--ink);
+}
+.kp-why {
+  margin: 4px 0 0;
+  font-size: var(--sm);
+  color: var(--failed-ink);
+  line-height: 1.5;
+}
 /* D602: a held item on On hand's sheet: its row and a quiet ⋯ (不用跟了, 打开任务) at its end; the ⋯
    comes in on hover or focus with a pointer, and always stands on touch. */
 .kp-hrow {
@@ -27597,9 +27655,6 @@ button.fd-link,
   border-radius: var(--pill);
   background: var(--sunken);
   box-shadow: inset 0 -1.5px 0 var(--line);
-}
-:is(.turns, .kp-quiet) .work-head.counted .rule {
-  display: none;
 }
 :is(.turns, .kp-quiet) .work-head .wf {
   flex: none;

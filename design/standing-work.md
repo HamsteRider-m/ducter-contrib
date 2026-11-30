@@ -2,7 +2,9 @@
 
 > **D511: accepted; phases 1–3 of §11 built 2026-11-24. D620 adds its doorbell (a secret URL
 > that wakes a round now), built 2026-11-27. D650 (research/245 §3.8) makes every Keep say a
-> testable end, its rounds and age, end by itself, ask once when it stalls, and end on stop.** The Keep store and the migration
+> testable end, its rounds and age, end by itself, ask once when it stalls, and end on stop.
+> D711 gives a Keep one owner of its cadence: a run is one round, never a second clock, and
+> the page says 等你 once and folds the skips behind it.** The Keep store and the migration
 > (`core/src/keeps.ts`, `protocol/src/keeps.ts`), On hand's 看守中 and each Keep's page on the web and the
 > Mac (`apps/web/src/keep.tsx`, `apps/desktop/internal/views/keeps.go`), and the partner's `keep_make` /
 > `keep_list` / `keep_change`. Phases 4–6 (goals and news as recorded judgments, the clay mark, live on
@@ -111,6 +113,26 @@
   别跑了 / 结束看守) ends it, never pauses it; pause is only 暂停到…. A system pause (the month's
   budget) is an ask in words with its number, never a reason code. A review standing belongs only to
   a review Keep and only to its current round; a reviewed PR is never the reviewer's `owned` PR.
+- **D711, one owner of the cadence.** The mechanism a Keep runs on owns every wake: a
+  routine's clock opens a fresh task each round, a task in rounds rests on the one timer Ducter
+  keeps, a helper wakes on arrivals. A run is one round: its brief says Ducter's clock starts the
+  next and never to arm a wait for it, and it ends by reporting its result as done (the whole thing
+  done only with evidence). A bare timer a run arms for "the next round" is cancelled at once, and
+  the round ends at that run's report (progress or blocked; a `needs_input` keeps the round open —
+  the person's answer is this round's) or at its turn's end when it never reported. hel 0.1.117's
+  hourly review Keep showed why: its run reported progress and armed its own 45-minute wait, the
+  run task became a loop that woke itself (it kept reviewing and posting after the person's Go),
+  and every hourly firing was recorded as 上一轮还在跑 — the work happened, the page said nothing
+  ran, and two clocks owned one Keep. The page now tells the truth about both: a run waiting for
+  the person says **等你：{要你定的事}** once on its round (never a skipped row per hour) — but when
+  that ask is the one the page already shows in 待你处理, the round says only **问了你** and its
+  **详情 ›** (or a tap on the row) finds that card (centred, deepening once) — and consecutive
+  skipped firings with the same reason are one row, **跳过了 15 次：上一轮还在跑，昨天 18:51 到
+  今天 9:22**, opened in place. A loop is never kept on a routine's run task (its old one is
+  ended at the first start), so an upgraded home recovers by itself: the old run's next self-wake is
+  a plain wake, its next report ends the round, and the next firing is fresh. Tests with the fake
+  clock: `core/test/keep-round-cadence.test.ts`; the fold and the 等你 line on both clients
+  (`apps/web/test/d550.test.ts`, `apps/desktop/internal/views/keepcadence_test.go`).
 - **Code reads facts only**: what woke a round, what it reported, whether it asked. A round is
   `told` only where a rule says so (a routine that reports every run). Goals and news are phase 4.
 - **D519, the page polished to the bar.** The talk box is the conversation's composer (`ComposerBox` / `composerBox`,
@@ -138,6 +160,16 @@
   link opens it straight); the way back is the header's breadcrumb **对话 / 任务 / {the Keep}** (‹ 任务
   beside the conversation and on a phone), never a link in the page or its rail, which is one list under the
   shared section head. `on-hand.md` "Navigation".
+- **D715 (tapnow), a tap answers in the frame it lands in.** The page's actions (an item's
+  不用跟了, a hand-off's 让它现在接 and 不用跟了, the Keep's 暂停 / 恢复 / 立即运行 / 结束看守, the receipt's
+  撤销) go through one busy path on both clients (`actions.go`, web `acts.ts`): the tap's own id in the
+  request, the pressed control busy at once, its siblings held, a second tap ignored; released by the
+  outcome that echoes the id, the item leaving, one line of why, or 15 s with a gentle line. A dismiss
+  (不用跟了) closes its ask at once and keeps the row busy until core answers. Core settles 结束任务 / 不用跟了
+  and acks before the agent's session is dropped (the measured 1508 ms wait with a 1500 ms drop was that
+  await; it is now 6 ms), so the row leaves when the person taps, not when the agent lets go. The same
+  book carries every action frame a view sends (the guard fails one built outside it). Shots
+  `.shots/tapnow/`; the record is D715 in `design/decisions.md`.
 - **`keep_make`** makes one at once for times on the clock (a routine, `run: fresh`) or an address
   (a helper, `run: perItem`); a first look now is the model's call (a fare has a value today, a weekly
   report doesn't). Rounds that would act outward unasked still go through `routine_propose`'s Go.
@@ -228,6 +260,17 @@ only the person or its goal ends it.
 | `bell` | optional: its doorbell (D620), a secret URL off the home; the token is never on the Keep, only in the home's 0600 file | the person, or the partner asked in words | code (a ring wakes; a wrong token is a 404) |
 | `life` | `on` (with `health`: on time, late, a computer asleep, out of allowance, D427/D429), `paused` (until a time or a resume), `done` (goal met, with evidence), `stopped` (by the person) | — | code, from the person's gesture or the recorded goal |
 
+**One owner of the cadence (D711).** Whichever mechanism a Keep runs on owns its wakes: a
+routine's clock starts each round as a fresh task; a task in rounds rests on the one timer Ducter
+keeps; a helper's rounds come from arrivals. A run is one pass and ends by reporting its result as
+done (or the whole thing done, with evidence); it never sets a wait of its own for "the next
+round" — such a wait is cancelled and the round ends there, so one clock and one cadence stand. A
+run left waiting for the person is said once as **等你：…** — only when its ask is not the one the
+page already shows in 待你处理 (then the round says just 问了你, and its 详情 goes to that card); the
+firings that skipped behind it fold into one row (**跳过了 n 次：上一轮还在跑**, from the first to
+the last). The fold row is the shared work head, and that head ends at its chevron: no row draws a
+rule after it.
+
 **Life.** `on → paused → on`, `on → done` (the model recorded the goal as met; code stops every wake, keeps
 the record), `on/paused → stopped` (the person). A round never ends a Keep (D427 holds: a round's done is the
 round's). Nothing else ends it either: a crash, a lost wait, a restart or an upgrade brings the next round back.
@@ -274,6 +317,8 @@ The other states are crisp: 已暂停, 已完成, 已停止, 已结束.
 | the page's parts | **你的原话 · 待你处理 · 手上的事 · 每一轮 · 怎么做** | **In your words · Waiting for you · What it holds · Rounds · How it runs** |
 | its rules | **什么时候做 · 做到什么时候 · 什么时候告诉你 · 限制 · 在哪儿做、谁来做 · 别的 agent 怎么找到它** | **When it runs · Until · When it tells you · Limits · Where and who · How your agents find it** |
 | a round's outcome | **没打扰你 / 告诉了你 / 问了你**; one under way **正在做** | **Kept quiet / Told you / Asked you**; **Working** |
+| a run waiting for the person (D711) | **等你：{要你定的事}** | **Waiting for you: {what it asks}** |
+| skipped firings folded (D711) | **跳过了 {n} 次：{why}，{from} 到 {to}** | **Skipped {n} times: {why}, {from} to {to}** |
 | quiet rounds folded (D550) | **又看过 {n} 次，都没有变化，{from} 到 {to}** | **Looked {n} more times; nothing changed, {from} to {to}** |
 | the wake line on a row | **随叫随到 · 下一轮 {time} · 明早 {time} · 这一轮正在做** | **On call · Next round {time} · Tomorrow {time} · Working on a round** |
 | gestures | **暂停 ▾ · 恢复 · 立即运行 · 结束看守** (D592: last and apart, the destructive one) | **Pause ▾ · Resume · Run now · End** |
@@ -318,7 +363,9 @@ rail beside an opened task, D244). Wide (≥ 1120): a reading column and a side 
 the side column after the rounds.
 
 1. **Head**: the lantern (64), **{name} 看守中**, the title (28/800), its life as chips (**看守中**, **1 个在等你**,
-   **11 月 24 日 08:47 起**, **这周接了 3 个**).
+   **11 月 24 日 08:47 起**, **这周接了 3 个**) and, when it has a testable end, its end as one more chip — one
+   line, clipped to the reading column with an ellipsis, the whole sentence on hover (D650's end; D715,
+   tapnow: it used to run across 怎么做, whose 做到什么时候 says the whole sentence anyway).
 2. **你的原话 / In your words**: the person's words, verbatim; editable (D533), the rules they change shown as a diff for one Go.
 3. **待你处理 / Waiting for you**: its asks, answered in place (the same card as in 待你处理).
 4. A picture only when the Keep has one number that moves toward its goal (the fare: one point a morning and
@@ -334,7 +381,12 @@ the side column after the rounds.
 6. **每一轮 / Rounds**: newest first; each round its time in the time column (today the clock, else the day alone),
    what woke it (D560, a sentence: **#11030 有新提交** from its wait's command, a condition as it stands **PR #11070 推上回应评审的新提交**, **Codex 交过来一个活**, **按计划（每 45 分钟一轮）**), what happened in one line
    to the person (D519: the cheap model's reading of the report, recorded once; never the report's words to Ducter),
-   and **没打扰你 / 告诉了你 / 问了你**; **详情 / Details** shows the report as written and the way to its task. D550:
+   and **没打扰你 / 告诉了你 / 问了你**; **详情 / Details** shows the report as written and the way to its task. A run
+   waiting for the person says **等你：{要你定的事}** once, in the needs-you ink, with its round (D711) — unless
+   that ask is the one already shown in 待你处理 above: then the round says only **问了你**, and its **详情 ›** (or a
+   tap on the row) scrolls to that card and deepens it once. Consecutive rounds that were skipped for the same reason
+   are one row, **跳过了 15 次：上一轮还在跑，昨天 18:51 到今天 9:22** (D711), opened in place, never one row an
+   hour; the fold row is the shared work head and ends at its chevron. D550:
    every run of two or more quiet rounds, anywhere in the list, is one row, the work head the opened task folds them
    with (D544): **又看过 3 次，都没有变化，20:55 到 22:25**; a click opens its rounds in place under it. Quiet is the
    round's structured outcome only (protocol `quietRound`, the Mac's `keepRoundQuiet`): its rhythm woke it, it ended

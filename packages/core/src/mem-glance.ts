@@ -5,8 +5,9 @@
 // home's own nmem and sign-in, at most once per TTL, never on a test without a fake nmem (core.ts
 // gates it like the Bridge row). Only titles, kinds, sources and dates travel to the person's own
 // clients; contents never leave Mem. Forget, fix and find go through here too, so the page changes at once.
-import { AI_TOOLS, aboutSource, type MemGlance, type MemItem } from "@ducter/protocol";
+import { AI_TOOLS, aboutSource, type MemGlance, type MemItem, type MemItemPast } from "@ducter/protocol";
 import type { NmemCall } from "./bridge-link.ts";
+import { createMemPast } from "./mem-past.ts";
 
 export type { MemGlance };
 
@@ -112,6 +113,9 @@ export function foundOf(out: string): MemItem[] | undefined {
 export function createMemGlance(opts: { run: NmemCall; on: () => boolean; changed: () => void; now?: () => number; ttlMs?: number }) {
   const now = opts.now ?? Date.now;
   const ttl = opts.ttlMs ?? TTL_MS;
+  // D710: the page's corrected memories carry their past (what they replaced), from Mem's own
+  // EVOLVES chain; a memory Mem has no correction link for has none, and nothing is invented.
+  const past = createMemPast(opts);
   let last: MemGlance | undefined;
   let at: number | undefined;
   let loading: Promise<void> | undefined;
@@ -120,6 +124,11 @@ export function createMemGlance(opts: { run: NmemCall; on: () => boolean; change
     if (JSON.stringify(g) === JSON.stringify(last)) return;
     last = g;
     opts.changed();
+  };
+  /** D710: the corrected memories' pasts, read with the glance (a memory with none keeps none). */
+  const withPast = async (items: MemItem[]): Promise<MemItem[]> => {
+    const pasts = await Promise.all(items.map((x) => past.read(x.id)));
+    return items.map((x, i) => (pasts[i] ? { ...x, past: pasts[i] } : x));
   };
   const refresh = () => {
     if (loading) return loading;
@@ -130,7 +139,7 @@ export function createMemGlance(opts: { run: NmemCall; on: () => boolean; change
       const r = recent === undefined ? undefined : recentOf(recent, now());
       if (!r) return set(undefined);
       const about = kinds.flatMap((k, i) => (lists[i] === undefined ? [] : (aboutOf(lists[i]!, k) ?? [])));
-      set({ total: r.total, about, tools: r.tools });
+      set({ total: r.total, about: await withPast(about), tools: r.tools });
     })().finally(() => (loading = undefined));
     return loading;
   };
@@ -142,6 +151,10 @@ export function createMemGlance(opts: { run: NmemCall; on: () => boolean; change
       return last;
     },
     refresh,
+    /** D710: the cached past for one memory (Settings' noted lines and the 想起了 card read it). */
+    past(id: string): MemItemPast | undefined {
+      return past.get(id);
+    },
     /** D321: one row forgotten in Mem: it leaves the page now, and the count with it. */
     forgot(id: string) {
       if (!last?.about.some((x) => x.id === id)) return;
@@ -159,13 +172,18 @@ export function createMemGlance(opts: { run: NmemCall; on: () => boolean; change
     replaced(oldId: string, newId: string, title: string, kind?: MemItem["kind"]) {
       if (!last?.about.some((x) => x.id === oldId)) return;
       set({ ...last, about: last.about.map((x) => (x.id === oldId ? { ...x, id: newId, title: clip(title), ...(kind ? { kind } : {}) } : x)) });
+      // D710: the replacement's own past (what this correction replaced) lands as soon as Mem answers.
+      void past.read(newId).then((p) => {
+        if (p && last) set({ ...last, about: last.about.map((x) => (x.id === newId ? { ...x, past: p } : x)) });
+      });
     },
     /** D321: search Mem for the page; undefined when Mem didn't answer. */
     async find(q: string): Promise<MemItem[] | undefined> {
       const words = q.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
       if (!words || !opts.on()) return words ? undefined : [];
       const out = await call(["m", "search", "-n", String(FIND_N), "--", words]);
-      return out === undefined ? undefined : foundOf(out);
+      const items = out === undefined ? undefined : foundOf(out);
+      return items === undefined ? undefined : withPast(items);
     },
   };
 }

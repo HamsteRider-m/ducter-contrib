@@ -304,7 +304,8 @@ func (a *App) choice(c *ui.Context, key, label string, on bool, tag string) bool
 		row.Background(t.SurfaceSunken)
 	}
 	row.Children(func() {
-		w := uiText(c, label).FontSize(t.SM).SingleLine().AccessHidden(true)
+		// D715 (tapnow): a choice's words are one line, clipped by construction.
+		w := uiText(c, label).FontSize(t.SM).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW).AccessHidden(true)
 		if on {
 			w.FontWeight(700).TextColor(t.Ink)
 		} else {
@@ -413,9 +414,6 @@ func (a *App) workHeadFacts(c *ui.Context, key, words string, facts []string, fa
 			})
 		}
 		a.glyph(c, 12, drawChevron(t.Faint, open))
-		if !counted {
-			ui.Box(c).Height(1).Grow(1).MinWidth(t.S4).Background(t.LineSoft)
-		}
 	})
 	return row.Clicked()
 }
@@ -618,7 +616,8 @@ func (a *App) factPill(c *ui.Context, key, label string, mark func(), facts []pi
 	row.Children(func() {
 		ui.Box(c.Key("mk")).Size(24, 24).Shrink(0).AlignItems(ui.Center).Justify(ui.Center).Children(mark)
 		for i, f := range facts {
-			tx := uiText(c.Key(i), f.text).FontSize(t.SM).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Shrink(0)
+			// D715 (tapnow): a pill's facts are one line each, clipped by construction.
+			tx := uiText(c.Key(i), f.text).FontSize(t.SM).TextColor(t.InkMuted).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
 			switch {
 			case f.lead:
 				tx.FontWeight(700).TextColor(t.Ink)

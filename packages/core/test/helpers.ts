@@ -1,11 +1,10 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
+import { testTempDir } from "../../../scripts/test/tmp.ts";
 
+/** A temp dir under the run's one root (scripts/test/tmp.ts): removed by the test, and by the run
+ *  on failure or a signal even if the test's own cleanup never ran. */
 export function tempDir(): { dir: string; cleanup: () => void } {
-  const dir = mkdtempSync(join(tmpdir(), "ducter-core-"));
-  return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return testTempDir("ducter-core-");
 }
 
 export function openTask(log: LogStore, taskId: string, title = "Fix the flaky test") {

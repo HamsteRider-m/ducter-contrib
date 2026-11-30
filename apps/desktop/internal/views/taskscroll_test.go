@@ -17,6 +17,12 @@ import (
 // fixtureTask opens the fixture case named name as a task in state.
 func fixtureTask(t *testing.T, name string, state protocol.Attention, reduce bool) (*App, *ui.Tester, string) {
 	t.Helper()
+	return fixtureTaskLang(t, name, state, reduce, i18n.ZH)
+}
+
+// fixtureTaskLang is fixtureTask with the interface language, for the zh/en shots.
+func fixtureTaskLang(t *testing.T, name string, state protocol.Attention, reduce bool, lang i18n.Lang) (*App, *ui.Tester, string) {
+	t.Helper()
 	data, err := os.ReadFile("../../../../packages/protocol/fixtures/transcript.json")
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +43,7 @@ func fixtureTask(t *testing.T, name string, state protocol.Attention, reduce boo
 	if evs == nil {
 		t.Fatalf("no case %q", name)
 	}
-	app, _ := iaApp(t, i18n.ZH)
+	app, _ := iaApp(t, lang)
 	app.Status = client.Connected
 	app.LocaleFixed = true
 	end, _ := time.Parse(time.RFC3339Nano, evs[len(evs)-1].TS)
@@ -97,5 +103,45 @@ func TestTaskFirstWheelMoves(t *testing.T) {
 		if ls.AtEnd() && still.Y > before.Y+0.5 {
 			t.Logf("reduce=%v: moved %.1f", reduce, still.Y-before.Y)
 		}
+	}
+}
+
+// D716 (#306): a finished task opens at its latest turn too, not at its head, and
+// Jump to latest is offered on it once the reader scrolls up (the web's task-place rule).
+func TestFinishedTaskOpensAtItsLatest(t *testing.T) {
+	app, tt, id := fixtureTask(t, "a long claude code run, finished (zh)", protocol.Done, true)
+	ls := app.taskList(id)
+	if !ls.AtEnd() {
+		t.Fatalf("a finished task opens at its latest, not its head")
+	}
+	ls.ScrollTo(0, ui.Start)
+	tt.Frame()
+	if ls.AtEnd() {
+		t.Fatalf("scrolling to the head should leave the end")
+	}
+	if !hasLabel(tt, app.L.T("jump.latest")) {
+		t.Fatalf("Jump to latest is missing on a finished task scrolled up")
+	}
+}
+
+// D716 (#306): a finished task that was left scrolled up keeps that place when the
+// person leaves and comes back; the per-task ListState is the Mac's reading place.
+func TestFinishedTaskKeepsItsPlaceAcrossSwitch(t *testing.T) {
+	app, tt, id := fixtureTask(t, "a review loop on its own wait (zh)", protocol.Done, true)
+	ls := app.taskList(id)
+	ls.ScrollTo(1, ui.Start)
+	tt.Frame()
+	first, _ := ls.Visible()
+	if ls.AtEnd() {
+		t.Fatalf("the second row should be off the end")
+	}
+	app.Route = RouteConversation
+	tt.Frame()
+	app.OpenTask(id)
+	tt.Frame()
+	if got := app.taskList(id); got.AtEnd() {
+		t.Fatalf("reopening a finished task jumped to its end")
+	} else if gotFirst, _ := got.Visible(); gotFirst != first {
+		t.Fatalf("reopening a finished task moved the reader: row %d, was %d", gotFirst, first)
 	}
 }
