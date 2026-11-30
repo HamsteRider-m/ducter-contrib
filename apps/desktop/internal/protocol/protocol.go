@@ -2674,6 +2674,17 @@ type BridgeView struct {
 	// D444: Mailboxes, on "connected": the person's own agents in Mem's
 	// grouped contact list, by tool, and whether each mailbox takes messages.
 	Mailboxes []BridgeMailbox `json:"mailboxes,omitempty"`
+	// D730 (issue 284): Backend is the Bridge backend Mem itself
+	// reports ("cloud" or "local", never guessed from the URL): on a
+	// self-hosted Local server it says the Local Bridge is in use.
+	Backend string `json:"backend,omitempty"`
+	// D730 (issue 284): Coverage, on Local: "selected_space_only" —
+	// a Context reads one exact Space, so no line claims another Space's
+	// mail was read by this one.
+	Coverage string `json:"coverage,omitempty"`
+	// D730 (issue 284): Transport is the configured endpoint nmem status
+	// reports for a self-hosted server (api_url), behind 详情; empty otherwise.
+	Transport string `json:"transport,omitempty"`
 }
 
 // BridgeMailbox is one tool's mailbox as Mem's contact list says (D444).

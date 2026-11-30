@@ -305,8 +305,8 @@ computer.
 - **Nowledge Mem** says it is connected, **Where it's kept** (Nowledge Mem Cloud, the Nowledge Mem
   app on one computer, or your own Mem server) and **Its name** there, with how many memories Nowledge Mem holds in all and **Open Nowledge Mem**: for Nowledge Mem Cloud that opens its website; for the app on a computer it opens the app there, and for your own server it opens that server's page (with no page to open, there is no button). When a newer Nowledge Mem is
   out, a row says so with **Update** (your sign-in and your memories stay as they are), and the
-  Settings entry for Memory says it too. **Details** shows the exact computer, version, identity
-  and space, for when you need help. When Nowledge Mem is in one of your AI agents twice, its row
+  Settings entry for Memory says it too. **Details** shows the exact computer, version, identity,
+  space and, on your own server, its address, for when you need help. When Nowledge Mem is in one of your AI agents twice, its row
   says so with **Keep one**; if that didn't work last time, the row says **Last try: …** with
   **See the task** and **Try again**, and disappears once one copy is left. When you use agents of
   your own, **Your other agents reach {name} through it too** leads to **Agent messaging**. When
@@ -321,9 +321,13 @@ computer.
   can see and marks none as the default, that step lists them as quiet rows, each with a fact that
   tells it apart (how many memories it holds, when it was last written, who can see it, or a short
   id): pick one, and your agents reach your partner there. A place that later disappears from the
-  list asks you again. On your own Nowledge Mem server that doesn't
-  offer agent messages yet, the line says **This Nowledge Mem shares only memory** and **Check
-  again** looks once it does; memory itself keeps working. Until
+  list asks you again. On your own Nowledge Mem server with a Local
+  Bridge (its command-line tool on this computer 0.10.126 or later), the partner reads the place
+  you picked there and answers in the place a message came from; disconnecting stops only this
+  computer, not your other computers or the mailbox on the server. With an older command-line
+  tool the line says this computer needs the update first, with **Update**; memory keeps working.
+  A server that doesn't offer agent messages yet says **This Nowledge Mem server doesn't offer
+  messaging yet**, and **Check again** looks once it does. Until
   then, if you ask about something you told it before, it says it can't look back right now rather than
   acting as if it forgot.
 - **Also keep files I make in Nowledge Mem**, off until you turn it on: when a task is done, the

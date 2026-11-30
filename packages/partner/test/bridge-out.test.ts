@@ -960,6 +960,13 @@ describe("memberOf: the user's own member in passive setup", () => {
     const { memberOf } = await import("../src/bridge.ts");
     expect(memberOf({ state: "enable_needed", endpoint: { address: { custodian_id: "m-9", agent_id: "ducter" } } })).toEqual({ id: "m-9" });
   });
+  // D730 (issue 284): Local `bridge open`'s sender is the Local address; its custodian is the
+  // member, so an own agent's message in a shared Space never reads as a teammate's.
+  test("a Local sender's custodian_id is its member (mem#11743's address shape)", async () => {
+    const { memberOf } = await import("../src/bridge.ts");
+    expect(memberOf({ message: "m1", body: "hi", sender_agent_id: "terminal", sender: { custodian_id: "m-weyl", agent_id: "terminal", identity_birth: "b", attachment_id: "a", attachment_generation: 1 } })).toEqual({ id: "m-weyl" });
+    expect(memberOf({ sender: { agent_id: "reviewer" } })).toEqual({});
+  });
 });
 
 describe("D333: 查看来信 / check messages: the home reads its mailbox now and the partner says what came", () => {

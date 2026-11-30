@@ -95,11 +95,11 @@
 // "Bridge agent" with `sender.host` its host. It is reached only by a reply on a message it sent.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
-interface Msg { id: string; op: string; from: string; to: string; body: string; in_reply_to?: string; created_at: string; read_at?: string; pending?: boolean; space?: string }
+interface Msg { id: string; op: string; from: string; to: string; body: string; in_reply_to?: string; created_at: string; read_at?: string; pending?: boolean; space?: string; request_id?: string }
 interface Ident { agent: string; member: string; member_id?: string; description: string; space?: string; native?: string }
 interface Space { id: string; label: string; kind: string }
 interface Conn { connection_id: string; agent_id: string; identity_birth: string; client_label: string; state: "active" | "revoked"; space_id: string; device_label?: string }
-interface State { identities: Record<string, Ident>; messages: Msg[]; seq: number; lost?: string[]; staled?: boolean; connections?: Conn[]; retained?: Record<string, { to: string; body: string }>; busy?: Record<string, number>; agents?: Record<string, { name: string; source_app: string; description?: string }>; spaces?: Space[]; everywhere?: string[] }
+interface State { identities: Record<string, Ident>; messages: Msg[]; seq: number; lost?: string[]; staled?: boolean; connections?: Conn[]; retained?: Record<string, { to: string; body: string }>; busy?: Record<string, number>; agents?: Record<string, { name: string; source_app: string; description?: string }>; spaces?: Space[]; everywhere?: string[]; revisions?: Record<string, string>; localTries?: Record<string, number> }
 
 if (process.env.NMEM_FAKE_ARGV_LOG) appendFileSync(process.env.NMEM_FAKE_ARGV_LOG, JSON.stringify(process.argv.slice(2)) + "\n");
 const VERSION = process.env.NMEM_FAKE_VERSION ?? "0.10.118";
@@ -153,7 +153,11 @@ const unref = (a: string | undefined): string | undefined => {
 // Both forms parse, as in the real CLI (D369): `--agent-context x` and `--agent-context=x` (Mem's own argv).
 const ctxEq = argv.findIndex((a) => a.startsWith("--agent-context="));
 const ctx = (ctxEq >= 0 ? argv.splice(ctxEq, 1)[0]!.slice("--agent-context=".length) : undefined) ?? take("--agent-context") ?? process.env.NMEM_AGENT_CONTEXT;
-const out = (v: unknown) => console.log(JSON.stringify(v, null, 2));
+// D730 (#284, nmem 0.10.126's Local shapes, research/private/mem-0.10.126.md): Mem's own word on the
+// backend rides each Local answer. NMEM_FAKE_ANSWER_BACKEND overrides NMEM_FAKE_BACKEND for the bridge
+// answers only (the status may say one thing and the answers another; the answers win).
+const ANSWER_LOCAL = (process.env.NMEM_FAKE_ANSWER_BACKEND ?? process.env.NMEM_FAKE_BACKEND) === "local";
+const out = (v: unknown) => console.log(JSON.stringify(ANSWER_LOCAL && process.argv.includes("inbox") && v && typeof v === "object" && !Array.isArray(v) ? { backend: "local", coverage: "selected_space_only", ...v } : v, null, 2));
 const fail = (code: string, message: string, exit = 1) => {
   console.error(JSON.stringify({ error: code, message }));
   process.exit(exit);
@@ -202,7 +206,7 @@ if (argv[0] === "agents" && argv[1] === "context" && argv[2] === "show") {
   }
   const member = id.member_id ?? id.member;
   const space = id.space ?? st!.connections?.find((c) => c.client_label === name)?.space_id ?? `personal-${member}`;
-  out({ state: "unverified", configured: true, validation: "unverified", reason: "live_validation_required", name, revision: "rev-1", selection: { scope: { space_id: space }, address: { custodian_id: member, agent_id: id.agent } } });
+  out({ state: "unverified", configured: true, validation: "unverified", reason: "live_validation_required", name, revision: st?.revisions?.[name] ?? "rev-1", selection: { scope: { space_id: space }, address: { custodian_id: member, agent_id: id.agent } } });
   process.exit(0);
 }
 // D334: `agents context select`: a local context for an existing identity in one exact Space.
@@ -611,6 +615,7 @@ switch (verb) {
   }
   case "send":
   case "reply": {
+    const rid0 = take("--request-id"); // taken first: its value is never the reply's positional message
     let to: string;
     let inReplyTo: string | undefined;
     let space = spaceOf(me);
@@ -641,6 +646,44 @@ switch (verb) {
       process.exit(1);
     }
     const m: Msg = { id: newId(), op: `op-${s.seq}`, from: me, to, body: text, ...(inReplyTo ? { in_reply_to: inReplyTo } : {}), created_at: new Date().toISOString(), ...(space !== spaceOf(to) ? { space } : {}) };
+    // D730 (#284): a Local send/reply by its caller's request id (mem#11743). The same id with the same
+    // target and body is the same original: committed once, answered `replayed` after. Another body or
+    // target under that id is refused. NMEM_FAKE_LOCAL_UNKNOWN=<n>: the first n tries of one id answer
+    // `outcome_unknown` (exit 1), `retryable` unless NMEM_FAKE_LOCAL_RETRYABLE=0; the first commits it
+    // unless NMEM_FAKE_LOCAL_COMMIT=0. NMEM_FAKE_LOCAL_BUMP=1: an unknown answer comes with the
+    // sender's Context reselected (a new revision), as when another Space or revision was chosen.
+    const rid = ANSWER_LOCAL ? rid0 : undefined;
+    if (rid) {
+      const had = s.messages.find((x) => x.request_id === rid && x.from === me);
+      if (had && (had.body !== text || had.to !== to)) {
+        out({ backend: "local", operation: verb, error_code: "request_id_conflict", detail: "That request ID belongs to another original.", outcome_unknown: false, retryable: false });
+        process.exit(1);
+      }
+      const tries = (s.localTries?.[rid] ?? 0) + 1;
+      s.localTries = { ...(s.localTries ?? {}), [rid]: tries };
+      if (tries <= Number(process.env.NMEM_FAKE_LOCAL_UNKNOWN ?? 0)) {
+        if (!had && process.env.NMEM_FAKE_LOCAL_COMMIT !== "0") s.messages.push({ ...m, request_id: rid });
+        if (process.env.NMEM_FAKE_LOCAL_BUMP === "1") s.revisions = { ...(s.revisions ?? {}), [me]: `rev-${tries + 1}` };
+        save(s);
+        out({ backend: "local", operation: verb, state: "outcome_unknown", outcome_unknown: true, retryable: process.env.NMEM_FAKE_LOCAL_RETRYABLE !== "0", detail: "The server's answer was lost. Repeat the same request with the same request ID." });
+        process.exit(1);
+      }
+      if (had) {
+        save(s);
+        out({ backend: "local", operation: verb, message: had.id, state: "committed", replayed: true });
+        break;
+      }
+      const kept = { ...m, request_id: rid };
+      s.messages.push(kept);
+      const lostLocal = lose(verb, kept);
+      save(s);
+      if (lostLocal) {
+        console.error("connection reset by peer");
+        process.exit(1);
+      }
+      out({ backend: "local", operation: verb, message: m.id, state: "committed", replayed: false });
+      break;
+    }
     s.messages.push(m);
     const lost = lose(verb, m);
     save(s);

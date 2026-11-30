@@ -361,13 +361,18 @@ What it needs, and what you can do today from that same section:
 
 - [Nowledge Mem](https://mem.nowledge.co), the app on your computer or a cloud workspace, in a version that
   connects agents (free to download and sign up). If yours doesn't yet, the section says so.
-- Nowledge Mem's command-line tool, 0.10.118 or later, on the computer Ducter runs on. If it's
-  missing or older, the section shows **Install** or **Update**: one tap, done the way Nowledge
-  Mem's own guide says (with pipx). On a Linux server where Ducter can't add pipx itself, it
-  shows the one command to run there, with **Copy**. If the tool came with the Nowledge Mem app,
-  update the app. If your copy was installed in a way that bypasses the system's Python
-  protection, the section offers **Move it**: one tap puts in Nowledge Mem's recommended
-  install, and you stay signed in.
+- Nowledge Mem's command-line tool, 0.10.118 or later, on the computer Ducter runs on. On your own
+  Nowledge Mem server with a Local Bridge it needs 0.10.126 or later, so the tool can route Bridge
+  to your server; until it does, the section says this computer needs the update first and offers
+  it. If the tool is missing or older, the section shows **Install** or **Update**: one tap, done
+  the way Nowledge Mem's own guide says (with pipx). On a Linux server where Ducter can't add pipx
+  itself, it shows the one command to run there, with **Copy**. If the tool came with the Nowledge
+  Mem app, update the app. If your copy was installed in a way that bypasses the system's Python
+  protection, the section offers **Move it**: one tap puts in Nowledge Mem's recommended install,
+  and you stay signed in.
+- On a self-hosted server with a Local Bridge, messages stay on your server: the partner reads
+  the place you picked and answers where a message came from, and disconnecting stops only that
+  computer — your other computers and the mailbox on the server stay.
 - That tool signed in: in Nowledge Mem, open **Settings › Connectors › Any AI agent**, click
   **Generate connect link & copy prompt**, paste everything it copied and tap **Sign in**. The link
   works once, within 15 minutes, and isn't kept.

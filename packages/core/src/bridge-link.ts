@@ -69,6 +69,16 @@ export const BRIDGE_CONNECTION_FILE = "bridge-connection.json";
 export const BRIDGE_SPACE_PICK_FILE = "bridge-space-pick.json";
 /** The first nmem with `bridge connections` (Mem PR #9996, in 0.10.118). */
 export const BRIDGE_CONNECT_SINCE = [0, 10, 118] as const;
+/**
+ * D730 (issue 284): the first nmem with the backend-neutral Local Bridge CLI (nowledge-co/mem
+ * #11743, "route Bridge commands to configured Local backend", merged 2026-11-29; released as
+ * 0.10.126 on PyPI 2026-11-30). Before it, a
+ * self-hosted Local server's Cloud-only `bridge setup` answers 403 and the journey can't start;
+ * after it, the CLI itself routes setup, connections, contacts, inbox, send, reply, outbox,
+ * inspect and resume to the Local mailbox. Ducter gates the Local journey on this version, never
+ * on the URL or on a 403.
+ */
+export const BRIDGE_LOCAL_SINCE = [0, 10, 126] as const;
 const PROBE_TTL_MS = 5 * 60_000;
 /** D664: a look again from Settings reads nmem at most this often (a pane opened twice in a row reads once). */
 export const LOOK_AGAIN_MS = 10_000;
@@ -95,6 +105,18 @@ export interface BridgeConnectionRecord {
   unread?: { spaceId: string; spaceLabel: string; code?: string; status?: number; at?: string; nmem?: string }[];
   /** D334: Mem reads every Space with one inbox (#10402): the connection's context alone. */
   wide?: boolean;
+  /**
+   * D730 (issue 284): the Bridge backend this connection was made against (mem#11743's Local
+   * CLI routing): "local" on a self-hosted Local server. Tells the recheck and the views that the
+   * connection list is this device's Contexts (never another home) and that revoke clears only
+   * this device.
+   */
+  backend?: "cloud" | "local";
+  /**
+   * D730 (issue 284): on Local, a Context reads one exact Space; Ducter keeps one Context per
+   * readable Space, and no line claims mail from another Space was read by this one.
+   */
+  coverage?: "selected_space_only";
   /**
    * D400: `bridge notices status` (local) said Mem also tells the person about mail to this identity:
    * a second voice for what the partner already handles. `noticesBy`: the nmem version it was read with.
@@ -285,6 +307,13 @@ export function parseNmemVersion(text: string): [number, number, number] | undef
 export function versionConnects(v: readonly number[] | undefined): boolean {
   if (!v) return false;
   for (let i = 0; i < 3; i++) if (v[i] !== BRIDGE_CONNECT_SINCE[i]) return v[i]! > BRIDGE_CONNECT_SINCE[i]!;
+  return true;
+}
+
+/** D730 (issue 284): whether this version has the Local Bridge CLI routing (0.10.126+, mem#11743). */
+export function versionLocal(v: readonly number[] | undefined): boolean {
+  if (!v) return false;
+  for (let i = 0; i < 3; i++) if (v[i] !== BRIDGE_LOCAL_SINCE[i]) return v[i]! > BRIDGE_LOCAL_SINCE[i]!;
   return true;
 }
 
@@ -787,16 +816,24 @@ export function createBridgeLink(opts: {
   // task started) is not another computer receiving, and is never offered for 只留这台.
   const homeConn = (c: MemConnection, agent: string) => c.label === agent || !!labelHome(c.label, agent);
   const othersIn = (conns: MemConnection[] | undefined, r: BridgeConnectionRecord | undefined, agent: string) =>
-    (conns ?? [])
-      .filter((c) => c.active && !ownConn(c, r, agent) && homeConn(c, agent))
-      .map((c) => {
-        const h = labelHome(c.label, agent);
-        return { label: c.label, connectionId: c.connectionId, ...(h ? { home: h.home } : {}), ...(stuck.has(c.connectionId) ? { stuck: true as const } : {}), ...(c.seenAt ? { seenAt: c.seenAt } : {}) };
-      });
+    localBridgeNow()
+      ? []
+      : (conns ?? [])
+          .filter((c) => c.active && !ownConn(c, r, agent) && homeConn(c, agent))
+          .map((c) => {
+            const h = labelHome(c.label, agent);
+            return { label: c.label, connectionId: c.connectionId, ...(h ? { home: h.home } : {}), ...(stuck.has(c.connectionId) ? { stuck: true as const } : {}), ...(c.seenAt ? { seenAt: c.seenAt } : {}) };
+          });
   const pinned = () => env.DUCTER_BRIDGE === "1" && !!env.DUCTER_BRIDGE_CONTEXT?.trim();
+  /**
+   * D730 (issue 284): this home's Bridge is Mem's Local backend. Its `connections list` is
+   * this device's Context inventory (including the per-Space readers Ducter made), not other
+   * homes answering the mailbox, so it must never raise 只留这台 or revoke a reader.
+   */
+  const localBridgeNow = () => (probe?.bridgeBackend ?? read()?.backend) === "local";
   const agentNow = () => opts.identity() ?? opts.fallbackIdentity?.() ?? "ducter";
 
-  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; mode?: string; apiUrl?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; /** D705 (issue 284): several "Only me" places, none marked, and Mem says the choice is the person's (`selection_needed`): pick_space lists them. */ choices?: BridgeCandidate[]; /** #277: passive `bridge setup` failed: Mem's HTTP status and its clipped words (the row's reason for a remote_no_bridge). */ setupFailed?: { status?: number; detail: string }; server?: { host: string; page: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[] };
+  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; mode?: string; apiUrl?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; /** D705 (issue 284): several "Only me" places, none marked, and Mem says the choice is the person's (`selection_needed`): pick_space lists them. */ choices?: BridgeCandidate[]; /** #277: passive `bridge setup` failed: Mem's HTTP status and its clipped words (the row's reason for a remote_no_bridge). */ setupFailed?: { status?: number; detail: string }; server?: { host: string; page: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[]; /** D730 (issue 284): a self-hosted Local server whose nmem predates the Local Bridge CLI (0.10.126): the row is local_needs_update, and even the passive Cloud probe is skipped (it would 403 for nothing). */ localOld?: boolean; /** D730 (issue 284): a self-hosted Local server on a routing CLI that still lacks the Local capability: local_unsupported, with Mem's clipped words. */ localUnsupported?: { detail: string }; /** D730 (issue 284): the Bridge backend Mem itself reports in its Bridge answer (setup's `backend`, D730), the status's word only when the setup said none: "local" on a self-hosted server; never guessed from the URL. */ bridgeBackend?: "cloud" | "local" };
   let probe: Probe | undefined;
   let probeAt = 0; // when "no nmem here" was last seen (probe stays undefined)
   let probing: Promise<Probe | undefined> | undefined;
@@ -837,6 +874,15 @@ export function createBridgeLink(opts: {
       let space: { id: string; label: string } | undefined;
       let choices: { id: string; label: string }[] | undefined;
       let setupFailed: { status?: number; detail: string } | undefined;
+      let localUnsupported: { detail: string } | undefined;
+      let bridgeBackend: "cloud" | "local" | undefined;
+      // D730 (issue 284): a self-hosted server answering backend "local" is the Local Bridge
+      // topology. Its CLI must carry mem#11743's backend routing (0.10.126+); before that the Cloud
+      // route 403s for nothing, so the row names the CLI limitation without probing.
+      const localRemote = where === "server" && backend === "local";
+      if (signedIn && localRemote && !versionLocal(parseNmemVersion(version))) {
+        return (probe = { at: now(), version: shortVersion, supported, signedIn, backend, where, ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(server ? { server } : {}), localOld: true, ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}) });
+      }
       if (signedIn) {
         // Passive: no context, no Space, never --enable. It lists the user's places and picks none.
         // D269: asked of every Mem, the cloud's and this computer's own (the app, a Vault): Mem says
@@ -844,6 +890,9 @@ export function createBridgeLink(opts: {
         const s = await run(["bridge", "setup"]);
         if (s && s.code === 0) {
           const setup = jsonIn(s.out)[0];
+          // D730 (issue 284): the setup's own backend word, when this CLI gives one. On a
+          // self-hosted Local server the status already says "local": never guessed from the URL.
+          if (setup?.backend === "local" || setup?.backend === "cloud") bridgeBackend = setup.backend;
           // D705 (issue 284): the person's own pick among several "Only me" places, still listed,
           // is what they chose: it wins over Mem's default mark (which is only a default). A pick
           // gone from the list is never carried over: Mem's single mark (else its one personal
@@ -856,13 +905,23 @@ export function createBridgeLink(opts: {
           // (`state: "selection_needed"`, exit 0, the places as candidates): the row asks; never a
           // guess outside Mem's own "choose one" state.
           if (!space && personal.length > 1 && setup?.state === "selection_needed") choices = pickCandidates(personal);
-        } else if (s) setupFailed = { ...(httpStatusIn(s.out, s.err) ? { status: httpStatusIn(s.out, s.err) } : {}), detail: detailIn(s.out, s.err) };
+        } else if (s) {
+          const status = httpStatusIn(s.out, s.err);
+          const detail = detailIn(s.out, s.err);
+          setupFailed = { ...(status ? { status } : {}), detail };
+          // D730 (issue 284): on the Local backend a routing CLI that still can't reach the
+          // Local mailbox is a specific server limitation, not "this Mem only shares memory".
+          if (localRemote && (status === 403 || status === 404 || status === 405 || status === 501 || /(unsupported|not (?:supported|available)|capabilit|local bridge)/i.test(detail))) localUnsupported = { detail };
+        }
       }
+      // D730: the Bridge backend is Mem's own word in its Bridge answer (setup's `backend`); the
+      // status's word stands in only when the setup didn't say. Never the URL's shape.
+      if (!bridgeBackend && localRemote) bridgeBackend = "local";
       // D324: every connection Mem holds for the identity in that place (read-only): which homes answer it.
       const r = read();
       const where2 = r ? { space: r.spaceId, agent: r.agentId } : space ? { space: space.id, agent: agentNow() } : undefined;
       const conns = signedIn && where2 ? await listConns(where2.space, where2.agent, shortVersion) : undefined;
-      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(modeOf(sj) ? { mode: modeOf(sj) } : {}), ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(where ? { where } : {}), ...(server ? { server } : {}), ...(space ? { space } : {}), ...(choices ? { choices } : {}), ...(setupFailed ? { setupFailed } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
+      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(modeOf(sj) ? { mode: modeOf(sj) } : {}), ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(where ? { where } : {}), ...(server ? { server } : {}), ...(bridgeBackend ? { bridgeBackend } : {}), ...(space ? { space } : {}), ...(choices ? { choices } : {}), ...(setupFailed ? { setupFailed } : {}), ...(localUnsupported ? { localUnsupported } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
     })().finally(() => (probing = undefined));
     return probing;
   }
@@ -1154,18 +1213,31 @@ export function createBridgeLink(opts: {
     const p = await look();
     const home = opts.home();
     const space = r ? { id: r.spaceId, label: r.spaceLabel } : p?.space;
-    const base = { identity: r?.agentId ?? agent, ...(space ? { space } : {}) };
+    // D730 (issue 284): the Bridge backend, from Mem's own status/setup (never the URL), and
+    // what is reachable on Local: one Context reads one exact Space.
+    const bridgeBackend = (r?.backend ?? p?.bridgeBackend) as "cloud" | "local" | undefined;
+    const base = { identity: r?.agentId ?? agent, ...(space ? { space } : {}), ...(bridgeBackend ? { backend: bridgeBackend } : {}), ...(bridgeBackend === "local" ? { coverage: "selected_space_only" as const } : {}) };
     const failed = memFailed ? { detail: memFailed, ...(memKept ? { kept: true as const } : {}) } : {};
     if (busy) return { state: busy, ...base, ...(busy === "installing" || busy === "updating" || busy === "signing_in" ? { home } : {}), ...(busy === "updating" && busyMove ? { upkeep: { kind: "move" as const } } : {}) };
     // D229: a quiet line under any working state: just done (a warm word), or the one thing worth doing.
     // D257: on every working state, the home's Mem version and Mem's own word that a newer one is
     // out (newer: its number, "" when Mem didn't name it), so Settings › 记忆 says so even for a
     // copy Ducter can't update (the Nowledge Mem app's).
-    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : {}), ...(q.server ? { server: q.server } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
+    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : {}), ...(q.server ? { server: q.server } : {}), ...(q.apiUrl && q.where === "server" ? { transport: q.apiUrl } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
     const extras = async (): Promise<Partial<BridgeView>> => {
       if (!p) return {};
       if (memDone && now() - memDone.at < DONE_SHOWN_MS) return { ...said(p), done: memDone.kind };
       if (!p.supported) return said(p);
+      // D730 (issue 284): local_needs_update — the CLI predates the Local Bridge routing. The
+      // row says the version and, when Ducter can update this copy, offers the update (the same
+      // plan as a too-old Bridge copy, from the way it was installed).
+      if (p.localOld) {
+        const copy = copyHere();
+        const plan = copy && (await copyPlan(copy));
+        behindNow = plan && p.version ? { from: p.version, to: p.latest ?? "" } : undefined;
+        if (plan) return { ...said(p), canRun: true, upkeep: { kind: plan.how === "move" ? ("move" as const) : ("update" as const), ...(memFailed ? { detail: memFailed, ...(memKept ? { kept: true as const } : {}) } : {}) } };
+        return { ...said(p), canRun: false, ...(copy?.channel === "app" ? { need: "app" as const } : {}) };
+      }
       const u = await upkeepFor(p);
       behindNow = u?.kind === "update" && p.version ? { from: p.version, to: p.latest ?? "" } : undefined;
       return u ? { ...said(p), upkeep: { kind: u.kind, ...(memFailed ? { detail: memFailed, ...(memKept ? { kept: true as const } : {}) } : {}) } } : said(p);
@@ -1179,7 +1251,10 @@ export function createBridgeLink(opts: {
       const stuck = opts.trouble?.();
       if (!boxes || now() - boxes.at >= MAILBOXES_TTL_MS) boxesWanted = true;
       const mailboxes = boxes?.list.length ? { mailboxes: boxes.list.map((m) => ({ ...m, at: boxes!.at })) } : {};
-      return { state: "connected", ...(await extras()), ...base, ...(others.length ? { others: others.map(shown) } : {}), ...unread, ...mailboxes, ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
+      // D730 (issue 284): on Local, "which of your own agents can receive" is a Cloud concept
+      // (the local connection list is this device's Contexts, not the person's tools): nothing to say.
+      const local = r.backend === "local" || bridgeBackend === "local";
+      return { state: "connected", ...(await extras()), ...base, ...(others.length && !local ? { others: others.map(shown) } : {}), ...unread, ...(local ? {} : mailboxes), ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
     }
     if (!p) {
       const plan = await freshPlan();
@@ -1195,6 +1270,13 @@ export function createBridgeLink(opts: {
       return { state: "mem_closed", identity: agent, home, ...(p.version ? { version: p.version } : {}), ...(app ? { canOpen: true } : {}) };
     }
     if (!p.signedIn) return { state: "sign_in", identity: agent, home, version: p.version, ...(memDone && now() - memDone.at < DONE_SHOWN_MS ? { done: memDone.kind } : {}), ...(signIn ? { signIn } : {}), ...(signInDetail ? { detail: signInDetail } : {}) };
+    // D730 (issue 284): a self-hosted Local server whose nmem predates mem#11743's Local
+    // Bridge routing (0.10.126): the row names the CLI as the blocker, offers its update when
+    // Ducter can run it, and never claims the server is "memory only" or falls back to Cloud.
+    if (p.localOld) return { state: "local_needs_update", ...(await extras()), ...base };
+    // D730 (issue 284): a routing CLI on a Local server that still lacks the capability: the
+    // specific server limitation, in plain words; memory keeps working.
+    if (p.localUnsupported) return { state: "local_unsupported", ...(await extras()), ...base, detail: p.localUnsupported.detail };
     // #277: signed in to a remote Mem whose Bridge endpoints are not exposed: `bridge setup` answered
     // HTTP 403 ("Target endpoint is not exposed in remote mode…"). Memory works; Bridge is the remote
     // Mem's own setting, so the way through is on Mem's server / Cloud. Never local_mem, never a
@@ -1202,6 +1284,11 @@ export function createBridgeLink(opts: {
     // server — a remote Mem is never classed as this computer's).
     if (p.setupFailed?.status === 403 && !p.space && (p.where === "server" || /remote mode|not exposed/i.test(p.setupFailed.detail)))
       return { state: "remote_no_bridge", identity: agent, home, detail: p.setupFailed.detail, ...(await extras()) };
+    // D730 (issue 284): any other setup failure on a Mem of the person's own with no place
+    // named is a failed look, never the false "make a place" (the failure is Mem's, not an empty
+    // roster); on a Local backend this is how an unavailable capability that doesn't match the
+    // words above still reads as a specific problem, not as no_space.
+    if (p.setupFailed && !p.space && !p.choices?.length && p.where === "server") return { state: "failed", identity: agent, detail: p.setupFailed.detail, ...(await extras()) };
     // D269, #277: only a Mem on this very computer (the app, a Vault) with no place offered is local_mem.
     if (p.where === "local" && !p.space && !p.choices?.length) return { state: "local_mem", identity: agent, home, ...(await extras()) };
     if (outcome) return { ...outcome, ...base };
@@ -1261,13 +1348,19 @@ export function createBridgeLink(opts: {
       try {
         const p = await look(true);
         if (!p?.supported || !p.signedIn || !p.space) return; // the row says why (install, update, sign in, no_space)
+        // D730 (issue 284): the Local journey is gated on the CLI; a server without the
+        // capability has nowhere to connect. The row says which, with its one action.
+        if (p.localOld || p.localUnsupported) return;
         // D324: another home answers it: only 改由这台收 (here) connects beside it, and then ends that one.
         if (!how?.here && othersIn(p.conns, undefined, agent).length) return;
         const ctx = contextFor(agent, p.conns);
         const space = p.space;
+        const local = p.bridgeBackend === "local";
         // The one write, on the user's tap: this identity, this exact place, this context. D400: with
-        // the home's name as Mem's device label when this nmem takes one (0.10.121); never proof of reach.
-        const label = /--device-label\b/.test(await helpOf(["bridge", "connections", "connect"])) ? opts.home().trim().slice(0, 64) : "";
+        // the home's name as Mem's device label when this nmem takes one (0.10.121); never proof of
+        // reach. D730 (issue 284): never on Local — Mem answers device_label_scope
+        // "not_registered" (the Context itself is the device's identity), so the flag would claim more.
+        const label = !local && /--device-label\b/.test(await helpOf(["bridge", "connections", "connect"])) ? opts.home().trim().slice(0, 64) : "";
         const c = await run(["bridge", "connections", "connect", "--space-id", space.id, "--agent-id", agent, "--context", ctx, ...(label ? ["--device-label", label] : [])]);
         if (!c) {
           outcome = { state: "failed", detail: "nmem didn't start" };
@@ -1297,7 +1390,7 @@ export function createBridgeLink(opts: {
         const s = await run(["--agent-context", ctx, "bridge", "setup"]);
         const sj = s && s.code === 0 ? jsonIn(s.out)[0] : undefined;
         const said = sj?.endpoint?.address?.agent_id ?? sj?.identity?.agent_id;
-        let confirmed = !!sj && (said === undefined || said === agent);
+        let confirmed = !!sj && sj.state !== "mailbox_unavailable" && (said === undefined || said === agent);
         // nmem 0.10.118: `bridge setup` says a context saved by `connections connect` was "not
         // found", while `agents context show` and the inbox use it. Then the saved context must name
         // this identity and place, and the inbox must answer with it (both read-only).
@@ -1309,9 +1402,12 @@ export function createBridgeLink(opts: {
             confirmed = !!inbox && inbox.code === 0 && jsonIn(inbox.out).length > 0;
           }
         }
-        write({ context: ctx, agentId: agent, spaceId: space.id, spaceLabel: space.label, connectionId: conn.connection_id, ...(typeof conn.identity_birth === "string" ? { identityBirth: conn.identity_birth } : {}), confirmed, at: new Date(now()).toISOString() });
-        if (!confirmed) undoFailed = s ? detailIn(s.out, s.err) : "nmem didn't start";
-        else if (how?.here) await revokeOthers(read()!);
+        write({ context: ctx, agentId: agent, spaceId: space.id, spaceLabel: space.label, connectionId: conn.connection_id, ...(typeof conn.identity_birth === "string" ? { identityBirth: conn.identity_birth } : {}), ...((j?.backend === "local" || j?.backend === "cloud" ? j.backend === "local" : local) ? { backend: "local" as const, coverage: "selected_space_only" as const } : {}), confirmed, at: new Date(now()).toISOString() });
+        if (!confirmed) {
+          // D730 (issue 284): Local's own mailbox_unavailable is the mailbox not being active:
+          // the person's step is in Mem, never a raw code or the CLI's English sentence.
+          undoFailed = sj?.state === "mailbox_unavailable" ? "Nowledge Mem 说这个身份的信箱还没准备好；在 Mem 里看看它，再试一次。" : s ? detailIn(s.out, s.err) : "nmem didn't start";
+        } else if (how?.here) await revokeOthers(read()!);
         if (confirmed) await discover(read()!).catch(() => {});
         if (confirmed) await publishWhere(read()!).catch(() => {});
         if (confirmed) await readNotices(read()!).catch(() => {});
@@ -1407,6 +1503,9 @@ export function createBridgeLink(opts: {
       const p = await look();
       if (!p) return { ok: false, why: "waiting", detail: "no Nowledge Mem here" };
       if (!p.supported) return { ok: false, why: "waiting", detail: `nmem ${p.version ?? "?"} is too old` };
+      // D730 (issue 284): a helper's Local mailbox waits on the same CLI/server gates.
+      if (p.localOld) return { ok: false, why: "waiting", detail: `nmem ${p.version ?? "?"} can't use the Local Bridge yet (0.10.126 or later)` };
+      if (p.localUnsupported) return { ok: false, why: "waiting", detail: "this Local Nowledge Mem server doesn't offer the mailbox yet" };
       if (!p.signedIn) return { ok: false, why: "waiting", detail: "Nowledge Mem isn't signed in" };
       if (!p.space) return { ok: false, why: "waiting", detail: "no personal Space" };
       if (p.backend !== "local" && !(await wideInbox())) return { ok: false, why: "waiting", detail: "this nmem has no identity inbox (0.10.121 or later)" };
@@ -1424,7 +1523,8 @@ export function createBridgeLink(opts: {
       const conns = await listConns(p.space.id, agentId, p.version);
       const ctx = contextFor(agentId, conns);
       const mine = conns?.find((c) => c.active && c.label === ctx);
-      const label = /--device-label\b/.test(await helpOf(["bridge", "connections", "connect"])) ? opts.home().trim().slice(0, 64) : "";
+      const local = p.bridgeBackend === "local";
+      const label = !local && /--device-label\b/.test(await helpOf(["bridge", "connections", "connect"])) ? opts.home().trim().slice(0, 64) : "";
       let connectionId = mine?.connectionId;
       if (!connectionId) {
         const c = await run(["bridge", "connections", "connect", "--space-id", p.space.id, "--agent-id", agentId, "--context", ctx, ...(label ? ["--device-label", label] : [])]);
@@ -1490,7 +1590,9 @@ export function createBridgeLink(opts: {
         const copy = copyHere();
         // Too old for Bridge: its update (D229: a move, for a copy past the system's mark);
         // working: the quiet upkeep the row offered (the move, or Mem's own "a newer one is out").
-        plan = !p.supported ? copy && (await copyPlan(copy)) : (await upkeepFor(p))?.plan;
+        // D730 (issue 284): a CLI too old for the Local Bridge updates from the way it was
+        // installed, the same path as a copy too old for `bridge connections`.
+        plan = !p.supported || p.localOld ? copy && (await copyPlan(copy)) : (await upkeepFor(p))?.plan;
       }
       if (!plan) return changed(); // the row says what the user does instead
       busy = p ? "updating" : "installing";

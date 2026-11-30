@@ -1191,6 +1191,16 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 
 ## 和你的其他 agent 通信 / Talk with your other agents (D332, `bridge.md` "Simple, by who")
 
+- [ ] **Local Bridge live check (D730, issue #284)**: nmem 0.10.126 is released, but the Local
+      journey is checked over fakes only. Run it on a real self-hosted `nmem-server` over HTTPS
+      `/remote-api`: the passive setup's shape against D705's pick and `local_mem` (INFERRED from
+      Mem's documented shape), the connect in one and several personal Spaces, the partner reading
+      two Spaces through their own Contexts, a send/reply with the request ID, an exact retry
+      after an uncertain answer (`retryable`), Mem's `backend`/`coverage` on each answer, and a
+      disconnect that leaves another device reading. Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
+- [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
+      Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
+      unread Space stays one quiet row. Trigger: the same installed host.
 - [ ] **D350 (5): an unnamed sender's Mem display name from its contact card**, fetched once per agent id and
       cached, before falling back to its tool or 一个没留名字的 agent. Trigger: `bridge contacts --query <agent_id>` is
       known to match the card (or Mem returns the sender's display name on `open`), checked on a context Bridge accepts.
@@ -2953,8 +2963,9 @@ Codex first, once OAR is near 1.0. See `research/17`.
       updates to a Ducter that pages its inbox.
 - [ ] Post the five drafts in research/66 §8.4 (B17 release, local Bridge version, telling connections apart,
       transient codes, native senders' names). Trigger: the author's go.
-- [ ] Local Bridge (Mem app or Vault): the live check on a Mem in local mode. Trigger: Mem names the version with
-      its local fixes (research/66 §8.3).
+- [ ] Local Bridge (Mem app or Vault): the live check on a Mem in local mode. Mem named the version (0.10.126,
+      D730); the check itself is still owed, with the self-hosted one above. Trigger: nmem ≥ 0.10.126 on a
+      Mem in local mode (research/66 §8.3).
 - [ ] "%s 问你" (D273) puts a space before 问你 after a Chinese agent name ("Claude 收尾协调 问你"); join by D78's rule in the
       web, Mac and push templates. Trigger: the next touch of the asker card.
 - [ ] D273 in the words the partner model reads: `whoForModel` and the `ask`/`bridge_send` refusals still tell it

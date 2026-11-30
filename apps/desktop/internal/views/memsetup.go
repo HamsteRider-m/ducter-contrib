@@ -152,6 +152,24 @@ func memStepNmem(m *protocol.MemView, b *protocol.BridgeView, home, why string) 
 			s.Line, s.Act, s.Label = mwp("bridge.mem.closed.there", home), "check_again", "mem.health.again"
 		}
 		return s
+	case "local_needs_update":
+		// D730 (issue 284): the home's nmem predates the Local Bridge CLI (0.10.126);
+		// memory keeps working. The one action is the update when Ducter can run it.
+		// D730 review: a pending step, not a failure (memory works; Bridge is optional), titled by
+		// its true cause: this computer's nmem, never the server.
+		s.Look, s.Title = "now", mw("bridge.local_old.title")
+		if !b.CanRun {
+			s.Title = mw("bridge.local_old.title.other", home)
+		}
+		if b.CanRun {
+			s.Line, s.Act, s.Label = mwp("bridge.local_old.line", b.Version, bridgeLocalMin), "update", "mem.health.old.go"
+		} else {
+			s.Line, s.Act, s.Label = mwp("bridge.local_old.other", home, b.Version, bridgeLocalMin), "check_again", "mem.health.again"
+		}
+		if b.Detail != "" {
+			s.Detail = b.Detail
+		}
+		return s
 	}
 	if v := memStateOf(m, b, home, why); v != nil && (v.State == "old" || v.State == "old_elsewhere") {
 		s.Look, s.Title, s.Line = "failed", v.Title, &v.Line
@@ -211,7 +229,8 @@ func memStepSignin(m *protocol.MemView, b *protocol.BridgeView, home, why string
 		if s.Why != nil {
 			s.Look = "failed"
 		} else {
-			s.Look, s.Account = "now", true
+			// D730 review: on the person's own server there is no Nowledge Mem account to sign up for.
+			s.Look, s.Account = "now", setupWhereOf(b) != "server"
 		}
 		return s
 	case "signing_in":
@@ -268,6 +287,8 @@ func memStepSpace(m *protocol.MemView, b *protocol.BridgeView, mailbox bool) (se
 		s.Look, s.Title, s.Line, s.Act, s.Choices = "now", mw("bridge.pick_space.title"), mwp("bridge.pick_space"), "pick", b.Candidates
 	case b.State == "remote_no_bridge": // D691 (issue #277): the remote Mem's own failed step, not a wait.
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
+	case b.State == "local_unsupported": // D730 (issue 284): the server hasn't opened its Local mailbox yet.
+		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.local_unsupported.title"), mwp("bridge.local_unsupported.line"), "check_again", "mem.health.again"
 	case pastSpace[b.State]:
 		// Core only reaches these states once Mem named the place (bridge-link.ts: no place is no_space).
 		s.Look, s.Title = "done", mw("memsetup.space.done")
@@ -303,6 +324,8 @@ func memStepMailbox(m *protocol.MemView, b *protocol.BridgeView, home, why, part
 		}
 	case "remote_no_bridge": // D691: same line as the space step's; memory still works.
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
+	case "local_unsupported": // D730 (issue 284): the server's own step, as the space step says.
+		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.local_unsupported.title"), mwp("bridge.local_unsupported.line"), "check_again", "mem.health.again"
 	case "refused", "failed", "unconfirmed":
 		v := memStateOf(m, b, home, why)
 		s.Look, s.Title, s.Line, s.Fact = "failed", v.Title, &v.Line, v.Fact
@@ -342,7 +365,12 @@ func memSetupOf(m *protocol.MemView, b *protocol.BridgeView, o memSetupOpts) mem
 			later := setupStepView{ID: s.ID, Look: "later", Title: mw(setupLater[s.ID]), Act: "none"}
 			if s.ID == "signin" {
 				// D554: the sign-in says, even before its turn, that it needs a Nowledge Mem account.
-				later.Line, later.Account = mwp("mem.step.account", o.Home), true
+				// D730 review: on the person's own server, where it signs in instead; no sign-up link.
+				if setupWhereOf(b) == "server" {
+					later.Line = mwp("mem.step.account.server")
+				} else {
+					later.Line, later.Account = mwp("mem.step.account", o.Home), true
+				}
 			}
 			v.Steps = append(v.Steps, later)
 			continue

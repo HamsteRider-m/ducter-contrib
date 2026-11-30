@@ -3899,8 +3899,33 @@ export interface BridgeCandidate {
  * Mem's server / Cloud, so the row offers one look again. Detail carries Mem's clipped words for 详情.
  */
 export interface BridgeView {
-  /** D329: mem_closed: the home's Nowledge Mem is the app on that computer, and the app isn't open (canOpen: the home can open it). */
-  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "ready" | "elsewhere" | "no_space" | "pick_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  /**
+   * D730 (issue 284): where the partner's mailbox actually lives in Mem's own words. On a
+   * self-hosted server with backend "local" and nmem 0.10.126+ (mem#11743's Local Bridge CLI) the
+   * row is local_needs_update when the CLI is too old for the Local journey, local_unsupported
+   * when the server lacks the capability, and ready/connected with `backend: "local"` when it
+   * works. Memory still works in every Local state; no Cloud-only words are said on Local.
+   */
+  state: "install_mem" | "installing" | "update_mem" | "updating" | "sign_in" | "signing_in" | "mem_closed" | "local_mem" | "remote_no_bridge" | "local_needs_update" | "local_unsupported" | "ready" | "elsewhere" | "no_space" | "pick_space" | "connecting" | "connected" | "disconnecting" | "refused" | "failed" | "unconfirmed";
+  /**
+   * D730 (issue 284): the Bridge backend Mem itself reports (`nmem status`.backend, and
+   * `bridge setup`'s `backend` when it says): "local" on a self-hosted Local server (and the app's
+   * own Mem), "cloud" on Mem Cloud, absent before Mem names it. Never guessed from the URL. On a
+   * self-hosted remote alone this is what "the Local backend, named truthfully" means.
+   */
+  backend?: "cloud" | "local";
+  /**
+   * D730 (issue 284): on Local, a Context reads one exact Space and `coverage` is
+   * "selected_space_only": the UI says what is reachable (the chosen Space and, per Space, its
+   * own Context) and never claims mail from another Space was read. Absent on Cloud.
+   */
+  coverage?: "selected_space_only";
+  /**
+   * D730 (issue 284): on a self-hosted server, the configured endpoint `nmem status` reports
+   * (the `api_url`, e.g. `https://mem.example.com/remote-api`): the transport the Local Bridge is
+   * reached over, behind 详情 for support. Absent for Cloud and when status doesn't name one.
+   */
+  transport?: string;
   /**
    * D705 (issue 284): on pick_space, the "Only me" places Mem lists that carry no mark, each by
    * its exact id, current label and the one real fact that tells it apart (`fact`): the person
