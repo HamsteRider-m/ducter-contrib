@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.121 - 2026-11-30
+
+<!-- whats-new
+zh: 打开任务就在最新处，伙伴的脸各是各的
+en: Tasks open at the latest, each partner shows its own face
+-->
+
+**Tasks**
+- Opening a task lands on its latest messages, or where you left off if you had scrolled up, on finished tasks too; Jump to latest is there whenever you're away from the end. On the Mac too.
+
+**Partners**
+- On a phone, a partner's page shows its own face first, and every partner mark draws that partner, never cropped.
+
+Thanks to HamsteRider-m for the reading-place fix in this release.
+
 ## 0.1.120 - 2026-11-30
 
 <!-- whats-new
