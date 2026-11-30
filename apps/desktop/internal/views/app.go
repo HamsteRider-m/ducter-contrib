@@ -1383,6 +1383,11 @@ func (a *App) Receive(f protocol.ServerFrame) {
 	case "media_keys":
 		a.keysCame(f.MediaKeys)
 	case "devices":
+		// The open switch's group heads read this frame; refresh its candidates too,
+		// whose waits were computed from the device states in the previous one.
+		if a.lo.switchFor != "" {
+			a.send(protocol.CandidatesReq{T: "candidates", TaskID: a.lo.switchFor})
+		}
 		a.hintThisMac()
 		a.restartForPlan() // D224: this app's own step comes last
 	case "update_all_result":

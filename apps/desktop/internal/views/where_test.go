@@ -94,6 +94,53 @@ func TestWhereLineOnEveryTaskWithTwoComputers(t *testing.T) {
 	}
 }
 
+// A device can come back while Switch who does it is open. Its group header reads the new
+// devices frame, so the candidates must be asked again too: their waits came from the old one.
+func TestSwitchCandidatesFollowDevices(t *testing.T) {
+	app, sent := iaApp(t, i18n.ZH)
+	whereTasks(app, true)
+	app.Receive(whereDevices("unreachable"))
+	app.openSwitch("t_hn")
+	requests := func() (n int) {
+		for _, f := range *sent {
+			if r, ok := f.(protocol.CandidatesReq); ok && r.TaskID == "t_hn" {
+				n++
+			}
+		}
+		return n
+	}
+	if got := requests(); got != 1 {
+		t.Fatalf("opening the switch asks once, got %d", got)
+	}
+	stale := protocol.Candidate{Harness: "codex", Device: "dev_mac", DeviceName: "MacBook", Waits: "unreachable", Reason: protocol.CandidateReason{Kind: "fit"}}
+	app.Receive(protocol.ServerFrame{T: "candidates", TaskID: "t_hn", Candidates: []protocol.Candidate{stale}})
+	if got := app.whereCandReason(stale); got != "等它连上再做" {
+		t.Fatalf("the old device state is visible before the refresh: %q", got)
+	}
+
+	*sent = nil
+	app.Receive(whereDevices("awake"))
+	if got := requests(); got != 1 {
+		t.Fatalf("an awake device refreshes the open switch's candidates, got %d requests", got)
+	}
+	fresh := stale
+	fresh.Waits = ""
+	app.Receive(protocol.ServerFrame{T: "candidates", TaskID: "t_hn", Candidates: []protocol.Candidate{fresh}})
+	if got := app.whereCandReason(fresh); got != "" {
+		t.Errorf("the refreshed candidate still waits: %q", got)
+	}
+	if got := app.computerState(app.S.Device("dev_mac")); got != "醒着" {
+		t.Errorf("the group header is not awake: %q", got)
+	}
+
+	app.openSwitch("t_hn") // close
+	*sent = nil
+	app.Receive(whereDevices("unreachable"))
+	if got := requests(); got != 0 {
+		t.Errorf("a closed switch does not ask for candidates: %d", got)
+	}
+}
+
 // New task with two computers (where.md §6.3): No folder carries the
 // suggested computer; Claude Code lives only on the MacBook, so picking it
 // brings the MacBook along; Start sends both.
