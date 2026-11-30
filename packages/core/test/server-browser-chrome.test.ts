@@ -102,13 +102,13 @@ run("Ducter's browser on a real Chrome (D151)", () => {
 
   test("a 0×0 control with a stretched click area is listed and clicked", async () => {
     const read = await call("browser_open", { url: `${base}/methods` });
-    expect(read).toContain('[1] button "Pay with card"');
+    const pay = Number(read.match(/\[(\d+)\] button "Pay with card"/)![1]);
     expect(read).not.toContain("card number field");
-    await call("browser_click", { ref: 1 });
+    await call("browser_click", { ref: pay });
     const read2 = await call("browser_read");
     expect(read2).toContain('card number field "Card number"');
     const c = Number(read2.match(/\[(\d+)\] select "Country"/)![1]);
-    expect(await call("browser_type", { ref: c, text: "united states" })).toBe(`Chose "United States" in [${c}].`);
+    expect(await call("browser_type", { ref: c, text: "united states" })).toStartWith(`Chose "United States" in [${c}].`);
     expect(await call("browser_read")).toContain('select "Country" = "United States"');
     await expect(call("browser_type", { ref: c, text: "Narnia" })).rejects.toThrow(/no choice matching "Narnia"; its choices begin: Choose, Japan/);
   });

@@ -4192,3 +4192,10 @@ The live check on the real PC is the lead's. What waits:
 - **A same-id build run from elsewhere is called "an old copy" (D736 follow-up).** *Trigger:* a developer running a default-id build while Ducter.app is installed. It is correctly kept from taking over; say "another copy" and point at DUCTER_BUNDLE_ID for dev builds.
 - **The Browser page at phone width leaves the live view small (D735 follow-up).** *Trigger:* the next workbench pass. At 390 the frame sits in a tall empty band; size it to the viewport.
 - **The hand-over sheet repeats the chosen way under its Go button (D734 follow-up).** *Trigger:* the next hand-over pass. 同时做 shows both as the selected option and as a small line under 交给…; say it once.
+
+## Ducter's own browser after the fail-closed pass (D-PENDING)
+
+- [ ] **Answer a page's confirm after the person's yes.** Today confirm, prompt and beforeunload are always dismissed and the task asks in its report; a yes can't yet be carried back to the page (a `browser_dialog` step, armed before the press, Go-gated). Trigger: a real errand that stops on a confirm the person wanted OK'd.
+- [ ] **A JS dialog in the live view.** While the person holds the browser, a dialog waits for them, but the headless screencast doesn't draw it, so the page looks frozen until they hand it back. Draw it on the live view with its two buttons. Trigger: the first report of a frozen live view.
+- [ ] **Cross-origin frames in reads** (a Stripe or sign-in widget from another site): attach to them (`Target.setAutoAttach`, a session per frame) and read them with their own numbers, the card guard holding inside. Trigger: a task that needs to act in one.
+- [ ] **In-flight requests in the quiet clock.** The quiet test sees requests that finished, not ones still under way (the worker refuses `Network.enable`, D505). Trigger: a page that gives up early while a slow request is out.
