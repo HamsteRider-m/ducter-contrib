@@ -119,7 +119,7 @@ writes that lived only in memory, the browser with no shell, a line that flicker
     network cut paints the kept conversation in 0.1–0.3 s; a send shows **连上就发出去**; 合进 main
     shows 正在合进 main… and, at 15 s, the toast with the button back.
 
-14. **The art at the top never waits on the home (D-PENDING).** The phone apps have no service
+14. **The art at the top never waits on the home (D745).** The phone apps have no service
     worker (WKWebView allows one only for app-bound domains), so after iOS ends a page's process
     the reloaded page takes its art from WebKit's HTTP cache. The home serves art, fonts and icons
     by name as `public, max-age=86400, stale-while-revalidate=31536000` (`STABLE_CACHE` in

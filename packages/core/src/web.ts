@@ -249,7 +249,7 @@ async function serveFile(req: Request, path: string, type: string, cache: string
 }
 
 /** Art, fonts and icons by name: fresh for a day, then used at once while the home is asked
- *  again in the background, for up to a year (a page coming back never waits on it, D-PENDING). */
+ *  again in the background, for up to a year (a page coming back never waits on it, D745). */
 export const STABLE_CACHE = "public, max-age=86400, stale-while-revalidate=31536000";
 
 /** A short content hash of a file, kept per size and mtime (a rebuilt bundle gets a new one). */
@@ -313,7 +313,7 @@ export async function webStatic(req: Request): Promise<Response | undefined> {
     // alone (an older page) they revalidate, so an update shows on the next open. Any other file
     // asked for by its content's name is kept for good too.
     // (A name from before an update gets today's file, never kept under the old name.)
-    // D-PENDING: art and fonts by name are drawn from the cache at once and checked in the
+    // D745: art and fonts by name are drawn from the cache at once and checked in the
     // background (stale-while-revalidate). With a bare day's max-age, a page that came back after
     // iOS took its process away waited on the home (slow, or not back yet) before drawing the
     // partners' faces at the top, and drew none offline (the iPad's "invisible icons").

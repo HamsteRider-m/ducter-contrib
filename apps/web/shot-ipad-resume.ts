@@ -1,4 +1,4 @@
-// The iPad's resume, headless (D-PENDING): the faces at the top of the window (the partners' column
+// The iPad's resume, headless (D745): the faces at the top of the window (the partners' column
 // and the conversation's bar) after iOS took the page's process away and the app loaded it again.
 // The iPhone/iPad app has no service worker (WKWebView allows one only for app-bound domains), so
 // the art comes from WebKit's HTTP cache: Chrome's follows the same Cache-Control rules.
