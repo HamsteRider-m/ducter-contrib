@@ -3516,6 +3516,13 @@ export interface Settings {
   proactive?: ProactiveMode;
   /** D250: where the mode came from (absent: chosen before the source was kept). Clients never set it. */
   proactiveBy?: ProactiveSource;
+  /**
+   * The model tokens one proactive source may spend in a month (research/255: the old code-only 2M
+   * default died on a heavy mailbox by the 21st of the month and froze the whole funnel). 0: no
+   * limit. Absent: the 4M default (this home's real usage was ~95k a day → ~2.9M a month; 4M keeps
+   * a heavy month inside one default).
+   */
+  proactiveBudget?: number;
   /** D170: who of the user's other agents may reach the partner (through Nowledge Bridge). */
   peers?: PeersSettings;
   /** D297: when an agent's usage limit runs out, hand the task to another signed-in agent at once instead of waiting for the reset. Off by default; chosen on the task's own limit card. */

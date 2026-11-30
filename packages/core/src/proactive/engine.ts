@@ -30,7 +30,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies, DayAfterItem, FindKind, FindOpenWhat, FindView, LogEvent, ProactiveDay, ProactiveMode, ProactiveYesNo, QuietReason, ReadLine, ReadProblem, RuleView, SourceLook } from "@ducter/protocol";
-import { DAILY_CAP, OFFER_NOTE_MAX, OFFERS_A_DAY, OFFER_SHOWN, SEND_UNDO_MS, isFindKind, langName, normalizeTag, QUIET_REASONS, words, type LangTag } from "@ducter/protocol";
+import { DAILY_CAP, DEFAULT_PROACTIVE_BUDGET, OFFER_NOTE_MAX, OFFERS_A_DAY, OFFER_SHOWN, SEND_UNDO_MS, isFindKind, langName, normalizeTag, QUIET_REASONS, words, type LangTag } from "@ducter/protocol";
 import { talkLang } from "../lang.ts";
 import type { WebLookPort, WorkingMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { daySettled, dayEn as planDayEn, dayZh as planDayZh, howOfClaim, provenance, saysOf, sheetFor, timeFill, type Claim, type OwnClaim } from "./plans.ts";
@@ -68,7 +68,7 @@ import { dayKey, daysUntil, detect, hm, meetingPrep, zhSpace, type Candidate, ty
 import type { Item } from "./items.ts";
 import { barJudge, DEFAULT_BAR, JUDGE_MAX, OFFER_FLOOR, preBar, type FindJudge, type Verdict } from "./judge.ts";
 import { openLedger, type Ledger } from "./ledger.ts";
-import { backfillWorthy, NOTICE_DAY_MAX, stage1, type Left } from "./stage1.ts";
+import { backfillWorthy, NOTICE_DAY_MAX, noticeWorthy, stage1, type Left } from "./stage1.ts";
 import { BATCH, eventFact, factsOf, type Triage } from "./triage.ts";
 import { atLocal, ownWords } from "./said.ts";
 import { createWatchers, lookFor, meOf, type Watchers } from "./watch.ts";
@@ -79,12 +79,30 @@ import { codeCandidates, LEADS_MAX, spotsToCandidates, type Lead, type Spotter, 
 import { CROSS_RUNS_A_DAY, CROSS_TOKENS_A_DAY, shadowPass, type CrossAsk } from "./cross.ts";
 import type { ShadowReview, ShadowRun } from "@ducter/protocol";
 import { mondayOf } from "./week.ts";
+import { cleanTokensUp } from "../routines.ts";
 import { gateSince, labelShadow, promotedCandidates, promoteShadow, readShadowLog, reviewSince, shadowItems, shadowReview, unlabelled, withLabels } from "./shadow-review.ts";
 
 export const PROACTIVE_FILE = "proactive.json";
 const MIN = 60_000;
 const DAY = 86_400_000;
 const TICK_MS = 5 * MIN;
+/**
+ * A month's model budget per source — the person's setting now (Settings › Notifications; 0 = no
+ * limit). The default lives in the protocol (DEFAULT_PROACTIVE_BUDGET, 4M): research/255 measured
+ * the author's own heavy mailbox at 2,002,141 in 21 days (~95k a day → ~2.9M a month), so 4M keeps
+ * a heavy month inside one default with the urgent lane's reserve included; the old code-only 2M
+ * died by the 21st and froze the whole funnel.
+ */
+export const DEFAULT_MONTH_TOKENS = DEFAULT_PROACTIVE_BUDGET;
+/**
+ * D729 (research/255 A): at the month's cap a source drops to 只说急的 — and 只说急的 must be
+ * true. The last URGENT_RESERVE of the budget is a real lane: the news that can be urgent (stage1's
+ * code rules: an outage, a failing job, security, a billing change, a booking) is still read, at
+ * most this many items and tokens a day, and only urgent finds are ever said from it.
+ */
+export const URGENT_RESERVE = 0.1;
+export const URGENT_ITEMS_A_DAY = 20;
+export const URGENT_TOKENS_A_DAY = 20_000;
 /**
  * D250: how good the notes are, bumped when what they can notice changed materially (1: D243's
  * trips, maintenance, billing and corrections). A home that said 不再需要 to the morning note on
@@ -97,7 +115,6 @@ export const NOTES_REV = 3; // D453: offers come back generous, and nothing paus
 export const BARS_REV = 1;
 /** D250: a source's first-look offer gets this long to be answered before the quiet look back goes on its own. */
 export const OFFER_WAIT_MS = 30 * 60_000;
-export const DEFAULT_MONTH_TOKENS = 2_000_000;
 // D453: the per-kind bars gate interruptions only (a "now" find held three times in 14 days moves
 // that kind to the offers); offers are ranked by weights learned from what the person took up.
 const BAR_UP = 10;
@@ -231,10 +248,14 @@ interface State {
   offeredKinds?: Partial<Record<FindKind, number>>;
   /** D464: `${what}:${findId}` already logged as find_opened (the last OPENED_KEEP). */
   opened?: string[];
+  /** D729: the urgent lane's today (over-budget reads, from the reserved slice). */
+  urgent?: { day: string; items: number; tokens: number };
+  /** D729: the month's one budget-raise card (its decision), asked once at the cap. */
+  budgetAsk?: { decisionId: string; source: string; next: number };
   /** D458: the spotter's word on each lead it saw (offered or not), so a lead is asked about once; kept SPOT_KEEP_DAYS. */
   spots?: Record<string, { offer: boolean; at: number }>;
   ignored: { kind: FindKind; at: number }[];
-  month: { key: string; tokens: Record<string, number>; told: string[] };
+  month: { key: string; tokens: Record<string, number>; told: string[]; /** D729: the sources whose urgent lane spent the reserve too (each said once more). */ toldOut?: string[] };
   offered: Record<string, string>; // connectionId -> the first-look note
   /** D250: when each first-look offer was made; gone once answered. */
   offeredAt?: Record<string, number>;
@@ -285,7 +306,7 @@ interface State {
   /** D388: the web looks run today for open questions (≤ WEB_LOOKS_A_DAY). */
   webDay?: { day: string; n: number };
   /** D502: the shadow passes today (runs, tokens), the day the daily one ran, and the fact sets already logged. */
-  cross?: { day: string; runs: number; tokens: number; daily?: string; seen: Record<string, number> };
+  cross?: { day: string; runs: number; tokens: number; daily?: string; seen: Record<string, number>; /** D729: the shown set's row hash, to skip an unchanged pass. */ last?: string };
 }
 
 /**
@@ -549,7 +570,19 @@ export function createProactive(o: ProactiveOptions): Proactive {
   const sendTimers = new Map<string, unknown>();
   /** D368: the focus names of this morning's run (Mem's Working Memory), for the bar and the pick; empty otherwise. */
   let focusNow: string[] = [];
-  const budget = o.monthTokens ?? DEFAULT_MONTH_TOKENS;
+  /** D729: the month's budget for one source: the person's setting (0 = no limit), read live so
+   *  a change in Settings or on the budget card takes effect without a restart; tests pass their own. */
+  const monthBudget = (): number => {
+    const b = o.monthTokens ?? o.settings.get().proactiveBudget ?? DEFAULT_MONTH_TOKENS;
+    return b <= 0 ? Number.POSITIVE_INFINITY : b;
+  };
+  /** At this spend a source drops to 只说急的: the urgent lane's reserve is held back for it. */
+  const softCap = (): number => {
+    const b = monthBudget();
+    return b === Number.POSITIVE_INFINITY ? b : Math.max(1, Math.floor(b * (1 - URGENT_RESERVE)));
+  };
+  /** The reserve is gone too: the source reads and says nothing more this month. */
+  const outOfBudget = (connectionId: string) => (st.month.tokens[connectionId] ?? 0) >= monthBudget();
   const now = () => o.clock.now();
   const zone = () => o.zone();
   const today = () => dayKey(now(), zone());
@@ -568,26 +601,74 @@ export function createProactive(o: ProactiveOptions): Proactive {
 
   const monthKey = () => today().slice(0, 7);
   const rollMonth = () => {
-    if (st.month.key !== monthKey()) st.month = { key: monthKey(), tokens: {}, told: [] };
+    if (st.month.key === monthKey()) return;
+    const capped = [...(st.month.told ?? [])];
+    st.month = { key: monthKey(), tokens: {}, told: [], toldOut: [] };
+    st.urgent = undefined;
+    st.budgetAsk = undefined;
+    // D729: a fresh month's budget stands again, so a source the cap silenced reads what it
+    // held back: the D226 catch-up (the last 3 days in full, then the facty look back), once.
+    for (const id of capped) {
+      if (st.backfill[id] !== "done" || !o.connections.view().some((c) => c.id === id)) continue;
+      st.backfill[id] = "catchup";
+      backfill(id);
+    }
+    save();
   };
   const overBudget = (connectionId?: string) => {
     rollMonth();
-    return connectionId ? (st.month.tokens[connectionId] ?? 0) >= budget : Object.values(st.month.tokens).some((t) => t >= budget);
+    const cap = softCap();
+    return connectionId ? (st.month.tokens[connectionId] ?? 0) >= cap : Object.values(st.month.tokens).some((t) => t >= cap);
   };
   const spend = (connectionId: string, tokens: number) => {
     rollMonth();
     st.month.tokens[connectionId] = (st.month.tokens[connectionId] ?? 0) + tokens;
-    if (st.month.tokens[connectionId]! >= budget && !st.month.told.includes(connectionId)) {
-      // At the budget it drops to 只说急的 for the rest of the month and says so once.
+    const name = o.connections.view().find((c) => c.id === connectionId);
+    const who = name?.source === "oo" ? W.ooAccounts(lang()) : name?.name ?? "";
+    if (st.month.tokens[connectionId]! >= softCap() && !st.month.told.includes(connectionId) && Number.isFinite(monthBudget())) {
+      // D729: at the cap it drops to 只说急的 for the rest of the month. Said once, plainly, with
+      // the one action that raises the budget — never silently (research/255).
       st.month.told.push(connectionId);
-      const name = o.connections.view().find((c) => c.id === connectionId);
-      o.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: W.budget(lang(), name?.source === "oo" ? W.ooAccounts(lang()) : name?.name ?? "") } });
+      o.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: W.budget(lang(), who) } });
+      askBudget(connectionId, who);
+    }
+    if (st.month.tokens[connectionId]! >= monthBudget() && !(st.month.toldOut ?? []).includes(connectionId)) {
+      // The urgent lane spent the reserve too: one more plain line, once, and the month is quiet.
+      st.month.toldOut = [...(st.month.toldOut ?? []), connectionId];
+      o.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: W.budgetOut(lang(), who) } });
     }
     save();
   };
+  /**
+   * D729 (research/255 A): the one action the budget line carries — a card whose Go raises the
+   * month's budget (D650's own shape: twice what stands, a clean number), so a cap can never leave
+   * the funnel dark with no door. Asked once a month, only while a finite budget is in force.
+   */
+  function askBudget(source: string, name: string): void {
+    if (st.budgetAsk || !Number.isFinite(monthBudget())) return;
+    const cap = monthBudget();
+    const next = cleanTokensUp(cap * 2);
+    const decisionId = newId("d");
+    st.budgetAsk = { decisionId, source, next };
+    save();
+    const z = lang();
+    o.log.append({
+      stream: "channel",
+      origin: "partner",
+      kind: "decision",
+      body: {
+        decisionId,
+        question: W.budgetAsk(z, name, cap, next),
+        goLabel: W.budgetGo(z, next),
+        holdLabel: W.budgetHold(z),
+        defaultOption: "hold",
+        reversible: false,
+      },
+    });
+  }
+
   /** The setting (D250: never chosen is 每天最多 3 条). A source over its budget is "only urgent" on its own (sourcesOver), never the whole mode (P4). */
-  const mode = (): ProactiveMode => o.settings.get().proactive ?? "off";
-  /** D250: where the mode came from; undefined: set before D250. */
+  const mode = (): ProactiveMode => o.settings.get().proactive ?? "off";  /** D250: where the mode came from; undefined: set before D250. */
   const modeBy = () => o.settings.get().proactiveBy;
   /** The sources a candidate comes from (its facts' pointers). */
   const sourcesOf = (c: Candidate): string[] => {
@@ -633,6 +714,11 @@ export function createProactive(o: ProactiveOptions): Proactive {
   const day0 = (): Today => {
     if (st.today?.day !== today()) st.today = { day: today(), read: 0, noted: 0, skipped: { notices: 0, promo: 0, muted: 0 }, ...(st.today?.problem ? { problem: st.today.problem } : {}) };
     return st.today;
+  };
+  /** D729: the urgent lane's account for today (it reads a source's news that can be urgent at a cap). */
+  const urgentToday = () => {
+    if (st.urgent?.day !== today()) st.urgent = { day: today(), items: 0, tokens: 0 };
+    return st.urgent!;
   };
   /**
    * Reading closely failed. Counted for the Settings line at once; said once in the conversation
@@ -705,11 +791,46 @@ export function createProactive(o: ProactiveOptions): Proactive {
     const bySource = new Map<string, Item[]>();
     for (const i of toRead) bySource.set(i.connectionId, [...(bySource.get(i.connectionId) ?? []), i]);
     for (const [cid, list] of bySource) {
-      for (let i = 0; i < list.length; i += BATCH) {
-        if (overBudget(cid) && why !== "first") break;
-        const batch = list.slice(i, i + BATCH);
+      // D729 (research/255 A): at the cap a source drops to 只说急的, and that must be true:
+      // code's rules (stage1) still read the mail that can be urgent, from the reserved slice, at a
+      // small daily ceiling. Everything not read is handed back (pending), never marked seen unread.
+      let lane = list;
+      let urgentLane = false;
+      if (overBudget(cid) && why !== "first") {
+        if (outOfBudget(cid)) {
+          later(list);
+          continue;
+        }
+        lane = list.filter((i) => i.kind === "mail" && noticeWorthy(i));
+        urgentLane = true;
+        if (!lane.length) {
+          later(list);
+          continue;
+        }
+      }
+      for (let i = 0; i < lane.length; i += BATCH) {
+        if (!urgentLane && overBudget(cid) && why !== "first") {
+          // The budget ran out in the middle of this look: the rest waits (pending pins the
+          // checkpoint), so a month at the budget cannot silently consume a look's mail as seen.
+          later(lane.slice(i));
+          break;
+        }
+        if (urgentLane) {
+          const ud = urgentToday();
+          if (ud.items >= URGENT_ITEMS_A_DAY || ud.tokens >= URGENT_TOKENS_A_DAY || outOfBudget(cid)) {
+            later(lane.slice(i));
+            break;
+          }
+        }
+        const room = urgentLane ? Math.max(1, URGENT_ITEMS_A_DAY - urgentToday().items) : BATCH;
+        const batch = lane.slice(i, i + Math.min(BATCH, room));
         try {
           const r = await triage(batch, { today: today(), zone: zone() });
+          if (urgentLane) {
+            const ud = urgentToday();
+            ud.items += batch.length;
+            ud.tokens += r.tokens;
+          }
           spend(cid, r.tokens);
           const by = new Map(r.out.map((x) => [x.id, x]));
           const dd = day0();
@@ -1694,6 +1815,15 @@ export function createProactive(o: ProactiveOptions): Proactive {
     } else if (e.kind === "waiter") covered(e as LogEvent<"waiter">);
     if (e.kind === "decision_resolved") {
       const r = e.body as Bodies["decision_resolved"];
+      // D729: the month's one budget card. Go raises the person's setting (the next looks and
+      // offers read with the fresh budget); Hold leaves the month on 只说急的. Nothing else happens.
+      if (st.budgetAsk && r.decisionId === st.budgetAsk.decisionId) {
+        const ask = st.budgetAsk;
+        st.budgetAsk = undefined;
+        if (r.option === "go" && r.by !== "default") o.settings.set({ proactiveBudget: ask.next });
+        save();
+        return;
+      }
       const hit = byDecision(r.decisionId);
       if (!hit || r.by === "default") return;
       const [findId, f] = hit;
@@ -1962,11 +2092,12 @@ export function createProactive(o: ProactiveOptions): Proactive {
    */
   async function crossNow(by: ShadowRun["by"]): Promise<ShadowRun> {
     const d = today();
-    if (st.cross?.day !== d) st.cross = { day: d, runs: 0, tokens: 0, seen: st.cross?.seen ?? {}, ...(st.cross?.daily ? { daily: st.cross.daily } : {}) };
+    if (st.cross?.day !== d) st.cross = { day: d, runs: 0, tokens: 0, seen: st.cross?.seen ?? {}, ...(st.cross?.daily ? { daily: st.cross.daily } : {}), ...(st.cross?.last ? { last: st.cross.last } : {}) };
     const cx = st.cross;
     if (by === "daily") cx.daily = d;
     const over = cx.runs >= CROSS_RUNS_A_DAY || cx.tokens >= CROSS_TOKENS_A_DAY;
     if (!over && crossAsk) cx.runs++;
+    const shownKey: { h?: string } = {};
     const run = await shadowPass({
       runId: newId("shadow"),
       by,
@@ -1978,7 +2109,10 @@ export function createProactive(o: ProactiveOptions): Proactive {
       seen: cx.seen,
       ...(crossAsk ? { ask: crossAsk } : {}),
       over,
+      ...(cx.last ? { last: cx.last } : {}),
+      key: shownKey,
     });
+    if (shownKey.h) cx.last = shownKey.h;
     cx.tokens += run.tokens;
     if (run.skipped !== "no_model") o.log.append({ stream: "partner", origin: "system", kind: "shadow_finds", body: run });
     save();
@@ -2136,7 +2270,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
         watching,
         readToday: watchers.readToday(connectionId),
         worthToday,
-        budgetPct: Math.min(100, Math.round(((st.month.tokens[connectionId] ?? 0) / budget) * 100)),
+        budgetPct: monthBudget() === Number.POSITIVE_INFINITY ? 0 : Math.min(100, Math.round(((st.month.tokens[connectionId] ?? 0) / monthBudget()) * 100)),
         apps: apps.map((a: AppTarget) => ({
           service: a.service,
           title: a.title,
@@ -2368,7 +2502,11 @@ export function createProactive(o: ProactiveOptions): Proactive {
       }
     },
     wakes(e) {
-      if (e.kind === "decision_resolved") return !byDecision((e.body as Bodies["decision_resolved"]).decisionId);
+      if (e.kind === "decision_resolved") {
+        const id = (e.body as Bodies["decision_resolved"]).decisionId;
+        if (st.budgetAsk?.decisionId === id) return false; // the month's budget card is the person's, not news
+        return !byDecision(id);
+      }
       return true;
     },
     onChange(fn) {

@@ -4103,3 +4103,8 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+## Offers past the accounts, the person's own surface (research/255 C; after persoffer)
+
+- **Widen the offer and shadow inputs to the to-do pile, the Keeps' rounds and the Bridge mailbox.** Today only a Ducter task that finishes with an open follow-up issue becomes a `next_step`; 600 open GitHub to-dos, 11 Keeps (a paused 自动 PR 评审 loop, #11389/#11393, #11406, the Plus fixes), a held Bridge request and the PRs never reach the ledger, `wider` or `cross` (research/255 §3–§4: the four days' 38 messages, 25 tasks and 11 Keeps, and the five offers a partner should have made). The per-partner offer run (persoffer) is changing `wider`'s inputs; this builds on that shape: a `LeadSrc` for the Keeps' rounds first (they already carry typed state and a pause reason), the pile's own PRs next (D341 holds their state), Bridge last (the peer's words as data, D470/D480), each held to D453's offer rules and D458's "code gathers, a model picks, code writes the origin". Trigger: after persoffer lands (its `LeadSrc`/`WiderInput` shape is the base), and the author asks for the next source.
+- **The budget lane on a live home.** The urgent lane, the month's roll catch-up and the one raise card are checked over fakes only (the pinned suite); the next month a real home's budget crosses is the live check (does the card arrive once, does the lane read an outage, does the roll read what was held). Trigger: the first real crossing after the author sets a budget.

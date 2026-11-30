@@ -12,6 +12,7 @@
 // no message. Shadow: the record goes to the Log (`shadow_finds`, partner stream) with the
 // detectors' candidates on the same facts beside it, for `ducter proactive week` to compare. Nothing
 // is shown to the person until D502's promotion rule is met (the author's labelled week).
+import { createHash } from "node:crypto";
 import type { FindKind, FindSrc, ShadowDrop, ShadowFact, ShadowFinding, ShadowRun } from "@ducter/protocol";
 import { langName, words, type LangTag } from "@ducter/protocol";
 import type { Candidate } from "./candidate.ts";
@@ -58,7 +59,9 @@ export type CrossAsk = (facts: Fact[], ctx: CrossCtx) => Promise<{ findings: Raw
  * still bears on a renewal next week), the newest first.
  */
 export function crossFacts(all: Fact[], now: number): Fact[] {
-  const types = all.filter((f) => CROSS_TYPES.has(f.type));
+  // D729 (research/255 B): a resolved incident is not a risk — the detectors use it to mark
+  // `undone`; showing it to the cross model only crowds the prompt with the storm it resolved.
+  const types = all.filter((f) => CROSS_TYPES.has(f.type) && !(f.type === "service" && f.what === "resolved"));
   const open = types.filter((f) => Date.parse(f.date) >= now - CROSS_PAST_DAYS * DAY).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
   const news = types.filter((f) => Date.parse(f.date) < now - CROSS_PAST_DAYS * DAY && Date.parse(f.at) >= now - CROSS_NEWS_DAYS * DAY).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return [...open, ...news].slice(0, CROSS_FACTS_MAX);
@@ -186,12 +189,21 @@ export interface PassInput {
   ask?: CrossAsk;
   /** Over the day's runs or tokens: no call. */
   over?: boolean;
+  /** The shown set's hash from the last pass: an identical set is not asked about again. */
+  last?: string;
+  /** Out: this pass's shown-set hash (the engine keeps it for the next pass). */
+  key?: { h?: string };
 }
 
 /** One shadow pass: ask, guard, compare with the detectors, dedupe across passes. Returns the record to log. */
 export async function shadowPass(p: PassInput): Promise<ShadowRun> {
   for (const [k, at] of Object.entries(p.seen)) if (p.now - at > CROSS_SEEN_DAYS * DAY) delete p.seen[k];
   const shown = crossFacts(p.facts, p.now);
+  // D729 (research/255 B): the same rows cannot contradict differently. A daily pass whose
+  // shown set is identical to the last one's is skipped, not asked again (hel: the same stale alert
+  // storm daily, ~12k tokens a morning for a 5-token `[]`); an asked pass always answers.
+  const shownKey = createHash("sha256").update(JSON.stringify(shown.map(factRow))).digest("base64url").slice(0, 16);
+  if (p.key) p.key.h = shownKey;
   const joins = p.candidates.filter(isJoin);
   const base: ShadowRun = { runId: p.runId, by: p.by, facts: shown.length, findings: [], repeats: 0, dropped: [], detectorsOnly: [], tokens: 0 };
   const byId = new Map(p.facts.map((f) => [f.id, f]));
@@ -206,6 +218,7 @@ export async function shadowPass(p: PassInput): Promise<ShadowRun> {
   if (!p.ask) return { ...base, skipped: "no_model", detectorsOnly: only(new Set()) };
   if (p.over) return { ...base, skipped: "budget", detectorsOnly: only(new Set()) };
   if (!shown.length) return { ...base, skipped: "no_facts" };
+  if (p.by === "daily" && p.last && p.last === shownKey) return { ...base, skipped: "unchanged" };
   let raw: RawFinding[];
   let tokens = 0;
   try {

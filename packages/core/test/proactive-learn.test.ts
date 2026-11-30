@@ -120,11 +120,21 @@ test("D453: a home the old rule paused resumes on load, and its morning note com
   t.cleanup();
 });
 
-test("at the month's budget it drops to 只说急的 and says so once", async () => {
+test("at the month's budget it drops to 只说急的, says so once, and offers the one way to raise it", async () => {
   const r = make({ mode: "three", monthTokens: 3000 });
   await r.p.lookNow(40);
   const said = r.log.read({ stream: "channel", kinds: ["ai_msg"] }).map((e) => (e.body as Bodies["ai_msg"]).text);
-  expect(said).toEqual(["oo 里的账号 这个月的额度用完了，这个月剩下的日子我只说急的。"]);
+  // D729 (research/255 A): the cap line once; the tiny test budget's reserve goes too, so the
+  // urgent lane's own one line follows — both once, never silently.
+  expect(said).toEqual([
+    "oo 里的账号 这个月的额度用完了，这个月剩下的日子我只说急的。",
+    "oo 里的账号 连急事的额度也用完了，这个月先不看了。",
+  ]);
+  // The person's one action: a card whose Go raises the month's budget (D650's clean number).
+  const ask = r.log.read({ stream: "channel", kinds: ["decision"] }).map((e) => e.body as Bodies["decision"]).find((b) => b.question.includes("放宽到"));
+  expect(ask).toBeTruthy();
+  expect(ask!.goLabel).toBe("放宽到 6K");
+  expect(ask!.defaultOption).toBe("hold");
   await r.advance(HOUR + 2 * 60_000);
   // Per source (research/48 P4): the source over its budget says only what is urgent; the
   // morning note still comes (another source may have something) and has only urgent finds from

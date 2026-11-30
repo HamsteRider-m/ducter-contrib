@@ -424,8 +424,11 @@ Mac at 1400 and 760 and the web at 1400 and 390, zh and en, light and dark). The
   Memory's and Agent messaging's missing tool (**{home} 上还缺一个小工具。在它的终端里运行这一行，再点「再试一次」。**
   over `brew install pipx` or `sudo apt install pipx`, the bridge view's `cmd`), with **复制 → 已复制**
   (Mac `lendCopy`, web `CopyLine`).
-- **A setting lives on one pane.** **发现了就说** is Notifications' (with 今天看了什么); Accounts starts
-  with **它能看的**.
+- **A setting lives on one pane.** **发现了就说** is Notifications' (with **每月额度** and 今天看了什么);
+  Accounts starts with **它能看的**. **每月额度** is the month's model tokens one source may spend
+  (2M / 4M / 8M / 不限, 4M by default — D729, research/255 A): the same choice row as 发现了就说,
+  drawn only while noticing is on; a cap's one way up is the card in the conversation, and the row
+  follows it at once.
 - **A waiting pane keeps its shape**: its first group with a soft sunken square in the tile column and the
   word on the text column (Mac `paneWait`, web `Waiting`), never a bare grey line on the paper.
 - **One text edge.** Under a pushed page's lede, 怎么做到的 keeps the lede's edge (web).

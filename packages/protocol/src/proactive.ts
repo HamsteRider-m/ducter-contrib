@@ -39,6 +39,14 @@ export const isFindKind = (k: unknown): k is FindKind => typeof k === "string" &
  *   off     不用主动找我 / Only when I ask: nothing watches
  */
 export type ProactiveMode = "urgent" | "three" | "useful" | "off";
+/**
+ * D729 (research/255 A): the month's model budget for one proactive source, the person's
+ * setting. 4M by default: the author's heavy mailbox spent 2,002,141 tokens in 21 days (~95k a
+ * day → ~2.9M a month), so 4M keeps a heavy month inside one default, the urgent reserve included.
+ */
+export const DEFAULT_PROACTIVE_BUDGET = 4_000_000;
+/** The values Settings offers (0: no limit). */
+export const PROACTIVE_BUDGET_CHOICES: readonly number[] = [2_000_000, 4_000_000, 8_000_000, 0];
 export const PROACTIVE_MODES: readonly ProactiveMode[] = ["urgent", "three", "useful", "off"];
 /** D250, D453: the mode of a home that never chose one: 有用就说 (was 每天最多 3 条 until D453). */
 export const DEFAULT_PROACTIVE: ProactiveMode = "useful";
@@ -442,8 +450,8 @@ export interface ShadowRun {
   /** The detectors' joins (two facts or more, or a mismatch) none of the findings touch. */
   detectorsOnly: { key: string; kind: FindKind; facts: string[]; /** D674: the detector's own words, and whether a find on these facts was said. */ text?: string; said?: boolean; rows?: ShadowFact[] }[];
   tokens: number;
-  /** It did not ask the model: over the day's budget, nothing to read, no model, or the call failed. */
-  skipped?: "budget" | "no_facts" | "no_model" | "failed";
+  /** It did not ask the model: over the day's budget, nothing to read, no model, an unchanged fact set, or the call failed. */
+  skipped?: "budget" | "no_facts" | "no_model" | "failed" | "unchanged";
   error?: string;
 }
 
