@@ -95,6 +95,21 @@ func TestMiniWindowFirstFrameInTheCachedLook(t *testing.T) {
 	}
 }
 
+// #302: an app window is a view of its own; its first frame must not draw Pebble while the
+// native ground behind it is already the cached look.
+func TestAppWindowFirstFrameInTheCachedLook(t *testing.T) {
+	app := New(store.New(), theme.Pebble(), i18n.New(i18n.EN))
+	app.Local = hints.Open(t.TempDir())
+	setMidnightCache(app.Local)
+	w := app.NewAppWin("a1b2c3")
+	tt := ui.NewTesterWith(app.AppWinView(w), 600, 860, ui.TesterOptions{Dark: true, Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.SetTitleBar(ui.TitleBar{Height: AppWinHeadH, Left: 78})
+	tt.Frame()
+	if !app.T.Dark || app.T.Bg != ui.Hex("#0E131B") {
+		t.Fatalf("the app window's first frame is not Midnight dark: dark=%v bg=%v", app.T.Dark, app.T.Bg)
+	}
+}
+
 // #302: a themes frame whose active look keeps its id but carries new tokens is still a change:
 // the window applies it (a different frame fades; reduced motion applies at once).
 func TestADifferentFrameOfTheSameLookApplies(t *testing.T) {
