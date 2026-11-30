@@ -3036,7 +3036,8 @@ export function createWsHandler(deps: WsDeps) {
       case "live_ack":
       case "live_close":
       case "live_turn":
-      case "live_pause": {
+      case "live_pause":
+      case "live_point": {
         const b = deps.browser;
         // A view that can't open says so in its own frame (the client closes it with the
         // reason), never only as a generic error that leaves it at "Opening…".
@@ -3062,7 +3063,12 @@ export function createWsHandler(deps: WsDeps) {
         else if (f.t === "live_ack") b.live.ack(sink, String(f.id ?? ""), Number(f.seq));
         else if (f.t === "live_turn") await b.live.turn(sink, String(f.id ?? ""), !!f.mine);
         else if (f.t === "live_pause") await b.live.pause(sink, String(f.id ?? ""), !!f.paused);
-        else await b.live.close(sink, String(f.id ?? ""), !!f.done);
+        else if (f.t === "live_point") {
+          // #294 Phase 3: 点选 / Point in Ducter's browser — a read, answered to this socket only.
+          const pin = typeof f.pin === "string" ? f.pin.slice(0, 24) : "";
+          const r = await b.live.point(sink, String(f.id ?? ""), Number(f.x), Number(f.y), pin || undefined);
+          send(ws, { t: "live_point", id: String(f.id ?? ""), pin, ...r });
+        } else await b.live.close(sink, String(f.id ?? ""), !!f.done);
         return;
       }
       // D217: 用手机 / Use a phone: install (with the licenses accepted), erase, and its live view.

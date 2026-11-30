@@ -142,6 +142,18 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
   useEffect(() => {
     if (editing) addr.current?.focus(), addr.current?.select();
   }, [editing]);
+  // #294 Phase 3: Esc (not while an IME composes) lets Point go; the pins stay as chips.
+  useEffect(() => {
+    if (!lv?.pointing) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      A.livePointing(false);
+    };
+    addEventListener("keydown", k, true);
+    return () => removeEventListener("keydown", k, true);
+  }, [!!lv?.pointing]);
   // IME text (Chinese, Japanese…) goes in once, as committed. Listened for directly: Preact's
   // onCompositionStart becomes a "CompositionStart" event (no oncompositionstart on inputs), which
   // never fires, so pinyin letters went in before the words (found by the D190 headless check).
@@ -169,6 +181,10 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
   // D436: a checkout's or a step's own words for the same view (a sign-in's otherwise).
   const card = lv.watch || lv.try ? undefined : liveCard(lv.decisionId);
   const label = lv.watch ? t("live.watch.title") : lv.try ? t("web.try") : card ? card.title : t("signin.title", lv.site);
+  // #294 Phase 3: 点选 / Point, in the workbench's Browser page only (a watch of the task's tab): a
+  // click reads what is there and becomes a chip in the task's composer; nothing goes into the page.
+  const canPoint = !!embedded && !!lv.watch && !!lv.taskId && !!lv.src;
+  const pointing = canPoint && !!lv.pointing;
 
   const at = (e: { clientX: number; clientY: number }) => {
     const r = img.current!.getBoundingClientRect();
@@ -288,7 +304,7 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
           <span>{t("live.yourturn")}</span>
         </div>
       )}
-      <div ref={pageRef} class={`live-page${mine ? "" : " watching"}${zoom > 1 ? " zoomed" : ""}`} onClick={focusKeys}>
+      <div ref={pageRef} class={`live-page${mine ? "" : " watching"}${zoom > 1 ? " zoomed" : ""}${pointing ? " pointing" : ""}`} onClick={() => !pointing && focusKeys()}>
         {lv.src ? (
           <img
             ref={img}
@@ -296,10 +312,11 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
             alt={lv.title ?? host}
             draggable={false}
             style={zoom > 1 ? { width: `${zoom * 100}%` } : undefined}
-            onDblClick={(e) => !mine && Date.now() - touchedAt.current > 800 && zoomAt(e)}
+            onDblClick={(e) => !pointing && !mine && Date.now() - touchedAt.current > 800 && zoomAt(e)}
             onLoad={() => lv.seq != null && A.liveShown(lv.seq)}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={(e) => {
+              if (pointing) return void e.preventDefault();
               if (!mine) return;
               e.preventDefault();
               if (e.pointerType === "touch") return void (touch.current = { x: e.clientX, y: e.clientY, lastY: e.clientY, moved: false });
@@ -307,7 +324,7 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
               focusKeys();
             }}
             onPointerMove={(e) => {
-              if (!mine) return;
+              if (pointing || !mine) return;
               const tc = touch.current;
               if (tc) {
                 if (Math.abs(e.clientY - tc.y) > 8 || Math.abs(e.clientX - tc.x) > 8) tc.moved = true;
@@ -322,6 +339,12 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
               if (e.buttons) A.liveInput({ kind: "mouse", type: "move", ...at(e) });
             }}
             onPointerUp={(e) => {
+              // #294 Phase 3: pointing, a click is a question to the home, never input or a zoom.
+              if (pointing) {
+                touch.current = undefined;
+                const p = at(e);
+                return void A.livePoint(p.x, p.y);
+              }
               if (!mine) {
                 // Watching: a double tap zooms in where it lands (a mouse has dblclick).
                 if (e.pointerType !== "touch") return;
@@ -343,7 +366,7 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
               }
               A.liveInput({ kind: "mouse", type: "up", ...at(e), button: e.button === 2 ? "right" : "left" });
             }}
-            onWheel={(e) => mine && (e.preventDefault(), A.liveInput({ kind: "wheel", ...at(e), dx: e.deltaX, dy: e.deltaY }))}
+            onWheel={(e) => mine && !pointing && (e.preventDefault(), A.liveInput({ kind: "wheel", ...at(e), dx: e.deltaX, dy: e.deltaY }))}
           />
         ) : (
           <div class="live-wait">
@@ -360,6 +383,17 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
           </div>
         )}
         {ring}
+        {/* #294 Phase 3: each pin just dropped: the element's outline and its number, fading. */}
+        {pointing &&
+          img.current &&
+          (lv.rings ?? []).map((r) => {
+            const el = img.current!;
+            return (
+              <span key={r.pin} class="live-pin" aria-hidden="true" style={{ left: `${el.offsetLeft + r.box.x * el.clientWidth}px`, top: `${el.offsetTop + r.box.y * el.clientHeight}px`, width: `${Math.max(8, r.box.w * el.clientWidth)}px`, height: `${Math.max(8, r.box.h * el.clientHeight)}px` }}>
+                <b class="point-n">{r.n}</b>
+              </span>
+            );
+          })}
         {/* What you type goes straight to the page, a key or a word at a time; nothing is kept here. */}
         <input
           ref={keys}
@@ -392,7 +426,11 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
           </button>
         )}
         {lv.try && <div class="live-note">{t("live.try.note", liveDevice(lv))}</div>}
-        {lv.watch && !mine && (
+        {pointing ? (
+          <div class="live-doing live-point-hint" role="status" aria-live="polite">
+            <span>{t(coarse ? "live.point.hint.touch" : "live.point.hint")}</span>
+          </div>
+        ) : lv.watch && !mine && (
           <div class={`live-doing${doing ? " on" : ""}`} role="status" aria-live="polite">
             {doing ? (
               <>
@@ -407,6 +445,10 @@ export function LiveView({ embedded }: { embedded?: boolean } = {}) {
           </div>
         )}
         <div class="btns">
+          {canPoint && (
+            // #294 Phase 3: the same quiet 点选 / Point as the Preview's toolbar (the shared pressed state).
+            <Btn kind="text" size="sm" class="live-point" label={t("app.point")} about={t("wb.browser.point.about")} pressed={pointing} onClick={() => A.livePointing(!pointing)} />
+          )}
           {lv.watch ? (
             mine ? (
               <Btn kind="primary" label={t("live.handback")} onClick={() => A.liveTurn(false)} />

@@ -28561,3 +28561,45 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
   border-top-left-radius: var(--r-xl);
   border-top-right-radius: var(--r-xl);
 }
+/* Issue 294, Phase 3: 点选 / Point in the workbench's Browser page. The frame takes a crosshair while it is
+   on; each pin just dropped is the element's own outline in the accent with its number bead (the
+   chips' bead), fading after a moment: the chip in the composer is what stays. */
+.live-page.pointing img { cursor: crosshair; }
+.live-pin {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation: live-pin 2.4s var(--ease) forwards;
+}
+.live-pin .point-n {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px); transform: translateY(-50%); /* beside the element, never over its words */
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--xs);
+  font-weight: 700;
+}
+@keyframes live-pin {
+  0% { opacity: 0; transform: scale(1.04); }
+  12% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-pin { animation: live-pin-still 2.4s linear forwards; }
+  @keyframes live-pin-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}
+.live-point-hint { color: var(--ink-soft); }
+/* The quiet Point keeps its own width beside the turn button, which keeps its whole label. */
+.live-bottom .btns .live-point { flex: none; }
+.live-bottom .btns:has(.live-point) { flex: none; }
+.live-bottom .btns:has(.live-point) .btn.primary { flex: none; min-width: max-content; }
+.live-point-hint > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

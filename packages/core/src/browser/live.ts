@@ -20,7 +20,7 @@
 //     and size step down when acks come back slowly and up again when they're quick;
 //   - only the socket that opened a view can drive it, and only in the user's turn, from the
 //     window that took it; a paused view (out of sight) gets no frames at all.
-import { TRY_LIVE, WATCH_LIVE, type LiveDoing, type LiveInput, type LiveTask, type LiveTurn, type ServerFrame } from "@ducter/protocol";
+import { BROWSER_POINT_FN, cleanPoints, TRY_LIVE, WATCH_LIVE, type AppPoint, type LiveDoing, type LiveInput, type LiveTask, type LiveTurn, type ServerFrame } from "@ducter/protocol";
 import { redact } from "@ducter/protocol/src/redact.ts";
 import { CHECK_URL } from "./check.ts";
 import { hostOf, pageUrl } from "./tools.ts";
@@ -152,6 +152,16 @@ export interface Live {
   views(): { id: string; profile: string; decisionId: string; kind: string; turn: LiveTurn }[];
   /** D190: how a view's stream is doing (tests and the measurements). */
   stats(id: string): LiveStats | undefined;
+  /** #294 Phase 3: 点选 / Point in a watch: the element at x/y (fractions of the frame), read in an
+   *  isolated world — never input, in either turn. pin: the client's id for it. */
+  point(sink: LiveSink, id: string, x: number, y: number, pin?: string): Promise<LivePointResult>;
+}
+
+/** #294 Phase 3: what a point found: the cleaned pin and its box (fractions), or why none. */
+export interface LivePointResult {
+  point?: AppPoint;
+  box?: { x: number; y: number; w: number; h: number };
+  message?: string;
 }
 
 const newId = () => "lv_" + crypto.randomUUID().replaceAll("-", "").slice(0, 10);
@@ -166,6 +176,7 @@ const shown = (url: string | undefined) => (url ? redact(url) : url);
 
 export function createLive(d: LiveDeps): Live {
   const views = new Map<string, View>();
+  let pins = 0;
   const turns = new Map<string, Turn>(); // profile -> the user's turn
   const minGap = 1000 / (d.maxFps ?? 8);
   const ackTimeout = d.ackTimeoutMs ?? 3_000;
@@ -678,6 +689,49 @@ export function createLive(d: LiveDeps): Live {
 
     async drop(sink) {
       for (const v of [...views.values()]) if (v.sink === sink) await finish(v, "closed");
+    },
+
+    async point(sink, id, x, y, pin) {
+      const v = views.get(id);
+      // Only the socket that opened it, and only a watch of a task's tab: a sign-in's or Try it's
+      // page is not a task's page to change.
+      if (!v || v.sink !== sink || v.kind !== "watch") return { message: "not this view" };
+      if (!v.sessionId || !v.b) return { message: "no page" };
+      const send = cdp(v);
+      const px = Math.round(clamp(x) * v.width);
+      const py = Math.round(clamp(y) * v.height);
+      let objectId: string | undefined;
+      try {
+        // A read of the layout, nothing more: no input event, so the task's turn stays its own.
+        await send("DOM.getDocument", { depth: 0 }).catch(() => {});
+        const hit = await send("DOM.getNodeForLocation", { x: px, y: py, includeUserAgentShadowDOM: false, ignorePointerEventsNone: true });
+        if (!hit?.backendNodeId) return { message: "nothing there" };
+        const frameId = hit.frameId ?? (await send("Page.getFrameTree").catch(() => undefined))?.frameTree?.frame?.id;
+        // An isolated world: the page's own scripts never see this code or change what it reads.
+        const world = await send("Page.createIsolatedWorld", { frameId, worldName: "ducter-point", grantUniveralAccess: false });
+        const obj = await send("DOM.resolveNode", { backendNodeId: hit.backendNodeId, executionContextId: world.executionContextId });
+        objectId = obj?.object?.objectId;
+        if (!objectId) return { message: "nothing there" };
+        const r = await send("Runtime.callFunctionOn", { objectId, functionDeclaration: BROWSER_POINT_FN, returnByValue: true });
+        const val = r?.result?.value as { point?: unknown; box?: { x?: unknown; y?: unknown; w?: unknown; h?: unknown } } | undefined;
+        if (!val || typeof val !== "object" || !val.point || typeof val.point !== "object") return { message: "nothing there" };
+        // The page is data: the pin is cleaned like any other (caps, allowlist), its page is the
+        // tab's own address with keys hidden (D152), never what the page says it is.
+        let route = "";
+        try {
+          const u = new URL(v.url ?? "");
+          route = shown(u.pathname + u.search) ?? "";
+        } catch {}
+        const [p] = cleanPoints([{ ...(val.point as object), id: (pin ?? "").slice(0, 24) || `b${++pins}`, page: { url: shown(v.url) ?? "", route, viewport: `${Math.round(v.width)}×${Math.round(v.height)}`, in: "browser" } }]);
+        if (!p) return { message: "nothing there" };
+        const b = val.box ?? {};
+        const f = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n * 10_000) / 10_000 : 0);
+        return { point: p, box: { x: f(b.x), y: f(b.y), w: f(b.w), h: f(b.h) } };
+      } catch {
+        return { message: "nothing there" };
+      } finally {
+        if (objectId) await send("Runtime.releaseObject", { objectId }).catch(() => {});
+      }
     },
 
     views: () => [...views.values()].map((v) => ({ id: v.id, profile: v.profile, decisionId: v.decisionId, kind: v.kind, turn: turnOf(v) })),

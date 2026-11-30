@@ -573,6 +573,10 @@ class AppState {
     device?: string;
     /** Whose turn it is, and whether this window holds the user's. */
     turn?: import("@ducter/protocol").LiveTurn;
+    /** #294 Phase 3: 点选 / Point is on in this watch (a click reads what is there, never input). */
+    pointing?: boolean;
+    /** #294 Phase 3: the rings of pins just dropped (fractions of the frame), each fading on its own. */
+    rings?: { pin: string; n: number; box: { x: number; y: number; w: number; h: number }; at: number }[];
     here?: boolean;
     /** What the task just did (the watcher's line), and when it came. */
     doing?: import("@ducter/protocol").LiveDoing;
@@ -1072,6 +1076,7 @@ class AppState {
       this.conn?.rehello();
     }
     if (f.t === "live" || f.t === "live_frame" || f.t === "live_turn" || f.t === "live_doing") return this.liveFrame(f);
+    if (f.t === "live_point") return this.livePointFrame(f);
     // D217: Ducter's phone (phone-use.tsx keeps its own state).
     if (f.t.startsWith("phone_")) return void this.onPhoneFrame?.(f as import("@ducter/protocol").PhoneServerFrame);
     // D276: 聊天软件 / Chat apps (channels.tsx keeps its own state).
@@ -4413,6 +4418,42 @@ class AppState {
   /** The frame is on screen: ask for the next (one frame in flight). */
   liveShown(seq: number) {
     if (this.live?.id) this.send({ t: "live_ack", id: this.live.id, seq });
+  }
+
+  /** #294 Phase 3: 点选 / Point in the workbench's Browser page: on, a click reads what is there
+   *  (live_point); off, the page takes input again. Only a watch of a task's tab. */
+  livePointing(on: boolean) {
+    const lv = this.live;
+    if (!lv?.watch || !lv.taskId) return;
+    lv.pointing = on;
+    if (!on) lv.rings = undefined;
+    this.changed();
+  }
+
+  /** #294 Phase 3: what is at x/y (fractions of the frame) — the home reads it, nothing goes in. */
+  livePoint(x: number, y: number) {
+    const lv = this.live;
+    if (!lv?.id || !lv.pointing) return;
+    this.send({ t: "live_point", id: lv.id, x, y, pin: `b${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` });
+    haptic("light");
+  }
+
+  /** #294 Phase 3: the home's answer: the pin joins the task's chips (the same as the Preview's,
+   *  sent with the task's next words), and a ring marks it on the frame for a moment. */
+  livePointFrame(f: Extract<ServerFrame, { t: "live_point" }>) {
+    const lv = this.live;
+    if (!lv || lv.id !== f.id || !lv.taskId) return;
+    if (!f.point) return void this.toast(this.L.t("live.point.none"));
+    this.addPreviewPoint(lv.taskId, f.point);
+    const n = (this.previewPoints.get(lv.taskId) ?? []).findIndex((p) => p.id === f.point!.id) + 1;
+    if (f.box && n > 0) {
+      const ring = { pin: f.pin, n, box: f.box, at: Date.now() };
+      lv.rings = [...(lv.rings ?? []).filter((r) => r.pin !== f.pin), ring];
+      setTimeout(() => {
+        if (this.live?.rings) (this.live.rings = this.live.rings.filter((r) => r !== ring)), this.changed();
+      }, 2400);
+    }
+    this.changed();
   }
 
   liveInput(input: import("@ducter/protocol").LiveInput) {

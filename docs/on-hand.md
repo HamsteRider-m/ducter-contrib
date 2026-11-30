@@ -307,6 +307,13 @@ pull request yet, **See changes** when there are changes to look at. The panel m
 the workbench beside the conversation (**⌥⌘B**); on a phone it opens as a sheet. The steps it took to
 answer fold into one line you can open; what it says to you never folds away.
 
+**Point at what to change.** In the workbench's **Preview** (the page the task serves) and its
+**Browser** page (the page the task has open in Ducter's browser), press **Point** and click or tap
+the spots you mean. Each one becomes a numbered chip in the task's message box; say what to change
+and send, and the task gets the exact spots with your words. In the Browser page a tap only points:
+it never clicks the page or interrupts the task. Press **Esc** or **Point** again to stop. On the
+web and the phone; on the Mac this is coming soon.
+
 - **While it works**, your message reaches it at its next step; under your message you see **It'll
   see this at its next step**, then **Seen**. To wait until it's done instead, choose **After this
   turn** from the send button's menu.
