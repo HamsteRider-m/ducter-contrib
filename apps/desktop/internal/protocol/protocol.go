@@ -857,11 +857,13 @@ type MemoryListed struct {
 
 // RecallFixed is a corrected 想起了 line (D708): the card reads the corrected
 // words, and 忘掉 / Forget names the memory that now holds them (a fix supersedes
-// the old id, whoever wrote it; D652).
+// the old id, whoever wrote it; D652). D710: Past is the corrected memory's
+// past, when Nowledge Mem answered it.
 type RecallFixed struct {
-	Seq      int64  `json:"seq"`
-	Title    string `json:"title"`
-	MemoryID string `json:"memoryId,omitempty"`
+	Seq      int64        `json:"seq"`
+	Title    string       `json:"title"`
+	MemoryID string       `json:"memoryId,omitempty"`
+	Past     *MemItemPast `json:"past,omitempty"`
 }
 
 // Waiter states.
@@ -2340,6 +2342,8 @@ type Noted struct {
 	// D304: the person said it is right, or corrected its words.
 	Confirmed bool `json:"confirmed,omitempty"`
 	Corrected bool `json:"corrected,omitempty"`
+	// D710: the memory's past, when Nowledge Mem answered it.
+	Past *MemItemPast `json:"past,omitempty"`
 }
 
 // MemView is what the partner remembers, as far as this Ducter can tell:
@@ -2465,14 +2469,30 @@ type MemGlance struct {
 
 // MemItem is one memory as Settings › 记忆 shows it (D321): its title, Kind
 // (preference, decision, fact, other), By (said, tool, you, mem), From (the
-// tool's own name, for By tool) and when.
+// tool's own name, for By tool) and when. Past (D710) is the memory this one
+// replaced when it was corrected, when Nowledge Mem answered it.
 type MemItem struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	Kind  string `json:"kind"`
-	By    string `json:"by"`
-	From  string `json:"from,omitempty"`
-	At    string `json:"at,omitempty"`
+	ID    string       `json:"id"`
+	Title string       `json:"title"`
+	Kind  string       `json:"kind"`
+	By    string       `json:"by"`
+	From  string       `json:"from,omitempty"`
+	At    string       `json:"at,omitempty"`
+	Past  *MemItemPast `json:"past,omitempty"`
+}
+
+// MemItemPast is a corrected memory's past (D710), from Nowledge Mem's own
+// EVOLVES chain (`nmem graph evolves`, the supersede link a correction
+// writes): what it said before, who wrote the original and when, and when the
+// correction happened. Only the person's corrections count (the reason Ducter
+// writes on `m supersede`), never Mem's own "enriches" edges; a memory with no
+// such link has no past, and nothing is shown, never an invented one.
+type MemItemPast struct {
+	Title   string `json:"title"`
+	By      string `json:"by,omitempty"`
+	From    string `json:"from,omitempty"`
+	At      string `json:"at,omitempty"`
+	FixedAt string `json:"fixedAt"`
 }
 
 // MemTool is another AI tool on the same Mem, and how many working notes it

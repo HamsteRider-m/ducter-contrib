@@ -1334,6 +1334,11 @@ a.task-link {
   height: max(36px, calc((1.2em + 20px) * var(--grow, 1)));
   padding: 0 10px;
 }
+/* D710: a quiet text button that starts a line in a card (a fact that opens more): its words
+   keep the card's one left edge (design/ui.md Buttons); inline, the row's own gap parts it. */
+.btn.text.flush {
+  padding-inline: 0;
+}
 .btn:active:not(:disabled):not(.text) {
   transform: translateY(var(--lh));
   box-shadow: inset 0 1.5px 0 var(--hi), inset 0 0 0 1px var(--rim-c), 0 0 0 var(--seam), 0 0 0 var(--ledge-c), var(--drop-pressed);
@@ -15396,6 +15401,13 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .learned-t { margin: 0; line-height: var(--lh-read); overflow-wrap: anywhere; }
 .learned-ask { margin: 0; line-height: var(--lh-read); }
 .learned-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--done-ink); }
+/* D710: a corrected memory's quiet fact and the pair it opens: what it said before, who wrote it
+   and when, as their own small facts, never one joined line. */
+.mem-past-pair { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mem-past-pair > small { color: var(--ink-soft); overflow-wrap: anywhere; }
+.mem-past-pair .mem-past-who { color: var(--ink-muted); }
+.chat-foot.mem-item-past { align-items: flex-start; }
+
 .learned-fix { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .learned-fix input { width: 100%; box-sizing: border-box; height: max(40px, 2.5rem); padding: 0 12px; border: 0; border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; box-shadow: inset 0 0 0 1px var(--line); }
 .learned-fix input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
