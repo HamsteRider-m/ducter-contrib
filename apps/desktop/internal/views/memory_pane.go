@@ -287,6 +287,34 @@ func memBare(ms []protocol.MemItem) bool {
 	return true
 }
 
+// dayOfISO takes Mem's ISO time down to the day it names ("2026-11-28T...Z" → "2026-11-28"), as
+// the web's calDay reads it; "" when there is no day to read.
+func dayOfISO(iso string) string {
+	if len(iso) < 10 {
+		return ""
+	}
+	return iso[:10]
+}
+
+// pastPair draws a corrected memory's past (D710): what it said before, and who wrote the original
+// and when, each its own small fact. The Settings row and the 想起了 card share it; nothing is
+// drawn for a memory Mem has no correction link for.
+func (a *App) pastPair(c *ui.Context, key string, past *protocol.MemItemPast) {
+	t := a.T
+	ui.Column(c.Key("mempast:" + key)).Gap(2).MinWidth(0).AlignItems(ui.Start).Children(func() {
+		uiText(c, a.L.T("mem.past.was", past.Title)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkSoft)
+		ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
+			if past.By != "" {
+				k, args := bySource(protocol.MemItem{By: past.By, From: past.From})
+				uiText(c, a.L.T(k, args...)).FontSize(t.SM).TextColor(t.InkMuted)
+			}
+			if d := recallDate(a.L.Lang, dayOfISO(past.At), a.Now()); d != "" {
+				uiText(c, d).FontSize(t.SM).TextColor(t.InkMuted)
+			}
+		})
+	})
+}
+
 func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 	t := a.T
 	ps := &a.memPage
@@ -335,11 +363,16 @@ func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 		key, args := bySource(m)
 		line = a.L.T(key, args...)
 	}
+	// D710: a corrected memory says so, quietly, with the day Mem recorded the correction.
+	fact := ""
+	if m.Past != nil {
+		fact = a.L.T("mem.past.fixed", recallDate(a.L.Lang, dayOfISO(m.Past.FixedAt), a.Now()))
+	}
 	var age func()
 	if s := a.agoLong(m.At); s != "" {
 		age = func() { uiText(c, s).FontSize(t.SM).FontWeight(600).TextColor(t.InkMuted).SingleLine() }
 	}
-	if a.openRowOn(c, "memi:"+m.ID, tile, bare, autospace(m.Title), line, t.InkMuted, open, age) {
+	if a.openRowOn(c, "memi:"+m.ID, tile, bare, autospace(m.Title), line, fact, t.InkMuted, open, age) {
 		if open {
 			ps.open = ""
 		} else {
@@ -347,6 +380,14 @@ func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 		}
 	}
 	if open {
+		// D710: opened, the pair behind the fact: what it said before, who wrote the original and when.
+		if m.Past != nil {
+			a.sep(c)
+			ui.Row(c.Key("memi-past:"+m.ID)).Gap(t.S3).Padding(t.S3, t.S5, t.S2, t.S5).AlignItems(ui.Start).Children(func() {
+				ui.Box(c).Width(40).Shrink(0)
+				a.pastPair(c, m.ID, m.Past)
+			})
+		}
 		// D652: the row waits for Nowledge Mem; a refusal is one line in the failed ink,
 		// under the row as it was, and the actions stay for a retry.
 		if ps.busy == m.ID {

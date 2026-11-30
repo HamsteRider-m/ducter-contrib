@@ -416,10 +416,19 @@ function wokeWords(r: KeepRound, k: KeepPage): string {
 
 const outWords = (r: KeepRound) => (r.state === "running" ? t("keep.round.running") : r.state === "failed" ? t("keep.round.failed") : r.state === "skipped" ? t("keep.round.skipped") : t(`keep.round.${r.spoke}`));
 
+/** D711: a run waiting for the person says 等你 and what it asks, once. */
+const waitingWords = (w: NonNullable<KeepRound["waiting"]>) => (w.question ? t("keep.round.waiting", w.question) : t("keep.round.waiting.bare"));
+
+/** D711: the round's ask is the one already shown in 待你处理 on this page: the round says
+ *  only 问了你, and its 详情 (or a tap) goes to that card; the words are for an ask not here. */
+export function roundAskShown(r: KeepRound, decisions: string[]): boolean {
+  return !!r.waiting?.decisionId && decisions.includes(r.waiting.decisionId);
+}
+
 /** D519: one round: its time in the column, what woke it, what happened in one line to the person
  *  (the model's, once it has read the report), how it ended; the report as the task wrote it to
  *  Ducter only behind 看细节, with the way to its task. */
-function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: boolean; onToggle: () => void }) {
+function Round({ r, k, open, onToggle, onAsk }: { r: KeepRound; k: KeepPage; open: boolean; onToggle: () => void; onAsk: (decisionId: string) => void }) {
   // D533: a change the person or the partner made stands among the rounds as who changed what.
   if (r.woke === "edit")
     return (
@@ -434,14 +443,19 @@ function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: bool
         </span>
       </div>
     );
-  const more = !!r.report;
+  // D711: an ask the page already shows in 待你处理 is said there; this row only says 问了你,
+  // and its 详情 goes to that card (a tap on the row too).
+  const askShown = roundAskShown(r, k.decisions);
+  const more = !!r.report && !askShown;
+  const goAsk = askShown ? () => onAsk(r.waiting!.decisionId!) : undefined;
   // D619: a round whose task answered a sender over Bridge says quietly who has read it; nothing when Mem has no receipt.
   const receipt = receiptWords(A.S.receiptOfTask(r.taskId), A.L);
   return (
-    <div class={`kp-rd${open ? " open" : ""}`}>
+    <div class={`kp-rd${open ? " open" : ""}${askShown ? " ask" : ""}`} onClick={goAsk}>
       <TimeCol at={r.at} text={colTime(A.L, r.at)} />
       <span class="body">
         <span class="why">{wokeWords(r, k)}</span>
+        {r.waiting && !askShown && <span class="did waiting">{waitingWords(r.waiting)}</span>}
         {r.did && <span class="did">{r.did}</span>}
         {open && (
           <span class="kp-detail">
@@ -453,6 +467,7 @@ function Round({ r, k, open, onToggle }: { r: KeepRound; k: KeepPage; open: bool
       <span class="end">
         <span class={`out o-${r.spoke}${r.state === "failed" ? " failed" : ""}`}>{outWords(r)}</span>
         {receipt && <small class="receipt">{receipt}</small>}
+        {askShown && <Btn kind="text" size="sm" chev label={t("keep.round.details")} onClick={goAsk!} />}
         {more && <Btn kind="text" size="sm" chev expanded={open} label={t("keep.round.details")} onClick={onToggle} />}
       </span>
     </div>
@@ -473,21 +488,27 @@ export function Rounds({ k }: { k: KeepPage }) {
   const [open, setOpen] = useState("");
   const [runs, setRuns] = useState<Set<string>>(new Set());
   if (!k.rounds.length) return <p class="kp-empty">{t("keep.rounds.none")}</p>;
+  // D711: a round's ask shown in 待你处理 on this page: its 详情 (or a tap) finds that card
+  // (centred, deepening once, the same find a notification's door uses).
+  const onAsk = (decisionId: string) => ((A.flash = decisionId), A.changed());
   const round = (r: KeepRound) => {
     const id = `${r.at}|${r.taskId ?? ""}|${r.woke}`;
-    return <Round key={id} r={r} k={k} open={open === id} onToggle={() => setOpen(open === id ? "" : id)} />;
+    return <Round key={id} r={r} k={k} open={open === id} onToggle={() => setOpen(open === id ? "" : id)} onAsk={onAsk} />;
   };
   return (
     <div class="kp-card kp-rounds">
       {foldRounds(k.rounds).map((x) => {
         if (!("fold" in x)) return round(x.round);
-        const id = `q${x.to}`;
+        const id = `${x.kind === "skipped" ? "k" : "q"}${x.to}`;
         const shown = runs.has(id);
         const [from, to] = spanWords(x.from, x.to);
+        // D711: a run of skipped rounds is one row with its reason (上一轮还在跑，这次没跑),
+        // never one row an hour; D550: a run of quiet rounds keeps its own words.
+        const words = x.kind === "skipped" ? t("keep.fold.skipped", x.fold.length, x.fold[0]?.did ?? "", from, to) : t("loop.quiet", x.fold.length, from, to);
         return [
           <div key={id} class={`kp-quiet${shown ? " open" : ""}`}>
             <WorkHead
-              words={t("loop.quiet", x.fold.length, from, to)}
+              words={words}
               failed={0}
               open={shown}
               onClick={() => {

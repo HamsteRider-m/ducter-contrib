@@ -129,7 +129,10 @@ it turns white on the card's ledge deepened 45% toward the state's strong tone, 
 ledge. The same hover (a shade lighter), press (sink) and keyboard focus ring on all of them.
 In a row the primary is first, on the left, the others after it (D482's grammar on every
 surface; D543 put every card on it), and the row reads from its left edge: it is never pushed
-to the right end, where a primary that comes first would stand in the middle. At most one
+to the right end, where a primary that comes first would stand in the middle. A quiet text button
+that starts a line inside a card (a fact that opens more, a corrected memory's **改过了 {day}**) is
+**flush** (`Btn flush`, no side padding): its words keep the card's one left edge, and inline after
+other facts the row's own gap still parts it. At most one
 primary shows per group. A settings card's end line (`actions`, `cardEnd`, D314) follows the
 rule too: its clay first, then the quiet way out (Cancel, Back); a quiet aside that isn't an
 answer (Remove…, Use a key instead, the keys' hints) goes after the room at the row's end. One

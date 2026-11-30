@@ -1222,6 +1222,12 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   partner reads `nmem --json wm read` once a day, never shown. Trigger: the author takes it.
 - **Recall across Mem's threads** (research/136 G3, research/69 K6): `memory_search` also searching
   `t search`, so "how did we fix it in Codex last week" is found. Needs the haiku eval (D175).
+- **D710 live:** a real correction's EVOLVES edge on the author's Mem (`nmem graph evolves <newId>`):
+  that a supersede Ducter wrote carries its `--reason` in the edge's `reason` (the filter the past is
+  read by), and the original's `source` / `created_at` come back from `m show <older_id>`; then the
+  fact and pair on a real page. Today only Mem's own `enriches` edges are VERIFIED (read-only,
+  `nmem 0.10.125`); the correction edge's shape is INFERRED from D652's own command. Trigger: the
+  author's next correction on a real Mem (or a scratch identity write the author allows).
 - **D304 follow-ups:** the full partner eval at merge (only the memory scenarios ran, with `--only`);
   a link to the one memory in Nowledge Mem (Open in Nowledge Mem opens Mem's site; trigger: Mem documents
   a per-memory URL or `nowledgemem://` form — when one exists, the chat-app line (D709) and the card link to

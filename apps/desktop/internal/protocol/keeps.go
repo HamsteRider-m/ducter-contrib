@@ -34,6 +34,14 @@ type PrWake struct {
 	What string `json:"what"`
 }
 
+// KeepWaiting (D711): this run is waiting for the person now (needs_you
+// or an open question): the page says 等你 and what it asks once. DecisionID:
+// the ask, when it is a question the page already shows in 待你处理.
+type KeepWaiting struct {
+	DecisionID string `json:"decisionId,omitempty"`
+	Question   string `json:"question,omitempty"`
+}
+
 // KeepRound is one wake: what woke it (time, arrival, change, now, ring, first),
 // what it did, and whether it spoke (silent, told, asked).
 type KeepRound struct {
@@ -50,8 +58,10 @@ type KeepRound struct {
 	Did    string `json:"did,omitempty"`
 	Report string `json:"report,omitempty"`
 	Spoke  string `json:"spoke"`
-	State  string `json:"state"`
-	TaskID string `json:"taskId,omitempty"`
+	// D711: this run is waiting for the person right now.
+	Waiting *KeepWaiting `json:"waiting,omitempty"`
+	State   string       `json:"state"`
+	TaskID  string       `json:"taskId,omitempty"`
 	// Changed (D550): a review_report in the round marked a PR changed.
 	Changed bool `json:"changed,omitempty"`
 	// Edit (D533): Woke "edit" is not a wake but a change the person or the

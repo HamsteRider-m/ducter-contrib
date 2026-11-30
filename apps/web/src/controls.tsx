@@ -20,14 +20,14 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
  *  that goes somewhere ends in a right chevron, turned down while open; menu: a menu opener points down at every
  *  width (it opens in place, D421), never a font's
  *  arrow: iOS draws some of those as an emoji or a missing glyph; D211). */
-export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; /** A toggle that is on: the shared pressed state (sunken, no ledge), as a quiet text button that stays open reads. */ pressed?: boolean; chev?: boolean; menu?: boolean; busy?: boolean; fill?: boolean }) {
+export function Btn(p: { kind: "primary" | "secondary" | "text" | "accent"; size?: "sm" | "lg"; onClick: () => void; label: string; about?: string; disabled?: boolean; grow?: boolean; class?: string; expanded?: boolean; /** A toggle that is on: the shared pressed state (sunken, no ledge), as a quiet text button that stays open reads. */ pressed?: boolean; chev?: boolean; menu?: boolean; busy?: boolean; fill?: boolean; /** D710: a quiet text button that starts a line in a card (a fact that opens more): no side padding, so its words keep the card's one left edge (design/ui.md Buttons). */ flush?: boolean }) {
   // D552: busy, the button's own working state (更新中…): its clay stays, the shared spinner before
   // its words, and it takes no tap until what it started answers. D678 (D677 part 4): fill,
   // an install's short clay fill instead of the spinner: the accent rises across the button
   // under a second and holds until the answer (still under reduced motion: only the words).
   return (
     <button
-      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.busy && p.fill ? " filling" : ""}${p.class ? ` ${p.class}` : ""}`}
+      class={`btn ${p.kind}${p.size ? ` ${p.size}` : ""}${p.grow ? " grow" : ""}${p.busy ? " busy" : ""}${p.busy && p.fill ? " filling" : ""}${p.flush ? " flush" : ""}${p.class ? ` ${p.class}` : ""}`}
       onClick={p.onClick}
       title={p.kind === "primary" ? p.label : undefined}
       aria-label={p.about ? spoken(A.L, p.label, p.about) : undefined}
@@ -1129,7 +1129,6 @@ export function WorkHead(p: { words: string; failed: number; live?: boolean; ope
         </span>
       )}
       <Chev open={p.open} />
-      <span class="rule" aria-hidden="true" />
     </button>
   );
 }
