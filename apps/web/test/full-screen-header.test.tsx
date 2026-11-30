@@ -270,6 +270,10 @@ async function rig(kind: "onhand" | "task" | "item" | "keep", width: number) {
   A.S = new Store();
   A.L = strings("en");
   A.send = (() => true) as never;
+  // A layer another file left open (a live view, a sheet) would make backOne close it instead.
+  A.sheet = null;
+  const layers = A as unknown as Record<string, unknown>;
+  for (const k of ["live", "viewer", "fileView", "fileLink"]) layers[k] = undefined;
   A.S.welcomed = true;
   A.receive({
     t: "on_hand",

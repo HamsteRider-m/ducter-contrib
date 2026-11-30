@@ -2,7 +2,7 @@
 // tab in Ducter's browser). The view is frames, so a click while Point is on asks the home what is
 // there (live_point) and never goes in as input; the answer's pin joins the task's chips (the same
 // list the Preview's pins ride in), a ring marks it for a moment, and an empty answer says so.
-import { beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { A } from "../src/app.ts";
@@ -65,4 +65,10 @@ test("the view: Point only in the workbench's watch, the shared pressed button, 
     const L = strings(lang);
     for (const k of ["wb.browser.point.about", "live.point.hint", "live.point.hint.touch", "live.point.none"]) expect(L.t(k)).not.toBe(k);
   }
+});
+
+// The live view these tests open is shared app state: close it so no later file starts under a layer.
+afterAll(async () => {
+  const { A } = await import("../src/app.ts");
+  (A as unknown as { live?: unknown }).live = undefined;
 });
