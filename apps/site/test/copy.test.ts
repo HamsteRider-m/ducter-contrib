@@ -169,7 +169,9 @@ describe("the share image", () => {
   test("the share image's hero is an errand, not code; the home hero is the whole product (D681)", () => {
     const head = readFileSync(join(SITE, "src/components/Head.astro"), "utf8").match(/og:image:alt" content="([^"]*)"/)![1];
     const index = readFileSync(join(SITE, "src/pages/index.astro"), "utf8");
-    const hero = index.match(/<Shot name="whole"[\s\S]*?alt="([^"]*)"/)![1];
+    const section = index.match(/<section class="hero">([\s\S]*?)<\/section>/)![1];
+    const alts = [...section.matchAll(/<Shot name="[^"]+"[\s\S]*?alt="([^"]*)"/g)].map((m) => m[1]);
+    const hero = alts.join(" ");
     const demo = readFileSync(join(SITE, "../web/demo-site.ts"), "utf8");
     for (const s of [head, demo]) expect(s).toMatch(/table for four/);
     for (const s of [head, hero, demo]) expect(s).not.toMatch(/flaky|HawDB|Merge into main|compaction/);
@@ -178,13 +180,26 @@ describe("the share image", () => {
   });
   test("the hero is the promise, its line and the buttons, then the product; nothing else above it (D718)", () => {
     const index = readFileSync(join(SITE, "src/pages/index.astro"), "utf8");
-    const above = index.match(/<section class="hero">([\s\S]*?)<figure class="hero-shot whole">/)![1];
-    // The first screen at 1280 × 720 shows the product only if the copy above it stays this short.
+    const above = index.match(/<section class="hero">([\s\S]*?)<figure class="hero-pair">/)![1];
+    // The first screen at 1280 × 720 shows the product only if the copy beside it stays this short.
     const order = [...above.matchAll(/<(h1|p|div class="cta-row")/g)].map((m) => m[1]);
     expect(order).toEqual(["h1", 'div class="cta-row"']);
+    expect(above).toContain('<h1><span class="line">Hand it ten things.</span> <span class="line">Hear back only what needs you.</span> <span class="line quiet">A personal AI for builders, on your own computers or servers.</span></h1>');
     // The lede and the trust line moved, not vanished: they open How it goes.
     const how = index.match(/<section class="sec how" id="how">([\s\S]*?)<\/section>/)![1];
     expect(how).toContain("You talk to one partner");
     expect(how).toContain("Free and open source.");
+  });
+  test("the hero is a Mac and a phone, two real screens, and no later section repeats either (D-PENDING)", () => {
+    const index = readFileSync(join(SITE, "src/pages/index.astro"), "utf8");
+    const hero = index.match(/<section class="hero">([\s\S]*?)<\/section>/)![1];
+    const rest = index.slice(index.indexOf("<!-- ============ HOW IT GOES"));
+    const heroShots = [...hero.matchAll(/<Shot name="([^"]+)"/g)].map((m) => m[1]);
+    expect(heroShots).toEqual(["many", "errand-phone"]);
+    const restShots = [...rest.matchAll(/<Shot name="([^"]+)"/g)].map((m) => m[1]);
+    for (const s of heroShots) expect(restShots).not.toContain(s);
+    expect(new Set(restShots).size).toBe(restShots.length);
+    // One hero, no build switch.
+    expect(index).not.toMatch(/DUCTER_HERO|HeroB/);
   });
 });
