@@ -1,4 +1,4 @@
-// D744: a task's shown files count as shown only once a message carrying them is in the
+// D746: a task's shown files count as shown only once a message carrying them is in the
 // conversation. A turn that fails on the partner's own agent (its usage limit) and runs again on
 // the next agent still carries them. Fakes only, as brain-hold.test.ts.
 import { afterEach, expect, test } from "bun:test";
@@ -22,7 +22,7 @@ afterEach(async () => {
   stops = [];
 });
 
-test("a turn that fails and runs again on the next agent still shows the task's files (D744)", async () => {
+test("a turn that fails and runs again on the next agent still shows the task's files (D746)", async () => {
   const clock = new FakeClock(START);
   const dir = mkdtempSync(join(tmpdir(), "ducter-shows-retry-"));
   const fc = fakeCore(new PartnerClock(), dir);

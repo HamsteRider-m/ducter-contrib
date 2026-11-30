@@ -631,7 +631,7 @@ export function triggersPartner(e: LogEvent, decisionFor?: (id: string) => Bodie
   }
   // D587: a done made in a turn the person opened in the task (direct) wakes nobody: they read it
   // there, the card says it, and an ask it carries is its own card.
-  // A progress report wakes it only when it shows files (D744): they reach the conversation only with a turn.
+  // A progress report wakes it only when it shows files (D746): they reach the conversation only with a turn.
   if (e.kind === "report") return reportMayWake(e.body as Bodies["report"]);
   // D473: a failure Ducter couldn't mend by itself goes to the partner to rethink, with what was tried.
   if (e.kind === "mend") return (e.body as Bodies["mend"]).rung === "rethink";

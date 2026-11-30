@@ -1234,7 +1234,7 @@ function cantSwitches(task: Task): boolean {
 /** A living item the partner didn't report itself, said as one sentence (D104): a task that
  *  didn't work, or one that came back. Work under way and waits are not said; the header and
  *  On hand carry them (with Details shown, they show as lines). */
-function News({ it, k, owns }: { it: LivingItem; k: string; owns: boolean }) {
+function News({ it, k, owns, seq }: { it: LivingItem; k: string; owns: boolean; seq: number }) {
   const task = A.S.tasks.get(it.taskId);
   const wait = task ? wordsDueIn(task) : 0;
   useEffect(() => {
@@ -1254,9 +1254,14 @@ function News({ it, k, owns }: { it: LivingItem; k: string; owns: boolean }) {
   const said = cant ? cantClause(cant) : sayable(it.text, A.readerLang(task));
   const kind = it.kind === "failed" ? "living.failed" : "living.done";
   const text = said ? (it.title ? t(kind, it.title, said) : said) : t(`${kind}.short`, it.title || t("living.it"));
+  // #329: the living message's sentence is a reply target like any of the partner's (core reads its living_msg).
+  const rk = replyKey({ seq, from: "partner", quote: text });
   return (
-    <div class="partner">
-      <div class="bubble" dir="auto">{text}</div>
+    <div class="partner" data-reply={rk} data-seq={seq}>
+      <div class="bubble" dir="auto">
+        {text}
+        <HoverReply k={rk} />
+      </div>
       {task ? (
         <Quiet k={k} tasks={owns ? [task] : []} />
       ) : (
@@ -1551,7 +1556,7 @@ function Living({ e, items: given, chipOwner }: { e: Entry; items: LivingItem[];
     <section class="living" key={`${e.firstSeq}:${e.revision}`} aria-label={t("living.title")}>
       {away && <div class="when"><Facts items={[t("living.away"), clockOf(e.ev.ts)]} /></div>}
       {news.map((it, i) => (
-        <News key={`n${i}`} it={it} k={`l${e.firstSeq}:${it.taskId}`} owns={chipOwner.get(it.taskId) === e.firstSeq} />
+        <News key={`n${i}`} it={it} k={`l${e.firstSeq}:${it.taskId}`} owns={chipOwner.get(it.taskId) === e.firstSeq} seq={e.firstSeq} />
       ))}
       {lines.length > 0 && (
         <div class="det lines">
@@ -1708,7 +1713,7 @@ function EntryView(p: { e: Entry; chipOwner: Map<string, number>; livingItems: (
       <>
         <EntryBody {...p} />
         {asks && <AskLines a={a!} />}
-        {!!cards?.length && <SubjectCards cards={cards} />}
+        {!!cards?.length && <SubjectCards cards={cards} msgSeq={p.e.firstSeq} />}
       </>
     );
   return <EntryBody {...p} />;
@@ -2555,7 +2560,7 @@ function ConvBody() {
             </div>
           ) : (
             <div key={p.clientId} class={`user pending${p.reply ? " has-reply" : ""}${p.quotes?.length ? " has-quotes" : ""}${i > 0 || rows.at(-1)?.user ? " join" : ""}`}>
-              {p.reply && <Imprint from={p.reply.from} quote={p.reply.part ?? p.reply.quote} pics={p.reply.pics} part={!!p.reply.part} still />}
+              {p.reply && <Imprint from={p.reply.from} quote={p.reply.part ?? p.reply.quote} pics={p.reply.pics} part={!!p.reply.part} card={p.reply.card} still />}
               {p.reply || p.quotes?.length ? p.text && <span class="words"><WordsWithRefs text={p.text} refs={p.refs} /></span> : <WordsWithRefs text={p.text} refs={p.refs} />}
               {/* #307: the quotes wait with the words, as they will be drawn once the home has them. */}
               {!!p.quotes?.length && <SentQuotes quotes={p.quotes.map((q, n) => ({ n: n + 1, id: q.id, seq: q.seq, from: q.from, kind: "message", quote: q.part, ts: "", found: true, ...(q.note.trim() ? { note: q.note.trim() } : {}), ...(q.code ? { code: true } : {}) }))} />}

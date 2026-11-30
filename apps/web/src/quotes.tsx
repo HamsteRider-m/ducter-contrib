@@ -61,7 +61,7 @@ export function partsOf(range: Range, root: HTMLElement): Omit<QuoteDraft, "id" 
   const out: Omit<QuoteDraft, "id" | "note">[] = [];
   for (const el of inner) {
     const r = targetOf(el.dataset.reply);
-    if (!r) continue;
+    if (!r || r.subject) continue; // #329: a task card is replied to whole, never quoted as words
     const { text, code } = wordsIn(el, range);
     const part = code ? text.replace(/^\s*\n|\s+$/g, "") : text.replace(/\s+/g, " ").trim();
     if (!part) continue;

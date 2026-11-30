@@ -392,7 +392,7 @@ test("startMsg resolves a secondary partner's latest user message past 200 chann
   expect(subjects.cardOf("codex200")?.msgSeq).toBe(latestCodex.seq);
 });
 
-test("a report that shows a new file wakes the partner: a progress draft, a second done, one still watching; the same file again does not (D744)", async () => {
+test("a report that shows a new file wakes the partner: a progress draft, a second done, one still watching; the same file again does not (D746)", async () => {
   const { triggersPartner } = await import("../src/core.ts");
   const { log, woke } = setup();
   const file = (c: string, name: string) => ({ id: c.repeat(64), type: "text/markdown", bytes: 900, name, k: "k" });

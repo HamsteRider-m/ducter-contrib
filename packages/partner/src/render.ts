@@ -366,6 +366,11 @@ export function followsLine(f: Follows): string {
 
 /** D236: who said the message a reply answers, and what it was, as the head of the user's line. */
 function replyHead(r: ReplyRef, short: boolean): string {
+  // #329: one task's card under their message: its title, the state and the line it showed.
+  if (r.kind === "task") {
+    const shown = `"${clip(r.quote, 80)}", ${r.state === "waiting" ? "waiting for the user" : r.state === "failed" ? "didn't work" : r.state ?? "working"}${r.line ? `: "${clip(r.line, short ? 80 : 160)}"` : ""}`;
+    return `replying to the card of one task under their message of ${hhmm(r.ts)} (#${r.seq}): ${shown}`;
+  }
   const what =
     r.from === "you" && r.ask !== undefined
       ? "one of the lines under their earlier message"
@@ -397,6 +402,7 @@ export function replyAbout(r: ReplyRef, ctx: RenderCtx): string[] {
     out.push(`  (it was about task ${id}${title ? ` "${clip(title, 80)}"` : ""}${where ? `, ${where}` : ""}: ${next})`);
   }
   // D430: a reply to one line is about that line only: its task, never the message's other lines.
+  if (r.kind === "task") out.push("  (about that one task only: its card, not the message's other tasks)");
   if (r.ask !== undefined) out.push(r.taskIds?.length ? "  (about that one line only: it goes to its task above, not to the other lines' tasks)" : "  (that line has no task yet: answer about it, or open it with asks)");
   if (r.kind === "question" && r.decisionId) out.push("  (that question was already answered or has its own buttons: answer the user from what they say now)");
   if (r.kind === "find") out.push(`  (a find from their accounts${r.decisionId ? " with a next step offered" : ""}: answer about that one; if they want it done, it is work like any other (rule 2))`);

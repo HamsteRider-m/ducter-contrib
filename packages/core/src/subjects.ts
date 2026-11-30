@@ -8,7 +8,7 @@
 // verified result — once. A progress report never wakes it; a done report from a task that still
 // watches (an open PR, an armed wait, a loop) only revises the card; a second done on the same
 // subject wakes nobody. A report that shows a new file is the exception: files reach the
-// conversation only with a turn (D206, D744). The partner still judges what to say when woken (principle 21).
+// conversation only with a turn (D206, D746). The partner still judges what to say when woken (principle 21).
 import type { Bodies, LogEvent, SubjectCard, TaskCard } from "@ducter/protocol";
 import { channelOf, subjectKey, subjectLine, subjectStateOf, words } from "@ducter/protocol";
 import type { LogStore, TaskRegistry } from "@ducter/protocol/src/internal.ts";
@@ -330,7 +330,7 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     put({ ...prev, info: t, at: when });
   };
 
-  // D744: the files each task's reports have shown (by content hash), so the same file said again
+  // D746: the files each task's reports have shown (by content hash), so the same file said again
   // does not wake the partner again.
   const shown = new Map<string, Set<string>>();
   const showsNew = (r: Bodies["report"]): boolean => !!r.media?.some((m) => !shown.get(r.taskId)?.has(m.id));
@@ -344,7 +344,7 @@ export function createSubjects(d: SubjectsDeps): Subjects {
   const wakeFor = (e: LogEvent): boolean => {
     if (e.kind !== "report") return false;
     const r = e.body as Bodies["report"];
-    // D744: files a report shows reach the conversation only under the words of the turn it wakes
+    // D746: files a report shows reach the conversation only under the words of the turn it wakes
     // (D206), so a report that shows a file not shown before wakes: a progress report's first
     // draft, a second result, or one from a task still watching. The same file again does not.
     if (showsNew(r) && !(r.state === "done" && r.direct)) return markShown(r), true;

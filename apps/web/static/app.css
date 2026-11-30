@@ -10079,6 +10079,42 @@ a.cal-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   letter-spacing: 0.02em;
   color: var(--ink-soft);
 }
+/* Issue 329: a task card's imprint: its title and its state on the first line, its line under them. */
+.imprint .card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  min-width: 0;
+}
+.imprint .card-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--xs);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.imprint .card-state {
+  flex: none;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.imprint .card-state.s-waiting {
+  color: var(--needs-ink);
+}
+.imprint .card-state.s-done {
+  color: var(--done-ink);
+}
+.imprint .card-state.s-failed {
+  color: var(--failed-ink);
+}
+.user.has-reply > .imprint .card-title,
+.user.has-reply > .imprint .card-state {
+  color: var(--on-user-bubble);
+}
 .imprint .q {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -10197,14 +10233,21 @@ button.imprint:focus-visible {
   }
 }
 
-/* Swipe right: rows give way sideways only; the mark eases in where the bubble leaves room. */
+/* Swipe left or right (issue 329): rows give way sideways only; the mark eases in on the side the row
+   leaves. A task card and a living message's sentence move alone, so their parents hold the mark. */
 .scroll > * {
   touch-action: pan-y;
 }
-.scroll > .swiping {
+.scroll > .swiping,
+.subjects > .swiping,
+.living > .swiping {
   position: relative;
   z-index: 1;
   will-change: transform;
+}
+.subjects,
+.living {
+  position: relative;
 }
 .swipe-mark {
   position: absolute;
@@ -10227,6 +10270,11 @@ button.imprint:focus-visible {
   box-shadow: 0 2px 0 var(--press-accent);
   color: var(--on-accent);
   animation: mark-settle var(--t-med) var(--spring);
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-mark.armed {
+    animation: none;
+  }
 }
 @keyframes mark-settle {
   0% {
@@ -19614,6 +19662,7 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
   margin-top: -6px;
 }
 .subject-card {
+  position: relative;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: calc(var(--r-sm) + 4px);
@@ -19711,6 +19760,23 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 @media (hover: hover) and (pointer: fine) {
   .subject-row:not(:disabled):hover {
     background: var(--surface-sunken);
+  }
+}
+/* Issue 329: each card is a reply target of its own: with a mouse, D256's pebble rests in the gutter left
+   of the pointed card (the person's side, as under their message), on the card's bottom line. */
+.subjects .subject-card > .hover-reply {
+  right: calc(100% + 8px);
+  bottom: 4px;
+  --from: 6px;
+}
+.subjects .subject-card > .hover-reply::before {
+  right: -14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .subjects .subject-card[data-reply]:hover > .hover-reply {
+    opacity: 1;
+    pointer-events: auto;
+    animation: pebble-in 380ms var(--spring) both;
   }
 }
 @media (pointer: coarse) {

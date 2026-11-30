@@ -944,7 +944,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   let carried: Carried | undefined; // what a cut-off turn already did, for the turn that redoes it
   let requeuing = false; // queueing the triggers a restart left over
   let turn: TurnState | null = null;
-  // D744: the files each task has shown in the conversation, by content hash: the same file is
+  // D746: the files each task has shown in the conversation, by content hash: the same file is
   // shown once. A file counts only once a message carrying it is appended (a retried turn keeps it).
   const shownByTask = new Map<string, Set<string>>();
   const showTask = new WeakMap<MediaRef, string>(); // which task's report a turn's shown file came from
@@ -2505,7 +2505,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         e.kind === "report" && reportMakesCard(e.body as Bodies["report"]) ? ((e.body as Bodies["report"]).media ?? []).map((m) => m.id) : [],
       ),
     );
-    // D744: a file the task already showed in the conversation is not shown again (once per turn too).
+    // D746: a file the task already showed in the conversation is not shown again (once per turn too).
     const shows: MediaRef[] = [];
     for (const e of batch) {
       if (e.kind !== "report") continue;
