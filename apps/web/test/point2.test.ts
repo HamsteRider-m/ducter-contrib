@@ -24,9 +24,14 @@ const orphan = { contentWindow: { win: 2 } };
 test("whose message is believed: the one frame, its exact origin, the overlay's marker", () => {
   // A pin from the page: believed, with the pin.
   expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "point", point: { id: "p1" } } }, frame, base)).toEqual({ t: "point", point: { id: "p1" } });
+  expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "pointRemove", id: "p1" } }, frame, base)).toEqual({ t: "pointRemove", id: "p1" });
+  expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "pointRemove", id: "" } }, frame, base)).toBeUndefined();
+  expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "pointClear" } }, frame, base)).toEqual({ t: "pointClear" });
+  expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "pointSend" } }, frame, base)).toEqual({ t: "pointSend" });
   expect(previewPointMessage({ origin: base, source: frame.contentWindow, data: { ducterPoint: true, t: "pointEnd" } }, frame, base)).toEqual({ t: "pointEnd" });
   // Wrong origin (any other page on this host, or a different host): ignored.
   expect(previewPointMessage({ origin: "http://evil.example", source: frame.contentWindow, data: { ducterPoint: true, t: "point", point: { id: "x" } } }, frame, base)).toBeUndefined();
+  expect(previewPointMessage({ origin: "http://evil.example", source: frame.contentWindow, data: { ducterPoint: true, t: "pointSend" } }, frame, base)).toBeUndefined();
   expect(previewPointMessage({ origin: "http://127.0.0.1:40002", source: frame.contentWindow, data: { ducterPoint: true, t: "point", point: { id: "x" } } }, frame, base)).toBeUndefined();
   // Wrong frame (a different iframe on this origin): ignored.
   expect(previewPointMessage({ origin: base, source: orphan.contentWindow, data: { ducterPoint: true, t: "point", point: { id: "x" } } }, frame, base)).toBeUndefined();
@@ -68,6 +73,11 @@ describe("the toolbar and the flow", () => {
   test("the message listener believes only previewPointMessage's answer and rewrites the page", () => {
     expect(wb).toContain("previewPointMessage(e, frame.current, now?.base)");
     expect(wb).toContain("A.addPreviewPoint(task.id, pinOnPage(m.point, now!.port))");
+    expect(wb).toContain('m.t === "pointRemove"');
+    expect(wb).toContain('m.t === "pointClear"');
+    expect(wb).toContain('m.t === "pointSend"');
+    expect(wb).toContain("syncPreviewPoint");
+    expect(wb).toContain("A.sendToTask(task.id, draft)");
     // Esc in the page (a pointEnd the workbench believes) lets the toolbar go: the pins stay.
     expect(wb).toContain("else if (now?.pointing)");
     expect(wb).toContain("now.pointing = false;");
@@ -81,6 +91,8 @@ describe("the toolbar and the flow", () => {
     expect(views).toContain("canSend = !!value.trim() || !!pics.length || !!points.length");
     expect(views).toContain("<PointChips points={points}");
     expect(views).toContain("A.removePreviewPoint(taskId, id)");
+    expect(views).toContain("syncPreviewPoint");
+    expect(views).toContain("onClear=");
     // The send carries them, a resend carries them too, and the empty message rule keeps.
     expect(app).toContain("...(points.length ? { points } : {})");
     expect(app).toContain("if (points.length) (sd.points = points), this.previewPoints.delete(id);");

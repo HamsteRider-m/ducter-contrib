@@ -64,7 +64,7 @@ import { AddFolderSheet } from "./addfolder.tsx";
 import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./memory.tsx";
 import { homeThinks, PaneSays, PlacesMap, SetBrief, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
-import { benchable, openBenchAt } from "./workbench.tsx";
+import { benchable, openBenchAt, syncPreviewPoint } from "./workbench.tsx";
 import { PointChips } from "./point-chips.tsx";
 import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
@@ -2158,7 +2158,7 @@ function Composer({ taskId }: { taskId?: string }) {
         canSend={canSend}
         label={label}
         placeholder={place}
-        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => A.removePreviewPoint(taskId, id)} />}<Tray where={where} /></>}
+        top={<>{taskId && !!points.length && <PointChips points={points} onRemove={(id) => (A.removePreviewPoint(taskId, id), syncPreviewPoint(taskId, { t: "pointRemove", id }))} onClear={() => (A.removePreviewPoint(taskId), syncPreviewPoint(taskId, { t: "pointClear" }))} />}<Tray where={where} /></>}
         onKeyDownCapture={(ev) => {
           if (busy && ev.key === "Enter" && ev.altKey && !ev.isComposing) ev.preventDefault(), ev.stopPropagation(), submit(true);
         }}

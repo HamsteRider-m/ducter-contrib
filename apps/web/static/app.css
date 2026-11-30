@@ -18763,6 +18763,21 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 }
 .point-chips .point-x:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 .point-chips .point-x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.point-chips .point-clear {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.point-chips .point-clear:hover { color: var(--ink); background: var(--sunken); }
+.point-chips .point-clear:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (max-width: 640px) {
   .app-sheet { width: 100vw; }
   .app-line { margin: 4px 16px calc(8px + var(--safe-bottom, 0px)); }

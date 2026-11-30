@@ -4141,12 +4141,13 @@ class AppState {
     this.changed();
   }
 
-  /** D706: drop one pin (its chip's ×), or all of them (the preview opened a page again). */
+  /** D706: drop one pin (its chip's ×), or all of them (the preview opened a page again, or Clear). */
   removePreviewPoint(taskId: string, id?: string) {
     const list = this.previewPoints.get(taskId);
     if (!list) return;
     if (!id) {
       this.previewPoints.delete(taskId);
+      this.changed();
       return;
     }
     const next = list.filter((p) => p.id !== id);

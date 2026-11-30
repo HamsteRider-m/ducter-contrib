@@ -34,13 +34,18 @@ test("one quiet 点选 control beside 修改; nothing else floats over the app a
   expect(css).toContain("text-wrap: balance");
 });
 
-test("the page's point and pointEnd messages: one chip per pin, capped; Esc leaves point mode", () => {
+test("the page's point, remove, clear, send and pointEnd messages: one chip per pin, auto-open composer", () => {
   expect(apps).toContain('m.t === "point"');
   expect(apps).toContain("o.points.set(p.id, p)");
   expect(apps).toContain(`o.points.size > APP_POINTS_MAX`);
+  expect(apps).toContain('m.t === "pointRemove"');
+  expect(apps).toContain('m.t === "pointClear"');
+  expect(apps).toContain('m.t === "pointSend"');
   expect(apps).toContain('m.t === "pointEnd"');
   expect(apps).toContain('t: "pointing"');
   expect(apps).toContain("pointApp(false)");
+  expect(apps).toContain("if (o.points?.size) (o.compose = true), (o.focus = true);");
+  expect(apps).toContain("!said.trim() && !o?.points?.size && setCompose(false)");
   // The sheet's Esc goes one step at a time: 点选, then the composer, then the app.
   expect(apps.indexOf("if (o?.pointing) return pointApp(false)")).toBeLessThan(apps.indexOf("if (compose) return setCompose(false)"));
   // A change landing reruns the page: pins pointed at the old page are gone.
@@ -56,15 +61,18 @@ test("the pins ride with the send in one turn, and the chips are the shared ref-
   expect(chips).toContain('class="ref-chip k-point"');
   expect(chips).toContain('appPointLabel(p)');
   expect(chips).toContain('label={t("app.point.remove")}');
-  expect(apps).toContain("<PointChips points={[...o.points.values()]}"); // the app's edit box uses it too
+  expect(chips).toContain('class="point-clear"');
+  expect(apps).toContain("<PointChips"); // the app's edit box uses it too
 });
 
 test("the words are in both languages (App words tables mirror the Mac's)", () => {
-  for (const k of ["app.point", "app.point.chips", "app.point.remove"]) {
+  for (const k of ["app.point", "app.point.chips", "app.point.remove", "app.point.clear", "app.point.clear.about"]) {
     expect(words).toContain(`"${k}":`);
   }
   expect(words).toMatch(/"app\.point":\s*"点选"/);
   expect(words).toMatch(/"app\.point":\s*"Point"/);
+  expect(words).toMatch(/"app\.point\.clear":\s*"清空"/);
+  expect(words).toMatch(/"app\.point\.clear":\s*"Clear"/);
   expect(APP_POINTS_MAX).toBe(8);
 });
 

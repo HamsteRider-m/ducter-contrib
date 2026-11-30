@@ -5,7 +5,7 @@
 import { appPointLabel, type AppPoint } from "@ducter/protocol";
 import { A } from "./app.ts";
 
-export function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove: (id: string) => void }) {
+export function PointChips({ points, onRemove, onClear }: { points: AppPoint[]; onRemove: (id: string) => void; onClear?: () => void }) {
   const t = (k: string) => A.L.t(k);
   if (!points.length) return null;
   return (
@@ -24,6 +24,11 @@ export function PointChips({ points, onRemove }: { points: AppPoint[]; onRemove:
           </button>
         </span>
       ))}
+      {onClear && (
+        <button type="button" class="point-clear" aria-label={t("app.point.clear.about")} onClick={onClear}>
+          {t("app.point.clear")}
+        </button>
+      )}
     </div>
   );
 }

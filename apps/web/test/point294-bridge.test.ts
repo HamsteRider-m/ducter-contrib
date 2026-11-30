@@ -95,3 +95,125 @@ test("the bridge: point on, hover, three pins, Esc (never mid-IME), the payload'
   expect([...r.points[2]!.html].length).toBeLessThanOrEqual(APP_POINT_HTML_MAX);
   for (const p of r.points) expect(p.id).toMatch(/^p\d+$/);
 });
+
+const DRIVER_UX = `
+var wins=[],out=null;
+var origAttach=Element.prototype.attachShadow;
+Element.prototype.attachShadow=function(o){var r=origAttach.call(this,o);if(this.id==="__ducter_point")window.__ptRoot=r;return r;};
+window.addEventListener("message",function(e){if(e.data&&e.data.ducterApp==="a1")wins.push(e.data);});
+var move=function(x,y){document.dispatchEvent(new PointerEvent("pointermove",{clientX:x,clientY:y,bubbles:true}));};
+var down=function(x,y){document.dispatchEvent(new PointerEvent("pointerdown",{clientX:x,clientY:y,bubbles:true,button:0,pointerType:"mouse"}));};
+var up=function(x,y){document.dispatchEvent(new PointerEvent("pointerup",{clientX:x,clientY:y,bubbles:true,button:0,pointerType:"mouse"}));};
+var step=function(fn,ms){return new Promise(function(res){setTimeout(function(){fn();res();},ms||45);});};
+out=document.createElement("pre");out.id="out";document.body.appendChild(out);
+function waitFor(fn,ms){return new Promise(function(res,rej){var t=Date.now();var iv=setInterval(function(){var v;try{v=fn();}catch(e){v=null;}if(v){clearInterval(iv);return res(v);}if(Date.now()-t>(ms||5000)){clearInterval(iv);rej(new Error("waitFor timeout"));}},20);});}
+window.postMessage({ducterApp:"a1",t:"pointing",on:true},"*");
+waitFor(function(){return window.__ptRoot;})
+.then(function(){
+  var r1=document.getElementById("b1").getBoundingClientRect(),r2=document.getElementById("b2").getBoundingClientRect();
+  window.__x0=r1.left-4;window.__y0=r1.top-4;window.__x1=r2.right+4;window.__y1=r2.bottom+4;
+  down(window.__x0,window.__y0);move(window.__x1,window.__y1);
+  return step(function(){});
+})
+.then(function(){
+  up(window.__x1,window.__y1);
+  return step(function(){
+    var pins=window.__ptRoot.querySelectorAll(".dup-pin");
+    window.__afterMarquee={count:pins.length,beads:[].map.call(window.__ptRoot.querySelectorAll(".dup-bead"),function(b){return b.textContent;})};
+    // Re-click #b1: must not create a duplicate pin.
+    var r1=document.getElementById("b1").getBoundingClientRect();
+    down(r1.left+r1.width/2,r1.top+r1.height/2);up(r1.left+r1.width/2,r1.top+r1.height/2);
+  });
+})
+.then(function(){
+  return step(function(){
+    window.__afterDupClick=window.__ptRoot.querySelectorAll(".dup-pin").length;
+    window.__editingAfterSwitch=(window.__ptRoot.querySelector(".dup-pin.editing .dup-bead")||{}).textContent||"";
+    // Delete pin #1 via .dup-del
+    window.__ptRoot.querySelector(".dup-del").click();
+  });
+})
+.then(function(){
+  return step(function(){
+    window.__afterDel={count:window.__ptRoot.querySelectorAll(".dup-pin").length,beads:[].map.call(window.__ptRoot.querySelectorAll(".dup-bead"),function(b){return b.textContent;})};
+    // Clear remaining pin via .dup-clear
+    window.__ptRoot.querySelector(".dup-clear").click();
+  });
+})
+.then(function(){
+  return step(function(){
+    window.__afterClear=window.__ptRoot.querySelectorAll(".dup-pin").length;
+    // Pin #b3, type a note without Enter, and click Send directly.
+    var r3=document.getElementById("b3").getBoundingClientRect();
+    down(r3.left+r3.width/2,r3.top+r3.height/2);up(r3.left+r3.width/2,r3.top+r3.height/2);
+  });
+})
+.then(function(){
+  return step(function(){
+    var note=window.__ptRoot.querySelector(".dup-pin.editing .dup-note");
+    if(!note)throw new Error("expected active note editor");
+    note.value="Make bigger";
+    window.__ptRoot.querySelector(".dup-send").click();
+  });
+})
+.then(function(){
+  return step(function(){
+    out.textContent=JSON.stringify({
+      afterMarquee:window.__afterMarquee,
+      afterDupClick:window.__afterDupClick,
+      editingAfterSwitch:window.__editingAfterSwitch,
+      afterDel:window.__afterDel,
+      afterClear:window.__afterClear,
+      hostLeft:!!document.querySelector("#__ducter_point"),
+      padOff:document.body.style.paddingBottom,
+      wins:wins
+    });
+  });
+})
+.catch(function(e){out.textContent="ERR: "+(e&&e.stack||e);});
+`;
+
+test("the bridge: marquee selection, no duplicate pin, single delete, clear all, and direct send", () => {
+  if (!CHROME) return;
+  const doc = appDocument(
+    {
+      id: "a1",
+      name: "Spending",
+      html: `<main class="k-app" id="wrap" style="padding:20px;width:480px">
+        <div id="row1" style="display:flex;gap:12px;padding:12px">
+          <button id="b1" type="button" style="width:120px;height:40px">First</button>
+          <button id="b2" type="button" style="width:120px;height:40px">Second</button>
+        </div>
+        <button id="b3" type="button" style="width:120px;height:40px;margin-top:24px">Third</button>
+      </main>`,
+      data: {},
+    },
+    { transport: "message", dark: false, lang: "zh-CN" },
+  );
+  const dir = mkdtempSync(join(tmpdir(), "point294ux-"));
+  const file = join(dir, "index.html");
+  writeFileSync(file, doc.replace("</body></html>", `<script>${DRIVER_UX}</script></body></html>`));
+  const prof = mkdtempSync(join(tmpdir(), "point294uxp-"));
+  const run = spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--disable-crash-reporter", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", `--user-data-dir=${join(prof, "profile")}`, "--virtual-time-budget=8000", "--dump-dom", `file://${file}`], { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
+  try { rmSync(dir, { recursive: true, force: true }); } catch {}
+  try { rmSync(prof, { recursive: true, force: true }); } catch {}
+  if (run.status !== 0) throw new Error(`chrome: ${run.stderr.slice(0, 800)}`);
+  const m = /<pre id="out">([\s\S]*?)<\/pre>/.exec(run.stdout);
+  if (!m?.[1] || m[1].startsWith("ERR")) throw new Error(`no result: ${m?.[1] ?? run.stdout.slice(0, 600)}`);
+  const r = JSON.parse(m[1]);
+  expect(r.afterMarquee).toEqual({ count: 2, beads: ["1", "2"] });
+  expect(r.afterDupClick).toBe(2);
+  expect(r.editingAfterSwitch).toBe("1");
+  expect(r.afterDel).toEqual({ count: 1, beads: ["1"] });
+  expect(r.afterClear).toBe(0);
+  expect(r.hostLeft).toBe(false);
+  expect(r.padOff).toBe("");
+  const dropped = r.wins.filter((w: any) => w.t === "point").map((w: any) => w.point);
+  expect(dropped.map((p: any) => p.selector).slice(0, 2)).toEqual(["#b1", "#b2"]);
+  expect(r.wins.some((w: any) => w.t === "pointRemove" && w.id === dropped[0].id)).toBe(true);
+  expect(r.wins.some((w: any) => w.t === "pointClear")).toBe(true);
+  const lastPoint = dropped.at(-1);
+  expect(lastPoint.selector).toBe("#b3");
+  expect(lastPoint.note).toBe("Make bigger");
+  expect(r.wins.at(-1).t).toBe("pointSend");
+});
