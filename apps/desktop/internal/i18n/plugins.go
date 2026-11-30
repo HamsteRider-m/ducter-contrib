@@ -108,6 +108,9 @@ var zhPlugins = Table{
 	"plugins.imp.bring":                  "带进来",
 	"imports.more.plugins":               "想从别的 app 带进来？插件里有。",
 	"imports.more.plugins.go":            "插件市场",
+	"plugins.dev.on":                     "正在试本地外观：%s",
+	"plugins.dev.note":                   "每存一次就换上一次。停止后换回%s。",
+	"plugins.dev.stop":                   "停止",
 }
 
 var enPlugins = Table{
@@ -215,6 +218,9 @@ var enPlugins = Table{
 	"plugins.imp.bring":                  "Bring them in",
 	"imports.more.plugins":               "Another app to bring in? Plugins has them.",
 	"imports.more.plugins.go":            "Plugin marketplace",
+	"plugins.dev.on":                     "Trying a local look: %s",
+	"plugins.dev.note":                   "Each save shows here. Stop goes back to %s.",
+	"plugins.dev.stop":                   "Stop",
 }
 
 func init() {

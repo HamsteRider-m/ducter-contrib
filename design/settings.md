@@ -1615,6 +1615,14 @@ says the same with `ducter plugin rollback <name>` (an id or the name the person
 card's ⋯ is portaled above the Settings sheet (z 80, as Import's), which it wasn't before.
 Shots: `.shots/plugins-rollback/` (Mac 1180 and web 390/1180, zh and en, light and dark: the ⋯ open,
 the failed first run, busy, after).
+**A local look while it is written (D741).** While `ducter plugin dev <dir>` wears a folder's
+look, one quiet row stands between the looks' note and their grid: **正在试本地外观：{name} / Trying a
+local look: {name}** over **每存一次就换上一次。停止后换回{look}。 / Each save shows here. Stop goes back
+to {look}.**, with **停止 / Stop** (`theme_dev_stop`). The whole window wears it on every client and
+the head says **你在用{name}。**, but it is never a card or a Look and sound row, no card says in use,
+and a device doesn't keep it for its next open. Stop, the CLI's Ctrl+C or `--stop`, or a look picked
+here take it off; the look before was never changed. Only the CLI on the home's own computer, with the
+home's dev key, can start it. Shots: `.shots/plugins-dev/`.
 
 **Shots:** `.shots/plugins-redesign/{before,after}` (D731: Mac 1000/1180/1400, web 320 to 1400);
 `.shots/market/web/{before,after}` (390 and 1180, zh and en, light and dark; market,

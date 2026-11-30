@@ -35,6 +35,7 @@ import { importInto } from "./imports/service.ts";
 import { createImportSources } from "./imports/sources.ts";
 import { createPluginRuntime } from "./imports/plugins.ts";
 import { createThemeRuntime } from "./plugins/theme.ts";
+import { createDevLook } from "./plugins/dev.ts";
 import { createTidied, holdOf } from "./tidied.ts";
 import { createResourceProbe, resourcesMoved } from "@ducter/protocol/src/resources.ts";
 import { roomFor } from "./candidates.ts";
@@ -350,6 +351,8 @@ export interface CoreOptions {
   ghInstaller?: GhInstaller;
   /** D668/D670 (research/246 §3.6): test seams for a plugin's git, sandbox and curated list. */
   importsPlugins?: Partial<Omit<import("./imports/plugins.ts").PluginOptions, "dataDir" | "now">>;
+  /** D741: test seams for `ducter plugin dev`'s folder watch (the wait after a save). */
+  pluginDev?: Partial<Omit<import("./plugins/dev.ts").DevLookOptions, "dataDir" | "themes">>;
   /** D673 (research/248 phase 1): test seams for the theme runtime's git and host range. */
   themePlugins?: Partial<Omit<import("./plugins/theme.ts").ThemeOptions, "dataDir" | "now">>;
   /** D670: the official plugin repository (tests and demos point it at a local fixture). */
@@ -517,6 +520,8 @@ export interface Core extends CoreApi {
   keyCopy: import("./key-copy.ts").KeyCopy;
   port: number;
   url: string; // ws URL for clients
+  /** D673: the looks (Settings › Plugins); D741: the dev look over them. */
+  themes: import("./plugins/theme.ts").ThemeRuntime;
   setRunner(r: Runner): void;
   /** D228: 从外面连 / From outside (the tunnel and its guided setup). */
   anywhere: AnywhereCtl;
@@ -1755,6 +1760,8 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D655 (research/246): Settings › 导入 / Import. The reader runs only when the pane, Past's
   // offer or a run asks; a look at startup costs one `lody workspace list` (the index only).
   const themeRuntime = createThemeRuntime({ dataDir, now: () => clock.now(), ...opts.themePlugins });
+  // D741: `ducter plugin dev` wears a local look over the active one, nothing installed.
+  const pluginDev = createDevLook({ dataDir, themes: themeRuntime, ...opts.pluginDev });
   const importSources = createImportSources({
     log,
     tasks,
@@ -2506,7 +2513,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     },
     partners,
     removePartner: (id: string) => removeOther(id),
-    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
+    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
   handsets.onChange(() => (devicesView?.changed(), ws.onHandChanged()));
   onHandChanged = ws.onHandChanged;
   wsUp = true;
@@ -3575,7 +3582,7 @@ export function startCore(opts: CoreOptions = {}): Core {
         // D238: a paired app that dials in over loopback (an SSH tunnel) is still that device when
         // it offers its token: its phone's 用这台手机 is spoken for by it alone.
         const own = g.via === "device" ? g.device : gate.deviceOf(req);
-        const data = { ...ws.newData(), ...(own ? { device: own } : {}), via: via() };
+        const data = { ...ws.newData(), ...(own ? { device: own } : {}), via: via(), ...(g.via === "local" ? { local: true } : {}) };
         // A browser that offered ["ducter", <token>] gets "ducter" back: Bun echoes the first
         // offered subprotocol by itself (adding the header again would send it twice).
         return srv.upgrade(req, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
@@ -3671,6 +3678,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     keyCopy,
     port,
     url: `ws://127.0.0.1:${port}/ws`,
+    themes: themeRuntime,
     anywhere,
     setRunner(r) {
       runner = r;
@@ -3755,6 +3763,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     },
     async stop() {
       keepsRef?.stop(); // D519: its rounds' reading stops with the home
+      pluginDev.close(); // D741: its folder watch ends with the home
       clearInterval(homeLookTimer);
       clearInterval(hintsTimer);
       ws.stop();

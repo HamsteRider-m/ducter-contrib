@@ -123,6 +123,28 @@ Add `--json` for the same answer as data.
 To write a look or an importer yourself, check it and publish it from your own repository, see
 [Make a plugin](plugin-authors.md).
 
+## Make your own look
+
+A look is two small files in a folder: `ducter-plugin.json` (its name and who made it) and
+`theme.json` (its colours for the light and the dark paper). Start one, check it, and watch it live
+while you change it:
+
+```
+ducter plugin new theme ./my-look     # writes a look that already passes
+ducter plugin check ./my-look         # the same checks Ducter runs before it installs one
+ducter plugin dev ./my-look           # wear it now, and again every time you save
+```
+
+`ducter plugin dev` runs on the computer where Ducter runs. It checks the folder first, then every
+open window (the Mac, the web and your phone) wears the look. Nothing is installed and the look you
+chose stays chosen. Each time you save, the windows change with it; if a save doesn't pass (a colour
+that can't be read, text too faint on its paper), the terminal says why and the last good version
+stays on. Settings › 插件 / Plugins shows **正在试本地外观 / Trying a local look** with **停止 / Stop**
+while it runs.
+
+To stop, press Ctrl+C, run `ducter plugin dev --stop` from another terminal, or tap **停止 / Stop**.
+Your own look comes back. When you're happy with it, `ducter plugin add ./my-look` installs it.
+
 ## Have my agent make one
 
 Your own AI agent can write a plugin for you. Give it this one sentence and the address of

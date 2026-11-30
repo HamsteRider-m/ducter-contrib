@@ -122,6 +122,12 @@ line.
   *Trigger:* each is ready to build now; 2–5 can run in parallel.
 - [ ] **A filter on Plugins again** (D731). The 全部 / 装了的 / 可以装的 choice was dropped while
   there are two looks and two importers. *Trigger:* a shelf passes about a dozen plugins.
+- [ ] **`plugin dev` on an importer folder** (D741, research/257 #4). Today it says it wears looks
+  only and points at `ducter plugin check --stream <file>`. Next: watch the folder in the CLI and, on each
+  save, run the same check `--stream` runs (`parseImport` on a sample the author names, e.g.
+  `plugin dev <dir> --stream <sample>`), printing its rows; nothing reaches the home. *Trigger:*
+  `check --stream` (research/257 #2) is merged. Also owed: `plugin.usage` and `help.plugin` name `dev`
+  once #2's CLI words land (kept out of this branch to avoid a clash).
 - [ ] **插件 / Plugins' own clay** (D678, D677 part 4). The rail shows an interim composed from the clay
   set (`set_plugins`: `token_orange` dropping into `slot_empty`), whose two renders don't share one camera.
   Owed through D53 and AGENTS.md's metaphor process: at least five candidates (no metaphor; a token into

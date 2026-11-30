@@ -71,12 +71,17 @@ type ThemeRow struct {
 	// D742 (research/257 #3): the version before the last update is kept (the ⋯ offers
 	// 回到上一个版本).
 	Previous *PluginPrevious `json:"previous,omitempty"`
+	// D741: the look `ducter plugin dev` wears from a local folder: worn like any row, never
+	// on a shelf; Plugins shows one quiet line for it instead.
+	Dev bool `json:"dev,omitempty"`
 }
 
 // ThemesFrame is what a themes or theme_answer frame carried, decoded on its own.
 type ThemesFrame struct {
 	Active string     `json:"active"`
 	Themes []ThemeRow `json:"themes"`
+	// D741: a local look worn by `ducter plugin dev`, nothing installed.
+	Dev *ThemeDevLook `json:"dev,omitempty"`
 	// theme_answer
 	Op     string `json:"op"`
 	OK     bool   `json:"ok"`
@@ -86,6 +91,19 @@ type ThemesFrame struct {
 	// D742: rollback's version now in place, and the one gone back from.
 	Version string `json:"version,omitempty"`
 	From    string `json:"from,omitempty"`
+}
+
+// ThemeDevLook is the local look `ducter plugin dev` wears and the look Stop returns to (D741).
+type ThemeDevLook struct {
+	ID   string    `json:"id"`
+	Name ThemeName `json:"name"`
+	Dir  string    `json:"dir"`
+	Was  string    `json:"was"`
+}
+
+// ThemeDevStopReq is Plugins' 停止 / Stop on the dev look's line (D741).
+type ThemeDevStopReq struct {
+	T string `json:"t"` // "theme_dev_stop"
 }
 
 // ThemesReq subscribes to Look and sound's themes.

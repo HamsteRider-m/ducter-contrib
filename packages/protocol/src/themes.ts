@@ -30,13 +30,29 @@ export interface ThemeRow {
   /** D742 (research/257 #3): the version before the last update is kept, so the card's ⋯
    *  offers 回到上一个版本 / Go back to the previous version. */
   previous?: { version: string };
+  /** D741: the look `ducter plugin dev` wears from a local folder: worn like any row (its id
+   *  is `active`), never installed, never on a shelf; Plugins shows it as one quiet line instead. */
+  dev?: boolean;
+}
+
+/** D741: the local look `ducter plugin dev <dir>` wears for now, and the look it returns to. */
+export interface ThemeDevLook {
+  /** The dev row's id (`dev:<manifest id>`), also the view's `active` while it is on. */
+  id: string;
+  name: { en: string; zh?: string };
+  /** The folder it is worn from (the author's own, on the home's computer). */
+  dir: string;
+  /** The look in use before ("pebble" or an installed id); Stop returns to it. */
+  was: string;
 }
 
 /** What Look and sound and Plugins read, one frame, kept current on every change. */
 export interface ThemesView {
-  /** "pebble", or an installed theme's id. */
+  /** "pebble", or an installed theme's id; the dev look's id while `ducter plugin dev` runs. */
   active: string;
   themes: ThemeRow[];
+  /** D741: a local look worn by `ducter plugin dev`, nothing installed. */
+  dev?: ThemeDevLook;
 }
 
 export type ThemesClientFrame =
@@ -54,8 +70,19 @@ export type ThemesClientFrame =
   | { t: "theme_install"; source: string; id: string }
   // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version, from the card's ⋯.
   | { t: "theme_rollback"; id: string };
+  // D741: `ducter plugin dev <dir>` wears a local look (the home re-reads it on every save) or
+  // stops it. Only the CLI on the home's own computer, holding the home's dev key, may send it; a
+  // paired device, an app's page or a plugin is refused.
+  | { t: "plugin_dev"; op: "wear" | "stop"; dir?: string; key: string }
+  // D741: Plugins' 停止 / Stop on the dev look's line: back to the look in use before. Any
+  // client may stop it (it only takes something temporary off).
+  | { t: "theme_dev_stop" };
 
 export type ThemesServerFrame =
   | ({ t: "themes" } & ThemesView)
   // The answer to a set, consent or remove; the themes frame that follows carries the new rows.
   | { t: "theme_answer"; id: string; op: "set" | "consent" | "remove" | "install" | "rollback"; ok: boolean; active?: string; error?: string; detail?: string; /** rollback: the version now in place, and the one gone back from. */ version?: string; from?: string };
+  // D741: to the CLI running `plugin dev`: worn (wear), worn again after a save (reload), a
+  // save that didn't pass (ok false: the last good look stays on), or stopped (by Settings, by
+  // `--stop`, by another dev run, or by a look picked in Settings).
+  | { t: "plugin_dev_answer"; op: "wear" | "reload" | "stop" | "stopped"; ok: boolean; name?: { en: string; zh?: string }; error?: string; detail?: string; by?: "settings" | "cli" | "another" | "look" };

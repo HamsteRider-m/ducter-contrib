@@ -290,7 +290,7 @@ func (a *App) plugGridW(w float32, n int) (cols int, cw float32) {
 }
 
 // plugShelf is the looks' title and note, then their cards in the grid.
-func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard) {
+func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard, lead ...func()) {
 	if len(cards) == 0 {
 		return
 	}
@@ -298,6 +298,9 @@ func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard
 	_, cw := a.plugGrid(c, len(cards))
 	ui.Column(c.Key("shelf:" + key)).Gap(t.S2).Children(func() {
 		a.sectionHead(c, title, note)
+		for _, l := range lead {
+			l()
+		}
 		ui.Row(c.Key("grid:" + key)).Gap(t.S4).Wrap().AlignItems(ui.Stretch).Children(func() {
 			for _, p := range cards {
 				a.pluginCard(c, cw, p)
@@ -322,6 +325,9 @@ func (a *App) pluginsPanel(c *ui.Context) {
 	looks := []plugCard{a.pebbleCard(c)}
 	if v := a.S.Themes; v != nil {
 		for _, r := range v.Themes {
+			if r.Dev {
+				continue // D741: the dev look is one line above the looks, never a card
+			}
 			looks = append(looks, a.installedLookCard(c, r))
 		}
 	}
@@ -330,7 +336,7 @@ func (a *App) pluginsPanel(c *ui.Context) {
 			looks = append(looks, a.availableLookCard(c, l))
 		}
 	}
-	a.plugShelf(c, "looks", a.L.T("plugins.shelf.looks"), a.L.T("plugins.shelf.looks.note"), looks)
+	a.plugShelf(c, "looks", a.L.T("plugins.shelf.looks"), a.L.T("plugins.shelf.looks.note"), looks, func() { a.devLine(c) })
 	if v := a.S.Imports; v != nil && len(v.Sources)+len(v.Available) > 0 {
 		ui.Column(c.Key("shelf:importers")).Gap(t.S2).Children(func() {
 			a.group(c, "importers", a.L.T("plugins.shelf.importers"), a.L.T("plugins.shelf.importers.note"), func() {
@@ -1003,4 +1009,41 @@ func (a *App) plugSheet(c *ui.Context) {
 	if !open {
 		m.sheet = nil
 	}
+}
+
+// devLineText is the dev look's line in this language (D741): the local look's name, the look
+// Stop goes back to. Not ok when `ducter plugin dev` isn't wearing anything. The web's devLineWords.
+func (a *App) devLineText() (title, note string, ok bool) {
+	v := a.S.Themes
+	if v == nil || v.Dev == nil {
+		return "", "", false
+	}
+	was := "Pebble"
+	if v.Dev.Was != "" && v.Dev.Was != "pebble" {
+		for _, r := range v.Themes {
+			if r.ID == v.Dev.Was && !r.Dev {
+				was = a.pick(r.Name)
+			}
+		}
+	}
+	return a.L.T("plugins.dev.on", a.pick(v.Dev.Name)), a.L.T("plugins.dev.note", was), true
+}
+
+// devLine is one quiet row above the looks while `ducter plugin dev` wears a local look, with
+// 停止 / Stop (back to the look before). The dev look is never a card (D741).
+func (a *App) devLine(c *ui.Context) {
+	title, note, ok := a.devLineText()
+	if !ok {
+		return
+	}
+	t := a.T
+	a.settings.rows = 0
+	ui.Column(c.Key("card:plugdev")).Margin(0, 0, t.S2, 0).Radius(t.RadiusLG).Background(t.Surface).Clip().
+		Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color).Role(ui.RoleGroup).Label(title).Children(func() {
+		a.row(c, "plugdev", title, note, func() {
+			if a.buttonFor(c, a.L.T("plugins.dev.stop"), title, btnSecondary, t.ControlSM, t.Surface) {
+				a.send(protocol.ThemeDevStopReq{T: "theme_dev_stop"})
+			}
+		})
+	})
 }

@@ -19,6 +19,7 @@ import { newImporter, newTheme } from "./plugin-new.ts";
 import { checkPlugin } from "./plugin-check.ts";
 import type { ReaderRunOptions } from "@ducter/core/src/imports/plugins.ts";
 import type { ThemeEntry } from "@ducter/core/src/plugins/theme.ts";
+import { cmdPluginDev } from "./plugin-dev.ts";
 import type { T } from "./i18n.ts";
 
 export interface PluginCmdCtx {
@@ -39,6 +40,10 @@ export interface PluginCmdCtx {
   /** Injected in tests: the sandbox runner and platform `check --stream` uses. */
   sandbox?: ReaderRunOptions["sandbox"];
   platform?: NodeJS.Platform;
+  /** D741: `plugin dev` talks to this computer's home on this port; `--stop`; Ctrl+C in tests. */
+  port?: number;
+  stop?: boolean;
+  interrupt?: Promise<void>;
 }
 
 const short = (s: string | undefined, n = 8) => (s ? s.slice(0, n) : "");
@@ -119,6 +124,9 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
     print(t("plugin.usage.rollback"));
     return what ? 0 : 2;
   }
+
+  // D741 (research/257 #4): wear a local look on this computer's home, live on every save.
+  if (what === "dev") return cmdPluginDev({ t, dataDir: c.dataDir, json: c.json, port: c.port ?? Number(process.env.DUCTER_PORT || 7777), print, lang: t.lang, ...(value ? { dir: value } : {}), ...(c.stop ? { stop: true } : {}), ...(c.interrupt ? { interrupt: c.interrupt } : {}) });
 
   // D670: a plugin repository is a source. `source add|list|remove`; the official repository
   // is always there and can't be removed. Nothing is installed or run here.
