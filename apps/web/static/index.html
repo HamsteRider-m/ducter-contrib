@@ -17,6 +17,23 @@
     <link rel="icon" href="app/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="app/favicon-48.png" type="image/png" sizes="48x48" />
     <link rel="preload" href="app/bricolage.woff" as="font" type="font/woff" crossorigin />
+    <script>
+      // #302 (D262): the first frame wears this device's own paper and the look it last wore
+      // (theme.ts keeps both), before app.js arrives: only the ground, which app.js replaces with
+      // the whole look; the home's themes frame stays the source of truth. html:root outranks
+      // app.css's :root, which loads after this.
+      try {
+        var p = localStorage.getItem("ducter.paper");
+        if (p === "light" || p === "dark") document.documentElement.dataset.theme = p;
+        var k = JSON.parse(localStorage.getItem("ducter.theme") || "null"), hex = /^#[0-9a-f]{6}$/i;
+        if (k && k.light && k.dark && hex.test(k.light.bg) && hex.test(k.dark.bg)) {
+          var g = document.createElement("style");
+          g.id = "ducter-theme-ground";
+          g.textContent = "html:root{--bg:" + k.light.bg + "}@media (prefers-color-scheme: dark){html:root:not([data-theme=light]){--bg:" + k.dark.bg + "}}html:root[data-theme=dark]{--bg:" + k.dark.bg + "}";
+          document.head.appendChild(g);
+        }
+      } catch (e) {}
+    </script>
     <link rel="stylesheet" href="app/app.css" />
   </head>
   <body>

@@ -6,7 +6,7 @@
 // hairlines, the highlight and the scrim — all derived from the theme's own bg/surface/ink/line/
 // accent, so nothing keeps Pebble's warm brown beside a cool paper. Scene and art (the Devices
 // stage, the clay figures, the file-family colours) stay Pebble's.
-import type { ThemeModeTokens, ThemeTokens } from "@ducter/protocol";
+import { isColor, MODE_KEYS, STATE_KEYS, type ThemeModeTokens, type ThemeTokens } from "@ducter/protocol";
 
 /** Mixes two #rrggbb colours: k of b over (1-k) of a. */
 export function mixHex(a: string, b: string, k: number): string {
@@ -154,6 +154,8 @@ export function themeCss(tokens: ThemeTokens): string {
 export function applyThemeTokens(tokens: ThemeTokens | null) {
   if (typeof document === "undefined") return;
   applyBarColour(tokens);
+  // index.html's ground for the first frame (#302) gives way to the whole look, or to Pebble.
+  document.getElementById("ducter-theme-ground")?.remove();
   const old = document.getElementById(STYLE_ID);
   if (!tokens) {
     old?.remove();
@@ -205,8 +207,29 @@ export function savedTheme(): ThemeTokens | null {
     const v = localStorage.getItem(SAVED_KEY);
     if (!v) return null;
     const t = JSON.parse(v) as ThemeTokens;
-    return t && typeof t.light?.bg === "string" && typeof t.dark?.bg === "string" ? t : null;
+    // Every colour the stylesheet reads, or none: a partial copy (an older shape, a hand edit)
+    // would throw in themeCss before the first paint and leave the page blank.
+    return t && modeReads(t.light) && modeReads(t.dark) ? t : null;
   } catch {
     return null;
   }
+}
+
+/** One paper of a kept copy has every colour key, each a #rrggbb. */
+function modeReads(m: unknown): boolean {
+  if (!m || typeof m !== "object") return false;
+  const o = m as Record<string, unknown>;
+  return (
+    MODE_KEYS.every((k) => isColor(o[k])) &&
+    STATE_KEYS.every((k) => {
+      const st = o[k] as Record<string, unknown> | undefined;
+      return !!st && isColor(st.dot) && isColor(st.surface) && isColor(st.ink);
+    })
+  );
+}
+
+/** The look the page wears now, as its injected stylesheet (null: Pebble's own app.css). */
+export function wornCss(): string | null {
+  if (typeof document === "undefined") return null;
+  return document.getElementById(STYLE_ID)?.textContent ?? null;
 }
