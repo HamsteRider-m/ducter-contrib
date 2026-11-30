@@ -1138,7 +1138,7 @@ function BoardTop({ lens, groups, findable, room, mode, onMode, showMode, full, 
     <div class="board-top">
       <div class={`oh-head oh-brief m-${mood}`}>
         <span class="oh-face">
-          <Avatar size={room === "full" ? 88 : 56} state={mood} />
+          <Avatar size={room === "full" ? 88 : 56} state={mood} who={A.speakerFor().name} wear={A.shownWear()} />
         </span>
         <div class="oh-says">
           <p class="oh-say" aria-live="polite">
