@@ -21,6 +21,10 @@ import (
 // memMin is the first nmem with `bridge connections` (D225).
 const memMin = "0.10.118"
 
+// bridgeLocalMin is the first nmem with the Local Bridge routing (nowledge-co/mem#11743,
+// released as 0.10.126) — D730 (issue 284). The web's BRIDGE_LOCAL_MIN.
+const bridgeLocalMin = "0.10.126"
+
 const memSite = "https://mem.nowledge.co"
 
 // memNames is the first nmem that asks Mem who sent a message and what it
@@ -101,7 +105,12 @@ var memStateTable = map[string]memStateDef{
 	"old_elsewhere":    {Title: "mem.health.old", Line: "mem.health.old.elsewhere", Overview: "home.mem.old", Need: "need.mem.old", Page: "memory", Action: "none", Tone: "bad"},
 	"local_mem":        {Title: "bridge.mem.local.title", Line: "bridge.mem.local", Overview: "home.mem.local", Need: "need.mem.local", Page: "peers", Action: "retry", Act: "bridge.retry", Tone: "bad"},
 	"remote_no_bridge": {Title: "bridge.remote.title", Line: "bridge.remote.line", Overview: "home.mem.remote", Need: "need.mem.remote", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
-	"no_space":         {Title: "bridge.no_space.title", Line: "bridge.no_space", Overview: "home.mem.no_space", Need: "need.mem.no_space", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	// D730 (issue 284): the self-hosted Local server's CLI predates the Local Bridge routing;
+	// the row offers the update when Ducter can run it, memory keeps working.
+	"local_needs_update": {Title: "bridge.local_old.title", Line: "bridge.local_old.line", Overview: "home.mem.local_old", Need: "need.mem.local_old", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	// D730 (issue 284): the CLI can route, but the Local server hasn't opened its mailbox yet.
+	"local_unsupported": {Title: "bridge.local_unsupported.title", Line: "bridge.local_unsupported.line", Overview: "home.mem.local_unsupported", Need: "need.mem.local_unsupported", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
+	"no_space":          {Title: "bridge.no_space.title", Line: "bridge.no_space", Overview: "home.mem.no_space", Need: "need.mem.no_space", Page: "peers", Action: "check_again", Act: "mem.health.again", Tone: "bad"},
 	// D705 (issue 284): several "Only me" places, none marked. The choice (the places as rows)
 	// lives in the setup's place step; the table itself has no single action.
 	"pick_space":  {Title: "bridge.pick_space.title", Line: "bridge.pick_space", Overview: "home.mem.pick_space", Need: "need.mem.pick_space", Page: "peers", Action: "none", Tone: "bad"},
@@ -157,6 +166,16 @@ func memStateOf(m *protocol.MemView, b *protocol.BridgeView, home, why string) *
 		return make("local_mem")
 	case "remote_no_bridge":
 		return make("remote_no_bridge")
+	case "local_needs_update": // D730 (issue 284): the one action is the update when Ducter can run it.
+		v := make("local_needs_update")
+		if b.CanRun {
+			v.Line, v.Action, v.Act = word("bridge.local_old.line", b.Version, bridgeLocalMin), "update", "mem.health.old.go"
+		} else {
+			v.Line = word("bridge.local_old.other", home, b.Version, bridgeLocalMin)
+		}
+		return v
+	case "local_unsupported":
+		return make("local_unsupported")
 	case "no_space":
 		return make("no_space")
 	case "pick_space": // D705 (issue 284): the places as a choice live in the setup's place step.

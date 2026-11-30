@@ -1,35 +1,88 @@
 # Bridge: Ducter and the Agents It Didn't Start
 
-## Self-hosted Local Bridge source candidate (D694)
+## Self-hosted Local Bridge: the routing CLI, gated (D694, D730; issue 284)
 
 The person here runs one Mem server on a computer they control and uses Ducter
-from another device. Before this change, Memory worked through `/remote-api`
-while Bridge called Cloud-only routes and stopped. The intended first encounter
-is still the existing connection row: Ducter reads the configured Mem backend
-and the person's Spaces, then uses the exact identity and Space already chosen.
+from another device. Memory works through `/remote-api`; Bridge used to call
+Cloud-only routes and stop. nowledge-co/mem#11743 (merged 2026-11-29) routes
+`bridge setup`, `connections`, `contacts`, `inbox`, `open`, `send`, `reply`,
+`outbox`, `inspect` and `resume` by the configured backend's
+`/capabilities.service`: `nmem-server` → Local, `nmem-cloud-server` → Cloud.
 
-Local Bridge has one inbox per selected Agent Context. The static CLI help also
-describes Cloud's wide inbox, so Ducter must use the actual backend, keep one
-approved Context per readable Space, and never claim mail from another Space was
-read by the home Context. Local disconnect only clears this device's Context;
-it cannot stop another device or retire the server mailbox. Local's connection
-list is this device's inventory, not a list of other homes. Cloud continues to
-use server-side connection revocation and its wide identity inbox.
+**The version: nmem 0.10.126** (released on PyPI 2026-11-30) is the first CLI with
+it. Ducter gates the Local journey on `nmem >= 0.10.126` (`BRIDGE_LOCAL_SINCE`)
+and says so; the installed-host check is still owed (todo).
 
-Local send and reply require a stable request ID and the exact original body
-for retry. Ducter retains the ID returned by Mem as the operation and does not
-start a replacement when Mem reports an unknown result. Local `resume <id>`
-can confirm a retained committed receipt but cannot reconstruct an unresolved
-body; automatic Local replay and
-installed-host acceptance remain open under
-https://github.com/wey-gu/ducter/issues/284. This source candidate is not a
-claim that the released Ducter or installed Mem supports the journey yet.
+**Not supported on Local in 0.10.126, and never offered there:** `inbox --wait`
+and `inbox --watch` (no long-poll or stream: the partner checks on its own beat),
+`follow` (an asked question's answer arrives through the inbox), `contact-status`
+(no "can receive now" line on a card), read receipts (`open` says
+`read_receipt: "unsupported"` and Local has no outgoing list, so no 已读 / 未读 is
+said), and a body-free replay of an unresolved original (`resume` only confirms a
+committed receipt). `canWait`, `canWatch` and `canFollow` answer false on Local,
+and `check` drops reads and receipts there.
+
+On a self-hosted Local server with an older CLI the row is `local_needs_update`
+(the computer's nmem is the blocker; the update is the one action when Ducter can
+run it, memory keeps working, and the old Cloud-403 text is never said). On
+0.10.126+ the Local backend is named truthfully (`where: "server"`, `backend:
+"local"`, `coverage: "selected_space_only"`): the person's own server with a
+Local Bridge, never the app on this computer and never Cloud. The configured
+endpoint (`nmem status`.api_url, the `/remote-api` transport) is behind 详情 for
+support, on the Memory pane, and only for a server of the person's own. A routing
+CLI whose server still lacks the capability is `local_unsupported` (the fix is on
+the server), with Mem's clipped words behind 详情.
+
+**Mem's own word on the backend (D730).** The backend is what Mem says in its
+Bridge answers, never the URL and never the status alone: core takes the passive
+setup's `backend` (and the connect answer's) and uses `status.backend` only when
+the setup says none (the pre-0.10.126 gate has nothing else to read). The partner
+takes every inbox answer's `backend` and `coverage` — a Local inbox always says
+`backend: "local"`, and Cloud's answers stay as they were, so an inbox without the
+word is Cloud's — and the status only until the first answer has said.
+
+Local Bridge has one passive inbox page per selected Agent Context. Each Context
+reads one exact Space; Ducter keeps one approved Context per readable Space and
+never claims mail from another Space was read by the home Context. The Local
+`connections list` is this device's Context inventory — per-Space readers
+included — so it is never "another home" and never offers 只留这台 or revokes a
+reader. Local disconnect only clears this device's Context; it cannot stop another
+device or retire the server mailbox. Cloud continues to use server-side
+revocation and its wide identity inbox.
+
+**Exact retries (D730).** Local send and reply require a stable request ID
+(`--request-id`); Cloud rejects that flag. Ducter mints one per message and keeps,
+with it, the verb, the target, the body, the Context it went with and that
+Context's revision. When Mem answers `outcome_unknown` with `retryable: true` (still
+inside its replay window), the very same call is repeated — the same argv, body and
+Context — a couple of times at once, and again on recovery (`resume` of that
+request id); Mem takes it as the same original, so it goes out once. Not
+`retryable`, a lost answer with no word from Mem, or a Context whose revision
+changed: never repeated; recovery asks Mem's own `resume` (it confirms a committed
+receipt) and the Local `outbox`/`inspect` metadata, and an unresolved original
+reads as unknown. Ducter never selects or reselects a Context during an uncertain
+send: the retry uses the kept Context name and checks its revision first, and
+core's per-Space readers only ever select a new name. Local's answer names the
+verb as its `operation`; the request ID is always the operation Ducter keeps.
+
+The partner's tools are unchanged in name and description; the same four
+(`bridge_check`, `bridge_contacts`, `bridge_send`, `bridge_reply`) pass the Local
+request ID when the CLI offers it and read Local's selected-Space shape. A Local
+`open` names the owner only as `sender.custodian_id`: the person's own agents are
+matched by it exactly. The Agent messaging switch's note on Local says the picked
+Space and that disconnect stops only this computer. Cloud keeps its behavior byte
+for byte.
+
+Still open: the installed self-hosted host (a real 0.10.126 server over
+`/remote-api`), the passive Local `bridge setup` shape against D705's pick
+(INFERRED from Mem's documented shape), a live multi-Space Local check, and
+whether a future server-side request-ID-free replay exists.
 
 > Design note · 2026-11-09, updated 2026-11-30 (D656: a task's unanswered question is held as its own op and said once, and `bridge follow` reads its answer behind the CLI's own help, its JSON shape INFERRED; research/243 Brief D, nmem 0.10.125; D448: tasks Ducter carries messages for; D459: one story with Memory; D494: helpers, and the home as the one receiver; D555: nmem 0.10.123, Antigravity a Bridge tool, tasks without an automatic session, read receipts parsed; D557: the live trial passed, Bridge on by default; D559: the trial runs a task Ducter carries messages for; D560: replies to your agents said from Mem's facts, no Space picker, no mailbox task; D576: pi a Bridge tool from its plugin 0.8.20; D619: 已送达 / 已读 beside a sent message; D705 #284: several unmarked personal places are the person's pick) · Principles 1, 7, 12, 14, 17, 18 · Decided: D105–D111 (outbound,
 > the outgoing ledger, the result reply, names, copy, follow-through, the Mem asks), D162 (the live check and the
 > real shapes), D163–D164 (beyond itself: X1–X3), D170 (X1, X2 and the Settings switch, built), D171 (the persona's Space), D205 (the persona connects itself with one tap), D225 (the released Bridge; the home's own Mem put in, updated and signed in from the same row), D324 (one home answers a partner's mailbox; the trial as its own identity), D333 (the partner's own tools only, 查看来信, the card says where it reads), D334 (the address is the identity, not the Space: every Space read, replies in the message's, a teammate's first message is a card), D338 (the card names only the Spaces read; a Space Mem answers 404 for is said and backed off; no connection per Space), D364 (nmem 0.10.120's linked shape: an original is not an answer; the update offered on the pane), D367 (every inbox page read; the trial's peer touches only its own run's mail), D369 (a mailbox Mem must sort out on its side: said once, checked every 30 min; the trial's guard reads Mem's own send prefix), D400 (nmem 0.10.121: the identity inbox read once, Mem's own open/reply argv, `--watch` or a 5 s wait, a device label, Mem's own notices said), D470 (Agent messaging in Settings' voice: who reaches whom drawn per agent with its fix, the exchanges as threads, who may ask what, the conversation says it once), D557 (the live trial passed; on by default; the real shapes read); still open: J-Q1–3, J-Q8 ·
 > Evidence: `research/31` (public), `research/37` (dogfood, §6 the live check), `research/66` (the release, the live
-> run, Mem on a home without it), `research/134` (nmem 0.10.120), `research/137` (the 0.10.120 live run: the inbox's pages), `research/139` (the second 0.10.120 run: the guard, a mailbox Mem must sort out), `research/161` (nmem 0.10.121 and the read-only live read), `research/226` (nmem 0.10.123 and the plugins of 2026-11-24, D555), `research/237` (nmem 0.10.124 and Mem's answers), `research/243` (round 5: Brief D; nmem 0.10.125's `bridge follow`), `research/253` (several unmarked personal places, #284), private `31` and `10`.
+> run, Mem on a home without it), `research/134` (nmem 0.10.120), `research/137` (the 0.10.120 live run: the inbox's pages), `research/139` (the second 0.10.120 run: the guard, a mailbox Mem must sort out), `research/161` (nmem 0.10.121 and the read-only live read), `research/226` (nmem 0.10.123 and the plugins of 2026-11-24, D555), `research/237` (nmem 0.10.124 and Mem's answers), `research/243` (round 5: Brief D; nmem 0.10.125's `bridge follow`), `research/253` (several unmarked personal places, #284), private `31`, `10` and `255` (mem#11743's Local Bridge CLI, the version gate).
 >
 > Nowledge Bridge is Mem's agent mailbox. This note describes how Ducter uses it. All of it is in `main`:
 > receive, ask and reply, the linked result reply (J2, D107), outbound messages through a card (J4, D105), the
@@ -317,6 +370,8 @@ and who to tell in Mem, is behind **详情** (`bridge.refused.detail`), as "Simp
 | too old, only its computer can | **Nowledge Mem 太旧了** · 在 {home} 上更新 Nowledge Mem，才能知道它好不好；登录和记忆都不动。 | **Nowledge Mem 太旧了** · need | none, and the line says which computer |
 | local Mem | **这台上的 Nowledge Mem 帮不了你的 agent** · {home} 上的这份只记它自己的；更新它，或者用云端工作区登录，再点「再试一次」。 | 这台上的 Nowledge Mem 不跟你的 agent 连 · need | **再试一次** |
 | remote Mem, no Bridge | **这个 Nowledge Mem 只通记忆** · 你连的是自己的 Nowledge Mem 服务器，它现在只开放记忆；和你的其他 agent 互发消息要等它开放 Nowledge Bridge。 (D691: `remote_no_bridge`, a self-hosted remote whose Bridge endpoints answered 403; never "local only", never `no_space`) | 你的 agent 还找不到我 · need | **再看一次** |
+| Local server, nmem before 0.10.126 (D730, #284) | **这个 Nowledge Mem 服务器还不会走 Local Bridge** · 记忆照常能用。这台电脑上的 nmem 是 {version}，要 {min} 以上才能用你自己的服务器收发消息。 | 你的 agent 还找不到我 · need | **更新** (this computer's copy, when Ducter can run it), else the line says how; never a Cloud fallback |
+| Local server without the capability (D730, #284) | **这个 Nowledge Mem 服务器还没开放收发** · 记忆照常能用。等服务器更新到支持收发的版本、或者打开它的收发，再点「再看一次」。 | 你的 agent 还找不到我 · need | **再看一次** |
 | no Space | **还没有只有你能看到的地方** · Nowledge Mem 里没有一处只有你能看到的地方。在 Mem 里建一个，再点「再看一次」。 | 还没给这里留一个只有你能看到的地方 · need | **再看一次** |
 | several places, none marked (D705, #284) | **有几个只有你能看到的地方** · Nowledge Mem 里有几个只有你能看到的地方，没标哪个是默认。挑一个，你的 agent 就从那里找我。 (the setup's place step lists them as a choice; no single action of its own) | 还没挑好你的 agent 从哪里找我 · need | the places as a choice in the setup's place step |
 | a refusal | see below | 你的 agent 还找不到我 · need | **再试一次**, except `lifetime_inactive`, `conflict` and `policy_invalid` (none: the way through is in Mem) |

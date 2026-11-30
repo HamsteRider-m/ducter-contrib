@@ -5,7 +5,9 @@
 // person made. Now the state is pick_space: the places are listed, the person picks one in
 // Settings, the home remembers the pick (bridge-space-pick.json), and the connect still runs only
 // on their go, with that exact place. A remembered pick gone from the list asks again — never a
-// guess. All over a fake nmem: nothing reaches Mem.
+// guess. The rig runs nmem 0.10.126 (mem#11743's Local Bridge CLI): on a self-hosted Local server
+// the older 0.10.125 would read `local_needs_update` instead (bridge-link-284-local.test.ts).
+// All over a fake nmem: nothing reaches Mem.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +34,7 @@ function rig(dataDir: string, setupNow: () => object): { link: ReturnType<typeof
   const run: NmemCall = async (args) => {
     calls.push(args);
     const a = args.join(" ");
-    if (args[0] === "--version") return { code: 0, out: "nmem 0.10.125", err: "" };
+    if (args[0] === "--version") return { code: 0, out: "nmem 0.10.126", err: "" };
     if (a === "bridge connections --help") return { code: 0, out: "", err: "" };
     if (args[0] === "status") return { code: 0, out: JSON.stringify(SELF_HOSTED), err: "" };
     if (a === "bridge setup") return { code: 0, out: JSON.stringify(setupNow()), err: "" };

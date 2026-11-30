@@ -512,6 +512,8 @@ function MemFacts({ b }: { b: BridgeView }) {
     ["mem.details.identity", b.identity],
     ["mem.details.space", b.space?.label],
     ["mem.details.spaceid", b.space?.id],
+    // D730 (issue 284): the configured endpoint behind 详情, for a self-hosted server.
+    ["mem.details.transport", b.where === "server" ? b.transport : undefined],
     ["mem.details.code", b.code],
   ];
   return (
@@ -1260,7 +1262,7 @@ export function PeersPage() {
         <GHead tile={<CoinsTile faded={!on} />} name={t("peers.switch.title", name)} line={on ? undefined : t("peers.switch.off", name)}>
           <Switch label={t("peers.switch", name)} on={on} onChange={flip} />
         </GHead>
-        <GFoot note={on ? t("peers.switch.on", name) : t("peers.off.kept")} />
+        <GFoot note={on ? (b?.backend === "local" && b.space?.label ? t("peers.switch.on.local", b.space.label) : t("peers.switch.on", name)) : t("peers.off.kept")} />
       </Group>
       <Said k="peers" />
     </section>

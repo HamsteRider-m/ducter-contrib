@@ -23,11 +23,15 @@ import { noOo } from "./demo-oo.ts";
 
 const zh = (process.env.DEMO_LANG ?? "zh") === "zh";
 const want = process.env.DEMO_MEM ?? "newer";
+// D730 (issue 284): local_old (a self-hosted Local server on nmem 0.10.125: local_needs_update),
+// local_unsupported (0.10.126, the server lacks the capability), local_on (0.10.126, connected: the
+// switch's Local note says it reads the picked place and that disconnect stops only this computer).
+const localState = want === "local_old" || want === "local_unsupported" || want === "local_on";
 const SPACE = "6f1c0d2e-8b4a-4d1e-9c3f-2a7b5e0d9c11";
 const ok = (j: unknown) => ({ code: 0, out: JSON.stringify(j), err: "" });
 const conn = { connection_id: "00000000-0000-4000-8000-000000000001", agent_id: "ducter", identity_birth: "00000000-0000-4000-8000-000000000900", client_label: "ducter", state: "active" };
 let connected = false;
-const version = want === "old" ? "0.10.116" : "0.10.118";
+const version = want === "old" ? "0.10.116" : want === "local_old" ? "0.10.125" : want === "local_unsupported" || want === "local_on" ? "0.10.126" : "0.10.118";
 const health = process.env.DEMO_HEALTH;
 const direct = process.env.DEMO_DIRECT ?? "ok";
 let ccIn = false;
@@ -81,15 +85,23 @@ const run = async (args: string[]) => {
           // D691 (issue #277): where Mem lives, from mode + api_url + backend together.
           status: "healthy",
           mode: want === "local_mem" ? "local" : "remote",
-          api_url: want === "local_mem" ? "http://127.0.0.1:14242" : want === "remote" ? "https://mem.example.com/remote-api" : "https://cloud.nowledge.co/remote-api",
-          backend: want === "local_mem" || want === "remote" ? "local" : want === "server" ? "server" : "cloud",
+          api_url: want === "local_mem" ? "http://127.0.0.1:14242" : want === "remote" || localState ? "https://mem.example.com/remote-api" : "https://cloud.nowledge.co/remote-api",
+          backend: want === "local_mem" || want === "remote" || localState ? "local" : want === "server" ? "server" : "cloud",
           update: { current: version, latest: want === "newer" ? "0.10.121" : version, update_available: want === "newer" },
         });
   // D691: a self-hosted remote Mem's Bridge endpoints answer 403 (memory-center APIs only).
   if (a === "bridge setup" && want === "remote")
     return { code: 1, out: JSON.stringify({ error: { message: "Target endpoint is not exposed in remote mode. Remote mode only exposes memory-center APIs." }, http_status: 403 }), err: "" };
+  // D730 (issue 284): a routing CLI on a Local server that still lacks the capability.
+  if (a === "bridge setup" && want === "local_unsupported")
+    return { code: 1, out: JSON.stringify({ error_code: "local_bridge_unsupported_server", message: "This server does not support the Local Bridge.", http_status: 404 }), err: "" };
   if (a === "bridge setup") return ok({ state: "selection_needed", candidates: want === "no_space" || want === "local_mem" ? [] : [{ id: SPACE, label: "Only me", kind: "personal", readers: 1, write_default: true }] });
-  if (a.includes("connections connect"))
+  if (a.includes("connections connect") && !a.includes("--help")) {
+    if (want === "local_on") {
+      connected = true;
+      const ctx = args[args.indexOf("--context") + 1] ?? "ducter-on-home";
+      return ok({ schema_version: 1, backend: "local", state: "connected", agent_context: ctx, device_label_scope: "not_registered", selection: { scope: { space_id: SPACE }, address: { agent_id: "ducter" } }, connection: { connection_id: "lc1:demo", backend: "local", revoke_scope: "this_device_context", state: "active", agent_id: "ducter", space_id: SPACE, context: ctx, client_label: ctx } });
+    }
     return want === "refused"
       ? { code: 1, out: JSON.stringify({ error_code: "cloud_bridge_setup_role_authority_missing" }), err: "" }
       : want === "policy"
@@ -101,8 +113,12 @@ const run = async (args: string[]) => {
             connection: conn,
             selection: { scope: { space_id: SPACE }, address: { agent_id: "ducter" } },
           }));
-  if (args.includes("--agent-context") && a.endsWith("bridge setup")) return ok({ state: "enable_needed", endpoint: { address: { agent_id: "ducter" } } });
-  if (a.includes("connections list")) return ok({ schema_version: 1, connections: connected && !["refused", "policy", "no_space", "local_mem"].includes(want) ? [conn] : [], next_connection_id: null });
+  }
+  if (args.includes("--agent-context") && a.endsWith("bridge setup"))
+    return want === "local_on"
+      ? ok({ state: "ready", backend: "local", endpoint: { scope: { space_id: SPACE }, address: { agent_id: "ducter", custodian_id: "member-demo" } }, registration_verified: true, messaging_verified: false, receiving_verified: false })
+      : ok({ state: "enable_needed", endpoint: { address: { agent_id: "ducter" } } });
+  if (a.includes("connections list") && !a.includes("--help")) return ok({ schema_version: 1, backend: "local", connections: connected && !["refused", "policy", "no_space", "local_mem"].includes(want) ? [want === "local_on" ? { connection_id: "lc1:demo", agent_id: "ducter", client_label: "ducter-on-home", state: "active", space_id: SPACE } : conn] : [], next_connection_id: null });
   if (check) {
     // D465 (DEMO_CHECK=1): Mem's own asks, shaped as research/202 read them; answers are taken.
     if (a.startsWith("feed --type flag_contradiction")) return ok({ events: [checkContra] });
@@ -224,7 +240,8 @@ if (want !== "empty" && want !== "fresh" && want !== "sign_in")
   }
 shift = 0;
 if (want === "newer" || want === "on" || want === "empty" || want === "refused" || want === "policy" || want === "local_mem" || want === "no_space" || want === "stuck" || want === "server") void core.bridgeLink.connect();
-if (want === "remote") void core.bridgeLink.view();
+if (want === "local_on") void core.bridgeLink.connect();
+if (want === "local_old" || want === "local_unsupported" || want === "remote") void core.bridgeLink.view();
 if (want === "stuck") core.settings.setBridgeTrouble({ code: "cloud_mailbox_own_source_unreconciled" });
 console.log(`[demo] up at http://127.0.0.1:${core.port}/app#settings=memory (data: ${core.dataDir})`);
 // D597: DEMO_TAP=1: 更新 tapped as it starts (after the first check), so the page opens in that state.

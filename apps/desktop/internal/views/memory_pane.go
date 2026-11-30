@@ -793,6 +793,10 @@ func (a *App) memFacts(c *ui.Context, b *protocol.BridgeView) {
 		line("mem.details.space", b.Space.Label)
 		line("mem.details.spaceid", b.Space.ID)
 	}
+	// D730 (issue 284): the configured endpoint behind 详情, for a self-hosted server.
+	if b.Where == "server" {
+		line("mem.details.transport", b.Transport)
+	}
 	// D669 (#4): an unregistered refusal code, a fact behind 详情, never a line.
 	line("mem.details.code", b.Code)
 }

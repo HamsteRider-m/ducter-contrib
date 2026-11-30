@@ -399,7 +399,11 @@ export function memberOf(m: any): { id?: string; name?: string } {
     labelled ?? str(o?.id) ?? str(o?.member_id) ?? str(m?.member_id) ?? str(m?.sender_member_id) ?? str(m?.owner_member_id) ?? str(m?.ownerMemberId) ??
     str(m?.agent?.ownerMemberId) ?? str(m?.agent?.owner_member_id) ?? str(m?.custodian_member_id) ?? str(m?.custodianMemberId) ?? str(m?.identity?.custodian_id) ??
     // nmem 0.10.119: passive `bridge setup` reports it as `endpoint.address.custodian_id`.
-    str(m?.endpoint?.address?.custodian_id);
+    str(m?.endpoint?.address?.custodian_id) ??
+    // D730 (issue 284): Local `bridge open`'s sender is the Local address itself, whose
+    // `custodian_id` is its member (mem#11743's shape): without it, an own agent's message in a
+    // shared Space would read as a teammate's.
+    str(m?.sender?.custodian_id);
   const name = labelled ? str(m?.member_display_name) : ((typeof o === "string" ? o : str(o?.display_name) ?? str(o?.displayName) ?? str(o?.name)) ?? str(m?.member_display_name));
   return { ...(id ? { id } : {}), ...(name ? { name } : {}) };
 }
@@ -881,9 +885,14 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
   // D400: wide also when this nmem's plain `inbox` is the identity inbox (0.10.121), whatever the connection said.
   let wideNow = wide;
   let localNow = false;
+  // D730 (#284): Mem's own word on the backend, from its answers: a Local inbox always says
+  // `backend: "local"` (and `coverage: "selected_space_only"`); Cloud's answers stay as they were,
+  // without it. Until an answer has said, the status's word stands in.
+  let backendSaid: "local" | "cloud" | undefined;
+  let shapeLast: InboxShape | undefined;
   // #284: whether this nmem's send/reply take `--request-id`, per version.
   const requestIdBy = new Map<string, boolean>();
-  let requestIdNow = false;
+  let versionNow = "";
   // D557: this nmem asks for Mem's linked shape (0.10.120+), so every message it opens is an original or an answer.
   let linksNow = false;
   const home = places[0]!;
@@ -1024,20 +1033,19 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       linksNow = linksReplies(version);
       // #284 (PR #288): the backend Mem says it runs. A status that can't be read leaves the
       // Cloud path as it was before (never a refusal: a Cloud send must not wait on `status`).
-      const status = await run(["status"], { whole: true });
-      const backend = "missing" in status || status.code !== 0 ? undefined : str(parse(status.out)?.backend);
-      localNow = backend === "local";
-      // A stable request ID only where this nmem's send takes one (nowledge-co/mem#11743); 0.10.125 manages it itself.
-      if (localNow && !requestIdBy.has(version)) {
-        const h = await run(["send", "--help"]);
-        requestIdBy.set(version, !("missing" in h) && h.code === 0 && /--request-id\b/.test(`${h.out}\n${h.err}`));
-      }
-      requestIdNow = localNow && !!requestIdBy.get(version);
+      // D730: only until one of Mem's own answers has said which backend it is.
+      versionNow = version;
+      if (!backendSaid) {
+        const status = await run(["status"], { whole: true });
+        const backend = "missing" in status || status.code !== 0 ? undefined : str(parse(status.out)?.backend);
+        localNow = backend === "local";
+      } else localNow = backendSaid === "local";
       if (!shapeBy.has(version)) {
         const h = await run(["inbox", "--help"]);
         shapeBy.set(version, "missing" in h || h.code !== 0 ? undefined : inboxShapeIn(`${h.out}\n${h.err}`));
       }
       const sh = shapeBy.get(version);
+      shapeLast = sh;
       wideNow = !localNow && (wide || !!sh?.identity);
       return sh;
     })());
@@ -1085,8 +1093,77 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     const operation = str(j?.operation) ?? str(j?.operation_id) ?? (j?.kind === "sent" ? str(j?.result?.request_id) : undefined);
     return { ok: true, ...(id ? { messageId: id } : {}), ...(operation ? { operation } : {}) };
   };
-  const retainLocalUnknown = (result: BridgeResult<{ messageId?: string; operation?: string }>, requestId: string): BridgeResult<{ messageId?: string; operation?: string }> =>
-    !result.ok && result.reason === "unavailable" && !result.operation ? { ...result, operation: requestId } : result;
+  /**
+   * D730 (#284): Mem's own backend and coverage, from an answer. An inbox answer without the word is
+   * Cloud's (Mem keeps Cloud's JSON as it was); another answer counts only when it says. On Local a
+   * Context reads one exact Space (`selected_space_only`), so every Space is read with its own.
+   */
+  const heardBackend = (j: any, inbox: boolean) => {
+    if (!j || typeof j !== "object" || Array.isArray(j)) return;
+    const b = str(j.backend);
+    if (b === "local" || b === "cloud") backendSaid = b;
+    else if (inbox) backendSaid = "cloud";
+    else return;
+    localNow = backendSaid === "local";
+    wideNow = !localNow && str(j.coverage) !== "selected_space_only" && (wide || !!shapeLast?.identity);
+  };
+  /** #284: a stable request ID only where this nmem's send takes one (nowledge-co/mem#11743); 0.10.125 manages it itself. */
+  const takesRequestId = async (): Promise<boolean> => {
+    if (!localNow) return false;
+    if (!requestIdBy.has(versionNow)) {
+      const h = await run(["send", "--help"]);
+      requestIdBy.set(versionNow, !("missing" in h) && h.code === 0 && /--request-id\b/.test(`${h.out}\n${h.err}`));
+    }
+    return !!requestIdBy.get(versionNow);
+  };
+  /**
+   * D730 (#284): an uncertain Local send or reply, kept exactly: its argv (the verb, the target and the
+   * request id), its body, the Context it went with and that Context's revision. Mem takes the same
+   * request id with the same arguments and body as the same original; anything else is another.
+   */
+  type LocalOp = { args: string[]; text: string; ctx: string; revision?: string; retryable: boolean };
+  const localOps = new Map<string, LocalOp>();
+  /** The saved Context's revision (read locally, nothing sent); undefined when it can't be read. */
+  const revisionOf = async (ctx: string): Promise<string | undefined> => {
+    const c = await run(["agents", "context", "show", "--name", ctx], { whole: true });
+    if ("missing" in c || c.code !== 0) return undefined;
+    const j = parse(c.out);
+    return str(j?.revision) ?? str(j?.context?.revision) ?? str(j?.selection?.revision);
+  };
+  /** Whether a write's answer leaves its outcome unknown, and whether Mem says it may be repeated exactly. */
+  const uncertain = (r: Ran): { retryable: boolean } | undefined => {
+    if ("missing" in r) return undefined;
+    if (r.code === 0) return parse(r.out) === undefined ? { retryable: false } : undefined;
+    const e = mailboxError(`${r.out}\n${r.err}`);
+    if (e.unknown === true) return { retryable: e.retryable === true };
+    const f = failure(r);
+    return f.reason === "unavailable" ? { retryable: false } : undefined;
+  };
+  /**
+   * D730: one Local send or reply. While Mem says the outcome is unknown and `retryable`, the very same
+   * call is repeated (the same argv, body and Context, never another Context revision: a reselected
+   * Context is another sender, and Mem refuses it). It goes out once; the request id is the operation.
+   */
+  const localWrite = async (requestId: string, op: Omit<LocalOp, "retryable">): Promise<BridgeResult<{ messageId?: string; operation?: string }>> => {
+    let r = await write(op.args, op.text, op.ctx);
+    for (const ms of delays) {
+      if (!uncertain(r)?.retryable) break;
+      if ((await revisionOf(op.ctx)) !== op.revision) break;
+      await Bun.sleep(ms);
+      r = await write(op.args, op.text, op.ctx);
+    }
+    if (!("missing" in r)) heardBackend(parse(r.out), false);
+    const u = uncertain(r);
+    const res = sent(r);
+    if (u) {
+      localOps.set(requestId, { ...op, retryable: u.retryable });
+      return res.ok ? { ok: false, reason: "unavailable", message: "Nowledge Mem didn't say whether it went out.", operation: requestId } : { ...res, operation: requestId };
+    }
+    localOps.delete(requestId);
+    if (res.ok) return { ...res, operation: requestId };
+    const { operation: _verb, ...refused } = res; // Local's `operation` names the verb, never a selector
+    return refused;
+  };
   /**
    * The inboxes to read: each place's own, or (wide) the home's one inbox for every Space: D400, the
    * plain `inbox` on an identity-inbox nmem (0.10.121), else `inbox --all-spaces`.
@@ -1162,6 +1239,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     if ("missing" in r || r.code !== 0) return { fail: failure(r) };
     const j = parse(r.out);
     if (j === undefined) return { fail: { ok: false, reason: "unavailable", message: "Bridge gave no answer (it may be switched off for this account)." } };
+    heardBackend(j, true);
     return { j: await restOfInbox(j, args, ctx) };
   };
   return {
@@ -1284,6 +1362,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
             ...((refs) => (refs.length ? { refs } : {}))(refsIn(b, body)),
           });
         }
+        // D730: Local Bridge has no read receipts (`read_receipt: "unsupported"`, no outgoing list):
+        // nothing is said read or unread there, whatever an answer happens to carry.
+        if (localNow) continue;
         const rd = outgoingReads(j);
         if (rd) reads = { ...(reads ?? {}), ...rd };
         const rc = outgoingReceipts(j);
@@ -1396,9 +1477,10 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async reply(messageId, text, space, route) {
       await inboxShape();
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      if (localNow && requestIdNow) {
+      if (localNow && (await takesRequestId())) {
         const requestId = randomUUID();
-        return retainLocalUnknown(sent(await write(["reply", "--request-id", requestId, "--body-file", "-", messageId], text, ctxFor(space))), requestId);
+        const ctx = ctxFor(space);
+        return localWrite(requestId, { args: ["reply", "--request-id", requestId, "--body-file", "-", messageId], text, ctx, revision: await revisionOf(ctx) });
       }
       // Body through stdin (--body-file -): text starting with "-" can't parse as a flag.
       // D400: Mem's own reply argv when the inbox gave one (it keeps the original's Context and Space).
@@ -1464,9 +1546,12 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async send(contact, text, space) {
       await inboxShape();
       if (localNow && space && !places.some((place) => place.spaceId === space)) return { ok: false, reason: "unavailable", message: "No Local Agent Context is selected for that Space." };
-      const requestId = localNow && requestIdNow ? randomUUID() : undefined;
-      const result = sent(await write(["send", "--to", contact, ...(requestId ? ["--request-id", requestId] : []), "--body-file", "-"], text, ctxFor(space)));
-      return requestId ? retainLocalUnknown(result, requestId) : result;
+      if (localNow && (await takesRequestId())) {
+        const requestId = randomUUID();
+        const ctx = ctxFor(space);
+        return localWrite(requestId, { args: ["send", "--to", contact, "--request-id", requestId, "--body-file", "-"], text, ctx, revision: await revisionOf(ctx) });
+      }
+      return sent(await write(["send", "--to", contact, "--body-file", "-"], text, ctxFor(space)));
     },
     // Recovery of an unknown outcome (D106): read-only, then resume the same original.
     async outbox(spaces) {
@@ -1509,7 +1594,16 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       return op ? { ok: true, op: { ...op, ...(space ? { space } : {}) } } : { ok: false, reason: "unavailable", message: "Bridge gave no answer." };
     },
     async resume(operation, space) {
-      const r = await run(["resume", operation], { ctx: ctxFor(space) });
+      // D730: a kept uncertain Local send is recovered by repeating it exactly, only while Mem said
+      // `retryable` and its Context is still the same revision; Local `resume` only confirms a
+      // committed receipt (it never replays an unresolved original), so otherwise it is asked that.
+      const kept = localOps.get(operation);
+      if (kept?.retryable && (await revisionOf(kept.ctx)) === kept.revision) {
+        const r = await localWrite(operation, kept);
+        return r.ok ? { ok: true, ...(r.messageId ? { messageId: r.messageId } : {}) } : r;
+      }
+      if (kept) localOps.delete(operation);
+      const r = await run(["resume", operation], { ctx: kept?.ctx ?? ctxFor(space) });
       return sent(r);
     },
   };

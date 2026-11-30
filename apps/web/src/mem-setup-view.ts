@@ -5,7 +5,7 @@
 // apps/desktop/internal/views/memsetup.go. The words for a Mem problem are D646's table
 // (memStateView): a step that fails says what the table says, with the table's one action.
 import type { BridgeCandidate, BridgeSpaceFact, BridgeView, MemView } from "@ducter/protocol";
-import { MEM_MIN, memStateView, type MemWord } from "./mem-view.ts";
+import { BRIDGE_LOCAL_MIN, MEM_MIN, memStateView, type MemWord } from "./mem-view.ts";
 
 /** The steps, in order (the mailbox before the name, only where Agent messaging needs it). */
 export type SetupStepId = "nmem" | "signin" | "space" | "name" | "mailbox";
@@ -104,6 +104,20 @@ function nmemStep(mem: MemView | undefined, b: BridgeView | undefined, home: str
       return b.canOpen
         ? { id, look: "failed", title: w("bridge.mem.closed"), line: w("bridge.mem.closed.open", home), act: "open_mem", label: "bridge.mem.open" }
         : { id, look: "failed", title: w("bridge.mem.closed"), line: w("bridge.mem.closed.there", home), act: "check_again", label: "mem.health.again" };
+    case "local_needs_update": {
+      // D730 (issue 284): the home's nmem predates the Local Bridge CLI (0.10.126); memory
+      // keeps working. The one action is the update when Ducter can run it, else a look again.
+      const v = b.version ?? "";
+      return {
+        id,
+        look: "failed",
+        title: w("bridge.local_old.title"),
+        line: b.canRun ? w("bridge.local_old.line", v, BRIDGE_LOCAL_MIN) : w("bridge.local_old.other", home, v, BRIDGE_LOCAL_MIN),
+        act: b.canRun ? "update" : "check_again",
+        label: b.canRun ? "mem.health.old.go" : "mem.health.again",
+        ...(b.detail ? { detail: b.detail } : {}),
+      };
+    }
   }
   // Mem's own doctor says this nmem is too old to say how it is (D375): the table's line and action.
   const sv = memStateView(mem, b, home, why);
@@ -173,6 +187,9 @@ function spaceStep(mem: MemView | undefined, b: BridgeView | undefined, mailbox:
     };
   // D691 (issue #277): a self-hosted remote whose Bridge isn't exposed: its own failed step, not a wait.
   if (b.state === "remote_no_bridge") return { id, look: "failed", title: w("bridge.remote.title"), line: w("bridge.remote.line"), act: "check_again", label: "mem.health.again" };
+  // D730 (issue 284): the CLI can route the Local Bridge but the server hasn't opened its
+  // mailbox yet: the specific server limitation, with the one look again.
+  if (b.state === "local_unsupported") return { id, look: "failed", title: w("bridge.local_unsupported.title"), line: w("bridge.local_unsupported.line"), act: "check_again", label: "mem.health.again" };
   // Core only reaches these states once Mem named the place (bridge-link.ts: no place is no_space).
   if (PAST_SPACE.includes(b.state)) return { id, look: "done", title: w("memsetup.space.done"), act: "none" };
   return { id, look: "now", title: w("memsetup.space"), line: w("memsetup.space.wait"), act: "check_again", label: "mem.health.again" };
@@ -202,6 +219,8 @@ function mailboxStep(mem: MemView | undefined, b: BridgeView | undefined, home: 
       return b.asks ? { id, look: "now", title, line: w("memsetup.mailbox.asks"), act: "connect", label: "memsetup.mailbox.go" } : { id, look: "busy", title, line: w("peers.joining", partner), act: "none" };
     case "remote_no_bridge": // D691: same as the space step's own line; the memory still works.
       return { id, look: "failed", title: w("bridge.remote.title"), line: w("bridge.remote.line"), act: "check_again", label: "mem.health.again" };
+    case "local_unsupported": // D730 (issue 284): the server's own step, as the space step says.
+      return { id, look: "failed", title: w("bridge.local_unsupported.title"), line: w("bridge.local_unsupported.line"), act: "check_again", label: "mem.health.again" };
     case "refused":
     case "failed":
     case "unconfirmed": {

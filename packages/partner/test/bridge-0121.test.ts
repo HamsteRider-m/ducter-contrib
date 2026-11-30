@@ -8,7 +8,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createNmemBridge, createPartner, type BridgeClient, type BridgeMessage } from "../src/index.ts";
-import { inboxShapeIn, memArgv, namesTarget, stuckSpaceIn, waitBoundIn, UNSTATED_WAIT_S, type BridgeResult } from "../src/bridge.ts";
+import { inboxShapeIn, memArgv, namesTarget, opOf, stuckSpaceIn, waitBoundIn, UNSTATED_WAIT_S, type BridgeResult } from "../src/bridge.ts";
 import { WATCH_TRIES } from "../src/bridge-out.ts";
 import { peerInboxBlocked } from "../eval/bridge-trial.ts";
 import { FakeClock, fakeCore, fakeMemory, fakeRunner } from "./fakes.ts";
@@ -153,6 +153,101 @@ describe("D400: the identity inbox (nmem 0.10.121)", () => {
     expect(send?.[send.indexOf("--request-id") + 1]).toMatch(/^[0-9a-f-]{36}$/);
     expect(await b.send("terminal", "Wrong Space", "ws-unknown")).toMatchObject({ ok: false, reason: "unavailable" });
     expect(w.calls().filter((argv) => argv.includes("send") && !argv.includes("--help"))).toHaveLength(1);
+  });
+  // D730 (issue 284): the Local recovery shapes mem#11743 returns — `inspect`/`resume` by the
+  // stable request id. A committed receipt reads as sent; an unresolved original reads unknown.
+  test("Local recovery metadata: a committed request id is sent, an active one is unknown, never a replay", async () => {
+    expect(opOf({ backend: "local", operation: "req-1", message: "m-1", state: "committed", replayed: false })).toEqual({ operation: "req-1", state: "sent", messageId: "m-1" });
+    expect(opOf({ backend: "local", request_id: "req-2", state: "active", context_revision: "r1", replay_until: 9 })).toEqual({ operation: "req-2", state: "unknown", bare: true });
+    expect(opOf({ backend: "local", request_id: "req-3", state: "retired", replay_until: 1 })).toEqual({ operation: "req-3", state: "failed", bare: true });
+  });
+  // D730 (#284, nmem 0.10.126): an uncertain Local send is repeated exactly — the same request id,
+  // verb, target, body and Context — and only while Mem says `retryable`. It goes out once.
+  const sends = (w: ReturnType<typeof world>, verb = "send") => w.calls().filter((argv) => argv.includes(verb) && !argv.includes("--help") && argv[4] === verb);
+  const LOCAL = { NMEM_FAKE_BACKEND: "local", NMEM_FAKE_REQUEST_ID: "1" };
+  test("D730: an uncertain Local send is repeated exactly while retryable, and goes out once", async () => {
+    const w = world("0.10.126", { ...LOCAL, NMEM_FAKE_LOCAL_UNKNOWN: "1" });
+    const r = await w.bridge().send("terminal", "Exactly once, please");
+    expect(r).toMatchObject({ ok: true });
+    const tries = sends(w);
+    expect(tries).toHaveLength(2);
+    expect(tries[1]).toEqual(tries[0]!);
+    expect(r.ok && r.operation).toBe(tries[0]![tries[0]!.indexOf("--request-id") + 1]);
+    expect(w.msgs().filter((m) => m.body === "Exactly once, please")).toHaveLength(1);
+  });
+  test("D730: a Local reply is repeated the same way", async () => {
+    const w = world("0.10.126", { ...LOCAL, NMEM_FAKE_LOCAL_UNKNOWN: "1", NMEM_FAKE_LOCAL_COMMIT: "0" });
+    w.add({ id: "m-ask", from: "terminal", to: "ducter", body: "Can you look?" });
+    const b = w.bridge();
+    expect((await b.check(new Set())).ok).toBe(true);
+    expect(await b.reply("m-ask", "Looked: it is fine.")).toMatchObject({ ok: true });
+    const tries = sends(w, "reply");
+    expect(tries).toHaveLength(2);
+    expect(tries[1]).toEqual(tries[0]!);
+    expect(w.msgs().filter((m) => m.body === "Looked: it is fine.")).toHaveLength(1);
+  });
+  test("D730: not retryable — never repeated; the request id is kept as the operation", async () => {
+    const w = world("0.10.126", { ...LOCAL, NMEM_FAKE_LOCAL_UNKNOWN: "1", NMEM_FAKE_LOCAL_RETRYABLE: "0" });
+    const r = await w.bridge().send("terminal", "Maybe went");
+    expect(r).toMatchObject({ ok: false, reason: "unavailable" });
+    const tries = sends(w);
+    expect(tries).toHaveLength(1);
+    expect(r.ok ? undefined : r.operation).toBe(tries[0]![tries[0]!.indexOf("--request-id") + 1]);
+  });
+  test("D730: resume of a kept uncertain Local send repeats the same send while retryable, never a new one", async () => {
+    // Three unknown answers: the first try and its two quick repeats; the later resume is the fourth.
+    const w = world("0.10.126", { ...LOCAL, NMEM_FAKE_LOCAL_UNKNOWN: "3" });
+    const b = w.bridge();
+    const r = await b.send("terminal", "Hold on to me");
+    expect(r).toMatchObject({ ok: false, reason: "unavailable" });
+    const op = r.ok ? undefined : r.operation;
+    expect(op).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await b.resume!(op!)).toMatchObject({ ok: true });
+    const tries = sends(w);
+    expect(tries).toHaveLength(4);
+    for (const t of tries) expect(t).toEqual(tries[0]!);
+    expect(w.calls().some((argv) => argv[4] === "resume")).toBe(false);
+    expect(w.msgs().filter((m) => m.body === "Hold on to me")).toHaveLength(1);
+  });
+  test("D730: never across a Context change — a reselected Context stops the repeat", async () => {
+    const w = world("0.10.126", { ...LOCAL, NMEM_FAKE_LOCAL_UNKNOWN: "1", NMEM_FAKE_LOCAL_BUMP: "1" });
+    const b = w.bridge();
+    const r = await b.send("terminal", "Not twice");
+    expect(r).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(sends(w)).toHaveLength(1);
+    const op = r.ok ? undefined : r.operation;
+    await b.resume!(op!);
+    expect(sends(w)).toHaveLength(1);
+  });
+  test("D730: Mem's own backend from its answers — an inbox that says local wins over a status that says cloud", async () => {
+    const w = world("0.10.126", { NMEM_FAKE_BACKEND: "cloud", NMEM_FAKE_ANSWER_BACKEND: "local", NMEM_FAKE_REQUEST_ID: "1", NMEM_FAKE_IDENTITY: "0" });
+    const b = w.bridge();
+    expect((await b.check(new Set())).ok).toBe(true);
+    expect(await b.canWait?.()).toBe(false);
+    expect(await b.send("terminal", "Local after all")).toMatchObject({ ok: true });
+    const send = sends(w)[0]!;
+    expect(send[send.indexOf("--request-id") + 1]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+  test("D730: Local has no read receipts (`read_receipt: unsupported`): no 已读 or 未读 is ever said", async () => {
+    const w = world("0.10.126", LOCAL);
+    const b = w.bridge();
+    expect((await b.check(new Set())).ok).toBe(true);
+    expect(await b.send("terminal", "Did you see this?")).toMatchObject({ ok: true });
+    const s = JSON.parse(readFileSync(w.state, "utf8"));
+    for (const m of s.messages) m.read_at = new Date().toISOString();
+    writeFileSync(w.state, JSON.stringify(s));
+    const r = await b.check(new Set());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.reads).toBeUndefined();
+    expect(r.receipts).toBeUndefined();
+  });
+  test("D730: an inbox without Mem's Local word is Cloud, whatever status said", async () => {
+    const w = world("0.10.126", { NMEM_FAKE_BACKEND: "local", NMEM_FAKE_ANSWER_BACKEND: "cloud", NMEM_FAKE_REQUEST_ID: "1" });
+    const b = w.bridge();
+    expect((await b.check(new Set())).ok).toBe(true);
+    expect(await b.send("terminal", "Cloud after all")).toMatchObject({ ok: true });
+    expect(sends(w)[0]).not.toContain("--request-id");
   });
   test("one plain read with the home's context, each message's own Space; Mem's argv opens and replies", async () => {
     const w = world("0.10.121");
