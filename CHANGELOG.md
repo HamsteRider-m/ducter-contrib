@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.132 - 2026-12-01
+
+<!-- whats-new
+zh: 重试成功后，旧的失败任务会自己收起
+en: A failed run is put away once its retry works
+-->
+
+**Tasks**
+- When a routine's run fails before doing anything and its retry then works, the failed run is put away instead of staying under Needs you. The same holds when a new task is opened to replace a failed one. Failed runs from before this release stay for you to clear. Thanks to HamsteRider-m for the precise report.
+
 ## 0.1.131 - 2026-12-01
 
 <!-- whats-new
