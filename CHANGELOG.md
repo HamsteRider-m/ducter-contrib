@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.129 - 2026-11-30
+
+<!-- whats-new
+zh: 左滑回复任意消息和任务卡片
+en: Swipe left to reply to any message or task card
+-->
+
+**Conversation**
+- On the phone, swipe left (or right, as before) on any message to reply to it. Each task card under a message is its own reply target now: swipe it, and your reply goes straight to that task; a card waiting on one question answers it. On wide screens and the Mac, task cards have the reply button and a right-click Reply. Thanks to HamsteRider-m for the precise proposal.
+
+**iPhone and iPad**
+- Coming back to the app after a while away, the pictures at the top show at once, even with no network, instead of staying blank until the home answers.
+
 ## 0.1.128 - 2026-11-30
 
 <!-- whats-new
