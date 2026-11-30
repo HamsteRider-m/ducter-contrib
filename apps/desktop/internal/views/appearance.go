@@ -5,6 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/wey-gu/ducter/apps/desktop/internal/hints"
+	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
@@ -21,6 +23,8 @@ type appearanceState struct {
 	// themeID is the active theme ("pebble" or an installed theme's id): a change rebuilds the
 	// tokens, so picking a theme re-skins the window the same way the paper's move does.
 	themeID string
+	// remembered is the themes frame last kept on this Mac (rememberTheme).
+	remembered *protocol.ThemesFrame
 	// from is the token set the move started from, at; nil when still.
 	from *theme.Tokens
 	at   time.Time
@@ -36,7 +40,42 @@ func (a *App) activeThemeID() string {
 	if a.S != nil && a.S.Themes != nil && a.S.Themes.Active != "" {
 		return a.S.Themes.Active
 	}
+	// #302 (D262): before the home's themes frame, the look last worn here, so the first frame
+	// is already in it and the frame's arrival changes nothing.
+	if a.themesUnknown() {
+		if lt := a.Local.LastTheme(); lt != nil {
+			return lt.ID
+		}
+	}
 	return "pebble"
+}
+
+// themesUnknown is true until the home's themes frame arrives (it is asked on every connect).
+func (a *App) themesUnknown() bool { return a.S == nil || a.S.Themes == nil }
+
+// rememberTheme keeps the active installed look on this Mac (hints.LastTheme) each time a themes
+// frame arrives, so the next launch starts in it; Pebble forgets it. A look's row without its
+// tokens leaves the cache as it was. It reports whether the frame carried new tokens: a theme
+// updated under the same id must still reach the window (a try-on is already showing its own
+// tokens, so the home's frame only updates the cache).
+func (a *App) rememberTheme() bool {
+	if a.themesUnknown() || a.Local == nil || a.appear.remembered == a.S.Themes {
+		return false
+	}
+	f := a.S.Themes
+	a.appear.remembered = f
+	changed := false
+	if f.Active == "" || f.Active == "pebble" {
+		changed = a.Local.SetLastTheme(nil)
+	} else {
+		for _, r := range f.Themes {
+			if r.ID == f.Active && r.Theme != nil {
+				changed = a.Local.SetLastTheme(&hints.LastTheme{ID: r.ID, Light: r.Theme.Tokens.Light, Dark: r.Theme.Tokens.Dark})
+				break
+			}
+		}
+	}
+	return changed && a.market.try == nil
 }
 
 // activeThemeFor is Pebble (light or dark) with the active theme's paper overlaid.
@@ -45,7 +84,16 @@ func (a *App) activeThemeFor(dark bool) *theme.Tokens {
 	if m := a.tryTokens(dark); m != nil {
 		return theme.OverlayTheme(base, *m)
 	}
-	if a.S == nil || a.S.Themes == nil || a.S.Themes.Active == "" || a.S.Themes.Active == "pebble" {
+	if a.themesUnknown() {
+		if lt := a.Local.LastTheme(); lt != nil {
+			if dark {
+				return theme.OverlayTheme(base, lt.Dark)
+			}
+			return theme.OverlayTheme(base, lt.Light)
+		}
+		return base
+	}
+	if a.S.Themes.Active == "" || a.S.Themes.Active == "pebble" {
 		return base
 	}
 	for _, r := range a.S.Themes.Themes {
@@ -76,10 +124,11 @@ func (a *App) wantDark(base *ui.Theme) bool {
 func (a *App) followAppearance(c *ui.Context) bool {
 	ap := &a.appear
 	dark := a.wantDark(c.Theme())
+	changed := a.rememberTheme()
 	tid := a.activeThemeID()
 	defer func() { theme.UseDarkArt(a.T.Dark) }()
 	theme.UseLook(a.shownLook()) // D497: the figure is in the shown partner's own clay
-	if !ap.known || dark != ap.dark || tid != ap.themeID {
+	if changed || !ap.known || dark != ap.dark || tid != ap.themeID {
 		first := !ap.known
 		ap.known, ap.dark, ap.themeID = true, dark, tid
 		if first || c.Preferences().ReduceMotion || a.T.AppearDur <= 0 {

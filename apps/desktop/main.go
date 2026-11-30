@@ -240,8 +240,9 @@ func main() {
 			TitleBarStyle:        mygo.TitleBarHidden,
 			TrafficLightPosition: &mygo.Point{X: int(views.TrafficLights.X), Y: int(views.TrafficLights.Y)},
 			TitleBarHeight:       views.ChromeH,
-			// The paper until the first frame paints, light or dark (D302).
-			BackgroundColor: "light-dark(#FFF6EA, #17120E)",
+			// The paper until the first frame paints, light or dark (D302), in
+			// the look last worn here (#302), else Pebble's.
+			BackgroundColor: local0.WindowBackground("#FFF6EA", "#17120E"),
 			// D573: where and how large the window was, at the next launch.
 			StateKey: "main",
 			Content:  ui.View(app.View),

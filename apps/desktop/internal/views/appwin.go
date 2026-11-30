@@ -215,6 +215,11 @@ func (a *App) pointEnded(id string) {
 // AppWinView is the app window's view.
 func (a *App) AppWinView(w *AppWin) func(c *ui.Context) {
 	return func(c *ui.Context) {
+		// Light or dark and the look as the main window (D302, #302): followed here too, as the
+		// float does, since an app window can paint before the main window (or with it hidden).
+		if a.followAppearance(c) {
+			a.uiTheme = nil
+		}
 		if a.uiTheme != nil {
 			c.SetTheme(a.uiTheme)
 		} else {
