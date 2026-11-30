@@ -415,6 +415,13 @@ func (a *App) actionRow(c *ui.Context) ui.Element {
 // rebase · Fix CI"), so two "Go" buttons on one screen are told apart
 // by screen readers and automation; the visible text stays label.
 func (a *App) buttonFor(c *ui.Context, label, about string, kind btnKind, height float32, onSurface ui.Color) bool {
+	return a.buttonForState(c, label, about, kind, height, onSurface, false)
+}
+
+// buttonForState is buttonFor with a disabled state (改好 is not live until the
+// words changed): the same clay at half opacity, no tap, still in the tab order
+// and spoken as unavailable.
+func (a *App) buttonForState(c *ui.Context, label, about string, kind btnKind, height float32, onSurface ui.Color, disabled bool) bool {
 	t := a.T
 	name := spoken(a.L, label, about)
 	h := a.controlHeight(height)
@@ -430,11 +437,14 @@ func (a *App) buttonFor(c *ui.Context, label, about string, kind btnKind, height
 	}
 	b := ui.Row(c.Key("btn:"+name)).Height(h).Padding(0, padX).Radius(a.buttonRadius(h)).
 		Justify(ui.Center).AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(name).Focusable().Shrink(0)
+	if disabled {
+		b.Disabled(true)
+	}
 	fg := a.buttonLook(c, b, kind, h, onSurface)
 	b.Children(func() {
 		uiText(c, label).FontSize(size).FontWeight(700).TextColor(fg).SingleLine().AccessHidden(about != "")
 	})
-	return b.Clicked()
+	return !disabled && b.Clicked()
 }
 
 // busyButton is a secondary button at work (D552: 更新中… while the

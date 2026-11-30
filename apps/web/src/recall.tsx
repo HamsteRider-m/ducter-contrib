@@ -2,8 +2,10 @@
 //   - RecallLine: one quiet, tappable line under a reply a recalled memory changed: 想起了你 11 月
 //     10 日 说的 / Remembered from what you said on Nov 10, or what Claude Code saved. Never a list
 //     of what it read; at most one per reply (the home sends at most one).
-//   - RecallSheet: that memory (its title, who it is from, the day) with 忘掉 / Forget, which asks
-//     first, and 在 Nowledge Mem 里打开 / Open in Nowledge Mem.
+//   - RecallSheet: that memory (its title, who it is from, the day) with 改 / Fix (D708: the
+//     title becomes the shared multi-line field at the card's content width; the corrected words
+//     go back to Mem, which retires the old memory; a refusal says why in the failed ink), 忘掉 /
+//     Forget, which asks first, and 在 Nowledge Mem 里打开 / Open in Nowledge Mem.
 //   - LearnedLine: the week's first morning note offers, in one line, to show what it noted.
 //   - LearnedSheet: 这周记下的 / What it learned this week: each line confirmed, fixed (written back
 //     to Mem through nmem by the home) or forgotten.
@@ -12,7 +14,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { Coin } from "./coin.tsx";
-import { Btn, Chev, DangerButton, Facts, LinkBtn } from "./controls.tsx";
+import { Btn, Chev, DangerButton, Facts, LinkBtn, TextBox } from "./controls.tsx";
 import { ago, calDay } from "./format.ts";
 import { MEM_SITE, Notebook } from "./memory.tsx";
 import { recallLine, weekNoted } from "./mem-view.ts";
@@ -64,18 +66,51 @@ function useEscape(close: () => void) {
 }
 const closeSheet = () => ((A.sheet = null), A.changed());
 
-/** What it remembered: the memory, who it is from, the day; Forget (asks) and Open in Nowledge Mem. */
+/** What it remembered: the memory, who it is from, the day; Fix (D708), Forget (asks) and Open in Nowledge Mem. */
 export function RecallSheet({ seq }: { seq: number }) {
-  const [asking, setAsking] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
-  useEscape(closeSheet);
   const r = [...A.S.recalled.values()].find((x) => x.seq === seq);
+  const [asking, setAsking] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [words, setWords] = useState(r ? r.title : "");
+  const panel = useRef<HTMLDivElement>(null);
+  const fixBox = useRef<HTMLDivElement>(null);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    setFixing(false);
+    setAsking(false);
+    setWords("");
+  }, [seq]);
+  useEffect(() => {
+    // D708: the shared multi-line field, the whole memory in view, the caret at its end.
+    if (!fixing) return;
+    const el = fixBox.current?.querySelector("textarea");
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.scrollTop = 0;
+  }, [fixing]);
+  useEscape(closeSheet);
   if (!r) return null;
+  // D708: a correction made here changes what the card shows and what 忘掉 / Forget names,
+  // on this client and on every other (the home keeps it against this line's seq).
+  const fx = A.mem?.recallFixed?.find((x) => x.seq === seq);
+  const id = fx?.memoryId ?? r.memoryId;
+  const title = fx?.title ?? r.title;
   const tool = r.by === "tool" && r.from ? r.from : undefined;
   const thread = !!r.thread && !!tool;
   const from = thread ? t("recall.from.thread", tool) : tool ? t("recall.from.tool", tool) : r.by === "said" ? t("recall.from.said") : t("recall.from.you");
   const coin = tool ? COINS[tool] : undefined;
+  const busy = A.memBusy?.id === id && A.memBusy.op === "fix" ? A.memBusy : undefined;
+  const failed = A.memFailed?.id === id && A.memFailed.op === "fix" ? A.memFailed : undefined;
+  const saveFix = () => {
+    const w = words.trim();
+    if (!w || w === title) {
+      setFixing(false);
+      return;
+    }
+    A.memFix(id, w, r.kind, seq);
+    setFixing(false);
+  };
   return (
     <>
       <div class="scrim" onClick={closeSheet} />
@@ -90,29 +125,75 @@ export function RecallSheet({ seq }: { seq: number }) {
           <div class="recall-card">
             <span class="recall-mark">{coin ? <Coin harness={coin} size={40} /> : tool ? <span class="mem-tool-letter">{[...tool][0]?.toUpperCase()}</span> : <Notebook size={40} />}</span>
             <div class="recall-text">
-              <p class="recall-t" dir="auto">{r.title}</p>
-              <Facts class="recall-facts" items={[from, calDay(A.L, r.date)]} />
+              {fixing ? (
+                <div
+                  class="recall-fix"
+                  ref={fixBox}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      saveFix();
+                    }
+                    if (e.key === "Escape") e.preventDefault(), e.stopPropagation(), setWords(title), setFixing(false);
+                  }}
+                >
+                  <TextBox value={words} label={t("learned.fix")} onInput={setWords} />
+                </div>
+              ) : (
+                <p class="recall-t" dir="auto">{title}</p>
+              )}
+              <Facts
+                class="recall-facts"
+                items={[
+                  from,
+                  calDay(A.L, r.date),
+                  fx && !fixing && (
+                    <span class="learned-ok">
+                      <Check />
+                      {t("learned.fixed")}
+                    </span>
+                  ),
+                ]}
+              />
             </div>
           </div>
           <p class="recall-why">{thread ? t("recall.thread.why") : t("recall.why")}</p>
           {thread ? (
-            // D433: the conversation is the tool's: nothing to forget here, only where to read it.
+            // D433: the conversation is the tool's: nothing to fix or forget here, only where to read it.
             <div class="recall-acts">
               <LinkBtn kind="secondary" size="sm" href={MEM_SITE} label={t("recall.open")} />
+            </div>
+          ) : busy ? (
+            <div class="recall-ask" role="status" aria-busy="true">
+              <p class="mem-wait">
+                <span class="spin sm" aria-hidden="true" /> {t("mem.done.wait")}
+              </p>
+            </div>
+          ) : fixing ? (
+            <div class="recall-acts fix">
+              {/* D533: the group's primary first, on the left; the quiet way out after it. */}
+              <Btn kind="primary" size="sm" label={t("recall.fix.save")} disabled={!words.trim() || words.trim() === title} onClick={saveFix} />
+              <Btn kind="text" size="sm" label={t("learned.cancel")} onClick={() => (setWords(title), setFixing(false))} />
             </div>
           ) : asking ? (
             <div class="recall-ask" role="alert">
-              <p>{tool ? t("recall.forget.tool", r.title, tool) : t("mem.forget.ask", r.title)}</p>
+              <p>{tool ? t("recall.forget.tool", title, tool) : t("mem.forget.ask", title)}</p>
               <div class="recall-acts">
                 <Btn kind="text" size="sm" label={t("mem.forget.keep")} onClick={() => setAsking(false)} />
-                <DangerButton label={t("partner.memory.forget")} about={r.title} onClick={() => (A.forget(r.seq), closeSheet())} />
+                <DangerButton label={t("partner.memory.forget")} about={title} onClick={() => (A.forget(r.seq), closeSheet())} />
               </div>
             </div>
           ) : (
-            <div class="recall-acts">
-              <DangerButton quiet label={t("partner.memory.forget")} about={r.title} onClick={() => setAsking(true)} />
-              <LinkBtn kind="secondary" size="sm" href={MEM_SITE} label={t("recall.open")} />
-            </div>
+            <>
+              {/* D652/D708: a refusal leaves the card as it was, with why and the one way
+                  through; the actions stay so it can be tried again. */}
+              {failed && <p class="mem-failed" role="alert">{t(`mem.done.failed.${failed.op}`, t(`mem.done.why.${failed.why}`))}</p>}
+              <div class="recall-acts">
+                <Btn kind="text" size="sm" label={t("learned.fix")} about={title} onClick={() => (setFixing(true), setWords(title))} />
+                <DangerButton quiet label={t("partner.memory.forget")} about={title} onClick={() => setAsking(true)} />
+                <LinkBtn kind="secondary" size="sm" href={MEM_SITE} label={t("recall.open")} />
+              </div>
+            </>
           )}
         </div>
       </div>

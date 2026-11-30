@@ -839,6 +839,8 @@ type MemoryRecalled struct {
 	By       string `json:"by"`
 	From     string `json:"from,omitempty"`
 	Date     string `json:"date,omitempty"`
+	// D708: the memory's unit type, so the card's 改 keeps the same group.
+	Kind     string `json:"kind,omitempty"`
 	AboutSeq int64  `json:"aboutSeq"`
 	ReplyTo  int64  `json:"replyTo,omitempty"`
 	// Thread (D433): a past conversation with another AI tool (From), not a memory.
@@ -851,6 +853,15 @@ type MemoryRecalled struct {
 type MemoryListed struct {
 	AboutSeq int64 `json:"aboutSeq"`
 	ReplyTo  int64 `json:"replyTo,omitempty"`
+}
+
+// RecallFixed is a corrected 想起了 line (D708): the card reads the corrected
+// words, and 忘掉 / Forget names the memory that now holds them (a fix supersedes
+// the old id, whoever wrote it; D652).
+type RecallFixed struct {
+	Seq      int64  `json:"seq"`
+	Title    string `json:"title"`
+	MemoryID string `json:"memoryId,omitempty"`
 }
 
 // Waiter states.
@@ -2338,6 +2349,9 @@ type MemView struct {
 	Noted []Noted `json:"noted"`
 	// D304: the 想起了 lines the person had it forget (their seqs).
 	Forgotten []int64 `json:"forgotten,omitempty"`
+	// D708: the 想起了 lines corrected in the conversation (their seqs): the
+	// card reads the corrected words, and 忘掉 names the memory that now holds them.
+	RecallFixed []RecallFixed `json:"recallFixed,omitempty"`
 	// D329: Undone are the Noted lines taken back with 撤销; Waiting the
 	// ones still waiting for Mem in the outbox (their seqs).
 	Undone  []int64 `json:"undone,omitempty"`
@@ -2477,16 +2491,20 @@ type MemForget struct {
 
 // MemFix fixes one memory's words on Settings › 记忆 by Mem's id (D321).
 // D652: Kind is the row's kind, so the replacement Mem keeps it.
+// D708: Seq is the 想起了 line it came from (the card's 改), so the corrected
+// words follow that line on every client.
 type MemFix struct {
 	T     string `json:"t"` // "mem_fix"
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Kind  string `json:"kind,omitempty"`
+	Seq   int64  `json:"seq,omitempty"`
 }
 
 // MemDone is the answer to mem_forget / mem_fix, after Nowledge Mem answered
 // (D652). OK false: the row is as it was; Why says signed_out,
-// unreachable or refused, in D590's words.
+// unreachable or refused, in D590's words. D708: Seq is echoed for the 想起了
+// card's own word.
 type MemDone struct {
 	ID    string `json:"id"`
 	Op    string `json:"op"` // fix | forget
@@ -2494,6 +2512,7 @@ type MemDone struct {
 	Why   string `json:"why,omitempty"`
 	Title string `json:"title,omitempty"`
 	NewID string `json:"newId,omitempty"`
+	Seq   int64  `json:"seq,omitempty"`
 }
 
 func decodeMemDone(data []byte, f ServerFrame) (ServerFrame, error) {

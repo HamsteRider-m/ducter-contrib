@@ -1333,7 +1333,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const hit = t.recalled?.get(mark) ?? knownRefs.get(mark);
     if (!hit?.id) return;
     t.sourced = true;
-    const body: Bodies["memory_recalled"] = { memoryId: hit.id, title: hit.title, ...memSource(hit.source), aboutSeq, ...(hit.date ? { date: hit.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
+    // D708: carry the memory's kind so the 想起了 card's 改 keeps the same group (a corrected
+    // preference stays under 你喜欢的做法), exactly like the Settings row's kind.
+    const kind = hit.kind && ["preference", "decision", "fact", "other"].includes(hit.kind) ? (hit.kind as Bodies["memory_recalled"]["kind"]) : undefined;
+    const body: Bodies["memory_recalled"] = { memoryId: hit.id, title: hit.title, ...memSource(hit.source), aboutSeq, ...(kind ? { kind } : {}), ...(hit.date ? { date: hit.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
     core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
   };
   /**

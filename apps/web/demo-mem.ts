@@ -152,7 +152,12 @@ export function seedRecall(core: { log: DemoLog; settings: { learnedThisWeek(at:
   const u2 = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "我要提交 ducter 的 Go 改动了，有什么要先跑的吗？" : "I'm about to commit the Go changes in ducter. Anything to run first?" } });
   const a2 = log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "先跑一下 `gofmt -l apps/desktop`，有列出来的文件就 `gofmt -w` 一下再提交。" : "Run `gofmt -l apps/desktop` first; anything it lists, `gofmt -w` before you commit.", replyTo: u2.seq } });
   const cc = memories(zh)[0]!;
-  log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: cc.id, title: cc.title, by: "tool", from: "Claude Code", date: cc.created_at.slice(0, 10), aboutSeq: a2.seq, replyTo: u2.seq } });
+  // D708: a long realistic memory (60+ characters) for the editor's wrap, when a shot asks.
+  const long = zh
+    ? "每周五下午发周报：先给结论和三个关键数字，再列风险和需要大家决定的事，最后是下一步；发给 Nowledge 全组和产品、设计、增长三个小组的负责人。"
+    : "The weekly report goes out Friday afternoons: the conclusion and three key numbers first, then risks and what the team must decide, then next steps; it goes to the whole Nowledge team and the leads of product, design and growth.";
+  const ccTitle = process.env.DEMO_RECALL_LONG === "1" ? long : cc.title;
+  log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: cc.id, title: ccTitle, by: "tool", from: "Claude Code", date: cc.created_at.slice(0, 10), aboutSeq: a2.seq, replyTo: u2.seq } });
   // D689: the answer to "what do you remember about me?" with one quiet line to the whole list.
   setSkew(-6 * 60_000);
   const u3 = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "你都记得我些什么？" : "What do you actually know about me?" } });

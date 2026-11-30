@@ -44,6 +44,9 @@ interface SettingsFile {
   confirmed?: number[];
   /** D304: 记下了 lines the person corrected, by seq: their words now. */
   corrected?: Record<string, string>;
+  /** D708: 想起了 lines corrected in the conversation, by their seq: the corrected words and the
+   *  memory that now holds them (a fix supersedes the old id, so the id changes). */
+  recallFixed?: Record<string, { title: string; memoryId?: string }>;
   /** D329: 记下了 lines taken back with 撤销 / Undo, by seq. */
   undone?: number[];
   /** D148: update at night (off by default). */
@@ -113,6 +116,9 @@ export interface SettingsStore extends SettingsApi {
   forgetMem(id: string): Promise<MemDoneResult>;
   /** D652: the corrected words replace the old memory by id (new memory + `m supersede`), same kind. */
   fixMem(id: string, title: string, kind?: MemItem["kind"]): Promise<MemDoneResult>;
+  /** D708: the same correction, from the 想起了 line at seq: the corrected words follow that line on
+   *  every client, and 忘掉 afterwards names the memory that now holds them. */
+  fixRecall(seq: number, title: string, kind?: MemItem["kind"]): Promise<MemDoneResult>;
   /** D652: the partner's Mem client's own supersede, so the page's 改 retires a memory by id, whoever wrote it. */
   setReplacer(fn: (id: string, title: string, kind?: MemItem["kind"]) => Promise<MemWriteResult>): void;
   /** D652: Mem's feedback verb, once its nmem has one (`m feedback`); the intent is Logged either way. */
@@ -381,6 +387,41 @@ export function openSettings(opts: {
       void feedbackMem(id, "fix", words);
       return { ok: true, title: words };
     },
+    async fixRecall(seq, title, kind) {
+      // D708: the 想起了 card's 改, with the Settings row's exact meaning (D652): a new memory of
+      // the same kind supersedes the one the answer leaned on, whoever wrote it. The corrected
+      // words are kept against the line's seq, so every client reads them after a reload and
+      // 忘掉 / Forget names the memory that now holds them.
+      const words = title.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+      if (!words) return { ok: false, why: "refused" };
+      const e = opts.log.read({ stream: "channel", kinds: ["memory_recalled"], limit: 1000 }).find((x) => x.seq === seq);
+      const b = e?.body as Bodies["memory_recalled"] | undefined;
+      // D433: a past conversation with another tool is that tool's; there is no memory to correct.
+      if (!b || b.thread) return { ok: false, why: "refused" };
+      const id = data.recallFixed?.[String(seq)]?.memoryId ?? b.memoryId;
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { ok: false, why: "refused" };
+      const k = kind ?? (b.kind && ["preference", "decision", "fact", "other"].includes(b.kind) ? b.kind : undefined);
+      const remember = (nextId?: string) => {
+        data.recallFixed = { ...(data.recallFixed ?? {}), [String(seq)]: { title: words, ...(nextId ? { memoryId: nextId } : {}) } };
+        const keys = Object.keys(data.recallFixed);
+        for (const old of keys.slice(0, Math.max(0, keys.length - HIDDEN_MAX))) delete data.recallFixed[old];
+        save();
+        changed();
+      };
+      if (replacer) {
+        const r = await replacer(id, words, k).catch((err) => (console.warn("[settings] fixing a recalled memory failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
+        if (!r.ok) return { ok: false, why: memWhy(r) };
+        remember(r.id);
+        void feedbackMem(id, "fix", words);
+        return { ok: true, title: words, ...(r.id ? { id: r.id } : {}) };
+      }
+      if (!corrector) return { ok: false, why: "missing" };
+      const ok = await corrector(id, words).catch((err) => (console.warn("[settings] fixing a recalled memory failed:", (err as Error).message), false));
+      if (!ok) return { ok: false, why: "refused" };
+      remember();
+      void feedbackMem(id, "fix", words);
+      return { ok: true, title: words };
+    },
     async findMem(q) {
       return glanceOps ? glanceOps.find(q) : undefined;
     },
@@ -452,9 +493,16 @@ export function openSettings(opts: {
       const fv = state !== "off" ? files?.() : undefined;
       const forgotten = forgottenRecalls();
       const undone = data.undone ?? [];
+      // D708: the 想起了 lines the person corrected in the conversation, newest first (their card
+      // reads the corrected words, and 忘掉 / Forget names the memory that now holds them).
+      const recallFixed = Object.entries(data.recallFixed ?? {})
+        .map(([seq, v]) => ({ seq: Number(seq), title: v.title, ...(v.memoryId ? { memoryId: v.memoryId } : {}) }))
+        .filter((v) => Number.isFinite(v.seq) && v.seq > 0)
+        .sort((a, b) => b.seq - a.seq)
+        .slice(0, HIDDEN_MAX);
       const keys = memHooks?.waiting() ?? new Set<string>();
       const waiting = keys.size ? opts.log.read({ stream: "channel", kinds: ["memory_noted"], limit: 500 }).filter((x) => keys.has(String((x.body as Bodies["memory_noted"]).waiting ?? "")) && !undone.includes(x.seq)).map((x) => x.seq) : [];
-      return { settings: s, mem: { state, noted: noted(), ...(forgotten.length ? { forgotten } : {}), ...(undone.length ? { undone } : {}), ...(waiting.length ? { waiting } : {}), ...(keptUnder ? { keptUnder } : {}), ...(g ? { glance: g } : {}), ...(h ? { health: h } : {}), ...(c ? { check: c } : {}), ...(fv?.files && Object.keys(fv.files).length ? { files: fv.files } : {}), ...(fv?.fileTrouble ? { fileTrouble: fv.fileTrouble } : {}) } };
+      return { settings: s, mem: { state, noted: noted(), ...(forgotten.length ? { forgotten } : {}), ...(recallFixed.length ? { recallFixed } : {}), ...(undone.length ? { undone } : {}), ...(waiting.length ? { waiting } : {}), ...(keptUnder ? { keptUnder } : {}), ...(g ? { glance: g } : {}), ...(h ? { health: h } : {}), ...(c ? { check: c } : {}), ...(fv?.files && Object.keys(fv.files).length ? { files: fv.files } : {}), ...(fv?.fileTrouble ? { fileTrouble: fv.fileTrouble } : {}) } };
     },
     set(patch) {
       const did: string[] = [];
@@ -552,7 +600,8 @@ export function openSettings(opts: {
       if (!e) return undefined;
       const b = e.body as Bodies["memory_noted"] | Bodies["memory_recalled"];
       // D433: a line about a past conversation with another tool only leaves the list: that conversation is the tool's.
-      const id = "thread" in b && b.thread ? undefined : b.memoryId;
+      // D708: a recalled line the person corrected forgets the memory that now holds the words (a fix superseded the old id).
+      const id = "thread" in b && b.thread ? undefined : (data.recallFixed?.[String(seq)]?.memoryId ?? b.memoryId);
       let how: "mem" | "hidden" = "hidden";
       if (id && forgetter) {
         try {

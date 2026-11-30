@@ -1692,11 +1692,16 @@ export function createWsHandler(deps: WsDeps) {
         if (!deps.settings) throw new Error("settings are not available");
         ws.data.settings = true;
         const op = f.t === "mem_fix" ? "fix" : "forget";
+        const seq = f.t === "mem_fix" && typeof f.seq === "number" && Number.isInteger(f.seq) && f.seq > 0 ? f.seq : undefined;
         const r =
           f.t === "mem_fix"
-            ? await deps.settings.fixMem(String(f.id ?? ""), String(f.title ?? ""), f.kind && ["preference", "decision", "fact", "other"].includes(f.kind) ? (f.kind as MemItem["kind"]) : undefined)
+            ? seq !== undefined
+              ? // D708: the 想起了 card's 改, kept against that line's seq so every client reads the
+                // corrected words and 忘掉 names the memory that now holds them.
+                await deps.settings.fixRecall(seq, String(f.title ?? ""), f.kind && ["preference", "decision", "fact", "other"].includes(f.kind) ? (f.kind as MemItem["kind"]) : undefined)
+              : await deps.settings.fixMem(String(f.id ?? ""), String(f.title ?? ""), f.kind && ["preference", "decision", "fact", "other"].includes(f.kind) ? (f.kind as MemItem["kind"]) : undefined)
             : await deps.settings.forgetMem(String(f.id ?? ""));
-        send(ws, { t: "mem_done", id: String(f.id ?? ""), op, ok: r.ok, ...(r.ok ? { ...(r.title ? { title: r.title } : {}), ...(r.id ? { newId: r.id } : {}) } : { why: r.why }) } as ServerFrame);
+        send(ws, { t: "mem_done", id: String(f.id ?? ""), op, ok: r.ok, ...(r.ok ? { ...(r.title ? { title: r.title } : {}), ...(r.id ? { newId: r.id } : {}) } : { why: r.why }), ...(seq !== undefined ? { seq } : {}) } as ServerFrame);
         return;
       }
       case "mem_answer": {

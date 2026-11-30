@@ -29,9 +29,30 @@ type recallState struct {
 	forgetAsk int64 // a learned row's Forget is asking
 	fixing    int64 // a learned row being corrected
 	fixText   string
+	// D708: the 想起了 card's own 改 and its answer.
+	fixRecall int64 // the recalled line being corrected (its seq)
+	busySeq   int64 // its fix is waiting for Nowledge Mem
+	busyTitle string
+	failedSeq int64
+	failedOp  string
+	failedWhy string
 	confirmed map[int64]bool
 	fixed     map[int64]string
 	said      string // how the last correction went, shown in the card
+}
+
+// recallFixed is the corrected words kept against a 想起了 line (D708), when the
+// person fixed it in the conversation rather than in Settings › 记忆.
+func (a *App) recallFixed(seq int64) *protocol.RecallFixed {
+	if a.S.Mem == nil {
+		return nil
+	}
+	for i := range a.S.Mem.RecallFixed {
+		if a.S.Mem.RecallFixed[i].Seq == seq {
+			return &a.S.Mem.RecallFixed[i]
+		}
+	}
+	return nil
 }
 
 // recallDate is a memory's day as a sentence carries it: "11 月 10 日" /
@@ -123,7 +144,7 @@ func (a *App) recalledUnder(c *ui.Context, seq int64) {
 			if open {
 				a.recall.open = 0
 			} else {
-				a.recall.open, a.recall.asking = r.Seq, false
+				a.recall.open, a.recall.asking, a.recall.fixRecall = r.Seq, false, 0
 			}
 		}
 		if !open {
@@ -137,17 +158,47 @@ func (a *App) recalledUnder(c *ui.Context, seq int64) {
 
 func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 	t := a.T
+	rs := &a.recall
+	// D708: a correction made here changes what the card shows, and 忘掉 / Forget afterwards names
+	// the memory that now holds the words (a fix supersedes the old id, whoever wrote it; D652).
+	fx := a.recallFixed(r.Seq)
+	title := r.Title
+	if fx != nil {
+		title = fx.Title
+	}
 	uiText(c, a.L.T("recall.title")).FontSize(t.XS).FontWeight(800).TextColor(t.InkMuted)
-	uiText(c, autospace(r.Title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4)).TextColor(t.Ink)
-	// Who it is from and when: two facts, two elements (D291).
+	if rs.fixRecall == r.Seq {
+		// D708: the shared multi-line field, wrapping at the card's content width, 2–6
+		// lines as the memory grows, the caret at its end.
+		ui.TextArea(c.Key(key+":fix"), &rs.fixText).Lines(2, 6).Label(a.L.T("learned.fix")).AutoFocus().
+			FontSize(t.MD).Padding(t.S2, t.S3).Radius(t.RadiusSM).
+			Background(t.SurfaceSunken).Border(1, t.LineSoft).TextColor(t.Ink).
+			OnTextKey(func(k ui.TextKey) bool {
+				switch {
+				case k.Key == ui.KeyEnter && k.Mods == 0:
+					a.saveRecallFix(r, title)
+					return true
+				case k.Key == ui.KeyEscape:
+					rs.fixRecall = 0
+					return true
+				}
+				return false
+			})
+	} else {
+		uiText(c, autospace(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4)).TextColor(t.Ink)
+	}
+	// Who it is from and when: two facts, two elements (D291); D708: the fix itself is a third fact.
 	ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
 		uiText(c, recallFrom(a.L, r.MemoryRecalled)).FontSize(t.SM).TextColor(t.InkSoft)
 		if d := recallDate(a.L.Lang, r.Date, a.Now()); d != "" {
 			uiText(c, d).FontSize(t.SM).TextColor(t.InkMuted)
 		}
+		if fx != nil && rs.fixRecall != r.Seq {
+			uiText(c, a.L.T("learned.fixed")).FontSize(t.SM).TextColor(t.InkMuted)
+		}
 	})
 	if r.Thread && r.From != "" {
-		// D433: the conversation is the tool's: nothing to forget here, only where to read it.
+		// D433: the conversation is the tool's: nothing to fix or forget here, only where to read it.
 		a.note(c, a.L.T("recall.thread.why"))
 		if a.quietLink(c, key+":open", a.L.T("recall.open"), a.L.T("recall.open")) {
 			c.OpenURL(memSite)
@@ -155,31 +206,91 @@ func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 		return
 	}
 	a.note(c, a.L.T("recall.why"))
-	if a.recall.asking {
-		ask := a.L.T("mem.forget.ask", r.Title)
-		if r.By == "tool" && r.From != "" {
-			ask = a.L.T("recall.forget.tool", r.Title, r.From)
-		}
-		uiText(c, ask).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
-		ui.Row(c).Gap(t.S1).AlignItems(ui.Center).Children(func() {
-			if a.quietButton(c, key+":keep", a.L.T("mem.forget.keep"), r.Title, false, 0) {
-				a.recall.asking = false
+	if rs.fixRecall == r.Seq {
+		// D533/D708: the editor's one row, primary first on the left (disabled until the
+		// words changed), the quiet Cancel after it.
+		words := strings.Join(strings.Fields(rs.fixText), " ")
+		changed := words != "" && words != title
+		ui.Row(c).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			if a.buttonForState(c, a.L.T("recall.fix.save"), title, btnPrimary, t.ControlSM, t.Surface, !changed) && changed {
+				a.saveRecallFix(r, title)
 			}
-			if a.dangerText(c, key+":go", a.L.T("partner.memory.forget"), r.Title) {
-				a.recall.open, a.recall.asking = 0, false
-				a.forgetNoted(r.Seq, r.Title)
+			if a.quietButton(c, key+":fixcancel", a.L.T("learned.cancel"), title, false, 0) {
+				rs.fixRecall = 0
 			}
 		})
 		return
 	}
-	ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Children(func() {
-		if a.dangerText(c, key+":forget", a.L.T("partner.memory.forget"), r.Title) {
-			a.recall.asking = true
+	if rs.busySeq == r.Seq {
+		// D708/D652: the card waits; the partner's word comes only after Nowledge Mem answered.
+		ui.Row(c).Gap(t.S1 + 2).AlignItems(ui.Center).Children(func() {
+			ui.Box(c.Key(key+":wait")).Size(14, 14).Shrink(0).Center().AccessHidden(true).Children(func() { ui.Spinner(c).Size(13, 13) })
+			uiText(c, a.L.T("mem.done.wait")).FontSize(t.SM).TextColor(t.InkMuted)
+		})
+		return
+	}
+	if rs.asking {
+		ask := a.L.T("mem.forget.ask", title)
+		if r.By == "tool" && r.From != "" {
+			ask = a.L.T("recall.forget.tool", title, r.From)
+		}
+		uiText(c, ask).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+		ui.Row(c).Gap(t.S1).AlignItems(ui.Center).Children(func() {
+			if a.quietButton(c, key+":keep", a.L.T("mem.forget.keep"), title, false, 0) {
+				rs.asking = false
+			}
+			if a.dangerText(c, key+":go", a.L.T("partner.memory.forget"), title) {
+				rs.open, rs.asking = 0, false
+				a.forgetNoted(r.Seq, title)
+			}
+		})
+		return
+	}
+	// D708/D652: a refusal leaves the card as it was, one line in the failed ink with why and the
+	// one way through; the actions stay so it can be tried again.
+	if rs.failedSeq == r.Seq {
+		why := rs.failedWhy
+		if why == "" {
+			why = "refused"
+		}
+		uiText(c, a.L.T("mem.done.failed."+rs.failedOp, a.L.T("mem.done.why."+why))).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
+	}
+	ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
+		if a.quietButton(c, key+":fix", a.L.T("learned.fix"), title, false, 0) {
+			rs.fixRecall, rs.asking = r.Seq, false
+			rs.fixText = title
+		}
+		if a.dangerText(c, key+":forget", a.L.T("partner.memory.forget"), title) {
+			rs.asking, rs.fixRecall = true, 0
 		}
 		if a.quietLink(c, key+":open", a.L.T("recall.open"), a.L.T("recall.open")) {
 			c.OpenURL(memSite)
 		}
 	})
+}
+
+// saveRecallFix is the editor's 改好: the words the person left, or no change.
+func (a *App) saveRecallFix(r *store.Recalled, title string) {
+	words := strings.Join(strings.Fields(a.recall.fixText), " ")
+	if words == "" || words == title {
+		a.recall.fixRecall = 0
+		return
+	}
+	id := r.MemoryID
+	if fx := a.recallFixed(r.Seq); fx != nil && fx.MemoryID != "" {
+		id = fx.MemoryID
+	}
+	a.recallFix(r, id, words, r.Kind)
+}
+
+// recallFix sends the 想起了 card's 改 to the home (D708): the corrected words
+// go back to Nowledge Mem and the old memory is retired, whoever wrote it.
+func (a *App) recallFix(r *store.Recalled, id, words, kind string) {
+	rs := &a.recall
+	rs.fixRecall = 0
+	rs.busySeq, rs.busyTitle = r.Seq, words
+	rs.failedSeq = 0
+	a.send(protocol.MemFix{T: "mem_fix", ID: id, Title: words, Kind: kind, Seq: r.Seq})
 }
 
 // ---------- 这周记下的 / What it learned this week ----------
@@ -374,6 +485,8 @@ func (a *App) recallEsc() bool {
 		rs.forgetAsk = 0
 	case rs.fixing != 0:
 		rs.fixing = 0
+	case rs.fixRecall != 0: // D708: Esc takes the card's Fix editor away first
+		rs.fixRecall = 0
 	case rs.open != 0:
 		rs.open = 0
 	case rs.learned != "":

@@ -903,7 +903,9 @@ export interface Bodies {
   // themselves: the CLI, the app, a clip). date: YYYY-MM-DD it was recorded. Titles only; the
   // memory's text never leaves Mem.
   // D433: thread: the person's past conversation with another AI tool (from: the tool; memoryId: Mem's thread id), not a memory.
-  memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; aboutSeq: number; replyTo?: number; thread?: true };
+  // D708: kind: the memory's unit type, so the 想起了 card's 改 keeps the same group (a corrected
+  // preference stays under 你喜欢的做法), exactly like the Settings row's kind.
+  memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; kind?: MemItem["kind"]; aboutSeq: number; replyTo?: number; thread?: true };
   // D689: the partner answered what it remembers about the person; one quiet line under that
   // answer opens Settings › 记忆 / Memory, the whole list where each one can be fixed or forgotten.
   // The partner marks it with [[memory]] (the model judges when); code hides the mark and logs this.
@@ -1982,7 +1984,9 @@ export type ClientFrame =
   // keeps the same kind (a corrected preference stays under 你喜欢的做法). Both are answered by
   // mem_done, after Mem answered.
   | { t: "mem_forget"; id: string }
-  | { t: "mem_fix"; id: string; title: string; kind?: MemItem["kind"] }
+  // D708: seq: the 想起了 line the fix came from (its memory_recalled event's seq), so the card's
+  // fix is kept like the Settings row's, and the corrected words follow the line everywhere.
+  | { t: "mem_fix"; id: string; title: string; kind?: MemItem["kind"]; seq?: number }
   | { t: "mem_find"; q: string }
   // D465: settle one of Mem's asks (or turn an on rule off: answer "not"); answered with mem_answered.
   | { t: "mem_answer"; id: string; answer: MemCheckAnswer }
@@ -2463,7 +2467,9 @@ export type ServerFrame =
   // row is as it was, and why says which of D590's three: signed_out, unreachable, refused (off and
   // missing are the two states only a page opened before the change can be in). The client shows the
   // partner's said line only on ok, and one line in the failed ink otherwise.
-  | { t: "mem_done"; id: string; op: MemDoneOp; ok: boolean; why?: MemDoneWhy; title?: string; newId?: string }
+  // D708: seq: the 想起了 line the fix came from, echoed back so the card (not only the Settings
+  // section) hears the partner's word.
+  | { t: "mem_done"; id: string; op: MemDoneOp; ok: boolean; why?: MemDoneWhy; title?: string; newId?: string; seq?: number }
   // D465: whether Nowledge Mem took the answer (ok false: it's back on the page, to settle in Mem).
   | { t: "mem_answered"; id: string; answer: MemCheckAnswer; ok: boolean }
   // D372: defaults: the built-in default per kind of work, when it differs between kinds.
@@ -3648,6 +3654,9 @@ export interface MemView {
   noted: { seq: number; title: string; at: string; memoryId?: string; confirmed?: boolean; corrected?: boolean }[];
   /** D304: the 想起了 / Remembered lines the person had it forget (their seqs): the conversation stops showing them. */
   forgotten?: number[];
+  /** D708: the 想起了 lines the person corrected in the conversation (their seqs): the card reads
+   *  the corrected words, and 忘掉 / Forget afterwards names the memory that now holds them. */
+  recallFixed?: { seq: number; title: string; memoryId?: string }[];
   /** D329: the Noted lines taken back with 撤销 / Undo (their seqs): each reads 不记了 / Not kept. */
   undone?: number[];
   /** D329: the Noted lines still waiting in the outbox for Nowledge Mem to answer again (their seqs). */
