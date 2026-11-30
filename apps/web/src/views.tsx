@@ -1782,7 +1782,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             pictures under the words never move it). */}
         {e.ai.ui?.length ? (
           <RichWords e={e} ans={ans} rk={rk} />
-        ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf)) && (ans ? (
+        ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
             <div dir="auto" dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />

@@ -149,6 +149,18 @@ test("a progress report that shows files wakes the partner and the files reach t
   expect(aiMsgs(fc.events).flatMap((m) => m.media ?? []).map((m) => m.id)).toEqual([md.id]);
 });
 
+test("a file a task already showed is not shown again by a later report (D744)", async () => {
+  const { fc, partner, media } = setup((_i, s) => s.end());
+  fc.cards.set("t9", { taskId: "t9", persona: "p1", title: "PR 草稿", project: "", place: { kind: "none" }, harness: "codex", attention: "running", residency: "hot", openedAt: "", updatedAt: "" });
+  const md = media.put(new TextEncoder().encode("# Add the Sage theme\n"), { files: true, name: "pr.en.md", from: { taskId: "t9" } });
+  const zh = media.put(new TextEncoder().encode("# 加上鼠尾草主题\n"), { files: true, name: "pr.zh.md", from: { taskId: "t9" } });
+  partner.onTrigger(fc.core.log.append({ stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "progress", summary: "英文稿在附件。", questions: [], evidence: [], media: [md] } }));
+  await partner.idle();
+  partner.onTrigger(fc.core.log.append({ stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "done", summary: "两份稿都在附件。", questions: [], evidence: [], media: [md, zh] } }));
+  await partner.idle();
+  expect(aiMsgs(fc.events).flatMap((m) => m.media ?? []).map((m) => m.id)).toEqual([md.id, zh.id]);
+});
+
 // #254: a question that comes with files shows them on its own card, before the person answers;
 // the relaying line does not carry them again. A done report keeps D206.
 test("a question's files are on its decision, never under the relaying line", async () => {

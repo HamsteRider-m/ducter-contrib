@@ -57,6 +57,7 @@ import type { AliveSource } from "../../protocol/src/alive.ts";
 import { ASKS_MAX, SAME_CAUSE_WHYS, type AskLine, callWakes, STANDING_ACTIONS, type StandingAction, FREE_TIERS, fileView, harnessName, HARNESSES, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL, pickTag, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, isHarnessId, relaysBridge, isImage, isWorkKind, WORK_KINDS, type WorkKind, MEDIA_LIMITS, viewText, type MediaRef, type ActivityStep, type Bodies, type BodyWhy, type Brain, type CalEvent, type CalGlance, type DayAfter, type EventKind, type HarnessId, type LogEvent, type Place, type TaskBound, type TaskCard, type TaskGroupFrame, type TaskGroupView, type TaskNeeds } from "../../protocol/src/index.ts";
 import { boundWords } from "../../protocol/src/where.ts";
 import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
+import { reportMayWake } from "../../protocol/src/report-wake.ts";
 import { roomFor } from "../../protocol/src/resources.ts";
 import type { DeviceResources } from "../../protocol/src/index.ts";
 import type { CoreApi, HarnessEvent, HarnessSession, Partner, Runner, SendImage, ToolHandler, WebLookPort, WorkingMemoryView } from "../../protocol/src/internal.ts";
@@ -500,10 +501,7 @@ export function isTrigger(e: LogEvent, decisionFor?: (id: string) => Bodies["dec
   }
   // D587: a done made in a turn the person opened in the task (direct) wakes nobody: they read it there.
   // A progress report that shows files wakes it: they reach the conversation only with a turn (D206).
-  if (e.kind === "report") {
-    const r = e.body as Bodies["report"];
-    return (r.state !== "progress" || !!r.media?.length) && !(r.state === "done" && r.direct);
-  }
+  if (e.kind === "report") return reportMayWake(e.body as Bodies["report"]);
   if (e.kind === "source_seen") {
     const b = e.body as Bodies["source_seen"];
     if (b.change === "new" && b.offered) return false;
@@ -946,6 +944,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   let carried: Carried | undefined; // what a cut-off turn already did, for the turn that redoes it
   let requeuing = false; // queueing the triggers a restart left over
   let turn: TurnState | null = null;
+  // D744: the files each task has shown, by content hash: the same file is shown once.
+  const shownByTask = new Map<string, Set<string>>();
   let warming: Promise<void> | null = null; // pre-start of the session at boot
   let unseeded = false; // the live session was started fresh and has not had its seed yet
   const jobs = new Map<string, Job>(); // taskId -> job
@@ -2493,7 +2493,18 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         e.kind === "report" && reportMakesCard(e.body as Bodies["report"]) ? ((e.body as Bodies["report"]).media ?? []).map((m) => m.id) : [],
       ),
     );
-    const shows = batch.flatMap((e) => (e.kind === "report" ? ((e.body as Bodies["report"]).media ?? []) : [])).filter((m) => !onCard.has(m.id));
+    // D744: a file a task already showed (in the conversation or on a card) is not shown again.
+    const shows: MediaRef[] = [];
+    for (const e of batch) {
+      if (e.kind !== "report") continue;
+      const r = e.body as Bodies["report"];
+      const seen = shownByTask.get(r.taskId) ?? new Set<string>();
+      for (const m of r.media ?? []) {
+        if (!seen.has(m.id) && !onCard.has(m.id)) shows.push(m);
+        seen.add(m.id);
+      }
+      if (r.media?.length) shownByTask.set(r.taskId, seen);
+    }
     if (shows.length) turn.shows = shows;
     if (redo) turn.carried = redo;
     // D462: the correction after a line that promised work: that line is this turn's, still unsaid.

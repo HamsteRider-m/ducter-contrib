@@ -392,31 +392,43 @@ test("startMsg resolves a secondary partner's latest user message past 200 chann
   expect(subjects.cardOf("codex200")?.msgSeq).toBe(latestCodex.seq);
 });
 
-test("a report that shows files wakes the partner: a progress draft, a second done, one still watching (files travel only with a wake)", () => {
+test("a report that shows a new file wakes the partner: a progress draft, a second done, one still watching; the same file again does not (D744)", async () => {
+  const { triggersPartner } = await import("../src/core.ts");
   const { log, woke } = setup();
-  const md = { id: "a".repeat(64), type: "text/markdown", bytes: 900, name: "draft.en.md", k: "k" };
+  const file = (c: string, name: string) => ({ id: c.repeat(64), type: "text/markdown", bytes: 900, name, k: "k" });
+  const draft = file("a", "draft.en.md");
   openTask(log, "d", "Theme PR drafts");
-  // A progress report stays quiet, unless it shows files (a first draft to look at).
-  report(log, "d", { state: "progress", summary: "Writing the drafts." });
+  // A progress report stays quiet, unless it shows files (a first draft to look at). Core's own
+  // gate lets it through too: it is the one the live wake checks first.
+  const quiet = report(log, "d", { state: "progress", summary: "Writing the drafts." });
+  expect(triggersPartner(quiet)).toBe(false);
   expect(woke.length).toBe(0);
-  const first = report(log, "d", { state: "progress", summary: "First draft attached.", media: [md] });
+  const first = report(log, "d", { state: "progress", summary: "First draft attached.", media: [draft] });
+  expect(triggersPartner(first)).toBe(true);
   expect(woke.map((e) => e.seq)).toEqual([first.seq]);
-  woke.length = 0;
-  report(log, "d", { state: "done", summary: "The theme is ready." });
+  // The same draft said again in another progress report is not a new file: nobody is woken.
+  report(log, "d", { state: "progress", summary: "Still the same draft.", media: [draft] });
   expect(woke.length).toBe(1);
+  report(log, "d", { state: "done", summary: "The theme is ready." });
+  expect(woke.length).toBe(2);
   report(log, "d", { state: "done", summary: "Same, nothing new." });
-  expect(woke.length).toBe(1); // a second done with nothing to show stays quiet
-  const drafts = report(log, "d", { state: "done", summary: "New PR drafts are attached.", media: [md] });
+  expect(woke.length).toBe(2); // a second done with nothing to show stays quiet
+  report(log, "d", { state: "done", summary: "Same draft again.", media: [draft] });
+  expect(woke.length).toBe(2); // nor with the file already shown
+  const drafts = report(log, "d", { state: "done", summary: "New PR drafts are attached.", media: [draft, file("b", "draft.zh.md")] });
   expect(woke.at(-1)!.seq).toBe(drafts.seq);
-  // Still watching an armed wait: a plain done only revises the card, one with files is heard.
+  // Still watching an armed wait: a plain done only revises the card, one with a new file is heard.
   log.append({ stream: "task:d", origin: "task", kind: "waiter", body: { waiterId: "w1", taskId: "d", state: "armed", reason: "CI", at: AT } });
   report(log, "d", { state: "done", summary: "Waiting on CI." });
-  expect(woke.length).toBe(2);
-  const shot = report(log, "d", { state: "done", summary: "Screenshot of the fix attached.", media: [md] });
+  expect(woke.length).toBe(3);
+  const shot = report(log, "d", { state: "done", summary: "Screenshot of the fix attached.", media: [file("c", "fix.png")] });
   expect(woke.at(-1)!.seq).toBe(shot.seq);
-  // A second failure with files is heard too.
+  // A second failure with a new file is heard too.
   report(log, "d", { state: "failed", summary: "The build broke." });
   const n = woke.length;
-  report(log, "d", { state: "failed", summary: "Still broken; the log is attached.", media: [md] });
+  report(log, "d", { state: "failed", summary: "Still broken; the log is attached.", media: [file("e", "build.log")] });
   expect(woke.length).toBe(n + 1);
+  // A direct done stays quiet even with a new file: the person reads it in the task.
+  const direct = report(log, "d", { state: "done", summary: "Done here.", direct: true, media: [file("f", "x.md")] });
+  expect(triggersPartner(direct)).toBe(false);
 });

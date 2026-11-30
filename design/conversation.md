@@ -609,7 +609,9 @@ result already names the merge adds nothing.
 Every report revises that one card in place; a report never becomes a message of its own. The
 partner hears a subject only at a needs-you, a first failure and the final verified result — once:
 a progress report never wakes it, a done report from a task still watching (an open PR, an armed
-wait, a loop) only revises the card, and a later done on the same subject wakes nobody. Code
+wait, a loop) only revises the card, and a later done on the same subject wakes nobody. A report
+that shows a file the task has not shown before is the exception: it wakes the partner, since
+shown files reach the conversation only with a turn, and they show once (D744). Code
 decides which report states wake (`packages/core/src/subjects.ts`, with the per-subject key); the
 model still judges what to say when woken ("model judges, code guards"). Information is lighter
 than needs-you: it rides in the card or as a quiet line; a pure-information line not answered by
