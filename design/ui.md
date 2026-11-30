@@ -132,7 +132,11 @@ surface; D543 put every card on it), and the row reads from its left edge: it is
 to the right end, where a primary that comes first would stand in the middle. A quiet text button
 that starts a line inside a card (a fact that opens more, a corrected memory's **改过了 {day}**) is
 **flush** (`Btn flush`, no side padding): its words keep the card's one left edge, and inline after
-other facts the row's own gap still parts it. At most one
+other facts the row's own gap still parts it. A button whose words are not Ducter's own (a
+choice the partner offered, an agent's own Go, a card's Hold) is **two** (`Btn two`, web
+`.btn.two`): its one-line height is its least, its words wrap (anywhere a long token needs it) to
+at most two lines, and it is never wider than what holds it; the conversation never scrolls
+sideways (issue 327). At most one
 primary shows per group. A settings card's end line (`actions`, `cardEnd`, D314) follows the
 rule too: its clay first, then the quiet way out (Cancel, Back); a quiet aside that isn't an
 answer (Remove…, Use a key instead, the keys' hints) goes after the room at the row's end. One

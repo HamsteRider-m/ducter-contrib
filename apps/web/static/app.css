@@ -834,6 +834,13 @@ a.task-link {
 .scroll {
   flex: 1;
   overflow-y: auto;
+  /* issue 327: the feed never pans sideways. Left visible, overflow-x computes to auto beside a scrolling
+     y, and one row wider than the column let a diagonal drag latch the whole feed sideways. clip
+     computes to hidden here too, so hidden is written; nothing in it is wider than the column (each
+     row wraps or scrolls in its own box), and a stray scrollLeft goes back to 0 (views.tsx). */
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 6px 16px 16px;
   display: flex;
@@ -1177,6 +1184,33 @@ a.task-link {
   border-radius: var(--r-btn-lg);
   font-size: var(--body);
   --lh: 4px;
+}
+/* issue 327: a button whose words are the person's or the model's (a choice, an agent's own Go) may take
+   two lines rather than run past its column: its one-line height becomes its least, the words wrap
+   (anywhere a long token needs it) and a third line is cut. Never wider than what holds it. */
+.btn.two {
+  height: auto;
+  min-height: max(44px, calc((1.2em + 26px) * var(--grow, 1)));
+  max-width: 100%;
+  padding-block: 7px;
+  white-space: normal;
+}
+.btn.sm.two {
+  min-height: max(36px, calc((1.2em + 20px) * var(--grow, 1)));
+  padding-block: 5px;
+}
+.btn.lg.two {
+  min-height: max(52px, calc((1.2em + 32px) * var(--grow, 1)));
+  padding-block: 9px;
+}
+.btn.two > .lbl {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .btn.icon {
   /* D452: a glyph alone keeps its size; only a button that holds words grows with the text. */
@@ -15348,8 +15382,10 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .rich-tell { display: flex; justify-content: flex-end; }
 
 /* Choices: the answers to tap, under the question; once the conversation moves on they stay as a record. */
-.rich-choices { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 4px 0 6px; }
+.rich-choices { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; max-width: 100%; padding: 4px 0 6px; }
 .rich-choices .rich-chip { border-radius: var(--pill); height: max(38px, 2.375rem); padding: 0 16px; font-size: var(--md); }
+/* issue 327: a long choice takes a second line inside the column (the shared .btn.two), its chip's own least height kept. */
+.rich-choices .rich-chip.two { height: auto; min-height: max(38px, 2.375rem); padding-block: 7px; }
 .rich-choices.past .rich-chip:not(.picked) { opacity: 0.5; }
 .rich-choices.past .rich-chip { cursor: default; }
 .rich-choices.past .rich-chip.picked { opacity: 1; }
@@ -22752,7 +22788,10 @@ html[data-text-size="large"] .brand-mark > svg {
 .dk-reply textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sunken); color: var(--ink); font: inherit; font-size: var(--body); line-height: 1.45; resize: none; outline: none; max-height: 140px; }
 .dk-reply textarea:focus-visible { border-color: var(--ink-soft); }
 /* In the conversation the card holds the row and the default together (the default was a loose line under it). */
-.askq > .tray.dk-card { flex-direction: column; align-items: stretch; gap: 0; padding: 8px 8px 10px; }
+/* issue 327: one line of one column (nowrap): a wrapping column sizes its line to its widest content, so a
+   long Go once drew the card's row past the tray and the feed. */
+.askq > .tray.dk-card { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 8px 8px 10px; }
+.askq > .tray.dk-card > * { min-width: 0; max-width: 100%; }
 .askq > .tray.dk-card .dk-default { padding: 0 6px; font-size: var(--xs); }
 .askq > .tray.dk-card .dk-default .tb { font-size: var(--xs); }
 @media (max-width: 599px) {
@@ -25164,7 +25203,8 @@ button.tray-main:focus-visible,
   vertical-align: baseline;
 }
 .ref-chip svg { flex: none; opacity: 0.8; }
-.ref-chip .ref-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* issue 327: min-width 0, or the name's own nowrap width holds the chip open past the bubble. */
+.ref-chip .ref-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.ref-chip { cursor: pointer; transition: background var(--t-fast) var(--ease); }
 button.ref-chip:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 button.ref-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
