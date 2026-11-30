@@ -318,9 +318,11 @@ function AwayCard({ v }: { v: OwnPhoneView }) {
     <Group id="acct-own-phone" label={t("own.title")}>
       <GHead tile={<Tile faded><CallArt off size={40} /></Tile>} name={t("own.title")} line={t("own.away.lede")} />
       <GRow title={t("own.away.how")} line={d ? t("own.away.dial", shownDeviceName(d.name)) : t("own.away.nodial")} />
-      <GFoot note={t("own.away.why", v.where)}>
+      {/* D720 (setpolish-web): what is coming soon is named, as a row, with 即将推出 beside it;
+          a long why squeezed against the tag in the foot stood four lines tall at 390. */}
+      <GRow title={t("own.away.speak")} line={t("own.away.why", v.where)}>
         <Tag text={t("own.away.soon")} />
-      </GFoot>
+      </GRow>
     </Group>
   );
 }

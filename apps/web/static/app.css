@@ -28198,6 +28198,22 @@ button.fd-link,
   object-fit: contain;
   transform: rotate(5deg);
 }
+/* D720 (setpolish-web): in a phone's two-column grid the stage is about 150 wide; the pair at
+   full size ran the app's tile over the stage's left edge. A size smaller keeps both inside it. */
+@media (max-width: 440px) {
+  .imp-app .g-tile {
+    width: 44px;
+    height: 44px;
+  }
+  .imp-app .import-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .imp-clay {
+    width: 52px;
+    height: 52px;
+  }
+}
 
 /* The install's short clay fill: the accent rises across the button under a second, then holds. */
 .btn.filling {
@@ -28411,5 +28427,25 @@ button.fd-link,
 }
 .try-bar {
   padding-right: var(--s3);
+}
+
+/* ---------- D720 (setpolish-web): one left edge and one choice column per card ---------- */
+/* Toggle's `col`: a switch in a card whose other rows have the 40 mark column (Passwords & cards'
+   keys) keeps its words on that text column, never a second left edge at the card's inset. */
+.switch.col,
+.set-page.pushed .set-card > .switch.col {
+  padding-left: calc(var(--set-in, var(--s4)) + 40px + var(--s3));
+}
+/* `choice-col` on a card: its choice rows share one column (D618, as To-do sources' two do), the
+   widest track's, so every track starts and ends on the same x. A phone already drops each under its
+   words at the text column's width (D432). */
+@media (min-width: 521px) {
+  .choice-col > .chat-row > .seg {
+    flex: 0 0 var(--choice-col, 17rem);
+    max-width: 100%;
+  }
+  .choice-col > .chat-row > .seg button {
+    flex: 1 1 auto;
+  }
 }
 

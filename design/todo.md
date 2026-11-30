@@ -4116,3 +4116,5 @@ The live check on the real PC is the lead's. What waits:
   than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
   the next change to those rows (or the first report of a dead tap there) moves each onto
   `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.
+
+- **D720 follow-up: the chat-app rows keep their privacy line on the web, as on the Mac (D719).** *Trigger:* the next Settings pass. The web group 还能连上 shows name and 设置 only; the Mac shows each app's one trust line under its name. Before connecting, a person should see who can read what they say there.
