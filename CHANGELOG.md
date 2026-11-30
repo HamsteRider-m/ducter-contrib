@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.118 - 2026-11-30
+
+<!-- whats-new
+zh: 记下和想起，在聊天软件里也看得到
+en: See what was remembered in your chat apps too
+-->
+
+**Chat apps**
+- After a reply in Telegram, Slack, Feishu, WeChat, DingTalk or WeCom, you see what your partner just noted or recalled, as one quiet line that never rings twice. The command line shows it as a dim line.
+
+**Tasks**
+- When no agent can take a task, your partner says why in one plain line instead of listing every agent on every computer.
+- If your partner opens the task another way in the same turn, no stale failure is left above it.
+
+Thanks to HamsteRider-m for the fix in this release.
+
 ## 0.1.117 - 2026-11-30
 
 <!-- whats-new
