@@ -66,7 +66,7 @@ func (a *App) keepReceipt(c *ui.Context, key string, card *protocol.KeepCard) {
 			}
 			if a.buttonFor(c, a.L.T("keep.card.undo"), card.Title, btnText, t.ControlSM, t.Surface) {
 				keepUndone[card.ID] = true
-				a.send(protocol.KeepAct{T: "keep_action", ID: card.ID, Action: "stop"})
+				a.actKeep("keep:"+card.ID+":stop", card.ID, "stop", "")
 			}
 		})
 		if card.FirstEver {

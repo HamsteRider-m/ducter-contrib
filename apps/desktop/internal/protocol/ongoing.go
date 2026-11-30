@@ -128,6 +128,8 @@ type OngoingAct struct {
 	Trigger *RoutineTrigger `json:"trigger,omitempty"`
 	Minutes int             `json:"minutes,omitempty"` // D427: every (多久跑一轮 / How often)
 	Device  string          `json:"device,omitempty"`  // D429: move (换到醒着的电脑上跑)
+	// ClientID (D715, tapnow): the tap's own id; action_result echoes it.
+	ClientID string `json:"clientId,omitempty"`
 }
 
 // decodeOngoing reads ongoing_result on its own (its items aren't Autofill's).

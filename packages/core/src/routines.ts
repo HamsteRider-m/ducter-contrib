@@ -32,7 +32,7 @@ import type { LogStore, Runner } from "@ducter/protocol/src/internal.ts";
 import { realClock, type Clock } from "./clock.ts";
 import { isActive, type CoreRegistry } from "./registry.ts";
 import { describeTrigger, nextFirings, periodMs, validateTimeTrigger } from "./schedule.ts";
-import type { ArmInput, Waiters } from "./waiters.ts";
+import { kindOf, type ArmInput, type Waiters } from "./waiters.ts";
 import { BODY_NOTE_PREFIX } from "./loadout.ts";
 import { actingPersona } from "./acting.ts";
 
@@ -174,6 +174,11 @@ interface Running {
   detail?: string;
   /** D308: the run has reported; its result is set, it closes at its turn's end (with the turn's usage). */
   reported?: { state: "done" | "failed"; seq: number; reason?: string; timer: unknown };
+  /**
+   * D711: the run armed a bare timer of its own ("the next round") — a second clock beside
+   * the Keep's own. It is cancelled; the round ends at its report (progress/blocked) or turn end.
+   */
+  selfClock?: boolean;
 }
 
 interface State {
@@ -328,6 +333,9 @@ export function createRoutines(opts: {
     const attempt = extra.attempt ?? 0;
     const coalesced = extra.coalesced ?? 0;
     if (s.running?.reported) closeReported(s);
+    // D711: a run whose round ended with nothing reported (its turn ended, its card settled)
+    // closes as a silent done round: a fresh firing starts a fresh round, never a skipped one.
+    if (s.running && (!tasks.get(s.running.taskId) || !isActive(tasks.get(s.running.taskId)!.attention))) finishRun(s, "done", 0);
     if (s.running && tasks.get(s.running.taskId) && isActive(tasks.get(s.running.taskId)!.attention)) {
       run({ routineId: r.routineId, runId, scheduledFor: at, state: "skipped", reason: "previous_running" });
       return;
@@ -413,6 +421,9 @@ export function createRoutines(opts: {
       r.brief,
       "",
       `This is one run of the routine "${r.name}" (${r.triggerWords}), scheduled for ${at}.${folded}`,
+      // D711: the Keep owns the cadence. A run is exactly one round: it ends by reporting its
+      // result (done; with what shows it when the whole thing is over), never by arming the next one.
+      'This is one round of a Keep Ducter keeps on for the user: Ducter\'s own clock starts the next round. End this round with a report — state done (a "No change" done when nothing changed) — and never wait_for or re-arm a timer for a next round yourself: that is Ducter\'s clock, and a wait you set for it ends this round where it is. A wait inside this round, on a fact you still need before it is done, is fine.',
       ...(lateLine ? [lateLine] : []),
       ...(retryLine ? [retryLine] : []),
       `What it may touch: ${r.effect === "read_only" ? "read only; send nothing out, change nothing" : r.effect === "drafts" ? "it may write drafts; send nothing out" : "it may change local files in its place; send nothing out"}. Anything beyond that: ask with a question in your report.`,
@@ -790,6 +801,17 @@ export function createRoutines(opts: {
       }
     } else if (e.kind === "waiter") {
       const w = e.body as Bodies["waiter"];
+      // D711: one owner of the cadence. A routine's run is one round; a bare timer it arms
+      // for "the next round" is the agent taking Ducter's clock: cancelled at once, and the round
+      // ends at its report (or when its turn ends). The routine's own next firing starts the next.
+      if (w.state === "armed" && !w.routineId && w.taskId && w.wakes === "task" && !w.limit && kindOf(w) === "timer") {
+        const run = states.get(byTask.get(w.taskId) ?? "");
+        if (run?.running?.taskId === w.taskId && run.r.state === "active") {
+          waiters.cancel(w.waiterId, { by: "system" });
+          run.running.selfClock = true;
+        }
+        return;
+      }
       if (!w.routineId || w.state !== "fired") return;
       const s = states.get(w.routineId);
       if (!s || s.waiterId !== w.waiterId) return;
@@ -817,7 +839,15 @@ export function createRoutines(opts: {
       if (!s || s.running?.taskId !== r.taskId) return;
       if (r.state === "done") noteReport(s, "done", e.seq);
       else if (r.state === "failed") noteReport(s, "failed", e.seq, r.summary.slice(0, 200));
-      else s.running.acted = true; // progress, a question, blocked: it has said something to the person
+      else if (s.running.selfClock && r.state !== "needs_input") {
+        // D711: it reported its round's result after having taken the clock for itself: the
+        // round ends here; the next firing starts a fresh one. (needs_input keeps the round open:
+        // the person's answer is this round's, and the page says 等你 once.)
+        noteReport(s, "done", e.seq);
+      } else {
+        s.running.acted = true; // progress, a question, blocked: it has said something to the person
+        if (r.state === "needs_input") s.running.selfClock = undefined;
+      }
     } else if (e.kind === "task_state") {
       const b = e.body as Bodies["task_state"];
       const rid = byTask.get(b.taskId);
@@ -835,13 +865,16 @@ export function createRoutines(opts: {
       if (!s?.running || s.running.taskId !== b.taskId) return;
       if (b.tool?.name && actedBy(b.tool.name)) s.running.acted = true;
       const turnEnd = Boolean((b.raw as { turnEnd?: boolean } | undefined)?.turnEnd);
-      if (!b.usage) return void (turnEnd && closeReported(s));
+      // D711: a round that took the clock for itself and ended without a report is a silent
+      // done round here; the routine's own firing starts the next one.
+      if (!b.usage) return void (turnEnd && (s.running.selfClock ? finishRun(s, "done", 0) : closeReported(s)));
       // D650 (B12): uncached input plus output; a cache read is not usage that stops a run.
       const n = Math.max(0, (b.usage.inputTokens ?? 0) - (b.usage.cacheRead ?? 0)) + (b.usage.outputTokens ?? 0);
       s.running.tokens += n;
       s.monthTokens += n;
       // D308: the turn's usage after its report: the run closes now, its result as reported.
       if (s.running.reported) return closeReported(s);
+      if (turnEnd && s.running.selfClock) return void finishRun(s, "done", 0);
       const cap = s.r.budget.perRunTokens;
       if (cap && s.running.tokens > Math.min(cap, s.r.budget.monthTokens)) {
         const { taskId } = s.running;

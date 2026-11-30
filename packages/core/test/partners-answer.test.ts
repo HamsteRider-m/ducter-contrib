@@ -117,12 +117,14 @@ test("a task opened by the second partner reports to it: its question, its answe
   expect(other.got.map((e) => e.kind)).toContain("report");
   expect(def.got.some((e) => e.kind === "report")).toBe(false);
 
-  // The answer lands beside its question and wakes the second partner.
+  // The answer lands beside its question in the second partner's conversation. D712: a task's own
+  // question answered is carried out by that task, so it wakes neither partner; the task's report
+  // is the wake.
   const decisionId = (asked[0]!.body as Bodies["decision"]).decisionId;
   family.send({ t: "decide", decisionId, option: "go" });
   await family.until((f) => f.t === "events" && f.events.some((e) => e.kind === "decision_resolved"));
   expect(core.log.read({ stream: "channel:p2", kinds: ["decision_resolved"] })).toHaveLength(1);
-  expect(other.got.some((e) => e.kind === "decision_resolved" && e.stream === "channel")).toBe(true);
+  expect(other.got.some((e) => e.kind === "decision_resolved")).toBe(false);
   expect(def.got.some((e) => e.kind === "decision_resolved")).toBe(false);
 
   // Its result: the living message is in its conversation; the default's shows nothing of it.

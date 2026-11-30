@@ -4,7 +4,7 @@
 // and quiet hours in push.json (push.ts), the rest in settings.json.
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Bodies, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, NewTasks, PeersSettings, QuietHours, Settings, SettingsPatch, TalkLanguage } from "@ducter/protocol";
+import type { Bodies, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemItemPast, MemView, NewTasks, PeersSettings, QuietHours, Settings, SettingsPatch, TalkLanguage } from "@ducter/protocol";
 import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, isHarnessId, normalizeTag, type Brain, type HarnessId, type ProactiveMode } from "@ducter/protocol";
 import type { LogStore, MemIdentity, SettingsApi } from "@ducter/protocol/src/internal.ts";
 import { resolveWindows, type WindowsInput } from "@ducter/protocol/src/harness-facts.ts";
@@ -22,6 +22,8 @@ export interface GlanceOps {
   /** D652: a corrected row is a new memory (the old one superseded): its id changes. */
   replaced(oldId: string, newId: string, title: string, kind?: MemItem["kind"]): void;
   find(q: string): Promise<MemItem[] | undefined>;
+  /** D710: the cached past for one memory, when Mem answered it (mem-past.ts); absent in a fake. */
+  past?(id: string): MemItemPast | undefined;
 }
 
 /** D652: what the partner's Mem client answers for one write, before it is said to the page. */
@@ -42,8 +44,9 @@ interface SettingsFile {
   hidden?: number[];
   /** D304: 记下了 lines the person said are right (这周记下的), by seq. */
   confirmed?: number[];
-  /** D304: 记下了 lines the person corrected, by seq: their words now. */
-  corrected?: Record<string, string>;
+  /** D304: 记下了 lines the person corrected, by seq: their words now. D710: a correction that
+   *  superseded carries the memory that now holds the words (its shape: string, or {words, memoryId}). */
+  corrected?: Record<string, string | { words: string; memoryId?: string }>;
   /** D708: 想起了 lines corrected in the conversation, by their seq: the corrected words and the
    *  memory that now holds them (a fix supersedes the old id, so the id changes). */
   recallFixed?: Record<string, { title: string; memoryId?: string }>;
@@ -281,8 +284,13 @@ export function openSettings(opts: {
       const e = events[i]!;
       if (hidden.has(e.seq)) continue;
       const b = e.body as Bodies["memory_noted"];
-      const fixed = data.corrected?.[String(e.seq)];
-      out.push({ seq: e.seq, title: fixed ?? b.title, at: e.ts, ...(b.memoryId ? { memoryId: b.memoryId } : {}), ...(confirmed.has(e.seq) ? { confirmed: true } : {}), ...(fixed ? { corrected: true } : {}) });
+      const c = data.corrected?.[String(e.seq)];
+      // D710: a correction can supersede (the memory's id changes); the line is bound to the memory
+      // that now holds its words, so its past (what it replaced) shows when Mem answers it.
+      const fixed = typeof c === "string" ? c : c?.words;
+      const memoryId = (typeof c === "object" && c?.memoryId ? c.memoryId : b.memoryId) as string | undefined;
+      const past = fixed && memoryId ? glanceOps?.past?.(memoryId) : undefined;
+      out.push({ seq: e.seq, title: fixed ?? b.title, at: e.ts, ...(memoryId ? { memoryId } : {}), ...(confirmed.has(e.seq) ? { confirmed: true } : {}), ...(fixed ? { corrected: true } : {}), ...(past ? { past } : {}) });
     }
     return out;
   };
@@ -500,8 +508,12 @@ export function openSettings(opts: {
       const undone = data.undone ?? [];
       // D708: the 想起了 lines the person corrected in the conversation, newest first (their card
       // reads the corrected words, and 忘掉 / Forget names the memory that now holds them).
+      // D710: the corrected memory's past (what it replaced), when Nowledge Mem answered it.
       const recallFixed = Object.entries(data.recallFixed ?? {})
-        .map(([seq, v]) => ({ seq: Number(seq), title: v.title, ...(v.memoryId ? { memoryId: v.memoryId } : {}) }))
+        .map(([seq, v]) => {
+          const past = v.memoryId ? glanceOps?.past?.(v.memoryId) : undefined;
+          return { seq: Number(seq), title: v.title, ...(v.memoryId ? { memoryId: v.memoryId, ...(past ? { past } : {}) } : {}) };
+        })
         .filter((v) => Number.isFinite(v.seq) && v.seq > 0)
         .sort((a, b) => b.seq - a.seq)
         .slice(0, HIDDEN_MAX);
@@ -646,7 +658,19 @@ export function openSettings(opts: {
       if (!e || !words) return undefined;
       const id = (e.body as Bodies["memory_noted"]).memoryId;
       let how: "mem" | "here" = "here";
-      if (id && corrector) {
+      let memoryId: string | undefined;
+      // D710: the week's 改 is the same correction that sticks as everywhere else (D652): when the
+      // home's client can, a new memory of the same kind supersedes the old id (its words become
+      // the one every AI tool reads, and the memory keeps its past); the older in-place edit is
+      // the fallback. The line is bound to the memory that now holds its words.
+      if (id && replacer) {
+        const r = await replacer(id, words).catch((err) => (console.warn("[settings] replacing a noted memory failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
+        if (r.ok) {
+          how = "mem";
+          memoryId = r.id;
+        }
+      }
+      if (how !== "mem" && id && corrector) {
         try {
           if (await corrector(id, words)) how = "mem";
         } catch (err) {
@@ -654,7 +678,7 @@ export function openSettings(opts: {
         }
       }
       // Mem refused or has no id: said honestly ("here"), and the line still reads their words.
-      data.corrected = { ...(data.corrected ?? {}), [String(seq)]: words };
+      data.corrected = { ...(data.corrected ?? {}), [String(seq)]: memoryId ? { words, memoryId } : words };
       // A corrected line is one they looked at: right as it reads now.
       data.confirmed = [...(data.confirmed ?? []).filter((s) => s !== seq), seq].slice(-HIDDEN_MAX);
       save();

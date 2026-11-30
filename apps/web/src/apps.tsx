@@ -255,8 +255,11 @@ export function stateAction(m: AppMeta): { label: string; run: () => void } | un
   const partner = A.defaultName() || "Ducter";
   const k = m.live?.kept;
   const ongoing = (action: "run_now" | "resume") => {
-    if (k?.of.kind === "keep") return A.send({ t: "keep_action", id: k.of.id, action: action === "run_now" ? "look_now" : "resume" });
-    if (k) A.send({ t: "ongoing_action", kind: k.of.kind, id: k.of.id, action });
+    if (k?.of.kind === "keep") {
+      const a = action === "run_now" ? "look_now" : "resume";
+      return A.keepAction(`keep:${k.of.id}:${a === "look_now" ? "look" : "resume"}`, k.of.id, { action: a });
+    }
+    if (k) A.ongoingAction(`ongoing:${k.of.kind}:${k.of.id}:${action}`, k.of.kind, k.of.id, { action });
   };
   switch (appState(m)) {
     case "broke":

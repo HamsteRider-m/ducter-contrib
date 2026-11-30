@@ -136,7 +136,7 @@ func (a *App) folderChanges(c *ui.Context, task *store.Task) {
 					if a.button(c.Key("fc-go"), a.L.T("folder.confirm.go"), btnPrimary, t.ControlSM, t.Surface) {
 						delete(a.folderConfirm, task.ID)
 						task.Acting = "undo"
-						a.send(protocol.TaskAction{T: "task_action", TaskID: task.ID, Action: "undo", Force: true})
+						a.actTask("task:"+task.ID+":undo", task.ID, "undo", func(f *protocol.TaskAction) { f.Force = true })
 					}
 					if a.button(c.Key("fc-no"), a.L.T("folder.confirm.no"), btnText, t.ControlSM, t.Surface) {
 						delete(a.folderConfirm, task.ID)
@@ -151,11 +151,11 @@ func (a *App) folderChanges(c *ui.Context, task *store.Task) {
 				}
 				if a.button(c.Key("f-undo"), a.L.T("folder.undo"), btnSecondary, t.ControlSM, t.Bg) {
 					task.Acting = "undo"
-					a.send(protocol.TaskAction{T: "task_action", TaskID: task.ID, Action: "undo"})
+					a.actTask("task:"+task.ID+":undo", task.ID, "undo", nil)
 				}
 				if a.button(c.Key("f-keep"), a.L.T("folder.keep"), btnText, t.ControlSM, t.Bg) {
 					task.Acting = "keep"
-					a.send(protocol.TaskAction{T: "task_action", TaskID: task.ID, Action: "keep"})
+					a.actTask("task:"+task.ID+":keep", task.ID, "keep", nil)
 				}
 			})
 		}
@@ -220,7 +220,7 @@ func (a *App) folderRow(c *ui.Context, task *store.Task, f protocol.FolderChange
 		uiText(c, text).FontSize(t.SM).TextColor(col).Grow(1).MinWidth(0).SingleLine().Selectable()
 		if undo && !f.Dir && row.Hovered() {
 			if a.quietLink(c, "restore:"+task.ID+":"+f.Path, a.L.T("folder.row.restore"), spoken(a.L, a.L.T("folder.row.restore"), lastPart(f.Path))) {
-				a.send(protocol.TaskAction{T: "task_action", TaskID: task.ID, Action: "undo", Path: f.Path})
+				a.actTask("task:"+task.ID+":undo:"+f.Path, task.ID, "undo", func(x *protocol.TaskAction) { x.Path = f.Path })
 			}
 		}
 	})

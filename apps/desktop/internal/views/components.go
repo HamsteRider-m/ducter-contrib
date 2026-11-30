@@ -1844,7 +1844,7 @@ func drawLock(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 // when open; it never reads as a grey button, and never louder than the one clay verb beside it.
 func (a *App) chipButton(c *ui.Context, key, label, about string, on bool, click func()) bool {
 	t := a.T
-	b := ui.Box(c.Key("chip:"+key)).Height(30).Padding(0, t.S3).Radius(15).Shrink(0).
+	b := ui.Box(c.Key("chip:"+key)).Height(30).Padding(0, t.S3).Radius(15).Shrink(1).MinWidth(0).MaxWidth(tagMaxW).
 		Role(ui.RoleButton).Label(about).Tooltip(about).Focusable().Cursor(ui.CursorPointer)
 	b.Background(t.SurfaceSunken)
 	if on {
@@ -1856,7 +1856,8 @@ func (a *App) chipButton(c *ui.Context, key, label, about string, on bool, click
 		b.Background(t.Surface)
 	}
 	b.Children(func() {
-		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+		// D715 (tapnow): a chip's words are one line, clipped by construction.
+		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
 	})
 	if b.Clicked() {
 		click()
@@ -1890,7 +1891,8 @@ func (a *App) columnTab(c *ui.Context, key, label, about string, on bool) bool {
 		b.Background(t.SurfaceSunken)
 	}
 	b.Children(func() {
-		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine()
+		// D715 (tapnow): one line, clipped by construction.
+		uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
 	})
 	return b.Clicked() && !on
 }

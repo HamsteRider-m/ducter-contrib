@@ -22,18 +22,28 @@ func keepRoundQuiet(r protocol.KeepRound) bool {
 	return r.Woke == "time" && r.Spoke == "silent" && r.State == "done" && !r.Changed && r.Edit == nil
 }
 
+// D711: a firing that didn't run (the previous round was still going,
+// the month's usage, a missed time): its reason is Did, Ducter's own words,
+// and consecutive ones with the same reason are one row, never one an hour.
+func keepRoundSkipped(r protocol.KeepRound) bool {
+	return r.State == "skipped"
+}
+
 // keepFold is one row of the rounds as drawn: a round, or a run of two or
-// more quiet rounds (newest first) with the oldest's and the newest's time.
+// more quiet rounds (D550) or of skipped ones with the same reason
+// (D711), newest first, with the oldest's and the newest's time.
 type keepFold struct {
 	round    *protocol.KeepRound
 	idx      int
+	kind     string // "quiet" (D550) or "skipped" (D711); the fold rule that made this row
 	fold     []protocol.KeepRound
 	idxs     []int // the fold's rounds' places in the list
 	from, to string
 }
 
 // foldKeepRounds is the rounds as drawn, newest first. The newest round is
-// never folded; a lone quiet round stands as itself.
+// never folded when it is quiet; a lone quiet round stands as itself; a run
+// of skipped rounds with the same reason folds, the newest included.
 func foldKeepRounds(rounds []protocol.KeepRound) []keepFold {
 	var out []keepFold
 	newest := -1
@@ -44,9 +54,10 @@ func foldKeepRounds(rounds []protocol.KeepRound) []keepFold {
 		}
 	}
 	var run []int
+	var kind string
 	closeRun := func() {
-		if len(run) >= 2 {
-			f := keepFold{from: rounds[run[len(run)-1]].At, to: rounds[run[0]].At}
+		if len(run) >= 2 && kind != "" {
+			f := keepFold{kind: kind, from: rounds[run[len(run)-1]].At, to: rounds[run[0]].At}
 			for _, j := range run {
 				f.fold = append(f.fold, rounds[j])
 				f.idxs = append(f.idxs, j)
@@ -58,14 +69,27 @@ func foldKeepRounds(rounds []protocol.KeepRound) []keepFold {
 			}
 		}
 		run = nil
+		kind = ""
 	}
 	for i := range rounds {
-		if i != newest && keepRoundQuiet(rounds[i]) {
+		r := rounds[i]
+		k := ""
+		if i != newest && keepRoundQuiet(r) {
+			k = "quiet"
+		} else if keepRoundSkipped(r) {
+			k = "skipped"
+		}
+		if k != "" && kind == k && (k == "quiet" || (len(run) > 0 && rounds[run[len(run)-1]].Did == r.Did)) {
 			run = append(run, i)
 			continue
 		}
 		closeRun()
-		out = append(out, keepFold{round: &rounds[i], idx: i})
+		if k != "" {
+			kind = k
+			run = append(run, i)
+		} else {
+			out = append(out, keepFold{round: &rounds[i], idx: i})
+		}
 	}
 	closeRun()
 	return out

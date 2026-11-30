@@ -27,6 +27,10 @@ export const KIND_WORDS: Record<FindKind, { zh: string; en: string }> = {
 const T = {
   zh: {
     join: (xs: string[]) => xs.join("、"),
+    // D713: the morning's one notification when several partners spoke: 「小新：…；Ducter：…」.
+    names: "、",
+    nameLead: "：",
+    nameBetween: "；",
     open: "早。",
     notices: "{n} 封通知和收据，看标题就知道",
     promo: "{n} 封像推销，没理它",
@@ -61,6 +65,9 @@ const T = {
   },
   en: {
     join: (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`),
+    names: ", ",
+    nameLead: ": ",
+    nameBetween: "; ",
     open: "Morning.",
     notices: "{n} notices and receipts the subject says all of",
     promo: "{n} looked like marketing",
@@ -104,6 +111,8 @@ export const W = {
    * was read ("看了 214 封信"): restraint; the things themselves follow.
    */
   open: (lang: LangTag) => words(T, lang).open,
+  /** D713: how partners' names and their clauses join in the morning's one notification. */
+  partnerJoin: (lang: LangTag) => { const t = words(T, lang); return { names: t.names, lead: t.nameLead, between: t.nameBetween }; },
   /** 没说的：12 封通知和收据，看标题就知道；1 封像推销，没理它；还有 2 条没说。 (more: worth saying, over one note's cap) */
   leftOut(lang: LangTag, l: { notices: number; promo: number; muted: number; more?: number }): string | undefined {
     const t = words(T, lang);

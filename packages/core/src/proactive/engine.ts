@@ -31,6 +31,7 @@ import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import type { Bodies, DayAfterItem, FindKind, FindOpenWhat, FindView, LogEvent, ProactiveDay, ProactiveMode, ProactiveYesNo, QuietReason, ReadLine, ReadProblem, RuleView, SourceLook } from "@ducter/protocol";
 import { DAILY_CAP, DEFAULT_PROACTIVE_BUDGET, OFFER_NOTE_MAX, OFFERS_A_DAY, OFFER_SHOWN, SEND_UNDO_MS, isFindKind, langName, normalizeTag, QUIET_REASONS, words, type LangTag } from "@ducter/protocol";
+import { channelOf } from "@ducter/protocol/src/partners.ts";
 import { talkLang } from "../lang.ts";
 import type { WebLookPort, WorkingMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { daySettled, dayEn as planDayEn, dayZh as planDayZh, howOfClaim, provenance, saysOf, sheetFor, timeFill, type Claim, type OwnClaim } from "./plans.ts";
@@ -210,6 +211,9 @@ interface FindRec {
   send?: { state: "sending" | "sent" | "unsent" | "failed"; until?: number; text?: string };
   /** D458: where it came from, as said under its words. */
   origin?: string;
+  /** D713 (persoffer): the partner whose offer this is; absent: the default partner's. Its
+   *  decisions and its find's states are written in that partner's conversation, under its name. */
+  persona?: string;
 }
 
 interface VerdictRec {
@@ -236,7 +240,8 @@ interface State {
   finds: Record<string, FindRec>;
   /** said: all today; now: those said on the "now" rung (D243: they have their own NOW_MAX). */
   day: { key: string; said: number; now?: number };
-  mornings: { noteId: string; seq: number; day: string; finds: number }[];
+  /** D713 (persoffer): each note it said, and whose conversation it went to (persona absent: the default's). */
+  mornings: { noteId: string; seq: number; day: string; finds: number; persona?: string }[];
   /** D165 §8's pause after three unread mornings: D453 retired it; cleared on load. */
   paused?: boolean;
   keepAsk?: "pending" | "asked";
@@ -448,8 +453,17 @@ export interface ProactiveOptions {
   /**
    * D458: the leads past the accounts (finished tasks, Mem, the conversation; wider.ts), gathered
    * before the morning note. Absent: offers come from the accounts and the to-dos alone.
+   * D713 (persoffer): with several partners, the gatherer is asked once per partner; `who` is
+   * the partner whose own material it should read (its tasks, its conversation and its Keeps' work),
+   * and absent means the default partner's (which also owns the home's to-do pile and Mem reads).
    */
-  wider?: (ctx: { now: number; zone: string; focus: string[]; upcoming: Upcoming[] }) => Promise<Lead[]>;
+  wider?: (ctx: { now: number; zone: string; focus: string[]; upcoming: Upcoming[] }, who?: { id: string; name: string }) => Promise<Lead[]>;
+  /**
+   * D713 (persoffer): the other partners on this home. Each of their own leads becomes an
+   * offer spoken in its own conversation, in the same shared attention budget and one notification.
+   * Absent (one partner, or partners off): everything is the default partner's, as before.
+   */
+  partners?: () => { id: string; name: string }[];
   /** D458: picks the leads worth offering (the cheapest model); set later, like the judge. Absent: code's joins only. */
   spotter?: Spotter;
   /** D502: cross-source findings over the ledger, in shadow (the cheapest model); set later, like the judge. Absent: no shadow pass. */
@@ -693,6 +707,17 @@ export function createProactive(o: ProactiveOptions): Proactive {
   const muteRules = () => o.rules.list().filter((r): r is RuleView & { notice: NonNullable<RuleView["notice"]> } => Boolean(r.notice) && !r.notice!.wake);
   const wakeKinds = () => new Set(o.rules.list().filter((r) => r.notice?.wake).map((r) => r.notice!.kind));
   const muted = (c: Candidate) => muteRules().some((r) => r.notice.kind === c.kind && (!r.notice.sender || r.notice.sender.toLowerCase() === (c.sender ?? "").toLowerCase()));
+
+  // ---------- D713 (persoffer): several partners, one person's attention ----------
+
+  /** The home's other partners (the default excluded): each its own conversation and material. */
+  const otherPartners = () => o.partners?.() ?? [];
+  /** The name a note or a push says for a partner (absent: the default's own name). */
+  const partnerName = (id?: string) => (!id ? o.persona.name : (otherPartners().find((p) => p.id === id)?.name ?? o.persona.name));
+  /** Where a write about a partner's own thing goes: its conversation (the default's is "channel"). */
+  const convOf = (persona?: string) => channelOf(persona);
+  /** A find's own stream and persona, for the decisions and states written about it. */
+  const ofFind = (f: FindRec) => ({ stream: convOf(f.persona), ...(f.persona ? { persona: f.persona } : {}) });
 
   // ---------- watching ----------
 
@@ -1038,7 +1063,8 @@ export function createProactive(o: ProactiveOptions): Proactive {
       // D403: with its reply already written, Go is the send itself.
       goLabel = c.draft ? words(SEND_LABEL, z) : words(c.step.goLabel, z);
       // D403: away from its card (On hand), a drafted reply's Go is 看草稿 / See the draft, never Send.
-      o.log.append({ stream: "channel", origin: "partner", kind: "decision", body: { decisionId, question: text, goLabel: c.draft ? words(SEE_LABEL, z) : goLabel, defaultOption: "hold", reversible: false, findId, ...(offer ? { offer: true } : {}), ...(c.draft ? { draft: { first: firstLine(c.draft.text) } } : {}) } });
+      // D713 (persoffer): another partner's offer's Go is written in its own conversation, under its name.
+      o.log.append({ stream: convOf(c.owner), origin: "partner", kind: "decision", persona: c.owner, body: { decisionId, question: text, goLabel: c.draft ? words(SEE_LABEL, z) : goLabel, defaultOption: "hold", reversible: false, findId, ...(offer ? { offer: true } : {}), ...(c.draft ? { draft: { first: firstLine(c.draft.text) } } : {}) } });
     }
     // D388: each source line says what that source says, in the person's language.
     const how = c.how.map((h, i) => (c.says?.[i] ? { ...h, says: words(c.says[i]!, z) } : h));
@@ -1046,6 +1072,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
     const untouched = c.untouched ? words(c.untouched, z) : undefined;
     const origin = c.origin ? words(c.origin, z) : undefined;
     const rec: FindRec = {
+      ...(c.owner ? { persona: c.owner } : {}),
       ...(origin ? { origin } : {}),
       key: c.key,
       kind: c.kind,
@@ -1112,7 +1139,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
   function askAgain(findId: string, f: FindRec): string {
     const decisionId = newId("d");
     f.decisionId = decisionId;
-    o.log.append({ stream: "channel", origin: "partner", kind: "decision", body: { decisionId, question: f.text, goLabel: words(SEE_LABEL, lang()), defaultOption: "hold", reversible: false, findId, ...(f.offer ? { offer: true } : {}), ...(f.draft ? { draft: { first: firstLine(f.send?.text ?? f.draft.text) } } : {}) } });
+    o.log.append({ ...ofFind(f), origin: "partner", kind: "decision", body: { decisionId, question: f.text, goLabel: words(SEE_LABEL, lang()), defaultOption: "hold", reversible: false, findId, ...(f.offer ? { offer: true } : {}), ...(f.draft ? { draft: { first: firstLine(f.send?.text ?? f.draft.text) } } : {}) } });
     return decisionId;
   }
 
@@ -1122,7 +1149,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
     const until = now() + SEND_UNDO_MS;
     f.send = { state: "sending", until, text };
     save();
-    o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "sending", until: new Date(until).toISOString() } });
+    o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "sending", until: new Date(until).toISOString() } });
     sendTimers.set(findId, o.clock.setTimeout(() => void finishSend(findId).catch((err) => console.warn(`[proactive] sending a reply: ${(err as Error).message}`)), SEND_UNDO_MS));
   }
 
@@ -1135,7 +1162,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
       f.state = undefined;
       const decisionId = askAgain(findId, f);
       save();
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "send_failed", decisionId, error: error.slice(0, 120) } });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "send_failed", decisionId, error: error.slice(0, 120) } });
     };
     const plan = await sendPlan(o.connections, f.reply, f.send.text ?? f.draft?.text ?? "").catch(() => undefined);
     if (!plan) return fail("no_send");
@@ -1145,23 +1172,24 @@ export function createProactive(o: ProactiveOptions): Proactive {
     if (!r.ok) return fail(r.error);
     f.send = { state: "sent" };
     save();
-    o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "sent" } });
+    o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "sent" } });
   }
 
-  const note = (b: Bodies["finds"]) => o.log.append({ stream: "channel", origin: "partner", kind: "finds", body: b });
+  /** A note in the conversation of its owner (absent: the default partner's). */
+  const note = (b: Bodies["finds"], owner?: string) => o.log.append({ stream: convOf(owner), origin: "partner", kind: "finds", persona: owner, body: b });
 
-  const notify = (level: "passive" | "time-sensitive", body: string, noteId: string) => {
+  const notify = (level: "passive" | "time-sensitive", body: string, noteId: string, title = o.persona.name, url = "app") => {
     if (!o.pusher || o.push.settings().off || o.claimed?.(`n:${noteId}`)) return;
-    void o.pusher.sendNow(() => ({ title: o.persona.name, body, tag: `n:${noteId}`, url: "app", level })).catch(() => {});
+    void o.pusher.sendNow(() => ({ title, body, tag: `n:${noteId}`, url, level })).catch(() => {});
   };
 
-  /** The note said this morning, if any (for fold-ins). */
+  /** The default partner's note said this morning, if any (for fold-ins: account finds are its own). */
+  const todaysNote = () => st.mornings.find((m) => m.day === today() && m.finds > 0 && !m.persona);
   /**
    * What can't wait. D232: urgent by what waiting costs; in 只说急的, with no morning note to join,
    * a promise due today is said now too.
    */
   const urgentIn = (m: ProactiveMode, c: Candidate) => (c.urgent || (m === "urgent" && (c.kind === "promised" || !!c.pressing))) && c.cost >= bar(c.kind);
-  const todaysNote = () => st.mornings.find((m) => m.day === today() && m.finds > 0);
 
   /**
    * D304: the week's first morning note (Monday's, or the first one after a Monday it missed)
@@ -1230,19 +1258,23 @@ export function createProactive(o: ProactiveOptions): Proactive {
    * D458: the morning's offers from past the accounts: the leads (finished tasks, Mem, the
    * conversation), the spotter's picks among them as candidates; with no spotter, code's joins
    * only. A lead the spotter passed over is not asked about again for SPOT_KEEP_DAYS.
+   * D713 (persoffer): called once per partner; `who` asks for that partner's own material only
+   * (absent: the default partner's), and its leads are stamped and keyed with its id so two partners
+   * can never be said as one.
    */
-  async function wide(): Promise<Candidate[]> {
-    if (!o.wider) return [];
+  async function wide(who?: { id: string; name: string }): Promise<Candidate[]> {
+    if (!o.wider || (who && !otherPartners().some((p) => p.id === who.id))) return [];
     const at = now();
     const spots = (st.spots ??= {});
     for (const [k, v] of Object.entries(spots)) if (at - v.at > SPOT_KEEP_DAYS * DAY) delete spots[k];
     let leads: Lead[];
     try {
-      leads = await o.wider({ now: at, zone: zone(), focus: focusNow, upcoming: upcoming(at) });
+      leads = await o.wider({ now: at, zone: zone(), focus: focusNow, upcoming: upcoming(at) }, who);
     } catch (err) {
-      console.warn(`[proactive] the wider leads couldn't be gathered: ${(err as Error).message}`);
+      console.warn(`[proactive] the wider leads couldn't be gathered${who ? ` for ${who.name}` : ""}: ${(err as Error).message}`);
       return [];
     }
+    if (who) leads = leads.map((l) => ({ ...l, key: `${who.id}:${l.key}`, owner: who.id }));
     const fresh = leads.filter((l) => !st.said[`wide:${l.key}`] && !spots[l.key]).sort((a, b) => b.cost - a.cost).slice(0, LEADS_MAX);
     if (!fresh.length) return [];
     const z = lang();
@@ -1275,7 +1307,11 @@ export function createProactive(o: ProactiveOptions): Proactive {
     let kept: { c: Candidate; text: string }[];
     try {
       // D458: the morning also reads past the accounts (only offers: never on 只说急的).
-      const more = why === "morning" && m !== "urgent" ? [...(await wide()), ...promoted()] : [];
+      // D713 (persoffer): each partner's own material is gathered for that partner, so what it
+      // noticed becomes its offer, in its own conversation.
+      const mineWide = why === "morning" && m !== "urgent" ? await wide() : [];
+      const others = why === "morning" && m !== "urgent" ? (await Promise.all(otherPartners().map((p) => wide(p)))).flat() : [];
+      const more = why === "morning" && m !== "urgent" ? [...mineWide, ...promoted(), ...others] : [];
       kept = await judged([...detect(ledger, { ...dctx(), now: at }), ...more], why === "morning" ? "morning" : "day");
     } finally {
       focusNow = [];
@@ -1290,14 +1326,42 @@ export function createProactive(o: ProactiveOptions): Proactive {
         return sayNow(kept.filter((x) => urgentIn(m, x.c)), false);
       }
       const ownFinds = mine.filter((r) => r.asked || !muted(ownCandidate(r)));
-      // D453: the offers, ranked by focus, cost and what the person took up, one slot exploring.
-      const pick = rankOffers(kept, terms, capLeft(m));
-      await withDrafts(pick);
+      // D713 (persoffer): the kept offers split by whose; within the person's one room for the
+      // morning, every partner with something gets its turn (round-robin over each one's own ranking),
+      // so a partner with one thing is never crowded out by one with many.
+      const byOwner = new Map<string, { c: Candidate; text: string }[]>();
+      for (const x of kept) {
+        const owner = x.c.owner ?? "";
+        if (!byOwner.has(owner)) byOwner.set(owner, []);
+        byOwner.get(owner)!.push(x);
+      }
+      const rankOf = (o: string) => rankOffers(byOwner.get(o)!, terms, capLeft(m));
+      const ranked = new Map([...byOwner.keys()].map((o) => [o, rankOf(o)] as const));
+      const order = [...ranked.keys()];
+      const chosen = new Map<string, { c: Candidate; text: string }[]>(order.map((o) => [o, []]));
+      let left = capLeft(m);
+      while (left > 0) {
+        let took = false;
+        for (const o of order) {
+          const list = ranked.get(o)!;
+          const n = chosen.get(o)!.length;
+          if (n < list.length) {
+            chosen.get(o)!.push(list[n]!);
+            left--;
+            took = true;
+            if (left === 0) break;
+          }
+        }
+        if (!took) break;
+      }
+      const pick = chosen.get("") ?? [];
+      const pickAll = [...chosen.values()].flat();
+      await withDrafts(pickAll);
       const line = todayLine(z);
       const learned = learnedOffer();
       const shadowRev = shadowOffer();
-      // 有用就说: what the note had no room for is counted, never dropped silently (P2).
-      if (m === "useful") st.more += kept.length - pick.length;
+      // 有用就说: what the morning had no room for is counted, never dropped silently (P2).
+      if (m === "useful") st.more += kept.length - pickAll.length;
       const noteId = newId("note");
       // D359: the to-dos Ducter can clear today, its own offer with its own Go (outside the day's 3).
       let extra: FindView[] = [];
@@ -1311,6 +1375,8 @@ export function createProactive(o: ProactiveOptions): Proactive {
       for (const r of mine) r.state = "said";
       // D674: the shadow's review rides on the note like D304's offer: never pushed, never needs-you.
       const offers = { ...(learned ? { learned } : {}), ...(shadowRev ? { shadowReview: shadowRev } : {}) };
+      // Every note said this morning, whose it is and what it holds: the one notification names them.
+      const spoken: { owner?: string; noteId: string; finds: FindView[] }[] = [];
       if (!pick.length && !ownFinds.length && !extra.length && !line && (learned || shadowRev)) {
         // D304: a quiet morning that opens the week: only the offer, shown, never pushed (it can wait).
         const e = note({ noteId, rung: "morning", opening: W.open(z), finds: [], ...offers, ...(leftOut ? { leftOut } : {}) });
@@ -1324,6 +1390,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
         const opening = `${W.open(z)}${words(OWN, z).gap}${line}`;
         const e = note({ noteId, rung: "morning", opening, finds: [], ...offers, ...(leftOut ? { leftOut } : {}) });
         st.mornings.push({ noteId, seq: e.seq, day: today(), finds: 0 });
+        spoken.push({ noteId, finds: [] });
         notify("passive", line, noteId);
       } else {
         const finds = [...ownFinds.map((r) => ownCandidate(r)).map((c) => makeFind(c, words(c.words, z), noteId, true)), ...pick.map((x) => makeFind(x.c, x.text, noteId, true)), ...extra.map((f) => ({ ...f, offer: true }))];
@@ -1334,12 +1401,42 @@ export function createProactive(o: ProactiveOptions): Proactive {
         const opening = line ? `${W.open(z)}${words(OWN, z).gap}${line}` : W.open(z);
         const e = note({ noteId, rung: "morning", opening, finds, ...offers, ...(leftOut ? { leftOut } : {}), ...(askHow ? { ask: "cadence" as const } : {}) });
         st.mornings.push({ noteId, seq: e.seq, day: today(), finds: finds.length });
-        st.day.said += pick.length;
-        notify("passive", W.lockBody(z, finds.map((f) => f.text)), noteId);
+        spoken.push({ noteId, finds });
       }
-      st.mornings = st.mornings.slice(-10);
+      // Each other partner with something to offer posts its own short note in its own conversation.
+      for (const o of order) {
+        if (o === "") continue;
+        const list = chosen.get(o) ?? [];
+        if (!list.length) continue;
+        const nid = newId("note");
+        const finds = list.map((x) => makeFind(x.c, x.text, nid, true));
+        const e = note({ noteId: nid, rung: "morning", opening: W.open(z), finds }, o);
+        st.mornings.push({ noteId: nid, seq: e.seq, day: today(), finds: finds.length, persona: o });
+        spoken.push({ owner: o, noteId: nid, finds });
+      }
+      st.day.said += pickAll.length;
+      st.mornings = st.mornings.slice(-30);
       st.more = 0;
       st.left = { notices: 0, promo: 0, muted: 0 };
+      // One notification for the morning: titled by the partner with the most to offer, or naming
+      // them; when several partners spoke, each offer's own name leads its clause in the body.
+      const counted = new Map<string, number>();
+      for (const n of spoken) counted.set(n.owner ?? "", (counted.get(n.owner ?? "") ?? 0) + n.finds.length);
+      const most = Math.max(0, ...[...counted.values()]);
+      const top = [...counted.entries()].filter(([, n]) => n === most && n > 0).map(([o]) => o);
+      const pj = W.partnerJoin(z);
+      const title = !top.length ? o.persona.name : top.length === 1 ? partnerName(top[0]) : top.map(partnerName).join(pj.names);
+      const withFinds = spoken.filter((n) => n.finds.length);
+      const several = withFinds.filter((n) => n.owner !== undefined).length + (withFinds.some((n) => !n.owner) ? 1 : 0) > 1;
+      // zh says 「小新：…；Ducter：…」; en says "Xin: …; Ducter: …" (never a Chinese colon in English).
+      const { lead, between } = pj;
+      const body = several ? withFinds.map((n) => `${partnerName(n.owner)}${lead}${W.lockBody(z, n.finds.map((f) => f.text))}`).join(between) : W.lockBody(z, withFinds.flatMap((n) => n.finds.map((f) => f.text)));
+      // D497 (4): a push about another partner's own thing opens that partner's conversation, at its
+      // first offer; the default partner's (or a quiet morning) opens the app as before.
+      const leadNote = withFinds.find((n) => (n.owner ?? "") === (top[0] ?? "")) ?? withFinds[0];
+      const leadDecision = leadNote?.finds.find((f) => f.decisionId)?.decisionId;
+      const url = leadNote?.owner && leadDecision ? `app#p=${encodeURIComponent(leadNote.owner)}/d=${encodeURIComponent(leadDecision)}` : "app";
+      if (withFinds.length) notify("passive", body, spoken[0]!.noteId, title, url);
       return save();
     }
     // During the day: what can't wait goes now; what is timely today folds into today's note.
@@ -1735,8 +1832,8 @@ export function createProactive(o: ProactiveOptions): Proactive {
       const fades = f.offer && f.until !== undefined ? Math.min(f.until, due) : due;
       if (fades > now()) continue;
       f.state = "passed";
-      if (f.decisionId && o.decisions.isPending(f.decisionId)) o.log.append({ stream: "channel", origin: "system", kind: "decision_resolved", body: { decisionId: f.decisionId, option: "hold", by: "default" } });
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "passed" } });
+      if (f.decisionId && o.decisions.isPending(f.decisionId)) o.log.append({ ...ofFind(f), origin: "system", kind: "decision_resolved", body: { decisionId: f.decisionId, option: "hold", by: "default" } });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "passed" } });
       // Silence is natural (D453): an offer let be lowers its weight a little; only an interruption
       // left untouched counts against its kind's interrupt bar.
       if (!f.reaction) f.offer ? learn(f.kind, f.sender, "fade") : ignored(f.kind);
@@ -1781,11 +1878,11 @@ export function createProactive(o: ProactiveOptions): Proactive {
     const about = f.sender ?? words(KIND_WORDS[f.kind], z);
     const brief = followBrief(f, z);
     try {
-      const card = await runner.openTask({ persona: o.persona.id, title: W.taskTitle(z, f.goLabel ?? "", plain(about, 40)), brief, language: z, ...(f.step.needs ? { needs: f.step.needs } : {}), ...(f.step.place ? { place: f.step.place } : {}), ...(f.step.project ? { project: f.step.project } : {}) });
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "go", taskId: card.taskId } });
+      const card = await runner.openTask({ persona: f.persona ?? o.persona.id, title: W.taskTitle(z, f.goLabel ?? "", plain(about, 40)), brief, language: z, ...(f.step.needs ? { needs: f.step.needs } : {}), ...(f.step.place ? { place: f.step.place } : {}), ...(f.step.project ? { project: f.step.project } : {}) });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "go", taskId: card.taskId } });
     } catch (err) {
       console.warn(`[proactive] could not open the task for ${findId}: ${(err as Error).message}`);
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "go" } });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "go" } });
     }
   }
 
@@ -1841,7 +1938,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
           f.state = undefined;
           const decisionId = askAgain(findId, f);
           save();
-          o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
+          o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
         }
         else void Promise.resolve().then(() => follow(findId, f));
       } else if (r.option === "reply") {
@@ -1850,7 +1947,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
         f.state = "passed";
         learn(f.kind, f.sender, "hit");
         save();
-        o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "passed" } });
+        o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "passed" } });
       } else {
         f.state = "held";
         // D453: Hold on an offer (a chat app, an old client) lowers its weight; on an
@@ -1858,7 +1955,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
         if (f.offer) learn(f.kind, f.sender, "hold");
         else ignored(f.kind);
         save();
-        o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "held" } });
+        o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "held" } });
       }
     } else if (e.kind === "user_msg" && e.stream === "channel" && st.again === "pending") {
       // D274: asked once, the next time the person writes, but only after the partner has answered
@@ -1893,7 +1990,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
       f.send = { state: "unsent", ...(f.send.text ? { text: f.send.text } : {}) };
       f.state = undefined;
       const decisionId = askAgain(findId, f);
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
       save();
     }
   // D258: bars learned before BARS_REV counted a reply as "not now". Relearned once from the Log:
@@ -1902,7 +1999,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
     const byId = new Map(Object.entries(st.finds).filter(([, f]) => f.decisionId).map(([id, f]) => [f.decisionId!, { id, f }]));
     st.bars = {};
     st.ignored = [];
-    for (const e of o.log.read({ stream: "channel", kinds: ["decision_resolved"], limit: 5000 })) {
+    for (const e of o.log.read({ kinds: ["decision_resolved"], limit: 5000 })) {
       const r = e.body as Bodies["decision_resolved"];
       const hit = byId.get(r.decisionId);
       if (!hit || r.by === "default") continue;
@@ -2299,11 +2396,11 @@ export function createProactive(o: ProactiveOptions): Proactive {
         f.reaction = "useful";
         welcomed(f.kind);
         learn(f.kind, f.sender, "hit");
-        o.log.append({ stream: "channel", origin: "user", kind: "find_state", body: { findId, kind: f.kind, state: "useful" } });
+        o.log.append({ ...ofFind(f), origin: "user", kind: "find_state", body: { findId, kind: f.kind, state: "useful" } });
       } else {
         f.reaction = "muted";
         const rule = o.rules.addNotice({ text: W.muteRule(lang(), f.kind, f.sender), kind: f.kind, ...(f.sender ? { sender: f.sender } : {}) });
-        o.log.append({ stream: "channel", origin: "user", kind: "find_state", body: { findId, kind: f.kind, state: "muted", ruleId: rule.id } });
+        o.log.append({ ...ofFind(f), origin: "user", kind: "find_state", body: { findId, kind: f.kind, state: "muted", ruleId: rule.id } });
       }
       save();
       return true;
@@ -2324,7 +2421,8 @@ export function createProactive(o: ProactiveOptions): Proactive {
         const kind = kindOf(findId);
         if (!kind) continue;
         seen.add(key);
-        o.log.append({ stream: "channel", origin: "user", kind: "find_opened", body: { findId, kind, what } });
+        const rec = st.finds[findId];
+        o.log.append({ ...(rec ? ofFind(rec) : { stream: "channel" }), origin: "user", kind: "find_opened", body: { findId, kind, what } });
         n++;
       }
       if (n) {
@@ -2354,7 +2452,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
       if (ask === "keep_note") {
         st.paused = false;
         st.keepAsk = undefined;
-        st.mornings = st.mornings.map((m) => ({ ...m, seq: Number.MAX_SAFE_INTEGER - 1 })).slice(-1);
+        st.mornings = st.mornings.map((m) => ({ ...m, seq: Number.MAX_SAFE_INTEGER - 1 })).slice(-30);
         if (!yes) {
           // D250: only urgent, kept as their reason (not a choice in Settings): the note is offered
           // back once when it gets better (NOTES_REV), never silently off.
@@ -2371,7 +2469,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
         if (yes) {
           st.paused = false;
           st.keepAsk = undefined;
-          st.mornings = st.mornings.map((m) => ({ ...m, seq: Number.MAX_SAFE_INTEGER - 1 })).slice(-1);
+          st.mornings = st.mornings.map((m) => ({ ...m, seq: Number.MAX_SAFE_INTEGER - 1 })).slice(-30);
         }
         const back = st.beforeKeep ?? "three";
         st.beforeKeep = undefined;
@@ -2544,7 +2642,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
       f.state = undefined;
       const decisionId = askAgain(findId, f);
       save();
-      o.log.append({ stream: "channel", origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
+      o.log.append({ ...ofFind(f), origin: "system", kind: "find_state", body: { findId, kind: f.kind, state: "unsent", decisionId } });
       return true;
     },
     morning: () => serial(() => morningRun()),

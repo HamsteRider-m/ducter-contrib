@@ -359,6 +359,14 @@ again for 14 days. With no model, only the two joins code can word (a follow-up 
 cause closed now). Go opens a task with Ducter's own instruction; the lead rides along as data; a
 task's lead runs where that task ran. Measured with `packages/core/eval/offers/` (research/199 §4).
 
+**With several partners (D713 persoffer), a partner's own material is its own leads.** The
+gatherer is asked once per partner and reads that partner's tasks (a Keep in rounds is a task, so
+the rounds it runs are among them), its own conversation, and — for the default partner only — the
+home's to-do pile and Nowledge Mem. The offer is spoken by that partner in its own conversation:
+its note, its finds' Go decisions and the tasks those Go cards open are all that partner's. A
+routine's own runs stay excluded from offers as before; the fix is that the partner offers from
+everything else it owns, never that a routine announces itself.
+
 Asked the way Mem searches (D461, checked live and read-only, research/200): a preference meets an
 event only when the memory names that kind of thing (seat, 航班, hotel, 会议 …), or is Mem's own
 `preference` sharing a word with the event; decisions by kind (`--unit-type decision`) with the
@@ -529,6 +537,15 @@ is broken. *First time:* under the chips in Settings › 通知 / Notifications,
   night update, a Mac asleep at 08:00) makes the note at its next tick, up to 4 hours late; later
   than that the day is skipped rather than sent as a "morning" note in the afternoon. A home that
   never had a morning (just set up) starts with tomorrow's.
+- **With several partners (D713 persoffer), each partner's own offers are its own note.** A
+  partner with something to offer posts its short note (**早。 / Morning.** and its finds) in its own
+  conversation, under its own name; a partner with nothing posts nothing; the home's own questions
+  and the to-do pile stay the default partner's. Attention is the person's: the day's one budget
+  (OFFERS_A_DAY, or the chosen 3) is split round-robin over the partners with something, and there
+  is one notification for the morning — its title is the partner with the most offers (or their
+  names on a tie); when several partners speak, each one's name leads its clause in the body, and a
+  tap opens the partner with the most at its first offer (D497 (4)). Quiet hours, rules, weights and
+  learning stay per person; every event about an offer is recorded with the partner whose it is.
 - **On the lock screen:** the notification's title is the partner's name, its body the finds'
   own first clauses ("ducter.dev 11/16 到期还没续费；11/21 那晚还没订到住处"), never an "N things"
   summary (D173). It goes

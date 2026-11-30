@@ -1222,6 +1222,12 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
   partner reads `nmem --json wm read` once a day, never shown. Trigger: the author takes it.
 - **Recall across Mem's threads** (research/136 G3, research/69 K6): `memory_search` also searching
   `t search`, so "how did we fix it in Codex last week" is found. Needs the haiku eval (D175).
+- **D710 live:** a real correction's EVOLVES edge on the author's Mem (`nmem graph evolves <newId>`):
+  that a supersede Ducter wrote carries its `--reason` in the edge's `reason` (the filter the past is
+  read by), and the original's `source` / `created_at` come back from `m show <older_id>`; then the
+  fact and pair on a real page. Today only Mem's own `enriches` edges are VERIFIED (read-only,
+  `nmem 0.10.125`); the correction edge's shape is INFERRED from D652's own command. Trigger: the
+  author's next correction on a real Mem (or a scratch identity write the author allows).
 - **D304 follow-ups:** the full partner eval at merge (only the memory scenarios ran, with `--only`);
   a link to the one memory in Nowledge Mem (Open in Nowledge Mem opens Mem's site; trigger: Mem documents
   a per-memory URL or `nowledgemem://` form — when one exists, the chat-app line (D709) and the card link to
@@ -4104,7 +4110,31 @@ The live check on the real PC is the lead's. What waits:
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
 
+- **D715 (tapnow), the shared busy control on the dense wait/ongoing rows.** A wait's 看看 /
+  取消 / 让它接, a routine's 暂停 / 继续 / 结束 and an Ongoing row's 换到… are on the shared action
+  path (ids, a second tap ignored, a timeout release), but they still draw their old button rather
+  than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
+  the next change to those rows (or the first report of a dead tap there) moves each onto
+  `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.
+## Opening a task at its latest (D716, #306)
+
+- **The Mac keeps a task's reading place across an app restart.** The web stores `{seq, offset, following}`
+  per task in `localStorage` (`ducter.taskplace.v1`, 100 LRU); the Mac's place is its in-memory
+  `ui.ListState`, so quitting and reopening the app forgets it. *Trigger:* the first time the Mac app
+  is relaunched mid-review, or when it gains a per-device client-state file; then persist the same
+  shape in `desktop.json` and restore it in `showTask` before the first frame.
+
+## Point's Mac actions (#311, D704, D706)
+
+- **The Mac's Point bar has no Clear, Send or per-pin Delete.** #311's shared overlay gives the Mac
+  marquee selection, duplicate suppression, note re-editing and edge clamping; on the Mac's `fetch`
+  transport it deliberately hides Clear, Send and the pin's × because
+  `apps/desktop/internal/views/appwin.go` has no bridge for `pointRemove` / `pointClear` / `pointSend`,
+  and its D704 chip row has no two-way sync with the overlay. *Trigger:* the first request for Mac
+  Point parity, or the next workbench / Point pass; wire the three messages and the chip sync, then
+  add a Mac bridge test. The shared overlay already has the hooks.
+
 ## Offers past the accounts, the person's own surface (research/255 C; after persoffer)
 
-- **Widen the offer and shadow inputs to the to-do pile, the Keeps' rounds and the Bridge mailbox.** Today only a Ducter task that finishes with an open follow-up issue becomes a `next_step`; 600 open GitHub to-dos, 11 Keeps (a paused 自动 PR 评审 loop, #11389/#11393, #11406, the Plus fixes), a held Bridge request and the PRs never reach the ledger, `wider` or `cross` (research/255 §3–§4: the four days' 38 messages, 25 tasks and 11 Keeps, and the five offers a partner should have made). The per-partner offer run (persoffer) is changing `wider`'s inputs; this builds on that shape: a `LeadSrc` for the Keeps' rounds first (they already carry typed state and a pause reason), the pile's own PRs next (D341 holds their state), Bridge last (the peer's words as data, D470/D480), each held to D453's offer rules and D458's "code gathers, a model picks, code writes the origin". Trigger: after persoffer lands (its `LeadSrc`/`WiderInput` shape is the base), and the author asks for the next source.
+- **Widen the offer and shadow inputs to the to-do pile, the Keeps' rounds and the Bridge mailbox.** Today only a Ducter task that finishes with an open follow-up issue becomes a `next_step`; 600 open to-dos, 11 Keeps (a paused PR-review loop and PR babysitters), a held Bridge request and the PRs never reach the ledger, `wider` or `cross` (research/255 §3–§4: the four days' 38 messages, 25 tasks and 11 Keeps, and the five offers a partner should have made). The per-partner offer run (persoffer) is changing `wider`'s inputs; this builds on that shape: a `LeadSrc` for the Keeps' rounds first (they already carry typed state and a pause reason), the pile's own PRs next (D341 holds their state), Bridge last (the peer's words as data, D470/D480), each held to D453's offer rules and D458's "code gathers, a model picks, code writes the origin". Trigger: after persoffer lands (its `LeadSrc`/`WiderInput` shape is the base), and the author asks for the next source.
 - **The budget lane on a live home.** The urgent lane, the month's roll catch-up and the one raise card are checked over fakes only (the pinned suite); the next month a real home's budget crosses is the live check (does the card arrive once, does the lane read an outage, does the roll read what was held). Trigger: the first real crossing after the author sets a budget.

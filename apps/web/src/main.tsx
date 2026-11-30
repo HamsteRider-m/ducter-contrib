@@ -35,6 +35,7 @@ import { watchTextSize } from "./text-scale.ts";
 import { BOOT_TIMEOUT_MS, BootWait, Guard, within, type BootState } from "./boot-wait.tsx";
 import { BackRow, Notice } from "./controls.tsx";
 import { createLinkWatch } from "./link.ts";
+import { clearTaskPlaces } from "./task-place.ts";
 import { askStandingWeb } from "@ducter/protocol/src/reach-verify-web.ts";
 
 applyPaper(); // D307: this device's own light or dark, before the first paint
@@ -169,7 +170,7 @@ function App() {
               <Conversation />
             ))}
           {r.name === "onhand" && <OnHand />}
-          {r.name === "task" && <TaskView id={r.id} />}
+          {r.name === "task" && <TaskView key={r.id} id={r.id} />}
           {benched && benchTask && <Workbench key={benchTask.id} task={benchTask} sheet />}
         </>
       )}
@@ -205,6 +206,7 @@ const watch = createLinkWatch({
     // D543: what waited to be sent, and the tasks kept for reading, were this pairing's.
     A.outbox.clear();
     void A.taskWins.clear();
+    clearTaskPlaces();
     storage.clear();
     await kvSet("token", undefined);
     return boot({ busy: false, code: "", error: why });

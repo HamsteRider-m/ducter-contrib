@@ -532,8 +532,10 @@ func (a *App) countParts(b store.Board) []string {
 	return parts
 }
 
-// thinking reports whether the partner owes an answer: the user's last
-// message has no ack or reply after it yet.
+// thinking reports whether the partner is really working on the person's words: the home's own
+// activity fact (D104), set when a partner turn starts and cleared when it ends. D712: never
+// "the person just said something" — an answer to a task's own question wakes no turn, so nothing
+// is being thought of; the card alone says 在做.
 func (a *App) thinking() bool {
 	for _, p := range a.pending {
 		// D206: one whose picture didn't go up isn't with the partner yet.
@@ -546,23 +548,7 @@ func (a *App) thinking() bool {
 	if h := a.brainHeld(); h != nil && h.Waits {
 		return false
 	}
-	// D380: a quick web look is out: its line stays under the words that
-	// named it, until the answer.
-	if act := a.S.Activity; act != nil && act.Step == "web" {
-		return true
-	}
-	for i := len(a.S.Channel) - 1; i >= 0; i-- {
-		e := a.S.Channel[i]
-		switch {
-		case e.User != nil:
-			// A turn that ended after it without a word (an ask, or
-			// nothing to say) answered it.
-			return e.FirstSeq > a.S.ActivityEndedAt
-		case e.AI != nil || e.Job != nil || (e.Decision != nil && e.Decision.TaskID == ""):
-			return false
-		}
-	}
-	return false
+	return a.S.Activity != nil
 }
 
 // doneToday is 今天做完 / Done today, the same count On hand's sentence,
