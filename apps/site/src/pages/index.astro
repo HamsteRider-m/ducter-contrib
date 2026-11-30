@@ -121,16 +121,11 @@ const reach: Reach[] = [
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>Hand it ten things. Hear back only what needs you. <span class="line quiet">A personal AI for builders, on your own computers or servers.</span></h1>
-      <p class="lede lines">
-        <span>You talk to one partner, from your phone, your desk or the chat app you already use.</span>
-        <span>It hands the work to the AI agents you already pay for, like Claude Code or Codex, and brings it back with how it was checked.</span>
-      </p>
+      <h1><span class="line">Hand it ten things.</span> <span class="line">Hear back only what needs you.</span> <span class="line quiet">A personal AI for builders, on your own computers or servers.</span></h1>
       <div class="cta-row">
         <a class="btn lg" href="/start">Get started</a>
         <a class="btn secondary lg" href="#how">See how it goes</a>
       </div>
-      <p class="facts">Free and open source. It lives on your Mac or a Linux server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
     <figure class="hero-shot whole">
       <Shot name="whole" width={1600} height={947} eager sizes="(min-width: 1240px) 1180px, 94vw"
@@ -141,10 +136,17 @@ const reach: Reach[] = [
 </section>
 
 <!-- ============ HOW IT GOES: one real job, in three steps (D558) ============ -->
+<!-- D718: the hero keeps only the promise, its line and the buttons over the product, so the
+     product is in the first screen; the lede and the trust line open How it goes instead. -->
 <section class="sec how" id="how">
   <div class="wrap">
     <div class="sec-head">
       <h2>How it goes.</h2>
+      <p class="lede lines">
+        <span>You talk to one partner, from your phone, your desk or the chat app you already use.</span>
+        <span>It hands the work to the AI agents you already pay for, like Claude Code or Codex, and brings it back with how it was checked.</span>
+      </p>
+      <p class="facts">Free and open source. It lives on your Mac or a Linux server you own, and anything that spends your money or reaches other people waits for your OK.</p>
     </div>
     <ol class="does how-steps">
       <li class="card reveal">
