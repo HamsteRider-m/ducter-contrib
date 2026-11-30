@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { PEBBLE_TOKENS } from "@ducter/protocol";
-import { modeToCss, themeCss } from "../src/theme.ts";
+import { applyThemeTokens, modeToCss, savedTheme, saveTheme, themeCss } from "../src/theme.ts";
 
 const css = readFileSync(new URL("../static/app.css", import.meta.url), "utf8");
 
@@ -51,4 +51,50 @@ test("the clay follows the theme: no Pebble tan ledge under a cool paper, a dark
   expect(lum(dark["--press-quiet"]!)).toBeLessThan(lum(midnight.tokens.dark.surface));
   expect(lum(dark["--needs-ledge"]!)).toBeLessThan(lum(midnight.tokens.dark.decide.surface));
   expect(dark["--drop"]).toContain("rgba(0, 0, 0");
+});
+
+// #302: the look the home last said is kept on this device, so the next open's first frame wears
+// it (before the socket connects) instead of flashing Pebble first.
+test("a kept look is on the page before the socket connects; Back to Pebble forgets it", () => {
+  const g = globalThis as unknown as { localStorage?: unknown; document?: unknown };
+  const before = { localStorage: g.localStorage, document: g.document };
+  const mem = new Map<string, string>();
+  const styles = new Map<string, { id: string; textContent: string; remove(): void }>();
+  g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+  g.document = {
+    getElementById: (id: string) => styles.get(id) ?? null,
+    createElement: () => {
+      const el = { id: "", textContent: "", remove: () => void styles.delete(el.id) };
+      return el;
+    },
+    head: { appendChild: (el: { id: string; textContent: string; remove(): void }) => void styles.set(el.id, el) },
+  };
+  try {
+    // A themes frame with Midnight active kept it; this open reads it back and wears it at once.
+    saveTheme(midnight.tokens);
+    applyThemeTokens(savedTheme());
+    expect(styles.get("ducter-theme")?.textContent).toBe(themeCss(midnight.tokens));
+    // Back to Pebble: nothing kept, so the next open is Pebble's own app.css.
+    saveTheme(null);
+    expect(savedTheme()).toBeNull();
+    applyThemeTokens(savedTheme());
+    expect(styles.has("ducter-theme")).toBe(false);
+    // A copy that no longer reads is ignored, never thrown on.
+    mem.set("ducter.theme", "{not json");
+    expect(savedTheme()).toBeNull();
+    mem.set("ducter.theme", JSON.stringify({ light: {} }));
+    expect(savedTheme()).toBeNull();
+  } finally {
+    g.localStorage = before.localStorage;
+    g.document = before.document;
+  }
+});
+
+test("the kept look is worn at boot, before the app starts its socket", () => {
+  const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
+  const wear = main.indexOf("applyThemeTokens(savedTheme())");
+  expect(wear).toBeGreaterThan(-1);
+  expect(wear).toBeLessThan(main.indexOf("A.start("));
+  const plugins = readFileSync(new URL("../src/plugins.tsx", import.meta.url), "utf8");
+  expect(plugins).toContain("saveTheme(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null)");
 });

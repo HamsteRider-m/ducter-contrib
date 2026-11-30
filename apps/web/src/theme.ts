@@ -168,3 +168,30 @@ export function applyThemeTokens(tokens: ThemeTokens | null) {
   el.textContent = css;
   document.head.appendChild(el);
 }
+
+// #302 (D262, D673): the home's active look, kept on this device, so the next open's first frame
+// wears it instead of Pebble's. The home's `themes` frame stays the source of truth: each one
+// overwrites the copy, and 换回 Pebble / Back to Pebble removes it.
+const SAVED_KEY = "ducter.theme";
+
+/** Keeps (or, for Pebble, forgets) the home's active look on this device. */
+export function saveTheme(tokens: ThemeTokens | null) {
+  try {
+    if (tokens) localStorage.setItem(SAVED_KEY, JSON.stringify(tokens));
+    else localStorage.removeItem(SAVED_KEY);
+  } catch {
+    // No storage (a private window): the next open starts in Pebble, as before.
+  }
+}
+
+/** The look this device last wore, or null (Pebble, nothing kept, or a copy that no longer reads). */
+export function savedTheme(): ThemeTokens | null {
+  try {
+    const v = localStorage.getItem(SAVED_KEY);
+    if (!v) return null;
+    const t = JSON.parse(v) as ThemeTokens;
+    return t && typeof t.light?.bg === "string" && typeof t.dark?.bg === "string" ? t : null;
+  } catch {
+    return null;
+  }
+}

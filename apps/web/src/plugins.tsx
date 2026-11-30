@@ -8,7 +8,7 @@ import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
 import { Btn, LinkBtn } from "./controls.tsx";
 import { GFoot, GRow, Waiting } from "./set-grid.tsx";
-import { applyThemeTokens, currentMode } from "./theme.ts";
+import { applyThemeTokens, currentMode, saveTheme } from "./theme.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -45,6 +45,8 @@ function onThemesFrame(f: ThemesServerFrame) {
   if (f.t === "themes") {
     const was = TH.frame?.active;
     TH.frame = f;
+    // #302: the home's look, kept for the next open's first frame (a look being tried isn't kept).
+    saveTheme(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null);
     if (was && was !== f.active && !TH.trying) wear(f.themes.find((r) => r.id === f.active)?.theme?.tokens ?? null);
     else applyActive(f);
     A.changed();
