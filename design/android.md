@@ -51,7 +51,7 @@ nothing changed on any failure, said plainly), 惊喜 (the fold becomes the spin
   `#settings=devices`) and **知道了** (held per home and pair of versions). The app's own update
   card speaks first. `HomeVersion` in `Core.kt`, tested beside the iPhone app's same cases.
 
-## Native feel (D-PENDING)
+## Native feel (D743)
 
 The author (2026-11-30): "手机 app 感觉很不 native，网络不好时候很明显，而且 ui 文字都能选，有时候还不小心放大
 恢复不回来了". The shell's part (`NativeFeel.kt`, `NativeFeelTest`), beside the page's (`design/ui.md`

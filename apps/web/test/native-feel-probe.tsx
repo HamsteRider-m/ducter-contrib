@@ -1,4 +1,4 @@
-// D-PENDING (native feel): the probe page native-feel.test.ts bundles and opens in headless Chrome.
+// D743 (native feel): the probe page native-feel.test.ts bundles and opens in headless Chrome.
 // Every shared control it names is drawn here as the app draws it (controls.tsx itself), beside the
 // content a person reads and copies: a partner's message, a code block, a document, a file, the
 // words in Select text, an opened task's transcript, and the fields.

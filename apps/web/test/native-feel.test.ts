@@ -1,4 +1,4 @@
-// D-PENDING (native feel): the author, 2026-11-30: "手机 app 感觉很不 native … ui 文字都能选，有时候还
+// D743 (native feel): the author, 2026-11-30: "手机 app 感觉很不 native … ui 文字都能选，有时候还
 // 不小心放大恢复不回来了". Three guards:
 //  1. No accidental zoom: the viewport caps the scale, the shell takes `touch-action: manipulation`,
 //     and a page zoomed anyway goes back to 1 (zoom.ts).

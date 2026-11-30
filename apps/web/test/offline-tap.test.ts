@@ -1,4 +1,4 @@
-// D-PENDING (native feel; D715, D543): a tap that sends a task action while the home is away is
+// D743 (native feel; D715, D543): a tap that sends a task action while the home is away is
 // busy at once (D715), waits in memory for a short drop (D209: a blip still lands), and at D715's
 // 15 s is let go: it is taken back out of the connection's outbox so it can never land late (D543:
 // a merge half an hour later is not what was asked), the control is tappable again, and one toast

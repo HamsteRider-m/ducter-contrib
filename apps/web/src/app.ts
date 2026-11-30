@@ -852,7 +852,7 @@ class AppState {
   }
 
   /**
-   * D-PENDING (native feel; D543, D209): a tap let go at the wait whose frame never left this
+   * D743 (native feel; D543, D209): a tap let go at the wait whose frame never left this
    * device (the home was away the whole time) is taken back, so it never lands late; the control
    * is tappable again and one toast says why, as for every tap that can't wait for the link.
    */

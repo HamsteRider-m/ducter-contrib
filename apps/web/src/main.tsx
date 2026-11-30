@@ -308,7 +308,7 @@ function Pairing({ initial, onPaired, onBack }: { initial: PairView; onPaired: (
 
 const root = document.getElementById("app")!;
 watchTextSize(); // D452: rows that stack at the largest text sizes
-holdZoom(); // D-PENDING: a page zoomed by accident goes back to 1 on a resize or a turn
+holdZoom(); // D743: a page zoomed by accident goes back to 1 on a resize or a turn
 startAutospace(document.body); // the CJK-Latin gap where the browser lacks text-autospace (D78)
 // D254: every code block's own Copy, wherever a message draws one.
 listenForCodeCopy(() => ({ copy: t("reply.copy"), copied: t("conv.copied"), failed: t("conv.copy.failed") }), (s) => A.toast(s));

@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        // D-PENDING: the phone's font size changed: the page's words follow it (never a zoom).
+        // D743: the phone's font size changed: the page's words follow it (never a zoom).
         web.settings.textZoom = NativeFeel.textZoom(newConfig.fontScale)
         Notify.channels(this) // the phone's language changed: the channels' names follow
         Glance.channel(this)
@@ -223,7 +223,7 @@ class MainActivity : ComponentActivity() {
         // The pairing names this phone "Android phone", platform "android-app" (apps/web/src/conn.ts deviceName; D291).
         settings.userAgentString = "${settings.userAgentString} DucterApp/${BuildConfig.VERSION_NAME}${Foldable.agent(Handset.foldable(this@MainActivity))}"
         overScrollMode = View.OVER_SCROLL_NEVER
-        // D-PENDING (native feel): no pinch, no double-tap zoom, no zoom buttons; the phone's own text size.
+        // D743 (native feel): no pinch, no double-tap zoom, no zoom buttons; the phone's own text size.
         NativeFeel.noZoom(settings, resources.configuration.fontScale)
         webViewClient = Client()
         webChromeClient = pictures.chrome
@@ -251,7 +251,7 @@ class MainActivity : ComponentActivity() {
             if (phase == "unreachable" || url == null || url.startsWith("about:")) return
             // The WebView's own error page finishing: onReceivedError already chose what comes next.
             if (erred) return run { erred = false }
-            // D-PENDING: only Ducter's own page is ever shown: the WebView's error page or a proxy's
+            // D743: only Ducter's own page is ever shown: the WebView's error page or a proxy's
             // page (no #app) goes to the kept page once, then Ducter's can't-reach screen.
             // D209: only a page that names its code by content checks itself against the home, so
             // only such a home's page opens from the cache next time; a cached one that doesn't
@@ -301,7 +301,7 @@ class MainActivity : ComponentActivity() {
     /** This load already fell back to the kept page once. */
     private var keptTried = false
 
-    /** D-PENDING: the page failed to load: the last screen the WebView kept, once; else Ducter's own can't-reach screen. */
+    /** D743: the page failed to load: the last screen the WebView kept, once; else Ducter's own can't-reach screen. */
     private fun fellOver(offline: Boolean) {
         if (phase == "unreachable") return
         val u = loaded

@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// D-PENDING (native feel): no zoom but the person's own text size; never the WebView's error page.
+// D743 (native feel): no zoom but the person's own text size; never the WebView's error page.
 class NativeFeelTest {
     @Test fun textZoomIsThePhonesFontScale() {
         assertEquals(100, NativeFeel.textZoom(1.0f))

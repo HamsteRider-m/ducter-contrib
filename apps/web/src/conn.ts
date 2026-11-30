@@ -417,7 +417,7 @@ export class Connection {
     return this.outbox.length;
   }
 
-  /** D-PENDING (native feel; D543): takes a task action that never went out back out of the outbox,
+  /** D743 (native feel; D543): takes a task action that never went out back out of the outbox,
    *  by its tap's id, so it can't land late. True when it was still waiting here. */
   unsend(clientId: string | undefined): boolean {
     if (!clientId) return false;

@@ -1,4 +1,4 @@
-// D-PENDING (native feel) shots, from the real web client on the demo home, as a phone (390, touch,
+// D743 (native feel) shots, from the real web client on the demo home, as a phone (390, touch,
 // 2x): a long press on a button (no selection, no callout), a long press on a partner's message
 // (Ducter's own menu, then 选择文字 / Select text with the words selected), and the home cut off
 // (CDP offline): the last screen at once, then a tap on Send. zh and en, light and dark. "before"

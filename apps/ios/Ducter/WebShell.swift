@@ -73,7 +73,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         topTap.contentOffset = CGPoint(x: 0, y: 1)
         web.addSubview(topTap)
         web.allowsLinkPreview = false
-        // D-PENDING (native feel): never zoomed by accident. The page's viewport caps the scale
+        // D743 (native feel): never zoomed by accident. The page's viewport caps the scale
         // (maximum-scale=1, which WKWebView honours), and the web view's own scroll view neither
         // pinches nor double-taps into a zoom (`viewForZooming` is nil, the scales are 1). Nor does
         // the page rubber-band as a whole, which showed the ground behind it: each list scrolls and
@@ -233,7 +233,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         // D209: only a page that names its code by content (?v=) checks itself against the home, so
         // only such a home's page opens from the cache next time. A cached page that doesn't (from
         // before, or an older home) is loaded again from the network now.
-        // D-PENDING: only Ducter's own page is ever shown (it has #app): a proxy's error page or a
+        // D743: only Ducter's own page is ever shown (it has #app): a proxy's error page or a
         // café's sign-in page in its place goes to the kept page once, then the can't-reach screen.
         let fromCache = cacheFirst
         fitText(force: true)
@@ -278,7 +278,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     /// The page itself answered with a proxy's or tunnel's error (5xx).
     private var failing = false
 
-    /// D-PENDING: the page couldn't load: the last screen the web view kept, once (D209, D543), so a
+    /// D743: the page couldn't load: the last screen the web view kept, once (D209, D543), so a
     /// bad network shows what was there; with nothing kept, Ducter's own can't-reach screen. Never
     /// the web view's error or a white page.
     private func fellOver(offline: Bool) {
@@ -508,7 +508,7 @@ extension Shell: UIScrollViewDelegate {
         return false
     }
 
-    /// D-PENDING: nothing to zoom, in the web view or the relay.
+    /// D743: nothing to zoom, in the web view or the relay.
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
 
     func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {

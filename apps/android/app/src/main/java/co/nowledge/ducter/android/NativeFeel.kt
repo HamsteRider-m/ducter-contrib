@@ -5,7 +5,7 @@ import android.webkit.WebViewClient
 import kotlin.math.roundToInt
 
 /**
- * D-PENDING (native feel): what keeps the page feeling like an app and never like a web page.
+ * D743 (native feel): what keeps the page feeling like an app and never like a web page.
  *
  * - **No zoom, ever.** The WebView neither pinches nor double-taps into a zoom, and shows no zoom
  *   buttons; the page's viewport caps the scale too (index.html). The person's text size still

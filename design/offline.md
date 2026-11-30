@@ -106,7 +106,7 @@ writes that lived only in memory, the browser with no shell, a line that flicker
     reconnect does the same check: a bar that is there is left untouched, so a resume never loses
     the scroll or the focus of a live page.
 
-13. **The shells never show a web view's error, and a tap never waits forever (D-PENDING).** The
+13. **The shells never show a web view's error, and a tap never waits forever (D743).** The
     iPhone and Android apps reveal a page only when it is Ducter's own (it has `#app`): a load that
     fails for the network (`didFailProvisionalNavigation`, `didFail`, `onReceivedError`), or that
     answers with a proxy's 5xx or a café's sign-in page, opens the page the web view kept, once

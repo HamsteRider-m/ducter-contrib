@@ -1,5 +1,5 @@
 /**
- * D-PENDING (native feel): the page is never zoomed by accident. index.html's viewport says
+ * D743 (native feel): the page is never zoomed by accident. index.html's viewport says
  * `maximum-scale=1` (the iPhone app's WKWebView and the Android WebView honour it; the shells also
  * turn their own pinch and double-tap off), and app.css gives the shell `touch-action:
  * manipulation`. A page that is zoomed anyway (a browser that ignores the limit, such as Safari
