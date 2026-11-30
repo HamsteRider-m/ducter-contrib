@@ -3531,7 +3531,7 @@ export interface Settings {
   name: string; // the partner's name (default "Ducter")
   language: TalkLanguage;
   /**
-   * D-PENDING (issue #340): 我用的语言 / Languages I write in: chosen by the person, else inferred
+   * D750 (issue #340): 我用的语言 / Languages I write in: chosen by the person, else inferred
    * (the interface's language and every language their messages said clearly). Detection chooses
    * within them where the script is shared, and a task's summary in any of them is never held back.
    * Absent: a home before it.
@@ -3698,7 +3698,7 @@ export interface BrainHeld {
 }
 
 export type SettingsPatch = Omit<Partial<Settings>, "languages"> & {
-  /** D-PENDING: the person's languages as they chose them; [] goes back to inferring them. */
+  /** D750: the person's languages as they chose them; [] goes back to inferring them. */
   languages?: LangTag[];
 };
 

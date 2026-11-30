@@ -1487,7 +1487,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   /**
    * D154: a result the partner said in a language the user doesn't read (the task's English
    * report pasted for a Chinese user) is held back and asked for once more. Only for a turn woken
-   * by reports with no user words in it, and never in the correction turn itself. D-PENDING (issue
+   * by reports with no user words in it, and never in the correction turn itself. D750 (issue
    * #340): never one in any of the person's languages (an English result for a Portuguese and
    * English reader): the reply language says what is expected, theirs what may pass.
    */
@@ -4302,7 +4302,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // (dogfood: an English request put an English card in front of a Chinese-speaking user).
       if (bridge && bridgeOnly(turn) && typeof args.question === "string") {
         const want = userLang();
-        // D-PENDING (issue #340): a card in any of the person's languages stands.
+        // D750 (issue #340): a card in any of the person's languages stands.
         if (want !== undefined && !inYourLanguages(args.question, want, readsAll()))
           return { ok: false, error: `The user reads ${langName(want)}: write this card (question and goLabel) in ${langName(want)}, whatever language the other agent used. Call ask again.` };
         // D108: the user's own agent is "你的 <agent>"; the card never names the user to the user.
@@ -5304,14 +5304,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const talk = core.settings?.get().language ?? "auto";
     if (talk !== "auto") return normalizeTag(talk) ?? talk;
     const prev = core.log.read({ stream: "channel", kinds: ["user_msg"], beforeSeq: core.log.head() + 1, limit: 40 });
-    // D-PENDING (issue #340): within the person's languages where the script is shared.
+    // D750 (issue #340): within the person's languages where the script is shared.
     return languageOfTexts(prev.map((e) => (e.body as Bodies["user_msg"]).text), undefined, mine());
   }
-  /** D-PENDING (issue #340): the languages detection chooses within (chosen, or inferred once their messages said one). */
+  /** D750 (issue #340): the languages detection chooses within (chosen, or inferred once their messages said one). */
   function mine(): LangTag[] | undefined {
     return yourLanguagesFor(core.settings?.get().languages);
   }
-  /** D-PENDING (issue #340): every language the person reads: the reply language and all of theirs (the interface's too). */
+  /** D750 (issue #340): every language the person reads: the reply language and all of theirs (the interface's too). */
   function readsAll(): LangTag[] {
     return core.settings?.get().languages?.tags ?? [];
   }

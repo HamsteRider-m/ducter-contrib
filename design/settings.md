@@ -55,12 +55,12 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A pane's one switch (D459) | `headRow` with the switch, `footRow` for where it shows up | `GHead` with `Switch`, `GFoot` | Memory, Agent messaging |
 | A live preview stage on the paper (D150, D445) | `lookPreview`, `notifyPreview` | `LookPreview`, `NotifyPreview` (`settings-delight.tsx`) | Look and sound / This phone, Notifications |
 | A choice of many as one pill (D445) | `pill` + `listPanel` (`modelPill`, `timePill`) | `Select` | Replies in, Codex's models, quiet hours (Mac) |
-| Several of many as one pill (D-PENDING) | `pill` + `listPanel` + `menuTick` (the list stays open) | `MultiSelect` (`menu.tsx`) | Languages I write in |
+| Several of many as one pill (D750) | `pill` + `listPanel` + `menuTick` (the list stays open) | `MultiSelect` (`menu.tsx`) | Languages I write in |
 | A group's note: under its heading, never under the card (D289, D365) | `group(…, note, …)` | `<p class="g-note">` after the heading | To-do sources' empty line; what your AI agents keep; the trust lists |
 | The rail's chosen tab | the knob under the tabs, sliding (`railKnob`, `Nav.Across`) | — (the phone's list pushes, D290) | Every move between panes |
 | A pane coming in | `paneEnter`: a short rise from the side the knob came from | the pushed page from the trailing side, the list back from the leading side (D290) | Every move between panes |
 
-### Languages I write in (D-PENDING, issue #340)
+### Languages I write in (D750, issue #340)
 
 Under **回你用的语言 / Replies in**, in the same card: **我用的语言 / Languages I write in**, its pill
 at the row's right edge with the languages by their own names (**Português (Brasil)、English**), and

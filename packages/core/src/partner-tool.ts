@@ -9,7 +9,7 @@
 //   that partner from now on (no quiet fall-back), and that partner answers there first under its
 //   name. Code guards only that the turn came from a chat app and that the partner is real; the
 //   model judges what the person asked (principle 21).
-// - set: a new name, or what it looks after, in the person's words. D-PENDING (issue #340): or the
+// - set: a new name, or what it looks after, in the person's words. D750 (issue #340): or the
 //   language it replies in, when the person asks for one in the chat ("keep this conversation in
 //   Brazilian Portuguese", "用中文回我"): the same 回你用的语言 / Replies in Settings shows, which
 //   wins over detection. The model judges the words; code checks only that it is a language tag.
@@ -70,7 +70,7 @@ export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; part
       const a = (args ?? {}) as { do?: string; to?: string; name?: string; about?: string; text?: string; language?: string };
       const me = ctx.persona && partners.has(ctx.persona) ? ctx.persona : DEFAULT_PARTNER;
       const names = () => partners.list().map((p) => p.name).join(", ");
-      // D-PENDING (issue #340): a language said in the chat wins over detection (Replies in).
+      // D750 (issue #340): a language said in the chat wins over detection (Replies in).
       if (a.do === "set" && a.language !== undefined && a.name === undefined && a.about === undefined) {
         if (!deps.settings) return { ok: false, error: "Replies in can't be set from here." };
         const raw = String(a.language).trim();

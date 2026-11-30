@@ -15,7 +15,7 @@ and draft, and comes back in the next frame. With one partner there is no list a
 message, any language; each turn names it (`[language] … Korean (한국어)`), a message with none of
 its own (OK, a number, an emoji, code) keeps the conversation's, and the conversation's is read
 from the Log, so a restart keeps it. A fixed **Replies in** language wins, and a language the person asks for in the chat sets it
-(`partner do=set language`, D-PENDING). **Languages I write in** (D-PENDING, issue #340), chosen or
+(`partner do=set language`, D750). **Languages I write in** (D750, issue #340), chosen or
 inferred, narrow detection where the script is shared: short or unaccented Latin text stays among
 them, and only a strong sentence in another Latin language leaves them. Tasks report in the
 conversation's language (the task's `language` tag), and a result said in a language that is none

@@ -76,9 +76,9 @@ interface SettingsFile {
   newTasks?: NewTasks;
   /** D204: the Ducter folder the person chose per computer (device id; "local" for the home). */
   folderPaths?: Record<string, string>;
-  /** D-PENDING (issue #340): 我用的语言 / Languages I write in, as the person chose them (absent: inferred). */
+  /** D750 (issue #340): 我用的语言 / Languages I write in, as the person chose them (absent: inferred). */
   languages?: string[];
-  /** D-PENDING: the interface languages the person's apps said hello in, newest first (at most 3). */
+  /** D750: the interface languages the person's apps said hello in, newest first (at most 3). */
   uiLocales?: string[];
 }
 
@@ -86,7 +86,7 @@ interface SettingsFile {
 const LANG_READ = 200;
 const LANGS_MAX = 8;
 
-/** D-PENDING: languages as kept: canonical tags, no repeats, at most LANGS_MAX; junk dropped. */
+/** D750: languages as kept: canonical tags, no repeats, at most LANGS_MAX; junk dropped. */
 export function cleanLanguages(v: unknown): LangTag[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: LangTag[] = [];
@@ -123,7 +123,7 @@ export interface SettingsStore extends SettingsApi {
   set(patch: SettingsPatch): string[];
   /** D298: may the first words look at this computer's AI agents' own records (on unless the person said no). */
   localAgents(): boolean;
-  /** D-PENDING (issue #340): an app said hello in this interface language; it counts among the person's languages. */
+  /** D750 (issue #340): an app said hello in this interface language; it counts among the person's languages. */
   sawLocale(tag: LangTag): void;
   setLocalAgents(on: boolean): void;
   /** D298: a pasted key's brain, only when nothing was chosen (the person's own choice stays). */
@@ -229,7 +229,7 @@ export function openSettings(opts: {
   const windowsNow = () => resolveWindows(data.windows, opts.env ?? process.env);
   for (const p of windowsNow().problems) console.warn(`[settings] windows: ${p}`);
 
-  // D-PENDING (issue #340): the person's languages, inferred from the Log (so a restart reads the
+  // D750 (issue #340): the person's languages, inferred from the Log (so a restart reads the
   // same) and the interface's, kept until the Log or the locales move.
   let langKey = "";
   let langVal: YourLanguages = { tags: [], by: "inferred" };
@@ -584,7 +584,7 @@ export function openSettings(opts: {
       if (language) {
         if ((data.language ?? "auto") !== language) (data.language = language), did.push("language");
       }
-      // D-PENDING (issue #340): the person's languages as they chose them; [] goes back to inferring them.
+      // D750 (issue #340): the person's languages as they chose them; [] goes back to inferring them.
       const langs = cleanLanguages(patch.languages);
       if (langs && langs.join(",") !== (cleanLanguages(data.languages) ?? []).join(",")) {
         if (langs.length) data.languages = langs;

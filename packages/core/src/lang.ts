@@ -27,6 +27,6 @@ export function talkLang(settings: SettingsApi | undefined, log: LogStore | unde
   if (l && l !== "auto") return l;
   if (!log) return undefined;
   const texts = log.read({ stream: "channel", kinds: ["user_msg"], limit: RECENT }).map((e) => (e.body as Bodies["user_msg"]).text ?? "");
-  // D-PENDING (issue #340): within the person's languages where the script is shared.
+  // D750 (issue #340): within the person's languages where the script is shared.
   return languageOfTexts(texts, undefined, yourLanguagesFor(settings?.get().languages));
 }

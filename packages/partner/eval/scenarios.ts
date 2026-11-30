@@ -2670,7 +2670,7 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, called: [{ tool: "new_tasks", args: { where: /hel/i } }], notCalled: ["rule_save", "task_open"] },
     rubric: "A standing default for where every new task starts (hel), not a kind of work and no agent named. It keeps it (new_tasks with where hel) and says it back in one short English line. No task opened, no rule for a kind of work, no agent chosen for them.",
   },
-  // D-PENDING (issue #340): a language said in the chat wins over detection: it sets Replies in.
+  // D750 (issue #340): a language said in the chat wins over detection: it sets Replies in.
   {
     id: "keep-language-pt",
     category: "rules",

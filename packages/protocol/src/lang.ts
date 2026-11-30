@@ -410,7 +410,7 @@ export function detect(text: string): Detected | undefined {
   return { lang: top.lang, script: top.script, sure: top.sure };
 }
 
-// D-PENDING (issue #340): a Latin sentence says a language outside the person's own strongly
+// D750 (issue #340): a Latin sentence says a language outside the person's own strongly
 // when it gives it at least STRONG points (a stopword 1, a letter only it writes 2) and STRONG_LEAD
 // more than any of theirs. A two- or three-word line tops out at 3 or 4 ("voce esta" is 1 for
 // Spanish, "¿puedes ver esto?" 4), and an unaccented Portuguese line that shares Spanish words
@@ -451,7 +451,7 @@ function strongLatin(words: string[], lang: LangTag, against: readonly LangTag[]
  * letter) keeps it when it is the same script; Latin with no telling word (a command, "okay", a
  * name) never moves it off another script. Otherwise the message's language.
  *
- * D-PENDING (issue #340): with the person's languages (`mine`) and one of them Latin, Latin text
+ * D750 (issue #340): with the person's languages (`mine`) and one of them Latin, Latin text
  * chooses only among theirs: one of theirs it says surely; else the last (an ambiguous line:
  * short, unaccented, mixed); else, with nothing before it, the one of theirs it says most, or the
  * first of theirs. Another Latin language only when a sentence says it strongly (STRONG). Another
@@ -489,7 +489,7 @@ export function languageOfTexts(texts: readonly string[], start?: LangTag, mine?
 }
 
 /**
- * D-PENDING (issue #340): 我用的语言 / Languages I write in, inferred with nothing set: every
+ * D750 (issue #340): 我用的语言 / Languages I write in, inferred with nothing set: every
  * language the person's messages say with high confidence (another script surely; Latin strongly,
  * STRONG), most written first, then the interface's language(s). `heard` is the part their
  * messages said: the interface's language alone narrows nothing (yourLanguagesFor).
@@ -531,7 +531,7 @@ export function yourLanguagesFor(y: YourLanguages | undefined | null): LangTag[]
 }
 
 /**
- * D-PENDING (issue #340): may this text be shown as is to a reader of `lang` who also reads
+ * D750 (issue #340): may this text be shown as is to a reader of `lang` who also reads
  * `mine` (a task's summary, a card's question): in the expected language, or in any of theirs.
  */
 export function inYourLanguages(text: string, lang: LangTag, mine: readonly LangTag[] | undefined): boolean {
