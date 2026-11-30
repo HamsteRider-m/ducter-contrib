@@ -824,7 +824,7 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
     toolSchema: { value: ["gemini"], evidence: { kind: "VERIFIED", how: "hel 2026-11-22: GenerateContentRequest.tools[0].function_declarations[18].parameters... missing field, on Ducter's wait_for", date: "2026-11-22", version: "1.5.14" } },
     // agy prints a bare release ("1.5.13"); OAR accepts only that line (version.js).
     version: { command: ["agy", "--version"], pattern: /^(\d+\.\d+\.\d+)\s*$/m },
-    // OAR's own range: its floor to the agy its CI pins (OAR 0.141.2 #1263: 1.5.20, verified on Linux, macOS and Windows; D-PENDING).
+    // OAR's own range: its floor to the agy its CI pins (OAR 0.141.2 #1263: 1.5.20, verified on Linux, macOS and Windows; D739).
     verified: { from: ANTIGRAVITY.minVersion, to: "1.5.20" },
     models: { value: {}, evidence: AGY("model ids come from its own catalog (listModels opens one temporary ACP session, no prompt); 1.5.0 lists grouped ids such as gemini-3.8-flash") },
     windowKnob: { value: { via: "none", key: "", note: "the model's own window (usage_update.size 1,048,576 on a Gemini account); no per-session setting" }, evidence: AGY("context usage: 474 updates on 1.5.12, size 1,048,576") },
