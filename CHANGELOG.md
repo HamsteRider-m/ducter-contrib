@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.125 - 2026-11-30
+
+<!-- whats-new
+zh: Windows 上的 Ducter 崩了会自己回来
+en: Ducter on Windows comes back by itself
+-->
+
+**Windows**
+- A Ducter worker on Windows that stops unexpectedly comes back within about 10 seconds, and your agents run at normal priority. If you set it up before, run `ducter service install --worker` once after updating.
+
 ## 0.1.124 - 2026-11-30
 
 <!-- whats-new
