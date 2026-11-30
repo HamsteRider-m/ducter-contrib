@@ -3957,10 +3957,10 @@ export interface BridgeView {
    */
   transport?: string;
   /**
-   * D705 (issue 284): on pick_space, the "Only me" places Mem lists that carry no mark, each by
-   * its exact id, current label and the one real fact that tells it apart (`fact`): the person
-   * picks one in Settings (the home remembers it; the connect still runs only on their tap).
-   * Otherwise absent: places are never listed.
+   * D705 (issue 284): on pick_space, the "Only me" places Mem lists (each by its exact id, current
+   * label and the one real fact that tells it apart), and on a resolved place with several of them,
+   * the same places so the setup's done step can offer 换个地方 (D755). Otherwise absent: places
+   * are never listed.
    */
   candidates?: BridgeCandidate[];
   /**
@@ -4003,6 +4003,13 @@ export interface BridgeView {
   identity: string;
   /** The user's own place in Mem, "Only me": its label and exact id. */
   space?: { id: string; label: string };
+  /**
+   * D755 (D705 (4), #284): how the place was resolved, in Mem's own order — the write target
+   * (`mem_target`), a `write_default` mark (`mem_default`), `recommended`, or the person's own
+   * remembered pick (`picked`). One place, one order, shared with memory files. Absent when no
+   * place is claimed (pick_space) or after the connect (the connection's own record says it).
+   */
+  placeWhy?: "mem_target" | "mem_default" | "recommended" | "picked";
   /** install_mem, update_mem, sign_in, local_mem, remote_no_bridge: the computer it is about (the home). */
   home?: string;
   reason?: BridgeRefusal;

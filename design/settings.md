@@ -1412,21 +1412,27 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect, or, D705 #284, the places as a choice); every step
   after it is muted and claims nothing.
-- **Several personal places, none marked (D705, #284).** Mem's own `selection_needed` with
-  several `kind: "personal"` places and no `write_default`/`recommended` mark is `pick_space`, not
-  `no_space`: the place step is the next one (`now`, not a failure — Mem is healthy and the choice is
-  the person's), its line says several places exist and none is marked the default, and each place is
-  one quiet choice row (D161's `selectRow`/`SelectRow`): its name, and under it the one real fact that
-  tells it apart — Mem's own description, memory count, last write or readers when the candidate
-  carries them, else its short id (never a made-up number); at its trailing edge the shared choice
-  mark (an empty ring at rest that fills with the check once picked, D161 `ChoiceMark`/`choiceMark`),
-  so a touch screen can see it is a choice; a tap settles it a hair. The line's **挑一个 / Pick one**
-  is the only instruction, with no extra hint. Picking one
-  is a local write for this home (`bridge-space-pick.json`); the tapped row's ring fills with the check at once while the step's mark is the shared spinner, and the row becomes done with
-  **记在只有你能看到的地方 · Nowledge Mem 里的「{place}」 / Kept where only you can see it · "{place}"
-  in Nowledge Mem**, and the next step is the mailbox as above. A picked place gone from the list
-  asks again. Shots `.shots/spacepick284/` (web 1000 and 320, Mac 1000, zh/en, light/dark; before, after,
-  marked and after the pick, with 2x crops of the step).
+- **One place, Mem's own answer first (D755, amends D705 (4)).** Memory files, the 「Ducter」
+  folder and the Bridge anchor use one resolver (`packages/core/src/mem-place.ts`, read-only): Mem's
+  `context` write target when it is the person's own place, else the one personal candidate marked
+  `write_default`, else the one marked `recommended`, else the single personal candidate. With an
+  answer the place step is done and says one line **你的 agent 在「{label}」里找我 / Your agents reach
+  me in “{label}”** with **换个地方 / Switch place** behind it; the list of the other places appears only
+  behind 换个地方, each place one quiet choice row (D161's `selectRow`/`SelectRow`): its name — Mem's
+  own label, never a bare id — and under it the one real fact that tells it apart (Mem's own
+  description, memory count, last write or readers; a private one says **只有你能看 / Only you can see
+  it** in words; identical names with the same fact fall back to the short id as the second line
+  only); at its trailing edge the shared choice mark (D161 `ChoiceMark`/`choiceMark`). A tap writes
+  the pick for this home (`bridge-space-pick.json`) and the step shows the new place; **接上** is
+  still the go. The person's remembered pick is their explicit choice and wins over any default.
+  The pick is not an Overview need: Bridge is optional, and nothing is lost while it waits.
+- **Several personal places, none marked (D705, #284)** — Mem gives no answer at all (no `write_target`
+  personal, no mark): `pick_space`, never `no_space`: the place step is the next one (`now`, not a
+  failure — Mem is healthy and the choice is the person's), its line says several places exist and
+  none is marked the default, the choice rows as above; **挑一个 / Pick one** is the only
+  instruction. A picked place gone from the list asks again. Shots `.shots/spacepick284/` (web 1000
+  and 320, Mac 1000, zh/en, light/dark; before, after, marked and after the pick, with 2x crops of
+  the step).
 - **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}**; for a Mem of the person's own
   **已连上你自己的 Nowledge Mem 服务器：{host} / Connected to your own Nowledge Mem server: {host}**
   (no host: without 「：{host}」), its server from `status`.api_url, never the home computer

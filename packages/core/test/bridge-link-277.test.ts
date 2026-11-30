@@ -85,7 +85,7 @@ describe("whereFrom (#277): the real status says where Mem lives", () => {
 describe("the link over a fake nmem (#277)", () => {
   test("cloud: mode remote, backend cloud, Mem Cloud's api_url — ready, where cloud (unchanged)", async () => {
     const r = rig();
-    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, placeWhy: "mem_default", home: "hel", version: "0.10.118", where: "cloud" });
     expect(writes(r.calls())).toEqual([]);
   });
 

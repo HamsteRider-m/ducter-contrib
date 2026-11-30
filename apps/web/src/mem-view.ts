@@ -157,6 +157,9 @@ export type MemStateView = {
   overview: MemWord;
   /** What Overview says needs the person, and which pane holds the fix. */
   need: MemWord & { page: "memory" | "peers" };
+  /** D755 (D705 (4)): a state Bridge is optional for and nothing is lost while it waits: it
+   *  keeps its pane row and its setup step, but Overview asks nothing (no need, no 记得 line). */
+  quiet?: true;
   action: MemAction;
   act: string;
   tone: "bad" | "muted";
@@ -211,6 +214,7 @@ export function memStateView(mem: MemView | undefined, b: BridgeView | undefined
       action: over.action ?? d.action,
       act: over.act ?? d.act,
       tone: d.tone,
+      ...(state === "pick_space" ? { quiet: true as const } : {}),
       ...(state === "refused" ? { fact: word("bridge.refused.detail", b?.identity ?? "") } : {}),
     };
   };
@@ -269,7 +273,9 @@ export function memOpenTarget(b: BridgeView | undefined): "app" | "site" | undef
 /** D646: Overview's needs for Mem's own states: what blocks the partner, with the pane that holds the fix. */
 export function memNeeds(mem: MemView | undefined, b: BridgeView | undefined, home = ""): (MemWord & { page: "memory" | "peers" })[] {
   const v = memStateView(mem, b, home);
-  return v ? [v.need] : [];
+  // D755 (D705 (4)): the place pick is not an Overview need. Bridge is optional, and nothing
+  // is lost while it waits; the one line lives on the setup's place step.
+  return v && !v.quiet ? [v.need] : [];
 }
 
 /** D364: the first nmem that asks Mem who sent a message and what it answers (Mem #10278, research/134). */

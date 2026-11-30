@@ -1005,17 +1005,19 @@ a report is a document to find and read, not a fact to recall. `packages/core/sr
   version of the same file (its task and its name); `history` when Mem says a newer version is
   current. Never `delete`, `move` or a folder rename. State in `<dataDir>/mem-files.json` (0600):
   the folder per Space, the artifact per file, every version saved by media id.
-- **Where (D572, D575).** One 「Ducter」 folder at the root of a Space Mem names, by id
+- **Where (D572, D575, D755).** One 「Ducter」 folder at the root of a Space Mem names, by id
   (`--space-id`, for every call): `persona.mem.space` (by name); else the person's **personal**
-  Space: Mem's own write target (read-only `nmem --json context --no-ensure --no-working-memory`,
-  `active_space.write_target`) when its `reason` is `personal_zone`, else the `kind: personal`
-  candidate of Mem's passive `bridge setup` (it creates and selects nothing; asked only when the
-  target isn't `personal_zone`); else Mem's write target, never silently: when the only target Mem
-  gives is a Space others read (`key_write_space`, e.g. hel's Everyone, ten readers), nothing is
-  written until the person chooses once (`shared_space`: the line says where and who reads it, then
-  只给我看 / Only me, the default, and 放进「{Space}」/ Put it in “{Space}”; no personal Space: only
-  the latter). The choice is kept in `mem-files.json` by that Space's id. `bridge setup`'s
-  `write_default` is no longer borrowed. Both reads once a run. Spaces off: no Space. A target
+  Space, from the one resolver shared with the Bridge anchor (`packages/core/src/mem-place.ts`,
+  read-only): Mem's own write target (read-only `nmem --json context --no-ensure
+  --no-working-memory`, `active_space.write_target`) when its `reason` is `personal_zone` (or the
+  id is a `kind: personal` candidate), else the one personal candidate of Mem's passive `bridge
+  setup` (it creates and selects nothing) marked `write_default`, else the one marked `recommended`,
+  else the single personal candidate (several unmarked: the first, as D575 read it); else Mem's
+  write target, never silently: when the only target Mem gives is a Space others read
+  (`key_write_space`, e.g. hel's Everyone, ten readers), nothing is written until the person chooses
+  once (`shared_space`: the line says where and who reads it, then 只给我看 / Only me, the default,
+  and 放进「{Space}」/ Put it in “{Space}”; no personal Space: only the latter). The choice is kept in
+  `mem-files.json` by that Space's id. Both reads once a run. Spaces off: no Space. A target
   missing or asking for an explicit choice, and no personal Space: none is named, never a guess, and
   Mem's own refusal is said (`no_space`). `folders mk` needs a Space
   ("Pass --space (or --parent) to choose where the folder goes."), which D566's "no `--space`"

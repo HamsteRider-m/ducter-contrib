@@ -4149,11 +4149,13 @@ The live check on the real PC is the lead's. What waits:
 
 ## The 2026-11-29 tester batch (D691/-b/-c; issues #277, #278, #276 part 2)
 
-- **The pick on a real self-hosted home (#284, D705)**: `pick_space` and the remembered pick
-  (`bridge-space-pick.json`) are built over fakes and the read-only 0.10.125 shapes (research/253);
-  the reporter's home — several `kind: "personal"` places, none `write_default`/`recommended` — is
-  the live check, including a picked place removed in Mem (it must ask again, never carry the old
-  id). Trigger: the next real self-hosted remote home with several personal places.
+- **The place on a real self-hosted home (#284, D705, D755)**: the one resolver (Mem's write
+  target, else `write_default`, else `recommended`, else the single personal place), the one-line
+  step with 换个地方, and the remembered pick (`bridge-space-pick.json`) are built over fakes and the
+  read-only 0.10.125 shapes (research/253); the reporter's home — several `kind: "personal"` places,
+  none `write_default`/`recommended` — is the live check, including a picked place removed in Mem
+  (it must ask again, never carry the old id) and a Mem whose write target is not personal. Trigger:
+  the next real self-hosted remote home with several personal places.
 
 - **A worker Mac's 装 cua-driver**: the card says the app can't install it there yet, and the GitHub link stays; a worker install routes over its socket (an op like `ability`/`computer_grant`, the worker runs the official installer). Trigger: someone asks to install cua-driver on a worker Mac.
 - **The write_default pick live**: several-personal-Spaces chosen by `candidates[].write_default` (else `recommended`) was verified over fakes only; the tester's eight-personal-Spaces home is the first real read. Trigger: the next real `nmem --json bridge setup` with several personal candidates.

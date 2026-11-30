@@ -127,12 +127,15 @@ holds, so the persona's context no longer needs a key or hand-made commands (D17
   their own). D332: no tap; the person's own home connects by itself once Mem is ready; any other home waits for
   the switch (D340, "Simple, by who" below).
 - **What Ducter finds by itself** (read-only): that the home's nmem has `bridge connections` (`--version`
-  ≥ 0.10.118, else the subcommand's `--help`, cached per version); the one place with `kind: "personal"`
-  ("Only me") among passive `bridge setup`'s candidates (no context, no Space, never `--enable`), by its exact
-  id — with several personal Spaces, Mem's own default (`write_default: true`, else `recommended: true`,
-  D691); the persona's identity (D141). Several with no mark, under Mem's own `selection_needed`: the
-  person picks one in the setup's place step (D705, #284; `pick_space`). No personal place at all:
-  nothing is offered.
+  ≥ 0.10.118, else the subcommand's `--help`, cached per version); the one place from Mem's own answer
+  (D755, amends D705 (4)): `nmem --json context --no-ensure --no-working-memory`'s write target
+  when it is the person's own place (`personal_zone`, or one of the `kind: "personal"` candidates),
+  else the one personal candidate `bridge setup` marks `write_default: true`, else the one it marks
+  `recommended`, else the single personal candidate — the same order memory files use (mem-place.ts,
+  shared with mem-files.ts); never `--enable`, never a write. The person's remembered pick
+  (`<dataDir>/bridge-space-pick.json`) is their explicit choice and wins over any default. Several
+  personal places with no answer at all, under Mem's own `selection_needed`, are the person's pick
+  (D705, #284; `pick_space`). No personal place at all: nothing is offered.
 - **What connecting runs** (D332: by itself on the person's own home, D340; D205's tap retired): `nmem --json bridge connections connect --space-id <that id> --agent-id ducter --context
   id, where the connection is made; the persona's identity (D141). Several personal places with no default
   marked: the place the person picked (remembered in `<dataDir>/bridge-space-pick.json`; D705, #284)
@@ -373,7 +376,8 @@ and who to tell in Mem, is behind **详情** (`bridge.refused.detail`), as "Simp
 | Local server, nmem before 0.10.126 (D730, #284) | **这台电脑上的 nmem 要更新 / This computer's nmem needs an update** (without Ducter's update: **{home} 上的 nmem 要更新**) · a pending step, never the failure red; its update is the only one shown (no second new-version row); on the person's own server the sign-in step says **在你自己的 Nowledge Mem 服务器上登录** and offers no sign-up link · 记忆照常能用。这台电脑上的 nmem 是 {version}，要 {min} 以上才能用你自己的服务器收发消息。 | 你的 agent 还找不到我 · need | **更新** (this computer's copy, when Ducter can run it), else the line says how; never a Cloud fallback |
 | Local server without the capability (D730, #284) | **这个 Nowledge Mem 服务器还没开放收发** · 记忆照常能用。等服务器更新到支持收发的版本、或者打开它的收发，再点「再看一次」。 | 你的 agent 还找不到我 · need | **再看一次** |
 | no Space | **还没有只有你能看到的地方** · Nowledge Mem 里没有一处只有你能看到的地方。在 Mem 里建一个，再点「再看一次」。 | 还没给这里留一个只有你能看到的地方 · need | **再看一次** |
-| several places, none marked (D705, #284) | **有几个只有你能看到的地方** · Nowledge Mem 里有几个只有你能看到的地方，没标哪个是默认。挑一个，你的 agent 就从那里找我。 (the setup's place step lists them as a choice; no single action of its own) | 还没挑好你的 agent 从哪里找我 · need | the places as a choice in the setup's place step |
+| several places, Mem's own answer stood (D755, amends D705 (4)) | the place step is done and says one line: **你的 agent 在「{label}」里找我** with **换个地方** behind it (the list of the other places appears only behind it; each row names a place by its own label, a private one **只有你能看** in words, never a bare id) | none (Bridge is optional; nothing is lost while it waits) | **换个地方** opens the list; picking one remembers it for this home |
+| several places, none marked (D705, #284) | **有几个只有你能看到的地方** · Nowledge Mem 里有几个只有你能看到的地方，没标哪个是默认。挑一个，你的 agent 就从那里找我。 (only when Mem gives no answer at all: the setup's place step lists them as a choice; no single action of its own) | none (the pick is not an Overview need, D755) | the places as a choice in the setup's place step |
 | a refusal | see below | 你的 agent 还找不到我 · need | **再试一次**, except `lifetime_inactive`, `conflict` and `policy_invalid` (none: the way through is in Mem) |
 | failed | **没连上** · the home's own reason (`timed out`, `nmem 没能启动`) | 你的 agent 还找不到我 · need | **再试一次** |
 | unconfirmed | **连上了，还没确认** · 连上了，但 Nowledge Mem 没确认是我，所以还没打开。 | 连上了，还没确认 · need | **再试一次** |

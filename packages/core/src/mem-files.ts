@@ -6,10 +6,12 @@
 //     reports and documents (memAutoKeeps), never a log, code or a picture, never a file of secrets.
 // Through the person's own `nmem` (its own sign-in), as their own data: no Go (D61 covers outward
 // actions on others; this is the person's own store, said in D566).
-//   - into one folder named 「Ducter」 at the root of a Space Mem itself names (D572, D575): the Space
-//     the persona is bound to (D141: persona.mem.space); else the person's personal Space: Mem's own
+//   - into one folder named 「Ducter」 at the root of a Space Mem itself names (D572, D575,
+//     D755: the one resolver in mem-place.ts, shared with the Bridge anchor): the Space the
+//     persona is bound to (D141: persona.mem.space); else the person's personal Space: Mem's own
 //     write target (`context`'s active_space.write_target) when its reason is personal_zone, else the
-//     personal candidate of Mem's passive `bridge setup` (it creates and selects nothing); else Mem's
+//     one personal candidate of Mem's passive `bridge setup` (it creates and selects nothing) marked
+//     write_default, else the one marked recommended, else the single personal candidate; else Mem's
 //     write target itself, but never silently into a Space others read: when the only target Mem
 //     gives is a shared one (key_write_space, e.g. Everyone), nothing is written until the person
 //     chooses, once (shared_space; their personal Space is the default, Mem's target the other
@@ -36,8 +38,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { fileFamily, memAutoKeeps, memKeeps, secretFileName, type Bodies, type LogEvent, type MediaRef, type MemFileSaved, type MemFileShared, type MemFileWhy } from "@ducter/protocol";
 import { redact } from "@ducter/protocol/src/redact.ts";
 import { nmemEnv } from "@ducter/protocol/src/tool-env.ts";
+import { placeFrom, spacesFrom, writeTargetFrom, type SpaceSeen } from "./mem-place.ts";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 
+export { placeFrom, spacesFrom, writeTargetFrom, type SpaceSeen } from "./mem-place.ts";
 export const MEM_FILES_FILE = "mem-files.json";
 export const MEM_FOLDER = "Ducter";
 /** An upload to Mem Cloud: a 17 MB PDF took about 20 s on 2026-11-24 (research/231 §2, INFERRED pace). */
@@ -125,95 +129,6 @@ export function whyOf(r: { code: number; out: string; err: string } | { missing:
   // D572: Mem wants a Space named (folders mk: "Pass --space (or --parent) to choose where the folder goes.").
   if (/pass --space|choose where the folder goes|choose (the|a) (exact )?space/i.test(text)) return { why: "no_space", ...said };
   return { why: "refused", ...said };
-}
-
-const SPACE_ID = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}$/;
-
-/**
- * D575: Mem's own write target for a credential that names no Space, from the read-only
- * `nmem --json context --no-ensure --no-working-memory` (0.10.123; Mem's Bridge owner, 2026-11-25:
- * use it rather than borrowing `bridge setup`'s write_default). VERIFIED: this Mac
- * `{ space_id: "personal-…", reason: "personal_zone" }`; hel (another key on the same account)
- * `{ space_id: "all", reason: "key_write_space" }`, Everyone, ten readers. raw: the object as Mem
- * gave it (for the Log). target: undefined when it is missing, names no usable Space, or asks for an
- * explicit choice: never guessed.
- */
-export function writeTargetFrom(out: string): { target?: { id: string; reason: string }; raw: string } {
-  let j: any;
-  try {
-    j = JSON.parse(out);
-  } catch {
-    return { raw: "(not json)" };
-  }
-  const wt = j?.active_space?.write_target;
-  const raw = wt === undefined ? "(none)" : clip(JSON.stringify(wt), 300);
-  if (!wt || typeof wt !== "object" || typeof wt.space_id !== "string" || !SPACE_ID.test(wt.space_id)) return { raw };
-  const reason = typeof wt.reason === "string" ? wt.reason : "";
-  if (/explicit|choose|choice|select|ambiguous/i.test(reason) || wt.requires_choice === true) return { raw };
-  return { target: { id: wt.space_id, reason }, raw };
-}
-
-/** One Space as Mem's passive `bridge setup` lists it. */
-export interface SpaceSeen {
-  id: string;
-  label: string;
-  kind: string;
-  readers?: number;
-  /** D595: Mem marks it the one to offer for private use (nmem 0.10.124, #11283): an active, readable personal zone that is this credential's write default. */
-  recommended?: true;
-}
-
-/**
- * D572: the Spaces Mem's passive `bridge setup` lists (VERIFIED, 0.10.123 on this Mac and on hel:
- * `{ state, note, candidates: [{ id, label, kind, readers, write_default }] }`); it creates and
- * selects nothing. "off": no Spaces listed (a Mem with Spaces off). D575: only the personal one is
- * taken from here (kind personal, one reader), and a shared target's label and readers; its
- * write_default is no longer borrowed. D595: nmem 0.10.124 adds `recommended: true` on the one personal
- * candidate Mem attests (VERIFIED read-only on this Mac, 2026-11-26: 8 candidates, one recommended).
- */
-export function spacesFrom(out: string): SpaceSeen[] | "off" {
-  let j: any;
-  try {
-    j = JSON.parse(out);
-  } catch {
-    return "off";
-  }
-  const cands: any[] = (Array.isArray(j?.candidates) ? j.candidates : []).filter((c: any) => c && typeof c.id === "string" && SPACE_ID.test(c.id));
-  if (!cands.length) return "off";
-  return cands.map((c) => ({
-    id: c.id,
-    label: typeof c.label === "string" && c.label.trim() ? clip(c.label, 60) : c.id,
-    kind: typeof c.kind === "string" ? c.kind : "",
-    ...(Number.isInteger(c.readers) && c.readers > 0 ? { readers: c.readers } : {}),
-    ...(c.recommended === true ? { recommended: true as const } : {}),
-  }));
-}
-
-/**
- * D575: where a save goes, from Mem's facts (the persona's bound Space is taken before this).
- *   personal  the person's personal Space: the write target when its reason is personal_zone (or it
- *             is a Space Mem lists as personal), else bridge setup's personal candidate;
- *   shared    Mem's only target is a Space others read: the person chooses first (personal, when
- *             they have one, is the default);
- *   none      Mem names nothing usable (or asks for an explicit choice): no Space named, Mem's own
- *             refusal is said (no_space); off: no Spaces at all, no Space named.
- */
-export function placeFrom(
-  target: { id: string; reason: string } | undefined,
-  spaces: SpaceSeen[] | "off" | undefined,
-): { personal: string } | { shared: SpaceSeen; personal?: string } | "none" | "off" {
-  if (target?.reason === "personal_zone") return { personal: target.id };
-  const list = spaces === "off" || !spaces ? [] : spaces;
-  // D595: Mem's own `recommended` personal candidate first (0.10.124: it attests a personal zone that is
-  // the write default; still offered, never chosen for anyone by Mem); an older nmem's `kind` after it.
-  const mine = list.find((c) => c.recommended && c.kind === "personal") ?? list.find((c) => c.kind === "personal");
-  if (target) {
-    const seen = list.find((c) => c.id === target.id);
-    if (seen?.kind === "personal" || target.id === mine?.id) return { personal: target.id };
-    return { shared: seen ?? { id: target.id, label: target.id, kind: "" }, ...(mine ? { personal: mine.id } : {}) };
-  }
-  if (mine) return { personal: mine.id };
-  return spaces === "off" ? "off" : "none";
 }
 
 /** The artifact an `add` or `update` answered with (every shape seen or guessed, research/231 §4). */

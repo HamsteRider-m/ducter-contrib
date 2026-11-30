@@ -188,7 +188,9 @@ type App struct {
 	// D705 (issue 284): the personal place whose choice row was tapped, checked until the
 	// home's settings frame (or the setup's wait) answers.
 	memPicked string
-	StatusErr string
+	// D755 (D705 (4)): the done place step's 换个地方 is open, showing the other places.
+	memSpaceOpen bool
+	StatusErr    string
 	// Failed is set once a connection attempt failed, and cleared by a
 	// welcome: until the first welcome it shows the first-run screen.
 	Failed bool

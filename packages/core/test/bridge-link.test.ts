@@ -103,7 +103,7 @@ describe("the link over a fake nmem", () => {
 
   test("ready: what 接上 will do, read passively", async () => {
     const r = rig();
-    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, placeWhy: "mem_default", home: "hel", version: "0.10.118", where: "cloud" });
     expect(writes(r.calls())).toEqual([]);
     expect(r.calls().some((c) => c.includes("--enable"))).toBe(false);
     expect(r.link.context()).toBeUndefined();
