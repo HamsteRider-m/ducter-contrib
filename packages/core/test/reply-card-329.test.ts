@@ -1,4 +1,4 @@
-// Issue #329 (D-PENDING): every task card under a message (D653) is a reply target of its own. The
+// Issue #329 (D744): every task card under a message (D653) is a reply target of its own. The
 // client names the message the card hangs from and the card's key; core reads the card's latest
 // revision from the Log: its title is the quote, its state and line go with it, and its task is the
 // one taskId, so the partner's replyAbout routes the words to that task (task_send / task_read). A

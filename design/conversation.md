@@ -369,10 +369,10 @@ learn: the gesture is the one their thumb already knows.
 **What can be replied to.** Any bubble in the conversation: the partner's words (a result, an
 ack, a task's question in its words), the user's own message, a message with pictures, and each
 find of a note (D165) on its own, a living message's sentence (a task that didn't work or came
-back), and **each task card under a message** (D653) on its own (D-PENDING, #329). Not a card's
+back), and **each task card under a message** (D653) on its own (D744, #329). Not a card's
 buttons, not a status line.
 
-**Gestures.** Phone: swipe the bubble **left or right** (D-PENDING, #329: left as in Telegram,
+**Gestures.** Phone: swipe the bubble **left or right** (D744, #329: left as in Telegram,
 right kept from the start for muscle memory; no other sideways action is planned on a row). The row
 follows the finger: it starts at 14pt, moves 1:1 to 56pt where it arms with one light haptic (8pt
 back before it can arm again, so jitter never buzzes twice), gives like clay past that (0.28) up to
@@ -416,7 +416,7 @@ the imprint of the user's reply it answers, pressed into the top of its bubble, 
   partner reads which task and where it stands; more of that work goes to that task (task_send)
   even when another task spoke last, unless its work was merged (D67's rule 2d: a new task).
 - A reply to a find: about that find only; doing it is work like any other (a task).
-- A reply to a task card (D-PENDING, #329): the client names the message the card hangs from and
+- A reply to a task card (D744, #329): the client names the message the card hangs from and
   the card's key (`ReplyWant.subject`); core reads the card's latest revision (`kind: "task"`, the
   title as the quote, its state and line, `taskIds` its one task), so the partner sends more of that
   work to that task (task_send) or answers about it (task_read), never the message's other tasks. A
