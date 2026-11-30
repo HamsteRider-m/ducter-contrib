@@ -4507,6 +4507,18 @@ a.btn {
 .pairing .face {
   align-self: center;
 }
+/* D536's one-line `.field` is the input itself; the pair card's `.field` is its label's column.
+   Keep the column, so a phone's label and code never sit on top of each other (issue #303 walk). */
+.pairing .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .pairing h1 {
   margin: 0;
   font-size: var(--t28);

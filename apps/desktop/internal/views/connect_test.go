@@ -144,8 +144,14 @@ func TestSettingsConnectElsewhere(t *testing.T) {
 	}
 	h.shot("settings-connect-elsewhere")
 	h.click("Keep it running")
-	if fb.rested != 0 || hasText(h.tt, "Stop it") {
-		t.Errorf("keep stopped it (rested %d) or asked again", fb.rested)
+	h.tt.Frame()
+	if fb.rested != 0 || hasText(h.tt, "Keep the Ducter on this Mac running?") || !hasText(h.tt, "The Ducter on this Mac is still running") {
+		t.Errorf("keep stopped it (rested %d), asked again, or lost the way to stop it: %q", fb.rested, h.tt.Texts())
+	}
+	// Kept running: Settings still has the one row that can stop it in this window.
+	h.click("Stop it")
+	if fb.rested != 1 {
+		t.Errorf("the kept local Ducter wasn't stopped from Settings: rested %d", fb.rested)
 	}
 	h.click("Use the Ducter on this Mac again")
 	if !used {

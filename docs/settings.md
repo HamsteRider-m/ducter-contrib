@@ -644,7 +644,9 @@ that does tasks for it, a phone you reach it from) and what it is doing now when
   app is connected to, and in words what happens when you close the window. On this Mac, **Stop**
   stops everything until you wake it.
 - **Connect to a Ducter on another computer** connects with a one-time pairing code; **Use the
-  Ducter on this Mac again** goes back.
+  Ducter on this Mac again** goes back. If a Ducter from an earlier first run is still running on
+  this Mac while the app uses one elsewhere, this page says **The Ducter on this Mac is still
+  running** and offers **Stop it**; stopping deletes nothing.
 - **The Ducter folder:** each computer's folder is one row with its real path. On a Mac whose folder
   is still the old lowercase `~/ducter`, **Change it to ~/Ducter** asks first
   (**Move the Ducter folder to ~/Ducter?**), then moves it; a finished move says how many projects
