@@ -35,11 +35,37 @@ func TestLastThemeIsRememberedAndForgotten(t *testing.T) {
 	}
 }
 
-// A bad colour in the cache never reaches the window's ground.
+// A bad colour in the cache never reaches the window's ground, in either paper.
 func TestWindowBackgroundKeepsPebbleForABadColour(t *testing.T) {
 	l := Open(t.TempDir())
 	l.SetLastTheme(&LastTheme{ID: "odd", Light: protocol.ThemeModeTokens{Bg: "blue); x"}, Dark: protocol.ThemeModeTokens{Bg: "#0E131B"}})
-	if got := l.WindowBackground("#FFF6EA", "#17120E"); got != "light-dark(#FFF6EA, #0E131B)" {
+	if got := l.WindowBackground("#FFF6EA", "#17120E"); got != "light-dark(#FFF6EA, #17120E)" {
 		t.Fatalf("ground: %s", got)
+	}
+}
+
+// A cached look is one whole set of tokens: a corrupt token anywhere drops the cache, so a
+// half-valid theme can never reach a frame (ui.Hex panics on a non-hex).
+func TestLastThemeRejectsAPartlyBadCache(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		light protocol.ThemeModeTokens
+		dark  protocol.ThemeModeTokens
+	}{
+		{"light paper", protocol.ThemeModeTokens{Bg: "blue); x"}, protocol.ThemeModeTokens{Bg: "#0E131B"}},
+		{"dark ink", protocol.ThemeModeTokens{Bg: "#EEF2F7"}, protocol.ThemeModeTokens{Bg: "#0E131B", Ink: "not-a-hex"}},
+		{"state dot", protocol.ThemeModeTokens{Bg: "#EEF2F7"}, protocol.ThemeModeTokens{Bg: "#0E131B", Decide: protocol.ThemeStateColors{Dot: "rgb(1,2,3)"}}},
+		{"no paper", protocol.ThemeModeTokens{}, protocol.ThemeModeTokens{Bg: "#0E131B"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := Open(t.TempDir())
+			l.SetLastTheme(&LastTheme{ID: "odd", Light: tc.light, Dark: tc.dark})
+			if lt := l.LastTheme(); lt != nil {
+				t.Fatalf("a corrupt cache was read back: %+v", lt)
+			}
+			if got := l.WindowBackground("#FFF6EA", "#17120E"); got != "light-dark(#FFF6EA, #17120E)" {
+				t.Fatalf("ground: %s", got)
+			}
+		})
 	}
 }

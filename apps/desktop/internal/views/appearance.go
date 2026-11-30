@@ -55,23 +55,27 @@ func (a *App) themesUnknown() bool { return a.S == nil || a.S.Themes == nil }
 
 // rememberTheme keeps the active installed look on this Mac (hints.LastTheme) each time a themes
 // frame arrives, so the next launch starts in it; Pebble forgets it. A look's row without its
-// tokens leaves the cache as it was.
-func (a *App) rememberTheme() {
+// tokens leaves the cache as it was. It reports whether the frame carried new tokens: a theme
+// updated under the same id must still reach the window (a try-on is already showing its own
+// tokens, so the home's frame only updates the cache).
+func (a *App) rememberTheme() bool {
 	if a.themesUnknown() || a.Local == nil || a.appear.remembered == a.S.Themes {
-		return
+		return false
 	}
 	f := a.S.Themes
 	a.appear.remembered = f
+	changed := false
 	if f.Active == "" || f.Active == "pebble" {
-		a.Local.SetLastTheme(nil)
-		return
-	}
-	for _, r := range f.Themes {
-		if r.ID == f.Active && r.Theme != nil {
-			a.Local.SetLastTheme(&hints.LastTheme{ID: r.ID, Light: r.Theme.Tokens.Light, Dark: r.Theme.Tokens.Dark})
-			return
+		changed = a.Local.SetLastTheme(nil)
+	} else {
+		for _, r := range f.Themes {
+			if r.ID == f.Active && r.Theme != nil {
+				changed = a.Local.SetLastTheme(&hints.LastTheme{ID: r.ID, Light: r.Theme.Tokens.Light, Dark: r.Theme.Tokens.Dark})
+				break
+			}
 		}
 	}
+	return changed && a.market.try == nil
 }
 
 // activeThemeFor is Pebble (light or dark) with the active theme's paper overlaid.
@@ -120,11 +124,11 @@ func (a *App) wantDark(base *ui.Theme) bool {
 func (a *App) followAppearance(c *ui.Context) bool {
 	ap := &a.appear
 	dark := a.wantDark(c.Theme())
-	a.rememberTheme()
+	changed := a.rememberTheme()
 	tid := a.activeThemeID()
 	defer func() { theme.UseDarkArt(a.T.Dark) }()
 	theme.UseLook(a.shownLook()) // D497: the figure is in the shown partner's own clay
-	if !ap.known || dark != ap.dark || tid != ap.themeID {
+	if changed || !ap.known || dark != ap.dark || tid != ap.themeID {
 		first := !ap.known
 		ap.known, ap.dark, ap.themeID = true, dark, tid
 		if first || c.Preferences().ReduceMotion || a.T.AppearDur <= 0 {
