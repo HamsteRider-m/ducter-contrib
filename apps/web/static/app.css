@@ -385,7 +385,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+  /* D743 (native feel): the page never rubber-bands as a whole (which showed the shell's ground
+     behind it); each list scrolls and bounces in its own view. No double-tap zoom and no tap delay;
+     the viewport caps the scale (index.html, zoom.ts). */
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 /* D452: the root is the person's text size. Every type size is in rem, so the browser's own font
    size, and in the phone apps the system's (`--text-scale`, set by the app), drive the whole scale;
@@ -469,6 +473,78 @@ a.task-link {
   color: inherit;
   text-decoration: none;
   -webkit-touch-callout: none;
+}
+/* D743 (native feel): the app's chrome is not text. A button, a link drawn as a button, a
+   switch, a tab, a menu, a label, a chip, a section's head, a time column, a key: a long press or a
+   drag across them never starts a selection or the system's callout, as in a native app. Content
+   keeps it (a message with a mouse, a code block, a document, a file, the fields, Select text):
+   nothing here touches it. On a touch screen the whole app is denied by default below, and
+   content is let back in by class. test/native-feel.test.ts walks every shared control. */
+button,
+[role="button"],
+[role="switch"],
+[role="tab"],
+[role="tablist"],
+[role="menu"],
+[role="menuitem"],
+[role="menuitemradio"],
+[role="menuitemcheckbox"],
+[role="option"],
+[role="toolbar"],
+[role="separator"],
+label,
+summary,
+nav,
+kbd,
+a.btn,
+a.tlink,
+a.task-link,
+.tag,
+.sec-head,
+.time-col,
+.key-caps,
+.key-hint,
+.cal-leaf,
+.step-n,
+.pl-n,
+.choice-mark,
+.table-row,
+.try-bar {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* A field is always the person's own words, whatever label or row holds it. */
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+@media (pointer: coarse) {
+  /* A phone or a tablet: nothing is selectable unless it is content, and no picture or link is
+     dragged out or opens the system's preview (the iPhone app also turns link previews off; a long
+     press on a message is Ducter's own menu, D254). */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  img,
+  a {
+    -webkit-user-drag: none;
+  }
+  .select-words,
+  .code,
+  .fv-doc,
+  .md,
+  .tx.assistant,
+  .tx.you,
+  .ask-said,
+  .chip-code {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
 /* A row's ring sits inside it, so a card that clips its corners never cuts the ring. */
 .ocard a.task-link:focus-visible,
@@ -11255,8 +11331,11 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
    callout stay out of the bubbles, and Select text gives the words a sheet of their own. */
 @media (pointer: coarse) {
   .scroll .bubble,
+  .scroll .bubble *,
   .scroll .user,
+  .scroll .user *,
   .scroll .words,
+  .scroll .words *,
   .scroll .imprint {
     -webkit-user-select: none;
     user-select: none;
