@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.123 - 2026-11-30
+
+<!-- whats-new
+zh: 每个问题都带上来龙去脉
+en: Every question shows how it got here
+-->
+
+**Conversation**
+- A question that needs you carries one line of how it got here: what you first said, and how many steps followed. Open it for the short timeline, or show only that subject in the conversation.
+- When your answer isn't right under its question, it says which question it answered.
+- The jump-to-latest button never covers words any more.
+
+**Tasks**
+- One request leaves one card, never extra "not started" or cancelled lines.
+- A report whose files didn't all reach you says which ones are missing, and never claims they are attached.
+- A person's decision is only ever answered by you or your partner's own words, never by automatic news.
+
+**Apps and Point**
+- Point picks several things with a drag, and a pin can be removed one at a time or all cleared. The page itself can no longer send for you: Done puts the pins in your message and you send it.
+
+**Getting started**
+- On first run you can say your Ducter lives on another computer, with no AI sign-in and nothing started here.
+
+**Settings**
+- Plugins is calmer: looks in one even grid, importers as rows, and a head that says what you use and what's left.
+
+Thanks to HamsteRider-m for the fixes and Point work in this release.
+
 ## 0.1.122 - 2026-11-30
 
 <!-- whats-new
