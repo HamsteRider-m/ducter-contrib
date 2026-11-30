@@ -66,6 +66,13 @@ Tests never make real model calls: use fake runtimes, a fake clock and fake mach
 `packages/cli/test/doctor.test.ts`). The partner eval (`bun run eval:partner`) does call a
 real model and is run by hand.
 
+The test preload ([`scripts/test/tmp.ts`](scripts/test/tmp.ts)) makes every run take one temp
+root under the OS tmp and refuses any non-loopback `fetch`, `WebSocket` or `Bun.connect`: use a
+local server, a fake seam or a fixture instead. A killed run's root is swept by the next run. On a
+machine whose `/tmp` is a small tmpfs, point the root at real disk with
+`DUCTER_TEST_TMPDIR=/path/to/scratch`. A check that genuinely needs an outside service is a live
+check, not part of the suite: run it by hand with `DUCTER_TEST_ALLOW_NETWORK=1`.
+
 ## Pull requests
 
 - Keep each PR to one change, with tests.

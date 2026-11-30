@@ -106,6 +106,9 @@ test("removing and adding 上网 persists the choice the runner reads, and pushe
   const on = await c.until<Devices>((x) => x.t === "devices", m);
   expect(ability(on.devices[0]!, "web").state).toBe("on");
   expect(readAbilitySettings(core.dataDir)).toEqual({ web: true });
+  // Issue #308: this path used to start a real Chrome for Testing download in the background,
+  // into this test's temp dir. The test seam says so at once, and never opens a socket.
+  expect(await core.ducterBrowser!.install()).toMatchObject({ ok: false, reason: "failed", message: "not in tests" });
 });
 
 test("an AI agent's own browser is ready (D130): 上网 works in the user's Chrome without cua-driver", async () => {

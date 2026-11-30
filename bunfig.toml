@@ -5,5 +5,5 @@ jsxImportSource = "preact"
 
 [test]
 # Every test run: no test reaches the real Nowledge Mem (scripts/test/no-mem.ts); a placeholder printed empty fails the test that drew it (apps/web/test/guard.ts).
-preload = ["./scripts/test/no-mem.ts", "./scripts/test/setup.ts", "./apps/web/test/guard.ts"]
+preload = ["./scripts/test/tmp.ts", "./scripts/test/no-mem.ts", "./scripts/test/setup.ts", "./apps/web/test/guard.ts"]
 # The 20 s per-test timeout is `bun run test`'s --timeout (a `timeout` key here is not applied; scripts/test/setup.ts says why).
