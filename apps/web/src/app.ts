@@ -116,6 +116,15 @@ export interface Replying {
   from: "you" | "partner";
   quote: string;
   pics?: number;
+  /** #329: one task's card under the message (D653), by its key; the imprint shows the card. */
+  subject?: string;
+  card?: ReplyCard;
+}
+/** #329: what a task card's imprint shows: its title, its state and its line, as the card said them. */
+export interface ReplyCard {
+  title: string;
+  state: import("@ducter/protocol").SubjectState;
+  line?: string;
 }
 /** #307 (D737): 引用 / Quote: a part of a message, quoted into the conversation's composer
  *  with an optional note (quotes.tsx), until the send carries it. */
@@ -131,7 +140,7 @@ export interface QuoteDraft {
   code?: boolean;
 }
 export const quoteWant = (q: QuoteDraft): QuoteWant => ({ id: q.id, seq: q.seq, ...(q.findId ? { findId: q.findId } : {}), part: q.part, ...(q.note.trim() ? { note: q.note.trim() } : {}) });
-export const wantOf = (r: Replying): ReplyWant => ({ seq: r.seq, ...(r.findId ? { findId: r.findId } : {}), ...(r.ask !== undefined ? { ask: r.ask } : r.part ? { part: r.part } : {}) });
+export const wantOf = (r: Replying): ReplyWant => ({ seq: r.seq, ...(r.findId ? { findId: r.findId } : {}), ...(r.subject ? { subject: r.subject } : r.ask !== undefined ? { ask: r.ask } : r.part ? { part: r.part } : {}) });
 
 /** D541: how many of another partner's newest events a peek asks for. */
 const PEEK_SIZE = 50;

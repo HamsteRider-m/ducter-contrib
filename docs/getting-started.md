@@ -220,8 +220,10 @@ In our own runs, a small "fix the failing tests" task came back done in under a 
   asks one at a time; *"1 more waiting on you"* shows the rest, and **Go on all defaults** takes
   every suggested answer at once.
 - **Reply to one message.** When several things came back, answer the one you mean: on the phone,
-  swipe its bubble to the right (or press and hold it, then **Reply**); on a computer, point at it
-  and press the reply button beside it, or right-click it. A small copy of that message sits above
+  swipe its bubble to the left or right (or press and hold it, then **Reply**); on a computer, point
+  at it and press the reply button beside it, or right-click it. The work shown under your message
+  (its title and how it's going, one piece at a time) takes a reply the same way, and what you say
+  goes to that piece of work. A small copy of that message sits above
   what you type (press × or Esc to put it away), and stays pressed into your message once sent.
   Your partner takes it as being about that message: "add one more test" goes to the task that
   message was about, even if something else spoke last, and a reply to a question answers it. Send

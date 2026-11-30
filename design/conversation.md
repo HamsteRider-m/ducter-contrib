@@ -368,13 +368,23 @@ learn: the gesture is the one their thumb already knows.
 
 **What can be replied to.** Any bubble in the conversation: the partner's words (a result, an
 ack, a task's question in its words), the user's own message, a message with pictures, and each
-find of a note (D165) on its own. Not a card's buttons, not a status line.
+find of a note (D165) on its own, a living message's sentence (a task that didn't work or came
+back), and **each task card under a message** (D653) on its own (D-PENDING, #329). Not a card's
+buttons, not a status line.
 
-**Gestures.** Phone: swipe the bubble right (it starts at 14pt, arms at 56pt with a light haptic,
-gives way to a scroll on 10pt up, down or left, and never starts within 28pt of the left edge, the
-back gesture); long press opens the message menu (D254: its time, **回复 / Reply**, **拷贝 / Copy**, see "Keeping your place and copying"). Wide screen with a mouse (D256):
+**Gestures.** Phone: swipe the bubble **left or right** (D-PENDING, #329: left as in Telegram,
+right kept from the start for muscle memory; no other sideways action is planned on a row). The row
+follows the finger: it starts at 14pt, moves 1:1 to 56pt where it arms with one light haptic (8pt
+back before it can arm again, so jitter never buzzes twice), gives like clay past that (0.28) up to
+96pt, and springs back on letting go (at once under reduced motion). The drawn reply mark eases in
+on the side the row leaves. It gives way to a scroll on 10pt up or down first, never starts within
+28pt of either edge (the systems' back gestures; a long press there still opens the menu), and never
+inside something that scrolls sideways itself (a code block, a wide table, a strip of chips). A
+task card moves alone, its siblings stay; a tap on it still opens its task, and the click a swipe or
+a long press ends with never does. Long press opens the message menu (D254: its time, **回复 / Reply**, **拷贝 / Copy**, see "Keeping your place and copying"). Wide screen with a mouse (D256):
 pointing at a message shows the reply pebble, a small clay pebble in the gutter beside it (left of
-the user's bubble, right of the partner's, outside a note's card beside a find), resting on the
+the user's bubble, right of the partner's, outside a note's card beside a find, left of a task card
+under the person's message), resting on the
 message's bottom line and never on a bubble's or a card's content. The pebble is the mark alone
 (D495): pointing at it tints the mark, nothing else; no word appears on it or beside it, it never
 grows, and the message's own words, colour and place never change on hover. Its name (**回复 /
@@ -389,7 +399,9 @@ in the composer while writing (with the drawn reply mark beside it and the place
 {who}… / Reply to {who}…**; on the person's own line **接着说… / Add to this…**, never 回复你,
 D434), inside the top of the sent bubble after. Its first line is literal:
 **Ducter** (the persona's name) or **你 / You**; then at most two lines of the quote; a part the
-user picked is in quotation marks. Tapping it brings the original into view and finds it: its own
+user picked is in quotation marks. A task card's imprint is the card in small: its title and its
+state word (**在做 / Working**, **等你 / Needs you**, **做完了 / Done**, **没做成 / Didn't work**,
+the card's own words) on the first line, its line under them. Tapping it brings the original into view and finds it: its own
 tint deepens once and settles (never a glow ring). One no longer on this screen says **那条在更早的
 对话里，这里翻不到了。/ That message is further back than this screen goes.**; the reply's own quote
 still reads. A partner answer that lands after other messages carries, as a tab above its bubble,
@@ -404,6 +416,13 @@ the imprint of the user's reply it answers, pressed into the top of its bubble, 
   partner reads which task and where it stands; more of that work goes to that task (task_send)
   even when another task spoke last, unless its work was merged (D67's rule 2d: a new task).
 - A reply to a find: about that find only; doing it is work like any other (a task).
+- A reply to a task card (D-PENDING, #329): the client names the message the card hangs from and
+  the card's key (`ReplyWant.subject`); core reads the card's latest revision (`kind: "task"`, the
+  title as the quote, its state and line, `taskIds` its one task), so the partner sends more of that
+  work to that task (task_send) or answers about it (task_read), never the message's other tasks. A
+  card waiting for the person with exactly one plain question open: the reply is that question's
+  answer (D443). A withdrawn card, or one not under that message, is no target: the words are
+  logged as a plain message.
 - A reply to the user's own message or any plain message: conversation about that message.
 - **No cross-talk.** Replies to different messages are separate partner turns, each answering its
   own; a turn never sees the next reply as history. Each answer replies to its own message.

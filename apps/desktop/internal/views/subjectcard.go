@@ -14,6 +14,10 @@ import (
 // the message that started the work: its title in words, the state in one
 // line, the newest real progress. It is revised in place and never a message
 // of its own; the web draws the same (apps/web/src/subjects.tsx).
+//
+// #329: each card is a reply target of its own: hovering it shows D256's
+// pebble in the gutter left of that card, a right click says 回复 / Reply,
+// and the reply names the card, so core routes the words to its task.
 
 // subjectStateWord is the card's state as its one word, top-level (the state
 // is a fact of its own, never joined to the line with a separator).
@@ -42,15 +46,16 @@ func (a *App) subjectCards(c *ui.Context, e *store.Entry) {
 		ui.Column(c.Key("stack")).Gap(4).MaxWidth(t.BubbleMeasure).MaxWidthPercent(76).Children(func() {
 			for _, card := range e.Cards {
 				card := card
+				rt := &replyTo{seq: e.FirstSeq, from: "partner", quote: card.Title, subject: card.Key, state: card.State, cardLine: card.Line}
 				ui.Column(c.Key("card:"+card.Key)).Padding(4, 4, 4, 4).Radius(16).Background(t.Surface).Border(1, t.Line).Children(func() {
-					a.subjectCardRow(c, card)
+					a.subjectCardRow(c, card, rt)
 				})
 			}
 		})
 	})
 }
 
-func (a *App) subjectCardRow(c *ui.Context, card protocol.SubjectCard) {
+func (a *App) subjectCardRow(c *ui.Context, card protocol.SubjectCard, rt *replyTo) {
 	t := a.T
 	word := a.subjectStateWord(card.State)
 	ink := t.InkMuted
@@ -63,16 +68,35 @@ func (a *App) subjectCardRow(c *ui.Context, card protocol.SubjectCard) {
 		ink = t.Failed.Ink
 	}
 	row := ui.Row(c.Key("row")).Gap(8).AlignItems(ui.Start).MinHeight(34).Padding(6, 10, 6, 6).Radius(12)
+	pointed := rt != nil && (row.Hovered() || a.rp.held == rt.key())
 	if card.TaskID != "" {
 		if row.Hovered() {
 			row.Background(t.SurfaceSunken).Cursor(ui.CursorPointer)
 		}
-		if row.Clicked() {
+		// A click on the pebble replies; anywhere else on the card opens its task.
+		if row.Clicked() && (rt == nil || a.rp.held != rt.key()) {
 			a.OpenTask(card.TaskID)
 		}
 	}
 	row.Label(card.Title + ": " + word)
+	if rt != nil {
+		a.replyMenu(c, row, rt, card.Title+"\n"+card.Line)
+	}
 	row.Children(func() {
+		if rt != nil {
+			// D256's pebble, the person's side (the cards hang under their
+			// message): in the gutter left of the card, on its bottom line;
+			// the bridge keeps the hover while the pointer crosses the
+			// card's inset.
+			out := float32(4) + a.pebbleGap()
+			reach := out + pebbleSize + 112
+			ui.Row(c.Key("bridge")).Absolute().Left(-reach-6).Bottom(1).Width(reach).Height(pebbleSize).Padding(0, out, 0, 0).
+				Justify(ui.End).AlignItems(ui.Center).AccessHidden(!pointed).Children(func() {
+				if pointed {
+					a.replyButton(c, rt, -1)
+				}
+			})
+		}
 		k := subjectMark(card.State)
 		if k == "working" {
 			ui.Box(c.Key("pulse")).Size(20, 20).Radius(10).Background(t.Working.Surface).Shrink(0).AccessHidden(true).Draw(drawPulse(t.Working.Dot, phaseOf("subject"+card.Key), a.aliveResting(c)))

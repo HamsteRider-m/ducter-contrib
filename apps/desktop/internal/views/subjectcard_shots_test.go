@@ -70,6 +70,67 @@ func TestSubjectCardShots(t *testing.T) {
 	}
 }
 
+// #329: the reply pebble beside a hovered card, and the card's imprint in
+// the composer after a click on it, at 1180, zh and en, light and dark.
+//
+//	DUCTER_SHOTS_DIR=$PWD/.shots/issue329 go test ./internal/views -run TestSubjectCardReplyShots
+func TestSubjectCardReplyShots(t *testing.T) {
+	dir := os.Getenv("DUCTER_SHOTS_DIR")
+	if dir == "" {
+		t.Skip("DUCTER_SHOTS_DIR not set")
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		for _, dark := range []bool{false, true} {
+			app := subjectShotApp(t, lang, false)
+			zh := lang == i18n.ZH
+			title, line := "TTL 测试改成假时钟", "CI 的 e2e 没过，在看日志"
+			if !zh {
+				title, line = "Move the TTL test to a fake clock", "CI's e2e check failed; reading the log"
+			}
+			now := time.Now().UTC().Format(time.RFC3339)
+			app.Receive(protocol.ServerFrame{T: "events", Events: []protocol.LogEvent{
+				protocol.NewEvent(6, now, "default", "channel", protocol.OriginSystem, protocol.KindSubjectCard, protocol.SubjectCardBody{Card: protocol.SubjectCard{
+					Key: "task:ttl", MsgSeq: 1, Title: title, State: protocol.SubjectFailed, Line: line, TaskID: "ttl", At: now,
+				}}),
+			}})
+			tt := ui.NewTesterWith(app.View, 1180, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+			tt.SetScale(2)
+			tt.SetDark(dark)
+			tt.Frame()
+			tt.Frame()
+			paper := map[bool]string{false: "light", true: "dark"}[dark]
+			b, ok := tt.Find(title)
+			if !ok {
+				t.Fatalf("no card %q", title)
+			}
+			tt.Move(b.X+b.W/2, b.Y+b.H/2)
+			tt.Frame()
+			tt.Frame()
+			writeSubjectShot(t, filepath.Join(dir, fmt.Sprintf("mac-card-pebble-%s-%s-1180.png", langName(lang), paper)), tt.Image())
+			if card, ok := tt.Find(title + ": " + app.L.T("subject.failed")); ok {
+				wide := ui.Rect{X: card.X - 60, Y: card.Y, W: card.W + 60, H: card.H}
+				cropSubjectCard(t, filepath.Join(dir, fmt.Sprintf("mac-card-pebble-%s-%s-crop@2x.png", langName(lang), paper)), tt.Image(), wide, 2)
+			}
+			p, ok := tt.Find(app.L.T("reply.action"))
+			if !ok {
+				t.Fatalf("no pebble")
+			}
+			tt.Move(p.X+p.W/2, p.Y+p.H/2)
+			tt.Frame()
+			if err := tt.Click(app.L.T("reply.action")); err != nil {
+				t.Fatal(err)
+			}
+			tt.Move(5, 5)
+			tt.Frame()
+			tt.Frame()
+			writeSubjectShot(t, filepath.Join(dir, fmt.Sprintf("mac-card-imprint-%s-%s-1180.png", langName(lang), paper)), tt.Image())
+		}
+	}
+}
+
 func langName(l i18n.Lang) string {
 	if l == i18n.ZH {
 		return "zh"

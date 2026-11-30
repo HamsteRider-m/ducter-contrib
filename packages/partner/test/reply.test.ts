@@ -262,3 +262,26 @@ test("a reply to one line under a message carries the line's words and only its 
   const plain = resolveReply(core.log, core.decisions, { seq: u0.seq, ask: 7 });
   expect(plain.ask).toBeUndefined();
 });
+
+// #329: a reply to one task's card under a message (D653): the partner reads the card it saw (title,
+// state, line) and its one task, so a fix goes to that task with task_send, never the message's others.
+test("a reply to one task card under a message carries that card and only its task", async () => {
+  const { core } = rig();
+  const u0 = core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "修下载页的按钮，再看完 TTL 的 PR" } });
+  for (const [id, title] of [["t_btn", "修官网下载页"], ["t_ttl", "TTL 的 PR"]] as const) {
+    core.log.append({ stream: `task:${id}`, origin: "partner", kind: "task_open", body: { taskId: id, title, project: "foo", place: { kind: "none" }, harness: "claude-code", brief: title } });
+    core.log.append({ stream: "channel", origin: "system", kind: "subject_card", body: { card: { key: `task:${id}`, msgSeq: u0.seq, title, state: id === "t_btn" ? "failed" : "working", line: id === "t_btn" ? "CI 的 e2e 没过" : "在看第二个文件", taskId: id, at: "2026-11-30T06:31:00.000Z" } } });
+  }
+  const { partner, inputs } = partnerOn(core);
+  const u = logUserMessage(core.log, core.decisions, { text: "换个办法再试一次", reply: { seq: u0.seq, subject: "task:t_btn" } });
+  const ref = (u.body as Bodies["user_msg"]).reply!;
+  expect(ref).toMatchObject({ seq: u0.seq, from: "partner", kind: "task", quote: "修官网下载页", subject: "task:t_btn", state: "failed", line: "CI 的 e2e 没过", taskIds: ["t_btn"] });
+  await partner.idle();
+  const last = inputs().at(-1)!;
+  expect(last).toContain(`replying to the card of one task under their message of`);
+  expect(last).toContain(`(#${u0.seq}): "修官网下载页", didn't work: "CI 的 e2e 没过"`);
+  expect(last).toContain('task t_btn "修官网下载页"');
+  expect(last).toContain("task_send it there");
+  expect(last).toContain("about that one task only");
+  expect(last.split("[user, replying")[1]!.split("[live]")[0]).not.toContain("t_ttl");
+});
