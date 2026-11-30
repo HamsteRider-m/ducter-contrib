@@ -182,4 +182,12 @@ describe("D661: one state per task, derived once", () => {
     expect(truthOf({ now, card: { ...JX, attention: "working", residency: "provisioning" } }).state).toBe("working");
     expect(truthOf({ now, card: { ...JX, attention: "working", residency: "offline" } }).state).toBe("working");
   });
+
+  test("a card left working/provisioning or working/offline by a dead process is a rest, not 在做 for ever", () => {
+    const old = new Date(now - 40 * 60_000).toISOString();
+    expect(truthOf({ now, card: { ...JX, attention: "working", residency: "provisioning", updatedAt: old } }).state).toBe("stopped");
+    expect(truthOf({ now, card: { ...JX, attention: "working", residency: "offline", updatedAt: old } }).state).toBe("stopped");
+    // A live turn is still working however long it runs: its own stall ladder says when it stopped.
+    expect(truthOf({ now, card: { ...JX, attention: "working", residency: "hot", updatedAt: old } }).state).toBe("working");
+  });
 });
