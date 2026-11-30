@@ -517,7 +517,10 @@ Two primitives plus one property cover every case.
     - a run that starts 15 min or more late is told so in its brief and adapts what depends on
       the time of day;
     - a run that failed before it acted (no tool call beyond reading, nothing posted, no question)
-      is tried once more 12 min later, unless the next firing is within 30 min;
+      is tried once more 12 min later, unless the next firing is within 30 min; the retry
+      opens with `replaces` = the failed run's task, so that one is set aside (superseded) and
+      leaves Tasks, while a retry that fails too stays for a look (D747); a later round is
+      never a replacement;
     - account errors (signed out, the allowance used up) space it out from 5 min, doubling to
       24 h; said once at the second in a row, and once more when it works again.
   - **When something changes (D245):** a condition can be a model-free watch of files, a

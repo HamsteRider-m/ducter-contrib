@@ -59,7 +59,8 @@ Cheapest first; each rung is one `mend` event on the task's stream, logged befor
    word) on a repository (`place.remote`, never a guessed path) or another agent or computer, and
    Ducter sets the task it names in `replaces` aside (superseded, when it had failed; a finished one leaves On hand, D478) so On hand
    keeps no failure that was mended (D479: by the recorded `replaces`, no longer by titles that
-   look alike). A task that couldn't start on its place is never sent back to that same place:
+   look alike; D747: on the real open, whatever its origin, once per open, the same partner's
+   task only, and a routine's safe retry records it too). A task that couldn't start on its place is never sent back to that same place:
    task_send checks the place first, as task_open does, and when it still doesn't hold the partner
    hears the facts and opens the work again with `replaces` (D479). A stall comes here directly with the same facts, never classified by a threshold: the
    partner judges whether it did the work and only didn't report, stopped partway, or never really
