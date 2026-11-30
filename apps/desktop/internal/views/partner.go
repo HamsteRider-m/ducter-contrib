@@ -3,6 +3,7 @@ package views
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,6 +31,8 @@ type partnerState struct {
 	// The reply-language list is open (D292), and its Other language
 	// fold shows the rest.
 	talkOpen, talkMore bool
+	// Issue #340: Languages I write in's list is open.
+	langsOpen bool
 	// The quiet hours being edited, and the server's value they came from.
 	// D445: a quiet-hours end's list of half hours is open; qJust is its first
 	// frame, when the chosen time is brought into sight.
@@ -416,6 +419,132 @@ func (a *App) talkCard(c *ui.Context, st *protocol.Settings) {
 					}
 				}
 			})
+		})
+		a.langsRow(c, st)
+	})
+	a.saidLine(c, "langs") // D296
+}
+
+// langsAuto is the first row of Languages I write in: guess them again.
+const langsAuto = "auto"
+
+// langsOrder is Languages I write in's list (issue #340; the web's
+// langsOptions): the person's own first, then the common ones by their
+// own names, then the rest, which open with More languages (more is
+// the index of the first of them, or -1).
+func langsOrder(tags []string) (order []string, more int) {
+	order = append(order, tags...)
+	// Another form of one of theirs comes next (Português (Brasil) beside
+	// Português), where a tick finds it.
+	for _, l := range lang.Languages {
+		if slices.Contains(order, l.Tag) {
+			continue
+		}
+		for _, tag := range tags {
+			if strings.SplitN(tag, "-", 2)[0] == strings.SplitN(l.Tag, "-", 2)[0] {
+				order = append(order, l.Tag)
+				break
+			}
+		}
+	}
+	more = -1
+	for _, common := range []bool{true, false} {
+		for _, l := range lang.Languages {
+			if l.Common != common || slices.Contains(order, l.Tag) {
+				continue
+			}
+			if !common && more < 0 {
+				more = len(order)
+			}
+			order = append(order, l.Tag)
+		}
+	}
+	return order, more
+}
+
+// langsShown is the languages as one list of names: Português (Brasil)、English.
+func (a *App) langsShown(tags []string) string {
+	names := make([]string, len(tags))
+	for i, tag := range tags {
+		names[i] = lang.Autonym(tag)
+	}
+	return strings.Join(names, a.L.T("acct.sep"))
+}
+
+// langsRow is 我用的语言 / Languages I write in (issue #340): the
+// languages detection chooses within, inferred until the person picks
+// them. Its pill shows them by their own names; its list ticks several
+// and stays open; 按我写的话猜 / Guess from what I write goes back to
+// inferring them.
+func (a *App) langsRow(c *ui.Context, st *protocol.Settings) {
+	y := st.Languages
+	if y == nil {
+		return // a home before it
+	}
+	t := a.T
+	ps := &a.partner
+	inferred := y.By != "chosen"
+	tags := y.Tags
+	if len(tags) == 0 {
+		tags = []string{string(a.L.Lang)}
+	}
+	shown := a.langsShown(tags)
+	title := a.L.T("settings.langs.row")
+	a.rowUnder(c, "langs", title, func() {
+		if inferred {
+			a.note(c, a.L.T("partner.langs.guess"))
+		}
+	}, func() {
+		e, click := a.pill(c, "langs", spoken(a.L, title, shown), ps.langsOpen, func() {
+			uiText(c, shown).FontSize(t.MD).TextColor(t.Ink).SingleLine().Shrink(1).MinWidth(0).MaxWidth(220).AccessHidden(true)
+		})
+		if click {
+			ps.langsOpen = !ps.langsOpen
+		}
+		if !ps.langsOpen {
+			return
+		}
+		set := func(next []string) {
+			if inferred && len(next) == 0 {
+				return
+			}
+			if len(next) == 0 {
+				st.Languages = &protocol.YourLanguages{Tags: y.Tags, By: "inferred", Heard: y.Heard}
+				a.say("langs", a.L.T("said.langs.auto"))
+			} else {
+				st.Languages = &protocol.YourLanguages{Tags: next, By: "chosen"}
+				a.say("langs", a.L.T("said.langs", a.langsShown(next)))
+			}
+			a.SetSettings(protocol.SettingsPatch{Languages: &next})
+		}
+		a.listPanel(c, e, &ps.langsOpen, title, 260, func() {
+			auto := a.L.T("partner.langs.auto")
+			if a.menuTick(c, "langs:auto", auto, inferred, func() {
+				uiText(c, auto).FontSize(t.MD).TextColor(t.Ink).SingleLine().Grow(1).MinWidth(0)
+			}) && !inferred {
+				set([]string{})
+			}
+			order, more := langsOrder(tags)
+			for i, tag := range order {
+				if i == more {
+					uiText(c, a.L.T("partner.langs.more")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Padding(t.S2, t.S3, t.S1, t.S3)
+				}
+				on := slices.Contains(tags, tag)
+				name := lang.Autonym(tag)
+				if !a.menuTick(c, "langs:"+tag, name, on, func() {
+					uiText(c, name).FontSize(t.MD).TextColor(t.Ink).SingleLine().Grow(1).MinWidth(0)
+				}) {
+					continue
+				}
+				if on {
+					if len(tags) == 1 {
+						continue // at least one: the last one stays
+					}
+					set(slices.DeleteFunc(slices.Clone(tags), func(x string) bool { return x == tag }))
+				} else {
+					set(append(slices.Clone(tags), tag))
+				}
+			}
 		})
 	})
 }

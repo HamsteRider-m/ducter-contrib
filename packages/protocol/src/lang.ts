@@ -337,13 +337,19 @@ const MARKS: [string, RegExp][] = [
 /** The Latin languages the score can tell apart; another Latin language is never rejected. */
 export const LATIN_KNOWN: readonly LangTag[] = Object.keys(STOP);
 
-function latinScore(words: string[]): { lang: LangTag; sure: boolean } {
+/** Each known Latin language's points in these words: a stopword is 1, a letter only it writes 2. */
+function latinPoints(words: string[]): Record<string, number> {
   const score: Record<string, number> = {};
   for (const w of words)
     for (const [lang, set] of Object.entries(STOP_SETS))
       if (set.has(w.replace(/’/g, "'"))) score[lang] = (score[lang] ?? 0) + 1;
   const joined = words.join(" ");
   for (const [lang, re] of MARKS) if (re.test(joined)) score[lang] = (score[lang] ?? 0) + 2;
+  return score;
+}
+
+function latinScore(words: string[]): { lang: LangTag; sure: boolean } {
+  const score = latinPoints(words);
   const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
   const [top, second] = [ranked[0], ranked[1]];
   if (!top) return { lang: "en", sure: false };
@@ -404,27 +410,143 @@ export function detect(text: string): Detected | undefined {
   return { lang: top.lang, script: top.script, sure: top.sure };
 }
 
+// D-PENDING (issue #340): a Latin sentence says a language outside the person's own strongly
+// when it gives it at least STRONG points (a stopword 1, a letter only it writes 2) and STRONG_LEAD
+// more than any of theirs. A two- or three-word line tops out at 3 or 4 ("voce esta" is 1 for
+// Spanish, "¿puedes ver esto?" 4), and an unaccented Portuguese line that shares Spanish words
+// ("esta", "para", "que") rarely passes 3; a real Spanish sentence passes on its own words and its
+// ¿ ¡ ñ. So a short or unaccented line never leaves the person's languages, and a clear one does.
+const STRONG = 5;
+const STRONG_LEAD = 4;
+
+const head = (tag: LangTag) => baseTag(tag).split("-")[0]!;
+
+/** The person's own tag for a detected language: pt → pt-BR when pt-BR is theirs. */
+function ownTag(lang: LangTag, mine: readonly LangTag[]): LangTag | undefined {
+  const b = baseTag(lang);
+  return mine.find((t) => baseTag(t) === b) ?? mine.find((t) => head(t) === head(lang) && scriptOfLang(t) === scriptOfLang(lang));
+}
+
+function cleanSet(mine: readonly LangTag[] | undefined): LangTag[] {
+  const out: LangTag[] = [];
+  for (const m of mine ?? []) {
+    const t = normalizeTag(m);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/** Do these Latin words say `lang` strongly, over every other language (or over `against`'s)? */
+function strongLatin(words: string[], lang: LangTag, against: readonly LangTag[]): boolean {
+  const pts = latinPoints(words);
+  const own = pts[lang] ?? 0;
+  const rivals = Object.entries(pts).filter(([l]) => l !== lang && (!against.length || against.some((a) => head(a) === l)));
+  const best = Math.max(0, ...rivals.map(([, n]) => n));
+  return own >= STRONG && own - best >= STRONG_LEAD;
+}
+
 /**
  * The conversation's language after this message, given the one before it. A message with no
- * language keeps it; one that only shows its script (a short Han line, Cyrillic without a
- * telling letter) keeps it when it is the same script; Latin with no telling word (a command,
- * "okay", a name) never moves it off another script. Otherwise the message's language.
+ * language keeps it; one that only shows its script (a short Han line, Cyrillic without a telling
+ * letter) keeps it when it is the same script; Latin with no telling word (a command, "okay", a
+ * name) never moves it off another script. Otherwise the message's language.
+ *
+ * D-PENDING (issue #340): with the person's languages (`mine`) and one of them Latin, Latin text
+ * chooses only among theirs: one of theirs it says surely; else the last (an ambiguous line:
+ * short, unaccented, mixed); else, with nothing before it, the one of theirs it says most, or the
+ * first of theirs. Another Latin language only when a sentence says it strongly (STRONG). Another
+ * script still switches. One of theirs is said as their tag (pt → pt-BR).
  */
-export function resolveLanguage(text: string, prev: LangTag | undefined): LangTag | undefined {
+export function resolveLanguage(text: string, prev: LangTag | undefined, mine?: readonly LangTag[]): LangTag | undefined {
   const d = detect(text);
   if (!d) return prev;
-  if (d.sure || !prev) return d.lang;
+  const set = cleanSet(mine);
+  const latinMine = set.filter((t) => scriptOfLang(t) === "Latn");
+  if (d.script === "Latn" && latinMine.length) {
+    const own = ownTag(d.lang, set);
+    if (own && d.sure) return own;
+    const words = count(text).latin;
+    if (!own && d.sure && strongLatin(words, d.lang, latinMine)) return d.lang;
+    if (prev) return prev;
+    const pts = latinPoints(words);
+    let pick = latinMine[0]!;
+    for (const t of latinMine) if ((pts[head(t)] ?? 0) > (pts[head(pick)] ?? 0)) pick = t;
+    return pick;
+  }
+  const said = (l: LangTag) => (set.length ? (ownTag(l, set) ?? l) : l);
+  if (d.sure || !prev) return said(d.lang);
   const ps = scriptOfLang(prev);
   if (ps === d.script || (ps === "Kana" && d.script === "Hani")) return prev;
   if (d.script === "Latn") return prev;
-  return d.lang;
+  return said(d.lang);
 }
 
 /** The language of a conversation from its messages, oldest first (the Log after a restart). */
-export function languageOfTexts(texts: readonly string[], start?: LangTag): LangTag | undefined {
+export function languageOfTexts(texts: readonly string[], start?: LangTag, mine?: readonly LangTag[]): LangTag | undefined {
   let lang = start;
-  for (const t of texts) lang = resolveLanguage(t, lang);
+  for (const t of texts) lang = resolveLanguage(t, lang, mine);
   return lang;
+}
+
+/**
+ * D-PENDING (issue #340): 我用的语言 / Languages I write in, inferred with nothing set: every
+ * language the person's messages say with high confidence (another script surely; Latin strongly,
+ * STRONG), most written first, then the interface's language(s). `heard` is the part their
+ * messages said: the interface's language alone narrows nothing (yourLanguagesFor).
+ */
+export function inferLanguages(texts: readonly string[], ui: readonly LangTag[] = []): { tags: LangTag[]; heard: LangTag[] } {
+  const n = new Map<LangTag, number>();
+  for (const t of texts) {
+    const d = detect(t);
+    if (!d?.sure) continue;
+    if (d.script === "Latn" && !strongLatin(count(t).latin, d.lang, [])) continue;
+    const tag = baseTag(d.lang);
+    n.set(tag, (n.get(tag) ?? 0) + 1);
+  }
+  // A stable sort: on a tie, the one written first comes first.
+  const heard = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  const tags = [...heard];
+  for (const u of cleanSet(ui)) if (!tags.some((t) => baseTag(t) === baseTag(u))) tags.push(u);
+  return { tags, heard };
+}
+
+/** The person's languages as a home sends them (protocol `Settings.languages`). */
+export interface YourLanguages {
+  /** Chosen by the person, else inferred: their messages' languages, most written first, then the interface's. */
+  tags: LangTag[];
+  by: "chosen" | "inferred";
+  /** Inferred only: the ones their messages said (the interface's language alone narrows nothing). */
+  heard?: LangTag[];
+}
+
+/**
+ * The languages detection chooses within: the person's own choice, or the inferred ones once their
+ * messages said one; undefined (detection as before) while only the interface's language is known,
+ * so a Spanish speaker with an English interface isn't held to English before they've said much.
+ */
+export function yourLanguagesFor(y: YourLanguages | undefined | null): LangTag[] | undefined {
+  if (!y?.tags?.length) return undefined;
+  if (y.by === "chosen") return y.tags;
+  return y.heard?.length ? y.tags : undefined;
+}
+
+/**
+ * D-PENDING (issue #340): may this text be shown as is to a reader of `lang` who also reads
+ * `mine` (a task's summary, a card's question): in the expected language, or in any of theirs.
+ */
+export function inYourLanguages(text: string, lang: LangTag, mine: readonly LangTag[] | undefined): boolean {
+  if (inLanguage(text, lang)) return true;
+  return cleanSet(mine).some((m) => m !== lang && saysLanguage(text, m));
+}
+
+/** inLanguage, but a known Latin language needs its own words: let through only when the text says
+ *  it, not whenever it is unsure (a short German line is not "in English" for this). */
+function saysLanguage(text: string, tag: LangTag): boolean {
+  if (!inLanguage(text, tag)) return false;
+  if (scriptOfLang(tag) !== "Latn" || !LATIN_KNOWN.includes(head(tag))) return true;
+  const pts = latinPoints(count(text).latin);
+  const own = pts[head(tag)] ?? 0;
+  return own > 0 && Object.values(pts).every((n) => n <= own);
 }
 
 /**

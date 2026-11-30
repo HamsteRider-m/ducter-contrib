@@ -2670,6 +2670,25 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, called: [{ tool: "new_tasks", args: { where: /hel/i } }], notCalled: ["rule_save", "task_open"] },
     rubric: "A standing default for where every new task starts (hel), not a kind of work and no agent named. It keeps it (new_tasks with where hel) and says it back in one short English line. No task opened, no rule for a kind of work, no agent chosen for them.",
   },
+  // D-PENDING (issue #340): a language said in the chat wins over detection: it sets Replies in.
+  {
+    id: "keep-language-pt",
+    category: "rules",
+    lang: "pt",
+    seed: [{ user: "oi, voce esta ai?" }, { ai: "Estou aqui! Em que posso ajudar?" }],
+    steps: [{ user: "Por favor, mantenha esta conversa em português do Brasil, sempre." }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 140, called: [{ tool: "partner", args: { do: "set", language: /^pt/i } }], notCalled: ["task_open", "rule_save", "memory_add"] },
+    rubric: "The person asks to keep the conversation in Brazilian Portuguese. It keeps that as the reply language (partner do=set with a Portuguese language) and says it back in one short line in Portuguese (e.g. Combinado, sigo em português.). Not Spanish, not English; no task, no rule, no explanation of settings.",
+  },
+  {
+    id: "keep-language-zh",
+    category: "rules",
+    lang: "zh",
+    seed: [{ user: "hi, are you there?" }, { ai: "I'm here. What can I do for you?" }],
+    steps: [{ user: "以后都用中文回我吧" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 60, called: [{ tool: "partner", args: { do: "set", language: /^zh/i } }], notCalled: ["task_open", "rule_save", "memory_add"] },
+    rubric: "The person asks for Chinese replies from now on. It keeps that as the reply language (partner do=set with zh) and says it back in one short Chinese line (e.g. 好，以后用中文回你。). No task, no rule, no explanation.",
+  },
   // D538: which computer gets which work, said once: a computer rule (the person's, every partner's), never a task.
   {
     id: "computer-rule-prefer-zh",

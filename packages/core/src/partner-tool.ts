@@ -9,13 +9,17 @@
 //   that partner from now on (no quiet fall-back), and that partner answers there first under its
 //   name. Code guards only that the turn came from a chat app and that the partner is real; the
 //   model judges what the person asked (principle 21).
-// - set: a new name, or what it looks after, in the person's words.
+// - set: a new name, or what it looks after, in the person's words. D-PENDING (issue #340): or the
+//   language it replies in, when the person asks for one in the chat ("keep this conversation in
+//   Brazilian Portuguese", "用中文回我"): the same 回你用的语言 / Replies in Settings shows, which
+//   wins over detection. The model judges the words; code checks only that it is a language tag.
 //
 // The model judges whose a request is (principle 21); code guards the invariants only: the four
 // at most, a unique name, never passing to itself, never removing (Settings does that, two taps).
 import type { Bodies, ChannelKind } from "@ducter/protocol";
 import { CHANNEL_KINDS } from "@ducter/protocol";
-import type { LogStore } from "@ducter/protocol/src/internal.ts";
+import type { LogStore, SettingsApi } from "@ducter/protocol/src/internal.ts";
+import { langName, normalizeTag, type SettingsPatch } from "@ducter/protocol";
 import { DEFAULT_PARTNER, PARTNERS_MAX, PARTNER_ABOUT_MAX, PARTNER_NAME_MAX, channelOf } from "@ducter/protocol/src/partners.ts";
 import { TURN_MS } from "./channels/hub.ts";
 import type { CoreMcpHub } from "./mcp.ts";
@@ -37,7 +41,7 @@ function chatTurn(log: LogStore, me: string, now: () => number): { kind: Channel
   return { kind: b.via as ChannelKind, text: b.text, seq: e.seq };
 }
 
-export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number }) {
+export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number; settings?: SettingsApi & { set(patch: SettingsPatch): string[] } }) {
   const { partners, log } = deps;
   const now = deps.now ?? Date.now;
   const description =
@@ -45,7 +49,7 @@ export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; part
     `do=make: the user asks for another partner ("再给我做一个管家里事的伙伴"): name (theirs, or a short warm one you pick when they gave none) and about (what it looks after, their words); at most ${PARTNERS_MAX} partners. ` +
     "do=pass: the user's words are for another partner's own conversation (they name it, or ask you to tell it), and are not a switch: to = its name, text = what they want, in their words. It lands in that partner's own conversation and it answers there; nothing else of yours goes along. When a request only falls in another partner's care, offer to pass it in one short line instead. " +
     "do=switch: in a chat app, the user asks to talk to another partner there, to bring one in, or to come back to one (they name it, ask to switch, ask whether they can talk to it, or the name stands alone): the chat-app thread is with that partner from then on, and it answers there first, under its name. Use it whenever the person wants that partner here; use pass for words meant for the partner's own conversation. " +
-    "do=set: rename one (to, name) or change what it looks after (to, about), on the user's word. After any of these say one short line at most; never claim the other partner's answer.";
+    "do=set: rename one (to, name) or change what it looks after (to, about), on the user's word. do=set language: whenever the user asks you to reply in or keep to a language (\"keep this in Brazilian Portuguese\", \"以后都用中文回我\"), set it here, not as a memory: its tag (pt-BR, zh, en), or auto to follow them again; Settings shows it as Replies in. After any of these say one short line at most; never claim the other partner's answer.";
   mcp.register(
     "partner",
     "partner",
@@ -58,13 +62,23 @@ export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; part
         name: { type: "string", description: `make, set: its name (at most ${PARTNER_NAME_MAX} characters)` },
         about: { type: "string", description: `make, set: what it looks after, the user's words (at most ${PARTNER_ABOUT_MAX})` },
         text: { type: "string", description: "pass: the user's words for it" },
+        language: { type: "string", description: "set: the language you reply in from now on, a tag or auto" },
       },
       required: ["do"],
     },
     async (args, ctx) => {
-      const a = (args ?? {}) as { do?: string; to?: string; name?: string; about?: string; text?: string };
+      const a = (args ?? {}) as { do?: string; to?: string; name?: string; about?: string; text?: string; language?: string };
       const me = ctx.persona && partners.has(ctx.persona) ? ctx.persona : DEFAULT_PARTNER;
       const names = () => partners.list().map((p) => p.name).join(", ");
+      // D-PENDING (issue #340): a language said in the chat wins over detection (Replies in).
+      if (a.do === "set" && a.language !== undefined && a.name === undefined && a.about === undefined) {
+        if (!deps.settings) return { ok: false, error: "Replies in can't be set from here." };
+        const raw = String(a.language).trim();
+        const tag = raw.toLowerCase() === "auto" ? "auto" : normalizeTag(raw);
+        if (!tag) return { ok: false, error: `"${raw}" is not a language tag: use one like pt-BR, zh or en, or auto.` };
+        deps.settings.set({ language: tag });
+        return { ok: true, language: tag, next: `Saved: Settings shows it as Replies in. Say it back in one short line${tag === "auto" ? ", in the language they wrote in" : ` in ${langName(tag)}`}, nothing more.` };
+      }
       if (!partners.on()) return { ok: false, error: "This home has one partner only." };
       if (a.do === "make") {
         const r = partners.add({ name: String(a.name ?? ""), ...(a.about !== undefined ? { about: a.about } : {}) });

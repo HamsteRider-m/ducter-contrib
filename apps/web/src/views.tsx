@@ -42,7 +42,7 @@ import { GRow, Said, say, Waiting } from "./set-grid.tsx";
 import { AskText, BackGlyph, DangerButton, Notice, TaskLink } from "./controls.tsx";
 import { askKind } from "./ask-kind.ts";
 import { DeviceSignInBody } from "./device-signin.tsx";
-import { Select } from "./menu.tsx";
+import { MultiSelect, Select } from "./menu.tsx";
 import { cheer, LookPreview, NotifyPreview, TalkSample } from "./settings-delight.tsx";
 import { AskLines, TaskAsks } from "./asks.tsx";
 import { SubjectCards } from "./subjects.tsx";
@@ -3585,6 +3585,56 @@ export function talkOptions(current: string): { v: string; label: string }[] {
   return [...opts, { v: TALK_OTHER, label: t("partner.talk.other") }];
 }
 
+/** Issue #340: 我用的语言 / Languages I write in: Guess from what I write, the person's own, the
+ *  common ones by their own names, then the rest under More languages. */
+const LANGS_AUTO = "auto";
+export function langsOptions(tags: readonly string[]): { v: string; label: string; head?: string }[] {
+  // Another form of one of theirs comes next (Português (Brasil) beside Português), where a tick finds it.
+  const head = (tag: string) => tag.split("-")[0];
+  const near = LANGUAGES.filter((l) => !tags.includes(l.tag) && tags.some((x) => head(x) === head(l.tag))).map((l) => l.tag);
+  const listed = [...tags, ...near];
+  const common = LANGUAGES.filter((l) => l.common && !listed.includes(l.tag)).map((l) => l.tag);
+  const rest = LANGUAGES.filter((l) => !l.common && !listed.includes(l.tag)).map((l) => l.tag);
+  return [
+    { v: LANGS_AUTO, label: t("partner.langs.auto") },
+    ...listed.map((tag) => ({ v: tag, label: autonym(tag) })),
+    ...common.map((tag) => ({ v: tag, label: autonym(tag) })),
+    ...rest.map((tag, i) => ({ v: tag, label: autonym(tag), ...(i === 0 ? { head: t("partner.langs.more") } : {}) })),
+  ];
+}
+
+/** The languages as one list of names in this interface's separator: Português (Brasil)、English. */
+export const langsShown = (tags: readonly string[]) => tags.map((tag) => autonym(tag)).join(t("acct.sep"));
+
+function LangsRow() {
+  const s = A.settings;
+  const y = s?.languages;
+  if (!s || !y) return null; // a home before issue #340
+  const inferred = y.by === "inferred";
+  const tags = y.tags.length ? y.tags : [A.L.lang];
+  const toggle = (v: string) => {
+    if (v === LANGS_AUTO) {
+      if (!inferred) A.setSettings({ languages: [] }), say("langs", t("said.langs.auto"));
+      return;
+    }
+    const next = tags.includes(v) ? tags.filter((x) => x !== v) : [...tags, v];
+    if (!next.length) return; // at least one: the last one stays
+    A.setSettings({ languages: next });
+    say("langs", t("said.langs", langsShown(next)));
+  };
+  return (
+    <div class="set-item talk-row langs-row">
+      <span class="grow">
+        <b>{t("settings.langs.row")}</b>
+        {inferred && <small>{t("partner.langs.guess")}</small>}
+      </span>
+      <span class="pick">
+        <MultiSelect label={t("settings.langs.row")} shown={langsShown(tags)} values={inferred ? [LANGS_AUTO, ...tags] : tags} options={langsOptions(tags)} onToggle={toggle} />
+      </span>
+    </div>
+  );
+}
+
 function TalkSettings() {
   const s = A.settings;
   const [other, setOther] = useState(false);
@@ -3624,7 +3674,9 @@ function TalkSettings() {
             </div>
           </div>
         )}
+        <LangsRow />
       </div>
+      <Said k="langs" />
     </section>
   );
 }

@@ -9,6 +9,16 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Languages I write in, after D-PENDING (issue #340)
+
+- With `DUCTER_PARTNERS=off` the partner tool isn't registered, so a language said in the chat
+  can't set Replies in there; move `do=set language` to a tool every home has if anyone runs with it.
+- The clients' own checks (the web's and the Mac's proof labels, the wait quote) still read one
+  language; they could take the person's languages too. Trigger: a label held back that was in one
+  of theirs.
+- A separate language for reminders and task reports was not taken (D-PENDING (5)). Trigger: a
+  person asks for one.
+
 ## The Mac's Settings said once, after D719 (`settings.md` "Every pane on the Mac, said once")
 
 - [ ] The web takes the rest of D719's copy: the details' **还存着{things}。/ Also kept: {things}.**,

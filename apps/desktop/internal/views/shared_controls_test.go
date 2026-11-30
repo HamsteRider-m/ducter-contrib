@@ -31,6 +31,8 @@ var sharedControls = map[string]bool{
 	"figurePick": true, "meetStage": true,
 	// D185: a card's property that opens a list, and the list's rows (New task)
 	"pill": true, "menuRow": true, "menuRowEl": true, "choice": true, "foldHead": true,
+	// issue #340: the same row in a list where several may be chosen (Languages I write in)
+	"menuRowAs": true, "menuTick": true,
 	// D289: a group's add row, and a destructive action before it is confirmed
 	"addRow": true, "quietDanger": true, "openRow": true, "openRowOn": true,
 	// D296: a row that goes elsewhere with its tile

@@ -21,6 +21,7 @@ func TestLangFixture(t *testing.T) {
 		} `json:"detect"`
 		Conversation []struct {
 			Name  string    `json:"_"`
+			Mine  []string  `json:"mine"` // issue #340: the person's languages
 			Texts []string  `json:"texts"`
 			Want  []*string `json:"want"`
 		} `json:"conversation"`
@@ -54,12 +55,12 @@ func TestLangFixture(t *testing.T) {
 	for _, c := range f.Conversation {
 		prev := ""
 		for i, text := range c.Texts {
-			prev = Resolve(text, prev)
+			prev = ResolveIn(text, prev, c.Mine)
 			if prev != str(c.Want[i]) {
 				t.Errorf("%s: after %q got %q, want %q", c.Name, text, prev, str(c.Want[i]))
 			}
 		}
-		if got := OfTexts(c.Texts, ""); got != str(c.Want[len(c.Want)-1]) {
+		if got := OfTextsIn(c.Texts, "", c.Mine); got != str(c.Want[len(c.Want)-1]) {
 			t.Errorf("%s: OfTexts = %q", c.Name, got)
 		}
 	}
@@ -137,7 +138,8 @@ func TestNamesWordsPlurals(t *testing.T) {
 	eq(LangName("ko"), "Korean (한국어)")
 	eq(LangName("en"), "English")
 	eq(LangName("zh"), "Chinese (简体中文)")
-	eq(LangName("pt-BR"), "Portuguese (Português)")
+	eq(LangName("pt-BR"), "Brazilian Portuguese (Português (Brasil))")
+	eq(LangName("pt-PT"), "Portuguese (Português)")
 	eq(Autonym("ja"), "日本語")
 	eq(Autonym("zh-TW"), "繁體中文")
 	tables := map[string]string{"zh": "好", "en": "OK"}

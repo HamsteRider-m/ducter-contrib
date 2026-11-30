@@ -451,7 +451,8 @@ Three tags, never one boolean:
 
 | Layer | What | Where it is decided | Carried as |
 |---|---|---|---|
-| Conversation language | what the person writes in, any language | `detect` / `resolveLanguage` per message, folded from the Log's last 40 user messages (`languageOfTexts`); the Partner setting wins when fixed | the partner's `[language]` line; `Settings.language` = `auto` or a tag |
+| Conversation language | what the person writes in, any language | `detect` / `resolveLanguage` per message, folded from the Log's last 40 user messages (`languageOfTexts`), within the person's languages where the script is shared (D-PENDING); the Partner setting wins when fixed, and a language asked for in the chat sets it | the partner's `[language]` line; `Settings.language` = `auto` or a tag |
+| The person's languages (D-PENDING, issue #340) | the languages they write in | chosen in Settings, else inferred: each app's `hello.locale` (newest 3, in `settings.json`) and what the Log's last 200 user messages say with high confidence (`inferLanguages`); they narrow detection only when chosen or once a message said one (`yourLanguagesFor`) | `Settings.languages` = `{tags, by, heard}`; a patch sends a list, `[]` infers again; `inYourLanguages` for D154's hold-back and the card check |
 | Report language | what a task reports, asks and labels in | the partner: the setting, else the turn's, else the conversation's | `task_open.language` (any tag; old `zh`/`en` read), the brief's Language line, `inLanguage` checks |
 | Interface locale | the app's own words | each client: system languages through `negotiate`, or the person's first words (D262) | a tag; tables through `fallbackChain`; `hello.locale` |
 
@@ -459,7 +460,9 @@ One implementation: `packages/protocol/src/lang.ts` (TypeScript: core, partner, 
 `apps/desktop/internal/lang` (Go), both run `packages/protocol/fixtures/lang.json`; the language
 table is `packages/protocol/src/languages.json` (tag, own name, English name, `common`, `hasUI`).
 Detection is script-first with a stopword score inside Latin, Cyrillic and Arabic; no model and no
-dependency. Code-made sentences live in per-language tables read with `words(tables, tag)` and
+dependency. Inside the person's languages (D-PENDING), Latin text leaves them only when it gives
+another language at least 5 points (a stopword 1, a telling letter 2) and 4 more than any of theirs;
+the same bar decides which Latin languages the Log adds to the inferred set. Code-made sentences live in per-language tables read with `words(tables, tag)` and
 `fill("…{name}…")`; a language without a table reads English. Adding an interface language is a
 table plus `hasUI`, no code. `packages/protocol/test/lang-guard.test.ts` fails on a new inline
 zh/en branch.
