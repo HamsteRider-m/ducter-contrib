@@ -11,7 +11,7 @@ user docs rendered from `docs/` at `/docs`. What it says was audited in
   the `<h1>`, D414's line as its quiet line, **Get started** and **See how it goes** in a left column
   under the clay character, and the whole product on the right: Tasks on a Mac running off the page's
   edge and the conversation on a phone in front of it, all in the first screen; below 1000 px D718's
-  narrow hero, the framed whole product and its caption under the buttons; D718, D-PENDING),
+  narrow hero, the framed whole product and its caption under the buttons; D718, D723),
   **How it goes** (the hero's former two-line lede and the trust line as its opening, then one real
   job in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (a task
   opened at full width beside every other task, `task-open`), **Ducter is for you if** with **Before / With Ducter**, **For the
@@ -94,7 +94,7 @@ system). They are real screens of the web client: headless Chrome against a demo
 `localStorage["ducter.notify.asked"]="1"` before load so the notification ask stays out of frame,
 and loaded once more so the conversation is read (no New messages line) and starts at the top; the
 clock is set with a time zone override so the note says a morning time.
-`many` (D414; the hero's Mac since D-PENDING: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`) and `task-open` (D-PENDING, *For what you build*: `#task=t_wamp/full` from the same demo at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide; `task-open-phone`, `#task=t_wamp` at 390 × 800 and 2× cropped to 780 × 960, is `Shot`'s `phone` at 700px and below); `errand-phone` (D-PENDING, the hero's phone: the conversation at 390 × 660 and 2×, scrolled to the end, the table for four asked for and booked), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
+`many` (D414; the hero's Mac since D723: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`) and `task-open` (D723, *For what you build*: `#task=t_wamp/full` from the same demo at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide; `task-open-phone`, `#task=t_wamp` at 390 × 800 and 2× cropped to 780 × 960, is `Shot`'s `phone` at 700px and below); `errand-phone` (D723, the hero's phone: the conversation at 390 × 660 and 2×, scrolled to the end, the table for four asked for and booked), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
 `DEMO_LANG=en bun apps/web/demo-site.ts` (`hero-*` stays until the og pipeline stops reading it;
 `many-phone` left with D718's wide hero); `whole` (D681, the hero below 1000 px: a Mac and a phone in one framed composition, the same as the README's hero, 1600 × 947 from the 2× scratchpad capture); `memory` (`#settings=memory`, the sheet clipped) and
 `done-for-you` (Done for you opened from On hand, clipped) from `DEMO_LANG=en DEMO_MEM=ready
@@ -170,7 +170,7 @@ test reads them too. Shots: `.shots/site-copy/`.
 | `/` hero small print | "… Latest: v0.0.72 · November 17, 2026." | dropped | a version number is no reason to start; `/download` says it |
 | `/` stickers | "Tasks in a Mac's apps" / "Its own Android phone, on a Mac" / "Through Tuwa or your own number" | "Works in your Mac's apps" / "A phone of its own, on your Mac" / "It phones for you once you say Call" | plainer; Tuwa means nothing before you need it (the docs name it) |
 | `/` Isles | "Asleep · carries on when it wakes"; toast "Codex · Signed in · shared by 2 devices"; labels "Browse the web · added" | "Asleep, picks up when it wakes"; "Codex is signed in on Mac mini"; "Browse the web, added to this Mac" | D291 |
-| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon or Intel" | both Macs run the same app; the two builds are picked by CPU (D346, D688); the macOS version is said on /download and /start, not the home (D-PENDING) |
+| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon or Intel" | both Macs run the same app; the two builds are picked by CPU (D346, D688); the macOS version is said on /download and /start, not the home (D723) |
 | `/` Android card | "straight from GitHub; it updates itself" | "Download the app here; it keeps itself up to date" | where it comes from is our business |
 | `/` chat apps | "… or Slack, It's the same conversation" | "… or Slack. It's …" | typo |
 | `/` errands | "fills in forms …, books, and even makes a phone call" | "makes bookings, and can even phone a restaurant" | "books," dangled |
@@ -447,7 +447,7 @@ only the `<h1>` and the buttons come before the picture, and How it goes carries
 trust line. Shots: `.shots/site-hero/{before,after}/` (the five desktop viewports in light and dark,
 and 390 × 844).
 
-## 2026-11-30: the promise beside the product (D-PENDING; replaces D718's centred hero from 1000 px)
+## 2026-11-30: the promise beside the product (D723; replaces D718's centred hero from 1000 px)
 
 The author asked to re-examine the home ("我记得我们官网曾经 hero 是左右的？… 别忘了我们之前对网站的一些讨论"),
 saw the centred hero (A) beside a left/right one (B), and left the call to us ("追求极致，你来定"). B won:

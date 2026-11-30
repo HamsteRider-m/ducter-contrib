@@ -363,7 +363,7 @@ section { position: relative; }
 
 /* ---------- hero ---------- */
 /* The hero's base: one column (the promise, the buttons, then the product); from 1000 px the
-   product moves beside the promise (D-PENDING, the hero rules after the hero picture's below). */
+   product moves beside the promise (D723, the hero rules after the hero picture's below). */
 .hero { padding-top: clamp(24px, min(5vw, 6vh), 64px); padding-bottom: clamp(64px, 8vw, 112px); }
 .hero-grid { display: grid; gap: 44px; }
 .hero-copy { display: grid; gap: 26px; max-width: 44em; }
@@ -1296,7 +1296,7 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
 /* a real screenshot of the app, in the clay window it lives in */
 .appshot { display: block; }
 .appshot img { display: block; width: 100%; height: auto; border-radius: var(--r-xl); box-shadow: inset 0 0 0 1px var(--line), var(--base-window); background: var(--bg); }
-/* The hero (D-PENDING; replaces D718's centred one from 1000 px). The promise in a left column
+/* The hero (D723; replaces D718's centred one from 1000 px). The promise in a left column
    and the whole product on the right, sized as the hero rather than shrunk beside the words (the
    pre-D681 flaw): the work, Tasks on a Mac in its clay window, and the rest of the day, the
    conversation on a phone with a dinner it just booked, the phone standing in front of the Mac's

@@ -190,7 +190,7 @@ describe("the share image", () => {
     expect(how).toContain("You talk to one partner");
     expect(how).toContain("Free and open source.");
   });
-  test("the hero is a Mac and a phone, two real screens, and no later section repeats either (D-PENDING)", () => {
+  test("the hero is a Mac and a phone, two real screens, and no later section repeats either (D723)", () => {
     const index = readFileSync(join(SITE, "src/pages/index.astro"), "utf8");
     const hero = index.match(/<section class="hero">([\s\S]*?)<\/section>/)![1];
     const rest = index.slice(index.indexOf("<!-- ============ HOW IT GOES"));

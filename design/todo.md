@@ -4133,3 +4133,5 @@ The live check on the real PC is the lead's. What waits:
   and its D704 chip row has no two-way sync with the overlay. *Trigger:* the first request for Mac
   Point parity, or the next workbench / Point pass; wire the three messages and the chip sync, then
   add a Mac bridge test. The shared overlay already has the hooks.
+
+- **The site hero images load lazily (D718 follow-up).** *Trigger:* a Lighthouse LCP check of ducter.ai. Both hero figures (wide B, narrow D718) are in the page and the hidden one must not download; a `<picture>`-based single figure with media sources would let the wide one load eagerly with high priority again.
