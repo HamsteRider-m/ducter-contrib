@@ -703,11 +703,12 @@ func (a *App) keepGestures(c *ui.Context, k *protocol.KeepPage, onlyArrives bool
 	t := a.T
 	ks := &a.oh.keep
 	ui.Row(c.Key("acts")).Gap(8).Wrap().Padding(14, 0, 0, 0).Children(func() {
-		if k.Life == "paused" {
-			if a.buttonFor(c, a.L.T("keep.resume"), k.Title, btnSecondary, t.ControlSM, t.Surface) {
-				a.send(protocol.KeepAct{T: "keep_action", ID: k.ID, Action: "resume"})
-			}
-		} else {
+		// D715 (tapnow): each of the life actions is one tap with its own busy control; while
+		// one is in flight the row's other taps are held.
+		busy := a.actBusy("keep:"+k.ID+":resume") || a.actBusy("keep:"+k.ID+":pause") || a.actBusy("keep:"+k.ID+":look") || a.actBusy("keep:"+k.ID+":stop")
+		if !busy && k.Life == "paused" {
+			a.actKeepButton(c, "keep:"+k.ID+":resume", a.L.T("keep.resume"), a.L.T("keep.act.resuming"), k.Title, btnSecondary, t.ControlSM, t.Surface, k.ID, "resume", "")
+		} else if !busy {
 			// D421: Pause's choices are the one clay menu.
 			a.menuOpener(c, "pause", a.L.T("keep.pause"), k.Title, btnSecondary, t.ControlSM, t.Surface, func(m *ui.Menu) {
 				now := a.Now()
@@ -717,37 +718,59 @@ func (a *App) keepGestures(c *ui.Context, k *protocol.KeepPage, onlyArrives bool
 					until time.Time
 				}{{"keep.pause.hour", now.Add(time.Hour)}, {"keep.pause.morning", morning}, {"keep.pause.week", now.Add(7 * 24 * time.Hour)}, {"keep.pause.resume", time.Time{}}} {
 					if m.Item(a.L.T(p.key)).ID(p.key).Chosen() {
-						f := protocol.KeepAct{T: "keep_action", ID: k.ID, Action: "pause"}
+						until := ""
 						if !p.until.IsZero() {
-							f.Until = p.until.UTC().Format(time.RFC3339)
+							until = p.until.UTC().Format(time.RFC3339)
 						}
-						a.send(f)
+						// D715 (tapnow): the tap's own id, answered by its action_result.
+						a.actKeep("keep:"+k.ID+":pause", k.ID, "pause", until)
 					}
 				}
 			})
+		} else if a.actBusy("keep:" + k.ID + ":pause") {
+			a.busyButton(c, a.L.T("keep.act.pausing"), k.Title, t.ControlSM, t.Surface)
 		}
-		if k.Life == "on" && !onlyArrives && a.buttonFor(c, a.L.T("keep.look"), k.Title, btnSecondary, t.ControlSM, t.Surface) {
-			a.send(protocol.KeepAct{T: "keep_action", ID: k.ID, Action: "look_now"})
+		if !busy && k.Life == "on" && !onlyArrives {
+			a.actKeepButton(c, "keep:"+k.ID+":look", a.L.T("keep.look"), a.L.T("keep.act.looking"), k.Title, btnSecondary, t.ControlSM, t.Surface, k.ID, "look_now", "")
 		}
 		// D592: 结束看守 ends it for good, so it is the destructive one, last, apart (D289, D583).
 		ui.Box(c.Key("gap")).Grow(1)
-		if !ks.stop && a.quietDanger(c, "keep-stop", a.L.T("keep.stop"), k.Title) {
+		if !busy && !ks.stop && a.quietDanger(c, "keep-stop", a.L.T("keep.stop"), k.Title) {
 			ks.stop = true
 		}
 	})
-	if ks.stop {
+	if ks.stop || a.actBusy("keep:"+k.ID+":stop") {
 		ui.Column(c.Key("stop-ask")).Gap(10).Padding(12).Margin(10, 0, 0, 0).Radius(t.RadiusMD).Background(t.SurfaceSunken).Children(func() {
 			uiText(c.Key("q"), a.L.T("keep.stop.ask")).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(a.leading(1.5))
+			if a.actBusy("keep:" + k.ID + ":stop") {
+				ui.Row(c.Key("acts")).Gap(t.S1).AlignItems(ui.Center).Children(func() {
+					a.busyButton(c, a.L.T("keep.act.stopping"), k.Title, t.ControlSM, t.Surface)
+				})
+				return
+			}
+			a.actLine(c, "keep:"+k.ID+":stop")
 			ui.Row(c.Key("acts")).Gap(t.S1).AlignItems(ui.Center).Children(func() {
-				if a.dangerText(c, "keep-stop-go", a.L.T("keep.stop.go"), k.Title) {
-					a.send(protocol.KeepAct{T: "keep_action", ID: k.ID, Action: "stop"})
+				if a.actKeepDanger(c, "keep:"+k.ID+":stop", a.L.T("keep.stop.go"), a.L.T("keep.act.stopping"), k.Title, t.ControlSM, t.Surface, k.ID, "stop") {
 					ks.stop = false
 				}
 				if a.quietButton(c, "keep-stop-keep", a.L.T("keep.stop.keep"), k.Title, false, 0) {
 					ks.stop = false
+					a.actDone("keep:" + k.ID + ":stop")
 				}
 			})
 		})
+	}
+	which := ""
+	switch {
+	case a.actErr("keep:"+k.ID+":resume") != "":
+		which = "keep:" + k.ID + ":resume"
+	case a.actErr("keep:"+k.ID+":pause") != "":
+		which = "keep:" + k.ID + ":pause"
+	case a.actErr("keep:"+k.ID+":look") != "":
+		which = "keep:" + k.ID + ":look"
+	}
+	if which != "" {
+		a.actLine(c, which)
 	}
 }
 

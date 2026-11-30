@@ -314,7 +314,7 @@ export type PastClientFrame =
   | { t: "past_mark"; taskId: string; patch: PastMarkPatch }
   // 接着做 / Continue: the same task goes back to work; harness (and model) when the person picked
   // another agent; words, what they say to it first. Answered with action_result (action "continue").
-  | { t: "past_continue"; taskId: string; harness?: string; model?: string; words?: string }
+  | { t: "past_continue"; taskId: string; harness?: string; model?: string; words?: string; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string }
   // D391: a task's steps, for 从这一步重来 / Redo from here. Answered with past_steps_result.
   | { t: "past_steps"; id?: string; taskId: string }
   // D391: 从这一步重来 / Redo from here: a new task from that step. Answered with past_forked.
@@ -329,16 +329,16 @@ export type PastClientFrame =
   | { t: "ongoing"; id?: string }
   // D511: one Keep's page (keep_result); its gestures (action_result, then a fresh keep_result and On hand).
   | { t: "keep"; id: string }
-  | ({ t: "keep_action"; id: string } & import("./keeps.ts").KeepAction)
+  | ({ t: "keep_action"; id: string; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string } & import("./keeps.ts").KeepAction)
   // D533: an edit on a Keep's page (the one path the partner's keep_change takes too), and edited words to read into rules.
   | { t: "keep_change"; id: string; change: import("./keeps.ts").KeepChange; undo?: boolean }
   | { t: "keep_words"; id: string; said: string }
   // D616: 手上的事's two actions on a hand-off nobody took: ask the helper to take it now (a fresh
   // arrival wakes its round), or stop following it (the record is withdrawn and the sender hears once).
-  | { t: "handoff_take"; id: string }
-  | { t: "handoff_withdraw"; id: string }
+  | { t: "handoff_take"; id: string; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string }
+  | { t: "handoff_withdraw"; id: string; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string }
   // Answered with action_result (taskId: the id, action: the action's name), then ongoing_result.
-  | ({ t: "ongoing_action"; kind: "routine" | "task"; id: string } & OngoingAction);
+  | ({ t: "ongoing_action"; kind: "routine" | "task"; id: string; /** D715 (tapnow): the tap's own id, echoed in action_result. */ clientId?: string } & OngoingAction);
 
 export type PastServerFrame =
   // range: the dates the time words in q meant, so the field can say them (上周二 → 11月10日).
