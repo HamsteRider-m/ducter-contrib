@@ -132,7 +132,8 @@ const reach: Reach[] = [
 <!-- D-PENDING: the promise in a left column and the whole product on the right, sized as the hero:
      Tasks on a Mac in its clay window, running off the page's right edge past the Needs-you cards,
      and the conversation on a phone, a dinner it booked, in front of the Mac's sidebar. Below 1000 px
-     it stacks (the promise, the buttons, then the Mac behind the phone), as D718's hero did. -->
+     it is D718's narrow hero: the promise, the buttons, then the framed whole product and its caption.
+     Neither figure's pictures load eagerly, so the one hidden at a width is never fetched. -->
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
@@ -145,14 +146,19 @@ const reach: Reach[] = [
     </div>
     <figure class="hero-pair">
       <div class="pair-mac">
-        <Shot name="many" width={1920} height={1000} eager sizes="(min-width: 1000px) 66vw, 120vw"
+        <Shot name="many" width={1920} height={1000} sizes="(min-width: 1000px) 66vw, 120vw"
           alt="Ducter on a Mac and a phone. On the Mac, Tasks: 18 tasks across hawdb, ducter, mem, Receipts and Other, and 6 things need you. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later, and says it will go with Rebase in 23 minutes if you don't answer, since that can be undone." />
       </div>
       <div class="pair-phone">
-        <Shot name="errand-phone" width={780} height={1320} eager sizes="(min-width: 1000px) 18vw, 40vw"
+        <Shot name="errand-phone" width={780} height={1320} sizes="(min-width: 1000px) 18vw, 40vw"
           alt="On the phone, the conversation: you asked for a table for four on Saturday around 7, somewhere Mom can get into without stairs. It answers: booked, a table for four at Olive and Ash, Saturday at 7:15, on the ground floor with no step at the door; the confirmation is in your mail, and it's free to cancel until Friday noon." />
       </div>
       <figcaption>On the Mac, six things need you across 18 tasks. On your phone, the dinner it booked while you worked. Everything else is quiet.</figcaption>
+    </figure>
+    <figure class="hero-shot whole">
+      <Shot name="whole" width={1600} height={947} sizes="94vw"
+        alt="Ducter on a Mac and a phone. On the Mac, Tasks: 18 tasks across hawdb, ducter, mem, Receipts and Other, and 6 things need you. The first asks whether to rebase before running the tests, with Rebase, Not now, Reply and Ask me later, and says it will go with Rebase in 23 minutes if you don't answer, since that can be undone. On the phone, 2 things need you from your mail: ducter.dev expires on Nov 16 and isn't renewed yet, with Open the renewal page; you land in Tokyo on Nov 21 but the hotel starts on the 22nd, with Find a place to stay." />
+      <figcaption>Six things need you across 18 tasks; on your phone, the two your mail turned up. Everything else is quiet.</figcaption>
     </figure>
   </div>
 </section>

@@ -1304,8 +1304,9 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
    the edge falls in the gap after the Needs-you cards (72% of the window), never through a card;
    the hero clips it, so the page never scrolls sideways. One line ties the column to the window:
    the character's head, the copy's top, sits on the window's top edge. The caption starts where the
-   Needs-you cards start. Below 1000 px it stacks, as D718's hero did: the promise, the buttons, then
-   the Mac behind the phone, both in the first screen at 390. Sizes follow from the window's width:
+   Needs-you cards start. Below 1000 px the hero is D718's narrow one: the promise, the buttons, then
+   the framed whole-product picture with its caption under it (.hero-shot.whole); the pair is hidden.
+   Sizes follow from the window's width:
    --macw, --mach (its height with the title bar), --phw and --phone-h (the phone, its screen 780 ×
    1320). The phone's foot stands below the window's, so the two read as one group. */
 .hero {
@@ -1320,7 +1321,11 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
   --phone-top: calc(var(--bar) + var(--macw) * 1000 / 1920 * 0.43);
 }
 .hero-grid { grid-template-columns: minmax(0, 1fr); }
-.hero .mascot { display: none; }
+.hero .mascot, .hero-pair { display: none; }
+/* D718's narrow figure: the whole product in its paper frame, the caption full width under it */
+.hero-shot { margin: 0; display: grid; gap: 12px; justify-items: center; }
+.hero-shot.whole .appshot { width: 100%; max-width: 1180px; margin-inline: auto; }
+.hero-shot figcaption { font-size: var(--t13); color: var(--muted); text-align: center; max-width: 34em; text-wrap: pretty; }
 .hero-pair { position: relative; margin: 0; }
 .pair-mac {
   margin-left: calc(var(--phw) - var(--macw) * 0.17); width: var(--macw); overflow: hidden;
@@ -1364,6 +1369,8 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
     --macw: min((100vw - var(--phone-l) - var(--phw)) / 0.55, (100vh - 150px) * 1.84);
     padding-top: clamp(32px, min(4vw, 6vh), 64px);
   }
+  .hero-shot.whole { display: none; }
+  .hero-pair { display: block; }
   .hero-grid { grid-template-columns: minmax(0, var(--col)) minmax(0, 1fr); gap: var(--gap); align-items: start; }
   .hero-copy { margin: 0; max-width: none; gap: 28px; }
   .hero h1 { font-size: var(--h1); }

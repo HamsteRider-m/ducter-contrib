@@ -195,7 +195,9 @@ describe("the share image", () => {
     const hero = index.match(/<section class="hero">([\s\S]*?)<\/section>/)![1];
     const rest = index.slice(index.indexOf("<!-- ============ HOW IT GOES"));
     const heroShots = [...hero.matchAll(/<Shot name="([^"]+)"/g)].map((m) => m[1]);
-    expect(heroShots).toEqual(["many", "errand-phone"]);
+    // From 1000 px the pair (a Mac's Tasks, a phone's conversation); below it D718's framed whole product.
+    expect(heroShots).toEqual(["many", "errand-phone", "whole"]);
+    expect(hero.indexOf('<figure class="hero-pair">')).toBeLessThan(hero.indexOf('<figure class="hero-shot whole">'));
     const restShots = [...rest.matchAll(/<Shot name="([^"]+)"/g)].map((m) => m[1]);
     for (const s of heroShots) expect(restShots).not.toContain(s);
     expect(new Set(restShots).size).toBe(restShots.length);

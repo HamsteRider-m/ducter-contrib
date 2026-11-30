@@ -10,8 +10,8 @@ user docs rendered from `docs/` at `/docs`. What it says was audited in
   screen of the app or the app's clay art where it shows the product: the hero (D558's promise as
   the `<h1>`, D414's line as its quiet line, **Get started** and **See how it goes** in a left column
   under the clay character, and the whole product on the right: Tasks on a Mac running off the page's
-  edge and the conversation on a phone in front of it, all in the first screen; below 1000 px it
-  stacks; D718, D-PENDING),
+  edge and the conversation on a phone in front of it, all in the first screen; below 1000 px D718's
+  narrow hero, the framed whole product and its caption under the buttons; D718, D-PENDING),
   **How it goes** (the hero's former two-line lede and the trust line as its opening, then one real
   job in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (a task
   opened at full width beside every other task, `task-open`), **Ducter is for you if** with **Before / With Ducter**, **For the
@@ -96,7 +96,7 @@ and loaded once more so the conversation is read (no New messages line) and star
 clock is set with a time zone override so the note says a morning time.
 `many` (D414; the hero's Mac since D-PENDING: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`) and `task-open` (D-PENDING, *For what you build*: `#task=t_wamp/full` from the same demo at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide; `task-open-phone`, `#task=t_wamp` at 390 × 800 and 2× cropped to 780 × 960, is `Shot`'s `phone` at 700px and below); `errand-phone` (D-PENDING, the hero's phone: the conversation at 390 × 660 and 2×, scrolled to the end, the table for four asked for and booked), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
 `DEMO_LANG=en bun apps/web/demo-site.ts` (`hero-*` stays until the og pipeline stops reading it;
-`whole` and `many-phone` left with D718's hero); `memory` (`#settings=memory`, the sheet clipped) and
+`many-phone` left with D718's wide hero); `whole` (D681, the hero below 1000 px: a Mac and a phone in one framed composition, the same as the README's hero, 1600 × 947 from the 2× scratchpad capture); `memory` (`#settings=memory`, the sheet clipped) and
 `done-for-you` (Done for you opened from On hand, clipped) from `DEMO_LANG=en DEMO_MEM=ready
 DEMO_DID=1 bun apps/web/demo.ts`. Resized to WebP (quality 82); each is under 70 KB. Retake them
 when the screens they show change, then redraw the share image (below).
@@ -467,12 +467,12 @@ them. The words, their order and the trust line's place are D718's, held by `cop
   short screen narrows it by its height. From 2100 px, where that window would pass 1360 px, the whole
   window stands inside the page, 64 px from its right edge.
 - **Caption** under the window, from the Needs-you cards' left edge, beside the phone's foot.
-- **Below 1000 px** it stacks as D718's hero did: the promise and the buttons, then the window behind
-  the phone (no character, to keep both screens in the first screen at 390 × 844). Between 641 and 999
-  the side-by-side window would be smaller than the phone, so 1000 is where B begins.
+- **Below 1000 px** it is D718's narrow hero exactly: the promise and the buttons, then `whole` (the
+  Mac and the phone in one paper frame, uncropped) with its caption full width under it. Between 641
+  and 999 the side-by-side window would be smaller than the phone, so 1000 is where B begins. Neither
+  figure's pictures load eagerly, so the one hidden at a width is never fetched.
 
 Measured (CSS px, light): 1280 × 720 window 107–650, phone foot 692, caption to 703; 1440 × 900
-118–654, foot 742; 1920 × 1080 128–782, foot 904; 390 × 844 window 380–597, phone foot 735, How it goes
-at 799. No sideways
+118–654, foot 742; 1920 × 1080 128–782, foot 904; 390 × 844 as D718 (the framed picture from 380). No sideways
 scroll at any width. *For what you build* shows `task-open` now, so no screen on the home repeats.
 Shots: `.shots/site-review/final/`, compares in `.shots/site-review/compare/final-*.png`.
