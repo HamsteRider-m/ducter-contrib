@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.134 - 2026-12-01
+
+<!-- whats-new
+zh: 换人做时，电脑醒了立刻能选
+en: Switch who does it follows a computer that wakes up
+-->
+
+**Tasks**
+- With Switch who does it open, a computer that comes back is offered at once, instead of still saying it waits until that computer is back. Thanks to HamsteRider-m for the fix.
+
 ## 0.1.133 - 2026-12-01
 
 <!-- whats-new
