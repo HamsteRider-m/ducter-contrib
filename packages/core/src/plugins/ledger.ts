@@ -54,7 +54,13 @@ export interface InstalledRecord {
   /** The person said yes to this look once; switching back to it doesn't ask again. */
   consented?: boolean;
   consentedAt?: string;
+  /** D742 (research/257 #3): the version before the last update, kept inert at
+   *  `plugins/.previous/<id>` and pinned by its own commit and hash, so the person can go back. */
+  previous?: PreviousRecord;
 }
+
+/** The record of a version set aside by an update, as it was, and when. */
+export type PreviousRecord = Omit<InstalledRecord, "previous" | "latest" | "checkedAt"> & { keptAt: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 

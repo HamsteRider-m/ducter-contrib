@@ -57,6 +57,10 @@ func (a *App) marketInit() {
 		m.err = map[string]string{}
 	}
 	for _, ans := range a.S.ThemeAnswers {
+		if ans.Op == "rollback" {
+			a.backAnswer(ans.ID, ans.OK, ans.Error, ans.Version, true)
+			continue
+		}
 		if ans.Op == "install" {
 			delete(m.installing, ans.ID)
 			if !ans.OK {
@@ -70,6 +74,10 @@ func (a *App) marketInit() {
 		}
 	}
 	for _, ans := range a.S.ImportAnswers {
+		if ans.Op == "rollback" {
+			a.backAnswer(ans.ID, ans.OK, ans.Error, ans.Version, false)
+			continue
+		}
 		if _, ok := m.installing[ans.ID]; ok && (ans.Op == "consent" || ans.Op == "install") {
 			delete(m.installing, ans.ID)
 			if !ans.OK && ans.Error != "" && !a.importerInstalled(ans.ID) {
@@ -87,6 +95,54 @@ func (a *App) marketInit() {
 		a.say("plugins-"+r.shelf, a.L.T("plugins.removed", r.name))
 		m.removed = nil
 	}
+}
+
+// backKey is one plugin's 回到上一个版本 in the D715 book (D742, research/257 #3).
+func backKey(id string) string { return "plugback:" + id }
+
+// goBack is 回到上一个版本 / Go back to the previous version: busy in the frame it lands in, until
+// the answer, a no with its why, or the wait's gentle line (D715). A second tap sends nothing.
+func (a *App) goBack(id string, look bool) {
+	if _, ok := a.actStart(backKey(id)); !ok {
+		return
+	}
+	if look {
+		a.send(protocol.ThemeRollbackReq{T: "theme_rollback", ID: id})
+	} else {
+		a.send(protocol.ImportRollbackReq{T: "import_rollback", ID: id})
+	}
+}
+
+// backAnswer is a rollback's answer: the shelf says where the plugin is now, or the card says why
+// it couldn't go back.
+func (a *App) backAnswer(id string, ok bool, code, version string, look bool) {
+	if ok {
+		a.actDone(backKey(id))
+		name, shelf := id, "importers"
+		if look {
+			shelf = "looks"
+			if v := a.S.Themes; v != nil {
+				for _, r := range v.Themes {
+					if r.ID == id {
+						name = a.pick(r.Name)
+					}
+				}
+			}
+		} else if v := a.S.Imports; v != nil {
+			for _, s := range v.Sources {
+				if s.ID == id {
+					name = s.App
+				}
+			}
+		}
+		a.say("plugins-"+shelf, a.L.T("plugins.rolledBack", name, version))
+		return
+	}
+	why := a.L.T("plugins.rollback.why.failed")
+	if code == "hash_mismatch" {
+		why = a.L.T("plugins.rollback.why.hash_mismatch")
+	}
+	a.actFail(backKey(id), a.L.T("plugins.rollback.failed", why))
 }
 
 func (a *App) lookInstalled(id string) bool {
@@ -469,7 +525,12 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 	if e := m.err[r.ID]; e != "" && p.line == "" {
 		p.line, p.lineTone = e, sideFailed
 	}
-	if m.remove == r.ID {
+	if e := a.actErr(backKey(r.ID)); e != "" && r.Problem == "" {
+		p.line, p.lineTone = e, sideFailed
+	}
+	if a.actBusy(backKey(r.ID)) {
+		p.foot = func() { a.busyButton(c, a.L.T("plugins.rollback.busy"), name, t.ControlSM, t.Surface) }
+	} else if m.remove == r.ID {
 		ask := a.L.T("plugins.remove.look", name)
 		if r.Active {
 			ask = a.L.T("plugins.remove.look.on", name)
@@ -512,6 +573,12 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 		}
 	}
 	p.more = func(mn *ui.Menu) {
+		if r.Previous != nil {
+			if mn.Item(a.L.T("plugins.rollback")).Disabled(a.actBusy(backKey(r.ID))).Chosen() {
+				a.goBack(r.ID, true)
+			}
+			mn.Separator()
+		}
 		if mn.Item(a.L.T("plugins.remove")).Danger().Chosen() {
 			m.remove = r.ID
 		}
@@ -610,6 +677,12 @@ func (a *App) importerFact(s protocol.ImportSourceRow) (string, sideTone) {
 	switch {
 	case s.Problem == "hash_mismatch":
 		return a.L.T("plugins.locked"), sideFailed
+	case a.actErr(backKey(s.ID)) != "":
+		return a.actErr(backKey(s.ID)), sideFailed
+	// D742 (research/257 #3): the new version's first run didn't work; the way back is the
+	// row's action.
+	case s.FirstRunFailed && s.Previous != nil:
+		return a.L.T("plugins.newFailed"), sideFailed
 	case s.Problem == "sandbox_unavailable" || s.Problem == "needs_newer" || s.Problem == "broken":
 		return a.plugCant(s.Problem), sideFailed
 	case a.withdrawn(s.ID):
@@ -649,6 +722,12 @@ func (a *App) installedImporterRow(c *ui.Context, s protocol.ImportSourceRow) {
 				}
 				since, busy := m.installing[s.ID]
 				switch {
+				case a.actBusy(backKey(s.ID)):
+					a.busyButton(c, a.L.T("plugins.rollback.busy"), s.App, t.ControlSM, t.Surface)
+				case s.FirstRunFailed && s.Previous != nil:
+					if a.buttonFor(c, a.L.T("plugins.rollback"), s.App, btnSecondary, t.ControlSM, t.Surface) {
+						a.goBack(s.ID, false)
+					}
 				case busy:
 					a.fillButton(c, a.L.T("plugins.installing"), s.App, since)
 				case bad:
@@ -671,6 +750,11 @@ func (a *App) installedImporterRow(c *ui.Context, s protocol.ImportSourceRow) {
 					}
 					if mn.Item(a.L.T("plugins.open.import")).Chosen() {
 						a.openTab(TabImport)
+					}
+					if s.Previous != nil {
+						if mn.Item(a.L.T("plugins.rollback")).Disabled(a.actBusy(backKey(s.ID))).Chosen() {
+							a.goBack(s.ID, false)
+						}
 					}
 					mn.Separator()
 					if mn.Item(a.L.T("plugins.remove")).Danger().Chosen() {

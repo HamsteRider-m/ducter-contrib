@@ -6,6 +6,7 @@ import { expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createPluginRuntime } from "@ducter/core/src/imports/plugins.ts";
+import { createRepositories } from "@ducter/core/src/imports/repos.ts";
 import { parseArgs } from "../src/args.ts";
 import { translator } from "../src/i18n.ts";
 import { cmdPlugin } from "../src/plugin-cmd.ts";
@@ -156,5 +157,43 @@ test("plugin check fails a deliberately low-contrast theme and a reserved kind",
   const r = JSON.parse(out.join("\n"));
   expect(r.ok).toBe(false);
   expect(r.checks.some((c: { id: string }) => c.id === "contrast" && c.ok === false)).toBe(true);
+  d.cleanup();
+});
+
+// D742 (research/257 #3): `ducter plugin rollback <name>` goes back to the version an update
+// set aside, by id or by the name the person sees, and keeps the yes it had.
+test("plugin rollback goes back to the kept version and keeps its consent; nothing kept is a plain no", async () => {
+  const d = tempDir();
+  const official = makePluginRepo(join(d.dir, "official"), [{ from: fixture }]);
+  const runtime = createPluginRuntime({ dataDir: d.dir, now: () => NOW, curated: [] });
+  const repositories = createRepositories({ dataDir: d.dir, plugins: runtime, officialUrl: official.root, now: () => NOW, lookMs: 0 });
+  await repositories.look(true);
+  expect((await repositories.install("official", "fixture-reader")).ok).toBe(true);
+  runtime.consent("fixture-reader", ["./threads.json"]);
+
+  const none: string[] = [];
+  expect(await cmdPlugin({ t, dataDir: d.dir, json: false, rest: ["rollback", "fixture-reader"], runtime, repositories, print: (s) => none.push(s) })).toBe(1);
+  expect(none.join("\n")).toContain("Fixture Notes has no previous version kept on this computer.");
+
+  makePluginRepo(official.root, [{ from: fixture, version: "0.2.0", reads: ["./threads.json", "~/Library/Notes/**/*.sqlite*"] }], "bbbb2222");
+  await repositories.look(true);
+  expect(await cmdPlugin({ t, dataDir: d.dir, json: true, rest: ["update", "fixture-reader"], runtime, repositories, print: () => {} })).toBe(0);
+  expect(runtime.consented("fixture-reader", ["./threads.json"])).toBe(false);
+
+  // By the name the person sees, case aside.
+  const out: string[] = [];
+  expect(await cmdPlugin({ t, dataDir: d.dir, json: false, rest: ["rollback", "fixture notes"], runtime, repositories, print: (s) => out.push(s) })).toBe(0);
+  expect(out.join("\n")).toContain("Fixture Notes is back to 0.1.0.");
+  expect(runtime.get("fixture-reader")!.record.version).toBe("0.1.0");
+  expect(runtime.consented("fixture-reader", ["./threads.json"])).toBe(true);
+  const state = JSON.parse(readFileSync(join(d.dir, "imports.json"), "utf8"));
+  expect(state.sources["fixture-reader"]).toMatchObject({ consented: true, reads: ["./threads.json"] });
+
+  const json: string[] = [];
+  expect(await cmdPlugin({ t, dataDir: d.dir, json: true, rest: ["rollback", "fixture-reader"], runtime, repositories, print: (s) => json.push(s) })).toBe(1);
+  expect(JSON.parse(json.join("\n"))).toMatchObject({ ok: false, error: "no_previous" });
+  const zout: string[] = [];
+  expect(await cmdPlugin({ t: translator("zh"), dataDir: d.dir, json: false, rest: ["rollback", "nobody"], runtime, repositories, print: (s) => zout.push(s) })).toBe(1);
+  expect(zout.join("\n")).toContain("nobody");
   d.cleanup();
 });

@@ -157,3 +157,38 @@ test("every market word is in both tables, and no line joins facts with a dot", 
 test("Plugins has its own clay in the Settings list", () => {
   expect(src("set-sections.ts")).toContain('{ page: "plugins", art: "set_plugins"');
 });
+
+// D742 (research/257 #3): an update keeps the previous version; the ⋯ offers 回到上一个版本 /
+// Go back to the previous version through the D715 book (busy in the frame it lands in, a why on
+// a no); an importer whose new version failed its first run says so with the way back as its action.
+test("回到上一个版本: in the ⋯ when a version is kept, busy through the shared book, the failed first run's line and action", () => {
+  const m = src("market.tsx");
+  expect(m).toContain("{previous && (");
+  expect(m).toContain('{t("plugins.rollback")}');
+  expect(m.match(/previous=\{r\.previous\?\.version\}/g)?.length).toBe(3);
+  expect(m).toContain('A.send(look ? { t: "theme_rollback", id } : { t: "import_rollback", id });');
+  // D715: one book, a second tap sends nothing, the wait releases with a gentle line.
+  expect(m).toContain("if (!A.acts.begin(backKey(id), Date.now())) return;");
+  expect(m).toContain("setTimeout(() => A.changed(), ACT_WAIT_MS + 60);");
+  expect(m).toContain('label={t("plugins.rollback.busy")}');
+  expect(m).toContain("A.acts.fail(backKey(f.id)");
+  // The failed first run: one line, the way back as the row's action.
+  expect(m).toContain('if (r.firstRunFailed && r.previous) return { line: t("plugins.newFailed"), bad: true };');
+  expect(m).toContain("onClick={() => goBack(r.id, false)}");
+  // The answers: a look's through TH.answer, an importer's through IM.answer.
+  expect(m).toContain('if (f.op === "rollback") return backAnswer(f, true);');
+  expect(m).toContain("IM.answer = (f) => backAnswer(f, false);");
+  expect(src("imports.tsx")).toContain('if (f.op === "rollback") {\n    IM.answer?.(f);');
+  // The card's ⋯ is portaled to the page's top layer: over the Settings sheet (z 21), never under it.
+  expect(css).toMatch(/\.pmenu\.plug-menu \{ z-index: 80; \}|\.pmenu\.plug-menu[^{]*\{ z-index: 80; \}/);
+  // A look in use is re-worn from the frame under the same id: a cross-fade, never Pebble between.
+  expect(src("plugins.tsx")).toContain("if (differs && !TH.trying) wear(kept);");
+  const zh = strings("zh");
+  const en = strings("en");
+  expect(zh.t("plugins.rollback")).toBe("回到上一个版本");
+  expect(en.t("plugins.rollback")).toBe("Go back to the previous version");
+  expect(zh.t("plugins.rolledBack", "Lody", "0.1.0")).toBe("换回了 Lody 的 0.1.0 版。");
+  expect(en.t("plugins.rolledBack", "Lody", "0.1.0")).toBe("Lody is back to 0.1.0.");
+  expect(zh.t("plugins.newFailed")).toBe("新版本没能带进来");
+  expect(en.t("plugins.rollback.failed", en.t("plugins.rollback.why.hash_mismatch"))).toBe("Couldn't go back: the kept version's files changed, so it stays closed");
+});

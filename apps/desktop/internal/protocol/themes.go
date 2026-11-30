@@ -68,6 +68,9 @@ type ThemeRow struct {
 	Official bool           `json:"official,omitempty"`
 	RepoID   string         `json:"repoId,omitempty"`
 	Theme    *ThemeManifest `json:"theme,omitempty"`
+	// D742 (research/257 #3): the version before the last update is kept (the ⋯ offers
+	// 回到上一个版本).
+	Previous *PluginPrevious `json:"previous,omitempty"`
 }
 
 // ThemesFrame is what a themes or theme_answer frame carried, decoded on its own.
@@ -80,6 +83,9 @@ type ThemesFrame struct {
 	ID     string `json:"id"`
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
+	// D742: rollback's version now in place, and the one gone back from.
+	Version string `json:"version,omitempty"`
+	From    string `json:"from,omitempty"`
 }
 
 // ThemesReq subscribes to Look and sound's themes.
@@ -105,6 +111,13 @@ type ThemeInstallReq struct {
 	T      string `json:"t"` // "theme_install"
 	Source string `json:"source"`
 	ID     string `json:"id"`
+}
+
+// ThemeRollbackReq is 回到上一个版本 / Go back to the previous version (D742, research/257
+// #3): the look keeps its id, so one in use stays worn and its previous tokens come back.
+type ThemeRollbackReq struct {
+	T  string `json:"t"` // "theme_rollback"
+	ID string `json:"id"`
 }
 
 // ThemeRemoveReq is 删掉这个主题 / Remove this theme.

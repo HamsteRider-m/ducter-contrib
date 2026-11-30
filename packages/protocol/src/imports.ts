@@ -77,6 +77,12 @@ export interface ImportSourceRow {
   online?: boolean;
   /** An unreviewed online reader needs the second, explicit line ticked on its card. */
   needsOnlineConsent?: boolean;
+  /** D742 (research/257 #3): the version before the last update is kept, so the row's ⋯
+   *  offers 回到上一个版本 / Go back to the previous version. */
+  previous?: { version: string };
+  /** The new version's first run since the update didn't work: the row says so once, with
+   *  回到上一个版本 as its action. Cleared by a run that works or by going back. */
+  firstRunFailed?: boolean;
 }
 
 /** D670: a plugin repository the person added (or the official one). */
@@ -185,6 +191,9 @@ export type ImportsClientFrame =
   | { t: "import_remove"; id: ImportSourceId }
   // 更新 / Update an added source to the pinned newer commit; a widened read list asks again.
   | { t: "import_update"; id: ImportSourceId }
+  // D742 (research/257 #3): 回到上一个版本 / Go back to the previous version: the kept folder
+  // swaps back in; the conversations it brought in and the consent stay.
+  | { t: "import_rollback"; id: ImportSourceId }
   // The offer in Past tasks: shown (it now fades on its own), 先不 (it waits for a mention), or
   // 带进来 (the same consent card, then the run). Past tasks sends `seen` when it draws the line.
   | { t: "import_offer"; id: ImportSourceId; action: "seen" | "decline" | "begin" };
@@ -193,4 +202,4 @@ export type ImportsServerFrame =
   | ({ t: "imports" } & ImportsView)
   // The answer to a consent, a run or a removal: the same ImportAnswer shape the CLI uses, plus what
   // removal hid. The imports frame that follows carries the new rows.
-  | { t: "import_answer"; id: ImportSourceId; op: "consent" | "run" | "remove" | "update" | "install" | "source_add" | "source_remove"; ok: boolean; threads?: number; messages?: number; skipped?: number; removed?: number; stopped?: boolean; error?: string; /** The update widened the read list: show the consent card again. */ needsConsent?: boolean; widened?: boolean; /** The update had nothing to apply. */ upToDate?: boolean; detail?: string; /** source_add: the id of the repository now known. */ sourceId?: string; url?: string };
+  | { t: "import_answer"; id: ImportSourceId; op: "consent" | "run" | "remove" | "update" | "install" | "source_add" | "source_remove" | "rollback"; ok: boolean; threads?: number; messages?: number; skipped?: number; removed?: number; stopped?: boolean; error?: string; /** The update widened the read list: show the consent card again. */ needsConsent?: boolean; widened?: boolean; /** The update had nothing to apply. */ upToDate?: boolean; detail?: string; /** source_add: the id of the repository now known. */ sourceId?: string; url?: string; /** rollback: the version now in place, and the one gone back from. */ version?: string; from?: string };

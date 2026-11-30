@@ -53,6 +53,15 @@ type ImportSourceRow struct {
 	Uses               []ImportUse `json:"uses,omitempty"`
 	Online             bool        `json:"online,omitempty"`
 	NeedsOnlineConsent bool        `json:"needsOnlineConsent,omitempty"`
+	// D742 (research/257 #3): the version before the last update is kept (the ⋯ offers
+	// 回到上一个版本), and the new version's first run since the update didn't work.
+	Previous       *PluginPrevious `json:"previous,omitempty"`
+	FirstRunFailed bool            `json:"firstRunFailed,omitempty"`
+}
+
+// PluginPrevious is the version an update set aside, kept so the person can go back to it.
+type PluginPrevious struct {
+	Version string `json:"version"`
 }
 
 // ImportUse is one command a reader starts, with the literal words its consent card shows.
@@ -163,6 +172,9 @@ type ImportsFrame struct {
 	// D670: source_add names the repository it added.
 	SourceID string `json:"sourceId,omitempty"`
 	URL      string `json:"url,omitempty"`
+	// D742: rollback's version now in place, and the one gone back from.
+	Version string `json:"version,omitempty"`
+	From    string `json:"from,omitempty"`
 }
 
 // ImportsReq subscribes to Settings › 导入 / Import and Past tasks' offer.
@@ -215,6 +227,13 @@ type ImportRemoveReq struct {
 // ImportUpdateReq is 更新 / Update an added source to its newer pinned commit.
 type ImportUpdateReq struct {
 	T  string `json:"t"` // "import_update"
+	ID string `json:"id"`
+}
+
+// ImportRollbackReq is 回到上一个版本 / Go back to the previous version (D742, research/257 #3):
+// the kept folder swaps back in; the conversations it brought in and the consent stay.
+type ImportRollbackReq struct {
+	T  string `json:"t"` // "import_rollback"
 	ID string `json:"id"`
 }
 
