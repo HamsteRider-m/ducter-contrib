@@ -11,9 +11,10 @@ line.
 
 ## The Mac's Settings said once, after D719 (`settings.md` "Every pane on the Mac, said once")
 
-- [ ] The web's 聊天软件 / Chat apps takes the same **其他聊天软件 / More chat apps** group for apps at
-  rest, and the same copy (the details' **还存着{things}。**, quiet hours said once, the plain
-  auto-update names, Agent messaging's elsewhere title and line, Memory's note in one voice).
+- [ ] The web takes the rest of D719's copy: the details' **还存着{things}。/ Also kept: {things}.**,
+  and the en auto-update line agreeing in number (**{name} doesn't update itself.** for one
+  computer). The resting chat-apps group (还能连上 with each trust line), Agent messaging's
+  elsewhere title and line, and Memory's note in one voice are shared since D720.
   Trigger: the next web Settings pass.
 - [ ] The Partner pane's length on the Mac (nine groups): decide what folds behind its group.
 

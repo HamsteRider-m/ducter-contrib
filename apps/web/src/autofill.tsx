@@ -357,7 +357,7 @@ export function AutofillSettings() {
       <section class="set">
         <h3>{t("af.keys")}</h3>
         <div class="set-card">
-          <Toggle label={t("af.keys.ask")} help={t("af.keys.ask.help")} checked={f.askKeys !== false} onChange={(v) => A.setAskKeys(v)} />
+          <Toggle col label={t("af.keys.ask")} help={t("af.keys.ask.help")} checked={f.askKeys !== false} onChange={(v) => A.setAskKeys(v)} />
           {(f.keys ?? []).map((x) =>
             editing?.kind === "key" && editing.item?.id === x.id ? (
               <div class="set-item" key={x.id}>

@@ -48,7 +48,7 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A switch alone at a row's right edge | `switchControl` in `tileRow` | `Switch` (`controls.tsx`, D295) | Use my voice; a service's 自己留意 |
 | The partner's one word after a change | `say` / `saidLine` (`settings_rows.go`) | `say` / `Said` (`set-grid.tsx`) | Quiet hours, the default wait, a service's watch switch, To-do sources' choices and removal, Agent messaging's trust changes, a rule's removal, a folder move |
 | A list of names of one kind | `listWords` (、 / , ) | `t("acct.sep")` | oo's accounts; your details |
-| A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `Resting` (`channels.tsx`); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
+| A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `RestRow`, the rows of one 还能连上 / You can also connect group (`channels.tsx`, D720 setpolish-web); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
 | A choice of a few as a row, the choice at the right edge (D432) | `tileRow` with `choices` | `chat-row` with `Seg` | 等多久再按默认做, 每天最多, To-do sources' 新的来了 and 做完以后 |
 | A pane still being read (D432) | `paneWait` | `Waiting` | Partner and Notifications (Mac), To-do sources, Chat apps (web), Passwords & cards |
 | A line to copy (D432; one look D459) | `lendCopy` (kind `line`, `check`, `ask`) | `CopyLine` | Memory's and Agent messaging's missing tool |
@@ -1698,14 +1698,14 @@ one voice).
 
 | # | Where | Found | Now |
 |---|---|---|---|
-| 1 | 聊天软件 / Chat apps | Each app never set up was a card of its own: its mark, **还没连上**, 设置, and its trust line as a foot; four such cards were most of the pane | One group **其他聊天软件 / More chat apps** under the apps in use: a row each (the app's mark, its name, its trust line, **设置 / Set up** at the right edge). Set up opens that app's own card with its steps, which then says how it connects (WeChat's **用微信自己的 ClawBot 连**) |
+| 1 | 聊天软件 / Chat apps | Each app never set up was a card of its own: its mark, **还没连上**, 设置, and its trust line as a foot; four such cards were most of the pane | One group **还能连上 / You can also connect** under the apps in use (**可以连上这些 / You can connect these** when none is in use; the web's name, D720): a row each (the app's mark, its name, its trust line, **设置 / Set up** at the right edge). Set up opens that app's own card with its steps, which then says how it connects (WeChat's **用微信自己的 ClawBot 连**) |
 | 2 | 密码和银行卡 › 密钥 / Keys | **让任务向你要密钥**'s words on the card's edge, the key names 52 pt in on the text column: two left edges in one card | The switch row is a `tileRow` with no tile: its words on the text column with the key names |
 | 3 | 密码和银行卡 › 你的资料 | The group note **…只用来填表。** and the row's **也替你存着住址，只用来填。** | The row only adds what else is kept: **还存着住址。/ Also kept: Home address.** |
 | 4 | 密码和银行卡, en | A card's line **Wey Gu's card, expires 08/29** while zh says **Wey Gu，08/29 到期** (D697) | **Wey Gu, expires 08/29** |
 | 5 | 通知 / Notifications | Quiet hours said three times: the head, the preview's **23:00 到 08:00 不响，到点一起告诉你。** and the switch row's **这段时间里不发通知，结束时一起告诉你。** | With quiet hours on, the row has no line (the live preview above says the hours and what happens after); off, the row says what it would do |
 | 6 | 导入 / Import, nothing brought in | **在这台电脑上读，用的是这台电脑上的 app 和命令。** under the head, about a reader nobody has | The note shows once something has been brought in; empty, the card says where things come from and the way there |
 | 7 | 关于 / About › 自动更新 | **「Macbook Pro M3、MacBook Air」不自动更新。**; en **MacBook Air don't auto-update.** for one computer | **Macbook Pro M3、MacBook Air 不自动更新。**; en **… don't update themselves.** / **MacBook Air doesn't update itself.** |
-| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **现在在 {home} 上收 / Received on {home} now** and its line **你的其他 agent 发给{name}的消息在那台上收，这台不用再收。** |
+| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **{name} 的消息在 {home} 上收 / {name}'s messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (the web's words, D720) |
 | 9 | 记忆 / Memory | Under **我知道的关于你 / What I know about you**, **Ducter 从你说过的话…那里知道的。** (the partner in the third person) | **来自你说过的话、你别的 AI 和 Nowledge Mem。/ From what you said, your other AI tools and Nowledge Mem.** (D501) |
 | 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
 
@@ -1720,3 +1720,41 @@ Tests: `setpolish_mac_test.go` (8: one card for resting chat apps, the keys' one
 and quiet hours said once, the empty Import, the plain auto-update names, the short elsewhere
 title, Memory's one voice); `wechat_test.go` and `bridge_test.go` follow the new words. Shots:
 `.shots/setpolish-mac/{before,after}/` and `crops/` (2x).
+
+## The web, calm (D720, setpolish-web, 2026-11-30)
+
+Every web pane shot at 390 and 1180, zh and en, light and dark, against the author's real shape
+and a fresh home (`demo-first.ts`), ranked in `.shots/setpolish-web/critique.md`, in parallel with
+the Mac's pass above; where the two named one thing differently, both now use one name (below).
+What changed, as rules:
+
+- **What was never set up is a row, not a card.** Chat apps' apps never connected are rows of one
+  group under **还能连上 / You can also connect** (none connected yet: **可以连上这些 / You can connect
+  these**): its mark, its name, its one trust line under the name, **设置**, the same rows as the
+  Mac's; pressed, one opens as its own card where its row was. iMessage, not on, is that group's
+  last row (**在 Mac 上的 Ducter 里设置**). Supersedes D365's resting card on the web.
+- **A choice most people never make waits behind its state.** A to-do source's filter is one
+  `OpenRow`, **我看哪些 / What I look at**, its state the scope (**所有仓库**, **整个库**, a repository,
+  **{n} 个仓库**, a folder, a tag); it opens D348's fields in place.
+- **The lede and the preview are not repeated by the rows.** Notifications' two switches, on, are
+  their titles alone.
+- **One left edge, one choice column per card.** `Toggle col` puts a switch's words on the mark
+  column of the rows around it (Passwords & cards' keys); `choice-col` gives a card's choice tracks
+  one width (This computer), as To-do sources' two already had (D618).
+- **Coming soon is named.** On a server home, calls from your own number say **我替你在电话里说**
+  with its one-line why and **即将推出**, not a squeezed foot.
+- **A name stays whole.** In a Chinese line, Nowledge Mem, Claude Code, Hetzner Server, Ada's
+  MacBook Air never break at their spaces (`keepNames`, through `keepClauses` and `GRow`'s title;
+  the Settings list's lines too).
+- **A bold sentence is a title and a line.** Agent messaging received elsewhere: **{name} 的消息在
+  {home} 上收** over **这台不用再收。**, the same words on the Mac.
+- Small: an importer's art fits its stage in a phone's two-column grid; the auto-update line names
+  the computers that don't update themselves without 「」.
+
+Left, with reasons in the critique: the update head and card title (D707), Partner's ten groups
+(D322's story) and its quota said twice, To-do's two count links (D357), Memory's 3 setup steps
+against Agent messaging's 5 (D664), the 拿不定 pebble (D295) and the plugins filter's width. Tests:
+`apps/web/test/settings-setpolish-web.test.ts` (names whole, said once, the chat runs, the scope
+state, the coming-soon row, the elsewhere row, and a Chrome probe of the keys switch's edge and the
+shared choice column at 390 and 1180). Shots: `.shots/setpolish-web/{before,after}/`,
+`after/crops/` (2×).

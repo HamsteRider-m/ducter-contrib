@@ -1225,7 +1225,7 @@ function PeersProblem({ b, name }: { b: BridgeView; name: string }) {
     // D433: the other home Mem hasn't seen for over a day: its messages wait there, said plainly.
     const away = b.others?.length === 1 && awayFor(b.others[0]!.seenAt) ? b.others[0]! : undefined;
     return (
-      <GRow cls="act-under" tile={<CoinsTile faded />} title={away ? t("peers.elsewhere.away", name, otherWhere(b)) : t("peers.elsewhere", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : undefined}>
+      <GRow cls="act-under" tile={<CoinsTile faded />} title={t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", name, otherWhere(b))} line={away ? t("peers.away", otherWhere(b), ago(A.L, new Date(away.seenAt!).toISOString())) : t("peers.elsewhere.line")}>
         <Btn kind="secondary" size="sm" label={t("peers.elsewhere.go")} about={b.identity} onClick={() => A.onlyHereBridge()} />
       </GRow>
     );
