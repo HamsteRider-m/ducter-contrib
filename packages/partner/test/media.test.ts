@@ -10,6 +10,7 @@ import { createMediaStore } from "../../core/src/media.ts";
 import { png } from "../../core/test/fixtures-media.ts";
 import type { LogEvent } from "../../protocol/src/index.ts";
 import { createPartner } from "../src/index.ts";
+import { isTrigger } from "../src/partner.ts";
 import { renderTrigger } from "../src/render.ts";
 import { FakeClock, fakeCore, fakeRunner, type Script } from "./fakes.ts";
 
@@ -123,6 +124,29 @@ test("what a task showed goes under the partner's first words about it, once", a
   expect(msgs[0]!.text).toContain("橘猫");
   expect(msgs[0]!.media?.map((m) => m.id)).toEqual([cat.id]);
   expect(msgs[1]!.media).toBeUndefined();
+});
+
+test("what a task showed still shows when the partner says nothing about it", async () => {
+  const { fc, partner, media } = setup((_i, s) => s.end());
+  fc.cards.set("t9", { taskId: "t9", persona: "p1", title: "PR 草稿", project: "", place: { kind: "none" }, harness: "codex", attention: "done", residency: "hot", openedAt: "", updatedAt: "" });
+  const md = media.put(new TextEncoder().encode("# Add the Sage theme\n"), { files: true, name: "pr.en.md", from: { taskId: "t9" } });
+  partner.onTrigger(fc.core.log.append({ stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "done", summary: "新草稿在附件。", questions: [], evidence: [], media: [md] } }));
+  await partner.idle();
+  const msgs = aiMsgs(fc.events);
+  expect(msgs.flatMap((m) => m.media ?? []).map((m) => m.id)).toEqual([md.id]);
+});
+
+test("a progress report that shows files wakes the partner and the files reach the conversation", async () => {
+  const { fc, partner, media } = setup((_i, s) => s.end());
+  fc.cards.set("t9", { taskId: "t9", persona: "p1", title: "PR 草稿", project: "", place: { kind: "none" }, harness: "codex", attention: "running", residency: "hot", openedAt: "", updatedAt: "" });
+  const quiet = fc.core.log.append({ stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "progress", summary: "还在写。", questions: [], evidence: [] } });
+  expect(isTrigger(quiet)).toBe(false);
+  const md = media.put(new TextEncoder().encode("# Add the Sage theme\n"), { files: true, name: "pr.en.md", from: { taskId: "t9" } });
+  const shown = fc.core.log.append({ stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "progress", summary: "新草稿好了，英文稿在附件。", questions: [], evidence: [], media: [md] } });
+  expect(isTrigger(shown)).toBe(true);
+  partner.onTrigger(shown);
+  await partner.idle();
+  expect(aiMsgs(fc.events).flatMap((m) => m.media ?? []).map((m) => m.id)).toEqual([md.id]);
 });
 
 // #254: a question that comes with files shows them on its own card, before the person answers;

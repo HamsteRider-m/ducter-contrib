@@ -499,7 +499,11 @@ export function isTrigger(e: LogEvent, decisionFor?: (id: string) => Bodies["dec
     return !r.msgSeq && !r.inTask && r.by !== "ended" && r.by !== "said" && answerWakesPartner(decisionFor?.(r.decisionId));
   }
   // D587: a done made in a turn the person opened in the task (direct) wakes nobody: they read it there.
-  if (e.kind === "report") return (e.body as Bodies["report"]).state !== "progress" && !((e.body as Bodies["report"]).state === "done" && (e.body as Bodies["report"]).direct);
+  // A progress report that shows files wakes it: they reach the conversation only with a turn (D206).
+  if (e.kind === "report") {
+    const r = e.body as Bodies["report"];
+    return (r.state !== "progress" || !!r.media?.length) && !(r.state === "done" && r.direct);
+  }
   if (e.kind === "source_seen") {
     const b = e.body as Bodies["source_seen"];
     if (b.change === "new" && b.offered) return false;
@@ -2547,6 +2551,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const ui = (turn.madeUi ?? []).slice(0, RICH_LIMITS.blocks);
         core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: ui.map((b) => b.plain).join("\n\n"), ...(turn.madeMedia?.length ? { media: turn.madeMedia } : {}), ...(ui.length ? { ui } : {}), ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
         turn.madeMedia = turn.madeUi = undefined;
+      }
+      // D206: what a task showed with no words after it still shows, on its own (a task's files
+      // travel only with this turn; a silent turn would drop them).
+      if (turn.shows?.length) {
+        core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "", media: turn.shows, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
+        turn.shows = undefined;
       }
       // D405: an app made with no words after it still shows its card; an ask left unanswered frees the app.
       if (turn.appCard) core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "", app: turn.appCard, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } }), (turn.appCard = undefined);

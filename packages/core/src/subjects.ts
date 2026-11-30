@@ -7,7 +7,8 @@
 // Who speaks: the partner hears a subject only at a needs-you, a first failure, or the final
 // verified result — once. A progress report never wakes it; a done report from a task that still
 // watches (an open PR, an armed wait, a loop) only revises the card; a second done on the same
-// subject wakes nobody. The partner still judges what to say when woken (principle 21).
+// subject wakes nobody. A report that shows files is the exception: they reach the conversation
+// only with a turn (D206). The partner still judges what to say when woken (principle 21).
 import type { Bodies, LogEvent, SubjectCard, TaskCard } from "@ducter/protocol";
 import { channelOf, subjectKey, subjectLine, subjectStateOf, words } from "@ducter/protocol";
 import type { LogStore, TaskRegistry } from "@ducter/protocol/src/internal.ts";
@@ -332,6 +333,10 @@ export function createSubjects(d: SubjectsDeps): Subjects {
   const wakeFor = (e: LogEvent): boolean => {
     if (e.kind !== "report") return false;
     const r = e.body as Bodies["report"];
+    // Files a report shows reach the conversation only under the words of the turn it wakes
+    // (D206), so a report that shows files always wakes: a progress report's first draft, a second
+    // result, or one from a task still watching.
+    if (r.media?.length) return !(r.state === "done" && r.direct);
     if (r.state === "progress") return false;
     if (r.state === "done" && r.direct) return false;
     const s = startOf(r.taskId, e.ts);

@@ -391,3 +391,32 @@ test("startMsg resolves a secondary partner's latest user message past 200 chann
   log.append({ stream: "task:codex200", persona: "codex", origin: "partner", kind: "task_open", body: { taskId: "codex200", title: "Codex past 200", place: { kind: "none" }, harness: "codex", brief: "Go." } });
   expect(subjects.cardOf("codex200")?.msgSeq).toBe(latestCodex.seq);
 });
+
+test("a report that shows files wakes the partner: a progress draft, a second done, one still watching (files travel only with a wake)", () => {
+  const { log, woke } = setup();
+  const md = { id: "a".repeat(64), type: "text/markdown", bytes: 900, name: "draft.en.md", k: "k" };
+  openTask(log, "d", "Theme PR drafts");
+  // A progress report stays quiet, unless it shows files (a first draft to look at).
+  report(log, "d", { state: "progress", summary: "Writing the drafts." });
+  expect(woke.length).toBe(0);
+  const first = report(log, "d", { state: "progress", summary: "First draft attached.", media: [md] });
+  expect(woke.map((e) => e.seq)).toEqual([first.seq]);
+  woke.length = 0;
+  report(log, "d", { state: "done", summary: "The theme is ready." });
+  expect(woke.length).toBe(1);
+  report(log, "d", { state: "done", summary: "Same, nothing new." });
+  expect(woke.length).toBe(1); // a second done with nothing to show stays quiet
+  const drafts = report(log, "d", { state: "done", summary: "New PR drafts are attached.", media: [md] });
+  expect(woke.at(-1)!.seq).toBe(drafts.seq);
+  // Still watching an armed wait: a plain done only revises the card, one with files is heard.
+  log.append({ stream: "task:d", origin: "task", kind: "waiter", body: { waiterId: "w1", taskId: "d", state: "armed", reason: "CI", at: AT } });
+  report(log, "d", { state: "done", summary: "Waiting on CI." });
+  expect(woke.length).toBe(2);
+  const shot = report(log, "d", { state: "done", summary: "Screenshot of the fix attached.", media: [md] });
+  expect(woke.at(-1)!.seq).toBe(shot.seq);
+  // A second failure with files is heard too.
+  report(log, "d", { state: "failed", summary: "The build broke." });
+  const n = woke.length;
+  report(log, "d", { state: "failed", summary: "Still broken; the log is attached.", media: [md] });
+  expect(woke.length).toBe(n + 1);
+});
