@@ -3,9 +3,12 @@
 ## 0.1.125 - 2026-11-30
 
 <!-- whats-new
-zh: Windows 上的 Ducter 崩了会自己回来
-en: Ducter on Windows comes back by itself
+zh: 你早先说的话，伙伴一直记得原话
+en: Your partner keeps your earlier words, word for word
 -->
+
+**Your partner**
+- In a long conversation, what you said earlier comes back to your partner word for word whenever it starts fresh, so rules you set an hour ago still hold.
 
 **Windows**
 - A Ducter worker on Windows that stops unexpectedly comes back within about 10 seconds, and your agents run at normal priority. If you set it up before, run `ducter service install --worker` once after updating.
