@@ -46,6 +46,7 @@ import { prsCarried } from "@ducter/protocol/src/pr-state.ts";
 import { providerError, providerErrorKey } from "./task-words.ts";
 import { terminalText } from "@ducter/protocol/src/terminal.ts";
 import { AgainLine, againOpen, AgainReport, againReport, againTick, againTurn, PartnerRelay, RelayLine, ResultCard } from "./task-result.tsx";
+import type { TaskScrollBridge } from "./task-place.ts";
 
 export { goRelay } from "@ducter/protocol/src/transcript.ts";
 
@@ -1189,7 +1190,7 @@ const lastLive = (tu: Turn) => tu.body.at(-1)?.k === "steps" && !!(tu.body.at(-1
 
 /** The opened task's conversation with the agent (D210): its turns, then what you sent that the
  *  Log has yet to carry, then while it works the working line (D268). */
-export function WhatItDid({ task, blocks }: { task: Task; blocks: Block[] }) {
+export function WhatItDid({ task, blocks, scroll }: { task: Task; blocks: Block[]; scroll?: RefObject<TaskScrollBridge> }) {
   if (!task.historyLoaded && !task.events.length) return <div class="small">{t("task.loading")}</div>;
   // D271: the last turn is live only while a turn is under way.
   const own = blocks === taskBlocks(task);
@@ -1233,7 +1234,7 @@ export function WhatItDid({ task, blocks }: { task: Task; blocks: Block[] }) {
     );
   return (
     <div class="turns virtual">
-      <VTurns task={task} slots={taskSlots(task)} view={view} />
+      <VTurns task={task} slots={taskSlots(task)} view={view} scroll={scroll} />
       {items}
       <EndLine task={task} blocks={blocks} turns={turns} />
     </div>
@@ -1263,31 +1264,77 @@ const vlists = new Map<string, { goTo(seq: number): boolean }>();
  * moves by what they changed, so nothing under the reader jumps. It tells the app which turns
  * are on screen and which way the reader moves, and the window follows (A.view).
  */
-function VTurns({ task, slots, view }: { task: Task; slots: Slot[]; view: (tu: Turn, last: boolean, seq?: number) => JSX.Element }) {
+function VTurns({ task, slots, view, scroll }: { task: Task; slots: Slot[]; view: (tu: Turn, last: boolean, seq?: number) => JSX.Element; scroll?: RefObject<TaskScrollBridge> }) {
   const box = useRef<HTMLDivElement>(null);
   const [, tick] = useState(0);
-  const st = useRef({ atEnd: false, y: NaN, h: 900, top: 0, dir: 0 as -1 | 0 | 1, gap: 28, anchor: undefined as { seq: number; top: number } | undefined, key: "", flash: 0 });
+  const bridge = scroll?.current;
+  const st = useRef({ atEnd: bridge ? bridge.following : false, y: NaN, h: 900, top: 0, dir: 0 as -1 | 0 | 1, gap: 28, anchor: undefined as { seq: number; top: number } | undefined, key: "", flash: 0 });
   const rows = rowsOf(slots);
   const hs = heightsOf(task);
   const tops = topsOf(rows.map(({ s }) => hs.get(s.it.seq) ?? s.it.h * 16), st.current.gap);
-  const y = Number.isNaN(st.current.y) ? tops[rows.length]! : st.current.y;
+  let initialY = tops[rows.length]!;
+  if (bridge && !bridge.following) {
+    if (bridge.initialSeq != null) {
+      const k = rows.findIndex(({ s }) => s.it.seq === bridge.initialSeq);
+      if (k >= 0) initialY = tops[k]!;
+    } else {
+      initialY = 0;
+    }
+  }
+  const y = Number.isNaN(st.current.y) ? initialY : st.current.y;
   const r = rangeOf(tops, y, st.current.h, st.current.h);
   const scroller = () => box.current?.closest(".scroll") as HTMLElement | null;
+  const boxTop = (el: HTMLElement, sc: HTMLElement) => el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+  const turnTop = (seq: number): number | undefined => {
+    const el = box.current, sc = scroller();
+    if (!el || !sc) return undefined;
+    const curRows = rowsOf(taskSlots(task));
+    const k = curRows.findIndex(({ s }) => s.it.seq === seq);
+    if (k < 0) return undefined;
+    const tp = topsOf(curRows.map(({ s }) => hs.get(s.it.seq) ?? s.it.h * 16), st.current.gap);
+    return boxTop(el, sc) + tp[k]!;
+  };
+  const jumpToTop = (target: number) => {
+    const sc = scroller();
+    if (!sc) return;
+    st.current.anchor = undefined;
+    st.current.atEnd = false;
+    sc.scrollTop = Math.max(0, Math.min(Math.max(0, sc.scrollHeight - sc.clientHeight), Math.round(target)));
+    scroll?.current?.syncTop(sc.scrollTop);
+    look();
+  };
+  const jumpToTurn = (seq: number, offset = 0): boolean => {
+    const el = box.current, sc = scroller();
+    if (!el || !sc) return false;
+    const curRows = rowsOf(taskSlots(task));
+    const k = curRows.findIndex(({ s }) => s.it.seq === seq);
+    if (k < 0) return false;
+    const tp = topsOf(curRows.map(({ s }) => hs.get(s.it.seq) ?? s.it.h * 16), st.current.gap);
+    st.current.anchor = undefined;
+    st.current.atEnd = false;
+    const maxScroll = Math.max(0, sc.scrollHeight - sc.clientHeight);
+    sc.scrollTop = Math.max(0, Math.min(maxScroll, Math.round(boxTop(el, sc) + tp[k]! + offset)));
+    scroll?.current?.syncTop(sc.scrollTop);
+    look();
+    return true;
+  };
   const look = () => {
     const el = box.current, sc = scroller();
     if (!el || !sc) return;
-    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    const top = boxTop(el, sc);
     const ny = sc.scrollTop - top;
     const s = st.current;
     if (!Number.isNaN(s.y) && ny !== s.y) s.dir = ny < s.y ? -1 : 1;
-    (s.y = ny), (s.h = sc.clientHeight), (s.top = top), (s.atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 48);
+    const b = scroll?.current;
+    (s.y = ny), (s.h = sc.clientHeight), (s.top = top), (s.atEnd = b ? b.following : sc.scrollHeight - sc.scrollTop - sc.clientHeight < 48);
     // The first turn on screen, and where it is: the place to keep.
     // Where it sits in the content (not on screen), so a scroll is never undone as a shift.
     s.anchor = undefined;
     const vr = sc.getBoundingClientRect();
+    const vrBottom = vr.bottom > vr.top ? vr.bottom : vr.top + sc.clientHeight;
     for (const n of el.querySelectorAll<HTMLElement>(":scope > .turn[data-seq]")) {
       const b = n.getBoundingClientRect();
-      if (b.bottom > vr.top && b.top < vr.bottom) {
+      if (b.bottom > vr.top && b.top < vrBottom) {
         s.anchor = { seq: Number(n.dataset.seq), top: b.top - vr.top + sc.scrollTop };
         break;
       }
@@ -1300,6 +1347,12 @@ function VTurns({ task, slots, view }: { task: Task; slots: Slot[]; view: (tu: T
     if (key !== s.key) (s.key = key), tick((x) => x + 1);
   };
   useLayoutEffect(() => {
+    const b = scroll?.current;
+    if (b) {
+      b.turnTop = turnTop;
+      b.jumpToTurn = jumpToTurn;
+      b.jumpToTop = jumpToTop;
+    }
     const el = box.current, sc = scroller();
     if (!el || !sc) return;
     const s = st.current;
@@ -1311,17 +1364,28 @@ function VTurns({ task, slots, view }: { task: Task; slots: Slot[]; view: (tu: T
       if (hs.get(seq) !== h) hs.set(seq, h), (changed = true);
     }
     // A reader at the end (as it last looked) stays at the end as rows above change.
+    const followEnd = b ? b.following : s.atEnd;
     const a = s.anchor;
-    if (s.atEnd) sc.scrollTop = sc.scrollHeight;
-    else if (a) {
+    if (followEnd) {
+      sc.scrollTop = sc.scrollHeight;
+      b?.syncTop(sc.scrollTop);
+      s.atEnd = true;
+      s.anchor = undefined;
+    } else if (a) {
       const n = el.querySelector<HTMLElement>(`:scope > .turn[data-seq="${a.seq}"]`);
       const d = n ? n.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - a.top : 0;
-      if (Math.abs(d) > 0.5) (sc.scrollTop += d), (a.top += d);
+      if (Math.abs(d) > 0.5) (sc.scrollTop += d), (a.top += d), b?.syncTop(sc.scrollTop);
     }
     if (changed) tick((x) => x + 1);
     else look();
   });
   useEffect(() => {
+    const b = scroll?.current;
+    if (b) {
+      b.turnTop = turnTop;
+      b.jumpToTurn = jumpToTurn;
+      b.jumpToTop = jumpToTop;
+    }
     const sc = scroller();
     if (!sc) return;
     let frame = 0;
@@ -1335,15 +1399,28 @@ function VTurns({ task, slots, view }: { task: Task; slots: Slot[]; view: (tu: T
         if (k < 0) return false;
         const tp = topsOf(rows.map(({ s }) => hs.get(s.it.seq) ?? s.it.h * 16), st.current.gap);
         // Far: there at once, its placeholder (or the turn) at the top; the window follows.
+        scroll?.current?.detach();
         st.current.anchor = undefined;
         st.current.atEnd = false;
         sc.scrollTop = st.current.top + tp[k]! - landOffset(sc);
+        scroll?.current?.syncTop(sc.scrollTop);
         st.current.flash = seq;
         look();
         return true;
       },
     });
-    return () => (sc.removeEventListener("scroll", on), removeEventListener("resize", on), cancelAnimationFrame(frame), vlists.delete(task.id));
+    return () => {
+      const cur = scroll?.current;
+      if (cur) {
+        delete cur.turnTop;
+        delete cur.jumpToTurn;
+        delete cur.jumpToTop;
+      }
+      sc.removeEventListener("scroll", on);
+      removeEventListener("resize", on);
+      cancelAnimationFrame(frame);
+      vlists.delete(task.id);
+    };
   }, [task.id]);
   // A turn the locator jumped to wears its tint once it is drawn (D284).
   useEffect(() => {
@@ -1703,7 +1780,7 @@ export function glideTo(scroller: HTMLElement, target: HTMLElement) {
  *  one nearest the pointer, those in view marked; the arrow keys (and the wheel) move through it,
  *  a click or Return goes there (D284's glide near, D320's jump far), Esc closes; leaving it
  *  closes it after a moment unless a click pinned it. Only the rows near the list's view are drawn. */
-export function Locator({ task, scroller }: { task: Task; scroller: RefObject<HTMLElement> }) {
+export function Locator({ task, scroller, onJump }: { task: Task; scroller: RefObject<HTMLElement>; onJump?: () => void }) {
   // D320: the whole session, from its index: a turn not held says what opened it from there.
   const turns = locatorTurns(task);
   const [seen, setSeen] = useState<Set<number>>(new Set());
@@ -1774,6 +1851,7 @@ export function Locator({ task, scroller }: { task: Task; scroller: RefObject<HT
     choose(k, center);
   };
   const go = (seq: number) => {
+    onJump?.();
     const el = scroller.current;
     const target = el?.querySelector<HTMLElement>(`.turns .turn[data-seq="${seq}"]:not(.ph)`);
     // Near and drawn: the calm glide (D284); else straight there, its placeholder first (D320).

@@ -100,6 +100,8 @@ import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers its
 import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
 import { ComposerReply, HoverReply, Imprint, PartReply, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
+import { gapOf, stillFollowing } from "./follow.ts";
+import { captureTaskPlace, readTaskPlace, resolveTaskLanding, saveTaskPlace, TASK_JUMP_GAP, type TaskPlace, type TaskScrollBridge } from "./task-place.ts";
 import { isImage, plainWords, type MediaRef } from "@ducter/protocol";
 import { FillButton, FullTop } from "./board.tsx";
 import { barDoorPartner, centerIn, doorItems, L as OnHandState, OnHandList, settledLine, storyOf, taskNext } from "./onhand.tsx";
@@ -2952,26 +2954,138 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   const wideNow = useWide();
   const compact = !phone || wideNow;
   const scroller = useRef<HTMLDivElement>(null);
-  // D210: it opens at its latest while it works or waits on you, at its head once finished (the
-  // outcome is there). While it works, a reader at the end follows the newest step; one who
-  // scrolled up stays, with Jump to latest.
-  const atEnd = useRef(false);
+  // D210 + D254: open at latest messages on first visit (or when left at the end), or at the
+  // last-read turn when left scrolled up; stay pinned during streaming, index arrival, and sends.
   const [away, setAway] = useState(false);
-  const opened = useRef("");
-  const moving = !!task && ["working", "queued"].includes(attention(task));
-  // D271: a task resting on its wait opens at its end too, where its end line says what it waits for.
-  const live = moving || (!!task && ["needs_you", "blocked"].includes(attention(task)));
+  const saved = useRef<TaskPlace | undefined>(readTaskPlace(id));
+  const restore = useRef({ done: false });
+  const scrollSettled = useRef(false);
+  const lastTop = useRef(0);
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const sentCount = useRef(task?.sends.length ?? 0);
+  const prevId = useRef(id);
+  const maxOf = (el: HTMLElement) => Math.max(0, el.scrollHeight - el.clientHeight);
+  const syncTop = (el: HTMLElement) => {
+    lastTop.current = Math.min(el.scrollTop, maxOf(el));
+  };
+  const scroll = useRef<TaskScrollBridge>({
+    following: !saved.current || saved.current.following,
+    initialSeq: saved.current && !saved.current.following ? saved.current.seq : undefined,
+    syncTop: (top) => {
+      const el = scroller.current;
+      lastTop.current = el ? Math.min(top, maxOf(el)) : Math.max(0, top);
+    },
+    detach: () => {
+      restore.current.done = true;
+      scrollSettled.current = true;
+      scroll.current.following = false;
+    },
+  });
+  if (prevId.current !== id) {
+    prevId.current = id;
+    saved.current = readTaskPlace(id);
+    restore.current.done = false;
+    scrollSettled.current = false;
+    lastTop.current = 0;
+    sentCount.current = task?.sends.length ?? 0;
+    scroll.current.following = !saved.current || saved.current.following;
+    scroll.current.initialSeq = saved.current && !saved.current.following ? saved.current.seq : undefined;
+  }
+  const persistNow = () => {
+    const el = scroller.current;
+    if (!scrollSettled.current || !el) return;
+    saveTaskPlace(id, captureTaskPlace(el, el.querySelector(".vturns"), scroll.current.following));
+  };
+  const scheduleSave = () => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(persistNow, 250);
+  };
+  const jumpToEnd = (smooth: boolean) => {
+    const el = scroller.current;
+    restore.current.done = true;
+    scrollSettled.current = true;
+    scroll.current.following = true;
+    setAway(false);
+    if (!el) return;
+    if (smooth && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    syncTop(el);
+    saveTaskPlace(id, { following: true, top: maxOf(el) });
+  };
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (!el || !task?.historyLoaded || opened.current === id) return;
-    opened.current = id;
-    if (live) el.scrollTop = el.scrollHeight;
-    atEnd.current = live;
-  }, [id, task?.historyLoaded]);
+    if (!el || !task?.historyLoaded || restore.current.done) return;
+    const land = resolveTaskLanding(saved.current, {
+      historyLoaded: !!task.historyLoaded,
+      histStale: !!task.histStale,
+      indexStale: !!task.indexStale,
+      findTurnTop: (seq) => scroll.current.turnTop?.(seq),
+      maxScroll: maxOf(el),
+    });
+    if (land.kind === "wait") return;
+    if (land.kind === "end") {
+      scroll.current.following = true;
+      el.scrollTop = el.scrollHeight;
+    } else if (land.kind === "turn") {
+      scroll.current.following = false;
+      if (!scroll.current.jumpToTurn?.(land.seq, saved.current?.offset ?? 0)) {
+        el.scrollTop = land.top;
+      }
+    } else {
+      scroll.current.following = false;
+      if (scroll.current.jumpToTop) scroll.current.jumpToTop(land.top);
+      else el.scrollTop = land.top;
+    }
+    syncTop(el);
+    restore.current.done = true;
+    scrollSettled.current = true;
+    setAway(!scroll.current.following && gapOf(el) > TASK_JUMP_GAP);
+  }, [id, task?.historyLoaded, task?.histStale, task?.index?.n, task?.indexStale, task?.events.length]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!task) return;
+    if (task.sends.length > sentCount.current) {
+      sentCount.current = task.sends.length;
+      restore.current.done = true;
+      scrollSettled.current = true;
+      scroll.current.following = true;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+        syncTop(el);
+        saveTaskPlace(id, { following: true, top: maxOf(el) });
+      } else {
+        saveTaskPlace(id, { following: true, top: 0 });
+      }
+      setAway(false);
+      return;
+    }
+    sentCount.current = task.sends.length;
+    if (el && scroll.current.following) {
+      el.scrollTop = el.scrollHeight;
+      syncTop(el);
+    }
+  }, [task?.events.length, task?.sends.length, task?.index?.n, task?.version]);
   useEffect(() => {
     const el = scroller.current;
-    if (el && moving && atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [task?.events.length, task?.sends.length, moving]);
+    if (!el || typeof ResizeObserver !== "function" || typeof MutationObserver !== "function") return;
+    const keepEnd = () => {
+      if (!scroll.current.following) return;
+      el.scrollTop = el.scrollHeight;
+      syncTop(el);
+    };
+    const ro = new ResizeObserver(keepEnd);
+    ro.observe(el);
+    const watch = () => {
+      for (const c of Array.from(el.children)) ro.observe(c);
+    };
+    watch();
+    const mo = new MutationObserver(watch);
+    mo.observe(el, { childList: true });
+    return () => (ro.disconnect(), mo.disconnect());
+  }, [id, !!task, scroller.current]);
   // D284: an older page lands above the reader: they stay on what they were reading (WebKit has
   // no scroll anchoring); at the end, the end stays.
   const held = useRef({ from: 0, height: 0 });
@@ -2981,11 +3095,31 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
     const from = task?.histFrom ?? 0;
     // D320: with a session index the virtual list keeps the place itself.
     if (!task?.index && held.current.from && from && from < held.current.from) {
-      if (atEnd.current) el.scrollTop = el.scrollHeight;
+      if (scroll.current.following) el.scrollTop = el.scrollHeight;
       else el.scrollTop += el.scrollHeight - held.current.height;
+      syncTop(el);
     }
     held.current = { from, height: el.scrollHeight };
   });
+  useLayoutEffect(
+    () => () => {
+      clearTimeout(saveTimer.current);
+      persistNow();
+    },
+    [id],
+  );
+  useEffect(() => {
+    const onVis = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") persistNow();
+    };
+    const onHide = () => persistNow();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVis);
+    if (typeof addEventListener === "function") addEventListener("pagehide", onHide);
+    return () => {
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVis);
+      if (typeof removeEventListener === "function") removeEventListener("pagehide", onHide);
+    };
+  }, [id]);
   useEffect(() => A.history(id), [id, A.S.welcomed]);
   // D320: an open task's window is kept by what is on screen; one nobody has open keeps its newest.
   useEffect(() => (A.S.open.add(id), () => void A.S.open.delete(id)), [id]);
@@ -3066,7 +3200,23 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       )}
       {/* D544: a task in rounds keeps who it is while its transcript is read. */}
       <LoopLine task={task} scroller={scroller} />
-      <main class="scroll task-page" data-look={A.lookOf(task.card?.persona)} ref={scroller} onScroll={(e) => { const el = e.currentTarget; const gap = el.scrollHeight - el.scrollTop - el.clientHeight; atEnd.current = gap < 48; if (gap > 240 !== away) setAway(gap > 240); if (el.scrollTop < 400) A.moreAtHead(id); }}>
+      <main class="scroll task-page" data-look={A.lookOf(task.card?.persona)} ref={scroller} onScroll={(e) => {
+        const el = e.currentTarget;
+        if (!scrollSettled.current && Math.abs(el.scrollTop - lastTop.current) > 4) {
+          restore.current.done = true;
+          scrollSettled.current = true;
+        }
+        if (scrollSettled.current) {
+          scroll.current.following = stillFollowing(scroll.current.following, lastTop.current, el);
+          syncTop(el);
+          scheduleSave();
+        } else {
+          syncTop(el);
+        }
+        const far = !scroll.current.following && gapOf(el) > TASK_JUMP_GAP;
+        if (far !== away) setAway(far);
+        if (el.scrollTop < 400) A.moreAtHead(id);
+      }}>
         <div class="task-head" data-hero={id}>
           {/* D542: the partner's mark at the title's size, inline before it, never a poster beside the
               page (what it waits for is the wait line's words). */}
@@ -3143,15 +3293,15 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
         <WatchCard task={task} {...wakeTally(task)} />
         <TryStrip task={task} />
         <FolderChangesView task={task} />
-        <WhatItDid task={task} blocks={blocks} />
+        <WhatItDid task={task} blocks={blocks} scroll={scroll} />
         {/* D609: the record's one line, under the last report; no card. */}
         {task.card?.handoff && <HandoffNote h={task.card.handoff} />}
         <OutsideActs task={task} />
       </main>
-      {full && !column && <Locator task={task} scroller={scroller} />}
-      {live && away && (
+      {full && !column && <Locator task={task} scroller={scroller} onJump={() => { scroll.current.detach(); scheduleSave(); }} />}
+      {away && (
         <div class="jump-dock">
-          <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
+          <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => jumpToEnd(true)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" />
             </svg>
