@@ -1438,6 +1438,42 @@ so the main process holds one.
   (`reader.ts`) that numbers what can be acted on and never returns a password or
   one-time-code field's value; typing into those is refused; only http(s) URLs open; reads are
   labelled as the page's own text. Downloads go to the task's scratch folder. A press that pays or places an order (a click, Enter or Space on one, a submit from its form) is refused unless a D191 Pay Go is open for that task on that site (D436, `errand.md`).
+- **Fail closed, and say what happened (D748, `page.ts`, `reader.ts`, `tools.ts`, `host.ts`):**
+  - *Ducter's world.* Every script Ducter runs on a page (the reader, the checks, the fill) runs in
+    an isolated world (`Page.createIsolatedWorld "ducter"`), so the page's scripts can't see it or
+    change what it calls (`getBoundingClientRect`, `querySelectorAll`, `elementFromPoint`).
+  - *Numbers the page can't forge.* Nothing is written into the page. The reader hands back the
+    elements; the home binds each `[n]` to the browser's own `backendNodeId` (`DOM.describeNode`) in
+    the task's `TaskBrowser.refs`, with what the element was (tag, type, name, id, role,
+    autocomplete, label). Acting resolves the node (`DOM.resolveNode`) and compares: gone, changed,
+    or the tab on a new document (`loaderId`) gives "[n] is stale: … browser_read again". A number
+    stays with its node across reads of the same page and is never reused in a task (one counter
+    across its tabs and pages), so an old number never names a new element.
+  - *Before a press.* The element is shown, enabled and the topmost thing at its middle
+    (`elementFromPoint`, through open shadow roots and same-origin frames; a label's own control
+    counts); else the error names what covers it ("covered by a div ("We use cookies Accept all")
+    … close, accept or dismiss it first"). Checked again after the pointer moves and right before
+    `mousePressed`, since hovering can lay a cover. A target that isn't ready is tried every 100 ms
+    for up to 3 s, given up at once when the page has been quiet for 0.5 s (no DOM change by a
+    MutationObserver in Ducter's world, no request finishing); a field must also not be read-only.
+  - *Typing read back.* After `Input.insertText` the field's value is read back (5 × 50 ms): as
+    typed; "the site reformatted it to …" (same letters and digits); "now says …, check it";
+    or an error, "didn't take what was typed" (and Enter is not pressed).
+  - *Act and observe.* `browser_click`, `_type`, `_press`, `_scroll` and `_back` answer with what
+    happened and a compact read of the viewport (at most 40 lines, 4 KB, with "N more lines on the
+    page"): the page went to another URL; a tab the page opened (now current, "tab 2 of 2"); a
+    download landed (`Page/Browser.downloadWillBegin`, `Browser.downloadProgress`: name, size,
+    path; waited for up to 10 s); a JS dialog and what was done with it. A task's tab is brought to
+    the front before it is used (a tab behind another is throttled and its input stalls).
+  - *JS dialogs.* The home answers `Page.javascriptDialogOpening` on a task's tab itself, always
+    with dismiss: an alert is closed after its text is kept; confirm and prompt get Cancel (OK is
+    never given on the person's behalf; the result tells the model it is the user's call to ask
+    about); a beforeunload keeps the tab on the page (the result names `new_tab` as the way
+    elsewhere). While the person holds the browser (a live view), a dialog is theirs and is
+    dismissed only when they hand it back. Not yet: accepting after the person's yes (todo).
+  - *Frames and shadow roots.* The reader walks open shadow roots (and slots) and same-origin
+    iframes in place; another site's frame is a line naming its host ("its inside can't be read
+    yet"). Cross-origin frames through `Target.setAutoAttach` are in todo.
 - **Runner (`browser.ts`):** on Linux (or `DUCTER_BROWSER_DRIVER=ducter`) a browser place's
   sidecar is the `ducter` driver: no stdio MCP, `ducterBrowserBrief`, the clean per-harness
   setup as for other browser places, no Codex Computer Use rules. Not ready: the task can't

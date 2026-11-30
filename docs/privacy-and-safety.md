@@ -47,6 +47,10 @@ exactly what it will and won't do. This page lists it.
   AI or into your conversation. Afterwards the task reads pages as the signed-in you, but never
   the contents of password fields, and it can't type into them. What it can see: the pages it
   opens, their text and links, and pictures of them it saves as evidence.
+- **It never says OK to a page for you.** When a page in Ducter's own browser pops up *Are you
+  sure?* or asks for an answer, Ducter answers Cancel, and the task can ask you instead. It presses
+  only what you could press yourself: a button that is greyed out, or hidden under a banner, is
+  left alone, and the task is told what is in the way.
 - **Your sign-ins stay on the computer they're on.** When Ducter runs on a server and a task needs
   a site you're signed in to on your Mac, Ducter asks you once for that site, then the task runs
   on your Mac rather than asking for your password on the server. It never uses your own Chrome

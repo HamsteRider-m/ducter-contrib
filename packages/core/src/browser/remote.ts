@@ -247,6 +247,8 @@ export function routedHost(local: BrowserHost, remote: (deviceId: string) => Bro
       owner.delete(taskId);
       return h.release(taskId);
     },
+    events: (taskId) => byTask(taskId).events(taskId),
+    downloading: (taskId) => byTask(taskId).downloading(taskId),
     setLive: (p, id) => safe(p)?.setLive(p, id),
     blind: (p) => safe(p)?.blind(p) ?? false,
     touch: (p) => safe(p)?.touch(p),

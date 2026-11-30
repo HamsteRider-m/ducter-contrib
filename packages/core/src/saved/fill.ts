@@ -22,7 +22,8 @@ import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import type { CoreMcpHub, Ctx } from "../mcp.ts";
 import type { BrowserHost } from "../browser/host.ts";
 import { BLIND } from "../browser/tools.ts";
-import { focusExpression } from "../browser/reader.ts";
+import { FOCUS_FUNCTION } from "../browser/reader.ts";
+import { openPage } from "../browser/page.ts";
 import { CARD_PARTS, detailLabel, SavedError, type SavedStore } from "./store.ts";
 
 export const PAY_WINDOW_MS = 15 * 60_000;
@@ -34,62 +35,52 @@ export interface FillSeam {
   fill(taskId: string, ref: number, value: string): Promise<void>;
 }
 
-type Send = (method: string, params?: object) => Promise<any>;
+/** Marks a filled field (`this`): drawn as dots, its value hidden from reads (reader.ts reads the mark; page.ts keeps its node too). */
+export const MARK_FUNCTION = `function () {
+  this.setAttribute("data-ducter-filled", "1");
+  this.style.setProperty("-webkit-text-security", "disc", "important");
+  this.dispatchEvent(new Event("input", { bubbles: true }));
+  this.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
+}`;
 
-async function evaluate(send: Send, expression: string): Promise<any> {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (r?.exceptionDetails) throw new Error("the page threw while filling");
-  return r?.result?.value;
-}
-
-/** Marks a filled field: drawn as dots, its value hidden from reads (reader.ts reads the mark). */
-export function markExpression(ref: number): string {
-  return `(() => {
-    const el = document.querySelector('[data-ducter-ref="${ref}"]');
-    if (!el) return false;
-    el.setAttribute("data-ducter-filled", "1");
-    el.style.setProperty("-webkit-text-security", "disc", "important");
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
-  })()`;
-}
+const FIELD_FUNCTION = `function () { const t = this.tagName.toLowerCase(); return t === "select" ? "select" : t === "input" || t === "textarea" ? "field" : "none"; }`;
+const PICK_FUNCTION = `function (v) { const want = v.toLowerCase(); const o = [...this.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want || Number(o.value) === Number(want) && !isNaN(Number(want))); if (!o) return false; this.value = o.value; this.dispatchEvent(new Event("change", { bubbles: true })); return true; }`;
 
 /** The default seam: Ducter's own browser, the task's current tab. */
 export function hostSeam(host: BrowserHost): FillSeam {
-  const page = async (taskId: string): Promise<Send> => {
+  const page = async (taskId: string) => {
     const t = host.task(taskId);
     if (!t) throw new Error("this task has no browser of Ducter's");
     if (host.blind(t.profile)) throw new Error(BLIND);
-    const { b, sessionId } = await host.tab(taskId);
-    return (m, p = {}) => b.cdp.send(m, p, sessionId);
+    const { b, sessionId, targetId } = await host.tab(taskId);
+    const send = (m: string, p: object = {}) => (host.blind(t.profile) ? Promise.reject(new Error(BLIND)) : b.cdp.send(m, p, sessionId));
+    return openPage(send, t, targetId);
   };
   return {
     async where(taskId) {
-      const send = await page(taskId);
-      const url = String((await evaluate(send, "location.href").catch(() => "")) ?? "");
+      const p = await page(taskId);
+      const url = String((await p.eval("location.href").catch(() => "")) ?? "");
       return { url, host: siteOf(url) };
     },
     async fill(taskId, ref, value) {
-      const send = await page(taskId);
-      const ok = await evaluate(send, `(() => { const el = document.querySelector('[data-ducter-ref="${ref}"]'); if (!el || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return "none"; const was = el.getAttribute("data-ducter-was"); return was === null || was === \`\${el.name}|\${el.id}|\${el.autocomplete || ""}|\${el.type}\` ? "ok" : "changed"; })()`);
-      if (ok === "none") throw new Error(`there is no field [${ref}] on the page now: browser_read again`);
-      // A re-render (a checkout's address block, say) can reuse the node for another field: never type a saved value there.
-      if (ok === "changed") throw new Error(`the page changed under field [${ref}] since your last read: nothing was filled. browser_read again and use the new number`);
-      const select = await evaluate(send, `document.querySelector('[data-ducter-ref="${ref}"]') instanceof HTMLSelectElement`);
-      if (select) {
+      const p = await page(taskId);
+      // [ref] is the node that was read (page.ts): a re-render that reused it for another field is
+      // stale, so a saved value is never typed there.
+      const { objectId, node } = await p.el(ref).catch((e: Error) => {
+        throw /stale/.test(e.message) ? new Error(`the page changed under field [${ref}] since your last read: nothing was filled. browser_read again and use the new number`) : e;
+      });
+      const kind = await p.call(objectId, FIELD_FUNCTION);
+      if (kind === "none") throw new Error(`[${ref}] isn't a field: browser_read again`);
+      if (kind === "select") {
         // A select (expiry month, country): pick the option whose value or text matches.
-        const v = JSON.stringify(value);
-        const picked = await evaluate(
-          send,
-          `(() => { const el = document.querySelector('[data-ducter-ref="${ref}"]'); const want = ${v}.toLowerCase(); const o = [...el.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want || Number(o.value) === Number(want) && !isNaN(Number(want))); if (!o) return false; el.value = o.value; el.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`,
-        );
-        if (!picked) throw new Error(`field [${ref}] has no choice that matches the saved value`);
+        if (!(await p.call(objectId, PICK_FUNCTION, [value]))) throw new Error(`field [${ref}] has no choice that matches the saved value`);
       } else {
-        await evaluate(send, focusExpression(ref, true));
-        await send("Input.insertText", { text: value });
+        await p.call(objectId, FOCUS_FUNCTION, [true]);
+        await p.send("Input.insertText", { text: value });
       }
-      await evaluate(send, markExpression(ref));
+      await p.call(objectId, MARK_FUNCTION);
+      p.markFilled(node);
     },
   };
 }
