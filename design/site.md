@@ -8,16 +8,18 @@ user docs rendered from `docs/` at `/docs`. What it says was audited in
 
 - **`/`** (D326, D414, D558) answers a visitor's questions in their order, each section with a real
   screen of the app or the app's clay art where it shows the product: the hero (D558's promise as
-  the `<h1>`, one sentence per line, D414's line as its quiet line, **Get started** and **See how it
-  goes**, then the whole product, a Mac and a phone, starting in the first screen; D718),
+  the `<h1>`, D414's line as its quiet line, **Get started** and **See how it goes** in a left column
+  under the clay character, and the whole product on the right: Tasks on a Mac running off the page's
+  edge and the conversation on a phone in front of it, all in the first screen; below 1000 px D718's
+  narrow hero, the framed whole product and its caption under the buttons; D718, D-PENDING),
   **How it goes** (the hero's former two-line lede and the trust line as its opening, then one real
-  job in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (On hand
-  on a Mac with 18 tasks, `many`), **Ducter is for you if** with **Before / With Ducter**, **For the
+  job in three steps, on the hero's paper), **For what you build: a whole team of AI agents** (a task
+  opened at full width beside every other task, `task-open`), **Ducter is for you if** with **Before / With Ducter**, **For the
   rest of your day: a partner that looks out for you**, **On your computers, and as far as you let
   it reach** (the Isles, still drawn, then **Everything it can reach**: twelve cards into the docs),
   **It only asks when it matters** (On hand on a phone), **Reach it from anywhere** (Mac, iPhone and
   iPad, Android, a server, then a fifth card for the chat apps: iMessage, WeChat, Feishu / Lark,
-  Telegram, Slack), **It remembers you** (Memory),
+  DingTalk, WeCom, Telegram, Slack, the same seven the reach card names), **It remembers you** (Memory),
   **Nothing goes out without your OK** (Done for you, and what it never does), **Open source, and
   yours** with a Get started card, **Questions people ask** (folds, the same words as the page's
   `FAQPage` data, `src/lib/faq.ts`), then the film. How it's built is not on the page: it's the
@@ -92,10 +94,9 @@ system). They are real screens of the web client: headless Chrome against a demo
 `localStorage["ducter.notify.asked"]="1"` before load so the notification ask stays out of frame,
 and loaded once more so the conversation is read (no New messages line) and starts at the top; the
 clock is set with a time zone override so the note says a morning time.
-`many` (D414: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`), `many-phone` (the same On hand at 390 × 800 and 2×, `#onhand`, cropped in the space under the first Needs-you card, at 780 × 1454; `Shot`'s `phone` shows it at 700px and below instead of a crop of the wide one), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
-`DEMO_LANG=en bun apps/web/demo-site.ts`; `whole` (D681: the home hero now, a Mac and a phone, the
-same composition as the README's hero, 1600 × 947 from the 2× scratchpad capture; `hero-*` stays
-until the og pipeline stops reading it); `memory` (`#settings=memory`, the sheet clipped) and
+`many` (D414; the hero's Mac since D-PENDING: On hand full width, `#onhand/full` at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide, from `DEMO_LANG=en bun apps/web/demo-onhand.ts`) and `task-open` (D-PENDING, *For what you build*: `#task=t_wamp/full` from the same demo at 1440 × 1000 and 2×, cropped to 1440 × 750 and saved at 1920 wide; `task-open-phone`, `#task=t_wamp` at 390 × 800 and 2× cropped to 780 × 960, is `Shot`'s `phone` at 700px and below); `errand-phone` (D-PENDING, the hero's phone: the conversation at 390 × 660 and 2×, scrolled to the end, the table for four asked for and booked), `hero` (720 × 900 at 1.5×) and `onhand-phone` (390 × 800 at 2×, `#onhand`, ending on the space under the two Needs-you cards) come from
+`DEMO_LANG=en bun apps/web/demo-site.ts` (`hero-*` stays until the og pipeline stops reading it;
+`many-phone` left with D718's wide hero); `whole` (D681, the hero below 1000 px: a Mac and a phone in one framed composition, the same as the README's hero, 1600 × 947 from the 2× scratchpad capture); `memory` (`#settings=memory`, the sheet clipped) and
 `done-for-you` (Done for you opened from On hand, clipped) from `DEMO_LANG=en DEMO_MEM=ready
 DEMO_DID=1 bun apps/web/demo.ts`. Resized to WebP (quality 82); each is under 70 KB. Retake them
 when the screens they show change, then redraw the share image (below).
@@ -169,7 +170,7 @@ test reads them too. Shots: `.shots/site-copy/`.
 | `/` hero small print | "… Latest: v0.0.72 · November 17, 2026." | dropped | a version number is no reason to start; `/download` says it |
 | `/` stickers | "Tasks in a Mac's apps" / "Its own Android phone, on a Mac" / "Through Tuwa or your own number" | "Works in your Mac's apps" / "A phone of its own, on your Mac" / "It phones for you once you say Call" | plainer; Tuwa means nothing before you need it (the docs name it) |
 | `/` Isles | "Asleep · carries on when it wakes"; toast "Codex · Signed in · shared by 2 devices"; labels "Browse the web · added" | "Asleep, picks up when it wakes"; "Codex is signed in on Mac mini"; "Browse the web, added to this Mac" | D291 |
-| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon or Intel (macOS 13 or later)" | both Macs run the same app; the two builds are picked by CPU (D346, D688) |
+| `/` Mac card | "for Apple silicon" | "for a Mac with Apple silicon or Intel" | both Macs run the same app; the two builds are picked by CPU (D346, D688); the macOS version is said on /download and /start, not the home (D-PENDING) |
 | `/` Android card | "straight from GitHub; it updates itself" | "Download the app here; it keeps itself up to date" | where it comes from is our business |
 | `/` chat apps | "… or Slack, It's the same conversation" | "… or Slack. It's …" | typo |
 | `/` errands | "fills in forms …, books, and even makes a phone call" | "makes bookings, and can even phone a restaurant" | "books," dangled |
@@ -445,3 +446,33 @@ screen, at 1280 × 720 about half. `apps/site/test/copy.test.ts` now holds the o
 only the `<h1>` and the buttons come before the picture, and How it goes carries the lede and the
 trust line. Shots: `.shots/site-hero/{before,after}/` (the five desktop viewports in light and dark,
 and 390 × 844).
+
+## 2026-11-30: the promise beside the product (D-PENDING; replaces D718's centred hero from 1000 px)
+
+The author asked to re-examine the home ("我记得我们官网曾经 hero 是左右的？… 别忘了我们之前对网站的一些讨论"),
+saw the centred hero (A) beside a left/right one (B), and left the call to us ("追求极致，你来定"). B won:
+at 1440 × 900 A showed about half the Mac, B shows the whole Mac and the phone with the promise beside
+them. The words, their order and the trust line's place are D718's, held by `copy.test.ts`.
+
+- **Layout from 1000 px.** A left column as wide as "Hand it ten things." at the headline's size
+  (`--h1` 40–60 px; the promise sets as three short lines), the idle clay character (96 px, blinking,
+  still under reduced motion) on top, then the quiet line and the two buttons. On the right, the
+  Mac's window (`many` under a drawn title bar) and the phone (`errand-phone`) in front of the Mac's
+  sidebar.
+- **One line, top.** The character's head, the top of the column, is the window's top edge.
+- **The phone hides nothing that reads.** Its right edge is 17% into the window (just past the sidebar's
+  rule) and its top is the first Needs-you card's top, so every sidebar row left in view is whole.
+- **The bleed.** The window's width is set from where it starts so the page's right edge falls in the
+  gap between the Needs-you cards and the peek (72% of the window): never through a card. Only a very
+  short screen narrows it by its height. From 2100 px, where that window would pass 1360 px, the whole
+  window stands inside the page, 64 px from its right edge.
+- **Caption** under the window, from the Needs-you cards' left edge, beside the phone's foot.
+- **Below 1000 px** it is D718's narrow hero exactly: the promise and the buttons, then `whole` (the
+  Mac and the phone in one paper frame, uncropped) with its caption full width under it. Between 641
+  and 999 the side-by-side window would be smaller than the phone, so 1000 is where B begins. Neither
+  figure's pictures load eagerly, so the one hidden at a width is never fetched.
+
+Measured (CSS px, light): 1280 × 720 window 107–650, phone foot 692, caption to 703; 1440 × 900
+118–654, foot 742; 1920 × 1080 128–782, foot 904; 390 × 844 as D718 (the framed picture from 380). No sideways
+scroll at any width. *For what you build* shows `task-open` now, so no screen on the home repeats.
+Shots: `.shots/site-review/final/`, compares in `.shots/site-review/compare/final-*.png`.

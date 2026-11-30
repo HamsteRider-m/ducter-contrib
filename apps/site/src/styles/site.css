@@ -362,24 +362,11 @@ section { position: relative; }
 }
 
 /* ---------- hero ---------- */
-/* D718: the top padding also follows the viewport's height, so a short laptop screen keeps
-   the product in view; a tall one keeps the old 64px. */
+/* The hero's base: one column (the promise, the buttons, then the product); from 1000 px the
+   product moves beside the promise (D-PENDING, the hero rules after the hero picture's below). */
 .hero { padding-top: clamp(24px, min(5vw, 6vh), 64px); padding-bottom: clamp(64px, 8vw, 112px); }
-/* D681: the hero figure is the whole product, a wide Mac + phone composition (1600 × 947), so the
-   grid is one column: the copy above, the wide figure below, the way "For what you build"'s shot
-   sits under its head. */
-.hero-grid { display: grid; gap: 44px; align-items: center; }
+.hero-grid { display: grid; gap: 44px; }
 .hero-copy { display: grid; gap: 26px; max-width: 44em; }
-/* With the whole-product picture full width under it, the copy centres over the picture from 900
-   up and the buttons centre. D718: the copy is only the promise, its quiet line and the
-   buttons (the lede and the trust line open How it goes), so the product starts in the first
-   screen; the promise sets one sentence per line, and the picture, which carries its own paper
-   margin around the Mac, sits a step closer. The phone keeps its left-aligned column. */
-@media (min-width: 900px) {
-  .hero-grid { gap: clamp(36px, 3.5vw, 52px); }
-  .hero-copy { margin-inline: auto; text-align: center; justify-items: center; max-width: 64em; gap: 30px; }
-  .hero .cta-row { justify-content: center; }
-}
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; }
 .cta-note { font-size: var(--t13); color: var(--muted); }
 .cta-note + .facts { margin-top: -18px; }
@@ -812,7 +799,9 @@ section { position: relative; }
 .card-art picture img { height: 100%; width: auto; filter: drop-shadow(0 6px 8px rgb(120 72 30 / 0.14)); }
 .card-art.pair picture { height: 84px; }
 .card-art.coins { --coin: min(64px, 15vw); gap: var(--s4); flex-wrap: nowrap; align-items: center; }
-.card-art.coins picture { width: var(--coin); height: var(--coin); flex: none; display: grid; place-items: center; }
+/* the four coins share the card's width when the card is narrower than four full coins (the three
+   cards side by side from 820 to ~1040 px), so the No lock-in card never runs past the page */
+.card-art.coins picture { width: min(var(--coin), (100% - 3 * var(--s4)) / 4); height: auto; aspect-ratio: 1; flex: none; display: grid; place-items: center; }
 .card-art.coins picture img { width: 100%; height: 100%; object-fit: contain; }
 /* D681 rev.: the Codex knot is near-black and vanishes on the dark card. In dark only (here, the
    reach card, and /download's dl-coins) the coin sits on a soft paper disc; the coin's own drop
@@ -1307,9 +1296,92 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
 /* a real screenshot of the app, in the clay window it lives in */
 .appshot { display: block; }
 .appshot img { display: block; width: 100%; height: auto; border-radius: var(--r-xl); box-shadow: inset 0 0 0 1px var(--line), var(--base-window); background: var(--bg); }
+/* The hero (D-PENDING; replaces D718's centred one from 1000 px). The promise in a left column
+   and the whole product on the right, sized as the hero rather than shrunk beside the words (the
+   pre-D681 flaw): the work, Tasks on a Mac in its clay window, and the rest of the day, the
+   conversation on a phone with a dinner it just booked, the phone standing in front of the Mac's
+   sidebar so the folder names it hides are all of it (no stray counts peek past it). The Mac runs off the page's right edge on purpose: its width is set so
+   the edge falls in the gap after the Needs-you cards (72% of the window), never through a card;
+   the hero clips it, so the page never scrolls sideways. One line ties the column to the window:
+   the character's head, the copy's top, sits on the window's top edge. The caption starts where the
+   Needs-you cards start. Below 1000 px the hero is D718's narrow one: the promise, the buttons, then
+   the framed whole-product picture with its caption under it (.hero-shot.whole); the pair is hidden.
+   Sizes follow from the window's width:
+   --macw, --mach (its height with the title bar), --phw and --phone-h (the phone, its screen 780 ×
+   1320). The phone's foot stands below the window's, so the two read as one group. */
+.hero {
+  overflow-x: clip;
+  --phw: min(40vw, 220px);
+  --macw: min((100vw - var(--gutter) - var(--phw)) / 0.55, (100vh - 380px) * 1.84);
+  --bar: calc(var(--macw) * 0.026);
+  --mach: calc(var(--macw) * 1000 / 1920 + var(--bar));
+  --phone-h: calc(var(--phw) * 1.644);
+  /* the phone's top is the first Needs-you card's top (43% down the screen), and every sidebar row
+     it leaves in view is whole */
+  --phone-top: calc(var(--bar) + var(--macw) * 1000 / 1920 * 0.43);
+}
+.hero-grid { grid-template-columns: minmax(0, 1fr); }
+.hero .mascot, .hero-pair { display: none; }
+/* D718's narrow figure: the whole product in its paper frame, the caption full width under it */
 .hero-shot { margin: 0; display: grid; gap: 12px; justify-items: center; }
 .hero-shot.whole .appshot { width: 100%; max-width: 1180px; margin-inline: auto; }
 .hero-shot figcaption { font-size: var(--t13); color: var(--muted); text-align: center; max-width: 34em; text-wrap: pretty; }
+.hero-pair { position: relative; margin: 0; }
+.pair-mac {
+  margin-left: calc(var(--phw) - var(--macw) * 0.17); width: var(--macw); overflow: hidden;
+  background: var(--bg); border-radius: var(--r-xl); box-shadow: inset 0 0 0 1px var(--line), var(--base-window);
+}
+.pair-mac .appshot img { border-radius: 0; box-shadow: none; background: none; }
+/* the Mac's own title bar, drawn as the README's whole-product picture draws it */
+.pair-mac::before {
+  --d: calc(var(--macw) * 0.0042);
+  content: ""; display: block; height: var(--bar);
+  background:
+    radial-gradient(circle at calc(var(--macw) * 0.018) 60%, #ff5f57 var(--d), transparent calc(var(--d) + 0.6px)),
+    radial-gradient(circle at calc(var(--macw) * 0.032) 60%, #febc2e var(--d), transparent calc(var(--d) + 0.6px)),
+    radial-gradient(circle at calc(var(--macw) * 0.046) 60%, #28c840 var(--d), transparent calc(var(--d) + 0.6px));
+}
+.pair-phone {
+  position: absolute; z-index: 1; left: 0; top: var(--phone-top); width: var(--phw);
+  padding: calc(var(--phw) * 0.035); border-radius: calc(var(--phw) * 0.16); background: var(--ink);
+  box-shadow: var(--base-window), 0 30px 60px -24px rgb(43 33 24 / 0.35);
+}
+.pair-phone .appshot img { border-radius: calc(var(--phw) * 0.125); box-shadow: none; }
+/* under the Mac, from the Needs-you cards' left edge; the figure is as tall as the phone's foot */
+.hero-pair figcaption {
+  margin: 16px 0 0 calc(var(--phw) + var(--macw) * 0.014);
+  min-height: calc(var(--phone-top) + var(--phone-h) - var(--mach) - 16px);
+  max-width: 30em; font-size: var(--t13); line-height: 1.45; color: var(--muted); text-wrap: pretty;
+}
+@media (prefers-color-scheme: dark) {
+  .pair-phone { background: var(--sunken); box-shadow: inset 0 0 0 1.5px var(--faint), var(--base-window); }
+}
+@media (min-width: 1000px) {
+  .hero {
+    --h1: clamp(40px, 3.75vw, 60px);
+    --col: calc(var(--h1) * 9);
+    --gap: clamp(40px, 4.5vw, 72px);
+    --phw: clamp(180px, 16vw, 290px);
+    /* where the phone starts, from the page's left edge */
+    --phone-l: calc((100vw - min(100vw - 2 * var(--gutter), var(--max))) / 2 + var(--col) + var(--gap));
+    /* the page's edge falls in the gap after the Needs-you cards; only a very short screen
+       narrows the window by its height */
+    --macw: min((100vw - var(--phone-l) - var(--phw)) / 0.55, (100vh - 150px) * 1.84);
+    padding-top: clamp(32px, min(4vw, 6vh), 64px);
+  }
+  .hero-shot.whole { display: none; }
+  .hero-pair { display: block; }
+  .hero-grid { grid-template-columns: minmax(0, var(--col)) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .hero-copy { margin: 0; max-width: none; gap: 28px; }
+  .hero h1 { font-size: var(--h1); }
+  .hero h1 .line.quiet { font-size: 0.4em; max-width: 21em; margin-top: 0.6em; }
+  .hero .mascot { display: block; position: relative; inset: auto; width: 96px; margin: 0 0 -14px -8px; }
+}
+/* From 2100 px the bleeding window would pass 1360 px, larger than the words can hold, so the whole
+   window stands inside the page instead, 64 px from its right edge. */
+@media (min-width: 2100px) {
+  .hero { --macw: min((100vw - var(--phone-l) - var(--phw) - 64px) / 0.83, (100vh - 150px) * 1.84); }
+}
 /* what it does: three plain cards, each with one thing you'd say */
 .does { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 @media (min-width: 900px) { .does { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
