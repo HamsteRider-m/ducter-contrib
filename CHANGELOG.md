@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.126 - 2026-11-30
+
+<!-- whats-new
+zh: 更新不会再卡在旧版本里
+en: Updates never get stuck on an old copy
+-->
+
+**Updates on the Mac**
+- The previous version Ducter keeps for rolling back is no longer an app you can open by accident. Only the installed Ducter can update itself or start your home; an old copy says so and opens the installed one.
+- A failed update waits before it tries again instead of looping, and leftover update folders are cleaned up on the next start.
+
+**Handing work over**
+- The note you write when handing several to-dos over takes / for your agents' skills and @ for references, like New task.
+
+**Point**
+- Point now works on the live page in a task's Browser view, on the web and the phone. Your taps never reach the page.
+
+Thanks to HamsteRider-m for the precise updater report in this release.
+
 ## 0.1.125 - 2026-11-30
 
 <!-- whats-new
