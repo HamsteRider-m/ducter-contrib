@@ -202,7 +202,7 @@ export function PartnerMark({ persona }: { persona: string | undefined }) {
   if (!p) return null;
   return (
     <span class="partner-mark" role="img" aria-label={p.name} title={p.name}>
-      <Stone look={p.look} figure={p.figure} size={18} />
+      <Stone look={p.look} figure={p.figure} size={18} who={p.name} />
     </span>
   );
 }
@@ -213,7 +213,7 @@ export function OtherAsk({ a }: { a: PartnerAsk }) {
   if (!p) return null;
   return (
     <button class="other-ask" data-look={p.look} data-ask={a.decisionId} onClick={() => A.switchPartner(a.persona)} title={t("partners.switch", p.name)}>
-      <Stone look={p.look} figure={p.figure} size={32} />
+      <Stone look={p.look} figure={p.figure} size={32} who={p.name} />
       <span class="ask-words">
         <span class="who">{t("partners.asks.from", p.name)}</span>
         <span class="q">{a.question}</span>
@@ -253,7 +253,7 @@ function RailFace({ p, i, size, needs, hop }: { p: PartnerInfo; i: number; size:
   return (
     <span class="pl-face" data-look={p.look} style={{ "--d": `${-(i * 1.7 + 0.4)}s` } as Record<string, string>}>
       <span key={hop} class={hop ? "pl-hop on" : "pl-hop"}>
-        <span class="stone pl-breathe" style={{ width: size, height: size }} aria-hidden="true">
+        <span class="stone pl-breathe" style={{ width: size, height: size }} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} aria-hidden="true">
           <img src={figArt("idle", p)} alt="" draggable={false} />
           <img class="shut" src={figArt("idle_closed", p)} alt="" draggable={false} />
         </span>
@@ -342,18 +342,20 @@ export function PartnerList({ at, places, slim, thin }: { at: "side" | "home"; p
 /** D513, D541: a phone's way up to the list from a conversation (and a fold's, where no column
  *  stands beside): ‹ and the other partners' own figures, a small stack in their clays, with the
  *  number of what waits on the person in them. A lone ‹ read as "back"; the faces say who is there. */
-export function PartnersBack() {
+export function PartnersBack({ withShown = false }: { /** D548: on a phone or a fold the stack leads with the shown partner's own face (the bar has no separate one). */ withShown?: boolean }) {
   if (!A.manyPartners()) return null;
   const shown = A.shownPartner()?.id ?? DEFAULT_PARTNER;
+  const shownP = A.partners!.find((p) => p.id === shown);
   const others = A.partners!.filter((p) => p.id !== shown);
+  const faces = withShown && shownP ? [shownP, ...others] : others;
   const elsewhere = others.reduce((n, p) => n + A.partnerNeeds(p), 0);
   const label = elsewhere ? t("partners.back.asks", elsewhere) : t("partners.back");
   return (
     <button class="partners-back" aria-label={label} onClick={() => (A.railMode === "hidden" && !phoneNow() && !currentSplit() ? A.setRail("") : A.showPartners())}>
       <Chev back cls="pb-chev" />
       <span class="pb-faces" aria-hidden="true">
-        {others.slice(0, 3).map((p) => (
-          <span key={p.id} class="pb-face stone" data-look={p.look}>
+        {faces.slice(0, 3).map((p) => (
+          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name}>
             <img src={figArt("idle", p)} alt="" draggable={false} />
           </span>
         ))}
@@ -421,7 +423,7 @@ export function PassedFrom({ from }: { from: string }) {
   const p = A.partners?.find((x) => x.id === from);
   return (
     <button type="button" class="user-app-from passed-from" disabled={!p} onClick={() => p && A.switchPartner(p.id)} title={p ? t("partners.switch", p.name) : undefined}>
-      {p && <Stone look={p.look} figure={p.figure} size={14} />}
+      {p && <Stone look={p.look} figure={p.figure} size={14} who={p.name} />}
       <span>{p ? t("partners.passed", p.name) : t("partners.passed.gone")}</span>
     </button>
   );

@@ -85,7 +85,7 @@ func (a *App) StopBackground(taskID, job string) {
 	}
 	a.bgStopping[k] = true
 	delete(a.bgRefused, taskID)
-	a.send(protocol.TaskAction{T: "task_action", TaskID: taskID, Action: "stop_background", Job: job})
+	a.actTask("task:"+taskID+":sb:"+job, taskID, "stop_background", func(f *protocol.TaskAction) { f.Job = job })
 }
 
 // bgRefusedFor: the agent refused a stop of this task's: the rows run on,

@@ -362,22 +362,23 @@ section { position: relative; }
 }
 
 /* ---------- hero ---------- */
-.hero { padding-top: clamp(28px, 5vw, 64px); padding-bottom: clamp(64px, 8vw, 112px); }
+/* D718: the top padding also follows the viewport's height, so a short laptop screen keeps
+   the product in view; a tall one keeps the old 64px. */
+.hero { padding-top: clamp(24px, min(5vw, 6vh), 64px); padding-bottom: clamp(64px, 8vw, 112px); }
 /* D681: the hero figure is the whole product, a wide Mac + phone composition (1600 × 947), so the
    grid is one column: the copy above, the wide figure below, the way "For what you build"'s shot
    sits under its head. */
 .hero-grid { display: grid; gap: 44px; align-items: center; }
 .hero-copy { display: grid; gap: 26px; max-width: 44em; }
 /* With the whole-product picture full width under it, the copy centres over the picture from 900
-   up; the running text keeps its ~60ch measure (lede 32em, facts 36em) and the buttons centre.
-   The phone keeps its left-aligned column and its 44px gap. */
+   up and the buttons centre. D718: the copy is only the promise, its quiet line and the
+   buttons (the lede and the trust line open How it goes), so the product starts in the first
+   screen; the promise sets one sentence per line, and the picture, which carries its own paper
+   margin around the Mac, sits a step closer. The phone keeps its left-aligned column. */
 @media (min-width: 900px) {
-  .hero-grid { gap: clamp(44px, 5vw, 64px); }
-  .hero-copy { margin-inline: auto; text-align: center; justify-items: center; }
+  .hero-grid { gap: clamp(36px, 3.5vw, 52px); }
+  .hero-copy { margin-inline: auto; text-align: center; justify-items: center; max-width: 64em; gap: 30px; }
   .hero .cta-row { justify-content: center; }
-  /* 34em left "OK." alone on a third line at 1240; 36em is the first width that holds the
-     sentence in two balanced lines, still inside the 60ch measure. */
-  .hero .facts { max-width: 36em; text-wrap: balance; }
 }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; }
 .cta-note { font-size: var(--t13); color: var(--muted); }
@@ -1296,12 +1297,10 @@ footer a:hover { color: var(--ink); text-decoration: underline; }
 /* ---------- D326: the landing page from the visitor's side, with real screens ---------- */
 /* the tagline's second half: the same voice, a step quieter */
 h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; letter-spacing: -0.025em; color: var(--ink-2); }
-.hero .lede { max-width: 32em; }
 /* D414: the line names the builder, the agents and where they run, so it is longer; a step smaller keeps Get started in the first screen */
 .hero h1 { font-size: clamp(40px, 4.9vw, 68px); }
 /* D558: the promise leads; D414's line under it names the category, quieter, as a subtitle */
 .hero h1 .line.quiet { font-size: 0.42em; font-weight: 700; margin-top: 0.5em; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
-.hero .lede { font-size: 1.06rem; }
 .many-shot { margin-top: 8px; }
 /* on a phone the whole board is too small to read: Shot's phone picture is Tasks at phone width, in a phone's corners */
 @media (max-width: 700px) { .many-shot .appshot { max-width: 420px; margin-inline: auto; } .many-shot .appshot img { border-radius: 32px; } }
@@ -1325,6 +1324,10 @@ h1 .line.quiet { margin-top: 0.22em; font-size: 0.56em; line-height: 1.08; lette
 /* D558: how it goes, one real job in three steps; it follows the hero on the same paper */
 .sec.how { padding-top: 0; }
 .how .sec-head { margin-bottom: clamp(24px, 3vw, 36px); }
+/* D718: the hero's lede and trust line open How it goes; the lede wide enough that each
+   sentence ends on a full line, the trust line balanced so "OK." never sits alone. */
+.how .sec-head .lede { margin: 0; max-width: 42em; }
+.how .sec-head .facts { max-width: 40em; text-wrap: balance; }
 .how-steps .card { gap: 10px; }
 .how-steps .card .eg:first-of-type { margin-top: 0; }
 

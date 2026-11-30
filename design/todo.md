@@ -4109,3 +4109,27 @@ The live check on the real PC is the lead's. What waits:
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.
+
+- **D715 (tapnow), the shared busy control on the dense wait/ongoing rows.** A wait's 看看 /
+  取消 / 让它接, a routine's 暂停 / 继续 / 结束 and an Ongoing row's 换到… are on the shared action
+  path (ids, a second tap ignored, a timeout release), but they still draw their old button rather
+  than the busy control, so a tap there still reads only as "sent" until the row leaves. Trigger:
+  the next change to those rows (or the first report of a dead tap there) moves each onto
+  `actTaskButton`/`actKeepButton`-style helpers like the Keep page's actions.
+## Opening a task at its latest (D716, #306)
+
+- **The Mac keeps a task's reading place across an app restart.** The web stores `{seq, offset, following}`
+  per task in `localStorage` (`ducter.taskplace.v1`, 100 LRU); the Mac's place is its in-memory
+  `ui.ListState`, so quitting and reopening the app forgets it. *Trigger:* the first time the Mac app
+  is relaunched mid-review, or when it gains a per-device client-state file; then persist the same
+  shape in `desktop.json` and restore it in `showTask` before the first frame.
+
+## Point's Mac actions (#311, D704, D706)
+
+- **The Mac's Point bar has no Clear, Send or per-pin Delete.** #311's shared overlay gives the Mac
+  marquee selection, duplicate suppression, note re-editing and edge clamping; on the Mac's `fetch`
+  transport it deliberately hides Clear, Send and the pin's × because
+  `apps/desktop/internal/views/appwin.go` has no bridge for `pointRemove` / `pointClear` / `pointSend`,
+  and its D704 chip row has no two-way sync with the overlay. *Trigger:* the first request for Mac
+  Point parity, or the next workbench / Point pass; wire the three messages and the chip sync, then
+  add a Mac bridge test. The shared overlay already has the hooks.
