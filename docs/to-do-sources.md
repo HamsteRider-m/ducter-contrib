@@ -34,7 +34,9 @@ couldn't read it, it says **Couldn't read GitHub.** (or Obsidian) in your langua
 
 ## Only part of it
 
-Each source can read just part of what's there. Type in the field and press Return, or just move on:
+Each source can read just part of what's there. On the phone and in the browser, its **What I look
+at** row says what it reads now (**Every repository**, **The whole vault**); press it to open the
+fields. Type in a field and press Return, or just move on:
 
 - **GitHub › Only these repositories**: write `owner/repo`, several separated by commas. Leave it
   empty for every repository.

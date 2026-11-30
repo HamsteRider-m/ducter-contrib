@@ -272,10 +272,11 @@ export function AddRow(p: { label: string; help?: string; onClick: () => void })
   );
 }
 
-/** The one switch, with its words and an optional note. */
-export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string }) {
+/** The one switch, with its words and an optional note. `col` (D720, setpolish-web): in a card
+ *  whose other rows carry the 40 mark column, its words start on that text column, not the inset. */
+export function Toggle(p: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; lead?: ComponentChildren; how?: string; col?: boolean }) {
   const row = (
-    <label class={`switch${p.lead ? " lead" : ""}`}>
+    <label class={`switch${p.lead ? " lead" : ""}${p.col ? " col" : ""}`}>
       {p.lead}
       <span>
         {p.label}

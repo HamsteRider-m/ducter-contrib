@@ -148,7 +148,7 @@ export function deviceLabel(L: Strings, d: string | undefined): string {
  * browser honours; a long run still wraps anywhere else. Latin keeps its last two words together.
  */
 export function keepClauses(s: string): string {
-  const rs = [...keepTokens(keepCounts(s))];
+  const rs = [...keepTokens(keepCounts(keepNames(s)))];
   const han = (c: string | undefined) => !!c && /\p{Script=Han}/u.test(c);
   const punct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001";
   const gluePunct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001\uff09\u300d\u300f\u3011\u300b\u3009";
@@ -183,6 +183,14 @@ export function keepClauses(s: string): string {
   // Latin: the last two words together (a no-break space), never one word alone on the last line.
   if (rs.length > 1 && !han(rs[rs.length - 1]) && !han(rs[rs.length - 2])) out = out.replace(/ (\S+)$/, "\u00a0$1");
   return out;
+}
+
+/** D720 (setpolish-web): in a Chinese line, a name of two or three capitalised Latin words
+ *  (Nowledge Mem, Claude Code, Hetzner Server, MacBook Pro M3) is one unit: its spaces don't break,
+ *  so 「存进 Nowledge / Mem」 never splits the name across lines. English lines wrap as English. */
+export function keepNames(s: string): string {
+  if (!/\p{Script=Han}/u.test(s)) return s;
+  return s.replace(/(?<![\w.'’-])[A-Z0-9][\w.+'’-]*(?: [A-Z0-9][\w.+'’-]*){1,2}(?![\w])/g, (name) => (name.length <= 24 ? name.replaceAll(" ", "\u00a0") : name));
 }
 
 /** D675 findings 10–14: a count and its measure word never break apart (「2 个密钥」, never 「2 / 个密钥」).

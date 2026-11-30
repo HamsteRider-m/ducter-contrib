@@ -769,7 +769,11 @@ func (a *App) nightNote(shown []*protocol.DeviceView) string {
 	named := a.listWords(covered)
 	var tail string
 	if len(others) > 0 {
-		tail = a.L.T("settings.versions.night.others", a.listWords(others))
+		key := "settings.versions.night.others"
+		if len(others) == 1 {
+			key = "settings.versions.night.other1"
+		}
+		tail = a.L.T(key, a.listWords(others))
 	}
 	if st := a.S.Settings; st != nil && st.Quiet != nil && st.Quiet.Start != "" {
 		return a.L.T("settings.versions.night.quiet", st.Quiet.Start, st.Quiet.End, named) + tail

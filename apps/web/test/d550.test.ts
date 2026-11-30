@@ -69,7 +69,9 @@ describe("quiet rounds fold anywhere in a Keep's rounds (D550)", () => {
 // 等你 once, with what it asks, in the needs-you ink.
 describe("skips fold to one row and a waiting run says 等你 once (D711)", () => {
   const HOUR = 60 * 60_000;
-  const at = (i: number) => new Date(Date.now() - i * HOUR).toISOString();
+  // One clock read: the rounds and the expected from/to must agree to the millisecond.
+  const NOW = Date.now();
+  const at = (i: number) => new Date(NOW - i * HOUR).toISOString();
   const skip = (i: number, did = "上一轮还在跑，这次没跑"): KeepRound => ({ at: at(i), woke: "time", spoke: "silent", state: "skipped", did, taskId: "t_run" });
   const waiting = (i = 0): KeepRound => ({ at: at(i), woke: "time", spoke: "asked", state: "done", did: "审了 5 个请求", waiting: { question: "2 个 PR 的评审写好了，发到 GitHub？" }, taskId: "t_run" });
 

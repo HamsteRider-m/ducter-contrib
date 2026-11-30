@@ -152,6 +152,7 @@ func (a *App) chatsPanel(c *ui.Context) {
 		if a.chats.was == nil {
 			a.chats.was = map[string]string{}
 		}
+		var resting []protocol.ChannelView
 		for _, v := range a.chatOrder(f.Channels) {
 			// D404: the moment an app becomes linked is answered once, never on opening the pane.
 			if prev, seen := a.chats.was[v.Kind]; seen && prev != "linked" && v.State == "linked" {
@@ -159,6 +160,12 @@ func (a *App) chatsPanel(c *ui.Context) {
 				a.say("chat:"+v.Kind, a.L.T("said.chats.linked", who))
 			}
 			a.chats.was[v.Kind] = v.State
+			// setpolish-mac: an app never set up is a row of one 还能连上 card below the apps in use,
+			// never a card of its own each saying 还没连上.
+			if a.chatResting(v.Kind, v) {
+				resting = append(resting, v)
+				continue
+			}
 			if v.Kind == "wechat" {
 				a.wechatCard(c, v) // D301 (wechat.go)
 			} else {
@@ -166,8 +173,52 @@ func (a *App) chatsPanel(c *ui.Context) {
 			}
 			a.saidLine(c, "chat:"+v.Kind)
 		}
+		a.chatsResting(c, resting, len(resting) < len(f.Channels))
 	}
 	a.imessageGroup(c)
+}
+
+// chatsResting is the apps never set up, one card titled 还能连上 / You can also connect (可以连上这些
+// / You can connect these when none is in use yet, as on the web, D720): each a row with the app's
+// own mark, its name, what goes through it (its trust line, said before setup), and 设置 / Set up at
+// the right edge. Set up opens that app's own card with its steps.
+func (a *App) chatsResting(c *ui.Context, vs []protocol.ChannelView, inUse bool) {
+	if len(vs) == 0 {
+		return
+	}
+	title := a.L.T("chats.more.first")
+	if inUse {
+		title = a.L.T("chats.more")
+	}
+	a.group(c, "chats-more", title, "", func() {
+		for _, v := range vs {
+			name := a.chatName(v.Kind)
+			a.tileRow(c, "rest:"+v.Kind, func() { a.chatTile(c, v.Kind) }, name, a.chatWho(v), a.chatSetUp(c, v.Kind, name))
+		}
+	})
+	for _, v := range vs {
+		a.saidLine(c, "chat:"+v.Kind)
+	}
+}
+
+// chatWho is an app's trust line: who can see what is said through it.
+func (a *App) chatWho(v protocol.ChannelView) string {
+	switch v.Kind {
+	case "wechat":
+		return a.L.T("chats.wx.who")
+	case "slack":
+		return a.L.T("chats.sl.who")
+	case "feishu":
+		if v.Domain == "lark" {
+			return a.L.T("chats.fs.who.lark")
+		}
+		return a.L.T("chats.fs.who")
+	case "dingtalk":
+		return a.L.T("chats.dt.who")
+	case "wecom":
+		return a.L.T("chats.wc.who")
+	}
+	return a.L.T("chats.tg.who")
 }
 
 // chatOrder is the apps in use first, then those never set up (D500), in
