@@ -2652,9 +2652,14 @@ type BridgeView struct {
 	State    string       `json:"state"`
 	Identity string       `json:"identity"`
 	Space    *BridgeSpace `json:"space,omitempty"`
+	// D755 (D705 (4)): how the place was resolved, in Mem's own order: "mem_target"
+	// (the write target), "mem_default" (a write_default mark), "recommended", or "picked"
+	// (the person's remembered pick). Absent on pick_space and after the connect.
+	PlaceWhy string `json:"placeWhy,omitempty"`
 	// D705 (issue 284): on "pick_space", the "Only me" places Mem lists
 	// with no mark: the person picks one in Settings (the home remembers it;
-	// the connect still runs only on their tap). Absent otherwise.
+	// the connect still runs only on their tap). On a resolved place with
+	// several of them, the same places, for the setup's done step's 换个地方.
 	Candidates []BridgeSpace `json:"candidates,omitempty"`
 	Home       string        `json:"home,omitempty"`
 	Reason     string        `json:"reason,omitempty"`

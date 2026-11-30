@@ -81,11 +81,13 @@ describe("Mem's states, one table (D646)", () => {
     }
   });
 
-  test("Overview's needs: one per state, to the pane with its fix", () => {
+  test("Overview's needs: one per state, to the pane with its fix (the place pick asks nothing)", () => {
     for (const c of CASES) {
       const v = memStateView(c.m, c.v, "hel", c.args?.[0] ?? "")!;
-      expect(memNeeds(c.m, c.v, "hel"), c.name).toEqual([v.need]);
-      expect([c.name, v.need.page === (c.state === "local_mem" || c.state === "remote_no_bridge" || c.state === "no_space" || c.state === "pick_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
+      // D755 (D705 (4)): the place pick is not an Overview need — Bridge is optional and
+      // nothing is lost while it waits; the one line lives on the setup's place step.
+      expect(memNeeds(c.m, c.v, "hel"), c.name).toEqual(v.quiet ? [] : [v.need]);
+      expect([c.name, v.quiet || v.need.page === (c.state === "local_mem" || c.state === "remote_no_bridge" || c.state === "no_space" || c.state === "refused" || c.state === "failed" || c.state === "unconfirmed" ? "peers" : "memory")], c.name).toEqual([c.name, true]);
     }
   });
 
@@ -122,6 +124,11 @@ describe("Overview says the same states (D646)", () => {
       A.bridge = c.v as never;
       const v = memStateView(c.m, c.v, "hel", c.args?.[0] ?? "")!;
       const needs = h.setNeeds().filter((n) => n.key.startsWith("need.mem."));
+      // D755 (D705 (4)): the place pick stays off Overview entirely (no need, no 记得 line).
+      if (v.quiet) {
+        expect([c.name, needs.map((n) => n.key)]).toEqual([c.name, []]);
+        continue;
+      }
       expect([c.name, needs.map((n) => n.key)]).toEqual([c.name, [v.need.key]]);
       expect([c.name, needs[0]!.page]).toEqual([c.name, v.need.page]);
       expect([c.name, needs[0]!.go]).toEqual([c.name, strings("zh").t(v.need.key === "need.mem.signed_out" ? "need.go.signin" : "need.go.look")]);

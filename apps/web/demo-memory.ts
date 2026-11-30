@@ -14,6 +14,9 @@
 // D691: DEMO_MEM=remote (a self-hosted remote Mem whose Bridge endpoints answer 403).
 // D646: DEMO_MEM=no_space | local_mem | refused (Brief B): Mem signed in with no place to
 // connect in, Mem keeping its own memory, and a refusal from Mem (research/243).
+// D755 (D705 (4)): DEMO_MEM=bridge_space (Mem's own write target is a personal place among
+// several: the step is done in one line with 换个地方) and bridge_pick (several personal places, no
+// answer at all: the pick lists them).
 // D597: DEMO_HEALTH=update597: Claude Code's 0.7.38 with 0.7.39 out; 更新 runs its own commands
 //   (pretended, DEMO_DIRECT: ok · fail, a task takes over · stuck, no task could · running); DEMO_TAP=1
 //   taps it as the core starts, so a picture opens in that state.
@@ -27,6 +30,14 @@ const want = process.env.DEMO_MEM ?? "newer";
 // local_unsupported (0.10.126, the server lacks the capability), local_on (0.10.126, connected: the
 // switch's Local note says it reads the picked place and that disconnect stops only this computer).
 const localState = want === "local_old" || want === "local_unsupported" || want === "local_on";
+/** D755: the Bridge place shots: several personal places, Mem's answer present or absent. */
+const bridgeSpace = want === "bridge_space" || want === "bridge_pick";
+const bridgePlaces = [
+  { id: "team-all", label: "Everyone", kind: "commons", readers: 10, write_default: false },
+  { id: "space-personal", label: zh ? "我的小天地" : "Personal", kind: "personal", readers: 1, write_default: want === "bridge_space" },
+  { id: "space-work", label: zh ? "工作笔记" : "Work notes", kind: "personal", readers: 1, write_default: false, description: zh ? "工作笔记和决定，只有我自己看" : "Work notes and decisions, only me" },
+  { id: "space-journal", label: zh ? "日志" : "Journal", kind: "personal", readers: 1, write_default: false, updated_at: "2026-11-29T13:40:00Z" },
+];
 const SPACE = "6f1c0d2e-8b4a-4d1e-9c3f-2a7b5e0d9c11";
 const ok = (j: unknown) => ({ code: 0, out: JSON.stringify(j), err: "" });
 const conn = { connection_id: "00000000-0000-4000-8000-000000000001", agent_id: "ducter", identity_birth: "00000000-0000-4000-8000-000000000900", client_label: "ducter", state: "active" };
@@ -95,7 +106,12 @@ const run = async (args: string[]) => {
   // D730 (issue 284): a routing CLI on a Local server that still lacks the capability.
   if (a === "bridge setup" && want === "local_unsupported")
     return { code: 1, out: JSON.stringify({ error_code: "local_bridge_unsupported_server", message: "This server does not support the Local Bridge.", http_status: 404 }), err: "" };
-  if (a === "bridge setup") return ok({ state: "selection_needed", candidates: want === "no_space" || want === "local_mem" ? [] : [{ id: SPACE, label: "Only me", kind: "personal", readers: 1, write_default: true }] });
+  // D755 (D705 (4)): the read-only context bundle Mem's own write target comes from.
+  if (bridgeSpace && a.startsWith("context")) return ok({ schema_version: 1, bundle_kind: "context", active_space: { primary_space_id: "space-personal", read_scope: "all-readable", ...(want === "bridge_space" ? { write_target: { space_id: "space-personal", reason: "personal_zone" } } : {}) }, warnings: [] });
+  if (a === "bridge setup") {
+    if (bridgeSpace) return ok({ state: "selection_needed", candidates: bridgePlaces });
+    return ok({ state: "selection_needed", candidates: want === "no_space" || want === "local_mem" ? [] : [{ id: SPACE, label: "Only me", kind: "personal", readers: 1, write_default: true }] });
+  }
   if (a.includes("connections connect") && !a.includes("--help")) {
     if (want === "local_on") {
       connected = true;
@@ -110,8 +126,8 @@ const run = async (args: string[]) => {
           ok({
             state: "connected",
             agent_context: args[args.indexOf("--context") + 1] ?? "ducter",
-            connection: conn,
-            selection: { scope: { space_id: SPACE }, address: { agent_id: "ducter" } },
+            connection: { ...conn, connection_id: conn.connection_id },
+            selection: { scope: { space_id: args[args.indexOf("--space-id") + 1] ?? SPACE }, address: { agent_id: "ducter" } },
           }));
   }
   if (args.includes("--agent-context") && a.endsWith("bridge setup"))
@@ -178,7 +194,7 @@ const healthOpts = health
       },
     }
   : {};
-const core = startCore({ ...(healthOpts as object), ooSource: noOo, clock, persona: { id: "default", name: zh ? "小鸭" : "Duckie", identity: "" }, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" }, bridgeLink: { run: run as never, env: {}, sys, exec, ...(want === "closed" ? { memApp: () => "/Applications/Nowledge Mem.app" } : {}) } as never });
+const core = startCore({ ...(healthOpts as object), ooSource: noOo, clock, ...(bridgeSpace ? { bridgeByItself: true } : {}), persona: { id: "default", name: zh ? "小鸭" : "Duckie", identity: "" }, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" }, bridgeLink: { run: run as never, env: {}, sys, exec, ...(want === "closed" ? { memApp: () => "/Applications/Nowledge Mem.app" } : {}) } as never });
 const stub = stubRunner(core);
 core.setRunner(
   health === "update552"
@@ -214,7 +230,7 @@ core.setRunner(
 core.setPartner({ onTrigger() {} });
 if (want !== "fresh" && want !== "sign_in") core.persona.mem = { agentId: "ducter", owned: true };
 core.settings.setMemState(want === "fresh" || want === "sign_in" ? "missing" : "connected");
-core.settings.set({ language: zh ? "zh" : "en", ...(want === "off" ? { memory: false } : {}) });
+core.settings.set({ language: zh ? "zh" : "en", ...(want === "off" ? { memory: false } : {}), ...(bridgeSpace ? { peers: { reach: "own", trusted: [], muted: [] } } : {}) } as never);
 // D652: DEMO_MEM_DONE=failed makes the pretend Mem refuse a correction (its sign-in lapsed), so
 // a shot can show the failed line; ok answers as the demo Mem does. Unset: the hooks are the demo's own.
 if (process.env.DEMO_MEM_DONE) {

@@ -319,11 +319,13 @@ computer.
   top: its row waits under the sign-in, after it. When it is
   too old to say how it is, **Update** fixes it if Ducter can update that copy; otherwise the line
   names the computer where it has to be updated. With no place only you read, the line says so and
-  **Check again** reads Mem again after you make one. If Nowledge Mem shows several places only you
-  can see and marks none as the default, that step lists them as quiet rows, each with a fact that
-  tells it apart (how many memories it holds, when it was last written, who can see it, or a short
-  id): pick one, and your agents reach your partner there. A place that later disappears from the
-  list asks you again. On your own Nowledge Mem server with a Local
+  **Check again** reads Mem again after you make one. Nowledge Mem's own answer is the place, so
+  the step is done without asking: it says one line, **Your agents reach me in “{place}”**, with
+  **Switch place** behind it, and the list of the other places appears only after **Switch place** (or when
+  Nowledge Mem gives no answer at all) as quiet rows, each with a fact that tells it apart (how many
+  memories it holds, when it was last written, who can see it — a private one is just “only you” — or
+  a short id): pick one, and your agents reach your partner there. A place that later disappears
+  from the list asks again. On your own Nowledge Mem server with a Local
   Bridge (its command-line tool on this computer 0.10.126 or later), the partner reads the place
   you picked there and answers in the place a message came from; disconnecting stops only this
   computer, not your other computers or the mailbox on the server. With an older command-line

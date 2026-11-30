@@ -270,7 +270,7 @@ function homeMem(): string {
   // 「Nowledge Mem 没开着」, never 「还没连上」.
   const sv = memStateView(A.mem, A.bridge, A.bridge?.home || homeName());
   // Agent messaging off by the person's own choice is not a problem to raise here.
-  if (sv && (sv.need.page === "memory" || (!!A.settings.peers && peersSwitchOn(A.settings.peers.reach, A.bridge)))) return t(sv.overview.key, ...sv.overview.args);
+  if (sv && !sv.quiet && (sv.need.page === "memory" || (!!A.settings.peers && peersSwitchOn(A.settings.peers.reach, A.bridge)))) return t(sv.overview.key, ...sv.overview.args);
   const ph = memPhase(true, A.mem, A.bridge);
   if (ph === "on") {
     const n = groupNoted(A.mem?.noted ?? []).filter((g) => g.when !== "earlier").reduce((k, g) => k + g.items.length, 0);

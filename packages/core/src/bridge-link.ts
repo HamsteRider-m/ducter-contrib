@@ -15,12 +15,13 @@
 // with the step the user takes in Mem, and nothing else is tried. No place is guessed: no single
 // personal place means nothing is offered.
 //
-// D705 (issue 284): several personal places, none marked (`write_default`/`recommended`), and Mem
-// itself says a choice is the person's (`bridge setup`'s `state: "selection_needed"` answers them
-// as `candidates`): the state is pick_space and the row lists the places, so the person picks one
-// in Settings (the pick is kept in <dataDir>/bridge-space-pick.json, per home); the connect still
-// runs only on the person's tap, with that exact place. A remembered pick that is no longer among
-// the candidates falls back to asking: never a guess, not even the previous pick.
+// D755 (D705 (4)): the anchor is Mem's own answer, read first and without asking (mem-place.ts:
+// the write target when it is the person's own place, else the one `write_default` mark, else
+// `recommended`, else the single personal place). The person's remembered pick still wins. Several
+// personal places with no answer at all (Mem's own `state: "selection_needed"`) are the person's
+// pick: pick_space lists them, so they choose one in Settings (the pick is kept in
+// <dataDir>/bridge-space-pick.json, per home); a pick no longer listed asks again, never the old id.
+// The connect still runs only on the person's tap, with that exact place.
 //
 // The confirmed connection is kept in <dataDir>/bridge-connection.json; its context turns the
 // partner's Bridge on (partner/src/bridge.ts bridgeFor) without DUCTER_BRIDGE=1.
@@ -57,9 +58,11 @@ import type { BridgeCandidate, BridgeRefusal, BridgeView } from "@ducter/protoco
 import type { BridgeLinkApi } from "@ducter/protocol/src/internal.ts";
 import { nmemTooOld } from "@ducter/protocol";
 import { scrub } from "./worker-mem.ts";
+import { bridgePlaceFrom, personalSpaces, pickCandidates, shortSpaceId, writeTargetFrom, type PersonalPlace, type PlaceWhy } from "./mem-place.ts";
 import { connectLinkFrom, copyOf, copyPython, externallyManaged, extraBins, findNmem, installPlan, joinPath, MEM_INSTALL_MS, PY_PROBE, realSys, toolOf, updatePlan, type MemCopy, type MemFacts, type MemPlan, type MemStep, type MemSys } from "./mem-cli.ts";
 import { nmemEnv, toolEnv } from "@ducter/protocol/src/tool-env.ts";
 
+export { personalSpaces, pickCandidates, shortSpaceId, type PersonalPlace } from "./mem-place.ts";
 export const BRIDGE_CONNECTION_FILE = "bridge-connection.json";
 /**
  * D705 (issue 284): the personal place the person picked in Settings when Mem listed several
@@ -369,108 +372,12 @@ export const detailIn = (out: string, err: string): string => {
   return clip(err || out || "no answer");
 };
 
-/** D705 (issue 284): one personal place passive setup lists, with whatever else Mem said of it. */
-export type PersonalPlace = {
-  id: string;
-  label: string;
-  writeDefault?: true;
-  recommended?: true;
-  kind?: string;
-  /** Who may read it (Mem's own `readers`; 1 for a personal place). */
-  readers?: number;
-  /** Mem's own words about the place, when a candidate carries them. */
-  description?: string;
-  /** How many memories it holds, when a candidate carries it. */
-  memoryCount?: number;
-  /** When it was last written (an ISO time Mem gave), when a candidate carries it. */
-  lastWritten?: string;
-};
-
-const asText = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const asCount = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined);
-const asWhen = (v: unknown): string | undefined => (typeof v === "string" && v.trim() && !Number.isNaN(Date.parse(v)) ? v.trim() : undefined);
-const firstText = (c: any, keys: string[]) => keys.map((k) => asText(c?.[k])).find(Boolean);
-const firstCount = (c: any, keys: string[]) => keys.map((k) => asCount(c?.[k])).find((n) => n !== undefined);
-const firstWhen = (c: any, keys: string[]) => keys.map((k) => asWhen(c?.[k])).find(Boolean);
-
-/**
- * #277: every personal place passive setup lists (kind "personal", "Only me"), in Mem's order, with
- * the two marks Mem may put on one: `write_default` (a write that names no Space lands there) and
- * `recommended` (nmem 0.10.124+, research/237). D705 (issue 284): also whatever else a
- * candidate carries that can tell one place from another — its description, memory count or last
- * write when a Mem version gives them, and always its readers.
- */
-export function personalSpaces(setup: any): PersonalPlace[] {
-  return (Array.isArray(setup?.candidates) ? setup.candidates : [])
-    .filter((c: any) => c && typeof c.id === "string" && c.id && c.kind === "personal")
-    .map((c: any) => {
-      const description = firstText(c, ["description", "about", "summary"]);
-      const memoryCount = firstCount(c, ["memory_count", "memories", "memoryCount", "memory_total"]);
-      const lastWritten = firstWhen(c, ["updated_at", "last_written_at", "last_updated_at", "created_at"]);
-      const readers = asCount(c.readers);
-      return {
-        id: c.id,
-        label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : "Only me",
-        ...(c.write_default === true ? { writeDefault: true as const } : {}),
-        ...(c.recommended === true ? { recommended: true as const } : {}),
-        ...(typeof c.kind === "string" ? { kind: c.kind } : {}),
-        ...(readers !== undefined ? { readers } : {}),
-        ...(description ? { description } : {}),
-        ...(memoryCount !== undefined ? { memoryCount } : {}),
-        ...(lastWritten ? { lastWritten } : {}),
-      };
-    });
-}
-
-/** D705 (issue 284): the short form of a place's id, for identical names with no other fact. */
-export function shortSpaceId(id: string): string {
-  const s = id.startsWith("personal-") ? id.slice("personal-".length) : id;
-  const seg = s.split("-")[0] || s;
-  return seg.length > 10 ? seg.slice(0, 10) : seg;
-}
-
-/** The one real fact under a place's name: its description, count, last write, readers, else its short id. */
-function factOf(c: PersonalPlace): NonNullable<BridgeCandidate["fact"]> {
-  if (c.description) return { kind: "description", text: c.description };
-  if (c.memoryCount !== undefined) return { kind: "memories", n: c.memoryCount };
-  if (c.lastWritten) return { kind: "lastWritten", at: c.lastWritten };
-  if (c.readers !== undefined && (c.readers !== 1 || c.kind !== "personal")) return { kind: "readers", n: c.readers };
-  return { kind: "readers", n: 1 };
-}
-
-const factKey = (f: BridgeCandidate["fact"]): string =>
-  !f ? "" : f.kind === "description" ? `d:${f.text}` : f.kind === "memories" ? `m:${f.n}` : f.kind === "lastWritten" ? `w:${f.at}` : f.kind === "readers" ? `r:${f.n}` : `i:${f.text}`;
-
-/**
- * D705 (issue 284): the places as the pick lists them — each with the one real fact that tells
- * it apart. Two places with the same name and the same fact fall back to their short ids, which are
- * unique; a fact is never an invented number or a made-up suffix.
- */
-export function pickCandidates(list: readonly PersonalPlace[]): BridgeCandidate[] {
-  const out: BridgeCandidate[] = list.map((c) => ({ id: c.id, label: c.label, fact: factOf(c) }));
-  const groups = new Map<string, number[]>();
-  out.forEach((c, i) => groups.set(c.label, [...(groups.get(c.label) ?? []), i]));
-  for (const idx of groups.values()) {
-    if (idx.length < 2) continue;
-    // Only the lines that would repeat fall back to their ids; a description or a count that
-    // already tells two same-named places apart stays.
-    const seen = new Map<string, number>();
-    for (const i of idx) seen.set(factKey(out[i]!.fact), (seen.get(factKey(out[i]!.fact)) ?? 0) + 1);
-    const collide = idx.filter((i) => (seen.get(factKey(out[i]!.fact)) ?? 0) > 1);
-    if (!collide.length) continue;
-    for (const i of collide) out[i] = { ...out[i]!, fact: { kind: "id", text: shortSpaceId(out[i]!.id) } };
-    // A short id that still collides (an id cut to the same prefix) lengthens to the whole id.
-    const texts = collide.map((i) => (out[i]!.fact as { text: string }).text);
-    if (new Set(texts).size < texts.length) for (const i of collide) out[i] = { ...out[i]!, fact: { kind: "id", text: out[i]!.id } };
-  }
-  return out;
-}
-
 /**
  * The one personal place among passive setup's candidates ("Only me"), or undefined. One is it;
  * several: only the one Mem marks `write_default` (else the one it marks `recommended`), and only
  * when exactly one carries that mark: never a guess (#277). D269: Mem on this computer (the app, a
- * Vault) may hold one place of another kind: that one.
+ * Vault) may hold one place of another kind: that one. The live link resolves with mem-place's one
+ * resolver (write target first, D755); this stays for callers that only have the setup answer.
  */
 export function personalSpace(setup: any, local = false): { id: string; label: string } | undefined {
   const list = (Array.isArray(setup?.candidates) ? setup.candidates : []).filter((c: any) => c && typeof c.id === "string" && c.id);
@@ -833,7 +740,7 @@ export function createBridgeLink(opts: {
   const localBridgeNow = () => (probe?.bridgeBackend ?? read()?.backend) === "local";
   const agentNow = () => opts.identity() ?? opts.fallbackIdentity?.() ?? "ducter";
 
-  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; mode?: string; apiUrl?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; /** D705 (issue 284): several "Only me" places, none marked, and Mem says the choice is the person's (`selection_needed`): pick_space lists them. */ choices?: BridgeCandidate[]; /** #277: passive `bridge setup` failed: Mem's HTTP status and its clipped words (the row's reason for a remote_no_bridge). */ setupFailed?: { status?: number; detail: string }; server?: { host: string; page: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[]; /** D730 (issue 284): a self-hosted Local server whose nmem predates the Local Bridge CLI (0.10.126): the row is local_needs_update, and even the passive Cloud probe is skipped (it would 403 for nothing). */ localOld?: boolean; /** D730 (issue 284): a self-hosted Local server on a routing CLI that still lacks the Local capability: local_unsupported, with Mem's clipped words. */ localUnsupported?: { detail: string }; /** D730 (issue 284): the Bridge backend Mem itself reports in its Bridge answer (setup's `backend`, D730), the status's word only when the setup said none: "local" on a self-hosted server; never guessed from the URL. */ bridgeBackend?: "cloud" | "local" };
+  type Probe = { at: number; version?: string; supported: boolean; signedIn: boolean; closed?: boolean; backend?: string; mode?: string; apiUrl?: string; where?: "cloud" | "local" | "server"; space?: { id: string; label: string }; /** D755 (D705 (4)): why the place was resolved, in Mem's own order or the person's pick. */ placeWhy?: PlaceWhy; /** D705 (issue 284): several "Only me" places: on pick_space the list the person chooses between; on a resolved place, the same places so the setup's done step can offer 换个地方. */ choices?: BridgeCandidate[]; /** #277: passive `bridge setup` failed: Mem's HTTP status and its clipped words (the row's reason for a remote_no_bridge). */ setupFailed?: { status?: number; detail: string }; server?: { host: string; page: string }; updateAvailable?: boolean; latest?: string; conns?: MemConnection[]; /** D730 (issue 284): a self-hosted Local server whose nmem predates the Local Bridge CLI (0.10.126): the row is local_needs_update, and even the passive Cloud probe is skipped (it would 403 for nothing). */ localOld?: boolean; /** D730 (issue 284): a self-hosted Local server on a routing CLI that still lacks the Local capability: local_unsupported, with Mem's clipped words. */ localUnsupported?: { detail: string }; /** D730 (issue 284): the Bridge backend Mem itself reports in its Bridge answer (setup's `backend`, D730), the status's word only when the setup said none: "local" on a self-hosted server; never guessed from the URL. */ bridgeBackend?: "cloud" | "local" };
   let probe: Probe | undefined;
   let probeAt = 0; // when "no nmem here" was last seen (probe stays undefined)
   let probing: Promise<Probe | undefined> | undefined;
@@ -872,7 +779,8 @@ export function createBridgeLink(opts: {
       // D257: the newer version's number, when Mem names it (said beside 有新版本 / New version).
       const latest = updateAvailable && typeof sj?.update?.latest === "string" ? parseNmemVersion(sj.update.latest)?.join(".") : undefined;
       let space: { id: string; label: string } | undefined;
-      let choices: { id: string; label: string }[] | undefined;
+      let placeWhy: PlaceWhy | undefined;
+      let choices: BridgeCandidate[] | undefined;
       let setupFailed: { status?: number; detail: string } | undefined;
       let localUnsupported: { detail: string } | undefined;
       let bridgeBackend: "cloud" | "local" | undefined;
@@ -884,6 +792,10 @@ export function createBridgeLink(opts: {
         return (probe = { at: now(), version: shortVersion, supported, signedIn, backend, where, ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(server ? { server } : {}), localOld: true, ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}) });
       }
       if (signedIn) {
+        // D755 (D705 (4)): Mem's own answer read first — the read-only `context` bundle's
+        // write target (the same read mem-files uses), never a write and never a guess.
+        const wt = await run(["context", "--no-ensure", "--no-working-memory"]);
+        const target = wt && wt.code === 0 ? writeTargetFrom(wt.out).target : undefined;
         // Passive: no context, no Space, never --enable. It lists the user's places and picks none.
         // D269: asked of every Mem, the cloud's and this computer's own (the app, a Vault): Mem says
         // whether it connects agents, never Ducter's guess from where it runs.
@@ -893,18 +805,16 @@ export function createBridgeLink(opts: {
           // D730 (issue 284): the setup's own backend word, when this CLI gives one. On a
           // self-hosted Local server the status already says "local": never guessed from the URL.
           if (setup?.backend === "local" || setup?.backend === "cloud") bridgeBackend = setup.backend;
-          // D705 (issue 284): the person's own pick among several "Only me" places, still listed,
-          // is what they chose: it wins over Mem's default mark (which is only a default). A pick
-          // gone from the list is never carried over: Mem's single mark (else its one personal
-          // place) is used, and several unmarked places ask again.
-          const personal = personalSpaces(setup);
-          const picked = personal.find((p) => p.id === readPick()?.spaceId);
-          if (picked) space = { id: picked.id, label: picked.label };
-          else space = personalSpace(setup, where === "local");
-          // Several "Only me" places, none marked, and Mem itself says the choice is the person's
-          // (`state: "selection_needed"`, exit 0, the places as candidates): the row asks; never a
-          // guess outside Mem's own "choose one" state.
-          if (!space && personal.length > 1 && setup?.state === "selection_needed") choices = pickCandidates(personal);
+          // D755 (D705 (4)): one resolver for the place: the person's remembered pick, else
+          // Mem's write target (personal), else its write_default, else recommended; several
+          // places with no answer are the person's pick under Mem's own selection_needed. The
+          // list rides along so the setup's done step can offer 换个地方.
+          const ans = bridgePlaceFrom(setup, target, readPick()?.spaceId, { local: where === "local" });
+          if (ans.place) {
+            space = ans.place;
+            if (ans.why) placeWhy = ans.why;
+          }
+          if (ans.choices?.length) choices = ans.choices;
         } else if (s) {
           const status = httpStatusIn(s.out, s.err);
           const detail = detailIn(s.out, s.err);
@@ -921,7 +831,7 @@ export function createBridgeLink(opts: {
       const r = read();
       const where2 = r ? { space: r.spaceId, agent: r.agentId } : space ? { space: space.id, agent: agentNow() } : undefined;
       const conns = signedIn && where2 ? await listConns(where2.space, where2.agent, shortVersion) : undefined;
-      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(modeOf(sj) ? { mode: modeOf(sj) } : {}), ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(where ? { where } : {}), ...(server ? { server } : {}), ...(bridgeBackend ? { bridgeBackend } : {}), ...(space ? { space } : {}), ...(choices ? { choices } : {}), ...(setupFailed ? { setupFailed } : {}), ...(localUnsupported ? { localUnsupported } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
+      return (probe = { at: now(), version: shortVersion, supported, signedIn, ...(backend ? { backend } : {}), ...(modeOf(sj) ? { mode: modeOf(sj) } : {}), ...(apiUrlOf(sj) ? { apiUrl: apiUrlOf(sj) } : {}), ...(where ? { where } : {}), ...(server ? { server } : {}), ...(bridgeBackend ? { bridgeBackend } : {}), ...(space ? { space } : {}), ...(placeWhy ? { placeWhy } : {}), ...(choices ? { choices } : {}), ...(setupFailed ? { setupFailed } : {}), ...(localUnsupported ? { localUnsupported } : {}), ...(updateAvailable ? { updateAvailable } : {}), ...(latest ? { latest } : {}), ...(conns ? { conns } : {}) });
     })().finally(() => (probing = undefined));
     return probing;
   }
@@ -1216,6 +1126,9 @@ export function createBridgeLink(opts: {
     // D730 (issue 284): the Bridge backend, from Mem's own status/setup (never the URL), and
     // what is reachable on Local: one Context reads one exact Space.
     const bridgeBackend = (r?.backend ?? p?.bridgeBackend) as "cloud" | "local" | undefined;
+    // D755 (D705 (4)): the one place from Mem's own answer rides as `space` (its label, never
+    // its id) with how it was resolved; the several places ride along only before the connect, so
+    // the setup's done step offers 换个地方 and never a bare id.
     const base = { identity: r?.agentId ?? agent, ...(space ? { space } : {}), ...(bridgeBackend ? { backend: bridgeBackend } : {}), ...(bridgeBackend === "local" ? { coverage: "selected_space_only" as const } : {}) };
     const failed = memFailed ? { detail: memFailed, ...(memKept ? { kept: true as const } : {}) } : {};
     if (busy) return { state: busy, ...base, ...(busy === "installing" || busy === "updating" || busy === "signing_in" ? { home } : {}), ...(busy === "updating" && busyMove ? { upkeep: { kind: "move" as const } } : {}) };
@@ -1254,7 +1167,7 @@ export function createBridgeLink(opts: {
       // D730 (issue 284): on Local, "which of your own agents can receive" is a Cloud concept
       // (the local connection list is this device's Contexts, not the person's tools): nothing to say.
       const local = r.backend === "local" || bridgeBackend === "local";
-      return { state: "connected", ...(await extras()), ...base, ...(others.length && !local ? { others: others.map(shown) } : {}), ...unread, ...(local ? {} : mailboxes), ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
+      return { state: "connected", ...(await extras()), ...base, ...(p?.choices?.length ? { candidates: p.choices } : {}), ...(others.length && !local ? { others: others.map(shown) } : {}), ...unread, ...(local ? {} : mailboxes), ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
     }
     if (!p) {
       const plan = await freshPlan();
@@ -1300,8 +1213,8 @@ export function createBridgeLink(opts: {
     }
     // D324: another home answers this partner's mailbox now: say where, never connect beside it.
     const others = othersIn(p.conns, undefined, agent);
-    if (others.length) return { state: "elsewhere", ...(await extras()), ...base, others: others.map(shown) };
-    return { state: "ready", ...(await extras()), ...base, ...(opts.byItself?.() === false ? { asks: true as const } : {}) };
+    if (others.length) return { state: "elsewhere", ...(await extras()), ...base, others: others.map(shown), ...(p?.placeWhy ? { placeWhy: p.placeWhy } : {}), ...(p?.choices?.length ? { candidates: p.choices } : {}) };
+    return { state: "ready", ...(await extras()), ...base, ...(p?.placeWhy ? { placeWhy: p.placeWhy } : {}), ...(p?.choices?.length ? { candidates: p.choices } : {}), ...(opts.byItself?.() === false ? { asks: true as const } : {}) };
   };
 
   const api: BridgeLink = {
@@ -1552,12 +1465,20 @@ export function createBridgeLink(opts: {
     async pickSpace(spaceId) {
       // D705 (issue 284): the person's pick among the places the row lists. A local write for this
       // home; the connect itself still runs only on the person's tap (never a guess here either).
+      // D755: when this home already answers in another place, the tap moves the connection
+      // itself — revoke the old, connect the picked one (the same two Mem writes 接上 would run).
       if (busy || pinned() || (opts.memoryOn && !opts.memoryOn())) return;
       const p = await look();
       const want = p?.choices?.find((c) => c.id === spaceId);
       if (!want) return; // not among the current choices: the row says where the pick belongs
+      const before = read();
       writePick({ spaceId: want.id, at: new Date(now()).toISOString() });
       await look(true);
+      if (before?.confirmed && before.spaceId !== want.id) {
+        await this.disconnect();
+        // Only if the old connection really ended: never land two (D324).
+        if (!read()) await this.connect();
+      }
       changed();
     },
     memSignedIn: () => !!probe?.supported && probe.signedIn,

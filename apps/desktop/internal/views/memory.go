@@ -89,7 +89,10 @@ type memStateView struct {
 	Action   string // sign_in, open_mem, check_again, update, retry, none
 	Act      string
 	Tone     string // bad or muted
-	Fact     *memWord
+	// D755 (D705 (4)): Bridge is optional and nothing is lost while the place waits: its
+	// pane row and setup step stay, but Overview asks nothing (no need, no 记得 line).
+	Quiet bool
+	Fact  *memWord
 }
 
 type memStateDef struct {
@@ -152,6 +155,7 @@ func memStateOf(m *protocol.MemView, b *protocol.BridgeView, home, why string) *
 		return &memStateView{
 			State: state, Title: word(d.Title), Line: line, Overview: word(d.Overview),
 			Need: memWord{Key: d.Need, Args: needArgs(d.Need, home)}, NeedPage: d.Page, Action: d.Action, Act: d.Act, Tone: d.Tone,
+			Quiet: state == "pick_space",
 		}
 	}
 	switch b.State {
