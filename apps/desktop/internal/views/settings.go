@@ -99,7 +99,10 @@ type settingsState struct {
 	cheer int64
 	// said is when a change the partner answers was made (saidLine, D296).
 	said map[string]saidWord
-	// memTried: 再试一次 was pressed while the home still lacked the tool
+	// homeMemp (D-PENDING): the Mem plugin updates Overview saw under way, by "device:harness", so
+	// the partner's word follows on Overview when the check says it took.
+	homeMemp map[string]bool
+	// memTried:再试一次 was pressed while the home still lacked the tool
 	// to install Mem with, so the step says it was tried (D404).
 	memTried bool
 	// railFrom is the tab shown before this one, so the pane comes in

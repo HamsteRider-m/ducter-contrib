@@ -23,6 +23,8 @@ import { aboutGroups, arrivalLine, bySource, exchangeThreads, groupNoted, MEM_MI
 import { CopyLine } from "./lend.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 import { MemPluginRows } from "./mem-plugin.tsx";
+import { needsOf } from "./settings-home.tsx";
+import { landOn } from "./set-land.ts";
 import { failedWhy, MemSetup, memSetupNow } from "./mem-setup.tsx";
 import { keepWhy } from "./mem-keep.tsx";
 import { openKeep } from "./keep.tsx";
@@ -622,6 +624,9 @@ function MemPluginOffer() {
  * where it's kept and its name there while the steps are folded (open, the steps say them), how much
  * it holds, the one update worth a tap, the raw facts behind 详情.
  */
+/** D-PENDING: whether Memory's head names an agent plugin's update as a need: then its row leads. */
+export const memPluginPending = () => needsOf("memory").some((n) => n.row);
+
 function MemLink({ b }: { b: BridgeView | undefined }) {
   const [more, setMore] = useState(false);
   const mem = A.mem;
@@ -629,10 +634,13 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
   const row = memUpdateRow(b);
   const where = memWhere(b);
   const open = memOpen(b);
+  const lead = memPluginPending();
   return (
     <MemSetup
       after={(stepsShown) => (
         <>
+          {/* D-PENDING: the update the page's head names, first in the group, right under it. */}
+          {lead && <MemPluginRows />}
           <MemPluginOffer />
           {!stepsShown && where && <GRow title={t("mem.app.kept.title")} line={where} />}
           {!stepsShown && mem?.keptUnder && <GRow title={t("mem.app.name.title")} line={t("mem.app.name.line", mem.keptUnder)} />}
@@ -655,7 +663,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
           {/* D664: an update Mem needs before it works is the setup's first step, not a row here. */}
           {row && b && <MemUpdateRow u={row} b={b} />}
           {/* D466: an agent's Nowledge Mem with a newer version out, or in more than once: one row each, asked in place. */}
-          <MemPluginRows />
+          {!lead && <MemPluginRows />}
           {more && b && (
             <GBlock>
               <MemFacts b={b} />
@@ -724,7 +732,8 @@ export function MemoryPage() {
     );
   if (phase !== "on") return <MemFirst b={b} />;
   // D563, D664: while a step isn't done, the setup comes first: its fix sits under the line that says it.
-  const first = !memSetupNow(false).done;
+  // D-PENDING: so does a plugin update the head names as a need: its row leads the group.
+  const first = !memSetupNow(false).done || memPluginPending();
   return (
     <>
       {first && <MemLink b={b} />}
@@ -1334,7 +1343,7 @@ export function PeersPage() {
       {phase === "none" && (
         <Group class="mem-g" label={t("settings.tab.peers")}>
           <GRow title={t("peers.none")}>
-            <Btn kind="secondary" size="sm" label={t("peers.mem.go")} onClick={() => A.openSettings("memory")} />
+            <Btn kind="secondary" size="sm" label={t("peers.mem.go")} onClick={() => landOn("memory", ["Nowledge Mem"])} />
           </GRow>
         </Group>
       )}

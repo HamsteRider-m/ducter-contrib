@@ -206,6 +206,12 @@ func (a *App) memAskWords(m *protocol.MemPluginView, agent, device string, direc
 // memAskBlock is the in-place ask (design/ui.md): one bold question, what
 // changes and where, then its button and Cancel.
 func (a *App) memAskBlock(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness) {
+	a.memAskBlockOn(c, dv, h, a.T.Bg)
+}
+
+// memAskBlockOn is memAskBlock on a given ground: the paper's Bg inside a card, the card's Surface
+// on the paper (Overview, D-PENDING), so the ask always reads as its own block.
+func (a *App) memAskBlockOn(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness, ground ui.Color) {
 	t := a.T
 	d := a.devState()
 	key := dv.ID + ":" + h.Harness
@@ -213,15 +219,15 @@ func (a *App) memAskBlock(c *ui.Context, dv *protocol.DeviceView, h protocol.Dev
 	about := spoken(a.L, agent, "Nowledge Mem")
 	// D375: Mem's own command first where it has one for this agent and the plugin isn't there.
 	ask, means, ok := a.memAskWords(h.Mem, agent, a.deviceNameIn(dv), memConnectTools[h.Harness] && h.Mem.State == "absent")
-	ui.Column(c.Key("mempask:" + key)).Gap(t.S2).Padding(t.S3).Radius(t.RadiusMD).Background(t.Bg).Children(func() {
+	ui.Column(c.Key("mempask:" + key)).Gap(t.S2).Padding(t.S3).Radius(t.RadiusMD).Background(ground).Children(func() {
 		uiText(c, ask).FontSize(t.SM).FontWeight(800).LineHeight(1.4)
 		a.note(c, means)
 		ui.Row(c).Gap(t.S2).Children(func() {
-			if a.buttonFor(c, ok, about, btnSecondary, t.ControlSM, t.Bg) {
+			if a.buttonFor(c, ok, about, btnSecondary, t.ControlSM, ground) {
 				a.installMem(dv.ID, h.Harness)
 				d.card.memAsk = ""
 			}
-			if a.buttonFor(c, a.L.T("memp.cancel"), about, btnText, t.ControlSM, t.Bg) {
+			if a.buttonFor(c, a.L.T("memp.cancel"), about, btnText, t.ControlSM, ground) {
 				d.card.memAsk = ""
 			}
 		})

@@ -84,7 +84,7 @@ func TestD569UpdateFromAnyComputer(t *testing.T) {
 		for _, n := range app.setNeeds() {
 			keys = append(keys, n.key+">"+n.goLabel)
 		}
-		if fmt.Sprint(keys) != fmt.Sprintf("[memp:w-haswell:claude-code>%s]", L.T("need.go.look")) {
+		if fmt.Sprint(keys) != fmt.Sprintf("[memp:w-haswell:claude-code>%s]", L.T("memp.btn.update")) {
 			t.Fatalf("%s: needs %v (Mem's asks must never be one)", lang, keys)
 		}
 		app.openTab(TabMemory)

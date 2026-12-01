@@ -28,13 +28,15 @@ describe("Settings, one pass (0.1.111)", () => {
     expect(s).not.toContain('t("af.uses.none.title")');
   });
 
-  test("a Mem plugin's update is one act: the need opens Memory, whose row carries 更新", () => {
+  test("a Mem plugin's update is one act on each page: in place on Overview, the row on Memory (D-PENDING over D697)", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("row: true");
-    expect(s).toContain('t("need.go.look")');
-    expect(s).toContain("const press = () => go(n.page);");
-    expect(s).not.toContain('n.fix?.kind === "memp"');
-    expect(src("i18n-settings.ts")).toContain('"need.go.look"');
+    // Overview: the Memory row's own ask, in place; never a 查看 that jumps to the foot of Memory.
+    expect(s).toContain("<MemAsk dv={dv} h={h}");
+    expect(s).not.toContain('n.row && !n.busy ? t("need.go.look")');
+    // Memory's head stays the sentence alone; the row leads its group while it is pending.
+    expect(s).toContain('<p key={n.key} class="ps-need">');
+    expect(src("memory.tsx")).toContain("{lead && <MemPluginRows />}");
   });
 
   test("a connected Mem with nothing kept does not say it kept everything", () => {

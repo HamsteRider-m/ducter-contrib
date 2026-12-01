@@ -19,6 +19,7 @@ import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { Stone } from "./partners.tsx";
 import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
 import { GRow, Said, say, Waiting } from "./set-grid.tsx";
+import { landOn } from "./set-land.ts";
 import { currentMode } from "./theme.ts";
 import { noteAgentNames } from "./format.ts";
 
@@ -220,7 +221,7 @@ function CardMore({ id, name, url, importer, previous }: { id: string; name: str
                 <span class="import-avail-url">{url}</span>
               </MenuHead>
             )}
-            {importer && <MenuItem onClick={() => ((MK.more = undefined), (A.sheet = { kind: "settings", page: "import" }), A.changed())}>{t("plugins.open.import")}</MenuItem>}
+            {importer && <MenuItem onClick={() => ((MK.more = undefined), landOn("import", [name]))}>{t("plugins.open.import")}</MenuItem>}
             {previous && (
               <MenuItem disabled={A.acts.busy(backKey(id))} onClick={() => ((MK.more = undefined), goBack(id, !importer))}>
                 {t("plugins.rollback")}

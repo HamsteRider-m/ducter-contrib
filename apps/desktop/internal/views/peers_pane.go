@@ -214,7 +214,7 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 		a.group(c, "peers-none", "", "", func() {
 			a.tileRow(c, "peers-none", nil, a.L.T("peers.none"), "", func() {
 				if a.button(c, a.L.T("peers.mem.go"), btnSecondary, t.ControlSM, t.Surface) {
-					a.openTab(TabMemory)
+					a.landOn(TabMemory, "Nowledge Mem") // D-PENDING: on the setup group
 				}
 			})
 		})

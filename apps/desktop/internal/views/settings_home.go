@@ -30,9 +30,12 @@ type setNeed struct {
 	// plugin's update (its in-place ask first), or Update all.
 	dv *protocol.DeviceView
 	h  protocol.DeviceHarness
-	// D697: the fix is the row on the page itself (a Mem plugin's 更新 on Memory); here the need is
-	// the sentence and the way there, never a second button doing the same update.
+	// D697: on its own page the fix is the row (a Mem plugin's 更新 on Memory), so the pane's head
+	// says the sentence alone. D-PENDING: on Overview the same update happens in place.
 	row bool
+	// land (D-PENDING) is the title of the row on tab that holds the fix: the way there lands on it
+	// (landOn), never at the pane's top with the row out of view.
+	land string
 }
 
 // setNeeds is everything on Settings that needs the person, most blocking first.
@@ -43,7 +46,7 @@ func (a *App) setNeeds() []setNeed {
 	}
 	for _, cv := range a.S.Connections {
 		if cv.Phone == nil && sourceDown(cv) {
-			out = append(out, setNeed{key: "src:" + cv.ID, text: a.L.T("need.source", cv.Name), goLabel: a.L.T("need.go.look"), tab: TabAccounts})
+			out = append(out, setNeed{key: "src:" + cv.ID, text: a.L.T("need.source", cv.Name), goLabel: a.L.T("need.go.look"), tab: TabAccounts, land: connName(a, cv)})
 		}
 	}
 	// D646: Mem's own states (signed out, closed, out of reach, too old) and any Agent messaging
@@ -63,7 +66,8 @@ func (a *App) setNeeds() []setNeed {
 			if v.NeedPage == "peers" {
 				tab = TabPeers
 			}
-			out = append(out, setNeed{key: v.Need.Key, text: a.memWord(v.Need), goLabel: goLabel, tab: tab})
+			// D-PENDING: the fix is the one Nowledge Mem setup group's step; the way there lands on it.
+			out = append(out, setNeed{key: v.Need.Key, text: a.memWord(v.Need), goLabel: goLabel, tab: tab, land: "Nowledge Mem"})
 		}
 	}
 	// D569: what Nowledge Mem couldn't settle by itself is its own bookkeeping,
@@ -106,7 +110,9 @@ func (a *App) setNeeds() []setNeed {
 		if len(comps) > 1 || !r.dv.Home { // D569: a computer not the home is always named (haswell, not hel)
 			text = a.L.T("need.memplug.on", harnessName(r.h.Harness), a.deviceNameIn(r.dv))
 		}
-		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("need.go.look"), tab: TabMemory, dv: r.dv, h: r.h, row: true})
+		// D-PENDING (over D697): on Overview the update happens in place, the pane's own ask and
+		// busy button; on Memory the row carries it and the head says the sentence alone (row).
+		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("memp.btn.update"), tab: TabMemory, dv: r.dv, h: r.h, row: true, land: a.L.T("memp.row", harnessName(r.h.Harness), a.deviceNameIn(r.dv))})
 	}
 	// Batch C: an update is said once, in About's own hero (one line, the one shared primary 更新);
 	// Overview no longer carries a second update need with its second button. The titlebar's 更新
@@ -405,34 +411,82 @@ func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 }
 
 // needFix is a need's button on Overview (D469 round 2): where the fix can happen right here the
-// same way the pane does it, it does (a Mem plugin's update asks in place first, as on Memory;
-// Update all is the one tap Devices has); else it goes to the pane.
+// same way the pane does it, it does. D-PENDING (over D697): a Mem plugin's update is the pane's
+// own act here (its in-place ask, its busy button, the partner's word when it took), never a jump
+// to a row at Memory's foot. Else the way to the pane lands on the row that holds the fix (landOn).
 func (a *App) needFix(c *ui.Context, n setNeed) {
 	t := a.T
-	switch {
-	case n.dv != nil:
+	if n.dv != nil {
 		_, action, busy := a.memPluginWords(a.memLine(n.dv, n.h), n.h.Harness)
 		key := "need:" + n.dv.ID + ":" + n.h.Harness // its ask opens here, not under the pane's row
 		if busy != "" && memCant(n.dv) == "" {
 			a.busyButton(c, busy, n.text, t.ControlSM, t.Bg)
 			return
 		}
-		if n.row {
-			// D697: one 更新 on Memory (its row); here the way there.
-			if a.buttonFor(c, n.goLabel, n.text, btnSecondary, t.ControlSM, t.Bg) {
-				a.openTab(TabMemory)
-			}
-			return
-		}
 		if action != "" && memCant(n.dv) == "" {
-			if a.devState().card.memAsk != key && a.buttonFor(c, action, n.text, btnSecondary, t.ControlSM, t.Bg) {
-				a.devState().card.memAsk = key
+			if a.devState().card.memAsk == key {
+				return // the ask under the sentence carries the one 更新 now
+			}
+			if a.buttonFor(c, action, n.text, btnSecondary, t.ControlSM, t.Bg) {
+				d := a.devState()
+				d.card.memAsk, d.card.mem = key, nil
 			}
 			return
 		}
 	}
 	if a.buttonFor(c, n.goLabel, n.text, btnSecondary, t.ControlSM, t.Bg) {
-		a.openTab(n.tab)
+		a.landOn(n.tab, n.land)
+	}
+}
+
+// homeMempUnder is what follows a Mem plugin need on Overview, as on its row on Memory: the ask in
+// place once 更新 is tapped, the one line when it didn't take, and why it didn't start. It also
+// remembers an update seen under way, so the partner's word follows here when the check says it
+// took (homeMempSaid).
+func (a *App) homeMempUnder(c *ui.Context, n setNeed) {
+	if n.dv == nil {
+		return
+	}
+	key := n.dv.ID + ":" + n.h.Harness
+	d := a.devState()
+	if d.card.memAsk == "need:"+key {
+		a.memAskBlockOn(c, n.dv, n.h, a.T.Surface) // the pane's own ask, here, on its own card
+	}
+	m := a.memLine(n.dv, n.h)
+	if m != nil && (m.Busy || m.TaskID != "") {
+		if a.settings.homeMemp == nil {
+			a.settings.homeMemp = map[string]bool{}
+		}
+		a.settings.homeMemp[key] = true
+	}
+	if m != nil && m.Stuck && m.State == "update" && !m.Busy && m.TaskID == "" {
+		a.reasonLine(c, a.L.T("memp.stuck"))
+	}
+	if ans := d.card.mem; ans != nil && ans.Device == n.dv.ID && ans.Harness == n.h.Harness {
+		a.reasonLine(c, a.memWhy(ans.Reason))
+	}
+}
+
+// homeMempSaid says the partner's word on Overview (D296) for each update it saw under way once the
+// home's check says it took: the version reached and that the agent uses it from its next start.
+func (a *App) homeMempSaid() {
+	for key := range a.settings.homeMemp {
+		dev, harness, _ := strings.Cut(key, ":")
+		for i := range a.S.Devices {
+			dv := &a.S.Devices[i]
+			if dv.ID != dev {
+				continue
+			}
+			for _, h := range dv.Harnesses {
+				if h.Harness != harness || h.Mem == nil {
+					continue
+				}
+				if h.Mem.Updated && h.Mem.Version != "" {
+					a.say("home-memp", a.L.T("memp.updated", h.Mem.Version, harnessName(harness)))
+					delete(a.settings.homeMemp, key)
+				}
+			}
+		}
 	}
 }
 
@@ -440,6 +494,7 @@ func (a *App) needFix(c *ui.Context, n setNeed) {
 
 func (a *App) homePanel(c *ui.Context) {
 	t := a.T
+	a.homeMempSaid()
 	needs := a.setNeeds()
 	pose := theme.Done
 	switch {
@@ -506,13 +561,13 @@ func (a *App) homePanel(c *ui.Context) {
 									uiText(c.Key("t"), keepClauses(autospace(n.text))).FontSize(t.MD).LineHeight(1.5).TextColor(t.Ink).Grow(1).Shrink(1).MinWidth(0)
 									a.needFix(c, n)
 								})
-								if n.dv != nil && a.devState().card.memAsk == "need:"+n.dv.ID+":"+n.h.Harness {
-									a.memAskBlock(c, n.dv, n.h) // the pane's own ask, here
-								}
+								a.homeMempUnder(c, n)
 							}
 						})
 					})
 				}
+				// D-PENDING: the partner's word after a Mem plugin's update took, where it was asked.
+				a.saidLineAt(c, "home-memp", 0)
 				for _, l := range lines {
 					l := l
 					ui.Row(c.Key("l:" + l.key)).Gap(t.S3).AlignItems(ui.Start).Children(func() {

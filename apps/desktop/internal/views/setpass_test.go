@@ -96,7 +96,7 @@ func TestMemoryPluginUpdateIsOneAct(t *testing.T) {
 	if got == nil {
 		t.Fatal("no plugin update need")
 	}
-	if got.goLabel != app.L.T("need.go.look") || got.tab != TabMemory {
+	if got.goLabel != app.L.T("memp.btn.update") || got.tab != TabMemory {
 		t.Fatalf("the need is not a way to Memory: %q %q", got.goLabel, got.tab)
 	}
 }

@@ -9,9 +9,12 @@ import type { ConnectionView, DeviceHarness, DeviceView } from "@ducter/protocol
 import { A, type SettingsPage } from "./app.ts";
 import { tilesOf, tileWords } from "./accounts.tsx";
 import { linkedChats } from "./channels.tsx";
+import { useEffect, useState } from "preact/hooks";
 import { Btn } from "./controls.tsx";
 import { harnessName, keepClauses, memWords, modelName, shownDeviceName } from "./format.ts";
-import { memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
+import { MemAsk, memCant, memLine, memPluginRows } from "./mem-plugin.tsx";
+import { landOn } from "./set-land.ts";
+import { Said, say } from "./set-grid.tsx";
 import { groupNoted, memNeeds, memPhase, memStateView, peersSwitchOn } from "./mem-view.ts";
 import { peersReaching, peersSay } from "./memory.tsx";
 import { memSetupNow } from "./mem-setup.tsx";
@@ -32,10 +35,18 @@ export type SetNeed = {
   about?: string;
   /** D552: its fix is under way (更新中…): the button says so and takes no tap. */
   busy?: boolean;
-  /** D697: its one fix is the row on the page itself (a Mem plugin's 更新 on Memory); here the need is
-   *  the sentence and the way there, never a second button doing the same update. */
+  /** D697: on its own page the fix is the row (a Mem plugin's 更新 on Memory), so the page's head says
+   *  the sentence alone. D-PENDING: on Overview the same update happens in place (`dv`, `h`). */
   row?: boolean;
+  /** D-PENDING: the agent and computer of a Mem plugin's update, done in place on Overview. */
+  dv?: DeviceView;
+  h?: DeviceHarness;
+  /** D-PENDING: the title of the row on `page` that holds the fix: the way there lands on it (landOn). */
+  land?: string;
 };
+
+/** The name a source's card on Accounts draws (SourceCard's own). */
+const srcName = (c: ConnectionView) => (c.source === "oo" ? t("acct.oo.name") : c.name);
 
 const down = (c: ConnectionView) => c.state === "unreachable" || c.state === "unauthorized";
 const sources = () => (A.connections ?? []).filter((c) => !c.phone);
@@ -44,7 +55,7 @@ const sources = () => (A.connections ?? []).filter((c) => !c.phone);
 export function setNeeds(): SetNeed[] {
   const out: SetNeed[] = [];
   if (A.settings && noBrain()) out.push({ key: "brain", text: t("need.brain"), go: t("need.go.signin"), page: "partner" });
-  for (const c of sources()) if (down(c)) out.push({ key: `src:${c.id}`, text: t("need.source", c.name), go: t("need.go.look"), page: "accounts" });
+  for (const c of sources()) if (down(c)) out.push({ key: `src:${c.id}`, text: t("need.source", c.name), go: t("need.go.look"), page: "accounts", land: srcName(c) });
   // D646: Mem's own states (signed out, closed, out of reach, too old) and any Agent messaging
   // problem that stops the partner hearing from the person's agents are needs here, with the same
   // line the pane says and the pane that holds the one fix (D552: never only in the pane's head).
@@ -52,7 +63,8 @@ export function setNeeds(): SetNeed[] {
     const peersOn = !!A.settings.peers && peersSwitchOn(A.settings.peers.reach, A.bridge);
     for (const n of memNeeds(A.mem, A.bridge, A.bridge?.home || homeName())) {
       if (n.page === "peers" && !peersOn) continue;
-      out.push({ key: n.key, text: t(n.key, ...n.args), go: t(n.key === "need.mem.signed_out" ? "need.go.signin" : "need.go.look"), page: n.page });
+      // D-PENDING: the fix is a step of the one Nowledge Mem setup group; the way there lands on it.
+      out.push({ key: n.key, text: t(n.key, ...n.args), go: t(n.key === "need.mem.signed_out" ? "need.go.signin" : "need.go.look"), page: n.page, land: "Nowledge Mem" });
     }
   }
   // D569: what Nowledge Mem couldn't settle by itself is its own bookkeeping, never a need: it waits,
@@ -76,7 +88,9 @@ export function setNeeds(): SetNeed[] {
     if (!w.action && !w.busy) continue;
     // D569: a computer not the home is always named (haswell, not hel).
     const text = several || !dv.home ? t("need.memplug.on", harnessName(h.harness), shownDeviceName(dv.name)) : t("need.memplug", harnessName(h.harness));
-    out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? t("need.go.look"), page: "memory", ...(w.busy ? { busy: true } : {}), row: true });
+    // D-PENDING (over D697): on Overview this is the update itself, in place (the pane's own ask and
+    // busy button); on Memory the row carries it and the head says the sentence alone (row).
+    out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? w.action!, page: "memory", ...(w.busy ? { busy: true } : {}), row: true, dv, h, land: t("memp.row", harnessName(h.harness), shownDeviceName(dv.name)) });
   }
   // Batch C: an update is said once, in Its devices' own hero (macOS: 关于), never as a second need
   // with a second button here; the Settings list's 你的设备 row stays the quiet way in.
@@ -319,6 +333,7 @@ export function SetBrief({ go }: { go: (p: SettingsPage) => void }) {
   const needs = setNeeds();
   const lines = homeLines();
   const pose = needs.length ? "needsyou" : A.status === "offline" ? "napping" : "done";
+  useHomeMempSaid();
   if (phoneWidth()) return <PhoneBrief needs={needs} pose={pose} go={go} />;
   return (
     <div class={`set-brief${needs.length ? " needs" : ""}`}>
@@ -340,6 +355,8 @@ export function SetBrief({ go }: { go: (p: SettingsPage) => void }) {
               </span>
             </div>
           )}
+          {/* D-PENDING: the partner's word after a Mem plugin's update took, where it was asked. */}
+          <Said k="home-memp" />
           {lines.map((l) => (
             <div key={l.key} class="sb-line">
               <span class="sb-label">{l.label}</span>
@@ -388,23 +405,72 @@ function PhoneBrief({ needs, pose, go }: { needs: SetNeed[]; pose: "needsyou" | 
           ))}
         </div>
       )}
+      <Said k="home-memp" />
     </div>
   );
 }
 
-/** One thing that needs you, and the way to its fix: the page that carries the one action (D697). */
+/**
+ * One thing that needs you, and its fix. D-PENDING (over D697): a Mem plugin's update is the Memory
+ * row's own act, here: 更新, the same ask in place, the busy button, the partner's word when it took.
+ * Any other need's way lands on the row that holds its fix (landOn), never at its pane's top.
+ */
 function NeedLine({ n, go, phone }: { n: SetNeed; go: (p: SettingsPage) => void; phone?: boolean }) {
-  // D697: while a plugin's update runs the button says so; otherwise the need opens the pane where
-  // its row carries the one 更新 (never a second update button here).
-  const label = n.row && !n.busy ? t("need.go.look") : n.go;
-  const press = () => go(n.page);
+  const [asking, setAsking] = useState(false);
+  if (n.dv && n.h) {
+    const { dv, h } = n;
+    const m = memLine(dv, h);
+    const w = memWords(A.L, m, harnessName(h.harness), h.harness);
+    if (w.busy) homeMempSeen.add(`${dv.id}:${h.harness}`);
+    const open = asking && !w.busy && !!w.action;
+    const answer = A.memAnswer?.device === dv.id && A.memAnswer.harness === h.harness ? A.memAnswer.reason : undefined;
+    const why = w.busy ? "" : answer ? t(`memp.why.${answer}`) : m.stuck && m.state === "update" ? t("memp.stuck") : "";
+    return (
+      <span class={`sb-need${open ? " asking" : ""}`}>
+        <span class="sb-words">{n.text}</span>
+        {w.busy ? (
+          <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={w.busy} about={n.text} busy onClick={() => {}} />
+        ) : (
+          !open && w.action && <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={w.action} about={n.text} onClick={() => ((A.memAnswer = undefined), setAsking(true))} />
+        )}
+        {open && (
+          <span class="sb-ask">
+            <MemAsk dv={dv} h={h} onDone={() => setAsking(false)} />
+          </span>
+        )}
+        {why && <small class="sb-why">{why}</small>}
+      </span>
+    );
+  }
+  const press = () => (n.land ? landOn(n.page, [n.land]) : go(n.page));
   return (
     <span class="sb-need">
       <span class="sb-words">{n.text}</span>
-      <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={label} about={n.text} busy={n.busy} onClick={press} />
+      <Btn kind="secondary" {...(phone ? {} : { size: "sm" as const })} label={n.go} about={n.text} busy={n.busy} onClick={press} />
     </span>
   );
 }
+
+/** D-PENDING: the Mem plugin updates Overview saw under way, by "device:harness". */
+export const homeMempSeen = new Set<string>();
+
+/**
+ * D296 on Overview: once the home's check says an update seen under way took, the partner's word
+ * where it was asked: the version reached and that the agent uses it from its next start.
+ */
+export function homeMempSaid() {
+  for (const key of [...homeMempSeen]) {
+    const at = key.lastIndexOf(":");
+    const harness = key.slice(at + 1);
+    const h = A.devices?.find((d) => d.id === key.slice(0, at))?.harnesses?.find((x) => x.harness === harness);
+    if (h?.mem?.updated && h.mem.version) {
+      homeMempSeen.delete(key);
+      say("home-memp", t("memp.updated", h.mem.version, harnessName(harness)));
+    }
+  }
+}
+
+const useHomeMempSaid = () => useEffect(homeMempSaid);
 
 /** The partner's calm last word under the list (the Mac's home-foot). */
 export function SetFoot() {

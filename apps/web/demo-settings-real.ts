@@ -169,12 +169,21 @@ const nmemRun = async (args: string[]) => {
 const NMEM = "/home/wey/.local/pipx/venvs/nmem-cli/bin/nmem";
 const memTools: Record<string, string> = { nmem: NMEM, pipx: "/usr/bin/pipx" };
 const memSys = { which: (c: string) => memTools[c], exists: (p: string) => p === NMEM, read: () => undefined, list: () => [], real: (p: string) => p, home: "/home/wey", platform: "linux" as const, uid: 1000 };
+let ccMem = "0.7.34"; // Claude Code's Nowledge Mem plugin on the home, as the fake check reads it
 const needsOpts = needs
   ? {
       bridgeLink: { run: nmemRun, env: {}, sys: memSys, exec: async () => new Promise<never>(() => {}) },
       memPlugins: {
-        inspectLocal: async () => ({ "claude-code": { state: "installed", version: "0.7.34" }, codex: { state: "installed", version: "0.1.53" } }),
+        inspectLocal: async () => ({ "claude-code": { state: "installed", version: ccMem }, codex: { state: "installed", version: "0.1.53" } }),
         checkUpdates: async () => ({ "claude-code": "0.7.37" }),
+        // D597's direct update, faked: never the real agents' commands on this computer. It takes
+        // DEMO_MEMP_MS (default 3 s) and moves Claude Code's plugin to 0.7.37, so the update can be
+        // walked from 更新 through 更新中… to the word after it (D-PENDING).
+        updateLocal: async () => {
+          await Bun.sleep(Number(process.env.DEMO_MEMP_MS ?? 3000));
+          ccMem = "0.7.37";
+          return { ok: true, steps: [] };
+        },
         everyMs: 0,
         connected: () => true,
       },

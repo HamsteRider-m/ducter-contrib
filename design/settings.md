@@ -1724,10 +1724,11 @@ zh dark at both widths), cropped to the pane and split where taller than the rev
 ranked per-pane critique and every crop name are in `.shots/setpass/critique.md`; the before and
 after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule it leaves:
 
-- **One update per act.** A Nowledge Mem plugin's update is a need on Overview that opens Memory
-  (**查看 / View**) and one **更新 / Update** on its row there; a pane's head never repeats
-  the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
-  `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
+- **One update per act.** A pane's head never repeats the row's button: on Memory a Nowledge Mem
+  plugin's update is the head's sentence and one **更新 / Update** on its row. (On Overview the
+  same update is now done in place, D-PENDING: "Done where it is asked" below.) Accounts'
+  source-down need was already this shape. (Mac `setNeed.row`, `needFix`, `paneSpeaks`; web
+  `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
   group (**可以带进来的 / What can come in**) with the page's clay, one line and **插件市场 /
   Plugin marketplace**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
@@ -2034,3 +2035,39 @@ The review's ranks 6, 9 and 10, built on both clients. Shots: `.shots/settings-c
   To-do sources fold their filters behind D720's **我看哪些 / What I look at** `OpenRow`, and the
   pane's head says what is asked (**GitHub 有 PR 等你 review**) while the card says the open
   count once.
+
+## Done where it is asked; every way over lands on its row (D-PENDING)
+
+The author, 2026-12-01: Overview said a Nowledge Mem plugin had a newer version; its button opened
+Memory at the top, and the row with **更新** was at the very bottom. The person had already said
+"update" once.
+
+- **Who and what they feel.** The heavy developer with a plugin a version behind on the home or a
+  worker; the consumer and the fresh user who meet the line on Overview and have never opened
+  Memory. Before: the flow broke where they acted (a jump, the need said again, no button, a
+  scroll). After: one place, one act, the same ask that says what changes and where, then the
+  partner saying it took.
+- **In place on Overview.** A plugin need's button is the row's own **更新 / Update**. Tapped,
+  the Memory row's ask (D466) opens under the sentence as a card; its **更新** sends the update, the
+  button reads **更新中… / Updating…**, and when the home's check says it took the need goes and
+  the partner's word after a change is said there: **已更新到 {v}，重开 {agent} 就用上了 /
+  Updated to {v}; start {agent} again to use it**. A refusal says why under the line; a stuck one
+  says **这次没更新成，可以再试一次** and **更新** stays. (Mac `needFix`, `homeMempUnder`,
+  `homeMempSaid`, `memAskBlockOn`; web `NeedLine`, `homeMempSaid`, `.sb-ask`, `.sb-why`.)
+- **Memory leads with it while it is pending.** The head says the sentence alone (one button per
+  act); the plugin's row leads the Nowledge Mem group and the group leads the page, as an
+  unfinished setup does, so **更新** is in the first screen (Mac `memPluginPending`, web the same).
+- **One landing (`landOn`).** Every link that opens another pane for one row uses the find's
+  landing (D663): the row whose title the pane draws is scrolled to the centre, tinted on the
+  find's curve for 2.2 s, its control focused; reduced motion: no scroll animation. Checked and
+  wired: Overview's unreachable source (its card on Accounts), Overview's Nowledge Mem needs (the
+  setup group on Memory or Agent messaging), a file card's **去设置 / 去登录** for Nowledge Mem (the
+  files switch when it is off, else the setup group), Agent messaging's **去「记忆」**, a plugin's
+  **在导入里看** and the Mac's **带进来** (the importer's row), and ⌘K's and 找设置's found
+  settings. Opened at the top on purpose (a pane as a whole, no one row): Overview's fact lines,
+  **你的其他 agent 也通过它找到我**'s way to Agent messaging, Import's way to Plugins, a helper's
+  row to Agent messaging, a recalled memory's line to Memory (D617 opens its row itself), and the
+  Partner sign-in need (its fix is the pane's top). Mac `views/setfind.go`, web `set-land.ts` and
+  `SetLanding`.
+- Shots: `.shots/mem-update-flow/mac/` (1150) and `web/` (1280, 390), zh and en, light and dark:
+  the Overview before, the ask, updating, done, Memory pending, Accounts landed.
