@@ -406,6 +406,8 @@ export function createRoutines(opts: {
           ...(r.harness ? { harness: r.harness, ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}) } : {}),
           language: lang,
           origin: "you",
+          // D-PENDING: it starts at its time, not at the person's word: never on an agent that works only when asked.
+          unattended: true,
           ...replaces,
         });
         started(card.taskId);
@@ -441,7 +443,7 @@ export function createRoutines(opts: {
     ].join("\n");
     try {
       // D533: the agent the person picked on its Keep's page, when they did.
-      const card = await runner.openTask({ persona: r.persona ?? opts.persona, title: runTitle, brief, ...(r.place ? { place: r.place } : {}), project: r.project ?? "", ...(r.projectKey ? { projectKey: r.projectKey, ...(r.projectName ? { projectName: r.projectName } : {}) } : {}), ...(r.harness ? { harness: r.harness } : {}), ...replaces });
+      const card = await runner.openTask({ persona: r.persona ?? opts.persona, title: runTitle, brief, ...(r.place ? { place: r.place } : {}), project: r.project ?? "", ...(r.projectKey ? { projectKey: r.projectKey, ...(r.projectName ? { projectName: r.projectName } : {}) } : {}), ...(r.harness ? { harness: r.harness } : {}), unattended: true, ...replaces });
       started(card.taskId);
     } catch (err) {
       afterFailure(s, { runId, scheduledFor: at, attempt, acted: false, coalesced, tokens: 0, ...(extra.observed ? { observed: extra.observed } : {}), ...(extra.detail ? { detail: extra.detail } : {}) }, (err as Error).message);

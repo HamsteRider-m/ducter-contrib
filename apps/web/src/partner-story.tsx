@@ -232,6 +232,9 @@ export function TasksSection() {
               // D536: the other partners that think with this agent of their own.
               const own = (A.partners ?? []).filter((p) => p.brain?.harness === h.harness).map((p) => p.name);
               if (own.length) lines.push(t("partners.thinks.acct", own.join(t("partners.thinks.and"))));
+              // D-PENDING (#361): the other partners whose tasks go to this agent by their own default.
+              const takes = (A.partners ?? []).filter((p) => p.taskAgent === h.harness).map((p) => p.name);
+              if (takes.length) lines.push(t("partners.tasks.acct", takes.join(t("partners.thinks.and"))));
               const on = accounts[h.harness]?.enabled !== false;
               return (
                 <GRow key={h.harness} tile={<AgentTile harness={h.harness} />} title={agent} line={lines.join("\n") || undefined}>

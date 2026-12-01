@@ -97,7 +97,7 @@ export interface HarnessInfo {
    */
   pickOnly?: true;
   /**
-   * D594/D600: run the way an editor runs it, and only that way: it works when the person asks
+   * D600: run the way an editor runs it, and only that way: it works when the person asks
    * (their own words, or a task the partner opened from them), never by itself. No wait or timer
    * wakes it, no routine or Keep runs it, and Ducter never reads its account's quota. The reason
    * and its source are on `directOnlyWhy`, beside the entry.
@@ -227,13 +227,10 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
     modelForm: "a model id from its own list (e.g. gemini-3.8-flash)",
     install: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     signIn: "agy acp --login (a Google sign-in: open the link anywhere, paste the code back)",
+    // D-PENDING (research/260): not direct-only. Google's terms (§6) and FAQ now permit the
+    // unmodified harness from another harness, headless (`agy -p`) included, so it waits, wakes,
+    // runs routines and Keeps, and its quota is read (agy's own `agy -p /usage`).
     pickOnly: true,
-    directOnly: true,
-    directOnlyWhy: {
-      zh: "{agent} 只在你发话时干活：它不会自己等、定时醒来或按时重复（Google 对个人账号登录的条款）。这件事交给别的 AI，或者到时候你再叫它。",
-      en: "{agent} works only when you ask: it doesn't wait, wake on a timer or repeat on a schedule by itself (Google's terms for a personal sign-in). Give this to another AI, or ask it again when the time comes.",
-      source: "https://antigravity.google/terms",
-    },
     noWebTasks: true,
     signOut: true,
   },

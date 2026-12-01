@@ -7,11 +7,12 @@ export const agents = {
   /** Can be the partner itself, so one of these must be installed and signed in. */
   today: ["Claude Code", "Codex", "pi", "DeepSeek Harness"],
   /** Take any task, never the partner: Devin CLI over its own sign-in; Cursor through its own SDK;
-   *  Dim over its own ACP gateway. None can carry the partner's prompt. */
-  tasks: ["Devin CLI", "Cursor", "Dim"],
-  /** Take a task only when the person names them (offered last; their terms keep those sign-ins
-   *  interactive), so the site says them apart: "when you ask for them by name". */
-  byName: ["Antigravity", "Kimi Code CLI", "OpenCode"],
+   *  Dim over its own ACP gateway; Antigravity through its own command line (Google's terms allow
+   *  it from another app since 2026-12, research/260). None can carry the partner's prompt. */
+  tasks: ["Devin CLI", "Cursor", "Dim", "Antigravity"],
+  /** Take a task only when the person names them (their terms keep those sign-ins interactive),
+   *  so the site says them apart: "when you ask for them by name". */
+  byName: ["Kimi Code CLI", "OpenCode"],
   /** Not in this build yet. Empty today (Dim moved to tasks when OAR 0.138 exported its runtime);
    *  a name waits here until the build that runs it ships. */
   soon: [] as string[],
@@ -26,10 +27,10 @@ export const agentsToday = join(agents.today, "or");
 /** "Claude Code, Codex, pi and DeepSeek Harness": the partner-capable agents in a sentence. */
 export const agentsTodayAnd = join(agents.today, "and");
 
-/** "Devin CLI, Cursor and Dim": the agents that take any task but never the partner. */
+/** "Devin CLI, Cursor, Dim and Antigravity": the agents that take any task but never the partner. */
 export const agentsTasksAnd = join(agents.tasks, "and");
 
-/** "Antigravity, Kimi Code CLI and OpenCode": the agents that work only when asked by name. */
+/** "Kimi Code CLI and OpenCode": the agents that work only when asked by name. */
 export const agentsByNameAnd = join(agents.byName, "and");
 
 /** The coming names joined, or "": what is coming, never what works today. */

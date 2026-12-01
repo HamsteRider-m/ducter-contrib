@@ -326,8 +326,13 @@ line.
   message, its digest runs there, and 「小玛用 Opus」 said to Ducter sets 小玛's, not Ducter's.
 - [ ] **A live run** with two partner sessions on two agents, one of them hitting its limit: the other
   partner keeps answering on its own, the held one's next agent answers meanwhile.
-- [ ] **A task default per partner** (its tasks on its own agent too). *Trigger:* a person asks for it
-  ("小玛的活都用 Claude Code"); today a rule for a kind of work or New tasks start covers it.
+- [ ] **A task default per partner, live** (D-PENDING, built for issue #361): two partners on a home with
+  Claude Code and Antigravity, a routine of the second partner's firing, and the card's why read by the person.
+- [ ] **A partner's own computer for its tasks** (D-PENDING took only the agent). *Trigger:* a person asks
+  for one partner's work on another computer than New tasks start's.
+- [ ] **Bridge hand-offs and helpers' mail as unattended work** (D-PENDING marks only routine and Keep
+  runs `unattended`): work another agent hands over could also skip a direct-only default. *Trigger:* a
+  hand-off lands on Antigravity by a default.
 - [ ] **A partner's own agent signed out** says so on its row and falls back (today the row shows the
   setting and its turns fail until D435 holds the agent). *Trigger:* the first report of a partner on a signed-out agent.
 
@@ -822,17 +827,18 @@ line.
   Trigger: the first such reply on hel. Done as D443 (exactly one plain question open; else words to
   the partner as before). Owed: seeing it live on hel.
 
-## Antigravity and the agents' terms (D594, research/236)
+## Antigravity and the agents' terms (D594, research/236; D-PENDING, research/260)
 
-- [ ] **Antigravity on a Gemini API key, Enterprise or Vertex.** The FAQ's compliant way for a
-  third-party agent; it would let Antigravity wait and run rounds again. agy reads a key only with
-  `modelProvider: "gemini"` in its own settings, so it needs a Ducter-owned `GEMINI_HOME` per key
-  (no sign-in of the person's in it) and OAR passing it. Trigger: the author asks for unattended
-  Gemini work, or OAR supports agy's key mode.
-- [ ] **Relax or tighten D594 on Google's word.** If Google says appended instructions or client
-  tools are out for a personal sign-in, drop the brief append, Mem's bundle and Ducter's MCP for
-  agy; if it says supervised waits are fine, let them back. Trigger: a Google staff answer or a
-  terms change.
+- [x] **Relax or tighten D594 on Google's word.** Done as D-PENDING (research/260): the terms and
+  FAQ of 2026-12 permit agy from another harness, headless included, and its extension mechanisms;
+  waits, rounds and the quota read are back. The Gemini API key route for unattended work is no
+  longer needed for that; it stays an option for people without a Google AI plan (no trigger yet).
+- [ ] **Antigravity's quota live.** `agy -p /usage --output-format json` has only been read from
+  OAR's recorded reply; run it once on hel's signed-in agy through Ducter's reader and check the
+  windows on a task's context card. Trigger: the next live Antigravity task on hel.
+- [ ] **Watch Google's terms.** If §6 or the FAQ tighten again (unattended runs, quota reads),
+  Antigravity goes back to `directOnly` (one field) and its reader off. Trigger: a terms change or a
+  suspension report.
 - [ ] **pi on a subscription sign-in.** pi's own login can hold a Claude subscription or a Google
   Antigravity / Gemini CLI sign-in, and Ducter counts any credential in `~/.pi/agent/auth.json` as
   signed in; driving pi on those is what Anthropic and Google forbid. Say it on pi's card and keep

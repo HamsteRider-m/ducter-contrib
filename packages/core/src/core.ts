@@ -1539,6 +1539,11 @@ export function startCore(opts: CoreOptions = {}): Core {
       version: (device, harness) => (device === "local" ? devicesView?.harnessesNow()?.find((h) => h.harness === harness)?.version : undefined),
     });
   const loadout = createLoadout({ log, tasks, settings, rules, said, devices: () => devicesView, sites: sitesOn, models: modelCatalog, handset: () => handsets.any(), handsetOffer: () => handsets.offer(),
+    // D-PENDING (#361): another partner's own task default, only while it has partners (D486).
+    partnerTasks: (persona) => {
+      const p = persona && partners.on() ? partners.get(persona) : undefined;
+      return p?.taskAgent ? { name: p.name, agent: p.taskAgent } : undefined;
+    },
     // D503: the partner's own account, as last read, is kept for the partner when another way to the same model exists.
     // D536: and every agent another partner thinks with of its own.
     reserve: () => {
@@ -1942,7 +1947,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     noRoom: async () => (await noRoomNow()).map((x) => x.id),
   });
   // D510: 以后默认在 hel 上跑，用 Codex: the partner sets New tasks start from the person's words.
-  registerNewTasksTool(mcp, { settings, computers: whereComputers });
+  registerNewTasksTool(mcp, { settings, computers: whereComputers, partners });
   // D476: the home in the partner's [devices] line: its name, the names the person calls it, its agents.
   api.homeDevice = () => {
     const home = whereComputers()[0]!;

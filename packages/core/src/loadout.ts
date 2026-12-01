@@ -34,7 +34,7 @@ export const RULE_HINT_SUFFIX = "_rule_hint";
 
 export interface Loadout {
   /** Who does a new task: the pick and why, "none" with a reason when nobody can, undefined without device info. */
-  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476: the person's word on where it runs */ bound?: TaskBound }): Promise<BodyChoice | { none: string } | undefined>;
+  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476: the person's word on where it runs */ bound?: TaskBound; /** D-PENDING: whose task it is (its own task default) */ persona?: string; /** D-PENDING: a run nobody asked for in the moment (a routine's, a Keep's) */ unattended?: true }): Promise<BodyChoice | { none: string } | undefined>;
   candidates(taskId: string): Promise<Candidate[]>;
   /** D538: whether that computer ("local" the home) has room for heavy work now (a task waiting for room asks). */
   room(device: string): Promise<boolean>;
@@ -89,6 +89,8 @@ export function createLoadout(o: {
   reserve?: () => { harness: string; usage?: AccountUsage } | { harness: string; usage?: AccountUsage }[] | undefined;
   /** D503: every agent's limit per computer, as last known. */
   limitsNow?: () => AgentLimit[];
+  /** D-PENDING (#361): a partner's own task default (PartnerInfo.taskAgent) and its name; undefined: New tasks start. */
+  partnerTasks?: (persona: string | undefined) => { name: string; agent: string } | undefined;
 }): Loadout {
   /** Set at stop: a devices read still in flight (or begun after) is dropped quietly, not warned. */
   let stopped = false;
@@ -294,6 +296,8 @@ export function createLoadout(o: {
       const one = !multi && comps?.length === 1 && (comps[0]!.web || comps[0]!.phone) ? [{ ...comps[0]!, harnesses: hs! }] : undefined;
       // D372: the kind of work, as the partner said it, else read from its needs and place.
       const kind = kindOf(work.workKind, work.needs, work.place);
+      // D-PENDING: this partner's own task default, between the person's rules and New tasks start.
+      const partner = o.partnerTasks?.(work.persona);
       const input = {
         work: { title: work.title, ...(work.brief ? { brief: work.brief } : {}), ...(kind ? { kind } : {}) },
         ...(multi ? { computers: comps } : one ? { computers: one } : { harnesses: hs }),
@@ -301,6 +305,8 @@ export function createLoadout(o: {
         ...(work.place ? { place: work.place } : {}),
         ...(pinDevice ? { pinDevice } : {}),
         settings: o.settings.get(),
+        ...(partner ? { partner } : {}),
+        ...(work.unattended ? { unattended: true as const } : {}),
         ...(work.harness ? { pinned: { harness: work.harness, ...(work.model ? { model: work.model } : {}) } } : {}),
         ...(work.by ? { pinnedBy: work.by } : {}),
       };
@@ -762,20 +768,39 @@ export function neverPick<P extends { harness: string; model?: string; why: Body
  * 用 Codex"): the same setting Settings › Partner writes (Settings.newTasks). The partner judges the
  * words; code only checks the names (a computer of this home, an agent that does tasks).
  */
-export function registerNewTasksTool(mcp: CoreMcpHub, o: { settings: SettingsStore; computers: () => { id: string; name: string; home: boolean; aliases?: string[] }[] }) {
+export function registerNewTasksTool(mcp: CoreMcpHub, o: { settings: SettingsStore; computers: () => { id: string; name: string; home: boolean; aliases?: string[] }[]; /** D-PENDING */ partners?: Partners }) {
   const agents = PARTNER_NAMED_HARNESS_IDS.filter((h) => HARNESSES[h].task);
   mcp.register(
     "partner",
     "new_tasks",
-    'The user\'s default for every new task from now on, said for all work, not a kind ("以后默认在 hel 上跑，用 Codex", "恢复自动"); Settings shows it as New tasks start. where: a [devices] name or "auto"; agent: an AI agent or "auto". Only what they said; the other stays. A kind of work is rule_save. Then one short line.',
+    'The user\'s default for new tasks, said for all work, not a kind ("以后默认在 hel 上跑，用 Codex", "恢复自动"). where: a [devices] name or "auto"; agent: an AI agent or "auto". partner: a name, for only that partner\'s tasks ("小玛的活都用 Codex"; agent only). Only what was said changes. A kind of work: rule_save. Then one short line.',
     {
       type: "object",
       properties: {
         where: { type: "string" },
         agent: { type: "string", enum: [...agents, "auto"] },
+        partner: { type: "string" },
       },
     },
-    async (a: { where?: unknown; agent?: unknown }) => {
+    async (a: { where?: unknown; agent?: unknown; partner?: unknown }) => {
+      // D-PENDING (#361): one partner's own task default. Only another partner has one (the first
+      // partner's tasks are New tasks start's), and only its agent: where stays the home's setting.
+      const named = typeof a.partner === "string" ? a.partner.trim() : "";
+      if (named) {
+        const ps = o.partners?.on() ? o.partners : undefined;
+        const who = ps?.byName(named);
+        if (!who) return { ok: false, error: `No partner called "${named}". The user's partners: ${(ps?.list() ?? []).map((p) => p.name).join(", ") || "only you"}.` };
+        if (who.id === DEFAULT_PARTNER) return { ok: false, error: `${who.name}'s tasks follow New tasks start: leave partner out to change that.` };
+        if (typeof a.where === "string" && a.where.trim() && a.where.trim().toLowerCase() !== "auto") return { ok: false, error: "A partner's own default is only which AI agent; where every task starts is New tasks start (leave partner out)." };
+        if (typeof a.agent !== "string" || !a.agent) return { ok: false, error: "Say which AI agent, or auto." };
+        if (a.agent !== "auto" && !(isHarnessId(a.agent) && HARNESSES[a.agent].task)) return { ok: false, error: `${a.agent} isn't an AI agent that does tasks.` };
+        const r = ps!.set(who.id, { taskAgent: a.agent === "auto" ? null : a.agent });
+        if (!r.ok) return { ok: false, error: `Couldn't change ${who.name}'s tasks (${r.error}).` };
+        const agent = a.agent === "auto" ? undefined : (a.agent as HarnessId);
+        // D594: an agent that works only when asked: work that waits, wakes on a timer or repeats goes to another.
+        const direct = agent && HARNESSES[agent].directOnly ? ` ${harnessName(agent)} works only when the user asks, so a routine's or a Keep's runs of ${who.name}'s go to another AI; say that too.` : "";
+        return { ok: true, partner: who.name, agent: agent ?? "same as New tasks start", note: `Saved; Settings shows it on ${who.name}'s row. An agent the user names for one task, and their rules for a kind of work, still come first.${direct} Say it back in one short line in their words, nothing more.` };
+      }
       const cur = o.settings.get().newTasks ?? {};
       const next: { where?: string; agent?: HarnessId } = { ...cur };
       const comps = o.computers();

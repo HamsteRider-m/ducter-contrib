@@ -2156,6 +2156,9 @@ type PartnerInfo struct {
 	// Brain is what it thinks with when the person gave it its own
 	// (D536); nil: the same as the default partner's (Settings.Brain).
 	Brain *Brain `json:"brain,omitempty"`
+	// TaskAgent is the agent its tasks go to when the person gave it its own
+	// (D-PENDING, #361); "": the same as New tasks start.
+	TaskAgent string `json:"taskAgent,omitempty"`
 }
 
 // PartnerLast is one line of a partner's conversation for the list (D513).
@@ -2208,8 +2211,11 @@ type PartnerSet struct {
 	About  *string `json:"about,omitempty"`
 	// Brain is D536's own 想事情用: a Brain, or SameBrain (JSON null) for
 	// the default partner's again; nil leaves it.
-	Brain    any    `json:"brain,omitempty"`
-	ClientID string `json:"clientId,omitempty"`
+	Brain any `json:"brain,omitempty"`
+	// TaskAgent is D-PENDING's 任务交给: an agent id, or SameBrain (JSON
+	// null) for New tasks start again; nil leaves it.
+	TaskAgent any    `json:"taskAgent,omitempty"`
+	ClientID  string `json:"clientId,omitempty"`
 }
 
 // SameBrain marshals as null: a partner thinks with the default partner's

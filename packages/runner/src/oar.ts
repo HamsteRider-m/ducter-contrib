@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DSH_KEY_ENV, HARNESS_IDS, directOnly, harnessName, type AccountUsage, type HarnessId } from "@ducter/protocol";
+import { readAgyUsage, type AgyExec } from "./agy-usage.ts";
 import { CURSOR_SDK_VERSION } from "@ducter/protocol/src/cursor.ts";
 import { readEnvFile, readKeys } from "@ducter/protocol/src/keys.ts";
 import { CLAUDE_SWITCHES, DSH_PROFILE, HARNESS_FACTS, PI_READ_ONLY_TOOLS, liveModels, modelForWindow, parseCodexCatalog, windowKnobs } from "@ducter/protocol/src/harness-facts.ts";
@@ -569,6 +570,8 @@ export interface OarPortOptions {
   compiled?: boolean;
   /** D630, test seam: the executable a compiled child re-enters (default process.execPath). */
   execPath?: string;
+  /** D-PENDING, test seam: how agy's `models` and `-p /usage` run for its quota (default: a real spawn). */
+  agyExec?: AgyExec;
   /** Env overlay for every session/probe (e.g. captured login-shell env), filtered per harness like the rest (D102). Never logged. */
   env?: Record<string, string | null>;
   /** Bound retained records per session (OAR retainedBytes). */
@@ -1148,16 +1151,25 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
 
     // D288: the account's usage limits, as the agent reads them itself with no model call (OAR
     // accountUsage: Claude Code's get_usage control query in --safe-mode, Codex's
-    // account/rateLimits/read). Agents without a reader (pi, DeepSeek Harness) don't say.
+    // account/rateLimits/read; Antigravity's `agy -p /usage`, D-PENDING). Agents without a reader
+    // (pi, DeepSeek Harness) don't say.
     async accountUsage(harness) {
       if (!(HARNESS_IDS as readonly string[]).includes(harness)) return { why: "unsupported" };
-      // D594: Antigravity's quota is never read by Ducter (OAR's reader runs `agy -p "/usage"`,
-      // polling the account on its own): what a running session says (a limit hit) still counts.
+      // D594/D600: an agent that works only when asked (Kimi Code, OpenCode) is never read.
       if (directOnly(harness)) return { why: "unsupported" };
       try {
         const h = harness as HarnessId;
         const rt = await load(h);
         const env = harnessEnv(h, { env: opts.env, dataDir });
+        if (h === "antigravity") {
+          // D-PENDING (research/260): agy's own documented answer, through Ducter's reader: OAR's
+          // reads the account's email out of agy's token file, which Ducter never reads (D594 (3)).
+          const inst = (await rt?.installation?.({ env })) as { kind?: string; command?: string } | undefined;
+          if (!inst || inst.kind !== "available" || !inst.command) return { why: "unsupported" };
+          const full: Record<string, string> = {};
+          for (const [k, v] of Object.entries({ ...process.env, ...env })) if (typeof v === "string") full[k] = v;
+          return await readAgyUsage({ bin: inst.command, env: full, ...(opts.agyExec ? { exec: opts.agyExec } : {}) });
+        }
         const read = (rt as { accountUsage?: (i: unknown, o: unknown) => Promise<unknown> } | undefined)?.accountUsage;
         if (!rt || !read) return { why: "unsupported" };
         const inst = await rt.installation?.({ env });
