@@ -58,6 +58,10 @@ const esc = (s: string) => (typeof CSS === "object" && CSS.escape ? CSS.escape(s
 export function navMove(kind: NavKind, apply: () => void, hero?: string) {
   last.kind = kind;
   last.at = Date.now();
+  if (swiped) {
+    swiped = false;
+    return apply();
+  }
   const d = typeof document === "object" ? (document as VTDoc) : undefined;
   if (!d?.startViewTransition || still() || d.visibilityState !== "visible" || busy) return apply();
   const root = d.documentElement;
