@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.138 - 2026-12-01
+
+<!-- whats-new
+zh: 手机上打字更像原生 app
+en: Typing on the phone feels like a native app
+-->
+
+**iPhone, iPad and Android**
+- Typing no longer shows the browser's ‹ › Done bar above the keyboard.
+- The status bar follows the look you chose, not the phone's light or dark setting, so the time and battery always read on Ducter's paper. On Android the bar icons follow it too.
+- Sending a message and flipping a switch give one light tap.
+
 ## 0.1.137 - 2026-12-01
 
 <!-- whats-new
