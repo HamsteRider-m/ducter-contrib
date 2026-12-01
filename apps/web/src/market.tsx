@@ -577,7 +577,7 @@ function AddAgentSheet() {
                       )}
                     </span>
                   </GRow>
-                  <code class="plug-path plug-found-run">{[x.command, ...x.args].join(" ")}</code>
+                  <code class="plug-path plug-found-run">{[x.command, ...x.args].join(" ").split(/(?<=\/)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]))}</code>
                 </div>
               ))}
             </div>

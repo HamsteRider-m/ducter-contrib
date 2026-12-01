@@ -28417,7 +28417,10 @@ button.fd-link,
 /* D678, D731: Settings › 插件 / Plugins. The looks fill the pane in one grid of equal cards (at
    least 260 wide; a shelf of two shares the whole width); the importers are rows in one card; the try
    bar floats at the window's foot. */
-@media (min-width: 700px) {
+/* Only while Settings is a form sheet (700–999). From 1000 it is the whole window (D754), and this
+   cap (more specific, later) shrank that window to 780 on Plugins alone: the panes behind showed
+   through on both sides, cut mid-word. */
+@media (min-width: 700px) and (max-width: 999px) {
   .sheet-frame.settings-sheet:has(.set.market) {
     max-width: 780px;
   }
@@ -28898,8 +28901,7 @@ button.fd-link,
 .plug-found-run {
   display: block;
   margin: 0 var(--s4) var(--s3) calc(var(--s4) + 28px + var(--s3));
-  overflow-wrap: anywhere;
-  word-break: break-all;
+  overflow-wrap: anywhere; /* breaks after a "/" first (<wbr>), anywhere only when a part is too long */
 }
 .plug-add-fields {
   display: flex;

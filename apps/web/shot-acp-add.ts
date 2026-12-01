@@ -103,7 +103,7 @@ async function shot(w: number, lang: "zh" | "en", dark: boolean, demo: { port: n
       c.evalJS(`(() => { const i = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); if (!i) return false; i.value = ${JSON.stringify(value)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
     const zh = lang === "zh";
     await go("#settings=plugins");
-    await c.evalJS(`document.querySelector('[data-shelf="agents"]')?.scrollIntoView({ block: "center" })`);
+    if (process.env.NOSCROLL !== "1") await c.evalJS(`document.querySelector('[data-shelf="agents"]')?.scrollIntoView({ block: "center" })`);
     await sleep(500);
     if (state !== "shelf-empty" && state !== "shelf-added") {
       const ok = await clickText(zh ? "添加 ACP agent" : "Add an ACP agent");
@@ -129,6 +129,9 @@ async function shot(w: number, lang: "zh" | "en", dark: boolean, demo: { port: n
         await sleep(300);
       }
     }
+    if (process.env.PROBE) console.log(JSON.stringify(await c.evalJS(process.env.PROBE)));
+    // Let every motion settle (the Settings sheet's own entrance included) before the capture.
+    await sleep(Number(process.env.SETTLE_MS ?? 1500));
     const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
     const name = `web-acpadd-${state}-${w}-${lang}-${dark ? "dark" : "light"}.png`;
     writeFileSync(join(OUT, name), Buffer.from(png.data, "base64"));
