@@ -2753,8 +2753,13 @@ function whoSentence(task: Task): string {
   const who = whoName(harnessOf(task), m);
   if (!who) return "";
   const w = whoOf(task)?.why;
-  // D510: New tasks start named the agent (or named one that couldn't take it here).
-  if (w?.ruleId === "new_tasks") return w.kind === "rule" ? t("who.sentence.newtasks", who) : t("who.sentence.newtasks.away", who, harnessName(w.from ?? ""));
+  // D510: New tasks start named the agent (or named one that couldn't take it here). D-PENDING: or
+  // this partner's own task default; one that works only when asked (D594) says so.
+  if (w?.ruleId === "new_tasks") return w.kind === "rule" ? t("who.sentence.newtasks", who) : t(w.blocked === "direct_only" ? "who.sentence.newtasks.direct" : "who.sentence.newtasks.away", who, harnessName(w.from ?? ""));
+  if (w?.ruleId === "partner_tasks") {
+    const p = w.text || A.nameOf(task.card?.persona);
+    return w.kind === "rule" ? t("who.sentence.partnertasks", who, p) : t(w.blocked === "direct_only" ? "who.sentence.partnertasks.direct" : "who.sentence.partnertasks.away", who, p, harnessName(w.from ?? ""));
+  }
   if (w?.kind === "rule" && w.text) return t("who.sentence.rule", who, w.text);
   if (w?.kind === "said" && w.text) return t("who.sentence.said", who, w.text);
   if ((w?.kind === "limit" || w?.kind === "unavailable") && w.ruleId) return t("who.sentence.limit.rule", who, harnessName(w.from ?? ""));
@@ -2784,7 +2789,11 @@ function whoLine(task: Task): [string[], string] {
   const who = [harnessName(harnessOf(task)), m && modelName(m), e && effortWord(A.L, e)].filter((x): x is string => !!x);
   const w = whoOf(task)?.why;
   if (!w) return [who, ""];
-  if (w.ruleId === "new_tasks") return [who, w.kind === "rule" ? t("who.why.newtasks") : t("who.why.newtasks.away", harnessName(w.from ?? ""))];
+  if (w.ruleId === "new_tasks") return [who, w.kind === "rule" ? t("who.why.newtasks") : t(w.blocked === "direct_only" ? "who.why.newtasks.direct" : "who.why.newtasks.away", harnessName(w.from ?? ""))];
+  if (w.ruleId === "partner_tasks") {
+    const p = w.text || A.nameOf(task.card?.persona);
+    return [who, w.kind === "rule" ? t("who.why.partnertasks", p) : t(w.blocked === "direct_only" ? "who.why.partnertasks.direct" : "who.why.partnertasks.away", p, harnessName(w.from ?? ""))];
+  }
   if (w.kind === "rule" && w.text) return [who, t("who.why.rule", w.text)];
   if (w.kind === "said" && w.text) return [who, t("who.why.said", w.text)];
   if (w.kind === "limit" || w.kind === "unavailable") {

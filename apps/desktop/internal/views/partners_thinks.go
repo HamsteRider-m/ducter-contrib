@@ -8,6 +8,7 @@ package views
 // applies at once, as a colour does.
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -209,4 +210,74 @@ func (a *App) partnersOnAgent(harness string) string {
 		return ""
 	}
 	return a.L.T("partners.thinks.acct", strings.Join(names, a.L.T("partners.thinks.and")))
+}
+
+// directOnlyAgents mirrors HARNESSES[*].directOnly (packages/protocol/src/harnesses.ts,
+// D594/D600): agents that work only when the person asks.
+var directOnlyAgents = map[string]bool{"antigravity": true, "kimi": true, "opencode": true}
+
+// tasksPick is 改一下's 任务交给 / Tasks go to for another partner (D-PENDING,
+// #361), the same as the web's TasksPick: the same as New tasks start, or an
+// agent that does tasks here. Only with a choice (two agents, or one already
+// set); the first partner's tasks are New tasks start itself. A pick applies
+// at once and the partner says what will now happen (D296); an agent that
+// works only when asked (D594) gets its one clause.
+func (a *App) tasksPick(c *ui.Context, p protocol.PartnerInfo) {
+	if p.ID == protocol.DefaultPartner {
+		return
+	}
+	agents := a.taskAgents()
+	own := p.TaskAgent
+	if own != "" && !slices.Contains(agents, own) {
+		agents = append(agents, own)
+	}
+	if len(agents) < 2 && own == "" {
+		return
+	}
+	t := a.T
+	labels := []string{a.L.T("partners.tasks.same.pick")}
+	sel := 0
+	for i, h := range agents {
+		labels = append(labels, harnessName(h))
+		if h == own {
+			sel = i + 1
+		}
+	}
+	title := a.L.T("partners.tasks.title")
+	ui.Row(c.Key("tasks-picks:"+p.ID)).Gap(t.S4).Wrap().AlignItems(ui.Start).Padding(0, 0, 0, 52).Children(func() {
+		ui.Column(c.Key("tasks-pick:" + p.ID)).Gap(t.S1).MinWidth(0).Children(func() {
+			uiText(c, title).FontSize(t.SM).TextColor(t.InkMuted)
+			i := a.pickPill(c, "tasks-agent:"+p.ID, title, labels, sel, true)
+			if i < 0 || i == sel {
+				return
+			}
+			if i == 0 {
+				a.send(protocol.PartnerSet{T: "partner_set", ID: p.ID, TaskAgent: protocol.SameBrain{}})
+				a.say("tasks:"+p.ID, a.L.T("said.partner.tasks.same", p.Name))
+				return
+			}
+			h := agents[i-1]
+			a.send(protocol.PartnerSet{T: "partner_set", ID: p.ID, TaskAgent: h})
+			key := "said.partner.tasks"
+			if directOnlyAgents[h] {
+				key = "said.partner.tasks.direct"
+			}
+			a.say("tasks:"+p.ID, a.L.T(key, p.Name, harnessName(h)))
+		})
+	})
+}
+
+// partnersTaskingAgent is the other partners whose tasks go to this agent by
+// their own default, for 做事的's line (D-PENDING, #361).
+func (a *App) partnersTaskingAgent(harness string) string {
+	var names []string
+	for _, p := range a.S.Partners {
+		if p.TaskAgent == harness {
+			names = append(names, p.Name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return a.L.T("partners.tasks.acct", strings.Join(names, a.L.T("partners.thinks.and")))
 }

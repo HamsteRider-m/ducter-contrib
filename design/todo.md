@@ -308,8 +308,13 @@ line.
   message, its digest runs there, and 「小玛用 Opus」 said to Ducter sets 小玛's, not Ducter's.
 - [ ] **A live run** with two partner sessions on two agents, one of them hitting its limit: the other
   partner keeps answering on its own, the held one's next agent answers meanwhile.
-- [ ] **A task default per partner** (its tasks on its own agent too). *Trigger:* a person asks for it
-  ("小玛的活都用 Claude Code"); today a rule for a kind of work or New tasks start covers it.
+- [ ] **A task default per partner, live** (D-PENDING, built for issue #361): two partners on a home with
+  Claude Code and Antigravity, a routine of the second partner's firing, and the card's why read by the person.
+- [ ] **A partner's own computer for its tasks** (D-PENDING took only the agent). *Trigger:* a person asks
+  for one partner's work on another computer than New tasks start's.
+- [ ] **Bridge hand-offs and helpers' mail as unattended work** (D-PENDING marks only routine and Keep
+  runs `unattended`): work another agent hands over could also skip a direct-only default. *Trigger:* a
+  hand-off lands on Antigravity by a default.
 - [ ] **A partner's own agent signed out** says so on its row and falls back (today the row shows the
   setting and its turns fail until D435 holds the agent). *Trigger:* the first report of a partner on a signed-out agent.
 

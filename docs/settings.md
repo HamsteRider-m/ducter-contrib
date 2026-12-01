@@ -254,6 +254,12 @@ that partner's shape and colour, and an opened task says which partner gave it t
   **Effort**. Its conversation, memory and replies run on it from its next message; its tasks are
   still picked as **New tasks start** and your rules say. You can also just say it to any partner:
   "Have Ma think with Opus".
+- **Send one's tasks to its own AI.** With two or more AI agents signed in, opening another
+  partner's row also shows **Tasks go to**: keep **Same as New tasks start**, or pick an agent, and
+  that partner's tasks go to it from then on. An AI agent you name for one task, and a rule of yours
+  for that kind of work, still come first. Antigravity works only when you ask, so anything that
+  partner has on a timer or on repeat goes to another AI agent, and the task says why. Saying it works
+  too: "Ma's tasks all go to Antigravity".
 
 Chat apps (Telegram, Slack, Feishu / Lark, WeChat, iMessage) talk to your first partner for now.
 

@@ -2176,7 +2176,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (appsLine) deltas.push(appsLine);
     const limits = core.agentLimits?.();
     const home = core.homeDevice?.();
-    const nt = core.settings?.get().newTasks;
+    // D-PENDING (#361): this partner's own task default speaks for New tasks start's agent.
+    const ntSet = core.settings?.get().newTasks;
+    const pn = core.partnersNow?.();
+    const ownTaskAgent = pn?.list.find((p) => p.id === pn.me)?.taskAgent;
+    const nt = ownTaskAgent ? { ...ntSet, agent: ownTaskAgent } : ntSet;
     const workersNow = core.workers?.list() ?? [];
     // D510: New tasks start, by name, so the partner leaves place.device and harness to it.
     const ntWhere = nt?.where ? (nt.where === "local" ? home?.name || "local" : workersNow.find((w) => w.id === nt.where)?.name) : undefined;
@@ -7227,7 +7231,7 @@ const PARTNER_ABOUT_SHOWN = 80;
  * how many of their own questions wait on the user. Nothing of their conversations, tasks or memory.
  */
 export function renderPartners(
-  now: { me: string; list: readonly { id: string; name: string; about?: string; asks: number; brain?: { harness: string; model?: string; effort?: string } }[] } | undefined,
+  now: { me: string; list: readonly { id: string; name: string; about?: string; asks: number; brain?: { harness: string; model?: string; effort?: string }; /** D-PENDING */ taskAgent?: string }[] } | undefined,
   /** D536: what this partner runs on now. */
   run?: { harness: string; model?: string; effort?: string },
   /** D571: the chat app the user's message came from, when it did. */
@@ -7241,15 +7245,18 @@ export function renderPartners(
   // D536: what each thinks with, compact; a partner with none of its own follows the first partner's.
   const brainWords = (b: { harness: string; model?: string; effort?: string }) => `${isHarnessId(b.harness) ? HARNESSES[b.harness].name : b.harness}${b.model ? ` ${b.model}` : ""}${b.effort ? ` (effort ${b.effort})` : ""}`;
   const first = now.list[0]!;
-  const one = (p: (typeof others)[number]) => `${p.name}${p.about ? ` (looks after: "${clipAbout(p.about)}")` : ""}${p.brain ? `, thinks with ${brainWords(p.brain)}` : ""}${p.asks ? `, ${p.asks === 1 ? "1 question of its own waits" : `${p.asks} questions of its own wait`} for the user` : ""}`;
-  const mine = run ? ` You think with ${brainWords(run)}${me.brain ? " (your own setting)" : me.id === first.id ? " (the default the others without their own follow)" : ` (the same as ${first.name}'s)`}.` : "";
+  const agentWords = (h: string) => (isHarnessId(h) ? HARNESSES[h].name : h);
+  // D-PENDING (#361): a partner's own task default, said where one is set.
+  const one = (p: (typeof others)[number]) => `${p.name}${p.about ? ` (looks after: "${clipAbout(p.about)}")` : ""}${p.brain ? `, thinks with ${brainWords(p.brain)}` : ""}${p.taskAgent ? `, its tasks go to ${agentWords(p.taskAgent)}` : ""}${p.asks ? `, ${p.asks === 1 ? "1 question of its own waits" : `${p.asks} questions of its own wait`} for the user` : ""}`;
+  const mine0 = run ? ` You think with ${brainWords(run)}${me.brain ? " (your own setting)" : me.id === first.id ? " (the default the others without their own follow)" : ` (the same as ${first.name}'s)`}.` : "";
+  const mine = me.taskAgent ? `${mine0} Your tasks go to ${agentWords(me.taskAgent)} by the user's setting for you, unless they name another or a rule for that kind of work says otherwise.` : mine0;
   // D571: how the user talks to one, the true way where they are (a chat app: its name first, D516).
   const ex = others[0]!.name;
   const app = chat ? { telegram: "Telegram", slack: "Slack", wechat: "WeChat", feishu: "Feishu / Lark", dingtalk: "DingTalk", wecom: "WeCom" }[chat] : undefined;
   const how = app
     ? ` This message came from ${app}: there the user talks to one by starting a message with its name ("${ex}，…" / "${ex}, …") or by asking for it, and the chat (in Slack, the thread) is with it from then on, until they ask for another. Asked to switch to one, to bring it in, or to come back to one: do=switch, and that partner answers there first under its name; words meant for its own conversation that are not a switch: do=pass. Never say they can't switch, and never teach another way (a command, 「转给…」, settings).`
     : ` The user talks to one with a tap on it in their list of partners, or in a chat app by starting a message with its name ("${ex}，…").`;
-  return `[partners] You are ${me.name}${me.about ? `, looking after: "${clipAbout(me.about)}"` : ""}.${mine} The user's other partners: ${others.map(one).join("; ")}. Each keeps its own conversation, tasks and memory; you never see theirs. Words the user means for one of them: the partner tool, do=pass; what one thinks with: brain_switch.${how}`;
+  return `[partners] You are ${me.name}${me.about ? `, looking after: "${clipAbout(me.about)}"` : ""}.${mine} The user's other partners: ${others.map(one).join("; ")}. Each keeps its own conversation, tasks and memory; you never see theirs. Words the user means for one of them: the partner tool, do=pass; what one thinks with: brain_switch; whom one's tasks go to: new_tasks with partner.${how}`;
 }
 
 export function renderPins(pins: readonly PinView[]): string {

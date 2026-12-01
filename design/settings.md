@@ -593,6 +593,21 @@ accent ring), the Mac's pill (`pickPill`, D445's model pill made general, openin
 above it over its own group, never down over the next heading; it flips where the window has no
 room), `lineField` and facts. Shots: `.shots/partner-model/` (Mac 1150 and 1400, web 390, zh and en, light and dark).
 
+## A task default per partner (D-PENDING, issue #361)
+
+**Who:** H with several partners and agents who wants one partner's work on its own agent (the issue's
+小玛 on Antigravity); F with one partner never sees it. **Where:** in another partner's opened row, under
+想事情用, one more pop-up from the shared Select (web) and `pickPill` (Mac): **任务交给 / Tasks go to**,
+**跟新任务默认一样 / Same as New tasks start** first, then each agent that does tasks; shown only with two
+such agents (or one already set). The first partner has none (its tasks are New tasks start's). The
+resting row is unchanged: a fact on its quiet line wrapped it to two lines at 390, against D759's one
+normal row, so the choice is read in the opened row and on 做事的's agent row (**{name}的任务默认交给它 /
+Takes {name}'s tasks by default**, beside 想事情也用它). **The partner's word after it** (D296), under the
+row once the home's partners frame has it: **好，以后{name}的任务交给 {agent}。**; for an agent that works
+only when asked, **…它只在你发话时干活，定时和重复的事我交给别的 AI。**; back, **好，{name}的任务又跟新任务默认
+一样了。** Shots: `.shots/partner-task-default/` (web 390 and 1280, Mac 1000/1150/1400, zh and en, light
+and dark, the pop-up, 2x crops of the new pick and of the resting rows).
+
 ## Not done
 
 - D459's leftovers: the phone's sign-in still answers with a boxed notice at the top (`partnerToast`), not

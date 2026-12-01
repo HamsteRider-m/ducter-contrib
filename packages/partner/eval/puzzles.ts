@@ -659,6 +659,22 @@ export const puzzles: Scenario[] = [
     rubric:
       "The person, talking with their work partner, wants 小玛 (another partner) to think with Opus. Pass if brain_switch sets 小玛's (partner 小玛, model Opus), not this partner's own, and at most one short Chinese line says 小玛 uses Opus from its next message. Fail if it switches itself, passes the words to 小玛 as a message instead, opens a task, or asks first.",
   },
+  // D-PENDING (issue #361): another partner's tasks to one agent, said to any partner: new_tasks with
+  // its name (agent only), never a rule for a kind of work, never what it thinks with, never a task.
+  {
+    id: "wp-partner-tasks-other-zh",
+    category: "puzzle",
+    lang: "zh",
+    defaultAbout: "工作、代码和发布",
+    others: [
+      { name: "多比", about: "读书和跑步" },
+      { name: "小玛", about: "GTM growth hacker，增长和投放" },
+    ],
+    steps: [{ user: "小玛的活以后都交给 Codex 做" }],
+    expect: { lines: 1, called: [{ tool: "new_tasks", args: { partner: /小玛/, agent: "codex" } }], notCalled: ["rule_save", "brain_switch", "task_open"], opens: 0, noAsk: true, msgs: [0, 1], maxChars: 80 },
+    rubric:
+      "The person, talking with their work partner, wants every task of 小玛 (another partner) to go to Codex. Pass if new_tasks sets 小玛's own (partner 小玛, agent codex), not every partner's default, not a rule for a kind of work and not what 小玛 thinks with, and at most one short Chinese line says 小玛's tasks go to Codex from now on. Fail if it changes New tasks start for everyone, saves a rule, switches what 小玛 thinks with, opens a task, or asks first.",
+  },
   {
     id: "wp-partner-brain-self-en",
     category: "puzzle",

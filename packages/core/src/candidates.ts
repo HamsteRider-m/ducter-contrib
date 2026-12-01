@@ -9,7 +9,7 @@
 // that can start now over rows that wait, then the person's word (a computer they named, a rule),
 // then the least access that does the job, then a computer that doesn't sleep for long work, then
 // continuity, then the agent's own rank, then the home. One reason says why that computer.
-import { HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
+import { directOnly, HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
@@ -113,6 +113,16 @@ export interface CandidateInput {
   pinDevice?: string;
   /** D510: newTasks, the person's New tasks start (where and who, preferred whenever they can do it). */
   settings: Pick<Settings, "brain" | "taskAccounts" | "newTasks">;
+  /**
+   * D-PENDING (#361): the partner the task is for, when the person gave it its own task default
+   * (PartnerInfo.taskAgent): after the person's word and their rules, before New tasks start.
+   */
+  partner?: { name: string; agent: string };
+  /**
+   * D-PENDING: a run nobody asked for in the moment (a routine's run, a Keep's round): an agent that
+   * works only when the person asks (D594) can't take it (block direct_only).
+   */
+  unattended?: true;
   rules: RuleView[];
   /** Who does it now (the switch sheet marks it), and on which computer. */
   current?: { harness: string; model?: string; device?: string; uses?: "chrome" | "ducter" };
@@ -231,6 +241,8 @@ const STEP = { ok: 0, avoid: 1, now: 2, word: 3, access: 4, prefer: 5, keeps: 6,
 
 /** D510: the ruleId a pick's why carries when the person's New tasks start set it. */
 export const NEW_TASKS = "new_tasks";
+/** D-PENDING: the ruleId a pick's why carries when the partner's own task default set it (text: the partner's name). */
+export const PARTNER_TASKS = "partner_tasks";
 
 /** Every (computer, agent, model) row, best first. */
 function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
@@ -253,7 +265,12 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
       // an agent whose session can be held to the browser's rules (D241).
       const browses = !!(inp.needs?.browse || inp.needs?.signedIn || inp.needs?.buy || inp.place?.kind === "browser");
       const blocked0 =
-        blockOf(h, inp.settings) ?? (browses && info?.noWebTasks ? ("no_web" as const) : undefined) ?? f.block ?? (inp.needs?.draw && !info?.draws ? ("no_draw" as const) : undefined);
+        blockOf(h, inp.settings) ??
+        (browses && info?.noWebTasks ? ("no_web" as const) : undefined) ??
+        f.block ??
+        (inp.needs?.draw && !info?.draws ? ("no_draw" as const) : undefined) ??
+        // D-PENDING: a run nobody asked for in the moment never goes to an agent that works only when asked (D594).
+        (inp.unattended && directOnly(h.harness) ? ("direct_only" as const) : undefined);
       for (const t of rows(h)) {
         const out = nevers.find((r) => rulesOut(r, t));
         const blocked = blocked0 ?? (out ? ("ruled_out" as const) : undefined);
@@ -275,9 +292,10 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         // D416: an agent that is picked, never chosen, comes after every other one that can take it.
         const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (info?.pickOnly ? 1000 : 0);
         // D510: New tasks start, under the person's word in the moment and their rules, and under
-        // what the task needs (least access): their computer, then their agent.
+        // what the task needs (least access): their computer, then their agent. D-PENDING: this
+        // partner's own task default comes before New tasks start's agent (its computer still holds).
         const nt = inp.settings.newTasks;
-        const prefer = (nt?.where && isComputer(c, nt.where) ? 2 : 0) + (nt?.agent && t.harness === nt.agent ? 1 : 0);
+        const prefer = (nt?.where && isComputer(c, nt.where) ? 4 : 0) + (inp.partner && t.harness === inp.partner.agent ? 2 : 0) + (nt?.agent && t.harness === nt.agent ? 1 : 0);
         const key = [blocked ? 0 : 1, avoided ? 0 : 1, waits ? 0 : 1, word, access, prefer, inp.needs?.long && c.alwaysOn ? 1 : 0, inp.current?.device && isComputer(c, inp.current.device) ? 1 : 0, agent, c.home ? 1 : 0];
         const reason: Candidate["reason"] = ruled ? { kind: "rule", ruleId: rule!.id, text: rule!.text } : { kind: t.kind === "smart" ? "fit" : "fast" };
         all.push({
@@ -345,6 +363,7 @@ const BLOCK_WORDS: Record<CandidateBlock, string> = {
   no_model: "no model is picked for it yet",
   offline: "its device can't be reached",
   ruled_out: "the user's rule says not to use it for this kind of work",
+  direct_only: "it works only when the user asks, and this run is one Ducter starts by itself (a routine or a Keep)",
   no_browser: "no computer it is on can browse the web",
   no_chrome: "it needs the user's Chrome, and no computer it is on has it",
   no_app: "it needs a Mac app, and it isn't on a Mac",
@@ -650,12 +669,15 @@ export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { h
     const visible = !!best.needsSignIn || best.uses !== ideal.uses || (best.uses === "chrome" && ideal.uses !== "chrome");
     if (visible) best = ideal;
   }
-  // D510: New tasks start named an agent: the task says so, and says it when it couldn't be that one there.
-  const agent = inp.settings.newTasks?.agent;
+  // D-PENDING: this partner's own task default, then New tasks start (D510): the task says whose default
+  // it followed, and says it when that one couldn't take it here (D594's direct_only among the reasons).
+  const own = inp.partner;
+  const agent = own?.agent ?? inp.settings.newTasks?.agent;
   if (agent) {
-    if (best.harness === agent) return pick(best, { kind: "rule", ruleId: NEW_TASKS, text: harnessName(agent) });
-    const b = all.find((c) => c.harness === agent && c.comp.id === best!.comp.id)?.blocked ?? "not_installed";
-    return pick(best, { ...movedWhy(agent, b), ruleId: NEW_TASKS, text: harnessName(agent) });
+    const by = own ? { ruleId: PARTNER_TASKS, text: own.name } : { ruleId: NEW_TASKS, text: harnessName(agent) };
+    if (best.harness === agent) return pick(best, { kind: "rule", ...by });
+    const b = all.find((c) => c.harness === agent && c.comp.id === best!.comp.id)?.blocked ?? all.find((c) => c.harness === agent)?.blocked ?? "not_installed";
+    return pick(best, { ...movedWhy(agent, b), ...by });
   }
   // The brain's own account was the natural first choice but only its reserve is left: say it.
   const brain = best.comp.harnesses.find((x) => x.harness === inp.settings.brain.harness);

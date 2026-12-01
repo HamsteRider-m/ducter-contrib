@@ -11,7 +11,7 @@
 // A partner can also be made, renamed or handed the person's words from the conversation.
 import { useState } from "preact/hooks";
 import { DEFAULT_PARTNER, FIGURE_LOOK, LOOK_CLAY, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, lookForFigure, nextFigure, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
-import type { Brain, HarnessId, PartnerAsk } from "@ducter/protocol";
+import { directOnly, type Brain, type HarnessId, type PartnerAsk } from "@ducter/protocol";
 import { A, type Wear } from "./app.ts";
 import { FIGURE_OPTICAL } from "@ducter/protocol/src/figures-gen.ts";
 import { say, Said } from "./set-grid.tsx";
@@ -21,7 +21,7 @@ import { phoneNow } from "./wide.ts";
 import { currentSplit } from "./fold.ts";
 import { harnessName, modelName, spoken } from "./format.ts";
 import { Select } from "./menu.tsx";
-import { noBrain } from "./partner-story.tsx";
+import { noBrain, taskAgents } from "./partner-story.tsx";
 import { IS_APPLE } from "./keys-label.ts";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -115,6 +115,35 @@ function ThinksPick({ p }: { p: PartnerInfo }) {
           />
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * D-PENDING (#361): 改一下's 任务交给 / Tasks go to for another partner: the same as New tasks start,
+ * or an agent that does tasks here. Only with a choice (two agents, or one already set); the first
+ * partner's tasks are New tasks start itself. A pick applies at once, and the partner says what
+ * will now happen (D296): an agent that works only when asked (D594) gets its one clause.
+ */
+function TasksPick({ p }: { p: PartnerInfo }) {
+  if (p.id === DEFAULT_PARTNER) return null;
+  const agents = taskAgents();
+  const own = p.taskAgent;
+  if (agents.length < 2 && !own) return null;
+  const opts = [{ v: SAME, label: t("partners.tasks.same.pick") }, ...[...new Set([...agents, ...(own ? [own] : [])])].map((h) => ({ v: h as string, label: harnessName(h) }))];
+  const pick = (v: string) => {
+    if (v === (own ?? SAME)) return;
+    const agent = v === SAME ? null : (v as HarnessId);
+    A.setPartner(p.id, { taskAgent: agent });
+    const line = agent ? t(directOnly(agent) ? "said.partner.tasks.direct" : "said.partner.tasks", p.name, harnessName(agent)) : t("said.partner.tasks.same", p.name);
+    A.sayAfter(`tasks:${p.id}`, line, () => (A.partners?.find((x) => x.id === p.id)?.taskAgent ?? null) === agent);
+  };
+  return (
+    <span class="partner-thinks-pick">
+      <span class="pick">
+        <span class="small">{t("partners.tasks.title")}</span>
+        <Select label={t("partners.tasks.title")} value={own ?? SAME} options={opts} onPick={pick} />
+      </span>
     </span>
   );
 }
@@ -515,6 +544,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
         </div>
       )}
       {editing && <ThinksPick p={p} />}
+      {editing && <TasksPick p={p} />}
       {/* D583: 移除 rests with the rest of 改一下, the shared quiet destructive action (D289) at
           the far end, asking in place; a resting row has no actions line of its own (Batch B). */}
       {editing && (
@@ -528,6 +558,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
         </span>
       )}
       <Said k={`fig:${p.id}`} />
+      <Said k={`tasks:${p.id}`} />
     </div>
   );
 }
