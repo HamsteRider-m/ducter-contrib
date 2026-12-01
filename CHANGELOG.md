@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.142 - 2026-12-01
+
+<!-- whats-new
+zh: Mac 上也能引用对话和点选页面了
+en: Quote and Point arrive on the Mac
+-->
+
+**The conversation**
+- On the Mac, select words in any message and right-click: Quote is the first item. Each part becomes a numbered chip in the message box with a short note of its own, up to eight from different messages, and your partner answers them one by one. Thanks to HamsteRider-m for the idea.
+
+**Tasks**
+- On the Mac, the Browser page of an opened task has Point: click a spot on the live view and it becomes a chip in the task's message box, without clicking the page or interrupting the task. The next message sends the chips with the page each came from.
+
 ## 0.1.141 - 2026-12-01
 
 <!-- whats-new
