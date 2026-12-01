@@ -15,7 +15,6 @@ package views
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -637,54 +636,32 @@ func (a *App) appWinStrip(c *ui.Context, m *protocol.AppMeta) {
 	})
 }
 
-// pointBead is a pin's number in its chip: the saturated accent with the on-accent ink,
-// the same as the web's .point-n (not a needs-you count, which has its own pale pebble).
-func (a *App) pointBead(c *ui.Context, key string, n int) {
-	t := a.T
-	ui.Box(c.Key(key)).MinWidth(18).Height(18).Padding(0, 5).Radius(999).Background(t.NeedsYou.Dot).
-		AlignItems(ui.Center).Justify(ui.Center).AccessHidden(true).Children(func() {
-		uiText(c, strconv.Itoa(n)).FontSize(11).FontWeight(800).TextColor(t.OnAccent)
-	})
-}
-
 // appWinPointChips is the pins the page dropped, as chips in the composer's row
-// above the words: each its number (the accent bead the web's chip draws too),
-// what it points at, its note, and × to drop it (the queue otherwise stays).
+// above the words: the shared numbered chips (pointChips), each with × to drop
+// it (the queue otherwise stays), and Clear.
 func (a *App) appWinPointChips(c *ui.Context, w *AppWin, id string) {
-	t := a.T
-	ui.Row(c.Key("points")).Wrap().Gap(6).Shrink(0).Children(func() {
-		for i := range w.points {
-			i := i
+	items := make([]chipItem, len(w.points))
+	for i, p := range w.points {
+		items[i] = chipItem{label: appPointLabel(p), note: p.Note, tip: firstNonEmpty(p.Name, p.Text, p.Selector)}
+	}
+	a.pointChips(c, chipStrip{key: "points", items: items, words: pinChipWords, open: -1, ground: a.T.Bg,
+		remove: func(i int) {
 			p := w.points[i]
-			ink := t.Ink
-			chip := ui.Row(c.Key(fmt.Sprintf("p%d", i))).Gap(6).Padding(2, 2, 2, 8).Radius(999).Background(ink.Alpha(0.13)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(a.L.T("app.point.chips"))
-			chip.Children(func() {
-				a.pointBead(c, fmt.Sprintf("n%d", i), i+1)
-				uiText(c, keepWords(autospace(appPointLabel(p)))).FontSize(t.SM).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).Tooltip(p.Name)
-				if p.Note != "" {
-					uiText(c, keepWords(autospace(p.Note))).FontSize(t.XS).FontWeight(600).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).Tooltip(p.Note)
-				}
-			})
-			// × to drop the pin; the redraw shows the queue without it.
-			if a.iconButtonTip(c, fmt.Sprintf("px%d", i), a.L.T("app.point.remove"), a.L.T("app.point.remove"), 22, btnText, drawCrossSmall) {
-				w.points = append(w.points[:i], w.points[i+1:]...)
-				// The page's pin leaves too: one queue on both sides (the web pushes pointRemove
-				// back to its overlay the same way).
-				a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointRemove", "id": p.ID})
-				if w.Invalidate != nil {
-					w.Invalidate()
-				}
-				return
+			w.points = append(w.points[:i], w.points[i+1:]...)
+			// The page's pin leaves too: one queue on both sides (the web pushes pointRemove
+			// back to its overlay the same way).
+			a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointRemove", "id": p.ID})
+			if w.Invalidate != nil {
+				w.Invalidate()
 			}
-		}
-		// Clear the whole queue: the shared text button, beside the chips (the web's point-clear).
-		if a.buttonFor(c, a.L.T("app.point.clear"), a.L.T("app.point.clear.about"), btnText, t.ControlSM, t.Bg) {
+		},
+		clear: func() {
 			w.points = nil
 			a.Bridge().push(id, map[string]any{"ducterApp": id, "t": "pointClear"})
 			if w.Invalidate != nil {
 				w.Invalidate()
 			}
-		}
+		},
 	})
 }
 

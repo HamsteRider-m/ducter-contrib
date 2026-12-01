@@ -871,6 +871,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						if over {
 							a.dropHint(c)
 						}
+						a.taskPointChips(c, task.ID) // D706, #294: the pins pointed at in its pages
 						a.picTray(c, tray)
 					},
 					lead: a.attachLead(c, tray),
@@ -905,7 +906,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						}
 						return false
 					},
-					canSend: ptrBool(strings.TrimSpace(draft) != "" || len(a.med().trays[tray]) > 0),
+					canSend: ptrBool(strings.TrimSpace(draft) != "" || len(a.med().trays[tray]) > 0 || len(a.taskPoints[task.ID]) > 0),
 					sendMenu: func(m *ui.Menu) {
 						if !working || !steers {
 							return

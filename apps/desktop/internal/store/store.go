@@ -103,6 +103,8 @@ type Send struct {
 	Media []protocol.MediaRef
 	// Refs (D534): what its words refer to with @, sent again with a resend.
 	Refs []protocol.Ref
+	// Points (D706): the pins pointed at in the task's pages, sent again with a resend.
+	Points []protocol.AppPoint
 }
 
 // CheckpointAt is a checkpoint with its time.

@@ -15,6 +15,14 @@ var zhReply = Table{
 	"reply.own":    "接着说",
 	"reply.jump":   "回到 %s 的这条",
 	"reply.gone":   "那条在更早的对话里，这里翻不到了。",
+	// D737 (#307): 引用 / Quote, the web's i18n-quotes.ts.
+	"quote.action":      "引用",
+	"quote.note.place":  "说说这段（可以不写）",
+	"quote.chips":       "引用的几段",
+	"quote.remove":      "去掉这段引用",
+	"quote.clear":       "清空",
+	"quote.clear.about": "清空全部引用",
+	"quote.max":         "一次最多引用 8 段",
 }
 
 var enReply = Table{
@@ -29,6 +37,14 @@ var enReply = Table{
 	"reply.own":    "Add to this",
 	"reply.jump":   "Back to this message from %s",
 	"reply.gone":   "That message is further back than this screen goes.",
+	// D737 (#307): 引用 / Quote, the web's i18n-quotes.ts.
+	"quote.action":      "Quote",
+	"quote.note.place":  "About this part (optional)",
+	"quote.chips":       "Quoted parts",
+	"quote.remove":      "Remove this quote",
+	"quote.clear":       "Clear",
+	"quote.clear.about": "Clear all quotes",
+	"quote.max":         "Up to 8 quotes at a time",
 }
 
 func init() {

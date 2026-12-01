@@ -312,7 +312,8 @@ answer fold into one line you can open; what it says to you never folds away.
 the spots you mean. Each one becomes a numbered chip in the task's message box; say what to change
 and send, and the task gets the exact spots with your words. In the Browser page a tap only points:
 it never clicks the page or interrupts the task. Press **Esc** or **Point** again to stop. On the
-web and the phone; on the Mac this is coming soon.
+Mac, Point works in the Browser page's view of the task's tab; the Mac's **Preview** opens the page
+in your browser, where pointing is coming soon.
 
 - **While it works**, your message reaches it at its next step; under your message you see **It'll
   see this at its next step**, then **Seen**. To wait until it's done instead, choose **After this

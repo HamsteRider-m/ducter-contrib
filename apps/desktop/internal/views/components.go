@@ -1534,10 +1534,21 @@ func (a *App) setupStep(c *ui.Context, n int, look, title, line, state string, a
 // control height, as wide as its column allows up to 420, a hairline that
 // becomes the one accent ring while typing in it. strong: a name, bolder.
 func (a *App) lineField(c *ui.Context, key, label string, v *string, placeholder string, strong bool, submit func()) ui.Element {
+	return a.lineFieldW(c, key, label, v, placeholder, strong, 420, submit)
+}
+
+// lineFieldW is lineField at a width: 0 takes the rest of its row (a quote's
+// note beside its number, D737).
+func (a *App) lineFieldW(c *ui.Context, key, label string, v *string, placeholder string, strong bool, width float32, submit func()) ui.Element {
 	t := a.T
 	in := ui.TextInput(c.Key("input:"+key), v).Placeholder(placeholder).Label(label).
 		FontSize(t.MD).Height(t.ControlMD).Padding(0, t.S3).Radius(t.RadiusSM).Background(t.Surface).
-		Width(420).MaxWidthPercent(100)
+		MaxWidthPercent(100)
+	if width > 0 {
+		in.Width(width)
+	} else {
+		in.Grow(1).MinWidth(0)
+	}
 	if strong {
 		in.FontWeight(700)
 	}

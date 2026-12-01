@@ -145,6 +145,9 @@ type UserMsg struct {
 	Passed *PassedFrom `json:"passed,omitempty"`
 	// Refs (D534): what the words refer to with @ or /, as the home resolved it.
 	Refs []HeldRef `json:"refs,omitempty"`
+	// Quotes (D737 #307): the parts of earlier messages the person quoted, each
+	// with its note, in the order made; never an answer.
+	Quotes []QuoteRef `json:"quotes,omitempty"`
 }
 
 // PassedFrom names the partner that passed the person's words on (D486).
@@ -1711,6 +1714,8 @@ type Send struct {
 	Refs []Ref `json:"refs,omitempty"`
 	// Points (D704 #294): the pins pointed at in the app's own window (点选), in one turn.
 	Points []AppPoint `json:"points,omitempty"`
+	// Quotes (D737 #307): 引用 / Quote, parts of earlier messages with their notes.
+	Quotes []QuoteWant `json:"quotes,omitempty"`
 }
 
 // ChannelStatus (D277) is how the Mac app's iMessage bridge stands: on |
@@ -1765,6 +1770,9 @@ type TaskSend struct {
 	Mode string `json:"mode,omitempty"`
 	// Refs (D534): what the words refer to with @.
 	Refs []Ref `json:"refs,omitempty"`
+	// Points (D706 #294): the pins pointed at in the task's pages (on the Mac,
+	// the workbench's Browser page), in one turn.
+	Points []AppPoint `json:"points,omitempty"`
 }
 
 type TaskAction struct {
@@ -3898,6 +3906,8 @@ type ServerFrame struct {
 	MemAnswered *MemAnswered `json:"-"`
 	// MemDone is mem_done (D652): whether Nowledge Mem took a memory's 改 / 忘掉.
 	MemDone *MemDone `json:"-"`
+	// LivePoint is live_point (#294 Phase 3), decoded on its own.
+	LivePoint *LivePoint `json:"-"`
 	// MemFile (D566) is a mem_file_save answer: kept, or why not.
 	MemFile *MemFileAnswer `json:"-"`
 	// Sources (D341): sources, source_items_result and source_result, decoded on their own.
@@ -4072,6 +4082,45 @@ type LiveAckReq struct {
 	Seq int64  `json:"seq"`
 }
 
+// LivePointReq (#294 Phase 3): 点选 / Point in a watch of a task's tab: what
+// is at X/Y (fractions of the frame). The home reads it in an isolated world;
+// nothing goes into the page. Answered with live_point, to this socket only.
+type LivePointReq struct {
+	T   string  `json:"t"` // "live_point"
+	ID  string  `json:"id"`
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+	Pin string  `json:"pin"`
+}
+
+// LivePoint is the home's answer to a LivePointReq: the pin (cleaned, its
+// page the tab's address with keys hidden) and where it is on the frame
+// (fractions), or no Point when nothing there can be pointed at.
+type LivePoint struct {
+	ID      string    `json:"id"`
+	Pin     string    `json:"pin"`
+	Point   *AppPoint `json:"point,omitempty"`
+	Box     *LiveBox  `json:"box,omitempty"`
+	Message string    `json:"message,omitempty"`
+}
+
+// LiveBox is a rectangle on the live view's frame, in fractions of it.
+type LiveBox struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
+}
+
+func decodeLivePoint(data []byte, f ServerFrame) (ServerFrame, error) {
+	var m LivePoint
+	if err := json.Unmarshal(data, &m); err != nil {
+		return f, err
+	}
+	f.LivePoint = &m
+	return f, nil
+}
+
 type LiveCloseReq struct {
 	T    string `json:"t"` // "live_close"
 	ID   string `json:"id"`
@@ -4138,6 +4187,9 @@ func DecodeServerFrame(data []byte) (ServerFrame, error) {
 	case "mem_answered":
 		// D465: its "answer" is a word where the shared struct's is the workbench's.
 		return decodeMemAnswered(data, ServerFrame{T: head.T})
+	case "live_point":
+		// #294 Phase 3: its "point" is a pin, its "box" a rectangle on the frame.
+		return decodeLivePoint(data, ServerFrame{T: head.T})
 	case "mem_done":
 		// D652: a memory's 改 / 忘掉 was answered after Mem did (or didn't).
 		return decodeMemDone(data, ServerFrame{T: head.T})

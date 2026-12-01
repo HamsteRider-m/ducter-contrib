@@ -266,6 +266,18 @@ type AppPoint struct {
 	Text     string            `json:"text,omitempty"`
 	HTML     string            `json:"html,omitempty"`
 	Note     string            `json:"note,omitempty"`
+	// Page (D706): where the pin was dropped (a task's preview, or Ducter's
+	// own browser), kept so a resend carries it whole.
+	Page *AppPointPage `json:"page,omitempty"`
+}
+
+// AppPointPage is a pin's page: its url, route and viewport, and "browser"
+// when it was dropped in Ducter's own browser.
+type AppPointPage struct {
+	URL      string `json:"url"`
+	Route    string `json:"route"`
+	Viewport string `json:"viewport"`
+	In       string `json:"in,omitempty"`
 }
 
 // AppAnswer marks a partner message as the answer to an app's ask.
