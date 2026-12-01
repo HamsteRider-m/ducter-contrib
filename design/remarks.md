@@ -1,6 +1,6 @@
 # 引用 / Quote: several parts of the conversation in one message, a note on each
 
-**Status: decided (D737); phase 1 built (web and phone, one client); phase 1b built on the Mac (D-PENDING).**
+**Status: decided (D737); phase 1 built (web and phone, one client); phase 1b built on the Mac (D765).**
 Issue [#307](https://github.com/wey-gu/ducter/issues/307) (HamsteRider-m), the conversation's part
 of #294's follow-up. It reuses three shipped things: D236's reply (`conversation.md` "Replies"),
 D704/D706's numbered chips and `<ducter-refs>` fence (`apps.md`, `workbench.md`), and #311's
@@ -84,7 +84,7 @@ row wrapping and, past about four rows, scrolling inside the composer, never pus
 screen. The sheet shows the message's words without its code blocks' bounds, so a code quote made
 there is drawn mono once sent (the home marks it), not before.
 
-### Mac (phase 1b, built: D-PENDING)
+### Mac (phase 1b, built: D765)
 
 The Mac draws its own views (MyGo). Each bubble is its own `Selectable` container
 (`conversation.go`, `bubbles.go`), so a selection lives inside one message and never spans two.
@@ -283,7 +283,7 @@ tap is the only feedback there.
 - Words in both languages, glossary rows, `conversation.md`'s Replies section, `docs/` (the
   conversation page), PointChips in `ui.md`'s D161 table. Shots per the UI bar.
 
-**Phase 1b, the Mac (built, D-PENDING).** 引用 in the right-click menu on a selection, the chips in
+**Phase 1b, the Mac (built, D765).** 引用 in the right-click menu on a selection, the chips in
 the composer (`pointChips`, shared with the app window's pins and the opened task's), the Go mirror
 of `Send.Quotes` and `UserMsg.Quotes`, the sent bubble's chips.
 
