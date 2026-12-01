@@ -34,7 +34,7 @@ export interface MentionSources {
   /** A task's changed files against its base, for an @task read inside another task. */
   changes?: (taskId: string) => Promise<{ path: string; adds?: number; dels?: number }[] | undefined>;
   /** The task's agent's own commands and skills (runner.native). */
-  native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true } | undefined>;
+  native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
   /** The person's own skills a task can run (Claude Code's on the home), for the partner's / list. */
   skills?: () => Promise<NativeEntry[] | undefined>;
   /** #295: one agent's own commands or skills in a folder on another computer of this home (the
@@ -91,8 +91,11 @@ const prLabel = (pr: string) => {
  * description and SKILL.md path for the task to read — never dressed up as a command.
  * Exported for the tests.
  */
-export function nativeEntries(harness: string, found?: { commands?: NativeEntry[]; skills?: NativeEntry[] }): SlashEntry[] {
-  const facts = HARNESS_FACTS[harness as HarnessId]?.nativeCommands.value;
+export function nativeEntries(harness: string, found?: { commands?: NativeEntry[]; skills?: NativeEntry[]; live?: true }): SlashEntry[] {
+  // D-PENDING (#295's remainder): an ACP plugin agent has no registry facts; what it announced
+  // itself in this session (available_commands_update) is its whole list: no fixed ones (Ducter's
+  // /model and /effort don't reach it), no skills (no verified form).
+  const facts = HARNESS_FACTS[harness as HarnessId]?.nativeCommands.value ?? (found?.live ? { fixed: [] as string[], hidden: [] as string[], skillForm: undefined, discover: [] as string[] } : undefined);
   if (!facts) return [];
   const hidden = new Set(facts.hidden);
   const out: SlashEntry[] = [];
@@ -197,7 +200,7 @@ export function mergeSkills(groups: { harness: string; entries: NativeEntry[] }[
 export function createMentions(src: MentionSources): Mentions {
   let skillsAt = 0;
   let skillsList: NativeEntry[] | undefined;
-  type NativeHit = { harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true };
+  type NativeHit = { harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true };
   // #295: keyed by (task, agent, computer) — a /switch to another agent or computer is a new
   // entry at once; and an answer that couldn't be read (a worker away, the place not provisioned
   // yet) is never kept, so the next / asks again.
@@ -284,7 +287,8 @@ export function createMentions(src: MentionSources): Mentions {
         found = await src.native(taskId).catch(() => undefined);
         // #295: a partial answer (the place isn't provisioned, the computer is away) is shown for
         // this / but never kept: it would go stale the moment the place lands or the computer returns.
-        if (found && !found.partial) nativeCache.set(key, { at: Date.now(), v: found });
+        // An ACP agent's own announcement is live (it may change mid-session): read each time, never kept.
+        if (found && !found.partial && !found.live) nativeCache.set(key, { at: Date.now(), v: found });
       }
       const busy = card && ACTIVE.has(card.attention) && card.attention !== "done_claimed";
       const acts = TASK_ACTIONS.filter((a) => a.run !== "pause" || busy);

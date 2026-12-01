@@ -20,7 +20,7 @@
 // (packages/core/src/plugins/agent.ts builds the values from Ducter's key store).
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import {
   ACP_V1_VERSION,
@@ -30,7 +30,7 @@ import {
   type AcpPermission,
   type AcpVersion,
 } from "@ducter/protocol/src/acp.ts";
-import type { HarnessEvent, HarnessSession } from "@ducter/protocol/src/internal.ts";
+import type { HarnessEvent, HarnessSession, NativeEntry } from "@ducter/protocol/src/internal.ts";
 
 /** How long initialize (and a v2 prompt acceptance) may take; a silent agent is refused, never hung. */
 export const ACP_INIT_TIMEOUT_MS = 60_000;
@@ -100,6 +100,8 @@ export interface AcpSession extends HarnessSession {
    * they match one of the agent's own options verbatim; anything else cancels (never approves).
    */
   answerPermission(words: string): void;
+  /** D-PENDING: the agent's own slash commands as it last announced them (undefined: none yet). */
+  commands(): NativeEntry[] | undefined;
 }
 
 // ---------- transport ----------
@@ -299,7 +301,7 @@ const isStop = (v: unknown): boolean => typeof v === "string" && STOP.has(v);
 export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   const spawn = o.spawn ?? bunSpawn;
   const startTimeoutMs = o.startTimeoutMs ?? ACP_INIT_TIMEOUT_MS;
-  const env = childBaseEnv(o.env);
+  const env = childBaseEnv(o.env, o.command);
   const cwd = o.cwd;
 
   /** One process and its initialize; the version the agent answers is never assumed to be ours. */
@@ -314,7 +316,8 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
       .request("initialize", params, startTimeoutMs)
       .then((res) => {
         const answered = isObj(res) ? res.protocolVersion : undefined;
-        const agent = isObj(res) && isObj(res.capabilities) ? (res.capabilities as Record<string, unknown>) : {};
+        // v1 names them agentCapabilities, v2 capabilities (the SDK 1.9.0 schemas).
+        const agent = isObj(res) && isObj(res.capabilities) ? (res.capabilities as Record<string, unknown>) : isObj(res) && isObj(res.agentCapabilities) ? (res.agentCapabilities as Record<string, unknown>) : {};
         if (answered !== prefer) throw Object.assign(new Error(`answered ${String(answered)}`), { otherVersion: answered });
         return { conn, version: prefer, caps: capsFrom(prefer, agent) };
       })
@@ -353,6 +356,15 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   }
 
   const conn = negotiated.conn;
+  // An agent announces its commands right after session/new (or load) answers, often before this
+  // client has the session wired: kept here and applied once it is (only that update; a load's
+  // replayed history is still not re-logged).
+  let earlyCommands: Record<string, unknown> | undefined;
+  conn.handler = (req) => {
+    const p = isObj(req.params) ? req.params : {};
+    const u = isObj(p.update) ? (p.update as Record<string, unknown>) : undefined;
+    if (req.method === "session/update" && u?.sessionUpdate === "available_commands_update") earlyCommands = u;
+  };
   const caps = negotiated.caps;
   const stderrTail: string[] = [];
   void (async () => {
@@ -367,19 +379,25 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   // session/new, or resume only when advertised (v2 session/resume with replay, v1 session/load).
   const mcpServers = o.mcp.filter((m) => caps.mcp.includes("http")).map(mcpServerFor);
   let sessionId: string | undefined;
+  // v1 requires mcpServers on session/new and session/load (an empty list when none); v2 takes it
+  // optionally (the SDK 1.9.0 schemas).
+  const v1 = negotiated.version === ACP_V1_VERSION;
   if (o.resumeSessionId && caps.resume) {
     const params: Record<string, unknown> = { sessionId: o.resumeSessionId, cwd };
-    if (mcpServers.length) params.mcpServers = mcpServers;
-    if (negotiated.version === ACP_V2_VERSION) params.replayFrom = { type: "start" };
-    const res = (await conn.request("session/resume", params, startTimeoutMs).catch(() => undefined)) as Record<string, unknown> | undefined;
-    if (res && typeof res.sessionId === "string") sessionId = res.sessionId;
-    else sessionId = o.resumeSessionId;
+    if (mcpServers.length || v1) params.mcpServers = mcpServers;
+    if (!v1) params.replayFrom = { type: "start" };
+    const res = await conn.request(v1 ? "session/load" : "session/resume", params, startTimeoutMs).then(
+      (r) => ({ ok: true as const, r: r as Record<string, unknown> | undefined }),
+      () => ({ ok: false as const }),
+    );
+    // v1's session/load answers no id (it is the same session); a refusal opens a fresh one below.
+    if (res.ok) sessionId = isObj(res.r) && typeof res.r.sessionId === "string" ? res.r.sessionId : o.resumeSessionId;
   }
   if (!o.resumeSessionId || !caps.resume || sessionId === undefined) {
     // A session to resume the agent cannot replay: a fresh session replaces it (the task's own
     // Log keeps the history; the card will say "no replay").
     const params: Record<string, unknown> = { cwd };
-    if (mcpServers.length) params.mcpServers = mcpServers;
+    if (mcpServers.length || v1) params.mcpServers = mcpServers;
     const res = (await conn.request("session/new", params, startTimeoutMs)) as Record<string, unknown> | undefined;
     if (!res || typeof res.sessionId !== "string" || !res.sessionId) {
       conn.kill();
@@ -400,6 +418,9 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   let pendingPermission: AcpPermission | undefined;
   let pendingPermissionId = -1;
   const queue: string[] = [];
+  // D-PENDING (#295's remainder): the agent's own slash commands, as its latest
+  // available_commands_update announced them (undefined until it announces any).
+  let commands: NativeEntry[] | undefined;
 
   const push = (ev: HarnessEvent) => {
     buf.push(ev);
@@ -534,6 +555,18 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
       }
       return;
     }
+    if (kind === "available_commands_update") {
+      // The whole list each time ("ready or have changed"): replaced, never merged. Only what the
+      // agent itself announced is offered under `/`; a malformed entry is dropped, never guessed.
+      const list = Array.isArray(update.availableCommands) ? update.availableCommands : [];
+      commands = list.filter(isObj).flatMap((c) => {
+        const name = typeof c.name === "string" ? c.name.trim().replace(/^\//, "") : "";
+        if (!name || !/^[\w:.-]+$/.test(name)) return [];
+        const description = typeof c.description === "string" && c.description.trim() ? c.description.trim() : undefined;
+        return [{ name, ...(description ? { description } : {}), source: "acp" }];
+      });
+      return;
+    }
     if (kind === "usage_update") {
       if (isObj(update) && isObj(update.usage)) lastUsage = update.usage;
       return;
@@ -547,6 +580,7 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
 
   let onPermission: ((p: AcpPermission) => void) | undefined;
   conn.handler = onAgentRequest;
+  if (earlyCommands) onUpdate(undefined, earlyCommands);
   conn.onEnd(() => {
     if (ended) return;
     ended = true;
@@ -562,6 +596,9 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
     // Phase 1 never sends a prompt while a turn runs (no steer on either version's baseline), so
     // canSteer stays false however the agent advertises; the task card says so.
     canSteer: false,
+    commands() {
+      return commands ? commands.map((c) => ({ ...c })) : undefined;
+    },
     busy() {
       return turnActive;
     },
@@ -588,7 +625,9 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
     async send(text, mode) {
       let words = text;
       if (firstSend) {
-        words = `${firstSend}\n\n${text}`;
+        // A /command the person typed stays the message's first word (D703): Ducter's preamble
+        // goes after it, as every other note Ducter adds does.
+        words = text.trimStart().startsWith("/") ? `${text}\n\n${firstSend}` : `${firstSend}\n\n${text}`;
         firstSend = undefined;
       }
       if (pendingPermission) {
@@ -647,12 +686,19 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   return session;
 }
 
-/** The child's fixed base env: Ducter's own env never reaches the agent (issue #343). */
-export function childBaseEnv(overlay: Record<string, string>): Record<string, string> {
+/**
+ * The child's fixed base env: Ducter's own env never reaches the agent (issue #343). PATH is the
+ * system's folders, plus the folder an absolute command lives in (D-PENDING): an agent installed
+ * with npm under nvm, fnm or volta is a script whose `node` sits beside it, and nothing else of the
+ * person's PATH comes along.
+ */
+export function childBaseEnv(overlay: Record<string, string>, command?: string): Record<string, string> {
   const tmp = mkdtempSync(join(tmpdir(), "ducter-acp-"));
+  const own = command && isAbsolute(command) ? [dirname(command)] : [];
+  const system = ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin"];
   return {
     HOME: process.env.HOME ?? tmpdir(),
-    PATH: ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin"].join(":"),
+    PATH: [...own, ...system.filter((d) => !own.includes(d))].join(":"),
     TMPDIR: tmp,
     ...overlay,
   };

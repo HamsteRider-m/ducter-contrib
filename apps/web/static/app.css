@@ -28879,6 +28879,55 @@ button.fd-link,
   gap: var(--s2);
   margin-top: var(--s1);
 }
+/* D-PENDING: 添加 ACP agent / Add an ACP agent. The found rows: the row, then the file it will run
+   on the text column (a path wraps anywhere rather than run past the card). */
+.plug-add .plug-sheet-part > b {
+  display: block;
+  margin-bottom: var(--s2);
+}
+.plug-add .set-card {
+  margin: 0;
+}
+.plug-found-row + .plug-found-row {
+  border-top: 1px solid var(--line-soft);
+}
+.plug-found-row .chat-row {
+  border-top: 0;
+  padding-bottom: var(--s1);
+}
+.plug-found-run {
+  display: block;
+  margin: 0 var(--s4) var(--s3) calc(var(--s4) + 28px + var(--s3));
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.plug-add-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.plug-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.plug-add-field > span {
+  font-size: var(--sm);
+  color: var(--ink-soft);
+}
+.plug-add-field .field {
+  width: 100%;
+}
+.plug-add .g-note {
+  padding: 0;
+}
+.plug-add .g-note.plug-add-err {
+  margin: var(--s2) 0 0;
+  color: var(--failed-ink);
+}
+.plug-add-typed > .btn {
+  margin-top: var(--s2);
+}
 @media (max-width: 699px) {
   .past-sheet.plug-sheet {
     bottom: 0;

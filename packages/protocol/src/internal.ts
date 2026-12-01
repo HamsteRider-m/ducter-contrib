@@ -876,6 +876,9 @@ export interface HarnessSession {
   stopBackground?(id: string): Promise<void>;
   /** D293: a session on a worker: its worker dropped and holds it (away), or came back with it (back). */
   onLink?(fn: (state: "away" | "back") => void): void;
+  /** D-PENDING (#295's remainder): the slash commands the agent itself announced in this session
+   *  (ACP `available_commands_update`), undefined until it announces any. Only ACP sessions have it. */
+  commands?(): NativeEntry[] | undefined;
 }
 
 export interface HarnessPort {
@@ -1018,7 +1021,7 @@ export interface Runner {
   // with the task's folder), for the / list in its composer. Undefined when it can't say.
   // partial (#295): the read couldn't run yet (the place isn't provisioned, or the computer is
   // away): show what the registry fixes, but never keep it as the answer.
-  native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true } | undefined>;
+  native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
   // Optional (D534): an agent's own skills or commands in a folder on the home (the person's own,
   // for the partner's / list), through the runner's harness port.
   inventory?(harness: string, kind: "commands" | "skills", cwd: string): Promise<NativeEntry[] | undefined>;

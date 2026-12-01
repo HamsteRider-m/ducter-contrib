@@ -1591,6 +1591,9 @@ func harnessName(h string) string {
 	case "dim":
 		return "Dim"
 	}
+	if n := acpAgentNames[h]; n != "" {
+		return n
+	}
 	return h
 }
 

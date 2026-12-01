@@ -61,6 +61,9 @@ export interface InstalledRecord {
   // agent (issue #343): the manifest's launch shape, never a secret value, and the person's Go.
   agent?: AcpAgentManifest;
   agentGrant?: AgentGrant;
+  /** D-PENDING: a manifest Ducter wrote itself from Plugins' Add sheet: for an agent found on this
+   *  computer, or from a command line the person typed. Its folder is Ducter's, removed with it. */
+  made?: "found" | "typed";
 }
 
 /** The record of a version set aside by an update, as it was, and when. */

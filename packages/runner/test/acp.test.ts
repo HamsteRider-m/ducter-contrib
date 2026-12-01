@@ -145,6 +145,68 @@ describe("ACP turns", () => {
     await fresh.close();
     expect(JSON.parse(readFileSync(dump2, "utf8")).methods).toContain("session/new");
   });
+
+  test("v1 is held to the v1 schema: agentCapabilities read, mcpServers always sent, session/load to resume", async () => {
+    // The fake refuses a v1 session/new or session/load without mcpServers, as a real agent's validation does.
+    const s = await start("v1-only", { prefer: "v1", fallback: false });
+    expect(s.acp.version).toBe(1);
+    expect(s.acp.images).toBe(true); // read from agentCapabilities.promptCapabilities
+    await s.close();
+    const dump = join(tmp(), "methods.json");
+    const r = await start("v1-resume", { prefer: "v1", fallback: false, resumeSessionId: "old", args: ["run", FAKE, "v1-resume", dump] });
+    expect(r.acp.resume).toBe(true);
+    expect(r.id).toBe("old");
+    await r.close();
+    const methods = JSON.parse(readFileSync(dump, "utf8")).methods as string[];
+    expect(methods).toContain("session/load");
+    expect(methods).not.toContain("session/resume");
+    expect(methods).not.toContain("session/new");
+  });
+});
+
+describe("ACP slash commands (available_commands_update, #295's remainder)", () => {
+  test("the agent's own announced commands are kept, replaced on each update, malformed ones dropped", async () => {
+    const s = await start("commands", { prefer: "v1", fallback: false });
+    const first = await waitFor(() => s.commands());
+    expect(first.map((c) => c.name)).toEqual(["review", "plan"]);
+    expect(first[0]).toEqual({ name: "review", description: "Review the changes in this folder", source: "acp" });
+    await s.send("hello");
+    await untilTurnEnd(s);
+    // The turn's update is the whole list now: a replacement, never a merge.
+    expect(s.commands()).toEqual([{ name: "review", description: "Review again", source: "acp" }]);
+    await s.close();
+  });
+
+  test("no announcement: no commands (nothing is faked)", async () => {
+    const s = await start("v1-only", { prefer: "v1", fallback: false });
+    await s.send("hello");
+    await untilTurnEnd(s);
+    expect(s.commands()).toBeUndefined();
+    await s.close();
+  });
+
+  test("a /command the person types stays the first words; Ducter's preamble goes after it", async () => {
+    const s = await start("commands", { prefer: "v1", fallback: false, instructions: "Be brief." });
+    await s.send("/review the last change");
+    const got = await untilTurnEnd(s);
+    expect(got.text).toContain("[got] /review the last change");
+    await s.close();
+    const p = await start("commands", { prefer: "v1", fallback: false, instructions: "Be brief." });
+    await p.send("hello");
+    expect((await untilTurnEnd(p)).text).toContain("[got] <instructions>");
+    await p.close();
+  });
+});
+
+describe("the child's PATH", () => {
+  test("an absolute command's own folder comes first (an npm agent's node sits beside it); nothing else of the host's", async () => {
+    const { childBaseEnv } = await import("../src/acp.ts");
+    const env = childBaseEnv({}, "/Users/kestrel/.nvm/versions/node/v22.11.0/bin/kestrel");
+    expect(env.PATH!.split(":")[0]).toBe("/Users/kestrel/.nvm/versions/node/v22.11.0/bin");
+    expect(env.PATH).toContain("/usr/bin");
+    expect(childBaseEnv({}, "kestrel").PATH!.split(":")[0]).toBe("/usr/local/bin");
+    expect(childBaseEnv({}, "/opt/homebrew/bin/kestrel").PATH!.split(":").filter((d) => d === "/opt/homebrew/bin")).toHaveLength(1);
+  });
 });
 
 describe("ACP permissions", () => {

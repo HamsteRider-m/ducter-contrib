@@ -3936,7 +3936,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [x] **#295 phase 3, the hand-over's note** (D734): `/` and `@` in 给{name}的话 on the web,
   the phone and the Mac, skills only, references fenced after the note in every brief. Trigger: the
   lead's and the author's review.
-- [ ] **D703 (#295) reactive ACP command discovery:** Antigravity (`agy acp`) and OpenCode
+- [ ] **D703 (#295) reactive ACP command discovery** (a person's own ACP plugin agents: built, D-PENDING — the runner reads `available_commands_update` itself; this item is the OAR-run agents only): Antigravity (`agy acp`) and OpenCode
   advertise `available_commands_update` as a `session/update` notification (private research, 2026-11-26)
   §2.6), often after `session/new`/`load` returns, sometimes twice; consuming it through OAR would
   replace scratch-home guesses for those agents. *Trigger:* OAR exposes the session's
@@ -4285,7 +4285,8 @@ The live check on the real PC is the lead's. What waits:
 
 Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent behind Go), Ducter's own ACP client (`packages/runner/src/acp.ts`, V2 pinned to the schema of @agentclientprotocol/sdk 1.9.0, V1 fallback per manifest), observed capabilities with the task card's degraded line, permission requests held for Go/Hold, and the agent in the built-in agent choice. Tests use fake ACP agents (v1-only, v2-only, both, permission, silent).
 
-- [ ] **Live with a real local ACP agent** (Gemini CLI, for one) end to end on the author's home; the fake-agent suite is the first proof, a real wire is the second.
+- [ ] **Live with a real local ACP agent** (Gemini CLI, for one) end to end on the author's home; the fake-agent suite is the first proof, a real wire is the second. D-PENDING fixed three v1 wire bugs found by reading the v1 schema (research/259 §4); the live run is still owed, now from Plugins › Add an ACP agent.
+- [ ] **D-PENDING follow-ups (Add an ACP agent):** the found list on a worker's computer (with a worker's own ACP plugins); variables (and secrets) on a typed agent; reading v2's `availableCommands` on the `session/new`/`session/resume` answer; a registry agent re-checked when its docs move (research/259 is dated 2026-12-01). *Trigger:* the first person who asks, or a registry agent's flag renamed again.
 - [ ] **The agent kind in plugin repositories** (the official index and `ducter plugin add <git-url>` entries listing `app`-less agents), and `ducter plugin` CLI words for kind `agent`.
 - [ ] **A worker's own ACP plugins**: the ledger is read on the computer that runs the session (phase 1 runs plugin agents on the home only).
 - [ ] **The partner naming a plugin agent by name** (task_open/switch tools stay the built-ins in phase 1; the person's pick is the New task card).

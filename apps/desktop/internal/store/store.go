@@ -680,6 +680,10 @@ type Store struct {
 	ThemeAnswers []protocol.ThemesFrame
 	// Agents (issue #343): the person's own local ACP agents (plugin kind agent).
 	Agents *protocol.AcpAgentsFrame
+	// AgentsFound and AgentAdded (D-PENDING): Plugins › Add an ACP agent's finding and the last
+	// add's answer (the view reads and drops the answer).
+	AgentsFound *protocol.AcpAgentsFoundFrame
+	AgentAdded  *protocol.AcpAgentAddedFrame
 	// PairCode is the newest pairing code the server minted for this app.
 	PairCode *protocol.ServerFrame
 	// Lend is 加一台做事的电脑 / Add a computer for tasks's code as last said (D347):
@@ -946,6 +950,14 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 	case "agents":
 		if f.Agents != nil {
 			s.Agents = f.Agents
+		}
+	case "agents_found":
+		if f.AgentsFound != nil {
+			s.AgentsFound = f.AgentsFound
+		}
+	case "agent_added":
+		if f.AgentAdded != nil {
+			s.AgentAdded = f.AgentAdded
 		}
 	case "source_items_result", "pile_items_result", "pile_result", "pile_find_result", "pile_how_result", "group_review_result": // D359, D385: the pile's answers by clientId too
 		if f.Sources != nil {

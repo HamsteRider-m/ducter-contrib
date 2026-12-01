@@ -10,6 +10,12 @@
 //   slow        v2, streams a chunk, then waits for session/cancel
 //   resume      v2, advertises session.resume; records which lifecycle call came
 //   noresume    v2, advertises no session.resume
+//   commands    v1, announces its slash commands after session/new, and a new list during a turn
+//   v1-resume   v1, advertises loadSession (agentCapabilities, as the v1 schema names it)
+//
+// v1 is held to the v1 schema (SDK 1.9.0): the initialize answer's capabilities are
+// `agentCapabilities`, and session/new and session/load must carry `mcpServers` (a list), or the
+// call is refused with -32602 the way a real agent's validation refuses it.
 //
 // The environment dump (when a path is given as the second argument) is the list of variable names
 // the child really saw, so a test can hold the allowlist to account.
@@ -43,7 +49,7 @@ const capsFor = (version: number) =>
           prompt: { image: {} },
         },
       }
-    : { loadSession: mode === "resume", promptCapabilities: { image: true }, mcpCapabilities: { http: true } };
+    : { loadSession: mode === "resume" || mode === "v1-resume", promptCapabilities: { image: true }, mcpCapabilities: { http: true } };
 // A JSON stringify drops undefined keys; that is what the wire expects (omit = none).
 const clean = (v: unknown) => JSON.parse(JSON.stringify(v));
 
@@ -103,6 +109,7 @@ const runTurn = (id: number) => {
     permissionAnswered = pid;
     return;
   }
+  if (mode === "commands") notify("session/update", { sessionId, update: { sessionUpdate: "available_commands_update", availableCommands: [{ name: "review", description: "Review again" }] } });
   chunk("Hello ");
   chunk("from the fake agent.");
   tool();
@@ -141,23 +148,41 @@ for (;;) {
     if (m.method === "initialize") {
       if (mode === "silent") continue;
       const asked = m.params?.protocolVersion;
-      version = mode === "v1-only" ? 1 : mode === "v2-only" ? 2 : asked === 2 ? 2 : 1;
+      version = mode === "v1-only" || mode === "commands" || mode === "v1-resume" ? 1 : mode === "v2-only" ? 2 : asked === 2 ? 2 : 1;
       const info = { name: "fake-acp", version: "0.1.0" };
       result(
         m.id,
         version === 2
           ? { protocolVersion: 2, info, capabilities: clean(capsFor(2)) }
-          : { protocolVersion: 1, agentInfo: info, capabilities: clean(capsFor(1)) },
+          : { protocolVersion: 1, agentInfo: info, agentCapabilities: clean(capsFor(1)) },
       );
       continue;
     }
     if (m.method === "session/new" || m.method === "session/resume" || m.method === "session/load") {
+      if (version === 1 && (m.method === "session/new" || m.method === "session/load") && !Array.isArray(m.params?.mcpServers)) {
+        send({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params: mcpServers is required" } });
+        continue;
+      }
       sessionId = m.params?.sessionId ?? "s1";
-      result(m.id, { sessionId });
+      result(m.id, m.method === "session/load" ? null : { sessionId });
+      if (mode === "commands")
+        notify("session/update", {
+          sessionId,
+          update: {
+            sessionUpdate: "available_commands_update",
+            availableCommands: [
+              { name: "review", description: "Review the changes in this folder" },
+              { name: "plan", description: "Write a plan first", input: { hint: "what to plan" } },
+              { name: "has space", description: "not a command name" },
+              { description: "no name" },
+            ],
+          },
+        });
       if (mode === "resume") notify("session/update", { sessionId, update: version === 2 ? { sessionUpdate: "state_update", state: "idle" } : { sessionUpdate: "session_info_update" } });
       continue;
     }
     if (m.method === "session/prompt") {
+      if (mode === "commands") chunk(`[got] ${String(m.params?.prompt?.[0]?.text ?? "").split("\n")[0]} `);
       onPromptResult(m.id);
       continue;
     }
