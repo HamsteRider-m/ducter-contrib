@@ -25,7 +25,7 @@ out yet), which rungs apply, and who acts at each.
 | Class | Failures | Idempotent? | Rungs |
 |---|---|---|---|
 | **Start** (never ran) | no folder; no copy of the repository; a clone that failed; git busy (a lock); the computer away or the wrong one; its agent missing or signed out (D363), or refusing to run as root, or exiting the moment it starts (D549); its limit out (D297) | Yes: nothing ran, nothing went out | retry, repair, rethink, ask; a cause that holds there goes straight to rethink (D549). **Built** (limit: D297's own) |
-| **Mid-run** (it ran) | the agent's process gone (crash, restart); a stuck loop (a long round is never judged stuck from the time alone: D481 hands its facts to the partner, `cls: "round"`, never shown as mending or counted as a failure); context overflow (compaction failed); tool errors; a phone or computer that went away (D293's grace); a network blip; the limit mid-turn (D297) | **No**: it may have sent, posted or paid; never resend a turn blindly | resume from the session or checkpoint (built: recovery, principle 13); hand over (D297, D446); the stall rule's nudge then **rethink** (built, D473); ask |
+| **Mid-run** (it ran) | an answer or words its session can't come back to take (#363: its agent gone from that computer; failed with `cant.resume`, the answer held); the agent's process gone (crash, restart); a stuck loop (a long round is never judged stuck from the time alone: D481 hands its facts to the partner, `cls: "round"`, never shown as mending or counted as a failure); context overflow (compaction failed); tool errors; a phone or computer that went away (D293's grace); a network blip; the limit mid-turn (D297) | **No**: it may have sent, posted or paid; never resend a turn blindly | resume from the session or checkpoint (built: recovery, principle 13); hand over (D297, D446); the stall rule's nudge then **rethink** (built, D473); ask |
 | **Finish** | claims done but isn't (D450's checks, `done?`'s ref check) | n/a | the task sent back by the partner (built); asked when it needs judgment |
 | **Partner** | its turn stuck; its harness session gone; the prompt cache expired; a tool call failing; a Bridge or connector error; update all failing; a bad turn (D462's promise-only line) | Its outgoing messages: yes by D106's outbox; its turns: re-run only before anything went out | the turn watchdog (10 min, interrupt); a gone session rebuilt from the Log (principle 1); D435's hold and re-run; D402's back-off and stop for a watched account; D462's settling line. **Counting** is D473's (below) |
 | **Data and state** | a Log inconsistency; a duplicate open (D472); a card out of step with the runner | n/a | repaired at the source (D472); invariants checked by the soak (`packages/soak`) |
@@ -69,6 +69,18 @@ Cheapest first; each rung is one `mend` event on the task's stream, logged befor
 4. **Ask the person, once** (the partner): the second time a task comes back, or when no other
    way can work: one short line in their language, the one real fix as the choice. No error
    text, no list of what failed.
+
+**A task that ran and can't carry on (#363, D-PENDING).** The person's Go (or a reply, or words)
+reached a parked task whose session can't come back: its agent isn't on that computer any more,
+isn't signed in, or errs as it starts. The card goes failed with the cause (`cant.resume`:
+没能接着做 / Couldn't carry on), the answer is held and goes first with the next words that reach
+the task, and code never retries it or starts it again from the brief (it ran). The partner hears it
+at once, however old the task: it keeps this same task (`task_switch` to another agent there or a
+computer the person allows, then one line to carry on; never `task_open`) and says in one line who
+or where it carries on now, since the Go chose what, not who or where; with no other way, one line
+with the person's own fix (install or sign in, then Try again). A restart's re-send or a Try again
+that meets the same cause tells nobody again. A computer that is away is not this: the answer waits
+through D293's grace and goes when it is back.
 
 **A cause that holds is never tried again by the same agent there (D549).** Some start failures
 are facts of that computer, not luck: its agent refuses to run as root, isn't installed, isn't

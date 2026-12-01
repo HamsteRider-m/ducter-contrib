@@ -9,6 +9,18 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## An answer a task couldn't take, after D-PENDING (issue #363; `self-repair.md`)
+
+- **`ducter repairs` counts a couldn't-carry-on as a couldn't-start** (one class, `start`). Trigger:
+  the first week where they are worth telling apart, or a `resume` class the partner needs.
+- **The quiet line of its hand-over is the start's** (这样开不起来，我换个办法 / That way didn't work,
+  so I'm finding another). Trigger: the author's review of `.shots/issue363/`.
+- **A full partner eval for the new hand-over words** (`render.ts` renderCarryOn): a scenario where
+  the Go couldn't reach the task, judged on the one line (who or where it carries on now, or the
+  person's fix) and on keeping the same task. Trigger: the release's full eval.
+- **Live check on a worker that lost its agent.** Trigger: the reporter's confirmation, or a
+  worker on hand to uninstall pi from.
+
 ## The morning note, after D767 (issue #357; `connectors.md` §4.3)
 
 - **One core per data folder, not only one writer of the morning.** The proactive lease keeps two
