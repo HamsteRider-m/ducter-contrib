@@ -116,12 +116,24 @@ func (a *App) tileRowOpt(c *ui.Context, key string, tile func(), title, line str
 }
 
 func (a *App) tileRowFull(c *ui.Context, key string, tile func(), title, line string, tone sideTone, control func(), oneLine bool) {
+	a.tileRowOn(c, key, tile, false, title, line, tone, control, oneLine)
+}
+
+// tileRowBare is tileRow with no tile column when there is no art: the words start on the
+// card's text edge (D501, Batch B's 更多 rows), never beside an empty gutter.
+func (a *App) tileRowBare(c *ui.Context, key string, tile func(), title, line string, control func()) {
+	a.tileRowOn(c, key, tile, true, title, line, sideMuted, control, false)
+}
+
+func (a *App) tileRowOn(c *ui.Context, key string, tile func(), bare bool, title, line string, tone sideTone, control func(), oneLine bool) {
 	t := a.T
 	a.sep(c)
 	el := ui.Row(c.Key("trow:"+key)).Gap(t.S3).Padding(t.S4, t.S5).MinHeight(64).AlignItems(ui.Center)
 	control = a.sfControl(a.sfMark(c, el, title), control) // D663
 	el.Children(func() {
-		a.tileCol(c, tile)
+		if !bare || tile != nil {
+			a.tileCol(c, tile)
+		}
 		a.wordsThenControl(c, func() {
 			if title != "" {
 				tx := uiText(c, keepClauses(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4))
@@ -491,6 +503,27 @@ func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title
 		}
 	})
 	return clicked
+}
+
+// actRow is a row whose whole body is the act (Batch B: 伙伴们's rows open
+// that partner's edit in place; the tail holds 正在聊 and the chevron at the
+// trailing edge). Drawn inside a group's row column; the tile column, the
+// words and the tail are the caller's (a partner's stone, its line with the
+// agent's coin, and what stands at its end). open is the row's opened state,
+// for a reader. The web's RowAct (controls.tsx).
+func (a *App) actRow(c *ui.Context, key, label string, tile func(), words func(), tail func(), open bool) bool {
+	t := a.T
+	b := ui.Row(c.Key("arow:" + key)).Grow(1).Basis(0).MinWidth(0).Gap(t.S3).AlignItems(ui.Center).
+		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(label).Expanded(open).Focusable()
+	a.rowHover(c, b, groundNeutral(), false) // D529
+	b.Children(func() {
+		a.tileCol(c, tile)
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).AccessHidden(true).Children(words)
+		if tail != nil {
+			ui.Row(c).Shrink(0).Gap(t.S2).AlignItems(ui.Center).Children(tail)
+		}
+	})
+	return b.Clicked()
 }
 
 // quietTag is a short state word at a row's right edge (即将推出 / Coming

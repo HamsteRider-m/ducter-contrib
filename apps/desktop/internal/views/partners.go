@@ -498,79 +498,85 @@ func (a *App) partnersGroup(c *ui.Context, top bool) {
 					}
 					ps.editing = ""
 				}
-				// D513: three lines, as on the web: who it is, its colours, then
-				// its actions, the last two under its name. One line gave the
-				// buttons the width and squeezed the words on a phone.
-				ui.Column(c.Key("partner-row:"+id)).Gap(t.S2).Padding(t.S3, t.S5).Children(func() {
-					ui.Row(c).Gap(t.S3).AlignItems(ui.Center).MinWidth(0).Children(func() {
-						a.stoneOf(c, "row-"+id, a.speakerFor(id), 40)
-						ui.Column(c).Grow(1).MinWidth(0).Gap(t.S1).Children(func() {
-							if ps.editing == id {
-								// D536: the shared field, both at the control height (the line used
-								// to be a small font in a 260-wide box that cut its words off).
-								a.lineField(c, "partner-name:"+id, a.L.T("partners.rename"), &ps.editName, "", true, save)
-								a.lineField(c, "partner-about:"+id, a.L.T("partners.about"), &ps.editAbout, a.L.T("partners.about.placeholder"), false, save)
-							} else {
-								uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(t.Ink).SingleLine()
-								if p.About != "" {
-									uiText(c, a.L.T("partners.about.shown", p.About)).FontSize(t.SM).TextColor(t.InkSoft).MaxLines(2)
-								}
-								a.thinksLine(c, p)
-							}
-						})
-					})
-					// D565: its figure above its colours, free to change any
-					// time; it says one line in its new shape. D582: they rest
-					// behind 改一下 with the name (the row shows the figure it
-					// has); open on every row they made the pane four screens long.
+				// Batch B: a resting row is one normal row — its stone, its name, one quiet
+				// second line — with 正在聊 and its chevron at the trailing edge. The whole row
+				// opens its edit; there is no 修改 button on a line of its own. Editing keeps the
+				// old opened shape (the name field and what it looks after, then its colours
+				// and actions under the name).
+				ui.Column(c.Key("partner-row:" + id)).Children(func() {
 					if ps.editing == id {
-						edit := ui.Column(c.Key("partner-edit:"+id)).Gap(t.S2).Padding(0, 0, 0, 52)
-						a.enter(c, edit)
-						edit.Children(func() {
-							uiText(c, a.L.T("partners.figure")).FontSize(t.SM).TextColor(t.InkMuted)
-							was := firstNonEmpty(p.Figure, "pebble")
-							if f := a.figurePick(c, id, was, p.Look, false); f != "" && f != was {
-								a.send(protocol.PartnerSet{T: "partner_set", ID: id, Figure: f})
-								a.sayAs("fig:"+id, a.L.T("said.figure", a.L.T("partners.figure."+f)), theme.Wear(p.Look, f))
-							}
-							uiText(c, a.L.T("partners.look")).FontSize(t.SM).TextColor(t.InkMuted)
-							if l := a.lookPick(c, id, p.Look, p.Figure); l != "" && l != p.Look {
-								a.send(protocol.PartnerSet{T: "partner_set", ID: id, Look: l})
-							}
-						})
-						a.thinksPick(c, p)
-					}
-					// A quiet 改一下 / Change that starts the line starts its words, not its tap
-					// padding, on the text edge under the name (the web's --end-pad pull).
-					actsIn := float32(52)
-					if ps.editing != id && p.ID == shown && !many {
-						actsIn -= a.textPad(a.controlHeight(t.ControlSM))
-					}
-					ui.Row(c).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, 0, 0, actsIn).Children(func() {
-						if ps.editing == id {
-							if a.button(c, a.L.T("partners.rename.save"), btnPrimary, t.ControlSM, t.Surface) {
-								save()
-							}
-							// D583: 移除 rests with the rest of 改一下, the shared quiet destructive
-							// action (D289) at the far end, asking in place. At rest a row has
-							// only what a person does often: 换到 and 改一下.
-							if id != protocol.DefaultPartner {
-								ui.Box(c).Grow(1)
-								if a.quietDanger(c, "partner-remove:"+id, a.L.T("partners.remove"), p.Name) {
-									ps.removing, ps.editing = id, ""
+						ui.Column(c).Gap(t.S2).Padding(t.S3, t.S5).Children(func() {
+							ui.Row(c).Gap(t.S3).AlignItems(ui.Center).MinWidth(0).Children(func() {
+								a.stoneOf(c, "row-"+id, a.speakerFor(id), 40)
+								ui.Column(c).Grow(1).MinWidth(0).Gap(t.S1).Children(func() {
+									// D536: the shared field, both at the control height (the line used
+									// to be a small font in a 260-wide box that cut its words off).
+									a.lineField(c, "partner-name:"+id, a.L.T("partners.rename"), &ps.editName, "", true, save)
+									a.lineField(c, "partner-about:"+id, a.L.T("partners.about"), &ps.editAbout, a.L.T("partners.about.placeholder"), false, save)
+									if id == protocol.DefaultPartner && a.manyPartners() {
+										uiText(c, a.L.T("partners.thinks.default.line")).FontSize(t.SM).TextColor(t.InkMuted)
+									}
+								})
+							})
+							// D565: its figure above its colours, free to change any
+							// time; it says one line in its new shape. D582: they rest
+							// behind 改一下 with the name (the row shows the figure it
+							// has); open on every row they made the pane four screens long.
+							edit := ui.Column(c.Key("partner-edit:"+id)).Gap(t.S2).Padding(0, 0, 0, 52)
+							a.enter(c, edit)
+							edit.Children(func() {
+								uiText(c, a.L.T("partners.figure")).FontSize(t.SM).TextColor(t.InkMuted)
+								was := firstNonEmpty(p.Figure, "pebble")
+								if f := a.figurePick(c, id, was, p.Look, false); f != "" && f != was {
+									a.send(protocol.PartnerSet{T: "partner_set", ID: id, Figure: f})
+									a.sayAs("fig:"+id, a.L.T("said.figure", a.L.T("partners.figure."+f)), theme.Wear(p.Look, f))
 								}
+								uiText(c, a.L.T("partners.look")).FontSize(t.SM).TextColor(t.InkMuted)
+								if l := a.lookPick(c, id, p.Look, p.Figure); l != "" && l != p.Look {
+									a.send(protocol.PartnerSet{T: "partner_set", ID: id, Look: l})
+								}
+							})
+							a.thinksPick(c, p)
+							// A quiet 改一下 / Change that starts the line starts its words, not its tap
+							// padding, on the text edge under the name (the web's --end-pad pull).
+							ui.Row(c).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, 0, 0, 52).Children(func() {
+								if a.button(c, a.L.T("partners.rename.save"), btnPrimary, t.ControlSM, t.Surface) {
+									save()
+								}
+								// D583: 移除 rests with the rest of 改一下, the shared quiet destructive
+								// action (D289) at the far end, asking in place.
+								if id != protocol.DefaultPartner {
+									ui.Box(c).Grow(1)
+									if a.quietDanger(c, "partner-remove:"+id, a.L.T("partners.remove"), p.Name) {
+										ps.removing, ps.editing = id, ""
+									}
+								}
+							})
+							ui.Column(c).Padding(0, 0, 0, 52).Children(func() { a.saidLineAt(c, "fig:"+id, 0) })
+						})
+						return
+					}
+					ui.Row(c.Key("partner-rest:"+id)).Padding(t.S2, t.S5).MinHeight(64).AlignItems(ui.Center).Children(func() {
+						// The whole row opens its edit (the shared actRow): its label says 修改.
+						opened := a.actRow(c, "partner-act:"+id, spoken(a.L, a.L.T("partners.change"), p.Name), func() {
+							a.stoneOf(c, "row-"+id, a.speakerFor(id), 40)
+						}, func() {
+							uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(t.Ink).SingleLine()
+							// One quiet second line: 默认 is folded into the same facts for the
+							// default partner, never a line of its own; the about line rests in the
+							// opened state.
+							def := ""
+							if id == protocol.DefaultPartner && a.manyPartners() {
+								def = a.L.T("partners.thinks.default")
 							}
-							return
-						}
-						// D589: the one you're talking with says so where the others have 换到, as
-						// the shared state word: every row's actions start on one edge, one height.
-						if many && p.ID == shown {
-							a.tag(c, "talking:"+id, a.L.T("partners.talking"), tagOn)
-						}
-						if p.ID != shown && a.button(c, a.L.T("partners.switch", p.Name), btnSecondary, t.ControlSM, t.Surface) {
-							a.SwitchPartner(id)
-						}
-						if a.button(c, a.L.T("partners.change"), btnText, t.ControlSM, t.Surface) {
+							a.thinksLine(c, p, def)
+						}, func() {
+							if many && id == shown {
+								a.tag(c, "talking:"+id, a.L.T("partners.talking"), tagOn)
+							}
+							a.glyph(c, 12, drawChevron(t.InkMuted, false))
+						}, false)
+						if opened {
 							ps.editing, ps.editName, ps.editAbout, ps.removing = id, p.Name, p.About, ""
 						}
 					})

@@ -1024,7 +1024,6 @@ const zh: Record<string, string> = {
   "newtasks.auto": "自动",
   "newtasks.where.auto": "看任务要什么、代码在哪儿，每次挑一台。",
   "newtasks.where.on": "能做的都在 %s 上做。它连不上，或者要用别处才有的（你的 Chrome、某个 App），就换一台。",
-  "newtasks.who.auto": "按上面「做事的」来挑。",
   "newtasks.who.auto.here": "在 %s 上能做的 AI 里挑。",
   "newtasks.who.on": "能做的都交给 %s。你给某类事定的规则先算。",
   "newtasks.foot": "在对话里说一句也一样，比如「以后新任务都用 Codex」。",
@@ -1078,6 +1077,8 @@ const zh: Record<string, string> = {
   "loadout.tasks.devices": "去设备页登录",
   "loadout.tasks.tap": "点一个 AI agent，看它在哪儿登录、做不做事。",
   "loadout.rules": "你的规则",
+  // Batch B: 做事的's routing rules, one More row of their own.
+  "loadout.rules.title": "做事的规则",
   "loadout.rule.remove": "删除",
   "loadout.rule.remove.ask": "不再按「%s」了？",
   "loadout.rule.remove.keep": "留着",
@@ -1090,7 +1091,11 @@ const zh: Record<string, string> = {
   "loadout.left.reserve": "额度只剩 %d%%，都留着回你的消息",
   "loadout.left.kept": "额度还剩 %d%%，留了 10%% 回你的消息",
   "loadout.left.back": "额度还剩 %d%%，%s 恢复",
+  // Batch B: an allowance on 做事的's collapsed line, its agent named ("Codex：额度还剩 64%…").
+  "loadout.quota": "%s：%s",
   "loadout.brain.with": "%s 的 %s",
+  // Batch B: the thinks card's state line, model only ("用 Codex 的 GPT-6.2-Sol 想事情").
+  "loadout.brain.line": "用 %s 的 %s 想事情",
   "loadout.model.line.smart": "%s 想得最深。",
   "loadout.model.line.fast": "%s 回得更快。",
   "loadout.model.line.default": "%s 是 %s 默认用的模型。",
@@ -2144,7 +2149,6 @@ const en: Record<string, string> = {
   "newtasks.auto": "Automatic",
   "newtasks.where.auto": "Picked each time by what the task needs and where its code is.",
   "newtasks.where.on": "On %s whenever it can. When it can't be reached, or the task needs what only another computer has (your Chrome, an app), another one takes it.",
-  "newtasks.who.auto": "Picked by Who does the tasks.",
   "newtasks.who.auto.here": "Picked among the AIs on %s.",
   "newtasks.who.on": "%s whenever it can. A rule you set for a kind of work comes first.",
   "newtasks.foot": "Saying it in the conversation works too, like “use Codex for new tasks from now on”.",
@@ -2197,6 +2201,8 @@ const en: Record<string, string> = {
   "loadout.tasks.devices": "Sign in on Devices",
   "loadout.tasks.tap": "Tap an AI agent to see where it's signed in and whether it does tasks.",
   "loadout.rules": "Your rules",
+  // Batch B: 做事的's routing rules, one More row of their own.
+  "loadout.rules.title": "Task rules",
   "loadout.rule.remove": "Remove",
   "loadout.rule.remove.ask": "Stop going by “%s”?",
   "loadout.rule.remove.keep": "Keep it",
@@ -2209,7 +2215,11 @@ const en: Record<string, string> = {
   "loadout.left.reserve": "%d%% left, all set aside to answer you",
   "loadout.left.kept": "%d%% of the limit left; 10%% is set aside to answer you",
   "loadout.left.back": "%d%% of the limit left, back %s",
+  // Batch B: an allowance on 做事的's collapsed line, its agent named ("Codex: 64% of the limit left…").
+  "loadout.quota": "%s: %s",
   "loadout.brain.with": "%s with %s",
+  // Batch B: the thinks card's state line, model only ("用 Codex 的 GPT-6.2-Sol 想事情").
+  "loadout.brain.line": "Thinks with %s in %s",
   "loadout.model.line.smart": "%s thinks the deepest.",
   "loadout.model.line.fast": "%s answers faster.",
   "loadout.model.line.default": "%s is the model %s uses by default.",

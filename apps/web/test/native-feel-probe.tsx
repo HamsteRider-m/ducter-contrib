@@ -6,7 +6,7 @@ import { render } from "preact";
 import {
   AddRow, AppTile, AskText, BackRow, BackstoryLine, BackstoryStep, Btn, CalLeaf, Chev, Chip, ChipButton, Choice, ChoiceMark, CodeChip, CodeToCopy,
   CoinButton, CountDoor, CountPebble, CrumbStep, DangerButton, EditRow, FactPill, Facts, Field, FileChip, FindField, Fold, How, IconBtn, KeyCaps,
-  KeyHint, KindMark, LinkBtn, ListRow, MenuRow, MoreButton, NavBtn, NeedsDoor, Notice, NumberField, OpenRow, OptionRow, Pill, PlaceSeg, PlacesMenu,
+  KeyHint, KindMark, LinkBtn, ListRow, MenuRow, MoreButton, NavBtn, NeedsDoor, Notice, NumberField, OpenRow, OptionRow, RowAct, Pill, PlaceSeg, PlacesMenu,
   PluginCard, RailTab, RenameTitle, SectionHead, Seg, SelectionBar, SelectRow, SetupStep, SocketButton, StepNumber, StepRow, Switch, TableRow, Tag, TaskLink, TextBox,
   TextLink, TimeCol, Toggle, TrayRow, TryBar, WorkHead,
 } from "../src/controls.tsx";
@@ -56,6 +56,7 @@ const controls = (
     {C("KindMark", <KindMark kind="ask" />)}
     {C("CalLeaf", <CalLeaf month="11月" day="30" weekday="周一" />)}
     {C("OpenRow", <OpenRow tile={<span>T</span>} title="Telegram" line="已连上" open={false} onClick={no} />)}
+    {C("RowAct", <RowAct label="换到小满" onClick={no}><span>小满</span><span class="grow">管家里的事</span></RowAct>)}
     {C("Switch", <Switch label="通知 Notifications" on={true} onChange={no} />)}
     {C("CrumbStep", <CrumbStep label="项目 Projects" onClick={no} />)}
     {C("OptionRow", <OptionRow at={true} onClick={no}>修好登录 Fix the sign-in</OptionRow>)}

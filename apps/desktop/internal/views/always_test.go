@@ -149,6 +149,11 @@ func TestD601SettingsRowSaysTheTap(t *testing.T) {
 		label := L.T("always.do")
 		app.Receive(protocol.ServerFrame{T: "rules", StandingList: []protocol.StandingView{{ID: "st_tap", Action: "ci_rerun", Orgs: []string{"nowledge-co"}, Text: label, By: "tap", CreatedAt: time.Now().UTC().Format(time.RFC3339)}}})
 		frames()
+		// Batch B: the standing lists rest behind 更多's 要不要先问 row.
+		if err := tt.Click(L.T("partner.trust.title")); err != nil {
+			t.Fatalf("%s: open 要不要先问: %v in %q", lang, err, tt.Texts())
+		}
+		frames()
 		for _, want := range []string{L.T("standing.ci_rerun"), L.T("standing.tapped", label), L.T("standing.where.owners", "nowledge-co")} {
 			if !hasText(tt, want) {
 				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())

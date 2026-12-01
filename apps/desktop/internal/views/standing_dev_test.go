@@ -47,6 +47,11 @@ func TestD596StandingDevOnPartner(t *testing.T) {
 		}[lang]
 		app.Receive(protocol.ServerFrame{T: "rules", StandingList: []protocol.StandingView{{ID: "st_dev", Action: "pr_open", Orgs: []string{"nowledge-co"}, Text: words, CreatedAt: "2026-11-26T07:21:00Z"}}})
 		frames()
+		// Batch B: the trust lists rest behind 更多's 要不要先问 row.
+		if err := tt.Click(L.T("partner.trust.title")); err != nil {
+			t.Fatalf("%s: open 要不要先问: %v in %q", lang, err, tt.Texts())
+		}
+		frames()
 		for _, want := range []string{L.T("standing.title"), L.T("standing.pr_open"), L.T("standing.where.owners", "nowledge-co"), L.T("standing.said", words)} {
 			if !hasText(tt, want) {
 				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())

@@ -260,12 +260,16 @@ describe("D568: every figure is the one its name says", () => {
           expect(head?.textContent).toContain(mara.name);
           expect(head?.textContent.replace(/[\u00a0\u2060\u202f]/g, " ")).toContain("Claude Code");
           expect(head?.textContent).not.toContain("Codex");
-          // D582: each partner's row rests as its figure, the default's too; the six open behind 修改.
+          // Batch B: each partner's row rests as one normal row (its figure and name, no 修改
+          // button on a line of its own); the six open when that row is the act.
           const picks = root.all().filter((e) => e.attrs.class?.split(" ").includes("fig-pick"));
           expect(picks.length).toBe(0);
           const rows = root.all().filter((e) => e.attrs.class?.split(" ").includes("partner-row"));
           expect(rows.length).toBe(ps.length);
-          for (const r of rows) expect(r.textContent).toContain(lang === "zh" ? "修改" : "Change");
+          for (const r of rows) {
+            expect(ps.some((p) => r.textContent.includes(p.name)), `a row has no partner's name: ${r.textContent}`).toBe(true);
+            expect(r.textContent).not.toContain(lang === "zh" ? "修改" : "Change");
+          }
         }
         if (page === "") {
           // The list's 伙伴 row and the brief wear 小玛, and the brief says what 小玛 thinks with.

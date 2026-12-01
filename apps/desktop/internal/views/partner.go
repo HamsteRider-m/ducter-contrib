@@ -106,21 +106,21 @@ func (a *App) partnerPanel(c *ui.Context, w float32) {
 	}
 	st := a.S.Settings
 	a.partnerToast(c)
+	// Batch B: the pane in three tiers. Top, everyone: 伙伴们 (several), then
+	// 回你用的语言. Thinks and does: one card each, collapsed to its state
+	// line, the row the act; the quota is said once, on 做事的's row. More:
+	// the agent-only rows, one openRow each, hidden until an agent is signed
+	// in. Adding another agent comes after; 伙伴们 at the foot for one (D500).
 	a.partnersGroup(c, true) // D309: 伙伴们 / Your partners, first when there are several (D500)
-	// D322: one story. What it thinks with, who does the tasks, one place
-	// to add another AI, then when a limit runs out (D297, D307).
+	a.talkCard(c, st)        // D292: 回你用的语言 / Replies in, and the person's languages
+	// D322: one story on D273's grid: what it thinks with, who does the tasks.
 	a.thinksGroup(c)
 	a.usageWeek(c) // D591, D754: where the week's allowance went, under the thinks group
 	a.tasksGroup(c)
-	a.newTasksGroup(c) // D510: 新任务默认 / New tasks start
-	a.addGroup(c)
-	a.handoffGroup(c, st)
-	a.talkCard(c, st)
-	a.recordsGroup(c) // D307: their records (D298, D299)
-	a.trustCard(c)
-	a.saidLine(c, "trust")
-	a.partnersGroup(c, false) // D500: with one partner, adding another comes last
-	a.peersInvite(c)          // D332: one quiet line, for someone not seen running agents of their own
+	a.moreGroup(c, st) // Batch B: 更多 / More — the rows for a home with its own AI agents
+	a.addGroup(c)      // 再添一个 AI agent (D322, D307)
+	// D500: with one partner, adding another comes last.
+	a.partnersGroup(c, false)
 	// D257: what it remembers and 和你的其他 agent 通信 are tabs of their own (memory.go).
 }
 
@@ -682,33 +682,142 @@ func (a *App) drainForgot() {
 	a.partner.say(a.L.T(key, title), noticeDone, a.Now())
 }
 
-// trustCard is 要不要先问: the two lists side by side in one
-// card, read-only, in everyday words (the rules core keeps: G-safety,
-// D62, D130, D132).
-func (a *App) trustCard(c *ui.Context) {
+// trustRows is 要不要先问 (Batch B, inside 更多's own OpenRow): the two lists
+// stacked on one left edge in one card, read-only, in everyday words (the
+// rules core keeps: G-safety, D62, D130, D132).
+func (a *App) trustRows(c *ui.Context) {
 	t := a.T
 	// D424: one clause on how a review stops asking, only until one does (the list then shows it).
-	note := a.L.T("partner.trust.note")
-	if len(a.S.Standing) > 0 {
-		note = ""
+	// Batch B: the note starts on the row title's edge (card inset S5), never at the card's edge.
+	if len(a.S.Standing) == 0 {
+		ui.Column(c).Padding(0, t.S5).Children(func() { a.note(c, a.L.T("partner.trust.note")) })
 	}
-	a.group(c, "trust", a.L.T("partner.trust.title"), note, func() {
-		list := func(head string, prefix string, sc theme.StateColors, glyph func(ui.Color) func(*ui.Painter, ui.Rect)) {
-			ui.Column(c).Gap(t.S3).Grow(1).Basis(0).MinWidth(240).Children(func() {
-				uiText(c, head).FontSize(t.MD).FontWeight(800).TextColor(sc.Ink)
-				for i := 1; i <= 4; i++ {
-					ui.Row(c).Gap(t.S3).AlignItems(ui.Start).Children(func() {
-						ui.Box(c).Size(20, 20).Draw(glyph(sc.Ink)).Shrink(0).Margin(1, 0, 0, 0)
-						uiText(c, a.L.T(prefix+itoa(int64(i)))).FontSize(t.MD).LineHeight(a.leading(1.45)).Grow(1).MinWidth(0)
-					})
+	// Batch B: both headings keep the ink; both lists are in the quiet ink, never the needs colour (the review's 先问你
+	// note): a check for what it does itself, a speech bubble for what it asks first.
+	list := func(head string, prefix string, glyph func(ui.Color) func(p *ui.Painter, r ui.Rect)) {
+		ui.Column(c).Gap(t.S3).MinWidth(0).Children(func() {
+			uiText(c, head).FontSize(t.MD).FontWeight(800).TextColor(t.Ink)
+			for i := 1; i <= 4; i++ {
+				ui.Row(c).Gap(t.S3).AlignItems(ui.Start).Children(func() {
+					ui.Box(c).Size(20, 20).Draw(glyph(t.InkMuted)).Shrink(0).Margin(1, 0, 0, 0)
+					uiText(c, a.L.T(prefix+itoa(int64(i)))).FontSize(t.MD).LineHeight(a.leading(1.45)).Grow(1).MinWidth(0)
+				})
+			}
+		})
+	}
+	// Batch B: both lists keep one left edge (the row title's): stacked, never a second column.
+	ui.Column(c).Gap(t.S4).Padding(t.S5).Children(func() {
+		list(a.L.T("partner.trust.own"), "partner.trust.own.", drawCheck)
+		list(a.L.T("partner.trust.asks"), "partner.trust.asks.", drawAsk)
+	})
+	a.standingList(c)
+	a.saidLine(c, "trust")
+}
+
+// moreGroup is 更多 / More (Batch B): the pane's third tier, the rows that
+// belong to H's own AI agents — the routing rules (做事的规则), 新任务默认, the
+// limit hand-off, what the person's own agents keep, 要不要先问, and the
+// agents' hand-over. One openRow each, opening in place. Hidden until an
+// agent is signed in: a fresh home meets none of it (the review's "things
+// with no subject" are this tier).
+func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
+	t := a.T
+	if st == nil || len(a.readyAgents()) == 0 {
+		return
+	}
+	openOf := func(k string) bool { return a.open != nil && a.open["more:"+k] }
+	toggle := func(k string) {
+		if a.open == nil {
+			a.open = map[string]bool{}
+		}
+		a.open["more:"+k] = !openOf(k)
+	}
+	// 做事的规则's collapsed line: the built-in defaults in words, else the person's rules.
+	var ruleLines []string
+	errandRule := false
+	for _, r := range a.S.Rules {
+		for _, k := range r.Kinds {
+			errandRule = errandRule || k == "errand"
+		}
+	}
+	for _, d := range a.S.RuleDefaults {
+		if st.NewTasks != nil && st.NewTasks.Agent != "" {
+			break
+		}
+		if d.Work == "errand" && errandRule {
+			continue
+		}
+		if d.Work == "errand" {
+			ruleLines = append(ruleLines, a.L.T("loadout.default.errand", a.whoName(d.Harness, d.Model)))
+		} else {
+			ruleLines = append(ruleLines, a.L.T("loadout.default.rest", a.whoName(d.Harness, d.Model)))
+		}
+	}
+	if len(ruleLines) == 0 {
+		for _, r := range a.S.Rules {
+			ruleLines = append(ruleLines, a.ruleWords(r.Text))
+		}
+	}
+	ready := len(a.readyAgents())
+	// 你的 AI agent 留下的记录's collapsed line: what a quiet list says, once.
+	recordsNote := ""
+	if f := a.S.First; f != nil && f.Looking() && len(f.OutsideHidden) == 0 && len(f.OutsideFolders) == 0 {
+		recordsNote = a.L.T("records.past.note")
+	}
+	handoffLine := ""
+	if ready == 1 {
+		handoffLine = a.L.T("handoff.one")
+	}
+	a.group(c, "more", a.L.T("partner.more"), "", func() {
+		if a.openRowOn(c, "more-rules", nil, true, a.L.T("loadout.rules.title"), strings.Join(ruleLines, a.L.T("acct.sep")), "", t.InkMuted, openOf("rules"), nil) {
+			toggle("rules")
+		}
+		if openOf("rules") {
+			a.rulesRows(c)
+		}
+		if a.newTasksShown() {
+			if a.openRowOn(c, "more-newtasks", nil, true, a.L.T("newtasks.title"), a.newTasksState(), "", t.InkMuted, openOf("newtasks"), nil) {
+				toggle("newtasks")
+			}
+			if openOf("newtasks") {
+				a.newTasksGroup(c)
+			}
+		}
+		if f := a.S.First; f != nil {
+			if a.openRowOn(c, "more-records", nil, true, a.L.T("records.title"), recordsNote, "", t.InkMuted, openOf("records"), nil) {
+				toggle("records")
+			}
+			if openOf("records") {
+				a.recordsRows(c)
+			}
+		}
+		if a.openRowOn(c, "more-handoff", nil, true, a.L.T("handoff.title"), handoffLine, "", t.InkMuted, openOf("handoff"), nil) {
+			toggle("handoff")
+		}
+		if openOf("handoff") {
+			a.handoffRows(c, st)
+		}
+		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), "", "", t.InkMuted, openOf("trust"), nil) {
+			toggle("trust")
+		}
+		if openOf("trust") {
+			a.trustRows(c)
+		}
+		// D332: your own agents handing work over — one quiet row to 和你的其他 agent 通信.
+		peersShown := false
+		for _, tab := range a.visibleTabs() {
+			if tab == TabPeers {
+				peersShown = true
+			}
+		}
+		if !peersShown {
+			a.row(c, "more-peers", a.L.T("peers.invite"), "", func() {
+				if a.button(c, a.L.T("peers.invite.go"), btnText, t.ControlSM, t.Surface) {
+					a.peersAsked = true
+					a.openTab(TabPeers)
 				}
 			})
 		}
-		ui.Row(c).Gap(t.S6).Wrap().Padding(t.S5).AlignItems(ui.Start).Children(func() {
-			list(a.L.T("partner.trust.own"), "partner.trust.own.", t.Done, drawCheck)
-			list(a.L.T("partner.trust.asks"), "partner.trust.asks.", t.NeedsYou, drawAsk)
-		})
-		a.standingList(c)
 	})
 }
 

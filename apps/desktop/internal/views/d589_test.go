@@ -8,9 +8,9 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 )
 
-// TestD589TalkingSitsWithTheActions: the partner you're talking with says 正在聊 where the others
-// have 换到, as the shared state word on the actions' line: its 改一下 shares that line, and its
-// actions start on the same edge as every other row's.
+// TestD589TalkingSitsWithTheActions: the partner you're talking with says 正在聊 at its row's
+// trailing edge, on the same row as the row's own act (Batch B: the whole row opens its edit;
+// there is no 换到 and no separate 修改 button).
 func TestD589TalkingSitsWithTheActions(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		ps := d568Partners(lang)
@@ -20,27 +20,31 @@ func TestD589TalkingSitsWithTheActions(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: no %q in %q", lang, app.L.T("partners.talking"), tt.Texts())
 		}
-		sw, ok := tt.Find(app.L.T("partners.switch", ps[1].Name))
-		if !ok {
-			t.Fatalf("%s: no switch button", lang)
+		// Every row's whole body is one button labelled 修改 and the partner's name.
+		var bounds []ui.Rect
+		for _, p := range ps {
+			label := spoken(app.L, app.L.T("partners.change"), p.Name)
+			found := false
+			for _, e := range tt.AccessAll() {
+				if e.Role == ui.RoleButton && asSaid(e.Name) == asSaid(label) {
+					bounds = append(bounds, e.Bounds)
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("%s: %s's row is not the 修改 act", lang, p.Name)
+			}
 		}
-		if d := talk.X - sw.X; d < -14 || d > 14 {
-			t.Errorf("%s: 正在聊 at x %.0f, the other rows' 换到 at %.0f: one edge for every row's actions", lang, talk.X, sw.X)
-		}
-		// The row's 改一下 sits on the tag's line.
+		// 正在聊 sits on the shown partner's row: the row's own act holds its mid line.
 		mid := talk.Y + talk.H/2
 		near := false
-		var ys []float32
-		for _, e := range tt.AccessAll() {
-			if e.Role == ui.RoleButton && asSaid(e.Name) == asSaid(app.L.T("partners.change")) {
-				ys = append(ys, e.Bounds.Y)
-				if e.Bounds.Y <= mid && mid <= e.Bounds.Y+e.Bounds.H {
-					near = true
-				}
+		for _, b := range bounds {
+			if b.Y <= mid && mid <= b.Y+b.H {
+				near = true
 			}
 		}
 		if !near {
-			t.Errorf("%s: 正在聊 (y %.0f) not on a line with 改一下 (%v)", lang, talk.Y, ys)
+			t.Errorf("%s: 正在聊 (y %.0f) is not on the row whose body is the act", lang, talk.Y)
 		}
 	}
 }

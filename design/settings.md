@@ -569,18 +569,19 @@ web 1400 and 390, zh, light and dark). `design/where.md` §23 has the mechanics.
 
 **Who:** H with several partners who wants one of them (小玛, the growth one) on another agent or model;
 C with a partner per family member; F with one partner, who sees the page exactly as before. **Where:**
-two places on Settings › 伙伴, one meaning each. **伙伴们 / Your partners**: under each partner's name, a
-line with its agent's coin and **想事情用 {agent} / Thinks with {agent}**, its model and **思考：{level} /
-Effort: {level}** as separate facts (the default's adds **默认 / The default**); a partner with none of
-its own says **想事情跟 {default} 一样 / Thinks with the same as {default}** in the muted ink, no coin, so
-the ones set apart stand out. **改一下 / Change** on another partner adds three small pop-ups under its
-colours, indented as they are: **想事情用 / Thinks with** (**跟 {default} 一样 / Same as {default}**, then
-each agent the home can think with), **用哪个模型 / Which model** (only with more than one) and **思考深度 /
-Effort** (only where the model names levels; **默认 / Default** first). A pick applies at once, as a colour
-does; **好 / Save** is for the words only. **The default card**, with more than one partner, is titled
-**默认用什么想事情 / What partners think with by default**, its note under the heading **{default}
-和没单独选的伙伴都用这个。要给哪个伙伴单独选，点它的「改一下」。/ {default} and every partner without its own
-choice use this. To give one its own, choose Change on its row.**, and gains the **思考深度 / Effort** row
+two places on Settings › 伙伴, one meaning each. **伙伴们 / Your partners**: each partner's one quiet
+second line carries its agent's coin and **想事情用 {agent} / Thinks with {agent}**, its model and
+**思考：{level} / Effort: {level}** as separate facts (the default's folds **默认 / Default** into the
+same line); a partner with none of its own says **想事情跟 {default} 一样 / Thinks with the same as
+{default}** in the muted ink, no coin, so the ones set apart stand out. **Opening its row** on another
+partner adds three small pop-ups under its colours, indented as they are: **想事情用 / Thinks with**
+(**跟 {default} 一样 / Same as {default}**, then each agent the home can think with), **用哪个模型 /
+Which model** (only with more than one) and **思考深度 / Effort** (only where the model names levels;
+**默认 / Default** first). A pick applies at once, as a colour does; **好 / Save** is for the words only.
+**The default card**, with more than one partner, is titled **默认用什么想事情 / What partners think
+with by default**, its note under the heading **{default} 和没单独选的伙伴都用这个。每个伙伴可以想得
+不一样。/ {default} and every partner without its own choice use this. Each partner can think
+differently.**, and gains the **思考深度 / Effort** row
 (the said line **好，从你的下一句话开始，思考深度用「{level}」。/ Got it: from your next message, I use
 {level} effort.**). With one partner the card keeps **想事情用 / What I think with** and no note. **做事的**:
 an agent another partner thinks with of its own says **{name}想事情也用它 / Also thinks for {name}**.
@@ -1909,3 +1910,64 @@ zh and en, light and dark).
 - **Shared control (D161):** the web's rail tab `RailTab` (`controls.tsx`) with `railTab`
   (`settings.go`) on the Mac; the ui.md table row names both. The web rail's bars carry the states the
   list carried (devices' updates, Memory's Nowledge Mem update) as badges.
+
+## Batch B: 伙伴 is three tiers — the partner, one card each for thinks and does, then 更多 for the
+## agent-only rows (D759)
+
+The 2026-12-01 review's rank 2 ("Partner is a pane of machinery, ten groups long"), built on both
+clients. Shots: `.shots/settings-partner/` (web 390 and 1180, Mac 1180, zh and en, light and dark;
+a fresh home with no agent, and the author's heavy home; 更多's rules and 要不要先问 open, the web's
+trust view in `-more-trust`).
+
+- **Three tiers.** Top, everyone: the partner (face, name, Rename, the one line), 伙伴们 (with
+  several partners; with one it stays the last group, D500), and 回你用的语言 / Replies in (the
+  怎么说话 card with the person's languages). **Thinks and does**: one card each — **想事情用 /
+  What it thinks with** and **做事的 / Who does the tasks** — collapsed to its state line
+  (**用 {agent} 的 {model} 想事情 / Thinks with {model} in {agent}**; **现在每个任务都由 {agent} 来做。 /
+  Every task goes to {agent} for now.** or **每个任务我挑最合适、额度最够的那个。/ For each task I pick
+  the best fit with the most limit left.**), the row itself the act: tapping the row opens the
+  card in place (the model, the effort, the other agents; the per-agent rows with their switches).
+  The week's usage tray stays under the thinks card (D754). **更多 / More**: the rows for a home
+  with AI agents of its own, one `OpenRow` / `openRow` each, opening in place — **做事的规则 /
+  Task rules** (the person's rules, the built-in defaults, the way to add one), **新任务默认 /
+  New tasks start** (its rows; the row is drawn only when there is a choice), **额度用完的时候 /
+  When a limit runs out**, **你的 AI agent 留下的记录 / What your AI agents keep** (its switch and
+  the hidden agents and folders), **要不要先问 / On my own, or ask you first** (the two lists and
+  不用问我的), and **你自己用的 agent 也能把事交给我 / Your own agents can hand me work too** (one
+  quiet row to 和你的其他 agent 通信). 更多 is hidden until an agent is signed in: a fresh home
+  meets none of it (the review's "things with no subject"). 再添一个 AI agent stays a group of its
+  own, after 更多.
+- **The quota is said once, on 做事的's row.** The thinks card says only the model: its state
+  line and its opened rows carry no allowance (额度还剩 / 留了 10% 回你的消息 / 恢复了 moved out,
+  including the other agents' lines in 换一个's list). Each ready agent's allowance sits once on
+  做事的's collapsed line, its name on it (**Codex：额度还剩 64%… / Codex: 64% of the limit
+  left…**); the opened rows say the billing (按用量付费 / paid per use) and 想事情也用它, never the
+  allowance again. The D449 free-key budget stays a thinks fact.
+- **伙伴们's rows are one normal row each.** Its stone, its name, one quiet second line (what it
+  thinks with, else **想事情跟 {default} 一样 / Thinks with the same as {default}**), and **正在聊 /
+  Talking now** (when it is) with the row's chevron at its trailing edge. There is no 换到 and no
+  **修改 / Change** button on a line of its own, and no blank band under the row: **the whole row
+  opens its edit** (the shared row-is-the-act control: `RowAct` on the web, `actRow` on the Mac,
+  in ui.md's table). **默认 / Default** is folded into that quiet second line; the full **新伙伴
+  默认的样子 / What new partners get by default** is said in the opened edit, never as a line or
+  tag of its own.
+- **更多 has one left edge.** A row with no art starts on the card's text edge (the Mac's bare
+  `openRowOn` / `tileRowBare`, the web's no-tile rows); a row with art keeps the art column. Inside
+  an opened row the note and the two lists start on the row title's edge — never indented further
+  and never at the card's edge (on the Mac the note 「评审想直接发，跟我说一声就行。」 had sat at the
+  card's edge). 要不要先问's heading keeps its ink; both lists use the shared quiet check (as
+  自己就做), never the needs colour.
+- **The instructing notes are out.** 新任务默认's 谁来做, still automatic, says only **自动 /
+  Automatic** (`newtasks.who.auto` deleted from both tables); 做事的规则's note under the heading
+  is gone with it. 要不要先问's card needs no "点它的「修改」" — the structure says it (D752 already
+  said the outcome under the card).
+- **Tests:** web `settings-partner-tiers.test.ts` (the tiers in order, 更多 as one OpenRow group
+  hidden without an agent, the quota once on 做事的's row, the instructing notes gone, 伙伴们's
+  one row that opens its edit, 更多's one left edge, 先问你's quiet glyph) and
+  `settings-partner-geometry.test.ts` (rendered at 390 and 1180: every partner row is one normal
+  row; More's no-art row, note and both list headings share one x), with the review's web tests
+  (settings-pass-276, d469, the #340 languages tests) and the Mac's partner suites
+  (`partners_d309`, `partners_d536` shots, `brainmodels`) held; Mac
+  `settings_partner_tiers_test.go` (the thinks card's own code draws no allowance; 更多 hidden for
+  a fresh home and present with an agent; the same geometry at 1180; 先问你's quiet glyph). The
+  partner-tool words are untouched: no persona or tool string moved, so no eval (D175).

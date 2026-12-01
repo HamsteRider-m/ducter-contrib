@@ -37,6 +37,8 @@ var sharedControls = map[string]bool{
 	"addRow": true, "quietDanger": true, "openRow": true, "openRowOn": true,
 	// D296: a row that goes elsewhere with its tile
 	"tileLinkRow": true,
+	// Batch B: a row whose whole body is the act (伙伴们's rows switch to that partner)
+	"actRow": true,
 	// D398: a card's foot that folds what can wait, and an optional step as a row
 	"sheetFold": true, "extraStep": true,
 	// D518: a step's number in a short numbered sequence

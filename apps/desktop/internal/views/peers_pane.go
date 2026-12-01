@@ -421,25 +421,6 @@ func peerName(agent string) string {
 	return agent
 }
 
-// peersInvite is the Partner page's one quiet line for someone Ducter
-// hasn't seen run AI agents of their own (D332).
-func (a *App) peersInvite(c *ui.Context) {
-	for _, tab := range a.visibleTabs() {
-		if tab == TabPeers {
-			return
-		}
-	}
-	if a.S.Settings == nil {
-		return
-	}
-	// D500: a line on the paper, on the text edge with the group heads (never a card's foot with an
-	// empty tile column and a hairline over it).
-	t := a.T
-	ui.Row(c.Key("peers-invite")).Gap(t.S3).Padding(t.S2, t.S5).MinHeight(44).AlignItems(ui.Center).Children(func() {
-		uiText(c, a.L.T("peers.invite")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).Grow(1).Basis(0).MinWidth(0)
-		if a.quietButton(c, "peers-invite", a.L.T("peers.invite.go"), "", false, 1) {
-			a.peersAsked = true
-			a.openTab(TabPeers)
-		}
-	})
-}
+// peersInvite moved into 伙伴's 更多 tier in Batch B: your own agents handing
+// work over is one of the More rows (partner.go moreGroup), shown only once
+// an agent is signed in.
