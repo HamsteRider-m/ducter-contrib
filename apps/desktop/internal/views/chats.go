@@ -193,12 +193,32 @@ func (a *App) chatsResting(c *ui.Context, vs []protocol.ChannelView, inUse bool)
 	a.group(c, "chats-more", title, "", func() {
 		for _, v := range vs {
 			name := a.chatName(v.Kind)
-			a.tileRow(c, "rest:"+v.Kind, func() { a.chatTile(c, v.Kind) }, name, a.chatWho(v), a.chatSetUp(c, v.Kind, name))
+			a.tileRow(c, "rest:"+v.Kind, func() { a.chatTile(c, v.Kind) }, name, a.chatWhere(v), a.chatSetUp(c, v.Kind, name))
 		}
 	})
 	for _, v := range vs {
 		a.saidLine(c, "chat:"+v.Kind)
 	}
+}
+
+// chatWhere is where to find the partner in this app: the resting row's four words (Batch E).
+func (a *App) chatWhere(v protocol.ChannelView) string {
+	switch v.Kind {
+	case "wechat":
+		return a.L.T("chats.wx.where")
+	case "slack":
+		return a.L.T("chats.sl.where")
+	case "feishu":
+		if v.Domain == "lark" {
+			return a.L.T("chats.fs.where.lark")
+		}
+		return a.L.T("chats.fs.where")
+	case "dingtalk":
+		return a.L.T("chats.dt.where")
+	case "wecom":
+		return a.L.T("chats.wc.where")
+	}
+	return a.L.T("chats.tg.where")
 }
 
 // chatWho is an app's trust line: who can see what is said through it.
@@ -496,8 +516,7 @@ func (a *App) chatCard(c *ui.Context, v protocol.ChannelView, manifest string) {
 	a.chatGroup(c, "chat-"+v.Kind, name, func() {
 		line, tone := a.chatState(v)
 		if a.chatResting(v.Kind, v) {
-			a.chatHeadWith(c, v.Kind, name, line, tone, a.chatSetUp(c, v.Kind, name))
-			a.chatFoot(c, "rest:"+v.Kind, a.L.T(who), nil)
+			a.chatHeadWith(c, v.Kind, name, a.chatWhere(v), tone, a.chatSetUp(c, v.Kind, name))
 			return
 		}
 		a.chatHead(c, v.Kind, name, line, tone)
@@ -508,8 +527,8 @@ func (a *App) chatCard(c *ui.Context, v protocol.ChannelView, manifest string) {
 		}
 		switch {
 		case v.State == "off" || (v.State == "cant_connect" && (v.Reason == "token" || ((v.Kind == "feishu" || v.Kind == "dingtalk" || v.Kind == "wecom") && v.Reason == "setup"))):
-			note := a.chatConnect(c, v.Kind, manifest, who)
-			a.chatFoot(c, "connect:"+v.Kind, a.L.T(note), func() { a.chatConnectButton(c, v.Kind) })
+			a.chatConnect(c, v.Kind, manifest, who)
+			a.chatFoot(c, "connect:"+v.Kind, "", func() { a.chatConnectButton(c, v.Kind) })
 			return
 		}
 		if v.Reinstall {
@@ -596,6 +615,7 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 					}
 				})
 				a.note(c, a.L.T("chats.tg.step1.have")) // D404: a bot made before keeps its key in BotFather
+				a.note(c, a.L.T(who))                   // Batch E: the privacy line waits in the first step
 			})
 			a.chatStep(c, 2, a.L.T("chats.tg.step2", a.personaName()), nil)
 			a.chatStep(c, 3, a.L.T("chats.tg.step3"), func() {
@@ -623,6 +643,7 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 				if a.quietLink(c, "feishu-console", a.L.T(openLabel), a.L.T(openLabel)) {
 					a.openLink(openURL)
 				}
+				a.note(c, a.L.T(who))
 			})
 			a.chatStep(c, 2, a.L.T("chats.fs.step2"), func() {
 				ui.Column(c).Gap(t.S1).Children(func() {
@@ -661,6 +682,9 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 						a.chatField(c, "chat-"+kind+"-id", a.L.T(spec.idLabel), &fsID, spec.idHolder, true)
 						a.chatField(c, "chat-"+kind+"-secret", a.L.T(spec.secretLabel), &fsSecret, spec.secretHolder)
 					}
+					if i == 0 {
+						a.note(c, a.L.T(who))
+					}
 				})
 			}
 		} else {
@@ -687,6 +711,7 @@ func (a *App) chatConnect(c *ui.Context, kind, manifest, who string) string {
 						uiText(c, manifest).Font(t.Mono).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft).Padding(t.S3, t.S4).Selectable()
 					})
 				}
+				a.note(c, a.L.T(who))
 			})
 			a.chatStep(c, 2, a.L.T("chats.sl.step2"), func() {
 				ui.Row(c).Gap(t.S4).AlignItems(ui.Center).Children(func() {

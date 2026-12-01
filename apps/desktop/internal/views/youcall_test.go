@@ -54,9 +54,11 @@ func TestOwnPhoneServerHome(t *testing.T) {
 				t.Errorf("%s: a server home's card says %q: %q", lang, never, tt.Texts())
 			}
 		}
+		// Batch E, the lead's review: one quiet row, its title and 即将推出 as the second line; the
+		// old 你来打 feature line and the second row that repeated the title are gone.
 		want := map[i18n.Lang][]string{
-			i18n.ZH: {"你来打：要说的，我先写在通话单上。", "即将推出"},
-			i18n.EN: {"You call: I write what to say on a call sheet first.", "Coming soon"},
+			i18n.ZH: {"用你自己的号码打", "即将推出"},
+			i18n.EN: {"Call from your own number", "Coming soon"},
 		}[lang]
 		for _, w := range want {
 			if !hasText(tt, w) {

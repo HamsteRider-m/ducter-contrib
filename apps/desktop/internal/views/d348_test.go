@@ -1,6 +1,7 @@
 package views
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -63,7 +64,24 @@ func TestD348TodoFilters(t *testing.T) {
 	app, sent, tt := todoApp(t, i18n.ZH, 1280, 1900)
 	app.openTab(TabTodos)
 	todoFrames(tt, 4)
+	scopes := findTexts(tt, app.L.T("todos.scope"))
+	if len(scopes) < 2 {
+		for _, w := range []string{app.L.T("todos.scope"), app.L.T("todos.repos.all"), app.L.T("todos.folder.all")} {
+			if !hasText(tt, w) {
+				t.Errorf("no %q in %q", w, tt.Texts())
+			}
+		}
+		t.Fatalf("the sources' scope rows are not both drawn: %q", tt.Texts())
+	}
+	// Batch E: the fields wait behind the scope row (D720's port to the Mac).
 	for _, w := range []string{"只看这些仓库", "写成「用户名/仓库名」，几个用逗号隔开", "看哪个文件夹", "只看带这个标签的"} {
+		if hasText(tt, w) {
+			t.Errorf("%q is open at rest", w)
+		}
+	}
+	tt.ClickAt(scopes[0].X+scopes[0].W/2, scopes[0].Y+scopes[0].H/2)
+	tt.Frame()
+	for _, w := range []string{"只看这些仓库", "写成「用户名/仓库名」，几个用逗号隔开"} {
 		if !hasText(tt, w) {
 			t.Errorf("no %q in %q", w, tt.Texts())
 		}
@@ -80,6 +98,15 @@ func TestD348TodoFilters(t *testing.T) {
 	if !ok || f.ID != "src_gh" || len(f.Repos) != 2 || f.Repos[0] != "acme/web" || f.Repos[1] != "acme/api" {
 		t.Fatalf("repos sent %+v", f)
 	}
+	// The layout moved while the first source's fields were open: open the Life scope's fields
+	// directly (the row's own tap is exercised above for the GitHub source).
+	app.open["todos-scope:src_life"] = true
+	tt.Frame()
+	for _, w := range []string{"看哪个文件夹", "只看带这个标签的"} {
+		if !hasText(tt, w) {
+			t.Errorf("no %q in %q", w, tt.Texts())
+		}
+	}
 	if err := tt.Click("只看带这个标签的，Life"); err != nil {
 		t.Fatal(err)
 	}
@@ -95,4 +122,18 @@ func TestD348TodoFilters(t *testing.T) {
 	if got := reposOf(" , "); got == nil || len(got) != 0 {
 		t.Errorf("an empty field must clear the repositories, got %#v", got)
 	}
+}
+
+// findTexts is every drawn rect whose words contain want, in order.
+func findTexts(tt *ui.Tester, want string) []ui.Rect {
+	var out []ui.Rect
+	w := asSaid(want)
+	for _, got := range tt.Texts() {
+		if strings.Contains(asSaid(got), w) {
+			if r, ok := tt.Find(got); ok {
+				out = append(out, r)
+			}
+		}
+	}
+	return out
 }

@@ -234,7 +234,7 @@ func (a *App) canInstall() (looks, importers int) {
 			}
 		}
 		for _, p := range v.Available {
-			if p.Problem == "" {
+			if p.Problem == "" && p.Detected {
 				importers++
 			}
 		}
@@ -435,47 +435,28 @@ func (a *App) lookCharWords(m *protocol.ThemeManifest) string {
 	return a.L.T("plugins.char." + lookChar(ui.Hex(m.Tokens.Light.Bg), ui.Hex(m.Tokens.Light.Accent)))
 }
 
-// lookArt is a look's own mini-window, drawn in its tokens in the current paper: its title bar, the
-// partner's pebble and bubble, the person's bubble, a knob and a decision's chip. Never swatches. It
-// rises from the stage's foot, so the stage reads as the look's own ground, not a frame.
+// lookArt is a look's card as the Look pane's own conversation, in that look's tokens (Batch E):
+// the partner's clay stone, the person's line, the reply and what it noted. The miniature is inset
+// evenly on all four sides of the stage, so it is whole (never cropped) and centred in both clients.
 func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
-	return func(w, h float32) {
-		mw := min(w-2*24, 236)
-		side := (w - mw) / 2
-		ui.Column(c.Key("mini")).Absolute().Left(side).Width(mw).Top(20).Bottom(-12).Background(lt.Surface).
-			Radius(10).Border(1, lt.LineSoft).Shadow(0, 6, 16, 0, ui.Hex("#000000").Alpha(0.10)).Clip().Children(func() {
-			ui.Row(c.Key("bar")).Height(18).Gap(4).Padding(0, 8).AlignItems(ui.Center).Background(lt.Chrome).Children(func() {
-				for i := 0; i < 3; i++ {
-					ui.Box(c.Key(fmt.Sprint("d", i))).Size(6, 6).Radius(3).Background(lt.Line2)
-				}
-			})
-			ui.Column(c.Key("body")).Grow(1).Gap(6).Padding(8, 10).Background(lt.Bg).Children(func() {
-				ui.Row(c.Key("them")).Gap(6).AlignItems(ui.End).Children(func() {
-					ui.Box(c.Key("fig")).Size(20, 20).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
-						cx, cy := r.X+10, r.Y+11
-						clayDot(p, cx, cy, 8.5, lt.Accent, lt.PressAccent.Color, lt.Surface.Alpha(0.55))
-						var e1, e2 ui.Path
-						e1.Circle(cx-2.8, cy-0.5, 1.3)
-						e2.Circle(cx+2.8, cy-0.5, 1.3)
-						p.FillPath(&e1, lt.OnAccent)
-						p.FillPath(&e2, lt.OnAccent)
-					})
-					ui.Column(c.Key("pb")).Gap(4).Padding(7, 9).Radius(10).Background(lt.PartnerBubble).Border(1, lt.LineSoft).Width(mw * 0.5).Children(func() {
-						ui.Box(c.Key("l1")).Height(4).WidthPercent(90).Radius(2).Background(lt.OnPartnerBubble.Alpha(0.55))
-						ui.Box(c.Key("l2")).Height(4).WidthPercent(55).Radius(2).Background(lt.OnPartnerBubble.Alpha(0.35))
-					})
-				})
+	return func(float32, float32) {
+		ui.Row(c.Key("mini")).Absolute().Left(a.T.S3).Top(a.T.S3).Right(a.T.S3).Bottom(a.T.S3).
+			Background(lt.Bg).Radius(a.T.RadiusSM).Border(1, lt.LineSoft).Shadow(0, 6, 16, 0, ui.Hex("#000000").Alpha(0.10)).Clip().
+			Padding(a.T.S3).Gap(a.T.S2).AlignItems(ui.Center).Children(func() {
+			// The shared stone art, small: the partner's own clay, never a generic dot face.
+			a.stone(c, "preview", a.shownLook(), 34).AlignSelf(ui.End)
+			ui.Column(c.Key("talk")).Grow(1).MinWidth(0).Gap(a.T.S1).Justify(ui.Center).Children(func() {
 				ui.Row(c.Key("me")).Justify(ui.End).Children(func() {
-					ui.Column(c.Key("ub")).Gap(4).Padding(7, 9).Radius(10).Background(lt.UserBubble).Width(mw * 0.42).Children(func() {
-						ui.Box(c.Key("l1")).Height(4).WidthPercent(80).Radius(2).Background(lt.OnUserBubble.Alpha(0.7))
-					})
+					uiText(c.Key("you"), a.L.T("settings.preview.user")).FontSize(a.T.XS).TextColor(lt.OnUserBubble).SingleLine().
+						Padding(3, 6).Radius(7).Background(lt.UserBubble)
 				})
-				ui.Row(c.Key("knobs")).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Box(c.Key("knob")).Size(40, 14).Radius(7).Background(lt.Accent).Shadow(0, 2, 0, 0, lt.PressAccent.Color)
-					ui.Row(c.Key("chip")).Gap(3).Height(14).Padding(0, 6).Radius(7).Background(lt.NeedsYou.Surface).AlignItems(ui.Center).Children(func() {
-						ui.Box(c.Key("dot")).Size(5, 5).Radius(3).Background(lt.NeedsYou.Dot)
-						ui.Box(c.Key("w")).Size(14, 3).Radius(2).Background(lt.NeedsYou.Ink.Alpha(0.6))
-					})
+				ui.Row(c.Key("them")).Children(func() {
+					uiText(c.Key("reply"), a.L.T("settings.preview.reply")).FontSize(a.T.XS).TextColor(lt.OnPartnerBubble).SingleLine().
+						Padding(3, 6).Radius(7).Background(lt.PartnerBubble).Border(1, lt.LineSoft).MaxWidthPercent(100)
+				})
+				ui.Row(c.Key("noted")).Gap(a.T.S1).AlignItems(ui.Center).MinWidth(0).Children(func() {
+					a.glyph(c, 12, drawCheck(lt.InkMuted))
+					uiText(c.Key("noted-text"), a.L.T("settings.preview.noted")).FontSize(a.T.XXS).TextColor(lt.InkMuted).SingleLine().Grow(1).Basis(0).MinWidth(0)
 				})
 			})
 		})
@@ -559,12 +540,14 @@ func (a *App) installedLookCard(c *ui.Context, r protocol.ThemeRow) plugCard {
 			if r.Active && !trying {
 				a.plugOn(c, r.ID, a.L.T("plugins.on"))
 			} else if !trying {
-				if a.buttonFor(c, a.L.T("plugins.try"), name, btnText, t.ControlSM, t.Surface) && r.Theme != nil {
-					m.try = &tryOn{id: r.ID, name: name, tokens: r.Theme.Tokens, installed: true, consented: r.Consented, until: a.Now().Add(tryLen)}
-				}
-				if upd == "" && a.buttonFor(c, a.L.T("plugins.wear"), name, btnSecondary, t.ControlSM, t.Surface) {
-					a.wearInstalled(r.ID, r.Consented)
-				}
+				a.textRow(c, t.ControlSM).Gap(t.S1).Children(func() {
+					if a.buttonFor(c, a.L.T("plugins.try"), name, btnText, t.ControlSM, t.Surface) && r.Theme != nil {
+						m.try = &tryOn{id: r.ID, name: name, tokens: r.Theme.Tokens, installed: true, consented: r.Consented, until: a.Now().Add(tryLen)}
+					}
+					if upd == "" && a.buttonFor(c, a.L.T("plugins.wear"), name, btnSecondary, t.ControlSM, t.Surface) {
+						a.wearInstalled(r.ID, r.Consented)
+					}
+				})
 			}
 			if upd != "" {
 				ui.Spacer(c)
@@ -616,7 +599,7 @@ func (a *App) withdrawn(id string) bool {
 func (a *App) removeAsk(c *ui.Context, id, name, shelf string, do func()) func() {
 	t := a.T
 	return func() {
-		ui.Row(c.Key("ask:" + id)).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+		a.textRow(c, t.ControlSM).Gap(t.S3).Children(func() {
 			if a.quietButton(c, "rm-no:"+id, a.L.T("plugins.remove.no"), name, false, 0) {
 				a.market.remove = ""
 			}
@@ -665,14 +648,16 @@ func (a *App) availableLookCard(c *ui.Context, l protocol.ImportAvailableLook) p
 			a.tag(c, "trying:"+l.ID, a.L.T("plugins.try.on", name), tagWorking)
 			return
 		}
-		if a.buttonFor(c, a.L.T("plugins.try"), name, btnText, t.ControlSM, t.Surface) && l.Theme != nil {
-			m.try = &tryOn{id: l.ID, name: name, tokens: l.Theme.Tokens, source: l.Source, until: a.Now().Add(tryLen)}
-		}
-		if a.buttonFor(c, a.L.T("plugins.install"), name, btnSecondary, t.ControlSM, t.Surface) {
-			m.installing[l.ID] = a.Now()
-			delete(m.err, l.ID)
-			a.send(protocol.ThemeInstallReq{T: "theme_install", Source: l.Source, ID: l.ID})
-		}
+		a.textRow(c, t.ControlSM).Gap(t.S1).Children(func() {
+			if a.buttonFor(c, a.L.T("plugins.try"), name, btnText, t.ControlSM, t.Surface) && l.Theme != nil {
+				m.try = &tryOn{id: l.ID, name: name, tokens: l.Theme.Tokens, source: l.Source, until: a.Now().Add(tryLen)}
+			}
+			if a.buttonFor(c, a.L.T("plugins.install"), name, btnSecondary, t.ControlSM, t.Surface) {
+				m.installing[l.ID] = a.Now()
+				delete(m.err, l.ID)
+				a.send(protocol.ThemeInstallReq{T: "theme_install", Source: l.Source, ID: l.ID})
+			}
+		})
 	}
 	return p
 }
@@ -778,10 +763,11 @@ func (a *App) installedImporterRow(c *ui.Context, s protocol.ImportSourceRow) {
 func (a *App) availableImporterRow(c *ui.Context, av protocol.ImportAvailable) {
 	t := a.T
 	m := &a.market
-	fact, tone := a.L.T("plugins.imp.absent"), sideMuted
+	fact, tone := a.L.T("imports.avail.away"), sideMuted
 	if av.Detected {
 		fact = a.L.T("imports.avail.detected")
 	}
+	canInstall := av.Detected && av.Problem == ""
 	locked := av.Problem == "hash_mismatch"
 	if locked {
 		fact, tone = a.L.T("plugins.locked"), sideFailed
@@ -800,7 +786,7 @@ func (a *App) availableImporterRow(c *ui.Context, av protocol.ImportAvailable) {
 				a.fillButton(c, a.L.T("plugins.installing"), av.App, since)
 				return
 			}
-			if locked || av.Problem != "" {
+			if !canInstall || locked || av.Problem != "" {
 				return
 			}
 			if a.buttonFor(c, a.L.T("plugins.install"), av.App, btnSecondary, t.ControlSM, t.Surface) {

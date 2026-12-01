@@ -1743,11 +1743,13 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 		})
 		ui.Spacer(c)
 		if p.on {
-			// The look in use is ringed in the done tint, drawn over the card so nothing inside moves.
-			ui.Box(c.Key("ring")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(t.RadiusLG).Border(2, t.Done.Dot).
+			// Batch E: the look in use wears the shared selected ring in accent, over the card.
+			ui.Box(c.Key("ring")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(t.RadiusLG).Border(2, t.Accent).
 				ZIndex(1).IgnoreInput(true).AccessHidden(true)
 		}
-		ui.Row(c.Key("foot")).Gap(t.S1).Padding(t.S2, t.S3, t.S3, t.S3).Height(t.ControlSM + t.S2 + t.S3).Shrink(0).AlignItems(ui.Center).Children(func() {
+		// One left edge: the foot starts on the words column, so 正在用 and the 预览 / 安装 row
+		// line up with the title. A text button's own pull (textRow) keeps its words there too.
+		ui.Row(c.Key("foot")).Gap(t.S1).Padding(t.S2, t.S3, t.S3, t.S4).Height(t.ControlSM + t.S2 + t.S3).Shrink(0).AlignItems(ui.Center).Children(func() {
 			if p.foot != nil {
 				p.foot()
 			}
@@ -1755,12 +1757,11 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 	})
 }
 
-// plugOn is a card's 正在用 / In use: the drawn check and the word on the done tint.
+// plugOn is a card's 正在用 / In use: the word alone on the accent; the ring is the state.
 func (a *App) plugOn(c *ui.Context, key, label string) {
 	t := a.T
-	ui.Row(c.Key("on:"+key)).Gap(t.S1).Padding(3, 10, 3, 8).Radius(999).Background(t.Done.Surface).AlignItems(ui.Center).Shrink(0).Label(label).Children(func() {
-		a.glyph(c, 14, drawCheck(t.Done.Ink))
-		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.Done.Ink).SingleLine().AccessHidden(true)
+	ui.Row(c.Key("on:"+key)).Gap(t.S1).Padding(3, 0).AlignItems(ui.Center).Shrink(0).Label(label).Children(func() {
+		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.Accent).SingleLine().AccessHidden(true)
 	})
 }
 

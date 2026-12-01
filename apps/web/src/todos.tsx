@@ -11,7 +11,7 @@ import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BrandMark, BrandTile } from "./brand.tsx";
 import { AddRow, Btn, Chev, DangerButton, Facts, KindMark, OpenRow, Seg } from "./controls.tsx";
-import { GBlock, GFoot, Said, say, SecHead, Tile, Waiting } from "./set-grid.tsx";
+import { GBlock, Said, say, SecHead, Tile, Waiting } from "./set-grid.tsx";
 import { GhSignIn } from "./gh-signin.tsx";
 import { onPileFrame, openRead, ReadLine } from "./pile.tsx";
 import { onHandFrame } from "./handover.tsx";
@@ -436,8 +436,6 @@ export function TodoSourcesSettings() {
           </div>
         ))}
         <VaultPath />
-        {/* D296: Jira is one whole line, not a row with a mark and nothing to do. */}
-        <GFoot note={t("todos.jira.line")} />
       </section>
       {TS.said && <p class="small tone-bad">{TS.said}</p>}
     </>

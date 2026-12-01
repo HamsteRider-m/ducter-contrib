@@ -49,7 +49,8 @@ func (a *App) keysGroup(c *ui.Context, f *protocol.ServerFrame) {
 				continue
 			}
 			// D291: the name a task asks for is its line; when it was used, its own element at the right.
-			a.afRow(c, "key:"+x.ID, a.afPebble(c, "key:"+x.ID, drawKey), x.Name, x.Env, a.afUsed(x.UsedAt), firstNonEmpty(x.Hint, a.L.T("af.key.kept")), func() { a.keyEdit(&x) })
+			// Batch E: 已存 never varied, so the column is out; a key's state speaks only when it differs.
+			a.afRow(c, "key:"+x.ID, a.afPebble(c, "key:"+x.ID, drawKey), x.Name, x.Env, a.afUsed(x.UsedAt), "", func() { a.keyEdit(&x) })
 		}
 		if s.editing == "key:new" {
 			a.keyForm(c, nil)

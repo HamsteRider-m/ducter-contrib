@@ -7483,11 +7483,6 @@ button.bcard:active {
   box-shadow: none;
   color: var(--ink-soft);
 }
-.af-dots {
-  flex: none;
-  color: var(--faint);
-  letter-spacing: 2px;
-}
 /* The details' facts: the name is the row's title; the email and phone stand apart (D291), the
    phone unbroken at its spaces. */
 .set-row .af-facts {
@@ -15053,6 +15048,14 @@ button.chip-file {
 .src-cards > .g-group + .set-card,
 .calls-sec > .g-group + .g-group { margin-top: var(--s4); }
 .chat-row.tiled { padding-left: var(--set-in, var(--s4)); }
+/* Batch E: a row with no tile loses the tile column on a phone; it costs a fifth of the width. */
+@media (max-width: 480px) {
+  .chat-row:not(.tiled) { padding-left: var(--set-in, var(--s4)); }
+  /* An open row with no mark (To-do sources' 我看哪些) drops its empty tile column too. */
+  .g-open-row { padding-left: var(--set-in, var(--s4)); }
+  .g-open { padding-left: 0; }
+  .g-open > .g-tile:empty { display: none; }
+}
 .g-tile { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .g-tile.mark { border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line-soft); box-shadow: 0 2px 0 var(--line); }
 .g-tile img { width: 40px; height: 40px; object-fit: contain; }
@@ -19650,11 +19653,16 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .set-page.pushed .switch-how > .how { padding: 0 var(--set-in) var(--s3); margin-top: calc(-1 * var(--s3)); }
 .g-note + .how { padding: 0 var(--set-in, var(--s4)); margin: calc(-1 * var(--s1)) 0 var(--s1); }
 .lede-note + .how { margin: calc(-1 * var(--s1)) 0 var(--s1); }
+/* Batch E: the note and 怎么做到的 sit on the lede's text edge, past the face (36 + 12), never the
+   page edge: each pane's head has one left edge. */
+.set-page.pushed > .lede-note,
+.set-page.pushed .set > .lede-note { padding-left: calc(36px + var(--s3)); }
+.set-page.pushed .lede-note + .how { padding: 0 var(--set-in) var(--s1) calc(36px + var(--s3)); }
 /* D432: a pane still being read: its first group's shape, the tile a soft sunken square breathing. */
 .set-wait .wait-tile { border-radius: var(--r-sm); background: var(--surface-sunken); animation: own-pulse 1.6s var(--ease) infinite; }
 @media (prefers-reduced-motion: reduce) { .set-wait .wait-tile { animation: none; } }
 /* D432: under a pushed page's lede, 怎么做到的 keeps the lede's text edge. */
-.set-page.pushed .lede-note + .how { padding: 0 var(--set-in); }
+.set-page.pushed .lede-note + .how { padding: 0 var(--set-in) var(--s1) calc(36px + var(--s3)); }
 /* D432: on a phone, a choice that drops under its row's words takes the text column's width, as
    the default wait's does, never a short pill hanging at the right edge. */
 @media (max-width: 520px) {
@@ -28477,7 +28485,8 @@ button.fd-link,
   gap: 4px;
   margin-top: auto;
   min-height: 56px;
-  padding: var(--s2) var(--s3) var(--s3);
+  /* Batch E: the foot starts on the words column, like the title and its line. */
+  padding: var(--s2) var(--s3) var(--s3) var(--s4);
 }
 .plug-foot .g-acts {
   display: flex;
@@ -28501,14 +28510,14 @@ button.fd-link,
   min-height: 36px;
   font-size: var(--sm);
   font-weight: 700;
-  color: var(--done-ink);
+  color: var(--accent-ink, var(--accent));
 }
 .plug-card.on::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--done-dot);
+  box-shadow: inset 0 0 0 2px var(--accent);
   pointer-events: none;
 }
 .plug-card.locked .plug-art > :not(.plug-lock) {
@@ -28529,118 +28538,80 @@ button.fd-link,
   color: var(--failed-ink);
 }
 
-/* A look's live mini-window, in its own tokens (set inline from the look's theme). */
-.mini-win {
-  position: relative;
+/* Batch E: a look's card is the real conversation (the Look pane's preview) in its own tokens:
+   the partner's clay stone, the person's line, the reply and what it noted. The miniature is inset
+   evenly on all four sides of the stage, whole and centred (the Mac's lookArt). */
+.plug-preview {
+  position: absolute;
+  inset: var(--s3);
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: min(236px, calc(100% - 48px));
-  height: 124px;
-  margin-bottom: -12px;
-  padding: 0 10px 22px;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3);
   border-radius: 12px;
   background: var(--mw-bg);
   box-shadow: 0 3px 0 var(--mw-line), var(--drop);
   overflow: hidden;
 }
-.mw-bar {
-  display: flex;
-  gap: 4px;
-  height: 16px;
-  align-items: center;
-  margin: 0 -10px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--mw-line);
+.plug-preview > .stone {
+  align-self: flex-end;
 }
-.mw-bar i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mw-line);
-}
-.mw-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-}
-.mw-user {
-  justify-content: flex-end;
-}
-.mw-fig {
-  position: relative;
-  flex: none;
-  width: 20px;
-  height: 22px;
-  border-radius: 50% 50% 46% 46%;
-  background: var(--mw-accent);
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--mw-accent) 80%, var(--mw-ink));
-}
-.mw-fig i {
-  position: absolute;
-  top: 8px;
-  width: 3px;
-  height: 5px;
-  border-radius: 2px;
-  background: var(--mw-on-accent);
-}
-.mw-fig i:first-child { left: 6px; }
-.mw-fig i:last-child { right: 6px; }
-.mw-bubble {
+.pp-talk {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 9px;
+  justify-content: center;
+  gap: var(--s1);
+  flex: 1;
+  min-width: 0;
 }
-.mw-partner .mw-bubble {
-  width: 56%;
-  background: var(--mw-partner);
-  border: 1px solid var(--mw-line);
-  border-bottom-left-radius: 3px;
-}
-.mw-user .mw-bubble {
-  width: 42%;
-  background: var(--mw-user);
-  border-bottom-right-radius: 3px;
-}
-.mw-bubble i {
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mw-on-partner);
-  opacity: 0.55;
-}
-.mw-bubble i.short { width: 60%; }
-.mw-user .mw-bubble i { background: var(--mw-on-user); opacity: 0.7; }
-.mw-controls {
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-}
-.mw-chip {
-  display: flex;
-  align-items: center;
-  width: 38%;
-  height: 12px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--mw-decide);
-}
-.mw-chip i {
-  width: 70%;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mw-decide-ink);
-  opacity: 0.6;
-}
-.mw-knob {
-  width: 30px;
-  height: 14px;
+.pp-you,
+.pp-reply {
+  max-width: 100%;
+  padding: 3px 6px;
   border-radius: 7px;
-  background: var(--mw-accent);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--mw-accent) 70%, var(--mw-ink));
+  font-size: var(--xs);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
+.pp-you {
+  align-self: flex-end;
+  background: var(--mw-user);
+  color: var(--mw-on-user);
+  border-bottom-right-radius: 2px;
+}
+.pp-reply {
+  align-self: flex-start;
+  max-width: 100%;
+  background: var(--mw-partner);
+  color: var(--mw-on-partner);
+  border: 1px solid var(--mw-line);
+  border-bottom-left-radius: 2px;
+}
+.pp-noted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  padding-left: 2px;
+  font-size: var(--xxs);
+  line-height: 1.35;
+  color: var(--mw-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-noted svg {
+  flex: none;
+}
+.pp-noted svg path {
+  fill: none;
+  stroke: var(--mw-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* An importer: the app's own icon meeting Ducter's clay page. */
 .imp-art {
   display: flex;

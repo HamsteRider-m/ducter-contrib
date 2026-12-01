@@ -130,7 +130,8 @@ func (a *App) autofillPanel(c *ui.Context) {
 				a.afForm(c, "signin", &x)
 				continue
 			}
-			a.afRow(c, "signin:"+x.ID, a.afMonogram(c, "signin:"+x.ID, firstNonEmpty(x.Label, x.Site)), x.Label, x.Username, a.afUsed(x.UsedAt), "••••••", func() { a.afEdit("signin", &x) }) // D291, D618: the web's dots
+			// Batch E: a sign-in is a sign-in; the secret is never shown, so no mask ends its row.
+			a.afRow(c, "signin:"+x.ID, a.afMonogram(c, "signin:"+x.ID, firstNonEmpty(x.Label, x.Site)), x.Label, x.Username, a.afUsed(x.UsedAt), "", func() { a.afEdit("signin", &x) })
 		}
 		if s.editing == "signin:new" {
 			a.afForm(c, "signin", nil)
@@ -214,12 +215,10 @@ func (a *App) autofillPanel(c *ui.Context) {
 		})
 	})
 	a.keysGroup(c, f)
-	// D697: an empty list is a card, not a heading and a note left on the paper; its one row says
-	// what will be kept there (D582's "an empty list is left out with its heading").
+	// Batch E: an empty use history is the group's note under its title (D289), no card with an
+	// empty tile column.
 	if len(f.Uses) == 0 {
-		a.group(c, "af-uses", a.L.T("af.uses"), "", func() {
-			a.tileRow(c, "af-uses-none", nil, a.L.T("af.uses.none.title"), a.L.T("af.uses.none.line"), nil)
-		})
+		a.sectionHead(c, a.L.T("af.uses"), a.L.T("af.uses.none"))
 	} else {
 		a.group(c, "af-uses", a.L.T("af.uses"), "", func() {
 			a.sep(c)

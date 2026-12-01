@@ -12,7 +12,7 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const css = readFileSync(join(import.meta.dir, "../static/app.css"), "utf8");
 
 const midnight = { id: "midnight", name: { en: "Midnight", zh: "午夜" }, consented: true, active: true, reviewed: true, official: true, version: "0.1.0" };
-const offered = (id: string, official = true) => ({ id, name: { en: id }, version: "0.1.0", commit: "abc1234", hash: "h", source: "official", sourceUrl: "u", sourceName: "wey-gu/ducter-plugins", official, reviewed: official });
+const offered = (id: string, official = true) => ({ id, name: { en: id }, version: "0.1.0", commit: "abc1234", hash: "h", source: "official", sourceUrl: "u", sourceName: "wey-gu/ducter-plugins", official, reviewed: official, detected: true });
 
 test("the head is the state: the look in use, then what can still be installed, each fact a sentence", async () => {
   const { A } = await import("../src/app.ts");
@@ -65,7 +65,8 @@ test("the pane: the looks as cards, the importers as rows in one card, no filter
   expect(m).toMatch(/function OfferedImporterRow[\s\S]*<GRow tile=\{<ImportTile/);
   expect(m).not.toMatch(/<PluginCard[^>]*art=\{<ImporterArt/);
   expect(m).not.toContain("theme-tile");
-  expect(m).toContain('<div class="mini-win" style={v}>');
+  expect(m).toContain('<div class="plug-preview" style={v} aria-hidden="true">');
+  expect(m).toContain('t("settings.preview.user")');
 });
 
 test("no card or row repeats what its group says; the character line is measured, a word or two", async () => {
@@ -108,12 +109,14 @@ test("Try it wears the look for ten seconds; nothing installs until Keep; leavin
 
 test("the consent sheet says 它会 and 它不会 literally, gates an unreviewed online reader, and installs with its yes", () => {
   const m = src("market.tsx");
-  expect(m).toContain('t("plugins.sheet.will")');
-  expect(m).toContain('t("plugins.sheet.wont")');
-  expect(m).toContain('{!online && <li>{t("plugins.sheet.wont.net")}</li>}');
-  expect(m).toContain('disabled={needsTick && !MK.ticked}');
-  expect(m).toContain('A.send({ t: "import_install", source: a.source, id, consent: true');
-  expect(m).toContain('role="dialog" aria-modal="true"');
+  const im = src("imports.tsx");
+  expect(m).toContain('<ImportSheet />');
+  expect(im).toContain('t("plugins.sheet.will")');
+  expect(im).toContain('t("plugins.sheet.wont")');
+  expect(im).toContain('{!online && <li>{t("plugins.sheet.wont.net")}</li>}');
+  expect(im).toContain('disabled={needsTick && !IM.ticked}');
+  expect(im).toContain('A.send({ t: "import_install", source: a.source, id, consent: true');
+  expect(im).toContain('role="dialog" aria-modal="true"');
 });
 
 test("the states: locked, withdrawn, can't install, the install's clay fill", () => {

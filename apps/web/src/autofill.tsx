@@ -10,7 +10,7 @@ import { A } from "./app.ts";
 import { title, type DecisionState } from "./store.ts";
 import { Btn, DangerButton, Facts, How, Seg, Toggle } from "./controls.tsx";
 import { ago } from "./format.ts";
-import { Group, GRow, Waiting } from "./set-grid.tsx";
+import { Waiting } from "./set-grid.tsx";
 import { TABLES } from "./i18n.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -257,9 +257,6 @@ export function AutofillSettings() {
                   <small>{x.username}</small>
                 </span>
                 {x.usedAt && <span class="g-state">{usedLine(x)}</span>}
-                <span class="af-dots" aria-hidden="true">
-                  ••••••
-                </span>
               </button>
             ),
           )}
@@ -375,9 +372,6 @@ export function AutofillSettings() {
                   </small>
                 </span>
                 {x.usedAt && <span class="g-state">{usedLine(x)}</span>}
-                <span class="g-state">
-                  {x.hint ?? t("af.key.kept")}
-                </span>
               </button>
             ),
           )}
@@ -418,13 +412,11 @@ export function AutofillSettings() {
           </ul>
         </section>
       ) : (
-        // D697: an empty list is a card, not a heading and a note left on the paper; its one row says
-        // what will be kept there (D582's "an empty list is left out with its heading").
+        // Batch E: an empty use history is the group's note under its title (D289), not a card with
+        // an empty tile column.
         <section class="set">
           <h3>{t("af.uses")}</h3>
-          <Group label={t("af.uses")}>
-            <GRow title={t("af.uses.none.title")} line={t("af.uses.none.line")} />
-          </Group>
+          <p class="g-note">{t("af.uses.none")}</p>
         </section>
       )}
     </>

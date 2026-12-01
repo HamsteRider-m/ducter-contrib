@@ -150,9 +150,8 @@ use**, linked by a cable. The reason is the phone itself: a voice can only get i
 through the phone's own headset socket (or, later, Bluetooth). No app on the phone can put a voice
 into a call. So it can't be a server in a data center, or any computer away from you.
 
-If Ducter runs on a server, the **Call from your own number** group says exactly that, shows no
-setup steps, and offers **You call** instead. Live calls through a computer next to your phone
-(a Mac you use, by Bluetooth or a cable) are coming soon.
+If Ducter runs on a server, the **Call from your own number** group is one quiet row: its clay,
+the title, and **Coming soon** as the second line. It has no setup steps.
 
 If Ducter runs on a Mac beside your phone, the group starts as one line with **Set up**; press it
 (or plug the phone in) and it shows five steps, ticking each one off by itself. **Look again** always answers: it shows **Looking…**, then when it looked and what it saw

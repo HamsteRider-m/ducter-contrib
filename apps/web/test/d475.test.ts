@@ -35,18 +35,19 @@ describe("every head says the state (D475)", () => {
     expect(h.paneSay("notify")).toBe("通知关着：要你定的事，我放在「任务」里等你。");
   });
 
-  test("To-do sources: what is open where, only once it was read", async () => {
+  test("To-do sources: the head says what is asked, never the open count the card already says", async () => {
     const { h, todos } = await setup();
     expect(h.paneSay("todos")).toBe(strings("zh").t("say.todos"));
     todos.TS.frame = {
       t: "sources",
       sources: [
-        { id: "s1", kind: "github", state: "ok", checkedAt: "2026-11-22T08:00:00Z", open: 558 },
+        { id: "s1", kind: "github", state: "ok", checkedAt: "2026-11-22T08:00:00Z", open: 558, review: 1 },
         { id: "s2", kind: "obsidian", state: "ok", checkedAt: "2026-11-22T08:00:00Z", open: 3 },
         { id: "s3", kind: "obsidian", state: "ok", open: 9 }, // never read: never counted
       ],
     } as any;
-    expect(h.paneSay("todos")).toBe("GitHub 有 558 个没做完，Obsidian 有 3 个没做完；哪个想交给我，说一声就行。");
+    expect(h.paneSay("todos")).toBe("GitHub 有 PR 等你 review；想先看哪条，说一声就行。");
+    expect(h.paneSay("todos")).not.toContain("558");
   });
 
   test("Passwords & cards: what it keeps, counted by kind, one and many", async () => {

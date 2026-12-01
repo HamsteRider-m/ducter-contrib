@@ -184,6 +184,11 @@ export function kindOf(service: string): "mail" | "calendar" | "github" | "chat"
   return "other";
 }
 
+/** Batch E: the account is the row's title and the service is its mark, so two Gmail addresses never read Gmail twice. */
+export function accountRowTitle(w: Pick<AppWatch, "account">, title: string): string {
+  return w.account || title;
+}
+
 /** A tile's two lines: the app (日历 for any calendar) and, when the app has more than one account here, the account's short form. */
 export function tileWords(w: AppWatch, siblings: string[] = []): [string, string] {
   const title = w.service.includes("calendar") ? t("tile.calendar") : w.title;
@@ -499,8 +504,8 @@ export function SourceCard({ c }: { c: ConnectionView }) {
           <Fragment key={key(w)}>
             <OpenRow
               tile={brandOf(w.service) ? <BrandTile name={brandOf(w.service)} faded={srcDown} /> : <Tile mark><AppMark service={w.service} /></Tile>}
-              title={title}
-              line={w.account}
+              title={accountRowTitle(w, title)}
+              line={w.account ? "" : undefined}
               state={state ? { text: state, tone: bad ? "bad" : watching ? "done" : undefined } : undefined}
               open={isOpen}
               onClick={() => (k === "calendar" && retireFirst(tiles.filter((x) => kindOf(x.service) === "calendar").map((x) => `${c.id}:${key(x)}`)), setOpen(isOpen ? "" : key(w)))}

@@ -17,23 +17,26 @@ with an `index.json` at its root — and Ducter knows two kinds: the one officia
 
 ## The official plugins
 
-Open **Settings › 插件 / Plugins**. The **带进来 / Importers** shelf shows what the repositories
-carry: each app's own icon meeting Ducter's page, its name, one line of what it reads, and where it
+Open **Settings › 导入 / Import** (the same rows are on **插件 / Plugins**' **带进来 / Importers**
+shelf). Each importer shows its app's own icon, its name, one line of what it reads, and where it
 comes from (**官方 / Official** for the official repository). Apps whose store is on this computer
-come first and say **这台电脑上有它 / It's on this computer**.
+say **这台电脑上有它 / It's on this computer** and offer **安装 / Install**; an app that isn't here
+says **在哪台电脑上有？ / Which computer has it?** and offers no install.
 
 The official repository carries **Lody** and other readers. Lody's reader runs your own signed-in
 `lody` command and goes online through it. The other readers say exactly what they read; some open
-a local store read only and never go online. **装上 / Install** opens a sheet that says, one fact
+a local store read only and never go online. **安装 / Install** opens a sheet that says, one fact
 each, what the reader **will** do (every place it reads, every command it starts) and what it
 **won't** (see your conversations with Ducter, change the files it reads, read anywhere else, and
-go online unless it says so), where it comes from and its pinned version. **装上** on that sheet
+go online unless it says so), where it comes from and its pinned version. **安装** on that sheet
 installs it at the commit and content hash the repository pins and brings the conversations in;
 nothing is read before you choose it. Ducter then tells you in the conversation how many came in.
 
-**Settings › 导入 / Import** keeps what was brought in: each installed reader, what it brought and
-when, **再带一次 / Bring in again**, and its updates. With nothing brought in yet it is one card
-that says what can come in and opens Plugins; once something is in, its foot links there for more.
+**Settings › 导入 / Import** keeps what was brought in — each installed reader, what it brought and
+when, **再带一次 / Bring in again**, and its updates — and lists the importers you can still add,
+each with **安装 / Install**. With nothing available and nothing brought in yet it is one card that
+says what can come in and opens Plugins; once something is in, its foot links there for the
+repositories.
 
 If you already brought Lody in when Ducter had a built-in Lody reader, nothing moves: the plugin
 has the same app name and account, so your imported tasks keep their ids and messages. Bringing

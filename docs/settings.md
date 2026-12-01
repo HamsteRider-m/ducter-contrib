@@ -606,21 +606,26 @@ On a phone, this page also turns on notifications for that phone and sends a tes
 Your partner can read your Gmail, calendar, Slack, GitHub and other accounts when you ask. If
 you use OOMOL's `oo` and are signed in, it's one tap on **Use these accounts**; otherwise **Add
 one** takes an address and a key. Each place your accounts come from is one group, with a
-row for each app it can read and its switch; tap a row for what it reads, or to stop it reading.
+row for each app it can read and its switch, named by the account (**weyl@example.com**) with the
+service as its mark, so two Gmail addresses never read Gmail twice; tap a row for what it reads, or
+to stop it reading.
 Reading just happens; sending or changing anything waits for your Go. If a place your accounts come
 from can't be reached, its first row says so once, with **Try again**, and its apps' marks turn grey
 until it answers. For calls, **Tuwa** says **Ready to call** and today's calls only while it can
 actually call; when it can't be reached right now, its row says **Can't reach Tuwa right
 now** with **Try again**, and a lapsed sign-in says **Sign in again**. All of it is in [Accounts your partner can read](accounts.md). The AI accounts
 (Claude Code, Codex, pi, DeepSeek Harness) live on **Devices**; the last row, **AI accounts**, goes there.
+Calling from your own number is one quiet row: its clay, the title, and **Coming soon** as the
+second line, until that act is built.
 
 ## Passwords & cards
 
 What Ducter uses to sign in, pay and fill in addresses for you: your sign-ins, your cards, your
 details and the keys tasks ask for, kept locked on the computer Ducter runs on. In Chinese it is
 **密码和银行卡**. Under the title your partner says what it keeps for you (*I keep 3 sign-ins, 2 cards and 2
-keys locked for you…*); each sign-in shows its site's first letter, each card a small card with its last
-four digits. Ducter fills them in without the AI seeing them, and every payment waits for your
+keys locked for you…*); each sign-in shows its site's first letter and no password mask, each card a
+small card with its last four digits, and a key's state speaks only when it differs (an empty use
+history is one note under its heading, not a card). Ducter fills them in without the AI seeing them, and every payment waits for your
 Go. All of it is in [Passwords & cards](passwords-and-cards.md).
 
 ## Look and sound
@@ -629,8 +634,9 @@ At the top is a small preview of the window as it looks now. Your partner smiles
 something.
 
 - **Look:** Pebble, the warm paper and clay look, first in the list. Looks you install appear
-  here too, each with a small preview of its colours; tap one to put it on the whole app, and
-  **Back to Pebble** is always one tap away. See [Plugins](plugins.md).
+  here too; tap one to put it on the whole app, and **Back to Pebble** is always one tap away.
+  **More looks** opens Plugins' shelf, where each look's card shows the same conversation in that
+  look's own colours and the one in use wears the selected ring. See [Plugins](plugins.md).
 - **Light and dark:** **Follow the system** (the default) turns the window dark when your Mac
   does, and back again, with a short fade. **Light** or **Dark** keeps it that way on this Mac.
 - **An opened task:** **Comfortable** (the default) or **Compact**, where your partner's picture

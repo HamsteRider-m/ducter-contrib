@@ -98,15 +98,13 @@ export function LookPreview() {
       <div class="pv-talk">
         <span class="pv-you">{t("settings.preview.user")}</span>
         <span class="pv-reply">{t("settings.preview.reply")}</span>
-        {A.details === "shown" ? (
+        {A.details === "shown" && (
           <span class="pv-noted">
             <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M5 10.5l3.5 3.5L15 6.5" />
             </svg>
             {t("settings.preview.noted")}
           </span>
-        ) : (
-          <span class="pv-details">{t("details.show")} ›</span>
         )}
       </div>
     </section>
