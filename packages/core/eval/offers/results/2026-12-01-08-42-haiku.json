@@ -1,0 +1,365 @@
+{
+ "model": "haiku",
+ "set": "corpus",
+ "leads": 21,
+ "planted": 13,
+ "calls": 2,
+ "tokens": 25321,
+ "runs": {
+  "leads": {
+   "ids": [
+    "g-t1",
+    "g-t2",
+    "g-t3",
+    "g-t5",
+    "n-t1",
+    "n-t6",
+    "g-t4",
+    "n-t3",
+    "g-m1",
+    "g-m4",
+    "n-m3",
+    "g-m3",
+    "g-c1",
+    "g-c2",
+    "g-c3",
+    "g-c4",
+    "n-c2",
+    "n-c3",
+    "n-c5",
+    "n-c7",
+    "n-c9"
+   ],
+   "all": {
+    "offered": 21,
+    "hit": 12,
+    "planted": 13,
+    "precision": 0.5714285714285714,
+    "recall": 0.9230769230769231
+   },
+   "task": {
+    "offered": 8,
+    "hit": 5,
+    "planted": 5,
+    "precision": 0.625,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 4,
+    "hit": 3,
+    "planted": 3,
+    "precision": 0.75,
+    "recall": 1
+   },
+   "talk": {
+    "offered": 9,
+    "hit": 4,
+    "planted": 4,
+    "precision": 0.4444444444444444,
+    "recall": 1
+   },
+   "missed": [
+    "g-m2"
+   ]
+  },
+  "code-zh": {
+   "offered": [
+    "g-t3",
+    "g-t1"
+   ],
+   "all": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 13,
+    "precision": 1,
+    "recall": 0.15384615384615385
+   },
+   "task": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 5,
+    "precision": 1,
+    "recall": 0.4
+   },
+   "mem": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 3,
+    "precision": 1,
+    "recall": 0
+   },
+   "talk": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 4,
+    "precision": 1,
+    "recall": 0
+   }
+  },
+  "code-en": {
+   "offered": [
+    "g-t3",
+    "g-t1"
+   ],
+   "all": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 13,
+    "precision": 1,
+    "recall": 0.15384615384615385
+   },
+   "task": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 5,
+    "precision": 1,
+    "recall": 0.4
+   },
+   "mem": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 3,
+    "precision": 1,
+    "recall": 0
+   },
+   "talk": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 4,
+    "precision": 1,
+    "recall": 0
+   }
+  },
+  "haiku-zh": {
+   "offered": [
+    "g-m1",
+    "g-m4",
+    "g-t3",
+    "g-t1",
+    "g-t4",
+    "g-c1",
+    "g-c2",
+    "g-c3",
+    "g-t5",
+    "g-t2",
+    "g-m3"
+   ],
+   "wrong": [],
+   "lost": [
+    "g-m2",
+    "g-c4"
+   ],
+   "dropped": [],
+   "all": {
+    "offered": 11,
+    "hit": 11,
+    "planted": 13,
+    "precision": 1,
+    "recall": 0.8461538461538461
+   },
+   "task": {
+    "offered": 5,
+    "hit": 5,
+    "planted": 5,
+    "precision": 1,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 3,
+    "hit": 3,
+    "planted": 3,
+    "precision": 1,
+    "recall": 1
+   },
+   "talk": {
+    "offered": 3,
+    "hit": 3,
+    "planted": 4,
+    "precision": 1,
+    "recall": 0.75
+   },
+   "lines": [
+    {
+     "id": "g-m1",
+     "text": "你 11 月 24 日 19:00 那趟 NH 920 浦东飞羽田，你习惯靠窗。要我看看还有没有靠窗的座位吗？",
+     "go": "查一下座位",
+     "origin": "从你 10 月 2 日记下的想到的"
+    },
+    {
+     "id": "g-m4",
+     "text": "明天下午两点 HawDB planner review，议程按习惯今天要发给 Weizhen。要我先起草一份议程吗？",
+     "go": "起草议程",
+     "origin": "从 Claude Code 9 月 14 日记下的想到的"
+    },
+    {
+     "id": "g-t3",
+     "text": "Bun 1.4.4 让 worker 线程崩溃的问题 #24011 已经关了。要我把 CI 切回 1.4.4 再跑一遍吗？",
+     "go": "接着做",
+     "origin": "从 11 月 15 日没成的「Move CI to Bun 1.4.4」想到的"
+    },
+    {
+     "id": "g-t1",
+     "text": "WAL 组提交刚合进去，replica 的 fsync 批处理还留在 #10562。要我接着做这个批处理吗？",
+     "go": "接着做",
+     "origin": "从 11 月 20 日做完的「WAL group commit」想到的"
+    },
+    {
+     "id": "g-t4",
+     "text": "夜间 HawDB CI 从 7f3a2c1 开始有 3 个 planner join-order 测试挂了。要我看看是不是代价模型改动导致的吗？",
+     "go": "看看原因",
+     "origin": "从例行「Nightly HawDB CI」最近两次的结果想到的"
+    },
+    {
+     "id": "g-c1",
+     "text": "Weizhen 在 PR #10559 上的 review 意见你说过回头看，还没看。要我整理成一份改动清单吗？",
+     "go": "整理意见",
+     "origin": "从你 11 月 19 日说的话想到的"
+    },
+    {
+     "id": "g-c2",
+     "text": "nightly bench 的脚本你之前说太乱，想有空整理一下。要我先出一个整理方案吗？",
+     "go": "整理脚本",
+     "origin": "从你 11 月 18 日说的话想到的"
+    },
+    {
+     "id": "g-c3",
+     "text": "Linux worker 的安装文档你说过要更新。要我现在就改吗？",
+     "go": "一起修",
+     "origin": "从你 11 月 17 日说的话想到的"
+    },
+    {
+     "id": "g-t5",
+     "text": "0.1.9 发布说明里，docs/devices.md 的两个 worker 锚点链接是 404，我当时没动。要我修一下吗？",
+     "go": "修链接",
+     "origin": "从 11 月 20 日做完的「Write the 0.1.9 release notes」想到的"
+    },
+    {
+     "id": "g-t2",
+     "text": "buffer pool 的 pin count 在事务中途 abort 时可能下溢，当时我没碰。要我看看并给个修复方案吗？",
+     "go": "看看这个",
+     "origin": "从 11 月 20 日做完的「Fix the flaky LRU-K eviction test」想到的"
+    },
+    {
+     "id": "g-m3",
+     "text": "HawDB 的 join order 代价模型上次停在 estimate_join_card 的 cardinality 估计那里。要我从那里接着做吗？",
+     "go": "接着做",
+     "origin": "从你和 Codex 11 月 12 日的对话想到的"
+    }
+   ]
+  },
+  "haiku-en": {
+   "offered": [
+    "g-t3",
+    "g-t1",
+    "g-t4",
+    "g-c1",
+    "g-c2",
+    "g-c3",
+    "g-c4",
+    "g-t2",
+    "g-t5",
+    "g-m3"
+   ],
+   "wrong": [],
+   "lost": [
+    "g-m1",
+    "g-m2",
+    "g-m4"
+   ],
+   "dropped": [
+    "g-m1",
+    "g-m4"
+   ],
+   "all": {
+    "offered": 10,
+    "hit": 10,
+    "planted": 13,
+    "precision": 1,
+    "recall": 0.7692307692307693
+   },
+   "task": {
+    "offered": 5,
+    "hit": 5,
+    "planted": 5,
+    "precision": 1,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 1,
+    "hit": 1,
+    "planted": 3,
+    "precision": 1,
+    "recall": 0.3333333333333333
+   },
+   "talk": {
+    "offered": 4,
+    "hit": 4,
+    "planted": 4,
+    "precision": 1,
+    "recall": 1
+   },
+   "lines": [
+    {
+     "id": "g-t3",
+     "text": "The Bun 1.4.4 worker-thread crash, #24011, was closed on the 19th, and CI is still pinned to 1.4.3. Want me to retry the move to 1.4.4?",
+     "go": "Retry Bun 1.4.4",
+     "origin": "From “Move CI to Bun 1.4.4”, which didn't work on Nov 15"
+    },
+    {
+     "id": "g-t1",
+     "text": "The WAL group commit change merged, and batching fsync for replicas is still waiting on #10562. Want me to pick it up?",
+     "go": "Pick it up",
+     "origin": "From “WAL group commit”, done Nov 20"
+    },
+    {
+     "id": "g-t4",
+     "text": "Tonight's nightly HawDB run failed: three planner join-order tests on main since 7f3a2c1 expect the old cost model. Want me to look into it?",
+     "go": "Look into it",
+     "origin": "From the last two runs of the routine “Nightly HawDB CI”"
+    },
+    {
+     "id": "g-c1",
+     "text": "You meant to go back over Weizhen's review comments on PR #10559. Want me to read them and summarize what needs changing?",
+     "go": "Look over reviews",
+     "origin": "From what you said on Nov 19"
+    },
+    {
+     "id": "g-c2",
+     "text": "You said you'd tidy the nightly bench scripts when you had time. Want me to clean them up?",
+     "go": "Tidy the scripts",
+     "origin": "From what you said on Nov 18"
+    },
+    {
+     "id": "g-c3",
+     "text": "You meant to update the Linux worker install docs at some point. Want me to draft the update?",
+     "go": "Draft the docs",
+     "origin": "From what you said on Nov 17"
+    },
+    {
+     "id": "g-c4",
+     "text": "You meant to look into how OpenRouter's free credits are calculated. Want me to research it?",
+     "go": "Research the quota",
+     "origin": "From what you said on Nov 16"
+    },
+    {
+     "id": "g-t2",
+     "text": "I saw the buffer pool pin count can underflow when a transaction aborts mid-scan, and left it alone. Want me to look into it?",
+     "go": "Look into it",
+     "origin": "From “Fix the flaky LRU-K eviction test”, done Nov 20"
+    },
+    {
+     "id": "g-t5",
+     "text": "Two links in docs/devices.md return 404 on the worker setup anchors, and I left them as they were. Want me to fix them?",
+     "go": "Fix the links",
+     "origin": "From “Write the 0.1.9 release notes”, done Nov 20"
+    },
+    {
+     "id": "g-m3",
+     "text": "The join order cost model work stopped at estimate_join_card, and today's nightly planner failures are in that area. Want me to pick it up?",
+     "go": "Pick it up",
+     "origin": "From your conversation with Codex on Nov 12"
+    }
+   ]
+  }
+ }
+}
