@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Context Loop</title>
-<meta name="description" content="How Ducter's partner keeps its context: the Log, the session, a clean start, and the cache.">
+<meta name="description" content="How Ducter's partner keeps its context: the Log, the session, when the session is rebuilt, and the cache.">
 <!--
   design/context-loop.html: an animated explainer of how the partner (Ducter's main AI) keeps its
   context and runs its loop. A design document and a presentation slide in one file.
@@ -12,15 +12,16 @@
   HOW TO UPDATE
   - Every number, status, decision id and line of copy lives in `const FACTS` at the top of the
     first <script>. Change a number there and every scene that says it follows.
-  - The slide says little on purpose: a title and at most two short lines per scene, spoken by the
-    partner. Every number, status and reference lives in the scene's details drawer
+  - The slide says little on purpose: a title and at most two short lines per scene that describe
+    the system. Every number, status and reference lives in the scene's details drawer
     (FACTS.scenes[*].details; toggle "细节 / Details" or key d). A fact may move, never vanish.
-  - Flip a status with one word: "built" | "measured" | "measuring" | "designed" | "off" | "mem";
-    several as a list. Each scene shows one status chip on the stage (FACTS.scenes[*].chip).
+  - Flip a status with one word: "built" (zh 已实现, in the code) | "measured" (zh 有实测, a number
+    from a real run is attached) | "designed" (zh 计划中 / Planned: designed, not built yet);
+    several as a list. What was tried and turned off lives in design/decisions.md, not here. Each scene shows one status chip on the stage (FACTS.scenes[*].chip).
   - The motion is in `SCENES` (beats at milliseconds); per-scene positions in `SCENE_LY`; the art is
     inlined at the bottom (`ART`).
   - Ground truth: design/context.md, design/memory.md, design/principles.md (1, 2, 4, 5),
-    design/decisions.md (D135, D733, D762), packages/partner/src/{partner,render}.ts,
+    design/decisions.md (D135, D733, D762, D766, D768), packages/partner/src/{partner,render}.ts,
     packages/partner/src/spine/*, packages/protocol/src/harness-facts.ts. If code and this page
     disagree, the code wins: fix FACTS.
   - Frames for review: ?scene=3&t=4000&lang=en&theme=dark&play=0 (scene is 1-based; &details=1
@@ -149,11 +150,8 @@ main.body { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap:
   background: var(--surface); border-radius: var(--pill); padding: 5px 10px 5px 8px; box-shadow: 0 2px 0 var(--line-2); }
 .st i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .st.built i { background: var(--done-dot); }
-.st.measuring i { background: linear-gradient(90deg, var(--waiting-dot) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--waiting-dot); }
 .st.designed i { box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
 .st.measured i { background: var(--working-dot); }
-.st.off i { background: var(--faint); }
-.st.mem i { box-shadow: inset 0 0 0 1.5px var(--working-dot); }
 .st + .st { margin-left: 6px; }
 
 /* Stage */
@@ -507,100 +505,114 @@ footer.ctl { position: sticky; bottom: 0; background: var(--bg); padding: 12px 3
 <script>
 /* =====================================================================================
    FACTS: every number, status, decision id and word on this page. Edit here, nowhere else.
-   {name} in copy is filled from FACTS.n. The partner narrates: 我 / I is the partner, 你 / you the person.
+   {name} in copy is filled from FACTS.n. Captions and details describe the system (Ducter, 你 / you the
+   person); only FACTS.ui.says, Ducter's own replies on the stage, are in the first person.
    ===================================================================================== */
 const FACTS = {
   n: {
     window: "200K",      // the partner's window (D135; harness-facts.ts DEFAULT_WINDOWS.partner.window)
-    recut: "120K",       // Ducter re-cuts a warm session past this (partner.recutAt)
+    recut: "120K",       // Ducter rebuilds a warm session past this (partner.recutAt)
     harnessCompact: "167K", // Claude Code's own compaction point with CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 (harness-facts.ts defaultCompactAt)
     headClaude: "41K",   // a one-line hello on Claude Code (haiku, the partner's prompt and tools): context.md "as built"
     headCodex: "19K",    // the same hello on Codex
-    seedCeiling: "40K",  // a fresh session's whole first input stays under this (prompt-budget.test.ts seedTokens)
+    seedCeiling: "40K",  // what Ducter puts into a rebuilt session's first message stays under this (prompt-budget.test.ts seedTokens)
     yourWords: "16K",    // <your_words> cap (render.ts YOUR_WORDS_CAP, D733)
     verbatim: "8–24K",   // the verbatim window (spine/segment.ts DEFAULT_CUT lo/hi)
     digestMax: "3K",     // a segment digest's size cap (audit.ts, spine.ts capTokens)
     anchors: "6",        // at most this many anchors per segment (audit.ts MAX_ANCHORS)
     epochAfter: "16",    // past this many segments the oldest 8 roll up (spine.ts epochAfter)
     lineCut: "800",      // D762, D768: a line of <your_words> past this many characters keeps its first 600 and last 200, with log_read #seq
-    // D768: the real digest writer (Sonnet), base week, Haiku partner; and Codex as partner and writer
+    lineHead: "600", lineTail: "200",
+    // D768: the real digest writer (Sonnet), base week, Haiku partner; and Codex as partner and writer; and past the cap (stand-in writer)
     rulesRealWithout: "34/36", rulesRealWith: "33/34", rulesCodexWithout: "28/36", rulesCodexWith: "32/36", rulesCapFixed: "22/24",
-    // D762: rules kept across two re-cuts, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
-    rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%", rulesTrim: "32/36",
+    // D762: rules kept across two rebuilds, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
+    rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%",
     // D766: one real 30-turn partner session on hel: a median turn, and the repeat in it no longer sent
     turnTok: "1.8K", heldTok: "0.7K",
-    // D766: a week of hel's real Log replayed (242 turns, Codex): the TTL by harness and sign-in (D733) vs a fixed 55 min, and the cost rule on top
-    ttlSaves: "19%", costRuleGain: "1",
+    // D766: a week of hel's real Log replayed (242 turns, Codex): the TTL by harness and sign-in (D733) vs a fixed 55 min
+    replayTurns: "242", ttlSaves: "19%",
+    // design/context.md "Working set and folds" (planned): a read-fold's conclusion cap, a late fold's measured rewrite
+    foldBack: "2K", lateFold: "480",
+    // design/todo.md: hel's fresh starts, none of which read the provider's cache across a rebuild
+    freshStarts: "48",
   },
   // Token sizes the gauge draws, in K. Marks are exact; the turn strata are illustrative.
   k: { window: 200, recut: 120, harnessCompact: 167, headClaude: 41, headCodex: 19, seed: 37, turnsBefore: 20 },
+  // Three statuses only. built: in the code. measured: a number from a real run is attached. designed: planned, not built yet.
   status: {
-    built: { zh: "已建成", en: "built" }, measured: { zh: "已实测", en: "measured" }, measuring: { zh: "在测量", en: "measuring" },
-    designed: { zh: "已设计", en: "designed" }, off: { zh: "量过没用，关着", en: "measured, off" },
-    mem: { zh: "Mem 有，我还没用", en: "in Mem, not used yet" },
+    built: { zh: "已实现", en: "Built" }, measured: { zh: "有实测", en: "Measured" }, designed: { zh: "计划中", en: "Planned" },
   },
   // D733: how long a warm cache lasts, by harness and sign-in (harness-facts.ts cacheTtl).
   ttl: [
-    { zh: ["Claude Code", "用 API key 登录"], en: ["Claude Code", "on an API key"], v: { zh: "5 分钟", en: "5 min" } },
-    { zh: ["Claude Code", "用订阅登录"], en: ["Claude Code", "on a subscription"], v: { zh: "1 小时", en: "1 h" } },
-    { zh: ["Claude Code", "API key，要了 1 小时的缓存"], en: ["Claude Code", "API key, asking for 1 h"], v: { zh: "1 小时", en: "1 h" } },
-    { zh: ["Codex", "缓存跟着 thread，接着用就一直在"], en: ["Codex", "the cache lives in the thread"], v: { zh: "不会过期", en: "doesn't expire" } },
-    { zh: ["说不准的时候", "pi，或不知道怎么登录的"], en: ["When it can't tell", "pi, or the sign-in unknown"], v: { zh: "55 分钟", en: "55 min" } },
+    { zh: ["Claude Code", "API key 登录"], en: ["Claude Code", "on an API key"], v: { zh: "5 分钟", en: "5 min" } },
+    { zh: ["Claude Code", "订阅登录"], en: ["Claude Code", "on a subscription"], v: { zh: "1 小时", en: "1 h" } },
+    { zh: ["Claude Code", "API key 登录，开启 1 小时缓存"], en: ["Claude Code", "API key, 1 h cache requested"], v: { zh: "1 小时", en: "1 h" } },
+    { zh: ["Codex", "缓存跟着 thread"], en: ["Codex", "the cache lives in the thread"], v: { zh: "不过期", en: "no expiry" } },
+    { zh: ["无法判断时", "pi，或登录方式未知"], en: ["When unknown", "pi, or the sign-in unknown"], v: { zh: "55 分钟", en: "55 min" } },
   ],
-  // What goes in a clean session, in this order, from the Log (render.ts). `short` is what the stage says.
+  // When the session is rebuilt and when it is kept (partner.ts ensureSession).
+  when: [
+    { zh: "缓存过期：空闲时间超过缓存时限（见第 5 节）。不管 session 多大都重建。", en: "The cache has gone cold: idle longer than its TTL (part 5). It rebuilds at any size." },
+    { zh: "缓存还热，但 session 超过 {recut}。", en: "The cache is warm, but the session is past {recut}." },
+    { zh: "harness 自己压缩了 session。", en: "The harness compacted the session itself." },
+    { zh: "换了 harness、模型或思考强度，或者系统提示词变了。", en: "The harness, model, effort or system prompt changed." },
+  ],
+  whenElse: { zh: "其他情况都沿用原来的 session。Ducter 重启后，如果缓存还热，就按 session id 接着用。", en: "Otherwise the session is kept. After Ducter restarts, a session whose cache is still warm is resumed by its id." },
+  // What goes in a rebuilt session, in this order, from the Log (render.ts). `short` is what the stage says.
   seed: [
-    { tag: "<earlier_conversation>", s: "built", short: { zh: "摘要", en: "Digests" }, zh: "冻结的摘要：模型写，代码一条条核对过才冻结，之后只加不改。", en: "Frozen digests: a model writes them, code checks each line before they freeze, then they are only ever added to." },
-    { tag: "<your_words>", s: ["built", "measured"], short: { zh: "你说过的原话", en: "Your own words" }, zh: "你说过的每一句，原样，默认最多 {yourWords}。超过 {lineCut} 字的一句留下开头和结尾，中间换成 log_read #seq。放不下时，长段先让位。", en: "Every line you wrote, as written, up to {yourWords} by default. A line past {lineCut} characters keeps its start and its end, with log_read #seq between. When it is full, long lines give way first." },
-    { tag: "<open_items>", s: "built", short: { zh: "还欠你的事", en: "What I still owe you" }, zh: "我还欠你的事。", en: "What I still owe you." },
-    { tag: "<conversation_so_far>", s: "built", short: { zh: "最近几轮", en: "The last few turns" }, zh: "最近的 {verbatim}，原样。", en: "The last {verbatim}, as said." },
-    { tag: "<tasks>", s: "built", short: { zh: "每个任务到哪了", en: "Where each task is" }, zh: "每个任务走到哪了。", en: "Where each task is." },
+    { tag: "<earlier_conversation>", s: "built", short: { zh: "摘要", en: "Digests" }, zh: "冻结的摘要。由模型撰写，代码逐条核对通过后冻结，之后只追加、不修改。", en: "Frozen digests. A model writes them; code checks each line before they freeze, and after that they are only added to." },
+    { tag: "<your_words>", s: ["built", "measured"], short: { zh: "你的原话", en: "Your own words" }, zh: "你在这段对话里发过的每条消息，原样保留，默认上限 {yourWords}。超过 {lineCut} 字的消息保留前 {lineHead} 字和后 {lineTail} 字，中间换成 log_read #seq。", en: "Every message you sent in this conversation, as written, up to {yourWords} by default. A message over {lineCut} characters keeps its first {lineHead} and last {lineTail}, with log_read #seq in place of the middle." },
+    { tag: "<open_items>", s: "built", short: { zh: "未完成的事", en: "Open items" }, zh: "Ducter 还没办完的事。", en: "What Ducter still owes you." },
+    { tag: "<conversation_so_far>", s: "built", short: { zh: "最近几轮原文", en: "Recent turns, verbatim" }, zh: "最近 {verbatim} 的对话原文。", en: "The last {verbatim} of the conversation, verbatim." },
+    { tag: "<tasks>", s: "built", short: { zh: "各任务进度", en: "Where each task is" }, zh: "每个任务的当前进度。", en: "Where each task stands." },
   ],
   checks: [
-    { zh: "引用的原话一字不差，每段最多 {anchors} 句", en: "Quotes match your words exactly, {anchors} at most a segment" },
-    { zh: "每个 #编号 都找得到", en: "Every #number leads somewhere" },
-    { zh: "你问了还没答的，都记进台账", en: "Every ask not yet answered is on the ledger" },
-    { zh: "核对不过就重写，过了才冻结", en: "A failed check means a rewrite; only a pass freezes" },
+    { zh: "引用的原话和 Log 逐字一致，每段最多 {anchors} 条", en: "Quotes match the Log word for word, at most {anchors} per segment" },
+    { zh: "每个 #编号 都能在 Log 里找到", en: "Every #number exists in the Log" },
+    { zh: "你问过、还没答复的事都记进待办", en: "Every question of yours not yet answered is on the ledger" },
+    { zh: "核对不通过就重写，通过才冻结", en: "A failed check means a rewrite; only a pass freezes" },
   ],
+  // Not built yet: each is in design/todo.md (and design/context.md "Working set and folds") with its trigger.
   next: [
-    { status: "off", title: { zh: "剪短 agent 的长回复", en: "Trim agents' long replies" },
-      zh: "本想给你的话多腾点地方。量下来规则守住 {rulesTrim}，只带你的原话是 {rulesWith}，并没有更好，回复还丢了原文。所以做成了设置，默认关着（D762）。",
-      en: "Meant to leave more room for your words. Measured, rules held {rulesTrim}, against {rulesWith} with your words alone: no better, and the replies lose their own words. So it's a setting, off by default (D762)." },
-    { status: "built", title: { zh: "状态变了才发", en: "Send status only on change" },
-      zh: "在跑的任务、设备、项目，没变就不再整份重发，只说一句「没变」。真实的一天里，每轮 {turnTok} 中有 {heldTok} 是重复，现在省下了，session 长得慢，换新也晚（D766）。",
-      en: "Live tasks, devices and projects no longer go out whole when nothing changed; one “unchanged” line says so. On a real day {heldTok} of a {turnTok} turn was a repeat, and it's saved now, so the session grows more slowly and starts clean later (D766)." },
-    { status: "off", title: { zh: "按花费决定何时换新", en: "Start clean by cost" },
-      zh: "拿 hel 上一周真实的 Log 回放（D766）：缓存按 harness 和登录方式定时限（D733），比固定 55 分钟少花 {ttlSaves}。再按价格精算，只多省不到 {costRuleGain} 个点，在 Claude Code 上反而亏，所以不开。回放留着，换了模型或价格随时再量。",
-      en: "A week of hel's real Log, replayed (D766): timing the cache by harness and sign-in (D733) costs {ttlSaves} less than a fixed 55 minutes. Pricing each turn on top saves under {costRuleGain} point more and loses on Claude Code, so it stays off. The replay stays, ready for a new model or price." },
-    { status: "designed", title: { zh: "大段读取放到旁边做", en: "Do big reads off to the side" },
-      zh: "要读一大堆东西时，在共享缓存的分支里读，只把结论和出处带回来。Claude Code 的 fork 测过，spine 的缓存不受影响。",
-      en: "A long read happens in a branch that shares the cache, and only the conclusion and its source come back. With Claude Code's fork, the spine stayed cached when measured." },
+    { status: "designed", title: { zh: "大段读取放到旁支里做", en: "Big reads in a side branch" },
+      zh: "需要读大量内容时，在一个和主 session 共享缓存的旁支里读，只把不超过 {foldBack} 的结论和出处带回来。Claude Code 的 fork 实测过，spine 的缓存不受影响。",
+      en: "A big read runs in a side branch that shares the main session's cache, and only a conclusion of at most {foldBack}, with its source, comes back. Measured with Claude Code's fork: the spine stayed cached." },
+    { status: "designed", title: { zh: "读进来的大段及时收起", en: "Folding a big read afterwards" },
+      zh: "如果大段内容已经进了主 session，在一两轮之内截掉它，换成结论。实测只重写约 {lateFold} token，spine 的缓存全部命中。",
+      en: "If a big read did land in the main session, it is cut back within a turn or two and replaced by its conclusion. Measured: about {lateFold} tokens rewritten, the spine still fully cached." },
+    { status: "designed", title: { zh: "重建之后也命中缓存", en: "A rebuild that still hits the cache" },
+      zh: "让新 session 的开头和上一次重建时逐字节相同（冻结的摘要放在最前），重建后也能读到服务商的缓存。hel 上的 {freshStarts} 次重建目前都没有命中。",
+      en: "A rebuilt session that starts with the same bytes as the last one (frozen digests first) could read from the provider's cache. None of hel's {freshStarts} rebuilds did yet." },
+    { status: "designed", title: { zh: "长消息中间的规则", en: "A rule in the middle of a long message" },
+      zh: "超过 {lineCut} 字的消息只保留开头和结尾，写在中间的规则会被截掉，只能靠 log_read 读回。真实对话里出现这种情况再处理。",
+      en: "A message over {lineCut} characters keeps only its start and end, so a rule in its middle is cut and reached only through log_read. To be handled once a real conversation shows one." },
   ],
   // Nowledge Mem, as Ducter meets it (design/system.md "Identity and Mem boundary", design/memory.md,
   // research/258 §0–§1). Mem is closed-source: concepts and the public CLI's verbs only.
   mem: {
     head: { zh: "Nowledge Mem", en: "Nowledge Mem" },
-    wm: { zh: "Working Memory（今天）：在忙 0.1.138 的发布和 rules-recut eval。", en: "Working Memory (today): on the 0.1.138 release and the rules-recut eval." },
+    wm: { zh: "Working Memory（今天）：在忙 0.1.138 的发布和 rules-recut 评测。", en: "Working Memory (today): the 0.1.138 release and the rules-recut eval." },
     cells: [
-      { id: "profile", s: "built", zh: ["你的画像", "你是什么样的人、怎么跟你说话。我从你说过的偏好里取，每个 session 读一次（D487）。"], en: ["Your profile", "What you're like and how to talk to you. I take it from what you've told me, once per session (D487)."],
+      { id: "profile", s: "built", zh: ["你的画像", "你是什么样的人，该怎么跟你说话，来自你说过的偏好。每个 session 读一次（D487）。"], en: ["Your profile", "What you're like and how to talk to you, from preferences you stated. Read once per session (D487)."],
         traits: { zh: ["用中文聊", "先给建议", "只问要你定的"], en: ["Chat in Chinese", "Recommend first", "Ask only what's yours"] } },
-      { id: "identity", s: "built", zh: ["谁是谁", "人和 agent 的身份，哪个 agent 是谁的。我在 Mem 里有自己的身份（D141）；你的 agent 按它的主人认（D756）。"], en: ["Who is who", "People and agents, and whose agent is whose. I have my own identity in Mem (D141); your agents are known by their owner (D756)."] },
-      { id: "crystals", s: "built", zh: ["记忆", "一条条记下的事。我只记你说过的；一件事变了，新的接上旧的（D710）。"], en: ["Memories", "Things kept one by one. I keep only what you said; when something changes, the new one links to the old (D710)."] },
-      { id: "entities", s: "mem", zh: ["人和东西", "提到过的人、机器、项目，和它们之间的关系。关系图、ask、wiki 都在 Mem 里，我还没用上。"], en: ["People and things", "The people, machines and projects that come up, and how they relate. The graph, ask and wiki are in Mem; I don't use them yet."],
+      { id: "identity", s: "built", zh: ["身份", "人和 agent 的身份，以及每个 agent 属于谁。Ducter 在 Mem 里有自己的身份（D141），你的 agent 按主人识别（D756）。"], en: ["Identity", "People and agents, and whose agent is whose. Ducter has its own identity in Mem (D141); your agents are known by their owner (D756)."] },
+      { id: "crystals", s: "built", zh: ["记忆", "一条条的记忆。Ducter 只记你说过的；一件事有了变化，新的一条关联到旧的（D710）。"], en: ["Memories", "Memories, one by one. Ducter keeps only what you said; when something changes, the new memory links to the old one (D710)."] },
+      { id: "entities", unused: true, zh: ["人和事物", "出现过的人、机器、项目，以及它们之间的关系。Mem 提供关系图、ask 和 wiki，Ducter 目前没有用到。"], en: ["People and things", "The people, machines and projects that come up, and how they relate. Mem offers the graph, ask and wiki; Ducter does not use them today."],
         nodes: ["hel", "0.1.138", "D758"] },
-      { id: "threads", s: "built", zh: ["对话", "存下来的会话。任务的会话由 Mem 的插件存；我们俩的对话留在 Log 里。"], en: ["Threads", "Saved conversations. Mem's plugin saves the tasks' sessions; our own conversation stays in the Log."] },
-      { id: "artifacts", s: "built", zh: ["文件", "文档和文件。我给你做的，放在「Ducter」文件夹里（D566）。"], en: ["Artifacts", "Documents and files. What I make for you goes in the 「Ducter」 folder (D566)."], folder: "「Ducter」" },
+      { id: "threads", s: "built", zh: ["对话", "保存下来的会话。任务的会话由 Mem 插件保存；你和 Ducter 的对话留在 Log 里。"], en: ["Threads", "Saved conversations. Mem's plugin saves the tasks' sessions; your conversation with Ducter stays in the Log."] },
+      { id: "artifacts", s: "built", zh: ["文件", "文档和文件。Ducter 给你做的东西放在 Ducter 文件夹里（D566）。"], en: ["Artifacts", "Documents and files. What Ducter makes for you goes in the Ducter folder (D566)."], folder: "Ducter" },
     ],
-    bundle: { zh: "Context Bundle：开一个会话时读一次就拿到，里面有你的画像、身份、Working Memory，和跟眼下有关的记忆、对话和文件。", en: "Context Bundle: what one read hands an agent at the start: your profile, identity, Working Memory, and the memories, threads and files that bear on now." },
+    bundle: { zh: "Context Bundle：agent 开始工作时读一次就能拿到的内容，包括你的画像、身份、Working Memory，以及和当前工作相关的记忆、对话和文件。", en: "Context Bundle: what an agent gets from one read at the start: your profile, identity, Working Memory, and the memories, threads and files that bear on the work at hand." },
     uses: [
-      { s: "built", zh: "任务原样拿到它，Mem 的插件在开头读（D168）。", en: "Tasks get it whole; Mem's plugin reads it at the start (D168)." },
-      { s: "built", zh: "我的身份放进 L1，只在换新 session 时更新。", en: "My identity goes into L1, updated only at a clean start." },
-      { s: "built", zh: "Working Memory 和你的画像，每个 session 给我一次，变了再给。", en: "Working Memory and your profile: once per session, again when they change." },
-      { s: "built", zh: "别的我需要时用 memory_search 查，每轮最多两次。", en: "Anything else I look up with memory_search, two a turn at most." },
+      { s: "built", zh: "任务拿到完整的 Context Bundle，由 Mem 插件在开始时读取（D168）。", en: "Tasks get the whole Context Bundle; Mem's plugin reads it at the start (D168)." },
+      { s: "built", zh: "Ducter 的身份放在 L1，只在重建 session 时更新。", en: "Ducter's identity sits in L1 and is updated only when the session is rebuilt." },
+      { s: "built", zh: "Working Memory 和你的画像，每个 session 发给 Ducter 一次，有变化再发。", en: "Working Memory and your profile reach Ducter once per session, and again when they change." },
+      { s: "built", zh: "其他内容在需要时用 memory_search 查，每轮最多两次。", en: "Anything else is looked up with memory_search when needed, at most twice a turn." },
     ],
     writes: [
-      { s: "built", zh: "写回记忆：你说过的偏好和决定，标着出处。", en: "Memories: what you said you prefer or decided, with its source." },
-      { s: "built", zh: "写回文件：放进「Ducter」文件夹。", en: "Files: into the 「Ducter」 folder." },
-      { s: "designed", zh: "做完的任务对话：你同意了才存。", en: "Finished task threads: only if you say so." },
+      { s: "built", zh: "写回记忆：你说过的偏好和决定，附上出处。", en: "Writes memories: preferences and decisions you stated, with their source." },
+      { s: "built", zh: "写回文件：放进 Ducter 文件夹。", en: "Writes files: into the Ducter folder." },
+      { s: "designed", zh: "把做完的任务对话存进 Mem：还没实现，计划是你同意后才存。", en: "Saving finished task threads to Mem: not built yet; the plan is to save one only when you agree." },
     ],
   },
   // Nowledge Bridge (design/bridge.md; D332, D334, D557, D730, D756; research/258 §0–§1).
@@ -609,87 +621,92 @@ const FACTS = {
     agents: [{ coin: "claude", zh: ["Claude Code", "在你的终端里"], en: ["Claude Code", "in your terminal"] }, { coin: "codex", zh: ["Codex", "在 hel 上"], en: ["Codex", "on hel"] }],
     colleagueName: { zh: ["Claude Code", "在团队空间里"], en: ["Claude Code", "in the team space"] },
     box: { zh: "Bridge", en: "Bridge" },
-    slots: [{ zh: ["个人", "我的信箱"], en: ["Personal", "my mailbox"] }, { zh: ["团队", "我的信箱"], en: ["Team", "my mailbox"] }],
+    slots: [{ zh: ["个人", "信箱"], en: ["Personal", "mailbox"] }, { zh: ["团队", "信箱"], en: ["Team", "mailbox"] }],
     verbs: "nmem bridge contacts / send / reply / inbox",
     cards: {
-      req: { zh: "Claude Code 请我：重拍 D758 的截图", en: "Claude Code asks me: retake the D758 shots" },
-      ask: { zh: "发给 Codex：hel 的 CI 怎么红了？", en: "Send to Codex? Ask why CI is red on hel" }, send: { zh: "发送", en: "Send" },
-      col: { zh: "同事的 Claude Code 想找我", en: "A colleague's Claude Code, for the first time" },
+      req: { zh: "Claude Code 请求：重拍 D758 的截图", en: "Claude Code asks: retake the D758 shots" },
+      ask: { zh: "发给 Codex：hel 的 CI 为什么红了？", en: "Send to Codex: why is CI red on hel?" }, send: { zh: "发送", en: "Send" },
+      col: { zh: "同事的 Claude Code 第一次来找", en: "A colleague's Claude Code, for the first time" },
       let: { zh: "答应", en: "Let it" }, ignore: { zh: "不理", en: "Ignore" },
     },
     details: [
-      { s: "built", zh: "你的其他 agent 通过 Nowledge Mem 找到我：每个地方一个信箱，消息都经过 Mem。", en: "Your other agents find me through Nowledge Mem: a mailbox for each place, and every message passes through Mem." },
-      { s: "built", zh: "你自己的 agent 可以把活交给我。我当成你交代的事，开一个任务去做，做完由代码把结果交回给它。", en: "Your own agents can hand me work. I treat it as your ask, open a task, and code takes the result back to them." },
-      { s: "built", zh: "我也能反过来问它们，但要你先在卡片上点“发送”。往外发、要花钱的事，都先等你点头。", en: "I can ask them too, once you tap Send on my card. Anything that sends or pays waits for your Go." },
-      { s: "built", zh: "同事的 agent 只能问我。它第一次来，答应还是不理，你说了算。", en: "A colleague's agents may only ask me. The first time one comes, you decide: Let it or Ignore." },
-      { s: ["built", "measured"], zh: "Cloud：2026-11-25 实测通过（D557）。", en: "Cloud: live-checked on 2026-11-25 (D557)." },
-      { s: "built", zh: "Local：做好了，还没实测。--wait、follow、contact-status 和已读回执，Mem 正在补。", en: "Local: built, not live-checked yet. --wait, follow, contact-status and read receipts: Mem is closing these." },
+      { s: "built", zh: "你的其他 agent 通过 Nowledge Mem 找到 Ducter。个人空间和团队空间各有一个信箱，消息都经过 Mem。", en: "Your other agents find Ducter through Nowledge Mem. There is a mailbox in the personal space and one in the team space, and every message passes through Mem." },
+      { s: "built", zh: "你自己的 agent 可以把工作交给 Ducter。Ducter 把它当作你交代的事，开一个任务去做，做完由代码把结果交回去。", en: "Your own agents can hand Ducter work. Ducter treats it as your request and opens a task; when it is done, code returns the result to them." },
+      { s: "built", zh: "Ducter 也可以向它们提问，但要你先在卡片上点“发送”。往外发送、要花钱的事，都要你先确认。", en: "Ducter can ask them too, once you tap Send on its card. Anything that sends or pays waits for your Go." },
+      { s: "built", zh: "同事的 agent 只能向 Ducter 提问。第一次来时，答应还是不理，由你决定。", en: "A colleague's agents may only ask Ducter questions. The first time one comes, you decide: Let it or Ignore." },
+      { s: ["built", "measured"], zh: "Cloud：2026-11-25 实测通过（D557）。", en: "Cloud: checked live on 2026-11-25 (D557)." },
+      { s: "built", zh: "Local：已实现，还没有实测。--wait、follow、contact-status 和已读回执，Mem 还在补。", en: "Local: built, not checked live yet. --wait, follow, contact-status and read receipts are still being added in Mem." },
     ],
   },
-  // Each scene: its scrubber name, title, at most two spoken lines (at: ms the line appears),
+  // Each scene: its scrubber name, title, at most two caption lines (at: ms the line appears),
   // the one status chip its stage shows (chip: { at, s, t }), and its details (every fact, number and reference).
   scenes: [
-    { name: { zh: "认识一下", en: "Meet" }, title: { zh: "认识一下", en: "Meet" },
-      lines: [{ at: 0, zh: "你只跟我说话。", en: "You only ever talk to me." }, { at: 2400, zh: "我们说过的每句话，都记在 Log 里。", en: "Everything we say is kept in the Log." }],
+    { name: { zh: "总览", en: "Overview" }, title: { zh: "对话、Log 和 session", en: "The conversation, the Log, the session" },
+      lines: [{ at: 0, zh: "你只和 Ducter 这一个伙伴对话。", en: "You talk to one partner: Ducter." }, { at: 2400, zh: "每条消息都先写进 Log。", en: "Every message is written to the Log first." }],
       chip: { at: "log", s: "built", t: 2900 },
       details: [
-        { s: "built", zh: "你只跟我说话。我想事情用的是你已经有的 harness：Claude Code、Codex 或 pi。", en: "You only ever talk to me. I think inside a harness you already have: Claude Code, Codex or pi." },
-        { s: "built", zh: "我们说过的每一句都记进 Log，只加不删。session 是我手边正在用的那一段，随时可以从 Log 重新整理出来。", en: "Everything we say goes into the Log, which only grows. My session is the part I keep at hand; it can be rebuilt from the Log at any time." },
-        { s: "built", zh: "Nowledge Mem 记着跨天、跨工具的事。", en: "Nowledge Mem keeps what lasts across days and tools." },
-        { s: "built", zh: "交给任务的活，各在自己的 session 里做。", en: "Work I hand to tasks runs in their own sessions." },
-        { note: true, zh: "块的高低只是示意；刻度和数字取自代码（harness-facts.ts、render.ts、spine/*）。", en: "Block heights are illustrative; the marks and numbers come from the code (harness-facts.ts, render.ts, spine/*)." },
+        { s: "built", zh: "你只和 Ducter 这一个伙伴对话。它在你已有的 harness 里思考：Claude Code、Codex 或 pi。", en: "You talk to one partner, Ducter. It thinks inside a harness you already have: Claude Code, Codex or pi." },
+        { s: "built", zh: "每条消息都写进 Log，Log 只追加、不删改。harness 里的 session 是从 Log 生成的，相当于一份缓存，丢了可以从 Log 重建。", en: "Every message goes into the Log, which is append-only. The session in the harness is generated from the Log and works as a cache: if it is lost, it is rebuilt from the Log." },
+        { s: "built", zh: "跨天、跨工具的长期记忆放在 Nowledge Mem 里。", en: "Long-term memory that lasts across days and tools lives in Nowledge Mem." },
+        { s: "built", zh: "交给任务的工作在任务自己的 session 里进行，不占用 Ducter 的 session。", en: "Work handed to a task runs in the task's own session, not in Ducter's." },
+        { note: true, zh: "状态标记：已实现，表示代码里已经有了；有实测，表示附有真实运行测出的数字；计划中，表示已经设计、还没实现。", en: "Status marks: Built means it is in the code. Measured means a number from a real run is attached. Planned means it is designed but not built yet." },
+        { note: true, zh: "色块的高度只是示意；刻度和数字取自代码（harness-facts.ts、render.ts、spine/*）。", en: "Block heights are illustrative; the marks and numbers come from the code (harness-facts.ts, render.ts, spine/*)." },
       ],
       refs: { zh: ["原则 1、2", "design/context.md"], en: ["Principles 1, 2", "design/context.md"] } },
-    { name: { zh: "你说一句", en: "A turn" }, title: { zh: "你说一句的时候", en: "When you say something" },
-      lines: [{ at: 300, zh: "你的话先记进 Log，再接到我这儿。", en: "Your words go into the Log, then on to me." }, { at: 2600, zh: "前面的部分一点没变，缓存照样能用。", en: "The rest stays put, so the cache holds." }],
+    { name: { zh: "一轮对话", en: "One turn" }, title: { zh: "每一轮发生了什么", en: "What happens in one turn" },
+      lines: [{ at: 300, zh: "消息先写进 Log，再追加到 session。", en: "Your message goes into the Log, then onto the end of the session." }, { at: 2600, zh: "前面的内容不变，所以缓存一直命中。", en: "Nothing before it changes, so the cache keeps hitting." }],
       chip: { at: "gauge", s: "built", t: 2700 },
       details: [
-        { s: "built", zh: "你的话先写进 Log，再接到我 session 的末尾。", en: "What you say goes into the Log first, then onto the end of my session." },
-        { s: "built", zh: "一起接上的还有眼下的情况（L4）：几点了、哪些任务在跑、哪些在等你。Working Memory 每个 session 给我一次，变了再给。", en: "Along with it comes how things stand (L4): the time, which tasks run, which wait for you. Working Memory comes once per session, and again when it changes." },
-        { s: ["built", "measured"], zh: "这些情况只在变了时才发：没变的设备、应用、伙伴，用一句「没变」带过，时间每轮都发（D766）。量过真实的一天：每轮约 {turnTok}，其中 {heldTok} 原本是重复，现在不发了。", en: "How things stand goes out only when it changes: devices, apps and partners that didn't change get one “unchanged” line, and the time goes every turn (D766). On a real day, about {heldTok} of a {turnTok} turn was a repeat, and it no longer goes." },
-        { s: "built", zh: "前面几层（L0 harness 和工具、L1 我的身份、L2 spine）一个字节都不变，所以缓存一直命中。", en: "The layers before it (L0 harness and tools, L1 my identity, L2 the spine) don't change by a byte, so the cache keeps hitting." },
-        { s: "built", zh: "活交给任务时，我只发一份简报，等它交回一份报告；它的过程不进我的 session。没有消息，就是一切顺利。", en: "When I hand work to a task, I send a brief and wait for its report; its transcript never lands in my session. No news means it's going fine." },
+        { s: "built", zh: "你的消息先写进 Log，再追加到 session 末尾。同时追加的还有这一轮的最新状态（L4）：当前时间、在跑的任务、等你处理的事。", en: "Your message is written to the Log, then appended to the session together with this turn's state (L4): the time, the running tasks, what waits for you." },
+        { s: ["built", "measured"], zh: "状态只在有变化时才发送。设备、应用、伙伴等没有变化的部分，用一行 [unchanged] 带过；时间每轮都发（D766）。上线前在 hel 上测了 30 轮真实对话：每轮中位数约 {turnTok} token，其中约 {heldTok} 是和上一轮重复的状态，现在不再发送。", en: "State is sent only when it changes. Devices, apps, partners and the rest that did not change are named in one [unchanged] line; the time goes every turn (D766). Measured on 30 real turns on hel before it shipped: a median turn was about {turnTok} tokens, about {heldTok} of it state repeated from the turn before, which is no longer sent." },
+        { s: "built", zh: "Working Memory 每个 session 发一次，有变化再发。", en: "Working Memory is sent once per session, and again when it changes." },
+        { s: "built", zh: "前面几层逐字节不变：L0 是 harness 和工具，L1 是身份，L2 是 spine，只在末尾追加。所以每一轮都能命中缓存。", en: "The layers before it stay byte for byte the same: L0 the harness and tools, L1 identity, L2 the spine, which only grows at its end. So every turn hits the cache." },
+        { s: "built", zh: "把工作交给任务时，Ducter 只发一份简报，等任务交回报告；任务的执行过程不进 Ducter 的 session。没有消息，就说明一切正常。", en: "When Ducter hands work to a task, it sends a brief and waits for the report; the task's transcript never enters Ducter's session. No news means all is well." },
       ],
-      refs: { zh: ["原则 2、6", "design/focus-window.md"], en: ["Principles 2, 6", "design/focus-window.md"] } },
-    { name: { zh: "越聊越长", en: "It grows" }, title: { zh: "聊得越久，|session 越长", en: "The longer we talk,|the longer it gets" },
-      lines: [{ at: 200, zh: "到 {recut}，我就换一个干净的。", en: "At {recut}, I start a clean one." }, { at: 2200, zh: "不等 Claude Code 自己压缩、丢掉细节。", en: "So Claude Code never compresses it." }],
+      refs: { zh: ["原则 2、6", "D766", "design/focus-window.md"], en: ["Principles 2, 6", "D766", "design/focus-window.md"] } },
+    { name: { zh: "上下文变长", en: "Growing" }, title: { zh: "对话越长，|session 越大", en: "The longer the conversation,|the bigger the session" },
+      lines: [{ at: 200, zh: "session 超过 {recut} 时，Ducter 从 Log 重建一个新的。", en: "Past {recut}, Ducter rebuilds the session from the Log." }, { at: 2200, zh: "所以 Claude Code 不会自己压缩。", en: "So Claude Code never compacts it." }],
       chip: { at: "gauge", s: "built", t: 4900 },
       details: [
-        { s: "built", zh: "我给 session 定的上限是 {window}（D135）：再长我就想不清楚了，跟模型能装多少无关。", en: "I keep my session within {window} (D135): past that I think less clearly, whatever the model could hold." },
-        { s: "built", zh: "Claude Code 到 {harnessCompact} 会自己压缩（CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000），压缩会丢细节。", en: "Claude Code would compress it by itself at {harnessCompact} (CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000), and that loses detail." },
-        { s: "built", zh: "我到 {recut} 就先换一个干净的 session，它的压缩轮不到。", en: "At {recut} I start a clean session first, so its compression never comes." },
-        { s: "built", zh: "多长按 harness 自己报的数算；它不报，我就按字数估。", en: "I go by the harness's own count; when it reports none, I estimate from the text." },
-        { note: true, zh: "块的高低只是示意；刻度取自 harness-facts.ts。", en: "Block heights are illustrative; the marks come from harness-facts.ts." },
+        { s: "built", zh: "session 的上限是 {window}（D135）。定这个上限是为了让模型想得清楚，和模型最多能装多少无关。", en: "The session is capped at {window} (D135) so the model reasons well, whatever more it could hold." },
+        { s: "built", zh: "Claude Code 到 {harnessCompact} 会自己压缩（CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000）。压缩会丢掉细节，生成的摘要也不在 Ducter 的控制之内。", en: "Claude Code compacts by itself at {harnessCompact} (CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000). Compaction loses detail, and its summary is outside Ducter's control." },
+        { s: "built", zh: "Ducter 在两轮之间检查：缓存还热、session 超过 {recut}，就丢弃它，从 Log 重建。所以重建总在压缩之前。", en: "Between turns, if the cache is warm and the session is past {recut}, Ducter drops it and rebuilds from the Log, so the rebuild always comes before compaction." },
+        { s: "built", zh: "如果 harness 还是自己压缩了（比如换成了窗口更小的模型），下一轮照样重建，不让压缩出的摘要留在 session 里。", en: "If the harness compacts anyway (a model with a smaller window, say), the next turn rebuilds, so the harness's summary never stays." },
+        { s: "built", zh: "session 的大小以 harness 自己报告的 token 数为准；harness 不报告时，按文本长度估算。", en: "The size is the harness's own token count; when it reports none, Ducter estimates from the text." },
+        { s: "built", zh: "缓存过期时，不管 session 多大都会重建，见第 5 节。", en: "Once the cache has gone cold, the session is rebuilt at any size: see part 5." },
+        { note: true, zh: "色块的高度只是示意；刻度取自 harness-facts.ts。", en: "Block heights are illustrative; the marks come from harness-facts.ts." },
       ],
       refs: { zh: ["原则 4", "D135", "harness-facts.ts"], en: ["Principle 4", "D135", "harness-facts.ts"] } },
-    { name: { zh: "换个干净的", en: "Clean start" }, title: { zh: "换个干净的 session", en: "A clean session" },
-      lines: [{ at: 300, zh: "旧的我放下，新的从 Log 里重新整理。", en: "I let the old one go and rebuild from the Log." }, { at: 4400, zh: "你说过的原话，我原样带过来。", en: "Your own words come along, word for word." }],
+    { name: { zh: "重建上下文", en: "Rebuild" }, title: { zh: "从 Log 重建 session", en: "Rebuilding the session|from the Log" },
+      lines: [{ at: 300, zh: "旧 session 直接丢弃，新的从 Log 生成。", en: "The old session is dropped; a new one is built from the Log." }, { at: 4400, zh: "你说过的原话，原样放进新 session。", en: "Your own words go into the new one, as written." }],
       chip: { at: "seed1", s: "measured", t: 5400, until: 8600 },
       details: [
-        { s: "built", zh: "旧的 session 本来就只是一份缓存，放下它不丢任何东西。", en: "The old session was only ever a cache; letting it go loses nothing." },
+        { when: true },
+        { s: "built", zh: "旧 session 本来就是缓存，丢弃它不会丢失任何内容，内容都在 Log 里。", en: "The old session was only a cache; dropping it loses nothing, because everything is in the Log." },
         { seed: true },
-        { s: ["built", "measured"], zh: "你的原话默认最多 {yourWords}，可以调。放不下时，贴进来的长段先让，再从最早的短句让，一次让出上限的四分之一；摘要引过的、你置顶的、我据此定了规矩的，一直留着。", en: "Your own words: up to {yourWords} by default, and you can change that. When they don't fit, long pastes give way first, then the oldest short lines, a quarter of the cap at a time; lines a digest quotes, lines you pinned and lines I took a rule from always stay." },
-        { s: "measured", zh: "我们量过（D762：Haiku，换新两次，规则都没进摘要，每组 36 次）：不带你的原话，规则守住 {rulesWithout}（{rulesWithoutPct}）；带上，{rulesWith}（{rulesWithPct}）。记忆测试的分数没有降。", en: "We measured it (D762: Haiku, two clean starts, no rule in any digest, 36 tries an arm). Without your words, rules held {rulesWithout} ({rulesWithoutPct}); with them, {rulesWith} ({rulesWithPct}). The memory eval did not drop." },
-        { s: "measured", zh: "换成真的摘要写手再量（D768）：规则大多本来就进了摘要，不带也守住 {rulesRealWithout}，带上 {rulesRealWith}；用 Codex，{rulesCodexWithout} 到 {rulesCodexWith}。原话真正派上用场的，是规则藏在长消息末尾、或者原话多到放不下的时候：修好让位顺序后守住 {rulesCapFixed}。", en: "Measured again with the real digest writer (D768): it usually puts the rule in a digest anyway, so rules held {rulesRealWithout} without your words and {rulesRealWith} with them; on Codex, {rulesCodexWithout} to {rulesCodexWith}. Your words earn their place when a rule sits at the end of a long message, or when there are more of them than fit: with the new order, {rulesCapFixed}." },
+        { s: ["built", "measured"], zh: "你的原话默认上限 {yourWords}，可以在设置里改。超过上限时，超过 {lineTail} 字的长消息先让出位置，然后才是较早的短消息，每次让出上限的四分之一。摘要引用过的、你置顶的、Ducter 据此定了规则的消息，始终保留。", en: "Your own words are capped at {yourWords} by default, and the cap is a setting. Past the cap, messages over {lineTail} characters give way first, then the oldest short ones, a quarter of the cap at a time. Lines a digest quotes, lines you pinned and lines Ducter took a rule from always stay." },
+        { s: "measured", zh: "带上原话的效果（D762，Haiku，连续重建两次，规则都没写进摘要，即最坏情况，每组 36 次）：不带原话，规则守住 {rulesWithout}（{rulesWithoutPct}）；带上原话，{rulesWith}（{rulesWithPct}）。记忆评测的分数没有下降。", en: "What your words do (D762: Haiku, two rebuilds in a row, no rule in any digest, the worst case, 36 tries per arm): without them, rules held {rulesWithout} ({rulesWithoutPct}); with them, {rulesWith} ({rulesWithPct}). The memory eval did not drop." },
+        { s: "measured", zh: "换成真实的摘要模型再测（D768）：它几乎总会把规则写进摘要，不带原话也守住 {rulesRealWithout}，带上是 {rulesRealWith}；在 Codex 上从 {rulesCodexWithout} 提高到 {rulesCodexWith}。原话在两种情况下最有用：规则写在一条长消息的末尾，或者原话多到超出上限。后一种按现在的让位顺序守住 {rulesCapFixed}。", en: "Measured again with the real digest writer (D768): it nearly always puts the rule in a digest, so rules held {rulesRealWithout} without your words and {rulesRealWith} with them; on Codex, {rulesCodexWithout} rose to {rulesCodexWith}. Your words matter most when a rule ends a long message, or when there are more of them than the cap: with today's yield order, the latter held {rulesCapFixed}." },
         { checks: true },
-        { s: "built", zh: "最前面两层（L0、L1）的字节没变，缓存照样命中。我接着聊，不会说“我刚被重置了”。", en: "The first layers (L0, L1) stay byte for byte the same, so the cache still hits. I just carry on, and never tell you I was reset." },
-        { s: "built", zh: "新 session 的整个首轮输入不超过 {seedCeiling}。一句问候，在 Claude Code 上前两层约 {headClaude}，在 Codex 上约 {headCodex}。", en: "A clean session's whole first input stays under {seedCeiling}. For a one-line hello, the first two layers are about {headClaude} on Claude Code and {headCodex} on Codex." },
+        { s: "built", zh: "缓存还热时重建，L0 和 L1 逐字节不变，前缀缓存照样命中。Ducter 接着聊，不会告诉你它刚重建过。", en: "When the cache is warm, L0 and L1 stay byte for byte the same across the rebuild, so the prefix cache still hits. Ducter carries on and never tells you it was rebuilt." },
+        { s: "built", zh: "重建时 Ducter 放进第一条消息的内容不超过 {seedCeiling}。harness 自带的提示词、Ducter 的系统提示词和工具另算：只发一句问候时，Claude Code 上约 {headClaude}，Codex 上约 {headCodex}。", en: "What Ducter puts into a rebuilt session's first message stays under {seedCeiling}. The harness's own prompt, Ducter's system prompt and the tools come on top: for a one-line hello, about {headClaude} on Claude Code and {headCodex} on Codex." },
       ],
-      refs: { zh: ["原则 1–4", "D733、D762", "design/memory.md", "render.ts"], en: ["Principles 1–4", "D733, D762", "design/memory.md", "render.ts"] } },
-    { name: { zh: "歇了一会儿", en: "A pause" }, title: { zh: "歇了一会儿", en: "After a pause" },
-      lines: [{ at: 300, zh: "你走开一阵，缓存就过期了。", en: "Step away a while, and the cache expires." }, { at: 3800, zh: "我不再花钱续上旧的，从 Log 整理一个新的。", en: "I rebuild from the Log instead of paying." }],
+      refs: { zh: ["原则 1–4", "D733、D762、D768", "design/memory.md", "render.ts", "partner.ts"], en: ["Principles 1–4", "D733, D762, D768", "design/memory.md", "render.ts", "partner.ts"] } },
+    { name: { zh: "缓存过期", en: "Cache expiry" }, title: { zh: "缓存过期，|也会重建", en: "A cold cache|also means a rebuild" },
+      lines: [{ at: 300, zh: "不管 session 多大，缓存一过期就重建。", en: "Idle past the cache's TTL, the session is rebuilt at any size." }, { at: 3800, zh: "往过期的缓存里重发整段历史，比重建更贵。", en: "Resending a long history into a cold cache costs more than a rebuild." }],
       chip: { at: "gauge", s: "built", t: 2400 },
       details: [
         { ttl: true },
-        { s: "built", zh: "缓存失效后，我不花钱把一长段历史重新写进缓存，而是从 Log 整理一个新 session，接着聊。", en: "Once it has expired, I don't pay to write a long history back into the cache. I rebuild a session from the Log and carry on." },
-        { s: "designed", zh: "按缓存的信号和花费来选什么时候换新，还在设计；现在按上面这张表。", en: "Choosing by cache signals and cost is still a design; today I go by the table above." },
+        { s: "built", zh: "缓存过期后，继续用旧 session 就要把整段历史按缓存写入的价格重新发一遍。从 Log 重建的 session 只有摘要、原话和最近几轮，通常小得多，写入更便宜。所以即使 session 远没到 {recut}，也会重建。", en: "Once the cache is cold, keeping the old session means sending its whole history again at the cache-write price. A session rebuilt from the Log holds only the digests, your words and the recent turns, usually far less, so it is cheaper to write. That is why it rebuilds even far below {recut}." },
+        { s: "built", zh: "Codex 的缓存跟着 thread 走，空闲不会让它过期，所以在 Codex 上不会因为空闲而重建。", en: "Codex keeps its cache with the thread, so idling never expires it, and on Codex a pause never causes a rebuild." },
+        { s: ["built", "measured"], zh: "按 harness 和登录方式定缓存时限，有实测支持：用 hel 上一周真实的 Log 回放（{replayTurns} 轮，D766），比固定 55 分钟少花 {ttlSaves}（按输入 token 折算）。", en: "Timing the cache by harness and sign-in is backed by a measurement: a week of hel's real Log replayed ({replayTurns} turns, D766) costs {ttlSaves} less, in input-token terms, than a fixed 55 minutes." },
       ],
-      refs: { zh: ["原则 4", "D733", "harness-facts.ts"], en: ["Principle 4", "D733", "harness-facts.ts"] } },
-    { name: { zh: "Mem", en: "Mem" }, title: { zh: "Nowledge Mem |里有什么", en: "What's in|Nowledge Mem" },
-      lines: [{ at: 0, zh: "你所有的 AI，都共用这一份记忆。", en: "One memory, shared by all your AI tools." }, { at: 3600, zh: "我每次开始时读一次，只写回你说的和我做的。", en: "I read it once, and write back only your words and my work." }],
-      chip: { at: "#mx-c-entities", s: "mem", t: 2400 },
+      refs: { zh: ["原则 4", "D733、D766", "harness-facts.ts"], en: ["Principle 4", "D733, D766", "harness-facts.ts"] } },
+    { name: { zh: "记忆", en: "Memory" }, title: { zh: "Nowledge Mem |里有什么", en: "What's in|Nowledge Mem" },
+      lines: [{ at: 0, zh: "你所有的 AI 工具共用这一份记忆。", en: "All your AI tools share this one memory." }, { at: 3600, zh: "Ducter 每个 session 读一次，只写回你说过的和它做的。", en: "Ducter reads it once per session, and writes back only what you said and what it made." }],
+      chip: { at: "#mx-card", s: "built", t: 2400 },
       details: [
-        { s: "built", zh: "Nowledge Mem 是你所有 AI 共用的那份记忆，里面放着六样东西：", en: "Nowledge Mem is the memory all your AI tools share. Six kinds of things live in it:" },
+        { s: "built", zh: "Nowledge Mem 是你所有 AI 工具共用的记忆，里面有六类内容：", en: "Nowledge Mem is the memory all your AI tools share. It holds six kinds of things:" },
         { memCells: true },
         { s: "built", key: "bundle" },
         { memUses: true },
@@ -697,62 +714,60 @@ const FACTS = {
         { s: "built", key: "wm" },
       ],
       refs: { zh: ["原则 17", "D141、D168、D487、D490、D566、D710、D756", "design/system.md"], en: ["Principle 17", "D141, D168, D487, D490, D566, D710, D756", "design/system.md"] } },
-    { name: { zh: "Bridge", en: "Bridge" }, title: { zh: "你的其他 agent |也找得到我", en: "Your other agents|can reach me" },
-      lines: [{ at: 300, zh: "它们通过 Mem 找到我，把活交给我。", en: "They find me through Mem and hand me work." }, { at: 5200, zh: "我问它们，或同事的 agent 来找，都先问你。", en: "Asking them, or letting a colleague's agent in, waits for you." }],
-      chip: { at: "#bx-box", s: "measured", t: 1400, label: { zh: "Cloud 已实测", en: "Cloud: live-checked" } },
+    { name: { zh: "Bridge", en: "Bridge" }, title: { zh: "你的其他 agent |也能找到 Ducter", en: "Your other agents|can reach Ducter" },
+      lines: [{ at: 300, zh: "它们通过 Mem 找到 Ducter，把工作交给它。", en: "They find Ducter through Mem and hand it work." }, { at: 5200, zh: "Ducter 向它们提问，或者同事的 agent 第一次来，都要你先同意。", en: "Ducter asking them, or a colleague's agent coming in, waits for you." }],
+      chip: { at: "#bx-box", s: "measured", t: 1400, label: { zh: "Cloud 有实测", en: "Cloud: measured" } },
       details: [{ bridge: true }],
       refs: { zh: ["D332、D334、D557、D730、D756", "design/bridge.md", "research/258"], en: ["D332, D334, D557, D730, D756", "design/bridge.md", "research/258"] } },
-    { name: { zh: "都还在", en: "Still there" }, title: { zh: "要找的都还在", en: "It's all still there" },
-      lines: [{ at: 300, zh: "新 session 里没有的，我去 Log 里找。", en: "What the new session lacks, I find in the Log." }, { at: 4700, zh: "换成 Codex 想事情，Log 还是那一份。", en: "Switch me to Codex, and the Log stays the same." }],
+    { name: { zh: "找回旧内容", en: "Recall" }, title: { zh: "session 里没有的，|去 Log 里找", en: "What the session lacks,|the Log still has" },
+      lines: [{ at: 300, zh: "新 session 里没有的内容，Ducter 用 log_search 从 Log 里找回。", en: "What a new session lacks, Ducter finds in the Log with log_search." }, { at: 4700, zh: "换成 Codex 运行，用的还是同一份 Log。", en: "Switch it to Codex, and it reads the same Log." }],
       chip: { at: "log", s: "built", t: 2000 },
       details: [
-        { s: "built", zh: "新 session 里没有的，我用一次 <code>log_search</code> 搜，或者按编号 <code>log_read #seq</code> 读，就找回来了。", en: "Anything not in the new session, I find with one <code>log_search</code>, or read by its number with <code>log_read #seq</code>." },
-        { s: "built", zh: "你让我换一个 harness 想事情，同一份 Log 照样整理给新的 harness。我的名字、记得的事、我们的对话，都还在。", en: "If you switch what I think with, the same Log is rebuilt for the new harness. My name, what I remember and our conversation all stay." },
+        { s: "built", zh: "新 session 里没有的内容，用 <code>log_search</code> 搜一次，或者用 <code>log_read #seq</code> 按编号读回。", en: "Anything not in the new session is one <code>log_search</code> away, or read back by its number with <code>log_read #seq</code>." },
+        { s: "built", zh: "切换 harness 时（D89），同一份 Log 为新的 harness 重建 session。Ducter 的名字、记忆和你们的对话都不变。", en: "When you switch the harness (D89), the same Log rebuilds the session for the new one. Ducter's name, its memory and your conversation stay the same." },
       ],
       refs: { zh: ["原则 1、9", "D89", "log_search、log_read"], en: ["Principles 1, 9", "D89", "log_search, log_read"] } },
-    { name: { zh: "先量再定", en: "Measured" }, title: { zh: "先量，再决定", en: "Measure, then decide" },
-      lines: [{ at: 200, zh: "每一件，都先在真实的 Log 上量。", en: "Each one is measured on real logs first." }, { at: 1800, zh: "有用的打开，没用的关着。", en: "What helps goes on; what doesn't stays off." }],
+    { name: { zh: "还没实现的", en: "Not built yet" }, title: { zh: "还没实现的", en: "Not built yet" },
+      lines: [{ at: 200, zh: "下面几项已经设计好，还没实现。", en: "These are designed but not built yet." }, { at: 1800, zh: "每一项都记在 design/todo.md，写明了什么时候做。", en: "Each is in design/todo.md, with what will trigger it." }],
       details: [{ next: true }],
-      refs: { zh: ["原则 4、5", "D762", "D766", "design/todo.md"], en: ["Principles 4, 5", "D762", "D766", "design/todo.md"] } },
+      refs: { zh: ["原则 5", "design/context.md", "design/todo.md"], en: ["Principle 5", "design/context.md", "design/todo.md"] } },
   ],
   ui: {
-    title: { zh: "我怎么记住我们的对话", en: "How I keep our conversation" },
-    sub: { zh: "我们说过的都记在 Log 里。我手边正用着的那一段，叫 session。", en: "Everything we say is kept in the Log. The part I keep at hand is my session." },
+    title: { zh: "Ducter 怎么管理对话上下文", en: "How Ducter manages its context" },
+    sub: { zh: "Log 记下全部对话，是唯一的事实来源。harness 里的 session 只是缓存，随时可以从 Log 重建。", en: "The Log records the whole conversation and is the source of truth. The session in the harness is a cache, rebuilt from the Log whenever needed." },
     you: { zh: "你", en: "You" },
     partnerSub: { zh: "你的伙伴", en: "your partner" },
-    gaugeHead: { zh: "我的 session", en: "My session" },
-    tickWindow: { zh: "上限", en: "Limit" }, tickCompact: { zh: "Claude Code 会压缩", en: "Claude Code compacts" }, tickRecut: { zh: "我在这里换新", en: "I start clean" },
-    head: { zh: "身份和工具", en: "Who I am, my tools" }, seedBlk: { zh: "从 Log 整理的", en: "From the Log" },
-    sideCached: { zh: "缓存还在", en: "Still cached" }, sideTurn: { zh: "这一轮", en: "This turn" },
-    tagDropped: { zh: "放下了", en: "Let go" }, tagCold: { zh: "缓存过期了", en: "Cache expired" }, tagSwitch: { zh: "换成 Codex 了", en: "Now on Codex" },
+    gaugeHead: { zh: "session", en: "Session" },
+    tickWindow: { zh: "上限", en: "Limit" }, tickCompact: { zh: "Claude Code 压缩", en: "Claude Code compacts" }, tickRecut: { zh: "Ducter 重建", en: "Ducter rebuilds" },
+    head: { zh: "身份和工具", en: "Identity, tools" }, seedBlk: { zh: "从 Log 重建", en: "From the Log" },
+    sideCached: { zh: "命中缓存", en: "Cached" }, sideTurn: { zh: "这一轮", en: "This turn" },
+    tagDropped: { zh: "旧 session 已丢弃", en: "Old session dropped" }, tagFull: { zh: "到 {recut} 了", en: "{recut} reached" }, tagCold: { zh: "缓存已过期", en: "Cache expired" }, tagSwitch: { zh: "已切到 Codex", en: "Now on Codex" },
     task: { coin: "codex", zh: "发布 0.1.138", en: "Release 0.1.138" },
-    taskWorking: { zh: "在做", en: "working" }, taskDone: { zh: "做完了", en: "done" },
-    logSub: { zh: "只加不删", en: "only grows" },
+    taskWorking: { zh: "进行中", en: "working" }, taskDone: { zh: "完成", en: "done" },
+    logSub: { zh: "只追加", en: "append-only" },
     foundLine: { zh: "发布前先跑 changelog 测试", en: "Run the changelog test before a release" },
     digest: { zh: "摘要", en: "Digest" },
     memSub: { zh: "长期记忆", en: "long-term memory" },
-    clock: { zh: "你走开了", en: "you're away" },
-    seedHead: { zh: "新 session 里放什么", en: "What a clean one holds" },
+    clock: { zh: "空闲", en: "idle" },
+    seedHead: { zh: "新 session 包含", en: "A rebuilt session holds" },
     bubbles: {
       ship: { zh: "0.1.138 可以发了", en: "0.1.138 is good to ship" },
       morning: { zh: "早，昨天的 PR 呢？", en: "Morning. Yesterday's PR?" },
-      rule: { zh: "发布前先跑什么来着？", en: "What runs before a release?" },
+      rule: { zh: "发布前要先跑什么来着？", en: "What runs before a release?" },
     },
-    // The partner's own words, first person.
+    // Ducter's own replies in the conversation, first person.
     says: {
-      hello: { zh: "有事跟我说就行。", en: "Just tell me what you need." },
-      ship: { zh: "好，我这就去发。", en: "On it. Releasing now." },
+      hello: { zh: "有什么要做的，跟我说。", en: "Tell me what you need." },
+      ship: { zh: "好，我去发版。", en: "On it. Releasing now." },
       shipped: { zh: "发好了。", en: "Shipped." },
-      full: { zh: "到 {recut} 了，我换个干净的。", en: "That's {recut}. Time for a clean one." },
-      carry: { zh: "好了，我们接着聊。", en: "There. Let's carry on." },
-      morning: { zh: "早，昨天的我都记得。", en: "Morning. I've got yesterday." },
-      found: { zh: "找到了，你说过：发布前先跑 changelog 测试。", en: "Found it. You said: run the changelog test before a release." },
-      measure: { zh: "量过再说。", en: "Measure first." },
+      carry: { zh: "好，接着刚才的说。", en: "Right, back to where we were." },
+      morning: { zh: "早，#358 昨晚合并了。", en: "Morning. #358 merged last night." },
+      found: { zh: "你说过：发布前先跑 changelog 测试。", en: "You said: run the changelog test before a release." },
     },
-    fly: { bundle: { zh: "Context Bundle", en: "Context Bundle" }, handover: { zh: "交给我", en: "for you" }, result: { zh: "结果", en: "result" }, asks: { zh: "问一下", en: "a question" }, reply: { zh: "回复", en: "reply" }, question: { zh: "问", en: "asks" }, brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, msg: { zh: "你的话", en: "your words" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, fromLog: { zh: "从 Log", en: "from the Log" }, remember: { zh: "记一条", en: "remember" } },
+    fly: { bundle: { zh: "Context Bundle", en: "Context Bundle" }, handover: { zh: "交办", en: "hand-off" }, result: { zh: "结果", en: "result" }, asks: { zh: "提问", en: "a question" }, reply: { zh: "回复", en: "reply" }, question: { zh: "提问", en: "asks" }, brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, msg: { zh: "你的消息", en: "your message" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, fromLog: { zh: "从 Log", en: "from the Log" }, remember: { zh: "写回记忆", en: "remember" } },
     details: { zh: "细节", en: "Details" },
     theme: { light: { zh: "浅色", en: "Light" }, dark: { zh: "深色", en: "Dark" } },
-    keys: { zh: [["←", "→"], "换一幕", ["空格"], "播放", ["D"], "细节"], en: [["←", "→"], "scenes", ["space"], "play", ["D"], "details"] },
+    keys: { zh: [["←", "→"], "切换", ["空格"], "播放", ["D"], "细节"], en: [["←", "→"], "scenes", ["space"], "play", ["D"], "details"] },
   },
 };
 </script>
@@ -860,11 +875,11 @@ const SCENES = [
     [0, (st) => { st.brace = false; st.turn = false; st.bubble = null; st.says = null; st.readout = true; st.marks = true; st.pose = "working"; st.show = { ...MAIN }; st.quiet = { log: true, you: true }; }],
     ...Array.from({ length: 10 }, (_, i) => [500 + i * 420, (st) => { strata(st, (K.recut - total(st)) / (10 - i)); addRows(st, i % 3 === 2 ? ["user", "reply", "report"] : ["user", "", "reply"]); }]),
     [2200, (st) => { st.never = true; }],
-    [4900, (st) => { st.hit = true; st.pose = "needsyou"; st.says = "full"; }],
+    [4900, (st) => { st.hit = true; st.tag = "tagFull"; }],
   ] },
   // 4 A clean session
   { dur: 10400, beats: [
-    [0, (st) => { st.hit = false; st.never = false; st.readout = false; st.marks = false; st.show = { ...MAIN }; st.quiet = { you: true }; st.pose = "idle"; }],
+    [0, (st) => { st.hit = false; st.never = false; st.readout = false; st.tag = null; st.marks = false; st.show = { ...MAIN }; st.quiet = { you: true }; st.pose = "idle"; }],
     [400, (st) => { st.says = null; st.blocks.forEach((b) => (b.drop = true)); st.tag = "tagDropped"; }],
     [1300, (st) => { st.blocks = []; st.show.seed = true; st.pose = "working"; }],
     [1700, (st) => { st.blocks = [blk("head", K.headClaude, { label: "head" })]; st.tag = null; }],
@@ -934,11 +949,11 @@ const SCENES = [
     [6500, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); }],
     [7200, (st) => { st.tag = "tagSwitch"; st.pose = "done"; }],
   ] },
-  // 9 Measure, then decide
+  // 9 Not built yet
   { dur: 5400, beats: [
     [0, (st) => { st.tag = null; st.bubble = null; st.says = null; st.show = { partner: true, next: true }; st.quiet = {}; st.pose = "idle"; }],
     [300, (st) => { st.nextOn = 1; }], [700, (st) => { st.nextOn = 2; }], [1100, (st) => { st.nextOn = 3; }], [1500, (st) => { st.nextOn = 4; }],
-    [3200, (st) => { st.says = "measure"; st.pose = "done"; }],
+    [3200, (st) => { st.pose = "done"; }],
   ] },
 ];
 const BUBBLES = FACTS.ui.bubbles;
@@ -960,7 +975,7 @@ function build() {
   stage.style.width = ly.W + "px"; stage.style.height = ly.H + "px";
   // texts
   $("t-title").textContent = L(FACTS.ui.title); $("t-sub").textContent = L(FACTS.ui.sub);
-  document.title = lang === "zh" ? "伙伴的上下文" : "Context Loop";
+  document.title = lang === "zh" ? "Ducter 的上下文" : "Context Loop";
   $("you-d").textContent = L(FACTS.ui.you);
   $("partner-s").textContent = L(FACTS.ui.partnerSub); $("mem-s").textContent = L(FACTS.ui.memSub); $("clock-l").textContent = L(FACTS.ui.clock);
   $("log-s").textContent = L(FACTS.ui.logSub); $("mem-i").src = ART.mem;
@@ -1004,7 +1019,7 @@ function memObject(c) {
 function buildMem() {
   const M = FACTS.mem;
   $("memx").innerHTML = `<div class="card" id="mx-card"><h4><img src="${ART.mem}" alt="">${L(M.head)}</h4>
-      <div class="cells">${M.cells.map((c, i) => `<div class="cell step${c.s === "mem" ? " dim" : ""}" data-ms="${i + 1}" id="mx-c-${c.id}"><div class="obj">${memObject(c)}</div><b>${LL(c, 0)}</b></div>`).join("")}</div></div>
+      <div class="cells">${M.cells.map((c, i) => `<div class="cell step${c.unused ? " dim" : ""}" data-ms="${i + 1}" id="mx-c-${c.id}"><div class="obj">${memObject(c)}</div><b>${LL(c, 0)}</b></div>`).join("")}</div></div>
     <div class="me-col" id="mx-me"><div class="fig2">${["idle", "working", "done"].map((p) => `<img data-pose="${p}" src="${ART[p]}" alt="">`).join("")}</div><div class="lbl">Ducter</div><div class="sub">${L(FACTS.ui.partnerSub)}</div></div>`;
 }
 /* The Bridge scene: your agents (left), Mem's mailboxes (middle), me and the one card that waits (right). */
@@ -1028,9 +1043,10 @@ function detailsHTML(si) {
   const li = (st, html) => `<li>${st ? stTag(st) : ""}${html}</li>`;
   const C = lang === "zh" ? "：" : ": ", CM = lang === "zh" ? "，" : ", ";
   for (const d of s.details) {
-    if (d.seed) out.push(li(null, `<b>${lang === "zh" ? "新 session 里放什么，按这个顺序，从 Log 里取：" : "What a clean session holds, in this order, from the Log:"}</b><ul class="sub-l">${FACTS.seed.map((r) => `<li><code>${r.tag.replace(/</g, "&lt;")}</code> ${L(r)}</li>`).join("")}</ul>`));
-    else if (d.checks) out.push(li("built", `${lang === "zh" ? "摘要冻结前，代码一条条核对：" : "Before a digest freezes, code checks:"}<ul class="sub-l">${FACTS.checks.map((c) => `<li>${L(c)}</li>`).join("")}</ul>`));
-    else if (d.ttl) out.push(li("built", `<b>${lang === "zh" ? "缓存能留多久（D733）：看 harness，也看你怎么登录。" : "How long a cache lasts (D733), by harness and sign-in:"}</b><div class="dt">${FACTS.ttl.map((r) => `<span>${r[lang][0]}${CM}${r[lang][1]}</span><b>${L(r.v)}</b>`).join("")}</div>`));
+    if (d.seed) out.push(li(null, `<b>${lang === "zh" ? "新 session 按顺序包含这些内容，都从 Log 里取：" : "What a rebuilt session holds, in this order, all from the Log:"}</b><ul class="sub-l">${FACTS.seed.map((r) => `<li><code>${r.tag.replace(/</g, "&lt;")}</code> ${L(r)}</li>`).join("")}</ul>`));
+    else if (d.when) out.push(li("built", `<b>${lang === "zh" ? "什么时候重建 session：" : "When the session is rebuilt:"}</b><ul class="sub-l">${FACTS.when.map((w) => `<li>${L(w)}</li>`).join("")}</ul>${L(FACTS.whenElse)}`));
+    else if (d.checks) out.push(li("built", `${lang === "zh" ? "摘要冻结前，代码逐条核对：" : "Before a digest freezes, code checks:"}<ul class="sub-l">${FACTS.checks.map((c) => `<li>${L(c)}</li>`).join("")}</ul>`));
+    else if (d.ttl) out.push(li("built", `<b>${lang === "zh" ? "缓存能保留多久（D733），取决于 harness 和登录方式：" : "How long the cache lasts (D733), by harness and sign-in:"}</b><div class="dt">${FACTS.ttl.map((r) => `<span>${r[lang][0]}${CM}${r[lang][1]}</span><b>${L(r.v)}</b>`).join("")}</div>`));
     else if (d.memCells) out.push(...FACTS.mem.cells.map((c) => li(c.s, `<b>${LL(c, 0)}</b>${C}${LL(c, 1)}`)));
     else if (d.memUses) out.push(...FACTS.mem.uses.map((r) => li(r.s, L(r))));
     else if (d.memWrites) out.push(...FACTS.mem.writes.map((r) => li(r.s, L(r))));
