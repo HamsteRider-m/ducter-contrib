@@ -7,14 +7,14 @@
 // declared read and every command the reader starts, says when it goes online, and makes an
 // unreviewed online reader tick a second, explicit line. What comes in lives only in Past tasks,
 // read only.
-import type { ImportsServerFrame, ImportSourceId, ImportSourceRow, ImportRepository, ServerFrame } from "@ducter/protocol";
+import type { ImportAvailable, ImportsServerFrame, ImportSourceId, ImportSourceRow, ImportRepository, ServerFrame } from "@ducter/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { A } from "./app.ts";
 import { BrandTile } from "./brand.tsx";
-import { AddRow, Btn, DangerButton, Field, MoreButton, TextLink, Toggle } from "./controls.tsx";
-import { Group, GRow, Tile, Waiting } from "./set-grid.tsx";
+import { AddRow, Btn, DangerButton, Facts, Field, MoreButton, TextLink, Toggle } from "./controls.tsx";
+import { Group, GRow, Tag, Tile, Waiting } from "./set-grid.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -53,7 +53,10 @@ export const IM: {
   opening?: ImportSourceId;
   /** D742 (research/257 #3): Plugins' own reading of a rollback's answer (market.tsx). */
   answer?: (f: Extract<ImportsServerFrame, { t: "import_answer" }>) => void;
-} = { busy: {}, installing: {}, updating: {}, consent: {}, read: {}, more: {}, remove: {}, online: {}, err: {}, pendingConsent: {}, addRepo: false, adding: false, repoUrl: "", removeRepo: {} };
+  /** Batch E: an importer's consent sheet, opened from Import or Plugins (the same sheet). */
+  sheet?: string;
+  ticked: boolean;
+} = { busy: {}, installing: {}, updating: {}, consent: {}, read: {}, more: {}, remove: {}, online: {}, err: {}, pendingConsent: {}, addRepo: false, adding: false, repoUrl: "", removeRepo: {}, ticked: false };
 
 function onImportsFrame(f: ImportsServerFrame) {
   if (f.t === "imports") {
@@ -180,6 +183,140 @@ export function ImportTile({ app, icon, faded }: { app: string; icon?: string; f
     <span class={`g-tile mark brand import-tile${faded ? " faded" : ""}`} aria-hidden="true">
       <img class="brand-icon import-icon" src={icon} width={40} height={40} alt="" />
     </span>
+  );
+}
+
+/** Batch E: the quiet fact for a plugin from outside Ducter's official repository (D731): Ducter
+ *  checked it, your own repository, or you added it by hand. Official and built in say nothing. */
+export function trustWord(official: boolean, reviewed: boolean, repo: boolean): string {
+  if (official) return "";
+  if (reviewed) return t("plugins.trust.reviewed");
+  return t(repo ? "plugins.trust.yours" : "plugins.trust.added");
+}
+
+/** Batch E: install is offered only where it would bring something: the app is on this computer
+ *  and the plugin can be read. A not-found app is one quiet row saying where it could be. */
+export function importerCanInstall(a: { detected: boolean; problem?: string }): boolean {
+  return !!a.detected && !a.problem;
+}
+
+/** An importer's art: the app's own icon on its white tile meeting Ducter's clay page. */
+export function ImporterArt({ app, icon, locked }: { app: string; icon?: string; locked?: boolean }) {
+  if (locked)
+    return (
+      <>
+        <ImporterArt app={app} icon={icon} />
+        <span class="plug-lock" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 20 20">
+            <rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+      </>
+    );
+  return (
+    <div class="imp-art">
+      <span class="imp-app">
+        <ImportTile app={app} icon={icon} />
+      </span>
+      <svg class="imp-arrow" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+        <path d="M2 7h19M16 2.5L21.5 7 16 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <img class="imp-clay" src="app/art/wait_file.webp" alt="" width={64} height={64} draggable={false} />
+    </div>
+  );
+}
+
+/** Batch E: the importer consent sheet, shared by Import and Plugins. It says 它会 / 它不会, where
+ *  it came from and who made it; an unreviewed online reader ticks its second, explicit line. */
+export function ImportSheet() {
+  const id = IM.sheet;
+  const f = IM.frame;
+  if (!id || !f) return null;
+  const a = f.available?.find((x) => x.id === id);
+  const r = f.sources.find((x) => x.id === id);
+  const src = a ?? r;
+  if (!src) return null;
+  const app = src.app;
+  const reads = src.reads ?? [];
+  const uses = src.uses ?? [];
+  const online = !!src.online;
+  const official = !!src.official;
+  const reviewed = !!src.reviewed;
+  const needsTick = online && !reviewed;
+  const version = a?.version;
+  const commit = a?.commit;
+  const fromName = a?.sourceName ?? r?.sourceName ?? "";
+  const close = () => ((IM.sheet = undefined), A.changed());
+  const go = () => {
+    IM.sheet = undefined;
+    IM.installing[id] = true;
+    if (a) A.send({ t: "import_install", source: a.source, id, consent: true, ...(online ? { online: true } : {}) });
+    else A.send({ t: "import_consent", id, ...(online ? { online: true } : {}) });
+    A.changed();
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Escape") (e.stopPropagation(), close());
+  };
+  return createPortal(
+    <>
+      <div class="scrim plug-scrim" onClick={close} />
+      <div class="past-sheet plug-sheet" role="dialog" aria-modal="true" aria-label={app} onKeyDown={keys}>
+        <div class="plug-sheet-art" aria-hidden="true">
+          <ImporterArt app={app} icon={src.icon} />
+        </div>
+        <div class="plug-sheet-head">
+          <h2>{app}</h2>
+          {!official && <Tag text={trustWord(official, reviewed, true)} />}
+        </div>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.will")}</b>
+          <ul>
+            {reads.length > 0 && (
+              <li>
+                {t("plugins.sheet.reads")}
+                {reads.map((p) => (
+                  <code key={p} class="plug-path">
+                    {p}
+                  </code>
+                ))}
+              </li>
+            )}
+            {uses.map((u) => (
+              <li key={u.command}>
+                <code class="plug-path">{u.command}</code>
+                <span>{whyWords(u.why)}</span>
+              </li>
+            ))}
+            <li>{t("imports.consent.past")}</li>
+          </ul>
+        </section>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.wont")}</b>
+          <ul>
+            {!online && <li>{t("plugins.sheet.wont.net")}</li>}
+            <li>{t("plugins.sheet.wont.talk")}</li>
+            <li>{t("plugins.sheet.wont.change")}</li>
+            <li>{t("plugins.sheet.wont.else")}</li>
+          </ul>
+        </section>
+        <Facts
+          class="plug-sheet-src"
+          items={[official ? t("plugins.sheet.from.official") : t("plugins.sheet.from", fromName), version && t("plugins.sheet.version", version), commit && <code class="plug-commit">{t("plugins.sheet.pinned", commit.slice(0, 7))}</code>]}
+        />
+        <small class="plug-sheet-made">{official ? t("imports.consent.made.official") : t("imports.consent.made.plugin", r?.author ?? "")}</small>
+        {needsTick && (
+          <div class="import-online-ask">
+            <Toggle label={t("imports.consent.online.unreviewed")} checked={IM.ticked} onChange={(v) => ((IM.ticked = v), A.changed())} />
+          </div>
+        )}
+        <div class="btns plug-sheet-go">
+          <Btn kind="primary" label={t("plugins.sheet.go")} about={app} disabled={needsTick && !IM.ticked} onClick={go} />
+          <Btn kind="text" label={t("plugins.sheet.no")} onClick={close} />
+        </div>
+      </div>
+    </>,
+    document.body,
   );
 }
 
@@ -475,8 +612,29 @@ export function Repositories() {
   );
 }
 
-/** Settings › 导入 / Import: the lede, the installed rows and what they brought in; what else can be
- *  brought in, and the repositories, are on Plugins (D678, D677 part 4). */
+/** Batch E: one importer a repository lists, the same row Plugins draws, here where bringing
+ *  history in belongs. 安装 asks on the shared consent sheet; an app not on this computer is quiet
+ *  and offers no install (it would bring nothing in). */
+function AvailableImportRow({ a }: { a: ImportAvailable }) {
+  const busy = !!IM.installing[a.id];
+  const locked = a.problem === "hash_mismatch";
+  const trust = trustWord(!!a.official, !!a.reviewed, true);
+  const err = IM.err[a.id];
+  const line = locked ? t("plugins.locked") : err ? err : t(importerCanInstall(a) ? "imports.avail.detected" : "imports.avail.away");
+  return (
+    <GRow tile={<ImportTile app={a.app} icon={a.icon} faded={locked} />} title={a.app} line={line} tone={locked || err ? "bad" : undefined} cls="plug-row">
+      <span class="g-acts plug-row-acts">
+        {trust && <Tag text={trust} />}
+        {importerCanInstall(a) && (
+          <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.install")} about={a.app} busy={busy} fill onClick={() => ((IM.sheet = a.id), (IM.ticked = false), A.changed())} />
+        )}
+      </span>
+    </GRow>
+  );
+}
+
+/** Settings › 导入 / Import: the lede, the installed rows and what they brought in, and (Batch E)
+ *  the importers still available, each with 安装; the repositories are on Plugins. */
 export function ImportSettings() {
   useEffect(() => {
     // A removal's line belongs to the visit it happened in; a later visit starts from what is true now.
@@ -494,7 +652,20 @@ export function ImportSettings() {
       {f.sources.map((r) => (
         <ImportRow key={r.id} r={r} />
       ))}
-      {!f.sources.length && (
+      {/* Batch E: Import lists the importers itself, the same rows Plugins shows, each with 安装;
+          one place for "bring my history in". */}
+      {(f.available ?? []).length > 0 && (
+        <section class="set">
+          <h3>{t("imports.avail.title")}</h3>
+          <p class="g-note">{t("imports.avail.note")}</p>
+          <div class="set-card chat-app g-group plug-rows">
+            {(f.available ?? []).map((a) => (
+              <AvailableImportRow key={a.id} a={a} />
+            ))}
+          </div>
+        </section>
+      )}
+      {!f.sources.length && !(f.available ?? []).length && (
         // D697: with nothing brought in the pane is one card that says what can come in and the one
         // way there (Plugins), never a bare sentence on the paper with ~1,200 below it.
         <section class="set">
@@ -513,12 +684,13 @@ export function ImportSettings() {
       )}
       {/* D678 (D677 part 4): what can be brought in, and the repositories, live in Plugins now;
           the empty card above already says the way there. */}
-      {f.sources.length > 0 && (
+      {(f.sources.length > 0 || (f.available ?? []).length > 0) && (
         <p class="g-note import-to-plugins">
           <span>{t("imports.more.plugins")}</span>
           <TextLink label={t("imports.more.plugins.go")} onClick={goPlugins} />
         </p>
       )}
+      <ImportSheet />
     </section>
   );
 }

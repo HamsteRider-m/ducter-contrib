@@ -245,7 +245,17 @@ func (a *App) todoSourceGroup(c *ui.Context, s protocol.SourceView) {
 			})
 		}
 		a.todoChoices(c, s)
-		a.textBlock(c, "src-filter:"+s.ID, func() { a.todoFilters(c, s) })
+		// Batch E (D720's port): the scope waits behind one row that says it; most people never
+		// narrow it, so the card shows the choice, not the empty fields.
+		scopeOpen := a.open["todos-scope:"+s.ID]
+		if a.openRow(c, "todos-scope:"+s.ID, nil, a.L.T("todos.scope"), "", t.InkMuted, scopeOpen, func() {
+			uiText(c, a.todoScopeState(s)).FontSize(t.SM).FontWeight(600).TextColor(t.InkMuted).SingleLine()
+		}) {
+			a.open["todos-scope:"+s.ID] = !scopeOpen
+		}
+		if scopeOpen {
+			a.textBlock(c, "src-filter:"+s.ID, func() { a.todoFilters(c, s) })
+		}
 		if a.todos.removing == s.ID {
 			keep, rm := a.confirmRow(c, "src-remove:"+s.ID, a.L.T("todos.remove.ask", name), a.L.T("todos.remove.no"), a.L.T("todos.remove.yes"), name)
 			if keep {
@@ -403,6 +413,32 @@ func reposOf(text string) []string {
 		}
 	}
 	return out
+}
+
+// todoScopeState is what a source reads, in a few words, as the scope row's state (the web's
+// filterState, D720): 所有仓库, a repository's name, 整个库, a folder, and a tag.
+func (a *App) todoScopeState(s protocol.SourceView) string {
+	if s.Kind == "github" {
+		switch len(s.Repos) {
+		case 0:
+			return a.L.T("todos.repos.all")
+		case 1:
+			return s.Repos[0]
+		}
+		return a.L.T("todos.repos.n", len(s.Repos))
+	}
+	folder := strings.TrimSpace(s.Folder)
+	tag := strings.TrimSpace(s.Label)
+	if folder != "" && tag != "" {
+		return a.L.T("todos.scope.both", folder, tag)
+	}
+	if tag != "" {
+		return a.L.T("todos.scope.tag", tag)
+	}
+	if folder != "" {
+		return folder
+	}
+	return a.L.T("todos.folder.all")
 }
 
 // todoFilters is which part a source reads, set here (D348): GitHub's
@@ -584,8 +620,6 @@ func (a *App) todoAddGroup(c *ui.Context, v *protocol.SourcesView) {
 				uiText(c, s.addErr).FontSize(t.SM).FontWeight(600).TextColor(t.Failed.Ink).Role(ui.RoleStatus)
 			})
 		}
-		// D296: Jira is one whole line, not a row with a mark and nothing to do.
-		a.footRow(c, "add-jira", a.L.T("todos.jira.line"), nil)
 	})
 }
 

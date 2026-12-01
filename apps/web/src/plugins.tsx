@@ -6,7 +6,7 @@ import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow, 
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
-import { Btn, LinkBtn } from "./controls.tsx";
+import { AddRow, Btn, LinkBtn } from "./controls.tsx";
 import { GFoot, GRow, Waiting } from "./set-grid.tsx";
 import { applyThemeTokens, currentMode, savedPaper, saveTheme, themeCss, wornCss } from "./theme.ts";
 import { tellLook, tellPaper } from "./native.ts";
@@ -168,7 +168,8 @@ function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
   return (
     <section class="set themes-set">
       <h3>{t(title)}</h3>
-      <p class="g-note">{t("settings.look.themes.note")}</p>
+      {/* Batch E: the trust line belongs to an installed look, never to the built-in Pebble. */}
+      {rows.length > 0 && <p class="g-note">{t("settings.look.themes.note")}</p>}
       <div class="set-card chat-app g-group themes-card">
         <PebbleRow on={!f || f.active === "pebble"} />
         {rows.map((r) => (
@@ -179,6 +180,7 @@ function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
             <LinkBtn kind="text" size="sm" href={PLUGINS_DOCS} label={t("plugins.how")} />
           </GFoot>
         )}
+        <AddRow label={t("settings.look.more")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />
       </div>
     </section>
   );

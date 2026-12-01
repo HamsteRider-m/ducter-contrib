@@ -522,6 +522,15 @@ func tilesOf(cv protocol.ConnectionView) []protocol.AppWatch {
 
 func tileKey(w protocol.AppWatch) string { return w.Service + ":" + w.Account }
 
+// accountTitle is Batch E's row title: the account when there is one, so two Gmail
+// addresses never read Gmail twice; the service is the mark.
+func (a *App) accountTitle(w protocol.AppWatch, title string) string {
+	if w.Account != "" {
+		return w.Account
+	}
+	return title
+}
+
 // tileWords is a tile's two lines: the app (日历 for any calendar) and,
 // when the app has more than one account here, the account's short form.
 func (a *App) tileWords(w protocol.AppWatch, siblings []string) (string, string) {
@@ -614,6 +623,7 @@ func (a *App) serviceRows(c *ui.Context, cv protocol.ConnectionView) {
 		w := w
 		k := tileKey(w)
 		title, _ := a.tileWords(w, nil)
+		rowTitle := a.accountTitle(w, title)
 		state, ink := a.serviceState(cv, w)
 		sw := kindOf(w.Service) != "other" && !w.Excluded && !sourceDown(cv)
 		control := func() {
@@ -643,7 +653,7 @@ func (a *App) serviceRows(c *ui.Context, cv protocol.ConnectionView) {
 				}
 			}
 		}
-		if a.openRow(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), title, w.Account, t.InkMuted, open == k, control) {
+		if a.openRow(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), rowTitle, "", t.InkMuted, open == k, control) {
 			if open == k {
 				cs.tile[cv.ID] = ""
 			} else {

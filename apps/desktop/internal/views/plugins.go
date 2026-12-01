@@ -94,7 +94,7 @@ func (a *App) themeRow(c *ui.Context, r protocol.ThemeRow, on bool) {
 	case r.Problem == "needs_newer":
 		line = a.L.T("theme.needsNewer")
 	case on:
-		line = a.L.T("theme.active")
+		// Batch E: the row's check is the one state; no 正在用 beside it.
 	case r.Author != "":
 		line = a.L.T("theme.author", r.Author)
 	}
@@ -164,7 +164,8 @@ func (a *App) themeList(c *ui.Context, includePebble bool) {
 	if includePebble {
 		a.sep(c)
 		on := active == "pebble"
-		line := a.L.T("theme.active")
+		// Batch E: the check alone is the state; no 正在用 beside it.
+		line := ""
 		if !on {
 			line = a.L.T("settings.look.back") // the one tap that comes back
 		}
@@ -192,5 +193,9 @@ func (a *App) themeList(c *ui.Context, includePebble bool) {
 		if a.themes.consent == r.ID && !r.Consented {
 			a.themeConsentCard(c, r)
 		}
+	}
+	// Batch E: choosing a look stays in Look; Plugins is the shelf for more.
+	if a.addRow(c, "look-more", a.L.T("settings.look.more"), "") {
+		a.openTab(TabPlugins)
 	}
 }

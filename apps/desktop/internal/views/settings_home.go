@@ -1,7 +1,6 @@
 package views
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -281,7 +280,8 @@ func (a *App) notifySay() string {
 	return a.L.T("say.notify.on")
 }
 
-// todosSay: how many are open in each source it has read, and that any can be handed over.
+// todosSay: what is asked in each source it has read (a PR waiting for review), never the open
+// count the card already says once (Batch E).
 func (a *App) todosSay() string {
 	v := a.S.Sources
 	if v == nil {
@@ -289,19 +289,15 @@ func (a *App) todosSay() string {
 	}
 	var items []string
 	for _, s := range v.Sources {
-		if s.State != "ok" || s.CheckedAt == "" || s.Open <= 0 {
+		if s.State != "ok" || s.CheckedAt == "" || s.Review <= 0 {
 			continue
 		}
-		n := fmt.Sprint(s.Open)
-		if s.AtLeast {
-			n += "+"
-		}
-		items = append(items, a.L.T("say.todos.item", protocol.SourceKindName(s.Kind), n))
+		items = append(items, a.L.T("say.todos.asked.item", protocol.SourceKindName(s.Kind)))
 	}
 	if len(items) == 0 {
 		return a.L.T("say.todos")
 	}
-	return a.L.T("say.todos.n", strings.Join(items, a.L.T("say.todos.sep")))
+	return a.L.T("say.todos.asked.n", strings.Join(items, a.L.T("say.todos.sep")))
 }
 
 // chatsSay: the chat apps it waits in, by name.

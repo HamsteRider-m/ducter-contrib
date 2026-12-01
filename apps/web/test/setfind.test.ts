@@ -73,6 +73,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "own.prefer": "a step of calling from your own number",
   "own.away.how": "a step of calling from your own number",
   "own.away.speak": "what is coming soon on a server home, beside its tag (D720 setpolish-web)",
+  "own.away.soon": "the quiet second line of the unbuilt own-number row (Batch E)",
   "kept.title": "the keys on a computer's card",
   "reach.how": "a fact on a computer's card",
   "reach.ways.short": "a fact on a computer's card",

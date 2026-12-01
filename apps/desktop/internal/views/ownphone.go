@@ -78,19 +78,12 @@ func phoneName(name string) string {
 	return shownDeviceName(strings.TrimSpace(name))
 }
 
-// ownAwayCard is the group on a home that can't be the computer beside
-// the phone (a server; D278, D289): what works today (you call) in its
-// first row, which phone dials in the next, and the last line: what
-// speaking on the person's own number needs, with 即将推出 as a quiet tag.
-func (a *App) ownAwayCard(c *ui.Context, v *protocol.OwnPhoneView) {
+// ownAwayCard is the group on a home that can't be the computer beside the phone (a server; D278,
+// D289): one quiet row — its clay, the title, and 即将推出 as the second line — because the act is
+// unbuilt. No second row repeats the title (Batch E, the lead's review).
+func (a *App) ownAwayCard(c *ui.Context) {
 	a.group(c, "own-phone", "", "", func() {
-		a.headRow(c, "own-phone", a.clayTile(c, "ab_call_later", true), a.L.T("own.title"), a.L.T("own.away.lede"), sideMuted, nil)
-		line := a.L.T("own.away.nodial")
-		if d := a.dialers(); len(d) > 0 {
-			line = a.L.T("own.away.dial", phoneName(d[0].Name))
-		}
-		a.tileRow(c, "own-away-dial", nil, a.L.T("own.away.how"), line, nil)
-		a.footRow(c, "own-away", a.L.T("own.away.why", v.Where), func() { a.quietTag(c, a.L.T("own.away.soon")) })
+		a.headRow(c, "own-phone", a.clayTile(c, "ab_call_later", true), a.L.T("own.title"), a.L.T("own.away.soon"), sideMuted, nil)
 	})
 }
 
@@ -145,7 +138,7 @@ func (a *App) ownPhoneCard(c *ui.Context) {
 		return
 	}
 	if !v.Station {
-		a.ownAwayCard(c, v)
+		a.ownAwayCard(c)
 		return
 	}
 	t := a.T

@@ -41,7 +41,7 @@ test("Look and sound's looks are one group titled above its card, Pebble always 
   expect(strings("zh").t("settings.look.back.note")).not.toContain("卵石");
 });
 
-test("Import: the head is what was brought in; what else can be brought in lives in Plugins", async () => {
+test("Import: the head is what was brought in, and Import lists its importers itself (Batch E)", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   const { paneSay } = await import("../src/settings-home.tsx");
@@ -53,8 +53,10 @@ test("Import: the head is what was brought in; what else can be brought in lives
   IM.frame = undefined;
   const pane = src("imports.tsx");
   expect(pane).not.toContain("import-lede");
-  // D678 (D677 part 4): the Available group moved to Plugins; Import links there.
-  expect(pane).not.toContain('<h3>{t("imports.avail.title")}</h3>');
+  // Batch E: the importers are listed here, each with 安装; only the repositories still live in Plugins.
+  expect(pane).toContain('<h3>{t("imports.avail.title")}</h3>');
+  expect(pane).toContain('t("plugins.install")');
+  expect(pane).toContain("importerCanInstall(");
   expect(pane).toContain('t("imports.more.plugins.go")');
   // The repositories are the same group, drawn on Plugins now.
   expect(pane).toContain('<h3>{t("imports.repo.title")}</h3>');

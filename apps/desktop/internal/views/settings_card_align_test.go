@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
@@ -36,6 +38,33 @@ func TestSettingsCardActionFaceOnTextColumn(t *testing.T) {
 			}
 			if d := math.Abs(float64(face.X) - float64(title.X)); d > 1 {
 				t.Fatalf("%s %d: the clay face starts at %.1f, the card's text column at %.1f (%.1f off)", lang, w, face.X, title.X, float64(face.X)-float64(title.X))
+			}
+		}
+	}
+}
+
+// Batch E: one left edge in each pane head — the partner's lede, its note and 怎么做到的 all start
+// on the lede's text column (past the face), never the page edge.
+func TestPaneHeadOneLeftEdge(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		for _, w := range []int{1000, 1180, 1400} {
+			app, tt := setPolish3Tester(t, lang, w, seedRestingChats, TabChats)
+			lede, ok := findText(tt, app.paneSay(TabChats, ""))
+			if !ok {
+				t.Fatalf("%s %d: no lede: %q", lang, w, tt.Texts())
+			}
+			note, ok := findText(tt, app.L.T("chats.goes"))
+			if !ok {
+				t.Fatalf("%s %d: no note: %q", lang, w, tt.Texts())
+			}
+			how, ok := tt.Find(app.L.T("how.more"))
+			if !ok {
+				t.Fatalf("%s %d: no 怎么做到的: %q", lang, w, tt.Texts())
+			}
+			for name, r := range map[string]ui.Rect{"note": note, "how": how} {
+				if d := math.Abs(float64(r.X - lede.X)); d > 1 {
+					t.Fatalf("%s %d: the %s starts at %.1f, the lede at %.1f (%.1f off)", lang, w, name, r.X, lede.X, float64(r.X-lede.X))
+				}
 			}
 		}
 	}

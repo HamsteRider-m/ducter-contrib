@@ -104,7 +104,7 @@ An importer's manifest uses the format `ducter-plugin/1`:
 ```
 
 Every field is in [The importer's manifest](#the-importers-manifest). Ducter shows `reads`, every
-command in `uses` and its `why`, word for word, on the sheet the person reads before **装上 /
+command in `uses` and its `why`, word for word, on the sheet the person reads before **安装 /
 Install**.
 
 ### What your reader gets, and what it prints

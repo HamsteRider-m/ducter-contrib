@@ -15,8 +15,8 @@ import { useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { Fragment } from "preact";
 import { Btn, DangerButton, Facts, OpenRow, Seg, Toggle } from "./controls.tsx";
-import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Tag, Tile } from "./set-grid.tsx";
-import { clock, shownDeviceName } from "./format.ts";
+import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Tile } from "./set-grid.tsx";
+import { clock } from "./format.ts";
 import { CallArt } from "./phone.tsx";
 import { Select } from "./menu.tsx";
 
@@ -308,21 +308,14 @@ function doneLine(step: Step, v: OwnPhoneView): string {
 export const dialers = () => (A.reach?.clients ?? []).filter((c) => c.connected && c.handset?.dial);
 
 /**
- * D278, D289: the group on a home that can't be the computer beside the phone (a server): no steps,
- * never "plug it in here". What works today (you call) in its first row, which phone dials in the
- * next, and the last line: what speaking on your own number needs, with 即将推出 as a quiet tag.
+ * D278, D289: the group on a home that can't be the computer beside the phone (a server): one quiet
+ * row — its clay, the title, and 即将推出 as the second line — because the act is unbuilt. No second
+ * row repeats the title (Batch E, the lead's review; the Mac's ownAwayCard).
  */
 function AwayCard({ v }: { v: OwnPhoneView }) {
-  const d = dialers()[0];
   return (
     <Group id="acct-own-phone" label={t("own.title")}>
-      <GHead tile={<Tile faded><CallArt off size={40} /></Tile>} name={t("own.title")} line={t("own.away.lede")} />
-      <GRow title={t("own.away.how")} line={d ? t("own.away.dial", shownDeviceName(d.name)) : t("own.away.nodial")} />
-      {/* D720 (setpolish-web): what is coming soon is named, as a row, with 即将推出 beside it;
-          a long why squeezed against the tag in the foot stood four lines tall at 390. */}
-      <GRow title={t("own.away.speak")} line={t("own.away.why", v.where)}>
-        <Tag text={t("own.away.soon")} />
-      </GRow>
+      <GHead tile={<Tile faded><CallArt off size={40} /></Tile>} name={t("own.title")} line={t("own.away.soon")} />
     </Group>
   );
 }

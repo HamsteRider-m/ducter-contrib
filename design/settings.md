@@ -15,10 +15,10 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 伙伴 / Partner | H (which AI agent, which model, who does tasks); C renames it | "Is it on the smart one? Is it using up my limit?" | It is itself, on the model they chose, and they can see what is left in plain sentences | The partner's face and name at the top; one line where it lives and what it thinks with, as a phrase (住在这台 Mac 上，用 Claude Code 的 Opus 想事情) |
 | 通知 / Notifications | C and F: "will it bother me at night?" | Unsure when it will interrupt | Quiet hours and the default wait are set, and the partner says in one line what that means | Notifications on, quiet hours 23:00–08:00 offered with one switch |
 | 账号 / Accounts | C most (what it may read; whether it may call); F next | A wall of rows each saying the same green word | Calm: the place says how it reads, a row speaks only when it differs; flipping a switch gets one word back from the partner | The one tap (oo) or the add row; nothing read until they say yes |
-| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and its privacy line until pressed (D365); then its steps as rows; nothing connected until they paste a key |
+| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and a four-word where-line (在钉钉里找我 / Find me in DingTalk) until pressed (D365, Batch E); its privacy sentence waits in the first step; nothing connected until they paste a key |
 | 密码和银行卡 / Passwords & cards (D336) | C booking travel | Unsure what it can see, and what "autofill" even keeps | Each saved thing is a row with its mark; what it can and cannot read said once | Its list line says what it is for and where it is kept (登录、付款、填地址时用，锁着存在你的电脑上); three add rows, one per kind; the uses section says none yet |
-| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (each a live preview tile), then the light/dark, language and sound groups |
-| 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The lede and the looks as plugin rows, each with its consent card and 删掉这个主题 |
+| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (Plugins' cards show that same conversation in each look's own tokens; the chosen one wears the accent ring and 正在用 once), 更多外观 opens Plugins, then the light/dark, language and sound groups |
+| 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The shelf: the looks as cards (a real conversation preview in each look's tokens; the chosen one ringed in accent with 正在用 once), the importers as rows, and the repositories; the privacy sentence waits in an importer's sheet |
 | 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working | The row and its sentence; Rest, data and Remove further down, quiet |
 | 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); one update is one hero line and one 更新 (Batch C); a computer that can't be updated from here says why, and every such computer shares one copyable line under the group (D690, Batch C), and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
 
@@ -212,10 +212,12 @@ Every pane walked in the real Mac app (cua-driver, scratch bundle id and HOME) a
 research/118's three open items, closed (`.shots/settings-0068`: Mac test renderer at 1280, web at 390,
 zh light, demo cores on fresh data folders):
 
-- Accounts: **用你自己的号码打 / Call from your own number** rests as one row (its tile, one line of why,
-  **设置 / Set up**) until the person presses Set up or has started it (a phone plugged in, the
-  live-voice key, a test call); what the home finds by itself is not a start. Both clients share the
-  rule (`ownStarted`).
+- Accounts: **用你自己的号码打 / Call from your own number** is one quiet coming-soon row — its
+  clay, the title, and **即将推出 / Coming soon** as the quiet second line (Batch E; was a feature
+  description with a tag, then a second row repeating the title) — with no setup steps on a server
+  home. On a computer beside the phone the setup still rests as one row with **设置 / Set up** until
+  the person presses it or has started it (a phone plugged in, the live-voice key, a test call);
+  what the home finds by itself is not a start. Both clients share the rule (`ownStarted`).
 - Updates and about on a Mac home says one check, the latest of the app's feed and the home's, with
   one **检查更新** that reads both; this Mac's versions row keeps only an update's news. The web
   already had one.
@@ -228,7 +230,7 @@ A new pane after 账号 / Accounts, for the developer with issues and the consum
 the fresh user sees what it is and nothing happens until something is added. Each source is one group
 (its own mark, whose or which folder, counts apart), two segments (新的来了, 做完以后), the standing line,
 a quiet 移除 that asks in place and says what stays; then 还能加上 (the home's gh, the vaults Obsidian lists
-there, a folder by path, and Jira as one line: **Jira 的分给你的事项，即将推出。**). A failed source is one
+there, a folder by path; Jira's coming-soon line is out (Batch E)). A failed source is one
 sentence in the person's language, the app's own words behind **详情**, and **再试一次**. Flows and words:
 `task-sources.md` §6.
 
@@ -1735,9 +1737,10 @@ after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule
 Left, with reasons: the two count links on To-do sources (D357 made both counts links); the
 Accounts fault said in the head and on the row (D475's shape); About's top **更新** and a computer
 row's **更新** (two scopes); the web pane's **关闭** under **‹ 设置** (two exits); the look preview's
-**详情 ›**; the Pebble swatch strip on the Mac; Where it runs' worker cards without **待命**; the
-Mem note's accent pebble (D295's `PebbleTile`, not a status dot) and the own-number **即将推出**
-(the shared `Tag`). Each wants its own structural decision.
+stray **详情 ›** (out in Batch E); the Pebble swatch strip on the Mac (Batch E's preview); Where it
+runs' worker cards without **待命**; the Mem note's accent pebble (D295's `PebbleTile`, not a status
+dot) and the own-number **即将推出** (now one quiet row, Batch E). Each wants its own structural
+decision.
 
 Tests: web `settings-pass-276.test.ts` (9), `mem-setup-d664.test.ts` (a case each for cloud, the
 person's own server, local and no `where`), `mem-check`, `mem-remote-277`, `d469`, `setfind`,
@@ -1825,9 +1828,10 @@ one voice).
 | 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
 
 Held: the rows' grammar (D273), the update hero and its section title (D707's two scopes), the
-Look card's swatch strip and **正在用** with its check, To-do sources' two count links (D357),
-Accounts' fault in the head and on the row (D475), the usage tray (D591's sunken tray; moved to 伙伴 by D754), the
-own-number card's **即将推出** on its why line. Left, ranked in the critique: the Partner pane's
+Look card's swatch strip and **正在用** with its check (Batch E: the conversation preview, the
+accent ring and the word alone), To-do sources' two count links (D357), Accounts' fault in the head
+and on the row (D475), the usage tray (D591's sunken tray; moved to 伙伴 by D754), the own-number
+card's one quiet row (Batch E). Left, ranked in the critique: the Partner pane's
 length (nine groups; it wants a structural decision about what folds), the installer command said
 under each Mac in About (D690), Agent messaging's picture and its foot saying the channel twice.
 
@@ -1856,8 +1860,9 @@ What changed, as rules:
 - **One left edge, one choice column per card.** `Toggle col` puts a switch's words on the mark
   column of the rows around it (Passwords & cards' keys); `choice-col` gives a card's choice tracks
   one width (This computer), as To-do sources' two already had (D618).
-- **Coming soon is named.** On a server home, calls from your own number say **我替你在电话里说**
-  with its one-line why and **即将推出**, not a squeezed foot.
+- **Coming soon is named.** On a server home, calls from your own number are one quiet row: its
+  clay, the title, and **即将推出 / Coming soon** as the quiet second line, not a squeezed foot and
+  not a second row.
 - **A name stays whole.** In a Chinese line, Nowledge Mem, Claude Code, Hetzner Server, Ada's
   MacBook Air never break at their spaces (`keepNames`, through `keepClauses` and `GRow`'s title;
   the Settings list's lines too).
@@ -1971,3 +1976,40 @@ trust view in `-more-trust`).
   `settings_partner_tiers_test.go` (the thinks card's own code draws no allowance; 更多 hidden for
   a fresh home and present with an agent; the same geometry at 1180; 先问你's quiet glyph). The
   partner-tool words are untouched: no persona or tool string moved, so no eval (D175).
+
+## Batch E: plugins, look, import, and the craft list (2026-12-01 review, ranks 6, 9, 10)
+
+The review's ranks 6, 9 and 10, built on both clients. Shots: `.shots/settings-craft/` (web 390 and
+1180, Mac 1180, zh and en, light and dark).
+
+- **Plugins' looks are real previews, and the chosen one is not green.** A look's card draws the
+  same conversation as the Look pane's stage (the partner's clay stone from the shared art, the
+  person's line, the partner's reply, what it noted) in that look's tokens. The miniature is inset
+  evenly on all four sides (`S3`) and centred, so it is whole and never cropped; both clients use
+  the same proportions. The look in use wears the shared selected ring in `accent` and the word
+  **正在用 / In use** once; the done green and the second check are gone. In each card the title, its
+  one line, **正在用 / In use** and the **预览 / 安装** row share the words column's left edge; a
+  text button keeps its hit area while its words align with the title. A Look row in use is the
+  check alone (no **正在用** beside it), and **更多外观 / More looks** at the end of Look opens
+  Plugins' shelf — choosing a look stays in Look.
+- **Import lists its importers itself.** The same rows Plugins shows (the app's mark, name, the
+  fact, the trust tag) are on Import, each with **安装 / Install**, opening the same shared consent
+  sheet (`ImportSheet` in `imports.tsx`, rendered by both panes). An app not on this computer is a
+  quiet row saying **在哪台电脑上有？ / Which computer has it?** and offers no install; the head's
+  count of installable importers counts only those that would bring something.
+- **Chat apps rest short.** A never-set-up app's row says where to find the partner
+  (**在 Telegram 里找我 / Find me in Telegram**, **在钉钉里找我 / Find me in DingTalk**); its privacy
+  sentence moved to the setup's first step, where the person is deciding.
+- **Accounts group by service.** A row's title is the account (**weyl@example.com**) and the service
+  is its mark, so two Gmail addresses never read **Gmail** twice. The unbuilt own-number act is one
+  quiet row — its clay, the title **用你自己的号码打 / Call from your own number**, and **即将推出 /
+  Coming soon** as the quiet second line — with no second row repeating the title; Jira's
+  coming-soon line is out.
+- **The craft list.** A sign-in carries no password mask (the secret is never shown) and a key has
+  no constant **已存 / kept** column (its state speaks only when it differs); an empty use history
+  is the group's note under its title, not a card with an empty tile. A row without a tile loses
+  the tile column at 480 and under (web). A pane's head has one left edge: the lede, its note and
+  **怎么做到的 / How it works** all start on the lede's text column, past the face. The Mac's
+  To-do sources fold their filters behind D720's **我看哪些 / What I look at** `OpenRow`, and the
+  pane's head says what is asked (**GitHub 有 PR 等你 review**) while the card says the open
+  count once.

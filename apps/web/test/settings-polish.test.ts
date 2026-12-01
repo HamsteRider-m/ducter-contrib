@@ -41,7 +41,7 @@ test("a choice of a few is a row, and fills the text column on a phone", () => {
   expect(src("../../desktop/internal/views/todos.go")).toContain(`a.tileRow(c, key+":"+s.ID, nil, title, standing,`);
   const css = src("../static/app.css");
   expect(css).toContain(".chat-row > .seg { flex: 1 1 100%; }");
-  expect(css).toContain(".set-page.pushed .lede-note + .how { padding: 0 var(--set-in); }");
+  expect(css).toContain("calc(36px + var(--s3))"); // Batch E: the note keeps the lede's text edge
 });
 
 test("This phone doesn't say its title again under its card", () => {

@@ -29,15 +29,19 @@ func TestImportEmptyPaneExplains(t *testing.T) {
 	}
 }
 
-func TestUsesEmptyIsACard(t *testing.T) {
+func TestUsesEmptyIsANote(t *testing.T) {
 	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app, tt := setPolish3Tester(t, lg, 1150, func(t *testing.T, app *App) {
 			app.S.Saved = &protocol.ServerFrame{T: "saved", SavedItems: []protocol.SavedView{{Kind: "signin", Site: "united.com", Username: "ada@example.com"}}}
 		}, TabAutofill)
-		for _, s := range []string{app.L.T("af.uses"), app.L.T("af.uses.none.title"), app.L.T("af.uses.none.line")} {
+		// Batch E: the group's note under its title, no card with an empty tile column.
+		for _, s := range []string{app.L.T("af.uses"), app.L.T("af.uses.none")} {
 			if !hasText(tt, s) {
 				t.Fatalf("%s: the use list's empty state does not say %q", lg, s)
 			}
+		}
+		if exactText(tt, app.L.T("af.uses.none.title")) != 0 {
+			t.Fatalf("%s: the empty use history is still a card row", lg)
 		}
 	}
 }

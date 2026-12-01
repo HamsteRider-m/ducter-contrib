@@ -131,7 +131,9 @@ surface; D543 put every card on it), and the row reads from its left edge: it is
 to the right end, where a primary that comes first would stand in the middle. A quiet text button
 that starts a line inside a card (a fact that opens more, a corrected memory's **改过了 {day}**) is
 **flush** (`Btn flush`, no side padding): its words keep the card's one left edge, and inline after
-other facts the row's own gap still parts it. A button whose words are not Ducter's own (a
+other facts the row's own gap still parts it. A card's foot starts on that same edge too: **正在用 /
+In use** or the first action begins on the words column, never a step left of the title (Batch E;
+the Mac's `textRow`, the web's `--end-pad` pull on a leading text button). A button whose words are not Ducter's own (a
 choice the partner offered, an agent's own Go, a card's Hold) is **two** (`Btn two`, web
 `.btn.two`): its one-line height is its least, its words wrap (anywhere a long token needs it) to
 at most two lines, and it is never wider than what holds it; the conversation never scrolls
@@ -293,7 +295,9 @@ lives in Details. On hand needs no state chip: the lane is the state.
   flat, no underline.
 - A one-time highlight (a decision found from a notification) deepens the card's own tint;
   it never glows.
-- Selection on a card is a 2-point ink hairline (cards are containers: no ledge).
+- Selection on a card is a 2-point ink hairline (cards are containers: no ledge). A chosen thing
+  (a look on Plugins) is the exception the state needs: a 2-point **accent** ring inset on the card
+  and the word **正在用 / In use** once, never the done tint or a second check (Batch E).
 - On the devices stage (D81), every word sits on a small clay tag (a cream card on a 2pt base)
   and no two overlap at 1280 or 900 wide; an ability is labelled by its name only; under an
   island only what is unusual; the accessible name carries the full state. The chosen island
@@ -872,7 +876,10 @@ Apple zh, WeChat, Feishu and Things say them.
   有活就接. Never 到点了, 进行中 inside a sentence, 有新动静 or 出声.
 - **A long line under a card is two lines at most, then 展开 / Show all** (收起 / Show less), and its
   actions (撤销) stand under it on the same text edge, never floating at the far right of a block.
-- **Install and connect are 安装 and 连接**, never 装上 or 接上.
+- **Install and connect are 安装 and 连接**, never 装上 or 接上. A plugin's card says **安装 / Install**
+  and **预览 / Preview** (D592); the look in use says **正在用 / In use** once.
+- **A row that only says where to find the partner is four words** (在 Telegram 里找我 / Find me in
+  Telegram); the long privacy sentence belongs to the setup's first step, where the person decides.
 
 ## Platform conventions (D573)
 

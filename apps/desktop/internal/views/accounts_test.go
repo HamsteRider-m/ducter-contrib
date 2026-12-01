@@ -325,7 +325,18 @@ func TestWatchSaidUnderItsRow(t *testing.T) {
 		t.Fatalf("no said line: %q", tt.Texts())
 	}
 	row, _ := tt.Find("wey@home.example.com")
-	cal, _ := tt.Find("日历")
+	// The next row is this address's calendar tile, titled by the same address; the first
+	// occurrence (the mail tile) sits above, so take the one below the changed row.
+	var cal ui.Rect
+	for _, r := range findTexts(tt, me) {
+		if r.Y > row.Y {
+			cal = r
+			break
+		}
+	}
+	if cal.W == 0 {
+		t.Fatalf("no row under %q: %q", me, tt.Texts())
+	}
 	if at.Y <= row.Y || at.Y >= cal.Y {
 		t.Errorf("said at y=%v, its row at %v, the next row at %v", at.Y, row.Y, cal.Y)
 	}

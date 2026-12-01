@@ -32,11 +32,11 @@ func TestPaneHeadsSayTheStateD475(t *testing.T) {
 		t.Fatalf("todos before a read: %q", got)
 	}
 	app.S.Sources = &protocol.SourcesView{Sources: []protocol.SourceView{
-		{ID: "s1", Kind: "github", State: "ok", CheckedAt: "2026-11-22T08:00:00Z", Open: 558},
+		{ID: "s1", Kind: "github", State: "ok", CheckedAt: "2026-11-22T08:00:00Z", Open: 558, Review: 1},
 		{ID: "s2", Kind: "obsidian", State: "ok", CheckedAt: "2026-11-22T08:00:00Z", Open: 3},
 		{ID: "s3", Kind: "obsidian", State: "ok", Open: 9}, // never read: never counted
 	}}
-	if got := app.paneSay(TabTodos, ""); got != "GitHub 有 558 个没做完，Obsidian 有 3 个没做完；哪个想交给我，说一声就行。" {
+	if got := app.paneSay(TabTodos, ""); got != "GitHub 有 PR 等你 review；想先看哪条，说一声就行。" {
 		t.Fatalf("todos: %q", got)
 	}
 

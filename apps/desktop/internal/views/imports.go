@@ -197,9 +197,17 @@ func (a *App) importsPanel(c *ui.Context) {
 	for _, s := range v.Sources {
 		a.importGroup(c, s)
 	}
+	// Batch E: Import lists the importers itself, the same rows Plugins shows, each with 安装.
+	if len(v.Available) > 0 {
+		a.group(c, "imports-avail", a.L.T("imports.avail.title"), a.L.T("imports.avail.note"), func() {
+			for _, p := range v.Available {
+				a.availableImporterRow(c, p)
+			}
+		})
+	}
 	// D697: with nothing brought in the pane is one card that says what can come in and the one way
 	// there (Plugins), never a bare sentence on the paper with the rest of the window empty.
-	if len(v.Sources) == 0 {
+	if len(v.Sources) == 0 && len(v.Available) == 0 {
 		a.group(c, "imports-empty", a.L.T("imports.empty.title"), "", func() {
 			a.tileRow(c, "imports-plugins", a.clayTile(c, "wait_file", false), a.L.T("imports.empty.what"), a.L.T("imports.empty.line"), func() {
 				if a.buttonFor(c, a.L.T("imports.more.plugins.go"), a.L.T("imports.empty.title"), btnSecondary, t.ControlSM, t.Bg) {
@@ -214,7 +222,7 @@ func (a *App) importsPanel(c *ui.Context) {
 	}
 	// D678 (D677 part 4): what else can come in, and the repositories, live in 插件 / Plugins; the
 	// empty card above already says the way there.
-	if len(v.Sources) > 0 {
+	if len(v.Sources)+len(v.Available) > 0 {
 		ui.Row(c.Key("imports-more")).Gap(t.S2).Wrap().AlignItems(ui.Center).Padding(0, t.S5).Children(func() {
 			uiText(c.Key("words"), a.L.T("imports.more.plugins")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 			if a.quietLink(c, "imports-more-go", a.L.T("imports.more.plugins.go"), a.L.T("imports.more.plugins.go")) {

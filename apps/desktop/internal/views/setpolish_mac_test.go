@@ -37,10 +37,16 @@ func TestChatsRestingAppsShareOneCard(t *testing.T) {
 			if want := map[i18n.Lang]string{i18n.ZH: "还能连上", i18n.EN: "You can also connect"}[lg]; app.L.T("chats.more") != want || !hasText(tt, want) {
 				t.Fatalf("%s %d: no %q group: %q", lg, w, want, tt.Texts())
 			}
-			// Each row keeps its app's one trust line under its name.
+			// Batch E: a resting row is short — where to find the partner — and the privacy sentence
+			// waits in the app's own setup, not under every resting name.
 			for _, k := range []string{"chats.sl.who", "chats.fs.who", "chats.dt.who", "chats.wc.who"} {
-				if n := countText(tt, app.L.T(k)); n != 1 {
-					t.Fatalf("%s %d: trust line %q shown %d times: %q", lg, w, app.L.T(k), n, tt.Texts())
+				if hasText(tt, app.L.T(k)) {
+					t.Fatalf("%s %d: the resting rows still carry the privacy sentence %q: %q", lg, w, app.L.T(k), tt.Texts())
+				}
+			}
+			for _, kind := range []string{"slack", "feishu", "dingtalk", "wecom"} {
+				if !hasText(tt, app.chatWhere(protocol.ChannelView{Kind: kind})) {
+					t.Fatalf("%s %d: no short line for %s: %q", lg, w, kind, tt.Texts())
 				}
 			}
 			if n := countText(tt, app.L.T("chats.state.off")); n != 0 {
@@ -77,8 +83,8 @@ func TestChatsRestingFirstHeading(t *testing.T) {
 		if want := map[i18n.Lang]string{i18n.ZH: "可以连上这些", i18n.EN: "You can connect these"}[lg]; !hasText(tt, want) || hasText(tt, app.L.T("chats.more")) {
 			t.Fatalf("%s: want only %q: %q", lg, want, tt.Texts())
 		}
-		if !hasText(tt, app.L.T("chats.tg.who")) {
-			t.Fatalf("%s: Telegram's row has no trust line: %q", lg, tt.Texts())
+		if !hasText(tt, app.chatWhere(protocol.ChannelView{Kind: "telegram"})) {
+			t.Fatalf("%s: Telegram's row has no short line: %q", lg, tt.Texts())
 		}
 	}
 }

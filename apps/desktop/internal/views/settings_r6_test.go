@@ -1,6 +1,8 @@
 package views
 
 import (
+	"math"
+	"os"
 	"strings"
 	"testing"
 
@@ -13,38 +15,35 @@ import (
 // D618: the Settings round after D589. These are the geometry rules the
 // pass fixed, walked on the real shape at the window's usual widths.
 
-// The Mac's saved sign-ins and keys say what the web says: dots for a sign-in
-// and 已存 (or the key's own hint) for a key, their words on the switches' edge.
-func TestR6MacSavedRowsSayStored(t *testing.T) {
+// Batch E: a sign-in is a sign-in (the secret is never shown, so no mask ends its row), and a
+// key's 已存 never varied, so the column is out; the switch row still shares the text edge.
+func TestR6MacSavedRowsSpeakOnlyWhenTheyDiffer(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app := pass3App(t, lang)
 		app.openTab(TabAutofill)
 		tt := ui.NewTesterWith(app.View, 1150, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
 		d513Frames(tt)
-		dots, ok := tt.Find("••••••")
+		if hasText(tt, "••••••") {
+			t.Fatalf("%s: the sign-in mask is still drawn: %q", lang, tt.Texts())
+		}
+		keys, err := os.ReadFile("keys.go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(keys), "firstNonEmpty(x.Hint") {
+			t.Fatalf("%s: the never-varying 已存 column is still in the key row", lang)
+		}
+		sw, ok := tt.Find(app.L.T("af.keys.ask"))
 		if !ok {
-			t.Fatalf("%s: the sign-ins show no dots: %q", lang, tt.Texts())
+			t.Fatalf("%s: no keys switch: %q", lang, tt.Texts())
 		}
-		kept, ok := tt.Find(app.L.T("af.key.kept"))
+		key, ok := findText(tt, "DO_TOKEN")
 		if !ok {
-			t.Fatalf("%s: the keys show no %q: %q", lang, app.L.T("af.key.kept"), tt.Texts())
+			t.Fatalf("%s: no key row: %q", lang, tt.Texts())
 		}
-		var sw ui.Rect
-		for _, e := range tt.AccessAll() {
-			if e.Role == ui.RoleSwitch && e.Name == app.L.T("af.keys.ask") {
-				sw = e.Bounds
-				break
-			}
-		}
-		if sw.W == 0 {
-			t.Fatalf("%s: no keys switch to measure against", lang)
-		}
-		if d := (dots.X + dots.W) - (sw.X + sw.W); d < -0.6 || d > 0.6 {
-			t.Errorf("%s: the dots end %.1f from the keys switch's edge (%+v vs %+v)", lang, d, dots, sw)
-		}
-		if d := (kept.X + kept.W) - (sw.X + sw.W); d < -0.6 || d > 0.6 {
-			t.Errorf("%s: 已存 ends %.1f from the keys switch's edge (%+v vs %+v)", lang, d, kept, sw)
+		if d := math.Abs(float64(sw.X - key.X)); d > 1 {
+			t.Errorf("%s: the switch's words at %.0f, the key names at %.0f", lang, sw.X, key.X)
 		}
 	}
 }
