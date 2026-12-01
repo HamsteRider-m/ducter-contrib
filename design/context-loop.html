@@ -463,7 +463,7 @@ const FACTS = {
     digestMax: "3K",     // a segment digest's size cap (audit.ts, spine.ts capTokens)
     anchors: "6",        // at most this many anchors per segment (audit.ts MAX_ANCHORS)
     epochAfter: "16",    // past this many segments the oldest 8 roll up (spine.ts epochAfter)
-    lineCut: "600",      // D762: one line of <your_words> past this many characters is cut, with log_read #seq
+    lineCut: "800",      // D762, D-PENDING: a line of <your_words> past this many characters keeps its first 600 and last 200, with log_read #seq
     // D762: rules kept across two re-cuts, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
     rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%", rulesTrim: "32/36",
   },
@@ -599,7 +599,7 @@ const FACTS = {
       lines: [
         { at: 300, s: "built", zh: "两轮之间丢掉这个 session。它本来就只是缓存。", en: "Between turns the session is dropped. It was only ever a cache." },
         { at: 1800, s: "built", zh: "新的种子按固定顺序从 Log 投影出来，最少变的在前。", en: "A fresh seed is projected from the Log in a fixed order, what changes least first." },
-        { at: 4600, s: "built", zh: "你说过的话逐字跟过来，默认最多 {yourWords}（可设置）。超出时最早的按四分之一上限一步步让位；锚点、置顶的和定过规则的那句永不让位。", en: "Your own earlier words cross verbatim, up to {yourWords} by default (a setting). Past it the oldest yield in quarter-cap steps; anchors, pins and lines a rule was kept from never yield." },
+        { at: 4600, s: "built", zh: "你说过的话逐字跟过来，默认最多 {yourWords}（可设置）。超出时长段（贴进来的日志、草稿）先让位，再到最早的短句，按四分之一上限一步步来；锚点、置顶的和定过规则的那句永不让位。", en: "Your own earlier words cross verbatim, up to {yourWords} by default (a setting). Past it long lines (pastes, drafts) yield first, then the oldest short ones, in quarter-cap steps; anchors, pins and lines a rule was kept from never yield." },
         { at: 5600, s: ["built", "measured"], zh: "实测（D762，Haiku，两次重切，规则都不是锚点，每组 36 次）：没有 <code>&lt;your_words&gt;</code> 守住 {rulesWithout}（{rulesWithoutPct}），有了 {rulesWith}（{rulesWithPct}）；记忆 eval 不降。", en: "Measured (D762, Haiku, two re-cuts, no rule an anchor, 36 attempts each): without <code>&lt;your_words&gt;</code> rules held {rulesWithout} ({rulesWithoutPct}), with it {rulesWith} ({rulesWithPct}); the memory eval did not drop." },
         { at: 8000, s: "built", zh: "稳定的头字节不变，缓存照样能用。读起来是同一段对话，从不说“你被重置了”。", en: "The stable head stays byte-identical, so the cache still works. It reads as the same conversation, never “you were reset”." },
       ] },

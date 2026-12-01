@@ -91,14 +91,17 @@ The design:
   `<your_words>` after `<earlier_conversation>` and before `<open_items>`: every `user_msg`
   before the verbatim window, verbatim and oldest first, each with its `#seq`, built by code
   from the Log (forwarded thread text, media-only messages and Bridge messages are not the
-  person's own words; secrets are redacted). One line is cut at 600 characters with a
-  `log_read #seq` pointer to the rest (D762). The block is capped at about 16K tokens, half
-  the seed's window budget (`Settings.windows.partner.yourWords`, env
+  person's own words; secrets are redacted). A line over 800 characters keeps its first 600
+  and its last 200, with a `log_read #seq` pointer where the middle is cut (D762, D-PENDING: the
+  person's own words around a paste or a long note sit at its two ends). The block is capped at
+  about 16K tokens, half the seed's window budget (`Settings.windows.partner.yourWords`, env
   `DUCTER_PARTNER_YOUR_WORDS`; 0 turns it off, as `DUCTER_YOUR_WORDS=off` still does). Past the
-  cap the oldest other lines yield first, in steps of a quarter of the cap counted from the first
-  line, so between steps the block only grows at its end and the seed's head stays the same
-  bytes from one cut to the next; the digests' anchors, the person's pinned items and the lines
-  Ducter kept a rule from never yield. It costs tokens only at a cut, never in a warm turn.
+  cap, lines longer than 200 characters (pastes, drafts, long notes) yield first, oldest first,
+  then the short ones, oldest first (D-PENDING; code reads only the length), in steps of a
+  quarter of the cap, so between steps the block only grows at its end and the seed's head
+  stays the same bytes from one cut to the next; the digests' anchors, the person's pinned items
+  and the lines Ducter kept a rule from never yield. It costs tokens only at a cut, never in a
+  warm turn.
 - **The trimmed window (D762, an experiment, off).** `Settings.windows.partner.trimReplies`
   (env `DUCTER_PARTNER_TRIM_REPLIES=1`) keeps the person's lines in the seed's verbatim window
   whole and cuts the partner's and agents' replies over about 50 tokens to their first sentence
