@@ -491,8 +491,7 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
         ((A.route.name !== "conv" && (!wideNow() || !!A.route.full)) || (A.route.name === "conv" && A.manyPartners() && A.railMode === "hidden" && (!wideNow() || !A.partnersOpen))),
       () => {
         if (A.route.name === "conv") return A.railMode === "hidden" && !phoneNow() ? A.setRail("") : A.showPartners();
-        if (wideNow() && A.route.full && backOne()) return;
-        if (history.length > 1 && location.hash) return history.back();
+        if (backOne()) return;
         history.replaceState(null, "", location.pathname);
         A.applyRoute({ name: "conv" });
       },

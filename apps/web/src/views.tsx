@@ -2058,7 +2058,9 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
           // D262: the crumb is the place it goes back to, in one word, as on the Mac (‹ 对话).
           // D535: inside On hand (a Keep's page) it goes up one level, beside the conversation and
           // on a phone alike, as an opened task's does: ‹ 任务.
-          <button class="back" aria-label={up ? up.label : wide ? t("nav.onhand") : back} onClick={() => (up ? up.go() : wide ? A.go({ name: "onhand" }) : history.length > 1 && location.hash ? history.back() : A.go({ name: "conv" }))}>
+          // Go straight to the named place instead of history.back(): Android's backOne() pushes
+          // routes onto history, so history.back() could bounce from Tasks back into a task.
+          <button class="back" aria-label={up ? up.label : wide ? t("nav.onhand") : back} onClick={() => (up ? up.go() : A.go({ name: wide ? "onhand" : "conv" }))}>
             <Back />
             {up ? up.label : wide ? t("nav.onhand") : t("nav.conversation")}
           </button>
