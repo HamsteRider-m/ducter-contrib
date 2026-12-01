@@ -74,7 +74,7 @@ func TestAntigravityRow(t *testing.T) {
 	must("装坏了，打不开")
 	must("重新安装")
 	show(agySignIn)
-	must("Google 的条款允许别的应用调用原版 Antigravity 的命令行。Ducter 就是这样用它的，从不碰它存登录的地方。")
+	must("Ducter 只通过 Antigravity 自己的命令行用它，这是 Google 条款允许的；它保存的登录信息，Ducter 不读。")
 	must("在任意设备上打开这个链接，用 Google 登录：")
 	must("把页面给你的码（或者最后停在的那个网址）粘贴到这里：")
 	// D416: signed in, it can be signed out from its row with its own sign-out.
