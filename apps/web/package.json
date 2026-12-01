@@ -11,6 +11,7 @@
     "@ducter/core": "workspace:*",
     "@ducter/protocol": "workspace:*",
     "marked": "18.3.0",
+    "mermaid": "11.17.2",
     "pdfjs-dist": "4.10.38",
     "preact": "10.27.2"
   }

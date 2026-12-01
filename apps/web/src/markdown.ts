@@ -95,12 +95,18 @@ function render(src: string, copy?: string): string {
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const fence = /^\s*```/.exec(line);
+    const fence = /^\s*```(.*)$/.exec(line);
     if (fence) {
       flushPara(), flushList();
+      const info = fence[1]!.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
       const code: string[] = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]!); i++) code.push(lines[i]!);
-      const pre = `<pre><code>${esc(code.join("\n"))}</code></pre>`;
+      const body = code.join("\n");
+      if (info === "mermaid") {
+        out.push(`<div class="md-mermaid" data-mermaid="1"><pre class="md-code md-mermaid-src" data-lang="mermaid"><code>${esc(body)}</code></pre></div>`);
+        continue;
+      }
+      const pre = `<pre><code>${esc(body)}</code></pre>`;
       out.push(copy ? `<div class="codeblock">${pre}<button type="button" class="code-copy" data-copy-code aria-label="${esc(copy)}">${COPY_GLYPH}<span>${esc(copy)}</span></button></div>` : pre);
       continue;
     }

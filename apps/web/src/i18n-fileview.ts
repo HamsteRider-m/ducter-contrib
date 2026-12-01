@@ -45,6 +45,17 @@ export const fileWords: { zh: Record<string, string>; en: Record<string, string>
     // D439: an Office file read as its pages (the PDF shown with it); what the page check still found.
     "file.savePdf": "存 PDF",
     "doc.lead": "看过每一页",
+    // #326: local on-demand Mermaid diagrams in Markdown views.
+    "mermaid.title": "Mermaid 图表",
+    "mermaid.loading": "正在绘制图表…",
+    "mermaid.zoom": "放大查看",
+    "mermaid.source": "看源码",
+    "mermaid.diagram": "看图表",
+    "mermaid.zoomIn": "放大",
+    "mermaid.zoomOut": "缩小",
+    "mermaid.reset": "还原缩放",
+    "mermaid.syntaxFailed": "这张图表语法有误，先为你显示源码。",
+    "mermaid.loadFailed": "图表渲染器暂时没加载出来，先为你显示源码。",
   },
   en: {
     "media.fileOpen": "Open %s",
@@ -86,5 +97,16 @@ export const fileWords: { zh: Record<string, string>; en: Record<string, string>
     "file.unfill.key": "Restore size (%s)",
     "file.savePdf": "Save the PDF",
     "doc.lead": "Every page checked",
+    // #326: local on-demand Mermaid diagrams in Markdown views.
+    "mermaid.title": "Mermaid diagram",
+    "mermaid.loading": "Drawing diagram…",
+    "mermaid.zoom": "Expand diagram",
+    "mermaid.source": "Source",
+    "mermaid.diagram": "Diagram",
+    "mermaid.zoomIn": "Zoom in",
+    "mermaid.zoomOut": "Zoom out",
+    "mermaid.reset": "Reset zoom",
+    "mermaid.syntaxFailed": "This diagram has a syntax error; showing source instead.",
+    "mermaid.loadFailed": "Couldn't load the diagram renderer; showing source instead.",
   },
 };

@@ -61,6 +61,9 @@ const renderer: RendererObject = {
   },
   code({ text, lang }: Tokens.Code) {
     const l = fenceLang(lang ?? "");
+    if (l === "mermaid") {
+      return `<div class="md-mermaid" data-mermaid="1"><pre class="md-code md-mermaid-src" data-lang="mermaid"><code>${escHtml(text)}</code></pre></div>`;
+    }
     const html = l ? hlLines(text, `x.${l}`) : text.split("\n").map(escHtml);
     return `<pre class="md-code"${l ? ` data-lang="${esc(l)}"` : ""}><code>${html.join("\n")}</code></pre>`;
   },

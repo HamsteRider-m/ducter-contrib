@@ -33,6 +33,7 @@ import { keyHint } from "./keys-label.ts";
 import { closingWords, computerApart, computerOf, computers, computerState, manyComputers, whereAsk, watchesBrowser, whereCandReason } from "./where.ts";
 import { ago, behind, cjkPad, clock, colTime, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { mermaidRef } from "./mermaid-view.tsx";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
 import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, RailTab, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
@@ -1665,7 +1666,7 @@ function RichWords({ e, ans, rk }: { e: Entry; ans?: { seq: number; quote: strin
         if ("block" in p) return <RichBlock b={p.block} at={{ seq: e.firstSeq, index: p.index, live, ...(next?.user ? { picked: next.user.text.trim() } : {}) }} />;
         const head = first;
         first = false;
-        const words = <div class="md" dir="auto" dangerouslySetInnerHTML={{ __html: markdown(p.words, t("reply.copy")) }} />;
+        const words = <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(p.words, t("reply.copy")) }} />;
         return head && ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
@@ -1792,12 +1793,12 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
         ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
-            <div dir="auto" dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ) : (
           <div class="bubble">
-            <div class="md" dir="auto" dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ))}

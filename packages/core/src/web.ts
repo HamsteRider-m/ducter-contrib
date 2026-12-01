@@ -32,6 +32,8 @@ import swJs from "../../../apps/web/static/sw.js" with { type: "file" };
 // D242: pdf.js, loaded only when a PDF opens in the file viewer.
 import pdfJs from "../../../apps/web/static/pdf.js" with { type: "file" };
 import pdfWorkerJs from "../../../apps/web/static/pdf.worker.js" with { type: "file" };
+// #326: mermaid, loaded on demand only when a view contains a mermaid diagram.
+import mermaidJs from "../../../apps/web/static/mermaid.js" with { type: "file" };
 import manifest from "../../../apps/web/static/manifest.webmanifest" with { type: "file" };
 import font from "../../../apps/web/static/bricolage.woff" with { type: "file" };
 import faviconIco from "../../../apps/web/static/favicon.ico" with { type: "file" };
@@ -135,6 +137,7 @@ const ASSETS: Record<string, [string, string]> = {
   "app.css": [appCss, "text/css; charset=utf-8"],
   "pdf.js": [pdfJs, "text/javascript; charset=utf-8"],
   "pdf.worker.js": [pdfWorkerJs, "text/javascript; charset=utf-8"],
+  "mermaid.js": [mermaidJs, "text/javascript; charset=utf-8"],
   "manifest.webmanifest": [manifest, "application/manifest+json"],
   "bricolage.woff": [font, "font/woff"],
   "favicon.ico": [faviconIco, "image/x-icon"],
