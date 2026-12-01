@@ -1444,7 +1444,7 @@ export interface CantStart {
   /** D415: agent: the agent's own words for why, one line (its sign-in, its program), shown under the reason. */
   detail?: string;
   /**
-   * #363 (D-PENDING): it had run, and its session couldn't be brought back to take what it was
+   * #363 (D775): it had run, and its session couldn't be brought back to take what it was
    * sent (the person's Go, a reply, words): 没能接着做 / Couldn't carry on, not 没能开始. Its
    * fixes resume it where it is (再试一次 resumes, never a fresh start from the brief); moving it
    * is 换谁来做 / the partner's task_switch, which keeps its progress and the answer it holds.

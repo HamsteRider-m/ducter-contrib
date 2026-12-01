@@ -70,7 +70,7 @@ Cheapest first; each rung is one `mend` event on the task's stream, logged befor
    way can work: one short line in their language, the one real fix as the choice. No error
    text, no list of what failed.
 
-**A task that ran and can't carry on (#363, D-PENDING).** The person's Go (or a reply, or words)
+**A task that ran and can't carry on (#363, D775).** The person's Go (or a reply, or words)
 reached a parked task whose session can't come back: its agent isn't on that computer any more,
 isn't signed in, or errs as it starts. The card goes failed with the cause (`cant.resume`:
 没能接着做 / Couldn't carry on), the answer is held and goes first with the next words that reach

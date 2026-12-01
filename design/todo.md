@@ -21,7 +21,7 @@ line.
 - **The word after an update is said on Overview only while Overview saw it under way.** Started on
   Memory and finished while the person is on Overview, it isn't said there. *Trigger:* the author
   missing it.
-## An answer a task couldn't take, after D-PENDING (issue #363; `self-repair.md`)
+## An answer a task couldn't take, after D775 (issue #363; `self-repair.md`)
 
 - **`ducter repairs` counts a couldn't-carry-on as a couldn't-start** (one class, `start`). Trigger:
   the first week where they are worth telling apart, or a `resume` class the partner needs.

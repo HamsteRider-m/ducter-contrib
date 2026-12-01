@@ -71,7 +71,7 @@ it carries the answer out, even before its next turn is hot and even when the D6
 its old attention: the answer leaves an `acting` fact, cleared by the task's next report or by a
 state that stops it (a waiter armed, a question, an end). `acting` never outlives the answer it
 belongs to: a stalled turn is `stopped`, not 在做.
-An answer the task can't take (#363, D-PENDING: its session can't come back, its agent gone from
+An answer the task can't take (#363, D775: its session can't come back, its agent gone from
 that computer) is such a state: the task goes `failed` with `cant.resume` (没能接着做 / Couldn't
 carry on), the answer is held by the task and goes first with the next words that reach it, and a
 worker that is away holds it through its grace and delivers it when it is back (D293).

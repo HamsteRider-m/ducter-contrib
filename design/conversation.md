@@ -606,7 +606,7 @@ out: the answer (`decision_resolved`) does not wake the partner, so it never spe
 work from before the Go — it waits for the task's report, or says nothing. While the task carries
 the answer out, its card says **在做 / Working** and carries no pre-Go line; the task's next report
 revises that one card, so an older line is replaced rather than stacked. An answer that can't reach
-the task is never a silent 在做 (#363, D-PENDING): its card says 没能接着做 / Couldn't carry on and
+the task is never a silent 在做 (#363, D775): its card says 没能接着做 / Couldn't carry on and
 why, and the partner hears it as a mend hand-over and says one line (who or where it carries on
 now, or the one fix that is the person's). Said once: a failure handed to the partner is left out of
 the living message (the partner speaks for it); with no partner to hear it, the living message says it. The answers Ducter itself
