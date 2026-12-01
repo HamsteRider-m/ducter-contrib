@@ -163,7 +163,7 @@ test("D733: cache TTL by harness and sign-in, with the 55-minute fallback", () =
   expect(HARNESS_FACTS.codex.cacheTtl!.evidence.kind).toBe("INFERRED");
 });
 
-test("D-PENDING: cache prices relative to base input, by sign-in and model; the plan rows are INFERRED", () => {
+test("D766: cache prices relative to base input, by sign-in and model; the plan rows are INFERRED", () => {
   expect(cachePrice("claude-code", "apiKey")).toEqual({ write: 1.25, read: 0.1 });
   expect(cachePrice("claude-code", "apiKey", "haiku", true)).toEqual({ write: 2, read: 0.1 });
   expect(cachePrice("claude-code", "subscription", "opus")).toEqual({ write: 2, read: 0.05 });

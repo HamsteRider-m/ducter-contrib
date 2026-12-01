@@ -1,4 +1,4 @@
-// D-PENDING: the per-turn status blocks (pinned, apps, devices, projects, partners, live, keeps,
+// D766: the per-turn status blocks (pinned, apps, devices, projects, partners, live, keeps,
 // helpers, your agents' mail) go into a session only when they change, keyed like Working Memory
 // (D368). An appended block never breaks the prompt cache, but an unchanged one re-sent every turn
 // is growth: measured on hel (2026-11-30, 30 turns) the blocks were ~1.15K of a median 1.8K-token

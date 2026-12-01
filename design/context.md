@@ -53,7 +53,7 @@ with the estimate as the fallback; "as built" below). The TTL follows the harnes
 sign-in (D733): Claude Code 5 minutes on an API key, 1 hour on a subscription, 1 hour on an
 API key when the harness asks for it, Codex thread-cached, 55 minutes when unknown. P(warm) from
 cache signals and the cost comparison are not built in the turn path; the cost rule below is
-replayed offline from the Log (D-PENDING, "The re-cut replay").
+replayed offline from the Log (D766, "The re-cut replay").
 
 The design:
 
@@ -93,12 +93,12 @@ The design:
   before the verbatim window, verbatim and oldest first, each with its `#seq`, built by code
   from the Log (forwarded thread text, media-only messages and Bridge messages are not the
   person's own words; secrets are redacted). A line over 800 characters keeps its first 600
-  and its last 200, with a `log_read #seq` pointer where the middle is cut (D762, D-PENDING: the
+  and its last 200, with a `log_read #seq` pointer where the middle is cut (D762, D768: the
   person's own words around a paste or a long note sit at its two ends). The block is capped at
   about 16K tokens, half the seed's window budget (`Settings.windows.partner.yourWords`, env
   `DUCTER_PARTNER_YOUR_WORDS`; 0 turns it off, as `DUCTER_YOUR_WORDS=off` still does). Past the
   cap, lines longer than 200 characters (pastes, drafts, long notes) yield first, oldest first,
-  then the short ones, oldest first (D-PENDING; code reads only the length), in steps of a
+  then the short ones, oldest first (D768; code reads only the length), in steps of a
   quarter of the cap, so between steps the block only grows at its end and the seed's head
   stays the same bytes from one cut to the next; the digests' anchors, the person's pinned items
   and the lines Ducter kept a rule from never yield. It costs tokens only at a cut, never in a
@@ -131,16 +131,16 @@ The design:
   the turn's cache read (`cached`) and cache write (`written`, which `Normalizer.turnOf` used
   to drop). The first `turn_used` of a fresh session also carries `rebuildTokens`: the
   harness's own context count for L0 + L1 + the seed. With the recut and idle facts already in
-  the Log, R, g, n, the cache TTL and the per-turn read/write can be fitted offline. D-PENDING
+  the Log, R, g, n, the cache TTL and the per-turn read/write can be fitted offline. D766
   adds `contextTokens` (C after the turn, the harness's count), `blocks` (each status block's
   rough tokens this turn, sent or not, and `time`) and `blocksHeld` (the ones not sent).
-- **Cache prices (D-PENDING).** `harness-facts.ts` holds `cachePrice` (paid by use) and
+- **Cache prices (D766).** `harness-facts.ts` holds `cachePrice` (paid by use) and
   `cachePricePlan` (a subscription) per harness, relative to an uncached input token, never
   dollars: Claude Code write 1.25 (2 for the one-hour cache), read 0.1 (0.05 on Opus and Sonnet
   5.5), DOCUMENTED; on a subscription write 2, INFERRED (Anthropic states no plan rule); Codex
   write 1.25 by key, 1 on a plan (INFERRED), read 0.1 (0.05 on GPT-6.1 Sol); DeepSeek write 1,
   read 0.02. Only the replay reads them.
-- **Status blocks only when they change (D-PENDING).** The L4 blocks `[pinned]`, `[apps]`,
+- **Status blocks only when they change (D766).** The L4 blocks `[pinned]`, `[apps]`,
   `[devices]`, `[projects]`, `[partners]`, `[live]`, `[keeps]`, `[helpers]` and
   `[your agents' mail]` go into a session only when their text changes (`status-blocks.ts`);
   `[time]` goes every turn. A computer's free memory alone is no change; its room for heavy work
@@ -150,7 +150,7 @@ The design:
   (30 turns, 2026-11-30): the blocks were ~1.15K of a median 1.8K-token turn, ~0.7K of it a
   repeat (devices 315 tokens, helpers 327, partners 158, apps 115, live 94, keeps 83, projects
   45, time 16).
-- **The re-cut replay (D-PENDING).** `packages/partner/eval/cache-replay.ts` reads a Log's
+- **The re-cut replay (D766).** `packages/partner/eval/cache-replay.ts` reads a Log's
   `partner_session` events, rebuilds each turn (calls, growth, fresh, resumed with a cold cache)
   and prices three policies in base-input tokens: (a) cold after 55 minutes, (b) cold after the
   harness's TTL (D733), (c) the cost rule `re-cut ⇔ C ≥ Q ∨ n·(C−R) ≥ 2·(w·R+W)/ρ ∨ (cold ∧

@@ -402,7 +402,7 @@ export interface Scenario {
   recutTokens?: number;
   /** D762: the rules eval's week (rules-recut/): its digests by the rules writer, at the scaled cut, written before the steps. */
   rulesWeek?: import("./rules-recut/corpus.ts").WeekId;
-  /** D-PENDING: the <your_words> cap for this scenario (the rules eval scales it with the cut); unset = the default. */
+  /** D768: the <your_words> cap for this scenario (the rules eval scales it with the cut); unset = the default. */
   yourWordsCap?: number;
   /** D733: no spine for this scenario, so the eval measures <your_words> alone (no anchors). */
   spine?: false;

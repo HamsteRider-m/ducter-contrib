@@ -1,4 +1,4 @@
-// D-PENDING: the offline re-cut replay reads a small Log and prices three policies; no model call.
+// D766: the offline re-cut replay reads a small Log and prices three policies; no model call.
 import { expect, test } from "bun:test";
 import type { Bodies } from "../../protocol/src/index.ts";
 import { replay, scenario, trace, warmAfterIdle, type ReplayEvent } from "../eval/cache-replay.ts";

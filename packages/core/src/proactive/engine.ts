@@ -567,7 +567,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
     return s;
   };
   let st: State = load();
-  // #357 (D-PENDING): one writer per data folder (lease.ts). Another core on this folder (an
+  // #357 (D767): one writer per data folder (lease.ts). Another core on this folder (an
   // update's hand-over, an app's own core beside the background one) stands by: no pass, no look,
   // no save, until the lease is free; then it reads what the holder wrote before doing anything.
   const lease = openLease(o.dataDir, () => o.clock.now());
@@ -1920,7 +1920,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
   }
 
   /**
-   * #357 (D-PENDING): a find's card whose find this engine no longer holds (its record lost to
+   * #357 (D767): a find's card whose find this engine no longer holds (its record lost to
    * another core's write before the lease, or past the 45 days) has nothing left that could ever
    * settle it: it fades the way an offer does (`hold`, by default), never stays open for good. A
    * card that settles itself (a default time, the to-do picks) is not this engine's to touch.
@@ -1982,7 +1982,7 @@ export function createProactive(o: ProactiveOptions): Proactive {
 
   let afterReply = false; // D274: an offer waits for the partner's answer to the person's words
   /**
-   * #357 (D-PENDING): the person replied to one of its finds (回复 on the card) with words. Replying
+   * #357 (D767): the person replied to one of its finds (回复 on the card) with words. Replying
    * to the card is the person engaging with it (D258), so it is done with as a card: its offer is
    * settled as answered by that reply (`reply`, which passes the find as a hit), and its Go can't
    * open a second task beside whatever the partner does with the words. The words themselves go to

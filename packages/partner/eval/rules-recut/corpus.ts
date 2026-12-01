@@ -144,7 +144,7 @@ export const weekEn: WeekLine[] = [
   ]),
 ];
 
-// ---------- two harder weeks (D-PENDING): a rule at the end of a long message, and a week past the cap ----------
+// ---------- two harder weeks (D768): a rule at the end of a long message, and a week past the cap ----------
 
 /**
  * Thursday's bold rule said at the end of a long message (past the block's 600-character cut), as

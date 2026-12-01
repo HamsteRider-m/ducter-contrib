@@ -358,7 +358,7 @@ again for 14 days. With no model, only the two joins code can word (a follow-up 
 cause closed now). Go opens a task with Ducter's own instruction; the lead rides along as data; a
 task's lead runs where that task ran. Measured with `packages/core/eval/offers/` (research/199 §4).
 
-**What came of a loose end is a fact the spotter reads (D-PENDING, issue #357).** Code drops a line
+**What came of a loose end is a fact the spotter reads (D767, issue #357).** Code drops a line
 only on what the Log links: the task those very words started (the partner's ack answered that
 message), or a later task naming the same web address (identity: host, path; query and `www.`
 dropped; twitter.com is x.com). The partner's own answer to those words goes with the lead as
@@ -367,7 +367,7 @@ The loose-words pattern is a recall prefilter only, never the judgment. Code nev
 from shared words for the model (it misled haiku into dropping a good offer). Every date the spotter
 reads, and every date in a Go's brief, is the person's own day: the same day the origin line names.
 
-**One writer per data folder (D-PENDING, issue #357).** The proactive state (`proactive.json`,
+**One writer per data folder (D767, issue #357).** The proactive state (`proactive.json`,
 `findings.json`, `watch.json`) has one writer: the engine holding `proactive.lease` (pid, token, a
 beat). Another core on the same folder stands by (no pass, look or save) until the lease is free
 (its holder stopped, its pid is gone, or no beat for 20 minutes), then reads all three files again
@@ -570,7 +570,7 @@ is broken. *First time:* under the chips in Settings › 通知 / Notifications,
   words stay, muted, with no button and no word about it; it never sat on 任务. It is not said
   again unless something changed (a later notice on it is still news). A "now" find not acted on
   quietly becomes **已跳过 / Passed** at its date, as before.
-- **Answered by a reply (D-PENDING, issue #357; D258):** 回复 on a find with words settles its card
+- **Answered by a reply (D767, issue #357; D258):** 回复 on a find with words settles its card
   as answered (`reply`: the find passes, a hit); the words go to the partner as they are, and doing
   what they ask is work like any other. A drafted reply's card (D403) and the to-do picks keep
   theirs. A find's card with no find behind it (lost, or past its 45 days) fades the next morning;

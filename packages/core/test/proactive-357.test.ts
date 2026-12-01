@@ -1,4 +1,4 @@
-// #357 (D-PENDING): the morning note's four linked bugs, from the reporter's own night (UTC+8):
+// #357 (D767): the morning note's four linked bugs, from the reporter's own night (UTC+8):
 //   A  a link shared "worth researching" just after midnight, researched and reported by a task at
 //      once, offered two mornings later as untouched (the task wasn't seen as taking it up)
 //   B  a reply to a find left its offer open for good; a card whose find was lost never settled

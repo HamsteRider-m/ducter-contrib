@@ -1,4 +1,4 @@
-// D-PENDING: an offline replay of when the partner's session should be cut, from the Log's own
+// D766: an offline replay of when the partner's session should be cut, from the Log's own
 // `partner_session` events (turn_used, recut) and the idle gaps between turns. No model call.
 //
 // It reads what each turn used, rebuilds a trace (when, how many model calls, how much the context
@@ -62,7 +62,7 @@ const FRESH_UNCACHED = 8_000;
  * linearly from that context to the last one. A first call that read little from the cache is a
  * fresh start (its uncached part is near the last rebuild size) or a resumed session whose cache
  * had gone (its uncached part is near the context it resumed). Where the Log already has the
- * context after the turn (`contextTokens`, D-PENDING), that is used instead.
+ * context after the turn (`contextTokens`, D766), that is used instead.
  */
 export function trace(events: readonly ReplayEvent[], fixedColdMs = CACHE_TTL_FALLBACK_MS): TraceTurn[] {
   const out: TraceTurn[] = [];

@@ -1,4 +1,4 @@
-// #357 (D-PENDING): what the person said, with what the Log says came of each line, for the
+// #357 (D767): what the person said, with what the Log says came of each line, for the
 // morning's loose ends (wider.ts talkLeads). Two kinds of fact, both read, never guessed:
 //   took    the tasks these very words started: the partner's ack answered this message
 //           (ack.replyTo) and its job became a task (job_status.taskId); the link reply.ts reads

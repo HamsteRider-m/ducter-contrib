@@ -51,7 +51,7 @@ test("the corpus is sound: anchors are exact, rules are never anchors, every sce
   }
 });
 
-// ---------- D-PENDING: the two harder weeks and the shared real writer ----------
+// ---------- D768: the two harder weeks and the shared real writer ----------
 
 test("long week: the bold rule sits past the 600-character head, and the block's kept tail carries it", async () => {
   for (const lang of ["zh", "en"] as const) {

@@ -1,4 +1,4 @@
-// #357 (D-PENDING): one writer of the proactive state per data folder. Two cores on one folder (an
+// #357 (D767): one writer of the proactive state per data folder. Two cores on one folder (an
 // update's hand-over, an app's own core beside the background one) each ran the morning pass:
 // two morning notes 18 s apart, and proactive.json written last-writer-wins, so the first note's
 // finds were lost and their decisions stayed open with nothing to settle them.

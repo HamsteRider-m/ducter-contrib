@@ -156,10 +156,10 @@ const ONLY = arg("only")?.split(",").filter(Boolean);
 const PUZZLES = flag("puzzles");
 /** D762: the rules-across-a-re-cut week (rules-recut/), run apart from the D175 set. */
 const RULES = flag("rules-recut");
-/** D-PENDING: which rules sets (base, long, cap) --rules-recut runs; all by default. */
+/** D768: which rules sets (base, long, cap) --rules-recut runs; all by default. */
 const RULES_SETS = (arg("rules-set")?.split(",").filter(Boolean) ?? ["base", "long", "cap"]) as RulesSet[];
 /**
- * D-PENDING: the rules week's digest writer. "stand-in" (default): rules-recut/writer.ts, which
+ * D768: the rules week's digest writer. "stand-in" (default): rules-recut/writer.ts, which
  * never makes a rule an anchor. "real": the partner's own writer (createHarnessWriter: Sonnet on
  * Claude Code, the partner's model elsewhere), written once per run and shared by every attempt
  * (rules-recut/shared-writer.ts; DUCTER_EVAL_DIGEST_CACHE carries it across the arms' processes).
@@ -238,7 +238,7 @@ function teePort(real: HarnessPort, onEvent: (e: HarnessEvent, sessionIdx: numbe
   };
 }
 
-// D-PENDING: the rules week's real digest writer, one per run (its own port, its usage metered apart).
+// D768: the rules week's real digest writer, one per run (its own port, its usage metered apart).
 let rulesShared: { cache: SharedCache; port: HarnessPort; usage: Usage; dir: string } | undefined;
 function rulesSharedFor(root: string) {
   if (rulesShared) return rulesShared;
@@ -2210,7 +2210,7 @@ async function main() {
   }
   console.log(`\n${passed}/${ids.length} pass${all.length > ids.length ? ` (majority of ${all.length} attempts; first attempts ${firstPassed})` : ""} · partner ≈$${partnerCost.toFixed(2)} (in ${tot.inputTokens} / out ${tot.outputTokens} / cache r ${tot.cacheRead} w ${tot.cacheWrite}) · judge $${judgeCost.toFixed(3)}\n→ ${file}`);
   if (rulesShared) {
-    // D-PENDING: the shared real digest writer, metered apart at its own model's price.
+    // D768: the shared real digest writer, metered apart at its own model's price.
     const u = rulesShared.usage;
     const wm = HARNESS === "claude-code" ? (process.env.DUCTER_DIGEST_MODEL ?? "sonnet") : MODEL;
     const wp = PRICE[wm] ?? { in: 0, out: 0, cw: 0, cr: 0 };

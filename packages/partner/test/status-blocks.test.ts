@@ -1,4 +1,4 @@
-// D-PENDING: the per-turn status blocks go into a session only when they change, keyed like
+// D766: the per-turn status blocks go into a session only when they change, keyed like
 // Working Memory; [time] every turn; a fresh session (a re-cut) gets them all once; a turn whose
 // input never reached the harness commits nothing; each block's size is logged on turn_used.
 import { afterEach, expect, test } from "bun:test";

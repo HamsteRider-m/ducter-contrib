@@ -56,7 +56,7 @@ export function cacheTtlMs(harness: HarnessId, auth: "apiKey" | "subscription" |
 }
 
 /**
- * D-PENDING: what the prompt cache costs, relative to an uncached input token of the same model
+ * D766: what the prompt cache costs, relative to an uncached input token of the same model
  * (never dollars, so it holds on quota as on money). Read by the re-cut replay
  * (packages/partner/eval/cache-replay.ts); the turn path reads only the TTL.
  */
@@ -71,7 +71,7 @@ export interface CachePrice {
   readByModel?: Record<string, number>;
 }
 
-/** D-PENDING: the cache price for a harness, sign-in and model; an unknown sign-in or harness has none. */
+/** D766: the cache price for a harness, sign-in and model; an unknown sign-in or harness has none. */
 export function cachePrice(harness: HarnessId, auth: "apiKey" | "subscription" | "unknown", model?: string, says1h = false): { write: number; read: number } | undefined {
   const f = HARNESS_FACTS[harness];
   const p = (auth === "subscription" ? f?.cachePricePlan : auth === "apiKey" ? f?.cachePrice : undefined)?.value;
@@ -128,9 +128,9 @@ export interface HarnessFacts {
   compactAtKnob: Fact<Knob>;
   /** D733: how long an idle prefix cache stays warm, by sign-in type; absent: the 55-min fallback. */
   cacheTtl?: Fact<CacheTtl>;
-  /** D-PENDING: the cache's price paid by use (an API key or a gateway token). */
+  /** D766: the cache's price paid by use (an API key or a gateway token). */
   cachePrice?: Fact<CachePrice>;
-  /** D-PENDING: the cache's price as a subscription's included usage counts it. */
+  /** D766: the cache's price as a subscription's included usage counts it. */
   cachePricePlan?: Fact<CachePrice>;
   /** How the compaction point follows from the window when compactAtKnob is not set. */
   defaultCompactAt: Fact<string>;

@@ -1237,7 +1237,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   /** D487: the known set (its key) this session was given, and its refs (stable for the session). */
   let knownGiven: string | undefined;
   let knownTried = false; // D490: this session's first memory_search looked for it once
-  /** D-PENDING: the status blocks this session already has (sent only on a change), the session they are for, and this turn's sizes. */
+  /** D766: the status blocks this session already has (sent only on a change), the session they are for, and this turn's sizes. */
   const statusGate = createStatusGate();
   let statusOf: unknown;
   let statusNow: (StatusPass & { time: number }) | undefined;
@@ -1744,7 +1744,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // formula can be fitted offline.
     if (ev.turnEnd && ev.usage?.turn && (ev.usage.turn.input > 0 || ev.usage.turn.output > 0)) {
       const rebuildTokens = rebuildPending ? (ev.usage.contextTokens ?? contextTokens) : undefined;
-      // D-PENDING: and what the context holds after it (C, for an offline replay), and each status block's size this turn.
+      // D766: and what the context holds after it (C, for an offline replay), and each status block's size this turn.
       const st = statusNow;
       statusNow = undefined;
       logSession({
@@ -2185,7 +2185,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     if (owed) deltas.push(owed);
     const timeLine = renderTime(new Date(now()));
     deltas.push(timeLine);
-    // D-PENDING: the status blocks below go in only when they change (status-blocks.ts).
+    // D766: the status blocks below go in only when they change (status-blocks.ts).
     const status: [StatusBlock, string][] = [];
     // D381: what the person pinned, while anything is (bounded: PINS_MAX, clipped).
     status.push(["pinned", renderPins(core.pins?.list() ?? [])]);

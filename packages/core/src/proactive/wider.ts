@@ -58,7 +58,7 @@ export interface Lead {
   /** When its source happened (ISO). */
   at: string;
   /**
-   * #357 (D-PENDING): that moment's day in the person's zone (YYYY-MM-DD), the date the spotter
+   * #357 (D767): that moment's day in the person's zone (YYYY-MM-DD), the date the spotter
    * sees, so its words and the origin line (dateWords, the same zone) name the same day.
    */
   day?: string;

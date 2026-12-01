@@ -236,7 +236,7 @@ test("one long line keeps its first 600 and last 200 characters, with a pointer 
   const out = renderYourWords([{ seq: 7, text: long }, { seq: 9, text: "短的一句" }], new Set());
   const line = out.split("\n").find((l) => l.startsWith("#7 "))!;
   expect(line).toContain("以后 PR 别直接合"); // inside the first 600 characters
-  expect(line).toContain("另外，回复我别用加粗。"); // D-PENDING: inside the last 200
+  expect(line).toContain("另外，回复我别用加粗。"); // D768: inside the last 200
   expect(line).not.toContain("b".repeat(400)); // the middle is cut
   const cut = [...long].length - YOUR_WORDS_LINE_CHARS - YOUR_WORDS_TAIL_CHARS;
   expect(line).toContain(` …[${cut} characters cut here: log_read #7]… `);

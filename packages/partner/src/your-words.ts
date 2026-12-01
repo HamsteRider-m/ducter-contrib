@@ -16,13 +16,13 @@ export const YOUR_WORDS_CAP = 16_000;
 /** D762: a long line of the block shows its first this many characters, with a pointer to the whole line. */
 export const YOUR_WORDS_LINE_CHARS = 600;
 /**
- * D-PENDING: and its last this many. The person's own words around a paste or a long draft sit at
+ * D768: and its last this many. The person's own words around a paste or a long draft sit at
  * its two ends ("CI failed, here's the log: …", "… and one more thing: no bold"); the middle is what
  * gets cut. A line at most head + tail characters long is shown whole.
  */
 export const YOUR_WORDS_TAIL_CHARS = 200;
 /**
- * D-PENDING: past the cap, lines longer than this yield before shorter ones. A rule, a preference,
+ * D768: past the cap, lines longer than this yield before shorter ones. A rule, a preference,
  * a correction is a sentence or two; what fills the cap is pastes, drafts and long notes. Code
  * reads only the length, never what a line says.
  */
@@ -75,7 +75,7 @@ export function wordLine(l: WordLine, maxChars = YOUR_WORDS_LINE_CHARS, tailChar
 /**
  * Which lines stay under the cap. Past it the unprotected lines longer than 200 characters
  * (pastes, drafts, long notes: the most tokens, and mostly not a rule) yield first, oldest first;
- * then the short ones, oldest first (D-PENDING; before it, the oldest of any length, so a short
+ * then the short ones, oldest first (D768; before it, the oldest of any length, so a short
  * rule said early went before a pasted log said later). They yield in steps of a quarter of the
  * cap: the yielded set is a function of the lines alone, so between steps the block only grows at
  * its end (the seed's head stays the same bytes from one cut to the next), except once every long

@@ -1,4 +1,4 @@
-// The rules-across-a-re-cut eval (D762, D-PENDING), real model:
+// The rules-across-a-re-cut eval (D762, D768), real model:
 //   bun packages/partner/eval/rules-recut/run.ts [--harness claude-code|codex] [--model haiku]
 //     [--writer stand-in|real] [--sets base,long,cap] [--arms today,words] [--repeat 3]
 //     [--concurrency 4] [--label x]

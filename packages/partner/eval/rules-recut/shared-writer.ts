@@ -1,4 +1,4 @@
-// A real digest writer shared by every attempt of a rules run (D-PENDING): the week's digests are
+// A real digest writer shared by every attempt of a rules run (D768): the week's digests are
 // written once per run by the model and replayed to every scenario and arm that seeds the same
 // week, so the arms differ only in their seed, not in a fresh draw of the writer. Each round is a
 // fresh draw. A part the cache has not seen (a cut made of the probe's own turns) goes to the model.

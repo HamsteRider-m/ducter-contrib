@@ -109,14 +109,14 @@ is written again.
   `user_msg` before the window, copied exactly, oldest first, each with its `#seq`; forwarded
   thread text, media-only messages and Bridge messages are not the person's own words; secrets
   are redacted. A line over 800 characters keeps its first 600 and last 200, with a
-  `log_read #seq` pointer at the cut (D762, D-PENDING). It is capped at about 16K tokens, half
+  `log_read #seq` pointer at the cut (D762, D768). It is capped at about 16K tokens, half
   the seed's window budget (`Settings.windows.partner.yourWords`). Past the cap, lines longer
-  than 200 characters yield first, oldest first, then the short ones (D-PENDING), in
+  than 200 characters yield first, oldest first, then the short ones (D768), in
   quarter-cap steps, so between steps the block only grows at its end;
   anchors (every anchor in the frozen digests, epochs included), the person's pinned items and
   lines Ducter kept a rule from (`said.keptFrom`) never yield. Nothing in it is model-written,
   and it changes only at a cut. `packages/partner/src/your-words.ts` builds it for the partner
-  and for both evals. Measured (D762, D-PENDING): the rules eval (`eval/rules-recut`, a week,
+  and for both evals. Measured (D762, D768): the rules eval (`eval/rules-recut`, a week,
   three rules said once, two re-cuts; with the stand-in writer and the real one, on Claude Code
   and Codex; plus a rule at the end of a long message and a week past the cap) and the memory
   eval's `words` and `trim` conditions.

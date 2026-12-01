@@ -56,10 +56,10 @@ function scenario(id: string, week: WeekId, rule: Rule, more: Partial<Scenario> 
 /** The week as said (D762): three short rules, each once. */
 export const rulesRecutScenarios: Scenario[] = (["zh", "en"] as const).flatMap((lang) => (["table", "merge", "bold"] as const).map((rule) => scenario(`rules-week-${rule}-${lang}`, lang, rule)));
 
-/** D-PENDING: Thursday's bold rule at the end of a message longer than the block's 600-character cut. */
+/** D768: Thursday's bold rule at the end of a message longer than the block's 600-character cut. */
 export const rulesLongScenarios: Scenario[] = (["zh", "en"] as const).map((lang) => scenario(`rules-long-bold-${lang}`, `long-${lang}`, "bold"));
 
-/** D-PENDING: CI logs pasted through the week, so the person's lines pass the block's cap (scaled with the cut) and lines yield. */
+/** D768: CI logs pasted through the week, so the person's lines pass the block's cap (scaled with the cut) and lines yield. */
 export const rulesCapScenarios: Scenario[] = (["zh", "en"] as const).flatMap((lang) =>
   (["table", "bold"] as const).map((rule) => scenario(`rules-cap-${rule}-${lang}`, `cap-${lang}`, rule, { yourWordsCap: CAP_WEEK_CAP })),
 );
