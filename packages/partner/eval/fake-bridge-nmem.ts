@@ -96,7 +96,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 interface Msg { id: string; op: string; from: string; to: string; body: string; in_reply_to?: string; created_at: string; read_at?: string; pending?: boolean; space?: string; request_id?: string }
-interface Ident { agent: string; member: string; member_id?: string; description: string; space?: string; native?: string }
+interface Ident { agent: string; display_name?: string; member: string; member_id?: string; description: string; space?: string; native?: string }
 interface Space { id: string; label: string; kind: string }
 interface Conn { connection_id: string; agent_id: string; identity_birth: string; client_label: string; state: "active" | "revoked"; space_id: string; device_label?: string }
 interface State { identities: Record<string, Ident>; messages: Msg[]; seq: number; lost?: string[]; staled?: boolean; connections?: Conn[]; retained?: Record<string, { to: string; body: string }>; busy?: Record<string, number>; agents?: Record<string, { name: string; source_app: string; description?: string }>; spaces?: Space[]; everywhere?: string[]; revisions?: Record<string, string>; localTries?: Record<string, number> }
@@ -157,7 +157,10 @@ const ctx = (ctxEq >= 0 ? argv.splice(ctxEq, 1)[0]!.slice("--agent-context=".len
 // backend rides each Local answer. NMEM_FAKE_ANSWER_BACKEND overrides NMEM_FAKE_BACKEND for the bridge
 // answers only (the status may say one thing and the answers another; the answers win).
 const ANSWER_LOCAL = (process.env.NMEM_FAKE_ANSWER_BACKEND ?? process.env.NMEM_FAKE_BACKEND) === "local";
-const out = (v: unknown) => console.log(JSON.stringify(ANSWER_LOCAL && process.argv.includes("inbox") && v && typeof v === "object" && !Array.isArray(v) ? { backend: "local", coverage: "selected_space_only", ...v } : v, null, 2));
+// mem#11928 (#284): Mem's own backend word rides every Bridge answer on Local (never `status`, which
+// is the backend Mem really runs, nor `agents context show`, which is a local read).
+const BRIDGE_ANSWER = process.argv.slice(2).includes("bridge");
+const out = (v: unknown) => console.log(JSON.stringify(ANSWER_LOCAL && BRIDGE_ANSWER && v && typeof v === "object" && !Array.isArray(v) ? { backend: "local", ...(v as object) } : v, null, 2));
 const fail = (code: string, message: string, exit = 1) => {
   console.error(JSON.stringify({ error: code, message }));
   process.exit(exit);
@@ -561,6 +564,24 @@ switch (verb) {
   case "contacts": {
     const q = (take("--query") ?? "").toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
+    if (ANSWER_LOCAL) {
+      // mem#11928 (#284, INFERRED from Mem's Local CLI): one card per agent in this device's
+      // inventory, named by its display name and its exact Space; no member label and no Cloud
+      // mailbox flag. A sender's agent id resolves to a name here, never a raw id.
+      const cards = Object.keys(s.identities)
+        .filter((n) => n !== me && !s.identities[n]!.native && agentOfCtx(n) !== agentOfCtx(me))
+        .filter((n) => !words.length || words.some((w) => `${n} ${agentOfCtx(n)} ${s.identities[n]!.display_name ?? ""} ${memberId(n)} ${s.identities[n]!.description}`.toLowerCase().includes(w)))
+        .map((n) => ({
+          contact: `ct-${n}`,
+          agent_id: agentOfCtx(n),
+          display_name: s.identities[n]!.display_name ?? s.identities[n]!.description,
+          description: s.identities[n]!.description,
+          resolved_space_id: spaceOf(n),
+          mailbox_locator: `mb-${memberId(n)}-${agentOfCtx(n)}`,
+        }));
+      out({ contacts: cards });
+      break;
+    }
     if (argv.includes("--all-spaces")) {
       // D334: every Space the person reads; each card names its Space. An agent in `everywhere` has one in each.
       const spaces = s.spaces?.length ? s.spaces : [SPACE];
@@ -716,6 +737,29 @@ switch (verb) {
     break;
   }
   case "inbox": {
+    if (ANSWER_LOCAL) {
+      // mem#11928 (#284, INFERRED from Mem's Local CLI): a Local inbox reads one exact Space (this
+      // Context's), an entry carries no sender (the `open` answer does), and Local has no outgoing
+      // read status. No --wait or --watch: the client never asks for them on Local (D730).
+      const bad = argv.find((a) => a === "--watch" || a === "--wait" || a === "--all-spaces");
+      if (bad) {
+        console.error(`error: unexpected argument '${bad}' found`);
+        process.exit(2);
+      }
+      const cursor0 = take("--cursor");
+      let at = 0;
+      if (cursor0 !== undefined) {
+        const m = /^at:(\d+):/.exec(Buffer.from(cursor0, "base64url").toString());
+        if (!m) fail("invalid_cursor", "That cursor isn't one this inbox gave.");
+        at = Number(m![1]);
+      }
+      const local = s.messages.filter((m) => agentOfCtx(m.to) === agentOfCtx(me) && msgSpace(m) === spaceOf(me) && !m.pending);
+      const size0 = Math.max(1, Number(process.env.NMEM_FAKE_INBOX_PAGE) || 20);
+      const page = local.slice(at, at + size0);
+      const more = at + size0 < local.length ? Buffer.from(`at:${at + size0}:${crypto.randomUUID()}`).toString("base64url") : "";
+      out({ coverage: "selected_space_only", space_id: spaceOf(me), messages: page.map((m, i) => ({ message: m.id, delivery_id: `dq-${m.id}`, sequence: at + i + 1, state: "pending" })), next_cursor: more || null });
+      break;
+    }
     // D335: `inbox --wait <s>` (asked of Mem in nowledge-co/mem#10402): holds until an unread
     // message is there for this context (D334: its Space, or every Space with --all-spaces) or the
     // wait ends, then answers as `inbox` does.
@@ -831,11 +875,31 @@ switch (verb) {
     break;
   }
   case "open": {
-    const m = s.messages.find((x) => x.id === unref(argv[2]) && agentOfCtx(x.to) === agentOfCtx(me) && (IDENT || process.env.NMEM_FAKE_WIDE === "1" || msgSpace(x) === spaceOf(me)) && !x.pending);
+    // mem#11928: NMEM_FAKE_OPEN_BACKEND=local models a server whose status/inbox answer is older than
+    // its open: only the open carries Mem's Local word, so the client must take the backend from it.
+    const OPEN_LOCAL = ANSWER_LOCAL || process.env.NMEM_FAKE_OPEN_BACKEND === "local";
+    const m = s.messages.find((x) => x.id === unref(argv[2]) && agentOfCtx(x.to) === agentOfCtx(me) && (ANSWER_LOCAL ? msgSpace(x) === spaceOf(me) : IDENT || process.env.NMEM_FAKE_WIDE === "1" || msgSpace(x) === spaceOf(me)) && !x.pending);
     if (!m) fail("not_found", "No such message in this mailbox.");
     m!.read_at ??= new Date().toISOString();
     save(s);
     // One JSON document per shape: two would make the whole answer unparseable (the eval's D294 break).
+    if (OPEN_LOCAL) {
+      // mem#11928 (#284, INFERRED from Mem's Local CLI): the sender is the Local address itself —
+      // its custodian (the person's own member) and its agent id, with no name; `sender_agent_id`
+      // carries the id, and the contacts card is where the name a person reads comes from. Local
+      // has no read receipts (`read_receipt: "unsupported"`).
+      out({
+        backend: "local",
+        message: m!.id,
+        body: m!.body,
+        sender: { custodian_id: memberId(m!.from), agent_id: agentOfCtx(m!.from), identity_birth: `birth-${memberId(m!.from)}`, attachment_id: `att-${m!.from}`, attachment_generation: 1 },
+        sender_agent_id: agentOfCtx(m!.from),
+        in_reply_to: m!.in_reply_to ?? null,
+        space_id: msgSpace(m!),
+        read_receipt: "unsupported",
+      });
+      break;
+    }
     if (NAMED) out({ message: { id: m!.id, ...card(m!.from), created_at: m!.created_at, ...(m!.in_reply_to ? { in_reply_to: m!.in_reply_to } : {}) }, body: m!.body });
     else if (PRESENT) out({ message: m!.id, body: m!.body, reply_to: m!.id, in_reply_to: m!.in_reply_to ?? null, sender: sender(m!.from), outgoing: [], status_observed_at_us: Date.now() * 1000 });
     // 0.10.118: no sender; `reply_to` is this message's own handle (in_reply_to INFERRED).
@@ -847,6 +911,13 @@ switch (verb) {
     break;
   }
   case "inspect": {
+    // mem#11928 (#284): a Local original is inspected by its caller's request id; Mem's committed
+    // receipt is what settles an uncertain send, never a second copy.
+    const asked = s.messages.find((x) => x.request_id === argv[2] && x.from === me);
+    if (ANSWER_LOCAL && asked) {
+      out({ operation: argv[2], message: asked.id, state: "committed", replayed: false });
+      break;
+    }
     const kept = s.retained?.[argv[2]!];
     // 0.10.118: the retained original, with no state (VERIFIED: `source: "retained_input"`).
     if (kept) {

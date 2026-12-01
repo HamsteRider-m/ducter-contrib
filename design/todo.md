@@ -1216,19 +1216,24 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 
 ## 和你的其他 agent 通信 / Talk with your other agents (D332, `bridge.md` "Simple, by who")
 
-- [ ] **Local Bridge live check (D730, issue #284)**: nmem 0.10.126 is released, but the Local
-      journey is checked over fakes only. Run it on a real self-hosted `nmem-server` over HTTPS
+- [ ] **Local Bridge live check (D730, issue #284; mem#11928)**: nmem 0.10.126 is released, but the
+      Local journey is checked over fakes only. Run it on a real self-hosted `nmem-server` over HTTPS
       `/remote-api`: the passive setup's shape against D705's pick and `local_mem` (INFERRED from
       Mem's documented shape), the connect in one and several personal Spaces, the partner reading
       two Spaces through their own Contexts, a send/reply with the request ID, an exact retry
-      after an uncertain answer (`retryable`), Mem's `backend`/`coverage` on each answer, and a
+      after an uncertain answer (`retryable`), Mem's `backend`/`coverage` on each answer, a Local
+      `open`'s `sender.custodian_id` read as the person's own (an own agent is mine, a teammate's
+      is not), the sender named by its `contacts` card's `display_name`, a 30-minute recheck held
+      while a send is outcome_unknown (no `agents context select`), and a
       disconnect that leaves another device reading. Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
 - [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
       Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
       unread Space stays one quiet row. Trigger: the same installed host.
 - [ ] **D350 (5): an unnamed sender's Mem display name from its contact card**, fetched once per agent id and
-      cached, before falling back to its tool or 一个没留名字的 agent. Trigger: `bridge contacts --query <agent_id>` is
-      known to match the card (or Mem returns the sender's display name on `open`), checked on a context Bridge accepts.
+      cached, before falling back to its tool or 一个没留名字的 agent. Built for the Local backend (mem#11928): a
+      Local `open`'s `sender_agent_id` resolves through `bridge contacts --query <agent_id>` to the card's
+      `display_name`, never the raw id. Owed: the live check that the query matches on a real context (and Mem's
+      `open` display name, if a release adds one). Trigger: the installed self-hosted host, or Mem's answer.
 - [ ] **D350: the host a sender runs in**, read today only from `sender.host` / `source_app` if Mem sends one. Trigger:
       Mem's #10194 answer on native senders (research/66 §8.4); then verify the field name live and the examples list
       (Claude Code, Codex, Grok Build) against the plugins carrying Bridge.

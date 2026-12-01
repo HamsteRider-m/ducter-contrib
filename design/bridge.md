@@ -33,13 +33,14 @@ support, on the Memory pane, and only for a server of the person's own. A routin
 CLI whose server still lacks the capability is `local_unsupported` (the fix is on
 the server), with Mem's clipped words behind 详情.
 
-**Mem's own word on the backend (D730).** The backend is what Mem says in its
-Bridge answers, never the URL and never the status alone: core takes the passive
-setup's `backend` (and the connect answer's) and uses `status.backend` only when
-the setup says none (the pre-0.10.126 gate has nothing else to read). The partner
-takes every inbox answer's `backend` and `coverage` — a Local inbox always says
-`backend: "local"`, and Cloud's answers stay as they were, so an inbox without the
-word is Cloud's — and the status only until the first answer has said.
+**Mem's own word on the backend (D730, mem#11928).** The backend is what Mem says in its
+Bridge answers, never the URL and never the status alone: core takes the passive setup's
+`backend` (and the connect answer's) and uses `status.backend` only when the setup says none
+(the pre-0.10.126 gate has nothing else to read). The partner takes the `backend` from every
+answer that carries it — the passive setup, contacts, each inbox page, `open`, and a
+send/reply's answer — and the status only until the first answer has said. A Local answer
+always says `backend: "local"`; Cloud's answers stay as they were, so an answer without the
+word never changes what Cloud does. A Local inbox also says `coverage: "selected_space_only"`.
 
 Local Bridge has one passive inbox page per selected Agent Context. Each Context
 reads one exact Space; Ducter keeps one approved Context per readable Space and
@@ -65,11 +66,22 @@ send: the retry uses the kept Context name and checks its revision first, and
 core's per-Space readers only ever select a new name. Local's answer names the
 verb as its `operation`; the request ID is always the operation Ducter keeps.
 
+**No reselect under an unknown send (mem#11928).** A reselected Context refuses the exact
+replay and hides the original, so while one of the home's Local sends or replies is
+outcome_unknown the partner's client tells core to hold (`holdSelect`), and core's per-Space
+discovery waits: no `agents context select`, no new place, no new line until Mem answers (the
+exact replay commits, or `inspect` reports it committed or failed). Discovery also never
+selects a Context name `agents context show` couldn't read: a name whose state is unknown is
+left for the next look, never reselected blind.
+
 The partner's tools are unchanged in name and description; the same four
 (`bridge_check`, `bridge_contacts`, `bridge_send`, `bridge_reply`) pass the Local
 request ID when the CLI offers it and read Local's selected-Space shape. A Local
 `open` names the owner only as `sender.custodian_id`: the person's own agents are
-matched by it exactly. The Agent messaging switch's note on Local says the picked
+matched by it exactly against the saved Context's own custodian (read-only; never
+a name). A Local sender is named by the read-only contacts card's `display_name`
+for its agent id — never the raw id; with no card, its Space's wording stands in.
+The Agent messaging switch's note on Local says the picked
 Space and that disconnect stops only this computer. Cloud keeps its behavior byte
 for byte.
 

@@ -276,6 +276,13 @@ export interface NmemBridgeOptions {
    * not admitted (`outcome_unknown: false`), so a retry can never be a second copy. Default [400, 1200].
    */
   retryDelaysMs?: number[];
+  /**
+   * mem#11928 (#284): a Local send or reply whose outcome is unknown is outstanding. Core's
+   * per-Space Context discovery must not run `agents context select` meanwhile: a reselected
+   * Context refuses the exact replay and hides the original (D730). Called true when one is kept,
+   * false once Mem answers. Never throws into a turn.
+   */
+  onHold?: (on: boolean) => void;
 }
 
 /** Mem's error answer, flat (`{error_code, http_status, retryable, outcome_unknown}`) or under
@@ -340,7 +347,10 @@ const pickName = (o: any): string | undefined => {
   return str(o.display_name) ?? str(o.displayName) ?? str(o.name) ?? str(o.label) ?? str(o.agent_id) ?? str(o.id);
 };
 const agentOf = (m: any): string | undefined => {
-  const a = pickName(m?.agent) ?? pickName(m?.sender?.agent) ?? pickName(m?.from?.agent);
+  // mem#11928 (#284): Local's contacts card carries the display name beside the agent id, and a
+  // Local `open` names no agent but ids. The name a person reads comes first; a raw id never names one.
+  const named = str(m?.sender?.display_name) ?? str(m?.display_name);
+  const a = named ?? pickName(m?.agent) ?? pickName(m?.sender?.agent) ?? pickName(m?.from?.agent);
   // A generic label says nothing about which agent it is, and its id reads no better (D294).
   if (a && GENERIC_AGENT.test(a)) return undefined;
   return a ?? str(m?.sender_agent_id) ?? str(m?.agent_id);
@@ -1012,13 +1022,61 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       if (given) return given;
       const r = await run(["setup"]); // passive: inspects only, never --enable
       if (!("missing" in r) && r.code === 0) {
-        const m = memberOf(parse(r.out));
+        const j = parse(r.out);
+        heardBackend(j, false); // mem#11928: Mem's own backend word in its setup answer
+        const m = memberOf(j);
         if (m.id ?? m.name) return m.id ?? m.name;
       }
       // nmem 0.10.118: a context saved by `bridge connections connect` is found by inbox, contacts
       // and `agents context show`, but `bridge setup` says it was "not found".
       return (await placeOf(home.context)).custodian;
     })());
+  /**
+   * mem#11928 (#284): the person's own custodian. On Local the saved Context's address is the
+   * device's own identity (read-only, always there), so `mine` is decided by it and never by a name.
+   */
+  let own0: Promise<string | undefined> | undefined;
+  const ownCustodian = () => (own0 ??= placeOf(home.context).then((p) => p.custodian));
+  /** Who counts as "mine" as the backend is known now: the Local custodian first, else the member. */
+  const mineId = async (): Promise<string | undefined> => (localNow ? ((await ownCustodian()) ?? (await self())) : await self());
+  /**
+   * mem#11928 (#284): on Local an opened message names its sender only by a custodian and an agent
+   * id. The contacts card for that id carries the `display_name` a person reads; with no card, the
+   * id is dropped so a raw id never names a sender (the Space's own wording stands in). Read once
+   * per agent id, read-only.
+   */
+  const agentNames = new Map<string, string | undefined>();
+  const agentNameFor = async (agentId: string): Promise<string | undefined> => {
+    if (agentNames.has(agentId)) return agentNames.get(agentId);
+    const r = await read(["contacts", "--query", agentId]);
+    if ("missing" in r || r.code !== 0) return undefined; // can't tell: asked again at the next check
+    const j = parse(r.out);
+    let name: string | undefined;
+    for (const c of Array.isArray(j?.contacts) ? j.contacts : Array.isArray(j?.cards) ? j.cards : []) {
+      if (str(c?.agent_id) !== agentId) continue;
+      const dn = str(c?.display_name) ?? str(c?.agent?.display_name);
+      if (dn && dn !== agentId) {
+        name = dn;
+        break;
+      }
+    }
+    agentNames.set(agentId, name);
+    return name;
+  };
+  const senderNamed = async (m: any): Promise<any> => {
+    if (!m || typeof m !== "object") return m;
+    const id = str(m?.sender_agent_id) ?? str(m?.sender?.agent_id);
+    if (!id) return m;
+    const name = await agentNameFor(id);
+    const sender: any = { ...(m.sender && typeof m.sender === "object" ? m.sender : {}), ...(name ? { display_name: name } : {}) };
+    const out: any = { ...m, sender };
+    if (!name) {
+      // No card names it: never the raw id (agentOf's id fallbacks must see nothing).
+      delete sender.agent_id;
+      delete out.sender_agent_id;
+    }
+    return out;
+  };
   // D335, D400: what `inbox` offers (its --help), per nmem version; the version is looked at again after 5 min.
   const shapeBy = new Map<string, InboxShape | undefined>();
   let shapeAt = -Infinity;
@@ -1089,6 +1147,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     if ("missing" in r || r.code !== 0) return failure(r);
     const j = parse(r.out);
     if (j === undefined) return { ok: false, reason: "unavailable", message: "Bridge gave no answer; it may or may not have gone out." };
+    heardBackend(j, false); // mem#11928: a send/reply answer's own backend word (Mem keeps Cloud's as it was)
     const id = str(j?.message) ?? str(j?.message_id) ?? (j?.kind === "sent" ? str(j?.result?.message_id) : undefined);
     const operation = str(j?.operation) ?? str(j?.operation_id) ?? (j?.kind === "sent" ? str(j?.result?.request_id) : undefined);
     return { ok: true, ...(id ? { messageId: id } : {}), ...(operation ? { operation } : {}) };
@@ -1123,6 +1182,23 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
    */
   type LocalOp = { args: string[]; text: string; ctx: string; revision?: string; retryable: boolean };
   const localOps = new Map<string, LocalOp>();
+  /**
+   * mem#11928 (#284): while a Local send or reply is outcome_unknown, core's per-Space Context
+   * discovery must not run `agents context select`: a reselected Context refuses the exact replay
+   * and hides the original (D730). The hold is on while any such original is kept, off once Mem
+   * answers; it says nothing new while it waits.
+   */
+  let holding = false;
+  const holdNow = () => {
+    const on = localOps.size > 0;
+    if (on === holding) return;
+    holding = on;
+    try {
+      opts.onHold?.(on);
+    } catch {
+      /* core's own bookkeeping never breaks a turn */
+    }
+  };
   /** The saved Context's revision (read locally, nothing sent); undefined when it can't be read. */
   const revisionOf = async (ctx: string): Promise<string | undefined> => {
     const c = await run(["agents", "context", "show", "--name", ctx], { whole: true });
@@ -1157,9 +1233,11 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     const res = sent(r);
     if (u) {
       localOps.set(requestId, { ...op, retryable: u.retryable });
+      holdNow();
       return res.ok ? { ok: false, reason: "unavailable", message: "Nowledge Mem didn't say whether it went out.", operation: requestId } : { ...res, operation: requestId };
     }
     localOps.delete(requestId);
+    holdNow();
     if (res.ok) return { ...res, operation: requestId };
     const { operation: _verb, ...refused } = res; // Local's `operation` names the verb, never a selector
     return refused;
@@ -1287,7 +1365,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
           return !!e && typeof e === "object" && (e.eligible === false || /^expired$/i.test(str(e.state) ?? ""));
         };
         const fresh = inboxIds(j).filter((id) => !known.has(id) && !closed(id) && !messages.some((m) => m.messageId === id)).slice(0, Math.max(0, maxOpen - messages.length));
-        const mine = fresh.length ? await self() : undefined;
+        // mem#11928: on Local, the person's own custodian decides "mine" (a name never does).
+        const mine = fresh.length ? await mineId() : undefined;
         if (fresh.length && wideNow && fresh.some((id) => {
           const e = entry(id);
           const sid = typeof e === "object" ? str(e?.space_id) ?? str(e?.space?.id) : undefined;
@@ -1306,6 +1385,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
           const b = parse(o.out);
           const body = str(b?.body) ?? str(b?.message?.body) ?? str(b?.text);
           if (!body) continue;
+          // mem#11928 (#284): Mem's own backend word in the open answer, before anything it decides.
+          heardBackend(b, false);
           // D595: nmem 0.10.124's `open` returns the same scoped reply argv as the entry (#11277 via #11288,
           // VERIFIED read-only 2026-11-26): the opened message's own is taken first, the entry's for an older nmem.
           const replyArgs = memArgv(b?.reply_args_prefix, "reply") ?? listed;
@@ -1324,7 +1405,10 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
           // (nmem 0.10.120+; 0.10.119 never sends the key on an original). D557: on nmem 0.10.120 or later
           // every message is in that shape (VERIFIED live 2026-11-25), so one without a parent is an original.
           const linked = !inReplyTo && (linksNow || (!!b && typeof b === "object" && b.in_reply_to === null) || (!!b?.message && typeof b.message === "object" && b.message.in_reply_to === null) || (typeof e0 === "object" && e0?.in_reply_to === null));
-          const who = b?.message && typeof b.message === "object" ? { ...b, ...b.message } : b;
+          let who = b?.message && typeof b.message === "object" ? { ...b, ...b.message } : b;
+          // mem#11928 (#284): Local names the sender by a custodian and an agent id; the contacts card
+          // is where the name a person reads is (never the raw id).
+          if (localNow) who = await senderNamed(who);
           const agent = agentOf(who);
           const sp = spaceIn(typeof entry(id) === "object" ? { ...entry(id), ...who } : who, pl);
           // In the user's "Only me" place every sender is one of their own agents, named or not
@@ -1503,16 +1587,20 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       const sh = await inboxShape();
       const plain = () => read(["contacts", "--query", query]);
       const every = () => read(["contacts", "--all-spaces", "--query", query]);
-      let r = sh?.identity && !localNow ? await plain() : await every();
-      if (sh?.identity && !localNow) {
-        if (!("missing" in r) && r.code !== 0) r = await every();
+      // mem#11928 (#284): Local's contacts are this device's inventory in one answer (no Cloud
+      // `--all-spaces`), so the plain read comes first there too.
+      const plainFirst = !!sh?.identity || localNow;
+      let r = plainFirst ? await plain() : await every();
+      if (plainFirst) {
+        if (!localNow && !("missing" in r) && r.code !== 0) r = await every();
       } else if (!("missing" in r) && r.code !== 0 && /all-spaces|unexpected argument|unrecognized/i.test(`${r.err}\n${r.out}`)) r = await plain();
       if ("missing" in r || r.code !== 0) return failure(r);
       const j = parse(r.out);
       if (j === undefined) return { ok: false, reason: "unavailable", message: "Bridge gave no answer (it may be switched off for this account)." };
+      heardBackend(j, false); // mem#11928: Mem's own backend word in the contacts answer
       const more = contactsMore(j);
       // A card without a Space came from the home's own.
-      const cards = contactsOf(j, await self()).map((c) => (c.space ? c : { ...c, ...(home.spaceId ? { space: home.spaceId } : {}), ...(home.spaceLabel ? { spaceLabel: home.spaceLabel } : {}) }));
+      const cards = contactsOf(j, await mineId()).map((c) => (c.space ? c : { ...c, ...(home.spaceId ? { space: home.spaceId } : {}), ...(home.spaceLabel ? { spaceLabel: home.spaceLabel } : {}) }));
       // D338: a card in a Space the home doesn't read (known only when every place names its Space).
       const known = !wideNow && places.every((p) => !!p.spaceId);
       for (const c of cards) if (known && c.space && !places.some((p) => p.spaceId === c.space)) c.unheard = true;
@@ -1591,6 +1679,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       const r = await read(["inspect", operation], ctxFor(space));
       if ("missing" in r || r.code !== 0) return failure(r);
       const op = opOf({ operation, ...(parse(r.out) ?? {}) });
+      // mem#11928 (#284): Mem's committed (or failed) receipt settles the kept original; the hold
+      // ends with it. Still unknown: the replay window is open, so the Context stays untouched.
+      if (op && (op.state === "sent" || op.state === "failed") && localOps.delete(operation)) holdNow();
       return op ? { ok: true, op: { ...op, ...(space ? { space } : {}) } } : { ok: false, reason: "unavailable", message: "Bridge gave no answer." };
     },
     async resume(operation, space) {
@@ -1602,7 +1693,10 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
         const r = await localWrite(operation, kept);
         return r.ok ? { ok: true, ...(r.messageId ? { messageId: r.messageId } : {}) } : r;
       }
-      if (kept) localOps.delete(operation);
+      if (kept) {
+        localOps.delete(operation);
+        holdNow();
+      }
       const r = await run(["resume", operation], { ctx: kept?.ctx ?? ctxFor(space) });
       return sent(r);
     },
@@ -1639,13 +1733,14 @@ export function bridgeContextFor(env: Record<string, string | undefined>, connec
 /**
  * The Bridge client for the environment and the user's connection, or null when Bridge is off.
  * D334: `where`, the Spaces the connection reads (core's bridge link); a context named by hand
- * (DUCTER_BRIDGE_CONTEXT) reads its own Space alone.
+ * (DUCTER_BRIDGE_CONTEXT) reads its own Space alone. mem#11928: `onHold` tells core when a Local
+ * send's outcome is unknown, so it never reselects a Context meanwhile.
  */
-export function bridgeFor(env: Record<string, string | undefined>, connected?: string, where?: BridgeWhere): BridgeClient | null {
+export function bridgeFor(env: Record<string, string | undefined>, connected?: string, where?: BridgeWhere, onHold?: (on: boolean) => void): BridgeClient | null {
   const context = bridgeContextFor(env, connected);
   if (!context) return null;
   const own = !env.DUCTER_BRIDGE_CONTEXT?.trim() && where?.places[0]?.context === context;
-  return createNmemBridge({ context, env, ...(own ? { places: where!.places, wide: where!.wide } : {}) });
+  return createNmemBridge({ context, env, ...(own ? { places: where!.places, wide: where!.wide } : {}), ...(onHold ? { onHold } : {}) });
 }
 
 /** D334: what decides the partner's client: its context and every Space it reads (a change makes a new one). */

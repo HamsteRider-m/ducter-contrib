@@ -904,7 +904,8 @@ export function createBridgeLink(opts: {
   async function wideInbox(): Promise<boolean> {
     // Local identity inboxes are scoped to their selected Agent Context even
     // when the shared CLI help describes Cloud's wide identity inbox.
-    if (probe?.backend === "local") return false;
+    // mem#11928: Mem's own word in its setup answer first; the status only until it has said.
+    if ((probe?.bridgeBackend ?? probe?.backend) === "local") return false;
     const v = probe?.version ?? "";
     const known = wideBy.get(v);
     if (known !== undefined) return known;
@@ -949,9 +950,14 @@ export function createBridgeLink(opts: {
     if (!!cur.notices !== on) changed();
   }
   let discovering: Promise<void> | undefined;
+  // mem#11928 (#284): a Local send or reply whose outcome is unknown is outstanding: no Context is
+  // selected (or reselected) until Mem answers. A reselected Context refuses the exact replay and
+  // hides the original (D730), so discovery waits and says nothing new.
+  let selectHeld = false;
   function discover(r0: BridgeConnectionRecord): Promise<void> {
     return (discovering ??= (async () => {
       if (!r0.confirmed || env.DUCTER_BRIDGE_CONTEXT?.trim()) return;
+      if (selectHeld) return;
       const save = (next: BridgeConnectionRecord) => {
         const cur = read();
         if (!cur || cur.connectionId !== r0.connectionId) return; // ended meanwhile
@@ -997,12 +1003,20 @@ export function createBridgeLink(opts: {
         }
         // A context by that name already (an earlier run's) is used when it is this identity in this
         // Space; one that is something else keeps its name, and this one takes the next.
+        // mem#11928 (#284): only a name `agents context show` positively says is free is selected.
+        // A reselected Context refuses the exact replay of an uncertain send and hides the original
+        // (D730), so a name whose state can't be read is left alone: wait, say nothing new.
         let name = placeContext(r0.context, sp.label, sp.id, taken);
         let reuse = false;
+        let free = false;
         for (let tries = 0; tries < 3; tries++) {
           const shown = await run(["agents", "context", "show", "--name", name]);
-          const sj = shown && shown.code === 0 ? jsonIn(shown.out)[0] : undefined;
-          if (!sj?.configured) break;
+          if (!shown || shown.code !== 0) break; // can't tell what that name is: never select blind
+          const sj = jsonIn(shown.out)[0];
+          if (!sj?.configured) {
+            free = true;
+            break;
+          }
           if (sj.selection?.address?.agent_id === r0.agentId && sj.selection?.scope?.space_id === sp.id) {
             reuse = true;
             break;
@@ -1010,11 +1024,13 @@ export function createBridgeLink(opts: {
           taken.add(name);
           name = placeContext(r0.context, sp.label, sp.id, taken);
         }
-        taken.add(name);
         if (reuse) {
+          taken.add(name);
           places.push({ context: name, spaceId: sp.id, spaceLabel: sp.label, ...(sp.kind ? { kind: sp.kind } : {}) });
           continue;
         }
+        if (!free) continue; // couldn't tell, or no free name: the next look tries again
+        taken.add(name);
         const sel = await run(["agents", "context", "select", "--name", name, "--agent-id", r0.agentId, "--space-id", sp.id]);
         const j = sel && sel.code === 0 ? jsonIn(sel.out)[0] : undefined;
         const said = j?.selection ?? j?.context?.selection;
@@ -1219,6 +1235,11 @@ export function createBridgeLink(opts: {
 
   const api: BridgeLink = {
     mailboxesNow: () => boxes?.list, // D480: for the partner's line
+    // mem#11928 (#284): the partner holds every per-Space Context selection while a Local send's
+    // outcome is unknown; discovery waits, and says nothing new.
+    holdSelect(on: boolean) {
+      selectHeld = !!on;
+    },
     takeMailboxWant() {
       const w = boxesWanted && !!read()?.confirmed;
       boxesWanted = false;
@@ -1268,7 +1289,8 @@ export function createBridgeLink(opts: {
         if (!how?.here && othersIn(p.conns, undefined, agent).length) return;
         const ctx = contextFor(agent, p.conns);
         const space = p.space;
-        const local = p.bridgeBackend === "local";
+        // mem#11928: Mem's own word in the setup answer first; the status only until it has said.
+        const local = (p.bridgeBackend ?? p.backend) === "local";
         // The one write, on the user's tap: this identity, this exact place, this context. D400: with
         // the home's name as Mem's device label when this nmem takes one (0.10.121); never proof of
         // reach. D730 (issue 284): never on Local — Mem answers device_label_scope
@@ -1421,7 +1443,7 @@ export function createBridgeLink(opts: {
       if (p.localUnsupported) return { ok: false, why: "waiting", detail: "this Local Nowledge Mem server doesn't offer the mailbox yet" };
       if (!p.signedIn) return { ok: false, why: "waiting", detail: "Nowledge Mem isn't signed in" };
       if (!p.space) return { ok: false, why: "waiting", detail: "no personal Space" };
-      if (p.backend !== "local" && !(await wideInbox())) return { ok: false, why: "waiting", detail: "this nmem has no identity inbox (0.10.121 or later)" };
+      if ((p.bridgeBackend ?? p.backend) !== "local" && !(await wideInbox())) return { ok: false, why: "waiting", detail: "this nmem has no identity inbox (0.10.121 or later)" };
       // Its identity: enrolled by Ducter with its name and card; one Ducter enrolled before is kept current.
       const shown = await run(["agents", "show", agentId]);
       const sj = shown && shown.code === 0 ? jsonIn(shown.out)[0] : undefined;
@@ -1436,7 +1458,8 @@ export function createBridgeLink(opts: {
       const conns = await listConns(p.space.id, agentId, p.version);
       const ctx = contextFor(agentId, conns);
       const mine = conns?.find((c) => c.active && c.label === ctx);
-      const local = p.bridgeBackend === "local";
+      // mem#11928: the answer's backend first; the status only until it has said.
+      const local = (p.bridgeBackend ?? p.backend) === "local";
       const label = !local && /--device-label\b/.test(await helpOf(["bridge", "connections", "connect"])) ? opts.home().trim().slice(0, 64) : "";
       let connectionId = mine?.connectionId;
       if (!connectionId) {

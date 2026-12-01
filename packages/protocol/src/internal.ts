@@ -493,6 +493,13 @@ export interface BridgeLinkApi {
   setMailboxes?(list: { harness: string; open: boolean }[]): void;
   /** D480: the last list setMailboxes was given (undefined: never read). */
   mailboxesNow?(): { harness: string; open: boolean }[] | undefined;
+  /**
+   * mem#11928 (#284): the partner says a Local send or reply's outcome is unknown (true) and when
+   * Mem has answered (false). While one is outstanding, core runs no `agents context select` for
+   * the Spaces it reads: a reselected Context refuses the exact replay and hides the original
+   * (D730). It waits, and says nothing new.
+   */
+  holdSelect?(on: boolean): void;
 }
 
 /** D494: the home's helpers, as the partner uses them (core/src/helpers.ts has the whole of it). */

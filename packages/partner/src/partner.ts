@@ -877,7 +877,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // off. It turns on and off without a restart.
   const bridgeAuto = opts.bridge === undefined;
   // D334: and reads every Space the identity is reachable in (core.bridgeLink.places).
-  let bridge: BridgeClient | null = bridgeAuto ? bridgeFor(process.env, core.bridgeLink?.context(), core.bridgeLink?.places?.()) : (opts.bridge ?? null);
+  // mem#11928 (#284): a Local send's unknown outcome holds core's per-Space Context selection.
+  const holdSelect = (on: boolean) => core.bridgeLink?.holdSelect?.(on);
+  let bridge: BridgeClient | null = bridgeAuto ? bridgeFor(process.env, core.bridgeLink?.context(), core.bridgeLink?.places?.(), holdSelect) : (opts.bridge ?? null);
   // D494: each helper's own address is read beside the partner's, by the same loop; its replies go
   // from its address. One client per helper context; none while the partner's own Bridge is off.
   const helperClients = new Map<string, BridgeClient>();
@@ -887,7 +889,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const h = core.helpers?.listening().find((x) => x.id === helper);
     if (!h) return null;
     let c = helperClients.get(h.context);
-    if (!c) helperClients.set(h.context, (c = opts.helperBridge ? opts.helperBridge(h.context) : createNmemBridge({ context: h.context, env: process.env, wide: true })));
+    if (!c) helperClients.set(h.context, (c = opts.helperBridge ? opts.helperBridge(h.context) : createNmemBridge({ context: h.context, env: process.env, wide: true, onHold: holdSelect })));
     return c;
   };
 
@@ -6963,7 +6965,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const key = bridgeKeyFor(process.env, core.bridgeLink?.context(), core.bridgeLink?.places?.());
         if (key === bridgeKey || closed) return;
         bridgeKey = key;
-        bridge = bridgeFor(process.env, core.bridgeLink?.context(), core.bridgeLink?.places?.());
+        // mem#11928: the old client's uncertain Local originals go with it (a new one can't replay
+        // them), so its hold on core's Context selection ends here rather than staying stuck.
+        holdSelect(false);
+        bridge = bridgeFor(process.env, core.bridgeLink?.context(), core.bridgeLink?.places?.(), holdSelect);
         stopWatchers(); // D400: the old client's watch children end now
         // D335: the new client's long-polls start, one per place; the old client's end on their own.
         if (bridge) bridgeStarted ? void longPoll(bridge) : startBridge(bridge);
@@ -7057,6 +7062,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     async close() {
       outbox?.stop();
       closed = true;
+      holdSelect(false); // mem#11928: nothing here can replay an uncertain Local send after this
       offHold?.();
       offBridgeLink?.();
       if (bridgeTimer) timers.clearTimeout(bridgeTimer);
