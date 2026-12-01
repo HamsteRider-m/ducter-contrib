@@ -3632,7 +3632,12 @@ export interface PeersSettings {
  * compactor (kept above the re-cut). tasks: their window and where the harness compacts them.
  */
 export interface ContextWindows {
-  partner: { window: number; recutAt: number; compactAt: number };
+  /**
+   * D762: yourWords caps the person's own words in a fresh seed (tokens; 0 = no block);
+   * trimReplies cuts the partner's and agents' long lines in the seed's verbatim window (an
+   * experiment, off by default).
+   */
+  partner: { window: number; recutAt: number; compactAt: number; yourWords: number; trimReplies: boolean };
   tasks: { window: number; compactAt: number };
 }
 

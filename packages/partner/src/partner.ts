@@ -105,6 +105,7 @@ import { autoRecall, renderRecall } from "./spine/recall.ts";
 import type { CutOptions } from "./spine/segment.ts";
 import { estTokens } from "./spine/digest.ts";
 import { createSpine, type Spine } from "./spine/spine.ts";
+import { earlierUserWords, fillTrimmed, YOUR_WORDS_CAP } from "./your-words.ts";
 import { createKnown, KNOWN_WAIT_MS, renderKnown, type KnownItem } from "./known.ts";
 import { createHarnessWriter, type DigestWriter } from "./spine/writer.ts";
 
@@ -162,8 +163,10 @@ export interface PartnerOptions {
   harnessCompactAt?: number;
   /** D135: the window the partner runs on (default Settings.windows.partner.window, 200K). */
   contextWindow?: number;
-  /** D733: the code-built `<your_words>` seed block (default on; DUCTER_YOUR_WORDS=off turns it off). */
-  yourWords?: boolean;
+  /** D733: the code-built `<your_words>` seed block (default on, Settings.windows.partner.yourWords tokens; false or DUCTER_YOUR_WORDS=off turns it off; a number is the cap). */
+  yourWords?: boolean | number;
+  /** D762: the trimmed window in a fresh seed (default Settings.windows.partner.trimReplies, off). */
+  trimReplies?: boolean;
 }
 
 export interface PartnerHandle extends Partner {
@@ -1224,8 +1227,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   const contextWindow = Math.min(WINDOW_MAX, Math.max(WINDOW_MIN, opts.contextWindow ?? Math.max(win.window, opts.recutTokens ? Math.round(recutTokens * 1.5) : 0)));
   const harnessCompactAt = Math.min(contextWindow, Math.max(recutTokens, opts.harnessCompactAt ?? (opts.recutTokens ? Math.max(win.compactAt, Math.round(recutTokens * 1.5)) : win.compactAt)));
   let recutting = false; // the fresh session being seeded is a re-cut
-  /** D733: the fresh seed carries the person's own words (DUCTER_YOUR_WORDS=off measures without it). */
-  const yourWordsOn = opts.yourWords ?? process.env.DUCTER_YOUR_WORDS !== "off";
+  /** D733: the fresh seed carries the person's own words, up to this many tokens (0: off; DUCTER_YOUR_WORDS=off measures without it). */
+  const yourWordsCap = opts.yourWords === false ? 0 : typeof opts.yourWords === "number" ? opts.yourWords : process.env.DUCTER_YOUR_WORDS === "off" ? 0 : (win.yourWords ?? YOUR_WORDS_CAP);
+  /** D762: the seed's verbatim window holds the person's lines whole and cuts long replies (an experiment, off by default). */
+  const trimReplies = opts.trimReplies ?? win.trimReplies ?? false;
   /** D368: the Working Memory (its key) this session was given; a fresh session is given it again. */
   let wmGiven: string | undefined;
   /** D487: the known set (its key) this session was given, and its refs (stable for the session). */
@@ -2038,35 +2043,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
 
   /**
    * D733: every user message of this conversation before `beforeSeq`, redacted and in order.
-   * Forwarded thread text is not the person's own words; one Ducter kept a rule from is protected.
+   * Forwarded thread text is not the person's own words; a pinned line, or one Ducter kept a rule from, is protected.
    */
-  function earlierUserWords(beforeSeq: number, skip?: ReadonlySet<number>): { lines: { seq: number; text: string }[]; protect: Set<number> } {
-    const lines: { seq: number; text: string }[] = [];
-    const protect = new Set<number>();
-    for (const p of core.pins?.list() ?? []) protect.add(p.seq);
-    let from = 1;
-    for (;;) {
-      const page = core.log.read({ stream: "channel", fromSeq: from, kinds: ["user_msg"], limit: 500 });
-      if (!page.length) break;
-      let stop = false;
-      for (const e of page) {
-        if (e.seq >= beforeSeq) {
-          stop = true;
-          break;
-        }
-        if (skip?.has(e.seq)) continue;
-        const b = e.body as Bodies["user_msg"];
-        if (b.forwarded || !b.text?.trim()) continue;
-        if (core.said?.keptFrom?.(e.seq)?.length) protect.add(e.seq);
-        lines.push({ seq: e.seq, text: redactSecrets(b.text) });
-      }
-      if (stop) break;
-      const last = page[page.length - 1]!.seq;
-      if (last < from) break;
-      from = last + 1;
-      if (page.length < 500) break;
-    }
-    return { lines, protect };
+  function earlierWords(beforeSeq: number, skip?: ReadonlySet<number>) {
+    const pinned = new Set((core.pins?.list() ?? []).map((p) => p.seq));
+    return earlierUserWords(core.log, beforeSeq, { ...(skip ? { skip } : {}), redact: (t) => redactSecrets(t), protect: (seq) => pinned.has(seq) || !!core.said?.keptFrom?.(seq)?.length });
   }
   /** D733: a user line a frozen digest quoted as an anchor never yields, however old. */
   function anchoredSeqs(): Set<number> {
@@ -2078,9 +2059,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   }
   /** D733: the stable `<your_words>` block for this fresh seed, or undefined when empty. */
   function yourWordsBlock(beforeSeq: number, skip?: ReadonlySet<number>): string | undefined {
-    if (!yourWordsOn) return undefined;
-    const got = earlierUserWords(beforeSeq, skip);
-    return renderYourWords(got.lines, new Set([...got.protect, ...anchoredSeqs()])) || undefined;
+    if (yourWordsCap <= 0) return undefined;
+    const got = earlierWords(beforeSeq, skip);
+    return renderYourWords(got.lines, new Set([...got.protect, ...anchoredSeqs()]), yourWordsCap) || undefined;
   }
 
   function buildInput(batch: LogEvent[], fresh: boolean, note?: string): string {
@@ -2254,9 +2235,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     recutting = false;
     if (view) {
       const batchSeqs = new Set([...batch, ...queue].map((e) => e.seq)); // D236: what waits for its own turn is not history yet
-      const window = view.window.filter((e) => !batchSeqs.has(e.seq));
-      const yourWords = yourWordsBlock(view.window[0]?.seq ?? core.log.head() + 1, batchSeqs);
-      const background = renderProjection(window, myTasks(), ctx, { earlier: view.earlier, ledger: view.ledger, ...(view.gap ? { gap: view.gap } : {}), ...(yourWords ? { yourWords } : {}) });
+      // D762: the trimmed window fills the same budget further back (an experiment, off by default).
+      const shown = trimReplies ? fillTrimmed(core.log, view.window, (e) => renderHistoryLine(e, ctx)) : view.window;
+      const window = shown.filter((e) => !batchSeqs.has(e.seq));
+      const gapNow = view.gap && shown[0] && view.gap.from < shown[0].seq ? { from: view.gap.from, to: Math.min(view.gap.to, shown[0].seq - 1) } : trimReplies ? undefined : view.gap;
+      const yourWords = yourWordsBlock(shown[0]?.seq ?? core.log.head() + 1, batchSeqs);
+      const background = renderProjection(window, myTasks(), ctx, { earlier: view.earlier, ledger: view.ledger, ...(gapNow ? { gap: gapNow } : {}), ...(yourWords ? { yourWords } : {}), ...(trimReplies ? { trim: true } : {}) });
       return background ? `${background}\n\n${deltas.join("\n")}` : deltas.join("\n");
     }
     const batchSeqs = new Set([...batch, ...queue].map((e) => e.seq)); // D236: what waits for its own turn is not history yet
@@ -2273,7 +2257,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const first = isRecut && history.length ? core.log.read({ stream: "channel", fromSeq: 1, limit: 1, kinds })[0] : undefined;
     const gap = first && first.seq < history[0]!.seq ? { from: first.seq, to: history[0]!.seq - 1 } : undefined;
     const yourWords = yourWordsBlock(history[0]?.seq ?? core.log.head() + 1, batchSeqs);
-    const background = renderProjection(history, myTasks(), ctx, { earlier: "", ledger: "", ...(gap ? { gap } : {}), ...(yourWords ? { yourWords } : {}) });
+    const background = renderProjection(history, myTasks(), ctx, { earlier: "", ledger: "", ...(gap ? { gap } : {}), ...(yourWords ? { yourWords } : {}), ...(trimReplies ? { trim: true } : {}) });
     return background ? `${background}\n\n${deltas.join("\n")}` : deltas.join("\n");
   }
 

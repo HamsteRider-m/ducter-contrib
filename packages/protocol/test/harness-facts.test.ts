@@ -3,6 +3,22 @@ import { expect, test } from "bun:test";
 import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
 import { CACHE_TTL_FALLBACK_MS, cacheTtlMs, claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
 
+test("D762: the person's words in a seed and the trimmed window are settings", () => {
+  expect(resolveWindows(undefined, {}).windows.partner).toMatchObject({ yourWords: 16_000, trimReplies: false });
+  expect(resolveWindows({ partner: { yourWords: 8_000, trimReplies: true } }).windows.partner).toMatchObject({ yourWords: 8_000, trimReplies: true });
+  expect(resolveWindows(undefined, { DUCTER_PARTNER_YOUR_WORDS: "24k", DUCTER_PARTNER_TRIM_REPLIES: "1" }).windows.partner).toMatchObject({ yourWords: 24_000, trimReplies: true });
+  // 0 or off turns the block off; D733's DUCTER_YOUR_WORDS=off still does.
+  expect(resolveWindows(undefined, { DUCTER_PARTNER_YOUR_WORDS: "0" }).windows.partner.yourWords).toBe(0);
+  expect(resolveWindows({ partner: { yourWords: 0 } }).windows.partner.yourWords).toBe(0);
+  expect(resolveWindows(undefined, { DUCTER_YOUR_WORDS: "off" }).windows.partner.yourWords).toBe(0);
+  // Out of range is named and not used.
+  const bad = resolveWindows({ partner: { yourWords: 500_000 } });
+  expect(bad.windows.partner.yourWords).toBe(16_000);
+  expect(bad.problems).toHaveLength(1);
+  // The env wins over the file either way.
+  expect(resolveWindows({ partner: { trimReplies: true } }, { DUCTER_PARTNER_TRIM_REPLIES: "0" }).windows.partner.trimReplies).toBe(false);
+});
+
 test("every harness has facts, each with evidence", () => {
   for (const h of HARNESS_IDS) {
     const f = HARNESS_FACTS[h];
@@ -48,7 +64,7 @@ test("model ids: aliases as concrete ids, never a 1M variant on a standard windo
 
 test("settings: defaults, env over the file, out-of-range values named and not used", () => {
   expect(resolveWindows(undefined, {})).toEqual({ windows: WINDOW_DEFAULTS, problems: [] });
-  expect(WINDOW_DEFAULTS).toEqual({ partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000 }, tasks: { window: 200_000, compactAt: 160_000 } });
+  expect(WINDOW_DEFAULTS).toEqual({ partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000, yourWords: 16_000, trimReplies: false }, tasks: { window: 200_000, compactAt: 160_000 } });
   const r = resolveWindows({ tasks: { window: 300_000 } }, { DUCTER_TASK_COMPACT_AT: "200k", DUCTER_PARTNER_RECUT_AT: "100000" });
   expect(r.windows.tasks).toEqual({ window: 300_000, compactAt: 200_000 });
   expect(r.windows.partner.recutAt).toBe(100_000);

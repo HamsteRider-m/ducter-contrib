@@ -3,7 +3,8 @@
 import { join } from "node:path";
 import type { Bodies, LogEvent } from "../../../protocol/src/index.ts";
 import { openLog, type SqliteLog } from "../../../core/src/log.ts";
-import { renderHistoryLine, renderProjection, type RenderCtx } from "../../src/render.ts";
+import { renderHistoryLine, renderProjection, renderYourWords, type RenderCtx } from "../../src/render.ts";
+import { earlierUserWords, fillTrimmed } from "../../src/your-words.ts";
 import { estTokens, renderDigest, type SegmentDigest } from "../../src/spine/digest.ts";
 import { autoRecall, recallIntent } from "../../src/spine/recall.ts";
 import type { CutOptions } from "../../src/spine/segment.ts";
@@ -139,13 +140,31 @@ export async function runSpine(w: World, writer: DigestWriter, store = w.log.spi
   return spine;
 }
 
-export type Condition = "full" | "window" | "spine";
-export const CONDITIONS: Condition[] = ["full", "window", "spine"];
+// D762: "words" is the seed as it ships (spine + <your_words>); "trim" adds the trimmed window.
+export type Condition = "full" | "window" | "spine" | "words" | "trim";
+export const CONDITIONS: Condition[] = ["full", "window", "spine", "words", "trim"];
+
+/** The person's words before `beforeSeq`, as the partner's seed builds them (anchors never yield). */
+export function yourWordsFor(w: World, spine: Spine, beforeSeq: number): string {
+  const got = earlierUserWords(w.log, beforeSeq, { redact: (t) => t });
+  const anchors = new Set(spine.digests().flatMap((d) => d.anchors.map((a) => a.at)));
+  return renderYourWords(got.lines, new Set([...got.protect, ...anchors]));
+}
 
 /** What the model has in front of it under each condition (the search tool comes on top). */
 export function contextFor(w: World, spine: Spine, c: Condition): string {
   const v = spine.view();
   if (c === "spine") return renderProjection(v.window, [], w.ctx, { earlier: v.earlier, ledger: v.ledger, ...(v.gap ? { gap: v.gap } : {}) });
+  if (c === "words") {
+    const yourWords = yourWordsFor(w, spine, v.window[0]?.seq ?? w.log.head() + 1);
+    return renderProjection(v.window, [], w.ctx, { earlier: v.earlier, ledger: v.ledger, ...(v.gap ? { gap: v.gap } : {}), ...(yourWords ? { yourWords } : {}) });
+  }
+  if (c === "trim") {
+    const shown = fillTrimmed(w.log, v.window, (e) => renderHistoryLine(e, w.ctx));
+    const gap = v.gap && shown[0] && v.gap.from < shown[0].seq ? { from: v.gap.from, to: Math.min(v.gap.to, shown[0].seq - 1) } : undefined;
+    const yourWords = yourWordsFor(w, spine, shown[0]?.seq ?? w.log.head() + 1);
+    return renderProjection(shown, [], w.ctx, { earlier: v.earlier, ledger: v.ledger, ...(gap ? { gap } : {}), ...(yourWords ? { yourWords } : {}), trim: true });
+  }
   if (c === "window") return renderProjection(v.window, [], w.ctx, { earlier: "", ledger: "" });
   const all = w.log.read({ stream: "channel", fromSeq: 1, limit: 100_000 });
   return renderProjection(all, [], w.ctx, { earlier: "", ledger: "" });
@@ -186,7 +205,7 @@ export function fakeReport(w: World, spine: Spine): FakeReport {
       if (inView) r.inView++;
       if (found) r.reachable++;
       else (r.missed ??= []).push(p.id);
-      const t = (byType[p.type] ??= { full: 0, window: 0, spine: 0 });
+      const t = (byType[p.type] ??= { full: 0, window: 0, spine: 0, words: 0, trim: 0 });
       t[c] += inView ? 1 : 0;
     }
   }
