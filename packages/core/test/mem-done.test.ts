@@ -187,3 +187,42 @@ test("a refused fix on a 想起了 line leaves it as it was; a conversation with
   c.send({ t: "mem_fix", id: "t-1", title: "Anything", seq: th.seq });
   expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "t-1", op: "fix", ok: false, why: "refused", seq: th.seq });
 });
+
+// D-PENDING (#354): a Nowledge Mem store without the verb (Cloud's missing supersede, archive,
+// forget) is said as that, never "can't be reached"; a correction's leftover copy is said on its
+// own and the row already shows the words the memory now holds; every failure is logged in Mem's
+// own words.
+test("a store without the verb says unsupported; a leftover copy says copy_left; both are logged", async () => {
+  const { core } = boot();
+  const c = await client(core.url);
+  c.send({ t: "settings" });
+  await c.until((f) => f.t === "settings");
+  const fixed: string[] = [];
+  core.settings.setGlance(() => ({ total: 1, about: about(), tools: [] }), { forgot: () => {}, fixed: (id, t) => void fixed.push(`${id}:${t}`), replaced: () => {}, find: async () => [] });
+  const warns: string[] = [];
+  const warn = console.warn;
+  console.warn = (...a: unknown[]) => void warns.push(a.map(String).join(" "));
+  try {
+    core.settings.setForgetter(async () => ({ ok: false, reason: "unsupported", message: "This Nowledge Mem can't forget or delete a memory yet." }));
+    let n = c.frames.length;
+    c.send({ t: "mem_forget", id: "codex-1" });
+    expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "codex-1", op: "forget", ok: false, why: "unsupported" });
+
+    core.settings.setReplacer(async () => ({ ok: false, reason: "rejected", message: "Nowledge Mem kept the corrected copy beside the other one.", left: "new-9", changed: true }));
+    n = c.frames.length;
+    c.send({ t: "mem_fix", id: "codex-1", title: "Avoid Friday deploys", kind: "preference" });
+    expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "codex-1", op: "fix", ok: false, why: "copy_left" });
+    expect(fixed).toEqual(["codex-1:Avoid Friday deploys"]);
+
+    // Corrected in place (a store with no supersede): the id stays and the row's words follow.
+    core.settings.setReplacer(async (id) => ({ ok: true, id }));
+    n = c.frames.length;
+    c.send({ t: "mem_fix", id: "codex-1", title: "Releases wait for Monday", kind: "preference" });
+    expect(await c.until<Done>((f) => f.t === "mem_done", n)).toMatchObject({ ok: true, newId: "codex-1" });
+    expect(fixed.at(-1)).toBe("codex-1:Releases wait for Monday");
+  } finally {
+    console.warn = warn;
+  }
+  expect(warns.some((w) => w.includes("forgetting in Mem didn't take (unsupported)") && w.includes("can't forget or delete"))).toBe(true);
+  expect(warns.some((w) => w.includes("fixing in Mem didn't take (rejected, left new-9)"))).toBe(true);
+});

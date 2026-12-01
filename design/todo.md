@@ -594,6 +594,19 @@ line.
   trusting it (today's shape is borrowed from Mem's MCP `memory_feedback` and unverified); replay the Log's
   `sent: false` records where the person still means it. The ask is in `research/private/mem-feedback-ask-2026-11-27.md`
   (not sent).
+- [ ] **Back to supersede, archive and forget on Mem Cloud** (D-PENDING, issue #354). Trigger: **mem#11982 ships** the
+  verbs on the Cloud backend (or a capabilities list). Then a Cloud store's 改 supersedes again (the history link
+  returns), 忘掉 hides rather than deletes, and Undo archives: read `nmem status`'s capabilities, if it lists the
+  verbs, before the first write instead of learning from a 404, and drop the per-run "lacks" memory once both
+  backends agree. Check the new `unsupported_on_backend` answer against `noRoute` in `packages/partner/src/memory.ts`.
+  Not checked yet against a live Cloud store (`m delete`'s flags are read from its own `--help`, never assumed).
+- [ ] **D329's restatement on a store without supersede.** The partner's own earlier memory, said again, stays beside
+  the new one on Mem Cloud (the person didn't ask; no history is lost, the duplicate is the partner's). Trigger: a
+  Cloud person's recall shows the same thing twice, or mem#11982 is still open a month on; then correct the earlier
+  one in place as 改 does.
+- [ ] **The partner's note after a 这条不对 Mem didn't take** (`memory_add` with `replaces`): it still hears "Memory
+  isn't available right now… Nothing was saved" for every failure, including a store that can't do it and a copy
+  left behind. Trigger: the next partner-tool pass (a tool result's words change: run the D175 eval).
 
 ## What Mem would like checked (D465, research/202)
 

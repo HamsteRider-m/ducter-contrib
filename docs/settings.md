@@ -294,10 +294,13 @@ computer.
   is retired, whoever wrote it, and the row waits for Nowledge Mem before the partner says **OK, it now
   reads "…"**. A memory you fixed says **Fixed Nov 28** quietly on its row; open it and you also see
   what it said before, who wrote the original and when. **Forget** asks first and reaches Nowledge Mem, so your other AI tools won't recall it
-  either (it is hidden, never deleted), and the partner says **OK, forgetting "…"** once Nowledge Mem
-  agrees. If Nowledge Mem didn't take a change (its sign-in lapsed, it can't be reached, or it refused),
-  one line says which right under the row, the memory stays exactly as it was, and the line tells you the
-  one way through. **Search what it remembers** finds one thing. **Ask {name}
+  either (it is hidden, never deleted; a Nowledge Mem that can't hide a memory deletes it instead, since
+  you asked for it gone), and the partner says **OK, forgetting "…"** once Nowledge Mem agrees. If Nowledge
+  Mem didn't take a change (its sign-in lapsed, it can't be reached, it refused, or this Nowledge Mem can't
+  do that yet), one line says which right under the row, the memory stays exactly as it was, and the line
+  tells you the one way through. On a Nowledge Mem that can't retire the old memory yet, **Fix** changes
+  the memory's own words instead, so there is still only one; if an extra copy is ever left behind, the
+  line says so and which one to delete. **Search what it remembers** finds one thing. **Ask {name}
   what it remembers about you** goes back to your conversation with that question ready to send; your
   partner answers in a few lines of its own, and you can tell it what's wrong there. Under that answer,
   one quiet line opens **Memory** with the whole list, where you can fix or forget any of it.

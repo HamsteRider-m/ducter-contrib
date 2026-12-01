@@ -193,7 +193,8 @@ function MemRow({ m, open, onOpen, bare }: { m: MemItem; open: boolean; onOpen: 
   const failed = A.memFailed?.id === m.id ? A.memFailed : undefined;
   // D652: a refusal's one line, in the failed ink: which change, why in D590's words, and the
   // one way through that this state has (the head's own action, or trying again).
-  const failLine = failed && t(`mem.done.failed.${failed.op}`, t(`mem.done.why.${failed.why}`));
+  // D-PENDING (#354): a leftover copy is said on its own (the memory itself may already be right).
+  const failLine = failed && (failed.why === "copy_left" ? t("mem.done.why.copy_left") : t(`mem.done.failed.${failed.op}`, t(`mem.done.why.${failed.why}`)));
   // D459: a row speaks only when it differs (D399): what the person told it is said once in the
   // section's note; only another tool's row carries a mark (its coin), never a dot on every row.
   const tile = m.by === "tool" && m.from ? <ToolTile from={m.from} /> : bare ? null : <span class="g-tile" aria-hidden="true" />;

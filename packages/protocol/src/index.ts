@@ -3877,8 +3877,13 @@ export interface MemItemPast {
 }
 /** D652: the two changes Settings › 记忆 makes by a memory's own id. */
 export type MemDoneOp = "fix" | "forget";
-/** D652: why Mem didn't take one, in D590's words: the sign-in lapsed, it couldn't be reached, or it refused. */
-export type MemDoneWhy = "signed_out" | "unreachable" | "refused" | "off" | "missing";
+/**
+ * D652: why Mem didn't take one, in D590's words: the sign-in lapsed, it couldn't be reached, or it
+ * refused. D-PENDING (#354): `unsupported`, this Nowledge Mem has no such verb yet (Cloud's missing
+ * supersede, archive, forget); `copy_left`, a correction's extra copy is still beside the other one
+ * (said on its own, never after "couldn't change it").
+ */
+export type MemDoneWhy = "signed_out" | "unreachable" | "refused" | "off" | "missing" | "unsupported" | "copy_left";
 
 /**
  * D295, D321: a glance at Mem itself, when it answers. total: how many memories it holds. about: what

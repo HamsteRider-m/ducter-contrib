@@ -402,7 +402,7 @@ func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 					why = "refused"
 				}
 				a.textBlock(c, "memi-failed:"+m.ID, func() {
-					uiText(c, a.L.T("mem.done.failed."+ps.failedOp, a.L.T("mem.done.why."+why))).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
+					uiText(c, memFailLine(a, ps.failedOp, why)).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
 				})
 			}
 			a.footRow(c, "memi-acts:"+m.ID, a.L.T("mem.item.wrong"), func() {
@@ -956,4 +956,14 @@ func (a *App) askAboutMe() {
 	a.Route = RouteConversation
 	a.draft = a.L.T("mem.about.ask.words")
 	a.focusComposer = true
+}
+
+// memFailLine is the failed line under a memory's 改 / 忘掉 (D652): which change and why. A
+// correction's leftover copy (D-PENDING, #354) is said on its own, since the memory itself may
+// already read the new words.
+func memFailLine(a *App, op, why string) string {
+	if why == "copy_left" {
+		return a.L.T("mem.done.why.copy_left")
+	}
+	return a.L.T("mem.done.failed."+op, a.L.T("mem.done.why."+why))
 }

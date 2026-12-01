@@ -197,7 +197,7 @@ export function RecallSheet({ seq }: { seq: number }) {
             <>
               {/* D652/D708: a refusal leaves the card as it was, with why and the one way
                   through; the actions stay so it can be tried again. */}
-              {failed && <p class="mem-failed" role="alert">{t(`mem.done.failed.${failed.op}`, t(`mem.done.why.${failed.why}`))}</p>}
+              {failed && <p class="mem-failed" role="alert">{failed.why === "copy_left" ? t("mem.done.why.copy_left") : t(`mem.done.failed.${failed.op}`, t(`mem.done.why.${failed.why}`))}</p>}
               <div class="recall-acts">
                 <Btn kind="text" size="sm" label={t("learned.fix")} about={title} onClick={() => (setFixing(true), setWords(title))} />
                 <DangerButton quiet label={t("partner.memory.forget")} about={title} onClick={() => setAsking(true)} />
