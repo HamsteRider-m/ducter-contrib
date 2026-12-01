@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.143 - 2026-12-01
+
+<!-- whats-new
+zh: 在插件里就能添加你的 ACP agent
+en: Add your ACP agent right from Plugins
+-->
+
+**Your own agents**
+- Settings › Plugins now always shows ACP agents, with Add an ACP agent. Ducter lists the ones it finds on this computer (Gemini CLI, goose, Qwen Code and others), each with the exact command it would run, and you can also add one by its command or from a folder. Finding one never runs it, and nothing runs until you turn it on.
+- An ACP agent's own slash commands now show under / in its task, exactly as the agent announces them.
+- Agents that speak the first version of ACP now start correctly.
+
+**Morning notes**
+- Something you already had researched and reported no longer comes back as untouched, and a shared link counts as the same thing. Thanks to HamsteRider-m for the careful report.
+- Replying to a find in a morning note settles it.
+- Only one Ducter writes the morning note for a data folder, so an update can't send it twice or lose what the first note found.
+- Dates in a note are all in your own time zone.
+
+**The conversation**
+- Your partner gets the state of your computers, apps and tasks only when something changed, so a long day's conversation grows more slowly.
+- After a long conversation starts fresh, a long message of yours keeps both its start and its end, and when your words don't all fit, long pastes make room before your short rules do.
+
+**Settings**
+- Plugins fills the window on a wide screen, like every other pane.
+
 ## 0.1.142 - 2026-12-01
 
 <!-- whats-new
