@@ -3,7 +3,7 @@
 
 A coin is not a disc with a logo printed on it: it is the agent's mark itself made as a small
 puffy clay object, in the same clay, light and camera as the rest of Ducter's art: Claude Code's
-starburst, Codex's OpenAI knot, DeepSeek's whale, pi's blocks, Antigravity's arch. The renders come from
+starburst, Codex's OpenAI knot, DeepSeek's whale, pi's blocks, Antigravity's arch, ACP's three-humped ribbon. The renders come from
 the clay pipeline (design/art/assets/prompts/_style_coins.md + coin_<id>.md, the official mark
 as a reference image), are cut out (design/art/assets/tools/cut.swift) and kept as masters in
 design/art/assets/alpha/coin_<id>.png. This script makes every size the apps load from them.
@@ -57,6 +57,9 @@ COINS = {
     "kimi": 0.90,
     "opencode": 0.84,
     "dim": 0.90,
+    # The Agent Client Protocol's mark (D-PENDING), the fallback for an ACP plugin agent with no
+    # icon of its own: a wide mark (about 2.5:1), so it fills the whole width to keep its height.
+    "acp": 0.96,
 }
 
 # The unavailable coin's grey clay (the old coins' grey body).
@@ -72,6 +75,7 @@ DARK = {
     "cursor": "#DCD4C8",  # its charcoal hexagon vanishes on the dark ground, like Codex's knot
     "kimi": "#DCD4C8",    # the K is ink black; the pale cast keeps the mark and its bubble
     "opencode": "#DCD4C8",  # ink-black frame; pale cast on the dark ground
+    "acp": "#DCD4C8",       # ACP's ink ribbon; pale cast on the dark ground
 }
 
 # The plain clay token an agent with no coin of its own gets (token_ink, made with the AI-account

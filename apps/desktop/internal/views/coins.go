@@ -13,7 +13,8 @@ import (
 // An AI agent's clay coin (tools/art/coins.py, D183): the agent's own mark
 // sculpted as a small clay object (Claude Code's starburst, Codex's knot,
 // DeepSeek's whale, pi's blocks, Antigravity's arch, Cursor's hexagon,
-// Devin's links, Kimi's K and bubble, OpenCode's frame, Dim's loop); an
+// Devin's links, Kimi's K and bubble, OpenCode's frame, Dim's loop, ACP's
+// three-humped ribbon); an
 // unknown agent gets the generic clay token. The agent's name and model
 // are always text beside the coin.
 
@@ -29,6 +30,9 @@ var coinIDs = map[string]string{
 	"kimi":             "kimi",
 	"opencode":         "opencode",
 	"dim":              "dim",
+	// The Agent Client Protocol's own mark (D-PENDING): the coin for any ACP
+	// plugin agent that has no icon of its own.
+	"acp": "acp",
 }
 
 // coinArt names an agent's coin; off: signed out or not installed (the same

@@ -1512,7 +1512,9 @@ Flip, Razr, Magic V Flip, Find N Flip, MIX Flip) open into a phone and stay one.
   out (`*_off`); a coin whose clay would vanish on the dark ground has a third, the dark theme's
   (`*_dark`, D213): the same object re-cast in a pale clay, its form and top light kept (Codex's
   charcoal knot becomes bone clay, the way the mark itself turns light on a dark page). Shown at
-  28 pt and up only (D213). Pipeline and sources: `design/art/LOGOS.md`, `tools/art/coins.py`.
+  28 pt and up only (D213). An agent plugged in over the Agent Client Protocol with no icon of
+  its own gets ACP's mark in clay (`acp`, D-PENDING), not the plain token. Pipeline and sources:
+  `design/art/LOGOS.md`, `tools/art/coins.py`.
 - **Marks (D314): three families, one rule each.** A third-party product (Telegram, Slack,
   Messages, WeChat, Gmail, Google Calendar, GitHub, Discord, OOMOL, Tuwa, Nowledge Mem, and the
   AI tools in Memory: Cursor, Cline, Windsurf, Gemini, Zed, Raycast) is shown by its own mark,
