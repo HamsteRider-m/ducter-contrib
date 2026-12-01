@@ -166,6 +166,8 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 		if !b.Pinned && len(b.Others) > 0 {
 			a.group(c, "peers-problem", "", "", func() { a.peersProblem(c, b) })
 		}
+		// D757 (research/258 item 3): a place Mem won't let this home read, one quiet row each.
+		a.peersUnread(c, b, name)
 		a.peersNames(c, b)
 		a.peersStuck(c, b)
 		a.peersNotices(c, b)
@@ -178,7 +180,12 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 			a.peersTry(c, name)
 		}
 		// D664: the setup, done, as one calm line at the foot (its steps one tap away).
-		a.memSetup(c, "peers-setup", true, nil, nil, nil)
+		// D757 (research/258 item 3): under the Nowledge Mem card, when the last message arrived.
+		a.memSetup(c, "peers-setup", true, nil, nil, func() {
+			if b != nil && b.State == "connected" {
+				a.footRow(c, "peers-arrival", a.arrivalLine(b.LastArrival), nil)
+			}
+		})
 	} else {
 		a.peersPicture(c)
 		head()
@@ -306,6 +313,35 @@ func (a *App) peersNotices(c *ui.Context, b *protocol.BridgeView) {
 	a.group(c, "peers-notices", "", "", func() {
 		a.tileRow(c, "peers-notices", nil, a.L.T("peers.notices.title"), a.L.T("peers.notices.line"), nil)
 	})
+}
+
+// peersUnread is D757's quiet row per place Mem won't let this home read
+// (D334's unread): {name} 收不到「{label}」里发给它的消息, with 再试一次 where a
+// recheck helps. The recheck is read-only; ending a leftover connection is
+// still the person's own 只留这台 (D324), never automatic.
+func (a *App) peersUnread(c *ui.Context, b *protocol.BridgeView, name string) {
+	if b == nil || b.State != "connected" || b.Pinned || len(b.Unread) == 0 {
+		return
+	}
+	t := a.T
+	for _, u := range b.Unread {
+		u := u
+		retry := u.Status == 404 || u.Code == ""
+		a.tileRow(c, "peers-unread:"+u.Label, nil, a.L.T("peers.unread.title", name, u.Label), a.L.T("peers.unread.line"), func() {
+			if retry && a.buttonFor(c, a.L.T("bridge.retry"), "Nowledge Mem", btnSecondary, t.ControlSM, t.Surface) {
+				a.lookAtMemSetup(true)
+			}
+		})
+	}
+}
+
+// arrivalLine is when the last message arrived, in words (D757):
+// 上一条 3 分钟前到 / Last message arrived 3 min ago; no message yet is said plainly.
+func (a *App) arrivalLine(lastArrival int64) string {
+	if lastArrival <= 0 {
+		return a.L.T("peers.arrived.none")
+	}
+	return a.L.T("peers.arrived", a.ago(time.UnixMilli(lastArrival).UTC().Format(time.RFC3339)))
 }
 
 // otherWhere is the other home(s) that also answer, in the person's words

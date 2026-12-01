@@ -144,6 +144,12 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "peers.twice.go": "只留这台",
     "peers.twice.ask": "只留这台？%s 上的我就不再收你的其他 agent 发来的消息了。",
     "peers.twice.stuck": "%s 上的连接只能在那台上断开：在那台电脑上打开 设置 › Agent 通信，把开关关掉。",
+    // D757 (research/258 item 3): the mailbox health, quiet lines. 上一条 … 到 under the
+    // Nowledge Mem card; the unread row (D334) says a place Mem won't let the home read, with 再试一次.
+    "peers.arrived": "上一条 %s到",
+    "peers.arrived.none": "还没有消息来过",
+    "peers.unread.title": "%1$s 收不到「%2$s」里发给它的消息",
+    "peers.unread.line": "Nowledge Mem 没让这台电脑读那里。",
 
     "mem.head.check": "查看这周的",
     "mem.check.title": "Nowledge Mem 拿不定的地方",
@@ -547,6 +553,11 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "peers.twice.go": "Keep only this one",
     "peers.twice.ask": "Keep only this one? On %s, I stop getting your other agents' messages.",
     "peers.twice.stuck": "The connection on %s can only be ended there: on that computer, open Settings › Agent messaging and turn it off.",
+    // D757 (research/258 item 3): the mailbox health, quiet lines (the same words as the Mac).
+    "peers.arrived": "Last message arrived %s",
+    "peers.arrived.none": "No messages yet",
+    "peers.unread.title": "%1$s can't get messages sent to it in \"%2$s\"",
+    "peers.unread.line": "Nowledge Mem didn't let this computer read there.",
 
     "mem.head.check": "View this week's",
     "mem.check.title": "What Nowledge Mem isn't sure about",

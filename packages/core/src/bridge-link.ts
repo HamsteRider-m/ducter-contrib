@@ -497,6 +497,36 @@ export function labelHome(label: string, agent: string): { home: string; tag?: s
   return parts.length ? { home: parts.join("-"), ...(tag ? { tag } : {}), gen } : undefined;
 }
 
+/**
+ * D757 (research/258 item 3): a per-place reader's label is its home connection's label with
+ * `-in-<space slug>` on the end (D334's local context). It reads one place for this home; it is not
+ * another home answering the mailbox, and never becomes 只留这台.
+ */
+export function isPlaceReader(label: string, agent: string): boolean {
+  const head = `${agent}-on-`;
+  if (!label.startsWith(head)) return false;
+  for (let i = label.indexOf("-in-", head.length); i >= 0; i = label.indexOf("-in-", i + 1)) {
+    const slug = label.slice(i + 4).replace(/^-+|-+$/g, "");
+    if (slug && labelHome(label.slice(0, i), agent)) return true;
+  }
+  return false;
+}
+
+/**
+ * D757 (research/258 item 3): when the last message arrived, from the Log's incoming
+ * `bridge_msg` events (oldest first). A message Ducter handed over locally (D598's `local`) never
+ * came through Mem. Undefined until one has arrived.
+ */
+export function lastArrivalIn(events: readonly { ts: string; body: unknown }[]): number | undefined {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const b = events[i]?.body as { direction?: string; local?: boolean } | undefined;
+    if (!b || b.direction !== "in" || b.local) continue;
+    const at = Date.parse(events[i]!.ts);
+    if (Number.isFinite(at)) return at;
+  }
+  return undefined;
+}
+
 /** One connection in Mem's list for the identity, as Ducter reads it (D324). */
 export interface MemConnection {
   connectionId: string;
@@ -633,6 +663,9 @@ export function createBridgeLink(opts: {
   byItself?: () => boolean;
   /** D369: Mem's code when the partner's mailbox needs sorting out on Mem's side (the partner says so). */
   trouble?: () => { code: string } | undefined;
+  /** D757 (research/258 item 3): when the last message arrived (ms), read from the Log's
+   *  `bridge_msg` events (lastArrivalIn); undefined before the first one. The view carries it. */
+  lastArrival?: () => number | undefined;
   /** D329: where the Nowledge Mem app is on this computer (a Mac); undefined: none to open. Tests inject it. */
   memApp?: () => string | undefined;
   /** D329: how long openMem waits for the app to answer, looking every `openEveryMs`. */
@@ -721,12 +754,14 @@ export function createBridgeLink(opts: {
   // or the bare identity a home used before D324). A task's agent that set up a Bridge session as the
   // partner's identity (hel, 2026-11-23: Codex's plugin, `client_label: "codex"`, made 4 s after the
   // task started) is not another computer receiving, and is never offered for 只留这台.
-  const homeConn = (c: MemConnection, agent: string) => c.label === agent || !!labelHome(c.label, agent);
+  // D757 (research/258 item 3): a per-place reader (D334's `<label>-in-<space>` context) reads
+  // one place for this home; it is not another home, and is never offered for 只留这台 either.
+  const homeConn = (c: MemConnection, agent: string) => c.label === agent || (!!labelHome(c.label, agent) && !isPlaceReader(c.label, agent));
   const othersIn = (conns: MemConnection[] | undefined, r: BridgeConnectionRecord | undefined, agent: string) =>
     localBridgeNow()
       ? []
       : (conns ?? [])
-          .filter((c) => c.active && !ownConn(c, r, agent) && homeConn(c, agent))
+          .filter((c) => c.active && !ownConn(c, r, agent) && homeConn(c, agent) && !r?.places?.some((p) => p.context === c.label))
           .map((c) => {
             const h = labelHome(c.label, agent);
             return { label: c.label, connectionId: c.connectionId, ...(h ? { home: h.home } : {}), ...(stuck.has(c.connectionId) ? { stuck: true as const } : {}), ...(c.seenAt ? { seenAt: c.seenAt } : {}) };
@@ -1177,13 +1212,17 @@ export function createBridgeLink(opts: {
       const others = othersIn(p.conns, r, r.agentId);
       // D334: a Space Mem refused a reader in: one quiet problem row (never a list of Spaces otherwise).
       const unread = r.unread?.length ? { unread: r.unread.map((u) => ({ label: u.spaceLabel, ...(u.code ? { code: u.code } : {}), ...(u.status ? { status: u.status } : {}) })) } : {};
+      // D757 (research/258 item 3): which places this home reads (the connection's own first,
+      // then each per-Space reader), and when the last message arrived (the Log, read-only).
+      const reads: NonNullable<BridgeView["reads"]> = [{ id: r.spaceId, label: r.spaceLabel }, ...(r.wide ? [] : (r.places ?? []).map((pl) => ({ id: pl.spaceId, label: pl.spaceLabel, ...(pl.kind ? { kind: pl.kind } : {}) })))];
+      const arrival = opts.lastArrival?.();
       const stuck = opts.trouble?.();
       if (!boxes || now() - boxes.at >= MAILBOXES_TTL_MS) boxesWanted = true;
       const mailboxes = boxes?.list.length ? { mailboxes: boxes.list.map((m) => ({ ...m, at: boxes!.at })) } : {};
       // D730 (issue 284): on Local, "which of your own agents can receive" is a Cloud concept
       // (the local connection list is this device's Contexts, not the person's tools): nothing to say.
       const local = r.backend === "local" || bridgeBackend === "local";
-      return { state: "connected", ...(await extras()), ...base, ...(p?.choices?.length ? { candidates: p.choices } : {}), ...(others.length && !local ? { others: others.map(shown) } : {}), ...unread, ...(local ? {} : mailboxes), ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
+      return { state: "connected", ...(await extras()), ...base, reads, ...(r.wide ? { wide: true as const } : {}), ...(arrival ? { lastArrival: arrival } : {}), ...(p?.choices?.length ? { candidates: p.choices } : {}), ...(others.length && !local ? { others: others.map(shown) } : {}), ...unread, ...(local ? {} : mailboxes), ...(stuck ? { stuck: { code: stuck.code } } : {}), ...(r.notices ? { notices: true as const } : {}), ...(undoFailed ? { detail: undoFailed } : {}) };
     }
     if (!p) {
       const plan = await freshPlan();

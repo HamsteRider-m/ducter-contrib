@@ -2910,11 +2910,17 @@ Codex first, once OAR is near 1.0. See `research/17`.
       `agents show ducter` shows D338's description naming only the Spaces hel reads ("Only me" alone on nmem
       0.10.120: `select` in every team Space answered 404, VERIFIED 2026-11-17 on 0.0.68), and
       `bridge-connection.json`'s `unread` entries carry `status: 404`. Trigger: hel on a build with D338.
-- [ ] D334: the Settings problem row for `bridge.unread` (a Space Mem won't let the home read) in D332's pane:
-      one quiet row, e.g. **{name} 收不到「{label}」里发给它的消息：Nowledge Mem 没让这台电脑读那里。 / {name}
-      can't get messages sent to it in "{label}": Nowledge Mem didn't let this computer read there.** with the
-      step Mem's code names (D205's refusal lines) and **再试一次 / Try again** (a recheck). Words go in the D292
-      tables of D332's pane (`memory.tsx`, `peers_pane.go`), not this branch. Trigger: D332 merged.
+- [x] D334: the Settings problem row for `bridge.unread` (a Space Mem won't let the home read) in D332's pane.
+      Done 2026-12-01 by D757 (research/258 item 3), together with the read-only mailbox health: the row is
+      **{name} 收不到「{label}」里发给它的消息 / {name} can't get messages sent to it in "{label}"** with
+      **Nowledge Mem 没让这台电脑读那里。 / Nowledge Mem didn't let this computer read there.** and
+      **再试一次 / Try again** only where a recheck helps (a read-only look). The same branch says when the last
+      message arrived under the Nowledge Mem card. Two homes stay D324's 只留这台; nothing is revoked.
+- [ ] The mailbox health live, read-only (D757, research/258 item 3): on hel and the author's Mac run
+      `ducter check run bridge-health` (and `connections list`, `notices status`, each place's `bridge inbox`);
+      check the pane's **上一条 … 到** and any unread row in Settings › Agent messaging, zh and en. A second
+      reader is read only, never revoked: the D324 item above stays the author's own Go. Trigger: hel on a build
+      with this change.
 - [ ] D338: once nowledge-co/mem#10402 lands (the identity can receive in every Space it is a contact in, or
       Mem stops advertising it where it can't), drop D338's workarounds: the 404 back-off in `discover`
       (`UNREAD_RETRY_MS`), the card's Space list (back to D334's "every Space" through `wide`), and

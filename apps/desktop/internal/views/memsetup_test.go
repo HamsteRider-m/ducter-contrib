@@ -304,7 +304,7 @@ func TestMemSetupOneComponent(t *testing.T) {
 			t.Errorf("memory_pane.go lacks %s", w)
 		}
 	}
-	for _, w := range []string{`a.memSetup(c, "peers-mem", true,`, `a.memSetup(c, "peers-setup", true, nil, nil, nil)`} {
+	for _, w := range []string{`a.memSetup(c, "peers-mem", true,`, `a.memSetup(c, "peers-setup", true,`} {
 		if !strings.Contains(peers, w) {
 			t.Errorf("peers_pane.go lacks %s", w)
 		}

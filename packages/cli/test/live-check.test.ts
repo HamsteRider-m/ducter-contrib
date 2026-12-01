@@ -169,7 +169,7 @@ describe("the catalogue", () => {
   });
 
   test("the checks that need nobody read the Log, Mem, the home and the tools", () => {
-    expect(CHECKS.filter(automatic).map((c) => c.name).sort()).toEqual(["add-folder", "limit-hit", "loops", "mem-shapes", "offers-week", "pkg-line", "poppler"]);
+    expect(CHECKS.filter(automatic).map((c) => c.name).sort()).toEqual(["add-folder", "bridge-health", "limit-hit", "loops", "mem-shapes", "offers-week", "pkg-line", "poppler"]);
   });
 
   test("only free-key-429 spends anything outside, and it says so", () => {
@@ -506,6 +506,99 @@ describe("mem-shapes (D433, D444, D458)", () => {
     const r = await runCheck(checkNamed("mem-shapes")!, fakeEnv());
     expect(r.steps[0]!.note).toBe("nmem isn't on this computer");
     expect(r.steps.slice(1).every((s) => s.outcome === "skip")).toBe(true);
+  });
+});
+
+describe("bridge-health (D757, research/258 item 3)", () => {
+  const HEL = "ducter-on-hel-abc123";
+  const MAC = "ducter-on-mac-def456";
+  const rec = (x: Record<string, unknown> = {}) => ({
+    context: HEL, agentId: "ducter", spaceId: "p1", spaceLabel: "Only me", connectionId: "c-hel", confirmed: true,
+    places: [{ context: `${HEL}-in-everyone`, spaceId: "s2", spaceLabel: "Everyone" }],
+    ...x,
+  });
+  const conn = (id: string, label: string) => ({ connection_id: id, client_label: label, state: "active", agent_id: "ducter" });
+  const nmemOut = (r: unknown) => ({ code: 0, out: JSON.stringify(r), err: "" });
+  const env = (o: { connections?: unknown[]; rec?: unknown; events?: LoggedEvent[]; inbox?: unknown; vars?: Record<string, string> } = {}) => {
+    const C = o.connections ?? [conn("c-hel", HEL)];
+    return fakeEnv({
+      ...(o.vars ? { vars: o.vars } : {}),
+      which: (c) => (c === "nmem" ? "/opt/bin/nmem" : undefined),
+      readText: (p) => (p.endsWith("bridge-connection.json") ? JSON.stringify(o.rec ?? rec()) : undefined),
+      events: (kinds, since) => (o.events ?? [ev("bridge_msg", T0 - 3 * MIN, { direction: "in", messageId: "m1" })]).filter((e) => kinds.includes(e.kind) && Date.parse(e.ts) >= since),
+      run: async (argv) => {
+        expect(argv[0]).toBe("/opt/bin/nmem");
+        const key = (argv[1] === "--json" ? argv.slice(2) : argv.slice(1)).join(" ");
+        if (key === "--version") return { code: 0, out: "nmem 0.10.121\n", err: "" };
+        if (key === "bridge connections list --help") return { code: 0, out: "  --include-activity  show activity", err: "" };
+        if (key === "bridge connections list --space-id p1 --agent-id ducter --include-activity") return nmemOut({ schema_version: 2, activity_available: true, connections: C, next_connection_id: null });
+        if (key === "bridge notices --help") return { code: 0, out: "Commands:\n  status  show", err: "" };
+        if (key === `--agent-context ${HEL} bridge notices status`) return nmemOut({});
+        if (key === `--agent-context ${HEL} bridge inbox` || key === `--agent-context ${HEL}-in-everyone bridge inbox`) return nmemOut(o.inbox ?? { messages: [], spaces: [{ space_id: "s2", status: "observed" }] });
+        return undefined;
+      },
+    });
+  };
+
+  test("healthy: one home, its places, notices, reachability, and when the last message arrived", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, env());
+    expect(r.steps.map((s) => [s.id, s.outcome])).toEqual([["nmem", "pass"], ["connection", "pass"], ["list", "pass"], ["notices", "pass"], ["places", "pass"], ["last", "pass"]]);
+    expect(r.outcome).toBe("pass");
+    expect(r.steps[2]!.observed).toMatchObject({ readers: 1, homes: [HEL], places: 0 });
+    expect(r.steps[4]!.observed).toMatchObject({ places: 2, read: 2 });
+    expect(r.steps[5]!.observed).toMatchObject({ lastArrival: T0 - 3 * MIN });
+    expect(JSON.stringify(r)).not.toContain("Everyone"); // labels stay out of the observed facts
+  });
+
+  test("two home labels -> the existing one-fix row's fact, and the check fails", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, env({ connections: [conn("c-hel", HEL), conn("c-mac", MAC)] }));
+    expect(r.outcome).toBe("fail");
+    expect(r.steps[2]).toMatchObject({ outcome: "fail" });
+    expect(r.steps[2]!.observed).toMatchObject({ homes: [HEL, MAC] });
+    expect(r.steps[2]!.note).toContain("2 homes read this mailbox");
+    expect(JSON.stringify(r.steps[2]!.observed)).not.toContain("收不到"); // the row's words live on the pane, not here
+  });
+
+  test("a per-place reader is not a home: no row, and the place still counted", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, env({ connections: [conn("c-hel", HEL), conn("c-place", `${MAC}-in-everyone`)] }));
+    expect(r.outcome).toBe("pass");
+    expect(r.steps[2]!.observed).toMatchObject({ homes: [HEL], places: 1 });
+  });
+
+  test("a place Mem won't let the home read -> the unread row's fact, and the check fails", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, env({ rec: rec({ unread: [{ spaceId: "s3", spaceLabel: "Everyone", status: 404 }] }) }));
+    expect(r.outcome).toBe("fail");
+    expect(r.steps[4]).toMatchObject({ outcome: "fail" });
+    expect(r.steps[4]!.note).toContain("Everyone");
+    expect(r.steps[4]!.note).toContain("D334");
+  });
+
+  test("a Space still unreconciled on Mem's side fails the place read", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, env({ inbox: { messages: [], spaces: [{ space_id: "s2", status: "unavailable", error_code: "cloud_mailbox_own_source_unreconciled" }] } }));
+    expect(r.steps[4]).toMatchObject({ outcome: "fail" });
+    expect(r.steps[4]!.note).toContain("unreconciled");
+  });
+
+  test("no connection here: not yet, and nothing after it runs", async () => {
+    const r = await runCheck(checkNamed("bridge-health")!, fakeEnv({ which: (c) => (c === "nmem" ? "/opt/bin/nmem" : undefined), run: async (argv) => (argv[1] === "--version" ? { code: 0, out: "nmem 0.10.121", err: "" } : undefined) }));
+    expect(r.steps[1]).toMatchObject({ outcome: "not-yet" });
+    expect(r.steps.slice(2).every((s) => s.outcome === "skip")).toBe(true);
+    expect(r.outcome).toBe("not-yet");
+  });
+
+  test("the check's plain output: named, each read, its outcome, and a result file", async () => {
+    const out: string[] = [];
+    const dir = tmp();
+    // The kit prints each step through env.say; checkMain adds the head and the result path.
+    const e = { ...env({ vars: { DUCTER_CHECKS_DIR: dir } }), say: (l: string) => void out.push(l) };
+    expect(await checkMain(["run", "bridge-health"], { env: e, out: (s) => void out.push(s) })).toBe(0);
+    const text = out.join("\n");
+    expect(text).toContain("bridge-health");
+    expect(text).toContain("connections list");
+    expect(text).toContain("notices status");
+    expect(text).toContain("per-place reachability");
+    expect(text).toContain("PASS");
+    expect(readdirSync(dir).some((f) => /-bridge-health\.json$/.test(f))).toBe(true);
   });
 });
 

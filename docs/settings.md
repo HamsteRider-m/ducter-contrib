@@ -459,6 +459,12 @@ default, the step lists them as quiet rows, each with a fact that tells it apart
 it holds, when it was last written, who can see it, or a short id): pick one, and your agents reach
 your partner there. A place that later disappears from the list asks you again.
 
+Under the Nowledge Mem card the page also says when the last message arrived, in words (**Last message
+arrived 3 min ago**, or **No messages yet**). If Nowledge Mem won't let this computer read one of your
+places, one quiet row says so, naming your partner and the place, with **Try again** where looking again
+can help. Nothing is revoked or changed from here: when another computer also receives your partner's
+messages, the row's **Keep only this one** is your own tap.
+
 **Your agents** lists each AI tool you use, one row each: its mark, its name, and what it can do with
 your partner, in plain words, with when it last came at the right:
 

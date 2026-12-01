@@ -4010,6 +4010,24 @@ export interface BridgeView {
    * place is claimed (pick_space) or after the connect (the connection's own record says it).
    */
   placeWhy?: "mem_target" | "mem_default" | "recommended" | "picked";
+  /**
+   * D757 (research/258 item 3): on connected, the places this home reads the partner's mailbox
+   * in: the connection's own place first, then each per-Space reader it made (`<label>-in-<space>`).
+   * A per-place reader is not a home: it reads one place and answers to this home. Absent otherwise.
+   */
+  reads?: { id: string; label: string; kind?: string }[];
+  /**
+   * D757: on connected with Mem's one identity inbox (D400), the home reads every Space the
+   * identity is in: `reads` then names only the connection's own place, and this says the rest are
+   * read too. Absent on a per-Space reader.
+   */
+  wide?: true;
+  /**
+   * D757: on connected, when the last message arrived in this mailbox (ms): the Log's newest
+   * incoming `bridge_msg` (never a message Ducter handed over locally). Absent before the first one.
+   * The pane says it in words; the health check reports it.
+   */
+  lastArrival?: number;
   /** install_mem, update_mem, sign_in, local_mem, remote_no_bridge: the computer it is about (the home). */
   home?: string;
   reason?: BridgeRefusal;

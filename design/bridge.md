@@ -229,6 +229,30 @@ a computer nobody looks at, and Mem's list can't say which is which (both were l
   (memory, provenance) and gives a terminal agent two Ducters to choose between. Two homes that each want their
   own address are two partners (D312).
 
+### The mailbox health, read-only (D757; research/258 item 3)
+
+Every look already reads Mem's `connections list`, and the Log already says when a message last arrived.
+Read-only, they answer three questions in the pane — which home reads, which places it reads, when the last
+message arrived — and turn the two real failures into the existing one-fix rows.
+
+- **Reads.** `BridgeView.reads` names the places this home reads (the connection's own place first, then each
+  per-Space reader, D334); `wide` says Mem's one identity inbox reads every Space (D400), so `reads` names only
+  the connection's own place; `lastArrival` (ms) is the Log's newest incoming `bridge_msg` (a local hand-over,
+  D598, never counts). A per-place reader (`<label>-in-<space>`, D334's local context) reads one place for this
+  home: it is not a home, never appears in `others`, and never raises 只留这台 or a revoke (D494's rule extended).
+- **Two homes reading one mailbox** stays D324's row (我的消息在 … 上收 / 我也在 … 上收, 只留这台). Nothing is ended
+  automatically: the revoke is still the person's own tap (D324).
+- **A place Mem won't let the home read** (D334's `unread`): one quiet row, **{name} 收不到「{label}」里发给它的消息 /
+  {name} can't get messages sent to it in "{label}"**, under it **Nowledge Mem 没让这台电脑读那里。 / Nowledge Mem
+  didn't let this computer read there.**, with **再试一次 / Try again** only where a recheck helps (a 404 Mem backed
+  off from, or a refusal that named no code). The tap is the read-only `mem_health` setup look: no connect, no
+  revoke, no write.
+- **The quiet line.** Under the Nowledge Mem card: **上一条 {ago}到 / Last message arrived {ago}**, or
+  **还没有消息来过 / No messages yet**. A fact, never a needs-you.
+- **The check.** `ducter check run bridge-health` (D463's kit) reads `connections list`, `notices status`, each
+  place's `bridge inbox` (listing never acknowledges), and the Log's last arrival; two homes or a place nobody
+  reads fails it and names the row. It never runs a write, send, connect, setup or revoke.
+
 ### The partner's side: its own tools, 查看来信, and the card (D333)
 
 On hel (2026-11-17) the author said "用 Bridge 查看来信，回复 Mem 协作 Codex 的联络测试。" and the partner

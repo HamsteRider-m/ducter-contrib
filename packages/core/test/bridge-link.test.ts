@@ -117,7 +117,13 @@ describe("the link over a fake nmem", () => {
     const after = r.calls().slice(r.calls().findIndex((c) => c.includes("connect") && !c.includes("--help")) + 1);
     expect(after[0]).toEqual(["--json", "--agent-context", "ducter-on-hel", "bridge", "setup"]);
     expect(r.link.context()).toBe("ducter-on-hel");
-    expect(await r.link.view()).toEqual({ state: "connected", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    // D757: the connected view says where this home reads (the connection's own place first,
+    // then each per-Space reader the fake's discover made) and when the last message arrived.
+    const cv = await r.link.view();
+    expect(cv).toMatchObject({ state: "connected", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    expect(cv?.reads?.[0]).toEqual({ id: "fake-space", label: "Only me" });
+    expect(cv?.reads?.length).toBe(3); // the connection's own place, then the fake's two other Spaces
+    expect(cv?.wide).toBeUndefined();
     expect(r.changes()).toBeGreaterThanOrEqual(2); // connecting…, then connected
     const kept = JSON.parse(readFileSync(join(r.data, BRIDGE_CONNECTION_FILE), "utf8"));
     expect(kept).toMatchObject({ context: "ducter-on-hel", agentId: "ducter", spaceId: "fake-space", confirmed: true });

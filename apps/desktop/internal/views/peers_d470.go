@@ -627,7 +627,11 @@ func (a *App) peersThreads(c *ui.Context, name string, threads []exThread, p *pr
 	t := a.T
 	if len(threads) == 0 {
 		a.group(c, "peers-ex", a.L.T("peers.ex.title"), "", func() {
-			a.tileRow(c, "ex-empty", func() { a.avatar(c, theme.Idle, 40) }, a.L.T("peers.ex.empty"), "", nil)
+			// The loaded conversation can hold no exchange while the Log says a message came (an older
+			// one past the window): never "no agent has come yet" beside 上一条 … 到; the try pair stays.
+			if b := a.S.Bridge; b == nil || b.LastArrival == 0 {
+				a.tileRow(c, "ex-empty", func() { a.avatar(c, theme.Idle, 40) }, a.L.T("peers.ex.empty"), "", nil)
+			}
 			a.textBlock(c, "ex-try", func() { a.tryPair(c, name) })
 		})
 		return
