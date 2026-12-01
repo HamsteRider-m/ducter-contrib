@@ -114,11 +114,31 @@ export function createMender(o: {
     o.log
       .read({ kinds: ["mend"], beforeSeq: o.log.head() + 1, limit: 500 })
       .filter((e) => e.ts >= since(HOUR_MS) && (e.body as MendBody).rung !== "rethink" && (e.body as MendBody).state === "going").length;
+  /** An input that is the person's answer on a card, carried by Ducter (#363): not the person working on the task. */
+  const answer = (b: Bodies["task_event"]) => (b.raw as { answer?: boolean } | undefined)?.answer === true;
   /** The person wrote to this task, or opened it again by hand, in the last minutes. */
   const personOn = (taskId: string) =>
     o.log
       .read({ stream: taskStream(taskId), kinds: ["task_event", "job_status"], limit: 50 })
-      .some((e) => e.ts >= since(PERSON_MS) && ((e.kind === "task_event" && (e.body as Bodies["task_event"]).role === "user" && ((e.body as Bodies["task_event"]).from ?? "user") === "user") || (e.kind === "job_status" && e.origin === "user")));
+      .some((e) => e.ts >= since(PERSON_MS) && ((e.kind === "task_event" && (e.body as Bodies["task_event"]).role === "user" && ((e.body as Bodies["task_event"]).from ?? "user") === "user" && !answer(e.body as Bodies["task_event"])) || (e.kind === "job_status" && e.origin === "user")));
+  /**
+   * #363: the card already said this cause before this try (a restart's re-send, 再试一次 that met
+   * the same wall): the state the task rested in before it (its provisioning moment skipped) was
+   * the same couldn't-carry-on. Nobody is told twice.
+   */
+  const saidAlready = (e: LogEvent<"task_state">) => {
+    const before = o.log
+      .read({ stream: taskStream(e.body.taskId), kinds: ["task_state"], beforeSeq: e.seq, limit: 20 })
+      .map((x) => x.body as Bodies["task_state"])
+      .filter((b) => b.residency !== "provisioning")
+      .at(-1);
+    return !!before && before.attention === "failed" && !!before.cant?.resume && before.cant.why === e.body.cant?.why && (before.cant.device ?? "") === (e.body.cant?.device ?? "");
+  };
+  /** #363: the words that didn't get through were the partner's own (task_send): it heard the throw itself. */
+  const partnerSent = (taskId: string) => {
+    const last = o.log.read({ stream: taskStream(taskId), kinds: ["task_event"], limit: 50 }).findLast((e) => (e.body as Bodies["task_event"]).role === "user")?.body as Bodies["task_event"] | undefined;
+    return !!last && last.from === "partner" && !answer(last);
+  };
 
   /** D549: this task and the ones it carries on (task_open's recorded `replaces`), newest first, at most 8. */
   const chainOf = (taskId: string): string[] => {
@@ -205,7 +225,16 @@ export function createMender(o: {
     if (o.taken?.(e)) return;
     if (e.kind === "task_state") {
       const s = e.body as Bodies["task_state"];
-      if (s.attention !== "failed" || !s.cant || personOn(s.taskId) || stale(s.taskId)) return;
+      if (s.attention !== "failed" || !s.cant) return;
+      // #363: it had run and couldn't carry on (the person's Go, a reply or words didn't reach it).
+      // Mid-run: never retried or repaired here (a fresh start from the brief would lose what it
+      // did); straight to the partner, which can move it (task_switch keeps its progress and the
+      // answer it holds) or tell the person. However old the task, the answer is new: never "stale".
+      if (s.cant.resume) {
+        if (personOn(s.taskId) || partnerSent(s.taskId) || saidAlready(e as LogEvent<"task_state">)) return;
+        return rethink(s.taskId, "start", s.cant.why, [], SAME_CAUSE_WHYS.has(s.cant.why) ? { same: true } : {});
+      }
+      if (personOn(s.taskId) || stale(s.taskId)) return;
       return startFailed(s.taskId, s.cant);
     }
     if (e.kind === "task_event") {

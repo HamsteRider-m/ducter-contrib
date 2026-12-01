@@ -50,9 +50,11 @@ export interface Decisions {
   goOnTheirWord(decisionId: string, w: { said: string; action: StandingAction; standing: string }): LogEvent<"decision_resolved">;
   /**
    * Answers resolved before a restart that never reached their task (the process died between
-   * decision_resolved and the forward). Returned once; core hands them over when the runner is wired.
+   * decision_resolved and the forward, or #363: the forward was logged and didn't get through).
+   * Returned once; core hands them over when the runner is wired. logged: the seq of its input
+   * already in the task's steps (re-sent without logging it again).
    */
-  takeUnforwarded(): { taskId: string; text: string; decisionId: string; from: "user" | "ducter" }[];
+  takeUnforwarded(): { taskId: string; text: string; decisionId: string; from: "user" | "ducter"; logged?: number }[];
   /** D481: every question open now (On hand's openAsks: the one source of truth for "open"). */
   openIds(): string[];
   /** D481: the Log seqs that make a question what it is: its decision event, then its later/back/seen and its resolution. */
@@ -76,6 +78,26 @@ export const DEFAULT_DELAY_MS = 30 * 60 * 1000;
  */
 export function forwardFrom(r: Bodies["decision_resolved"]): "user" | "ducter" {
   return r.option === "reply" ? "user" : "ducter";
+}
+
+/**
+ * #363: the input logged at `seq` didn't reach its task: the runner's last word on it is a
+ * failure (`undelivered: seq`; before #363, a bare "delivery failed" line of the runner's after it
+ * and before the next input), with no `carried` line naming it since.
+ */
+export function undelivered(evs: LogEvent[], seq: number): boolean {
+  let failed = false;
+  let legacy = true; // a bare line counts only until the next input
+  for (const x of evs) {
+    if (x.seq <= seq) continue;
+    const b = x.body as Bodies["task_event"];
+    const raw = (b.raw ?? {}) as { undelivered?: number; carried?: number[] };
+    if (b.role === "user") legacy = false;
+    if (Array.isArray(raw.carried) && raw.carried.includes(seq)) failed = false;
+    else if (raw.undelivered === seq) failed = true;
+    else if (legacy && b.role === "system" && b.from === "runner" && raw.undelivered === undefined && /^delivery failed/.test(b.text ?? "")) failed = true;
+  }
+  return failed;
 }
 
 
@@ -521,10 +543,12 @@ export function createDecisions(opts: {
   for (const d of all.values()) if (!resolved.has(d.decisionId)) schedule(d);
 
   // Answers the process died before handing to their task: the latest resolution of a task
-  // whose forward text never shows up as task input after the question was asked. The runner
-  // logs every input before delivering it, and a task answered by message (silent) has that
-  // message as input, so both count as handed over.
-  const unforwarded: { taskId: string; text: string; decisionId: string; from: "user" | "ducter" }[] = [];
+  // whose forward text never reached it after the question was asked. The runner logs every input
+  // before delivering it, and a task answered by message (silent) has that message as input. #363:
+  // a logged input is an attempt, not a delivery: one the runner said didn't get through (its
+  // `undelivered` line, or before #363 a bare "delivery failed" line after it) and that no later
+  // `carried` line names is re-sent, with the seq it was logged at (it is not logged twice).
+  const unforwarded: { taskId: string; text: string; decisionId: string; from: "user" | "ducter"; logged?: number }[] = [];
   for (const [taskId, e] of lastAnswer) {
     const d = all.get(e.body.decisionId)!;
     const text = forwardText(d, e.body);
@@ -532,12 +556,14 @@ export function createDecisions(opts: {
     // It asked something newer since: it got past this one.
     if ([...all.values()].some((x) => x.taskId === taskId && (askedAt.get(x.decisionId) ?? 0) > e.seq)) continue;
     const after = askedAt.get(d.decisionId) ?? 0;
-    const inputs = log.read({ stream: `task:${taskId}`, fromSeq: after + 1, limit: Number.MAX_SAFE_INTEGER, kinds: ["task_event"] });
-    const handed = inputs.some((x) => {
-      const b = x.body as Bodies["task_event"];
-      return b.role === "user" && (b.text === text || (e.body.option === "reply" && b.text === e.body.text));
-    });
-    if (!handed) unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body) });
+    const evs = log.read({ stream: `task:${taskId}`, fromSeq: after + 1, limit: Number.MAX_SAFE_INTEGER, kinds: ["task_event"] });
+    const isInput = (b: Bodies["task_event"]) => b.role === "user" && (b.text === text || (e.body.option === "reply" && b.text === e.body.text));
+    const input = evs.findLast((x) => isInput(x.body as Bodies["task_event"]));
+    if (!input) {
+      unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body) });
+      continue;
+    }
+    if (undelivered(evs, input.seq)) unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body), logged: input.seq });
   }
 
   /** D481: a task that finished (done, or set aside for another) asks nothing any more. */

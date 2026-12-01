@@ -964,7 +964,12 @@ export interface Runner {
   // media (D206): pictures that go with the text (an agent that can't see them gets a line saying so).
   // conversation: the partner's own words in the conversation (task_send), the only partner-origin
   // input that may answer the person's open decision; wakes and watcher news leave it unset.
-  send(taskId: string, text: string, mode?: "steer" | "queue", from?: "user" | "partner" | "ducter", clientId?: string, media?: MediaRef[], opts?: { conversation?: boolean }): Promise<{ delivered: Delivery }>;
+  // answer (#363): the person's answer to the task's own question, carried by Ducter (a Go, a
+  // reply on the card). Nobody is there to hear a throw, so one that can't be delivered is never
+  // lost: the task holds it and it goes first with the next words that reach it, its card says
+  // why it couldn't carry on (failed + cant.resume), and a computer that is away gets it when it
+  // is back. logged: the seq of the answer already logged as input (a restart's re-send).
+  send(taskId: string, text: string, mode?: "steer" | "queue", from?: "user" | "partner" | "ducter", clientId?: string, media?: MediaRef[], opts?: { conversation?: boolean; answer?: boolean; logged?: number }): Promise<{ delivered: Delivery }>;
   // D325: the person's held words (TaskCard.held): change one, take it back, or say it now.
   // Throws when that id is no longer held (it already went).
   held?(taskId: string, id: string, op: "edit" | "drop" | "now", text?: string): Promise<{ delivered?: Delivery }>;
@@ -1094,7 +1099,7 @@ export interface PlacesPort {
   /** D120's early open: a place on this computer that is that repository now (read at once, no git). */
   quick(place: Place, remote?: string): boolean;
   /** Why a task couldn't start and the fixes, in the task's language (the runner asks before it marks it failed). */
-  cantStart(taskId: string, p: { why: import("./index.ts").CantStart["why"]; path: string; device: string }): Promise<import("./index.ts").CantStart & { line: string }>;
+  cantStart(taskId: string, p: { why: import("./index.ts").CantStart["why"]; path: string; device: string; /** #363: it had run and couldn't carry on (没能接着做). */ resume?: boolean }): Promise<import("./index.ts").CantStart & { line: string }>;
   /** 再试一次 / 在 X 上做 / 拉一份到这里 on a task that couldn't start: the place it starts in now. */
   replan(taskId: string, how: { action: "reopen" | "start_at" | "clone_here" | "clear_lock"; device?: string }, by?: "ducter" | "person"): Promise<{ ok: true; place: Place } | { ok: false; message: string }>;
   /** D476: the person's word on where this task's work runs (its own words, and the task it carries on). */

@@ -647,3 +647,35 @@ test("deviceLost does not spin when deviceBack fails offline while d.online() st
   release();
   await runner.dispose();
 });
+
+test("#363: the person's Go reaches a parked task whose worker is away: it waits for the computer (never lost, never a throw nobody hears) and goes first when it's back", async () => {
+  const GO = "User says Go: Publish the release notes.";
+  const seen = { options: [] as any[] };
+  const inputs: string[] = [];
+  const w = fakeWorker(async (t) => {
+    inputs.push(t.input);
+    if (t.input.includes(GO)) await t.tool("mcp__ducter__report_to_main", "{}", () => core.call("report_to_main", { state: "done", summary: "Published" }, "tsk00363"));
+  }, seen);
+  core.workers = { link: (d) => (d === "vps-2" ? w.link : undefined), list: () => [] };
+  const runner = createRunner(core, { newId: () => "tsk00363", offlineGraceMs: 30, parkIdleMs: 20 });
+  const card = await runner.openTask({ persona: "p1", title: "Release notes", brief: "draft and ask before publishing", place: { kind: "none", device: "vps-2" } });
+  await runner.whenStarted(card.taskId);
+  await waitFor(() => core.tasks.get(card.taskId)?.residency === "parked", "parked");
+  // It asked (needs_you) and rests parked; then its worker goes away.
+  core.tasks.setState(card.taskId, "needs_you", "parked");
+  await w.drop();
+
+  expect(await runner.send(card.taskId, GO, undefined, "ducter", undefined, undefined, { answer: true })).toEqual({ delivered: "queued" });
+  const go = core.events.find((e) => e.kind === "task_event" && (e.body as Bodies["task_event"]).text === GO)!;
+  expect(((go.body as Bodies["task_event"]).raw as any).answer).toBe(true);
+  // Past the grace: waiting for vps-2, said by name (not Working, not lost).
+  await waitFor(() => core.tasks.get(card.taskId)?.reason === unreachableReason("vps-2"), "waiting for the computer");
+  expect(core.tasks.get(card.taskId)).toMatchObject({ attention: "blocked", residency: "offline" });
+
+  w.back();
+  await waitFor(() => core.tasks.get(card.taskId)?.attention === "done_claimed", "the Go carried when it was back");
+  expect(inputs.at(-1)).toContain(GO);
+  expect(inputs.at(-1)).not.toContain(DEVICE_BACK);
+  expect(core.events.some((e) => e.kind === "task_event" && ((e.body as Bodies["task_event"]).raw as any)?.carried?.includes(go.seq))).toBe(true);
+  await runner.dispose();
+});

@@ -799,6 +799,7 @@ export function renderMend(m: Bodies["mend"], title: string | undefined, cant?: 
       `task_send it the one clear next step, task_switch it if its agent is the trouble, or open it again on another agent.${again} Never ask it to redo anything it already sent, posted or paid. Tell the user only if it truly needs them, in one short line; otherwise say nothing. Never say anything the facts don't show.`
     );
   const where = cant?.computer ? ` on ${cant.computer}` : "";
+  if (cant?.resume) return renderCarryOn(m, name, cant, where, facts);
   const what = cant?.path ? ` (${cant.path})` : cant?.what ? ` (${cant.what})` : "";
   const itSaid = cant?.detail ? ` Its agent said: "${clip(cant.detail, 160)}".` : "";
   const tried = m.tried.length ? ` Ducter already ${m.tried.map((t) => `${MEND_HOW[t.how] ?? t.how}${t.on ? ` on ${t.on}` : ""}`).join(", then ")}; that didn't do it.` : "";
@@ -814,6 +815,26 @@ export function renderMend(m: Bodies["mend"], title: string | undefined, cant?: 
     `${head} The user hasn't been told; find another way first, from the facts and [devices] (which computers, their agents, the code on each).${again} ` +
     `Code not on the computer the work belongs on is cloned there first; if its agent couldn't start, open it on another agent there. ` +
     `Only if none of that can work, ask the user once, in one short line, with the one real fix. Never paste error text or list what failed; a fix that worked needs no word at all. Never say anything [devices] or these facts don't show.`
+  );
+}
+
+/**
+ * #363: a task that had run couldn't be brought back to take what it was sent: the user's answer
+ * to its question (a Go, a reply) or words. Its card says 没能接着做 and why; the answer is held by
+ * the task and goes first with the next words that reach it. The user said Go to what, not to who
+ * or where: moving it is the partner's judgment, and it is never silent.
+ */
+function renderCarryOn(m: Bodies["mend"], name: string, cant: CantStart, where: string, facts?: MendFacts): string {
+  const agent = cant.harness ? harnessName(cant.harness) : "its agent";
+  const itSaid = cant.detail ? ` Its agent said: "${clip(cant.detail, 160)}".` : "";
+  const head = `[task ${m.taskId} ${name} had been working and couldn't carry on${where}: ${MEND_WHY[m.why ?? "other"] ?? MEND_WHY.other}.${itSaid} What it was last sent (the user's answer to its question, or words) hasn't reached it; the task holds it, and it goes first with the next words that reach the task.]${factsLine(facts)}`;
+  if (m.again) return `${head} It came back to you a second time. Tell the user once now, in one short line in their language, what happened and the one real fix (install or sign in ${agent}${where}, or another agent or computer). No error text.`;
+  const how = m.same
+    ? `This cause doesn't change by trying again: ${agent}${where} will fail the same way. If another agent there, or another computer the user allows, can carry it on (the facts and [devices]), task_switch this same task there (never task_open: its progress and the held answer live in it), then task_send it one line to carry on.`
+    : `If it can carry on there once the cause passes, leave it: its card has 再试一次 / Try again. If another agent or computer the user allows can carry it on, task_switch this same task there (never task_open), then task_send it one line to carry on.`;
+  return (
+    `${head} The user answered and walked away; its card in the conversation already says it couldn't carry on and why, and nobody has said more. ${how} ` +
+    `Either way say one short line in their language that adds what the card doesn't: that their answer is still waiting, and what you did (who or where it carries on now: they said Go to what, not to who or where) or the one fix that is theirs (install or sign in ${agent}${where}, then Try again). Never say it is at work before it is; never paste error text.`
   );
 }
 

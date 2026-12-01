@@ -16,6 +16,8 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
 /** The line, each why with the words it takes. */
 export function cantLine(c: CantStart): string {
+  // #363: it had run and couldn't carry on (没能接着做), with the same cause in the same words.
+  if (c.resume) return t("cant.resume", clauseOf(cantLine({ ...c, resume: false })));
   if (c.why === "away") return t("cant.away", c.computer);
   if (c.why === "other") return c.computer && c.what ? t("cant.other", c.computer, c.what) : t("cant.other_bare");
   if (c.why === "not_installed" || c.why === "signed_out" || c.why === "old" || c.why === "agent" || c.why === "refuses_root") return t(`cant.${c.why}`, c.computer, c.what || harnessName(c.harness ?? ""));
@@ -24,7 +26,10 @@ export function cantLine(c: CantStart): string {
 
 /** The line without its lead ("没能开始："), for a row that already shows it failed. */
 export function cantClause(c: CantStart): string {
-  const l = cantLine(c);
+  return clauseOf(cantLine(c));
+}
+
+function clauseOf(l: string): string {
   const i = l.search(/[：:]/);
   return i > 0 ? l.slice(i + 1).trim() : l;
 }
@@ -57,7 +62,8 @@ export function cantFixes(c: CantStart): CantFix[] {
     if (c.why === "signed_out" && c.device) out.push({ act: "login", label: t("cant.login", agent, c.computer) });
     if (c.why === "old") out.push({ act: "update", label: t("cant.update", c.computer) });
     // D549: another agent, picked in 换谁来做 (the one that refused stays greyed with why).
-    if (c.why === "refuses_root") out.push({ act: "switch", label: t("who.switch") });
+    // #363: one that had run carries on with another agent or on another computer through the same list.
+    if (c.why === "refuses_root" || (c.resume && c.why !== "away")) out.push({ act: "switch", label: t("who.switch") });
     if (on) out.push(on);
     if (c.cloneHere) out.push({ act: "clone_here", label: t("cant.clone_to", c.computer) });
   }
@@ -75,7 +81,8 @@ export function cantHint(c: CantStart): string | undefined {
   if (PLACE_WHY.has(c.why) && c.cloneHere && c.pickHere) return t("cant.place.hint", c.what, c.computer);
   if (PLACE_WHY.has(c.why) && c.pickHere) return t("cant.pick.hint", c.computer);
   if (c.why === "not_installed" || c.why === "signed_out" || c.why === "old" || c.why === "refuses_root") return t(`cant.${c.why}.hint`);
-  if ((c.why === "other" || c.why === "away") && !c.elsewhere) return t("cant.retry.hint");
+  // #363: its 再试一次 picks it up where it was, so "start afresh" isn't said.
+  if ((c.why === "other" || c.why === "away") && !c.elsewhere && !c.resume) return t("cant.retry.hint");
   return undefined;
 }
 

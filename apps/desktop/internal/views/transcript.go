@@ -418,7 +418,8 @@ func noteOf(text string, raw json.RawMessage) (Block, bool) {
 	case r["waits"] == "asleep" || r["waits"] == "unreachable":
 		return Block{Say: "waiting_device", Name: or(str(r["name"]), from(waitingForRe))}, true
 	case deliveryRe.MatchString(text):
-		return Block{Say: "error_delivery", Bad: true}, true
+		// #363: with why it didn't get through, said inline.
+		return Block{Say: "error_delivery", Bad: true, Cant: cantOfRaw(r["cant"])}, true
 	case startFailRe.MatchString(text):
 		// D472: each attempt says why it couldn't start, as the page does.
 		return Block{Say: "error_start", Bad: true, Cant: cantOfRaw(r["cant"])}, true

@@ -246,7 +246,8 @@ export function createSubjects(d: SubjectsDeps): Subjects {
       }
       // A done or a failure prefers what the task last said; a wait says its own reason; a task back at
       // work (#296) keeps its own reason, never the last round's result line.
-      const said = r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
+      // #363: a task that couldn't carry on (or start) says why (its cant's line), never the question it had asked.
+      const said = c.attention === "failed" && c.cant ? undefined : r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
       line = subjectLine(
         state === "waiting"
           ? c.reason ?? said ?? ""

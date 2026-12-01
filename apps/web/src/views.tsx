@@ -3287,7 +3287,10 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   // D633: when the outside thing ending was its last word, the head says that, not the report
   // it wrote while it still waited.
   const settled = finished(task) ? settledLine(task) : undefined;
-  const [headline, fullLede] = settled ? [settled, ""] : finished(task) && r ? splitOutcome(safe(r.summary)) : ["", ""];
+  // #363: one that couldn't carry on after its question was answered: its cant says what stands,
+  // never the question it had asked (it reads as still asking).
+  const askedBefore = a === "failed" && !!cantOf(task) && r?.state === "needs_input";
+  const [headline, fullLede] = settled ? [settled, ""] : finished(task) && r && !askedBefore ? splitOutcome(safe(r.summary)) : ["", ""];
   // D677: when a result card in the transcript already says this, the head keeps its one line.
   const lede = outcomeSaidBefore(task) ? "" : fullLede;
   const blocks = taskBlocks(task);

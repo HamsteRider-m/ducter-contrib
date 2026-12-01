@@ -875,7 +875,17 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
       // D207: the runner's lines in the user's words; the line as logged only on hover, for an error.
       // D472: an attempt that couldn't start says its real reason (its cant), as the page does.
       // D471 round 2: the same failure again is one line with how many tries.
-      const line = (b.tries ?? 1) > 1 ? (b.cant ? t("note.tries", b.tries, cantClause(b.cant)) : t("note.tries.bare", b.tries)) : b.cant ? cantLine(b.cant) : t(`note.${b.say}`, noteName(b));
+      // #363: words that didn't get through say why inline (消息没送到：windows-book 上还没装 pi), never only on hover.
+      const line =
+        b.say === "error_delivery" && b.cant
+          ? t("note.error_delivery.why", cantClause(b.cant))
+          : (b.tries ?? 1) > 1
+            ? b.cant
+              ? t("note.tries", b.tries, cantClause(b.cant))
+              : t("note.tries.bare", b.tries)
+            : b.cant
+              ? cantLine(b.cant)
+              : t(`note.${b.say}`, noteName(b));
       return (
         <div class={`step note${b.bad ? " bad" : ""}`}>
           {b.bad ? GLYPHS.error!() : GLYPHS.other!()}

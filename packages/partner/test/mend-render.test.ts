@@ -37,3 +37,16 @@ test("a stall's facts and the person's recorded word go to the partner as facts"
   expect(s).toContain("Judge from the facts");
   expect(s).toContain('replaces "lint01"');
 });
+
+test("#363: a task that ran couldn't carry on: the answer is held, keep this same task (task_switch, never task_open), say one line", () => {
+  const m: Bodies["mend"] = { taskId: "g3630001", cls: "start", rung: "rethink", attempt: 1, tried: [], why: "not_installed", state: "ok", same: true };
+  const s = renderMend(m, "Write the 0.1.137 release notes", { why: "not_installed", computer: "windows-book", what: "pi", harness: "pi", device: "w1", resume: true, detail: "harness pi is not installed" });
+  expect(s).toContain("couldn't carry on on windows-book: its agent isn't installed on that computer");
+  expect(s).toContain("the task holds it, and it goes first with the next words");
+  expect(s).toContain("task_switch this same task there (never task_open");
+  expect(s).toContain("they said Go to what, not to who or where");
+  expect(s).not.toContain("couldn't start");
+  expect(s).not.toContain('task_open with replaces "g3630001"');
+  const again = renderMend({ ...m, again: true }, "Write the 0.1.137 release notes", { why: "not_installed", computer: "windows-book", what: "pi", harness: "pi", resume: true });
+  expect(again).toContain("Tell the user once now");
+});

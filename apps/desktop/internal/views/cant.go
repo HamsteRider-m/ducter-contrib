@@ -21,6 +21,12 @@ import (
 
 // cantLine (D415, D472) is the line, each why with the words it takes.
 func (a *App) cantLine(k *protocol.CantStart) string {
+	// #363: it had run and couldn't carry on (没能接着做), the same cause in the same words.
+	if k.Resume {
+		base := *k
+		base.Resume = false
+		return a.L.T("cant.resume", clauseOf(a.cantLine(&base)))
+	}
 	switch k.Why {
 	case "away":
 		return a.L.T("cant.away", k.Computer)
@@ -42,7 +48,10 @@ func (a *App) cantLine(k *protocol.CantStart) string {
 // cantClause is the line without its lead (没能开始：), for a row that
 // already shows it failed.
 func (a *App) cantClause(k *protocol.CantStart) string {
-	l := a.cantLine(k)
+	return clauseOf(a.cantLine(k))
+}
+
+func clauseOf(l string) string {
 	for _, sep := range []string{"：", ": "} {
 		if i := strings.Index(l, sep); i > 0 {
 			return strings.TrimSpace(l[i+len(sep):])
@@ -107,7 +116,8 @@ func (a *App) cantFixes(k *protocol.CantStart) []cantFix {
 		if k.Why == "old" {
 			add("update", a.L.T("cant.update", k.Computer), "")
 		}
-		if k.Why == "refuses_root" {
+		// #363: one that had run carries on with another agent or computer through the same list.
+		if k.Why == "refuses_root" || (k.Resume && k.Why != "away") {
 			add("switch", a.L.T("who.switch"), "")
 		}
 		on()
@@ -142,7 +152,7 @@ func (a *App) cantHint(k *protocol.CantStart) string {
 		return a.L.T("cant.pick.hint", k.Computer)
 	case k.Why == "not_installed" || k.Why == "signed_out" || k.Why == "old" || k.Why == "refuses_root":
 		return a.L.T("cant." + k.Why + ".hint")
-	case (k.Why == "other" || k.Why == "away") && k.Elsewhere == nil:
+	case (k.Why == "other" || k.Why == "away") && k.Elsewhere == nil && !k.Resume:
 		return a.L.T("cant.retry.hint")
 	}
 	return ""
