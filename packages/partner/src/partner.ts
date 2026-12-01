@@ -252,13 +252,13 @@ interface TurnState {
   /** D304: the seq of the last words it said this turn (an ai_msg or ack). */
   lastSaid?: number;
   /**
-   * D-PENDING (#353): something from outside was read this turn (a connection read, a web look, a
+   * D774 (#353): something from outside was read this turn (a connection read, a web look, a
    * Bridge message taken in): a write after it gets its card even under a kept go.
    */
   readOutside?: boolean;
-  /** D-PENDING (#353): writes done without asking this turn (their card words), said in one line at its end. */
+  /** D774 (#353): writes done without asking this turn (their card words), said in one line at its end. */
   told?: { what: string; standing: string }[];
-  /** D-PENDING (#353): a kept go this turn stopped (a burst, or two errors in a row), said in that line. */
+  /** D774 (#353): a kept go this turn stopped (a burst, or two errors in a row), said in that line. */
   stoppedGo?: { why: "burst" | "errors"; what: string };
   noted: { title: string; memoryId?: string; replaced?: Replaced; waiting?: string }[]; // memory_add successes, shown after the turn's text
   shows?: MediaRef[]; // D206: what the triggering reports showed, put under this turn's first message
@@ -566,7 +566,7 @@ function bridgeOnly(t: TurnState | null): boolean {
 }
 
 /**
- * D-PENDING (#353): a turn the person's own words opened, where nothing from outside came in: every
+ * D774 (#353): a turn the person's own words opened, where nothing from outside came in: every
  * trigger is their own message (not forwarded, shared, from a chat thread or passed on by another
  * partner) or their own answer to a card, and nothing outside was read before now (a connection
  * read, a web look, a Bridge message). Only there does a kept go run a connection write with no
@@ -2608,7 +2608,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (tasks.length) keepPromise({ at: new Date(now()).toISOString(), text: turn.later.slice(0, 200), tasks });
       }
       flushPending();
-      // D-PENDING (#353): the writes done without asking this turn, and a go it stopped: one line, at its end.
+      // D774 (#353): the writes done without asking this turn, and a go it stopped: one line, at its end.
       if (turn.told?.length || turn.stoppedGo) {
         const firsts = [...new Set((turn.told ?? []).map((x) => x.standing))].map((id) => core.writeGoes?.firstUse(id) ?? false);
         const text = toldLine(turn.lang ?? userLang(), { done: (turn.told ?? []).map((x) => x.what), first: firsts.some(Boolean), ...(turn.stoppedGo ? { stopped: turn.stoppedGo } : {}) });
@@ -3459,7 +3459,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // The line before the look (if any) is said now; a short one after it is filler.
         flushPending();
         t.looked = true;
-        t.readOutside = true; // D-PENDING (#353): a page was read
+        t.readOutside = true; // D774 (#353): a page was read
 
         const lookId = newId("look");
         const replyTo = replyToFor(t);
@@ -4660,7 +4660,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         .map((e) => (e.body as Bodies["task_event"]).text ?? ""),
     ];
     /**
-     * D-PENDING (#353): a go (or Never) for one write on one connection, in the person's words. The
+     * D774 (#353): a go (or Never) for one write on one connection, in the person's words. The
      * bound is the connection and the action, optionally one account. Code keeps a go only for a
      * write the service declares stays in their own data and doesn't mark destructive, never the
      * floor; anything that reaches people keeps asking. Never is the connection's own policy.deny.
@@ -4739,7 +4739,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const seq = turn ? replyToFor(turn) : undefined;
         // Unique per call: a keep and a take_back in the same millisecond are two sayings.
         const key = `tool:${at}:${action}:${randomBytes(3).toString("hex")}`;
-        // D-PENDING (#353): one write on one connection. Code decides from what the service declares
+        // D774 (#353): one write on one connection. Code decides from what the service declares
         // whether it can stand (own data, not destructive, not the floor); the model never does.
         if (action === "connection_write") return connectionGo(args, { theirs, notTheirs, quote, at, seq, key });
         if (args?.do === "never") return { ok: false, error: "never is for connection_write only." };
@@ -4922,7 +4922,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const op = await conns.classify(connection, action);
         if (op === "read") {
           const r = await conns.read(P, connection, action, a.input ?? {}, s_(a.account) || undefined);
-          if (r.ok && turn) turn.readOutside = true; // D-PENDING (#353): what it read may ask for a write; that write gets a card
+          if (r.ok && turn) turn.readOutside = true; // D774 (#353): what it read may ask for a write; that write gets a card
           return r.ok ? { ...r, result: cutForHeadroom(r.result) } : r;
         }
         // D222: a Google Calendar change is the calendar tool's own card, never a generic one,
@@ -4936,7 +4936,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           return { ok: false, op, error: "This one changes something outside (it writes). Call again with `question` and `goLabel` in the user's language; the user decides." };
         await Bun.sleep(5);
         const account = s_(a.account) || undefined;
-        // D-PENDING (#353): a write the person let go without asking runs now, with no card; code
+        // D774 (#353): a write the person let go without asking runs now, with no card; code
         // decides from facts (own data, not destructive, not the floor, their own turn with nothing
         // outside read, no failure or burst before it). The line at the end of the turn tells them.
         const wg = core.writeGoes;
@@ -6836,7 +6836,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (turn) {
           turn.triggers.push(...mine); // handled by this turn (a restart doesn't wake them again)
           for (const e of mine) turn.checked.add((e.body as Bodies["bridge_msg"]).messageId);
-          if (mine.length) turn.readOutside = true; // D-PENDING (#353): another agent's words were taken in
+          if (mine.length) turn.readOutside = true; // D774 (#353): another agent's words were taken in
         }
         const t = now();
         const clipTo = (s: string, n: number) => [...s.replace(/\s+/g, " ")].slice(0, n).join("");

@@ -248,7 +248,7 @@ export interface CoreApi {
     covers?(action: import("./standing.ts").StandingAction, at: { taskId: string; owner?: string; repo?: string }): import("./standing.ts").StandingView | undefined;
     /** D596: true the first time this key is asked on this home (kept in standing.json), then false. */
     once?(key: string): boolean;
-    /** D-PENDING (#353): the go kept for this connection write, if any. */
+    /** D774 (#353): the go kept for this connection write, if any. */
     coversWrite?(connectionId: string, action: string, account?: string): import("./standing.ts").StandingView | undefined;
   };
   /**
@@ -262,7 +262,7 @@ export interface CoreApi {
    */
   always?: { tap(decisionId: string): { ok: true; standing: import("./standing.ts").StandingView } | { ok: false; error: string } };
   /**
-   * D-PENDING (#353): Without asking for connection writes. check: the kept go that lets this write
+   * D774 (#353): Without asking for connection writes. check: the kept go that lets this write
    * run now (only in the person's own turn with nothing outside read, own data, not destructive,
    * not the floor, not after a failure, not in a burst), or the card's Always do this. ran: after a
    * covered write (two errors in a row stop the go). firstUse: the go's one-time line.
@@ -659,22 +659,22 @@ export interface ConnectionsApi {
   /** Lets a task read one connection (the partner decides; recorded). */
   grant(taskId: string, connection: string): { ok: true } | { ok: false; error: string };
   /**
-   * D-PENDING (#353): what the service declares about one write, and Ducter's own classification of
+   * D774 (#353): what the service declares about one write, and Ducter's own classification of
    * it (code, never the model): whether it stays in the person's own data, is marked destructive,
    * or is the floor. Undefined: no such connection.
    */
   facts?(connection: string, action: string): Promise<WriteFacts | undefined>;
   /**
-   * D-PENDING (#353): a write a standing go covers, run now with no card, once (never retried):
+   * D774 (#353): a write a standing go covers, run now with no card, once (never retried):
    * recorded as a connection_call with the go's id and words, in Done for you. `lost`: the service
    * didn't answer, so it may or may not have happened.
    */
   runCovered?(connection: string, action: string, input: unknown, account: string | undefined, go: { standing: string; said: string; tapped?: boolean; inverse?: string; what?: string }, stream?: string): Promise<(ConnectionOutcome & { lost?: boolean; callId?: string; summary?: string })>;
-  /** D-PENDING (#353): Never for one write: an exact policy.deny entry on that connection (on) or taken back (off). */
+  /** D774 (#353): Never for one write: an exact policy.deny entry on that connection (on) or taken back (off). */
   setNever?(connection: string, action: string, on: boolean): boolean;
 }
 
-/** D-PENDING (#353): one connection write, as its service declares it and as Ducter classifies it. */
+/** D774 (#353): one connection write, as its service declares it and as Ducter classifies it. */
 export interface WriteFacts {
   connectionId: string;
   connection: string;
@@ -691,7 +691,7 @@ export interface WriteFacts {
   floor: boolean;
   /** The service's own inverse (an MCP tool's `_meta.inverse`), when it names one on the same connection. */
   inverse?: string;
-  /** D-PENDING (#353): the action as the service names it, when it does. */
+  /** D774 (#353): the action as the service names it, when it does. */
   title?: string;
   /** Done for you's classification, for words when there is no title. */
   kind: import("./standing.ts").WriteKindWord;

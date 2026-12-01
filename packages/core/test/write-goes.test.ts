@@ -1,4 +1,4 @@
-// D-PENDING (#353): 不用问我的 / Without asking, for connection writes. A go is kept for one action on
+// D774 (#353): 不用问我的 / Without asking, for connection writes. A go is kept for one action on
 // one connection (by the person's words or their tap on the card); a covered write then runs with no
 // card. Code guards every case here from facts, never from words: only own data the service declares,
 // never destructive, never the floor, never after outside content, never retried after a failure,

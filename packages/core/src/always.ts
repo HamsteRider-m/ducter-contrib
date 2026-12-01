@@ -38,7 +38,7 @@ export interface Always {
    * word, said or tapped). Nothing for a card a tap can't keep.
    */
   dress(d: Bodies["decision"], step?: StandingAction): { always?: AlwaysAsk; covered?: StandingView };
-  /** D-PENDING (#353): a connection write's second choice, with GQ4's `often` when it is due. */
+  /** D774 (#353): a connection write's second choice, with GQ4's `often` when it is due. */
   offer(a: { action: StandingAction; where: string[]; conn?: AlwaysAsk["conn"] }): AlwaysAsk;
   /** The tap: keep the permission and say Go to this card, once. */
   tap(decisionId: string): { ok: true; standing: StandingView } | { ok: false; error: string };
@@ -122,7 +122,7 @@ export function createAlways(o: {
       if (!decisions || !d) return { ok: false, error: "That card isn't here any more." };
       if (!decisions.isPending(decisionId)) return { ok: false, error: "That was answered already." };
       if (!d.always) return { ok: false, error: "This one is asked each time." };
-      // D-PENDING (#353): a connection write's card: keep the go for that connection and action, then Go.
+      // D774 (#353): a connection write's card: keep the go for that connection and action, then Go.
       if (d.always.action === "connection_write") {
         if (!d.always.conn || !plainWrite(d)) return { ok: false, error: "This one is asked each time." };
         const s = o.standing.tapWrite(d.always.conn, new Date(o.now()).toISOString(), alwaysLabel("connection_write", o.lang()));
@@ -145,7 +145,7 @@ export function createAlways(o: {
 }
 
 /**
- * D-PENDING (#353): a connection write's own card (the partner staged it), with nothing of the floor
+ * D774 (#353): a connection write's own card (the partner staged it), with nothing of the floor
  * on it: no task's ask, no payment, sign-in, key, calendar change, nothing another AI flagged, and no
  * words that delete (D340) or merge. Code set `always` on it only for a write the service declares
  * stays in the person's own data; this checks the card again when it is tapped.

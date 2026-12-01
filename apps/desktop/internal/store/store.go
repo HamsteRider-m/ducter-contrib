@@ -773,7 +773,7 @@ type Store struct {
 	RuleDefaults []protocol.KindDefault
 	// Standing (D413): 不用问我的 / Without asking.
 	Standing []protocol.StandingView
-	// Nevers (D-PENDING, #353): connection writes set to Never.
+	// Nevers (D774, #353): connection writes set to Never.
 	Nevers  []protocol.ConnNever
 	RulesAt time.Time
 	// Pins are 置顶 / Pinned, newest first, as the home last sent (D381);

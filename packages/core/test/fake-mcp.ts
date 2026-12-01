@@ -196,7 +196,7 @@ export function fakePlainMcp(token?: string): FakeServer {
 }
 
 /**
- * D-PENDING (#353): the person's own to-do server, as a service that declares its tools' reach and
+ * D774 (#353): the person's own to-do server, as a service that declares its tools' reach and
  * harm (MCP annotations) and one inverse (`_meta.inverse`). `fail` makes add_task fail (an error
  * the server answers) while it is true. Its tools name themselves (`annotations.title`), in Chinese
  * with `zh` (a Chinese-speaking person's own server); tag_task names itself nothing.

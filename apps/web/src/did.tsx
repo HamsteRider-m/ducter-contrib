@@ -131,7 +131,7 @@ function whoOf(it: DidItem): string {
 function goOf(it: DidItem): string {
   if (!it.go) return "";
   if (it.go.by === "you") return t("did.go.you", it.go.at ? clock(it.go.at) : "");
-  // D-PENDING (#353): a go kept by a tap is said as a tap, never as their words.
+  // D774 (#353): a go kept by a tap is said as a tap, never as their words.
   if (it.go.by === "said") return t(it.go.tapped ? "did.go.tapped" : "did.go.said", it.go.words ?? "");
   if (it.go.by === "paid") return t("did.go.paid", it.go.at ? clock(it.go.at) : ""); // D436
   return t(`did.go.${it.go.by}`);
@@ -161,7 +161,7 @@ function dayLabel(dayStart: number): { name: string; date?: string } {
 function undo(it: DidItem) {
   if (!it.undo && !it.undoWrite) return;
   D.undoing.add(it.id);
-  // D-PENDING (#353): a connection write done without asking: its inverse runs once, then the list is read again.
+  // D774 (#353): a connection write done without asking: its inverse runs once, then the list is read again.
   if (it.undoWrite) A.send({ t: "write_undo", callId: it.undoWrite.callId }), setTimeout(() => ask(true), 600);
   else A.folderAction(it.undo!.taskId, "undo");
   A.toast(t("did.undo.sent"));
@@ -195,7 +195,7 @@ function Card({ it }: { it: DidItem }) {
               it.files && it.files.removed > 0 && t("did.files.removed", it.files.removed),
               whoOf(it),
               goOf(it),
-              // D-PENDING (#353): done without asking: undone, or said plainly that it can't be undone here.
+              // D774 (#353): done without asking: undone, or said plainly that it can't be undone here.
               it.undone && t("did.undone"),
               it.noUndo && t("did.noUndo"),
               whereOf(it),

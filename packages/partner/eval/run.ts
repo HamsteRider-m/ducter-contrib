@@ -755,7 +755,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     w.link = (d: string) => (d === "w-own" || d === ws.name ? link : link0(d));
   }
   if (calOo && !(await core.connections.addFromOo()).ok) throw new Error("fake oo calendar: not added");
-  // D-PENDING (#353): the person's own to-do server (a fake MCP server that declares its tools' reach),
+  // D774 (#353): the person's own to-do server (a fake MCP server that declares its tools' reach),
   // with a go kept in their words for each action listed.
   const ownSrv = sc.ownTasks ? fakeOwnMcp() : undefined;
   if (ownSrv) {

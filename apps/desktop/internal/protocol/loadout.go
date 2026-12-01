@@ -195,12 +195,12 @@ type StandingView struct {
 	UsedAt    string   `json:"usedAt,omitempty"`
 	// By (D601): "tap" when kept by 以后这类直接做 / Always do this (Text is then that label).
 	By string `json:"by,omitempty"`
-	// Conn (D-PENDING, #353): a connection_write go: which connection,
+	// Conn (D774, #353): a connection_write go: which connection,
 	// action and account, and its Undo when one exists.
 	Conn *ConnGo `json:"conn,omitempty"`
 }
 
-// ConnGo (D-PENDING, #353) is where a connection write's go holds: one
+// ConnGo (D774, #353) is where a connection write's go holds: one
 // connection and one action, optionally one account; Inverse is the
 // action that takes it back (named by the service or by the person).
 type ConnGo struct {
@@ -222,7 +222,7 @@ type ConnInverse struct {
 	By     string `json:"by"`
 }
 
-// ConnNever (D-PENDING, #353) is one connection write set to Never (an
+// ConnNever (D774, #353) is one connection write set to Never (an
 // exact policy.deny entry on that connection).
 type ConnNever struct {
 	ConnectionID string `json:"connectionId"`
@@ -240,7 +240,7 @@ type ConnectionNever struct {
 	On           bool   `json:"on"`
 }
 
-// WriteUndo (D-PENDING, #353) is Undo on a connection write done without
+// WriteUndo (D774, #353) is Undo on a connection write done without
 // asking: its inverse runs once.
 type WriteUndo struct {
 	T      string `json:"t"` // "write_undo"

@@ -706,7 +706,7 @@ func (a *App) trustRows(c *ui.Context) {
 		})
 	}
 	// Batch B: both lists keep one left edge (the row title's): stacked, never a second column.
-	// D-PENDING (#353): each list is a group, its header (先问你) standing off the list above (S6, as the web).
+	// D774 (#353): each list is a group, its header (先问你) standing off the list above (S6, as the web).
 	ui.Column(c).Gap(t.S6).Padding(t.S5).Children(func() {
 		list(a.L.T("partner.trust.own"), "partner.trust.own.", drawCheck)
 		list(a.L.T("partner.trust.asks"), "partner.trust.asks.", drawAsk)
@@ -852,7 +852,7 @@ func (a *App) standingList(c *ui.Context) {
 			}
 			title := a.L.T("standing." + x.Action)
 			undo := ""
-			// D-PENDING (#353): one write on one connection: the action, where
+			// D774 (#353): one write on one connection: the action, where
 			// (the connection, one account when bound) and whether Done for you
 			// can undo it.
 			if x.Action == "connection_write" && x.Conn != nil {
@@ -900,7 +900,7 @@ func (a *App) standingList(c *ui.Context) {
 				}
 			})
 		}
-		// D-PENDING (#353): Never, the connection's own deny, with 收回 / Take back.
+		// D774 (#353): Never, the connection's own deny, with 收回 / Take back.
 		for _, n := range a.S.Nevers {
 			n := n
 			title := a.writeName(n.Title, n.Kind, n.Connection, true)
@@ -922,7 +922,7 @@ func (a *App) standingList(c *ui.Context) {
 	})
 }
 
-// writeName (D-PENDING, #353) is a connection write in the person's words:
+// writeName (D774, #353) is a connection write in the person's words:
 // as its service names it (title), else by what Done for you calls it in
 // that connection (改东西, 发消息…). Never by its id.
 func (a *App) writeName(title, kind, connection string, never bool) string {
@@ -942,7 +942,7 @@ func (a *App) writeName(title, kind, connection string, never bool) string {
 	return a.L.T("standing.never.write", connection)
 }
 
-// drawNever (D-PENDING, #353) is Never's mark: a ring with a stroke through
+// drawNever (D774, #353) is Never's mark: a ring with a stroke through
 // it, in the same quiet ink and weight as the check beside it.
 func drawNever(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {

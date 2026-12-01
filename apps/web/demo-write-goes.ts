@@ -1,4 +1,4 @@
-// D-PENDING (#353): 不用问我的 / Without asking for connection writes. The person's own to-do server (a
+// D774 (#353): 不用问我的 / Without asking for connection writes. The person's own to-do server (a
 // fake MCP server that declares its tools' reach) is connected as "Tasks". They said adding to-dos may
 // go without asking; ticking one off was kept by a tap (the service names its Undo: reopen); sharing a
 // list is set to Never. In the conversation: one sentence, two to-dos added with no card, and the one

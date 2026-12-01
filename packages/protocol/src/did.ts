@@ -56,7 +56,7 @@ export interface DidGo {
   at?: string;
   /** said: the person's own words that allowed it. */
   words?: string;
-  /** D-PENDING (#353): said, but the go was a tap on Always do this: `words` is the button's label (你点过「…」). */
+  /** D774 (#353): said, but the go was a tap on Always do this: `words` is the button's label (你点过「…」). */
   tapped?: true;
 }
 
@@ -103,13 +103,13 @@ export interface DidItem {
   /** Undo, where one truly exists: a folder task's copy until `until` (task_action "undo"). */
   undo?: { kind: "folder"; taskId: string; until: string };
   /**
-   * D-PENDING (#353): a connection write done without asking whose inverse exists (the service named
+   * D774 (#353): a connection write done without asking whose inverse exists (the service named
    * it, or the person did when allowing): Undo runs it once (`write_undo` with this callId).
    */
   undoWrite?: { callId: string };
-  /** D-PENDING (#353): done without asking and nothing takes it back here: said plainly. */
+  /** D774 (#353): done without asking and nothing takes it back here: said plainly. */
   noUndo?: true;
-  /** D-PENDING (#353): its Undo ran (撤回了 / Undone). */
+  /** D774 (#353): its Undo ran (撤回了 / Undone). */
   undone?: true;
 }
 

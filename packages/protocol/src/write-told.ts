@@ -1,4 +1,4 @@
-// D-PENDING (#353): the words around a connection write done without asking. One line at the end of
+// D774 (#353): the words around a connection write done without asking. One line at the end of
 // the turn says what went (each in the card words the partner wrote for it, its goLabel), once more
 // the first time a go is used (D413's first-use line), and a go a burst or two errors stopped. A
 // fallback card after a failure says so first. A table per language (D292); code writes them, never

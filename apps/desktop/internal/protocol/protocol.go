@@ -3733,7 +3733,7 @@ type ServerFrame struct {
 	Defaults []KindDefault `json:"defaults,omitempty"`
 	// StandingList (D413): 不用问我的 / Without asking (rules frame).
 	StandingList []StandingView `json:"standing,omitempty"`
-	// Nevers (D-PENDING, #353): connection writes set to Never (rules frame).
+	// Nevers (D774, #353): connection writes set to Never (rules frame).
 	Nevers     []ConnNever `json:"nevers,omitempty"`
 	Candidates []Candidate `json:"candidates,omitempty"`
 	// connections: the user's connections and what oo is set up with;

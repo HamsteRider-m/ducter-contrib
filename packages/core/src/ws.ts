@@ -1877,7 +1877,7 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "connection_never": {
-        // D-PENDING (#353): Never taken back for one write: its exact deny entry goes; it asks again.
+        // D774 (#353): Never taken back for one write: its exact deny entry goes; it asks again.
         if (!deps.connections || !deps.rules) throw new Error("connections are not available");
         ws.data.rules = true;
         deps.connections.setNever?.(String(f.connectionId ?? ""), String(f.action ?? ""), false);
@@ -1885,7 +1885,7 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "write_undo": {
-        // D-PENDING (#353): Undo on a write done without asking: its inverse, once, on this tap; never retried.
+        // D774 (#353): Undo on a write done without asking: its inverse, once, on this tap; never retried.
         if (!deps.connections) throw new Error("connections are not available");
         // The inverse travels on the write's own record (the service's, or the one the person named).
         const r = await deps.connections.undo(String(f.callId ?? ""));

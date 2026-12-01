@@ -49,7 +49,7 @@ record. Silence still means success.
 > out. The gate stays for effects that reach people with no way back (messages, posts, forms,
 > payments, calls).
 
-> **D-PENDING (#353, 2026-12-01): a connection write climbs the ladder by its facts.** Each write
+> **D774 (#353, 2026-12-01): a connection write climbs the ladder by its facts.** Each write
 > on a connection asks by default (D96). A write its service declares stays in the person's own
 > data (MCP `openWorldHint: false`), that it doesn't mark destructive and that isn't the floor can
 > get a standing go for that one action on that connection, by the person's words or their tap on
@@ -807,8 +807,8 @@ None beyond the line fading in once. Isolation is a fact, not an event.
 | GQ1 | Adopt the effect ladder in §0 Rule 3 as v1's default policy? | **Yes**, as written | It is the whole of "what asks and what doesn't" |
 | GQ2 | People-facing effects during quiet hours | **Wait until quiet end + 30 min**, unless the user Go'd them in the moment or a Rule/deadline says otherwise | Nothing goes to other people "from you" at 3 a.m. |
 | GQ3 | Undo window for emails and posts | **30 s**, held on the control plane | Matches Gmail's longest setting [ext]; long enough to catch a slip |
-| GQ4 | Offer "do this without asking from now on"? | **After 3 Go's of the same kind to the same destination within 14 days**, never for floor items | Asks must stay rare without the user writing rules. (D601: two Go's on one kind in one owner; D-PENDING, #353: also two Go's on the same action in the same connection, for a write that can stand) |
-| GQ5 | The floor no Rule can lower | **Payments (the user pays), passwords (never typed by the agent), effects requested by untrusted content, no-default decisions always visible.** Merge stays Rule-allowed [doc]. D-PENDING (#353): for a connection write, also deleting, an action its service marks destructive, and a write in a turn that read outside content first | Some things must never be configurable away |
+| GQ4 | Offer "do this without asking from now on"? | **After 3 Go's of the same kind to the same destination within 14 days**, never for floor items | Asks must stay rare without the user writing rules. (D601: two Go's on one kind in one owner; D774, #353: also two Go's on the same action in the same connection, for a write that can stand) |
+| GQ5 | The floor no Rule can lower | **Payments (the user pays), passwords (never typed by the agent), effects requested by untrusted content, no-default decisions always visible.** Merge stays Rule-allowed [doc]. D774 (#353): for a connection write, also deleting, an action its service marks destructive, and a write in a turn that read outside content first | Some things must never be configurable away |
 | GQ6 | A secret that reached the Log: redact? | **Yes: a superseding redaction event plus blob deletion, and advise rotation.** A narrow exception to "never delete" (principle 1) | An append-only log otherwise keeps a secret forever |
 | GQ7 | Until the gate covers harness commands, list outside-looking commands from transcripts? | **Yes, in their own group labelled "Seen in its log"**, with the coverage note | Approvals are off on the Mac today; honesty requires showing what we can see |
 | GQ8 | The word for a sandbox | **碰不到你的文件 / Can't touch your files, always followed by its plain meaning** ("can't reach your files"); run the fresh-user comprehension proxy before final | Technical word, consumer audience |

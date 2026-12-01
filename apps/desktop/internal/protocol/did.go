@@ -29,7 +29,7 @@ type DidGo struct {
 	At string `json:"at,omitempty"`
 	// Words (D413): by "said", the person's words that allowed it.
 	Words string `json:"words,omitempty"`
-	// Tapped (D-PENDING, #353): by "said", but the go was a tap; Words is the label.
+	// Tapped (D774, #353): by "said", but the go was a tap; Words is the label.
 	Tapped bool `json:"tapped,omitempty"`
 }
 
@@ -47,7 +47,7 @@ type DidFiles struct {
 	Removed int `json:"removed"`
 }
 
-// DidUndoWrite (D-PENDING, #353) is Undo on a connection write done
+// DidUndoWrite (D774, #353) is Undo on a connection write done
 // without asking: its inverse, once (write_undo with CallID).
 type DidUndoWrite struct {
 	CallID string `json:"callId"`
@@ -81,7 +81,7 @@ type DidItem struct {
 	TaskID string    `json:"taskId,omitempty"`
 	Link   string    `json:"link,omitempty"`
 	Undo   *DidUndo  `json:"undo,omitempty"`
-	// UndoWrite (D-PENDING, #353): a connection write done without asking
+	// UndoWrite (D774, #353): a connection write done without asking
 	// whose inverse exists: Undo sends write_undo with its CallID. NoUndo:
 	// done without asking and nothing takes it back here. Undone: its Undo ran.
 	UndoWrite *DidUndoWrite `json:"undoWrite,omitempty"`

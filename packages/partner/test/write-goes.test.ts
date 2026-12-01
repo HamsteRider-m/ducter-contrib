@@ -1,4 +1,4 @@
-// D-PENDING (#353): the partner's side of Without asking for connection writes. A covered write in
+// D774 (#353): the partner's side of Without asking for connection writes. A covered write in
 // the person's own turn runs with no card and one line at the end tells them (with the first-use
 // words once); one after something was read gets its card; one that reaches people asks. Fakes only:
 // a fake MCP server and a scripted session, no model.

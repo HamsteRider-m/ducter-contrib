@@ -39,7 +39,7 @@ line.
 - **A loose end done in a later task that neither started from it nor names its address** (and
   shares too few words) is still offered. Giving the spotter the task list itself, not code's guess
   at which tasks relate, is the next step. *Trigger:* such an offer seen live.
-## Without asking for connection writes, after D-PENDING (issue #353)
+## Without asking for connection writes, after D774 (issue #353)
 
 - OpenConnector and oo actions declare no reach, so none can have a go yet. Trigger: OOMOL's catalog
   carries a reach (an `openWorldHint` or its own field) on its guides, or a person asks for a go on one;

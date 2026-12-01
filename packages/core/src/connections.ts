@@ -39,7 +39,7 @@ export interface LinkTool {
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean; title?: string };
   /** MCP 2025-06: a display name for the tool. */
   title?: string;
-  /** D-PENDING (#353): `_meta.inverse`: the tool on the same server that takes this one back, run with the same input. */
+  /** D774 (#353): `_meta.inverse`: the tool on the same server that takes this one back, run with the same input. */
   _meta?: Record<string, unknown>;
 }
 export interface LinkResult {
@@ -385,7 +385,7 @@ export function policyAllows(policy: Record_["policy"], action: string): boolean
 }
 
 /**
- * D-PENDING (#353): the floor by an action's own id (D61 GQ5): paying, passwords and sign-ins. A
+ * D774 (#353): the floor by an action's own id (D61 GQ5): paying, passwords and sign-ins. A
  * delete is the floor by writeKind (Done for you's classification), so neither is ever a standing go.
  */
 const FLOOR_ACTION = /(^|[._\-/])(pay|pays|payment|payments|charge|charges|purchase|buy|checkout|refund|transfer|withdraw|payout|password|passwords|credential|credentials|secret|secrets|login|signin|sign_in|logout|oauth|authorize|api_key|apikey|token|tokens)([._\-/]|$)/i;
@@ -393,7 +393,7 @@ const FLOOR_ACTION = /(^|[._\-/])(pay|pays|payment|payments|charge|charges|purch
 const SOCIAL_SERVICES = new Set(["twitter", "x", "bluesky", "mastodon", "linkedin", "facebook", "instagram", "threads", "weibo", "reddit", "xiaohongshu"]);
 
 /**
- * D-PENDING (#353): one write as the service declares it and as Ducter's effect ladder classifies it
+ * D774 (#353): one write as the service declares it and as Ducter's effect ladder classifies it
  * (code, never the model). It stays in the person's own data only when the service says so (MCP
  * `openWorldHint: false`) and nothing in Ducter's classification says it reaches people (a send,
  * a post, a chat or social service). A reach nobody declared is "people": it asks. Destructive is
@@ -419,13 +419,13 @@ export function writeFactsOf(m: { connectionId: string; connection: string; acti
   };
 }
 
-/** D-PENDING (#353): Done for you's classification as the word clients say a write by when its service names none. */
+/** D774 (#353): Done for you's classification as the word clients say a write by when its service names none. */
 export function kindWord(action: string, connection: string): WriteKindWord {
   const k = writeKind(action, connection);
   return k.kind === "deleted" ? "item" : k.kind === "sent" ? (k.sub === "mail" || k.sub === "post" ? k.sub : "message") : "write";
 }
 
-/** D-PENDING (#353): a write a standing go may cover: in the person's own data, not destructive, not the floor. */
+/** D774 (#353): a write a standing go may cover: in the person's own data, not destructive, not the floor. */
 export const standable = (f: WriteFacts) => f.reach === "own" && !f.destructive && !f.floor;
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -564,10 +564,10 @@ export interface ConnectionsStore extends ConnectionsApi {
   cancelSignIn(): void;
   /** D193: sign in again to a connection that was signed out (its refresh token is gone). */
   reauth(id: string): Promise<{ ok: true } | { ok: false; reason: ConnectionReason }>;
-  /** D-PENDING (#353): the writes set to Never (exact policy.deny entries), for Settings. */
+  /** D774 (#353): the writes set to Never (exact policy.deny entries), for Settings. */
   nevers(): ConnNever[];
   /**
-   * D-PENDING (#353): Undo on a write done without asking: its inverse (the service's, else the one
+   * D774 (#353): Undo on a write done without asking: its inverse (the service's, else the one
    * the person named when allowing), with the same input and account, once, recorded as `undoOf`.
    */
   undo(callId: string, inverseByYou?: string): Promise<ConnectionOutcome>;
@@ -693,7 +693,7 @@ export function openConnections(opts: {
   const health = new Map<string, { state: ConnectionView["state"]; at: number }>();
   const toolCache = new Map<string, { tools: LinkTool[]; at: number }>();
   const opCache = new Map<string, "read" | "write">(); // `${id} ${action}`
-  const factsCache = new Map<string, { f: WriteFacts; at: number }>(); // D-PENDING (#353): `${id} ${action}`
+  const factsCache = new Map<string, { f: WriteFacts; at: number }>(); // D774 (#353): `${id} ${action}`
   const grants = new Map<string, Set<string>>(); // taskId -> connection ids
   const listeners = new Set<() => void>();
   const removed = new Set<(id: string) => void>();

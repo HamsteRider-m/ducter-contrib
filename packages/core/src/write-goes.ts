@@ -1,4 +1,4 @@
-// D-PENDING (#353): 不用问我的 / Without asking, for connection writes. A write the person allowed
+// D774 (#353): 不用问我的 / Without asking, for connection writes. A write the person allowed
 // once (their words through without_asking, or their tap on the card's 以后这类直接做 / Always do
 // this) runs with no card, and one line at the end of the turn says what came of it ("done and then
 // told"); every one is in Done for you. The bound is one connection and one action (optionally one

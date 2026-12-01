@@ -27,7 +27,7 @@
  *     the helper or person they named: never a merge, never the default or base branch,
  *     never a force-push, never someone else's branch. It covers branch_push for that task too.
  *
- * D-PENDING (#353): connection_write: one write action on one of the person's connections (its
+ * D774 (#353): connection_write: one write action on one of the person's connections (its
  *   `conn`: the connection, the action, optionally one account), done and then told: it runs with
  *   no card and one line at the end of the turn says what came of it. Code guards: only a write
  *   the service declares stays in the person's own data (never one that reaches people, or whose
@@ -54,7 +54,7 @@ export const STEP_WORDS: Record<StandingAction, string> = {
 };
 
 /**
- * D-PENDING (#353): where a connection write's standing go holds, and its Undo. The bound is the
+ * D774 (#353): where a connection write's standing go holds, and its Undo. The bound is the
  * connection and the action (an OpenConnector action id or an MCP tool name), optionally one
  * account inside it. `inverse`: an action on the same connection that takes this one back when run
  * with the same input and account, named by the service (an MCP tool's `_meta.inverse`) or by the
@@ -73,10 +73,10 @@ export interface ConnGo {
   kind?: WriteKindWord;
 }
 
-/** D-PENDING (#353): a connection write in words when its service names none (Done for you's writeKind). */
+/** D774 (#353): a connection write in words when its service names none (Done for you's writeKind). */
 export type WriteKindWord = "write" | "mail" | "message" | "post" | "item";
 
-/** D-PENDING (#353): one connection write set to Never (an exact policy.deny entry), for Settings. */
+/** D774 (#353): one connection write set to Never (an exact policy.deny entry), for Settings. */
 export interface ConnNever {
   connectionId: string;
   connection: string;
@@ -85,10 +85,10 @@ export interface ConnNever {
   kind?: WriteKindWord;
 }
 
-/** D-PENDING (#353): a burst: more covered writes than this on one go within WRITE_BURST_MINUTES stops it (it asks again). */
+/** D774 (#353): a burst: more covered writes than this on one go within WRITE_BURST_MINUTES stops it (it asks again). */
 export const WRITE_BURST_MAX = 6;
 export const WRITE_BURST_MINUTES = 10;
-/** D-PENDING (#353): this many failed covered writes in a row on one go stops it (G-safety's stop after 2 write errors). */
+/** D774 (#353): this many failed covered writes in a row on one go stops it (G-safety's stop after 2 write errors). */
 export const WRITE_ERRORS_STOP = 2;
 
 export interface StandingView {
@@ -121,7 +121,7 @@ export interface StandingView {
    * person's mouth, and Settings reads it as 你点了「以后这类直接做」 / You tapped "Always do this".
    */
   by?: "tap";
-  /** D-PENDING (#353): a connection_write go: which connection, action and account, and its Undo. */
+  /** D774 (#353): a connection_write go: which connection, action and account, and its Undo. */
   conn?: ConnGo;
 }
 
@@ -136,7 +136,7 @@ export interface AlwaysAsk {
   action: StandingAction;
   where: string[];
   often?: true;
-  /** D-PENDING (#353): a connection write's card: the go its tap keeps (where: ["<connectionId> <action>"]). */
+  /** D774 (#353): a connection write's card: the go its tap keeps (where: ["<connectionId> <action>"]). */
   conn?: ConnGo;
 }
 

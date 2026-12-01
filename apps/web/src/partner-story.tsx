@@ -583,7 +583,7 @@ function StandingList() {
         )}
         {nevers.map((n) => (
           <li key={`never:${n.connectionId}:${n.action}`} class="never">
-            {/* D-PENDING (#353): Never, the connection's own deny: a drawn "no" in the same quiet ink. */}
+            {/* D774 (#353): Never, the connection's own deny: a drawn "no" in the same quiet ink. */}
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M10 3.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM5.4 5.4l9.2 9.2" />
             </svg>
@@ -605,7 +605,7 @@ function StandingList() {
 }
 
 /**
- * D-PENDING (#353): a connection write in the person's words: as its service names it (`title`), else
+ * D774 (#353): a connection write in the person's words: as its service names it (`title`), else
  * by what Done for you calls it in that connection (改东西, 发消息…). Never by its id.
  */
 export function writeName(c: { connection: string; title?: string; kind?: string }, mode: "go" | "never"): string {
@@ -614,7 +614,7 @@ export function writeName(c: { connection: string; title?: string; kind?: string
 }
 
 /**
- * D-PENDING (#353): one connection write that goes without asking: the action, where (the connection,
+ * D774 (#353): one connection write that goes without asking: the action, where (the connection,
  * one account when bound), whether Done for you can undo it, their words or their tap, and 收回.
  */
 function WriteGoRow({ x }: { x: StandingView }) {

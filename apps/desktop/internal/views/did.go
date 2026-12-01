@@ -532,7 +532,7 @@ func (a *App) didFacts(it *protocol.DidItem) []string {
 		case "before":
 			out = append(out, l.T("did.go.before"))
 		case "said":
-			if g.Tapped { // D-PENDING (#353): a go kept by a tap, said as a tap
+			if g.Tapped { // D774 (#353): a go kept by a tap, said as a tap
 				out = append(out, l.T("did.go.tapped", g.Words))
 			} else {
 				out = append(out, l.T("did.go.said", g.Words))
@@ -571,7 +571,7 @@ func (a *App) didFacts(it *protocol.DidItem) []string {
 	if it.Kind == "read" && it.Count > 0 {
 		out = append(out, l.N("did.times", it.Count, it.Count))
 	}
-	// D-PENDING (#353): done without asking: undone, or said plainly that
+	// D774 (#353): done without asking: undone, or said plainly that
 	// nothing takes it back here.
 	if it.Undone {
 		out = append(out, l.T("did.undone"))
@@ -660,7 +660,7 @@ func (a *App) didActs(c *ui.Context, it *protocol.DidItem) {
 }
 
 // didUndoable: an Undo truly exists (a folder task's copy, still kept, or
-// D-PENDING (#353) a connection write's inverse the service or the person named).
+// D774 (#353) a connection write's inverse the service or the person named).
 func (a *App) didUndoable(it *protocol.DidItem) bool {
 	if it.UndoWrite != nil && it.UndoWrite.CallID != "" {
 		return true

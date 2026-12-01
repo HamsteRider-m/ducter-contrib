@@ -478,7 +478,7 @@ class AppState {
   rules?: RuleView[];
   /** D413: 不用问我的 / Without asking, from the rules frame. */
   standing: StandingView[] = [];
-  /** D-PENDING (#353): connection writes set to Never (Settings lists them beside the goes). */
+  /** D774 (#353): connection writes set to Never (Settings lists them beside the goes). */
   nevers: ConnNever[] = [];
   /** D381: 置顶 / Pinned, newest first, from the home (the default conversation only). */
   pins: PinView[] = [];

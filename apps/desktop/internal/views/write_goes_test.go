@@ -14,7 +14,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (#353): a connection write that goes without asking is a row under
+// D774 (#353): a connection write that goes without asking is a row under
 // 不用问我的 on Settings › Partner: the action, where (the connection), whether
 // Done for you can undo it, their words or their tap, and 收回. A write set to
 // Never is a row too, and its 收回 sends connection_never. Done for you shows

@@ -2043,7 +2043,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D601: 以后这类直接做 / Always do this on a Go card whose step a standing permission can cover.
   const always = (alwaysRef = createAlways({ log, standing, decisions: () => decisions, ownerOfTask, lang: () => langNow(), now: () => clock.now() }));
   api.always = always;
-  // D-PENDING (#353): Without asking for connection writes: a kept go runs a covered write now, under code's guards.
+  // D774 (#353): Without asking for connection writes: a kept go runs a covered write now, under code's guards.
   api.writeGoes = createWriteGoes({ log, standing, connections: () => connections, always: () => always, now: () => clock.now() });
   // D528: the person's zone for a task's brief (a server's own clock is often UTC).
   api.zone = () => zone();

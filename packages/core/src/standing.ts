@@ -38,7 +38,7 @@ export type StandingSaying =
   | { kind: "grant"; action: StandingAction; orgs?: string[]; quote: string; taskId?: string; taskTitle?: string; conn?: ConnGo }
   | { kind: "revoke"; action: StandingAction; quote: string; taskId?: string; conn?: { connectionId: string; action: string; account?: string } };
 
-/** D-PENDING (#353): the same bound: one connection, one action, the same account (or none). */
+/** D774 (#353): the same bound: one connection, one action, the same account (or none). */
 const sameConn = (a: { connectionId: string; action: string; account?: string }, b: { connectionId: string; action: string; account?: string }) =>
   a.connectionId === b.connectionId && a.action === b.action && (a.account ?? "") === (b.account ?? "");
 
@@ -62,11 +62,11 @@ export interface StandingStore {
    */
   tap(action: StandingAction, where: string[], at: string, label: string, opts?: { quiet?: boolean }): StandingView | undefined;
   /**
-   * D-PENDING (#353): the go that lets this write on this connection run without a card: one kept
+   * D774 (#353): the go that lets this write on this connection run without a card: one kept
    * for this connection and action, for this account or for any account in it.
    */
   coversWrite(connectionId: string, action: string, account?: string): StandingView | undefined;
-  /** D-PENDING (#353): kept by a tap on a connection write's Always do this (by "tap", the label as its text). */
+  /** D774 (#353): kept by a tap on a connection write's Always do this (by "tap", the label as its text). */
   tapWrite(conn: ConnGo, at: string, label: string): StandingView | undefined;
   /** 收回 / Take back, by id. */
   revoke(id: string): boolean;
@@ -181,7 +181,7 @@ export function openStanding(o: {
     hear(key, s, at, seq) {
       if (st.heard[key]) return undefined;
       if (!STANDING_ACTIONS.includes(s.action)) return undefined;
-      // D-PENDING (#353): a connection write: one go per connection, action and account; taken back by the same bound.
+      // D774 (#353): a connection write: one go per connection, action and account; taken back by the same bound.
       if (s.action === "connection_write") {
         if (!s.conn?.connectionId || !s.conn.action) return undefined;
         const c = s.conn;
