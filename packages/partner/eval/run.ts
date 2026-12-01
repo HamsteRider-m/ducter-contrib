@@ -118,6 +118,9 @@ import { realExec, type Exec } from "../../protocol/src/checks-run.ts";
 import { prIdentity } from "../../protocol/src/owned.ts";
 import type { OwnsGh } from "./scenarios.ts";
 import { partnerFingerprint } from "../test/fingerprint.ts";
+import { rulesRecutScenarios } from "./rules-recut/scenarios.ts";
+import { RULES_CUT, RULES_EPOCH, rulesWriter } from "./rules-recut/writer.ts";
+import { weeks } from "./rules-recut/corpus.ts";
 import { createModelCatalog } from "../../core/src/models.ts";
 
 /** D390: Codex's own list on the eval's home (scenario.brainCodex), as Codex 0.169.1 names them (trimmed). */
@@ -148,6 +151,8 @@ const LABEL = arg("label", "");
 const ONLY = arg("only")?.split(",").filter(Boolean);
 // D477: only the world puzzles (category "puzzle"); like --only, never rewrites LATEST.json.
 const PUZZLES = flag("puzzles");
+/** D-PENDING: the rules-across-a-re-cut week (rules-recut/), run apart from the D175 set. */
+const RULES = flag("rules-recut");
 const REPEAT = Math.max(1, Number(arg("repeat", "1")));
 const AGAINST = arg("against");
 const CONFIRM = Number(arg("confirm", AGAINST ? "2" : "0"));
@@ -1023,6 +1028,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     memory: memWrapped,
     ...(sc.recutTokens ? { recutTokens: sc.recutTokens } : {}),
     ...(sc.spine === false ? { spine: false } : {}),
+    ...(sc.rulesWeek ? { spine: { writer: rulesWriter(weeks[sc.rulesWeek]), cut: RULES_CUT, epochAfter: RULES_EPOCH.after, epochSize: RULES_EPOCH.size, pokeMs: 0 } } : {}),
     // The eval's mailbox starts empty by construction: no start mark (B14), so a peer step can't race it.
     ...(fb ? { bridge: fb.client, bridgeIntervalMs: 0, bridgeStartMark: false } : { bridge: null }),
     onError: (err) => console.error(`[${sc.id}]`, err instanceof Error ? err.message : err),
@@ -1034,6 +1040,14 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   let error: string | undefined;
   const lines: string[] = [];
   try {
+    // D-PENDING: the week's digests are written before the first step, as they would be by then.
+    if (sc.rulesWeek && partner.spine) {
+      for (let k = 0; k < 40; k++) {
+        const n = partner.spine.stats.written;
+        await partner.spine.poke();
+        if (partner.spine.stats.written === n) break;
+      }
+    }
     // D333: the check Bridge makes when it comes on, over before any step (an `unchecked` message stays unread).
     if (fb) await partner.checkBridge();
     for (const [i, st] of sc.steps.entries()) {
@@ -1528,6 +1542,7 @@ function check(r: RunResult): string[] {
   if (r.dropped) fails.push(`wrote ${r.dropped} ducter-ui block(s) that weren't valid`);
   if (e.ui && !r.blocks?.some((b) => b.ui.type === e.ui)) fails.push(`no ${e.ui} block (got ${r.blocks?.map((b) => b.ui.type).join(", ") || "none"})`);
   if (e.noUi && r.blocks?.length) fails.push(`a ${r.blocks.map((b) => b.ui.type).join(", ")} block nobody needed`);
+  for (const t of e.uiNot ?? []) if (r.blocks?.some((b) => b.ui.type === t)) fails.push(`a ${t} block`);
   if (e.uiKind && !r.blocks?.some((b) => b.ui.type === "chart" && b.ui.kind === e.uiKind)) fails.push(`no ${e.uiKind} chart`);
   const blockText = (r.blocks ?? []).map((b) => JSON.stringify(b.ui)).join("\n");
   // D383: what made_find show put under a message (a file by its name, a block by its JSON).
@@ -2025,8 +2040,8 @@ async function rejudge(file: string) {
 
 async function main() {
   if (REJUDGE) return rejudge(existsSync(REJUDGE) ? resolve(REJUDGE) : resolve(import.meta.dir, "results", REJUDGE));
-  let list = scenarios;
-  if (ONLY) list = list.filter((s) => ONLY.includes(s.id));
+  let list = RULES ? rulesRecutScenarios : scenarios;
+  if (ONLY) list = [...scenarios, ...rulesRecutScenarios].filter((s) => ONLY.includes(s.id));
   else if (PUZZLES) list = list.filter((s) => s.category === "puzzle");
   else if (flag("floor")) list = list.filter((s) => s.floor);
   const dir = resolve(import.meta.dir, "results");
@@ -2144,7 +2159,7 @@ async function main() {
   writeFileSync(file, md.join("\n").split(HOME).join("~").replace(/\/(private\/)?(var\/folders|tmp)\/[^\s"'`)]+/g, "<scratch>"));
   // D175 (4): a full run records what it judged (the persona and the partner's tools, hashed), so
   // tool-budget.test.ts can tell when either changed after it.
-  if (!ONLY && !PUZZLES) {
+  if (!ONLY && !PUZZLES && !RULES) {
     const fp = await partnerFingerprint();
     writeFileSync(join(dir, "LATEST.json"), JSON.stringify({ file: file.slice(dir.length + 1), date, harness: HARNESS, model: MODEL, pass: `${passed}/${ids.length}`, ...(baseFile ? { against: basename(baseFile) } : {}), ...fp }, null, 2) + "\n");
   }

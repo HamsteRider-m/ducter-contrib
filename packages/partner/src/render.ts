@@ -13,7 +13,7 @@ import { isImage, kindWords, shortId, sizeWords, type MediaRef } from "../../pro
 import { shownOut, whoForModel } from "./bridge-out.ts";
 import { refWords, tokenOf, type HeldRef } from "../../protocol/src/mentions.ts";
 import { appPointEsc, appPointFence } from "../../protocol/src/app-point.ts";
-import { estTokens } from "./spine/digest.ts";
+import { trimLine } from "./your-words.ts";
 import { REFS_CLOSE, REFS_OPEN } from "../../protocol/src/mentions.ts";
 import type { QuoteRef } from "../../protocol/src/quote.ts";
 
@@ -1134,34 +1134,8 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   return out.join("\n");
 }
 
-/** D733: half the seed's window budget, for the person's own words. */
-export const YOUR_WORDS_CAP = 16_000;
-
-/**
- * D733: the person's own words from before the verbatim window, copied by code, oldest
- * first. A line the digests anchor, or one Ducter kept a rule from, never yields; past the cap
- * the oldest other lines yield first. Nothing here is model-written.
- */
-export function renderYourWords(lines: { seq: number; text: string }[], protectedSeqs: ReadonlySet<number>, capTokens = YOUR_WORDS_CAP): string {
-  if (!lines.length) return "";
-  const size = (l: { seq: number; text: string }) => estTokens(`#${l.seq} ${l.text}`) + 1;
-  let kept = lines;
-  let used = lines.reduce((n, l) => n + size(l), 0);
-  if (used > capTokens) {
-    const keep = new Set(lines.map((l) => l.seq));
-    // Oldest yields first; a protected line is stepped over, so it never yields.
-    for (const l of lines) {
-      if (used <= capTokens) break;
-      if (protectedSeqs.has(l.seq)) continue;
-      keep.delete(l.seq);
-      used -= size(l);
-    }
-    kept = lines.filter((l) => keep.has(l.seq));
-  }
-  if (!kept.length) return "";
-  const safe = (t: string) => t.replace(/<\/your_words/gi, "‹/your_words").replace(/<your_words/gi, "‹your_words");
-  return `<your_words>\nThe person's own words from earlier in this conversation, copied exactly, oldest first. #n names a line of the conversation: log_read (stream "channel", fromSeq n) shows it, log_search finds anything else.\n\n${kept.map((l) => `#${l.seq} ${safe(l.text)}`).join("\n")}\n</your_words>`;
-}
+// D733: the block itself lives in your-words.ts (the eval builds it the same way).
+export { renderYourWords, YOUR_WORDS_CAP } from "./your-words.ts";
 
 /** The spine's part of a projection (spine/spine.ts SpineView), already rendered. */
 export interface SpineBlocks {
@@ -1169,6 +1143,8 @@ export interface SpineBlocks {
   ledger: string; // open obligations and decisions in force
   gap?: { from: number; to: number }; // lines not shown between the digests and the window
   yourWords?: string; // D733: the person's own words before the window, rendered by renderYourWords
+  /** D-PENDING: the trimmed window (an experiment): the partner's and agents' long lines cut to their first line. */
+  trim?: boolean;
 }
 
 /**
@@ -1178,7 +1154,8 @@ export interface SpineBlocks {
  */
 export function renderProjection(history: LogEvent[], cards: TaskCard[], ctx: RenderCtx, spine?: SpineBlocks): string {
   const lines = history.map((e) => {
-    const l = renderHistoryLine(e, ctx);
+    const raw = renderHistoryLine(e, ctx);
+    const l = raw !== null && spine?.trim ? trimLine(e, raw) : raw;
     return l === null ? null : spine ? `#${e.seq} ${l}` : l;
   }).filter((x): x is string => x !== null);
   const parts: string[] = [];

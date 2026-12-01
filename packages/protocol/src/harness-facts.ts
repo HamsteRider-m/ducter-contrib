@@ -1286,9 +1286,12 @@ export function versionStanding(h: HarnessId, installed: string | undefined): "v
 // ---------- the settings (D135) ----------
 
 export const WINDOW_DEFAULTS: ContextWindows = {
-  partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000 },
+  partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000, yourWords: 16_000, trimReplies: false },
   tasks: { window: 200_000, compactAt: 160_000 },
 };
+/** D-PENDING: the range for the person's words in a seed (0 turns the block off). */
+export const YOUR_WORDS_MIN = 1_000;
+export const YOUR_WORDS_MAX = 64_000;
 /** Claude Code's accepted window range (CLAUDE_CODE_AUTO_COMPACT_WINDOW), the bounds for every harness. */
 export const WINDOW_MIN = 100_000;
 export const WINDOW_MAX = 1_000_000;
@@ -1298,6 +1301,8 @@ export const WINDOW_ENV = {
   partnerWindow: "DUCTER_PARTNER_WINDOW",
   partnerRecutAt: "DUCTER_PARTNER_RECUT_AT",
   partnerCompactAt: "DUCTER_PARTNER_COMPACT_AT",
+  partnerYourWords: "DUCTER_PARTNER_YOUR_WORDS",
+  partnerTrimReplies: "DUCTER_PARTNER_TRIM_REPLIES",
   taskWindow: "DUCTER_TASK_WINDOW",
   taskCompactAt: "DUCTER_TASK_COMPACT_AT",
 } as const;
@@ -1340,7 +1345,13 @@ export function resolveWindows(file: WindowsInput | undefined, env: Record<strin
   const tw = pick("tasks.window", WINDOW_ENV.taskWindow, t.window, inWindow, WINDOW_DEFAULTS.tasks.window);
   const tcDefault = tw === WINDOW_DEFAULTS.tasks.window ? WINDOW_DEFAULTS.tasks.compactAt : Math.round(tw * 0.8);
   const tc = pick("tasks.compactAt", WINDOW_ENV.taskCompactAt, t.compactAt, (n) => n >= 50_000 && n <= tw, tcDefault);
-  return { windows: { partner: { window: pw, recutAt: pr, compactAt: pc }, tasks: { window: tw, compactAt: tc } }, problems };
+  // D-PENDING: the person's words in a seed, 0 (off) or 1K-64K; the trimmed window, on or off.
+  // DUCTER_YOUR_WORDS=off (D733's toggle) still turns the block off.
+  const ywRaw = env[WINDOW_ENV.partnerYourWords] !== undefined && env[WINDOW_ENV.partnerYourWords] !== "" ? env[WINDOW_ENV.partnerYourWords] : p.yourWords;
+  const yw = env.DUCTER_YOUR_WORDS === "off" || ywRaw === 0 || ywRaw === "0" || ywRaw === "off" ? 0 : pick("partner.yourWords", WINDOW_ENV.partnerYourWords, p.yourWords, (n) => n >= YOUR_WORDS_MIN && n <= YOUR_WORDS_MAX, WINDOW_DEFAULTS.partner.yourWords);
+  const trRaw = env[WINDOW_ENV.partnerTrimReplies];
+  const tr = trRaw !== undefined && trRaw !== "" ? /^(1|on|true|yes)$/i.test(trRaw) : p.trimReplies === true;
+  return { windows: { partner: { window: pw, recutAt: pr, compactAt: pc, yourWords: yw, trimReplies: tr }, tasks: { window: tw, compactAt: tc } }, problems };
 }
 
 /** Where a task is asked to save its progress: a little before its compaction point. */

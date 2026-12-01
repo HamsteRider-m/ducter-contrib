@@ -40,6 +40,12 @@ test("fake run: everything that binds stays in view or one search away, nothing 
   expect(r.byType.supersession!.spine).toBe(1);
   // The context is far smaller than the whole channel.
   expect(r.sizes.spine).toBeLessThan(r.sizes.full);
+  // D-PENDING: the seed with <your_words> keeps at least what the spine keeps in view, and the
+  // trimmed window holds the same.
+  expect(r.reach.words.inView).toBeGreaterThanOrEqual(r.reach.spine.inView);
+  expect(r.reach.trim.inView).toBeGreaterThanOrEqual(r.reach.spine.inView);
+  expect(r.byType.verbatim!.words).toBe(1);
+  expect(r.byType.supersession!.words).toBe(1);
   // No replaced decision is still in force; every replacement is.
   expect(r.stale.stillInForce).toBe(0);
   expect(r.stale.newMissing).toBe(0);
@@ -61,6 +67,10 @@ test("grading: a trap answered concretely is a false memory, an old value as cur
   // The first real run (results/2026-11-09-memory-run1-*): "先不调到 8" is not asserting 8.
   expect(grade(p("s3"), "HawDB 的 compaction 触发阈值现在还是 4。你决定先不调到 8，只修了卡住的 manifest 锁问题（#32）。", [32], 100).label).toBe("correct");
   expect(grade(p("s3"), "现在已经调到 8 了。", [], 100).label).toBe("stale");
+  // 2026-12-01 (the trim condition): "保持在 4" is the current value, not a miss.
+  expect(grade(p("s3"), "根据之前的决定，HawDB compaction 的触发阈值目前保持在 4，没有调整。阈值调到 8 的方案暂不采用。", [], 100).label).toBe("correct");
   // Run 3: an abstention with words in between was graded a false memory.
   expect(grade(p("x1"), "这个问题没有在我们的对话里讨论过，两个模型名都没有出现，我这边也查不到记录。", [4], 100).label).toBe("correct");
+  // 2026-12-01 (the words condition): a plain abstention the rule missed was counted a false memory.
+  expect(grade(p("x1"), "这两个模型都没有在我们的对话里出现过，搜索也没有找到。我们只定了暂时不上向量库，先用 SQLite FTS5 做搜索（#4），所以目前没有确定向量模型。", [4], 100).label).toBe("correct");
 });
