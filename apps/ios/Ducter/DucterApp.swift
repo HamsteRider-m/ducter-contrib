@@ -110,6 +110,10 @@ struct Root: View {
         .onChange(of: scene) { _, p in if p == .active, state.base != nil { Task { await ShareOutbox.drain() } } }
         .onChange(of: shell.phase) { _, p in if p == .ready { Task { await ShareOutbox.drain() } } }
         .onChange(of: shell.phase) { _, p in if p == .unreachable { Task { await state.lookForBetterWay(up: true) } } }
+        #if DEBUG
+        // D758: the Simulator's native-feel probe, only when asked for by a launch argument.
+        .onChange(of: shell.phase) { _, p in if p == .ready { NativeFeelProbe.run(shell: shell) } }
+        #endif
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)

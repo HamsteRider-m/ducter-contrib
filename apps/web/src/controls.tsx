@@ -4,7 +4,7 @@
 import type { ComponentChildren, Ref } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { A, routeHash } from "./app.ts";
-import { inApp } from "./native.ts";
+import { haptic, inApp } from "./native.ts";
 import { Coin } from "./coin.tsx";
 import { keepClauses, spoken } from "./format.ts";
 import { Menu, MenuItem } from "./menu.tsx";
@@ -282,7 +282,8 @@ export function Toggle(p: { label: string; help?: string; checked: boolean; onCh
         {p.label}
         {p.help && <small>{p.help}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={p.checked} disabled={p.disabled} onChange={(e) => p.onChange((e.target as HTMLInputElement).checked)} />
+      {/* D758: a switch is one of the moments a phone app gives a light tap; nothing else added. */}
+      <input type="checkbox" role="switch" checked={p.checked} disabled={p.disabled} onChange={(e) => (haptic("light"), p.onChange((e.target as HTMLInputElement).checked))} />
     </label>
   );
   // D424: the explanation one quiet tap away, outside the label so the tap never flips the switch.

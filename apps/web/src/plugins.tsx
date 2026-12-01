@@ -8,8 +8,8 @@ import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
 import { Btn, LinkBtn } from "./controls.tsx";
 import { GFoot, GRow, Waiting } from "./set-grid.tsx";
-import { applyThemeTokens, currentMode, saveTheme, themeCss, wornCss } from "./theme.ts";
-import { tellLook } from "./native.ts";
+import { applyThemeTokens, currentMode, savedPaper, saveTheme, themeCss, wornCss } from "./theme.ts";
+import { tellLook, tellPaper } from "./native.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -51,6 +51,7 @@ function onThemesFrame(f: ThemesServerFrame) {
     if (!f.dev) {
       saveTheme(kept);
       tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
+      tellPaper(savedPaper()); // D758: the app's bars follow the paper this device chose
     }
     // The page changes look only when the home's differs from what it wears: a cross-fade then (a
     // switch on another device, or a kept copy the home has since replaced), nothing when the kept

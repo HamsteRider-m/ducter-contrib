@@ -26,10 +26,12 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -119,6 +121,7 @@ class MainActivity : ComponentActivity() {
             addView(homeCard, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         }
         setContentView(root)
+        applyPaper() // D758: the chosen paper's background and system-bar icons from the first frame
         watchInsets()
         watchFold()
         watchUpdates()
@@ -206,8 +209,40 @@ class MainActivity : ComponentActivity() {
      * (Store.look), in this phone's light or dark, else Pebble's own @color/bg.
      */
     private fun paper(): Int {
+        // D758: the paper the page draws, which is this device's forced light/dark when it has one;
+        // the phone's own light/dark only when the page follows it.
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return store.look?.bg(night) ?: Pebble.color(this, R.color.bg)
+        val dark = when (store.lookPaper) {
+            "light" -> false
+            "dark" -> true
+            else -> night
+        }
+        return store.look?.bg(dark) ?: pebblePaper(dark)
+    }
+
+    /** Pebble's own paper for a paper, forced or not (the resources' night set chosen by `dark`). */
+    private fun pebblePaper(dark: Boolean): Int {
+        val cfg = android.content.res.Configuration(resources.configuration)
+        cfg.uiMode = (cfg.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+            (if (dark) android.content.res.Configuration.UI_MODE_NIGHT_YES else android.content.res.Configuration.UI_MODE_NIGHT_NO)
+        return ContextCompat.getColor(createConfigurationContext(cfg), R.color.bg)
+    }
+
+    /**
+     * D758: the app's own bars and ground wear the page's paper: the window, the root and the web
+     * view's paper, and the status/navigation bar icons dark on a light paper, light on a dark one,
+     * never decided by the phone's own light/dark when the page has forced a paper.
+     */
+    private fun applyPaper() {
+        val bg = paper()
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
+        root.setBackgroundColor(bg)
+        web.setBackgroundColor(bg)
+        val light = NativeFeel.lightPaper(bg)
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -573,10 +608,14 @@ window.ducterNative=Object.freeze($info);})();"""
             // #302: the home's active look (both papers), or none for Pebble: kept for the next open, worn now.
             "look" -> {
                 store.look = Look.from(m.optString("light").takeIf { it.isNotEmpty() }, m.optString("dark").takeIf { it.isNotEmpty() })
-                val bg = paper()
-                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
-                root.setBackgroundColor(bg)
-                web.setBackgroundColor(bg)
+                applyPaper()
+                answer(null)
+            }
+            // D758: the page's paper setting (forced light/dark, or the phone's): the bars and the
+            // ground follow it at once, and it is kept for the next open's first frame.
+            "paper" -> {
+                store.lookPaper = NativeFeel.paperMode(m.optString("paper"))
+                applyPaper()
                 answer(null)
             }
             "update.check" -> { checkNow(); answer(null) }

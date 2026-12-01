@@ -8,8 +8,12 @@ import { useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { Btn, Seg, Toggle } from "./controls.tsx";
 import { KeyCard } from "./first-words.tsx";
+import { tellPaper } from "./native.ts";
 import { GRow, Said, say } from "./set-grid.tsx";
 import { cheer } from "./settings-delight.tsx";
+import { type Paper, savedPaper } from "./theme.ts";
+export { savedPaper };
+export type { Paper };
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
 const AGENT_NAMES: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", pi: "pi" };
@@ -128,17 +132,7 @@ export function RecordsSettings() {
 
 // ---------- D302 on the web: this device's light and dark ----------
 
-export type Paper = "system" | "light" | "dark";
 const PAPER = "ducter.paper";
-
-export function savedPaper(): Paper {
-  try {
-    const v = localStorage.getItem(PAPER);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch {
-    return "system";
-  }
-}
 
 /** Puts the paper on the page: the CSS reads `data-theme` over the system's choice; the bar's colour follows. */
 export function applyPaper(p: Paper = savedPaper()) {
@@ -165,6 +159,8 @@ export function setPaper(p: Paper) {
   root.classList.add("paper-turning");
   setTimeout(() => root.classList.remove("paper-turning"), 420);
   applyPaper(p);
+  // D758: the app's status bar and bar icons follow this paper, so it goes with the change.
+  tellPaper(p);
   A.changed();
 }
 

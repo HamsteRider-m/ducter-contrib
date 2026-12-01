@@ -68,6 +68,13 @@ The author (2026-11-30): "手机 app 感觉很不 native，网络不好时候很
   page (`erred`).
 - **Edges.** `OVER_SCROLL_NEVER` (as before); the ground is the look's paper (D721); the page's own
   CSS keeps chrome unselectable and stops links and pictures from being dragged out.
+- **The bars follow the paper (D758).** The page's `paper` message (forced light/dark, or the
+  phone's own) is kept (`Store.lookPaper`); `applyPaper` puts it on the window, the root and the
+  WebView, and the status and navigation bar icons go dark on a light paper and light on a dark one
+  (`NativeFeel.lightPaper`: the paper's own luminance), at start and whenever the look or the paper
+  changes. It is never the phone's night mode alone, so a dark paper on a light phone and a light
+  paper on a dark phone both read. A light paper gets Pebble's light paper even on a dark phone
+  (`pebblePaper`).
 
 ## Updating itself (D181)
 

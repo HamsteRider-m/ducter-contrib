@@ -154,7 +154,10 @@ in Settings shows the next time you look at Ducter, without reopening it.
 In a browser, Ducter follows the browser's own font size setting the same way.
 
 When you write, the conversation ends where the keyboard begins: the box you type in sits on the
-keyboard and the top of the screen stays where it was.
+keyboard and the top of the screen stays where it was. The iPhone app's keyboard has no ‹ › 完成
+bar above it: the page's own composer is the whole bar, and typing, dictation and the predictive
+suggestions are the keyboard's own. The status bar follows **浅色和深色** in **Settings**: on
+**深色** its words are light, on **浅色** they are dark, whichever way the phone itself is set.
 
 ## Links
 

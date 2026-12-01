@@ -928,6 +928,13 @@ and `TestEveryWindowRemembersItsPlace` (apps/desktop), `TestDialogsCloseWithCmdW
   sheet shares. Edge-to-edge insets on Android (`--safe-*`).
 - iOS: one back gesture on the left edge, the page's own (WebKit's history swipe is off, D578); a
   tap on the status bar moves the view being read to its top (a relay view, `ducterTop`).
+- **No form bar, bars on the paper (D758).** The iPhone app's keyboard has no WebKit bar above it
+  (no ‹ › 完成 / Done): the web view's content view answers a nil `inputAccessoryView` (a runtime
+  subclass, guarded), so the page's composer is the whole bar and typing, dictation and the
+  predictive bar stay the keyboard's own. The bars follow the paper the page is in: the page tells
+  the app whether it is in a forced light or dark paper (or the phone's own), and the iPhone
+  window's interface style and status bar, and Android's status and navigation bar icons, take that
+  paper's light or dark, never the phone's setting alone.
 - **Native feel (D743).** Never zoomed by accident: the viewport is `width=device-width,
   initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content`, the
   shell is `touch-action: manipulation` (no double-tap zoom, no tap delay), the iPhone app's scroll
