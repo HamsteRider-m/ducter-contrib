@@ -2656,6 +2656,18 @@ type BridgeView struct {
 	// (the write target), "mem_default" (a write_default mark), "recommended", or "picked"
 	// (the person's remembered pick). Absent on pick_space and after the connect.
 	PlaceWhy string `json:"placeWhy,omitempty"`
+	// D757 (research/258 item 3): Reads are the places this home reads the
+	// partner's mailbox in: the connection's own place first, then each
+	// per-Space reader. A per-place reader is not a home. Wide says Mem's one
+	// identity inbox reads every Space (D400), so Reads names only the
+	// connection's own place. LastArrival is when the last message arrived
+	// (ms, from the Log's newest incoming bridge_msg).
+	Reads       []BridgePlaceRead `json:"reads,omitempty"`
+	Wide        bool              `json:"wide,omitempty"`
+	LastArrival int64             `json:"lastArrival,omitempty"`
+	// D334: Unread are the Spaces Mem refused the home a reader for: one quiet
+	// problem row with 再试一次 where a recheck helps (D757).
+	Unread []BridgeUnread `json:"unread,omitempty"`
 	// D705 (issue 284): on "pick_space", the "Only me" places Mem lists
 	// with no mark: the person picks one in Settings (the home remembers it;
 	// the connect still runs only on their tap). On a resolved place with
@@ -2725,6 +2737,22 @@ type BridgeMailbox struct {
 	Harness string `json:"harness"`
 	Open    bool   `json:"open"`
 	At      int64  `json:"at,omitempty"`
+}
+
+// BridgePlaceRead is one place this home reads the partner's mailbox in (D757).
+type BridgePlaceRead struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Kind  string `json:"kind,omitempty"`
+}
+
+// BridgeUnread is a Space Mem refused the home a reader for (D334): its label,
+// Mem's code when it gives one, and the HTTP status (D338: a 404 is asked again
+// once a day, and 再试一次 rechecks now).
+type BridgeUnread struct {
+	Label  string `json:"label"`
+	Code   string `json:"code,omitempty"`
+	Status int    `json:"status,omitempty"`
 }
 
 // BridgeStuck is Mem's word that a mailbox needs sorting out on its side (D369).

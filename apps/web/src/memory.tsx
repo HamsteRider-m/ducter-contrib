@@ -19,7 +19,7 @@ import { Coin } from "./coin.tsx";
 import { copy } from "./conv-copy.ts";
 import { Btn, DangerButton, Facts, LinkBtn, MenuRow, Switch } from "./controls.tsx";
 import { ago, calDay, harnessName, keepClauses, receiptWords, spoken } from "./format.ts";
-import { aboutGroups, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, memUpdateRow, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread } from "./mem-view.ts";
+import { aboutGroups, arrivalLine, bySource, exchangeThreads, groupNoted, MEM_MIN, memHealthLook, memOpenTarget, memPhase, memStateView, memTrouble, memUpdate, memUpdateRow, ownsAgents, peersNamesUpdate, peersPhase, peersShown, peersSwitchOn, awayFor, reachRows, reachSplit, recentHandoffs, SENDER_DAILY, standing, trustOf, TRUSTED_DAILY, unreadRows, type Exchange as PeerExchange, type MemStateView, type ReachRow, type MemPhase, type MemUpdate, type Thread, type UnreadRow } from "./mem-view.ts";
 import { CopyLine } from "./lend.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 import { MemPluginRows } from "./mem-plugin.tsx";
@@ -1124,10 +1124,13 @@ function PeersThreads({ name, threads, p }: { name: string; threads: Thread[]; p
       <h3>{t("peers.ex.title")}</h3>
       {threads.length === 0 ? (
         <Group class="mem-g ex-invite" label={t("peers.ex.title")}>
-          <div class="ex-empty">
-            <Avatar size={40} state="idle" />
-            <p>{t("peers.ex.empty")}</p>
-          </div>
+          {/* Never "no agent has come yet" beside the Log's 上一条 … 到 (an exchange past the loaded window). */}
+          {!A.bridge?.lastArrival && (
+            <div class="ex-empty">
+              <Avatar size={40} state="idle" />
+              <p>{t("peers.ex.empty")}</p>
+            </div>
+          )}
           <GBlock>
             <TryPair name={name} />
           </GBlock>
@@ -1301,7 +1304,8 @@ export function PeersPage() {
           <PeersRules p={p} />
           {threads.length > 0 && <PeersTry name={name} />}
           {/* D664: the setup, done, as one calm line at the foot (its steps one tap away). */}
-          <MemSetup mailbox />
+          {/* D757 (research/258 item 3): under the Nowledge Mem card, when the last message arrived. */}
+          <MemSetup mailbox foot={b?.state === "connected" ? <GFoot note={arrivalLine(A.L, b.lastArrival)} /> : undefined} />
         </>
       ) : (
         <>
@@ -1411,11 +1415,32 @@ function PeersNotices() {
 
 /** The connected page's problem, if any, as its own group at the top. */
 function PeersProblemGroup({ b }: { b: BridgeView }) {
-  if (b.state !== "connected" || b.pinned || !b.others?.length) return null;
+  if (b.state !== "connected" || b.pinned) return null;
+  const unread = unreadRows(b);
+  if (!b.others?.length && !unread.length) return null;
   return (
     <Group class="mem-g" label={t("settings.tab.peers")}>
       <PeersProblem b={b} />
+      <PeersUnread rows={unread} name={A.settings?.name ?? ""} />
     </Group>
+  );
+}
+
+/**
+ * D757 (research/258 item 3): the places Mem won't let this home read (D334's `unread`): one
+ * quiet row each with the person's partner named, and 再试一次 where a recheck helps (read-only;
+ * the revoke of a leftover connection stays the person's own 只留这台, never automatic).
+ */
+function PeersUnread({ rows, name }: { rows: UnreadRow[]; name: string }) {
+  if (!rows.length) return null;
+  return (
+    <>
+      {rows.map((u) => (
+        <GRow cls="act-under" title={t("peers.unread.title", name, u.label)} line={t("peers.unread.line")}>
+          {u.retry && <Btn kind="secondary" size="sm" label={t("bridge.retry")} about="Nowledge Mem" onClick={() => A.lookAtMemSetup(true)} />}
+        </GRow>
+      ))}
+    </>
   );
 }
 

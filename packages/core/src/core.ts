@@ -97,7 +97,7 @@ import { createCloseLoopRepair } from "./close-loop-repair.ts";
 import { isHelperWork } from "@ducter/protocol/src/helpers.ts";
 import { helperQuestions } from "@ducter/protocol/src/handoff.ts";
 import { createKeeps, keepEndAsk, keepRoundAsk, keepRulesAsk, nextRoundLine, registerKeepTools, type Keeps } from "./keeps.ts";
-import { createBridgeLink, nmemCall, type NmemCall } from "./bridge-link.ts";
+import { createBridgeLink, lastArrivalIn, nmemCall, type NmemCall } from "./bridge-link.ts";
 import { connectLinkFrom } from "./mem-cli.ts";
 import { createMemGlance } from "./mem-glance.ts";
 import { createMemCheck } from "./mem-check.ts";
@@ -1574,6 +1574,9 @@ export function startCore(opts: CoreOptions = {}): Core {
     home: () => computers.homeName(),
     // D324: the home's key (D293) names its connection, so Mem's list says which computer holds each one.
     homeFp: () => identity.fp,
+    // D757 (research/258 item 3): when the last message arrived — the Log's newest incoming
+    // `bridge_msg`, read-only; the views say it in words and the health check reports it.
+    lastArrival: () => lastArrivalIn(log.read({ stream: "channel", kinds: ["bridge_msg"], limit: 200 })),
     ...(opts.bridgeLink ?? {}),
   });
   bridgeLink.onChange(() => settings.bridgeChanged());

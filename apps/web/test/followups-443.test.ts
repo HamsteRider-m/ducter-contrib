@@ -36,5 +36,6 @@ test("the Agent messaging pane: a state row's long fix drops under its words on 
   expect(css).toMatch(/\.mem-g \.chat-row\.act-under \{ flex-wrap: wrap; \}/);
   // D582: and Nowledge Mem's count and its agents' row on Memory; D583: and 了解 Nowledge Mem;
   // D697: and the 拿不定 row, whose title needs the whole line at 390.
-  expect((src("src/memory.tsx").match(/cls="act-under"/g) ?? []).length).toBe(7);
+  // D757: and the mailbox health's unread place, one quiet row with its 再试一次.
+  expect((src("src/memory.tsx").match(/cls="act-under"/g) ?? []).length).toBe(8);
 });

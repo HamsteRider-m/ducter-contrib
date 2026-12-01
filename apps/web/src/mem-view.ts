@@ -4,6 +4,8 @@
 import type { BridgeRefusal, BridgeView, MemHealth, MemView, PeersSettings } from "@ducter/protocol";
 import { agentBack, MEM_BRIDGE_SKILL, type AgentBack } from "@ducter/protocol/src/mem-health.ts";
 import { compareVersions, isVersion } from "@ducter/protocol/src/version.ts";
+import { ago } from "./format.ts";
+import type { Strings } from "./i18n.ts";
 
 /** D225: the first nmem with `bridge connections` (bridge-link.ts BRIDGE_CONNECT_SINCE). */
 export const MEM_MIN = "0.10.118";
@@ -769,4 +771,26 @@ export function spokenPeers<B extends { direction: "in" | "out"; state?: string;
     }
   }
   return { hidden, origin };
+}
+
+/**
+ * D757 (research/258 item 3): when the last message arrived, in words (上一条 3 分钟前到 /
+ * Last message arrived 3 min ago) for the quiet line under the Nowledge Mem card. No message yet is
+ * said plainly, never as an old arrival.
+ */
+export function arrivalLine(L: Strings, lastArrival: number | undefined, now = Date.now()): string {
+  return lastArrival ? L.t("peers.arrived", ago(L, new Date(lastArrival).toISOString(), now)) : L.t("peers.arrived.none");
+}
+
+/** One place Mem won't let this home read (D334's `unread`), as the pane's one-fix row. */
+export interface UnreadRow {
+  label: string;
+  /** D757: a recheck is the fix when Mem just backed off (a 404) or named nothing; a named refusal is Mem's step. */
+  retry: boolean;
+}
+
+/** D757: the unread places, each its own quiet row with 再试一次 where a recheck helps. */
+export function unreadRows(b: BridgeView | undefined): UnreadRow[] {
+  if (b?.state !== "connected") return [];
+  return (b.unread ?? []).map((u) => ({ label: u.label, retry: u.status === 404 || !u.code }));
 }

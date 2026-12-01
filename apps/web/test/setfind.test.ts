@@ -52,6 +52,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "memfile.row": "a Mem plugin's option, shown only with the plugin",
   "peers.rules.own.title": "a row of Who may ask me what, found by it",
   "peers.rules.team.title": "a row of Who may ask me what, found by it",
+  "peers.unread.title": "the mailbox health's one-fix row (D757), not a setting",
   "voice.settings.readback": "indexed as readback",
   "settings.versions.night": "indexed as autoupdate",
   "upall.auto": "the same setting offered once after Update all",

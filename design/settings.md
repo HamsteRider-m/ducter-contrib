@@ -675,6 +675,16 @@ the one-way agent's offer under its row with the Space already in it (**让它�
 says it in the plain ink (the pane carries no needs line; Overview's 待你处理 stays), and the switch's last line
 says what the pane is for. `bridge.md` "Your agents, said as what you get…".
 
+The mailbox health (D757, research/258 item 3) is read-only and quiet. Under the Nowledge Mem card
+the pane says when the last message arrived, in words (**上一条 3 分钟前到 / Last message arrived 3 min ago**, or
+**还没有消息来过 / No messages yet**), and nothing else: a fact, not a count and not a needs-you. The two real
+failures are the rows the pane already has. Two homes reading one mailbox is D324's 只留这台 row; a place Mem
+won't let this home read (D334's `unread`) is one quiet row, **{name} 收不到「{label}」里发给它的消息 / {name}
+can't get messages sent to it in "{label}"**, under it **Nowledge Mem 没让这台电脑读那里。 / Nowledge Mem didn't
+let this computer read there.**, with **再试一次 / Try again** where a recheck helps (a 404 or a refusal that
+named no code); the tap only looks again, read-only. A per-place reader is not a home, so it never raises
+只留这台. Nothing here revokes or writes: ending a leftover connection stays the person's own tap.
+
 ## Pane by pane, again (D475)
 
 The author's bar: every pane loved, full of feeling, easy, smooth, elegant; and the phone first-class.
