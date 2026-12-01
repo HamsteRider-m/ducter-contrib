@@ -243,7 +243,6 @@ export function harnessName(h: string): string {
  *  agent is named by id (the / list's "{agent}'s commands"); learned from the agents frame. */
 const agentNames = new Map<string, string>();
 export function noteAgentNames(rows: [string, string][]): void {
-  agentNames.clear();
   for (const [id, name] of rows) agentNames.set(id, name);
 }
 

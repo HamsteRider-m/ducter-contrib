@@ -1,5 +1,5 @@
-// issue #343 (supersedes D749): a person's own local ACP agents (plugins, kind "agent"), as
-// Settings › 插件 / Plugins shows them. The frames and rows mirror packages/protocol/src/agents.ts
+// issue #343 (supersedes D749): a person's own local ACP agents (plugins, kind "agent"). D-PENDING:
+// an agent lives on a computer, so every frame is about one device (Your devices › a device). The frames and rows mirror packages/protocol/src/agents.ts
 // (JSON is the wire format).
 package protocol
 
@@ -56,15 +56,19 @@ type AcpFoundRow struct {
 	Added   string   `json:"added,omitempty"`
 }
 
-// AcpAgentsFoundFrame answers `agents_find`.
+// AcpAgentsFoundFrame answers `agents_find` for one computer (Device; "" = the home). Cant:
+// why that computer can't answer now (away | old).
 type AcpAgentsFoundFrame struct {
-	T     string        `json:"t"` // "agents_found"
-	Found []AcpFoundRow `json:"found"`
+	T      string        `json:"t"` // "agents_found"
+	Device string        `json:"device,omitempty"`
+	Found  []AcpFoundRow `json:"found"`
+	Cant   string        `json:"cant,omitempty"`
 }
 
 // AcpAgentAddedFrame answers `agent_add`: the new agent's id (its sheet opens), or why not.
 type AcpAgentAddedFrame struct {
 	T      string `json:"t"` // "agent_added"
+	Device string `json:"device,omitempty"`
 	OK     bool   `json:"ok"`
 	ID     string `json:"id,omitempty"`
 	Error  string `json:"error,omitempty"`
@@ -73,13 +77,15 @@ type AcpAgentAddedFrame struct {
 
 // AgentsFindReq asks the home which known ACP agents are on it (nothing runs to look).
 type AgentsFindReq struct {
-	T string `json:"t"` // "agents_find"
+	T      string `json:"t"` // "agents_find"
+	Device string `json:"device,omitempty"`
 }
 
 // AgentAddReq adds one ACP agent: Key (found), or Name and Line (a typed command line), or Source
 // (a folder or git address, the `ducter plugin add` path). Nothing runs before the sheet's Go.
 type AgentAddReq struct {
 	T      string `json:"t"` // "agent_add"
+	Device string `json:"device,omitempty"`
 	Key    string `json:"key,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Line   string `json:"line,omitempty"`
@@ -89,18 +95,22 @@ type AgentAddReq struct {
 // AcpAgentsFrame is the answer to `agents`.
 type AcpAgentsFrame struct {
 	T      string        `json:"t"` // "agents"
+	Device string        `json:"device,omitempty"`
 	Agents []AcpAgentRow `json:"agents"`
+	Cant   string        `json:"cant,omitempty"`
 }
 
-// AgentsReq asks for the installed ACP agents (the Plugins pane's shelf).
+// AgentsReq asks one computer for its ACP agents (its card's ACP tiles).
 type AgentsReq struct {
-	T string `json:"t"` // "agents"
+	T      string `json:"t"` // "agents"
+	Device string `json:"device,omitempty"`
 }
 
 // AgentConsentReq is the person's Go on the agent's sheet: names only, checked against the
 // manifest's own declarations.
 type AgentConsentReq struct {
 	T       string   `json:"t"` // "agent_consent"
+	Device  string   `json:"device,omitempty"`
 	ID      string   `json:"id"`
 	Env     []string `json:"env"`
 	Secrets []string `json:"secrets"`
@@ -109,8 +119,16 @@ type AgentConsentReq struct {
 
 // AgentRemoveReq forgets an installed ACP agent.
 type AgentRemoveReq struct {
-	T  string `json:"t"` // "agent_remove"
-	ID string `json:"id"`
+	T      string `json:"t"` // "agent_remove"
+	Device string `json:"device,omitempty"`
+	ID     string `json:"id"`
+}
+
+// AgentOffReq (D-PENDING) is 关掉 / Turn off: the Go withdrawn; the agent stays on that computer.
+type AgentOffReq struct {
+	T      string `json:"t"` // "agent_off"
+	Device string `json:"device,omitempty"`
+	ID     string `json:"id"`
 }
 
 // decodeAgentsFound reads what the home found (D769).

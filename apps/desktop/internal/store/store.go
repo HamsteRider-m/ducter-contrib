@@ -680,12 +680,11 @@ type Store struct {
 	// Themes (D673): Settings › 外观和声音 / Look and sound's installed themes.
 	Themes       *protocol.ThemesFrame
 	ThemeAnswers []protocol.ThemesFrame
-	// Agents (issue #343): the person's own local ACP agents (plugin kind agent).
-	Agents *protocol.AcpAgentsFrame
-	// AgentsFound and AgentAdded (D769): Plugins › Add an ACP agent's finding and the last
-	// add's answer (the view reads and drops the answer).
-	AgentsFound *protocol.AcpAgentsFoundFrame
-	AgentAdded  *protocol.AcpAgentAddedFrame
+	// AcpAgents and AcpFound (issue #343, D-PENDING): each computer's own ACP agents and what was
+	// found on it, by device id ("local" = the home); AgentAdded: the last add's answer.
+	AcpAgents  map[string]*protocol.AcpAgentsFrame
+	AcpFound   map[string]*protocol.AcpAgentsFoundFrame
+	AgentAdded *protocol.AcpAgentAddedFrame
 	// PairCode is the newest pairing code the server minted for this app.
 	PairCode *protocol.ServerFrame
 	// Lend is 加一台做事的电脑 / Add a computer for tasks's code as last said (D347):
@@ -951,11 +950,17 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 		}
 	case "agents":
 		if f.Agents != nil {
-			s.Agents = f.Agents
+			if s.AcpAgents == nil {
+				s.AcpAgents = map[string]*protocol.AcpAgentsFrame{}
+			}
+			s.AcpAgents[acpDevice(f.Agents.Device)] = f.Agents
 		}
 	case "agents_found":
 		if f.AgentsFound != nil {
-			s.AgentsFound = f.AgentsFound
+			if s.AcpFound == nil {
+				s.AcpFound = map[string]*protocol.AcpAgentsFoundFrame{}
+			}
+			s.AcpFound[acpDevice(f.AgentsFound.Device)] = f.AgentsFound
 		}
 	case "agent_added":
 		if f.AgentAdded != nil {
@@ -2590,4 +2595,12 @@ func subjectCardsPut(list []protocol.SubjectCard, c protocol.SubjectCard) []prot
 		}
 	}
 	return append(list, c)
+}
+
+// acpDevice is the computer an agents frame is about: its device id, the home's ("local") when none.
+func acpDevice(d string) string {
+	if d == "" {
+		return "local"
+	}
+	return d
 }

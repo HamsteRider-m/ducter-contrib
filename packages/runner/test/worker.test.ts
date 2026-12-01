@@ -549,6 +549,67 @@ test("D521: a task on a worker stops one background job through its agent there;
   }
 });
 
+// D-PENDING: an ACP agent on a worker asks for permission: the question reaches the person on the
+// home like any other (needs you), and their words go down to the session there as its answer,
+// never as a new prompt.
+test("D-PENDING: an ACP agent's permission request on a worker is held on the home and answered there", async () => {
+  type Ev = import("@ducter/protocol/src/internal.ts").HarnessEvent;
+  type Perm = import("@ducter/protocol/src/acp.ts").AcpPermission;
+  const answered: string[] = [];
+  const prompts: string[] = [];
+  let ask!: (p: Perm) => void;
+  let pending: Perm | undefined;
+  const session = {
+    id: "acp-s1",
+    canSteer: false,
+    busy: () => false,
+    send: async (text: string) => void prompts.push(text),
+    interrupt: async () => {},
+    close: async () => {},
+    pendingPermission: () => pending,
+    onPermission(fn: (p: Perm) => void) {
+      ask = (p) => ((pending = p), fn(p));
+    },
+    answerPermission(words: string) {
+      pending = undefined;
+      answered.push(words);
+    },
+    events: () => ({
+      async *[Symbol.asyncIterator](): AsyncGenerator<Ev> {
+        await new Promise(() => {});
+      },
+    }),
+  };
+  const w = fakeWorker(async () => {}, { options: [] }, { harness: { start: async () => session as any, available: async () => [] } });
+  core.workers = { link: (d) => (d === "vps-2" ? w.link : undefined), list: () => [] };
+  const runner = createRunner(core, { newId: () => "tsk00070" });
+  const card = await runner.openTask({ persona: "p1", title: "Review", brief: "b", harness: "gemini-cli", place: { kind: "none", device: "vps-2" } });
+  await runner.whenStarted(card.taskId);
+  const before = prompts.length;
+  ask({ title: "Run npm test?", options: [{ id: "allow", name: "Allow", kind: "allow_once" }, { id: "deny", name: "Deny", kind: "reject_once" }] } as Perm);
+  await waitFor(() => core.events.some((e) => e.kind === "report" && (e.body as any).taskId === card.taskId && (e.body as any).questions?.[0]?.id === "acp-permission"), "the question on the home");
+  await runner.send(card.taskId, "Allow", "turn", "user");
+  await waitFor(() => answered.length === 1, "answered on the worker");
+  expect(answered).toHaveLength(1);
+  expect(answered[0]).toStartWith("Allow"); // the person's words, as on the home
+  expect(prompts.length).toBe(before); // the answer is not a new prompt
+  await runner.dispose();
+});
+
+// D-PENDING (found walking D763's flow): a task opened on the home's own ACP agent starts on it;
+// before, the runner refused any id outside the built-in list ("unknown harness").
+test("D-PENDING: a task on the home's ACP agent opens and starts there", async () => {
+  const started: string[] = [];
+  const session = { id: "acp-h1", canSteer: false, busy: () => false, send: async () => {}, interrupt: async () => {}, close: async () => {}, events: () => ({ async *[Symbol.asyncIterator]() { await new Promise(() => {}); } }) };
+  const agents = { list: () => [], get: (id: string) => (id === "kestrel" ? ({ id, name: { en: "Kestrel" } } as never) : undefined), launch: () => ({ error: { code: "x", message: "x" } }) as never };
+  const runner = createRunner(core, { newId: () => "tsk00071", agents, harness: { start: async (s: any) => (started.push(s.harness), session as any), available: async () => [] } });
+  const card = await runner.openTask({ persona: "p1", title: "Review", brief: "b", harness: "kestrel", place: { kind: "none" } });
+  await runner.whenStarted(card.taskId);
+  expect(started).toEqual(["kestrel"]);
+  await expect(runner.openTask({ persona: "p1", title: "x", brief: "b", harness: "osprey", place: { kind: "none" } })).rejects.toThrow("unknown harness");
+  await runner.dispose();
+});
+
 // #295: the home's / reads a worker's own agent catalogs through the worker's inventory op: a New
 // task's chosen computer, and a task that runs there. An away worker says so, never an empty list.
 test("#295: a worker's own catalog answers the home's / (inventory over the socket)", async () => {

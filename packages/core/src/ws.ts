@@ -1,9 +1,5 @@
 // Client WebSocket protocol (ClientFrame / ServerFrame) over Bun's built-in WS.
 import { importerInstalledLine, lookInstalledLine } from "./plugins/said.ts";
-import { findKnownAcpAgents, resolveAgentCommand, splitCommandLine } from "./plugins/acp-known.ts";
-import { whichNow } from "@ducter/protocol/src/which.ts";
-import { expandTilde } from "@ducter/protocol/src/os-env.ts";
-import { homedir } from "node:os";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import { brainNow, brainOptions } from "./brain.ts";
 import { CLIENT_SHAPES, HARNESSES, harnessName, isHarnessId, isProactiveYesNo, PILE_GROUPS, shapeOfModel, TRY_LIVE, WATCH_LIVE } from "@ducter/protocol";
@@ -135,6 +131,8 @@ export interface WsDeps {
   agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
   /** D769: a command on this home's agent PATH (Plugins' Add sheet finds agents with it; never runs one). Tests inject it. */
   agentWhich?: (cmd: string) => string | null;
+  /** D-PENDING: one computer's ACP agents: the home answers itself, a worker over its socket. */
+  acpAgents?: (device: string | undefined, f: import("./plugins/acp-ops.ts").AcpOp) => Promise<import("./plugins/acp-ops.ts").AcpOpAnswer & { cant?: import("@ducter/protocol").AcpDeviceCant }>;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
   /** D347: 加一台做事的电脑 / Add a computer for tasks (lend.ts); absent in tests that don't need it. */
@@ -2682,84 +2680,36 @@ export function createWsHandler(deps: WsDeps) {
         deps.pluginDev?.()?.stop("settings");
         return;
       }
-      // issue #343: the person's own local ACP agents (kind `agent`): the shelf, the Go (names
-      // only), and removal. The sheet shows what each runs and gets, never a secret value.
+      // issue #343, D-PENDING: one computer's own ACP agents (kind `agent`): its agents, what is
+      // found on it, an add, the Go (names only), turning off and removal. The home answers for
+      // itself; a worker answers for its own disk (core.ts acpAgentsOp). Finding runs nothing.
       case "agents":
       case "agents_find":
       case "agent_add":
       case "agent_consent":
+      case "agent_off":
       case "agent_remove": {
-        const ap = deps.agentPlugins?.();
-        if (!ap) throw new Error("agent plugins aren't available here");
-        const rows = () =>
-          ap.list().map((e) => ({
-            id: e.id,
-            name: e.name,
-            version: e.version,
-            author: e.author,
-            command: e.agent.command,
-            args: e.agent.args ?? [],
-            cwd: e.agent.cwd,
-            env: e.agent.env,
-            secrets: e.agent.secrets,
-            mcp: e.agent.mcp,
-            acp: e.agent.acp,
-            ...(e.grant ? { granted: e.grant } : {}),
-            ...(e.problem ? { problem: e.problem } : {}),
-            ...(e.detail ? { detail: e.detail } : {}),
-            ...(e.made ? { made: e.made } : {}),
-          }));
-        if (f.t === "agents") return send(ws, { t: "agents", agents: rows() });
-        // D769: Plugins › Add an ACP agent. Finding resolves the known agents' commands on
-        // this home's PATH and runs nothing; adding writes a manifest (or installs a folder or git
-        // address) and answers with the id the client opens D763's sheet for.
-        const which = deps.agentWhich ?? ((cmd: string) => whichNow(cmd));
-        if (f.t === "agents_find") {
-          const have = ap.list();
-          const found = findKnownAcpAgents({ which }).map((x) => {
-            const same = have.find((e) => e.agent.command === x.command && JSON.stringify(e.agent.args ?? []) === JSON.stringify(x.args));
-            return { ...x, ...(same ? { added: same.id } : {}) };
-          });
-          return send(ws, { t: "agents_found", found });
+        const device = typeof f.device === "string" && f.device ? f.device : undefined;
+        const on = deps.acpAgents;
+        let a: import("./plugins/acp-ops.ts").AcpOpAnswer & { cant?: import("@ducter/protocol").AcpDeviceCant };
+        if (on) a = await on(device, f as import("./plugins/acp-ops.ts").AcpOp);
+        else {
+          const ap = deps.agentPlugins?.();
+          if (!ap) throw new Error("agent plugins aren't available here");
+          const { acpOp } = await import("./plugins/acp-ops.ts");
+          a = await acpOp(ap, f as import("./plugins/acp-ops.ts").AcpOp, deps.agentWhich ? { which: deps.agentWhich } : {});
         }
+        const dev = device ? { device } : {};
+        const cant = a.cant ? { cant: a.cant } : {};
+        // The rows first, so the tile the client selects for a new id is there.
+        send(ws, { t: "agents", ...dev, agents: a.agents, ...cant });
+        if (f.t === "agents_find") return send(ws, { t: "agents_found", ...dev, found: a.found ?? [], ...cant });
         if (f.t === "agent_add") {
-          const answer = async () => {
-            if (typeof f.key === "string") {
-              const x = findKnownAcpAgents({ which }).find((k) => k.key === f.key);
-              if (!x) return { ok: false, error: "not_here" };
-              return ap.make({ name: x.name, command: x.command, args: x.args, made: "found" });
-            }
-            if (typeof f.source === "string") {
-              const src = f.source.trim();
-              if (!src) return { ok: false, error: "empty" };
-              return ap.install(src.startsWith("~") ? expandTilde(src, homedir()) : src);
-            }
-            const name = typeof f.name === "string" ? f.name.trim().slice(0, 64) : "";
-            const line = typeof f.line === "string" ? f.line.trim() : "";
-            if (!name) return { ok: false, error: "no_name" };
-            const argv = splitCommandLine(line);
-            if (!Array.isArray(argv)) return { ok: false, error: `line_${argv.error}` };
-            const [cmd, ...args] = argv;
-            const command = resolveAgentCommand(cmd!, which);
-            if (!command) return { ok: false, error: "no_command", detail: cmd };
-            return ap.make({ name: { en: name }, command, args, made: "typed" });
-          };
-          const a: { ok: boolean; id?: string; error?: string; detail?: string } = await answer().catch((e: Error) => ({ ok: false, error: "failed", detail: e.message }));
-          // The rows first, so the sheet the client opens for the id finds its row.
-          send(ws, { t: "agents", agents: rows() });
-          return send(ws, { t: "agent_added", ok: a.ok, ...(a.id ? { id: a.id } : {}), ...(a.error ? { error: a.error } : {}), ...(a.detail ? { detail: a.detail } : {}) });
+          const r = a.added ?? { ok: false, error: a.cant ?? "failed" };
+          return send(ws, { t: "agent_added", ...dev, ok: r.ok, ...(r.id ? { id: r.id } : {}), ...(r.error ? { error: r.error } : {}), ...(r.detail ? { detail: r.detail } : {}) });
         }
-        const id = typeof f.id === "string" ? f.id : "";
-        if (f.t === "agent_consent") {
-          const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-          const r = ap.consent(id, { env: list(f.env), secrets: list(f.secrets), mcp: list(f.mcp) });
-          if (!r.ok) throw new Error(r.detail ?? r.error ?? "the agent wasn't turned on");
-          send(ws, { t: "agents", agents: rows() });
-          return;
-        }
-        const r = ap.remove(id);
-        if (!r.ok) throw new Error(r.error ?? "no such agent");
-        return send(ws, { t: "agents", agents: rows() });
+        if (a.error) throw new Error(a.error);
+        return;
       }
       // D673 (private research, 2026-11-28 phase 1): Settings › 外观和声音 / Look and sound's themes.
       case "themes":

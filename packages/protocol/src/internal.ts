@@ -693,7 +693,10 @@ export type WorkerSessionFrame =
   | { t: "back"; key: string }
   // D157: Ducter's own browser on a worker. One CDP message (an event) from the browser there,
   // or the browser's connection closed (closed: true); the main drives it with cdpSend.
-  | { t: "cdp"; key: string; msg?: { method: string; params?: unknown; sessionId?: string }; closed?: boolean };
+  | { t: "cdp"; key: string; msg?: { method: string; params?: unknown; sessionId?: string }; closed?: boolean }
+  // D-PENDING: an ACP agent there asked for permission (issue #343): held for the person on the
+  // home like any other; the person's words go back down as the session's next `send`.
+  | { t: "perm"; key: string; p: import("./acp.ts").AcpPermission };
 
 export interface WorkerInfo {
   id: string; // device id

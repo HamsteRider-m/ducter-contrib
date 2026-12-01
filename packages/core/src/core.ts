@@ -36,6 +36,7 @@ import { importInto } from "./imports/service.ts";
 import { createImportSources } from "./imports/sources.ts";
 import { createPluginRuntime } from "./imports/plugins.ts";
 import { createAgentPlugins } from "./plugins/agent.ts";
+import { acpOp } from "./plugins/acp-ops.ts";
 import { createThemeRuntime } from "./plugins/theme.ts";
 import { createDevLook } from "./plugins/dev.ts";
 import { createTidied, holdOf } from "./tidied.ts";
@@ -1775,6 +1776,11 @@ export function startCore(opts: CoreOptions = {}): Core {
   // importers. They are recorded at install and run only after the person's Go (plugins/agent.ts).
   const agentPlugins = createAgentPlugins({ dataDir, now: () => clock.now() });
   const pluginAgents = agentPlugins;
+  // D-PENDING: an ACP agent added, turned on or off, or removed is a tile on the home's card at once.
+  agentPlugins.onChange(() => {
+    devicesView?.refresh();
+    devicesView?.changed();
+  });
   // D741: `ducter plugin dev` wears a local look over the active one, nothing installed.
   const pluginDev = createDevLook({ dataDir, themes: themeRuntime, ...opts.pluginDev });
   const importSources = createImportSources({
@@ -2525,7 +2531,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     },
     partners,
     removePartner: (id: string) => removeOther(id),
-    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, agentPlugins: () => pluginAgents, ...(opts.agentWhich ? { agentWhich: opts.agentWhich } : {}), past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
+    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, agentPlugins: () => pluginAgents, acpAgents: (device, f) => acpAgentsOp(device, f), ...(opts.agentWhich ? { agentWhich: opts.agentWhich } : {}), past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
   handsets.onChange(() => (devicesView?.changed(), ws.onHandChanged()));
   onHandChanged = ws.onHandChanged;
   wsUp = true;
@@ -2555,6 +2561,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   let updatesRef: Updates | undefined;
   let agentsRef: AgentUpdates | undefined;
   let keyPrepare: (h: HarnessId) => Promise<boolean> = async () => false;
+  let acpAgentsOp: NonNullable<import("./ws.ts").WsDeps["acpAgents"]> = async () => ({ agents: [], cant: "away" });
   let agentSetupOp: (device: string, f: { action: import("@ducter/protocol").AgentSetupAction; harnesses?: string[]; harness?: string; code?: string }) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }> = async () => ({ ok: false, reason: "failed" });
   let updateAllRef: UpdateAll | undefined;
   let memPluginsRef: MemPlugins | undefined;
@@ -2800,6 +2807,24 @@ export function startCore(opts: CoreOptions = {}): Core {
     } catch {
       // A Ducter there from before D363 doesn't know the op.
       return { ok: false, reason: "failed" };
+    }
+  };
+  // D-PENDING: one computer's ACP agents (Your devices › a device's agents). The home answers for
+  // its own disk; a worker for its own over its socket (the worker op `acp`, cli/src/worker.ts),
+  // and its next probe puts the change on its device card. A worker gone, or one from before this
+  // op, says so: never the home's agents in its place.
+  acpAgentsOp = async (device, f) => {
+    const isHome = !device || device === "local" || (await devicesView?.frame())?.devices.some((d) => d.home && d.id === device);
+    if (isHome) return acpOp(agentPlugins, f, opts.agentWhich ? { which: opts.agentWhich } : {});
+    const id = devices.list().find((x) => x.kind === "worker" && (x.id === device || x.name === device))?.id;
+    const link = id ? workers.link(id) : undefined;
+    if (!link) return { agents: [], cant: "away" as const, ...(f.t === "agents_find" ? { found: [] } : {}) };
+    try {
+      return await link.call<import("./plugins/acp-ops.ts").AcpOpAnswer>("acp", { op: f }, 30_000);
+    } catch (err) {
+      // A Ducter there from before D-PENDING doesn't know the op: update it there.
+      const old = /unknown op/.test(String((err as Error)?.message));
+      return { agents: [], cant: old ? ("old" as const) : ("away" as const), ...(f.t === "agents_find" ? { found: [] } : {}) };
     }
   };
   // D224: 全部更新 / Update all: the home's one plan, kept on disk, picked up again after its restart.

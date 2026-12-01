@@ -30,7 +30,8 @@ import { haptic, inApp, nativeCall, nativeInfo, tellReach, tellWays } from "./na
 import { copy } from "./conv-copy.ts";
 import { applyLend, LEND_WAIT_MS, lendError, type LendKind, type LendState } from "./lend-view.ts";
 import { attention, doneTodayOf, finished, LANE, laneOf, looksSecret, olderPage, placeOf, Store, title, windowAsk, type DecisionState, type Entry } from "./store.ts";
-import { harnessName, learnModelLabels, modelName, shownDeviceName, spoken, stamp, withoutStaleAgentUpdate, withoutStaleFailure } from "./format.ts";
+import { harnessName, learnModelLabels, modelName, noteAgentNames, shownDeviceName, spoken, stamp, withoutStaleAgentUpdate, withoutStaleFailure } from "./format.ts";
+import { noteAcpAgents } from "./coin.tsx";
 import { canFillNow, currentSplit, wideNow } from "./fold.ts";
 import { BESIDE_MAX, readBeside, stepColumn, visibleColumns, writeBeside, columnsAt, SPLIT_FROM } from "./beside.ts";
 import { kindOf, navMove } from "./nav.ts";
@@ -1194,6 +1195,10 @@ class AppState {
       // D291: a name from before shows as the model alone ("iPad · Ducter" → "iPad").
       const devices = f.devices.map((d) => ({ ...d, name: shownDeviceName(d.name), ...(d.update ? { update: withoutStaleFailure(d.update) } : {}), harnesses: d.harnesses.map(withoutStaleAgentUpdate) }));
       learnModelLabels(devices.flatMap((d) => d.harnesses)); // D355: a model in its agent's own words
+      // D-PENDING: each computer's own ACP agents wear ACP's coin (D760) and say their plugin's name.
+      const acps = devices.flatMap((d) => d.harnesses.filter((h) => h.acp));
+      noteAcpAgents(acps.map((h) => h.harness));
+      noteAgentNames(acps.filter((h) => h.name).map((h): [string, string] => [h.harness, h.name!]));
       this.updateAll = f.updateAll;
       this.cua = f.cua;
       this.afterUpdateAll(f.updateAll);

@@ -1361,7 +1361,17 @@ func (a *App) Receive(f protocol.ServerFrame) {
 	}
 	a.S.Apply(f)
 	if f.T == "agents" {
-		noteAcpAgents(a.S.Agents) // D760: installed ACP agents wear ACP's coin
+		noteAcpAgents(f.Agents) // D760: installed ACP agents wear ACP's coin
+	}
+	if f.T == "devices" {
+		// D-PENDING: every computer's own ACP agents, as its card's tiles say them.
+		for _, dv := range a.S.Devices {
+			for _, h := range dv.Harnesses {
+				if h.Acp {
+					noteAcpAgent(h.Harness, h.Name)
+				}
+			}
+		}
 	}
 	if a.bridge != nil {
 		a.bridge.receive(f) // D405: an app window's data, answers, refusals

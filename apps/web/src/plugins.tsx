@@ -208,7 +208,6 @@ export function PluginsSettings() {
     if (A.S.welcomed) {
       A.send({ t: "themes" });
       A.send({ t: "imports" });
-      A.send({ t: "agents" });
     }
   }, [A.S.welcomed]);
   const Pane = MARKET.pane;

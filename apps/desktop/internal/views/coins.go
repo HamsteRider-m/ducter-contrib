@@ -122,19 +122,24 @@ func (a *App) coinBox(c *ui.Context, key, harness string, size float32, off bool
 // rows wear ACP's coin (D760) instead of the plain clay token. Set on the UI goroutine.
 var acpAgentIDs = map[string]bool{}
 
-// noteAcpAgents records the installed ACP plugin agents from the latest agents frame.
+// noteAcpAgents learns ACP plugin agents from an agents frame (D-PENDING: each computer's own).
+// Learned, never forgotten: an id once an ACP agent's stays one.
 func noteAcpAgents(f *protocol.AcpAgentsFrame) {
-	m := map[string]bool{}
-	names := map[string]string{}
-	if f != nil {
-		for _, a := range f.Agents {
-			m[a.ID] = true
-			// D769: named by its plugin name, never its id (the / list's "{agent}'s commands").
-			names[a.ID] = a.Name.En
-		}
+	if f == nil {
+		return
 	}
-	acpAgentIDs = m
-	acpAgentNames = names
+	for _, a := range f.Agents {
+		noteAcpAgent(a.ID, a.Name.En)
+	}
+}
+
+// noteAcpAgent learns one ACP plugin agent: its coin is ACP's, its name its plugin's (D769: never
+// its id). The devices frame says every computer's; the agents frame says one computer's.
+func noteAcpAgent(id, name string) {
+	acpAgentIDs[id] = true
+	if name != "" {
+		acpAgentNames[id] = name
+	}
 }
 
 // acpAgentNames are the installed ACP plugin agents' own names, for harnessName.
