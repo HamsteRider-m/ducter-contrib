@@ -5,7 +5,7 @@
 // look on the whole window for ten seconds before anything installs; anything that reads or runs
 // asks first on a sheet that says 它会 / 它不会. After an install the partner says one line in the
 // conversation (the home's, never a toast).
-import type { AcpAgentRow, ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
+import type { AcpAgentRow, AcpFoundRow, ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
 import { PEBBLE_TOKENS } from "@ducter/protocol";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -13,13 +13,14 @@ import { createPortal } from "preact/compat";
 import { A } from "./app.ts";
 import { Coin, noteAcpAgents } from "./coin.tsx";
 import { ACT_WAIT_MS } from "./acts.ts";
-import { Btn, DangerButton, Facts, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
+import { AddRow, Btn, DangerButton, Facts, Field, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
 import { IM, ImportSheet, ImportTile, ImporterArt, Repositories, importerCanInstall, trustWord, whyWords } from "./imports.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { Stone } from "./partners.tsx";
 import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
-import { GRow, Said, say } from "./set-grid.tsx";
+import { GRow, Said, say, Waiting } from "./set-grid.tsx";
 import { currentMode } from "./theme.ts";
+import { noteAgentNames } from "./format.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 const TRY_MS = 10_000;
@@ -32,6 +33,10 @@ export const AG: {
   sheet?: string;
   removing?: string;
   err: Record<string, string>;
+  /** D-PENDING: 添加 ACP agent / Add an ACP agent: the sheet open, what was found on the home
+   *  (undefined while it looks), the one add in flight, why the last one didn't take, and the
+   *  words typed (a name and a command line, or a folder or git address). */
+  add?: { found?: AcpFoundRow[]; busy?: string; err?: { at: string; text: string }; name: string; line: string; source: string; from: "line" | "source" };
 } = { err: {} };
 
 export const MK: {
@@ -481,10 +486,11 @@ function agentVia(a: AcpAgentRow): string {
   return t(v2 ? (a.acp.fallback ? "plugins.agent.sheet.via.v2" : "plugins.agent.sheet.via.v2.only") : a.acp.fallback ? "plugins.agent.sheet.via.v1" : "plugins.agent.sheet.via.v1.only");
 }
 
-/** The shelf: one row per local ACP agent, its own name, and 打开 / Turn on until the person's Go. */
+/** The shelf: one row per local ACP agent, its own name, and 打开 / Turn on until the person's Go.
+ *  D-PENDING: always there (the note says what it is), with 添加 ACP agent / Add an ACP agent as its
+ *  last row, the group's shared add row. */
 function AgentsShelf() {
   const rows = AG.frame ?? [];
-  if (!rows.length) return null;
   return (
     <section class="set plug-shelf" aria-label={t("plugins.shelf.agents")} data-shelf="agents">
       <h3>{t("plugins.shelf.agents")}</h3>
@@ -493,10 +499,124 @@ function AgentsShelf() {
         {rows.map((a) => (
           <AgentRow key={a.id} a={a} />
         ))}
+        <AddRow label={t("plugins.agent.add")} help={rows.length ? undefined : t("plugins.agent.add.help")} onClick={openAdd} />
       </div>
       <AgentSheet />
+      <AddAgentSheet />
       <Said k="plugins:agents" />
     </section>
+  );
+}
+
+/** D-PENDING: opens 添加 ACP agent and asks the home what it finds (it runs nothing to look). */
+function openAdd() {
+  AG.add = { name: "", line: "", source: "", from: "line" };
+  A.send({ t: "agents_find" });
+  A.changed();
+}
+
+/** Why an add didn't take, in the person's words (the home's code; its own detail when it has one). */
+function addCant(error?: string, detail?: string): string {
+  const k = `plugins.agent.cant.${error ?? "failed"}`;
+  if (error === "no_command") return t(k, detail ?? "");
+  return A.L.t(k) !== k ? t(k) : t("plugins.agent.cant.failed", detail ?? error ?? "");
+}
+
+/**
+ * D-PENDING: 添加 ACP agent / Add an ACP agent. Found on this computer first (each one tap: Ducter
+ * writes its manifest and the agent's own sheet opens), then one by its command: a name and the
+ * command line, or a folder or git address (the `ducter plugin add` path). Nothing runs here; the
+ * agent's sheet and its 打开 / Turn on are the Go.
+ */
+function AddAgentSheet() {
+  const s = AG.add;
+  if (!s) return null;
+  const close = () => ((AG.add = undefined), A.changed());
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Escape") (e.stopPropagation(), close());
+  };
+  const add = (at: string, frame: Record<string, unknown>) => {
+    s.busy = at;
+    s.err = undefined;
+    A.send({ t: "agent_add", ...frame });
+    A.changed();
+  };
+  const typed = () => (s.from === "source" ? !!s.source.trim() : !!s.name.trim() && !!s.line.trim());
+  const go = () => typed() && add("typed", s.from === "source" ? { source: s.source.trim() } : { name: s.name.trim(), line: s.line.trim() });
+  const enter = (e: KeyboardEvent) => e.key === "Enter" && go();
+  const err = (at: string) =>
+    s.err?.at === at ? (
+      <p class="g-note tone-bad plug-add-err" role="status">
+        {s.err.text}
+      </p>
+    ) : null;
+  const nameOf = (x: AcpFoundRow) => words(x.name as { en: string } & Record<string, string>, A.L.lang);
+  return createPortal(
+    <>
+      <div class="scrim plug-scrim" onClick={close} />
+      <div class="past-sheet plug-sheet plug-add" role="dialog" aria-modal="true" aria-label={t("plugins.agent.add")} onKeyDown={keys}>
+        <div class="plug-sheet-head">
+          <h2>{t("plugins.agent.add")}</h2>
+        </div>
+        <section class="plug-sheet-part" aria-label={t("plugins.agent.add.found")}>
+          <b>{t("plugins.agent.add.found")}</b>
+          {!s.found ? (
+            <Waiting text={t("plugins.agent.add.looking")} />
+          ) : s.found.length === 0 ? (
+            <p class="g-note plug-add-none">{t("plugins.agent.add.none")}</p>
+          ) : (
+            <div class="set-card chat-app g-group plug-rows plug-found">
+              {s.found.map((x) => (
+                <div class="plug-found-row" key={x.key}>
+                  <GRow tile={<Coin harness="acp" size={28} />} title={nameOf(x)} cls="plug-row">
+                    <span class="g-acts plug-row-acts">
+                      {x.added ? (
+                        <small class="plug-installed">{t("plugins.agent.add.added")}</small>
+                      ) : (
+                        <Btn kind="secondary" size="sm" label={t("plugins.agent.add.one")} about={nameOf(x)} busy={s.busy === x.key} onClick={() => add(x.key, { key: x.key })} />
+                      )}
+                    </span>
+                  </GRow>
+                  <code class="plug-path plug-found-run">{[x.command, ...x.args].join(" ").split(/(?<=\/)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]))}</code>
+                </div>
+              ))}
+            </div>
+          )}
+          {err("found")}
+        </section>
+        <section class="plug-sheet-part plug-add-typed" aria-label={t("plugins.agent.add.typed")}>
+          <b>{t("plugins.agent.add.typed")}</b>
+          {s.from === "line" ? (
+            <div class="plug-add-fields">
+              <label class="plug-add-field">
+                <span>{t("plugins.agent.add.name")}</span>
+                <Field value={s.name} label={t("plugins.agent.add.name")} placeholder="Kestrel" maxLength={64} onInput={(v) => ((s.name = v), A.changed())} onKeyDown={enter} />
+              </label>
+              <label class="plug-add-field">
+                <span>{t("plugins.agent.add.line")}</span>
+                <Field value={s.line} label={t("plugins.agent.add.line")} placeholder="kestrel --acp" onInput={(v) => ((s.line = v), A.changed())} onKeyDown={enter} />
+              </label>
+              <small class="plug-sheet-made">{t("plugins.agent.add.line.note")}</small>
+            </div>
+          ) : (
+            <div class="plug-add-fields">
+              <label class="plug-add-field">
+                <span>{t("plugins.agent.add.source")}</span>
+                <Field value={s.source} label={t("plugins.agent.add.source")} placeholder="~/agents/kestrel" onInput={(v) => ((s.source = v), A.changed())} onKeyDown={enter} />
+              </label>
+              <small class="plug-sheet-made">{t("plugins.agent.add.source.note")}</small>
+            </div>
+          )}
+          {err("typed")}
+          <Btn kind="text" size="sm" flush label={t(s.from === "line" ? "plugins.agent.add.from.source" : "plugins.agent.add.from.line")} onClick={() => ((s.from = s.from === "line" ? "source" : "line"), (s.err = undefined), A.changed())} />
+        </section>
+        <div class="btns plug-sheet-go">
+          <Btn kind="primary" label={t("plugins.agent.add.go")} busy={s.busy === "typed"} disabled={!typed()} onClick={go} />
+          <Btn kind="text" label={t("plugins.agent.add.close")} onClick={close} />
+        </div>
+      </div>
+    </>,
+    document.body,
   );
 }
 
@@ -505,7 +625,8 @@ function AgentRow({ a }: { a: AcpAgentRow }) {
   const on = !!a.granted;
   const bad = !!a.problem;
   const err = AG.err[a.id];
-  const line = bad ? t(`plugins.cant.${a.problem}`) : err ? err : on ? t("plugins.agent.line", a.version, t(a.acp.prefer === "v2" ? "acp.v2" : "acp.v1")) : t("plugins.agent.off");
+  const via = t(a.acp.prefer === "v2" ? "acp.v2" : "acp.v1");
+  const line = bad ? t(`plugins.cant.${a.problem}`) : err ? err : on ? (a.made ? t("plugins.agent.line.made", via) : t("plugins.agent.line", a.version, via)) : t("plugins.agent.off");
   return (
     <GRow tile={<Coin harness={a.id} size={28} off={bad} />} title={agentName(a)} line={line} tone={bad || err ? "bad" : undefined} cls="plug-row">
       <span class="g-acts plug-row-acts">
@@ -603,7 +724,7 @@ function AgentSheet() {
             <li>{t("plugins.agent.wont.yes")}</li>
           </ul>
         </section>
-        <Facts class="plug-sheet-src" items={[t("plugins.sheet.version", a.version), a.author]} />
+        {a.made ? <small class="plug-sheet-src">{t(`plugins.agent.made.${a.made}`)}</small> : <Facts class="plug-sheet-src" items={[t("plugins.sheet.version", a.version), a.author]} />}
         <small class="plug-sheet-made">{t("plugins.agent.turnon.note")}</small>
         <div class="btns plug-sheet-go">
           <Btn kind="primary" label={t("plugins.agent.sheet.go")} about={name} onClick={go} />
@@ -769,7 +890,25 @@ IM.answer = (f) => backAnswer(f, false);
 /** The agents frame: the shelf and the sheet read the latest, like the themes' own. */
 queueMicrotask(() => {
   A.onAgentsFrame = (f) => {
+    // D-PENDING: what the home found, and an add's answer: the new agent's own sheet opens (D763's
+    // Go), or the add sheet says why it didn't take.
+    if (f.t === "agents_found") {
+      if (AG.add) AG.add.found = f.found;
+      return A.changed();
+    }
+    if (f.t === "agent_added") {
+      const s = AG.add;
+      if (f.ok && f.id) {
+        AG.add = undefined;
+        AG.sheet = f.id;
+      } else if (s) {
+        s.err = { at: s.busy && s.busy !== "typed" ? "found" : "typed", text: addCant(f.error, f.detail) };
+        s.busy = undefined;
+      }
+      return A.changed();
+    }
     AG.frame = f.agents;
+    noteAgentNames(f.agents.map((a): [string, string] => [a.id, words(a.name as { en: string } & Record<string, string>, A.L.lang)]));
     noteAcpAgents(f.agents.map((a) => a.id)); // D760: installed ACP agents wear ACP's coin
     for (const id of Object.keys(AG.err)) if (!f.agents.some((a) => a.id === id)) delete AG.err[id];
     A.changed();

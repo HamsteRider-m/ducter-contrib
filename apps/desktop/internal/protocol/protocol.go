@@ -3918,6 +3918,9 @@ type ServerFrame struct {
 	Themes *ThemesFrame `json:"-"`
 	// Agents (issue #343): a person's own local ACP agents, decoded on its own.
 	Agents *AcpAgentsFrame `json:"-"`
+	// D-PENDING: Plugins › Add an ACP agent: what the home found, and an add's answer.
+	AgentsFound *AcpAgentsFoundFrame `json:"-"`
+	AgentAdded  *AcpAgentAddedFrame  `json:"-"`
 	// D480: mailbox_look's answer (with Device and Harness).
 	Look *MailboxLook `json:"look,omitempty"`
 }
@@ -4249,6 +4252,10 @@ func DecodeServerFrame(data []byte) (ServerFrame, error) {
 		return decodeThemes(data, f)
 	case "agents":
 		return decodeAgents(data, f)
+	case "agents_found":
+		return decodeAgentsFound(data, f)
+	case "agent_added":
+		return decodeAgentAdded(data, f)
 	default:
 		return f, fmt.Errorf("unknown server frame %q", f.T)
 	}

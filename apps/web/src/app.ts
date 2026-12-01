@@ -1128,7 +1128,7 @@ class AppState {
     if (f.t === "channels" || f.t === "channel_result") return void this.onChannelFrame?.(f);
     if (f.t === "imports" || f.t === "import_answer") return void this.onImportsFrame?.(f as import("@ducter/protocol").ImportsServerFrame);
     if (f.t === "themes" || f.t === "theme_answer") return void this.onThemesFrame?.(f as import("@ducter/protocol").ThemesServerFrame);
-    if (f.t === "agents") return void this.onAgentsFrame?.(f as import("@ducter/protocol").AgentsServerFrame);
+    if (f.t === "agents" || f.t === "agents_found" || f.t === "agent_added") return void this.onAgentsFrame?.(f as import("@ducter/protocol").AgentsServerFrame);
     if (f.t === "sources" || f.t === "source_items_result" || f.t === "source_result" || f.t === "pile_items_result" || f.t === "pile_result" || f.t === "pile_find_result" || f.t === "pile_how_result" || f.t === "group_review_result") return void this.onSourcesFrame?.(f);
     // D238: the person's own phone (handset.tsx relays the home's calls to this phone's app).
     if (f.t.startsWith("handset_")) return void this.onHandsetFrame?.(f as import("@ducter/protocol").HandsetServerFrame);

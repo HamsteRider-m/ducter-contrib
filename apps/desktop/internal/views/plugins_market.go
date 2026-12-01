@@ -36,9 +36,21 @@ type marketState struct {
 	agentSheet   *protocol.AcpAgentRow
 	agentRemove  string
 	agentRemoved *struct{ id, name string }
-	try          *tryOn
+	// agentAdd (D-PENDING) is 添加 ACP agent / Add an ACP agent while its sheet is open.
+	agentAdd *agentAddState
+	try      *tryOn
 	// removed waits for the frame that no longer lists it, then the partner says so (D296).
 	removed *struct{ id, name, shelf string }
+}
+
+// agentAddState is the Add sheet's own (D-PENDING): the words typed (a name and a command line, or
+// a folder or git address), the one add in flight (a found key, or "typed"), and why the last one
+// didn't take, said under the part it came from.
+type agentAddState struct {
+	name, line, source string
+	fromSource         bool
+	busy               string
+	errAt, err         string
 }
 
 // tryOn is a look worn for a moment: its tokens over the whole window, nothing installed.
@@ -107,6 +119,49 @@ func (a *App) marketInit() {
 	if m.agentSheet != nil && !a.agentInstalled(m.agentSheet.ID) {
 		m.agentSheet = nil
 	}
+	// D-PENDING: an add's answer: the new agent's own sheet opens (D763's Go; the rows came first),
+	// or the add sheet says why it didn't take.
+	if ans := a.S.AgentAdded; ans != nil {
+		a.S.AgentAdded = nil
+		if ad := m.agentAdd; ad != nil {
+			if ans.OK && ans.ID != "" {
+				m.agentAdd = nil
+				if v := a.S.Agents; v != nil {
+					for _, ag := range v.Agents {
+						if ag.ID == ans.ID {
+							cp := ag
+							m.agentSheet = &cp
+						}
+					}
+				}
+			} else {
+				ad.errAt = "typed"
+				if ad.busy != "" && ad.busy != "typed" {
+					ad.errAt = "found"
+				}
+				ad.err = a.agentAddCant(ans.Error, ans.Detail)
+				ad.busy = ""
+			}
+		}
+	}
+}
+
+// agentAddCant is why an add didn't take, in the person's words (the web's addCant).
+func (a *App) agentAddCant(code, detail string) string {
+	if code == "" {
+		code = "failed"
+	}
+	k := "plugins.agent.cant." + code
+	if code == "no_command" {
+		return a.L.T(k, detail)
+	}
+	if w := a.L.T(k); w != k {
+		return w
+	}
+	if detail == "" {
+		detail = code
+	}
+	return a.L.T("plugins.agent.cant.failed", detail)
 }
 
 // backKey is one plugin's 回到上一个版本 in the D715 book (D742, research/257 #3).
@@ -387,7 +442,7 @@ func (a *App) agentInstalled(id string) bool {
 
 // agentName is a plugin agent's own name in this language (never its id).
 func (a *App) acpAgentName(ag protocol.AcpAgentRow) string {
-	return i18n.Pick(a.L, map[string]string{"en": ag.Name.En, "zh": ag.Name.Zh})
+	return a.pluginName(ag.Name)
 }
 
 // agentVia is how the agent says it will speak, from its manifest's own preference.
@@ -402,18 +457,28 @@ func (a *App) agentVia(ag protocol.AcpAgentRow) string {
 	return a.L.T(key)
 }
 
-// agentsShelf is 你的 agent / Your agents: one row each, named by its plugin, 打开 / Turn on until
-// the person's Go. It says nothing at all when there are none (a plugin kind still being set up).
+// agentsShelf is ACP agent / ACP agents: one row each, named by its plugin, 打开 / Turn on until
+// the person's Go. D-PENDING: always there (its note says what it is), with 添加 ACP agent / Add an
+// ACP agent as its last row, the group's shared add row.
 func (a *App) agentsShelf(c *ui.Context) {
-	v := a.S.Agents
-	if v == nil || len(v.Agents) == 0 {
-		return
-	}
 	t := a.T
+	var rows []protocol.AcpAgentRow
+	if v := a.S.Agents; v != nil {
+		rows = v.Agents
+	}
 	ui.Column(c.Key("shelf:agents")).Gap(t.S2).Children(func() {
 		a.group(c, "agents", a.L.T("plugins.shelf.agents"), a.L.T("plugins.shelf.agents.note"), func() {
-			for _, ag := range v.Agents {
+			for _, ag := range rows {
 				a.acpAgentRow(c, ag)
+			}
+			help := ""
+			if len(rows) == 0 {
+				help = a.L.T("plugins.agent.add.help")
+			}
+			if a.addRow(c, "agent-add", a.L.T("plugins.agent.add"), help) {
+				a.market.agentAdd = &agentAddState{}
+				a.S.AgentsFound = nil
+				a.send(protocol.AgentsFindReq{T: "agents_find"})
 			}
 		})
 		a.saidLine(c, "plugins-agents")
@@ -431,6 +496,9 @@ func (a *App) acpAgentRow(c *ui.Context, ag protocol.AcpAgentRow) {
 			via = a.L.T("acp.v2")
 		}
 		fact = a.L.T("plugins.agent.line", ag.Version, via)
+		if ag.Made != "" {
+			fact = a.L.T("plugins.agent.line.made", via)
+		}
 	}
 	if ag.Problem != "" {
 		fact, tone = a.plugCant(ag.Problem), sideFailed
@@ -1020,6 +1088,10 @@ func (a *App) plugSheet(c *ui.Context) {
 		a.agentSheetView(c)
 		return
 	}
+	if m.agentAdd != nil {
+		a.agentAddView(c)
+		return
+	}
 	av := m.sheet
 	if av == nil {
 		return
@@ -1225,7 +1297,11 @@ func (a *App) agentSheetView(c *ui.Context) {
 						uiText(c.Key("w:"+k), a.L.T("plugins.agent.wont."+k)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
 					}
 				})
-				a.facts(c, t.XS, t.InkMuted, a.L.T("plugins.sheet.version", ag.Version), ag.Author)
+				if ag.Made != "" {
+					uiText(c.Key("agent-made"), a.L.T("plugins.agent.made."+ag.Made)).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+				} else {
+					a.facts(c, t.XS, t.InkMuted, a.L.T("plugins.sheet.version", ag.Version), ag.Author)
+				}
 				uiText(c.Key("agent-note"), a.L.T("plugins.agent.turnon.note")).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 			})
 		})
@@ -1242,4 +1318,154 @@ func (a *App) agentSheetView(c *ui.Context) {
 	if !open {
 		m.agentSheet = nil
 	}
+}
+
+// agentAddView is 添加 ACP agent / Add an ACP agent (D-PENDING): found on this computer first (each
+// one tap: Ducter writes its manifest and the agent's own sheet opens), then one by its command (a
+// name and the command line), or a folder or git address (the `ducter plugin add` path). Nothing
+// runs here; the agent's sheet and its 打开 / Turn on are the Go. The web's AddAgentSheet.
+func (a *App) agentAddView(c *ui.Context) {
+	m := &a.market
+	ad := m.agentAdd
+	t := a.T
+	w, h := c.Size()
+	if w <= 0 {
+		w, h = 1000, 760
+	}
+	title := a.L.T("plugins.agent.add")
+	typed := func() bool {
+		if ad.fromSource {
+			return strings.TrimSpace(ad.source) != ""
+		}
+		return strings.TrimSpace(ad.name) != "" && strings.TrimSpace(ad.line) != ""
+	}
+	add := func(at string, req protocol.AgentAddReq) {
+		ad.busy, ad.err, ad.errAt = at, "", ""
+		req.T = "agent_add"
+		a.send(req)
+	}
+	goTyped := func() {
+		if !typed() || ad.busy != "" {
+			return
+		}
+		if ad.fromSource {
+			add("typed", protocol.AgentAddReq{Source: strings.TrimSpace(ad.source)})
+		} else {
+			add("typed", protocol.AgentAddReq{Name: strings.TrimSpace(ad.name), Line: strings.TrimSpace(ad.line)})
+		}
+	}
+	errLine := func(at string) {
+		if ad.errAt == at && ad.err != "" {
+			uiText(c.Key("err:"+at), ad.err).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Failed.Ink).Role(ui.RoleStatus)
+		}
+	}
+	label := func(key, words string) {
+		uiText(c.Key(key), words).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading)
+	}
+	open := true
+	a.dialogBase(c, &open, func(back, panel ui.Element) {
+		back.Background(t.Scrim)
+		panel.Width(min(w-2*t.S6, 460)).MaxHeight(sheetBack(c, back, h)).Padding(t.S5, t.S5, t.S5, t.S5).Gap(t.S3).Radius(t.RadiusXL).
+			Background(t.Surface).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Label(title)
+		a.enter(c, panel)
+		a.heading(c, title, t.XL)
+		ui.Scroll(c.Key("agent-add-body")).Shrink(1).MinHeight(0).Children(func() {
+			ui.Column(c).Gap(t.S4).Children(func() {
+				ui.Column(c.Key("found")).Gap(t.S2).Children(func() {
+					label("found-h", a.L.T("plugins.agent.add.found"))
+					f := a.S.AgentsFound
+					switch {
+					case f == nil:
+						ui.Row(c.Key("looking")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+							ui.Box(c.Key("spin")).Size(12, 12).Shrink(0).Center().AccessHidden(true).Children(func() { ui.Spinner(c).Size(11, 11) })
+							uiText(c, a.L.T("plugins.agent.add.looking")).FontSize(t.SM).TextColor(t.InkMuted).Role(ui.RoleStatus)
+						})
+					case len(f.Found) == 0:
+						uiText(c.Key("none"), a.L.T("plugins.agent.add.none")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					default:
+						ui.Column(c.Key("found-card")).Radius(t.RadiusLG).Background(t.SurfaceSunken).Clip().Children(func() {
+							for i, x := range f.Found {
+								name := a.pluginName(x.Name)
+								ui.Column(c.Key("f:"+x.Key)).Gap(t.S1).Padding(t.S3, t.S4).Children(func() {
+									if i > 0 {
+										ui.Box(c.Key("rule")).Height(1).Background(t.LineSoft).Margin(-t.S3, -t.S4, t.S2, -t.S4)
+									}
+									ui.Row(c.Key("row")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+										a.coinBox(c, "found-coin:"+x.Key, "acp", 28, false, coinStill)
+										uiText(c.Key("name"), name).FontSize(t.MD).FontWeight(700).Grow(1).Basis(0).MinWidth(0)
+										if x.Added != "" {
+											uiText(c.Key("added"), a.L.T("plugins.agent.add.added")).FontSize(t.XS).TextColor(t.InkMuted)
+										} else if ad.busy == x.Key {
+											a.busyButton(c, a.L.T("plugins.agent.add.one"), name, t.ControlSM, t.SurfaceSunken)
+										} else if a.buttonFor(c, a.L.T("plugins.agent.add.one"), name, btnSecondary, t.ControlSM, t.SurfaceSunken) {
+											add(x.Key, protocol.AgentAddReq{Key: x.Key})
+										}
+									})
+									run := x.Command
+									if len(x.Args) > 0 {
+										run += " " + strings.Join(x.Args, " ")
+									}
+									ui.Row(c.Key("run")).Padding(0, 0, 0, 28+t.S3).Children(func() {
+										uiText(c.Key("run-mono"), run).Font(t.Mono).FontSize(t.XS).Padding(2, 6).Radius(6).Background(t.Surface).TextColor(t.Ink).Selectable().MinWidth(0)
+									})
+								})
+							}
+						})
+					}
+					errLine("found")
+				})
+				ui.Column(c.Key("typed")).Gap(t.S2).Children(func() {
+					label("typed-h", a.L.T("plugins.agent.add.typed"))
+					if !ad.fromSource {
+						uiText(c.Key("name-l"), a.L.T("plugins.agent.add.name")).FontSize(t.SM).TextColor(t.InkSoft)
+						a.lineField(c, "agent-add-name", a.L.T("plugins.agent.add.name"), &ad.name, "Kestrel", false, goTyped)
+						uiText(c.Key("line-l"), a.L.T("plugins.agent.add.line")).FontSize(t.SM).TextColor(t.InkSoft)
+						a.lineField(c, "agent-add-line", a.L.T("plugins.agent.add.line"), &ad.line, "kestrel --acp", false, goTyped).Font(t.Mono)
+						uiText(c.Key("line-n"), a.L.T("plugins.agent.add.line.note")).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					} else {
+						uiText(c.Key("src-l"), a.L.T("plugins.agent.add.source")).FontSize(t.SM).TextColor(t.InkSoft)
+						a.lineField(c, "agent-add-src", a.L.T("plugins.agent.add.source"), &ad.source, "~/agents/kestrel", false, goTyped).Font(t.Mono)
+						uiText(c.Key("src-n"), a.L.T("plugins.agent.add.source.note")).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					}
+					errLine("typed")
+					swap := "plugins.agent.add.from.source"
+					if ad.fromSource {
+						swap = "plugins.agent.add.from.line"
+					}
+					if a.quietButton(c, "agent-add-swap", a.L.T(swap), title, false, 0) {
+						ad.fromSource = !ad.fromSource
+						ad.err, ad.errAt = "", ""
+					}
+				})
+			})
+		})
+		ui.Row(c.Key("agent-add-btns")).Gap(t.S2).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+			if a.buttonFor(c, a.L.T("plugins.agent.add.close"), title, btnText, t.ControlMD, t.Surface) {
+				m.agentAdd = nil
+			}
+			if ad.busy == "typed" {
+				a.busyButton(c, a.L.T("plugins.agent.add.go"), title, t.ControlMD, t.Surface)
+			} else if typed() {
+				if a.buttonFor(c, a.L.T("plugins.agent.add.go"), title, btnPrimary, t.ControlMD, t.Surface) {
+					goTyped()
+				}
+			}
+		})
+	})
+	if !open {
+		m.agentAdd = nil
+	}
+}
+
+// pluginName is a plugin's own name in this language, its English one when it has no other (a
+// manifest Ducter wrote, or an author's with only `en`): never an empty row.
+func (a *App) pluginName(n protocol.Name) string {
+	m := map[string]string{"en": n.En}
+	if n.Zh != "" {
+		m["zh"] = n.Zh
+	}
+	if w := i18n.Pick(a.L, m); w != "" {
+		return w
+	}
+	return n.En
 }

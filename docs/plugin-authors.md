@@ -211,8 +211,11 @@ Its manifest is also `ducter-plugin/1`:
 ### What the person sees before it runs
 
 `ducter plugin add <folder-or-git-url>` puts your agent on the shelf in
-**Settings › 插件 / Plugins**, under **ACP agent / ACP agents**. Its row shows **打开 / Turn on**.
-The sheet names, word for word:
+**Settings › 插件 / Plugins**, under **ACP agent / ACP agents**; so does **添加 ACP agent / Add an
+ACP agent › 从文件夹或 git 地址添加 / From a folder or git address** in the app. (A person whose agent
+needs no manifest of its own can also add it there by its command line, or pick it from
+**在这台电脑上找到 / Found on this computer**; Ducter then writes the manifest itself, with no
+variables, ACP v1 only.) Its row shows **打开 / Turn on**. The sheet names, word for word:
 
 - the **command and its arguments** — the whole line, exactly as Ducter will start it;
 - **where it works** — the task's folder (`"cwd": "task"`, the default) or the plugin's own folder (`"cwd": "plugin"`);
@@ -246,6 +249,11 @@ line under who does the task says, in plain words, what this agent can't do — 
 can't take words mid-turn, so anything the person sends waits for the turn to end.
 
 ### Asking the person
+
+Your agent's own slash commands: send ACP's `available_commands_update` (a `session/update`) with
+the whole list whenever it changes, and they appear when the person types `/` in a task running on
+your agent, under your agent's name. Ducter offers exactly those, nothing else; a picked one arrives
+as the prompt's text, `/name` and what the person typed after it.
 
 When the agent asks for permission (ACP's `session/request_permission`), Ducter holds the request
 as a question for the person. An answer that matches one of the agent's own options verbatim is

@@ -125,10 +125,17 @@ var acpAgentIDs = map[string]bool{}
 // noteAcpAgents records the installed ACP plugin agents from the latest agents frame.
 func noteAcpAgents(f *protocol.AcpAgentsFrame) {
 	m := map[string]bool{}
+	names := map[string]string{}
 	if f != nil {
 		for _, a := range f.Agents {
 			m[a.ID] = true
+			// D-PENDING: named by its plugin name, never its id (the / list's "{agent}'s commands").
+			names[a.ID] = a.Name.En
 		}
 	}
 	acpAgentIDs = m
+	acpAgentNames = names
 }
+
+// acpAgentNames are the installed ACP plugin agents' own names, for harnessName.
+var acpAgentNames = map[string]string{}

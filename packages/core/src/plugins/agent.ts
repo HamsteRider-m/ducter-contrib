@@ -21,6 +21,8 @@ import { ACP_V1_VERSION, ACP_V2_VERSION } from "@ducter/protocol/src/acp.ts";
 import type { PluginName } from "@ducter/protocol/src/plugins.ts";
 import { contentHash, hostRangeOk, looksGit, splitRef, type GitExec, gitRunner } from "../imports/plugins.ts";
 import { readInstalledLedger, writeInstalledKind, type InstalledRecord } from "./ledger.ts";
+import { slugFor } from "./acp-known.ts";
+import { HARNESS_IDS } from "@ducter/protocol/src/harnesses.ts";
 
 export const AGENT_PLUGIN_KIND = "agent";
 export const AGENT_KEYS = new Set(["format", "id", "kind", "version", "name", "summary", "icon", "author", "license", "repo", "ducter", "agent"]);
@@ -145,6 +147,16 @@ export interface AgentEntry {
   /** A manifest that can't be read now (a hand-edited folder), said on its row. */
   problem?: "broken" | "needs_newer" | "hash_mismatch";
   detail?: string;
+  /** D-PENDING: Ducter wrote this manifest from the Add sheet (found here, or a typed command). */
+  made?: "found" | "typed";
+}
+
+/** D-PENDING: what the Add sheet hands `make`: a name and an argv already resolved to a file. */
+export interface AgentMake {
+  name: PluginName;
+  command: string;
+  args: string[];
+  made: "found" | "typed";
 }
 
 export interface AgentAnswer {
@@ -188,6 +200,13 @@ export interface AgentPluginRuntime {
   get(id: string): AgentEntry | undefined;
   /** Reads a folder (author's copy in place) or a git URL and records it; never runs it. */
   install(input: string): Promise<AgentAnswer>;
+  /**
+   * D-PENDING: writes a `ducter-plugin/1` manifest of kind `agent` into Ducter's own plugins
+   * folder for a command the Add sheet resolved, and records it like a folder install. Never runs
+   * it; it waits for the same sheet and Go as any other agent plugin. The id avoids every
+   * installed plugin's and every built-in agent's.
+   */
+  make(o: AgentMake): AgentAnswer;
   /** The person's Go: names only, checked against the manifest's own declarations. */
   consent(id: string, granted: { env?: string[]; secrets?: string[]; mcp?: string[] }): AgentAnswer;
   consented(id: string): boolean;
@@ -261,6 +280,7 @@ export function createAgentPlugins(o: AgentPluginOptions): AgentPluginRuntime {
       ...(r.agentGrant ? { grant: r.agentGrant } : {}),
       ...(problem ? { problem } : {}),
       ...(detail ? { detail } : {}),
+      ...(r.made ? { made: r.made } : {}),
     };
   };
 
@@ -362,6 +382,55 @@ export function createAgentPlugins(o: AgentPluginOptions): AgentPluginRuntime {
         if (staging) rmSync(staging, { recursive: true, force: true });
       }
     },
+    make(m) {
+      const all = readInstalledLedger(o.dataDir);
+      const same = Object.values(all).find((r) => r.pluginKind === "agent" && r.agent?.command === m.command && JSON.stringify(r.agent?.args ?? []) === JSON.stringify(m.args));
+      if (same) return { ok: false, error: "already_installed", id: same.id, detail: "already added" };
+      const base = slugFor(m.name.en, m.command);
+      const taken = (id: string) => !!all[id] || (HARNESS_IDS as readonly string[]).includes(id) || existsSync(join(o.dataDir, "plugins", id));
+      let id = base;
+      for (let n = 2; taken(id); n++) id = `${base.slice(0, 60)}-${n}`;
+      const manifest = {
+        format: "ducter-plugin/1",
+        id,
+        kind: AGENT_PLUGIN_KIND,
+        version: "1.0.0",
+        name: m.name,
+        author: { name: "Ducter" },
+        ducter: "*",
+        // A command found or typed speaks the published protocol: ACP v1 (v2 is a Preview).
+        agent: { command: m.command, args: m.args, cwd: "task", env: [], secrets: [], mcp: [], acp: { prefer: "v1", fallback: false } },
+      };
+      let parsed: AgentManifest;
+      try {
+        parsed = parseAgentManifest(manifest);
+      } catch (e) {
+        const p = e as AgentPluginError;
+        return { ok: false, error: p.code || "bad_manifest", detail: p.message };
+      }
+      const dir = join(o.dataDir, "plugins", id);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileSync(join(dir, "ducter-plugin.json"), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
+      const record: InstalledRecord = {
+        id,
+        pluginKind: "agent",
+        dir,
+        kind: "folder",
+        hash: contentHash(dir),
+        version: parsed.version,
+        installedAt: new Date(now()).toISOString(),
+        name: parsed.name.en,
+        author: parsed.author.name,
+        themeName: parsed.name,
+        made: m.made,
+        agent: { ...parsed.agent, args: parsed.agent.args ?? [] },
+      };
+      const mine = records();
+      mine[id] = record;
+      save(mine);
+      changed();
+      return { ...results(record), needsConsent: true };
+    },
     consent(id, granted) {
       const all = records();
       const r = all[id];
@@ -395,8 +464,9 @@ export function createAgentPlugins(o: AgentPluginOptions): AgentPluginRuntime {
       delete all[id];
       save(all);
       let deletedFolder = false;
-      // A folder install lives where its author keeps it; a copied one is Ducter's to remove.
-      if (r.kind === "git" && r.dir === join(o.dataDir, "plugins", id) && existsSync(r.dir)) {
+      // A folder install lives where its author keeps it; a copied one, or a manifest Ducter
+      // wrote itself (D-PENDING), is Ducter's to remove.
+      if ((r.kind === "git" || r.made) && r.dir === join(o.dataDir, "plugins", id) && existsSync(r.dir)) {
         rmSync(r.dir, { recursive: true, force: true });
         deletedFolder = true;
       }

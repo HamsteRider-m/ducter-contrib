@@ -42,6 +42,48 @@ type AcpAgentRow struct {
 	Granted *AgentGrant `json:"granted,omitempty"`
 	Problem string      `json:"problem,omitempty"` // broken | needs_newer | hash_mismatch
 	Detail  string      `json:"detail,omitempty"`
+	// Made (D-PENDING): Ducter wrote this manifest from the Add sheet: "found" | "typed".
+	Made string `json:"made,omitempty"`
+}
+
+// AcpFoundRow (D-PENDING) is one ACP agent Ducter knows, found on the home by its command (never
+// run to find it): the file it resolved to and the arguments, and its id when already added.
+type AcpFoundRow struct {
+	Key     string   `json:"key"`
+	Name    Name     `json:"name"`
+	Command string   `json:"command"`
+	Args    []string `json:"args,omitempty"`
+	Added   string   `json:"added,omitempty"`
+}
+
+// AcpAgentsFoundFrame answers `agents_find`.
+type AcpAgentsFoundFrame struct {
+	T     string        `json:"t"` // "agents_found"
+	Found []AcpFoundRow `json:"found"`
+}
+
+// AcpAgentAddedFrame answers `agent_add`: the new agent's id (its sheet opens), or why not.
+type AcpAgentAddedFrame struct {
+	T      string `json:"t"` // "agent_added"
+	OK     bool   `json:"ok"`
+	ID     string `json:"id,omitempty"`
+	Error  string `json:"error,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
+
+// AgentsFindReq asks the home which known ACP agents are on it (nothing runs to look).
+type AgentsFindReq struct {
+	T string `json:"t"` // "agents_find"
+}
+
+// AgentAddReq adds one ACP agent: Key (found), or Name and Line (a typed command line), or Source
+// (a folder or git address, the `ducter plugin add` path). Nothing runs before the sheet's Go.
+type AgentAddReq struct {
+	T      string `json:"t"` // "agent_add"
+	Key    string `json:"key,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Line   string `json:"line,omitempty"`
+	Source string `json:"source,omitempty"`
 }
 
 // AcpAgentsFrame is the answer to `agents`.
@@ -69,6 +111,26 @@ type AgentConsentReq struct {
 type AgentRemoveReq struct {
 	T  string `json:"t"` // "agent_remove"
 	ID string `json:"id"`
+}
+
+// decodeAgentsFound reads what the home found (D-PENDING).
+func decodeAgentsFound(data []byte, f ServerFrame) (ServerFrame, error) {
+	var raw AcpAgentsFoundFrame
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return f, err
+	}
+	f.AgentsFound = &raw
+	return f, nil
+}
+
+// decodeAgentAdded reads an add's answer (D-PENDING).
+func decodeAgentAdded(data []byte, f ServerFrame) (ServerFrame, error) {
+	var raw AcpAgentAddedFrame
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return f, err
+	}
+	f.AgentAdded = &raw
+	return f, nil
 }
 
 // decodeAgents reads the agents frame on its own (its rows are their own shape).

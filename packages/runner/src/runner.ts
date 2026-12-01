@@ -3221,6 +3221,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const h = t?.base.harness ?? card?.harness;
       if (!h) return undefined;
       const facts = HARNESS_FACTS[h as HarnessId]?.nativeCommands.value;
+      // D-PENDING (#295's remainder): an ACP plugin agent has no registry facts and no catalog to
+      // read; its own commands are the ones it announced in this session (available_commands_update).
+      // Live, so never cached; nothing announced yet (or no session open) is partial.
+      if (!facts && t?.session?.commands) {
+        const commands = t.session.commands();
+        return commands ? { harness: h, commands, live: true } : { harness: h, partial: true };
+      }
       const port = t?.ops.harness ?? harness;
       const place = card?.place ?? t?.card.place;
       // A remote task's cwd is on that computer: only the home's own folder can be looked at here.

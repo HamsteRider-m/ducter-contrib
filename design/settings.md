@@ -1614,9 +1614,20 @@ anything reads).
    installed looks, looks on offer; the partner's said line under it (D296).
 3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
    then one card of rows: installed first, then on offer.
-4. **ACP agent / ACP agents** (issue #343, D763), its note **本机上的 ACP agent。打开之前先给你看它跑什么、拿到哪些变量。**,
-   then one card of rows: each agent's coin, its own plugin name, one fact (**装好了，还没打开。** or
-   **版本 {v}，用 {via} 说话。**) and **打开 / Turn on** until the person's Go, then **已打开 / On** with ⋯.
+4. **ACP agent / ACP agents** (issue #343, D763), always there (D-PENDING), its note
+   **你电脑上会说 ACP 的 agent，加进来就能像别的 agent 一样接任务。打开之前先给你看它跑什么、拿到哪些变量。**,
+   then one card of rows: each agent's coin, its own plugin name, one fact (**装好了，还没打开。**,
+   **版本 {v}，用 {via} 说话。**, or **用 {via} 说话。** for one Ducter wrote) and **打开 / Turn on** until the
+   person's Go, then **已打开 / On** with ⋯; the card's last row is the shared add row **添加 ACP agent /
+   Add an ACP agent** (with none above it, its line **先看这台电脑上有没有，也能写它的命令。**). Add opens
+   a sheet (D-PENDING): **在这台电脑上找到 / Found on this computer** (the known agents whose command is on
+   this home, each its ACP coin, name, the exact file and arguments, and **添加 / Add** or **已添加 /
+   Added**; while it looks **在这台电脑上找…**; none: **这台电脑上没找到 Ducter 认识的 ACP agent。**), then
+   **用命令添加 / Add by its command** (**名字 / Name**, **命令 / Command**, the note that nothing runs) or,
+   by **从文件夹或 git 地址添加 / From a folder or git address**, one field for that; a refusal says why
+   under the part it came from; the feet **添加 / Add** and **关闭 / Close**. A taken add closes it and
+   opens the agent's own sheet below, its source line **Ducter 照这台电脑上找到的程序写的。** /
+   **Ducter 照你写的命令写的。** instead of a version and author.
    Its sheet is the agent's own 它会 / 它不会: the command and arguments, the working folder, the
    variables (a secret marked, with the values-stay-in-Ducter's-key-store line), the MCP servers, how
    it speaks (ACP v2 then v1, or one only), and what it won't do (inherit Ducter's environment, run
