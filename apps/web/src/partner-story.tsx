@@ -585,13 +585,13 @@ function StandingList() {
               <path d="M10 3.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM5.4 5.4l9.2 9.2" />
             </svg>
             <span class="grow">
-              <span>{t("standing.never", actionWords(n.action))}</span>
-              <small>{t("standing.write.where", n.connection)}</small>
+              <span>{writeName(n, "never")}</span>
+              {n.title && <small>{t("standing.write.where", n.connection)}</small>}
             </span>
             <DangerButton
               quiet
               label={t("standing.revoke")}
-              about={t("standing.never", actionWords(n.action))}
+              about={writeName(n, "never")}
               onClick={() => (A.send({ t: "connection_never", connectionId: n.connectionId, action: n.action, on: false }), say("trust", t("standing.never.revoked")))}
             />
           </li>
@@ -601,8 +601,14 @@ function StandingList() {
   );
 }
 
-/** D-PENDING (#353): a connection action as its service names it, in words (notion.create_page → notion create page). */
-export const actionWords = (action: string) => action.replace(/[._]+/g, " ").trim();
+/**
+ * D-PENDING (#353): a connection write in the person's words: as its service names it (`title`), else
+ * by what Done for you calls it in that connection (改东西, 发消息…). Never by its id.
+ */
+export function writeName(c: { connection: string; title?: string; kind?: string }, mode: "go" | "never"): string {
+  if (c.title) return t(mode === "go" ? "standing.write" : "standing.never", c.title);
+  return t(mode === "go" ? "standing.write.any" : `standing.never.${c.kind ?? "write"}`, c.connection);
+}
 
 /**
  * D-PENDING (#353): one connection write that goes without asking: the action, where (the connection,
@@ -610,7 +616,7 @@ export const actionWords = (action: string) => action.replace(/[._]+/g, " ").tri
  */
 function WriteGoRow({ x }: { x: StandingView }) {
   const c = x.conn!;
-  const what = t("standing.write", actionWords(c.action));
+  const what = writeName(c, "go");
   return (
     <li>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -620,8 +626,9 @@ function WriteGoRow({ x }: { x: StandingView }) {
         <span>{what}</span>
         {/* Where, and whether Done for you can undo it: two facts, one line (each its own element, D291). */}
         <small class="tapped">
-          <span>{c.account ? t("standing.write.account", c.connection, c.account) : t("standing.write.where", c.connection)}</span>
-          <span class="when">{t(c.inverse ? "standing.write.undo" : "standing.write.noUndo")}</span>
+          {/* The connection is in the name when the service gives the action none. */}
+          {(c.title || c.account) && <span>{c.account ? t("standing.write.account", c.connection, c.account) : t("standing.write.where", c.connection)}</span>}
+          <span class={c.title || c.account ? "when" : undefined}>{t(c.inverse ? "standing.write.undo" : "standing.write.noUndo")}</span>
         </small>
         {x.by === "tap" ? (
           <small class="tapped">

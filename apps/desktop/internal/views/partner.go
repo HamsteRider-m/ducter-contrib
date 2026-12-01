@@ -706,7 +706,8 @@ func (a *App) trustRows(c *ui.Context) {
 		})
 	}
 	// Batch B: both lists keep one left edge (the row title's): stacked, never a second column.
-	ui.Column(c).Gap(t.S4).Padding(t.S5).Children(func() {
+	// D-PENDING (#353): each list is a group, its header (先问你) standing off the list above (S6, as the web).
+	ui.Column(c).Gap(t.S6).Padding(t.S5).Children(func() {
 		list(a.L.T("partner.trust.own"), "partner.trust.own.", drawCheck)
 		list(a.L.T("partner.trust.asks"), "partner.trust.asks.", drawAsk)
 	})
@@ -855,8 +856,11 @@ func (a *App) standingList(c *ui.Context) {
 			// (the connection, one account when bound) and whether Done for you
 			// can undo it.
 			if x.Action == "connection_write" && x.Conn != nil {
-				title = a.L.T("standing.write", actionWords(x.Conn.Action))
-				where = a.L.T("standing.write.where", x.Conn.Connection)
+				title = a.writeName(x.Conn.Title, x.Conn.Kind, x.Conn.Connection, false)
+				where = "" // the connection is in the name when the service gives the action none
+				if x.Conn.Title != "" {
+					where = a.L.T("standing.write.where", x.Conn.Connection)
+				}
 				if x.Conn.Account != "" {
 					where = a.L.T("standing.write.account", x.Conn.Connection, x.Conn.Account)
 				}
@@ -872,7 +876,9 @@ func (a *App) standingList(c *ui.Context) {
 					if undo != "" {
 						// Where, and whether Done for you can undo it: two facts, one line (D291).
 						ui.Row(c.Key("where:" + x.ID)).Gap(t.S2).Wrap().Children(func() {
-							uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+							if where != "" {
+								uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+							}
 							uiText(c.Key("undo:"+x.ID), undo).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 						})
 					} else if where != "" {
@@ -897,13 +903,15 @@ func (a *App) standingList(c *ui.Context) {
 		// D-PENDING (#353): Never, the connection's own deny, with 收回 / Take back.
 		for _, n := range a.S.Nevers {
 			n := n
-			title := a.L.T("standing.never", actionWords(n.Action))
+			title := a.writeName(n.Title, n.Kind, n.Connection, true)
 			key := "never:" + n.ConnectionID + ":" + n.Action
 			ui.Row(c.Key(key)).Gap(t.S3).AlignItems(ui.Start).Children(func() {
 				ui.Box(c).Size(20, 20).Draw(drawNever(t.InkMuted)).Shrink(0).Margin(1, 0, 0, 0)
 				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
 					uiText(c, title).FontSize(t.MD).LineHeight(a.leading(1.45))
-					uiText(c, a.L.T("standing.write.where", n.Connection)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					if n.Title != "" {
+						uiText(c, a.L.T("standing.write.where", n.Connection)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					}
 				})
 				if a.quietDanger(c, key, a.L.T("standing.revoke"), title) {
 					a.send(protocol.ConnectionNever{T: "connection_never", ConnectionID: n.ConnectionID, Action: n.Action, On: false})
@@ -914,10 +922,24 @@ func (a *App) standingList(c *ui.Context) {
 	})
 }
 
-// actionWords (D-PENDING, #353) is a connection action as its service
-// names it, in words: notion.create_page → notion create page.
-func actionWords(action string) string {
-	return strings.TrimSpace(strings.NewReplacer(".", " ", "_", " ").Replace(action))
+// writeName (D-PENDING, #353) is a connection write in the person's words:
+// as its service names it (title), else by what Done for you calls it in
+// that connection (改东西, 发消息…). Never by its id.
+func (a *App) writeName(title, kind, connection string, never bool) string {
+	if title != "" {
+		if never {
+			return a.L.T("standing.never", title)
+		}
+		return a.L.T("standing.write", title)
+	}
+	if !never {
+		return a.L.T("standing.write.any", connection)
+	}
+	switch kind {
+	case "mail", "message", "post", "item":
+		return a.L.T("standing.never."+kind, connection)
+	}
+	return a.L.T("standing.never.write", connection)
 }
 
 // drawNever (D-PENDING, #353) is Never's mark: a ring with a stroke through

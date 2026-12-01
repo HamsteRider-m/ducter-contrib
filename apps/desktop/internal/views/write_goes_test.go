@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,12 +41,15 @@ func TestWriteGoesOnPartner(t *testing.T) {
 		}
 		frames()
 		said := map[i18n.Lang]string{i18n.ZH: "往清单里加待办不用问我", i18n.EN: "adding to-dos to my list, don't ask me"}[lang]
+		w := func(zh, en string) string { return pastWord(lang, zh, en) }
+		addT, doneT, shareT := w("添加待办", "Add a to-do"), w("完成待办", "Complete a to-do"), w("分享待办", "Share a to-do")
 		app.Receive(protocol.ServerFrame{T: "rules",
 			StandingList: []protocol.StandingView{
-				{ID: "st_add", Action: "connection_write", Text: said, CreatedAt: "2026-12-01T05:08:00Z", Conn: &protocol.ConnGo{ConnectionID: "c1", Connection: "Tasks", Action: "add_task"}},
-				{ID: "st_done", Action: "connection_write", Text: L.T("always.do"), By: "tap", CreatedAt: "2026-12-01T05:08:00Z", Conn: &protocol.ConnGo{ConnectionID: "c1", Connection: "Tasks", Action: "complete_task", Inverse: &protocol.ConnInverse{Action: "reopen_task", By: "service"}}},
+				{ID: "st_add", Action: "connection_write", Text: said, CreatedAt: "2026-12-01T05:08:00Z", Conn: &protocol.ConnGo{ConnectionID: "c1", Connection: "Tasks", Action: "add_task", Title: addT, Kind: "write"}},
+				{ID: "st_tag", Action: "connection_write", Text: said, CreatedAt: "2026-12-01T05:08:00Z", Conn: &protocol.ConnGo{ConnectionID: "c1", Connection: "Tasks", Action: "tag_task", Kind: "write"}},
+				{ID: "st_done", Action: "connection_write", Text: L.T("always.do"), By: "tap", CreatedAt: "2026-12-01T05:08:00Z", Conn: &protocol.ConnGo{ConnectionID: "c1", Connection: "Tasks", Action: "complete_task", Title: doneT, Kind: "write", Inverse: &protocol.ConnInverse{Action: "reopen_task", By: "service"}}},
 			},
-			Nevers: []protocol.ConnNever{{ConnectionID: "c1", Connection: "Tasks", Action: "share_task"}},
+			Nevers: []protocol.ConnNever{{ConnectionID: "c1", Connection: "Tasks", Action: "share_task", Title: shareT, Kind: "message"}, {ConnectionID: "c1", Connection: "Tasks", Action: "send_message", Kind: "message"}},
 		})
 		frames()
 		if err := tt.Click(L.T("partner.trust.title")); err != nil {
@@ -53,12 +57,20 @@ func TestWriteGoesOnPartner(t *testing.T) {
 		}
 		frames()
 		for _, want := range []string{
-			L.T("standing.write", "add task"), L.T("standing.write.where", "Tasks"), L.T("standing.write.noUndo"), L.T("standing.said", said),
-			L.T("standing.write", "complete task"), L.T("standing.write.undo"), L.T("standing.tapped", L.T("always.do")),
-			L.T("standing.never", "share task"),
+			L.T("standing.write", addT), L.T("standing.write.where", "Tasks"), L.T("standing.write.noUndo"), L.T("standing.said", said),
+			L.T("standing.write", doneT), L.T("standing.write.undo"), L.T("standing.tapped", L.T("always.do")),
+			L.T("standing.write.any", "Tasks"), L.T("standing.never", shareT), L.T("standing.never.message", "Tasks"),
 		} {
 			if !hasText(tt, want) {
 				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())
+			}
+		}
+		// Never the tool id, raw or spaced.
+		for _, s := range tt.Texts() {
+			for _, id := range []string{"add_task", "add task", "tag_task", "tag task", "share_task", "share task", "send_message", "send message"} {
+				if strings.Contains(s, id) {
+					t.Fatalf("%s: an action id is shown: %q", lang, s)
+				}
 			}
 		}
 		if dir != "" {
@@ -72,7 +84,7 @@ func TestWriteGoesOnPartner(t *testing.T) {
 					t.Fatalf("%s: the title isn't drawn", lang)
 				}
 				img := tt.Image()
-				sub := img.SubImage(image.Rect(0, int((r.Y-140)*2), 1180*2, int((r.Y+330)*2)))
+				sub := img.SubImage(image.Rect(0, int((r.Y-430)*2), 1180*2, int((r.Y+470)*2)))
 				d596Write(t, dir, fmt.Sprintf("mac-settings-1180-%s-%s-2x", lang, mode), sub)
 				tt.SetScale(1)
 			}
@@ -80,7 +92,7 @@ func TestWriteGoesOnPartner(t *testing.T) {
 			frames()
 		}
 		n := len(*sent)
-		if err := tt.Click(spoken(L, L.T("standing.revoke"), L.T("standing.never", "share task"))); err != nil {
+		if err := tt.Click(spoken(L, L.T("standing.revoke"), L.T("standing.never", shareT))); err != nil {
 			t.Fatalf("%s: %v", lang, err)
 		}
 		frames()

@@ -49,7 +49,9 @@ function keep(core: Awaited<ReturnType<typeof boot>>["core"], id: string, action
 test("what the service declares decides: only own data, not destructive, not the floor can stand", async () => {
   const { core, id } = await boot();
   const f = async (a: string) => (await core.connections.facts!(id, a))!;
-  expect(await f("add_task")).toMatchObject({ reach: "own", destructive: false, floor: false });
+  expect(await f("add_task")).toMatchObject({ reach: "own", destructive: false, floor: false, title: "Add a to-do", kind: "write" });
+  expect((await f("tag_task")).title).toBeUndefined(); // it names itself nothing: clients say it by kind
+  expect((await f("send_message")).kind).toBe("message");
   expect(standable(await f("add_task"))).toBe(true);
   expect((await f("complete_task")).inverse).toBe("reopen_task");
   // Reaches people: the service says open world, or Ducter's classification says it's a send.
@@ -69,7 +71,7 @@ test("Ask each time is the default; the card offers Always do this only for a wr
   const wg = core.writeGoes!;
   const own = await wg.check({ connection: id, action: "add_task", input: { title: "buy milk" }, own: true });
   expect(own.covered).toBeUndefined();
-  expect(own.always).toMatchObject({ action: "connection_write", where: [`${id} add_task`], conn: { connectionId: id, action: "add_task" } });
+  expect(own.always).toMatchObject({ action: "connection_write", where: [`${id} add_task`], conn: { connectionId: id, action: "add_task", title: "Add a to-do", kind: "write" } });
   for (const a of ["share_task", "send_message", "clear_done", "tag_task", "pay_invoice", "delete_task"]) {
     const g = await wg.check({ connection: id, action: a, input: {}, own: true });
     expect(g.always).toBeUndefined();
@@ -223,7 +225,10 @@ test("a go bounded to one account holds only there", async () => {
 test("Never is the connection's own policy.deny: listed, refused, and taken back", async () => {
   const { core, id } = await boot();
   expect(core.connections.setNever!(id, "share_task", true)).toBe(true);
-  expect(core.connections.nevers()).toEqual([{ connectionId: id, connection: "Tasks", action: "share_task" }]);
+  // Said by what it does until the service's own name for it is looked up; never by its id.
+  expect(core.connections.nevers()).toEqual([{ connectionId: id, connection: "Tasks", action: "share_task", kind: "write" }]);
+  await core.connections.facts!(id, "share_task");
+  expect(core.connections.nevers()[0]).toMatchObject({ title: "Share a to-do" });
   expect(core.connections.stage(id, "share_task", {}, "d_never").ok).toBe(false);
   expect(core.connections.setNever!(id, "share_task", false)).toBe(true);
   expect(core.connections.nevers()).toEqual([]);

@@ -691,6 +691,10 @@ export interface WriteFacts {
   floor: boolean;
   /** The service's own inverse (an MCP tool's `_meta.inverse`), when it names one on the same connection. */
   inverse?: string;
+  /** D-PENDING (#353): the action as the service names it, when it does. */
+  title?: string;
+  /** Done for you's classification, for words when there is no title. */
+  kind: import("./standing.ts").WriteKindWord;
 }
 
 /** What a write to Nowledge Mem answered: taken, or why not (D652: the page says which). */

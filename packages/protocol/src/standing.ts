@@ -67,13 +67,22 @@ export interface ConnGo {
   action: string;
   account?: string;
   inverse?: { action: string; by: "service" | "you" };
+  /** The action as its service names it (an MCP tool's `annotations.title` or `title`, an OpenConnector guide's title); absent: clients say it by `kind`, never by its id. */
+  title?: string;
+  /** Done for you's classification of it (`writeKind`): what clients say when the service gives no title. */
+  kind?: WriteKindWord;
 }
+
+/** D-PENDING (#353): a connection write in words when its service names none (Done for you's writeKind). */
+export type WriteKindWord = "write" | "mail" | "message" | "post" | "item";
 
 /** D-PENDING (#353): one connection write set to Never (an exact policy.deny entry), for Settings. */
 export interface ConnNever {
   connectionId: string;
   connection: string;
   action: string;
+  title?: string;
+  kind?: WriteKindWord;
 }
 
 /** D-PENDING (#353): a burst: more covered writes than this on one go within WRITE_BURST_MINUTES stops it (it asks again). */

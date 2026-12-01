@@ -61,7 +61,7 @@ export function createWriteGoes(o: { log: LogStore; standing: StandingStore; con
         const a = o.always();
         if (!a) return { facts };
         // GQ4 counts Go's on the same action in the same connection (D601's where).
-        const conn = { connectionId: facts.connectionId, connection: facts.connection, action: facts.action, ...(q.account ? { account: q.account } : {}), ...(facts.inverse ? { inverse: { action: facts.inverse, by: "service" as const } } : {}) };
+        const conn = { connectionId: facts.connectionId, connection: facts.connection, action: facts.action, ...(q.account ? { account: q.account } : {}), ...(facts.inverse ? { inverse: { action: facts.inverse, by: "service" as const } } : {}), ...(facts.title ? { title: facts.title } : {}), kind: facts.kind };
         return { facts, always: a.offer({ action: "connection_write", where: [`${facts.connectionId} ${facts.action}`], conn }) };
       }
       if (!q.own) return { facts, held: "read" };

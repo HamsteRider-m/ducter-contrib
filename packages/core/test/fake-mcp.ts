@@ -198,11 +198,14 @@ export function fakePlainMcp(token?: string): FakeServer {
 /**
  * D-PENDING (#353): the person's own to-do server, as a service that declares its tools' reach and
  * harm (MCP annotations) and one inverse (`_meta.inverse`). `fail` makes add_task fail (an error
- * the server answers) while it is true.
+ * the server answers) while it is true. Its tools name themselves (`annotations.title`), in Chinese
+ * with `zh` (a Chinese-speaking person's own server); tag_task names itself nothing.
  */
-export function fakeOwnMcp(o: { fail?: () => boolean } = {}): FakeServer {
+export function fakeOwnMcp(o: { fail?: () => boolean; zh?: boolean } = {}): FakeServer {
+  const T: Record<string, [string, string]> = { add_task: ["添加待办", "Add a to-do"], complete_task: ["完成待办", "Complete a to-do"], reopen_task: ["重新打开待办", "Reopen a to-do"], share_task: ["分享待办", "Share a to-do"] };
+  const named = (name: string, a: Record<string, unknown>) => (T[name] ? { ...a, title: T[name]![o.zh ? 0 : 1] } : a);
   const own = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
-  return serve([
+  const tools = [
     { name: "list_tasks", description: "List my tasks", inputSchema: obj, annotations: { readOnlyHint: true }, run: () => ({ tasks: [{ id: "t1", title: "buy milk" }] }) },
     { name: "add_task", description: "Add a task to my list", inputSchema: obj, annotations: own, run: (a) => (o.fail?.() ? { ok: false, error: { code: "bad", message: "list is full" } } : { id: "t9", title: a.title }) },
     { name: "complete_task", description: "Mark a task done", inputSchema: obj, annotations: own, _meta: { inverse: "reopen_task" }, run: (a) => ({ id: a.id, done: true }) },
@@ -213,5 +216,6 @@ export function fakeOwnMcp(o: { fail?: () => boolean } = {}): FakeServer {
     { name: "tag_task", description: "Tag a task (no hints)", inputSchema: obj, run: () => ({ tagged: true }) },
     { name: "pay_invoice", description: "Pay an invoice", inputSchema: obj, annotations: own, run: () => ({ paid: true }) },
     { name: "delete_task", description: "Delete a task", inputSchema: obj, annotations: own, run: () => ({ deleted: true }) },
-  ]);
+  ];
+  return serve(tools.map((t) => ({ ...t, annotations: named(t.name, (t.annotations ?? {}) as Record<string, unknown>) })));
 }

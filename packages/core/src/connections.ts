@@ -15,7 +15,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Bodies, ConnectionReason, ConnectionSource, ConnectionView, OoApp, OoDetect } from "@ducter/protocol";
 import { appsOf, findOo, ooCli, ooEnv, ooExec, ooLinker, ooOp, knownService, serviceTitle, type OoCli, type OoService } from "./oo-link.ts";
 import type { ConnectionCaller, ConnectionInfo, ConnectionOutcome, ConnectionsApi, LogStore, WriteFacts } from "@ducter/protocol/src/internal.ts";
-import type { ConnNever } from "@ducter/protocol";
+import type { ConnNever, WriteKindWord } from "@ducter/protocol";
 import { writeKind } from "./did.ts";
 import type { SignInView } from "@ducter/protocol";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
@@ -36,7 +36,9 @@ export interface LinkTool {
   name: string;
   description?: string;
   inputSchema?: unknown;
-  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean };
+  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean; title?: string };
+  /** MCP 2025-06: a display name for the tool. */
+  title?: string;
   /** D-PENDING (#353): `_meta.inverse`: the tool on the same server that takes this one back, run with the same input. */
   _meta?: Record<string, unknown>;
 }
@@ -398,8 +400,9 @@ const SOCIAL_SERVICES = new Set(["twitter", "x", "bluesky", "mastodon", "linkedi
  * the service's word (MCP `destructiveHint`, whose default for a write is true by the MCP spec;
  * OpenConnector `operationType: destructive`).
  */
-export function writeFactsOf(m: { connectionId: string; connection: string; action: string; destructive: boolean; openWorld?: boolean; inverse?: string }): WriteFacts {
+export function writeFactsOf(m: { connectionId: string; connection: string; action: string; destructive: boolean; openWorld?: boolean; inverse?: string; title?: string }): WriteFacts {
   const k = writeKind(m.action, m.connection);
+  const title = m.title?.replace(/\s+/g, " ").trim().slice(0, 60);
   const service = /^([a-z0-9_-]+)\./i.exec(m.action)?.[1]?.toLowerCase();
   const reachesPeople = k.kind === "sent" || (!!service && (CHAT_SERVICES.has(service) || SOCIAL_SERVICES.has(service)));
   const floor = k.kind === "deleted" || FLOOR_ACTION.test(m.action);
@@ -411,7 +414,15 @@ export function writeFactsOf(m: { connectionId: string; connection: string; acti
     destructive: m.destructive,
     floor,
     ...(m.inverse && m.inverse !== m.action ? { inverse: m.inverse } : {}),
+    ...(title && title !== m.action ? { title } : {}),
+    kind: kindWord(m.action, m.connection),
   };
+}
+
+/** D-PENDING (#353): Done for you's classification as the word clients say a write by when its service names none. */
+export function kindWord(action: string, connection: string): WriteKindWord {
+  const k = writeKind(action, connection);
+  return k.kind === "deleted" ? "item" : k.kind === "sent" ? (k.sub === "mail" || k.sub === "post" ? k.sub : "message") : "write";
 }
 
 /** D-PENDING (#353): a write a standing go may cover: in the person's own data, not destructive, not the floor. */
@@ -1222,13 +1233,17 @@ export function openConnections(opts: {
           // A reach is read only from MCP-style annotations on the guide, when it carries any.
           const ann = ((g.data as { action?: { annotations?: LinkTool["annotations"] }; data?: { capability?: { annotations?: LinkTool["annotations"] } } })?.action?.annotations ??
             (g.data as { data?: { capability?: { annotations?: LinkTool["annotations"] } } })?.data?.capability?.annotations) as LinkTool["annotations"] | undefined;
-          f = writeFactsOf({ ...base, destructive: ocOperation(g.data) === "destructive" || ann?.destructiveHint === true, ...(ann?.openWorldHint === false ? { openWorld: false } : {}) });
+          const act = (g.data as { action?: { title?: unknown; displayName?: unknown }; data?: { capability?: { title?: unknown } } }) ?? {};
+          const title = [act.action?.title, act.action?.displayName, act.data?.capability?.title].find((v): v is string => typeof v === "string" && !!v.trim());
+          f = writeFactsOf({ ...base, destructive: ocOperation(g.data) === "destructive" || ann?.destructiveHint === true, ...(ann?.openWorldHint === false ? { openWorld: false } : {}), ...(title ? { title } : {}) });
         } else {
           const ts = await tools(r);
           const t = ts.find((x) => x.name === action);
           const inv = typeof t?._meta?.inverse === "string" && ts.some((x) => x.name === t._meta!.inverse) ? (t._meta.inverse as string) : undefined;
           // MCP: destructiveHint defaults to true for a tool that isn't read-only.
-          f = writeFactsOf({ ...base, destructive: !t || t.annotations?.destructiveHint !== false, ...(t?.annotations?.openWorldHint === false ? { openWorld: false } : {}), ...(inv ? { inverse: inv } : {}) });
+          // The tool's own name for itself: annotations.title, else its title (MCP 2025-06).
+          const title = [t?.annotations?.title, t?.title].find((v): v is string => typeof v === "string" && !!v.trim());
+          f = writeFactsOf({ ...base, destructive: !t || t.annotations?.destructiveHint !== false, ...(t?.annotations?.openWorldHint === false ? { openWorld: false } : {}), ...(inv ? { inverse: inv } : {}), ...(title ? { title } : {}) });
         }
       } catch {
         // Can't tell: it asks (and isn't remembered).
@@ -1289,7 +1304,15 @@ export function openConnections(opts: {
 
     nevers() {
       // Only exact actions (one write each): a hand-written pattern stays the person's own file.
-      return records.flatMap((r) => (r.policy?.deny ?? []).filter((p) => !p.includes("*")).map((action) => ({ connectionId: r.id, connection: r.name, action })));
+      // Said by the service's own name when it was looked up, else by Done for you's classification; never by the id.
+      return records.flatMap((r) =>
+        (r.policy?.deny ?? [])
+          .filter((p) => !p.includes("*"))
+          .map((action) => {
+            const title = factsCache.get(`${r.id} ${action}`)?.f.title;
+            return { connectionId: r.id, connection: r.name, action, ...(title ? { title } : {}), kind: kindWord(action, r.name) };
+          }),
+      );
     },
 
     async undo(callId, inverseByYou) {

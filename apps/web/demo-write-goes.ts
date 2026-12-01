@@ -19,7 +19,7 @@ import { fakeOwnMcp } from "../../packages/core/test/fake-mcp.ts";
 const zh = (process.env.DEMO_LANG ?? "zh") === "zh";
 const scratch = mkdtempSync(join(tmpdir(), "ducter-demo-writegoes-"));
 const dataDir = process.env.DUCTER_DATA_DIR ?? join(scratch, "data");
-const srv = fakeOwnMcp();
+const srv = fakeOwnMcp({ zh });
 const core = startCore({ ooSource: noOo, dataDir, persona: { id: "default", name: zh ? "小鸭" : "Duckie", identity: "" }, hostname: process.env.DUCTER_HOST || "127.0.0.1" });
 core.setRunner(stubRunner(core) as never);
 core.setPartner({ onTrigger() {} });
@@ -29,9 +29,14 @@ if (!added.ok) throw new Error("the demo's to-do server didn't connect");
 const id = added.id;
 const at = () => new Date().toISOString();
 const said = zh ? "往清单里加待办不用问我" : "adding to-dos to my list, don't ask me";
-const add = core.standing.hear("demo:add", { kind: "grant", action: "connection_write", quote: said, conn: { connectionId: id, connection: "Tasks", action: "add_task" } }, at())!.kept!;
-const done = core.standing.tapWrite({ connectionId: id, connection: "Tasks", action: "complete_task", inverse: { action: "reopen_task", by: "service" } }, at(), zh ? "以后这类直接做" : "Always do this")!;
+const fa = (await core.connections.facts!(id, "add_task"))!;
+const fc = (await core.connections.facts!(id, "complete_task"))!;
+const add = core.standing.hear("demo:add", { kind: "grant", action: "connection_write", quote: said, conn: { connectionId: id, connection: "Tasks", action: "add_task", title: fa.title, kind: fa.kind } }, at())!.kept!;
+const done = core.standing.tapWrite({ connectionId: id, connection: "Tasks", action: "complete_task", inverse: { action: "reopen_task", by: "service" }, title: fc.title, kind: fc.kind }, at(), zh ? "以后这类直接做" : "Always do this")!;
+// Never, said by the service's own name (share_task) and, where it names none, by what it does (send_message).
+await core.connections.facts!(id, "share_task");
 core.connections.setNever!(id, "share_task", true);
+core.connections.setNever!(id, "send_message", true);
 
 const log = core.log;
 const say = (origin: "user" | "partner", text: string, more: Record<string, unknown> = {}) => log.append({ stream: "channel", origin, kind: origin === "user" ? "user_msg" : "ai_msg", body: { text, ...more } } as never);

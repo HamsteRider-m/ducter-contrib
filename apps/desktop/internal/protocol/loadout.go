@@ -209,6 +209,10 @@ type ConnGo struct {
 	Action       string       `json:"action"`
 	Account      string       `json:"account,omitempty"`
 	Inverse      *ConnInverse `json:"inverse,omitempty"`
+	// Title: the action as its service names it; Kind: Done for you's word
+	// for it (write, mail, message, post, item) when there is no title.
+	Title string `json:"title,omitempty"`
+	Kind  string `json:"kind,omitempty"`
 }
 
 // ConnInverse is a connection write's Undo: the action, and who named it
@@ -224,6 +228,8 @@ type ConnNever struct {
 	ConnectionID string `json:"connectionId"`
 	Connection   string `json:"connection"`
 	Action       string `json:"action"`
+	Title        string `json:"title,omitempty"`
+	Kind         string `json:"kind,omitempty"`
 }
 
 // ConnectionNever takes back a Never (On false): it asks again.

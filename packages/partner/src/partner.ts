@@ -4677,7 +4677,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         inverse = { action: u.action, by: "you" };
       }
       conns.setNever?.(f.connectionId, f.action, false);
-      const r = standingStore.hear(c.key, { kind: "grant", action: "connection_write", quote: c.quote, conn: { ...bound, connection: f.connection, ...(inverse ? { inverse } : {}) } }, c.at, c.seq);
+      const r = standingStore.hear(c.key, { kind: "grant", action: "connection_write", quote: c.quote, conn: { ...bound, connection: f.connection, ...(inverse ? { inverse } : {}), ...(f.title ? { title: f.title } : {}), kind: f.kind } }, c.at, c.seq);
       if (!r?.kept) return { ok: false, error: "Nothing was kept." };
       return {
         ok: true,

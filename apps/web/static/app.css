@@ -29114,3 +29114,6 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
 .live-bottom .btns:has(.live-point) { flex: none; }
 .live-bottom .btns:has(.live-point) .btn.primary { flex: none; min-width: max-content; }
 .live-point-hint > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* D-PENDING (issue 353): 要不要先问's three lists are groups: each header (先问你, 不用问我的) stands off the list above it. */
+.trust-card-more { display: flex; flex-direction: column; gap: var(--s6); }
