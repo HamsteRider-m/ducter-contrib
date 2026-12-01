@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.137 - 2026-12-01
+
+<!-- whats-new
+zh: 一眼看到哪台在收 agent 的消息
+en: See which computer reads your agents' messages
+-->
+
+**Agent messaging**
+- Under Nowledge Mem, Agent messaging now says when the last message from your agents arrived. If two computers both read the same messages, or messages sit where nobody reads them, it says so once, with the one fix.
+- `ducter check run bridge-health` reads the same, without changing anything.
+- On a Nowledge Mem server of your own or the Mem app, your own agents are now recognised as yours (they can hand work to Ducter, not just ask), and each is named by its own name instead of an id.
+
 ## 0.1.136 - 2026-12-01
 
 <!-- whats-new
