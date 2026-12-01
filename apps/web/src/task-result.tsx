@@ -14,6 +14,7 @@ import { BrandMark } from "./brand.tsx";
 import { Chev, Facts, Tag, type TagTone } from "./controls.tsx";
 import { clock } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { mermaidRef } from "./mermaid-view.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { prPhaseWords } from "./onhand-pr.tsx";
 import { Stone } from "./partners.tsx";
@@ -226,7 +227,7 @@ export function ResultCard({ task, b, at, children }: { task: Task; b: Extract<B
           <Changed f={f} />
         </div>
       )}
-      {b.text && <div class="rc-sum tx assistant md" dir="auto" dangerouslySetInnerHTML={{ __html: markdown(b.text) }} />}
+      {b.text && <div class="rc-sum tx assistant md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(b.text) }} />}
       {children}
     </section>
   );

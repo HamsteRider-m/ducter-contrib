@@ -70,7 +70,7 @@ describe("copy", () => {
 describe("markdown-lite", () => {
   test("escapes first, then formats", () => {
     expect(markdown("<img src=x onerror=alert(1)>")).toBe("<p>&lt;img src=x onerror=alert(1)&gt;</p>");
-    expect(markdown("**粗** and `a<b>` and *it*")).toBe("<p><strong>粗</strong> and <code>a&lt;b&gt;</code> and <em>it</em></p>");
+    expect(markdown("**粗** and `a<b>` and *it* and ~~old~~")).toBe("<p><strong>粗</strong> and <code>a&lt;b&gt;</code> and <em>it</em> and <del>old</del></p>");
     expect(markdown("- one\n- two\n\nnext")).toBe("<ul><li>one</li><li>two</li></ul><p>next</p>");
     expect(markdown("```\nx < y\n```")).toBe("<pre><code>x &lt; y</code></pre>");
     expect(markdown("[pr](javascript:alert(1)) https://github.com/x")).toContain('<a href="https://github.com/x"');

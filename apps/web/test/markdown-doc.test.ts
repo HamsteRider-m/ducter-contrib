@@ -72,3 +72,40 @@ test("a setext heading, an ordered list that starts later, and a link", () => {
   expect(h).toContain('<ol start="3">');
   expect(h).toContain('<a href="https://ducter.dev/docs" target="_blank" rel="noopener noreferrer">docs</a>');
 });
+
+test("GFM strikethrough, autolinks, and loose task lists render cleanly", () => {
+  const h = markdownDoc("~~deprecated~~ and https://ducter.ai/docs\n\n- [x] first\n\n- [ ] second");
+  expect(h).toContain("<del>deprecated</del>");
+  expect(h).toContain('<a href="https://ducter.ai/docs" target="_blank" rel="noopener noreferrer">https://ducter.ai/docs</a>');
+  expect(h).toContain('<li class="md-task done"><p><span class="md-check on" aria-hidden="true"></span>first</p></li>');
+  expect(h).toContain('<li class="md-task"><p><span class="md-check" aria-hidden="true"></span>second</p></li>');
+});
+
+test("escape-first protections hold under marked: raw HTML, dangerous links, quiet images, and D356 file links", () => {
+  const h = markdownDoc(
+    [
+      "<div onclick=alert(1)>block</div>",
+      "",
+      "inline <img src=x onerror=alert(1)> and <script><img src=y></script>",
+      "",
+      "[bad](javascript:alert(1)) [data](data:text/html,hi) [rel](notes.md) ![](empty.png)",
+      "",
+      "[unix](/tmp/report.md) [file](file:///tmp/a%20b.md#L3) [win](C:\\Users\\u\\x.md) [home](~/notes/a.md)",
+    ].join("\n"),
+  );
+  expect(h).not.toContain("<div onclick");
+  expect(h).not.toContain("<img");
+  expect(h).not.toContain("<script>");
+  expect(h).toContain("&lt;div onclick=alert(1)&gt;block&lt;/div&gt;");
+  expect(h).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  expect(h).toContain("&lt;script&gt;&lt;img src=y&gt;&lt;/script&gt;");
+  expect(h).toContain("[bad](javascript:alert(1))");
+  expect(h).not.toContain('href="javascript:');
+  expect(h).not.toContain('href="data:');
+  expect(h).not.toContain('href="notes.md"');
+  expect(h).not.toContain('<span class="md-pic"></span>');
+  expect(h).toContain('<a href="#" class="file-link" data-path="/tmp/report.md" title="/tmp/report.md">unix</a>');
+  expect(h).toContain('<a href="#" class="file-link" data-path="/tmp/a b.md" title="/tmp/a b.md">file</a>');
+  expect(h).toContain('<a href="#" class="file-link" data-path="C:\\Users\\u\\x.md" title="C:\\Users\\u\\x.md">win</a>');
+  expect(h).toContain('<a href="#" class="file-link" data-path="~/notes/a.md" title="~/notes/a.md">home</a>');
+});

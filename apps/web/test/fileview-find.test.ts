@@ -1,7 +1,7 @@
 // D242: find in a long file, and the client's side of expiring media keys.
 import { expect, test } from "bun:test";
 import { keyExpires, keyStale } from "@ducter/protocol";
-import { FIND_MAX, findAll } from "../src/fileview-find.ts";
+import { FIND_MAX, findAll, textMap } from "../src/fileview-find.ts";
 
 test("find: every match, case set aside, in order; none for an empty query; bounded", () => {
   expect(findAll("Ref ref REF", "ref")).toEqual([
@@ -31,4 +31,44 @@ test("a key says when it ends; a pre-D242 key names no time", () => {
   expect(keyStale(k, end - 30_000)).toBe(true);
   expect(keyExpires("abcdefghijklmnopqrstuv")).toBeUndefined();
   expect(keyStale("abcdefghijklmnopqrstuv", end)).toBe(false);
+});
+
+test("textMap skips Mermaid SVG, toolbar, and skeleton nodes while keeping document prose searchable", () => {
+  const mkText = (data: string, ancestorClasses: string[]) => ({
+    data,
+    parentElement: {
+      closest: (sel: string) => {
+        const classes = sel.split(",").map((s) => s.trim());
+        return classes.some((c) => c.startsWith(".") && ancestorClasses.includes(c.slice(1))) ? { tagName: "DIV" } : null;
+      },
+    },
+  });
+  const nodes = [
+    mkText("Architecture", ["p"]),
+    mkText("Mermaid", ["md-mermaid-bar"]),
+    mkText("Drawing diagram…", ["md-mermaid-skel"]),
+    mkText("SVG Node Label", ["md-mermaid-svg"]),
+    mkText("Conclusion", ["p"]),
+  ];
+  let idx = 0;
+  const fakeRoot = {
+    ownerDocument: {
+      createTreeWalker: (_root: unknown, _what: number, filter: { acceptNode: (n: unknown) => number }) => ({
+        nextNode: () => {
+          while (idx < nodes.length) {
+            const n = nodes[idx++]!;
+            if (filter.acceptNode(n) === 1) return n;
+          }
+          return null;
+        },
+      }),
+    },
+  } as unknown as Node;
+
+  const map = textMap(fakeRoot);
+  expect(map.text).toContain("Architecture");
+  expect(map.text).toContain("Conclusion");
+  expect(map.text).not.toContain("Mermaid");
+  expect(map.text).not.toContain("Drawing diagram");
+  expect(map.text).not.toContain("SVG Node Label");
 });

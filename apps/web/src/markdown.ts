@@ -21,6 +21,7 @@ export function inline(s: string): string {
     return p ? `<a href="#" class="file-link" data-path="${esc(p)}" title="${esc(p)}">${t}</a>` : m;
   });
   s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_m, pre: string, u: string) => `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  s = s.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
   s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1<em>$2</em>");
   // A short code token never breaks mid-word ("ducter/fix-ci"); only a long path may wrap.
@@ -94,12 +95,18 @@ function render(src: string, copy?: string): string {
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const fence = /^\s*```/.exec(line);
+    const fence = /^\s*```(.*)$/.exec(line);
     if (fence) {
       flushPara(), flushList();
+      const info = fence[1]!.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
       const code: string[] = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]!); i++) code.push(lines[i]!);
-      const pre = `<pre><code>${esc(code.join("\n"))}</code></pre>`;
+      const body = code.join("\n");
+      if (info === "mermaid") {
+        out.push(`<div class="md-mermaid" data-mermaid="1"><pre class="md-code md-mermaid-src" data-lang="mermaid"><code>${esc(body)}</code></pre></div>`);
+        continue;
+      }
+      const pre = `<pre><code>${esc(body)}</code></pre>`;
       out.push(copy ? `<div class="codeblock">${pre}<button type="button" class="code-copy" data-copy-code aria-label="${esc(copy)}">${COPY_GLYPH}<span>${esc(copy)}</span></button></div>` : pre);
       continue;
     }

@@ -31,6 +31,7 @@ import { A, effortWord } from "./app.ts";
 import { handoffTaskWords } from "./handoff.ts";
 import { duration, harnessName, modelName } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { MarkdownHtml } from "./mermaid-view.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { cantClause, cantLine } from "./cant.tsx";
 import { MediaBlock } from "./media.tsx";
@@ -686,7 +687,7 @@ function Voice({ task, b, took, times, last }: { task: Task; b: Extract<Block, {
   const at = Number.isFinite(ms) ? clock(new Date(ms).toISOString()) : "";
   return (
     <div class="voice">
-      <div class={`tx assistant md${hanClass(b.text)}`} dir="auto" dangerouslySetInnerHTML={{ __html: markdown(b.text, t("reply.copy")) }} />
+      <MarkdownHtml class={`tx assistant md${hanClass(b.text)}`} dir="auto" html={markdown(b.text, t("reply.copy"))} />
       {b.full ? <ShowAll seq={b.seq} n={b.full} /> : null}
       <small class={`vmeta${b.saved || last ? " kept" : ""}${last ? " shown" : ""}`}>
         {b.saved && <span class="saved">{t("task.saved")}</span>}
@@ -786,7 +787,7 @@ function SaidWords({ b }: { b: Extract<Block, { k: "report" }> }) {
       <Btn kind="text" size="sm" chev expanded={open} label={t("result.said")} onClick={() => setOpen(!open)} />
       {open && (
         <div class="rc-said-body" dir="auto">
-          <div class="tx assistant md" dangerouslySetInnerHTML={{ __html: markdown(b.said.text) }} />
+          <MarkdownHtml class="tx assistant md" html={markdown(b.said.text)} />
           {b.said.full ? <ShowAll seq={b.said.seq} n={b.said.full} /> : null}
         </div>
       )}
