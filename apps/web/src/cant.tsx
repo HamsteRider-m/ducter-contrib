@@ -43,6 +43,13 @@ export interface CantFix {
 }
 
 const PLACE_WHY = new Set(["no_repo", "no_folder", "clone_failed"]);
+/** #363: causes whose line already says everything: the agent's own words repeat it (in English), so
+ *  they wait behind 看看为什么 / See why instead of standing under the line. */
+const SAID_ALL = new Set(["not_installed", "signed_out", "old"]);
+/** What 看看为什么 shows: a few lines of an unknown start, or the agent's own line for a cause the line says whole. */
+export const cantMore = (c: CantStart): string | undefined => (c.why === "other" ? c.more : SAID_ALL.has(c.why) ? c.detail : undefined);
+/** The agent's own line under the reason, only where it adds to the line. */
+export const cantDetail = (c: CantStart): string | undefined => (SAID_ALL.has(c.why) ? undefined : c.detail);
 
 /** The fixes, the real one first (it alone is primary); 再试一次 only when it is honest to offer. */
 export function cantFixes(c: CantStart): CantFix[] {
@@ -71,7 +78,7 @@ export function cantFixes(c: CantStart): CantFix[] {
   // D549: never for an agent that refuses root there: the same start fails the same way.
   if ((!out.length || !place) && c.why !== "refuses_root") out.push({ act: "reopen", label: t("task.action.retry") });
   const fixes: CantFix[] = out.map((f, i) => ({ ...f, kind: i === 0 ? "primary" : "secondary" }));
-  if (c.why === "other" && c.more) fixes.push({ act: "why", label: t("cant.why"), kind: "text" });
+  if (cantMore(c)) fixes.push({ act: "why", label: t("cant.why"), kind: "text" });
   return fixes;
 }
 
@@ -115,14 +122,14 @@ export function CantStartView({ taskId, about, c }: { taskId: string; about: str
   return (
     <div class="cant">
       <p class="cant-line">{cantLine(c)}</p>
-      {c.detail && <p class="cant-hint">{c.detail}</p>}
+      {cantDetail(c) && <p class="cant-hint">{cantDetail(c)}</p>}
       {hint && <p class="cant-hint">{hint}</p>}
       <div class="btns">
         {fixes.map((f) => (
           <Btn key={f.act} kind={f.kind} label={f.act === "why" && open ? t("cant.why.close") : f.label} about={about} onClick={() => doCantFix(taskId, c, f, () => setOpen(!open))} />
         ))}
       </div>
-      {open && c.more && <pre class="cant-more">{c.more}</pre>}
+      {open && cantMore(c) && <pre class="cant-more">{cantMore(c)}</pre>}
     </div>
   );
 }

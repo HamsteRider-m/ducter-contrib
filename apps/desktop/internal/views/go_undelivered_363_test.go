@@ -48,9 +48,23 @@ func goUndelivered(t *testing.T, lang i18n.Lang) (*App, *ui.Tester) {
 		protocol.NewEvent(4, at(2*time.Minute), "default", ts, protocol.OriginTask, protocol.KindTaskEvent, protocol.TaskEvent{TaskID: id, Role: "system", From: "runner", Text: "delivery failed: could not start the session: Error: harness pi is not installed", Raw: failRaw}),
 		protocol.NewEvent(5, at(2*time.Minute), "default", ts, protocol.OriginSystem, protocol.KindTaskState, protocol.TaskState{TaskID: id, Attention: protocol.Failed, Residency: "parked", Reason: line, Cant: &k}),
 	}})
+	// The conversation: the person's words, the card under them (the truth), and the partner's one line.
+	zh := lang == i18n.ZH
+	pick := func(z, e string) string {
+		if zh {
+			return z
+		}
+		return e
+	}
+	app.Receive(protocol.ServerFrame{T: "events", Events: []protocol.LogEvent{
+		protocol.NewEvent(6, at(21*time.Minute), "default", "channel", protocol.OriginUser, protocol.KindUserMsg, protocol.UserMsg{Text: pick("把 0.1.137 的发布说明写好，发出去", "Write up the 0.1.137 release notes and publish them")}),
+		protocol.NewEvent(7, at(20*time.Minute), "default", "channel", protocol.OriginPartner, protocol.KindAIMsg, protocol.AIMsg{Text: pick("好，我让 pi 在 windows-book 上写。", "On it: pi is writing them on windows-book.")}),
+		protocol.NewEvent(8, at(2*time.Minute), "default", "channel", protocol.OriginSystem, protocol.KindSubjectCard, protocol.SubjectCardBody{Card: protocol.SubjectCard{Key: "task:" + id, MsgSeq: 6, Title: title, State: "failed", Line: line, TaskID: id, At: at(2 * time.Minute)}}),
+		protocol.NewEvent(9, at(time.Minute), "default", "channel", protocol.OriginPartner, protocol.KindAIMsg, protocol.AIMsg{Text: pick("你点的「发布」还在等它：装回 pi 后点「再试一次」，它会从停下的地方接着发；要不要我换 Codex 来接着做？", "Your Publish is still waiting for it: once pi is back there, tap Try again and it carries on where it stopped. Or shall I switch it to Codex?")}),
+	}})
 	app.Receive(protocol.ServerFrame{T: "on_hand", OnHand: &protocol.OnHand{Tasks: []protocol.TaskCard{
 		{TaskID: id, Title: title, Place: place, Harness: "pi", Attention: protocol.Failed, Residency: "parked", Reason: line, Cant: &k, OpenedAt: at(20 * time.Minute), UpdatedAt: at(2 * time.Minute)},
-	}}})
+	}, Truth: &protocol.OnHandTruth{Failed: []protocol.TruthItem{{TaskID: id}}}}})
 	tt := ui.NewTesterWith(app.View, 1280, 1100, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
 	app.OpenTask(id)
@@ -77,6 +91,14 @@ func TestGoUndelivered363SaysWhyInline(t *testing.T) {
 				t.Errorf("%s: no %q: %q", lang, label, all)
 			}
 		}
+		// The agent's own English line repeats the human one: behind 看看为什么, never under the line.
+		if strings.Contains(all, "harness pi is not installed") || !hasText(tt, L.T("cant.why")) {
+			t.Errorf("%s: the raw line shows, or 看看为什么 is missing: %q", lang, all)
+		}
+		// The header is true: a task that didn't work out is never "nothing on hand".
+		if got, want := app.summary(app.S.Board()), L.T("header.failed", 1); got != want {
+			t.Errorf("%s: header %q, want %q", lang, got, want)
+		}
 		if strings.Contains(all, "没能开始") || strings.Contains(all, "Couldn't start") {
 			t.Errorf("%s: a task that ran never says it couldn't start: %q", lang, all)
 		}
@@ -94,6 +116,19 @@ func TestGoUndelivered363SaysWhyInline(t *testing.T) {
 					_ = png.Encode(f, st.Image())
 					f.Close()
 				}
+				app.Route = RouteConversation
+				ct := ui.NewTesterWith(app.View, 1100, 760, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				ct.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+				ct.SetDark(th == "dark")
+				for i := 0; i < 8; i++ {
+					ct.Advance(150 * time.Millisecond)
+					ct.Frame()
+				}
+				if f, err := os.Create(filepath.Join(dir, fmt.Sprintf("mac-conversation-%s-%s.png", lang, th))); err == nil {
+					_ = png.Encode(f, ct.Image())
+					f.Close()
+				}
+				app.OpenTask("g3630001")
 			}
 		}
 	}

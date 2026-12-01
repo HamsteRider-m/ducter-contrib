@@ -134,6 +134,9 @@ test("#363: a Go the agent can't take is never silent, never Working, never lost
   expect(sc.state).toBe("failed");
   expect(sc.line).toContain("Couldn't carry on");
   expect(sc.line).not.toContain("Publish them?");
+  // No partner in this core: nobody speaks for the hand-over, so the digest is the word (the fallback).
+  await until(() => b.core.log.read({ kinds: ["living_msg"] }).at(-1), "digest");
+  expect((b.core.log.read({ kinds: ["living_msg"] }).at(-1)!.body as Bodies["living_msg"]).items.some((i) => i.taskId === id && i.kind === "failed")).toBe(true);
 
   // (3) The steps: the Go, then why it didn't get through inline; no "started a new one" for a start that failed.
   const ev = steps(b.core, id);
@@ -209,4 +212,39 @@ test("#363: undelivered reads the runner's own marks: a failure names the input,
   // Before #363: a bare line right after it counts; one after a later input is that input's.
   expect(undelivered([input, ev(11, { from: "runner", text: "delivery failed: could not start the session: x" })], 10)).toBe(true);
   expect(undelivered([input, ev(11, { role: "user", from: "user", text: "hi" }), ev(12, { from: "runner", text: "delivery failed: x" })], 10)).toBe(false);
+});
+
+test("#363: a failure the partner speaks for (handed to it) is said once: the digest leaves it out; with no partner, the digest says it", async () => {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const { FakeClock } = await import("../src/clock.ts");
+  const { openLog } = await import("../src/log.ts");
+  const { createRegistry } = await import("../src/registry.ts");
+  const { createDecisions } = await import("../src/decisions.ts");
+  const { createLiving } = await import("../src/living.ts");
+  const { openTask } = await import("./helpers.ts");
+  const clock = new FakeClock();
+  const log = openLog({ path: `${t.dir}/ducter.db`, persona: "default", clock });
+  const tasks = createRegistry(log, clock);
+  const decisions = createDecisions({ log, tasks, clock });
+  let hears = true;
+  const living = createLiving({ log, tasks, decisions, clock, partnerHears: () => hears });
+  stops.push(() => (living.stop(), decisions.stop(), log.close()));
+  const failedIn = () => ((log.read({ kinds: ["living_msg"] }).at(-1)?.body as Bodies["living_msg"] | undefined)?.items ?? []).filter((i) => i.kind === "failed").map((i) => i.taskId);
+  const cant = { why: "not_installed" as const, computer: "windows-book", what: "pi", resume: true };
+  openTask(log, "t1", "Write the release notes");
+  tasks.setState("t1", "failed", "parked", "Couldn't carry on: pi isn't installed on windows-book", cant);
+  log.append({ stream: "task:t1", origin: "system", kind: "mend", body: { taskId: "t1", cls: "start", rung: "rethink", attempt: 1, tried: [], why: "not_installed", state: "ok", same: true } });
+  await Bun.sleep(5);
+  expect(failedIn()).toEqual([]);
+  // One the ladder didn't hand over (no rethink): the digest is its word.
+  openTask(log, "t2", "Tidy the docs");
+  tasks.setState("t2", "failed", "parked", "Couldn't start: pi isn't installed on windows-book", { ...cant, resume: false });
+  await Bun.sleep(5);
+  expect(failedIn()).toEqual(["t2"]);
+  // No partner to hear it: the digest says the handed one too.
+  hears = false;
+  tasks.setState("t2", "failed", "parked", "again", { ...cant, resume: false });
+  await Bun.sleep(5);
+  expect(failedIn().sort()).toEqual(["t1", "t2"]);
 });

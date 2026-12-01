@@ -68,6 +68,32 @@ type cantFix struct {
 	device string
 }
 
+// saidAll (#363): causes whose line already says everything; the agent's
+// own words would repeat it (in English), so they wait behind 看看为什么.
+func saidAll(why string) bool {
+	return why == "not_installed" || why == "signed_out" || why == "old"
+}
+
+// cantMore is what 看看为什么 shows: a few lines of an unknown start, or the
+// agent's own line for a cause the line says whole.
+func cantMore(k *protocol.CantStart) string {
+	if k.Why == "other" {
+		return k.More
+	}
+	if saidAll(k.Why) {
+		return k.Detail
+	}
+	return ""
+}
+
+// cantDetail is the agent's own line under the reason, only where it adds to it.
+func cantDetail(k *protocol.CantStart) string {
+	if saidAll(k.Why) {
+		return ""
+	}
+	return k.Detail
+}
+
 func placeWhy(why string) bool {
 	return why == "no_repo" || why == "no_folder" || why == "clone_failed"
 }
@@ -135,7 +161,7 @@ func (a *App) cantFixes(k *protocol.CantStart) []cantFix {
 			out[i].kind = btnPrimary
 		}
 	}
-	if k.Why == "other" && k.More != "" {
+	if cantMore(k) != "" {
 		out = append(out, cantFix{act: "why", label: a.L.T("cant.why"), kind: btnText})
 	}
 	return out

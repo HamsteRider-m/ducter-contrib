@@ -483,6 +483,27 @@ func (a *App) WaitingCount() int {
 	return a.needsAcross(a.S.Board())
 }
 
+// barFailed is how many of this board's tasks didn't work out, from the one
+// truth (0 without it: the old split counts them in needs).
+func (a *App) barFailed(b store.Board) int {
+	if a.S.OnHand == nil || a.S.OnHand.Truth == nil {
+		return 0
+	}
+	onBoard := map[string]bool{}
+	for _, l := range b.Lanes {
+		for _, x := range l {
+			onBoard[x.ID] = true
+		}
+	}
+	n := 0
+	for _, it := range a.S.OnHand.Truth.Failed {
+		if it.TaskID != "" && onBoard[it.TaskID] {
+			n++
+		}
+	}
+	return n
+}
+
 // summaryFilter is where the counts line leads (D270): ok when it says
 // counts (not connecting, not offline), and the strip's filter (1–4) when it
 // names one thing only, else 0 (the whole of On hand).
@@ -555,6 +576,12 @@ func (a *App) countParts(b store.Board) []string {
 	}
 	if n := a.barNeeds(b); n > 0 {
 		parts = append(parts, a.L.T("header.needs", n))
+	}
+	// #363: what didn't work out is said as Tasks' own head says it, never
+	// "nothing on hand": the one truth keeps failures out of needs-you
+	// (D661), so they are named apart (the old split counts them in needs).
+	if n := a.barFailed(b); n > 0 {
+		parts = append(parts, a.L.T("header.failed", n))
 	}
 	// Thinking is said where the reply will appear (the presence row,
 	// D104), not here.

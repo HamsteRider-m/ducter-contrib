@@ -258,6 +258,8 @@ test("#363: an answer that couldn't reach a task that ran goes to the partner at
   expect(s.restarts).toEqual([]);
   expect(s.mends("g363a")).toMatchObject([{ cls: "start", rung: "rethink", why: "not_installed", same: true, tried: [] }]);
   expect(s.woke()).toHaveLength(1);
+  // No quiet line claiming another way was found: nothing was switched yet.
+  expect(s.lines("g363a")).toEqual([]);
   // A restart's re-send meets the same wall: provisioning, then the same cause: told nobody again.
   s.tasks.setState("g363a", "failed", "provisioning");
   s.tasks.setState("g363a", "failed", "parked", "Couldn't carry on: pi isn't installed on windows-book", carryOn);

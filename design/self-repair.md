@@ -75,7 +75,7 @@ reached a parked task whose session can't come back: its agent isn't on that com
 isn't signed in, or errs as it starts. The card goes failed with the cause (`cant.resume`:
 没能接着做 / Couldn't carry on), the answer is held and goes first with the next words that reach
 the task, and code never retries it or starts it again from the brief (it ran). The partner hears it
-at once, however old the task: it keeps this same task (`task_switch` to another agent there or a
+at once, however old the task (no quiet line in the steps: nothing was switched yet; the digest leaves it to the partner's one line): it keeps this same task (`task_switch` to another agent there or a
 computer the person allows, then one line to carry on; never `task_open`) and says in one line who
 or where it carries on now, since the Go chose what, not who or where; with no other way, one line
 with the person's own fix (install or sign in, then Try again). A restart's re-send or a Try again

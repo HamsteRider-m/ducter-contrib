@@ -162,12 +162,12 @@ export function createMender(o: {
     if (line) o.log.append({ stream: taskStream(taskId), origin: "system", kind: "task_event", body: { taskId, role: "system", from: "ducter", raw: { mend: { how: line.how, ...(line.name ? { name: line.name } : {}) } } } });
   };
 
-  const rethink = (taskId: string, cls: MendBody["cls"], why: string | undefined, tried: MendTry[], extra: { budget?: boolean; same?: boolean } = {}) => {
+  const rethink = (taskId: string, cls: MendBody["cls"], why: string | undefined, tried: MendTry[], extra: { budget?: boolean; same?: boolean; quiet?: boolean } = {}) => {
     // D549: the rethinks of this work, across the tasks that replace one another (hel: four tasks).
     const before = chainOf(taskId).flatMap((id) => mends(id, DAY_MS)).filter((m) => m.rung === "rethink");
     if (before.length >= RETHINK_PER_TASK) return; // asked already: the card and the partner's line stand
     const attempt = mends(taskId, DAY_MS).length + 1;
-    append(taskId, { cls, rung: "rethink", attempt, tried, ...(why ? { why } : {}), state: "ok", ...(before.length ? { again: true } : {}), ...(extra.budget ? { budget: true } : {}), ...(extra.same ? { same: true } : {}) }, { how: cls === "stall" ? "stall" : "rethink" });
+    append(taskId, { cls, rung: "rethink", attempt, tried, ...(why ? { why } : {}), state: "ok", ...(before.length ? { again: true } : {}), ...(extra.budget ? { budget: true } : {}), ...(extra.same ? { same: true } : {}) }, extra.quiet ? undefined : { how: cls === "stall" ? "stall" : "rethink" });
   };
 
   const startFailed = (taskId: string, cant: CantStart) => {
@@ -232,7 +232,9 @@ export function createMender(o: {
       // answer it holds) or tell the person. However old the task, the answer is new: never "stale".
       if (s.cant.resume) {
         if (personOn(s.taskId) || partnerSent(s.taskId) || saidAlready(e as LogEvent<"task_state">)) return;
-        return rethink(s.taskId, "start", s.cant.why, [], SAME_CAUSE_WHYS.has(s.cant.why) ? { same: true } : {});
+        // #363: no quiet line in its steps: 这样开不起来，我换个办法 would claim a switch that hasn't
+        // happened. Its failure line says why; whatever the partner does says itself (a switch, a move).
+        return rethink(s.taskId, "start", s.cant.why, [], { quiet: true, ...(SAME_CAUSE_WHYS.has(s.cant.why) ? { same: true } : {}) });
       }
       if (personOn(s.taskId) || stale(s.taskId)) return;
       return startFailed(s.taskId, s.cant);

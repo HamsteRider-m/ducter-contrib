@@ -25,7 +25,13 @@ describe("#363: a Go that couldn't reach a task that ran", () => {
     expect(cantClause(PI_GONE)).toBe("windows-book 上还没装 pi");
     await app("en");
     expect(cantLine(PI_GONE)).toBe("Couldn't carry on: pi isn't installed on windows-book");
-    expect(cantFixes(PI_GONE).map((f) => [f.act, f.kind])).toEqual([["install", "primary"], ["switch", "secondary"], ["reopen", "secondary"]]);
+    expect(cantFixes(PI_GONE).map((f) => [f.act, f.kind])).toEqual([["install", "primary"], ["switch", "secondary"], ["reopen", "secondary"], ["why", "text"]]);
+    // The agent's own English line repeats the line: it waits behind 看看为什么, never under the line.
+    const { cantDetail, cantMore } = await import("../src/cant.tsx");
+    expect(cantDetail(PI_GONE)).toBeUndefined();
+    expect(cantMore(PI_GONE)).toBe("harness pi is not installed");
+    // Where the agent's words add to the line (an agent that didn't start), they stay under it.
+    expect(cantDetail({ ...PI_GONE, why: "agent" })).toBe("harness pi is not installed");
     expect(cantHint(PI_GONE)).toBe("Once it's installed, tap Try again.");
     // An error it met as it came back: no "start afresh" hint (its Try again picks it up where it was).
     expect(cantHint({ ...PI_GONE, why: "other" })).toBeUndefined();

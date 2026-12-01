@@ -608,7 +608,8 @@ the answer out, its card says **在做 / Working** and carries no pre-Go line; t
 revises that one card, so an older line is replaced rather than stacked. An answer that can't reach
 the task is never a silent 在做 (#363, D-PENDING): its card says 没能接着做 / Couldn't carry on and
 why, and the partner hears it as a mend hand-over and says one line (who or where it carries on
-now, or the one fix that is the person's). The answers Ducter itself
+now, or the one fix that is the person's). Said once: a failure handed to the partner is left out of
+the living message (the partner speaks for it); with no partner to hear it, the living message says it. The answers Ducter itself
 carries out — a relayed message (D448), another agent's question (X1), a first-message card
 (D334/D604), a kept saying (D379), a trust card (X2) — still wake the partner, which acts on them by
 code before any turn; a partner-level ask's answer wakes it as before. Answering a task's own

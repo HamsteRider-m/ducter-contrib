@@ -13,8 +13,6 @@ line.
 
 - **`ducter repairs` counts a couldn't-carry-on as a couldn't-start** (one class, `start`). Trigger:
   the first week where they are worth telling apart, or a `resume` class the partner needs.
-- **The quiet line of its hand-over is the start's** (这样开不起来，我换个办法 / That way didn't work,
-  so I'm finding another). Trigger: the author's review of `.shots/issue363/`.
 - **A full partner eval for the new hand-over words** (`render.ts` renderCarryOn): a scenario where
   the Go couldn't reach the task, judged on the one line (who or where it carries on now, or the
   person's fix) and on keeping the same task. Trigger: the release's full eval.
