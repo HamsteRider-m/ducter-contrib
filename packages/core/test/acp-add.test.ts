@@ -1,4 +1,4 @@
-// D-PENDING: Plugins › Add an ACP agent. Finding resolves known commands and runs nothing; adding
+// D769: Plugins › Add an ACP agent. Finding resolves known commands and runs nothing; adding
 // writes a `ducter-plugin/1` manifest Ducter owns, which waits for the same sheet and Go as any
 // agent plugin (D763).
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";

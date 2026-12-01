@@ -147,11 +147,11 @@ export interface AgentEntry {
   /** A manifest that can't be read now (a hand-edited folder), said on its row. */
   problem?: "broken" | "needs_newer" | "hash_mismatch";
   detail?: string;
-  /** D-PENDING: Ducter wrote this manifest from the Add sheet (found here, or a typed command). */
+  /** D769: Ducter wrote this manifest from the Add sheet (found here, or a typed command). */
   made?: "found" | "typed";
 }
 
-/** D-PENDING: what the Add sheet hands `make`: a name and an argv already resolved to a file. */
+/** D769: what the Add sheet hands `make`: a name and an argv already resolved to a file. */
 export interface AgentMake {
   name: PluginName;
   command: string;
@@ -201,7 +201,7 @@ export interface AgentPluginRuntime {
   /** Reads a folder (author's copy in place) or a git URL and records it; never runs it. */
   install(input: string): Promise<AgentAnswer>;
   /**
-   * D-PENDING: writes a `ducter-plugin/1` manifest of kind `agent` into Ducter's own plugins
+   * D769: writes a `ducter-plugin/1` manifest of kind `agent` into Ducter's own plugins
    * folder for a command the Add sheet resolved, and records it like a folder install. Never runs
    * it; it waits for the same sheet and Go as any other agent plugin. The id avoids every
    * installed plugin's and every built-in agent's.
@@ -465,7 +465,7 @@ export function createAgentPlugins(o: AgentPluginOptions): AgentPluginRuntime {
       save(all);
       let deletedFolder = false;
       // A folder install lives where its author keeps it; a copied one, or a manifest Ducter
-      // wrote itself (D-PENDING), is Ducter's to remove.
+      // wrote itself (D769), is Ducter's to remove.
       if ((r.kind === "git" || r.made) && r.dir === join(o.dataDir, "plugins", id) && existsSync(r.dir)) {
         rmSync(r.dir, { recursive: true, force: true });
         deletedFolder = true;

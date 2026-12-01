@@ -42,11 +42,11 @@ type AcpAgentRow struct {
 	Granted *AgentGrant `json:"granted,omitempty"`
 	Problem string      `json:"problem,omitempty"` // broken | needs_newer | hash_mismatch
 	Detail  string      `json:"detail,omitempty"`
-	// Made (D-PENDING): Ducter wrote this manifest from the Add sheet: "found" | "typed".
+	// Made (D769): Ducter wrote this manifest from the Add sheet: "found" | "typed".
 	Made string `json:"made,omitempty"`
 }
 
-// AcpFoundRow (D-PENDING) is one ACP agent Ducter knows, found on the home by its command (never
+// AcpFoundRow (D769) is one ACP agent Ducter knows, found on the home by its command (never
 // run to find it): the file it resolved to and the arguments, and its id when already added.
 type AcpFoundRow struct {
 	Key     string   `json:"key"`
@@ -113,7 +113,7 @@ type AgentRemoveReq struct {
 	ID string `json:"id"`
 }
 
-// decodeAgentsFound reads what the home found (D-PENDING).
+// decodeAgentsFound reads what the home found (D769).
 func decodeAgentsFound(data []byte, f ServerFrame) (ServerFrame, error) {
 	var raw AcpAgentsFoundFrame
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -123,7 +123,7 @@ func decodeAgentsFound(data []byte, f ServerFrame) (ServerFrame, error) {
 	return f, nil
 }
 
-// decodeAgentAdded reads an add's answer (D-PENDING).
+// decodeAgentAdded reads an add's answer (D769).
 func decodeAgentAdded(data []byte, f ServerFrame) (ServerFrame, error) {
 	var raw AcpAgentAddedFrame
 	if err := json.Unmarshal(data, &raw); err != nil {

@@ -100,7 +100,7 @@ export interface AcpSession extends HarnessSession {
    * they match one of the agent's own options verbatim; anything else cancels (never approves).
    */
   answerPermission(words: string): void;
-  /** D-PENDING: the agent's own slash commands as it last announced them (undefined: none yet). */
+  /** D769: the agent's own slash commands as it last announced them (undefined: none yet). */
   commands(): NativeEntry[] | undefined;
 }
 
@@ -418,7 +418,7 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
   let pendingPermission: AcpPermission | undefined;
   let pendingPermissionId = -1;
   const queue: string[] = [];
-  // D-PENDING (#295's remainder): the agent's own slash commands, as its latest
+  // D769 (#295's remainder): the agent's own slash commands, as its latest
   // available_commands_update announced them (undefined until it announces any).
   let commands: NativeEntry[] | undefined;
 
@@ -688,7 +688,7 @@ export async function acpStart(o: AcpStartOptions): Promise<AcpSession> {
 
 /**
  * The child's fixed base env: Ducter's own env never reaches the agent (issue #343). PATH is the
- * system's folders, plus the folder an absolute command lives in (D-PENDING): an agent installed
+ * system's folders, plus the folder an absolute command lives in (D769): an agent installed
  * with npm under nvm, fnm or volta is a script whose `node` sits beside it, and nothing else of the
  * person's PATH comes along.
  */

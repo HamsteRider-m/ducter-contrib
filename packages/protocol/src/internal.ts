@@ -876,7 +876,7 @@ export interface HarnessSession {
   stopBackground?(id: string): Promise<void>;
   /** D293: a session on a worker: its worker dropped and holds it (away), or came back with it (back). */
   onLink?(fn: (state: "away" | "back") => void): void;
-  /** D-PENDING (#295's remainder): the slash commands the agent itself announced in this session
+  /** D769 (#295's remainder): the slash commands the agent itself announced in this session
    *  (ACP `available_commands_update`), undefined until it announces any. Only ACP sessions have it. */
   commands?(): NativeEntry[] | undefined;
 }

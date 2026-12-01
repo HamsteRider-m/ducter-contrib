@@ -33,7 +33,7 @@ export const AG: {
   sheet?: string;
   removing?: string;
   err: Record<string, string>;
-  /** D-PENDING: 添加 ACP agent / Add an ACP agent: the sheet open, what was found on the home
+  /** D769: 添加 ACP agent / Add an ACP agent: the sheet open, what was found on the home
    *  (undefined while it looks), the one add in flight, why the last one didn't take, and the
    *  words typed (a name and a command line, or a folder or git address). */
   add?: { found?: AcpFoundRow[]; busy?: string; err?: { at: string; text: string }; name: string; line: string; source: string; from: "line" | "source" };
@@ -487,7 +487,7 @@ function agentVia(a: AcpAgentRow): string {
 }
 
 /** The shelf: one row per local ACP agent, its own name, and 打开 / Turn on until the person's Go.
- *  D-PENDING: always there (the note says what it is), with 添加 ACP agent / Add an ACP agent as its
+ *  D769: always there (the note says what it is), with 添加 ACP agent / Add an ACP agent as its
  *  last row, the group's shared add row. */
 function AgentsShelf() {
   const rows = AG.frame ?? [];
@@ -508,7 +508,7 @@ function AgentsShelf() {
   );
 }
 
-/** D-PENDING: opens 添加 ACP agent and asks the home what it finds (it runs nothing to look). */
+/** D769: opens 添加 ACP agent and asks the home what it finds (it runs nothing to look). */
 function openAdd() {
   AG.add = { name: "", line: "", source: "", from: "line" };
   A.send({ t: "agents_find" });
@@ -523,7 +523,7 @@ function addCant(error?: string, detail?: string): string {
 }
 
 /**
- * D-PENDING: 添加 ACP agent / Add an ACP agent. Found on this computer first (each one tap: Ducter
+ * D769: 添加 ACP agent / Add an ACP agent. Found on this computer first (each one tap: Ducter
  * writes its manifest and the agent's own sheet opens), then one by its command: a name and the
  * command line, or a folder or git address (the `ducter plugin add` path). Nothing runs here; the
  * agent's sheet and its 打开 / Turn on are the Go.
@@ -890,7 +890,7 @@ IM.answer = (f) => backAnswer(f, false);
 /** The agents frame: the shelf and the sheet read the latest, like the themes' own. */
 queueMicrotask(() => {
   A.onAgentsFrame = (f) => {
-    // D-PENDING: what the home found, and an add's answer: the new agent's own sheet opens (D763's
+    // D769: what the home found, and an add's answer: the new agent's own sheet opens (D763's
     // Go), or the add sheet says why it didn't take.
     if (f.t === "agents_found") {
       if (AG.add) AG.add.found = f.found;

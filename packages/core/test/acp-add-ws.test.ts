@@ -1,4 +1,4 @@
-// D-PENDING: Plugins › Add an ACP agent over the wire: agents_find answers what was found (and
+// D769: Plugins › Add an ACP agent over the wire: agents_find answers what was found (and
 // what is already added); agent_add answers the id the client opens D763's sheet for, after the
 // rows that hold it. Nothing runs before agent_consent.
 import { afterEach, expect, test } from "bun:test";

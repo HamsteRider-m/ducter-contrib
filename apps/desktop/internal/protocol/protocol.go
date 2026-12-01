@@ -3918,7 +3918,7 @@ type ServerFrame struct {
 	Themes *ThemesFrame `json:"-"`
 	// Agents (issue #343): a person's own local ACP agents, decoded on its own.
 	Agents *AcpAgentsFrame `json:"-"`
-	// D-PENDING: Plugins › Add an ACP agent: what the home found, and an add's answer.
+	// D769: Plugins › Add an ACP agent: what the home found, and an add's answer.
 	AgentsFound *AcpAgentsFoundFrame `json:"-"`
 	AgentAdded  *AcpAgentAddedFrame  `json:"-"`
 	// D480: mailbox_look's answer (with Device and Harness).

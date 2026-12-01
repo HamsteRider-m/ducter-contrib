@@ -1,4 +1,4 @@
-// D-PENDING: 添加 ACP agent / Add an ACP agent on the web: the shelf always there (empty and with
+// D769: 添加 ACP agent / Add an ACP agent on the web: the shelf always there (empty and with
 // agents), the add sheet (found on this computer, by its command, from a folder or git address,
 // an add that didn't take), and the D763 sheet that a found agent's Add opens. Web at 390 and 1280,
 // zh and en, light and dark, into .shots/acp-add/web. Drives demo-acp-add.ts in headless Chrome.

@@ -228,7 +228,7 @@ test("#295: a New task's / list reads the chosen computer's own catalog; a failu
   expect(tries).toBe(2);
 });
 
-// D-PENDING (#295's remainder): an ACP plugin agent's / list is what it announced itself in this
+// D769 (#295's remainder): an ACP plugin agent's / list is what it announced itself in this
 // session (available_commands_update): no registry facts, so no fixed ones, and read live each time.
 test("an ACP plugin agent's own announced commands reach /, live and never cached; none announced lists none", async () => {
   const kestrel = card("t9", "Fix the login", "working", { place: { kind: "repo", repoPath: "/r" }, harness: "kestrel-acp" });

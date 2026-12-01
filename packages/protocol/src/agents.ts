@@ -26,12 +26,12 @@ export interface AcpAgentRow {
   /** A manifest that can't be read now, or needs a newer Ducter; said on its row. */
   problem?: "broken" | "needs_newer" | "hash_mismatch";
   detail?: string;
-  /** D-PENDING: Ducter wrote this manifest from the Add sheet: for an agent found on this computer,
+  /** D769: Ducter wrote this manifest from the Add sheet: for an agent found on this computer,
    *  or from a command line the person typed (its row says so instead of a version and author). */
   made?: "found" | "typed";
 }
 
-/** D-PENDING: one ACP agent Ducter knows, found on the home by its command (never run to find it). */
+/** D769: one ACP agent Ducter knows, found on the home by its command (never run to find it). */
 export interface AcpFoundRow {
   /** The registry key (core/src/plugins/acp-known.ts). */
   key: string;
@@ -52,7 +52,7 @@ export type AgentsServerFrame =
 
 export type AgentsClientFrame =
   | { t: "agents" }
-  // D-PENDING: Plugins › Add an ACP agent. Find only resolves commands on the home; Add writes a
+  // D769: Plugins › Add an ACP agent. Find only resolves commands on the home; Add writes a
   // manifest (found: by its key; typed: a name and a command line) or installs a folder or a git
   // address (the `ducter plugin add` path). Nothing runs before the sheet's Go.
   | { t: "agents_find" }

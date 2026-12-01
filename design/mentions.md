@@ -90,7 +90,7 @@ the fixed ones for that `/` and is never kept — the next `/` asks again.
 | pi | its prompt templates, `/skill:name`, `/compact` | — |
 | DeepSeek Harness | `/compact`, `/model`, `/effort`; its skills as references (no verified way to run one by name) | nothing else: its skills are not dressed up as commands |
 | Antigravity | `/model`, `/effort`; its skills as references (a sign-in may be needed to list them; no verified way to run one by name) | `/compact`: OAR says it is unverified |
-| A person's own ACP agent (a plugin, D763) | exactly the commands it announced in this session (`available_commands_update`, replaced whole on each one), read live from the session and never cached; none before it announces any (D-PENDING) | Ducter's `/model`, `/effort`, `/compact` (none reaches it) and skills (no verified form) |
+| A person's own ACP agent (a plugin, D763) | exactly the commands it announced in this session (`available_commands_update`, replaced whole on each one), read live from the session and never cached; none before it announces any (D769) | Ducter's `/model`, `/effort`, `/compact` (none reaches it) and skills (no verified form) |
 
 ## The popover: one shared control
 

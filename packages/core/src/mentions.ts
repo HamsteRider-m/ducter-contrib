@@ -92,7 +92,7 @@ const prLabel = (pr: string) => {
  * Exported for the tests.
  */
 export function nativeEntries(harness: string, found?: { commands?: NativeEntry[]; skills?: NativeEntry[]; live?: true }): SlashEntry[] {
-  // D-PENDING (#295's remainder): an ACP plugin agent has no registry facts; what it announced
+  // D769 (#295's remainder): an ACP plugin agent has no registry facts; what it announced
   // itself in this session (available_commands_update) is its whole list: no fixed ones (Ducter's
   // /model and /effort don't reach it), no skills (no verified form).
   const facts = HARNESS_FACTS[harness as HarnessId]?.nativeCommands.value ?? (found?.live ? { fixed: [] as string[], hidden: [] as string[], skillForm: undefined, discover: [] as string[] } : undefined);

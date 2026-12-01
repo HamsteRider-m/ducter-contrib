@@ -28882,7 +28882,7 @@ button.fd-link,
   gap: var(--s2);
   margin-top: var(--s1);
 }
-/* D-PENDING: 添加 ACP agent / Add an ACP agent. The found rows: the row, then the file it will run
+/* D769: 添加 ACP agent / Add an ACP agent. The found rows: the row, then the file it will run
    on the text column (a path wraps anywhere rather than run past the card). */
 .plug-add .plug-sheet-part > b {
   display: block;

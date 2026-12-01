@@ -1,4 +1,4 @@
-// D-PENDING: Settings › 插件 / Plugins › 添加 ACP agent / Add an ACP agent. Two ways in, both ending
+// D769: Settings › 插件 / Plugins › 添加 ACP agent / Add an ACP agent. Two ways in, both ending
 // on the very sheet and Go D763 built (nothing runs before 打开 / Turn on):
 //   - found on this computer: the ACP agents Ducter knows, by their command on this home's PATH.
 //     Finding one never runs it: the command is only resolved to a file (and, where another

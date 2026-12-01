@@ -36,14 +36,14 @@ type marketState struct {
 	agentSheet   *protocol.AcpAgentRow
 	agentRemove  string
 	agentRemoved *struct{ id, name string }
-	// agentAdd (D-PENDING) is 添加 ACP agent / Add an ACP agent while its sheet is open.
+	// agentAdd (D769) is 添加 ACP agent / Add an ACP agent while its sheet is open.
 	agentAdd *agentAddState
 	try      *tryOn
 	// removed waits for the frame that no longer lists it, then the partner says so (D296).
 	removed *struct{ id, name, shelf string }
 }
 
-// agentAddState is the Add sheet's own (D-PENDING): the words typed (a name and a command line, or
+// agentAddState is the Add sheet's own (D769): the words typed (a name and a command line, or
 // a folder or git address), the one add in flight (a found key, or "typed"), and why the last one
 // didn't take, said under the part it came from.
 type agentAddState struct {
@@ -119,7 +119,7 @@ func (a *App) marketInit() {
 	if m.agentSheet != nil && !a.agentInstalled(m.agentSheet.ID) {
 		m.agentSheet = nil
 	}
-	// D-PENDING: an add's answer: the new agent's own sheet opens (D763's Go; the rows came first),
+	// D769: an add's answer: the new agent's own sheet opens (D763's Go; the rows came first),
 	// or the add sheet says why it didn't take.
 	if ans := a.S.AgentAdded; ans != nil {
 		a.S.AgentAdded = nil
@@ -458,7 +458,7 @@ func (a *App) agentVia(ag protocol.AcpAgentRow) string {
 }
 
 // agentsShelf is ACP agent / ACP agents: one row each, named by its plugin, 打开 / Turn on until
-// the person's Go. D-PENDING: always there (its note says what it is), with 添加 ACP agent / Add an
+// the person's Go. D769: always there (its note says what it is), with 添加 ACP agent / Add an
 // ACP agent as its last row, the group's shared add row.
 func (a *App) agentsShelf(c *ui.Context) {
 	t := a.T
@@ -1320,7 +1320,7 @@ func (a *App) agentSheetView(c *ui.Context) {
 	}
 }
 
-// agentAddView is 添加 ACP agent / Add an ACP agent (D-PENDING): found on this computer first (each
+// agentAddView is 添加 ACP agent / Add an ACP agent (D769): found on this computer first (each
 // one tap: Ducter writes its manifest and the agent's own sheet opens), then one by its command (a
 // name and the command line), or a folder or git address (the `ducter plugin add` path). Nothing
 // runs here; the agent's sheet and its 打开 / Turn on are the Go. The web's AddAgentSheet.

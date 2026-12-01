@@ -129,7 +129,7 @@ func noteAcpAgents(f *protocol.AcpAgentsFrame) {
 	if f != nil {
 		for _, a := range f.Agents {
 			m[a.ID] = true
-			// D-PENDING: named by its plugin name, never its id (the / list's "{agent}'s commands").
+			// D769: named by its plugin name, never its id (the / list's "{agent}'s commands").
 			names[a.ID] = a.Name.En
 		}
 	}

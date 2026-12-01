@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING: 添加 ACP agent / Add an ACP agent on the Mac — the ACP agents shelf always there (with
+// D769: 添加 ACP agent / Add an ACP agent on the Mac — the ACP agents shelf always there (with
 // none, and with a found and a typed one), the add sheet (found on this computer, by its command,
 // an add that didn't take, from a folder or git address), and the D763 sheet a found agent's Add
 // opens.

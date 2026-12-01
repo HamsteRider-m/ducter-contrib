@@ -331,7 +331,7 @@ export interface CoreOptions {
   /** D298 test seams for a pasted key: the network, and which agents this computer can run. */
   keyFetch?: typeof fetch;
   keyCanRun?: (h: HarnessId) => boolean;
-  /** D-PENDING test seam: a command on this home's agent PATH, for Plugins' Add an ACP agent (never runs one). */
+  /** D769 test seam: a command on this home's agent PATH, for Plugins' Add an ACP agent (never runs one). */
   agentWhich?: (cmd: string) => string | null;
   /** D440 test seams: putting the agent a key needs on the home (default: D363's install of pi into its tools folder), and its time zone. */
   keyPrepare?: (h: HarnessId) => Promise<boolean>;

@@ -682,7 +682,7 @@ type Store struct {
 	ThemeAnswers []protocol.ThemesFrame
 	// Agents (issue #343): the person's own local ACP agents (plugin kind agent).
 	Agents *protocol.AcpAgentsFrame
-	// AgentsFound and AgentAdded (D-PENDING): Plugins › Add an ACP agent's finding and the last
+	// AgentsFound and AgentAdded (D769): Plugins › Add an ACP agent's finding and the last
 	// add's answer (the view reads and drops the answer).
 	AgentsFound *protocol.AcpAgentsFoundFrame
 	AgentAdded  *protocol.AcpAgentAddedFrame

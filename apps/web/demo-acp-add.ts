@@ -1,4 +1,4 @@
-// D-PENDING: a demo core for 添加 ACP agent / Add an ACP agent on Plugins. The home "finds" three
+// D769: a demo core for 添加 ACP agent / Add an ACP agent on Plugins. The home "finds" three
 // agents from the verified registry by a pretend PATH (the files never exist and nothing is run);
 // DEMO_ACP_ADDED=1 starts with one of them already added (its row says 打开 / Turn on) and one
 // typed agent turned on.

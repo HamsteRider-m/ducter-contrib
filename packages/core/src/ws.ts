@@ -133,7 +133,7 @@ export interface WsDeps {
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
   /** issue #343: the person's own local ACP agents (plugin kind `agent`). */
   agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
-  /** D-PENDING: a command on this home's agent PATH (Plugins' Add sheet finds agents with it; never runs one). Tests inject it. */
+  /** D769: a command on this home's agent PATH (Plugins' Add sheet finds agents with it; never runs one). Tests inject it. */
   agentWhich?: (cmd: string) => string | null;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
@@ -2710,7 +2710,7 @@ export function createWsHandler(deps: WsDeps) {
             ...(e.made ? { made: e.made } : {}),
           }));
         if (f.t === "agents") return send(ws, { t: "agents", agents: rows() });
-        // D-PENDING: Plugins › Add an ACP agent. Finding resolves the known agents' commands on
+        // D769: Plugins › Add an ACP agent. Finding resolves the known agents' commands on
         // this home's PATH and runs nothing; adding writes a manifest (or installs a folder or git
         // address) and answers with the id the client opens D763's sheet for.
         const which = deps.agentWhich ?? ((cmd: string) => whichNow(cmd));

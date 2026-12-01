@@ -1,6 +1,6 @@
 # 259: Which local agents speak ACP, by what command, and what they announce
 
-Read 2026-12-01 for Settings › 插件 / Plugins › 添加 ACP agent / Add an ACP agent (D-PENDING): the
+Read 2026-12-01 for Settings › 插件 / Plugins › 添加 ACP agent / Add an ACP agent (D769): the
 home offers the ACP agents it finds on PATH, each with the exact command that starts it as an ACP
 agent on stdio. Nothing was installed or run; every fact below was read from a page or a source
 file. Tags: **VERIFIED** read in the agent's own repository, docs or source; **DOCUMENTED** read
