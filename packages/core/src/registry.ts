@@ -122,6 +122,13 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         break;
       }
       case "task_event": {
+        // issue #343: the ACP session's opening event carries what was negotiated and observed;
+        // the card keeps it for the degraded line (and a restart replays it from the Log).
+        {
+          const raw = (e.body as Bodies["task_event"]).raw as { acp?: import("@ducter/protocol").AcpCapabilities } | undefined;
+          const c0 = cards.get((e.body as Bodies["task_event"]).taskId);
+          if (raw?.acp && c0) c0.acp = raw.acp;
+        }
         const b = e.body as Bodies["task_event"];
         if (b.taskId && isStepEvent(b)) latest.set(b.taskId, slimStep(e)), lookedUp.add(b.taskId);
         // D651 (private research, 2026-11-28): an imported task's day is the source's, not when this home
@@ -343,6 +350,8 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
         if (!c) return;
         c.body = { harness: b.harness, ...(b.model ? { model: b.model } : {}), ...(b.effort ? { effort: b.effort } : {}), why: b.why };
         c.harness = b.harness;
+        if (b.name) c.harnessName = b.name;
+        else delete c.harnessName;
         if (b.model) c.model = b.model;
         else delete c.model;
         // D202: the effort goes with who: a switch to another agent or model logs none.

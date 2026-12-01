@@ -4268,7 +4268,13 @@ The live check on the real PC is the lead's. What waits:
 - [ ] **Cross-origin frames in reads** (a Stripe or sign-in widget from another site): attach to them (`Target.setAutoAttach`, a session per frame) and read them with their own numbers, the card guard holding inside. Trigger: a task that needs to act in one.
 - [ ] **In-flight requests in the quiet clock.** The quiet test sees requests that finished, not ones still under way (the worker refuses `Network.enable`, D505). Trigger: a page that gives up early while a slow request is out.
 
-## A person's own local ACP agent (D749, issue #343)
+## A person's own local ACP agent (D763 supersedes D749, issue #343)
 
-- [ ] **Trigger: a generic ACP adapter in OAR** (V1, proven with a tiny local agent on initialize, session/new, session/prompt, session/cancel and streamed text). Then Ducter's side: a local entry (id, name, command, args, cwd, env allowlist, granted secrets, allowed MCP servers) in Settings › Agents; the harness registry row; the observed capability report on the task card; ACP permission requests mapped to Go/Hold, an unmatched one stopping safely.
-- [ ] **V2 behind a per-agent option**, when OAR supports it and V2 leaves Preview, or a person's agent speaks only V2.
+Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent behind Go), Ducter's own ACP client (`packages/runner/src/acp.ts`, V2 pinned to the schema of @agentclientprotocol/sdk 1.9.0, V1 fallback per manifest), observed capabilities with the task card's degraded line, permission requests held for Go/Hold, and the agent in the built-in agent choice. Tests use fake ACP agents (v1-only, v2-only, both, permission, silent).
+
+- [ ] **Live with a real local ACP agent** (Gemini CLI, for one) end to end on the author's home; the fake-agent suite is the first proof, a real wire is the second.
+- [ ] **The agent kind in plugin repositories** (the official index and `ducter plugin add <git-url>` entries listing `app`-less agents), and `ducter plugin` CLI words for kind `agent`.
+- [ ] **A worker's own ACP plugins**: the ledger is read on the computer that runs the session (phase 1 runs plugin agents on the home only).
+- [ ] **The partner naming a plugin agent by name** (task_open/switch tools stay the built-ins in phase 1; the person's pick is the New task card).
+- [ ] **Mid-turn steering** for an agent whose capabilities advertise it, when a baseline exists; until then `canSteer` is false and the composer says so.
+- [ ] **A next v2 spec release**: re-pin `ACP_V2_SPEC` deliberately (a Preview breaking change), never assume it.

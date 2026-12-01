@@ -831,16 +831,21 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 	// the composer.
 	working := task.Attention() == protocol.Working
 	agent := task.Harness()
-	steers := protocol.HarnessSteers(agent)
+	agentWord := harnessName(agent)
+	if task.Card != nil && task.Card.HarnessName != "" {
+		agentWord = task.Card.HarnessName // issue #343: an ACP agent plugin's own name
+	}
+	// issue #343: an ACP plugin agent's session can't take words mid-turn (canSteer false).
+	steers := protocol.HarnessSteers(agent) && !(task.Card != nil && task.Card.Acp != nil)
 	place := a.L.T("composer.task")
 	if agent != "" {
-		place = a.L.T("composer.task.agent", harnessName(agent)) // D677: who reads it
+		place = a.L.T("composer.task.agent", agentWord) // D677: who reads it
 	}
 	switch {
 	case working && steers:
 		place = a.L.T("composer.steer.place")
 	case working:
-		place = a.L.T("composer.nosteer.place", harnessName(agent))
+		place = a.L.T("composer.nosteer.place", agentWord)
 	}
 	mode := func(queue bool) string {
 		switch {

@@ -248,6 +248,10 @@ func (a *App) openTab(tab string) {
 	if tab == TabLook || tab == TabPlugins {
 		a.send(protocol.ThemesReq{T: "themes"})
 	}
+	// issue #343: Plugins also lists the person's own local ACP agents.
+	if tab == TabPlugins {
+		a.send(protocol.AgentsReq{T: "agents"})
+	}
 	// D678 (D677 part 4): Plugins is the marketplace: what the repositories offer is in imports.
 	if tab == TabPlugins {
 		a.imports.repoNotice = ""

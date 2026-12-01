@@ -127,6 +127,8 @@ export interface WsDeps {
   importSources?: () => import("./imports/sources.ts").ImportSources | undefined;
   /** D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
+  /** issue #343: the person's own local ACP agents (plugin kind `agent`). */
+  agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
   /** D347: 加一台做事的电脑 / Add a computer for tasks (lend.ts); absent in tests that don't need it. */
@@ -2673,6 +2675,43 @@ export function createWsHandler(deps: WsDeps) {
       case "theme_dev_stop": {
         deps.pluginDev?.()?.stop("settings");
         return;
+      }
+      // issue #343: the person's own local ACP agents (kind `agent`): the shelf, the Go (names
+      // only), and removal. The sheet shows what each runs and gets, never a secret value.
+      case "agents":
+      case "agent_consent":
+      case "agent_remove": {
+        const ap = deps.agentPlugins?.();
+        if (!ap) throw new Error("agent plugins aren't available here");
+        const rows = () =>
+          ap.list().map((e) => ({
+            id: e.id,
+            name: e.name,
+            version: e.version,
+            author: e.author,
+            command: e.agent.command,
+            args: e.agent.args ?? [],
+            cwd: e.agent.cwd,
+            env: e.agent.env,
+            secrets: e.agent.secrets,
+            mcp: e.agent.mcp,
+            acp: e.agent.acp,
+            ...(e.grant ? { granted: e.grant } : {}),
+            ...(e.problem ? { problem: e.problem } : {}),
+            ...(e.detail ? { detail: e.detail } : {}),
+          }));
+        if (f.t === "agents") return send(ws, { t: "agents", agents: rows() });
+        const id = typeof f.id === "string" ? f.id : "";
+        if (f.t === "agent_consent") {
+          const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+          const r = ap.consent(id, { env: list(f.env), secrets: list(f.secrets), mcp: list(f.mcp) });
+          if (!r.ok) throw new Error(r.detail ?? r.error ?? "the agent wasn't turned on");
+          send(ws, { t: "agents", agents: rows() });
+          return;
+        }
+        const r = ap.remove(id);
+        if (!r.ok) throw new Error(r.error ?? "no such agent");
+        return send(ws, { t: "agents", agents: rows() });
       }
       // D673 (private research, 2026-11-28 phase 1): Settings › 外观和声音 / Look and sound's themes.
       case "themes":

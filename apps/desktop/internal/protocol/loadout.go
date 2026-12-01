@@ -131,6 +131,7 @@ type TaskBody struct {
 type BodySelected struct {
 	TaskID  string  `json:"taskId"`
 	Harness string  `json:"harness"`
+	Name    string  `json:"name,omitempty"` // issue #343: an ACP agent plugin's own name
 	Model   string  `json:"model,omitempty"`
 	Effort  string  `json:"effort,omitempty"` // D202
 	Why     BodyWhy `json:"why"`
@@ -146,7 +147,9 @@ type CandidateReason struct {
 // Candidate is one AI agent (and model) that could do a task, best first.
 // Blocked: not_installed | signed_out | off | reserve | no_model | offline.
 type Candidate struct {
-	Harness  string          `json:"harness"`
+	Harness string `json:"harness"`
+	// Name (issue #343): an ACP agent plugin's own name, never its id.
+	Name     string          `json:"name,omitempty"`
 	Model    string          `json:"model,omitempty"`
 	Current  bool            `json:"current,omitempty"`
 	Reason   CandidateReason `json:"reason"`

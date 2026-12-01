@@ -32,6 +32,8 @@ export * from "./task-groups.ts";
 export * from "./views.ts";
 export * from "./imports.ts";
 export * from "./plugins.ts";
+export * from "./acp.ts";
+export * from "./agents.ts";
 export * from "./theme.ts";
 export * from "./themes.ts";
 export * from "./partners.ts";
@@ -90,6 +92,7 @@ import type { ChannelClientFrame, ChannelKind, ChannelServerFrame } from "./chan
 import type { SourceAsk, SourceItemRef, SourceOp, SourcesClientFrame, SourcesServerFrame } from "./task-sources.ts";
 import type { ImportsClientFrame, ImportsServerFrame } from "./imports.ts";
 import type { ThemesClientFrame, ThemesServerFrame } from "./themes.ts";
+import type { AgentsClientFrame, AgentsServerFrame } from "./agents.ts";
 import type { HandsetAsk, HandsetClientFrame, HandsetServerFrame, HandsetView } from "./handset.ts";
 import type { PhoneAsk, PhoneClientFrame, PhoneInstallStep, PhoneServerFrame } from "./phone-use.ts";
 import type { MediaRef } from "./media.ts";
@@ -689,7 +692,7 @@ export interface Bodies {
   task_held: { taskId: string; held: HeldMsg[] };
   // Who does the task and why (D89, focus-window.md "Choosing a body"): appended when it opens
   // and on every switch. The card shows the latest one.
-  body_selected: { taskId: string; harness: string; model?: string; effort?: string; why: BodyWhy };
+  body_selected: { taskId: string; harness: string; /** issue #343: an ACP agent plugin's own name, never its id. */ name?: string; model?: string; effort?: string; why: BodyWhy };
   // D661 (private research, 2026-11-27 §3.3 rule 4): one cheap-model line for one report, in the person's
   // language, appended after the report; the card's `gist` is the newest one.
   task_gist: { taskId: string; reportSeq: number; text: string };
@@ -1282,12 +1285,20 @@ export interface TaskCard {
   workKind?: import("./loadout.ts").WorkKind;
   place: Place;
   harness: string;
+  /** issue #343: an ACP agent plugin's own name, for the card's who line (never its id). */
+  harnessName?: string;
   model?: string;
   /** D202: the reasoning effort it runs at, when the user picked one (else the model's own default). */
   effort?: string;
   bodyReason?: string;
   /** Who does it now and why (the latest body_selected); absent on tasks from before D89. */
   body?: TaskBody;
+  /**
+   * issue #343: an ACP plugin agent's observed capabilities as it negotiated them, from the
+   * session's own opening event. Absent on every other agent. Clients read `degraded` (stable
+   * keys) to say in plain words what this agent can't do.
+   */
+  acp?: import("./acp.ts").AcpCapabilities;
   attention: Attention;
   residency: Residency;
   reason?: string;
@@ -2226,6 +2237,8 @@ export type ClientFrame =
   | ImportsClientFrame
   // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   | ThemesClientFrame
+  // issue #343: a person's own local ACP agents (plugin kind `agent`).
+  | AgentsClientFrame
   // D360: a group of tasks that are one piece of work (task-groups.ts).
   | TaskGroupFrame
   // D454: 移走 / Remove a finished card or group from Tasks.
@@ -2607,6 +2620,8 @@ export type ServerFrame =
   | ImportsServerFrame
   // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   | ThemesServerFrame
+  // issue #343: a person's own local ACP agents (plugin kind `agent`).
+  | AgentsServerFrame
   | { t: "error"; message: string };
 
 /** D154: the decisionId of a 试一下 / Try it live view (no card behind it). */
@@ -2819,7 +2834,11 @@ export interface Allowance {
 }
 
 export interface DeviceHarness {
-  harness: string; // a HarnessId (harnesses.ts)
+  harness: string; // a HarnessId (harnesses.ts), or an installed ACP agent plugin's id (issue #343)
+  /** issue #343: an ACP agent plugin's own name, shown as the plugin wrote it (never its id). */
+  name?: string;
+  /** issue #343: this row is a local ACP agent plugin, not a built-in harness. */
+  acp?: true;
   installed: boolean;
   loggedIn: boolean;
   allowance?: Allowance; // only when the harness reports it; never estimated

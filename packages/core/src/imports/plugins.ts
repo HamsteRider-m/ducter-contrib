@@ -425,7 +425,8 @@ function loadLedger(dataDir: string): Record<string, PluginRecord> {
   // importer file is migrated in once by readInstalledLedger and left in place.
   const out: Record<string, PluginRecord> = {};
   for (const [id, r] of Object.entries(readInstalledLedger(dataDir))) {
-    if (r.pluginKind === "theme") continue;
+    // issue #343: an ACP agent plugin is not a reader; the one ledger holds all three kinds.
+    if (r.pluginKind !== "importer") continue;
     // `ducter move` carries <dataDir>/plugins: an install's recorded path follows the folder.
     if ((r.kind === "git" || r.kind === "repo") && !existsSync(r.dir)) {
       const moved = join(dataDir, "plugins", id);

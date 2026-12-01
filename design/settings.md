@@ -672,7 +672,7 @@ under a link that isn't whole), **来往** (a thread per agent, each exchange wi
 (the rules in code and the muted), then **试试看**. Overview's **也能找我** adds the agents after the chat apps,
 each part opening its pane. Full words in `bridge.md` "Who reaches whom…" and D470.
 
-D489 (the author: 「这个 bridge 是什么情况？」): **谁能找到谁** is now **你的 agent / Your agents**, a literal row
+D489 (the author: 「这个 bridge 是什么情况？」): **谁能找到谁** is now **agent 插件 / Agent plugins**, a literal row
 per agent saying what it can do as what the person gets (no arrows, no red); pi and Antigravity one quiet row (D555: Antigravity its own row, pi alone in the quiet one);
 the one-way agent's offer under its row with the Space already in it (**让它收到回话**, **换一个空间**; D560: gone, an agent whose next session will hear back says so with nothing to tap, an old plugin's update is **让它也能收到我的回话**). The head
 says it in the plain ink (the pane carries no needs line; Overview's 待你处理 stays), and the switch's last line
@@ -1613,8 +1613,15 @@ anything reads).
    installed looks, looks on offer; the partner's said line under it (D296).
 3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
    then one card of rows: installed first, then on offer.
-4. One line on the paper: **以后还能装页面和连接。**
-5. **插件仓库 / Plugin repositories**, the same group Import had.
+4. **ACP agent / ACP agents** (issue #343, D763), its note **本机上的 ACP agent。打开之前先给你看它跑什么、拿到哪些变量。**,
+   then one card of rows: each agent's coin, its own plugin name, one fact (**装好了，还没打开。** or
+   **版本 {v}，用 {via} 说话。**) and **打开 / Turn on** until the person's Go, then **已打开 / On** with ⋯.
+   Its sheet is the agent's own 它会 / 它不会: the command and arguments, the working folder, the
+   variables (a secret marked, with the values-stay-in-Ducter's-key-store line), the MCP servers, how
+   it speaks (ACP v2 then v1, or one only), and what it won't do (inherit Ducter's environment, run
+   before the Go, say yes for the person). Nothing runs before 打开.
+5. One line on the paper: **以后还能装页面和连接。**
+6. **插件仓库 / Plugin repositories**, the same group Import had.
 
 No filter: with this few, **全部 / 装了的 / 可以装的** filtered nothing a glance doesn't (it returns past
 about a dozen on a shelf, `todo.md`).
@@ -1630,6 +1637,8 @@ official repository (**Ducter 查过**, **你加的仓库**, **你自己加的**
 actions at the foot on one baseline across the row. In use, the card is ringed 2 pt in the done tint
 (drawn over the card) and the foot says **正在用** with a drawn check. A locked card fades its preview
 under a drawn lock, drops its trust tag, and says why in the failed ink, with nothing to tap.
+
+**An agent's row** (`tileRowTone` / `GRow` with `tone`, issue #343): its coin in the clay token, its own plugin name (never its id), one fact, and **打开 / Turn on** or **已打开 / On** with ⋯; the sheet is the consent (above), and a removed agent's line waits for the frame that no longer lists it.
 
 **An importer's row** (`tileRowTone` / `GRow` with `tone`): the app's own mark, its name, one fact
 (**这台电脑上有它** / **这台电脑上没找到**; **带进来 {n} 段对话** / **还没带进来**; or locked, can't run,

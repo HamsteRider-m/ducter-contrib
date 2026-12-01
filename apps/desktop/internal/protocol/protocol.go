@@ -1206,21 +1206,25 @@ type TaskCard struct {
 	Project string `json:"project"`
 	// D654 (private research, 2026-11-27 §3.2): the project's identity and name, derived once in core. The
 	// Mac reads these; it never derives a project from a folder name again.
-	ProjectKey        string    `json:"projectKey,omitempty"`
-	ProjectName       string    `json:"projectName,omitempty"`
-	ProjectGroup      string    `json:"projectGroup,omitempty"` // computer | none
-	WorkKind          string    `json:"workKind,omitempty"`
-	Place             Place     `json:"place"`
-	Harness           string    `json:"harness"`
-	Model             string    `json:"model,omitempty"`
-	Effort            string    `json:"effort,omitempty"` // D202: picked by the user, else the model's own
-	BodyReason        string    `json:"bodyReason,omitempty"`
-	Body              *TaskBody `json:"body,omitempty"` // who does it now and why (D89)
-	Attention         Attention `json:"attention"`
-	Residency         Residency `json:"residency"`
-	Reason            string    `json:"reason,omitempty"`
-	LastReport        *Report   `json:"lastReport,omitempty"`
-	PendingDecisionID string    `json:"pendingDecisionId,omitempty"`
+	ProjectKey   string    `json:"projectKey,omitempty"`
+	ProjectName  string    `json:"projectName,omitempty"`
+	ProjectGroup string    `json:"projectGroup,omitempty"` // computer | none
+	WorkKind     string    `json:"workKind,omitempty"`
+	Place        Place     `json:"place"`
+	Harness      string    `json:"harness"`
+	HarnessName  string    `json:"harnessName,omitempty"` // issue #343: an ACP agent plugin's own name
+	Model        string    `json:"model,omitempty"`
+	Effort       string    `json:"effort,omitempty"` // D202: picked by the user, else the model's own
+	BodyReason   string    `json:"bodyReason,omitempty"`
+	Body         *TaskBody `json:"body,omitempty"` // who does it now and why (D89)
+	// Acp (issue #343): an ACP plugin agent's observed capabilities as negotiated, for the
+	// task card's degraded line. Nil on every other agent.
+	Acp               *AcpCapabilities `json:"acp,omitempty"`
+	Attention         Attention        `json:"attention"`
+	Residency         Residency        `json:"residency"`
+	Reason            string           `json:"reason,omitempty"`
+	LastReport        *Report          `json:"lastReport,omitempty"`
+	PendingDecisionID string           `json:"pendingDecisionId,omitempty"`
 	// PendingDecision is the open decision, for On hand.
 	PendingDecision *PendingDecision `json:"pendingDecision,omitempty"`
 	OpenedAt        string           `json:"openedAt"`
@@ -2952,8 +2956,29 @@ type Allowance struct {
 	SharedBy int     `json:"sharedBy,omitempty"`
 }
 
+// AcpCapabilities is what a local ACP agent (a plugin, kind "agent", issue #343) was observed
+// to negotiate: the wire version, the advertised transports, and the degraded keys the task
+// card's line is built from. Never assumed from the version name.
+type AcpCapabilities struct {
+	Version         int      `json:"version"`
+	Spec            string   `json:"spec,omitempty"`
+	Streaming       bool     `json:"streaming"`
+	Tools           bool     `json:"tools"`
+	Resume          bool     `json:"resume"`
+	Permission      bool     `json:"permission"`
+	PermissionModes []string `json:"permissionModes,omitempty"`
+	Mcp             []string `json:"mcp,omitempty"`
+	Images          bool     `json:"images"`
+	Steer           bool     `json:"steer"`
+	Degraded        []string `json:"degraded,omitempty"`
+}
+
 type DeviceHarness struct {
-	Harness   string     `json:"harness"`
+	Harness string `json:"harness"`
+	// Name (issue #343): an ACP agent plugin's own name, never its id.
+	Name string `json:"name,omitempty"`
+	// Acp (issue #343): this row is a local ACP agent plugin, not a built-in harness.
+	Acp       bool       `json:"acp,omitempty"`
 	Installed bool       `json:"installed"`
 	LoggedIn  bool       `json:"loggedIn"`
 	Allowance *Allowance `json:"allowance,omitempty"`
@@ -3881,6 +3906,8 @@ type ServerFrame struct {
 	Imports *ImportsFrame `json:"-"`
 	// Themes (D673): themes and theme_answer, decoded on their own.
 	Themes *ThemesFrame `json:"-"`
+	// Agents (issue #343): a person's own local ACP agents, decoded on its own.
+	Agents *AcpAgentsFrame `json:"-"`
 	// D480: mailbox_look's answer (with Device and Harness).
 	Look *MailboxLook `json:"look,omitempty"`
 }
@@ -4168,6 +4195,8 @@ func DecodeServerFrame(data []byte) (ServerFrame, error) {
 		return decodeImports(data, f)
 	case "themes", "theme_answer":
 		return decodeThemes(data, f)
+	case "agents":
+		return decodeAgents(data, f)
 	default:
 		return f, fmt.Errorf("unknown server frame %q", f.T)
 	}

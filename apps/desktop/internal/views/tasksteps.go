@@ -386,7 +386,7 @@ func (a *App) whereLine(p protocol.Place) []string {
 // taskWhoParts is who does a task as separate facts (D291): the agent, the
 // model, the effort.
 func (a *App) taskWhoParts(task *store.Task) []string {
-	parts := []string{harnessName(task.Harness())}
+	parts := []string{a.agentName(task)}
 	if m := task.Model(); m != "" {
 		parts = append(parts, a.modelWord(task.Harness(), task.Place().Device, m)) // the agent's own word for it, never its raw id
 	}

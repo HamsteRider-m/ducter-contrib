@@ -2215,11 +2215,14 @@ function Composer({ taskId }: { taskId?: string }) {
   const canSend = !!value.trim() || !!pics.length || !!points.length;
   const quoted = !taskId && !!A.quotes.length;
   const agent = task ? harnessOf(task) : "";
-  const steers = !isHarnessId(agent) || HARNESSES[agent].steer;
+  // issue #343: a plugin agent's session never steers in phase 1 (its canSteer is false), known
+  // by the ACP facts its session recorded on the card.
+  const steers = !task?.card?.acp && (!isHarnessId(agent) || HARNESSES[agent].steer);
+  const agentShown = task?.card?.harnessName ?? harnessName(agent);
   // D542: an agent that can't steer says so in the words' place on every screen (no row under the box for it).
   // D547: longest first; the box shows the longest that fits its width, never a cut one.
   const name = A.S.personaName;
-  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? (agent ? [t("composer.task.agent", harnessName(agent)), t("composer.task")] : [t("composer.task")]) : !steers ? [t("composer.nosteer.place", harnessName(agent)), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
+  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? (agent ? [t("composer.task.agent", agentShown), t("composer.task")] : [t("composer.task")]) : !steers ? [t("composer.nosteer.place", agentShown), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
   return (
     <div class="composer-wrap" ref={wrap}>
       <LinkLost />
