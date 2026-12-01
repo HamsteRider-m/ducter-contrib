@@ -527,6 +527,10 @@ const FACTS = {
     rulesRealWithout: "34/36", rulesRealWith: "33/34", rulesCodexWithout: "28/36", rulesCodexWith: "32/36", rulesCapFixed: "22/24",
     // D762: rules kept across two re-cuts, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
     rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%", rulesTrim: "32/36",
+    // D766: one real 30-turn partner session on hel: a median turn, and the repeat in it no longer sent
+    turnTok: "1.8K", heldTok: "0.7K",
+    // D766: a week of hel's real Log replayed (242 turns, Codex): the TTL by harness and sign-in (D733) vs a fixed 55 min, and the cost rule on top
+    ttlSaves: "19%", costRuleGain: "1",
   },
   // Token sizes the gauge draws, in K. Marks are exact; the turn strata are illustrative.
   k: { window: 200, recut: 120, harnessCompact: 167, headClaude: 41, headCodex: 19, seed: 37, turnsBefore: 20 },
@@ -561,12 +565,12 @@ const FACTS = {
     { status: "off", title: { zh: "剪短 agent 的长回复", en: "Trim agents' long replies" },
       zh: "本想给你的话多腾点地方。量下来规则守住 {rulesTrim}，只带你的原话是 {rulesWith}，并没有更好，回复还丢了原文。所以做成了设置，默认关着（D762）。",
       en: "Meant to leave more room for your words. Measured, rules held {rulesTrim}, against {rulesWith} with your words alone: no better, and the replies lose their own words. So it's a setting, off by default (D762)." },
-    { status: "measuring", title: { zh: "状态变了才发", en: "Send status only on change" },
-      zh: "在跑的任务、设备、项目，现在每轮都整份再发一遍。只发变了的那些，session 长得慢一些，换新的也就晚一些。",
-      en: "Live tasks, devices and projects go out whole on every turn today. Sending only what changed would grow the session more slowly, so a clean one comes later." },
-    { status: "measuring", title: { zh: "按花费决定何时换新", en: "Start clean by cost" },
-      zh: "每轮缓存读了多少、写了多少、重新整理一次有多大，都已经记进 Log（D733）。先拿真实的 Log 回放，再跟 {recut} 这条线比一比。",
-      en: "How much each turn reads from and writes to the cache, and how big a fresh start is, are already in the Log (D733). First a replay of real logs, then a comparison with the {recut} line." },
+    { status: "built", title: { zh: "状态变了才发", en: "Send status only on change" },
+      zh: "在跑的任务、设备、项目，没变就不再整份重发，只说一句「没变」。真实的一天里，每轮 {turnTok} 中有 {heldTok} 是重复，现在省下了，session 长得慢，换新也晚（D766）。",
+      en: "Live tasks, devices and projects no longer go out whole when nothing changed; one “unchanged” line says so. On a real day {heldTok} of a {turnTok} turn was a repeat, and it's saved now, so the session grows more slowly and starts clean later (D766)." },
+    { status: "off", title: { zh: "按花费决定何时换新", en: "Start clean by cost" },
+      zh: "拿 hel 上一周真实的 Log 回放（D766）：缓存按 harness 和登录方式定时限（D733），比固定 55 分钟少花 {ttlSaves}。再按价格精算，只多省不到 {costRuleGain} 个点，在 Claude Code 上反而亏，所以不开。回放留着，换了模型或价格随时再量。",
+      en: "A week of hel's real Log, replayed (D766): timing the cache by harness and sign-in (D733) costs {ttlSaves} less than a fixed 55 minutes. Pricing each turn on top saves under {costRuleGain} point more and loses on Claude Code, so it stays off. The replay stays, ready for a new model or price." },
     { status: "designed", title: { zh: "大段读取放到旁边做", en: "Do big reads off to the side" },
       zh: "要读一大堆东西时，在共享缓存的分支里读，只把结论和出处带回来。Claude Code 的 fork 测过，spine 的缓存不受影响。",
       en: "A long read happens in a branch that shares the cache, and only the conclusion and its source come back. With Claude Code's fork, the spine stayed cached when measured." },
@@ -642,6 +646,7 @@ const FACTS = {
       details: [
         { s: "built", zh: "你的话先写进 Log，再接到我 session 的末尾。", en: "What you say goes into the Log first, then onto the end of my session." },
         { s: "built", zh: "一起接上的还有眼下的情况（L4）：几点了、哪些任务在跑、哪些在等你。Working Memory 每个 session 给我一次，变了再给。", en: "Along with it comes how things stand (L4): the time, which tasks run, which wait for you. Working Memory comes once per session, and again when it changes." },
+        { s: ["built", "measured"], zh: "这些情况只在变了时才发：没变的设备、应用、伙伴，用一句「没变」带过，时间每轮都发（D766）。量过真实的一天：每轮约 {turnTok}，其中 {heldTok} 原本是重复，现在不发了。", en: "How things stand goes out only when it changes: devices, apps and partners that didn't change get one “unchanged” line, and the time goes every turn (D766). On a real day, about {heldTok} of a {turnTok} turn was a repeat, and it no longer goes." },
         { s: "built", zh: "前面几层（L0 harness 和工具、L1 我的身份、L2 spine）一个字节都不变，所以缓存一直命中。", en: "The layers before it (L0 harness and tools, L1 my identity, L2 the spine) don't change by a byte, so the cache keeps hitting." },
         { s: "built", zh: "活交给任务时，我只发一份简报，等它交回一份报告；它的过程不进我的 session。没有消息，就是一切顺利。", en: "When I hand work to a task, I send a brief and wait for its report; its transcript never lands in my session. No news means it's going fine." },
       ],
@@ -705,10 +710,10 @@ const FACTS = {
         { s: "built", zh: "你让我换一个 harness 想事情，同一份 Log 照样整理给新的 harness。我的名字、记得的事、我们的对话，都还在。", en: "If you switch what I think with, the same Log is rebuilt for the new harness. My name, what I remember and our conversation all stay." },
       ],
       refs: { zh: ["原则 1、9", "D89", "log_search、log_read"], en: ["Principles 1, 9", "D89", "log_search, log_read"] } },
-    { name: { zh: "还在试的", en: "Still trying" }, title: { zh: "还在试的", en: "What we're still trying" },
-      lines: [{ at: 200, zh: "这几件，默认都还没打开。", en: "None of these is on by default." }, { at: 1800, zh: "先在真实的 Log 上量，有用才打开。", en: "Each is measured on real logs first." }],
+    { name: { zh: "先量再定", en: "Measured" }, title: { zh: "先量，再决定", en: "Measure, then decide" },
+      lines: [{ at: 200, zh: "每一件，都先在真实的 Log 上量。", en: "Each one is measured on real logs first." }, { at: 1800, zh: "有用的打开，没用的关着。", en: "What helps goes on; what doesn't stays off." }],
       details: [{ next: true }],
-      refs: { zh: ["原则 4、5", "D762", "design/todo.md"], en: ["Principles 4, 5", "D762", "design/todo.md"] } },
+      refs: { zh: ["原则 4、5", "D762", "D766", "design/todo.md"], en: ["Principles 4, 5", "D762", "D766", "design/todo.md"] } },
   ],
   ui: {
     title: { zh: "我怎么记住我们的对话", en: "How I keep our conversation" },
@@ -929,7 +934,7 @@ const SCENES = [
     [6500, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); }],
     [7200, (st) => { st.tag = "tagSwitch"; st.pose = "done"; }],
   ] },
-  // 9 What we're still trying
+  // 9 Measure, then decide
   { dur: 5400, beats: [
     [0, (st) => { st.tag = null; st.bubble = null; st.says = null; st.show = { partner: true, next: true }; st.quiet = {}; st.pose = "idle"; }],
     [300, (st) => { st.nextOn = 1; }], [700, (st) => { st.nextOn = 2; }], [1100, (st) => { st.nextOn = 3; }], [1500, (st) => { st.nextOn = 4; }],
