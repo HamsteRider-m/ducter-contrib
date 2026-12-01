@@ -2130,7 +2130,7 @@ export function headFacts(task: Task, chip: boolean): string[] {
   const e = effortOf(task);
   const p = placeOf(task);
   const where = whereParts(p).filter((x) => p.kind !== "repo" || x !== p.branch);
-  return [harnessName(harnessOf(task)), !chip && m && modelName(m), !chip && e && effortWord(A.L, e), ...where].filter((x): x is string => !!x);
+  return [task.card?.harnessName ?? harnessName(harnessOf(task)), !chip && m && modelName(m), !chip && e && effortWord(A.L, e), ...where].filter((x): x is string => !!x);
 }
 
 export function TaskMeta({ task, stateLabel, onSwitch }: { task: Task; stateLabel: string; onSwitch?: () => void }) {
@@ -2187,6 +2187,11 @@ export function TaskMeta({ task, stateLabel, onSwitch }: { task: Task; stateLabe
       </span>
     </div>
     {why && on.why && <div class="where-why small sub">{on.why}</div>}
+    {task.card?.acp && task.card.acp.degraded.length > 0 && (
+      <div class="where-why small sub" role="status">
+        {task.card.acp.degraded.map((k) => t(`acp.cant.${k}`)).join(" ")}
+      </div>
+    )}
     </>
   );
 }

@@ -28,7 +28,9 @@ describe("the composer shows how it is steered (D677)", () => {
     expect(strings("zh").t("composer.task.agent", "Claude Code")).toBe("跟 Claude Code 说…");
     expect(strings("en").t("composer.task.agent", "Claude Code")).toBe("Tell Claude Code…");
     const views = readFileSync(new URL("../src/views.tsx", import.meta.url), "utf8");
-    expect(views).toContain('t("composer.task.agent", harnessName(agent))');
+    // issue #343: an ACP plugin agent is named by its plugin's own name on the card.
+    expect(views).toContain('task?.card?.harnessName ?? harnessName(agent)');
+    expect(views).toContain('t("composer.task.agent", agentShown)');
   });
 
   test("the chip is there before the live list: the agent, its model, its effort", async () => {

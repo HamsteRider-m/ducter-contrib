@@ -36,6 +36,10 @@ var coinIDs = map[string]string{
 // so there is one image per look, whatever the size.
 func coinArt(harness string, off bool) string {
 	id, ok := coinIDs[harness]
+	if !ok && acpAgentIDs[harness] {
+		// D760: an ACP plugin agent with no coin of its own wears ACP's coin.
+		id, ok = "acp", true
+	}
 	switch {
 	case !ok:
 		return "token_ink"
@@ -48,7 +52,7 @@ func coinArt(harness string, off bool) string {
 // coinKnown: the agent has its own coin (an unknown one is dimmed the old way).
 func coinKnown(harness string) bool {
 	_, ok := coinIDs[harness]
-	return ok
+	return ok || acpAgentIDs[harness]
 }
 
 // coinMotion is how a coin moves (D77: clay may move, status and words
@@ -108,4 +112,19 @@ func (a *App) coinBox(c *ui.Context, key, harness string, size float32, off bool
 	return ui.Box(c.Key("coin-art:"+key)).Size(size, size).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
 		drawCoin(p, r, harness, off, m, phase)
 	})
+}
+
+// acpAgentIDs are the installed ACP plugin agents (the agents frame, store.go), so their tasks and
+// rows wear ACP's coin (D760) instead of the plain clay token. Set on the UI goroutine.
+var acpAgentIDs = map[string]bool{}
+
+// noteAcpAgents records the installed ACP plugin agents from the latest agents frame.
+func noteAcpAgents(f *protocol.AcpAgentsFrame) {
+	m := map[string]bool{}
+	if f != nil {
+		for _, a := range f.Agents {
+			m[a.ID] = true
+		}
+	}
+	acpAgentIDs = m
 }

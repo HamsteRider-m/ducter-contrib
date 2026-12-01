@@ -9,7 +9,7 @@
 // that can start now over rows that wait, then the person's word (a computer they named, a rule),
 // then the least access that does the job, then a computer that doesn't sleep for long work, then
 // continuity, then the agent's own rank, then the home. One reason says why that computer.
-import { HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
+import { HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
@@ -245,12 +245,15 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
   for (const c of comps) {
     const f = fit(c, inp.needs, inp.place);
     for (const h of c.harnesses) {
-      if (!isHarnessId(h.harness) || !HARNESSES[h.harness].task) continue;
+      // issue #343: an ACP agent plugin is a task agent too; its row says its own name.
+      const builtin = isHarnessId(h.harness);
+      const info = builtin ? HARNESSES[h.harness as HarnessId] : undefined;
+      if (builtin ? !info!.task : !h.acp) continue;
       // D206: a picture to make goes only to an agent that makes pictures. D416: web pages only to
       // an agent whose session can be held to the browser's rules (D241).
       const browses = !!(inp.needs?.browse || inp.needs?.signedIn || inp.needs?.buy || inp.place?.kind === "browser");
       const blocked0 =
-        blockOf(h, inp.settings) ?? (browses && HARNESSES[h.harness].noWebTasks ? ("no_web" as const) : undefined) ?? f.block ?? (inp.needs?.draw && !HARNESSES[h.harness].draws ? ("no_draw" as const) : undefined);
+        blockOf(h, inp.settings) ?? (browses && info?.noWebTasks ? ("no_web" as const) : undefined) ?? f.block ?? (inp.needs?.draw && !info?.draws ? ("no_draw" as const) : undefined);
       for (const t of rows(h)) {
         const out = nevers.find((r) => rulesOut(r, t));
         const blocked = blocked0 ?? (out ? ("ruled_out" as const) : undefined);
@@ -270,7 +273,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         // Strongest (D372: the tier for this kind of work); plan before pay-per-use; then the most
         // limit left (the agent's own rank, D89).
         // D416: an agent that is picked, never chosen, comes after every other one that can take it.
-        const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (HARNESSES[h.harness].pickOnly ? 1000 : 0);
+        const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (info?.pickOnly ? 1000 : 0);
         // D510: New tasks start, under the person's word in the moment and their rules, and under
         // what the task needs (least access): their computer, then their agent.
         const nt = inp.settings.newTasks;
@@ -289,7 +292,10 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
           ...(multi && waits ? { waits } : {}),
           ...(f.uses ? { uses: f.uses } : {}),
           ...(f.needsSignIn ? { needsSignIn: true } : {}),
-          ...(isHarnessId(t.harness) && !HARNESSES[t.harness].images ? { noImages: true as const } : {}),
+          // A plugin agent's picture input is only known once it negotiated; until then it is
+          // never assumed (a picture's work waits for a session's own answer).
+          ...(!builtin || !HARNESSES[t.harness as HarnessId].images ? { noImages: true as const } : {}),
+          ...(h.name ? { name: h.name } : {}),
           ...(f.uses === "chrome" && inp.current && inp.current.uses !== "chrome" && (inp.current.uses || inp.place?.kind === "browser") ? { widens: true } : {}),
           key,
           comp: c,

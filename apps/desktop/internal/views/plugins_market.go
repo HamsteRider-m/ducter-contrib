@@ -31,7 +31,12 @@ type marketState struct {
 	// sheet is the importer whose consent sheet is open; online its second, explicit tick.
 	sheet  *protocol.ImportAvailable
 	online bool
-	try    *tryOn
+	// issue #343: the agent sheet open, the agent asked to remove, and one removed (its row is
+	// gone from the next frame; the partner's one word waits for it).
+	agentSheet   *protocol.AcpAgentRow
+	agentRemove  string
+	agentRemoved *struct{ id, name string }
+	try          *tryOn
 	// removed waits for the frame that no longer lists it, then the partner says so (D296).
 	removed *struct{ id, name, shelf string }
 }
@@ -94,6 +99,13 @@ func (a *App) marketInit() {
 	if r := m.removed; r != nil && !a.lookInstalled(r.id) && !a.importerInstalled(r.id) {
 		a.say("plugins-"+r.shelf, a.L.T("plugins.removed", r.name))
 		m.removed = nil
+	}
+	if r := m.agentRemoved; r != nil && !a.agentInstalled(r.id) {
+		a.say("plugins-agents", a.L.T("plugins.agent.removed", r.name))
+		m.agentRemoved = nil
+	}
+	if m.agentSheet != nil && !a.agentInstalled(m.agentSheet.ID) {
+		m.agentSheet = nil
 	}
 }
 
@@ -350,10 +362,109 @@ func (a *App) pluginsPanel(c *ui.Context) {
 			a.saidLine(c, "plugins-importers")
 		})
 	}
+	a.agentsShelf(c)
 	a.paperNote(c, a.L.T("plugins.coming.note"))
 	if a.S.Imports != nil {
 		a.importRepositories(c)
 	}
+}
+
+// ---------- issue #343: the person's own local ACP agents ----------
+
+// agentInstalled: the home still lists this agent plugin on this computer.
+func (a *App) agentInstalled(id string) bool {
+	v := a.S.Agents
+	if v == nil {
+		return true // the frame hasn't come back yet: never call a removal done unseen
+	}
+	for _, ag := range v.Agents {
+		if ag.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// agentName is a plugin agent's own name in this language (never its id).
+func (a *App) acpAgentName(ag protocol.AcpAgentRow) string {
+	return i18n.Pick(a.L, map[string]string{"en": ag.Name.En, "zh": ag.Name.Zh})
+}
+
+// agentVia is how the agent says it will speak, from its manifest's own preference.
+func (a *App) agentVia(ag protocol.AcpAgentRow) string {
+	key := "plugins.agent.sheet.via.v1"
+	if ag.Acp.Prefer == "v2" {
+		key = "plugins.agent.sheet.via.v2"
+	}
+	if !ag.Acp.Fallback {
+		key += ".only"
+	}
+	return a.L.T(key)
+}
+
+// agentsShelf is 你的 agent / Your agents: one row each, named by its plugin, 打开 / Turn on until
+// the person's Go. It says nothing at all when there are none (a plugin kind still being set up).
+func (a *App) agentsShelf(c *ui.Context) {
+	v := a.S.Agents
+	if v == nil || len(v.Agents) == 0 {
+		return
+	}
+	t := a.T
+	ui.Column(c.Key("shelf:agents")).Gap(t.S2).Children(func() {
+		a.group(c, "agents", a.L.T("plugins.shelf.agents"), a.L.T("plugins.shelf.agents.note"), func() {
+			for _, ag := range v.Agents {
+				a.acpAgentRow(c, ag)
+			}
+		})
+		a.saidLine(c, "plugins-agents")
+	})
+}
+
+// agentRow is one installed ACP agent: its coin, its own name, one fact, and 打开 or 已打开.
+func (a *App) acpAgentRow(c *ui.Context, ag protocol.AcpAgentRow) {
+	t := a.T
+	m := &a.market
+	fact, tone := a.L.T("plugins.agent.off"), sideMuted
+	if ag.Granted != nil {
+		via := a.L.T("acp.v1")
+		if ag.Acp.Prefer == "v2" {
+			via = a.L.T("acp.v2")
+		}
+		fact = a.L.T("plugins.agent.line", ag.Version, via)
+	}
+	if ag.Problem != "" {
+		fact, tone = a.plugCant(ag.Problem), sideFailed
+	}
+	if e := m.err[ag.ID]; e != "" {
+		fact, tone = e, sideFailed
+	}
+	name := a.acpAgentName(ag)
+	a.tileRowTone(c, "agent:"+ag.ID, func() {
+		a.coinBox(c, "agent:"+ag.ID, ag.ID, 26, ag.Granted == nil, coinStill)
+	}, name, fact, tone, func() {
+		ui.Row(c.Key("agent-acts:" + ag.ID)).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+			if m.agentRemove == ag.ID {
+				if a.quietButton(c, "agent-rm-no:"+ag.ID, a.L.T("plugins.remove.no"), name, false, 0) {
+					m.agentRemove = ""
+				}
+				if a.dangerText(c, "agent-rm-yes:"+ag.ID, a.L.T("plugins.remove"), name) {
+					m.agentRemove = ""
+					m.agentRemoved = &struct{ id, name string }{ag.ID, name}
+					a.send(protocol.AgentRemoveReq{T: "agent_remove", ID: ag.ID})
+				}
+				return
+			}
+			if ag.Granted != nil {
+				uiText(c.Key("agent-on"), a.L.T("plugins.agent.on")).FontSize(t.XS).TextColor(t.InkMuted)
+			} else if ag.Problem == "" && a.buttonFor(c, a.L.T("plugins.agent.turnon"), name, btnSecondary, t.ControlSM, t.Surface) {
+				cp := ag
+				m.agentSheet = &cp
+			}
+			if a.moreButton(c, "agent-more:"+ag.ID, name, m.agentRemove == ag.ID) {
+				m.agentRemove = ag.ID
+			}
+		})
+	})
 }
 
 // pick is a {en, zh} name in this language.
@@ -919,6 +1030,10 @@ func (a *App) tryBarSlot(c *ui.Context) {
 // it comes from (the repository, the version, the pinned commit), who made it, and 装上 / 先不装.
 func (a *App) plugSheet(c *ui.Context) {
 	m := &a.market
+	if m.agentSheet != nil {
+		a.agentSheetView(c)
+		return
+	}
 	av := m.sheet
 	if av == nil {
 		return
@@ -1046,4 +1161,99 @@ func (a *App) devLine(c *ui.Context) {
 			}
 		})
 	})
+}
+
+// agentSheetView is the ACP agent's own sheet: exactly what it runs and gets — its command, where
+// it works, the variables it may see (secrets marked; their values never leave Ducter's store),
+// the MCP servers, how it speaks — then 打开 / Turn on, the person's Go. Nothing here runs before it.
+func (a *App) agentSheetView(c *ui.Context) {
+	m := &a.market
+	ag := m.agentSheet
+	if ag == nil {
+		return
+	}
+	t := a.T
+	w, h := c.Size()
+	if w <= 0 {
+		w, h = 1000, 760
+	}
+	name := a.acpAgentName(*ag)
+	open := true
+	a.dialogBase(c, &open, func(back, panel ui.Element) {
+		back.Background(t.Scrim)
+		panel.Width(min(w-2*t.S6, 460)).MaxHeight(sheetBack(c, back, h)).Padding(t.S4, t.S5, t.S5, t.S5).Gap(t.S3).Radius(t.RadiusXL).
+			Background(t.Surface).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Label(name)
+		a.enter(c, panel)
+		sw := min(w-2*t.S6, 460) - 2*t.S5
+		ui.Box(c.Key("agent-sheet-stage")).Height(150).Radius(t.RadiusMD).Background(t.SurfaceSunken).Clip().AccessHidden(true).Children(func() {
+			ui.Row(c.Key("agent-art")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+				a.coinBox(c, "agent-sheet-art", ag.ID, min(sw*0.36, 96), false, coinStill)
+			})
+		})
+		ui.Scroll(c.Key("agent-sheet-body")).Shrink(1).MinHeight(0).Children(func() {
+			ui.Column(c).Gap(t.S3).Children(func() {
+				ui.Row(c.Key("agent-sheet-head")).Gap(t.S2).AlignItems(ui.Center).Children(func() {
+					a.heading(c, name, t.XL)
+					a.tag(c, "agent-trust", a.L.T("plugins.trust.added"), tagPlain)
+				})
+				ui.Column(c.Key("agent-will")).Gap(t.S1).Children(func() {
+					uiText(c.Key("h"), a.L.T("plugins.sheet.will")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading)
+					uiText(c.Key("runs-label"), a.L.T("plugins.agent.sheet.runs")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+					run := ag.Command
+					if len(ag.Args) > 0 {
+						run += " " + strings.Join(ag.Args, " ")
+					}
+					ui.Row(c.Key("run")).Children(func() {
+						uiText(c.Key("run-mono"), run).Font(t.Mono).FontSize(t.XS).Padding(2, 6).Radius(6).Background(t.SurfaceSunken).TextColor(t.Ink).Selectable()
+					})
+					where := a.L.T("plugins.agent.sheet.where.task")
+					if ag.Cwd == "plugin" {
+						where = a.L.T("plugins.agent.sheet.where.plugin")
+					}
+					uiText(c.Key("where"), a.L.T("plugins.agent.sheet.where")+" "+where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+					if len(ag.Env) > 0 {
+						secrets := map[string]bool{}
+						for _, s := range ag.Secrets {
+							secrets[s] = true
+						}
+						uiText(c.Key("vars"), a.L.T("plugins.agent.sheet.vars")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+						for i, v := range ag.Env {
+							word := v
+							if secrets[v] {
+								word = v + " (" + a.L.T("plugins.agent.sheet.secret") + ")"
+							}
+							ui.Row(c.Key(fmt.Sprint("v", i))).Children(func() {
+								uiText(c, word).Font(t.Mono).FontSize(t.XS).Padding(2, 6).Radius(6).Background(t.SurfaceSunken).TextColor(t.Ink).Selectable()
+							})
+						}
+						uiText(c.Key("vars-note"), a.L.T("plugins.agent.sheet.vars.note")).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					}
+					if len(ag.Mcp) > 0 {
+						uiText(c.Key("mcp"), a.L.T("plugins.agent.sheet.mcp")+" "+strings.Join(ag.Mcp, ", ")).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+					}
+					uiText(c.Key("via"), a.L.T("plugins.agent.sheet.via")+" "+a.agentVia(*ag)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+				})
+				ui.Column(c.Key("agent-wont")).Gap(t.S1).Children(func() {
+					uiText(c.Key("h"), a.L.T("plugins.sheet.wont")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading)
+					for _, k := range []string{"env", "auto", "yes"} {
+						uiText(c.Key("w:"+k), a.L.T("plugins.agent.wont."+k)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Ink)
+					}
+				})
+				a.facts(c, t.XS, t.InkMuted, a.L.T("plugins.sheet.version", ag.Version), ag.Author)
+				uiText(c.Key("agent-note"), a.L.T("plugins.agent.turnon.note")).FontSize(t.XS).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+			})
+		})
+		ui.Row(c.Key("agent-sheet-btns")).Gap(t.S2).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+			if a.buttonFor(c, a.L.T("plugins.agent.sheet.no"), name, btnText, t.ControlMD, t.Surface) {
+				m.agentSheet = nil
+			}
+			if a.buttonFor(c, a.L.T("plugins.agent.sheet.go"), name, btnPrimary, t.ControlMD, t.Surface) {
+				a.send(protocol.AgentConsentReq{T: "agent_consent", ID: ag.ID, Env: ag.Env, Secrets: ag.Secrets, Mcp: ag.Mcp})
+				m.agentSheet = nil
+			}
+		})
+	})
+	if !open {
+		m.agentSheet = nil
+	}
 }

@@ -20,6 +20,9 @@ exact bytes, and shows it on the shelf in **Settings › 插件 / Plugins**.
 - **An importer** (`kind: "importer"`): a small program that reads another app's conversations
   and prints them in Ducter's import format. Ducter runs it in the computer's own sandbox, with
   only the paths it declared, and asks the person before it installs.
+- **An ACP agent** (`kind: "agent"`): a local agent that speaks the Agent Client Protocol (ACP). A
+  task runs on it through Ducter's own ACP client, and before it may run the person sees exactly
+  what it runs and gets and taps 打开 / Turn on.
 
 Pages, connectors and to-do sources as plugins are coming soon. A manifest that names one of
 those kinds is refused with a message that says so.
@@ -175,6 +178,86 @@ the reader doesn't run, and the shelf says it can't run here.
 importer` is coming soon, and so is `ducter plugin check` for an importer, with `--stream <file>`
 to check a sample of what it prints.
 
+## An ACP agent
+
+An agent is a program that speaks the [Agent Client Protocol](https://agentclientprotocol.com)
+(ACP) over its own stdin and stdout, as its command line. Ducter starts it, negotiates the wire
+version, and turns its work into a task like any other agent's: the same brief, Log, report and
+Go. **Ducter speaks ACP itself** — your agent connects to Ducter, not to a third-party runtime.
+
+Its manifest is also `ducter-plugin/1`:
+
+```json
+{
+  "format": "ducter-plugin/1",
+  "id": "acme-kestrel",
+  "kind": "agent",
+  "version": "0.1.0",
+  "name": { "en": "Kestrel", "zh": "Kestrel" },
+  "author": { "name": "Your name" },
+  "ducter": "^0.1",
+  "agent": {
+    "command": "kestrel",
+    "args": ["acp"],
+    "cwd": "task",
+    "env": ["ACME_TOKEN", "ACME_REGION"],
+    "secrets": ["ACME_TOKEN"],
+    "mcp": ["ducter"],
+    "acp": { "prefer": "v2", "fallback": true }
+  }
+}
+```
+
+### What the person sees before it runs
+
+`ducter plugin add <folder-or-git-url>` puts your agent on the shelf in
+**Settings › 插件 / Plugins**, under **ACP agent / ACP agents**. Its row shows **打开 / Turn on**.
+The sheet names, word for word:
+
+- the **command and its arguments** — the whole line, exactly as Ducter will start it;
+- **where it works** — the task's folder (`"cwd": "task"`, the default) or the plugin's own folder (`"cwd": "plugin"`);
+- **the variables it may see** — every name in `env`, the ones in `secrets` marked **秘密 / secret**,
+  with the line that their values stay in Ducter's key store, never in the plugin and never logged;
+- the **MCP servers** it may reach (the names Ducter offers);
+- **how it speaks** — ACP v2 first with a v1 fallback, or v2 only, or v1 first with v2, or v1 only.
+
+Until the person taps **打开 / Turn on** it never runs at all. An agent with no command is refused
+at install.
+
+### What it gets
+
+- **Its environment is an allowlist.** The agent sees only the variables the manifest lists,
+  with values from Ducter's own key store (the same place an API key the person grants lives),
+  plus a fixed `HOME`, `TMPDIR` and the folders the command can come from. Nothing of Ducter's
+  own environment reaches it.
+- **Its working folder** is the task's folder, or the plugin's own, as its manifest said and the
+  sheet showed.
+- **MCP servers** it named in `mcp`, only when the negotiated version advertises that transport.
+- **Version:** Ducter offers the version in `acp.prefer`; what the agent answers is what runs.
+  When `fallback` is true, the other version is asked for on a fresh start. When it is false, an
+  agent that answers the other version is refused — never silently downgraded. V2 means one
+  pinned preview of the ACP specification (the schema Ducter was built and tested against), shown
+  in the task's own opening line.
+
+### What the task card says
+
+An agent's capabilities are **observed, never assumed from the version name**. The card's quiet
+line under who does the task says, in plain words, what this agent can't do — for example that it
+can't take words mid-turn, so anything the person sends waits for the turn to end.
+
+### Asking the person
+
+When the agent asks for permission (ACP's `session/request_permission`), Ducter holds the request
+as a question for the person. An answer that matches one of the agent's own options verbatim is
+given to it; anything else cancels the request. Ducter never answers a permission request by
+itself, never for an option the agent didn't offer, and an unsupported request stops safely.
+
+### Test it
+
+Write a small fake agent in your tests that speaks the JSON-RPC lines your real agent will, and
+drive it through a real task. The first install should be a folder you control, so the hash
+matches and the sheet shows exactly your manifest.
+
 ## Manifest reference
 
 These are every field Ducter reads, and the rules it checks. A look's manifest refuses any field
@@ -265,6 +348,28 @@ The 12 pairs `check` holds to 4.5 to 1 in each paper are `ink` and `inkMuted` on
 
 An importer written as `ducter-plugin/2` is refused at install for now: write `ducter-plugin/1`.
 One manifest format for both kinds is coming soon.
+
+### The agent's manifest
+
+`ducter-plugin.json`, format `ducter-plugin/1`:
+
+| Field | Needed | What it is |
+|---|---|---|
+| `format` | yes | `"ducter-plugin/1"` |
+| `id` | yes | 2 to 64 characters: lower-case letters, digits and `-`, starting with a letter or digit. Unique on the shelf. |
+| `kind` | yes | `"agent"` |
+| `version` | yes | Your agent's own version, like `0.1.0`. |
+| `name` | yes | `{ "en": "…", "zh": "…" }`; `en` is needed. This is the name people see on the shelf and in the agent choice. |
+| `author` | yes | `{ "name": "…", "url": "…" }`; `name` is needed and shown on the sheet. |
+| `ducter` | yes | The Ducter versions it works with, as for a look. |
+| `agent` | yes | The object below. |
+| `agent.command` | yes | The program to start: a name found on a limited PATH, or an absolute path. Empty is refused: an agent with no command never runs. |
+| `agent.args` | no | Up to 32 arguments. |
+| `agent.cwd` | no | `"task"` (default: the task's folder) or `"plugin"` (the plugin's own folder). |
+| `agent.env` | yes | 1 to 32 variable names: the only environment the agent may see. |
+| `agent.secrets` | no | A subset of `env`: the variables whose values are secrets, marked on the sheet. Values always come from Ducter's key store. |
+| `agent.mcp` | no | Up to 8 MCP server names Ducter offers, granted by name on the sheet. |
+| `agent.acp` | yes | `{ "prefer": "v2" | "v1", "fallback": true | false }`. `fallback` defaults to false; when true, the other version is offered on a fresh start. |
 
 ## Publish your plugin
 

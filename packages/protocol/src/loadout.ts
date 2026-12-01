@@ -213,6 +213,8 @@ export type WhereBlock = "no_browser" | "no_chrome" | "no_app" | "elsewhere" | "
 /** One AI agent (and model) that could do a task, best first, with why in words the client builds. */
 export interface Candidate {
   harness: string;
+  /** issue #343: an ACP agent plugin's own name; absent for a built-in harness. */
+  name?: string;
   model?: string;
   /** Doing the task now. */
   current?: boolean;

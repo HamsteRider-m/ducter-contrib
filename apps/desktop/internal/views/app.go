@@ -1341,6 +1341,9 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.actResolve(f) // D715 (tapnow): the tap whose id it echoes is released
 	}
 	a.S.Apply(f)
+	if f.T == "agents" {
+		noteAcpAgents(a.S.Agents) // D760: installed ACP agents wear ACP's coin
+	}
 	if a.bridge != nil {
 		a.bridge.receive(f) // D405: an app window's data, answers, refusals
 	}
@@ -1552,6 +1555,17 @@ func clock(ts string) string {
 		return ""
 	}
 	return i18n.Clock(t)
+}
+
+// agentName is who does a task in words: an ACP agent plugin's own name (issue #343), never its id.
+func (a *App) agentName(task *store.Task) string {
+	if task != nil && task.Card != nil && task.Card.HarnessName != "" {
+		return task.Card.HarnessName
+	}
+	if task == nil {
+		return ""
+	}
+	return harnessName(task.Harness())
 }
 
 func harnessName(h string) string {

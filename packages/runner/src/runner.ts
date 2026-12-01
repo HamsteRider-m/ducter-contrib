@@ -4,6 +4,8 @@ import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFi
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
 import { createOarHarnessPort } from "./oar.ts";
+import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
+import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
@@ -46,7 +48,9 @@ type From = NonNullable<Bodies["task_event"]["from"]>;
 const HARNESSES: readonly HarnessId[] = HARNESS_IDS;
 
 export interface RunnerOptions {
-  harness?: HarnessPort; // default: OAR
+  harness?: HarnessPort; // default: OAR beside the person's ACP agent plugins
+  /** issue #343: the installed ACP agent plugins (kind `agent`); absent: OAR only. */
+  agents?: AcpAgentsPort;
   /** D394: a task's own round runs in a fresh session once the last one compacted (default on). */
   freshRounds?: boolean;
   /** D538: how often a task waiting for room looks again (tests). */
@@ -419,7 +423,10 @@ export function shortId(): string {
 }
 
 export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt {
-  const harness = opts.harness ?? createOarHarnessPort({ dataDir: core.dataDir });
+  const oar = createOarHarnessPort({ dataDir: core.dataDir });
+  const harness = opts.harness ?? (opts.agents ? compositeHarnessPort(oar, opts.agents) : oar);
+  /** issue #343: an ACP agent plugin's own name for the card's who line ("" for a built-in). */
+  const agentNameOf = (h: string) => opts.agents?.get(h)?.name.en ?? "";
   // D151: a server's browser places run on Ducter's own browser, held by core.
   const browserOpts: BrowserOptions = { ...opts.browser, ...(opts.browser?.ducter ?? core.browser ? { ducter: opts.browser?.ducter ?? core.browser } : {}) };
   const now = opts.now ?? (() => new Date());
@@ -719,6 +726,21 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     setState(t, "needs_you", t.session ? "warm" : "parked");
   }
 
+  /** issue #343: hold an ACP permission request as a question for the person (Go/Hold), never approve. */
+  function askAcpPermission(t: TaskRt, p: import("@ducter/protocol/src/acp.ts").AcpPermission) {
+    const names = p.options.map((o) => o.name).filter(Boolean);
+    const text = [p.title, p.description, names.length ? names.join(" / ") : ""].filter(Boolean).join("\n");
+    logEvent(t, { role: "system", from: "runner", text: `agent asks: ${p.title}`, raw: { acp: { permission: { title: p.title, ...(p.description ? { description: p.description } : {}), options: p.options.map((o) => o.kind) } } } });
+    core.log.append({
+      persona: t.persona,
+      stream: stream(t.id),
+      origin: "task",
+      kind: "report",
+      body: { taskId: t.id, state: "needs_input", summary: text, questions: [{ id: "acp-permission", text, blocking: true, reversible: false }], evidence: [] },
+    });
+    setState(t, "needs_you", t.session ? "warm" : "parked");
+  }
+
   /** Returns false when the turn was held for the folder question (askFirst). */
   async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[], conversation = false): Promise<boolean> {
     clearTimeout(t.parkTimer);
@@ -825,6 +847,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // at once): the agent's own reason, never a TypeError on the gone session.
       const s = t.session;
       if (!s) throw new Error(t.exitedEarly ?? `${harnessName(t.spec.harness)} stopped before it took the message`);
+      // issue #343: an open ACP permission request is what the person's words answer (selected
+      // only for one of the agent's own options; anything else cancels). It is not a task prompt.
+      if ("pendingPermission" in s && (s as import("./acp.ts").AcpSession).pendingPermission()) {
+        (s as import("./acp.ts").AcpSession).answerPermission(sent);
+        return;
+      }
       await s.send(sent, mode, pics.images.length ? pics.images : undefined, docs.files.length ? docs.files : undefined, inputId);
     } catch (err0) {
       // A send the exiting process refused ("prompt rejected: runtime exited") says the exit's own words when known.
@@ -940,6 +968,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (refs.length) spec = { ...spec, keyRefs: refs };
     const session = await t.ops.harness.start(refs.length && !t.ops.device && core.keyCopy ? core.keyCopy.withKeys(spec) : spec);
     t.session = session;
+    // issue #343: an ACP agent's permission request is a protocol event held for the person, never
+    // answered by code. Its negotiated capabilities ride the session's own opening event.
+    if ("onPermission" in session) (session as import("./acp.ts").AcpSession).onPermission((p) => askAcpPermission(t, p));
     t.exitedEarly = undefined;
     t.bg?.clear(); // D266: a new process runs none of the old one's background work
     if (!spec.resumeSessionId) (t.context = undefined), (t.saveAsked = false); // a fresh context
@@ -1106,7 +1137,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       return { delivered: "prompted" };
     }
     await retune(t, slash.cmd === "model" ? model : undefined, effort);
-    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: h, ...(t.base.model ? { model: t.base.model } : {}), ...(t.base.effort ? { effort: t.base.effort } : {}), why: { kind: "you" } } });
+    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(t.base.model ? { model: t.base.model } : {}), ...(t.base.effort ? { effort: t.base.effort } : {}), why: { kind: "you" } } });
     return { delivered: "prompted" };
   }
 
@@ -2170,7 +2201,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
     const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
-    core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
+    core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
       taskId: id,
       persona,
@@ -2581,7 +2612,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     c.body = { ...c.body, place: kept, harness: now.harness, ...(now.model ? { model: now.model } : {}) };
     core.log.append({ persona: t.persona, stream: stream(t.id), origin: "system", kind: "task_open", body: c.body });
     const name = now.name;
-    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: now.harness, ...(now.model ? { model: now.model } : {}), ...(c.body.effort ? { effort: c.body.effort } : {}), why: { kind: "you", where: { device: name, kind: "you" } } } });
+    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: now.harness, ...(agentNameOf(now.harness) ? { name: agentNameOf(now.harness) } : {}), ...(now.model ? { model: now.model } : {}), ...(c.body.effort ? { effort: c.body.effort } : {}), why: { kind: "you", where: { device: name, kind: "you" } } } });
     logEvent(t, { role: "system", from: "runner", text: `moved from ${from} to ${name} before it started (the user chose now)`, raw: { device: now.deviceId, moved: { from, to: name } } });
     if (t.ops.device && !t.ops.device.online()) return waitThere(t, c);
     t.waiting = c;
@@ -2947,7 +2978,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // D202: the effort moves with the same agent and model; another one runs at its own default.
       if (h !== fromHarness || (model ?? "") !== (t.card.model ?? "")) delete body.effort;
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "task_open", body });
-      core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
+      core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
       t.card = { ...t.card, place: resolved.place, harness: h, ...(model ? { model } : {}) };
       t.base = { ...specFor(taskId, body, resolved.cwd, true, t.dataDir), harness: h };
       t.movedFrom = { from: here === "local" ? (to.homeName ?? "the home") : here, to: to.name, repo: place.kind === "repo", ...(to.signIn ? { signIn: to.signIn } : {}) };

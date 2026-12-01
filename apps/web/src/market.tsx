@@ -5,12 +5,13 @@
 // look on the whole window for ten seconds before anything installs; anything that reads or runs
 // asks first on a sheet that says 它会 / 它不会. After an install the partner says one line in the
 // conversation (the home's, never a toast).
-import type { ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
+import type { AcpAgentRow, ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
 import { PEBBLE_TOKENS } from "@ducter/protocol";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { A } from "./app.ts";
+import { Coin, noteAcpAgents } from "./coin.tsx";
 import { ACT_WAIT_MS } from "./acts.ts";
 import { Btn, DangerButton, Facts, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
 import { IM, ImportTile, Repositories, whyWords } from "./imports.tsx";
@@ -24,6 +25,14 @@ const TRY_MS = 10_000;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The pane's own state: taps in flight, the open sheet, menu and ask, the try. */
+/** issue #343: the person's own local ACP agents (plugin kind `agent`), and the open sheet. */
+export const AG: {
+  frame?: AcpAgentRow[];
+  sheet?: string;
+  removing?: string;
+  err: Record<string, string>;
+} = { err: {} };
+
 export const MK: {
   /** An install or update in flight (per plugin id), until the frame shows it. */
   busy: Record<string, boolean>;
@@ -524,6 +533,151 @@ function OfferedImporterRow({ a }: { a: ImportAvailable }) {
   );
 }
 
+/** issue #343: a plugin agent's own name (never its id). */
+function agentName(a: AcpAgentRow): string {
+  return words(a.name as { en: string } & Record<string, string>, A.L.lang);
+}
+
+/** How the agent says it will speak, in one phrase (its manifest's own preference). */
+function agentVia(a: AcpAgentRow): string {
+  const v2 = a.acp.prefer === "v2";
+  return t(v2 ? (a.acp.fallback ? "plugins.agent.sheet.via.v2" : "plugins.agent.sheet.via.v2.only") : a.acp.fallback ? "plugins.agent.sheet.via.v1" : "plugins.agent.sheet.via.v1.only");
+}
+
+/** The shelf: one row per local ACP agent, its own name, and 打开 / Turn on until the person's Go. */
+function AgentsShelf() {
+  const rows = AG.frame ?? [];
+  if (!rows.length) return null;
+  return (
+    <section class="set plug-shelf" aria-label={t("plugins.shelf.agents")} data-shelf="agents">
+      <h3>{t("plugins.shelf.agents")}</h3>
+      <p class="g-note">{t("plugins.shelf.agents.note")}</p>
+      <div class="set-card chat-app g-group plug-rows">
+        {rows.map((a) => (
+          <AgentRow key={a.id} a={a} />
+        ))}
+      </div>
+      <AgentSheet />
+      <Said k="plugins:agents" />
+    </section>
+  );
+}
+
+/** One installed ACP agent: its coin, its plugin name, one fact, and 打开 or 已打开 with ⋯. */
+function AgentRow({ a }: { a: AcpAgentRow }) {
+  const on = !!a.granted;
+  const bad = !!a.problem;
+  const err = AG.err[a.id];
+  const line = bad ? t(`plugins.cant.${a.problem}`) : err ? err : on ? t("plugins.agent.line", a.version, t(a.acp.prefer === "v2" ? "acp.v2" : "acp.v1")) : t("plugins.agent.off");
+  return (
+    <GRow tile={<Coin harness={a.id} size={28} off={bad} />} title={agentName(a)} line={line} tone={bad || err ? "bad" : undefined} cls="plug-row">
+      <span class="g-acts plug-row-acts">
+        {AG.removing === a.id ? (
+          <span class="g-acts plug-ask" role="group" aria-label={agentName(a)}>
+            <Btn kind="text" size="sm" label={t("plugins.remove.no")} onClick={() => ((AG.removing = undefined), A.changed())} />
+            <DangerButton label={t("plugins.remove")} about={agentName(a)} onClick={() => {
+              AG.removing = undefined;
+              A.send({ t: "agent_remove", id: a.id });
+              say("plugins:agents", t("plugins.agent.removed", agentName(a)));
+              A.changed();
+            }} />
+          </span>
+        ) : (
+          <>
+            {on ? <small class="plug-installed">{t("plugins.agent.on")}</small> : <Btn kind="secondary" size="sm" label={t("plugins.agent.turnon")} about={agentName(a)} onClick={() => ((AG.sheet = a.id), A.changed())} />}
+            <MoreButton label={agentName(a)} open={AG.removing === a.id} onClick={() => ((AG.removing = undefined), A.changed())} />
+          </>
+        )}
+      </span>
+    </GRow>
+  );
+}
+
+/** The agent's own sheet: exactly what it runs and gets, then 打开 / Turn on (the person's Go). */
+function AgentSheet() {
+  const id = AG.sheet;
+  const a = (AG.frame ?? []).find((x) => x.id === id);
+  if (!id || !a) return null;
+  const secrets = new Set(a.secrets);
+  const close = () => ((AG.sheet = undefined), A.changed());
+  const go = () => {
+    AG.sheet = undefined;
+    A.send({ t: "agent_consent", id, env: a.env, secrets: a.secrets, mcp: a.mcp });
+    A.changed();
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Escape") (e.stopPropagation(), close());
+  };
+  const name = agentName(a);
+  const run = [a.command, ...a.args].join(" ");
+  return createPortal(
+    <>
+      <div class="scrim plug-scrim" onClick={close} />
+      <div class="past-sheet plug-sheet" role="dialog" aria-modal="true" aria-label={name} onKeyDown={keys}>
+        <div class="plug-sheet-art" aria-hidden="true">
+          <Coin harness={a.id} size={64} />
+        </div>
+        <div class="plug-sheet-head">
+          <h2>{name}</h2>
+          <Tag text={t("plugins.trust.added")} />
+        </div>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.will")}</b>
+          <ul>
+            <li>
+              {t("plugins.agent.sheet.runs")}
+              <code class="plug-path">{run}</code>
+            </li>
+            <li>
+              {t("plugins.agent.sheet.where")} {t(a.cwd === "plugin" ? "plugins.agent.sheet.where.plugin" : "plugins.agent.sheet.where.task")}
+            </li>
+            {a.env.length > 0 && (
+              <li>
+                {t("plugins.agent.sheet.vars")}
+                {a.env.map((v) => (
+                  <code key={v} class="plug-path">
+                    {v}
+                    {secrets.has(v) ? ` (${t("plugins.agent.sheet.secret")})` : ""}
+                  </code>
+                ))}
+                <span>{t("plugins.agent.sheet.vars.note")}</span>
+              </li>
+            )}
+            {a.mcp.length > 0 && (
+              <li>
+                {t("plugins.agent.sheet.mcp")}
+                {a.mcp.map((m) => (
+                  <code key={m} class="plug-path">
+                    {m}
+                  </code>
+                ))}
+              </li>
+            )}
+            <li>
+              {t("plugins.agent.sheet.via")} {agentVia(a)}
+            </li>
+          </ul>
+        </section>
+        <section class="plug-sheet-part">
+          <b>{t("plugins.sheet.wont")}</b>
+          <ul>
+            <li>{t("plugins.agent.wont.env")}</li>
+            <li>{t("plugins.agent.wont.auto")}</li>
+            <li>{t("plugins.agent.wont.yes")}</li>
+          </ul>
+        </section>
+        <Facts class="plug-sheet-src" items={[t("plugins.sheet.version", a.version), a.author]} />
+        <small class="plug-sheet-made">{t("plugins.agent.turnon.note")}</small>
+        <div class="btns plug-sheet-go">
+          <Btn kind="primary" label={t("plugins.agent.sheet.go")} about={name} onClick={go} />
+          <Btn kind="text" label={t("plugins.agent.sheet.no")} onClick={close} />
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
 /** The consent sheet, for anything that reads or runs: the card's art, 它会 / 它不会, where it comes
  *  from, who made it, and 装上 / 先不装. An unreviewed online reader ticks its second line first. */
 function ConsentSheet() {
@@ -740,6 +894,7 @@ export function Market() {
           <Said k="plugins:importers" />
         </section>
       )}
+      <AgentsShelf />
       <p class="g-note market-coming">{t("plugins.coming.note")}</p>
       {im && <Repositories />}
       <ConsentSheet />
@@ -764,3 +919,13 @@ MARKET.say = marketSay;
 MARKET.pane = Market;
 TH.answer = marketThemeAnswer;
 IM.answer = (f) => backAnswer(f, false);
+
+/** The agents frame: the shelf and the sheet read the latest, like the themes' own. */
+queueMicrotask(() => {
+  A.onAgentsFrame = (f) => {
+    AG.frame = f.agents;
+    noteAcpAgents(f.agents.map((a) => a.id)); // D760: installed ACP agents wear ACP's coin
+    for (const id of Object.keys(AG.err)) if (!f.agents.some((a) => a.id === id)) delete AG.err[id];
+    A.changed();
+  };
+});

@@ -7,6 +7,7 @@
 // an importer never clobber each other. An id is unique across kinds.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AcpAgentManifest, AgentGrant } from "@ducter/protocol/src/acp.ts";
 
 /** The one ledger of installed plugins. */
 export const INSTALLED_LEDGER = "plugins.json";
@@ -15,7 +16,7 @@ export const LEGACY_IMPORT_LEDGER = "import-plugins.json";
 export const INSTALLED_LEDGER_FORMAT = "ducter-plugins-installed/2";
 
 /** A plugin's kind in the ledger. */
-export type InstalledKind = "importer" | "theme";
+export type InstalledKind = "importer" | "theme" | "agent";
 
 /**
  * One installed plugin. The importer's fields (D668/D670) and the theme's share the record; the
@@ -57,6 +58,9 @@ export interface InstalledRecord {
   /** D742 (research/257 #3): the version before the last update, kept inert at
    *  `plugins/.previous/<id>` and pinned by its own commit and hash, so the person can go back. */
   previous?: PreviousRecord;
+  // agent (issue #343): the manifest's launch shape, never a secret value, and the person's Go.
+  agent?: AcpAgentManifest;
+  agentGrant?: AgentGrant;
 }
 
 /** The record of a version set aside by an update, as it was, and when. */
@@ -91,7 +95,7 @@ export function readInstalledLedger(dataDir: string): Record<string, InstalledRe
     for (const [id, v] of Object.entries(raw.plugins)) {
       if (!isObj(v) || typeof v.dir !== "string" || typeof v.hash !== "string" || typeof v.version !== "string") continue;
       const r = { ...v } as unknown as InstalledRecord;
-      if (r.pluginKind !== "theme") r.pluginKind = "importer";
+      if (r.pluginKind !== "theme" && r.pluginKind !== "agent") r.pluginKind = "importer";
       out[id] = r;
     }
     return out;
