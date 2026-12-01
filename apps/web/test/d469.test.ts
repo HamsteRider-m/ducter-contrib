@@ -180,7 +180,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.send = (f: any) => void sent.push(f);
     const needs = h.setNeeds();
     const memp = needs.find((n) => n.key.startsWith("memp:"))!;
-    // D-PENDING (over D697): on Overview the need is the update itself, done in place with the
+    // D773 (over D697): on Overview the need is the update itself, done in place with the
     // Memory row's own ask; on Memory the row carries it and the head says the sentence alone.
     expect(memp.go).toBe("更新");
     expect(memp.row).toBe(true);

@@ -1,4 +1,4 @@
-// D-PENDING: a demo core for a computer's own ACP agents on Your devices › this computer. The home
+// D772: a demo core for a computer's own ACP agents on Your devices › this computer. The home
 // "finds" agents from the verified registry by a pretend PATH (the files never exist and nothing is
 // run). DEMO_ACP_FOUND=none finds nothing; DEMO_ACP_ADDED=off adds Gemini CLI (its tile off, its
 // panel the sheet with 打开 / Turn on); DEMO_ACP_ADDED=on also turns it on.

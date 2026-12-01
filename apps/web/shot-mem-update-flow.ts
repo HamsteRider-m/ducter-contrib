@@ -1,4 +1,4 @@
-// D-PENDING: a Nowledge Mem plugin's update from Settings' Overview, done in place (no jump to the
+// D773: a Nowledge Mem plugin's update from Settings' Overview, done in place (no jump to the
 // foot of Memory), and a need's way to another pane landing on its row. Web at 390 and 1280, zh and
 // en, light and dark: the Overview with the update pending, Memory with it pending (its row leads),
 // the ask in place after 更新, 更新中…, the word after it took, and Accounts landed on from Overview.

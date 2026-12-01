@@ -1195,7 +1195,7 @@ class AppState {
       // D291: a name from before shows as the model alone ("iPad · Ducter" → "iPad").
       const devices = f.devices.map((d) => ({ ...d, name: shownDeviceName(d.name), ...(d.update ? { update: withoutStaleFailure(d.update) } : {}), harnesses: d.harnesses.map(withoutStaleAgentUpdate) }));
       learnModelLabels(devices.flatMap((d) => d.harnesses)); // D355: a model in its agent's own words
-      // D-PENDING: each computer's own ACP agents wear ACP's coin (D760) and say their plugin's name.
+      // D772: each computer's own ACP agents wear ACP's coin (D760) and say their plugin's name.
       const acps = devices.flatMap((d) => d.harnesses.filter((h) => h.acp));
       noteAcpAgents(acps.map((h) => h.harness));
       noteAgentNames(acps.filter((h) => h.name).map((h): [string, string] => [h.harness, h.name!]));
@@ -2753,7 +2753,7 @@ class AppState {
     const shown = f.partners.find((p) => p.id === f.shown);
     if (shown && shown.name !== this.S.personaName) this.S.personaName = shown.name;
     this.peekOthers();
-    // D-PENDING (#361): a partner's task default is said once the home's partners frame has it.
+    // D770 (#361): a partner's task default is said once the home's partners frame has it.
     this.flushSaidAfter();
     this.changed();
   }
@@ -2906,7 +2906,7 @@ class AppState {
   }
 
   /** D309: a partner's new name or look (the default's name is setSettings'). */
-  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D-PENDING: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
+  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
     if (id === DEFAULT_PARTNER && patch.name) {
       this.setSettings({ name: patch.name });
       const { name: _n, ...rest } = patch;

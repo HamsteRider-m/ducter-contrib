@@ -680,7 +680,7 @@ type Store struct {
 	// Themes (D673): Settings › 外观和声音 / Look and sound's installed themes.
 	Themes       *protocol.ThemesFrame
 	ThemeAnswers []protocol.ThemesFrame
-	// AcpAgents and AcpFound (issue #343, D-PENDING): each computer's own ACP agents and what was
+	// AcpAgents and AcpFound (issue #343, D772): each computer's own ACP agents and what was
 	// found on it, by device id ("local" = the home); AgentAdded: the last add's answer.
 	AcpAgents  map[string]*protocol.AcpAgentsFrame
 	AcpFound   map[string]*protocol.AcpAgentsFoundFrame

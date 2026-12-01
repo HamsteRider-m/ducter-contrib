@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING: a computer's own ACP agents on its card — the 再登录一个 panel with the ACP part (three
+// D772: a computer's own ACP agents on its card — the 再登录一个 panel with the ACP part (three
 // found; none found; by its command), an added agent's tile and its detail (D763's sheet in the
 // panel's own look, off then on), a worker that can't answer yet, and Plugins with no ACP shelf.
 //

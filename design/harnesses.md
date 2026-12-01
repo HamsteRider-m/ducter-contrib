@@ -167,13 +167,13 @@ host). Under the pinned Bun 1.4.4 the same runs finish. Ducter ships 1.4.4; run 
   `~/.local/bin/agy`; `agy update`; `agy acp --login` with a pasted code; `agy models` for the
   status, its answer only (D594: no token file read, checked or watched; no answer is not
   signed in).
-- **Like the others, not direct-only (D-PENDING, research/260; was D594).** Google's terms and FAQ
+- **Like the others, not direct-only (D771, research/260; was D594).** Google's terms and FAQ
   (2026-12) permit the unmodified agy from another harness, headless `agy -p` included, and its
   extension mechanisms. Its tasks wait (a check, an event or a time), loops, routines, Keeps and
   helpers can run on it, and a usage limit waits for the reset like any agent's. The brief appended
   to its instructions, Mem's bundle and Ducter's MCP are the "supported customization and extension
   mechanisms" the FAQ names. Kimi Code and OpenCode stay direct-only (D600).
-- **Quota (D-PENDING).** `agy models` first (signed out, `/usage` would start agy's own login and
+- **Quota (D771).** `agy models` first (signed out, `/usage` would start agy's own login and
   wait), then `agy -p /usage --output-format json`, Ducter's own reader
   (`packages/runner/src/agy-usage.ts`): `command.data.groups[].buckets[]` (`window` `5h`/`weekly`,
   `remaining_fraction`, `reset_time`) as windows labelled `{bucket} ({group})`. Not OAR's

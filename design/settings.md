@@ -428,7 +428,7 @@ passes above, on the device card:
 - **The role once.** The chip that says **帮你做事** (D556; was **帮 {name} 做事**) is the role; the line under the name then
   says **待命** while idle.
 
-## A computer's own ACP agents (D-PENDING)
+## A computer's own ACP agents (D772)
 
 A person's own ACP agent is added on the computer it is on, where its other agents are (the author:
 "acp agent 不是应该在 devices 里增加么？"). The card's **再登录一个 / Add an AI** is on every computer's
@@ -607,7 +607,7 @@ accent ring), the Mac's pill (`pickPill`, D445's model pill made general, openin
 above it over its own group, never down over the next heading; it flips where the window has no
 room), `lineField` and facts. Shots: `.shots/partner-model/` (Mac 1150 and 1400, web 390, zh and en, light and dark).
 
-## A task default per partner (D-PENDING, issue #361)
+## A task default per partner (D770, issue #361)
 
 **Who:** H with several partners and agents who wants one partner's work on its own agent (the issue's
 小玛 on Antigravity); F with one partner never sees it. **Where:** in another partner's opened row, under
@@ -1643,7 +1643,7 @@ anything reads).
    installed looks, looks on offer; the partner's said line under it (D296).
 3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
    then one card of rows: installed first, then on offer.
-4. Nothing about agents (D-PENDING, superseding D769's shelf): a person's own ACP agent lives on its
+4. Nothing about agents (D772, superseding D769's shelf): a person's own ACP agent lives on its
    computer's card (Your devices › a device, below), one installed from a folder included.
 5. One line on the paper: **以后还能装页面和连接。**
 6. **插件仓库 / Plugin repositories**, the same group Import had.
@@ -1739,7 +1739,7 @@ after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule
 
 - **One update per act.** A pane's head never repeats the row's button: on Memory a Nowledge Mem
   plugin's update is the head's sentence and one **更新 / Update** on its row. (On Overview the
-  same update is now done in place, D-PENDING: "Done where it is asked" below.) Accounts'
+  same update is now done in place, D773: "Done where it is asked" below.) Accounts'
   source-down need was already this shape. (Mac `setNeed.row`, `needFix`, `paneSpeaks`; web
   `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
@@ -2049,7 +2049,7 @@ The review's ranks 6, 9 and 10, built on both clients. Shots: `.shots/settings-c
   pane's head says what is asked (**GitHub 有 PR 等你 review**) while the card says the open
   count once.
 
-## Done where it is asked; every way over lands on its row (D-PENDING)
+## Done where it is asked; every way over lands on its row (D773)
 
 The author, 2026-12-01: Overview said a Nowledge Mem plugin had a newer version; its button opened
 Memory at the top, and the row with **更新** was at the very bottom. The person had already said

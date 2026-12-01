@@ -9,7 +9,7 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
-## Settings' ways over, after D-PENDING (`settings.md` "Done where it is asked")
+## Settings' ways over, after D773 (`settings.md` "Done where it is asked")
 
 - **The landing is by the row's drawn title.** A row whose title changes with its state (a source
   renamed, a step's title moving on) is landed on by the words it draws now; one that draws none of
@@ -339,11 +339,11 @@ line.
   message, its digest runs there, and 「小玛用 Opus」 said to Ducter sets 小玛's, not Ducter's.
 - [ ] **A live run** with two partner sessions on two agents, one of them hitting its limit: the other
   partner keeps answering on its own, the held one's next agent answers meanwhile.
-- [ ] **A task default per partner, live** (D-PENDING, built for issue #361): two partners on a home with
+- [ ] **A task default per partner, live** (D770, built for issue #361): two partners on a home with
   Claude Code and Antigravity, a routine of the second partner's firing, and the card's why read by the person.
-- [ ] **A partner's own computer for its tasks** (D-PENDING took only the agent). *Trigger:* a person asks
+- [ ] **A partner's own computer for its tasks** (D770 took only the agent). *Trigger:* a person asks
   for one partner's work on another computer than New tasks start's.
-- [ ] **Bridge hand-offs and helpers' mail as unattended work** (D-PENDING marks only routine and Keep
+- [ ] **Bridge hand-offs and helpers' mail as unattended work** (D770 marks only routine and Keep
   runs `unattended`): work another agent hands over could also skip a direct-only default. *Trigger:* a
   hand-off lands on Antigravity by a default.
 - [ ] **A partner's own agent signed out** says so on its row and falls back (today the row shows the
@@ -840,9 +840,9 @@ line.
   Trigger: the first such reply on hel. Done as D443 (exactly one plain question open; else words to
   the partner as before). Owed: seeing it live on hel.
 
-## Antigravity and the agents' terms (D594, research/236; D-PENDING, research/260)
+## Antigravity and the agents' terms (D594, research/236; D771, research/260)
 
-- [x] **Relax or tighten D594 on Google's word.** Done as D-PENDING (research/260): the terms and
+- [x] **Relax or tighten D594 on Google's word.** Done as D771 (research/260): the terms and
   FAQ of 2026-12 permit agy from another harness, headless included, and its extension mechanisms;
   waits, rounds and the quota read are back. The Gemini API key route for unattended work is no
   longer needed for that; it stays an option for people without a Google AI plan (no trigger yet).
@@ -4344,10 +4344,10 @@ The live check on the real PC is the lead's. What waits:
 
 Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent behind Go), Ducter's own ACP client (`packages/runner/src/acp.ts`, V2 pinned to the schema of @agentclientprotocol/sdk 1.9.0, V1 fallback per manifest), observed capabilities with the task card's degraded line, permission requests held for Go/Hold, and the agent in the built-in agent choice. Tests use fake ACP agents (v1-only, v2-only, both, permission, silent).
 
-- [ ] **Live with a real local ACP agent** (Gemini CLI, for one) end to end on the author's home; the fake-agent suite is the first proof, a real wire is the second. D769 fixed three v1 wire bugs found by reading the v1 schema (research/259 §4); the live run is still owed, now from Your devices › the home › 再登录一个 (D-PENDING), and once on a worker (its `acp` op and the permission frame `perm` are proven with fakes only).
+- [ ] **Live with a real local ACP agent** (Gemini CLI, for one) end to end on the author's home; the fake-agent suite is the first proof, a real wire is the second. D769 fixed three v1 wire bugs found by reading the v1 schema (research/259 §4); the live run is still owed, now from Your devices › the home › 再登录一个 (D772), and once on a worker (its `acp` op and the permission frame `perm` are proven with fakes only).
 - [ ] **D769 follow-ups (Add an ACP agent):** variables (and secrets) on a typed agent; reading v2's `availableCommands` on the `session/new`/`session/resume` answer; a registry agent re-checked when its docs move (research/259 is dated 2026-12-01). *Trigger:* the first person who asks, or a registry agent's flag renamed again.
 - [ ] **The agent kind in plugin repositories** (the official index and `ducter plugin add <git-url>` entries listing `app`-less agents), and `ducter plugin` CLI words for kind `agent`.
-- [ ] **A folder agent's variables on a worker** (D-PENDING built the rest: a worker finds, adds, turns on and runs its own): the values are read from that computer's own key store (`<dataDir>/keys.env` there), and nothing asks the person for them on that card yet; the task says it can't start with the missing names. *Trigger:* the first agent with variables added on a worker.
+- [ ] **A folder agent's variables on a worker** (D772 built the rest: a worker finds, adds, turns on and runs its own): the values are read from that computer's own key store (`<dataDir>/keys.env` there), and nothing asks the person for them on that card yet; the task says it can't start with the missing names. *Trigger:* the first agent with variables added on a worker.
 - [ ] **`ducter plugin add` for another computer** (it installs on the computer it runs on; the card's From a folder or git address reaches any). *Trigger:* someone scripting a worker's agents from the home.
 - [ ] **The partner naming a plugin agent by name** (task_open/switch tools stay the built-ins in phase 1; the person's pick is the New task card).
 - [ ] **Mid-turn steering** for an agent whose capabilities advertise it, when a baseline exists; until then `canSteer` is false and the composer says so.

@@ -120,7 +120,7 @@ function ThinksPick({ p }: { p: PartnerInfo }) {
 }
 
 /**
- * D-PENDING (#361): 改一下's 任务交给 / Tasks go to for another partner: the same as New tasks start,
+ * D770 (#361): 改一下's 任务交给 / Tasks go to for another partner: the same as New tasks start,
  * or an agent that does tasks here. Only with a choice (two agents, or one already set); the first
  * partner's tasks are New tasks start itself. A pick applies at once, and the partner says what
  * will now happen (D296): an agent that works only when asked (D594) gets its one clause.

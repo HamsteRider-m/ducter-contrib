@@ -1,4 +1,4 @@
-// D-PENDING (supersedes D769's placement): one computer's ACP agents, answered on that computer.
+// D772 (supersedes D769's placement): one computer's ACP agents, answered on that computer.
 // The home answers for itself; a worker answers the same ops for its own disk over its socket
 // (the worker op `acp`, packages/cli/src/worker.ts), so Your devices › a device finds, adds, turns
 // on and off and removes the agents of exactly that computer. Finding runs nothing: commands are

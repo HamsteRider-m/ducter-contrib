@@ -315,7 +315,7 @@ export async function cmdWorker(o: {
   const resTimer = setInterval(lookRes, 15_000);
   (resTimer as { unref?: () => void }).unref?.();
   // DUCTER_SCRIPTED_MODEL=1: canned model words, real tools (scripted.ts), for demos and e2e.
-  // D-PENDING: this computer's own ACP agents (plugins, kind `agent`, in its own data folder): found,
+  // D772: this computer's own ACP agents (plugins, kind `agent`, in its own data folder): found,
   // added, turned on and off and removed from its card on the home (the `acp` op), and run here by
   // Ducter's own ACP client beside OAR, after the person's Go, exactly as on the home.
   const acpAgents = createAgentPlugins({ dataDir: o.dataDir });

@@ -67,7 +67,7 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.effort": "好，从你的下一句话开始，思考深度用「%s」。",
     "partners.thinks.acct": "%s想事情也用它",
     "partners.thinks.and": "、",
-    // D-PENDING (#361): another partner's own task default: its tasks go to one agent, else New tasks start's.
+    // D770 (#361): another partner's own task default: its tasks go to one agent, else New tasks start's.
     "partners.tasks.title": "任务交给",
     "partners.tasks.same.pick": "跟新任务默认一样",
     "partners.tasks.acct": "%s的任务默认交给它",
@@ -159,7 +159,7 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.effort": "Got it: from your next message, I use %s effort.",
     "partners.thinks.acct": "Also thinks for %s",
     "partners.thinks.and": " and ",
-    // D-PENDING (#361): another partner's own task default: its tasks go to one agent, else New tasks start's.
+    // D770 (#361): another partner's own task default: its tasks go to one agent, else New tasks start's.
     "partners.tasks.title": "Tasks go to",
     "partners.tasks.same.pick": "Same as New tasks start",
     "partners.tasks.acct": "Takes %s's tasks by default",

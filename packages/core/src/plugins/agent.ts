@@ -210,7 +210,7 @@ export interface AgentPluginRuntime {
   /** The person's Go: names only, checked against the manifest's own declarations. */
   consent(id: string, granted: { env?: string[]; secrets?: string[]; mcp?: string[] }): AgentAnswer;
   consented(id: string): boolean;
-  /** D-PENDING: 关掉 / Turn off: the Go withdrawn; the agent stays, and runs again only after a new Go. */
+  /** D772: 关掉 / Turn off: the Go withdrawn; the agent stays, and runs again only after a new Go. */
   revoke(id: string): AgentAnswer;
   remove(id: string): { ok: boolean; deletedFolder: boolean; error?: string };
   /** The launch shape of a consented, still-matching plugin, or why it can't run (never throws). */

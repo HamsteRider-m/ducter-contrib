@@ -1,4 +1,4 @@
-// D-PENDING: a Nowledge Mem plugin's update is done in place on Overview (the Memory row's own ask,
+// D773: a Nowledge Mem plugin's update is done in place on Overview (the Memory row's own ask,
 // its busy button, the partner's word when it took), and every link that opens another Settings pane
 // for one row lands on that row (landOn: in view, the find's tint, focus on its control). On Memory a
 // pending update's row leads the page. The Mac's settings_home_test.go checks the same.
@@ -11,7 +11,7 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 const agent = (harness: string, extra: Record<string, unknown> = {}) => ({ harness, installed: true, loggedIn: true, canBePartner: true, ...extra });
 const home = (harnesses: unknown[]) => ({ id: "local", name: "hel", kind: "server", home: true, state: "awake", alwaysOn: true, harnesses, abilities: [] });
 
-describe("one landing for every way to a row (D-PENDING)", () => {
+describe("one landing for every way to a row (D773)", () => {
   const keys = ["send", "devices", "connections", "updateAll", "settings", "mem", "bridge", "agents", "brainNow", "L", "sheet", "memAnswer"] as const;
   let kept: Record<string, unknown> = {};
   beforeAll(async () => {

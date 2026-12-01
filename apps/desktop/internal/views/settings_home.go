@@ -31,9 +31,9 @@ type setNeed struct {
 	dv *protocol.DeviceView
 	h  protocol.DeviceHarness
 	// D697: on its own page the fix is the row (a Mem plugin's 更新 on Memory), so the pane's head
-	// says the sentence alone. D-PENDING: on Overview the same update happens in place.
+	// says the sentence alone. D773: on Overview the same update happens in place.
 	row bool
-	// land (D-PENDING) is the title of the row on tab that holds the fix: the way there lands on it
+	// land (D773) is the title of the row on tab that holds the fix: the way there lands on it
 	// (landOn), never at the pane's top with the row out of view.
 	land string
 }
@@ -66,7 +66,7 @@ func (a *App) setNeeds() []setNeed {
 			if v.NeedPage == "peers" {
 				tab = TabPeers
 			}
-			// D-PENDING: the fix is the one Nowledge Mem setup group's step; the way there lands on it.
+			// D773: the fix is the one Nowledge Mem setup group's step; the way there lands on it.
 			out = append(out, setNeed{key: v.Need.Key, text: a.memWord(v.Need), goLabel: goLabel, tab: tab, land: "Nowledge Mem"})
 		}
 	}
@@ -110,7 +110,7 @@ func (a *App) setNeeds() []setNeed {
 		if len(comps) > 1 || !r.dv.Home { // D569: a computer not the home is always named (haswell, not hel)
 			text = a.L.T("need.memplug.on", harnessName(r.h.Harness), a.deviceNameIn(r.dv))
 		}
-		// D-PENDING (over D697): on Overview the update happens in place, the pane's own ask and
+		// D773 (over D697): on Overview the update happens in place, the pane's own ask and
 		// busy button; on Memory the row carries it and the head says the sentence alone (row).
 		out = append(out, setNeed{key: "memp:" + r.dv.ID + ":" + r.h.Harness, text: text, goLabel: a.L.T("memp.btn.update"), tab: TabMemory, dv: r.dv, h: r.h, row: true, land: a.L.T("memp.row", harnessName(r.h.Harness), a.deviceNameIn(r.dv))})
 	}
@@ -411,7 +411,7 @@ func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 }
 
 // needFix is a need's button on Overview (D469 round 2): where the fix can happen right here the
-// same way the pane does it, it does. D-PENDING (over D697): a Mem plugin's update is the pane's
+// same way the pane does it, it does. D773 (over D697): a Mem plugin's update is the pane's
 // own act here (its in-place ask, its busy button, the partner's word when it took), never a jump
 // to a row at Memory's foot. Else the way to the pane lands on the row that holds the fix (landOn).
 func (a *App) needFix(c *ui.Context, n setNeed) {
@@ -566,7 +566,7 @@ func (a *App) homePanel(c *ui.Context) {
 						})
 					})
 				}
-				// D-PENDING: the partner's word after a Mem plugin's update took, where it was asked.
+				// D773: the partner's word after a Mem plugin's update took, where it was asked.
 				a.saidLineAt(c, "home-memp", 0)
 				for _, l := range lines {
 					l := l

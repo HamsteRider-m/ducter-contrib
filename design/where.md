@@ -837,14 +837,14 @@ hel 上做 / Your default: on hel**, the agent's **你设的默认 / your defaul
 can't run where the task must go, **你设的默认是 Codex，它在这儿用不了**. The hand-over sheet (D385) says
 **你设的默认 / Your default** under Where and Who.
 
-**A partner's own (D-PENDING, issue #361).** Another partner can have its own agent for its tasks
+**A partner's own (D770, issue #361).** Another partner can have its own agent for its tasks
 (`PartnerInfo.taskAgent`, **任务交给 / Tasks go to** in its opened row, or `new_tasks` with `partner`).
 The order: an agent named for the task > the person's rule for that kind of work > what the task needs >
 this partner's agent > New tasks start's agent > Ducter's pick; New tasks start's computer still holds
 (`prefer`: computer 4, the partner's agent 2, New tasks start's agent 1). Said as **你给{name}设的默认 /
 your default for {name}**, moved as **你给{name}设的默认是 {agent}，它在这儿用不了**. A run nobody asked
 for in the moment (a routine's, a Keep's: `unattended`) never goes to an agent that works only when asked
-(D600: Kimi Code and OpenCode; Antigravity no longer, D-PENDING; block `direct_only`), whichever default names it: **你设的默认是 {agent}，它只在你发话时干活**.
+(D600: Kimi Code and OpenCode; Antigravity no longer, D771; block `direct_only`), whichever default names it: **你设的默认是 {agent}，它只在你发话时干活**.
 
 ## 24. Which computer gets which work: what it measured, what you said (D538)
 

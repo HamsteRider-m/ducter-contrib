@@ -227,7 +227,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
     modelForm: "a model id from its own list (e.g. gemini-3.8-flash)",
     install: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     signIn: "agy acp --login (a Google sign-in: open the link anywhere, paste the code back)",
-    // D-PENDING (research/260): not direct-only. Google's terms (§6) and FAQ now permit the
+    // D771 (research/260): not direct-only. Google's terms (§6) and FAQ now permit the
     // unmodified harness from another harness, headless (`agy -p`) included, so it waits, wakes,
     // runs routines and Keeps, and its quota is read (agy's own `agy -p /usage`).
     pickOnly: true,

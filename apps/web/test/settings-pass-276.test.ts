@@ -28,7 +28,7 @@ describe("Settings, one pass (0.1.111)", () => {
     expect(s).not.toContain('t("af.uses.none.title")');
   });
 
-  test("a Mem plugin's update is one act on each page: in place on Overview, the row on Memory (D-PENDING over D697)", () => {
+  test("a Mem plugin's update is one act on each page: in place on Overview, the row on Memory (D773 over D697)", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("row: true");
     // Overview: the Memory row's own ask, in place; never a 查看 that jumps to the foot of Memory.

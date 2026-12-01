@@ -697,7 +697,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 				lines = append(lines, l) // D536
 			}
 			if l := a.partnersTaskingAgent(h.Harness); l != "" {
-				lines = append(lines, l) // D-PENDING (#361)
+				lines = append(lines, l) // D770 (#361)
 			}
 			var control func()
 			if len(ready) > 1 {
@@ -1172,12 +1172,12 @@ func (a *App) whoLine(task *store.Task) (who, why string) {
 		if w.Why.Kind == "rule" {
 			return who, a.L.T("who.why.newtasks")
 		}
-		if w.Why.Blocked == "direct_only" { // D-PENDING: it works only when asked (D594)
+		if w.Why.Blocked == "direct_only" { // D770: it works only when asked (D594)
 			return who, a.L.T("who.why.newtasks.direct", harnessName(w.Why.From))
 		}
 		return who, a.L.T("who.why.newtasks.away", harnessName(w.Why.From))
 	}
-	// D-PENDING (#361): this partner's own task default (Text: its name).
+	// D770 (#361): this partner's own task default (Text: its name).
 	if w.Why.RuleID == "partner_tasks" {
 		p := firstNonEmpty(w.Why.Text, a.ownerName(task.Card.Persona))
 		switch {
@@ -1600,12 +1600,12 @@ func (a *App) whoSentence(task *store.Task) string {
 		if w.Why.Kind == "rule" {
 			return a.L.T("who.sentence.newtasks", who)
 		}
-		if w.Why.Blocked == "direct_only" { // D-PENDING
+		if w.Why.Blocked == "direct_only" { // D770
 			return a.L.T("who.sentence.newtasks.direct", who, harnessName(w.Why.From))
 		}
 		return a.L.T("who.sentence.newtasks.away", who, harnessName(w.Why.From))
 	}
-	if w.Why.RuleID == "partner_tasks" { // D-PENDING (#361)
+	if w.Why.RuleID == "partner_tasks" { // D770 (#361)
 		p := firstNonEmpty(w.Why.Text, a.ownerName(task.Card.Persona))
 		switch {
 		case w.Why.Kind == "rule":

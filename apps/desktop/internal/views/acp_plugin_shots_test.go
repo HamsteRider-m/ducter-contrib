@@ -1,7 +1,7 @@
 package views
 
 // issue #343 (supersedes D749): the ACP agent plugin's visible moments beyond its computer's card
-// (D-PENDING: found, added and turned on there, acp_devices_test.go) — the agent in the New task's
+// (D772: found, added and turned on there, acp_devices_test.go) — the agent in the New task's
 // who list (named by its plugin name), and a task running on it with its degraded line under who
 // does it.
 //

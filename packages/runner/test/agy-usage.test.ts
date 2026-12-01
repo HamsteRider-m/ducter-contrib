@@ -1,4 +1,4 @@
-// D-PENDING (research/260): Antigravity's quota through agy's own `agy -p /usage`, after `agy models`
+// D771 (research/260): Antigravity's quota through agy's own `agy -p /usage`, after `agy models`
 // says it is signed in. No agy runs: a fake exec answers the way agy 1.5 does (OAR's observed reply
 // shape). Never OAR's reader (it reads agy's token file); Kimi Code and OpenCode stay unread (D600).
 import { expect, test } from "bun:test";

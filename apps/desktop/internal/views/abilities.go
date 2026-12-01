@@ -34,7 +34,7 @@ type devicesState struct {
 	ability  string // the ability in the detail card
 	removing string // the ability whose 取下 is being confirmed
 	fx       *equipFx
-	// acp (D-PENDING): a computer's own ACP agents on its card (devacp.go).
+	// acp (D772): a computer's own ACP agents on its card (devacp.go).
 	acp acpDevState
 	// optimistic: abilities the server said yes to, until its next
 	// devices frame shows them on.

@@ -131,7 +131,7 @@ export interface WsDeps {
   agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
   /** D769: a command on this home's agent PATH (Plugins' Add sheet finds agents with it; never runs one). Tests inject it. */
   agentWhich?: (cmd: string) => string | null;
-  /** D-PENDING: one computer's ACP agents: the home answers itself, a worker over its socket. */
+  /** D772: one computer's ACP agents: the home answers itself, a worker over its socket. */
   acpAgents?: (device: string | undefined, f: import("./plugins/acp-ops.ts").AcpOp) => Promise<import("./plugins/acp-ops.ts").AcpOpAnswer & { cant?: import("@ducter/protocol").AcpDeviceCant }>;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
@@ -2680,7 +2680,7 @@ export function createWsHandler(deps: WsDeps) {
         deps.pluginDev?.()?.stop("settings");
         return;
       }
-      // issue #343, D-PENDING: one computer's own ACP agents (kind `agent`): its agents, what is
+      // issue #343, D772: one computer's own ACP agents (kind `agent`): its agents, what is
       // found on it, an add, the Go (names only), turning off and removal. The home answers for
       // itself; a worker answers for its own disk (core.ts acpAgentsOp). Finding runs nothing.
       case "agents":

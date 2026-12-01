@@ -444,12 +444,12 @@ function CoinTray({ dv }: { dv: DeviceView }) {
   const arriving = (h: DeviceHarness) => h.setup?.phase === "installing" || h.setup?.phase === "queued";
   const shown = dv.harnesses.filter((h) => h.installed || arriving(h));
   const missing = dv.harnesses.filter((h) => !h.installed && !arriving(h));
-  // D-PENDING: the socket is always there on a computer: an ACP agent on it is added from here
+  // D772: the socket is always there on a computer: an ACP agent on it is added from here
   // even when every agent Ducter installs is already on it.
   const socket = missing.length > 0 || dv.harnesses.length > 0;
   const n = shown.length + (socket ? 1 : 0);
   const idx = open === "+" ? shown.length : shown.findIndex((h) => h.harness === open);
-  // D-PENDING: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
+  // D772: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
   useEffect(() => {
     const s = ACP.select;
     if (s?.device === dv.id && shown.some((h) => h.harness === s.id)) {
@@ -474,7 +474,7 @@ function CoinTray({ dv }: { dv: DeviceView }) {
         {shown.map((h) => {
           const name = harnessName(h.harness);
           const dot = agentBehind(h);
-          // D-PENDING: an ACP agent is off until its Go, never "signed out".
+          // D772: an ACP agent is off until its Go, never "signed out".
           const label = spoken(A.L, name, dv.name, !h.loggedIn && t(h.acp ? "acp.dev.off" : "coin.signed_out"), dot && t("agentv.available", h.latest));
           const k = `${dv.id}|${h.harness}`;
           return (
@@ -509,7 +509,7 @@ function CoinTray({ dv }: { dv: DeviceView }) {
               {missing.some((h) => h.trouble?.kind !== "coming") && (
                 <div class="ln small">{t(missing.some((h) => h.installable && h.harness !== "antigravity") ? "ag.where" : "coin.there", dv.name)}</div>
               )}
-              {/* D-PENDING: the ACP agents on this computer, added here like any other agent. */}
+              {/* D772: the ACP agents on this computer, added here like any other agent. */}
               <AcpAddPart dv={dv} />
             </>
           ) : shown[idx]!.acp ? (

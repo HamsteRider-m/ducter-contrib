@@ -1,4 +1,4 @@
-// D-PENDING (research/260): Antigravity's quota, read the way Google documents it and nothing more.
+// D771 (research/260): Antigravity's quota, read the way Google documents it and nothing more.
 // Google's terms and FAQ (2026-12) permit the unmodified agy headless (`agy -p`) from another
 // harness, and its headless page says a slash command the CLI answers itself (`/model`, `/usage`)
 // runs as its own standalone `--print` call. So: agy's own `agy models` first (signed out, `/usage`

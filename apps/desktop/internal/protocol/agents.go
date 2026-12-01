@@ -1,4 +1,4 @@
-// issue #343 (supersedes D749): a person's own local ACP agents (plugins, kind "agent"). D-PENDING:
+// issue #343 (supersedes D749): a person's own local ACP agents (plugins, kind "agent"). D772:
 // an agent lives on a computer, so every frame is about one device (Your devices › a device). The frames and rows mirror packages/protocol/src/agents.ts
 // (JSON is the wire format).
 package protocol
@@ -124,7 +124,7 @@ type AgentRemoveReq struct {
 	ID     string `json:"id"`
 }
 
-// AgentOffReq (D-PENDING) is 关掉 / Turn off: the Go withdrawn; the agent stays on that computer.
+// AgentOffReq (D772) is 关掉 / Turn off: the Go withdrawn; the agent stays on that computer.
 type AgentOffReq struct {
 	T      string `json:"t"` // "agent_off"
 	Device string `json:"device,omitempty"`

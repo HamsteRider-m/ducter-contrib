@@ -1,4 +1,4 @@
-// D594/D600: an agent that works only when the person asks (Kimi Code, OpenCode). D-PENDING
+// D594/D600: an agent that works only when the person asks (Kimi Code, OpenCode). D771
 // (research/260): Antigravity no longer is: Google's terms now permit the unmodified agy run from
 // another harness, headless included, so its tasks wait and its routines run like Codex's. On a
 // fake clock with a stub runner (no agy, no model, no network).
@@ -43,7 +43,7 @@ const open = (b: Boot, taskId: string, harness: string) => {
 };
 const armed = (b: Boot, taskId: string) => b.core.work.waiters.views().filter((w) => w.taskId === taskId && w.state === "armed");
 
-test("D600: Kimi Code and OpenCode work only when asked; Antigravity no longer does (D-PENDING)", () => {
+test("D600: Kimi Code and OpenCode work only when asked; Antigravity no longer does (D771)", () => {
   expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["kimi", "opencode"]);
   for (const h of ["kimi", "opencode"] as const) {
     expect(HARNESSES[h].directOnly).toBe(true);
@@ -60,7 +60,7 @@ test("D600: Kimi Code and OpenCode work only when asked; Antigravity no longer d
   expect(directOnlyWhy("codex")).toBeUndefined();
 });
 
-test("D-PENDING: an Antigravity task arms a timer and a check of its own, like a Codex task", async () => {
+test("D771: an Antigravity task arms a timer and a check of its own, like a Codex task", async () => {
   const b = boot();
   open(b, "vd8hamrb", "antigravity");
   await tick();
@@ -71,7 +71,7 @@ test("D-PENDING: an Antigravity task arms a timer and a check of its own, like a
   expect(armed(b, "vd8hamrb").length).toBeGreaterThan(0);
 });
 
-test("D-PENDING: the partner can park an Antigravity task on a wait", async () => {
+test("D771: the partner can park an Antigravity task on a wait", async () => {
   const b = boot();
   open(b, "vd8hamrb", "antigravity");
   await tick();
@@ -80,7 +80,7 @@ test("D-PENDING: the partner can park an Antigravity task on a wait", async () =
   expect(armed(b, "vd8hamrb").length).toBe(1);
 });
 
-test("a routine is never set on Kimi or OpenCode, nor moved to them; Antigravity takes one (D-PENDING)", async () => {
+test("a routine is never set on Kimi or OpenCode, nor moved to them; Antigravity takes one (D771)", async () => {
   const b = boot();
   const daily = { kind: "time" as const, every: "day" as const, time: "09:00", zone: "world" as const, tz: "Asia/Shanghai" };
   // D600: Kimi's own guidelines keep subscriptions to interactive use.

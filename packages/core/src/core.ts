@@ -1540,7 +1540,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       version: (device, harness) => (device === "local" ? devicesView?.harnessesNow()?.find((h) => h.harness === harness)?.version : undefined),
     });
   const loadout = createLoadout({ log, tasks, settings, rules, said, devices: () => devicesView, sites: sitesOn, models: modelCatalog, handset: () => handsets.any(), handsetOffer: () => handsets.offer(),
-    // D-PENDING (#361): another partner's own task default, only while it has partners (D486).
+    // D770 (#361): another partner's own task default, only while it has partners (D486).
     partnerTasks: (persona) => {
       const p = persona && partners.on() ? partners.get(persona) : undefined;
       return p?.taskAgent ? { name: p.name, agent: p.taskAgent } : undefined;
@@ -1781,7 +1781,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // importers. They are recorded at install and run only after the person's Go (plugins/agent.ts).
   const agentPlugins = createAgentPlugins({ dataDir, now: () => clock.now() });
   const pluginAgents = agentPlugins;
-  // D-PENDING: an ACP agent added, turned on or off, or removed is a tile on the home's card at once.
+  // D772: an ACP agent added, turned on or off, or removed is a tile on the home's card at once.
   agentPlugins.onChange(() => {
     devicesView?.refresh();
     devicesView?.changed();
@@ -2814,7 +2814,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       return { ok: false, reason: "failed" };
     }
   };
-  // D-PENDING: one computer's ACP agents (Your devices › a device's agents). The home answers for
+  // D772: one computer's ACP agents (Your devices › a device's agents). The home answers for
   // its own disk; a worker for its own over its socket (the worker op `acp`, cli/src/worker.ts),
   // and its next probe puts the change on its device card. A worker gone, or one from before this
   // op, says so: never the home's agents in its place.
@@ -2827,7 +2827,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     try {
       return await link.call<import("./plugins/acp-ops.ts").AcpOpAnswer>("acp", { op: f }, 30_000);
     } catch (err) {
-      // A Ducter there from before D-PENDING doesn't know the op: update it there.
+      // A Ducter there from before D772 doesn't know the op: update it there.
       const old = /unknown op/.test(String((err as Error)?.message));
       return { agents: [], cant: old ? ("old" as const) : ("away" as const), ...(f.t === "agents_find" ? { found: [] } : {}) };
     }

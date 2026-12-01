@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING shots: Mac 1150, zh and en, light and dark. Overview with a Nowledge Mem plugin update
+// D773 shots: Mac 1150, zh and en, light and dark. Overview with a Nowledge Mem plugin update
 // pending, its 更新 tapped (the ask in place), under way, and done (the partner's word); Memory with
 // the update pending (its row leads the page); and a landing from Overview on Accounts' source card.
 //

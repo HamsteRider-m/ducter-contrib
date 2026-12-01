@@ -196,7 +196,7 @@ export interface TaskBody {
  * Why an AI agent can't take a task: not_installed, signed_out, off (用它做事 / Use it for tasks
  * is off), reserve (only the part kept for the partner is left), no_model (pi before a model is
  * picked), offline (its device can't be reached), ruled_out (D372: the person's rule says never
- * this one for this kind of work), direct_only (D-PENDING: a run nobody asked for in the moment, a
+ * this one for this kind of work), direct_only (D770: a run nobody asked for in the moment, a
  * routine's or a Keep's, and this agent works only when the person asks, D594).
  */
 export type CandidateBlock = "not_installed" | "signed_out" | "refuses_root" | "off" | "reserve" | "no_model" | "offline" | "ruled_out" | "direct_only" | WhereBlock;

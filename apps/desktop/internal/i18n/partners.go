@@ -66,7 +66,7 @@ var zhPartners = Table{
 	"partners.thinks.notsigned":    "还没登录",
 	"partners.thinks.acct":         "%s想事情也用它",
 	"partners.thinks.and":          "、",
-	// D-PENDING (#361): another partner's own task default.
+	// D770 (#361): another partner's own task default.
 	"partners.tasks.title":        "任务交给",
 	"partners.tasks.same.pick":    "跟新任务默认一样",
 	"partners.tasks.acct":         "%s的任务默认交给它",
@@ -158,7 +158,7 @@ var enPartners = Table{
 	"partners.thinks.notsigned":    "not signed in",
 	"partners.thinks.acct":         "Also thinks for %s",
 	"partners.thinks.and":          " and ",
-	// D-PENDING (#361): another partner's own task default.
+	// D770 (#361): another partner's own task default.
 	"partners.tasks.title":        "Tasks go to",
 	"partners.tasks.same.pick":    "Same as New tasks start",
 	"partners.tasks.acct":         "Takes %s's tasks by default",

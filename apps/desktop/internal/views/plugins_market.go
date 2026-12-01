@@ -729,7 +729,7 @@ func (a *App) installedImporterRow(c *ui.Context, s protocol.ImportSourceRow) {
 					}
 				case !s.Consented:
 					if a.buttonFor(c, a.L.T("plugins.imp.bring"), s.App, btnSecondary, t.ControlSM, t.Surface) {
-						a.landOn(TabImport, s.App) // D-PENDING: on its own row there
+						a.landOn(TabImport, s.App) // D773: on its own row there
 					}
 				default:
 					uiText(c.Key("installed:"+s.ID), a.L.T("plugins.installed")).FontSize(t.SM).FontWeight(600).TextColor(t.InkMuted).SingleLine()

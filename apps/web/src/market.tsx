@@ -17,7 +17,7 @@ import { IM, ImportSheet, ImportTile, ImporterArt, Repositories, importerCanInst
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { Stone } from "./partners.tsx";
 import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
-import { GRow, Said, say, Waiting } from "./set-grid.tsx";
+import { GRow, Said, say } from "./set-grid.tsx";
 import { landOn } from "./set-land.ts";
 import { currentMode } from "./theme.ts";
 

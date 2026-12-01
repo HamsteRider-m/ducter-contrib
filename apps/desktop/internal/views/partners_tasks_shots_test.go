@@ -12,7 +12,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (#361): a task default per partner. Settings › 伙伴 with four
+// D770 (#361): a task default per partner. Settings › 伙伴 with four
 // partners, 小玛's tasks on Antigravity: the resting rows (unchanged), 小玛's
 // 改一下 with 任务交给 under 想事情用, and 做事的 opened with the agent row's
 // line, at 1000, 1150 and 1400, light and dark, against the demo core:

@@ -126,7 +126,7 @@ func TestOverviewNeedsCarryTheirFixD469(t *testing.T) {
 				t.Fatalf("%s: no %q in %q", lang, s, tt.Texts())
 			}
 		}
-		// D-PENDING (over D697): Overview's plugin need is the update itself, in place: 更新, the
+		// D773 (over D697): Overview's plugin need is the update itself, in place: 更新, the
 		// pane's own ask under the sentence, the busy button, then the partner's word when the check
 		// says it took. Overview never jumps to Memory for it.
 		var sent []any
@@ -183,7 +183,7 @@ func TestOverviewNeedsCarryTheirFixD469(t *testing.T) {
 	}
 }
 
-// D-PENDING: every way from one pane to another's row lands on that row (landOn): a source that
+// D773: every way from one pane to another's row lands on that row (landOn): a source that
 // can't be reached opens Accounts on its card, tinted and in view, never at the pane's top.
 func TestOverviewNeedLandsOnItsRow(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
@@ -214,7 +214,7 @@ func TestOverviewNeedLandsOnItsRow(t *testing.T) {
 	}
 }
 
-// D-PENDING: Memory names a plugin update as a need in its head; its row leads the Nowledge Mem
+// D773: Memory names a plugin update as a need in its head; its row leads the Nowledge Mem
 // group and the group leads the page, so the one 更新 is in view under the sentence.
 func TestMemoryPluginRowLeadsWhilePending(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {

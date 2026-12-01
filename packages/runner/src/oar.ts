@@ -570,7 +570,7 @@ export interface OarPortOptions {
   compiled?: boolean;
   /** D630, test seam: the executable a compiled child re-enters (default process.execPath). */
   execPath?: string;
-  /** D-PENDING, test seam: how agy's `models` and `-p /usage` run for its quota (default: a real spawn). */
+  /** D771, test seam: how agy's `models` and `-p /usage` run for its quota (default: a real spawn). */
   agyExec?: AgyExec;
   /** Env overlay for every session/probe (e.g. captured login-shell env), filtered per harness like the rest (D102). Never logged. */
   env?: Record<string, string | null>;
@@ -1151,7 +1151,7 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
 
     // D288: the account's usage limits, as the agent reads them itself with no model call (OAR
     // accountUsage: Claude Code's get_usage control query in --safe-mode, Codex's
-    // account/rateLimits/read; Antigravity's `agy -p /usage`, D-PENDING). Agents without a reader
+    // account/rateLimits/read; Antigravity's `agy -p /usage`, D771). Agents without a reader
     // (pi, DeepSeek Harness) don't say.
     async accountUsage(harness) {
       if (!(HARNESS_IDS as readonly string[]).includes(harness)) return { why: "unsupported" };
@@ -1162,7 +1162,7 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
         const rt = await load(h);
         const env = harnessEnv(h, { env: opts.env, dataDir });
         if (h === "antigravity") {
-          // D-PENDING (research/260): agy's own documented answer, through Ducter's reader: OAR's
+          // D771 (research/260): agy's own documented answer, through Ducter's reader: OAR's
           // reads the account's email out of agy's token file, which Ducter never reads (D594 (3)).
           const inst = (await rt?.installation?.({ env })) as { kind?: string; command?: string } | undefined;
           if (!inst || inst.kind !== "available" || !inst.command) return { why: "unsupported" };

@@ -36,7 +36,7 @@ func (a *App) memoryPanel(c *ui.Context) {
 	case "on":
 		// D563, D664: while a step of the setup isn't done (Mem signed out, out of reach, too old),
 		// the setup comes first, its fix under the line that says it; never a page below.
-		// D-PENDING: so does a plugin update the head names as a need: its row leads the group, right
+		// D773: so does a plugin update the head names as a need: its row leads the group, right
 		// under the sentence that says it, never at the page's foot.
 		first := !a.memSetupNow(false).Done || a.memPluginPending()
 		if first {
@@ -689,7 +689,7 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 	lead := a.memPluginPending()
 	a.memSetup(c, "mem-app", false, nil, func(stepsShown bool) {
 		if lead {
-			a.memPluginRows(c) // D-PENDING: the update the head names, first in the group
+			a.memPluginRows(c) // D773: the update the head names, first in the group
 		}
 		a.memPluginOffer(c)
 		if w := a.memWhere(b); w != "" && !stepsShown {
@@ -780,7 +780,7 @@ func (a *App) memFilesRow(c *ui.Context) {
 	}
 }
 
-// memPluginPending (D-PENDING) is whether Memory's head names an agent plugin's update as a need:
+// memPluginPending (D773) is whether Memory's head names an agent plugin's update as a need:
 // then its row leads the Nowledge Mem group and the group leads the page.
 func (a *App) memPluginPending() bool {
 	for _, n := range a.needsOf(TabMemory) {

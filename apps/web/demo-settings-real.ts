@@ -178,7 +178,7 @@ const needsOpts = needs
         checkUpdates: async () => ({ "claude-code": "0.7.37" }),
         // D597's direct update, faked: never the real agents' commands on this computer. It takes
         // DEMO_MEMP_MS (default 3 s) and moves Claude Code's plugin to 0.7.37, so the update can be
-        // walked from 更新 through 更新中… to the word after it (D-PENDING).
+        // walked from 更新 through 更新中… to the word after it (D773).
         updateLocal: async () => {
           await Bun.sleep(Number(process.env.DEMO_MEMP_MS ?? 3000));
           ccMem = "0.7.37";

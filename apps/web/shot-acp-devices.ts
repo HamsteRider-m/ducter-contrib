@@ -1,4 +1,4 @@
-// D-PENDING: a computer's own ACP agents on the web: Your devices › this computer › 再登录一个 with
+// D772: a computer's own ACP agents on the web: Your devices › this computer › 再登录一个 with
 // the ACP part (three found; none found; by its command), an added agent's tile and its panel (D763's
 // sheet in the panel's look, then on), and Plugins without an ACP shelf. Web at 390 and 1280, zh and
 // en, light and dark, into .shots/acp-devices/web. Drives demo-acp-devices.ts in headless Chrome.

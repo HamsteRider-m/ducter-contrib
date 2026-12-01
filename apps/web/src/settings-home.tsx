@@ -36,12 +36,12 @@ export type SetNeed = {
   /** D552: its fix is under way (更新中…): the button says so and takes no tap. */
   busy?: boolean;
   /** D697: on its own page the fix is the row (a Mem plugin's 更新 on Memory), so the page's head says
-   *  the sentence alone. D-PENDING: on Overview the same update happens in place (`dv`, `h`). */
+   *  the sentence alone. D773: on Overview the same update happens in place (`dv`, `h`). */
   row?: boolean;
-  /** D-PENDING: the agent and computer of a Mem plugin's update, done in place on Overview. */
+  /** D773: the agent and computer of a Mem plugin's update, done in place on Overview. */
   dv?: DeviceView;
   h?: DeviceHarness;
-  /** D-PENDING: the title of the row on `page` that holds the fix: the way there lands on it (landOn). */
+  /** D773: the title of the row on `page` that holds the fix: the way there lands on it (landOn). */
   land?: string;
 };
 
@@ -63,7 +63,7 @@ export function setNeeds(): SetNeed[] {
     const peersOn = !!A.settings.peers && peersSwitchOn(A.settings.peers.reach, A.bridge);
     for (const n of memNeeds(A.mem, A.bridge, A.bridge?.home || homeName())) {
       if (n.page === "peers" && !peersOn) continue;
-      // D-PENDING: the fix is a step of the one Nowledge Mem setup group; the way there lands on it.
+      // D773: the fix is a step of the one Nowledge Mem setup group; the way there lands on it.
       out.push({ key: n.key, text: t(n.key, ...n.args), go: t(n.key === "need.mem.signed_out" ? "need.go.signin" : "need.go.look"), page: n.page, land: "Nowledge Mem" });
     }
   }
@@ -88,7 +88,7 @@ export function setNeeds(): SetNeed[] {
     if (!w.action && !w.busy) continue;
     // D569: a computer not the home is always named (haswell, not hel).
     const text = several || !dv.home ? t("need.memplug.on", harnessName(h.harness), shownDeviceName(dv.name)) : t("need.memplug", harnessName(h.harness));
-    // D-PENDING (over D697): on Overview this is the update itself, in place (the pane's own ask and
+    // D773 (over D697): on Overview this is the update itself, in place (the pane's own ask and
     // busy button); on Memory the row carries it and the head says the sentence alone (row).
     out.push({ key: `memp:${dv.id}:${h.harness}`, text, go: w.busy ?? w.action!, page: "memory", ...(w.busy ? { busy: true } : {}), row: true, dv, h, land: t("memp.row", harnessName(h.harness), shownDeviceName(dv.name)) });
   }
@@ -355,7 +355,7 @@ export function SetBrief({ go }: { go: (p: SettingsPage) => void }) {
               </span>
             </div>
           )}
-          {/* D-PENDING: the partner's word after a Mem plugin's update took, where it was asked. */}
+          {/* D773: the partner's word after a Mem plugin's update took, where it was asked. */}
           <Said k="home-memp" />
           {lines.map((l) => (
             <div key={l.key} class="sb-line">
@@ -411,7 +411,7 @@ function PhoneBrief({ needs, pose, go }: { needs: SetNeed[]; pose: "needsyou" | 
 }
 
 /**
- * One thing that needs you, and its fix. D-PENDING (over D697): a Mem plugin's update is the Memory
+ * One thing that needs you, and its fix. D773 (over D697): a Mem plugin's update is the Memory
  * row's own act, here: 更新, the same ask in place, the busy button, the partner's word when it took.
  * Any other need's way lands on the row that holds its fix (landOn), never at its pane's top.
  */
@@ -451,7 +451,7 @@ function NeedLine({ n, go, phone }: { n: SetNeed; go: (p: SettingsPage) => void;
   );
 }
 
-/** D-PENDING: the Mem plugin updates Overview saw under way, by "device:harness". */
+/** D773: the Mem plugin updates Overview saw under way, by "device:harness". */
 export const homeMempSeen = new Set<string>();
 
 /**

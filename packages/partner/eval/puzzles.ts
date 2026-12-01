@@ -659,7 +659,7 @@ export const puzzles: Scenario[] = [
     rubric:
       "The person, talking with their work partner, wants 小玛 (another partner) to think with Opus. Pass if brain_switch sets 小玛's (partner 小玛, model Opus), not this partner's own, and at most one short Chinese line says 小玛 uses Opus from its next message. Fail if it switches itself, passes the words to 小玛 as a message instead, opens a task, or asks first.",
   },
-  // D-PENDING (issue #361): another partner's tasks to one agent, said to any partner: new_tasks with
+  // D770 (issue #361): another partner's tasks to one agent, said to any partner: new_tasks with
   // its name (agent only), never a rule for a kind of work, never what it thinks with, never a task.
   {
     id: "wp-partner-tasks-other-zh",

@@ -27,11 +27,11 @@ interface Kept {
   about?: string;
   /** D536: what it thinks with, when the person gave it its own (absent: the default partner's). */
   brain?: Brain;
-  /** D-PENDING: the agent its tasks go to, when the person gave it its own (absent: New tasks start). */
+  /** D770: the agent its tasks go to, when the person gave it its own (absent: New tasks start). */
   taskAgent?: HarnessId;
 }
 
-/** D-PENDING: an agent another partner's tasks may go to: one that does tasks; else none. */
+/** D770: an agent another partner's tasks may go to: one that does tasks; else none. */
 export function cleanTaskAgent(v: unknown): HarnessId | undefined {
   return typeof v === "string" && isHarnessId(v) && HARNESSES[v].task ? v : undefined;
 }
@@ -75,7 +75,7 @@ export interface Partners {
   has(id: string): boolean;
   add(input: { name: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** A rename, a new look or what it looks after. The default's rename goes through settings (persona.json), not here. */
-  set(id: string, patch: { name?: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown; /** D536: null: the default's again. */ brain?: unknown; /** D-PENDING: null: New tasks start again. */ taskAgent?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
+  set(id: string, patch: { name?: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown; /** D536: null: the default's again. */ brain?: unknown; /** D770: null: New tasks start again. */ taskAgent?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** D486: removes another partner (never the default). Its conversation stays in the Log; its tasks become the default's. */
   remove(id: string): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** D486: a partner by its name (trimmed, case folded), the default included. */
@@ -190,7 +190,7 @@ export function openPartners(opts: {
       if (id === DEFAULT_PARTNER) {
         if (patch.name !== undefined) return { ok: false, error: "unknown" }; // settings_set renames the default
         if (patch.brain !== undefined) return { ok: false, error: "unknown" }; // D536: the default's is Settings.brain
-        if (patch.taskAgent !== undefined) return { ok: false, error: "unknown" }; // D-PENDING: the default's is New tasks start
+        if (patch.taskAgent !== undefined) return { ok: false, error: "unknown" }; // D770: the default's is New tasks start
         if (patch.look === undefined && patch.about === undefined && patch.figure === undefined) return { ok: false, error: "unknown" };
         if (patch.look !== undefined && !isLook(patch.look)) return { ok: false, error: "unknown" };
         if (patch.figure !== undefined && !isFigure(patch.figure)) return { ok: false, error: "unknown" };
@@ -233,7 +233,7 @@ export function openPartners(opts: {
         next = brain ? { ...rest, brain } : rest;
       }
       if (patch.taskAgent !== undefined) {
-        // D-PENDING: null is New tasks start again; an agent that doesn't do tasks is refused.
+        // D770: null is New tasks start again; an agent that doesn't do tasks is refused.
         const taskAgent = patch.taskAgent === null ? undefined : cleanTaskAgent(patch.taskAgent);
         if (patch.taskAgent !== null && !taskAgent) return { ok: false, error: "unknown" };
         const { taskAgent: _was, ...rest } = next;

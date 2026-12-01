@@ -89,7 +89,7 @@ export const DEVICE_BACK =
 /** A HarnessSession whose process runs on a worker. Events arrive as WorkerSessionFrames. */
 function remoteSession(link: WorkerLink, key: string, init: { sessionId?: string; canSteer: boolean; canStop?: boolean; asks?: boolean }): HarnessSession {
   let id = init.sessionId ?? "";
-  // D-PENDING: an ACP agent on the worker asking for permission: held here for the person (the
+  // D772: an ACP agent on the worker asking for permission: held here for the person (the
   // runner's own askAcpPermission), answered by the person's next words, sent down as a send.
   let pending: AcpPermission | undefined;
   let onPerm: ((p: AcpPermission) => void) | undefined;

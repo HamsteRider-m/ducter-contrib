@@ -1,8 +1,8 @@
-// A demo core for D-PENDING (#361, a task default per partner): the author's partners on a Mac
+// A demo core for D770 (#361, a task default per partner): the author's partners on a Mac
 // with Claude Code, Codex and Antigravity signed in. Ducter (the default) thinks with Claude Code;
 // 小玛 (GTM growth hacker) thinks with Claude Code Opus and its tasks go to Antigravity; 多比 and 小新
 // follow the defaults. Two of 小玛's tasks: a launch tweet and the Monday growth report's run, both
-// on Antigravity (its default; it takes routine runs since D-PENDING, research/260).
+// on Antigravity (its default; it takes routine runs since D771, research/260).
 // Real core and real web client; the runner is a stub.
 //   DUCTER_PORT=7861 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-partner-tasks.ts
 import { startCore, stubRunner } from "./demo-core.ts";

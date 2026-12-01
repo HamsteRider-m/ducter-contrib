@@ -46,7 +46,7 @@ function probe(o: { onPath?: string; official?: boolean; versions?: Record<strin
 
 test("the registry: a task agent that is never the partner, picked not chosen, no web pages, OAR's floor", () => {
   expect(HARNESSES.antigravity).toMatchObject({ name: "Antigravity", command: "agy", partner: false, task: true, steer: true, images: true, mcp: "stdio-bridge", pickOnly: true, noWebTasks: true });
-  // D-PENDING (research/260): Google's terms now permit it from another harness; not direct-only.
+  // D771 (research/260): Google's terms now permit it from another harness; not direct-only.
   expect(HARNESSES.antigravity.directOnly).toBeUndefined();
   expect(HARNESS_FACTS.antigravity.verified.from).toBe("1.5.0");
   expect(ANTIGRAVITY.minVersion).toBe("1.5.0");

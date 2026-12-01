@@ -406,7 +406,7 @@ export function createRoutines(opts: {
           ...(r.harness ? { harness: r.harness, ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}) } : {}),
           language: lang,
           origin: "you",
-          // D-PENDING: it starts at its time, not at the person's word: never on an agent that works only when asked.
+          // D770: it starts at its time, not at the person's word: never on an agent that works only when asked.
           unattended: true,
           ...replaces,
         });

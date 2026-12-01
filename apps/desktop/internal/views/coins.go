@@ -122,7 +122,7 @@ func (a *App) coinBox(c *ui.Context, key, harness string, size float32, off bool
 // rows wear ACP's coin (D760) instead of the plain clay token. Set on the UI goroutine.
 var acpAgentIDs = map[string]bool{}
 
-// noteAcpAgents learns ACP plugin agents from an agents frame (D-PENDING: each computer's own).
+// noteAcpAgents learns ACP plugin agents from an agents frame (D772: each computer's own).
 // Learned, never forgotten: an id once an ACP agent's stays one.
 func noteAcpAgents(f *protocol.AcpAgentsFrame) {
 	if f == nil {

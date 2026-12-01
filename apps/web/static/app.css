@@ -22741,7 +22741,7 @@ html[data-text-size="large"] .brand-mark > svg {
   background: var(--surface);
   box-shadow: var(--base);
 }
-/* D-PENDING: the Memory row's own ask, in place on Overview: the card is the ask's ground. */
+/* D773: the Memory row's own ask, in place on Overview: the card is the ask's ground. */
 .set-brief .sb-ask {
   color: var(--ink);
   font-weight: 400;
@@ -28903,7 +28903,7 @@ button.fd-link,
   gap: var(--s2);
   margin-top: var(--s1);
 }
-/* D-PENDING: a computer's own ACP agents, in its agents panel (devacp.tsx). The add part sits
+/* D772: a computer's own ACP agents, in its agents panel (devacp.tsx). The add part sits
    under the agents Ducter installs, set apart by a rule; a found agent is an ag-row whose second
    line is the exact file it will run (a path breaks after a "/" first, never past the panel). An
    ACP tile's panel is D763's sheet in the panel's own look: what it will and won't do, then the Go. */

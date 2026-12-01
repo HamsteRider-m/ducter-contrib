@@ -210,7 +210,7 @@ func (a *App) memAskBlock(c *ui.Context, dv *protocol.DeviceView, h protocol.Dev
 }
 
 // memAskBlockOn is memAskBlock on a given ground: the paper's Bg inside a card, the card's Surface
-// on the paper (Overview, D-PENDING), so the ask always reads as its own block.
+// on the paper (Overview, D773), so the ask always reads as its own block.
 func (a *App) memAskBlockOn(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness, ground ui.Color) {
 	t := a.T
 	d := a.devState()

@@ -1,4 +1,4 @@
-// D-PENDING (supersedes D769's placement): a person's own ACP agents live on a computer, so they
+// D772 (supersedes D769's placement): a person's own ACP agents live on a computer, so they
 // are found, added, turned on and off and removed on that computer's card (Your devices › a device):
 // the 再登录一个 panel gains "ACP agents on {device}" (each found one with its exact command and
 // 添加 / Add, then 用命令添加 / Add by its command, a folder or git address as a quiet second way),

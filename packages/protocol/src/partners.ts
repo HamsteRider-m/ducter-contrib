@@ -87,7 +87,7 @@ export interface PartnerInfo {
    */
   brain?: import("./index.ts").Brain;
   /**
-   * D-PENDING (#361): the AI agent its tasks go to, when the person gave it its own (another partner
+   * D770 (#361): the AI agent its tasks go to, when the person gave it its own (another partner
    * only; absent: the same as New tasks start, Settings.newTasks). After an agent named for the
    * task and the person's rules for a kind of work; before New tasks start.
    */

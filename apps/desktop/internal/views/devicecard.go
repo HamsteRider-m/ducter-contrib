@@ -370,7 +370,7 @@ func (a *App) coinTray(c *ui.Context, dv *protocol.DeviceView) {
 			missing++
 		}
 	}
-	// D-PENDING: the socket is always there on a computer: an ACP agent on it is added from here
+	// D772: the socket is always there on a computer: an ACP agent on it is added from here
 	// even when every agent Ducter installs is already on it.
 	socket := missing > 0 || len(dv.Harnesses) > 0
 	n := len(shown)
@@ -380,7 +380,7 @@ func (a *App) coinTray(c *ui.Context, dv *protocol.DeviceView) {
 	if n == 0 {
 		return
 	}
-	// D-PENDING: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
+	// D772: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
 	a.acpInit()
 	if sel := a.dev.acp.sel; strings.HasPrefix(sel, dv.ID+"|") {
 		for _, h := range shown {
@@ -480,7 +480,7 @@ func (a *App) coinTile(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 	if !h.LoggedIn {
 		out = a.L.T("coin.signed_out")
 		if h.Acp {
-			out = a.L.T("acp.dev.off") // D-PENDING: off until its Go, never "signed out"
+			out = a.L.T("acp.dev.off") // D772: off until its Go, never "signed out"
 		}
 	}
 	if dot {
@@ -820,7 +820,7 @@ func (a *App) socketDetail(c *ui.Context, dv *protocol.DeviceView, idx int, ws [
 		} else if !agyOnly && other && !(a.Backend != nil && dv.Home) {
 			uiText(c, a.L.T("coin.there", a.deviceNameIn(dv))).FontSize(t.XS).TextColor(t.InkMuted).LineHeight(1.5)
 		}
-		// D-PENDING: the ACP agents on this computer, added here like any other agent.
+		// D772: the ACP agents on this computer, added here like any other agent.
 		a.acpAddPart(c, dv, any)
 	})
 }

@@ -99,7 +99,7 @@ type settingsState struct {
 	cheer int64
 	// said is when a change the partner answers was made (saidLine, D296).
 	said map[string]saidWord
-	// homeMemp (D-PENDING): the Mem plugin updates Overview saw under way, by "device:harness", so
+	// homeMemp (D773): the Mem plugin updates Overview saw under way, by "device:harness", so
 	// the partner's word follows on Overview when the check says it took.
 	homeMemp map[string]bool
 	// memTried:再试一次 was pressed while the home still lacked the tool

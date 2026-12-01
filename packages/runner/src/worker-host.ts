@@ -217,7 +217,7 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
       const s = await o.harness.start(o.keys ? o.keys.withKeys(spec) : spec);
       sessions.set(a.key, s);
       harnessOf.set(a.key, String(a.spec?.harness ?? ""));
-      // D-PENDING: an ACP agent here asking for permission: up to the home, where the person decides.
+      // D772: an ACP agent here asking for permission: up to the home, where the person decides.
       const asks = "onPermission" in s;
       if (asks) (s as AcpSession).onPermission((p) => o.send({ t: "perm", key: a.key, p }));
       // Answer first, then stream: the main registers its listener when the answer lands.
@@ -226,7 +226,7 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
     },
     async send(a) {
       const s = need(a.key);
-      // D-PENDING: an open ACP permission request is what the person's words answer, as on the home.
+      // D772: an open ACP permission request is what the person's words answer, as on the home.
       if ("pendingPermission" in s && (s as AcpSession).pendingPermission()) {
         (s as AcpSession).answerPermission(String(a.text ?? ""));
         return { busy: busyOf(s) };

@@ -1364,7 +1364,7 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		noteAcpAgents(f.Agents) // D760: installed ACP agents wear ACP's coin
 	}
 	if f.T == "devices" {
-		// D-PENDING: every computer's own ACP agents, as its card's tiles say them.
+		// D772: every computer's own ACP agents, as its card's tiles say them.
 		for _, dv := range a.S.Devices {
 			for _, h := range dv.Harnesses {
 				if h.Acp {

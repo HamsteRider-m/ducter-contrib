@@ -97,7 +97,7 @@ test("a typed command line: resolved to a file, or refused with why; a folder in
   expect(await c.until<Added>((f) => f.t === "agent_added")).toEqual({ t: "agent_added", ok: true, id: "kestrel-pro" });
 });
 
-// D-PENDING: every frame is about one computer. The home answers by its own id ("local"), the Go
+// D772: every frame is about one computer. The home answers by its own id ("local"), the Go
 // and the turn-off change its rows, and a computer that isn't connected says so: never the home's
 // agents in its place.
 test("per computer: the home by its id; turned on, then off; a computer away says so", async () => {

@@ -2756,7 +2756,7 @@ function whoSentence(task: Task): string {
   const who = whoName(harnessOf(task), m);
   if (!who) return "";
   const w = whoOf(task)?.why;
-  // D510: New tasks start named the agent (or named one that couldn't take it here). D-PENDING: or
+  // D510: New tasks start named the agent (or named one that couldn't take it here). D770: or
   // this partner's own task default; one that works only when asked (D594) says so.
   if (w?.ruleId === "new_tasks") return w.kind === "rule" ? t("who.sentence.newtasks", who) : t(w.blocked === "direct_only" ? "who.sentence.newtasks.direct" : "who.sentence.newtasks.away", who, harnessName(w.from ?? ""));
   if (w?.ruleId === "partner_tasks") {

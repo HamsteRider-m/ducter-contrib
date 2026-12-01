@@ -34,7 +34,7 @@ export const RULE_HINT_SUFFIX = "_rule_hint";
 
 export interface Loadout {
   /** Who does a new task: the pick and why, "none" with a reason when nobody can, undefined without device info. */
-  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476: the person's word on where it runs */ bound?: TaskBound; /** D-PENDING: whose task it is (its own task default) */ persona?: string; /** D-PENDING: a run nobody asked for in the moment (a routine's, a Keep's) */ unattended?: true }): Promise<BodyChoice | { none: string } | undefined>;
+  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476: the person's word on where it runs */ bound?: TaskBound; /** D770: whose task it is (its own task default) */ persona?: string; /** D770: a run nobody asked for in the moment (a routine's, a Keep's) */ unattended?: true }): Promise<BodyChoice | { none: string } | undefined>;
   candidates(taskId: string): Promise<Candidate[]>;
   /** D538: whether that computer ("local" the home) has room for heavy work now (a task waiting for room asks). */
   room(device: string): Promise<boolean>;
@@ -89,7 +89,7 @@ export function createLoadout(o: {
   reserve?: () => { harness: string; usage?: AccountUsage } | { harness: string; usage?: AccountUsage }[] | undefined;
   /** D503: every agent's limit per computer, as last known. */
   limitsNow?: () => AgentLimit[];
-  /** D-PENDING (#361): a partner's own task default (PartnerInfo.taskAgent) and its name; undefined: New tasks start. */
+  /** D770 (#361): a partner's own task default (PartnerInfo.taskAgent) and its name; undefined: New tasks start. */
   partnerTasks?: (persona: string | undefined) => { name: string; agent: string } | undefined;
 }): Loadout {
   /** Set at stop: a devices read still in flight (or begun after) is dropped quietly, not warned. */
@@ -296,7 +296,7 @@ export function createLoadout(o: {
       const one = !multi && comps?.length === 1 && (comps[0]!.web || comps[0]!.phone) ? [{ ...comps[0]!, harnesses: hs! }] : undefined;
       // D372: the kind of work, as the partner said it, else read from its needs and place.
       const kind = kindOf(work.workKind, work.needs, work.place);
-      // D-PENDING: this partner's own task default, between the person's rules and New tasks start.
+      // D770: this partner's own task default, between the person's rules and New tasks start.
       const partner = o.partnerTasks?.(work.persona);
       const input = {
         work: { title: work.title, ...(work.brief ? { brief: work.brief } : {}), ...(kind ? { kind } : {}) },
@@ -768,7 +768,7 @@ export function neverPick<P extends { harness: string; model?: string; why: Body
  * 用 Codex"): the same setting Settings › Partner writes (Settings.newTasks). The partner judges the
  * words; code only checks the names (a computer of this home, an agent that does tasks).
  */
-export function registerNewTasksTool(mcp: CoreMcpHub, o: { settings: SettingsStore; computers: () => { id: string; name: string; home: boolean; aliases?: string[] }[]; /** D-PENDING */ partners?: Partners }) {
+export function registerNewTasksTool(mcp: CoreMcpHub, o: { settings: SettingsStore; computers: () => { id: string; name: string; home: boolean; aliases?: string[] }[]; /** D770 */ partners?: Partners }) {
   const agents = PARTNER_NAMED_HARNESS_IDS.filter((h) => HARNESSES[h].task);
   mcp.register(
     "partner",
@@ -783,7 +783,7 @@ export function registerNewTasksTool(mcp: CoreMcpHub, o: { settings: SettingsSto
       },
     },
     async (a: { where?: unknown; agent?: unknown; partner?: unknown }) => {
-      // D-PENDING (#361): one partner's own task default. Only another partner has one (the first
+      // D770 (#361): one partner's own task default. Only another partner has one (the first
       // partner's tasks are New tasks start's), and only its agent: where stays the home's setting.
       const named = typeof a.partner === "string" ? a.partner.trim() : "";
       if (named) {

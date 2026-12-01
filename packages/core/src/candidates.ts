@@ -114,12 +114,12 @@ export interface CandidateInput {
   /** D510: newTasks, the person's New tasks start (where and who, preferred whenever they can do it). */
   settings: Pick<Settings, "brain" | "taskAccounts" | "newTasks">;
   /**
-   * D-PENDING (#361): the partner the task is for, when the person gave it its own task default
+   * D770 (#361): the partner the task is for, when the person gave it its own task default
    * (PartnerInfo.taskAgent): after the person's word and their rules, before New tasks start.
    */
   partner?: { name: string; agent: string };
   /**
-   * D-PENDING: a run nobody asked for in the moment (a routine's run, a Keep's round): an agent that
+   * D770: a run nobody asked for in the moment (a routine's run, a Keep's round): an agent that
    * works only when the person asks (D594) can't take it (block direct_only).
    */
   unattended?: true;
@@ -241,7 +241,7 @@ const STEP = { ok: 0, avoid: 1, now: 2, word: 3, access: 4, prefer: 5, keeps: 6,
 
 /** D510: the ruleId a pick's why carries when the person's New tasks start set it. */
 export const NEW_TASKS = "new_tasks";
-/** D-PENDING: the ruleId a pick's why carries when the partner's own task default set it (text: the partner's name). */
+/** D770: the ruleId a pick's why carries when the partner's own task default set it (text: the partner's name). */
 export const PARTNER_TASKS = "partner_tasks";
 
 /** Every (computer, agent, model) row, best first. */
@@ -269,7 +269,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         (browses && info?.noWebTasks ? ("no_web" as const) : undefined) ??
         f.block ??
         (inp.needs?.draw && !info?.draws ? ("no_draw" as const) : undefined) ??
-        // D-PENDING: a run nobody asked for in the moment never goes to an agent that works only when asked (D594).
+        // D770: a run nobody asked for in the moment never goes to an agent that works only when asked (D594).
         (inp.unattended && directOnly(h.harness) ? ("direct_only" as const) : undefined);
       for (const t of rows(h)) {
         const out = nevers.find((r) => rulesOut(r, t));
@@ -292,7 +292,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         // D416: an agent that is picked, never chosen, comes after every other one that can take it.
         const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (info?.pickOnly ? 1000 : 0);
         // D510: New tasks start, under the person's word in the moment and their rules, and under
-        // what the task needs (least access): their computer, then their agent. D-PENDING: this
+        // what the task needs (least access): their computer, then their agent. D770: this
         // partner's own task default comes before New tasks start's agent (its computer still holds).
         const nt = inp.settings.newTasks;
         const prefer = (nt?.where && isComputer(c, nt.where) ? 4 : 0) + (inp.partner && t.harness === inp.partner.agent ? 2 : 0) + (nt?.agent && t.harness === nt.agent ? 1 : 0);
@@ -669,7 +669,7 @@ export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { h
     const visible = !!best.needsSignIn || best.uses !== ideal.uses || (best.uses === "chrome" && ideal.uses !== "chrome");
     if (visible) best = ideal;
   }
-  // D-PENDING: this partner's own task default, then New tasks start (D510): the task says whose default
+  // D770: this partner's own task default, then New tasks start (D510): the task says whose default
   // it followed, and says it when that one couldn't take it here (D594's direct_only among the reasons).
   const own = inp.partner;
   const agent = own?.agent ?? inp.settings.newTasks?.agent;

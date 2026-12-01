@@ -204,7 +204,7 @@ func (a *App) memKeepTrouble(c *ui.Context, ref protocol.MediaRef) {
 			}
 			if a.quietButton(c, "mk-fix:"+ref.ID, label, "Nowledge Mem", true, 1) {
 				a.fileView = nil
-				// D-PENDING: on the row that holds the fix: the switch when it is off, else the setup.
+				// D773: on the row that holds the fix: the switch when it is off, else the setup.
 				if n.why == "off" {
 					a.landOn(TabMemory, a.L.T("memfile.row"))
 				} else {

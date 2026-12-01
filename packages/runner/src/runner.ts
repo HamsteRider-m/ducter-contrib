@@ -427,7 +427,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const harness = opts.harness ?? (opts.agents ? compositeHarnessPort(oar, opts.agents) : oar);
   /** issue #343: an ACP agent plugin's own name for the card's who line ("" for a built-in). */
   const agentNameOf = (h: string) => opts.agents?.get(h)?.name.en ?? "";
-  /** issue #343, D-PENDING: a person's own ACP agent can take the task: one of the home's (its
+  /** issue #343, D772: a person's own ACP agent can take the task: one of the home's (its
    *  plugin is here), or a worker's (its id, on a task placed there: the worker's own port launches
    *  it after its own checks, or says plainly why not). Never a built-in's id. */
   const acpAgentOn = (h: string, device?: string): boolean =>

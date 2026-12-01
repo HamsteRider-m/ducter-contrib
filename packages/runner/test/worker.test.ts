@@ -549,10 +549,10 @@ test("D521: a task on a worker stops one background job through its agent there;
   }
 });
 
-// D-PENDING: an ACP agent on a worker asks for permission: the question reaches the person on the
+// D772: an ACP agent on a worker asks for permission: the question reaches the person on the
 // home like any other (needs you), and their words go down to the session there as its answer,
 // never as a new prompt.
-test("D-PENDING: an ACP agent's permission request on a worker is held on the home and answered there", async () => {
+test("D772: an ACP agent's permission request on a worker is held on the home and answered there", async () => {
   type Ev = import("@ducter/protocol/src/internal.ts").HarnessEvent;
   type Perm = import("@ducter/protocol/src/acp.ts").AcpPermission;
   const answered: string[] = [];
@@ -596,9 +596,9 @@ test("D-PENDING: an ACP agent's permission request on a worker is held on the ho
   await runner.dispose();
 });
 
-// D-PENDING (found walking D763's flow): a task opened on the home's own ACP agent starts on it;
+// D772 (found walking D763's flow): a task opened on the home's own ACP agent starts on it;
 // before, the runner refused any id outside the built-in list ("unknown harness").
-test("D-PENDING: a task on the home's ACP agent opens and starts there", async () => {
+test("D772: a task on the home's ACP agent opens and starts there", async () => {
   const started: string[] = [];
   const session = { id: "acp-h1", canSteer: false, busy: () => false, send: async () => {}, interrupt: async () => {}, close: async () => {}, events: () => ({ async *[Symbol.asyncIterator]() { await new Promise(() => {}); } }) };
   const agents = { list: () => [], get: (id: string) => (id === "kestrel" ? ({ id, name: { en: "Kestrel" } } as never) : undefined), launch: () => ({ error: { code: "x", message: "x" } }) as never };

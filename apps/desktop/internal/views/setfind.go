@@ -405,7 +405,7 @@ func (a *App) setJump(e setEntry) {
 	a.landNear(e.tab, near, own...)
 }
 
-// landOn (D-PENDING) is the one way a link in Settings opens another pane for one row: an
+// landOn (D773) is the one way a link in Settings opens another pane for one row: an
 // Overview need, a way over from another pane (带进来, 去设置), a found setting. The pane opens
 // landed on the row whose title is one of titles, as the pane draws it: scrolled to the centre,
 // tinted on the find's curve, the keyboard on its control (sfMark). No titles: the pane's top.

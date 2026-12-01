@@ -624,7 +624,7 @@ function MemPluginOffer() {
  * where it's kept and its name there while the steps are folded (open, the steps say them), how much
  * it holds, the one update worth a tap, the raw facts behind 详情.
  */
-/** D-PENDING: whether Memory's head names an agent plugin's update as a need: then its row leads. */
+/** D773: whether Memory's head names an agent plugin's update as a need: then its row leads. */
 export const memPluginPending = () => needsOf("memory").some((n) => n.row);
 
 function MemLink({ b }: { b: BridgeView | undefined }) {
@@ -639,7 +639,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
     <MemSetup
       after={(stepsShown) => (
         <>
-          {/* D-PENDING: the update the page's head names, first in the group, right under it. */}
+          {/* D773: the update the page's head names, first in the group, right under it. */}
           {lead && <MemPluginRows />}
           <MemPluginOffer />
           {!stepsShown && where && <GRow title={t("mem.app.kept.title")} line={where} />}
@@ -732,7 +732,7 @@ export function MemoryPage() {
     );
   if (phase !== "on") return <MemFirst b={b} />;
   // D563, D664: while a step isn't done, the setup comes first: its fix sits under the line that says it.
-  // D-PENDING: so does a plugin update the head names as a need: its row leads the group.
+  // D773: so does a plugin update the head names as a need: its row leads the group.
   const first = !memSetupNow(false).done || memPluginPending();
   return (
     <>

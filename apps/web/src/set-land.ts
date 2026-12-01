@@ -1,4 +1,4 @@
-// D-PENDING: landing on a row in Settings, the one way any link opens a pane for one row — an
+// D773: landing on a row in Settings, the one way any link opens a pane for one row — an
 // Overview need, a way over from another pane (去设置, 在导入里看), a found setting (D663's jump). Kept
 // apart from setfind.ts's index so a pane can link without importing the whole index. SetLanding
 // (setfind-view.tsx) does the landing; the Mac's twin is landOn in views/setfind.go.

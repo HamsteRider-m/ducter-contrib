@@ -1126,7 +1126,7 @@ const zh: Record<string, string> = {
   "who.sentence.rule": "%s 在做，按你的规则「%s」。",
   "who.sentence.newtasks": "%s 在做，是你设的默认。",
   "who.sentence.newtasks.away": "%s 在做：你设的默认是 %s，它在这儿用不了。",
-  // D-PENDING (#361): a partner's own task default; and an agent that works only when asked (D594) passed over for a run nobody asked for.
+  // D770 (#361): a partner's own task default; and an agent that works only when asked (D594) passed over for a run nobody asked for.
   "who.sentence.newtasks.direct": "%s 在做：你设的默认是 %s，它只在你发话时干活。",
   "who.sentence.partnertasks": "%s 在做，是你给%s设的默认。",
   "who.sentence.partnertasks.away": "%s 在做：你给%s设的默认是 %s，它在这儿用不了。",
