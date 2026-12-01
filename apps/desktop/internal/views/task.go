@@ -747,8 +747,8 @@ func (a *App) cantStart(c *ui.Context, task *store.Task, k *protocol.CantStart) 
 	t := a.T
 	uiText(c.Key("cant-line"), a.cantLine(k)).FontSize(t.MD).LineHeight(1.5).TextColor(t.Ink).MaxWidth(readMeasure)
 	// D415: the agent's own words, then what the fix does, muted under the reason.
-	if k.Detail != "" {
-		uiText(c.Key("cant-detail"), k.Detail).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
+	if d := cantDetail(k); d != "" {
+		uiText(c.Key("cant-detail"), d).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
 	}
 	if hint := a.cantHint(k); hint != "" {
 		uiText(c.Key("cant-hint"), hint).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
@@ -765,9 +765,9 @@ func (a *App) cantStart(c *ui.Context, task *store.Task, k *protocol.CantStart) 
 			}
 		}
 	})
-	if open && k.More != "" {
+	if more := cantMore(k); open && more != "" {
 		ui.Column(c.Key("cant-more")).Padding(t.S2+2, t.S3, t.S2+2, t.S3).Radius(t.RadiusSM).Background(t.Sunken).MaxWidth(readMeasure).Children(func() {
-			uiText(c, k.More).Font(t.Mono).Selectable().FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft)
+			uiText(c, more).Font(t.Mono).Selectable().FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft)
 		})
 	}
 }

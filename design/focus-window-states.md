@@ -71,6 +71,10 @@ it carries the answer out, even before its next turn is hot and even when the D6
 its old attention: the answer leaves an `acting` fact, cleared by the task's next report or by a
 state that stops it (a waiter armed, a question, an end). `acting` never outlives the answer it
 belongs to: a stalled turn is `stopped`, not 在做.
+An answer the task can't take (#363, D-PENDING: its session can't come back, its agent gone from
+that computer) is such a state: the task goes `failed` with `cant.resume` (没能接着做 / Couldn't
+carry on), the answer is held by the task and goes first with the next words that reach it, and a
+worker that is away holds it through its grace and delivers it when it is back (D293).
 
 **Put down and superseded are endings, not rests (issue #293; D700).** `truthOf` answers
 `ended` for attention `dropped` or `superseded` before it reads a question, a waiter or a stop; an
@@ -145,7 +149,8 @@ C may wake a sleeping machine when input arrives for a parked window on it.
 **As built (runner).** A rejected resume, and a task moved to another agent (D89, no session
 there yet), start a new session in the same task: the brief stays in its system prompt, every
 checkpoint and then the waking message are its first turn, and a system line says so
-(`raw.fresh: "resume_rejected"`). The archive horizon is a sweep at start and hourly: a
+(`raw.fresh: "resume_rejected"`), only once that new session has really started (#363); when it
+can't start either, the old session id is kept to resume once the cause is gone. The archive horizon is a sweep at start and hourly: a
 `done`, `done?`, `failed` or superseded task idle 3 days (`DUCTER_ARCHIVE_IDLE_MS`), or a
 dropped one after Undo's 7 (`DUCTER_DROP_UNDO_MS`), is archived and its working copy tidied
 (D514, `tidy.md`): a copy that matters (uncommitted files, commits nowhere else, a wait, a Keep,

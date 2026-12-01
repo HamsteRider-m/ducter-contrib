@@ -21,6 +21,15 @@ line.
 - **The word after an update is said on Overview only while Overview saw it under way.** Started on
   Memory and finished while the person is on Overview, it isn't said there. *Trigger:* the author
   missing it.
+## An answer a task couldn't take, after D-PENDING (issue #363; `self-repair.md`)
+
+- **`ducter repairs` counts a couldn't-carry-on as a couldn't-start** (one class, `start`). Trigger:
+  the first week where they are worth telling apart, or a `resume` class the partner needs.
+- **A full partner eval for the new hand-over words** (`render.ts` renderCarryOn): a scenario where
+  the Go couldn't reach the task, judged on the one line (who or where it carries on now, or the
+  person's fix) and on keeping the same task. Trigger: the release's full eval.
+- **Live check on a worker that lost its agent.** Trigger: the reporter's confirmation, or a
+  worker on hand to uninstall pi from.
 
 ## The morning note, after D767 (issue #357; `connectors.md` §4.3)
 

@@ -16,6 +16,8 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
 /** The line, each why with the words it takes. */
 export function cantLine(c: CantStart): string {
+  // #363: it had run and couldn't carry on (没能接着做), with the same cause in the same words.
+  if (c.resume) return t("cant.resume", clauseOf(cantLine({ ...c, resume: false })));
   if (c.why === "away") return t("cant.away", c.computer);
   if (c.why === "other") return c.computer && c.what ? t("cant.other", c.computer, c.what) : t("cant.other_bare");
   if (c.why === "not_installed" || c.why === "signed_out" || c.why === "old" || c.why === "agent" || c.why === "refuses_root") return t(`cant.${c.why}`, c.computer, c.what || harnessName(c.harness ?? ""));
@@ -24,7 +26,10 @@ export function cantLine(c: CantStart): string {
 
 /** The line without its lead ("没能开始："), for a row that already shows it failed. */
 export function cantClause(c: CantStart): string {
-  const l = cantLine(c);
+  return clauseOf(cantLine(c));
+}
+
+function clauseOf(l: string): string {
   const i = l.search(/[：:]/);
   return i > 0 ? l.slice(i + 1).trim() : l;
 }
@@ -38,6 +43,13 @@ export interface CantFix {
 }
 
 const PLACE_WHY = new Set(["no_repo", "no_folder", "clone_failed"]);
+/** #363: causes whose line already says everything: the agent's own words repeat it (in English), so
+ *  they wait behind 看看为什么 / See why instead of standing under the line. */
+const SAID_ALL = new Set(["not_installed", "signed_out", "old"]);
+/** What 看看为什么 shows: a few lines of an unknown start, or the agent's own line for a cause the line says whole. */
+export const cantMore = (c: CantStart): string | undefined => (c.why === "other" ? c.more : SAID_ALL.has(c.why) ? c.detail : undefined);
+/** The agent's own line under the reason, only where it adds to the line. */
+export const cantDetail = (c: CantStart): string | undefined => (SAID_ALL.has(c.why) ? undefined : c.detail);
 
 /** The fixes, the real one first (it alone is primary); 再试一次 only when it is honest to offer. */
 export function cantFixes(c: CantStart): CantFix[] {
@@ -57,7 +69,8 @@ export function cantFixes(c: CantStart): CantFix[] {
     if (c.why === "signed_out" && c.device) out.push({ act: "login", label: t("cant.login", agent, c.computer) });
     if (c.why === "old") out.push({ act: "update", label: t("cant.update", c.computer) });
     // D549: another agent, picked in 换谁来做 (the one that refused stays greyed with why).
-    if (c.why === "refuses_root") out.push({ act: "switch", label: t("who.switch") });
+    // #363: one that had run carries on with another agent or on another computer through the same list.
+    if (c.why === "refuses_root" || (c.resume && c.why !== "away")) out.push({ act: "switch", label: t("who.switch") });
     if (on) out.push(on);
     if (c.cloneHere) out.push({ act: "clone_here", label: t("cant.clone_to", c.computer) });
   }
@@ -65,7 +78,7 @@ export function cantFixes(c: CantStart): CantFix[] {
   // D549: never for an agent that refuses root there: the same start fails the same way.
   if ((!out.length || !place) && c.why !== "refuses_root") out.push({ act: "reopen", label: t("task.action.retry") });
   const fixes: CantFix[] = out.map((f, i) => ({ ...f, kind: i === 0 ? "primary" : "secondary" }));
-  if (c.why === "other" && c.more) fixes.push({ act: "why", label: t("cant.why"), kind: "text" });
+  if (cantMore(c)) fixes.push({ act: "why", label: t("cant.why"), kind: "text" });
   return fixes;
 }
 
@@ -75,7 +88,8 @@ export function cantHint(c: CantStart): string | undefined {
   if (PLACE_WHY.has(c.why) && c.cloneHere && c.pickHere) return t("cant.place.hint", c.what, c.computer);
   if (PLACE_WHY.has(c.why) && c.pickHere) return t("cant.pick.hint", c.computer);
   if (c.why === "not_installed" || c.why === "signed_out" || c.why === "old" || c.why === "refuses_root") return t(`cant.${c.why}.hint`);
-  if ((c.why === "other" || c.why === "away") && !c.elsewhere) return t("cant.retry.hint");
+  // #363: its 再试一次 picks it up where it was, so "start afresh" isn't said.
+  if ((c.why === "other" || c.why === "away") && !c.elsewhere && !c.resume) return t("cant.retry.hint");
   return undefined;
 }
 
@@ -108,14 +122,14 @@ export function CantStartView({ taskId, about, c }: { taskId: string; about: str
   return (
     <div class="cant">
       <p class="cant-line">{cantLine(c)}</p>
-      {c.detail && <p class="cant-hint">{c.detail}</p>}
+      {cantDetail(c) && <p class="cant-hint">{cantDetail(c)}</p>}
       {hint && <p class="cant-hint">{hint}</p>}
       <div class="btns">
         {fixes.map((f) => (
           <Btn key={f.act} kind={f.kind} label={f.act === "why" && open ? t("cant.why.close") : f.label} about={about} onClick={() => doCantFix(taskId, c, f, () => setOpen(!open))} />
         ))}
       </div>
-      {open && c.more && <pre class="cant-more">{c.more}</pre>}
+      {open && cantMore(c) && <pre class="cant-more">{cantMore(c)}</pre>}
     </div>
   );
 }

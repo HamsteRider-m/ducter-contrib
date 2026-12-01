@@ -765,10 +765,13 @@ export function startCore(opts: CoreOptions = {}): Core {
     dress: (d, step) => alwaysRef?.dress(d, step) ?? {},
     onDecision: async (taskId, text, r) => {
       if (!runner) return console.warn(`[core] no runner: decision for ${taskId} not forwarded`);
-      await runner.send(taskId, text, undefined, forwardFrom(r)); // D284: a Go relayed is Ducter's words, a reply the person's
+      // D284: a Go relayed is Ducter's words, a reply the person's. #363: an answer: nobody hears a
+      // throw here, so the runner never loses it (held for the next words, or for its computer) and
+      // makes the card true when it can't carry on; the throw that still comes is only logged.
+      await runner.send(taskId, text, undefined, forwardFrom(r), undefined, undefined, { answer: true });
     },
   });
-  const living = createLiving({ log, tasks, decisions, clock, ...(partners.on() ? { streamOf: (c: TaskCard) => channelOf(whose.ofTask(c.taskId)) } : {}) });
+  const living = createLiving({ log, tasks, decisions, clock, partnerHears: () => !!partner, ...(partners.on() ? { streamOf: (c: TaskCard) => channelOf(whose.ofTask(c.taskId)) } : {}) });
   const mcpSecret = loadSecret(dataDir);
   const mcp = createMcpHub({ secret: mcpSecret });
   registerCoreTools(mcp, log, tasks, partners.on() ? whose : undefined);
@@ -3772,7 +3775,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       for (const u of decisions.takeUnforwarded()) {
         console.warn(`[core] re-sending the answer to ${u.decisionId} that ${u.taskId} never got (restart)`);
         void Promise.resolve()
-          .then(() => r.send(u.taskId, u.text, undefined, u.from))
+          .then(() => r.send(u.taskId, u.text, undefined, u.from, undefined, undefined, { answer: true, ...(u.logged !== undefined ? { logged: u.logged } : {}) }))
           .catch((err) => console.error(`[core] re-sending ${u.decisionId} to ${u.taskId} failed:`, (err as Error).message));
       }
     },

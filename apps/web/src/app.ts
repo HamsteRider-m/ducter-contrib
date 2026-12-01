@@ -4983,6 +4983,15 @@ class AppState {
     // D517: the same items as On hand's 等你 and the badges (a stop, a failure and a PR to merge too).
     const needs = this.manyPartners() ? this.needsCount(this.S.persona || this.partnerShown || DEFAULT_PARTNER) : this.needsCount();
     if (needs) add(1, L.t("header.needs", needs));
+    // #363: what didn't work out is said here as Tasks' own head says it, never "nothing on hand":
+    // the one truth keeps failures out of needs-you (D661), so they are named apart (the old split
+    // already counts them in needs).
+    const truth = this.S.onHand?.truth;
+    if (truth) {
+      const onBoard = new Set(b.lanes.flat().map((x) => x.id));
+      const failed = truth.failed.filter((x) => x.taskId && onBoard.has(x.taskId)).length;
+      if (failed) add(0, L.t("header.failed", failed));
+    }
     // Thinking is said where the reply will appear (Presence, D104), not here.
     if (b.lanes[LANE.working]!.length) add(2, L.t("header.working", b.lanes[LANE.working]!.length));
     // What it waits for is felt here, not in the conversation (D104, D115).

@@ -92,6 +92,10 @@ func (a *App) switchLine(task *store.Task, b *Block) string {
 // noteLine is a note in words: note.<say>, its name filled in (a
 // computer it didn't name is said plainly; an effort in its own word).
 func (a *App) noteLine(b *Block) string {
+	// #363: words that didn't get through say why inline, never only on hover.
+	if b.Say == "error_delivery" && b.Cant != nil {
+		return a.L.T("note.error_delivery.why", a.cantClause(b.Cant))
+	}
 	if b.Tries > 1 {
 		// D471 round 2: the same failure again is one line with how many tries.
 		if b.Cant != nil {

@@ -257,6 +257,13 @@ interface TaskRt {
   /** D297: the account's limits as this session said them last (a limit hit reads its reset here). */
   limitsSeen?: HarnessEvent["limits"];
   saveAsked: boolean;
+  /**
+   * #363: the person's answer (a Go, a reply on the card) that couldn't reach this task: its words
+   * and the seq they were logged at. It is still their answer: it goes first with the next words
+   * that reach the task (a retry, the partner's line after a switch, the computer back), and a
+   * `carried` line marks it delivered then.
+   */
+  owed: { text: string; seq: number }[];
   prefix: string[];
   /** D325: the person's words held for after this turn, in order (logged whole as task_held). */
   held: HeldMsg[];
@@ -783,8 +790,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   // clientId: the client's id for a user's task_send, so core can tell a resend from a new message.
   // conversation: the partner's own words in the conversation (task_send), the one partner input
   // that may answer the person's open decision; a wake, a watcher's news and Ducter's notes do not.
-  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false) =>
-    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode } });
+  /** answer (#363): the person's answer Ducter carries (a Go, a reply on the card): not the person at work in the task. */
+  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false, answer = false) =>
+    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode, ...(answer ? { answer: true } : {}) } });
 
   /**
    * D206: the pictures for the agent, as files on the home (a worker's session ships their bytes),
@@ -1025,6 +1033,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
    * go before the next turn's text, or "" when the old session resumed.
    */
   async function resumeOrSeed(t: TaskRt): Promise<string> {
+    let rejected: { why: string | undefined; sessionId: string; backFrom: TaskRt["backFrom"] } | undefined;
     if (t.sessionId) {
       const back = t.backFrom;
       try {
@@ -1034,12 +1043,31 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return back ? handedBack(harnessName(back), progressOf(t).slice(-CARRY_CHECKPOINTS), await carryOver(t)) : "";
       } catch (err) {
         if (isOffline(err)) throw err;
-        const why = preview(err instanceof Error ? err.message : String(err), 300);
-        logEvent(t, { role: "system", from: "runner", text: `could not resume the session (${why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
+        rejected = { why: preview(err instanceof Error ? err.message : String(err), 300), sessionId: t.sessionId, backFrom: t.backFrom };
         t.sessionId = undefined;
         t.backFrom = undefined;
       }
     }
+    if (rejected) {
+      try {
+        const seed = await seedFresh(t);
+        // #363: said only once the new session is really there; before, the line read "started a
+        // new one" even when the new one failed the same way (its agent not on that computer).
+        logEvent(t, { role: "system", from: "runner", text: `could not resume the session (${rejected.why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
+        return seed;
+      } catch (err) {
+        // Neither came back: the old session is still the one to resume once the cause is gone
+        // (its agent installed there again), so nothing it did is lost.
+        t.sessionId = rejected.sessionId;
+        t.backFrom = rejected.backFrom;
+        throw err;
+      }
+    }
+    return seedFresh(t);
+  }
+
+  /** A new session in the same task, seeded from the brief (in the system prompt) and its saved progress. */
+  async function seedFresh(t: TaskRt): Promise<string> {
     const progress = progressOf(t);
     const seed = t.movedFrom
       ? movedOver(t.movedFrom.from, t.movedFrom.to, progress, t.movedFrom.repo, await carryOver(t), t.movedFrom.signIn)
@@ -1052,10 +1080,17 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
             ? ((t.seedAfter = true), freshRoundAfter(progress.slice(-CARRY_CHECKPOINTS)))
             : freshRound(progress.slice(-CARRY_CHECKPOINTS))
           : startedAfresh(progress);
+    // #363: what the seed says is kept until a session takes it (a start that failed is tried again with it).
+    const kept = { roundSeed: t.roundSeed, movedFrom: t.movedFrom, outsideOver: t.outsideOver };
     t.roundSeed = undefined;
     t.movedFrom = undefined;
     t.outsideOver = undefined;
-    await startSession(t, false);
+    try {
+      await startSession(t, false);
+    } catch (err) {
+      Object.assign(t, kept);
+      throw err;
+    }
     return seed;
   }
 
@@ -1309,7 +1344,14 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     try {
       if (t.sessionId || t.handedFrom) {
         const seed = await resumeOrSeed(t);
-        await sendTurn(t, seed || DEVICE_BACK, "runner");
+        // #363: an answer that waited for this computer is the turn now (it is what the task was waiting on).
+        const owed = [...t.owed];
+        const said = owed.length ? owed.map((o) => o.text).join("\n\n") : DEVICE_BACK;
+        await sendTurn(t, seed ? seedThen(seed, said) : said, owed.length ? "ducter" : "runner");
+        if (owed.length) {
+          t.owed = t.owed.filter((o) => !owed.includes(o));
+          logEvent(t, { role: "system", from: "runner", raw: { carried: owed.map((o) => o.seq) } });
+        }
       } else {
         await t.ops.provision({ place: t.card.place, cwd: t.spec.cwd });
         await startSession(t, false);
@@ -1319,6 +1361,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (isOffline(err)) return deviceLost(t, true, !fromAlreadyOnline);
       // D472: one that never started says why it couldn't, with its fix, like any start that failed.
       if (neverStarted(t)) return startFailed(t, err);
+      // #363: an answer waited for it and still can't go: the card says why, as a send's would.
+      if (t.owed.length) return cantCarryOn(t, err, t.owed.at(-1)!.seq);
       const reason = preview(err instanceof Error ? err.message : String(err), 500);
       logEvent(t, { role: "system", from: "runner", text: `failed to resume on ${d.name}: ${reason}` });
       setState(t, "failed", "parked", reason);
@@ -2024,6 +2068,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       compactions: 0,
       saveAsked: false,
       prefix: [],
+      owed: [],
       held: card.held ? structuredClone(card.held) : [],
       steers: [],
     };
@@ -2321,13 +2366,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const device = t.ops.device?.id ?? "local";
     const fallback = (): CantStart & { line: string } => ({ why: problem.why, computer: t.ops.device?.name ?? "", what: "", ...(problem.path ? { path: problem.path } : {}), line: reason });
     const cant = (await core.places?.cantStart(t.id, { ...problem, device }).catch(() => undefined)) ?? fallback();
-    // D415/D472: the agent's own words, one line; for what is truly unknown, a few lines behind 看看为什么.
-    const lines = reason.split("\n").map((l) => l.replace(/^(Error: )+/, "").trim()).filter((l) => l && !/^at\s|^\s*at\s/.test(l));
-    // D549: the agent's own line alone (its stderr), never Ducter's English lead before it.
-    if (["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(problem.why) && !cant.detail && lines[0]) cant.detail = lines[0].replace(/^.{1,40}? (?:exited as it started|refuses to run as root, and Ducter runs as root on this computer): /, "").slice(0, 160);
-    if (problem.why === "other" && !cant.more && lines.length > 1) cant.more = lines.slice(0, 6).join("\n").slice(0, 600);
-    if (!cant.harness) cant.harness = t.base.harness;
-    if (!cant.device) cant.device = device;
+    withAgentWords(t, cant, reason, device);
     // D698 (#289): OAR refused a session that would have run a model other than the one
     // asked for (codex's readback, "kept model X although Y was requested"). The task says so in
     // one clear line, never a silent substitute.
@@ -2341,6 +2380,45 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.attention = "failed";
     t.residency = "archived";
     core.tasks.setState(t.id, "failed", "archived", line || reason, card as CantStart);
+  }
+
+  /** D415/D472: the agent's own words, one line; for what is truly unknown, a few lines behind 看看为什么. */
+  function withAgentWords(t: TaskRt, cant: CantStart, reason: string, device: string) {
+    const lines = reason.split("\n").map((l) => l.replace(/^(Error: )+/, "").trim()).filter((l) => l && !/^at\s|^\s*at\s/.test(l));
+    // D549: the agent's own line alone (its stderr), never Ducter's English lead before it.
+    if (["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(cant.why) && !cant.detail && lines[0]) cant.detail = lines[0].replace(/^.{1,40}? (?:exited as it started|refuses to run as root, and Ducter runs as root on this computer): /, "").slice(0, 160);
+    if (cant.why === "other" && !cant.more && lines.length > 1) cant.more = lines.slice(0, 6).join("\n").slice(0, 600);
+    if (!cant.harness) cant.harness = t.base.harness;
+    if (!cant.device) cant.device = device;
+  }
+
+  /** #363: the person's answer this task still owes a delivery of (it goes first with the next words that reach it). */
+  function owe(t: TaskRt, text: string, seq: number) {
+    if (!t.owed.some((o) => o.seq === seq)) t.owed.push({ text, seq });
+  }
+
+  /**
+   * #363: a task that had run couldn't be brought back to take what it was sent (its agent gone
+   * from that computer, a sign-in, an error as it started). Its state is made true, failed with a
+   * cause (`cant.resume`): out of 在做 (D712's acting ends with the change), its card and the
+   * conversation's card say 没能接着做 and why, and the same general paths as a start that failed
+   * take it from there: the ladder (mend.ts) hands it to the partner, the push says it. The words
+   * that didn't get through say why inline in its steps (`undelivered` names them). The same cause
+   * again on a card that already said it (a restart's re-send, 再试一次) is told nobody again (mend.ts).
+   */
+  async function cantCarryOn(t: TaskRt, err: unknown, undelivered?: number): Promise<void> {
+    const reason = preview(err instanceof Error ? err.message : String(err), 500) ?? "";
+    const problem = startProblem(reason);
+    const device = t.ops.device?.id ?? "local";
+    const got = await core.places?.cantStart(t.id, { ...problem, device, resume: true }).catch(() => undefined);
+    const { line, ...cant }: CantStart & { line: string } = got ?? { why: problem.why, computer: t.ops.device?.name ?? "", what: ["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(problem.why) ? harnessName(t.base.harness) : "", line: reason };
+    cant.resume = true;
+    withAgentWords(t, cant, reason, device);
+    logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}`, raw: { cant, ...(undelivered !== undefined ? { undelivered } : {}) } });
+    if (t.dropped) return;
+    t.attention = "failed";
+    t.residency = "parked";
+    core.tasks.setState(t.id, "failed", "parked", line || reason, cant);
   }
 
   /** Provision the place, start the session, and send the first turn (the brief, once written). */
@@ -2781,15 +2859,25 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return { delivered: "prompted" };
       }
       if (!t.session) {
-        // Its worker is away: say so, and deliver nothing (the partner tells the user).
-        if (t.ops.device && !t.ops.device.online()) throw new DeviceOfflineError(t.ops.device.name);
+        const answer = opts?.answer === true;
+        // #363: the answer as logged: now, or by the run before a restart (its re-send).
+        const logAnswer = () => (opts?.logged !== undefined ? opts.logged : logInput(t, text, from, "turn", clientId, media, conversation, true).seq);
+        if (t.ops.device && !t.ops.device.online()) {
+          // Its worker is away: say so, and deliver nothing (the one who sent it hears the throw).
+          if (!answer) throw new DeviceOfflineError(t.ops.device.name);
+          // #363: an answer has nobody to hear a throw: it waits for its computer, as work in
+          // flight does (D293's grace, then 等 {computer} / waiting for it), and goes when it is back.
+          owe(t, text, logAnswer());
+          deviceLost(t, true);
+          return { delivered: "queued" };
+        }
         // Parked (process gone or restarted): resume by native session id; with none (moved to
         // another agent) or a rejected resume, a new session from the brief + saved progress.
         // Resuming takes seconds (measured ~10 s for Claude Code): log the text now so the
         // transcript shows it at once; a resumed session is idle, so it becomes the next turn.
         // D325: what the person held goes first.
         const before = compacting ? { text: "" } : withHeld(t, "");
-        logInput(t, text, from, "turn", clientId, media, conversation);
+        const logged = answer ? logAnswer() : logInput(t, text, from, "turn", clientId, media, conversation).seq;
         const archived = t.residency === "archived";
         setState(t, currentAttention(t), "provisioning");
         let seed: string;
@@ -2798,8 +2886,20 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           if (archived) await t.ops.provision({ place: core.tasks.get(taskId)?.place ?? t.card.place, cwd: t.spec.cwd, again: true });
           seed = await resumeOrSeed(t);
         } catch (err) {
-          setState(t, currentAttention(t), "parked");
-          logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}` });
+          if (answer) owe(t, text, logged);
+          if (isOffline(err) && answer) {
+            deviceLost(t, true);
+            return { delivered: "queued" };
+          }
+          if (isOffline(err)) {
+            setState(t, currentAttention(t), "parked");
+            logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}` });
+            throw err;
+          }
+          // #363: its session couldn't come back to take these words. The card says so and why
+          // (failed, cant.resume: out of 在做, the ladder's and the push's own path), never a
+          // silent park; the one who sent them also hears the throw.
+          await cantCarryOn(t, err, logged);
           throw err;
         }
         if (compacting && seed) {
@@ -2812,13 +2912,20 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         }
         if (compacting) t.compactTurn = true;
         else setState(t, "working", "hot");
-        const said = before.text ? `${before.text}\n\n${text}` : text;
+        // #363: the person's answer that didn't get through earlier goes first: it is still theirs.
+        const owed = compacting ? [] : t.owed.filter((o) => o.seq !== logged);
+        const carried = compacting ? [] : t.owed.map((o) => o.seq);
+        const said = [...owed.map((o) => o.text), before.text, text].filter(Boolean).join("\n\n");
         const all = [...(before.media ?? []), ...(media ?? [])];
         const after = t.seedAfter;
         t.seedAfter = undefined;
         const edits = takeEdits(taskId, said);
         // #295: a fresh session's seed goes after a /command the person typed, never before it.
         await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined, conversation);
+        // #363: the answers it held, and a restart's re-send, reached it now (what takeUnforwarded reads).
+        if (!compacting) t.owed = t.owed.filter((o) => !carried.includes(o.seq));
+        if (answer && opts?.logged !== undefined && !carried.includes(logged)) carried.push(logged);
+        if (carried.length) logEvent(t, { role: "system", from: "runner", raw: { carried } });
         return { delivered: "prompted" };
       }
       if (isBusy(t) && t.stopping) {

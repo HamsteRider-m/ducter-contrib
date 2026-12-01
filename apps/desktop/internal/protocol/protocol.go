@@ -1428,6 +1428,8 @@ type CantStart struct {
 	Harness  string `json:"harness,omitempty"`
 	PickHere bool   `json:"pickHere,omitempty"`
 	More     string `json:"more,omitempty"`
+	// #363: it had run and couldn't carry on (没能接着做); 再试一次 resumes it.
+	Resume bool `json:"resume,omitempty"`
 }
 
 // CantElsewhere is another computer that has the task's repository.

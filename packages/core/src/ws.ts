@@ -1355,7 +1355,8 @@ export function createWsHandler(deps: WsDeps) {
               // D395: a task that couldn't start where it was to work: 再试一次 asks the computers
               // again (it never repeats the same failure), 在 X 上做 starts on X's copy, 拉一份到这里
               // clones it where it was; the place is re-resolved by core, then started there.
-              if (card.cant && core.places && r?.restartAt) {
+              // #363: one that had run and couldn't carry on resumes where it is (reopen below), its held answer first.
+              if (card.cant && !card.cant.resume && core.places && r?.restartAt) {
                 const p = await core.places.replan(f.taskId, { action: f.action, ...(f.device ? { device: f.device } : {}) });
                 if (!p.ok) return result(false, p.message);
                 const s = await r.restartAt(f.taskId, p.place, f.action === "clear_lock" ? { clearLock: true } : undefined);

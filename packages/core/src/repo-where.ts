@@ -318,6 +318,8 @@ const LINES = {
     cloningHere: "{computer} doesn't have {what}'s code yet, so I'm cloning it there first.",
   },
 } as const;
+/** #363: every line's lead, and the one a task that had run and couldn't carry on says instead. */
+const LEAD = { zh: { start: "没能开始：", resume: "没能接着做：" }, en: { start: "Couldn't start: ", resume: "Couldn't carry on: " } } as const;
 const line = (lang: "zh" | "en", k: keyof (typeof LINES)["zh"], v: Record<string, string>) => LINES[lang][k].replace(/\{(\w+)\}/g, (_, n: string) => v[n] ?? "");
 
 export interface PlacesDeps {
@@ -515,6 +517,15 @@ export function createPlaces(d: PlacesDeps): PlacesPort {
       // D472: or a folder already on that computer, chosen there (D455's sheet), and it starts in it.
       if ((p.why === "no_folder" || p.why === "no_repo") && here?.online) cant.pickHere = true;
       const lk = p.why === "other" && (!computer || !what) ? "other_bare" : p.why;
+      // #363: it had run and couldn't carry on. Its fixes resume it where it is: a copy elsewhere, a
+      // clone or a folder picked would start it again from its brief, losing what it did, so none
+      // is offered; moving it is task_switch's (its progress and the answer it holds go with it).
+      if (p.resume) {
+        for (const k of ["elsewhere", "cloneHere", "pickHere", "clearLock"] as const) delete cant[k];
+        cant.resume = true;
+        const said = line(lang, lk, { computer, what });
+        return { ...cant, line: said.startsWith(LEAD[lang].start) ? LEAD[lang].resume + said.slice(LEAD[lang].start.length) : said };
+      }
       return { ...cant, line: line(lang, lk, { computer, what }) };
     },
     async replan(taskId, how, by = "person") {
