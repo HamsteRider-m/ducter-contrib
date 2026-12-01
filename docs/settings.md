@@ -257,9 +257,9 @@ that partner's shape and colour, and an opened task says which partner gave it t
 - **Send one's tasks to its own AI.** With two or more AI agents signed in, opening another
   partner's row also shows **Tasks go to**: keep **Same as New tasks start**, or pick an agent, and
   that partner's tasks go to it from then on. An AI agent you name for one task, and a rule of yours
-  for that kind of work, still come first. Antigravity works only when you ask, so anything that
-  partner has on a timer or on repeat goes to another AI agent, and the task says why. Saying it works
-  too: "Ma's tasks all go to Antigravity".
+  for that kind of work, still come first. Kimi Code CLI and OpenCode work only when you ask, so
+  anything that partner has on a timer or on repeat goes to another AI agent, and the task says why.
+  Saying it works too: "Ma's tasks all go to Antigravity".
 
 Chat apps (Telegram, Slack, Feishu / Lark, WeChat, iMessage) talk to your first partner for now.
 

@@ -100,9 +100,9 @@ test("D600: Cursor, Devin CLI, Kimi Code and OpenCode are task agents with every
   expect(HARNESSES.devin.signOut).toBeUndefined();
   expect(HARNESSES.kimi).toMatchObject({ badge: "km", command: "kimi", images: true, steer: false, isolation: "none", systemPrompt: "none", taskInstructions: "first-turn", mcp: "http", login: "account", billing: "plan", directOnly: true, noWebTasks: true, signOut: true });
   expect(HARNESSES.opencode).toMatchObject({ badge: "oc", command: "opencode", images: true, steer: true, draws: false, isolation: "none", systemPrompt: "replace", taskInstructions: "append", mcp: "http", login: "provider-keys", billing: "usage", pickOnly: true, directOnly: true, noWebTasks: true });
-  // D594/D600: only Kimi and OpenCode join Antigravity, each with its own reason and source.
-  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["antigravity", "kimi", "opencode"]);
-  for (const h of ["antigravity", "kimi", "opencode"] as const) expect(directOnlyWhy(h)?.source).toMatch(/^https:\/\//);
+  // D600: Kimi and OpenCode, each with its own reason and source; Antigravity left them (D-PENDING).
+  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["kimi", "opencode"]);
+  for (const h of ["kimi", "opencode"] as const) expect(directOnlyWhy(h)?.source).toMatch(/^https:\/\//);
   // D600: Cursor's SDK key, Devin's one env key, Kimi's OAuth (no key), OpenCode's own key only.
   expect(HARNESS_KEYS.cursor).toEqual(["CURSOR_API_KEY"]);
   expect(HARNESS_KEYS.devin).toEqual(["WINDSURF_API_KEY"]);

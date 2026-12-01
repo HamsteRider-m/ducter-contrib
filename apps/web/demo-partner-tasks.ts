@@ -1,8 +1,8 @@
 // A demo core for D-PENDING (#361, a task default per partner): the author's partners on a Mac
 // with Claude Code, Codex and Antigravity signed in. Ducter (the default) thinks with Claude Code;
 // 小玛 (GTM growth hacker) thinks with Claude Code Opus and its tasks go to Antigravity; 多比 and 小新
-// follow the defaults. Two of 小玛's tasks: a launch tweet on Antigravity (its default), and the
-// Monday growth report's run, which Antigravity can't take (it works only when asked, D594).
+// follow the defaults. Two of 小玛's tasks: a launch tweet and the Monday growth report's run, both
+// on Antigravity (its default; it takes routine runs since D-PENDING, research/260).
 // Real core and real web client; the runner is a stub.
 //   DUCTER_PORT=7861 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-partner-tasks.ts
 import { startCore, stubRunner } from "./demo-core.ts";
@@ -61,5 +61,5 @@ const task = (id: string, title: string, harness: string, why: object) => {
   core.tasks.setState(id, "working", "hot");
 };
 task("t_tweet", zh ? "写 Ducter 0.2 上线的推文草稿" : "Draft the Ducter 0.2 launch tweet", "antigravity", { kind: "rule", ruleId: "partner_tasks", text: maName });
-task("t_weekly", zh ? "每周一 9:00 的增长周报" : "Monday 9:00 growth report", "claude-code", { kind: "unavailable", from: "antigravity", blocked: "direct_only", ruleId: "partner_tasks", text: maName });
+task("t_weekly", zh ? "每周一 9:00 的增长周报" : "Monday 9:00 growth report", "antigravity", { kind: "rule", ruleId: "partner_tasks", text: maName });
 console.log(`demo-partner-tasks on ${core.url} · ${zh ? "zh" : "en"}`);

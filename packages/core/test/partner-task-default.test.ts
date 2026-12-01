@@ -2,8 +2,9 @@
 // 小玛 (the GTM growth one), Claude Code and Antigravity signed in on one Mac. 小玛's tasks go to
 // Antigravity; Ducter's follow New tasks start. The order a person predicts: an agent named for the
 // task, then their rule for that kind of work, then what the task needs, then this partner's own
-// default, then New tasks start, then Ducter's own pick. Antigravity works only when asked (D594):
-// a routine's run or a Keep's round of 小玛's goes to another agent, and the task says why.
+// default, then New tasks start, then Ducter's own pick. Kimi Code works only when asked (D600): a
+// routine's run or a Keep's round of a partner set to it goes to another agent, and the task says
+// why. Antigravity no longer does (D-PENDING, research/260): 小玛's routine runs on it.
 import { afterEach, describe, expect, test } from "bun:test";
 import type { DeviceHarness, RuleView } from "@ducter/protocol";
 import { chooseBody, NEW_TASKS, PARTNER_TASKS, type BodyPick, type Computer } from "../src/candidates.ts";
@@ -80,25 +81,32 @@ describe("the order (chooseBody)", () => {
   });
 });
 
-describe("an agent that works only when asked (D594)", () => {
-  test("a run of 小玛's routine (nobody asked in the moment) goes to another agent, with D594's reason", () => {
-    const p = pick({ partner: XM, unattended: true, work: { title: "每周一 9:00 的增长周报" } });
-    expect(p.harness).not.toBe("antigravity");
-    expect(p.why).toMatchObject({ kind: "unavailable", from: "antigravity", blocked: "direct_only", ruleId: PARTNER_TASKS, text: "小玛" });
+describe("an agent that works only when asked (D600: Kimi Code)", () => {
+  const KM = { name: "小玛", agent: "kimi" };
+  const withKimi = () => mac([h("claude-code"), h("kimi"), h("codex")]);
+  test("a run of 小玛's routine (nobody asked in the moment) goes to another agent, with the reason", () => {
+    const p = pick({ partner: KM, unattended: true, computers: withKimi(), work: { title: "每周一 9:00 的增长周报" } });
+    expect(p.harness).not.toBe("kimi");
+    expect(p.why).toMatchObject({ kind: "unavailable", from: "kimi", blocked: "direct_only", ruleId: PARTNER_TASKS, text: "小玛" });
   });
 
-  test("New tasks start on Antigravity: a routine's run goes elsewhere too (never woken on a timer)", () => {
-    const p = pick({ unattended: true }, { ...base, newTasks: { agent: "antigravity" } });
-    expect(p.harness).not.toBe("antigravity");
-    expect(p.why).toMatchObject({ kind: "unavailable", from: "antigravity", blocked: "direct_only", ruleId: NEW_TASKS });
+  test("New tasks start on Kimi Code: a routine's run goes elsewhere too (never woken on a timer)", () => {
+    const p = pick({ unattended: true, computers: withKimi() }, { ...base, newTasks: { agent: "kimi" } });
+    expect(p.harness).not.toBe("kimi");
+    expect(p.why).toMatchObject({ kind: "unavailable", from: "kimi", blocked: "direct_only", ruleId: NEW_TASKS });
   });
 
-  test("a task the person asked for in the conversation still goes to Antigravity", () => {
-    expect(pick({ partner: XM }).harness).toBe("antigravity");
+  test("a task the person asked for in the conversation still goes to Kimi Code", () => {
+    expect(pick({ partner: KM, computers: withKimi() }).harness).toBe("kimi");
   });
 
   test("the only agent works only when asked: an unattended run finds nobody (the routine says so)", () => {
-    expect(chooseBody({ work: { title: "x" }, computers: mac([h("antigravity")]), settings: base as never, rules: [], partner: XM, unattended: true })).toBeUndefined();
+    expect(chooseBody({ work: { title: "x" }, computers: mac([h("kimi")]), settings: base as never, rules: [], partner: KM, unattended: true })).toBeUndefined();
+  });
+
+  test("D-PENDING: Antigravity takes 小玛's routine run, and a run when New tasks start names it", () => {
+    expect(pick({ partner: XM, unattended: true, work: { title: "每周一 9:00 的增长周报" } })).toMatchObject({ harness: "antigravity", why: { kind: "rule", ruleId: PARTNER_TASKS, text: "小玛" } });
+    expect(pick({ unattended: true }, { ...base, newTasks: { agent: "antigravity" } }).harness).toBe("antigravity");
   });
 });
 
@@ -155,8 +163,9 @@ describe("through core", () => {
     expect(xm).toMatchObject({ harness: "antigravity", why: { kind: "rule", ruleId: PARTNER_TASKS, text: "小玛" } });
     const mine = (await core.loadout.choose({ title: "写一篇推文草稿", persona: "default" })) as any;
     expect(mine.harness).toBe("claude-code");
+    // D-PENDING: a routine's run of 小玛's goes to Antigravity too (no longer direct-only).
     const run = (await core.loadout.choose({ title: "每周一的增长周报", persona: id, unattended: true })) as any;
-    expect(run).toMatchObject({ harness: "claude-code", why: { kind: "unavailable", from: "antigravity", blocked: "direct_only" } });
+    expect(run).toMatchObject({ harness: "antigravity", why: { kind: "rule", ruleId: PARTNER_TASKS } });
   });
 
   test("new_tasks with partner: 「小玛的活都用 Antigravity」 sets 小玛's own; names checked; New tasks start untouched", async () => {
@@ -166,7 +175,7 @@ describe("through core", () => {
     const call = (args: object) => core.mcp.call({ role: "partner" }, "new_tasks", args) as Promise<any>;
     const ok = await call({ partner: "小玛", agent: "antigravity" });
     expect(ok).toMatchObject({ ok: true, partner: "小玛", agent: "antigravity" });
-    expect(ok.note).toContain("works only when the user asks");
+    expect(ok.note).not.toContain("works only when the user asks"); // D-PENDING: Antigravity no longer
     expect(core.partners.get(id)?.taskAgent).toBe("antigravity");
     expect(core.settings.get().newTasks).toBeUndefined();
     expect((await call({ partner: "小新", agent: "codex" })).error).toContain('No partner called "小新"');

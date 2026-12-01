@@ -4,6 +4,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -73,7 +74,7 @@ func TestAntigravityRow(t *testing.T) {
 	must("装坏了，打不开")
 	must("重新安装")
 	show(agySignIn)
-	must("Antigravity 只在你发话时干活：不会自己定时醒来，Ducter 也不查它的额度、不碰它存登录的地方。Google 的条款限制别的程序用个人账号，登录前请自己掂量。")
+	must("Google 的条款允许别的应用调用原版 Antigravity 的命令行。Ducter 就是这样用它的，从不碰它存登录的地方。")
 	must("在任意设备上打开这个链接，用 Google 登录：")
 	must("把页面给你的码（或者最后停在的那个网址）粘贴到这里：")
 	// D416: signed in, it can be signed out from its row with its own sign-out.
@@ -101,6 +102,10 @@ func TestAntigravityShots(t *testing.T) {
 		t.Skip("DUCTER_SHOTS not set")
 	}
 	dir := shotsDir(t)
+	w := 1440 // DUCTER_SHOTS_W=1150 for another width
+	if v, err := strconv.Atoi(os.Getenv("DUCTER_SHOTS_W")); err == nil && v > 0 {
+		w = v
+	}
 	for _, dark := range []bool{false, true} {
 		mode := "light"
 		if dark {
@@ -120,13 +125,13 @@ func TestAntigravityShots(t *testing.T) {
 				if s.h.Installed {
 					app.devState().card.sheet.coin = coinKey("hel", "antigravity")
 				}
-				tt := ui.NewTesterWith(app.View, 1440, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				tt := ui.NewTesterWith(app.View, w, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 				tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
 				tt.SetDark(dark)
 				tt.Frame()
 				tt.Frame()
 				tt.Frame()
-				f, err := os.Create(filepath.Join(dir, "mac-1440-"+string(lang)+"-"+mode+"-"+s.name+".png"))
+				f, err := os.Create(filepath.Join(dir, "mac-"+strconv.Itoa(w)+"-"+string(lang)+"-"+mode+"-"+s.name+".png"))
 				if err != nil {
 					t.Fatal(err)
 				}

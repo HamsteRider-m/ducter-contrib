@@ -213,8 +213,8 @@ func (a *App) partnersOnAgent(harness string) string {
 }
 
 // directOnlyAgents mirrors HARNESSES[*].directOnly (packages/protocol/src/harnesses.ts,
-// D594/D600): agents that work only when the person asks.
-var directOnlyAgents = map[string]bool{"antigravity": true, "kimi": true, "opencode": true}
+// D600): agents that work only when the person asks. Antigravity left it (D-PENDING, research/260).
+var directOnlyAgents = map[string]bool{"kimi": true, "opencode": true}
 
 // tasksPick is 改一下's 任务交给 / Tasks go to for another partner (D-PENDING,
 // #361), the same as the web's TasksPick: the same as New tasks start, or an
