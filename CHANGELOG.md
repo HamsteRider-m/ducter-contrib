@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.140 - 2026-12-01
+
+<!-- whats-new
+zh: 你自己的 ACP agent 也能接活了
+en: Your own ACP agent can take tasks
+-->
+
+**Your own agents**
+- A local agent that speaks the Agent Client Protocol can now run tasks in Ducter. Add it as a plugin; before it runs, Ducter shows exactly what it starts, which settings and secrets it gets and how it talks, and nothing runs until you turn it on. It then appears wherever you choose who does a task, with ACP's own clay coin when it has no icon of its own.
+- Ducter talks to it directly and agrees the protocol version with it. If the agent can't do something (resume, answering mid-turn), the task says so plainly. Anything it asks permission for still waits for you.
+
+**The conversation**
+- After a long conversation starts fresh, your partner keeps more of what you said word for word. A very long message is kept up to its first 600 characters, with the rest one step away.
+
 ## 0.1.139 - 2026-12-01
 
 <!-- whats-new
