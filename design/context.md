@@ -2,6 +2,8 @@
 
 > Design note for principles 1, 2, 4, 5 · Evidence: `research/03`, `11`, `12`, `13`.
 > Memory (digest, window, recall) lives in `memory.md`.
+> Animated walkthrough of this note (the loop, the re-cut, the cache, what's next): [`context-loop.html`](context-loop.html),
+> one file; every number and status sits in its `FACTS` block.
 
 ## Log contents (principle 1)
 
