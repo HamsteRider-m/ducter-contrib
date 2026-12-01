@@ -43,6 +43,11 @@ func TestD413StandingOnPartner(t *testing.T) {
 		words := map[i18n.Lang]string{i18n.ZH: "review 做好了直接发别和我确认", i18n.EN: "Just post the reviews when they're done, don't ask me"}[lang]
 		app.Receive(protocol.ServerFrame{T: "rules", StandingList: []protocol.StandingView{{ID: "st_1", Action: "pr_review", Orgs: []string{"nowledge-co"}, Text: words, CreatedAt: "2026-11-19T14:44:04Z"}}})
 		frames()
+		// Batch B: the trust lists rest behind 更多's 要不要先问 row.
+		if err := tt.Click(L.T("partner.trust.title")); err != nil {
+			t.Fatalf("%s: open 要不要先问: %v in %q", lang, err, tt.Texts())
+		}
+		frames()
 		for _, want := range []string{L.T("standing.title"), L.T("standing.pr_review"), L.T("standing.where.orgs", "nowledge-co"), L.T("standing.said", words)} {
 			if !hasText(tt, want) {
 				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())

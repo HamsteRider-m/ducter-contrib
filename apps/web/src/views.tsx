@@ -31,7 +31,7 @@ import { HARNESSES, isHarnessId, ownAgentSelf, splitRefs, TRY_LIVE, type HeldMsg
 import type { PingGroup } from "./store.ts";
 import { keyHint } from "./keys-label.ts";
 import { closingWords, computerApart, computerOf, computers, computerState, manyComputers, whereAsk, watchesBrowser, whereCandReason } from "./where.ts";
-import { ago, behind, cjkPad, clock, colTime, day, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
+import { ago, behind, cjkPad, clock, colTime, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
 import { markdown } from "./markdown.ts";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
@@ -40,7 +40,7 @@ import { deviceArt, deviceCardShown, DevicesSection } from "./devcard.tsx";
 import { CallsSection, ProactiveChips, QuietDay, SourceCards } from "./accounts.tsx";
 import { OwnPhoneCard } from "./own-phone.tsx";
 import { GRow, Said, say, Waiting } from "./set-grid.tsx";
-import { AskText, BackGlyph, DangerButton, Notice, TaskLink } from "./controls.tsx";
+import { AskText, BackGlyph, Notice, TaskLink } from "./controls.tsx";
 import { askKind } from "./ask-kind.ts";
 import { DeviceSignInBody } from "./device-signin.tsx";
 import { MultiSelect, Select } from "./menu.tsx";
@@ -62,7 +62,7 @@ import { DocLine } from "./doc-line.tsx";
 import { FileLinkSheet, FileViewer } from "./fileview.tsx";
 import { NewTaskSheet } from "./newtask.tsx";
 import { AddFolderSheet } from "./addfolder.tsx";
-import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./memory.tsx";
+import { MemoryPage, Notebook, PeersPage, peersPageShown } from "./memory.tsx";
 import { homeThinks, PaneSays, SetBrief, SetFoot, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
 import { benchable, openBenchAt, syncPreviewPoint } from "./workbench.tsx";
@@ -95,11 +95,11 @@ import { CheckoutBody, StepBody } from "./errand.tsx";
 import { ChatAppsSettings } from "./channels.tsx";
 import { SourceCardBody, TodoSourcesSettings, TS } from "./todos.tsx";
 import { ImportSettings } from "./imports.tsx";
-import { DensityRow, HandoffSettings, PaperRow, RecordsSettings } from "./settings-more.tsx";
+import { DensityRow, PaperRow } from "./settings-more.tsx";
 import { UsageWeek } from "./usage-week.tsx";
 import { LookThemes, PluginsSettings } from "./plugins.tsx";
 import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers itself with plugins.tsx
-import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
+import { AddSection, brainHeld, heldAt, MoreTier, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
 import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { QuoteChips, QuotePill, SentQuotes } from "./quotes.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
@@ -3683,75 +3683,8 @@ function TalkSettings() {
   );
 }
 
-/** D413: 不用问我的 / Without asking: what the person said may go without asking, each with 收回 / Take back. */
-function StandingList() {
-  const xs = A.standing;
-  if (!xs.length) return null;
-  const sep = t("standing.sep");
-  // A third list in 要不要先问's card, in the done ink: the person's own word beside Ducter's two.
-  return (
-    <div class="trust own without" id="standing">
-      <b>{t("standing.title")}</b>
-      <ul>
-        {xs.map((x) => (
-          <li key={x.id}>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 10.5l3.5 3.5L15 6.5" />
-            </svg>
-            <span class="grow">
-              <span>{t(`standing.${x.action}`)}</span>
-              {/* D424: "PRs that ask for your review" is what the title already means; the owners only when bounded. D499: one task's, by its name. */}
-              {x.taskId ? <small>{t("standing.where.task", x.taskTitle ?? x.taskId)}</small> : x.orgs?.length ? <small>{t(x.action === "pr_review" ? "standing.where.orgs" : "standing.where.owners", x.orgs.join(sep))}</small> : null}
-              {/* D601: kept by a tap, said as a tap with its day; never as words they didn't say. */}
-              {x.by === "tap" ? (
-                <small class="tapped">
-                  <span>{t("standing.tapped", x.text)}</span>
-                  <span class="when">{day(A.L, x.createdAt)}</span>
-                </small>
-              ) : (
-                <small>{t("standing.said", x.text)}</small>
-              )}
-            </span>
-            <DangerButton quiet label={t("standing.revoke")} about={t(`standing.${x.action}`)} onClick={() => (A.send({ t: "standing_revoke", id: x.id }), say("trust", t("standing.revoked")))} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** 要不要先问: the rules core keeps, in everyday words (read-only). */
-function TrustSettings() {
-  const list = (head: string, prefix: string, cls: string) => (
-    <div class={`trust ${cls}`}>
-      <b>{t(head)}</b>
-      <ul>
-        {[1, 2, 3, 4].map((i) => (
-          <li key={i}>
-            {/* D365: the Mac's drawn marks (a check for what it does itself, a bubble for what it asks), not bullets. */}
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              {cls === "own" ? <path d="M5 10.5l3.5 3.5L15 6.5" /> : <path d="M7 4.5h6q3 0 3 3V10q0 3-3 3H9l-3 3.5.2-3.5H7q-3 0-3-3V7.5q0-3 3-3z" />}
-            </svg>
-            <span>{t(`${prefix}.${i}`)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-  return (
-    <section class="set">
-      <h3>{t("partner.trust.title")}</h3>
-      {/* D424: one clause on how a review stops asking, only until one does (the list then shows it). */}
-      {!A.standing.length && <p class="g-note">{t("partner.trust.note")}</p>}
-      <div class="set-card trust-card">
-        {list("partner.trust.own", "partner.trust.own", "own")}
-        {list("partner.trust.asks", "partner.trust.asks", "asks")}
-        <StandingList />
-      </div>
-      <Said k="trust" />
-    </section>
-  );
-}
+/** D413: 不用问我的 / Without asking and 要不要先问 live on 伙伴 through Batch B's More tier
+ *  (partner-story.tsx MoreTier); this file keeps the panes' ledes. */
 
 /** D468: the day's half hours, 24-hour, as the Mac's quiet-hours pills; an odd time someone set elsewhere stays listed. */
 export function halfHours(cur: string): { v: string; label: string }[] {
@@ -4304,25 +4237,28 @@ export function SettingsSheet() {
           )}
           {page === "partner" && (
             <>
+              {/* Batch B: the pane in three tiers. Top, everyone: the partner, 伙伴们 (several), then
+                  回你用的语言. Thinks and does: one card each, collapsed to its state line, the row the
+                  act; the quota is said once, on 做事的's row. More: the agent-only rows, one OpenRow
+                  each, hidden until an agent is signed in. Adding another agent comes after; 伙伴们 at
+                  the foot for one partner (D500). */}
               <NameRow />
               {/* D309: 伙伴们 / Your partners, on a home that offers more than one; first when there are several (D500). */}
               <PartnersSection at="top" />
+              {/* D292: 回你用的语言 / Replies in, with the languages the person writes in. */}
+              <TalkSettings />
               {/* D322: one story: what it thinks with, who does the tasks, adding another AI (a key too), then the hand-off (D297). */}
               <ThinksSection />
               {/* D591, D754: where the week's allowance went, under the thinks group, its shares
                   in words (占 / took) so they can't read as quota left. */}
               <UsageWeek />
               <TasksSection />
-              <NewTasksSection />
+              {/* Batch B: 更多 / More — the rows for a home with its own AI agents (rules, new-task
+                  defaults, the hand-off, records, trust, the agents' hand-over); hidden until then. */}
+              <MoreTier peers={peersPageShown()} />
               <AddSection />
-              <HandoffSettings />
-              <TalkSettings />
-              <RecordsSettings />
-              <TrustSettings />
               {/* D500: with one partner, adding another is the page's last group. */}
               <PartnersSection at="foot" />
-              {/* D332: one quiet line for someone Ducter hasn't seen run AI agents of their own. */}
-              <PeersInvite />
             </>
           )}
           {page === "memory" && <MemoryPage />}

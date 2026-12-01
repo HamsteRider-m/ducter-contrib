@@ -45,6 +45,11 @@ func TestD372PartnerRules(t *testing.T) {
 			tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 			tt.Frame()
 			tt.Frame()
+			// Batch B: the routing rules rest behind 更多's 做事的规则 row.
+			if err := tt.Click(L.T("loadout.rules.title")); err != nil {
+				t.Fatalf("%s never=%v: open 做事的规则: %v in %q", lang, never, err, tt.Texts())
+			}
+			tt.Frame()
 			sonnet := L.T("loadout.default.errand", app.whoName("claude-code", "sonnet"))
 			rest := L.T("loadout.default.rest", app.whoName("claude-code", "opus"))
 			if !hasText(tt, rest) {
@@ -116,6 +121,11 @@ func TestD296RuleRemoval(t *testing.T) {
 		words := app.ruleWords(app.S.Rules[0].Text)
 		tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
+		tt.Frame()
+		// Batch B: the rules rest behind 更多's 做事的规则 row.
+		if err := tt.Click(L.T("loadout.rules.title")); err != nil {
+			t.Fatalf("%s: open 做事的规则: %v in %q", lang, err, tt.Texts())
+		}
 		tt.Frame()
 		remove := L.T("loadout.rule.remove")
 		about := remove + "，" + words

@@ -4185,11 +4185,9 @@ textarea,
   font-size: var(--md);
   font-weight: 800;
 }
-.trust.own b {
-  color: var(--done-ink);
-}
+.trust.own b,
 .trust.asks b {
-  color: var(--needs-ink);
+  color: var(--ink);
 }
 .trust ul {
   margin: var(--s2) 0 0;
@@ -15078,6 +15076,26 @@ button.chip-file {
 .g-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); padding: var(--s2); border: 0; border-radius: var(--r-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .g-open:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
 .g-open:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Batch B: a row whose whole body is the act (伙伴们's rows: tap the row to talk with it; 修改 at
+   its end). Same hover family as .g-open; the row's own column layout is the caller's (.partner-…). */
+.g-row-act {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  padding: 2px var(--s1);
+  margin: -2px calc(-1 * var(--s1));
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.g-row-act:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.g-row-act:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.g-row-act:disabled { cursor: default; }
 .g-open .grow { flex: 1; min-width: 0; }
 .g-open b { display: flex; align-items: center; gap: 4px; font-size: var(--md); font-weight: 700; line-height: 1.5; }
 .g-open small { display: block; font-size: var(--sm); line-height: 1.5; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -15097,6 +15115,16 @@ button.chip-file {
 }
 .g-block { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--set-in, var(--s4)) var(--s4) calc(var(--set-in, var(--s4)) + var(--chat-col)); }
 .g-block.first { padding: var(--s4) var(--set-in, var(--s4)); }
+/* Batch B: 更多 has one left edge. Its opened blocks start on the row title's edge (the inset),
+   and their rows and notes keep that edge — a row with art keeps its art column, a row without
+   one has no empty gutter. */
+.more-tier .g-block { padding-inline-start: var(--set-in, var(--s4)); }
+.more-tier .g-block > .chat-row,
+.more-tier .g-block > .chat-foot,
+.more-tier .g-block > .switch,
+.more-tier .g-block > .set-row,
+.more-tier .g-block > .g-note { padding-inline: 0; }
+.more-tier .g-block > .chat-row.tiled { padding-inline-start: 0; }
 .g-group > .switch { min-height: 64px; padding: var(--s3) var(--set-in, var(--s4)) var(--s3) calc(var(--set-in, var(--s4)) + var(--chat-col)); }
 .g-acts { flex: none; display: flex; align-items: center; gap: 4px; }
 /* D583: a group of actions never runs past its line: when even the group alone doesn't fit, it
@@ -15517,6 +15545,32 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
   padding-top: 12px;
   padding-bottom: 12px;
 }
+/* Batch B: a resting row is one normal row (68, as every set-row): its stone, its name, one quiet
+   second line, and 正在聊 and the chevron at its trailing edge. The whole row opens its edit. */
+.partners-set .partner-row:not(.partner-editing):not(.partner-removing) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  padding: var(--s0, 0) var(--s4);
+}
+.partners-set .partner-row:not(.partner-editing):not(.partner-removing) > .g-row-act {
+  flex: 1;
+  min-height: 68px;
+  padding: 0;
+  margin: 0;
+}
+.partners-set .partner-tail {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+}
+/* The trailing state word is the row's, one size smaller than a card's; and the second line's
+   facts sit closer, so 默认 / Default stays on that one quiet line at 390. */
+.partners-set .partner-tail .tag { padding: 2px var(--s2); font-size: var(--xs); }
+.partners-set .partner-thinks .facts { column-gap: var(--s1); }
 .partners-set .partner-top {
   display: flex;
   align-items: center;
@@ -18185,11 +18239,9 @@ svg .wave.w2.on {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.trust.own li svg {
-  stroke: var(--done-ink);
-}
+.trust.own li svg,
 .trust.asks li svg {
-  stroke: var(--needs-ink);
+  stroke: var(--ink-muted);
 }
 /* D413: 不用问我的 / Without asking, the third list: what, where and their words, each its own line. */
 .trust.without .grow {

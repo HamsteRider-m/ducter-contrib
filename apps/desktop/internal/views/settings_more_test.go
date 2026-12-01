@@ -21,9 +21,33 @@ func TestSettingsPartnerMoreRows(t *testing.T) {
 		app.OpenPartner()
 		app.Receive(settingsFrame())
 		app.Receive(protocol.ServerFrame{T: "first_screen", First: &protocol.FirstScreen{Visit: "returning", OutsideHidden: []string{"codex"}}})
+		// Batch B: the hand-off and the records rest behind 更多, shown only once an
+		// agent is signed in.
+		app.Receive(readyFrame())
 		tt := ui.NewTesterWith(app.View, 1280, 2400, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
-		for _, want := range []string{L.T("key.settings.row"), L.T("handoff.title"), L.T("handoff.row"), L.T("records.title"), L.T("records.look"), L.T("records.hidden", "Codex")} {
+		for _, want := range []string{L.T("key.settings.row"), L.T("handoff.title"), L.T("records.title")} {
+			if !hasText(tt, want) {
+				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())
+			}
+		}
+		if hasText(tt, L.T("handoff.row")) {
+			t.Fatalf("%s: the hand-off's switch shows before its row opens", lang)
+		}
+		if err := tt.Click(L.T("handoff.title")); err != nil {
+			t.Fatalf("%s: open the hand-off: %v in %q", lang, err, tt.Texts())
+		}
+		tt.Frame()
+		for _, want := range []string{L.T("handoff.row"), L.T("records.title")} {
+			if !hasText(tt, want) {
+				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())
+			}
+		}
+		if err := tt.Click(L.T("records.title")); err != nil {
+			t.Fatalf("%s: open the records: %v in %q", lang, err, tt.Texts())
+		}
+		tt.Frame()
+		for _, want := range []string{L.T("records.look"), L.T("records.hidden", "Codex")} {
 			if !hasText(tt, want) {
 				t.Fatalf("%s: no %q in %q", lang, want, tt.Texts())
 			}

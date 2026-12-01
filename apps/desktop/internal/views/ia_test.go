@@ -47,14 +47,34 @@ func TestPartnerPage(t *testing.T) {
 	if app.S.PersonaName != "小鸭" {
 		t.Errorf("the settings frame's name is not shown: %q", app.S.PersonaName)
 	}
-	tt := ui.NewTesterWith(app.View, 1280, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	// Batch B: More is a home with its own AI agents' tier — a fresh home meets
+	// none of it. Give the home one signed-in agent, then open 要不要先问.
+	app.Receive(readyFrame())
+	tt := ui.NewTesterWith(app.View, 1280, 1400, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Frame()
 	tt.Frame()
-	for _, want := range []string{"小鸭", "怎么说话", "跟着你", "先问你", "付钱"} {
+	for _, want := range []string{"小鸭", "怎么说话", "跟着你", "更多"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
+	// The trust lists rest behind 要不要先问 (Batch B).
+	if hasText(tt, "先问你") || hasText(tt, "付钱") {
+		t.Errorf("the trust lists show before 要不要先问 opens")
+	}
+	if err := tt.Click("要不要先问"); err != nil {
+		t.Fatalf("open 要不要先问: %v in %q", err, tt.Texts())
+	}
+	tt.Frame()
+	for _, want := range []string{"先问你", "付钱"} {
+		if !hasText(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	if err := tt.Click("要不要先问"); err != nil {
+		t.Fatalf("close 要不要先问: %v", err)
+	}
+	tt.Frame()
 	// D257: what it remembers is its own tab, not a card on the partner's.
 	if hasText(tt, "测试统一用假时钟") {
 		t.Errorf("the noted lines are still on the partner's tab")
@@ -72,6 +92,13 @@ func TestPartnerPage(t *testing.T) {
 	if !hasText(tt, "什么时候找你") || !hasText(tt, "你没回的时候") {
 		t.Errorf("no notifications tab: %q", tt.Texts())
 	}
+}
+
+// readyFrame is a settings frame over a home with one signed-in AI agent (the
+// tier-2 cards and More have something to draw; Batch B hides More until then).
+func readyFrame() protocol.ServerFrame {
+	return protocol.ServerFrame{T: "devices", Devices: []protocol.DeviceView{{ID: "local", Name: "hel", Kind: "laptop", Home: true, State: protocol.DeviceAwake, AlwaysOn: true,
+		Harnesses: []protocol.DeviceHarness{{Harness: "codex", Installed: true, LoggedIn: true, CanBePartner: true}}}}}
 }
 
 // D150: the brain shown is the one core runs, and the home is named.
@@ -131,11 +158,19 @@ func TestPartnerTabDeepSeekFallback(t *testing.T) {
 	tt := ui.NewTesterWith(app.View, 1280, 1400, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Frame()
 	tt.Frame()
-	// D322: with pi signed in too, the switch is there; the 自动选的 lines are retired.
-	for _, want := range []string{"我在 hel 上运行，用 DeepSeek Harness 想事情。", "换一个"} {
+	// D322: with pi signed in too, the switch is there — behind the thinks
+	// card's own row (Batch B: the card is collapsed to its state line).
+	for _, want := range []string{"我在 hel 上运行，用 DeepSeek Harness 想事情。", "想事情用 DeepSeek Harness"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
+	}
+	if err := tt.Click("想事情用 DeepSeek Harness"); err != nil {
+		t.Fatalf("open the thinks card: %v in %q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !hasText(tt, "换一个") {
+		t.Errorf("no 换一个 in the open thinks card: %q", tt.Texts())
 	}
 	if hasText(tt, "自动选的：只有 DeepSeek Harness 登录了") {
 		t.Errorf("says only DeepSeek Harness is signed in while pi is too: %q", tt.Texts())

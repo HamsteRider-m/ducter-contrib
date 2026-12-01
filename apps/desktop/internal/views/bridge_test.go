@@ -261,9 +261,10 @@ func TestBridgeRow(t *testing.T) {
 
 func ptr[T any](v T) *T { return &v }
 
-// D332: for someone Ducter hasn't seen run agents of their own (and no agent
-// ever written), 和你的其他 agent 通信 stays out of the rail whatever Mem says (J6);
-// the Partner page carries one quiet line that opens it.
+// D332 (Batch B): for someone Ducter hasn't seen run agents of their own, 和你的
+// 其他 agent 通信 stays out of the rail whatever Mem says (J6); the invitation
+// to it lives in 伙伴's 更多 tier, which stays hidden until an agent is signed
+// in — a fresh user meets neither.
 func TestBridgeRowAbsentForAFreshUser(t *testing.T) {
 	for _, b := range []*protocol.BridgeView{nil, {State: "install_mem", Identity: "ducter", Home: "hel", CanRun: true}, {State: "sign_in", Identity: "ducter", Home: "hel"}, {State: "ready", Identity: "ducter"}} {
 		app, _ := iaApp(t, i18n.ZH)
@@ -278,8 +279,8 @@ func TestBridgeRowAbsentForAFreshUser(t *testing.T) {
 		if hasText(tt, app.L.T("settings.tab.peers")) {
 			t.Fatalf("和你的其他 agent 通信 shows for a fresh user (%v): %q", b, tt.Texts())
 		}
-		if b != nil && !hasText(tt, app.L.T("peers.invite")) {
-			t.Fatalf("no invitation on the Partner page (%v): %q", b, tt.Texts())
+		if hasText(tt, app.L.T("peers.invite")) {
+			t.Fatalf("the agents' invitation shows for a fresh user (%v): it is a 更多 row, and a home with no agent meets no 更多", b)
 		}
 	}
 }

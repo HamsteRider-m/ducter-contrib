@@ -50,6 +50,11 @@ func TestD510NewTasksGroup(t *testing.T) {
 		tt := ui.NewTesterWith(app.View, 1280, 2000, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
 		tt.Frame()
+		// Batch B: 新任务默认 rests behind its More row.
+		if err := tt.Click(tc.title); err != nil {
+			t.Fatalf("%s: open 新任务默认: %v in %q", tc.lang, err, tt.Texts())
+		}
+		tt.Frame()
 		for _, want := range []string{tc.title, tc.where, tc.who, "hel", "Codex"} {
 			if !hasText(tt, want) {
 				t.Errorf("%s: no %q in %q", tc.lang, want, tt.Texts())
@@ -94,6 +99,11 @@ func TestD510NoChoiceNoGroup(t *testing.T) {
 	if hasText(tt, "新任务默认") {
 		t.Errorf("New tasks start shown with nothing to choose: %q", tt.Texts())
 	}
+	// Batch B: the whole More tier is one openRow group, and this home has an
+	// agent — 更多 shows, but 新任务默认's row does not (a row that opens to nothing).
+	if !hasText(tt, "更多") {
+		t.Errorf("More hidden while an agent is signed in: %q", tt.Texts())
+	}
 }
 
 // D556: both 自动, New tasks start has no tile column (its words on the text
@@ -105,6 +115,10 @@ func TestD556NoEmptyTileColumn(t *testing.T) {
 		app, _ := d510App(t, i18n.ZH, nt)
 		tt := ui.NewTesterWith(app.View, 1150, 2000, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
+		tt.Frame()
+		if err := tt.Click("新任务默认"); err != nil {
+			t.Fatalf("open 新任务默认: %v in %q", err, tt.Texts())
+		}
 		tt.Frame()
 		where, _ = tt.Find("在哪儿做")
 		who, _ = tt.Find("谁来做")
@@ -179,6 +193,10 @@ func TestPerComputerAgents(t *testing.T) {
 
 	// A pinned Claude Code, then 在哪儿做 set to the Windows worker: the pin can't stay there.
 	_, sent, tt := open(&protocol.NewTasks{Agent: "claude-code"})
+	if err := tt.Click("新任务默认"); err != nil {
+		t.Fatalf("open 新任务默认: %v in %q", err, tt.Texts())
+	}
+	tt.Frame()
 	if err := tt.Click("Win Worker"); err != nil {
 		t.Fatal(err)
 	}
@@ -199,6 +217,10 @@ func TestPerComputerAgents(t *testing.T) {
 	// Where the Windows worker: Who's line names the computer, and Add offers Claude Code (missing
 	// there) with the way — never 装上 for Codex, which is signed in on it.
 	_, _, tt = open(&protocol.NewTasks{Where: "dev_win"})
+	if err := tt.Click("新任务默认"); err != nil {
+		t.Fatalf("open 新任务默认: %v in %q", err, tt.Texts())
+	}
+	tt.Frame()
 	texts := strings.Join(tt.Texts(), "\n")
 	for _, want := range []string{"在 Win Worker 上能做的 AI 里挑。", "Win Worker 上还没装。", "去装上"} {
 		if !strings.Contains(texts, want) {

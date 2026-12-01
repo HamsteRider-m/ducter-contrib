@@ -89,19 +89,24 @@ it.
 ## Partner
 
 At the top is your partner, its name and one line: where it lives and what it thinks with
-("Runs on hel, thinks with Codex").
+("Runs on hel, thinks with Codex"). Below it the pane is three tiers: the partner itself, then
+one card each for **What I think with** and **Who does the tasks** (each collapsed to its one
+line of how it stands; open a card to change it), then the rows for a home with AI agents of its
+own behind **More** — shown only once an AI agent is signed in.
 
 - **Its name.** Click **Rename**, type a new name, and press Return. The new name shows at once
   in every window and on your phone.
-- **What I think with.** The AI agent your partner itself runs on (Claude Code, Codex,
-  DeepSeek Harness or pi, whichever are signed in there), with how much of its limit is left.
-  Under it, **Where this week's allowance went** shows what used it up, when something has: the AI
+- **What I think with.** One card that says the AI agent your partner itself runs on and its
+  model (Claude Code, Codex, DeepSeek Harness or pi, whichever are signed in there). Open it to
+  switch the agent, the model or how hard it thinks; the card's one line says only the model,
+  never the quota — that is said once, on the **Who does the tasks** card. Under
+  it, **Where this week's allowance went** shows what used it up, when something has: the AI
   agents' shares of this week's use said in words (**Claude Code took 62%**, never a bare number
   that could read like a limit left), then the three tasks that used the most, each opening its
-  task, and the rest behind **More**. When
+  task, and the tray's own **More** folds the rest. When
   you haven't picked one, your partner uses Claude Code if it is signed in, else Codex, else
   DeepSeek Harness, else pi. When the one it thinks with runs out of its limit, another signed-in
-  one answers meanwhile and this row says which, why, and when it goes back; with no other, it
+  one answers meanwhile and this card says which, why, and when it goes back; with no other, it
   says when your partner answers again. With Claude Code, pick **Opus** or **Sonnet**; the line under the
   choice says what the one you picked is like (Opus thinks the deepest, Sonnet answers faster);
   with DeepSeek Harness, or pi signed in to DeepSeek, pick DeepSeek's **V4 Pro** (smartest) or
@@ -111,14 +116,19 @@ At the top is your partner, its name and one line: where it lives and what it th
   takes over from your next message. On every one of them your partner only reads and decides: it
   can't change your files or run commands itself; that is what its tasks do. Where the model offers
   levels, **Effort** sets how hard it thinks (**Default** is the model's own). With more than one
-  partner this group is called **What partners think with by default**: your first partner and every
+  partner this card is called **What partners think with by default**: your first partner and every
   partner you haven't given its own use it.
-- **Who does the tasks.** One line says how your partner picks: the best fit with the most limit
-  left, or the one your rule names. Each signed-in AI agent is a row with its limit; with two or
-  more, each has **Use it for tasks** (on unless you turn it off). One paid per use says so. With
+- **Who does the tasks.** One card that says how your partner picks: the best fit with the most
+  limit left, or the one your rule names. Each signed-in AI agent's limit is said once, on this
+  card's own line, with the agent's name. Open it to see each agent: with two or
+  more, each has **Use it for tasks** (on unless you turn it off); one paid per use says so. With
   only one, the line says every task goes to it.
+- **More.** The rows for a home with AI agents of its own rest behind this one card, shown only
+  once an AI agent is signed in: **Task rules**, **New tasks start**, **When a limit runs out**,
+  **What your AI agents keep**, **On my own, or ask you first**, and **Your own agents can hand me
+  work too**. Each opens in place.
 - **Your rules.** Say a rule in the conversation, like "backend work on Codex", and your
-  partner repeats it back and keeps it. Your rules are listed under Who does the tasks;
+  partner repeats it back and keeps it. Your rules are listed under **More › Task rules**;
   **Remove** asks once, then drops one, and your partner says what will now happen: it won't go by
   that rule any more. A rule can also say what not to use ("don't use Claude Code for hotels and
   flights"): that AI agent then never takes that kind of work unless you ask for it on one task.
@@ -230,13 +240,16 @@ that partner's shape and colour, and an opened task says which partner gave it t
 - **Pass something on.** Say it to the partner you're talking to ("tell Home to remind me about the
   vaccine on Saturday"). It goes into that partner's conversation as your words, with **Passed on
   by …** over them, and that partner answers there. Nothing else of the conversation goes along.
-- **Change or remove one.** In **Your partners**, each partner shows as the figure it has. Press
-  **Change** under its name to rename it, edit what it looks after, or pick another figure (**How
-  it looks**) or colour; a new figure or colour takes at once, and it tells you it's still itself.
-  **Save** closes it again. Your first partner can change its figure too, even when it is your only
-  one. **Remove** sits at the far end of the same open row, across from **Save**, and asks once. Its conversation is kept, and your first partner takes over its tasks.
+- **Change or remove one.** In **Your partners**, each partner is one row: its figure, its name,
+  and one quiet line saying what it thinks with. The one you're talking with says **Talking now**
+  and every row has a chevron at its end. Click the row itself to rename it, edit what it looks
+  after, or pick another figure (**How it looks**) or colour; a new figure or colour takes at once,
+  and it tells you it's still itself. **Save** closes it again. Your first partner can change its
+  figure too, even when it is your only one, and its quiet line says **Default** (what new
+  partners get by default). **Remove** sits at the far end of the same open row, across from
+  **Save**, and asks once. Its conversation is kept, and your first partner takes over its tasks.
 - **Give one its own AI.** Under each partner's name a line says what it thinks with; one you
-  haven't set says **Thinks with the same as** your first partner. **Change** on its row shows
+  haven't set says **Thinks with the same as** your first partner. Opening its row shows
   **Thinks with**: keep **Same as …**, or pick another signed-in AI agent, then its model and
   **Effort**. Its conversation, memory and replies run on it from its next message; its tasks are
   still picked as **New tasks start** and your rules say. You can also just say it to any partner:

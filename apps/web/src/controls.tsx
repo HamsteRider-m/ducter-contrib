@@ -805,6 +805,17 @@ export function OpenRow(p: { tile: ComponentChildren; title: string; line?: stri
   );
 }
 
+/** Batch B: a row whose whole body is the act (伙伴们's rows: the row opens that partner's edit
+ *  in place; 正在聊 and its chevron sit at its trailing edge). `open` is the row's opened state,
+ *  for the chevron and for a reader. The Mac's `actRow` (`settings_rows.go`). */
+export function RowAct(p: { label: string; open?: boolean; children: ComponentChildren; onClick: () => void }) {
+  return (
+    <button type="button" class="g-row-act" aria-label={p.label} aria-expanded={p.open} onClick={p.onClick}>
+      {p.children}
+    </button>
+  );
+}
+
 /** The one switch alone at a row's right edge, its words being the row's own (D289, D295). */
 export function Switch(p: { label: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (

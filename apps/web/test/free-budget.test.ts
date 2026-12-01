@@ -46,5 +46,5 @@ test("the lines: about 12 left; the provider's own page when it shows the cap; t
 
 test("the Thinks section: the readout replaces paid-per-use on a free key", () => {
   const f = readFileSync(new URL("../src/partner-story.tsx", import.meta.url), "utf8");
-  expect(f).toMatch(/if \(budget\) \{[\s\S]*?budgetLine\(budget\)[\s\S]*?loadout\.budget\.look[\s\S]*?\} else if \(h\?\.billing === "usage"\) lines\.push\(t\("loadout\.brain\.key"\)\)/);
+  expect(f).toMatch(/if \(budget\) \{[\s\S]*?budgetLine\(budget\)[\s\S]*?loadout\.budget\.look[\s\S]*?\} else if \(h\?\.billing === "usage"\) notes\.push\(t\("loadout\.brain\.key"\)\)/);
 });

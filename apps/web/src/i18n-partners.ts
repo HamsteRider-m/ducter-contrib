@@ -3,6 +3,8 @@
 export const partnersWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {
     "partners.title": "伙伴们",
+    // Batch B: the pane's third tier, the rows for a home with its own AI agents.
+    "partner.more": "更多",
     "partners.help": "每个伙伴的对话是分开的；设备、账号和任务大家一起用。",
     "partners.add": "再加一个伙伴",
     "partners.add.help": "比如一个管工作、一个管家里，或者家里每人一个。",
@@ -56,6 +58,8 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "partners.thinks.same.pick": "跟 %s 一样",
     "partners.thinks.effort": "思考：%s",
     "partners.thinks.default": "默认",
+    // Batch B: 默认 is a quiet line under the default partner's row, never a floating tag.
+    "partners.thinks.default.line": "新伙伴默认的样子",
     "partners.thinks.none": "还没有 AI agent",
     "partners.thinks.notsigned": "还没登录",
     "loadout.brain.title.default": "默认用什么想事情",
@@ -84,6 +88,8 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
   },
   en: {
     "partners.title": "Your partners",
+    // Batch B: the pane's third tier, the rows for a home with its own AI agents.
+    "partner.more": "More",
     "partners.help": "Each partner's conversation is private; devices, accounts and tasks are shared.",
     "partners.add": "Add a partner",
     "partners.add.help": "One for work and one for home, say, or one for each person in the family.",
@@ -136,7 +142,9 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "partners.thinks.same": "Thinks with the same as %s",
     "partners.thinks.same.pick": "Same as %s",
     "partners.thinks.effort": "Effort: %s",
-    "partners.thinks.default": "The default",
+    "partners.thinks.default": "Default",
+    // Batch B: the default is a quiet line under the default partner's row, never a floating tag.
+    "partners.thinks.default.line": "What new partners get by default",
     "partners.thinks.none": "No AI agent yet",
     "partners.thinks.notsigned": "not signed in",
     "loadout.brain.title.default": "What partners think with by default",

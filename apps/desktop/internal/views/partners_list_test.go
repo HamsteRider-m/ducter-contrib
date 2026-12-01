@@ -107,13 +107,13 @@ func TestD513PartnerRowsFit(t *testing.T) {
 			tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
 			d513Frames(tt)
 			for _, p := range d513Partners(lang) {
-				line := app.L.T("partners.about.shown", p.About)
-				r, ok := tt.Find(line)
-				if !ok {
-					t.Fatalf("%s %d: no %q", lang, w, line)
+				// Batch B: the resting row carries one quiet second line; what it looks after
+				// waits in the opened edit.
+				if _, ok := tt.Find(p.Name); !ok {
+					t.Fatalf("%s %d: no row for %q", lang, w, p.Name)
 				}
-				if r.W < 160 || r.H > 48 {
-					t.Errorf("%s %d: %q is squeezed: %+v", lang, w, line, r)
+				if line := app.L.T("partners.about.shown", p.About); hasText(tt, line) {
+					t.Errorf("%s %d: the resting row still shows %q", lang, w, line)
 				}
 			}
 			for _, b := range paneGeometry(tt, float32(w)) {

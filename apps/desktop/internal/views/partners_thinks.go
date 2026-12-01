@@ -50,8 +50,9 @@ func (a *App) brainModelLabel(harness, id string) string {
 	return prettyModel(id)
 }
 
-// thinksLine is the line under a partner's name.
-func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo) {
+// thinksLine is the line under a partner's name. 默认 is not a fact here
+// (Batch B): the default partner's row has its own quiet line, 新伙伴默认的样子.
+func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo, extra ...string) {
 	t := a.T
 	b := a.thinksOf(p)
 	// D697: with no agent signed in the row cannot claim one; it says the agent set and that it
@@ -65,29 +66,27 @@ func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo) {
 			if bmp := theme.Clay(coinArt(b.Harness, true)); bmp != nil {
 				ui.Image(c, bmp).Size(18, 18).Shrink(0).AccessHidden(true)
 			}
-			a.facts(c, t.SM, t.InkSoft, a.L.T("partners.thinks.with", harnessName(b.Harness)), a.L.T("partners.thinks.notsigned"))
+			a.facts(c, t.SM, t.InkSoft, append([]string{a.L.T("partners.thinks.with", harnessName(b.Harness)), a.L.T("partners.thinks.notsigned")}, extra...)...)
 		})
 		return
 	}
 	if b == nil {
-		uiText(c, a.L.T("partners.thinks.same", a.defaultName())).FontSize(t.SM).TextColor(t.InkMuted).MaxLines(2)
+		// One quiet line, as the default's: 默认 folds into the same facts.
+		a.facts(c, t.SM, t.InkMuted, append([]string{a.L.T("partners.thinks.same", a.defaultName())}, extra...)...)
 		return
 	}
-	model, effort, def := "", "", ""
+	model, effort := "", ""
 	if b.Model != "" {
 		model = a.brainModelLabel(b.Harness, b.Model)
 	}
 	if b.Effort != "" {
 		effort = a.L.T("partners.thinks.effort", a.effortWord(b.Effort))
 	}
-	if p.ID == protocol.DefaultPartner && a.manyPartners() {
-		def = a.L.T("partners.thinks.default")
-	}
 	ui.Row(c.Key("thinks:" + p.ID)).Gap(t.S2).AlignItems(ui.Start).MinWidth(0).Children(func() {
 		if bmp := theme.Clay(coinArt(b.Harness, false)); bmp != nil {
 			ui.Image(c, bmp).Size(18, 18).Shrink(0).AccessHidden(true)
 		}
-		a.facts(c, t.SM, t.InkSoft, a.L.T("partners.thinks.with", harnessName(b.Harness)), model, effort, def)
+		a.facts(c, t.SM, t.InkSoft, append([]string{a.L.T("partners.thinks.with", harnessName(b.Harness)), model, effort}, extra...)...)
 	})
 }
 

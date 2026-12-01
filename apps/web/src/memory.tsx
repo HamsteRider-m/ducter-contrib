@@ -1419,16 +1419,5 @@ function PeersProblemGroup({ b }: { b: BridgeView }) {
   );
 }
 
-/** D332: the Partner page's one quiet line for someone Ducter hasn't seen run AI agents of their own. */
-export function PeersInvite() {
-  if (peersPageShown() || !A.settings) return null;
-  const name = A.settings.name;
-  return (
-    <section class="set">
-      <div class="set-invite">
-        <small class="grow">{t("peers.invite")}</small>
-        <Btn kind="text" size="sm" chev label={t("peers.invite.go")} onClick={() => ((A.peersAsked = true), (A.sheet = { kind: "settings", page: "peers" }), A.changed())} />
-      </div>
-    </section>
-  );
-}
+// D332: the Partner page's quiet line for agents the person has of their own (你自己用的 agent 也能把
+// 事交给我) lives in 伙伴's More tier since Batch B (partner-story.tsx MoreTier).

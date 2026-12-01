@@ -33,6 +33,12 @@ func TestPartnerModelsFromCodexLiveList(t *testing.T) {
 		tt := ui.NewTesterWith(app.View, 1280, 1400, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.Frame()
 		tt.Frame()
+		// Batch B: the thinks card rests collapsed on its state line; open it.
+		state := i18n.New(tc.lang).T("loadout.brain.line", harnessName("codex"), "GPT-6.2-Sol")
+		if err := tt.Click(state); err != nil {
+			t.Fatalf("%s: open the thinks card: %v in %q", tc.lang, err, tt.Texts())
+		}
+		tt.Frame()
 		for _, want := range []string{tc.title, "GPT-6.2-Sol", "GPT-6.2-Astra", tc.line} {
 			if !hasText(tt, want) {
 				t.Errorf("%s: no %q in %q", tc.lang, want, tt.Texts())

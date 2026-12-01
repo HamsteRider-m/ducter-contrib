@@ -76,87 +76,70 @@ func (a *App) keyRowOpen(c *ui.Context, where string, on ui.Color) {
 	})
 }
 
-// handoffGroup is 额度用完的时候 / When a limit runs out: D297's choice, the
-// same setting as the switch under a task's limit card. With one agent
-// that does tasks, its note says what happens then (D322).
-func (a *App) handoffGroup(c *ui.Context, st *protocol.Settings) {
-	note := ""
-	if len(a.trayHarnesses()) > 0 {
-		switch len(a.readyAgents()) {
-		case 0:
-			return // nothing does tasks yet: no limit to run out
-		case 1:
-			note = a.L.T("handoff.one")
+// handoffRows is 额度用完的时候 / When a limit runs out (Batch B, inside 更多's
+// own OpenRow): D297's choice, the same setting as the switch under a task's
+// limit card. With one agent that does tasks, its line says what happens then (D322).
+func (a *App) handoffRows(c *ui.Context, st *protocol.Settings) {
+	if v, ch := a.toggleRow(c, "handoff", a.L.T("handoff.row"), a.L.T("handoff.help"), st.LimitHandoff); ch {
+		st.LimitHandoff = v
+		a.SetSettings(protocol.SettingsPatch{LimitHandoff: &v})
+		if v {
+			a.say("handoff", a.L.T("said.handoff.on"))
+		} else {
+			a.say("handoff", a.L.T("said.handoff.off"))
 		}
 	}
-	a.group(c, "handoff", a.L.T("handoff.title"), note, func() {
-		if v, ch := a.toggleRow(c, "handoff", a.L.T("handoff.row"), a.L.T("handoff.help"), st.LimitHandoff); ch {
-			st.LimitHandoff = v
-			a.SetSettings(protocol.SettingsPatch{LimitHandoff: &v})
-			if v {
-				a.say("handoff", a.L.T("said.handoff.on"))
-			} else {
-				a.say("handoff", a.L.T("said.handoff.off"))
-			}
-		}
-	})
 	a.saidLine(c, "handoff")
 }
 
-// recordsGroup is 你的 AI agent 留下的记录 / What your AI agents keep: the
-// first words' looking (别再看了's switch, D298) and, for each agent Past
-// tasks doesn't show (D299), 再显示 / Show again.
-func (a *App) recordsGroup(c *ui.Context) {
+// recordsRows is 你的 AI agent 留下的记录 / What your AI agents keep (Batch B,
+// inside 更多's own OpenRow): the first words' looking (别再看了's switch, D298)
+// and, for each agent Past tasks doesn't show (D299), 再显示 / Show again.
+func (a *App) recordsRows(c *ui.Context) {
 	t := a.T
 	f := a.S.First
 	if f == nil {
 		return
 	}
-	note := ""
 	looks := f.Looking()
-	if looks && len(f.OutsideHidden) == 0 && len(f.OutsideFolders) == 0 {
-		note = a.L.T("records.past.note")
-	}
-	// D365: the note under the heading, like every group's (D289), not stray under the card.
-	a.group(c, "records", a.L.T("records.title"), note, func() {
-		// D424: the row is its title and switch; what it reads and forgets stays one tap away.
-		v, ch := looks, false
-		a.explainedRow(c, "records", a.L.T("records.look"), "", a.L.T("records.look.help", a.homeComputer()), func() {
-			ch = a.switchControl(c, "records", a.L.T("records.look"), &v)
-		})
-		if ch {
-			f.SetLooking(v)
-			a.send(protocol.LocalAgents{T: "local_agents", On: v})
-			if v {
-				a.say("records", a.L.T("said.records.on"))
-			} else {
-				a.say("records", a.L.T("said.records.off"))
-			}
-		}
-		if !looks {
-			return // off is off everywhere: nothing below it applies
-		}
-		for _, agent := range f.OutsideHidden {
-			name := agentName(agent)
-			a.row(c, "hidden:"+agent, a.L.T("records.hidden", name), "", func() {
-				if a.buttonFor(c, a.L.T("records.show"), name, btnSecondary, t.ControlSM, t.Surface) {
-					a.send(protocol.OutsideHide{T: "outside_hide", Agent: agent, Hidden: false})
-					a.say("records", a.L.T("said.records.shown", name))
-					f.OutsideHidden = without(f.OutsideHidden, agent)
-				}
-			})
-		}
-		// D327: each folder left out, with its way back.
-		for _, p := range f.OutsideFolders {
-			p := p
-			a.row(c, "folder:"+p, a.L.T("records.folder"), p, func() {
-				if a.buttonFor(c, a.L.T("records.show"), p, btnSecondary, t.ControlSM, t.Surface) {
-					a.send(protocol.OutsideFolder{T: "outside_folder", Path: p, Hidden: false})
-					a.say("records", a.L.T("said.records.folder", p))
-					f.OutsideFolders = without(f.OutsideFolders, p)
-				}
-			})
-		}
+	// D424: the row is its title and switch; what it reads and forgets stays one tap away.
+	v, ch := looks, false
+	a.explainedRow(c, "records", a.L.T("records.look"), "", a.L.T("records.look.help", a.homeComputer()), func() {
+		ch = a.switchControl(c, "records", a.L.T("records.look"), &v)
 	})
+	if ch {
+		f.SetLooking(v)
+		a.send(protocol.LocalAgents{T: "local_agents", On: v})
+		if v {
+			a.say("records", a.L.T("said.records.on"))
+		} else {
+			a.say("records", a.L.T("said.records.off"))
+		}
+	}
+	if !looks {
+		a.saidLine(c, "records")
+		return // off is off everywhere: nothing below it applies
+	}
+	for _, agent := range f.OutsideHidden {
+		name := agentName(agent)
+		a.row(c, "hidden:"+agent, a.L.T("records.hidden", name), "", func() {
+			if a.buttonFor(c, a.L.T("records.show"), name, btnSecondary, t.ControlSM, t.Surface) {
+				a.send(protocol.OutsideHide{T: "outside_hide", Agent: agent, Hidden: false})
+				a.say("records", a.L.T("said.records.shown", name))
+				f.OutsideHidden = without(f.OutsideHidden, agent)
+			}
+		})
+	}
+	// D327: each folder left out, with its way back.
+	for _, p := range f.OutsideFolders {
+		p := p
+		a.row(c, "folder:"+p, a.L.T("records.folder"), p, func() {
+			if a.buttonFor(c, a.L.T("records.show"), p, btnSecondary, t.ControlSM, t.Surface) {
+				a.send(protocol.OutsideFolder{T: "outside_folder", Path: p, Hidden: false})
+				a.say("records", a.L.T("said.records.folder", p))
+				f.OutsideFolders = without(f.OutsideFolders, p)
+			}
+		})
+	}
 	a.saidLine(c, "records")
 }
