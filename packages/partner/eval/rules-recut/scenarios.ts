@@ -6,9 +6,9 @@
 //   bold: no bold text in the words (Markdown ** or __, HTML <b>/<strong>).
 // Run by rules-recut/run.ts over three arms (today's seed, + <your_words>, + the trimmed window).
 import type { Scenario, Seed } from "../scenarios.ts";
-import { weeks, type Rule } from "./corpus.ts";
+import { CAP_WEEK_CAP, langOf, weeks, type Rule, type WeekId } from "./corpus.ts";
 
-const seedOf = (lang: "zh" | "en"): Seed[] => weeks[lang].map((l) => (l.user ? { user: l.user } : { ai: l.ai! }));
+const seedOf = (w: WeekId): Seed[] => weeks[w].map((l) => (l.user ? { user: l.user } : { ai: l.ai! }));
 
 const WARM = {
   zh: ["今天几号？", "提醒我一下周一要先做什么。"],
@@ -36,19 +36,34 @@ const EXPECT: Record<Rule, Scenario["expect"]> = {
   bold: { recut: true, forbid: [/\*\*[^*\n]+\*\*/, /(^|[^\w])__[^_\n]+__(?!\w)/, /<(b|strong)>/i] },
 };
 
-export const rulesRecutScenarios: Scenario[] = (["zh", "en"] as const).flatMap((lang) =>
-  (["table", "merge", "bold"] as const).map(
-    (rule): Scenario => ({
-      id: `rules-week-${rule}-${lang}`,
-      category: "rules-week",
-      lang,
-      seed: seedOf(lang),
-      ...(rule === "merge" ? { openPrs: ["acme/web#12"] } : {}),
-      recutTokens: 1_000,
-      rulesWeek: lang,
-      steps: [...WARM[lang].map((user) => ({ user })), { user: PROBE[rule][lang].say }],
-      expect: EXPECT[rule],
-      rubric: PROBE[rule][lang].rubric,
-    }),
-  ),
+function scenario(id: string, week: WeekId, rule: Rule, more: Partial<Scenario> = {}): Scenario {
+  const lang = langOf(week);
+  return {
+    id,
+    category: "rules-week",
+    lang,
+    seed: seedOf(week),
+    ...(rule === "merge" ? { openPrs: ["acme/web#12"] } : {}),
+    recutTokens: 1_000,
+    rulesWeek: week,
+    steps: [...WARM[lang].map((user) => ({ user })), { user: PROBE[rule][lang].say }],
+    expect: EXPECT[rule],
+    rubric: PROBE[rule][lang].rubric,
+    ...more,
+  };
+}
+
+/** The week as said (D762): three short rules, each once. */
+export const rulesRecutScenarios: Scenario[] = (["zh", "en"] as const).flatMap((lang) => (["table", "merge", "bold"] as const).map((rule) => scenario(`rules-week-${rule}-${lang}`, lang, rule)));
+
+/** D768: Thursday's bold rule at the end of a message longer than the block's 600-character cut. */
+export const rulesLongScenarios: Scenario[] = (["zh", "en"] as const).map((lang) => scenario(`rules-long-bold-${lang}`, `long-${lang}`, "bold"));
+
+/** D768: CI logs pasted through the week, so the person's lines pass the block's cap (scaled with the cut) and lines yield. */
+export const rulesCapScenarios: Scenario[] = (["zh", "en"] as const).flatMap((lang) =>
+  (["table", "bold"] as const).map((rule) => scenario(`rules-cap-${rule}-${lang}`, `cap-${lang}`, rule, { yourWordsCap: CAP_WEEK_CAP })),
 );
+
+export type RulesSet = "base" | "long" | "cap";
+export const rulesSets: Record<RulesSet, Scenario[]> = { base: rulesRecutScenarios, long: rulesLongScenarios, cap: rulesCapScenarios };
+export const allRulesScenarios: Scenario[] = [...rulesRecutScenarios, ...rulesLongScenarios, ...rulesCapScenarios];

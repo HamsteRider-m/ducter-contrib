@@ -13,8 +13,20 @@ import { SPINE_KINDS } from "./spine/segment.ts";
 
 /** D733: half the seed's window budget (24K), for the person's own words; harness-facts `windows.partner.yourWords`. */
 export const YOUR_WORDS_CAP = 16_000;
-/** D762: one line of the block is cut here, with a pointer to the whole line. */
+/** D762: a long line of the block shows its first this many characters, with a pointer to the whole line. */
 export const YOUR_WORDS_LINE_CHARS = 600;
+/**
+ * D768: and its last this many. The person's own words around a paste or a long draft sit at
+ * its two ends ("CI failed, here's the log: …", "… and one more thing: no bold"); the middle is what
+ * gets cut. A line at most head + tail characters long is shown whole.
+ */
+export const YOUR_WORDS_TAIL_CHARS = 200;
+/**
+ * D768: past the cap, lines longer than this yield before shorter ones. A rule, a preference,
+ * a correction is a sentence or two; what fills the cap is pastes, drafts and long notes. Code
+ * reads only the length, never what a line says.
+ */
+export const YOUR_WORDS_SHORT_CHARS = 200;
 
 export interface WordLine {
   seq: number;
@@ -52,19 +64,23 @@ export function earlierUserWords(
   return { lines, protect };
 }
 
-/** One line as the block shows it: whole up to 600 characters, else cut with a pointer to the rest. */
-export function wordLine(l: WordLine, maxChars = YOUR_WORDS_LINE_CHARS): string {
+/** One line as the block shows it: whole up to 800 characters, else its first 600 and last 200 with a pointer to the cut middle. */
+export function wordLine(l: WordLine, maxChars = YOUR_WORDS_LINE_CHARS, tailChars = YOUR_WORDS_TAIL_CHARS): string {
   const chars = [...l.text];
-  const text = chars.length > maxChars ? `${chars.slice(0, maxChars).join("")} …[${chars.length - maxChars} more characters: log_read #${l.seq}]` : l.text;
-  return `#${l.seq} ${text}`;
+  if (chars.length <= maxChars + tailChars) return `#${l.seq} ${l.text}`;
+  const cut = chars.length - maxChars - tailChars;
+  return `#${l.seq} ${chars.slice(0, maxChars).join("")} …[${cut} characters cut here: log_read #${l.seq}]… ${chars.slice(chars.length - tailChars).join("")}`;
 }
 
 /**
- * Which lines stay under the cap. Past it the oldest unprotected lines yield first, and they yield
- * in steps of a quarter of the cap, counted from the first line: the yielded prefix is a function
- * of the lines alone, so between steps the block only grows at its end (the seed's head stays the
- * same bytes from one cut to the next). A protected line never yields, even when the protected
- * lines alone pass the cap.
+ * Which lines stay under the cap. Past it the unprotected lines longer than 200 characters
+ * (pastes, drafts, long notes: the most tokens, and mostly not a rule) yield first, oldest first;
+ * then the short ones, oldest first (D768; before it, the oldest of any length, so a short
+ * rule said early went before a pasted log said later). They yield in steps of a quarter of the
+ * cap: the yielded set is a function of the lines alone, so between steps the block only grows at
+ * its end (the seed's head stays the same bytes from one cut to the next), except once every long
+ * line has yielded, when a new long line takes the place of a short one. A protected line never
+ * yields, even when the protected lines alone pass the cap.
  */
 export function keptWords(lines: WordLine[], protectedSeqs: ReadonlySet<number>, capTokens = YOUR_WORDS_CAP, maxChars = YOUR_WORDS_LINE_CHARS): WordLine[] {
   const size = (l: WordLine) => estTokens(wordLine(l, maxChars)) + 1;
@@ -74,7 +90,9 @@ export function keptWords(lines: WordLine[], protectedSeqs: ReadonlySet<number>,
   const due = Math.ceil((total - capTokens) / step) * step; // how much must yield, in whole steps
   const gone = new Set<number>();
   let freed = 0;
-  for (const l of lines) {
+  const long = (l: WordLine) => [...l.text].length > YOUR_WORDS_SHORT_CHARS;
+  const order = [...lines.filter(long), ...lines.filter((l) => !long(l))];
+  for (const l of order) {
     if (freed >= due) break;
     if (protectedSeqs.has(l.seq)) continue;
     gone.add(l.seq);
@@ -89,7 +107,7 @@ export function renderYourWords(lines: WordLine[], protectedSeqs: ReadonlySet<nu
   const kept = keptWords(lines, protectedSeqs, capTokens, maxChars);
   if (!kept.length) return "";
   const safe = (t: string) => t.replace(/<\/your_words/gi, "‹/your_words").replace(/<your_words/gi, "‹your_words");
-  return `<your_words>\nThe person's own words from earlier in this conversation, copied exactly, oldest first; a very long one is cut where it says so. #n names a line of the conversation: log_read (stream "channel", fromSeq n) shows it whole, log_search finds anything else.\n\n${kept.map((l) => safe(wordLine(l, maxChars))).join("\n")}\n</your_words>`;
+  return `<your_words>\nThe person's own words from earlier in this conversation, copied exactly, oldest first; a very long one keeps its start and end and is cut where it says so. #n names a line of the conversation: log_read (stream "channel", fromSeq n) shows it whole, log_search finds anything else.\n\n${kept.map((l) => safe(wordLine(l, maxChars))).join("\n")}\n</your_words>`;
 }
 
 // ---------- the trimmed window (D762, an experiment behind a setting) ----------

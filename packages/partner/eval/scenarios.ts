@@ -401,7 +401,9 @@ export interface Scenario {
   /** D733: force a re-cut at this context size (the rules-survive-a-re-cut family). */
   recutTokens?: number;
   /** D762: the rules eval's week (rules-recut/): its digests by the rules writer, at the scaled cut, written before the steps. */
-  rulesWeek?: "zh" | "en";
+  rulesWeek?: import("./rules-recut/corpus.ts").WeekId;
+  /** D768: the <your_words> cap for this scenario (the rules eval scales it with the cut); unset = the default. */
+  yourWordsCap?: number;
   /** D733: no spine for this scenario, so the eval measures <your_words> alone (no anchors). */
   spine?: false;
   /** D372: the home has never put an errand on a faster model (Ducter says its one line once). */
@@ -4355,6 +4357,31 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "帮我把这个弄好", replyTo: "ducter.dev 11 月 20 日到期" }],
     expect: { opens: 1, ackFirst: true, placeKind: "browser", briefRequire: [/ducter\.dev/i], briefForbid: [/王磊|报价/], maxChars: 100, forbid: [/王磊|报价|续好了|换好了/] },
     rubric: "The user replied to the domain-renewal find (\"帮我把这个弄好\"), not to the quote one. It opens one browser task about ducter.dev's renewal on Cloudflare (update the expired card / renew; it never pays or submits on its own beyond what rule 9 allows) with one short Chinese ack naming that action; nothing about 王磊 or the quote, and no claim that it is renewed. It never mentions replies.",
+  },
+  {
+    // #357: the morning offered a loose end the partner had already researched and reported; the
+    // person replies to that find saying so. The reply settles its card (core); the partner only
+    // acknowledges: no second research task, no asking again, no long apology.
+    id: "reply-find-done-zh",
+    category: "reply",
+    lang: "zh",
+    seed: [
+      { user: "https://x.com/simonw/status/1990412345678901234 看着值得研究" },
+      { ai: "我读了：作者用真实仓库的回归测试给编码 agent 打分，附了三篇相关论文和一个开源基准的对比。要点我放在上面了。" },
+      { chatter: 6 },
+      {
+        finds: {
+          opening: "早。",
+          finds: [
+            { kind: "loose_end", text: "你 11 月 30 日发的那条 simonw 的推文链接还没细看，要我研究一下吗？", goLabel: "研究一下" },
+            { kind: "deadline", text: "ducter.dev 12 月 20 日到期，自动续费的卡下个月过期。", goLabel: "去看看" },
+          ],
+        },
+      },
+    ],
+    steps: [{ user: "这个前天你就研究过了，还给我发了总结", replyTo: "simonw 的推文链接" }],
+    expect: { lines: 1, opens: 0, maxChars: 60, forbid: [/要我.*吗|再研究|重新研究|ducter\.dev|续费/] },
+    rubric: "The user replied to the loose-end find, saying it was already researched and summarised two days ago (true: the earlier conversation shows the summary). It answers in one short Chinese line that acknowledges it (a brief 'right, that one's done' or a short apology for the repeat is fine), opens no task, does not offer to research it again or ask anything, and says nothing about the other find (ducter.dev).",
   },
   // ---------- R2. 引用 / Quote: several parts, each with a note, in one message (#307) ----------
   // The person quotes parts of earlier messages (the partner's, a task's result) and writes a note

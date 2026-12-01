@@ -180,6 +180,8 @@ export interface Watchers {
   /** D402: why this app isn't watched any more (said on its row), if it stopped by itself. */
   trouble(a: AppTarget): WatchTrouble | undefined;
   forget(connectionId: string): void;
+  /** #357: reads the file again (another core on this folder wrote it while this one stood by). */
+  reload(): void;
   stop(): void;
 }
 
@@ -201,17 +203,24 @@ export function createWatchers(opts: {
   zone: () => string;
   /** D222: the calendars to read in a calendar account (absent: its default calendar only). */
   calendarIds?: (a: AppTarget) => Promise<string[]>;
+  /** #357: whether this engine writes the folder's state now (absent: always). */
+  writes?: () => boolean;
 }): Watchers {
   const path = join(opts.dataDir, WATCH_FILE);
-  let st: FileState = { since: {}, seen: {}, action: {}, missing: {}, pending: {}, reads: [], broken: {}, backoff: {} };
-  if (existsSync(path)) {
+  const empty = (): FileState => ({ since: {}, seen: {}, action: {}, missing: {}, pending: {}, reads: [], broken: {}, backoff: {} });
+  let st: FileState = empty();
+  const load = () => {
+    st = empty();
+    if (!existsSync(path)) return;
     try {
       st = { ...st, ...(JSON.parse(readFileSync(path, "utf8")) as Partial<FileState>) };
     } catch {
       /* start fresh */
     }
-  }
+  };
+  load();
   const save = () => {
+    if (opts.writes && !opts.writes()) return; // #357: another core on this folder writes it
     const tmp = `${path}.tmp`;
     writeFileSync(tmp, JSON.stringify(st), { mode: 0o600 });
     chmodSync(tmp, 0o600);
@@ -407,6 +416,7 @@ export function createWatchers(opts: {
   }
 
   return {
+    reload: load,
     sync() {
       const on = opts.enabled();
       const want = new Map<string, AppTarget>();

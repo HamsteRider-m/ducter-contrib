@@ -1067,6 +1067,10 @@ export interface Bodies {
     sessionId?: string;
     contextTokens?: number; // what the context held, by the harness's count when it gave one
     rebuildTokens?: number; // D733: on a fresh session's first turn, what the rebuild held (L0 + L1 + seed), as the harness counted it
+    // D766 (turn_used): each per-turn status block rendered for the turn, by rough tokens, sent or
+    // not ("time" always sent); blocksHeld, those not sent because the session already had them unchanged.
+    blocks?: Record<string, number>;
+    blocksHeld?: string[];
     digested?: boolean; // recut: onto digests (true) or onto the window and pointers only (false)
     outcome?: string; // harness_compacted: the harness's own outcome and trigger
     trigger?: string;

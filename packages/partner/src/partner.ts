@@ -104,6 +104,7 @@ import type { SpineStore } from "../../protocol/src/internal.ts";
 import { autoRecall, renderRecall } from "./spine/recall.ts";
 import type { CutOptions } from "./spine/segment.ts";
 import { estTokens } from "./spine/digest.ts";
+import { createStatusGate, type StatusBlock, type StatusPass } from "./status-blocks.ts";
 import { createSpine, type Spine } from "./spine/spine.ts";
 import { earlierUserWords, fillTrimmed, YOUR_WORDS_CAP } from "./your-words.ts";
 import { createKnown, KNOWN_WAIT_MS, renderKnown, type KnownItem } from "./known.ts";
@@ -1236,6 +1237,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   /** D487: the known set (its key) this session was given, and its refs (stable for the session). */
   let knownGiven: string | undefined;
   let knownTried = false; // D490: this session's first memory_search looked for it once
+  /** D766: the status blocks this session already has (sent only on a change), the session they are for, and this turn's sizes. */
+  const statusGate = createStatusGate();
+  let statusOf: unknown;
+  let statusNow: (StatusPass & { time: number }) | undefined;
   let knownRefs = new Map<string, KnownItem>();
   const spineEvery = opts.spine ? (opts.spine.pokeMs ?? 15 * 60_000) : 15 * 60_000;
   const spineTimer = spine && spineEvery > 0 ? setInterval(() => void spine.poke(), spineEvery) : null;
@@ -1739,7 +1744,18 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // formula can be fitted offline.
     if (ev.turnEnd && ev.usage?.turn && (ev.usage.turn.input > 0 || ev.usage.turn.output > 0)) {
       const rebuildTokens = rebuildPending ? (ev.usage.contextTokens ?? contextTokens) : undefined;
-      logSession({ event: "turn_used", harness: liveHarness ?? partnerRun().harness, ...(liveModel ? { model: liveModel } : {}), turn: ev.usage.turn, ...(rebuildTokens !== undefined && rebuildTokens > 0 ? { rebuildTokens } : {}) });
+      // D766: and what the context holds after it (C, for an offline replay), and each status block's size this turn.
+      const st = statusNow;
+      statusNow = undefined;
+      logSession({
+        event: "turn_used",
+        harness: liveHarness ?? partnerRun().harness,
+        ...(liveModel ? { model: liveModel } : {}),
+        turn: ev.usage.turn,
+        ...(rebuildTokens !== undefined && rebuildTokens > 0 ? { rebuildTokens } : {}),
+        ...(ev.usage.contextTokens ? { contextTokens: ev.usage.contextTokens } : {}),
+        ...(st ? { blocks: { time: st.time, ...st.sizes }, ...(st.held.length ? { blocksHeld: st.held } : {}) } : {}),
+      });
       if (rebuildPending) rebuildPending = false;
     }
     if (!turn) return;
@@ -2167,13 +2183,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     promisesShown = promisesFor(batch);
     const owed = renderPromises(promisesShown.map((p) => ({ at: p.at, text: p.text, tasks: p.tasks.flatMap((id) => { const c = core.tasks.get(id); return c ? [{ title: c.title, state: c.attention }] : []; }) })));
     if (owed) deltas.push(owed);
-    deltas.push(renderTime(new Date(now())));
-    // D381: what the person pinned, on every turn while anything is (bounded: PINS_MAX, clipped).
-    const pinned = renderPins(core.pins?.list() ?? []);
-    if (pinned) deltas.push(pinned);
-    // D405: the person's apps, on every turn while they have any (bounded: the newest APPS_SHOWN).
-    const appsLine = core.apps ? renderApps(core.apps.list(core.persona.id), (id) => core.apps!.data(id), now()) : "";
-    if (appsLine) deltas.push(appsLine);
+    const timeLine = renderTime(new Date(now()));
+    deltas.push(timeLine);
+    // D766: the status blocks below go in only when they change (status-blocks.ts).
+    const status: [StatusBlock, string][] = [];
+    // D381: what the person pinned, while anything is (bounded: PINS_MAX, clipped).
+    status.push(["pinned", renderPins(core.pins?.list() ?? [])]);
+    // D405: the person's apps, while they have any (bounded: the newest APPS_SHOWN).
+    status.push(["apps", core.apps ? renderApps(core.apps.list(core.persona.id), (id) => core.apps!.data(id), now()) : ""]);
     const limits = core.agentLimits?.();
     const home = core.homeDevice?.();
     const nt = core.settings?.get().newTasks;
@@ -2193,29 +2210,26 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       nt ? { ...(ntWhere ? { where: ntWhere } : {}), ...(nt.agent ? { agent: nt.agent } : {}) } : undefined,
       placement,
     );
-    if (devices) deltas.push(devices);
+    status.push(["devices", devices]);
     // D654 (private research, 2026-11-27 §3.2): the project rows by the names the person sees, so a
     // project_change names one exactly instead of guessing a folder.
-    const projectLine = renderProjects(core.projectList?.() ?? []);
-    if (projectLine) deltas.push(projectLine);
+    status.push(["projects", renderProjects(core.projectList?.() ?? [])]);
     // D486: the person's other partners, while there are any (one partner: no line).
     // D536: with what each thinks (its own setting, else the first partner's, the default).
     // D571: the chat app this turn's words came from, so "can you switch?" gets the way that works there.
     const chatVia = (lastUser?.body as Bodies["user_msg"] | undefined)?.via;
     const partnerChat = chatVia === "telegram" || chatVia === "slack" || chatVia === "wechat" || chatVia === "feishu" || chatVia === "dingtalk" || chatVia === "wecom" ? chatVia : undefined;
-    const partnersLine = renderPartners(core.partnersNow?.(), partnerRun(), partnerChat);
-    if (partnersLine) deltas.push(partnersLine);
+    status.push(["partners", renderPartners(core.partnersNow?.(), partnerRun(), partnerChat)]);
     // D478: what is running where, and what each live task waits on, beside the computers.
     // A home alone: no computer to name (one place for everything).
     const others = (core.workers?.list() ?? []).length > 0;
     // D496: each PR with where it stands at the last look (a request for changes, its checks).
     const owned = new Map((core.owned?.() ?? []).map((x) => [x.taskId, x.refs.map((r) => (x.said?.[r] ? `${r} (${x.said[r]})` : r))]));
     const live = renderLive(myTasks(), limits, others ? (d) => (d === "local" ? (core.homeDevice?.()?.name ?? "local") : (core.workers?.link(d)?.name ?? d)) : undefined, new Date(now()), owned);
-    if (live) deltas.push(live);
+    status.push(["live", live]);
     // D533: what Ducter looks after, each by its id, so a change to one is keep_change on that one.
-    const keepsLine = renderKeeps(core.keeps?.sheets(core.persona.id) ?? []);
-    if (keepsLine) deltas.push(keepsLine);
-    // D494: the person's helpers and the work each has on hand, every turn while there are any.
+    status.push(["keeps", renderKeeps(core.keeps?.sheets(core.persona.id) ?? [])]);
+    // D494: the person's helpers and the work each has on hand, while there are any.
     const helpersLine = renderHelpers(
       core.helpers?.list() ?? [],
       (id) => helperWork(id),
@@ -2223,13 +2237,17 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       (id) => (core.handoffs?.ofHelper(id) ?? []).filter((h) => (h.state === "given" || h.state === "unclaimed") && !h.taskId && now() - Date.parse(h.at) < DAY_MS).map((h) => ({ gist: h.said.replace(/^.*[：:]\n/, ""), at: h.at, ...(h.from.task ? { fromTask: h.from.task } : {}), ...(h.state === "unclaimed" ? { stalled: true } : {}) })),
       (id) => helperUnread(id),
     );
-    if (helpersLine) deltas.push(helpersLine);
+    status.push(["helpers", helpersLine]);
     // D596: said before Ducter could keep it: once per home, the first turn after the upgrade, the
     // partner hears that the dev flow can now be kept, and judges whether the person already said it.
     if (core.standing && !core.standing.list().some((s) => s.action === "pr_open") && core.standing.once?.("d596:pr_open")) deltas.push(PR_OPEN_NEW);
     // D480: what isn't whole about the person's own agents' mail (closed mailboxes, another Mem server), every turn while so.
-    const mail = renderAgentMail(core.agentMail?.() ?? [], userLang() ?? NO_WORDS_YET);
-    if (mail) deltas.push(mail);
+    status.push(["mail", renderAgentMail(core.agentMail?.() ?? [], userLang() ?? NO_WORDS_YET)]);
+    // A fresh session, or another session than the one given them (resumed, switched), gets them all.
+    if (fresh || statusOf !== session) statusGate.reset(), (statusOf = session);
+    const passed = statusGate.pass(status);
+    statusNow = { ...passed, time: estTokens(timeLine) };
+    deltas.push(...passed.lines);
     if (!fresh) return deltas.join("\n");
     const isRecut = recutting;
     recutting = false;
@@ -2522,6 +2540,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     try {
       const reading = readTurn();
       await session!.send(input, "turn", picturesOf(batch));
+      statusGate.commit();
       await reading;
       // D435: the turn failed on the agent itself before anything reached the person: core holds
       // that agent and drain runs the same triggers again on the next one (or keeps them for later).

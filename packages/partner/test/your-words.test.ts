@@ -9,7 +9,7 @@ import { openLog } from "../../core/src/log.ts";
 import { createPartner, redactSecrets } from "../src/partner.ts";
 import { renderHistoryLine, renderProjection, renderYourWords, YOUR_WORDS_CAP } from "../src/render.ts";
 import { estTokens } from "../src/spine/digest.ts";
-import { earlierUserWords, fillTrimmed, keptWords, trimLine, wordLine, YOUR_WORDS_LINE_CHARS } from "../src/your-words.ts";
+import { earlierUserWords, fillTrimmed, keptWords, trimLine, wordLine, YOUR_WORDS_LINE_CHARS, YOUR_WORDS_SHORT_CHARS, YOUR_WORDS_TAIL_CHARS } from "../src/your-words.ts";
 import { FakeClock, fakeCore, fakeRunner } from "./fakes.ts";
 import { memorySpineStore } from "../src/spine/spine.ts";
 
@@ -231,16 +231,40 @@ test("a huge block keeps every protected line even past the cap", () => {
 
 // ---------- D762: one line cut at 600 characters; yielding in steps; the module the eval shares ----------
 
-test("one long line is cut at 600 characters with a pointer to the whole line", () => {
-  const long = "a".repeat(450) + "，以后 PR 别直接合，先问我。" + "b".repeat(2000);
+test("one long line keeps its first 600 and last 200 characters, with a pointer to the cut middle", () => {
+  const long = "a".repeat(450) + "，以后 PR 别直接合，先问我。" + "b".repeat(2000) + "另外，回复我别用加粗。";
   const out = renderYourWords([{ seq: 7, text: long }, { seq: 9, text: "短的一句" }], new Set());
   const line = out.split("\n").find((l) => l.startsWith("#7 "))!;
   expect(line).toContain("以后 PR 别直接合"); // inside the first 600 characters
-  expect(line).not.toContain("b".repeat(200));
-  expect(line).toMatch(/…\[\d+ more characters: log_read #7\]$/);
+  expect(line).toContain("另外，回复我别用加粗。"); // D768: inside the last 200
+  expect(line).not.toContain("b".repeat(400)); // the middle is cut
+  const cut = [...long].length - YOUR_WORDS_LINE_CHARS - YOUR_WORDS_TAIL_CHARS;
+  expect(line).toContain(` …[${cut} characters cut here: log_read #7]… `);
   expect([...line.replace(/^#7 /, "").replace(/ …\[.*$/, "")].length).toBe(YOUR_WORDS_LINE_CHARS);
+  expect([...line.replace(/^.*\]… /, "")].length).toBe(YOUR_WORDS_TAIL_CHARS);
   expect(out).toContain("#9 短的一句"); // a short line is whole
-  expect(wordLine({ seq: 3, text: "x".repeat(600) })).toBe(`#3 ${"x".repeat(600)}`); // exactly 600: whole
+  expect(wordLine({ seq: 3, text: "x".repeat(800) })).toBe(`#3 ${"x".repeat(800)}`); // up to 600 + 200: whole
+  expect(wordLine({ seq: 3, text: "x".repeat(801) })).toContain("…[1 characters cut here: log_read #3]…");
+});
+
+test("past the cap, long lines (pastes, drafts) yield before short ones, however old the short ones are", () => {
+  const paste = (i: number) => `CI 又挂了，日志：\n${`--- FAIL: TestWALReplay${i} (3.42s)\n`.repeat(12)}`;
+  const lines = [
+    { seq: 1, text: "以后回复我的时候不要用表格。" }, // the oldest line, short: a rule
+    ...Array.from({ length: 12 }, (_, i) => ({ seq: i + 2, text: paste(i) })),
+    { seq: 20, text: "以后 PR 别直接合，先问我。" },
+  ];
+  expect([...lines[1]!.text].length).toBeGreaterThan(YOUR_WORDS_SHORT_CHARS);
+  const kept = keptWords(lines, new Set(), 800).map((l) => l.seq);
+  expect(kept).toContain(1); // the oldest short line outlasts the pastes
+  expect(kept).toContain(20);
+  expect(kept).not.toContain(2); // the oldest paste went first
+  expect(kept).toEqual([...kept].sort((x, y) => x - y)); // still shown oldest first
+  // Once every long line has yielded, the short ones yield oldest first.
+  const tight = keptWords([...lines.slice(0, 1), ...Array.from({ length: 30 }, (_, i) => ({ seq: 30 + i, text: `第 ${i} 句短话，说了一件小事。` })), ...lines.slice(1)], new Set(), 300).map((l) => l.seq);
+  expect(tight).not.toContain(1);
+  expect(tight).not.toContain(2);
+  expect(tight).toContain(59);
 });
 
 test("between cuts the block only grows at its end: it yields in quarter-cap steps from the first line", () => {

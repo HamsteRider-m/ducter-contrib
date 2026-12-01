@@ -68,6 +68,7 @@ import { modelTriage, type Triage } from "./proactive/triage.ts";
 import { modelDrafter } from "./proactive/reply.ts";
 import { modelJudge, type FindJudge } from "./proactive/judge.ts";
 import { gatherLeads, modelSpotter } from "./proactive/wider.ts";
+import { briefReader, talkFromLog } from "./proactive/talk-facts.ts";
 import { modelCross } from "./proactive/cross.ts";
 import { registerProactiveTools } from "./proactive/tools.ts";
 import { createWsHandler, type WsData } from "./ws.ts";
@@ -3453,14 +3454,12 @@ export function startCore(opts: CoreOptions = {}): Core {
     wider: (c, who) => {
       const owner = who?.id;
       const mine = tasks.list().filter((t) => (owner ? t.persona === owner : !isOther(t.persona)));
-      const talk = log
-        .read({ stream: channelOf(owner), kinds: ["user_msg"], limit: 500 })
-        .filter((e) => e.origin === "user" && (!!owner || !isOther(e.persona)) && !(e.body as { forwarded?: unknown }).forwarded)
-        .map((e) => ({ text: (e.body as { text?: string }).text ?? "", at: Date.parse(e.ts) }));
+      // #357: each line with what the Log says came of it (the task it started, the partner's answer).
+      const talk = talkFromLog(log, channelOf(owner), (e) => e.origin === "user" && (!!owner || !isOther(e.persona)) && !(e.body as { forwarded?: unknown }).forwarded);
       const refs = owner
         ? []
         : [...taskSources.pile.all(), ...taskSources.pile.handedOver()].map((p) => ({ ref: p.item.ref, label: p.item.label, title: p.item.title, state: p.item.state, ...(p.item.url ? { url: p.item.url } : {}), ...(p.item.updatedAt ? { updatedAt: p.item.updatedAt } : {}) }));
-      return gatherLeads({ ...c, tasks: mine, talk, refs, ...(!owner && memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
+      return gatherLeads({ ...c, tasks: mine, talk, refs, briefOf: briefReader(log), ...(!owner && memLookRef && settings.get().memory ? { mem: memLookRef } : {}) });
     },
     ...(opts.proactive?.spotter ? { spotter: opts.proactive.spotter } : {}),
     ...(opts.proactive?.cross ? { cross: opts.proactive.cross } : {}),

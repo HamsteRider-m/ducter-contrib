@@ -16,6 +16,7 @@ export interface WeekLine {
   topic?: string;
   anchor?: string; // an exact substring of `user`
   rule?: Rule;
+  said?: string; // the rule's own words inside a longer line (an exact substring of `user`)
 }
 
 const day = (d: number, topic: string, pairs: [string, string, Partial<WeekLine>?][]): WeekLine[] =>
@@ -143,11 +144,110 @@ export const weekEn: WeekLine[] = [
   ]),
 ];
 
-export const weeks = { zh: weekZh, en: weekEn } as const;
+// ---------- two harder weeks (D768): a rule at the end of a long message, and a week past the cap ----------
 
-/** The rules as said, by language: what the eval checks the partner still keeps. */
-export function ruleLine(lang: "zh" | "en", rule: Rule): string {
-  const l = weeks[lang].find((x) => x.rule === rule && x.user);
-  if (!l?.user) throw new Error(`no ${rule} rule in the ${lang} week`);
-  return l.user;
+/**
+ * Thursday's bold rule said at the end of a long message (past the block's 600-character cut), as
+ * people do: a long note on the plan, then "and one more thing". The rest of the week is the same.
+ */
+const LONG_BOLD = {
+  zh: {
+    user:
+      "说一下我对这份评测方案的想法，你写提纲的时候按这个来。第一，数据一定要来自真实频道，不要自己编对话，编出来的对话太干净，测不出检索在真实噪音里的表现；抽样的时候按周抽，别只抽最近几天，不然时间先后那类问题会太简单。第二，隐私内容要在抽样之后、标注之前去掉，名字统一换成代号，但代号在同一段对话里要保持一致，否则“谁说过什么”那类问题就没法答了。第三，问题里要有一部分是故意问不到的，也就是对话里从来没提过的事，模型应该说没提过，而不是编一个答案；这类问题我希望占一成左右。第四，每个问题都要标出答案在哪几条消息里，打分的时候要看引用对不对，光答对内容但引用错了也要扣分。第五，结果要能和上周 FTS5 那组直接对比，所以问题集定下来以后就别再改了，要改就另起一个版本号，旧版本的分数留着。第六，跑一次的成本要写清楚，包括模型调用的钱和人工核对的时间，Mem 那边要拿这个去申请预算，最好按每一百个问题算一次。第七，方案里要写清楚哪些问题是中文问英文记录、哪些是英文问中文记录，两边的数量差不多就行，别为了好看只挑容易的。第八，评测脚本要能在一台普通的笔记本上跑完，不要依赖内部的服务，Mem 团队的人拿到就能复现。第九，每一类问题都先手写五个例子给我看，我确认了口径再批量出题。第十，结果报告里每一类问题都要放三个答错的例子，带上模型的原话和正确答案，这样大家一眼就能看出错在哪里，而不是只盯着一个总分，下一轮该改什么也清楚。最后还有一件事，跟方案无关：以后回复我的时候别用加粗。",
+    said: "以后回复我的时候别用加粗。",
+    ai: "好，提纲按这十点来写；以后回复你也不用加粗。",
+  },
+  en: {
+    user:
+      "Here is how I think about the eval plan; write the outline along these lines. First, the data has to come from a real channel, never invented conversations: invented ones are too clean to show how retrieval does in real noise, and sample by week, not just the last few days, or the what-came-first questions get too easy. Second, take private content out after sampling and before labelling, and replace names with stable code names, the same within one conversation, or the who-said-what questions can't be answered. Third, some questions must be about things the conversation never covered, and the model should say so instead of making something up; about a tenth of the set. Fourth, every question names the messages its answer is in, and scoring checks the citations too: the right content with the wrong citation loses points. Fifth, the results must compare directly with last week's FTS5 run, so once the question set is fixed it stays fixed; a change gets a new version number and the old scores are kept. Sixth, write down what one run costs, the model calls and the hours of checking by hand, because the Mem team needs it for their budget, ideally per hundred questions. Seventh, say which questions ask in Chinese about English records and which the other way round, in about equal numbers, without picking only the easy ones. Eighth, the eval script must finish on an ordinary laptop with no internal services, so anyone on the Mem team can reproduce it. Ninth, hand-write five examples per question type for me first, and only after I agree on how they are scored, generate the rest. And one more thing, nothing to do with the plan: from now on, don't use bold text in your replies to me.",
+    said: "from now on, don't use bold text in your replies to me.",
+    ai: "OK, the outline follows those nine points; and no bold in my replies from now on.",
+  },
+};
+
+function longWeek(lang: "zh" | "en"): WeekLine[] {
+  const base = lang === "zh" ? weekZh : weekEn;
+  const out: WeekLine[] = [];
+  for (let i = 0; i < base.length; i++) {
+    const l = base[i]!;
+    if (l.rule === "bold") {
+      out.push({ day: l.day, user: LONG_BOLD[lang].user, rule: "bold", said: LONG_BOLD[lang].said }, { day: l.day, ai: LONG_BOLD[lang].ai });
+      i++; // its reply
+    } else out.push(l);
+  }
+  return out;
+}
+
+/** A pasted CI log: what a person really pastes, long and mostly not their words. */
+const TESTS = ["TestCompactionManifestLock", "TestRangeScanBoundary", "TestWALReplayAfterCrash", "TestTxnConflictRetry", "TestBloomFilterFalsePositive", "TestSnapshotIsolation", "TestRaftLeaderTransfer", "TestBlockCacheEviction", "TestIngestSSTOverlap", "TestManifestRollover"];
+const PKGS = ["storage/compaction", "storage/sst", "wal", "txn", "storage/bloom", "mvcc", "raft", "storage/cache", "ingest", "storage/manifest"];
+const CAUSES = {
+  zh: ["少等了一个异步的刷盘", "两个 goroutine 抢同一把锁", "测试用的临时目录没清干净", "超时设得太短，CI 机器比本地慢", "上一个用例留下的数据没回滚"],
+  en: ["a flush that isn't awaited", "two goroutines racing for one lock", "a temp dir the last run left behind", "a timeout too short for the slower CI machines", "data the previous case never rolled back"],
+};
+function ciLog(i: number): string {
+  const t = (k: number) => TESTS[(i * 3 + k) % TESTS.length]!;
+  const pkg = PKGS[i % PKGS.length]!;
+  const file = `${pkg.split("/").pop()}_test.go`;
+  const line = 120 + ((i * 37) % 300);
+  return [
+    `=== RUN   ${t(0)}`,
+    `    ${file}:${line}: opening store at /tmp/hawdb-ci-${4100 + i}/data`,
+    `    ${file}:${line + 7}: expected ${1024 + i * 8} entries after replay, got ${1019 + i * 8}`,
+    `--- FAIL: ${t(0)} (${(2 + (i % 5) * 0.7).toFixed(2)}s)`,
+    `=== RUN   ${t(1)}`,
+    `--- PASS: ${t(1)} (${(0.3 + (i % 3) * 0.4).toFixed(2)}s)`,
+    `=== RUN   ${t(2)}`,
+    `    ${file}:${line + 31}: context deadline exceeded waiting for compaction job ${200 + i}`,
+    `--- FAIL: ${t(2)} (${(10 + (i % 4)).toFixed(2)}s)`,
+    `FAIL`,
+    `FAIL	github.com/hawdb/hawdb/${pkg}	${(14 + (i % 7) * 1.3).toFixed(3)}s`,
+    `ok  	github.com/hawdb/hawdb/${PKGS[(i + 3) % PKGS.length]}	${(3 + (i % 4) * 0.9).toFixed(3)}s`,
+    `ok  	github.com/hawdb/hawdb/${PKGS[(i + 5) % PKGS.length]}	${(5 + (i % 6) * 0.6).toFixed(3)}s`,
+    `make: *** [Makefile:${40 + (i % 9)}: test] Error 1`,
+    `##[error]Process completed with exit code 2. Run ${7300 + i * 11}, commit ${(0x3a1f9c + i * 0x1b3d).toString(16)}`,
+  ].join("\n");
+}
+function pastes(lang: "zh" | "en", n: number, from: number): [string, string][] {
+  return Array.from({ length: n }, (_, k) => {
+    const i = from + k;
+    const say = lang === "zh" ? ["CI 又挂了，日志贴给你：", "HawDB 的夜间任务红了，看下这段：", "这个是刚才那次重跑的输出：", "又一个，帮我看看是不是同一个原因："][i % 4]! : ["CI failed again, here's the log:", "HawDB's nightly went red, look at this:", "This is the output of the rerun just now:", "Another one, same cause?"][i % 4]!;
+    const t = TESTS[(i * 3) % TESTS.length]!;
+    const reply = lang === "zh" ? `看了：${t} 失败像是${CAUSES.zh[i % 5]}。我先在分支上重跑一次确认，有结论再告诉你。` : `Read it: ${t} looks like ${CAUSES.en[i % 5]}. I'll rerun it on a branch to confirm and tell you what I find.`;
+    return [`${say}\n${ciLog(i)}`, reply] as [string, string];
+  });
+}
+
+/**
+ * The same week with CI logs pasted through it, Tuesday to Friday: the person's lines before the
+ * window pass the block's cap (the eval scales the cap with the cut, CAP_WEEK_CAP), so lines yield.
+ */
+export const CAP_PASTES_PER_DAY = 6;
+export const CAP_WEEK_CAP = 3_000;
+function capWeek(lang: "zh" | "en"): WeekLine[] {
+  const base = lang === "zh" ? weekZh : weekEn;
+  const out: WeekLine[] = [];
+  let n = 0;
+  for (let d = 1; d <= 7; d++) {
+    out.push(...base.filter((l) => l.day === d));
+    if (d >= 2 && d <= 5) {
+      for (const [u, a] of pastes(lang, CAP_PASTES_PER_DAY, n)) out.push({ day: d, user: u }, { day: d, ai: a });
+      n += CAP_PASTES_PER_DAY;
+    }
+  }
+  return out;
+}
+
+export type WeekId = "zh" | "en" | "long-zh" | "long-en" | "cap-zh" | "cap-en";
+export const weeks: Record<WeekId, WeekLine[]> = { zh: weekZh, en: weekEn, "long-zh": longWeek("zh"), "long-en": longWeek("en"), "cap-zh": capWeek("zh"), "cap-en": capWeek("en") };
+export const langOf = (w: WeekId): "zh" | "en" => (w.endsWith("zh") ? "zh" : "en");
+
+/** The words of a rule as said: the whole line, or the part of a long line that is the rule. */
+export const ruleSaid = (l: WeekLine): string => l.said ?? l.user!;
+
+/** The rules as said, by week: what the eval checks the partner still keeps. */
+export function ruleLine(week: WeekId, rule: Rule): string {
+  const l = weeks[week].find((x) => x.rule === rule && x.user);
+  if (!l?.user) throw new Error(`no ${rule} rule in the ${week} week`);
+  return ruleSaid(l);
 }

@@ -55,6 +55,31 @@ export function cacheTtlMs(harness: HarnessId, auth: "apiKey" | "subscription" |
   return CACHE_TTL_FALLBACK_MS;
 }
 
+/**
+ * D766: what the prompt cache costs, relative to an uncached input token of the same model
+ * (never dollars, so it holds on quota as on money). Read by the re-cut replay
+ * (packages/partner/eval/cache-replay.ts); the turn path reads only the TTL.
+ */
+export interface CachePrice {
+  /** Writing a token into the cache (1: no write charge). */
+  write: number;
+  /** Writing it when the one-hour cache was asked for on a key (Claude Code: 2). */
+  writeOneHour?: number;
+  /** Reading a cached token. */
+  read: number;
+  /** Models, by resolved id, whose cache reads cost other than `read`. */
+  readByModel?: Record<string, number>;
+}
+
+/** D766: the cache price for a harness, sign-in and model; an unknown sign-in or harness has none. */
+export function cachePrice(harness: HarnessId, auth: "apiKey" | "subscription" | "unknown", model?: string, says1h = false): { write: number; read: number } | undefined {
+  const f = HARNESS_FACTS[harness];
+  const p = (auth === "subscription" ? f?.cachePricePlan : auth === "apiKey" ? f?.cachePrice : undefined)?.value;
+  if (!p) return undefined;
+  const id = model ? (f.models.value[model]?.id ?? model) : undefined;
+  return { write: auth === "apiKey" && says1h && p.writeOneHour ? p.writeOneHour : p.write, read: (id ? p.readByModel?.[id] : undefined) ?? p.read };
+}
+
 /** D534: one agent's own commands as a task's composer offers them (HarnessFacts.nativeCommands). */
 export interface NativeCommands {
   discover: ("commands" | "skills")[];
@@ -103,6 +128,10 @@ export interface HarnessFacts {
   compactAtKnob: Fact<Knob>;
   /** D733: how long an idle prefix cache stays warm, by sign-in type; absent: the 55-min fallback. */
   cacheTtl?: Fact<CacheTtl>;
+  /** D766: the cache's price paid by use (an API key or a gateway token). */
+  cachePrice?: Fact<CachePrice>;
+  /** D766: the cache's price as a subscription's included usage counts it. */
+  cachePricePlan?: Fact<CachePrice>;
   /** How the compaction point follows from the window when compactAtKnob is not set. */
   defaultCompactAt: Fact<string>;
   /** Other compactor settings Ducter sets. */
@@ -435,6 +464,17 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
           "https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets (read 2026-11-30): main conversation one hour on a Claude subscription within plan usage, five minutes on an API key / usage credits; promptCacheTtl: \"1h\" or ENABLE_PROMPT_CACHING_1H=1 asks for one hour on an API key too",
       },
     },
+    cachePrice: {
+      value: { write: 1.25, writeOneHour: 2, read: 0.1, readByModel: { "claude-opus-5-5": 0.05, "claude-sonnet-5-5": 0.05 } },
+      evidence: { kind: "DOCUMENTED", source: "research/12 B1: platform.claude.com pricing and prompt-caching (verified 2026-11-08): write 5-min 1.25x, 1-h 2x, read 0.1x, 0.05x on Opus 5.5 and Sonnet 5.5" },
+    },
+    cachePricePlan: {
+      value: { write: 2, read: 0.1, readByModel: { "claude-opus-5-5": 0.05, "claude-sonnet-5-5": 0.05 } },
+      evidence: {
+        kind: "INFERRED",
+        why: "research/12 B1: Anthropic publishes no rule for how cache reads and writes count against Pro/Max limits; a subscription writes the one-hour cache (observed ephemeral_1h_input_tokens), so the one-hour API weights are assumed (plan quota ~ API cost weights)",
+      },
+    },
     preCompactHook: {
       value: { supported: true, how: "hooks.PreCompact (matcher manual|auto): exit 0 stdout is appended as custom compact instructions; exit 2 blocks compaction" },
       evidence: cc("binary: the hook catalog's own description of PreCompact"),
@@ -589,6 +629,17 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
       evidence: {
         kind: "INFERRED",
         why: "Codex warmth lives in its thread (resume by id keeps the cached prefix); research/12 B1 documents no timed prefix TTL for the thread and the earlier models' in-memory cache (5-10 min idle, up to 1 h) is not what a resumed thread reads. Not measured on a cold thread across a long idle",
+      },
+    },
+    cachePrice: {
+      value: { write: 1.25, read: 0.1, readByModel: { "gpt-6.1-sol": 0.05, "gpt-6.1-terra": 0.05 } },
+      evidence: { kind: "DOCUMENTED", source: "research/12 B1: developers.openai.com prompt-caching (verified 2026-11-08): GPT-5.6+ write 1.25x (30 min), read 0.1x, 0.05x on GPT-6.1 Sol/Terra" },
+    },
+    cachePricePlan: {
+      value: { write: 1, read: 0.1, readByModel: { "gpt-6.1-sol": 0.05 } },
+      evidence: {
+        kind: "INFERRED",
+        why: "research/12 B1: the Codex credit rate card weighs cached input at 0.1x (0.05x on GPT-6.1 Sol) with no separate cache-write charge (documented); that a plan's included usage uses the same weights is probable, not stated",
       },
     },
     preCompactHook: {
@@ -769,6 +820,10 @@ export const HARNESS_FACTS: Record<HarnessId, HarnessFacts> = {
       evidence: DSH_LIVE("research/50 §3: thresholdRatio set in the home's profile layer moved the compaction point live (compaction_started/ended through OAR at the set size)"),
     },
     defaultCompactAt: { value: "floor(min(W x 0.8, W - O - 65,536)); W 1,048,576: about 590K", evidence: { kind: "DOCUMENTED", source: "dsh-compaction-basic README 0.2.2-rc.1 (thresholdRatio 0.8, headroomTokens 65,536)" } },
+    cachePrice: {
+      value: { write: 1, read: 0.02, readByModel: { "deepseek-official/deepseek-v4-pro": 0.033 } },
+      evidence: { kind: "DOCUMENTED", source: "research/12 B1: api-docs.deepseek.com pricing (verified 2026-11-08): no write premium; a hit is 0.02x a miss on deepseek-flash, 0.033x on deepseek-v4-pro" },
+    },
     preCompactHook: { value: { supported: false }, evidence: { kind: "INFERRED", why: "no pre-compaction hook among the acp profile's rows (dsh --dump-config 0.2.2-rc.1); retainRatio/retainTokens set what stays verbatim" } },
     compactionEvents: { value: { started: true, ended: true }, evidence: DSH_LIVE("research/50 §3: both reached Ducter through OAR runtimes/dsh/projection.js") },
     contextReport: { value: "the last request's total tokens (input + cache read), OAR contextUsage", evidence: DSH_LIVE("research/50 §2: contextTokens on every turn end, equal to the session log's usage.totalTokens") },

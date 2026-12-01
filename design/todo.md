@@ -9,6 +9,24 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## The morning note, after D767 (issue #357; `connectors.md` §4.3)
+
+- **One core per data folder, not only one writer of the morning.** The proactive lease keeps two
+  cores on one folder from saying the morning twice or writing over each other's state, but the
+  rest of a second core still runs: its decisions, tasks and partner never hear what the first
+  appends (each process hears only its own appends), so a client on it sees a stale home. The end
+  state is a process-level lock taken before anything starts, with the update hand-over
+  (`apps/desktop/internal/update/update.go`) and the app's own child core
+  (`apps/desktop/internal/local/supervisor.go`) waiting for the old core to let go. *Trigger:* the
+  next sign of two cores on one folder (two identical batches in one Log second), or the next
+  change to the hand-over.
+- **How two cores came to run on the reporter's Mac is not known** (INFERRED from the Log: two
+  identical `passDue` batches at 00:00:00, 20 s before the update). *Trigger:* `ducter doctor`
+  learning to say "another Ducter uses this data folder" (the lease names its pid).
+- **A loose end done in a later task that neither started from it nor names its address** (and
+  shares too few words) is still offered. Giving the spotter the task list itself, not code's guess
+  at which tasks relate, is the next step. *Trigger:* such an offer seen live.
+
 ## Languages I write in, after D750 (issue #340)
 
 - With `DUCTER_PARTNERS=off` the partner tool isn't registered, so a language said in the chat
@@ -2168,6 +2186,26 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
       (2) a week where the person's lines pass the 16K cap, to see which rules yield; (3) the
       trimmed window again if a later eval shows long replies crowding the window. Trigger: a
       rule broken after a re-cut in real use, or a harness switch for the partner.
+      threshold (the harness's context count past 120K, digest or not; `context.md`). D766's
+      replay found the cost rule worth under a point on hel; run it again (`bun
+      packages/partner/eval/cache-replay.ts <export>`) on a week of turns that carry
+      `contextTokens` and `blocks`, and on a Claude Code home. Trigger: a week of logs after the
+      release, or Q raised for a cheaper-reading model.
+- [ ] Codex's cache after a long idle (D766): the thread kept it warm after 72 minutes once;
+      if resumes past an hour come back cold, Codex needs a timed TTL instead of `thread`. Trigger:
+      the next replay, read from its "resumed after idle" line.
+- [ ] A fresh seed that shares its prefix with the last one (frozen digests first) could read
+      from the provider's cache across a re-cut; none of hel's 48 fresh starts did. Trigger: the
+      cost-model work.
+- [x] D762 follow-ups (1) and (2): the rules eval with the real digest writer, on Codex, a rule
+      at the end of a long message and a week past the cap (D768; head + tail lines, long
+      lines yield first).
+- [ ] `<your_words>` follow-ups (D768): (1) a rule in the middle of a message over 800
+      characters is still cut (only its two ends are kept); measure it if a real channel shows one;
+      (2) the cap at its real 16K with a real channel's months of lines (the eval scales the cap to
+      3K with the cut); (3) the trimmed window again if a later eval shows long replies crowding
+      the window. Trigger: a rule broken after a re-cut in real use, or a harness switch for the
+      partner.
 - [x] The partner's harness compactor bounded above the re-cut (Claude Code window + no idle or
       precomputed compaction; Codex token limit), the context size taken from the harness's own
       count and kept across a resume, and a re-cut with no digest (research/11 §7.3.7).

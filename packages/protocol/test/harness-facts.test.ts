@@ -1,7 +1,7 @@
 // D135: the harness facts registry and the small-window settings built on it.
 import { expect, test } from "bun:test";
 import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
-import { CACHE_TTL_FALLBACK_MS, cacheTtlMs, claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
+import { CACHE_TTL_FALLBACK_MS, cachePrice, cacheTtlMs,claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
 
 test("D762: the person's words in a seed and the trimmed window are settings", () => {
   expect(resolveWindows(undefined, {}).windows.partner).toMatchObject({ yourWords: 16_000, trimReplies: false });
@@ -161,4 +161,20 @@ test("D733: cache TTL by harness and sign-in, with the 55-minute fallback", () =
   expect(harnessAsksOneHour({ ENABLE_PROMPT_CACHING_1H: "0", CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" })).toBe(false);
   expect(HARNESS_FACTS["claude-code"].cacheTtl!.evidence.kind).toBe("DOCUMENTED");
   expect(HARNESS_FACTS.codex.cacheTtl!.evidence.kind).toBe("INFERRED");
+});
+
+test("D766: cache prices relative to base input, by sign-in and model; the plan rows are INFERRED", () => {
+  expect(cachePrice("claude-code", "apiKey")).toEqual({ write: 1.25, read: 0.1 });
+  expect(cachePrice("claude-code", "apiKey", "haiku", true)).toEqual({ write: 2, read: 0.1 });
+  expect(cachePrice("claude-code", "subscription", "opus")).toEqual({ write: 2, read: 0.05 });
+  expect(cachePrice("claude-code", "subscription", "claude-sonnet-5-5")).toEqual({ write: 2, read: 0.05 });
+  expect(cachePrice("codex", "subscription", "gpt-6.2-astra")).toEqual({ write: 1, read: 0.1 });
+  expect(cachePrice("codex", "subscription", "gpt-6.1-sol")).toEqual({ write: 1, read: 0.05 });
+  expect(cachePrice("deepseek-harness", "apiKey", "deepseek-flash")).toEqual({ write: 1, read: 0.02 });
+  expect(cachePrice("claude-code", "unknown")).toBeUndefined();
+  expect(cachePrice("pi", "apiKey")).toBeUndefined();
+  for (const h of ["claude-code", "codex"] as const) {
+    expect(HARNESS_FACTS[h].cachePrice!.evidence.kind).toBe("DOCUMENTED");
+    expect(HARNESS_FACTS[h].cachePricePlan!.evidence.kind).toBe("INFERRED");
+  }
 });

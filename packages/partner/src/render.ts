@@ -405,7 +405,8 @@ export function replyAbout(r: ReplyRef, ctx: RenderCtx): string[] {
   if (r.kind === "task") out.push("  (about that one task only: its card, not the message's other tasks)");
   if (r.ask !== undefined) out.push(r.taskIds?.length ? "  (about that one line only: it goes to its task above, not to the other lines' tasks)" : "  (that line has no task yet: answer about it, or open it with asks)");
   if (r.kind === "question" && r.decisionId) out.push("  (that question was already answered or has its own buttons: answer the user from what they say now)");
-  if (r.kind === "find") out.push(`  (a find from their accounts${r.decisionId ? " with a next step offered" : ""}: answer about that one; if they want it done, it is work like any other (rule 2))`);
+  // #357: a reply to a find settles its offer card (core): what they want done is work like any other.
+  if (r.kind === "find") out.push(`  (something you noticed${r.decisionId ? ", with a next step offered" : ""}: answer about that one; if they want it done, it is work like any other (rule 2), never a trip back to its card)`);
   const pics = (r.media ?? []).filter(isImage);
   if (pics.length) out.push(`  (it had ${mediaWords(pics)}; you see ${pics.length === 1 ? "it" : "them"} again with this message)`);
   // D259: a file it had is named with where it is, read there when the reply needs it.

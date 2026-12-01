@@ -158,9 +158,11 @@ under it saying where the idea came from:
   reads your memory for this and never writes to it.
 - **You mentioned**: something you said you'd get to some time ("I'll look at that PR later") with
   no day and no reminder. Anything with a day or a reminder is still a reminder, said at its time.
+  Something your partner already looked into or answered when you said it isn't offered again.
 
 Each offer has one button. If you leave it alone, it fades the next morning and nothing more is
-said about it.
+said about it. If you reply to it instead, your reply is the answer: the button goes, and your
+partner takes it from your words.
 
 If you choose here instead of answering the first question, or don't answer it, it still takes one quiet look back
 over earlier mail and your calendars, so it knows the bookings and bills already there. It says
