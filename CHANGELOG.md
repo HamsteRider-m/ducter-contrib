@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.139 - 2026-12-01
+
+<!-- whats-new
+zh: 伙伴页分三层，外观能直接看到效果
+en: Partner reads in three steps, and looks show themselves
+-->
+
+**Settings**
+- Partner reads top to bottom in three steps: who your partner is and how it talks; then one card for what it thinks with and one for who does the tasks, each opening in place; then More, which holds the rules and records that only matter once you use AI agents of your own. A new home doesn't see More at all.
+- Each partner is one row; tap it to change it. How much quota is left is said once, on who does the tasks.
+- In Plugins, every look shows a small conversation in its own colours before you install it.
+- Import lists the apps it can bring conversations in from. Chat apps, accounts and passwords are shorter and line up on one edge.
+
 ## 0.1.138 - 2026-12-01
 
 <!-- whats-new
