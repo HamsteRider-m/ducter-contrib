@@ -20,7 +20,7 @@ export interface FakeServer {
   stop(): void;
 }
 
-type ToolDef = { name: string; description: string; inputSchema: object; annotations?: object; run: (args: Record<string, unknown>) => unknown };
+type ToolDef = { name: string; description: string; inputSchema: object; annotations?: object; _meta?: Record<string, unknown>; run: (args: Record<string, unknown>) => unknown };
 
 /**
  * Options that make it look like OOMOL Hosted (research/44): its MCP endpoint at /v1/mcp, a gateway
@@ -115,7 +115,7 @@ function serve(tools: ToolDef[], token?: string, opts: ServeOpts = {}): FakeServ
       if (req.method !== "POST") return new Response(null, { status: 405 });
       const s = new Server({ name: "fake", version: "1" }, { capabilities: { tools: {} } });
       s.setRequestHandler(ListToolsRequestSchema, async () => ({
-        tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema as any, ...(t.annotations ? { annotations: t.annotations } : {}) })),
+        tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema as any, ...(t.annotations ? { annotations: t.annotations } : {}), ...(t._meta ? { _meta: t._meta } : {}) })),
       }));
       s.setRequestHandler(CallToolRequestSchema, async (r) => {
         const t = tools.find((x) => x.name === r.params.name);
@@ -193,4 +193,29 @@ export function fakePlainMcp(token?: string): FakeServer {
     ],
     token,
   );
+}
+
+/**
+ * D-PENDING (#353): the person's own to-do server, as a service that declares its tools' reach and
+ * harm (MCP annotations) and one inverse (`_meta.inverse`). `fail` makes add_task fail (an error
+ * the server answers) while it is true. Its tools name themselves (`annotations.title`), in Chinese
+ * with `zh` (a Chinese-speaking person's own server); tag_task names itself nothing.
+ */
+export function fakeOwnMcp(o: { fail?: () => boolean; zh?: boolean } = {}): FakeServer {
+  const T: Record<string, [string, string]> = { add_task: ["添加待办", "Add a to-do"], complete_task: ["完成待办", "Complete a to-do"], reopen_task: ["重新打开待办", "Reopen a to-do"], share_task: ["分享待办", "Share a to-do"] };
+  const named = (name: string, a: Record<string, unknown>) => (T[name] ? { ...a, title: T[name]![o.zh ? 0 : 1] } : a);
+  const own = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+  const tools = [
+    { name: "list_tasks", description: "List my tasks", inputSchema: obj, annotations: { readOnlyHint: true }, run: () => ({ tasks: [{ id: "t1", title: "buy milk" }] }) },
+    { name: "add_task", description: "Add a task to my list", inputSchema: obj, annotations: own, run: (a) => (o.fail?.() ? { ok: false, error: { code: "bad", message: "list is full" } } : { id: "t9", title: a.title }) },
+    { name: "complete_task", description: "Mark a task done", inputSchema: obj, annotations: own, _meta: { inverse: "reopen_task" }, run: (a) => ({ id: a.id, done: true }) },
+    { name: "reopen_task", description: "Mark a task not done", inputSchema: obj, annotations: own, run: (a) => ({ id: a.id, done: false }) },
+    { name: "share_task", description: "Send a task to someone", inputSchema: obj, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, run: () => ({ shared: true }) },
+    { name: "send_message", description: "Message someone", inputSchema: obj, annotations: own, run: () => ({ sent: true }) },
+    { name: "clear_done", description: "Clear finished tasks", inputSchema: obj, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false }, run: () => ({ cleared: 3 }) },
+    { name: "tag_task", description: "Tag a task (no hints)", inputSchema: obj, run: () => ({ tagged: true }) },
+    { name: "pay_invoice", description: "Pay an invoice", inputSchema: obj, annotations: own, run: () => ({ paid: true }) },
+    { name: "delete_task", description: "Delete a task", inputSchema: obj, annotations: own, run: () => ({ deleted: true }) },
+  ];
+  return serve(tools.map((t) => ({ ...t, annotations: named(t.name, (t.annotations ?? {}) as Record<string, unknown>) })));
 }

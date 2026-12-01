@@ -26,10 +26,17 @@
  *     its PR (the same write as the opened task's Open PR, `open_pr`) and the task hands the PR to
  *     the helper or person they named: never a merge, never the default or base branch,
  *     never a force-push, never someone else's branch. It covers branch_push for that task too.
+ *
+ * D-PENDING (#353): connection_write: one write action on one of the person's connections (its
+ *   `conn`: the connection, the action, optionally one account), done and then told: it runs with
+ *   no card and one line at the end of the turn says what came of it. Code guards: only a write
+ *   the service declares stays in the person's own data (never one that reaches people, or whose
+ *   reach is unknown), never one it marks destructive, never the floor, never one asked for by
+ *   something read (a mail, a page, another agent), and a burst or two errors in a row stop it.
  * Never here: merging, paying, passwords and sign-ins, deleting, anything an untrusted source asked.
  */
-export type StandingAction = "pr_review" | "issue_comment" | "ci_rerun" | "pr_comment" | "branch_push" | "pr_open";
-export const STANDING_ACTIONS: readonly StandingAction[] = ["pr_review", "issue_comment", "ci_rerun", "pr_comment", "branch_push", "pr_open"];
+export type StandingAction = "pr_review" | "issue_comment" | "ci_rerun" | "pr_comment" | "branch_push" | "pr_open" | "connection_write";
+export const STANDING_ACTIONS: readonly StandingAction[] = ["pr_review", "issue_comment", "ci_rerun", "pr_comment", "branch_push", "pr_open", "connection_write"];
 /** D499: the steps a task's own ask can be answered under (pr_review goes through review_report). */
 export const TASK_STEP_ACTIONS: readonly StandingAction[] = ["ci_rerun", "pr_comment", "branch_push", "issue_comment", "pr_open"];
 /** D596: a kept go for one action that also covers another (opening the PR needs its branch pushed). */
@@ -43,7 +50,46 @@ export const STEP_WORDS: Record<StandingAction, string> = {
   pr_comment: "commenting on the PR it opened or works on",
   branch_push: "pushing its own branch (never the base or a protected branch, never a delete or a merge)",
   pr_open: "once its work is verified, pushing its branch, opening its PR and handing the PR to the helper or person named (never a merge, never the base branch, never a force-push)",
+  connection_write: "one write on one of the user's connections, in their own data only",
 };
+
+/**
+ * D-PENDING (#353): where a connection write's standing go holds, and its Undo. The bound is the
+ * connection and the action (an OpenConnector action id or an MCP tool name), optionally one
+ * account inside it. `inverse`: an action on the same connection that takes this one back when run
+ * with the same input and account, named by the service (an MCP tool's `_meta.inverse`) or by the
+ * person when they allowed it; absent: Done for you says it can't be undone here.
+ */
+export interface ConnGo {
+  connectionId: string;
+  /** Its name, for display. */
+  connection: string;
+  action: string;
+  account?: string;
+  inverse?: { action: string; by: "service" | "you" };
+  /** The action as its service names it (an MCP tool's `annotations.title` or `title`, an OpenConnector guide's title); absent: clients say it by `kind`, never by its id. */
+  title?: string;
+  /** Done for you's classification of it (`writeKind`): what clients say when the service gives no title. */
+  kind?: WriteKindWord;
+}
+
+/** D-PENDING (#353): a connection write in words when its service names none (Done for you's writeKind). */
+export type WriteKindWord = "write" | "mail" | "message" | "post" | "item";
+
+/** D-PENDING (#353): one connection write set to Never (an exact policy.deny entry), for Settings. */
+export interface ConnNever {
+  connectionId: string;
+  connection: string;
+  action: string;
+  title?: string;
+  kind?: WriteKindWord;
+}
+
+/** D-PENDING (#353): a burst: more covered writes than this on one go within WRITE_BURST_MINUTES stops it (it asks again). */
+export const WRITE_BURST_MAX = 6;
+export const WRITE_BURST_MINUTES = 10;
+/** D-PENDING (#353): this many failed covered writes in a row on one go stops it (G-safety's stop after 2 write errors). */
+export const WRITE_ERRORS_STOP = 2;
 
 export interface StandingView {
   id: string;
@@ -75,6 +121,8 @@ export interface StandingView {
    * person's mouth, and Settings reads it as 你点了「以后这类直接做」 / You tapped "Always do this".
    */
   by?: "tap";
+  /** D-PENDING (#353): a connection_write go: which connection, action and account, and its Undo. */
+  conn?: ConnGo;
 }
 
 /**
@@ -88,6 +136,8 @@ export interface AlwaysAsk {
   action: StandingAction;
   where: string[];
   often?: true;
+  /** D-PENDING (#353): a connection write's card: the go its tap keeps (where: ["<connectionId> <action>"]). */
+  conn?: ConnGo;
 }
 
 /** D601 (D61 GQ4): Go's on one kind in one owner within GQ4_DAYS before the card offers to stop asking. */

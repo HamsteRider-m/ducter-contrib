@@ -14,7 +14,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Bodies, ConnectionReason, ConnectionSource, ConnectionView, OoApp, OoDetect } from "@ducter/protocol";
 import { appsOf, findOo, ooCli, ooEnv, ooExec, ooLinker, ooOp, knownService, serviceTitle, type OoCli, type OoService } from "./oo-link.ts";
-import type { ConnectionCaller, ConnectionInfo, ConnectionOutcome, ConnectionsApi, LogStore } from "@ducter/protocol/src/internal.ts";
+import type { ConnectionCaller, ConnectionInfo, ConnectionOutcome, ConnectionsApi, LogStore, WriteFacts } from "@ducter/protocol/src/internal.ts";
+import type { ConnNever, WriteKindWord } from "@ducter/protocol";
+import { writeKind } from "./did.ts";
 import type { SignInView } from "@ducter/protocol";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import { qrRows } from "./devices.ts";
@@ -34,7 +36,11 @@ export interface LinkTool {
   name: string;
   description?: string;
   inputSchema?: unknown;
-  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean };
+  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean; title?: string };
+  /** MCP 2025-06: a display name for the tool. */
+  title?: string;
+  /** D-PENDING (#353): `_meta.inverse`: the tool on the same server that takes this one back, run with the same input. */
+  _meta?: Record<string, unknown>;
 }
 export interface LinkResult {
   isError: boolean;
@@ -378,6 +384,50 @@ export function policyAllows(policy: Record_["policy"], action: string): boolean
   return true;
 }
 
+/**
+ * D-PENDING (#353): the floor by an action's own id (D61 GQ5): paying, passwords and sign-ins. A
+ * delete is the floor by writeKind (Done for you's classification), so neither is ever a standing go.
+ */
+const FLOOR_ACTION = /(^|[._\-/])(pay|pays|payment|payments|charge|charges|purchase|buy|checkout|refund|transfer|withdraw|payout|password|passwords|credential|credentials|secret|secrets|login|signin|sign_in|logout|oauth|authorize|api_key|apikey|token|tokens)([._\-/]|$)/i;
+/** Services where any write is seen by other people (chat, social), beside Done for you's sends. */
+const SOCIAL_SERVICES = new Set(["twitter", "x", "bluesky", "mastodon", "linkedin", "facebook", "instagram", "threads", "weibo", "reddit", "xiaohongshu"]);
+
+/**
+ * D-PENDING (#353): one write as the service declares it and as Ducter's effect ladder classifies it
+ * (code, never the model). It stays in the person's own data only when the service says so (MCP
+ * `openWorldHint: false`) and nothing in Ducter's classification says it reaches people (a send,
+ * a post, a chat or social service). A reach nobody declared is "people": it asks. Destructive is
+ * the service's word (MCP `destructiveHint`, whose default for a write is true by the MCP spec;
+ * OpenConnector `operationType: destructive`).
+ */
+export function writeFactsOf(m: { connectionId: string; connection: string; action: string; destructive: boolean; openWorld?: boolean; inverse?: string; title?: string }): WriteFacts {
+  const k = writeKind(m.action, m.connection);
+  const title = m.title?.replace(/\s+/g, " ").trim().slice(0, 60);
+  const service = /^([a-z0-9_-]+)\./i.exec(m.action)?.[1]?.toLowerCase();
+  const reachesPeople = k.kind === "sent" || (!!service && (CHAT_SERVICES.has(service) || SOCIAL_SERVICES.has(service)));
+  const floor = k.kind === "deleted" || FLOOR_ACTION.test(m.action);
+  return {
+    connectionId: m.connectionId,
+    connection: m.connection,
+    action: m.action,
+    reach: m.openWorld === false && !reachesPeople ? "own" : "people",
+    destructive: m.destructive,
+    floor,
+    ...(m.inverse && m.inverse !== m.action ? { inverse: m.inverse } : {}),
+    ...(title && title !== m.action ? { title } : {}),
+    kind: kindWord(m.action, m.connection),
+  };
+}
+
+/** D-PENDING (#353): Done for you's classification as the word clients say a write by when its service names none. */
+export function kindWord(action: string, connection: string): WriteKindWord {
+  const k = writeKind(action, connection);
+  return k.kind === "deleted" ? "item" : k.kind === "sent" ? (k.sub === "mail" || k.sub === "post" ? k.sub : "message") : "write";
+}
+
+/** D-PENDING (#353): a write a standing go may cover: in the person's own data, not destructive, not the floor. */
+export const standable = (f: WriteFacts) => f.reach === "own" && !f.destructive && !f.floor;
+
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** A short, secret-free line about a result for the Log (never the provider's output itself). */
@@ -514,6 +564,13 @@ export interface ConnectionsStore extends ConnectionsApi {
   cancelSignIn(): void;
   /** D193: sign in again to a connection that was signed out (its refresh token is gone). */
   reauth(id: string): Promise<{ ok: true } | { ok: false; reason: ConnectionReason }>;
+  /** D-PENDING (#353): the writes set to Never (exact policy.deny entries), for Settings. */
+  nevers(): ConnNever[];
+  /**
+   * D-PENDING (#353): Undo on a write done without asking: its inverse (the service's, else the one
+   * the person named when allowing), with the same input and account, once, recorded as `undoOf`.
+   */
+  undo(callId: string, inverseByYou?: string): Promise<ConnectionOutcome>;
 }
 
 /** One app in a source: a service and one of its accounts (oo's connection name, or a label). */
@@ -636,6 +693,7 @@ export function openConnections(opts: {
   const health = new Map<string, { state: ConnectionView["state"]; at: number }>();
   const toolCache = new Map<string, { tools: LinkTool[]; at: number }>();
   const opCache = new Map<string, "read" | "write">(); // `${id} ${action}`
+  const factsCache = new Map<string, { f: WriteFacts; at: number }>(); // D-PENDING (#353): `${id} ${action}`
   const grants = new Map<string, Set<string>>(); // taskId -> connection ids
   const listeners = new Set<() => void>();
   const removed = new Set<(id: string) => void>();
@@ -1152,6 +1210,136 @@ export function openConnections(opts: {
         return err(`It may or may not have gone through: ${r.name} didn't answer (${(e as LinkError).reason}). Tell the user to check; don't run it again.`, "write");
       } finally {
         running.delete(decisionId);
+      }
+    },
+
+    async facts(key, action) {
+      const r = find(key);
+      if (!r) return undefined;
+      const ck = `${r.id} ${action}`;
+      const hit = factsCache.get(ck);
+      if (hit && now() - hit.at < RECHECK_MS) return hit.f;
+      const base = { connectionId: r.id, connection: r.name, action };
+      let f: WriteFacts;
+      try {
+        if (r.source === "oo") {
+          // oo declares nothing about reach or harm (D122): its writes ask.
+          f = writeFactsOf({ ...base, destructive: false });
+        } else if (await speaksCatalog(r)) {
+          const d = await dialect(r);
+          const g = await withLink(r, (l) => l.call(d.guide, { actionId: action }));
+          if (failed(g)) return writeFactsOf({ ...base, destructive: true });
+          // OpenConnector's operationType: read, write or destructive (design/connectors.md §18.1).
+          // A reach is read only from MCP-style annotations on the guide, when it carries any.
+          const ann = ((g.data as { action?: { annotations?: LinkTool["annotations"] }; data?: { capability?: { annotations?: LinkTool["annotations"] } } })?.action?.annotations ??
+            (g.data as { data?: { capability?: { annotations?: LinkTool["annotations"] } } })?.data?.capability?.annotations) as LinkTool["annotations"] | undefined;
+          const act = (g.data as { action?: { title?: unknown; displayName?: unknown }; data?: { capability?: { title?: unknown } } }) ?? {};
+          const title = [act.action?.title, act.action?.displayName, act.data?.capability?.title].find((v): v is string => typeof v === "string" && !!v.trim());
+          f = writeFactsOf({ ...base, destructive: ocOperation(g.data) === "destructive" || ann?.destructiveHint === true, ...(ann?.openWorldHint === false ? { openWorld: false } : {}), ...(title ? { title } : {}) });
+        } else {
+          const ts = await tools(r);
+          const t = ts.find((x) => x.name === action);
+          const inv = typeof t?._meta?.inverse === "string" && ts.some((x) => x.name === t._meta!.inverse) ? (t._meta.inverse as string) : undefined;
+          // MCP: destructiveHint defaults to true for a tool that isn't read-only.
+          // The tool's own name for itself: annotations.title, else its title (MCP 2025-06).
+          const title = [t?.annotations?.title, t?.title].find((v): v is string => typeof v === "string" && !!v.trim());
+          f = writeFactsOf({ ...base, destructive: !t || t.annotations?.destructiveHint !== false, ...(t?.annotations?.openWorldHint === false ? { openWorld: false } : {}), ...(inv ? { inverse: inv } : {}), ...(title ? { title } : {}) });
+        }
+      } catch {
+        // Can't tell: it asks (and isn't remembered).
+        return writeFactsOf({ ...base, destructive: true });
+      }
+      factsCache.set(ck, { f, at: now() });
+      return f;
+    },
+
+    async runCovered(key, action, input, account, go, stream) {
+      const r = find(key);
+      if (!r) return err(NOT_FOUND);
+      if (!policyAllows(r.policy, action)) return err(`The user's rules for ${r.name} don't allow ${action}.`, "write");
+      const why = reserved(r.id, action);
+      if (why) return err(why, "write");
+      const f = await api.facts!(r.id, action);
+      const base = {
+        connectionId: r.id,
+        connection: r.name,
+        action,
+        op: "write" as const,
+        input: account ? { input, account } : { input },
+        standing: go.standing,
+        said: go.said.slice(0, 200),
+        ...(go.tapped ? { tapped: true as const } : {}),
+        ...(go.what ? { what: go.what.slice(0, 200) } : {}),
+      };
+      try {
+        const res = await execute(r, action, input, account);
+        if (failed(res)) {
+          const callId = record({ ...base, state: "failed", error: errorText(res) }, false, stream);
+          return { ...err(errorText(res), "write"), callId };
+        }
+        const summary = summarize(res.data);
+        const inverse = f?.inverse ?? go.inverse;
+        const callId = record({ ...base, state: "done", summary, ...(inverse ? { inverse } : {}) }, false, stream);
+        return { ok: true, op: "write", result: forModel(payloadOf(res.data)), callId, summary };
+      } catch (e) {
+        // Not retried: a write whose answer was lost may have happened (research/34, G-safety).
+        const callId = record({ ...base, state: "failed", error: (e as LinkError).reason }, false, stream);
+        return { ...err(`It may or may not have gone through: ${r.name} didn't answer (${(e as LinkError).reason}).`, "write"), lost: true, callId };
+      }
+    },
+
+    setNever(key, action, on) {
+      const r = find(key);
+      if (!r || !action.trim()) return false;
+      const deny = r.policy?.deny ?? [];
+      const has = deny.includes(action);
+      if (on === has) return true;
+      r.policy = { ...r.policy, deny: on ? [...deny, action] : deny.filter((p) => p !== action) };
+      if (!r.policy.deny!.length) delete r.policy.deny;
+      if (!r.policy.allow?.length && !r.policy.deny?.length) delete r.policy;
+      save();
+      changed();
+      return true;
+    },
+
+    nevers() {
+      // Only exact actions (one write each): a hand-written pattern stays the person's own file.
+      // Said by the service's own name when it was looked up, else by Done for you's classification; never by the id.
+      return records.flatMap((r) =>
+        (r.policy?.deny ?? [])
+          .filter((p) => !p.includes("*"))
+          .map((action) => {
+            const title = factsCache.get(`${r.id} ${action}`)?.f.title;
+            return { connectionId: r.id, connection: r.name, action, ...(title ? { title } : {}), kind: kindWord(action, r.name) };
+          }),
+      );
+    },
+
+    async undo(callId, inverseByYou) {
+      const evs = opts.log.read({ kinds: ["connection_call"], limit: 5000 });
+      const bodies = evs.map((e) => e.body as Bodies["connection_call"]);
+      const done = bodies.find((b) => b.callId === callId && b.state === "done" && b.op === "write" && !!b.standing);
+      if (!done) return err("Nothing done without asking has that id.");
+      if (bodies.some((b) => b.undoOf === callId && (b.state === "done" || b.state === "needs_go"))) return err("That was undone already.");
+      const inverse = done.inverse ?? inverseByYou;
+      if (!inverse) return err("Nothing takes this one back here.");
+      const r = find(done.connectionId);
+      if (!r) return err("That connection was removed; nothing ran.");
+      const stream = evs.find((e) => (e.body as Bodies["connection_call"]).callId === callId)?.stream;
+      const staged_ = (done.input ?? {}) as { input?: unknown; account?: string };
+      const base = { connectionId: r.id, connection: r.name, action: inverse, op: "write" as const, input: done.input, undoOf: callId };
+      try {
+        const res = await execute(r, inverse, staged_.input, staged_.account);
+        if (failed(res)) {
+          record({ ...base, state: "failed", error: errorText(res) }, false, stream);
+          return err(errorText(res), "write");
+        }
+        record({ ...base, state: "done", summary: summarize(res.data) }, false, stream);
+        return { ok: true, op: "write", result: { undone: true } };
+      } catch (e) {
+        // Not retried either: the person sees it failed and checks.
+        record({ ...base, state: "failed", error: (e as LinkError).reason }, false, stream);
+        return err(`${r.name} didn't answer; it may or may not be undone.`, "write");
       }
     },
 

@@ -85,7 +85,7 @@ import type { PastClientFrame, PastMark, PastServerFrame } from "./past.ts";
 import type { DidClientFrame, DidServerFrame } from "./did.ts";
 import type { RichUi } from "./rich.ts";
 import type { PinView } from "./pins.ts";
-import type { AlwaysAsk, StandingAction, StandingView } from "./standing.ts";
+import type { AlwaysAsk, ConnNever, StandingAction, StandingView } from "./standing.ts";
 import type { MadeClientFrame, MadeServerFrame } from "./made.ts";
 import type { AppAnswer, AppCard, AppRef, AppsClientFrame, AppsServerFrame } from "./apps.ts";
 import type { ChannelClientFrame, ChannelKind, ChannelServerFrame } from "./channels.ts";
@@ -1135,6 +1135,17 @@ export interface Bodies {
     wake?: "always" | "fail" | "none" | "quietDone";
     /** D659 (#257): a held staged write's answer, so the wake says Hold or Reply. */
     answer?: "go" | "hold" | "reply";
+    /** D-PENDING (#353): ran with no card under this standing go (不用问我的, its id); `said`: its words or the tapped label. */
+    standing?: string;
+    said?: string;
+    /** D-PENDING (#353): that go was kept by a tap on Always do this (Done for you says so, never as their words). */
+    tapped?: true;
+    /** D-PENDING (#353): the Undo of a write done without asking (its callId): the inverse, run on the person's tap. */
+    undoOf?: string;
+    /** D-PENDING (#353): done without asking: what it was, in the partner's card words (its goLabel), for Done for you. */
+    what?: string;
+    /** D-PENDING (#353): a write done without asking whose service names its inverse: that action (same input). */
+    inverse?: string;
   };
   // D189/D193: one snapshot of a phone call per change (core/src/phone.ts); the latest per callId
   // wins. On the channel, origin "system". Ended states wake the partner, which says the outcome once.
@@ -2044,6 +2055,10 @@ export type ClientFrame =
   | { t: "rule_where"; id?: string; device: string; avoid?: boolean; work: "heavy" | "web" | "all"; lang?: string }
   // D413: 收回 / Take back a standing permission (不用问我的 / Without asking); a fresh rules frame follows.
   | { t: "standing_revoke"; id: string }
+  // D-PENDING (#353): Never for one connection write taken back (its exact policy.deny entry goes; it asks again).
+  | { t: "connection_never"; connectionId: string; action: string; on: false }
+  // D-PENDING (#353): Undo on a connection write done without asking: its inverse runs once, audited.
+  | { t: "write_undo"; callId: string }
   // D381: 置顶 / Pin. pin: a block of a partner message (its seq, the block's index) goes to the top;
   // unpin takes it off (the message keeps it); pin_tick ticks a pinned checklist's item, by its
   // words, on the home. Every socket on the default conversation gets a fresh pins frame after each.
@@ -2527,7 +2542,7 @@ export type ServerFrame =
   | { t: "mem_answered"; id: string; answer: MemCheckAnswer; ok: boolean }
   // D372: defaults: the built-in default per kind of work, when it differs between kinds.
   // D413: standing: what the person said Ducter may do without asking (不用问我的 / Without asking).
-  | { t: "rules"; rules: RuleView[]; defaults?: KindDefault[]; standing?: StandingView[] }
+  | { t: "rules"; rules: RuleView[]; defaults?: KindDefault[]; standing?: StandingView[]; /** D-PENDING (#353): connection writes set to Never (exact policy.deny entries). */ nevers?: ConnNever[] }
   // D381: what is pinned in the default conversation, newest first; after the welcome and on every
   // change. refused (to the asking socket only): why a pin didn't happen (full: PINS_MAX already;
   // gone: no such block; kind: choices and the lend card aren't pinned).

@@ -195,6 +195,56 @@ type StandingView struct {
 	UsedAt    string   `json:"usedAt,omitempty"`
 	// By (D601): "tap" when kept by 以后这类直接做 / Always do this (Text is then that label).
 	By string `json:"by,omitempty"`
+	// Conn (D-PENDING, #353): a connection_write go: which connection,
+	// action and account, and its Undo when one exists.
+	Conn *ConnGo `json:"conn,omitempty"`
+}
+
+// ConnGo (D-PENDING, #353) is where a connection write's go holds: one
+// connection and one action, optionally one account; Inverse is the
+// action that takes it back (named by the service or by the person).
+type ConnGo struct {
+	ConnectionID string       `json:"connectionId"`
+	Connection   string       `json:"connection"`
+	Action       string       `json:"action"`
+	Account      string       `json:"account,omitempty"`
+	Inverse      *ConnInverse `json:"inverse,omitempty"`
+	// Title: the action as its service names it; Kind: Done for you's word
+	// for it (write, mail, message, post, item) when there is no title.
+	Title string `json:"title,omitempty"`
+	Kind  string `json:"kind,omitempty"`
+}
+
+// ConnInverse is a connection write's Undo: the action, and who named it
+// ("service" or "you").
+type ConnInverse struct {
+	Action string `json:"action"`
+	By     string `json:"by"`
+}
+
+// ConnNever (D-PENDING, #353) is one connection write set to Never (an
+// exact policy.deny entry on that connection).
+type ConnNever struct {
+	ConnectionID string `json:"connectionId"`
+	Connection   string `json:"connection"`
+	Action       string `json:"action"`
+	Title        string `json:"title,omitempty"`
+	Kind         string `json:"kind,omitempty"`
+}
+
+// ConnectionNever takes back a Never (On false): it asks again.
+type ConnectionNever struct {
+	T            string `json:"t"` // "connection_never"
+	ConnectionID string `json:"connectionId"`
+	Action       string `json:"action"`
+	On           bool   `json:"on"`
+}
+
+// WriteUndo (D-PENDING, #353) is Undo on a connection write done without
+// asking: its inverse runs once.
+type WriteUndo struct {
+	T      string `json:"t"` // "write_undo"
+	CallID string `json:"callId"`
 }
 
 // StandingRevoke is 收回 / Take back (D413).

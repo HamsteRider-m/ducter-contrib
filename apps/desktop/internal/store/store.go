@@ -773,7 +773,9 @@ type Store struct {
 	RuleDefaults []protocol.KindDefault
 	// Standing (D413): 不用问我的 / Without asking.
 	Standing []protocol.StandingView
-	RulesAt  time.Time
+	// Nevers (D-PENDING, #353): connection writes set to Never.
+	Nevers  []protocol.ConnNever
+	RulesAt time.Time
 	// Pins are 置顶 / Pinned, newest first, as the home last sent (D381);
 	// PinRefused is why the last pin didn't happen, until shown.
 	Pins       []protocol.PinView
@@ -1107,6 +1109,7 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 	case "rules":
 		s.Rules, s.RuleDefaults, s.RulesAt = f.Rules, f.Defaults, time.Now()
 		s.Standing = f.StandingList
+		s.Nevers = f.Nevers
 	case "pins":
 		s.Pins, s.PinRefused = f.Pins, f.Refused
 	case "apps":

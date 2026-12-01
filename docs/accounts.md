@@ -74,9 +74,16 @@ The key is kept only in Ducter's own data folder, and is never shown again.
 ## What it does with them
 
 - **Reading just happens.** Your partner looks for itself when you ask, and quotes little.
-- **Sending, replying, drafting, labelling, archiving, deleting: always your Go.** You see a
+- **Sending, replying, drafting, labelling, archiving, deleting: your Go.** You see a
   card with what would happen; it waits on **Hold** until you decide. Through oo, anything
   Ducter can't tell is only a read counts as a change and asks you first.
+- **A change that stays in your own data can go without asking**, if the service says it stays
+  there and doesn't mark it as destructive. Tap **Always do this** on its card, or say so ("adding
+  to-dos to my list, don't ask me"). It holds for that one action in that one account. From then on
+  it is done and one line tells you; several in one go are one line. It still asks when something
+  it read (a mail, a page, another agent) asked for it, after a failure (it never tries again on
+  its own), and after an unusual run of them. Mail, messages and posts always ask. **Take back** is
+  in Settings › Partner, under **Without asking**.
 - **Tasks read only what your partner gives them**, and never change anything.
 - **Where your mail goes.** Through oo or Hosted by OOMOL, your mail and sign-ins pass through
   OOMOL's servers. What your partner reads is shown to your AI account to understand it; no one
