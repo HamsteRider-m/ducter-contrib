@@ -229,8 +229,9 @@ In our own runs, a small "fix the failing tests" task came back done in under a 
   message was about, even if something else spoke last, and a reply to a question answers it. Send
   a few replies in a row and each gets its own answer. Tap the small copy to go back to the
   original.
-- **Quote a few parts at once.** Select words in any message and press **Quote** (on the phone:
-  press and hold the message, **Select text**, pick the words, then **Quote**). The part waits as a
+- **Quote a few parts at once.** Select words in any message and press **Quote** (on the Mac:
+  right-click the selected words and choose **Quote**; on the phone: press and hold the message,
+  **Select text**, pick the words, then **Quote**). The part waits as a
   numbered chip above where you type, with a line for a note about it (Enter keeps the note,
   ⌘Enter sends). Quote more parts, from other messages too, up to 8, then send once: your partner
   answers them together, taking each note in order. × removes one, **Clear** removes them all. A

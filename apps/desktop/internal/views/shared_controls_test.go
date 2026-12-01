@@ -65,6 +65,8 @@ var sharedControls = map[string]bool{
 	// D722: the backstory line above a needs-you card's question and its timeline's steps;
 	// the chip with the small × after its words (the subject lens)
 	"backstoryLine": true, "backstoryStep": true, "chipButtonClose": true,
+	// D704, D706, D737: the numbered chips in a composer (a pin, a quote) and their number bead
+	"pointChips": true,
 }
 
 // controlFiles are the cards and settings pages the rule covers.

@@ -34,6 +34,10 @@ type liveState struct {
 	paused  bool
 	editing bool
 	addr    string
+	// #294 Phase 3: 点选 / Point is on (a click reads the page, never goes
+	// in), and the pins just dropped, outlined for a moment.
+	pointing bool
+	rings    []liveRing
 }
 
 // liveStuckAfter is how long the view waits for its first page before it
@@ -442,16 +446,43 @@ func (a *App) liveView(c *ui.Context) {
 				return
 			}
 			pw, ph := float32(lv.Width), float32(lv.Height)
-			page := ui.Image(c.Key("page"), a.live.bmp).Size(pw, ph).Shrink(1).MaxWidth(pw).Focusable().AutoFocus().Cursor(ui.CursorDefault)
-			if !mine {
-				return // watching: nothing the user does goes in
-			}
+			var page ui.Element
+			pointing := a.live.pointing && canPointLive(watch, lv.TaskID)
+			// The frame and, over it, the pins just dropped (#294 Phase 3).
+			ui.Row(c.Key("page-at")).Shrink(1).MinWidth(0).MaxWidth(pw).Children(func() {
+				page = ui.Image(c.Key("page"), a.live.bmp).Size(pw, ph).Shrink(1).MaxWidth(pw).Focusable().AutoFocus().Cursor(ui.CursorDefault)
+				if b := page.Bounds(); b.W > 0 && b.H > 0 {
+					a.liveRings(c, b.W, b.H)
+				}
+			})
 			r := page.Bounds()
 			frac := func(x, y float32) (float64, float64) {
 				if r.W <= 0 || r.H <= 0 {
 					return 0, 0
 				}
 				return float64(x / r.W), float64(y / r.H)
+			}
+			if pointing {
+				// Point: a click is a question to the home, never input; Esc lets Point go.
+				page.Cursor(ui.CursorCrosshair).Label(a.L.T("live.point.hint")).HandleInput(func(ev ui.InputEvent) bool {
+					switch ev.Kind {
+					case ui.InputPointerDown, ui.InputPointerMove, ui.InputScroll:
+						return true
+					case ui.InputPointerUp:
+						a.livePoint(frac(ev.X, ev.Y))
+						return true
+					case ui.InputKeyDown:
+						if ev.Key == ui.KeyEscape {
+							a.setLivePointing(false)
+							return true
+						}
+					}
+					return false
+				})
+				return
+			}
+			if !mine {
+				return // watching: nothing the user does goes in
 			}
 			page.HandleInput(func(ev ui.InputEvent) bool {
 				switch ev.Kind {
@@ -503,6 +534,9 @@ func (a *App) liveView(c *ui.Context) {
 				if mine {
 					line = ""
 				}
+				if a.live.pointing && canPointLive(watch, lv.TaskID) {
+					line, col = a.L.T("live.point.hint"), t.InkSoft // #294: what a click does now
+				}
 				ui.Row(c.Key("live-doing")).Gap(t.S2).AlignItems(ui.Center).Grow(1).MinWidth(0).Role(ui.RoleStatus).Children(func() {
 					if doing != nil {
 						ui.Box(c.Key("live-pulse")).Size(8, 8).Shrink(0).Radius(4).Background(t.State("working").Dot)
@@ -511,6 +545,16 @@ func (a *App) liveView(c *ui.Context) {
 						uiText(c, line).FontSize(t.SM).TextColor(col).SingleLine()
 					}
 				})
+				if canPointLive(watch, lv.TaskID) {
+					// #294 Phase 3: the same quiet 点选 / Point as the app window's (the shared pressed state).
+					kind := btnText
+					if a.live.pointing {
+						kind = btnTextPressed
+					}
+					if a.buttonFor(c, a.L.T("app.point"), a.L.T("wb.browser.point.about"), kind, t.ControlSM, t.Bg) {
+						a.setLivePointing(!a.live.pointing)
+					}
+				}
 				if mine {
 					if a.buttonFor(c, a.L.T("live.handback"), host, btnPrimary, t.ControlMD, t.Bg) {
 						a.LiveTurn(false)

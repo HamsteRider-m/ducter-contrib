@@ -487,12 +487,19 @@ func (a *App) replyButton(c *ui.Context, r *replyTo, side int) ui.Element {
 	return b
 }
 
-// replyMenu is right-click on a bubble: Reply, then Copy. D254: with words
+// replyMenu is right-click on a bubble: Quote (with words selected, D737), Reply, then Copy. D254: with words
 // selected in it, Copy is the selection's (the system's own items, Select
 // All with it); else the whole message, as written (D492: its Markdown,
 // and formatted beside it).
 func (a *App) replyMenu(c *ui.Context, e ui.Element, r *replyTo, text string) {
 	a.contextMenu(c, e, func(m *ui.Menu) {
+		// D737: words selected in a message: 引用 / Quote comes first (a task card is replied
+		// to whole, never quoted as words).
+		if sel := e.SelectedTexts(); r != nil && r.subject == "" && len(sel) > 0 {
+			if m.Item(a.L.T("quote.action")).Icon(menuGlyph("quote")).Chosen() {
+				a.quoteSelection(c, r, sel, text)
+			}
+		}
 		if r != nil && m.Item(a.replyWord(r)).Icon(menuGlyph("reply")).Chosen() {
 			a.StartReply(r)
 		}

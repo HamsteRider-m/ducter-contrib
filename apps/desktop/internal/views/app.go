@@ -57,6 +57,8 @@ type pendingMsg struct {
 	reply *replyTo
 	// refs (D534): what its words refer to with @ or /.
 	refs []protocol.Ref
+	// quotes (D737): the parts of earlier messages it quotes, with their notes.
+	quotes []quoteDraft
 }
 
 // App is the window's state.
@@ -379,6 +381,11 @@ type App struct {
 	firstHow map[string]bool
 	// rp is replying to one message (D236, reply.go).
 	rp replyState
+	// qs (D737): 引用 / Quote, the parts quoted into the conversation's composer.
+	qs quoteState
+	// taskPoints (D706, #294 Phase 3): the pins pointed at in a task's pages
+	// (the Browser page's live view), waiting in its composer.
+	taskPoints map[string][]protocol.AppPoint
 	// doneAt is when a task last came back done (the done glow).
 	doneAt time.Time
 	// historyAsked marks the tasks whose stream was asked for.
@@ -610,7 +617,7 @@ func (a *App) resendUnechoed() {
 	for _, p := range a.pending {
 		// A message whose pictures are still going up goes when they land.
 		if !echoed[p.clientID] && (len(p.atts) == 0 || allReady(p.atts)) {
-			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs})
+			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs, Quotes: quoteWants(p.quotes)})
 		}
 	}
 	for _, t := range a.S.Tasks {
@@ -620,7 +627,7 @@ func (a *App) resendUnechoed() {
 				for _, m := range sd.Media {
 					ids = append(ids, m.ID)
 				}
-				a.send(protocol.TaskSend{T: "task_send", TaskID: t.ID, Text: sd.Text, ClientID: sd.ClientID, Media: ids, Refs: sd.Refs})
+				a.send(protocol.TaskSend{T: "task_send", TaskID: t.ID, Text: sd.Text, ClientID: sd.ClientID, Media: ids, Refs: sd.Refs, Points: sd.Points})
 			}
 		}
 	}
@@ -819,6 +826,14 @@ func (a *App) shortcuts(c *ui.Context) {
 		if a.closePops() {
 			break // D534: Esc closes a composer's @ or / list first, and nothing else
 		}
+		if a.S.Live != nil && a.live.pointing {
+			a.setLivePointing(false) // #294: Esc lets Point go; the chips stay
+			break
+		}
+		if a.Route == RouteConversation && a.qs.open != "" {
+			a.qs.open = "" // D737: a quote's note closes; the chip stays
+			break
+		}
 		if a.Route == RoutePast {
 			a.pastEsc() // D285: clears, then goes back
 			break
@@ -981,7 +996,8 @@ type heldSend struct {
 // keeps it, until the user says Send anyway or Don't send.
 func (a *App) SendMessage(text string) bool {
 	text = strings.TrimSpace(text)
-	if text == "" && len(a.med().trays["conv"]) == 0 {
+	// D737: quotes alone may go ("say more about these").
+	if text == "" && len(a.med().trays["conv"]) == 0 && len(a.qs.list) == 0 {
 		return false
 	}
 	if LooksSecret(text) {
@@ -1009,11 +1025,12 @@ func (a *App) sendMessage(text string) {
 		a.rp.pressIn[id] = true
 	}
 	refs := a.takeRefs("", text) // D534
-	a.pending = append(a.pending, pendingMsg{clientID: id, text: text, atts: atts, sent: ready, reply: reply, refs: refs})
+	quotes := a.takeQuotes()     // D737
+	a.pending = append(a.pending, pendingMsg{clientID: id, text: text, atts: atts, sent: ready, reply: reply, refs: refs, quotes: quotes})
 	a.thinkingSince = a.Now()
 	a.markRead()
 	if ready {
-		a.send(protocol.Send{T: "send", Text: text, ClientID: id, Media: idsOf(atts), Reply: reply.want(), Refs: refs})
+		a.send(protocol.Send{T: "send", Text: text, ClientID: id, Media: idsOf(atts), Reply: reply.want(), Refs: refs, Quotes: quoteWants(quotes)})
 	}
 	a.list.ScrollToEnd()
 }
@@ -1120,7 +1137,8 @@ func (a *App) SendToTask(id, text string) bool { return a.SendToTaskMode(id, tex
 // for the runner's own choice.
 func (a *App) SendToTaskMode(id, text, mode string) bool {
 	text = strings.TrimSpace(text)
-	if text == "" && len(a.med().trays["task:"+id]) == 0 {
+	// D706: a send with only pins is allowed (the notes carry the ask).
+	if text == "" && len(a.med().trays["task:"+id]) == 0 && len(a.taskPoints[id]) == 0 {
 		return false
 	}
 	if LooksSecret(text) {
@@ -1137,12 +1155,13 @@ func (a *App) sendToTask(id, text, mode string) {
 	cid := fmt.Sprintf("t%d-%d", a.Now().UnixMilli(), a.nextClient)
 	// D206: pictures still going up hold the message (shown) until they land.
 	atts := a.takeTray("task:" + id)
+	points := a.takeTaskPoints(id) // D706: the pins leave the composer with the words
 	if !allReady(atts) {
 		m := a.med()
-		m.taskWait = append(m.taskWait, &taskWait{taskID: id, text: text, clientID: cid, mode: mode, atts: atts, at: a.Now()})
+		m.taskWait = append(m.taskWait, &taskWait{taskID: id, text: text, clientID: cid, mode: mode, atts: atts, points: points, at: a.Now()})
 		return
 	}
-	a.sendToTaskWith(id, text, cid, mode, atts)
+	a.sendToTaskWith(id, text, cid, mode, atts, points...)
 }
 
 // SendHeld sends the held message after all, and empties its composer.
@@ -1412,6 +1431,9 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		}
 	case "task_bulk_result", "task_bulk_undone":
 		a.bulkCame(f) // D662: said with its Undo on the next frame (onhandtable.go)
+	case "live_point":
+		// #294 Phase 3: what a click in Point found on the live view's frame.
+		a.livePointCame(f.LivePoint)
 	case "mem_done":
 		// D652: 改 / 忘掉 on Memory answered after Nowledge Mem did (or didn't).
 		a.memDone(f.MemDone)
