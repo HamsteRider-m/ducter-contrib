@@ -594,7 +594,7 @@ line.
   trusting it (today's shape is borrowed from Mem's MCP `memory_feedback` and unverified); replay the Log's
   `sent: false` records where the person still means it. The ask is in `research/private/mem-feedback-ask-2026-11-27.md`
   (not sent).
-- [ ] **Back to supersede, archive and forget on Mem Cloud** (D-PENDING, issue #354). Trigger: **mem#11982 ships** the
+- [ ] **Back to supersede, archive and forget on Mem Cloud** (D764, issue #354). Trigger: **mem#11982 ships** the
   verbs on the Cloud backend (or a capabilities list). Then a Cloud store's 改 supersedes again (the history link
   returns), 忘掉 hides rather than deletes, and Undo archives: read `nmem status`'s capabilities, if it lists the
   verbs, before the first write instead of learning from a 404, and drop the per-run "lacks" memory once both

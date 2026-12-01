@@ -396,7 +396,7 @@ request, a library document) is not shown as being about the person (search stil
 per kind; four read-only `nmem --json m list` calls (recent 100, preference 16, decision 40, fact 40) every 2
 minutes while the page's frame is live; after Mem answers, forget removes the row and a fix replaces it
 (the corrected words are a new memory that supersedes the old id, D652, so its id changes; on a store without
-supersede the memory is corrected in place and keeps its id, D-PENDING).
+supersede the memory is corrected in place and keeps its id, D764).
 
 **People and projects are not groups yet.** Mem's list carries no labels (all 200 recent had none) and its people
 graph (`m identity`) is a Labs feature per Space; a "people" group would be invented. Trigger in `todo.md`.
@@ -411,12 +411,12 @@ line, the row and the failed line follow that answer, never the tap. (2) A wrong
 survived 这条不对, because `memory_add` only superseded the partner's own (`sameAs`'s `source === "ducter"`).
 The person's own tap now names the id: `memory_add` takes `replaces`, honoured only when that id is in their
 own words (the tap or the answer that follows it); the page's 改 writes a new memory of the same kind and calls `nmem m supersede <old> <new>`.
-忘掉 stays a hide, never a delete, where the store has `m forget` (a store without it deletes, D-PENDING below). Mem's own feedback verb is still MCP-only (nmem 0.10.125), so a correction
+忘掉 stays a hide, never a delete, where the store has `m forget` (a store without it deletes, D764 below). Mem's own feedback verb is still MCP-only (nmem 0.10.125), so a correction
 records its intent in the Log (`memory_feedback`, `sent: false`) and `todo.md` carries the trigger. The page's
 own row says why a change didn't happen in D590's words, with the one way through (sign in again, look again,
 or retry).
 
-**A store without supersede, archive or forget (D-PENDING, issue #354; mem#11982).** A Nowledge Mem Cloud
+**A store without supersede, archive or forget (D764, issue #354; mem#11982).** A Nowledge Mem Cloud
 store (nmem 0.10.126) has no route for `m supersede`, `m archive` or `m forget`: each answers an empty-bodied
 404 (`/memories/<id>/supersede returned 404: `), where a memory that isn't there says `404: Memory not found
 (Request ID …)`. The person asked to correct or forget one memory, so the rule is one true memory left and the

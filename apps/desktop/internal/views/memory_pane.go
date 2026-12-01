@@ -959,7 +959,7 @@ func (a *App) askAboutMe() {
 }
 
 // memFailLine is the failed line under a memory's 改 / 忘掉 (D652): which change and why. A
-// correction's leftover copy (D-PENDING, #354) is said on its own, since the memory itself may
+// correction's leftover copy (D764, #354) is said on its own, since the memory itself may
 // already read the new words.
 func memFailLine(a *App, op, why string) string {
 	if why == "copy_left" {

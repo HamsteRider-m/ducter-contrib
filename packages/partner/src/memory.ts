@@ -125,7 +125,7 @@ export interface Replaced {
 export type MemWhy = "off" | "missing" | "signed_out";
 
 /**
- * D-PENDING (#354): `unsupported` is a store that has no such verb (a Nowledge Mem Cloud store at
+ * D764 (#354): `unsupported` is a store that has no such verb (a Nowledge Mem Cloud store at
  * nmem 0.10.126 has no supersede, archive or forget: an empty 404), never "can't be reached".
  * `left`: a correction left the copy it wrote beside the other one and couldn't remove it (its id);
  * `changed`: the memory itself already holds the corrected words.
@@ -159,7 +159,7 @@ export interface MemoryClient {
    * Forgets one memory the user asked to forget (the Partner page, D71): `nmem m forget`, which
    * hides it from recall and explicit by-id reads. Not a hard delete. D652: the result carries
    * Mem's own reason (signed out, unreachable, refused), so the page can say why it wasn't forgotten.
-   * D-PENDING (#354): a store with no forget deletes it (`m delete`), else answers `unsupported`.
+   * D764 (#354): a store with no forget deletes it (`m delete`), else answers `unsupported`.
    */
   forget?(id: string): Promise<MemoryResult<{ id?: string }>>;
   /**
@@ -172,7 +172,7 @@ export interface MemoryClient {
    * written as a new memory (keeping Mem's kind), then `m supersede <old> <new>` retires the one
    * that was wrong, whoever wrote it; the new id is the one the page shows next. Taking the new one
    * back is the rollback when the supersede itself fails, its answer read; a copy left is said (`left`).
-   * D-PENDING (#354): a store with no supersede corrects the memory in place (`m update`, same id).
+   * D764 (#354): a store with no supersede corrects the memory in place (`m update`, same id).
    */
   replace?(id: string, title: string, provenance: Provenance, kind?: "preference" | "decision" | "fact" | "other"): Promise<MemoryResult<{ id?: string }>>;
   /**
@@ -187,7 +187,7 @@ export interface MemoryClient {
    * notes), newest first, ABOUT_PER_KIND each (`nmem m list --unit-type`, read only; D321's rule).
    */
   about?(): Promise<MemoryResult<{ hits: MemoryHit[] }>>;
-  /** D329: 撤销 / Undo on a Noted line: `nmem m archive` (hidden from recall, kept audit-readable); a store with no archive deletes it (D-PENDING, #354). */
+  /** D329: 撤销 / Undo on a Noted line: `nmem m archive` (hidden from recall, kept audit-readable); a store with no archive deletes it (D764, #354). */
   archive?(id: string): Promise<boolean>;
   /** D538: the memories carrying one label, newest first (`nmem m list -l`), read only. */
   labeled?(label: string, limit: number): Promise<MemoryResult<{ hits: MemoryHit[] }>>;
@@ -248,7 +248,7 @@ const clip = (s: string, n: number) => {
 };
 
 /**
- * D-PENDING (#354): a verb this store has no route for. Mem Cloud (nmem 0.10.126) answers a missing
+ * D764 (#354): a verb this store has no route for. Mem Cloud (nmem 0.10.126) answers a missing
  * route with an empty-bodied 404 (`/memories/<id>/supersede returned 404: `), where a missing memory
  * says `404: Memory not found (Request ID …)`; Mem's asked-for `unsupported_on_backend` (mem#11982)
  * is read the same way once it lands.
@@ -320,12 +320,12 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
   };
   type Ran = { code: number; err: string; out: string } | { missing: true };
   const took = (r: Ran) => !("missing" in r) && r.code === 0;
-  // D-PENDING (#354): every failed Mem write is logged in Mem's own words (clipped, secrets hidden),
+  // D764 (#354): every failed Mem write is logged in Mem's own words (clipped, secrets hidden),
   // whatever the caller does with the result.
   const logFail = (verb: string, r: Ran) =>
     console.warn(`[memory] nmem m ${verb} failed: ${"missing" in r ? "nmem isn't installed here" : `exit ${r.code}: ${memSaid(r.err || r.out) || "(no words)"}`}`);
   /**
-   * D-PENDING (#354): a write's failure for the person's own act (Settings › Memory's 改 and 忘掉):
+   * D764 (#354): a write's failure for the person's own act (Settings › Memory's 改 and 忘掉):
    * "can't be reached" only for a real transport failure (no answer, a timeout, a network error,
    * a 5xx); a verb the store lacks is `unsupported`; any other answer Mem gave is its refusal.
    */
@@ -337,7 +337,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     if (!text || /timed? ?out|connection (refused|reset|aborted|closed)|could not connect|unreachable|name resolution|dns|network|\b5\d\d\b|ECONN|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN/i.test(text)) return f;
     return { ok: false as const, reason: "rejected" as const, message: `Nowledge Mem didn't take it (${memSaid(r.err || r.out).slice(0, 120)}).` };
   };
-  // D-PENDING (#354): the verbs this store answered with no route, remembered for this run per store
+  // D764 (#354): the verbs this store answered with no route, remembered for this run per store
   // (nmem and the Mem it is pointed at), so the next correction goes straight to the way that works.
   const lacking = new Map<string, Set<string>>();
   const storeKey = () => `${binNow()}|${(opts.env ?? process.env).NMEM_API_URL ?? ""}`;
@@ -378,7 +378,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     return r;
   };
   /**
-   * D-PENDING (#354): take back the copy a correction wrote seconds ago when it couldn't retire the
+   * D764 (#354): take back the copy a correction wrote seconds ago when it couldn't retire the
    * old one: deleted when the store can (it is Ducter's own write, never the person's memory), else
    * archived; true only when Mem said it was done.
    */
@@ -395,7 +395,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
   };
   const LEFT = "Nowledge Mem kept the corrected copy beside the other one, and it couldn't be removed.";
   /**
-   * D-PENDING (#354): on a store with no supersede, a correction edits the memory in place
+   * D764 (#354): on a store with no supersede, a correction edits the memory in place
    * (`m update`), so exactly one memory holds the corrected words (the history link is lost until
    * Mem has supersede, mem#11982). `wrote`: the copy already written, taken back first.
    */
@@ -505,7 +505,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
       let replaced: Replaced | undefined;
       if (old?.id && id && old.id !== String(id)) {
         const sp = who?.space ? ["--space", who.space] : [];
-        // D-PENDING (#354): a store known to have no supersede: the person's correction edits that
+        // D764 (#354): a store known to have no supersede: the person's correction edits that
         // memory in place; the partner's own restatement (D329) is left as written.
         if (explicit && lacks("supersede")) return inPlace(old.id, m.title, m.content, String(id), sp);
         const s = lacks("supersede") ? undefined : await run(["m", "supersede", "--reason", explicit ? "Corrected by the person in Ducter" : "Said again in Ducter", ...sp, "--", old.id, String(id)]);
@@ -569,7 +569,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
         if ("missing" in r || !noRoute(`${r.err}\n${r.out}`)) return false;
         lack("archive");
       }
-      // D-PENDING (#354): a store with no archive: the person's Undo takes the save back by deleting it.
+      // D764 (#354): a store with no archive: the person's Undo takes the save back by deleting it.
       const d = await del(id);
       if (d && !took(d)) logFail("delete", d);
       return Boolean(d && took(d));
@@ -600,7 +600,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
         lack("forget");
         logFail("forget", r);
       }
-      // D-PENDING (#354): a store with no forget (Mem Cloud at nmem 0.10.126): the person asked for
+      // D764 (#354): a store with no forget (Mem Cloud at nmem 0.10.126): the person asked for
       // this memory to be gone, so it is deleted when the store can; else said plainly, never
       // "can't be reached".
       const d = await del(id);
@@ -616,7 +616,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
       const args = ["m", "add", "--stdin", `--title=${words}`, "-i", "0.70", "--source", "ducter", "--source-app", "ducter", "--source-msg", provenanceRef(provenance)];
       if (kind && kind !== "other") args.push("--unit-type", kind);
       if (who) args.push("--agent-id", who.agentId, ...space);
-      // D-PENDING (#354): a store known to have no supersede: correct the memory in place.
+      // D764 (#354): a store known to have no supersede: correct the memory in place.
       if (lacks("supersede")) return inPlace(id, words, words, undefined, space);
       const r = await run(args, words);
       if ("missing" in r || r.code !== 0) return writeFailure("add", r);
@@ -634,14 +634,14 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
       const s = await run(["m", "supersede", "--reason", "Corrected by the person in Ducter", ...space, "--", id, newId]);
       if (took(s)) return { ok: true as const, id: newId };
       if (!("missing" in s) && noRoute(`${s.err}\n${s.out}`)) {
-        // D-PENDING (#354): this store has no supersede: take the new copy back and correct the
+        // D764 (#354): this store has no supersede: take the new copy back and correct the
         // memory itself, so exactly one memory holds the corrected words.
         lack("supersede");
         logFail("supersede", s);
         return inPlace(id, words, words, newId, space);
       }
       // Never leave the right one beside the wrong one: take the new copy back, and say it when Mem
-      // wouldn't (D-PENDING, #354: the take-back's answer is read, never assumed).
+      // wouldn't (D764, #354: the take-back's answer is read, never assumed).
       const f = writeFailure("supersede", s);
       const gone = await takeBack(newId, space);
       return gone ? f : { ...f, message: LEFT, left: newId };

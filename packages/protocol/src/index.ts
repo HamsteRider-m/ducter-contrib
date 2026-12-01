@@ -3879,7 +3879,7 @@ export interface MemItemPast {
 export type MemDoneOp = "fix" | "forget";
 /**
  * D652: why Mem didn't take one, in D590's words: the sign-in lapsed, it couldn't be reached, or it
- * refused. D-PENDING (#354): `unsupported`, this Nowledge Mem has no such verb yet (Cloud's missing
+ * refused. D764 (#354): `unsupported`, this Nowledge Mem has no such verb yet (Cloud's missing
  * supersede, archive, forget); `copy_left`, a correction's extra copy is still beside the other one
  * (said on its own, never after "couldn't change it").
  */

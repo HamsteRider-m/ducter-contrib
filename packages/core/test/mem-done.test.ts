@@ -188,7 +188,7 @@ test("a refused fix on a 想起了 line leaves it as it was; a conversation with
   expect(await c.until<Done>((f) => f.t === "mem_done", n)).toEqual({ t: "mem_done", id: "t-1", op: "fix", ok: false, why: "refused", seq: th.seq });
 });
 
-// D-PENDING (#354): a Nowledge Mem store without the verb (Cloud's missing supersede, archive,
+// D764 (#354): a Nowledge Mem store without the verb (Cloud's missing supersede, archive,
 // forget) is said as that, never "can't be reached"; a correction's leftover copy is said on its
 // own and the row already shows the words the memory now holds; every failure is logged in Mem's
 // own words.

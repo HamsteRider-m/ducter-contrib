@@ -348,12 +348,12 @@ export function openSettings(opts: {
   let replacer: ((id: string, title: string, kind?: MemItem["kind"]) => Promise<MemWriteResult>) | undefined;
   let feeder: ((id: string, note?: string) => Promise<boolean>) | undefined;
   /**
-   * D652: Mem's own reason in D590's words, for the page's failed line. D-PENDING (#354): a verb the
+   * D652: Mem's own reason in D590's words, for the page's failed line. D764 (#354): a verb the
    * store lacks is `unsupported` and a correction's leftover copy `copy_left`, never "can't be reached".
    */
   const memWhy = (r: { reason?: string; why?: string; left?: string }): MemDoneWhy =>
     r.left ? "copy_left" : r.why === "signed_out" ? "signed_out" : r.why === "off" ? "off" : r.why === "missing" ? "missing" : r.reason === "unsupported" ? "unsupported" : r.reason === "unavailable" ? "unreachable" : "refused";
-  /** D-PENDING (#354): a Mem write that didn't take is logged in Mem's own words (the client clipped and scrubbed them). */
+  /** D764 (#354): a Mem write that didn't take is logged in Mem's own words (the client clipped and scrubbed them). */
   const memFailed = (what: string, r: { reason?: string; message?: string; left?: string }) =>
     console.warn(`[settings] ${what} in Mem didn't take (${r.reason ?? "refused"}${r.left ? `, left ${r.left}` : ""}): ${r.message ?? "no words"}`);
   /** D652: tell Mem the recall was wrong when it can; the Log holds the intent either way. */
@@ -443,12 +443,12 @@ export function openSettings(opts: {
         const r: MemWriteResult = await replacer(id, words, kind).catch((err) => (console.warn("[settings] fixing in Mem failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
         if (!r.ok) {
           memFailed("fixing", r);
-          // D-PENDING (#354): the memory itself already reads the new words (only a leftover copy is
+          // D764 (#354): the memory itself already reads the new words (only a leftover copy is
           // said), so the row shows them.
           if (r.changed) glanceOps?.fixed(id, words);
           return { ok: false, why: memWhy(r) };
         }
-        // D-PENDING (#354): corrected in place (a store with no supersede) keeps its id.
+        // D764 (#354): corrected in place (a store with no supersede) keeps its id.
         if ((r.id ?? id) === id) glanceOps?.fixed(id, words);
         else glanceOps?.replaced(id, r.id!, words, kind);
         void feedbackMem(id, "fix", words);

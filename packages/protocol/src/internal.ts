@@ -648,7 +648,7 @@ export interface MemWriteOutcome {
   reason?: string;
   why?: "missing" | "signed_out" | "off";
   message?: string;
-  /** D-PENDING (#354): a correction's own copy left beside the other one (its id); `changed`: the memory already reads the new words. */
+  /** D764 (#354): a correction's own copy left beside the other one (its id); `changed`: the memory already reads the new words. */
   left?: string;
   changed?: boolean;
 }

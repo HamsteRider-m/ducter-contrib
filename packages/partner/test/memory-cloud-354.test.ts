@@ -1,4 +1,4 @@
-// D-PENDING (issue #354, part A): a Nowledge Mem Cloud store (nmem 0.10.126) has no supersede,
+// D764 (issue #354, part A): a Nowledge Mem Cloud store (nmem 0.10.126) has no supersede,
 // archive or forget route (an empty-bodied 404). Correcting a memory there edits it in place so
 // exactly one memory holds the new words; forgetting deletes it when the store can, else says
 // plainly the store can't yet; a copy that can't be taken back is said and logged; a local store
