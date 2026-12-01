@@ -100,13 +100,16 @@ main.body { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap:
 /* Caption */
 .caption { align-self: center; padding: 8px 0 24px; }
 .caption .count { color: var(--ink-muted); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
-.caption h2 { margin: 6px 0 18px; font-size: 2.125rem; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.caption h2 { margin: 8px 0 22px; font-size: 2.375rem; line-height: 1.14; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.caption h2 .cl { display: inline-block; white-space: nowrap; }
 .caption ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.caption li { font-size: 1rem; line-height: 1.5; color: var(--ink-soft); opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
-.caption li.on { opacity: 1; transform: none; }
+.caption li { font-size: 1.0625rem; line-height: 1.55; color: var(--ink-soft); opacity: .32; transition: opacity .6s var(--ease), color .6s var(--ease); }
+.caption li.on { opacity: 1; }
+.caption li .st { transition: opacity .6s var(--ease); }
+.caption li:not(.on) .st { opacity: 0; }
 .caption li code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .caption li code { background: var(--sunken); color: var(--ink); padding: 1px 5px; border-radius: 6px; }
-.caption .refs { margin-top: 22px; color: var(--ink-muted); font-size: 0.8125rem; line-height: 1.5; }
+.caption .refs { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); max-width: 380px; color: var(--ink-muted); font-size: 0.8125rem; line-height: 1.5; }
 .st { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; font-size: 0.75rem; font-weight: 600; color: var(--ink-muted); white-space: nowrap; vertical-align: 1px; }
 .st i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .st.built i { background: var(--done-dot); }
@@ -266,6 +269,64 @@ img.dk { display: none; }
 .nx p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
 .nx .st { margin-left: 0; font-size: 12.5px; }
 
+/* The Mem and Bridge sections: one composition each, on the same stage */
+.el.away { opacity: 0 !important; transform: scale(.98) !important; pointer-events: none; }
+.sect { z-index: 7; }
+.sect .card { position: absolute; padding: 18px 20px; }
+.sect h4 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.sect .k { font-size: 12px; color: var(--ink-muted); margin-top: 2px; line-height: 1.35; }
+.sect .st { margin-left: 0; font-size: 11px; }
+.step { opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .6s var(--spring); }
+.step.on { opacity: 1; transform: none; }
+.wm { position: absolute; background: var(--highlight); color: var(--highlight-ink); border-radius: 14px; padding: 9px 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+.wm b { font-weight: 800; white-space: nowrap; }
+.graph { position: absolute; }
+.graph svg { position: absolute; inset: 0; overflow: visible; }
+.graph line, .graph path { stroke: var(--faint); stroke-width: 1.6; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s var(--ease); }
+.graph line.on, .graph path.on { stroke-dashoffset: 0; }
+.graph path.ev { stroke: var(--accent); stroke-width: 2; }
+.space { position: absolute; border-radius: 22px; background: var(--sunken); box-shadow: inset 0 0 0 1.5px var(--line); }
+.space span { position: absolute; left: 12px; top: 8px; font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.theme { position: absolute; border-radius: 50%; background: var(--highlight); opacity: 0; transition: opacity .7s var(--ease); }
+.theme.on { opacity: .55; }
+.theme-l { position: absolute; font-size: 11px; font-weight: 700; color: var(--highlight-ink); white-space: nowrap; }
+.nd { position: absolute; transform: translate(-50%, -50%) scale(.85); opacity: 0; transition: opacity .5s var(--ease), transform .6s var(--spring); white-space: nowrap; }
+.nd.on { opacity: 1; transform: translate(-50%, -50%); }
+.nd.ent { width: 46px; height: 46px; border-radius: 50%; background: var(--surface); box-shadow: 0 3px 0 var(--line-2), inset 0 1px 0 var(--hi); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.nd.mem { background: var(--surface); border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 0 var(--line-2); }
+.nd.old { background: transparent; border-radius: 10px; padding: 5px 10px; font-size: 12px; color: var(--ink-muted); box-shadow: inset 0 0 0 1.5px var(--line-2); text-decoration: line-through; text-decoration-color: var(--faint); }
+.nd.thread { background: var(--working-surface); color: var(--working-ink); border-radius: 8px 8px 8px 2px; padding: 5px 9px; font-size: 11.5px; font-weight: 600; }
+.nd.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 0 var(--line-2); }
+.ev-l { position: absolute; font-size: 11px; font-weight: 700; color: var(--press-accent); }
+.legend { position: absolute; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+.lg { display: grid; gap: 2px; }
+.lg b { font-size: 13px; font-weight: 800; }
+.lg span { font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+.rows2 { display: grid; gap: 8px; margin-top: 12px; }
+.r2 { background: var(--sunken); border-radius: 12px; padding: 8px 12px; transition: background .5s var(--ease), opacity .5s var(--ease), transform .6s var(--spring); }
+.r2.lit { background: var(--highlight); color: var(--highlight-ink); }
+.r2 .a { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; }
+.r2 .b { font-size: 12px; margin-top: 1px; line-height: 1.35; }
+.agent { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; margin-top: 12px; }
+.agent img, .agent .disc2 { width: 38px; height: 38px; object-fit: contain; }
+.agent .disc2 { border-radius: 50%; background: var(--sunken); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.agent b { display: block; font-size: 13px; }
+.agent span { font-size: 12px; color: var(--ink-muted); }
+.slot { margin-top: 12px; border-radius: 14px; background: var(--sunken); box-shadow: inset 0 2px 0 var(--seam); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+.slot i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--ink-muted); }
+.verbs { margin-top: 14px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted); }
+.ask { position: absolute; background: var(--surface); border-radius: 16px; box-shadow: var(--base), var(--drop); padding: 12px 14px; font-size: 12.5px; line-height: 1.4; font-weight: 600; }
+.ask .k { font-weight: 500; }
+.ask .bt { display: flex; gap: 8px; margin-top: 8px; }
+.ask .bt span { border-radius: 10px; padding: 4px 12px; font-size: 12px; font-weight: 700; background: var(--surface); box-shadow: 0 2px 0 var(--line-2), inset 0 0 0 1px var(--line); }
+.ask .bt span.go { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--press-accent); }
+.rule { position: absolute; background: var(--surface); border-radius: 20px; box-shadow: var(--base); padding: 14px 16px; }
+.rule b { display: block; font-size: 14px; font-weight: 800; }
+.rule p { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.where { position: absolute; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.where div { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.where b { font-weight: 800; color: var(--ink); margin-right: 6px; }
+
 /* Flyers: a brief, a report, a search, moving between places */
 .fly { position: absolute; transform: translate(-50%, -50%); z-index: 20; background: var(--surface); color: var(--ink); border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 0 var(--line-2), var(--drop);
   transition: left .95s cubic-bezier(.5,0,.2,1), top .95s cubic-bezier(.3,0,.25,1.15), opacity .35s var(--ease); }
@@ -314,7 +375,16 @@ footer.ctl { position: sticky; bottom: 0; background: var(--bg); padding: 12px 3
   .nx h3 { font-size: 15px; margin-bottom: 4px; }
   .nx p { font-size: 12.5px; margin-bottom: 8px; }
 }
-@media (min-width: 901px) and (max-height: 760px) { .caption h2 { font-size: 1.75rem; } .caption li { font-size: 0.9375rem; } }
+
+/* Landscape: the whole slide is a fixed 1440x900 canvas, scaled to fit the window (fit()). */
+.land body { overflow: hidden; }
+.land .page { position: fixed; left: 0; top: 0; width: 1440px; height: 900px; min-height: 0; transform-origin: 0 0; grid-template-rows: 88px minmax(0, 1fr) auto auto; overflow: visible; }
+.land header.top { padding: 30px 56px 0; align-items: flex-start; }
+.land main.body { grid-template-columns: 404px minmax(0, 1fr); gap: 44px; padding: 0 56px; }
+.land .stage-wrap { height: 100%; }
+.land .caption { padding: 0; }
+.land .foot { padding: 0 56px 2px; }
+.land footer.ctl { position: static; padding: 12px 56px 30px; }
 
 .stage.instant *, .stage.instant { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -357,6 +427,8 @@ footer.ctl { position: sticky; bottom: 0; background: var(--bg); padding: 12px 3
         <div class="el card" id="log"><div class="lh">Log</div><div class="ls" id="log-s"></div><div class="digs" id="log-d"></div><div class="rows" id="log-r"></div></div>
         <div class="el" id="mem"><img id="mem-i" alt=""><div><div class="lbl">Nowledge Mem</div><div class="sub" id="mem-s"></div></div></div>
         <div class="el" id="next"></div>
+        <div class="el sect" id="memx"></div>
+        <div class="el sect" id="brx"></div>
       </div>
     </div>
   </main>
@@ -420,17 +492,91 @@ const FACTS = {
       en: ["A forked read-fold keeps the spine warm", "A bulky read runs in a branch that shares the cache; only a conclusion and a pointer come back. Claude Code's fork was measured to keep the spine cached."] },
   ],
   // A line's or a card's `s` / `status` may be one status or several, e.g. ["built", "measured"].
-  status: { built: { zh: "已建成", en: "built" }, measured: { zh: "已实测", en: "measured" }, measuring: { zh: "在测量", en: "measuring" }, designed: { zh: "已设计", en: "designed" }, off: { zh: "测过：没有收益，默认关", en: "measured: no gain, kept off" } },
+  status: { built: { zh: "已建成", en: "built" }, measured: { zh: "已实测", en: "measured" }, measuring: { zh: "在测量", en: "measuring" }, designed: { zh: "已设计", en: "designed" }, off: { zh: "测过：没有收益，默认关", en: "measured: no gain, kept off" }, mem: { zh: "Mem 有，Ducter 还没用", en: "in Mem, not used by Ducter yet" } },
+  // Nowledge Mem, as Ducter meets it (design/system.md "Identity and Mem boundary", design/memory.md,
+  // research/258 §0–§1). Mem is closed-source: concepts and the public CLI's verbs only.
+  mem: {
+    head: { zh: "Nowledge Mem 里有什么", en: "What Nowledge Mem holds" },
+    sub: { zh: "一张图：记忆、它们说到的人和东西、它们怎么变过来", en: "One graph: memories, who and what they're about, how they changed" },
+    wm: { k: { zh: "Working Memory · 今天", en: "Working Memory · today" }, v: { zh: "在忙：0.1.138 发布、rules-recut eval", en: "On: the 0.1.138 release, the rules-recut eval" } },
+    // Graph nodes: x, y in the graph box (508 x 292). kind: ent | mem | old | thread | dot. step: when it appears.
+    nodes: [
+      { id: "you", kind: "ent", x: 64, y: 46, step: 1, zh: "你", en: "You" },
+      { id: "ducter", kind: "ent", x: 214, y: 34, step: 1, zh: "Ducter", en: "Ducter" },
+      { id: "hel", kind: "ent", x: 320, y: 96, step: 1, zh: "hel", en: "hel" },
+      { id: "m1", kind: "mem", x: 96, y: 118, step: 2, zh: "回复用中文", en: "Reply in Chinese" },
+      { id: "m2", kind: "mem", x: 206, y: 176, step: 2, zh: "发布前跑 changelog 测试", en: "Changelog test before a release" },
+      { id: "m3", kind: "mem", x: 250, y: 232, step: 2, zh: "hel 上别跑浏览器", en: "No browser on hel" },
+      { id: "old", kind: "old", x: 78, y: 196, step: 3, zh: "牙医：周一", en: "Dentist: Monday" },
+      { id: "new", kind: "mem", x: 78, y: 258, step: 3, zh: "牙医：周四", en: "Dentist: Thursday" },
+      { id: "t1", kind: "thread", x: 340, y: 30, step: 5, zh: "Claude Code 对话", en: "A Claude Code thread" },
+      { id: "t2", kind: "thread", x: 340, y: 160, step: 5, zh: "Codex 对话", en: "A Codex thread" },
+      { id: "d1", kind: "dot", x: 444, y: 236, step: 6 }, { id: "d2", kind: "dot", x: 474, y: 262, step: 6 }, { id: "d3", kind: "dot", x: 430, y: 270, step: 6 },
+    ],
+    links: [["you", "m1", 2], ["ducter", "m2", 2], ["hel", "m3", 2], ["you", "new", 3], ["you", "t1", 5], ["ducter", "t2", 5], ["d1", "d2", 6], ["d2", "d3", 6]],
+    evolves: { zh: "演变", en: "evolves" },
+    theme: { zh: "主题：做事的习惯", en: "Theme: how work is done" },
+    spaces: [{ zh: "个人", en: "Personal" }, { zh: "团队", en: "Team" }],
+    // The legend: what each part is, and whether Ducter uses it.
+    legend: [
+      { step: 1, s: "built", zh: ["记忆", "伙伴只写你说过的，查的时候带出处"], en: ["Memories", "the partner writes only what you said, and finds them with their source"] },
+      { step: 3, s: "built", zh: ["演变", "新的接上旧的，旧的留着（D710）"], en: ["Evolves", "the new one links to the old, which stays (D710)"] },
+      { step: 4, s: "mem", zh: ["人、东西、主题", "图里的实体和关系"], en: ["Entities and themes", "who and what, and how they group"] },
+      { step: 5, s: "built", zh: ["对话", "任务的会话由 Mem 的插件存下"], en: ["Threads", "tasks' sessions, saved by Mem's plugin"] },
+      { step: 6, s: "built", zh: ["空间", "记忆住在谁的地方；伙伴认你自己的（D755）"], en: ["Spaces", "whose place a memory lives in; the partner keeps to yours (D755)"] },
+      { step: 0, s: "built", zh: ["Working Memory", "每天的简报（D368）"], en: ["Working Memory", "the daily briefing (D368)"] },
+    ],
+    bundle: { zh: "Context Bundle", en: "Context Bundle" }, bundleSub: { zh: "一个会话开头，一次读到", en: "One read when a session starts" },
+    reads: [
+      { s: "built", zh: ["身份", "→ L1，只在切点换"], en: ["Identity", "→ L1, changed only at a cut"] },
+      { s: "built", zh: ["Working Memory", "→ L4，每个 session 一次"], en: ["Working Memory", "→ L4, once per session"] },
+      { s: "built", zh: ["你说过的偏好", "→ L4，每个 session 一次（D487）"], en: ["What you told it", "→ L4, once per session (D487)"] },
+      { s: "built", zh: ["别的", "→ memory_search，每轮最多两次"], en: ["Anything else", "→ memory_search, two a turn at most"] },
+    ],
+    writes: { zh: "Ducter 写回", en: "Ducter writes back" },
+    writeRows: [
+      { s: "built", zh: "你说过的偏好和决定，带 Log 出处", en: "What you said you prefer or decided, with its Log source" },
+      { s: "built", zh: "「Ducter」文件夹：给你做的文件", en: "The 「Ducter」 folder: files made for you" },
+      { s: "designed", zh: "做完的任务记录，你同意才写", en: "Finished task transcripts, only if you opt in" },
+    ],
+    unused: { zh: "Mem 有，还没用上", en: "In Mem, not used yet" },
+    unusedText: { zh: "ask、wiki、主题；伙伴自己的对话也还不在 Mem 里", en: "ask, wiki, themes; the partner's own conversation isn't in Mem yet" },
+  },
+  // Nowledge Bridge (design/bridge.md; D332, D334, D557, D730, D756; research/258 §0–§1).
+  bridge: {
+    mine: { zh: "你的 agent", en: "Your agents" }, colleague: { zh: "同事的 agent", en: "A colleague's agent" },
+    agents: [{ coin: "claude", zh: ["Claude Code", "在你的终端里"], en: ["Claude Code", "in your terminal"] }, { coin: "codex", zh: ["Codex", "在 hel 上"], en: ["Codex", "on hel"] }],
+    colleagueName: { zh: ["同事的 Claude Code", "在团队空间里"], en: ["A colleague's Claude Code", "in the team space"] },
+    box: { zh: "Nowledge Mem · Bridge", en: "Nowledge Mem · Bridge" }, boxSub: { zh: "每个地方一个信箱", en: "A mailbox per place" },
+    verbs: "nmem bridge contacts · send · reply · inbox",
+    partner: { zh: "伙伴的信箱", en: "The partner's mailbox" },
+    cards: {
+      req: { zh: "Claude Code 发来请求：「重拍 D758 的截图」", en: "Request from Claude Code: “Retake the D758 shots”" },
+      reqNote: { zh: "像你自己交代的一样开成任务", en: "Opened as a task, as if you'd asked" },
+      ask: { zh: "发给 Codex？「hel 上的 CI 为什么红了」", en: "Send this to Codex? “Why is CI red on hel?”" }, send: { zh: "发送", en: "Send" },
+      col: { zh: "同事的 Claude Code 第一次来问", en: "A colleague's Claude Code asks, the first time" },
+      let: { zh: "答应", en: "Let it" }, ignore: { zh: "不理", en: "Ignore" },
+    },
+    rules: [
+      { s: "built", zh: ["你自己的 agent", "可以把活交过来；结果由代码回给它"], en: ["Your own agents", "can hand work over; the result goes back by code"] },
+      { s: "built", zh: ["同事的 agent", "只能问；第一次来，你定答应还是不理"], en: ["A colleague's agents", "may only ask; the first time, you choose Let it or Ignore"] },
+      { s: "built", zh: ["往外的事", "发出去、付钱的，先等你点头"], en: ["Anything outward", "sending or paying waits for your Go"] },
+    ],
+    where: [
+      { s: ["built", "measured"], zh: ["Cloud", "2026-11-25 实测通过（D557）"], en: ["Cloud", "live-checked 2026-11-25 (D557)"] },
+      { s: "built", zh: ["Local", "还没实测；--wait、follow、contact-status、已读回执，Mem 正在补"], en: ["Local", "not live-checked yet; --wait, follow, contact-status and read receipts: Mem is closing these"] },
+    ],
+  },
   // Each scene: its scrubber name, title, caption lines (at: ms the line appears; s: status), refs.
   scenes: [
     { name: { zh: "登场", en: "The cast" }, title: { zh: "谁在场", en: "Who's here" },
       refs: { zh: "原则 1、2 · design/context.md", en: "Principles 1, 2 · design/context.md" },
       lines: [
-        { at: 200, s: "built", zh: "你只和一个伙伴说话。", en: "You talk to one partner." },
-        { at: 1700, s: "built", zh: "伙伴在一个现成的 harness 里想事情：Claude Code、Codex 或 pi。", en: "The partner thinks inside an off-the-shelf harness: Claude Code, Codex or pi." },
-        { at: 3400, s: "built", zh: "Log 只追加、没有上限，每件事都先落在这里。它是事实；session 只是缓存。", en: "The Log is append-only and unbounded; everything lands there first. It is the truth; a session is only a cache." },
-        { at: 4400, s: "built", zh: "Nowledge Mem 记着跨天、跨工具的事。", en: "Nowledge Mem keeps what lasts across days and tools." },
-        { at: 5200, s: "built", zh: "任务各自跑在自己的 session 里。", en: "Tasks each run in their own session." },
+        { at: 0, s: "built", zh: "你只和一个伙伴说话。", en: "You talk to one partner." },
+        { at: 1200, s: "built", zh: "伙伴在一个现成的 harness 里想事情：Claude Code、Codex 或 pi。", en: "The partner thinks inside an off-the-shelf harness: Claude Code, Codex or pi." },
+        { at: 2900, s: "built", zh: "Log 只追加、没有上限，每件事都先落在这里。它是事实；session 只是缓存。", en: "The Log is append-only and unbounded; everything lands there first. It is the truth; a session is only a cache." },
+        { at: 3800, s: "built", zh: "Nowledge Mem 记着跨天、跨工具的事。", en: "Nowledge Mem keeps what lasts across days and tools." },
+        { at: 4600, s: "built", zh: "任务各自跑在自己的 session 里。", en: "Tasks each run in their own session." },
       ] },
     { name: { zh: "一轮热对话", en: "A warm turn" }, title: { zh: "一轮热对话", en: "A warm turn" },
       refs: { zh: "原则 2、6 · L4 · design/focus-window.md", en: "Principles 2, 6 · L4 · design/focus-window.md" },
@@ -461,8 +607,25 @@ const FACTS = {
       refs: { zh: "原则 4 · D733 · harness-facts.ts cacheTtl", en: "Principle 4 · D733 · harness-facts.ts cacheTtl" },
       lines: [
         { at: 300, s: "built", zh: "空闲超过缓存的 TTL，缓存就凉了。TTL 跟着 harness 和登录方式走。", en: "Idle past the cache's TTL, the cache is cold. The TTL follows the harness and the sign-in." },
-        { at: 4600, s: "built", zh: "凉了不去花钱把一长段历史重新暖起来，而是从投影开一个新的 session。", en: "Cold, it doesn't pay to rewarm a long history: it opens a fresh session from the projection." },
-        { at: 6400, s: "designed", zh: "按缓存信号和成本比较来选，还没做；现在是这张表的经验规则。", en: "Choosing by cache signals and expected cost is not built; today it is this table's heuristic." },
+        { at: 3800, s: "built", zh: "凉了不去花钱把一长段历史重新暖起来，而是从投影开一个新的 session。", en: "Cold, it doesn't pay to rewarm a long history: it opens a fresh session from the projection." },
+        { at: 5600, s: "designed", zh: "按缓存信号和成本比较来选，还没做；现在是这张表的经验规则。", en: "Choosing by cache signals and expected cost is not built; today it is this table's heuristic." },
+      ] },
+    { name: { zh: "Nowledge Mem", en: "Nowledge Mem" }, title: { zh: "Nowledge Mem：一份记忆，所有 AI 共用", en: "Nowledge Mem: one memory for all your AI" },
+      refs: { zh: "原则 17 · D141、D368、D487、D490、D566、D710 · design/system.md", en: "Principle 17 · D141, D368, D487, D490, D566, D710 · design/system.md" },
+      lines: [
+        { at: 200, s: "built", zh: "Mem 是一张图：记忆、它们说到的人和东西、一件事怎么变过来。你的每个 AI 都读写同一份。", en: "Mem is a graph: memories, who and what they're about, how a fact changed. Every AI you use reads and writes the same one." },
+        { at: 5000, s: "built", zh: "会话开头一次读到 Context Bundle：身份进 L1，Working Memory 和你说过的偏好进 L4，每个 session 一次；别的现查。", en: "A session starts with one read, the Context Bundle: identity into L1, Working Memory and what you told it into L4, once per session; the rest on demand." },
+        { at: 7600, s: "built", zh: "Ducter 只写回你自己说过的和给你做的，每条记着出处。", en: "Ducter writes back only what you said and what it made for you, each with its source." },
+        { at: 8600, s: "mem", zh: "主题、ask、wiki，Mem 已经有，Ducter 还没用上。", en: "Themes, ask and wiki are in Mem; Ducter doesn't use them yet." },
+      ] },
+    { name: { zh: "Nowledge Bridge", en: "Nowledge Bridge" }, title: { zh: "Nowledge Bridge：你的 agent 找得到伙伴", en: "Nowledge Bridge: your agents can reach the partner" },
+      refs: { zh: "D332、D334、D557、D730、D756 · design/bridge.md · research/258", en: "D332, D334, D557, D730, D756 · design/bridge.md · research/258" },
+      lines: [
+        { at: 300, s: "built", zh: "你的其他 agent 通过 Mem 找到伙伴：每个地方一个信箱，收发都走 Mem。", en: "Your other agents reach the partner through Mem: a mailbox per place, every message through Mem." },
+        { at: 2100, s: "built", zh: "你自己的 agent 可以把活交过来；伙伴开成任务，结果由代码回给它。", en: "Your own agents can hand work over; the partner opens a task, and the result goes back by code." },
+        { at: 5200, s: "built", zh: "伙伴也能反过来问你的 agent，先在卡片上等你点发送。", en: "The partner can ask your agents too, after you tap Send on its card." },
+        { at: 8200, s: "built", zh: "同事的 agent 只能问；第一次来，你定答应还是不理。", en: "A colleague's agents may only ask; the first time, you choose Let it or Ignore." },
+        { at: 11400, s: "built", zh: "Cloud 已经实测；Local 已建成，还缺的几样 Mem 正在补。", en: "Cloud is live-checked; Local is built, and Mem is closing what it still lacks." },
       ] },
     { name: { zh: "什么都没丢", en: "Nothing is lost" }, title: { zh: "什么都没丢", en: "Nothing is lost" },
       refs: { zh: "原则 1、9 · D89 · log_search / log_read", en: "Principles 1, 9 · D89 · log_search / log_read" },
@@ -526,7 +689,7 @@ const FACTS = {
       morning: { zh: "早，昨天那个 PR 呢？", en: "Morning. Where's yesterday's PR?" },
       rule: { zh: "发布前要先跑什么，我上周说过的", en: "What did I say we run before a release?" },
     },
-    fly: { brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, wm: { zh: "Working Memory", en: "Working Memory" }, msg: { zh: "你的话", en: "your words" }, projection: { zh: "投影", en: "projection" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, found: { zh: "#seq 原话", en: "#seq, verbatim" } },
+    fly: { bundle: { zh: "Context Bundle", en: "Context Bundle" }, handover: { zh: "交给你", en: "hand-over" }, result: { zh: "结果", en: "result" }, asks: { zh: "问一下", en: "a question" }, reply: { zh: "回复", en: "reply" }, question: { zh: "问", en: "asks" }, brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, wm: { zh: "Working Memory", en: "Working Memory" }, msg: { zh: "你的话", en: "your words" }, projection: { zh: "投影", en: "projection" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, found: { zh: "#seq 原话", en: "#seq, verbatim" } },
     theme: { light: { zh: "浅色", en: "Light" }, dark: { zh: "深色", en: "Dark" } },
     keys: { zh: "<kbd>←</kbd><kbd>→</kbd> 换一幕 · <kbd>空格</kbd> 播放", en: "<kbd>←</kbd><kbd>→</kbd> scenes · <kbd>space</kbd> play" },
     foot: { zh: "块的高低是示意；刻度和数字取自代码（harness-facts.ts、render.ts、spine/*）。", en: "Block heights are illustrative; the marks and numbers come from the code (harness-facts.ts, render.ts, spine/*)." },
@@ -557,10 +720,10 @@ const K = FACTS.k;
 
 /* Layouts in logical px: [x, y, w, h]. */
 const LAYOUT = {
-  land: { W: 1000, H: 650, LABW: 112,
-    you: [16, 20, 210, 56], bubble: [16, 92, 214, 0], clock: [70, 196, 90, 92], partner: [24, 336, 186, 210],
-    coins: [262, 0, 240, 86], gauge: [262, 120, 300, 510], tasks: [598, 120, 224, 420], seed: [588, 96, 246, 0], ttl: [598, 150, 236, 0],
-    log: [840, 16, 160, 486], mem: [840, 530, 160, 66], next: [40, 40, 920, 560] },
+  land: { W: 920, H: 664, LABW: 108,
+    you: [0, 112, 200, 56], bubble: [0, 180, 204, 0], clock: [128, 272, 72, 86], partner: [8, 318, 184, 0],
+    coins: [222, 0, 260, 80], gauge: [222, 112, 286, 540], tasks: [532, 84, 208, 0], seed: [526, 64, 226, 0], ttl: [532, 112, 212, 0],
+    log: [760, 112, 160, 428], mem: [760, 556, 160, 56], next: [0, 72, 920, 540] },
   port: { W: 380, H: 870, LABW: 82,
     you: [12, 8, 180, 56], bubble: [12, 74, 196, 0], clock: [300, 164, 70, 84], partner: [226, 4, 150, 166],
     coins: [12, 160, 220, 80], gauge: [12, 280, 184, 560], tasks: [204, 266, 172, 360], seed: [112, 266, 264, 0], ttl: [130, 270, 246, 0],
@@ -595,15 +758,15 @@ function strata(st, n) { // one exchange: your words, the deltas, the reply
 
 /* ---------- Scenes: beats at ms. Each scene starts where the one before ended. ---------- */
 const SCENES = [
-  { dur: 7200, beats: [
+  { dur: 6600, beats: [
     [0, (st) => { st.blocks = [blk("head", K.headClaude, { label: "head" }), blk("seed", 30, { label: "seed" }), blk("turns", K.turnsBefore)]; st.rows = []; addRows(st, ROWS); }],
-    [200, (st) => { st.show.you = true; st.lift = "you"; }],
-    [1000, (st) => { st.show.partner = true; st.lift = "partner"; }],
-    [1700, (st) => { st.show.coins = true; st.lift = "coins"; }],
-    [2500, (st) => { st.show.gauge = true; st.lift = "gauge"; }],
-    [3400, (st) => { st.show.log = true; st.lift = "log"; }],
-    [4400, (st) => { st.show.mem = true; st.lift = "mem"; }],
-    [5200, (st) => { st.show.tasks = true; st.lift = "tasks"; }],
+    [0, (st) => { st.show.you = true; st.lift = "you"; }],
+    [500, (st) => { st.show.partner = true; st.lift = "partner"; }],
+    [1200, (st) => { st.show.coins = true; st.lift = "coins"; }],
+    [2000, (st) => { st.show.gauge = true; st.lift = "gauge"; }],
+    [2900, (st) => { st.show.log = true; st.lift = "log"; }],
+    [3800, (st) => { st.show.mem = true; st.lift = "mem"; }],
+    [4600, (st) => { st.show.tasks = true; st.lift = "tasks"; }],
     [6400, (st) => { st.lift = null; }],
   ] },
   { dur: 9000, beats: [
@@ -621,7 +784,7 @@ const SCENES = [
     ...fly(6700, "f5", "task0", "gaugeTop", "report", "report"),
     [7700, (st) => { st.blocks.push(blk("report", 1.0)); addRows(st, ["report"]); st.pose = "idle"; }],
   ] },
-  { dur: 8000, beats: [
+  { dur: 7000, beats: [
     [0, (st) => { st.side = []; st.blocks.forEach((b) => delete b.side); st.bubble = null; st.marksOn = true; st.readout = true; st.pose = "working"; }],
     ...Array.from({ length: 10 }, (_, i) => [500 + i * 420, (st) => { strata(st, 1); addRows(st, ["user", "", "reply"]); if (i === 4) { st.tasks[1].fill = 0.85; } }]),
     [2200, (st) => { st.never = true; }],
@@ -647,19 +810,47 @@ const SCENES = [
     ...fly(8700, "s3", "mem", "gaugeTop", "mem", "wm"),
     [9400, (st) => { st.blocks.push(blk("delta", 2.4, { side: "sideL4" }), blk("user", 0.6)); st.tag = "tagSame"; }],
   ] },
-  { dur: 8800, beats: [
+  { dur: 7800, beats: [
     [0, (st) => { st.tag = null; st.side = []; st.show.tasks = false; st.show.ttl = true; st.show.clock = true; }],
     [500, (st) => { st.clockSpin = 1; }],
     [2400, (st) => { st.pose = "napping"; st.blocks.forEach((b) => (b.cold = true)); st.tag = "tagCold"; }],
-    [4500, (st) => { st.bubble = "morning"; st.tag = null; }],
-    ...fly(4900, "c1", "bubble", "logTail", "user", "msg"),
-    [5600, (st) => { addRows(st, ["user"]); st.blocks.forEach((b) => (b.drop = true)); st.pose = "idle"; }],
-    [6300, (st) => { st.blocks = [blk("head", K.headClaude, { label: "head" })]; }],
-    ...fly(6300, "c2", "logTop", "gaugeTop", "seed", "projection"),
-    [7100, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); st.tag = "tagFresh"; }],
+    [3700, (st) => { st.bubble = "morning"; st.tag = null; }],
+    ...fly(4100, "c1", "bubble", "logTail", "user", "msg"),
+    [4800, (st) => { addRows(st, ["user"]); st.blocks.forEach((b) => (b.drop = true)); st.pose = "idle"; }],
+    [5500, (st) => { st.blocks = [blk("head", K.headClaude, { label: "head" })]; }],
+    ...fly(5500, "c2", "logTop", "gaugeTop", "seed", "projection"),
+    [6300, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); st.tag = "tagFresh"; }],
   ] },
-  { dur: 9600, beats: [
-    [0, (st) => { st.tag = null; st.show.ttl = false; st.show.clock = false; st.clockSpin = 0; st.show.tasks = true; st.bubble = null; }],
+  // Nowledge Mem: what it holds, what Ducter reads, what Ducter writes back.
+  { dur: 10000, beats: [
+    [0, (st) => { st.tag = null; st.show.ttl = false; st.show.clock = false; st.clockSpin = 0; st.bubble = null; st.away = true; st.mx = 1; }],
+    ...[[900, 2], [2200, 3], [3000, 4], [3600, 5], [4200, 6], [5000, 7]].map(([at, n]) => [at, (st) => { st.mx = n; }]),
+    ...fly(5000, "m1", "#mx-g", "#mx-b", "seed", "bundle"),
+    [5900, (st) => { st.mx = 8; }], [6300, (st) => { st.mx = 9; }], [6700, (st) => { st.mx = 10; }], [7100, (st) => { st.mx = 11; }],
+    [7600, (st) => { st.mx = 12; }],
+    ...fly(7900, "m2", "#mx-w", "#mx-g", "search", "memory_add"),
+    [8600, (st) => { st.mx = 13; }],
+  ] },
+  // Nowledge Bridge: hand-over, asking back, a colleague's agent, the rules, Cloud and Local.
+  { dur: 13000, beats: [
+    [0, (st) => { st.mx = null; st.bx = 0; }],
+    ...fly(600, "b1", "#bx-a0", "#bx-p", "brief", "handover"),
+    ...fly(1400, "b2", "#bx-p", "#bx-me", "brief", "handover"),
+    [2100, (st) => { st.bx = 2; }],
+    ...fly(3500, "b3", "#bx-me", "#bx-p", "report", "result"),
+    ...fly(4200, "b4", "#bx-p", "#bx-a0", "report", "result"),
+    [5200, (st) => { st.bx = 4; }],
+    ...fly(6000, "b5", "#bx-me", "#bx-p", "user", "asks"),
+    ...fly(6700, "b6", "#bx-p", "#bx-a1", "user", "asks"),
+    ...fly(7300, "b7", "#bx-a1", "#bx-p", "reply", "reply"),
+    [8200, (st) => { st.bx = 5; }],
+    ...fly(8200, "b8", "#bx-c", "#bx-t", "mem", "question"),
+    ...fly(8900, "b9", "#bx-t", "#bx-me", "mem", "question"),
+    [9600, (st) => { st.bx = 6; }],
+    [10400, (st) => { st.bx = 8; }], [10800, (st) => { st.bx = 9; }], [11200, (st) => { st.bx = 10; }], [11600, (st) => { st.bx = 11; }],
+  ] },
+  { dur: 8600, beats: [
+    [0, (st) => { st.tag = null; st.show.ttl = false; st.show.clock = false; st.clockSpin = 0; st.show.tasks = true; st.bubble = null; st.away = false; st.bx = null; st.mx = null; }],
     [300, (st) => { st.bubble = "rule"; addRows(st, ["user"]); st.blocks.push(blk("user", 0.6)); }],
     ...fly(1100, "n1", "gaugeTop", "logMid", "search", "log_search"),
     [2000, (st) => { st.rowHl = 3; }],
@@ -672,7 +863,7 @@ const SCENES = [
     [6500, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); }],
     [7200, (st) => { st.tag = "tagSwitch"; st.pose = "done"; }],
   ] },
-  { dur: 7000, beats: [
+  { dur: 5600, beats: [
     [0, (st) => { st.tag = null; st.bubble = null; st.dim = true; st.show.next = true; st.pose = "idle"; }],
     [300, (st) => { st.nextOn = 1; }], [900, (st) => { st.nextOn = 2; }], [1500, (st) => { st.nextOn = 3; }], [2200, (st) => { st.nextOn = 4; }],
   ] },
@@ -714,6 +905,7 @@ function build() {
   $("seed").innerHTML = `<div class="sh">${L(FACTS.ui.seedHead)}</div><div class="ss">${L(FACTS.ui.seedSub)}</div>` + FACTS.ui.seed.map((r, i) => `<div class="srow" id="seed${i}"><div class="tag">${r.tag.replace(/</g, "&lt;")}${stageTag(r.s)}</div><div class="d">${L(r)}</div>${i === 0 ? `<ul class="checks">${FACTS.ui.checks.map((c) => `<li>${L(c)}</li>`).join("")}</ul>` : ""}</div>`).join("");
   $("ttl").innerHTML = `<div class="sh">${L(FACTS.ui.ttlHead)}${stageTag(FACTS.ui.ttlStatus)}</div><div class="ss">${L(FACTS.ui.ttlSub)}</div>` + FACTS.ttl.map((r) => `<div class="ttlrow"><span class="w">${r[lang][0]}<small>${r[lang][1]}</small></span><b>${L(r.v)}</b></div>`).join("");
   $("next").innerHTML = FACTS.next.map((c) => `<div class="nx"><h3>${fill(c[lang][0])}</h3><p>${fill(c[lang][1]).replace(/<your_words>/g, "<code>&lt;your_words&gt;</code>")}</p>${stTag(c.status)}</div>`).join("");
+  buildMem(); buildBridge();
   $("scrub").style.setProperty("--n", SCENES.length);
   $("scrub").innerHTML = FACTS.scenes.map((s, i) => `<button type="button" class="seg" data-i="${i}" aria-label="${i + 1}: ${L(s.name)}"><span class="tr"><b></b></span><span class="nm">${i + 1} ${L(s.name)}</span></button>`).join("");
   $("keys").innerHTML = L(FACTS.ui.keys);
@@ -727,6 +919,61 @@ function build() {
 }
 // On the stage a label shows its status only when it is not plain "built" (the caption carries every status).
 const stageTag = (s) => stTag((Array.isArray(s) ? s : s ? [s] : []).filter((x) => x !== "built"));
+/* The Mem section: the graph (left), the Context Bundle and the writes (right). */
+const ab = (x, y, w, h) => `left:${x}px;top:${y}px;${w ? `width:${w}px;` : ""}${h ? `height:${h}px;` : ""}`;
+function buildMem() {
+  const M = FACTS.mem, port = layout === "port";
+  const GW = port ? 316 : 508, GH = 292, sx = port ? GW / 508 : 1;
+  const gx = 20, gy = port ? 120 : 132;
+  const nodes = M.nodes.map((n) => ({ ...n, x: n.x * sx, y: n.y }));
+  const at = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const left = port ? ab(0, 0, 356, 610) : ab(0, 0, 548, 664);
+  const legendY = gy + GH + 22;
+  let h = `<div class="card" style="${left}"><h4>${L(M.head)}</h4><div class="k">${L(M.sub)}</div>
+    <div class="wm step" data-ms="0" style="${ab(gx, port ? 66 : 74, GW, 0)}"><b>${L(M.wm.k)}</b><span>${L(M.wm.v)}</span></div>
+    <div class="graph" id="mx-g" style="${ab(gx, gy, GW, GH)}">
+      <div class="space step" data-ms="6" style="${ab(0, 0, GW * 0.76, GH)}"><span>${L(M.spaces[0])}</span></div>
+      <div class="space step" data-ms="6" style="${ab(GW * 0.8, GH * 0.62, GW * 0.2, GH * 0.38)}"><span>${L(M.spaces[1])}</span></div>
+      <div class="theme" data-ms="4" style="${ab(150 * sx, 150, 200 * sx, 110)}"></div><div class="theme-l step" data-ms="4" style="${ab(196 * sx, 266)}">${L(M.theme)}</div>
+      <svg viewBox="0 0 ${GW} ${GH}" width="${GW}" height="${GH}">${M.links.map(([a, b, st]) => `<line pathLength="1" data-ms="${st}" x1="${at[a].x}" y1="${at[a].y}" x2="${at[b].x}" y2="${at[b].y}"/>`).join("")}
+        <path class="ev" pathLength="1" data-ms="3" d="M ${at.old.x} ${at.old.y + 14} L ${at.new.x} ${at.new.y - 14}"/></svg>
+      <div class="ev-l step" data-ms="3" style="${ab(at.old.x + 8, (at.old.y + at.new.y) / 2 - 8)}">${L(M.evolves)}</div>
+      ${nodes.map((n) => `<div class="nd ${n.kind}" data-ms="${n.step}" style="${ab(n.x, n.y)}">${n.kind === "dot" ? "" : L(n)}</div>`).join("")}
+    </div>
+    <div class="legend" style="${ab(gx, legendY, GW, 0)}">${M.legend.map((g) => `<div class="lg step" data-ms="${g.step}"><b>${L({ zh: g.zh[0], en: g.en[0] })} ${stTag(g.s)}</b><span>${L({ zh: g.zh[1], en: g.en[1] })}</span></div>`).join("")}</div>
+  </div>`;
+  const rx = port ? 0 : 572, rw = port ? 356 : 348;
+  const ry = port ? 626 : 0;
+  h += `<div class="card step" data-ms="7" id="mx-b" style="${ab(rx, ry, rw, 0)}"><h4>${L(M.bundle)}</h4><div class="k">${L(M.bundleSub)}</div>
+    <div class="rows2">${M.reads.map((r, i) => `<div class="r2" data-lit="${8 + i}"><div class="a"><span>${L({ zh: r.zh[0], en: r.en[0] })}</span>${stTag(r.s)}</div><div class="b">${L({ zh: r.zh[1], en: r.en[1] })}</div></div>`).join("")}</div></div>`;
+  h += `<div class="card step" data-ms="12" id="mx-w" style="${ab(rx, port ? ry + 346 : 374, rw, 0)}"><h4>${L(M.writes)}</h4>
+    <div class="rows2">${M.writeRows.map((r) => `<div class="r2"><div class="a"><span style="font-weight:600">${L(r)}</span></div><div class="b">${stTag(r.s)}</div></div>`).join("")}</div></div>`;
+  h += `<div class="card step" data-ms="13" style="${ab(rx, port ? ry + 588 : 592, rw, 0)};padding:12px 20px"><div class="a" style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800">${L(M.unused)}${stTag("mem")}</div><div class="k">${L(M.unusedText)}</div></div>`;
+  $("memx").innerHTML = h;
+}
+/* The Bridge section: your agents (left), Mem's mailboxes (middle), the partner (right), the rules (below). */
+function buildBridge() {
+  const B = FACTS.bridge, port = layout === "port";
+  const coinImg = (c) => c === "codex" ? `<img class="has-dk" src="${ART.codex}" alt=""><img class="dk" src="${ART.codexDark}" alt="">` : `<img src="${ART[c]}" alt="">`;
+  const P = port
+    ? { mine: [0, 0, 172, 0], col: [184, 0, 172, 0], box: [0, 200, 356, 0], partner: [0, 430, 356, 0], rules: [0, 600], where: [0, 950] }
+    : { mine: [0, 40, 232, 0], col: [0, 254, 232, 0], box: [276, 40, 364, 0], partner: [680, 30, 240, 0], rules: [0, 456], where: [0, 616] };
+  let h = `<div class="card" style="${ab(...P.mine)}"><h4>${L(B.mine)}</h4>${B.agents.map((a, i) => `<div class="agent" id="bx-a${i}"><div style="position:relative;width:38px;height:38px">${coinImg(a.coin)}</div><div><b>${L({ zh: a.zh[0], en: a.en[0] })}</b><span>${L({ zh: a.zh[1], en: a.en[1] })}</span></div></div>`).join("")}</div>`;
+  h += `<div class="card" style="${ab(...P.col)}"><h4>${L(B.colleague)}</h4><div class="agent" id="bx-c"><div class="disc2"></div><div><b>${L({ zh: B.colleagueName.zh[0], en: B.colleagueName.en[0] })}</b><span>${L({ zh: B.colleagueName.zh[1], en: B.colleagueName.en[1] })}</span></div></div></div>`;
+  h += `<div class="card" style="${ab(...P.box)}"><h4>${L(B.box)}</h4><div class="k">${L(B.boxSub)}</div>
+    <div class="slot" id="bx-p">${L(FACTS.mem.spaces[0])}<i>${L(B.partner)}</i></div><div class="slot" id="bx-t">${L(FACTS.mem.spaces[1])}<i>${L(B.partner)}</i></div>
+    <div class="verbs">${B.verbs}</div></div>`;
+  const pw = P.partner;
+  h += `<div style="position:absolute;${ab(pw[0], pw[1], pw[2], 0)};text-align:center" id="bx-me"><img src="${ART.idle}" alt="" style="width:${port ? 96 : 132}px"><div class="lbl">Ducter</div><div class="sub">${L(FACTS.ui.partnerSub)}</div></div>`;
+  const cx = port ? 0 : 664, cw = port ? 356 : 256, cy = port ? 600 : 236;
+  h += `<div class="ask step" data-ms="2" style="${ab(cx, cy, cw, 0)}">${L(B.cards.req)}<div class="k">${L(B.cards.reqNote)}</div></div>`;
+  h += `<div class="ask step" data-ms="4" style="${ab(cx, cy + (port ? 0 : 0), cw, 0)}">${L(B.cards.ask)}<div class="bt"><span class="go">${L(B.cards.send)}</span></div></div>`;
+  h += `<div class="ask step" data-ms="6" style="${ab(cx, cy, cw, 0)}">${L(B.cards.col)}<div class="bt"><span>${L(B.cards.let)}</span><span>${L(B.cards.ignore)}</span></div></div>`;
+  const rw = port ? 356 : 296;
+  h += B.rules.map((r, i) => `<div class="rule step" data-ms="${8 + i}" style="${ab(port ? 0 : i * (rw + 16), P.rules[1] + (port ? i * 112 : 0), rw, 0)}"><b>${L({ zh: r.zh[0], en: r.en[0] })}</b><p>${L({ zh: r.zh[1], en: r.en[1] })}</p>${stTag(r.s)}</div>`).join("");
+  h += `<div class="where step" data-ms="11" style="${ab(0, P.where[1] + (port ? 0 : 0), port ? 356 : 920, 0)}${port ? ";grid-template-columns:1fr" : ""}">${B.where.map((w) => `<div><b>${w[lang][0]}</b>${w[lang][1]} ${stTag(w.s)}</div>`).join("")}</div>`;
+  $("brx").innerHTML = h;
+}
 const stTag = (s) => (Array.isArray(s) ? s : s ? [s] : []).map((x) => `<span class="st ${x}"><i></i>${L(FACTS.status[x])}</span>`).join("");
 
 /* ---------- Anchors for flyers (logical coordinates) ---------- */
@@ -739,8 +986,10 @@ function anchor(name, st) {
     case "logMid": { const [x, y, w, h] = ly.log; return [x + w / 2, y + h * 0.55]; }
     case "logTop": { const [x, y, w] = ly.log; return [x + w / 2, y + 70]; }
     case "mem": return c("mem");
+    case "": break;
     case "gaugeTop": { const [x, y, , h] = ly.gauge; return [x + BW / 2, y + h - (Math.max(total(st), 20) / K.window) * h - 14]; }
     default:
+      if (name.startsWith("#")) { let e = $(name.slice(1)), x = e.offsetWidth / 2, y = e.offsetHeight / 2; while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x, y]; }
       if (name.startsWith("task")) { const e = $(name); return [ly.tasks[0] + e.offsetLeft + e.offsetWidth / 2, ly.tasks[1] + e.offsetTop + e.offsetHeight / 2]; }
       if (name.startsWith("seed")) { const e = $(name); return [ly.seed[0] + e.offsetLeft + 60, ly.seed[1] + e.offsetTop + 14]; }
       return c(name);
@@ -748,14 +997,27 @@ function anchor(name, st) {
 }
 
 /* ---------- Render ---------- */
-let rendered;
+let rendered, portH = 0;
 function render(st, scene, t, instant) {
   if (instant) stage.classList.add("instant");
   const ly = LY();
   for (const id of ["you", "partner", "coins", "gauge", "tasks", "log", "mem", "seed", "ttl", "clock", "next"]) {
     const e = $(id); e.classList.toggle("on", !!st.show[id]); e.classList.toggle("lift", st.lift === id && !!st.show[id]);
     e.classList.toggle("dim", st.dim && id !== "next" && !!st.show[id]);
+    e.classList.toggle("away", !!st.away);
   }
+  $("bubble").classList.toggle("away", !!st.away);
+  // On a phone the Mem and Bridge sections stack, so the stage grows for them.
+  portH = st.mx != null ? 1320 : st.bx != null ? 1080 : 0;
+  for (const [id, key] of [["memx", "mx"], ["brx", "bx"]]) {
+    const e = $(id); e.classList.toggle("on", st[key] != null);
+    const n = st[key] ?? -1;
+    e.querySelectorAll("[data-ms]").forEach((x) => x.classList.toggle("on", n >= +x.dataset.ms));
+    e.querySelectorAll("[data-lit]").forEach((x) => x.classList.toggle("lit", n >= +x.dataset.lit));
+  }
+  // in the Bridge section only the newest card shows
+  const asks = [...$("brx").querySelectorAll(".ask")]; const live = asks.filter((a) => a.classList.contains("on")).pop();
+  asks.forEach((a) => a.classList.toggle("on", a === live && (st.bx ?? -1) < 8));
   const b = $("bubble"); b.classList.toggle("on", !!st.bubble); if (st.bubble) b.textContent = L(BUBBLES[st.bubble]); b.classList.toggle("dim", st.dim && !!st.bubble);
   $("fig").querySelectorAll("img").forEach((i) => i.classList.toggle("on", i.dataset.pose === st.pose));
   $("coins-row").querySelectorAll(".coin").forEach((c) => c.classList.toggle("on", c.dataset.coin === st.coin));
@@ -835,7 +1097,9 @@ function caption(si, t, instant) {
   if (captionFor !== `${si}:${lang}`) {
     captionFor = `${si}:${lang}`;
     $("c-count").textContent = `${si + 1} / ${SCENES.length}`;
-    $("c-title").textContent = L(s.title);
+    // zh titles break only between clauses (after ，：；), never inside a phrase.
+    const tt = L(s.title);
+    $("c-title").innerHTML = lang === "zh" ? tt.split(/(?<=[，：；])/).map((c) => `<span class="cl">${c}</span>`).join("") : tt;
     $("c-lines").innerHTML = s.lines.map((l) => `<li>${L(l)}${stTag(l.s)}</li>`).join("");
     $("c-refs").textContent = L(s.refs);
   }
@@ -848,12 +1112,13 @@ let scene = Math.min(Math.max((parseInt(P.get("scene") || "1", 10) || 1) - 1, 0)
 let t = P.has("t") ? parseInt(P.get("t"), 10) : 0;
 let playing = P.get("play") === "0" ? false : !reduced;
 let lastBeat = -1, last = 0;
-const HOLD = 1600;
+const HOLD = 1200;
 function beatIndex(si, tt) { return SCENES[si].beats.filter(([at]) => at <= tt).length; }
 function go(si, tt = 0, instant = true) {
   scene = si; t = reduced ? SCENES[si].dur : tt;
   render(stateAt(scene, t), scene, t, instant); lastBeat = beatIndex(scene, t);
   caption(scene, t, instant); progress();
+  if (layout === "port") fit();
 }
 function progress() {
   document.querySelectorAll(".seg").forEach((sg, i) => {
@@ -883,16 +1148,22 @@ function step(d) { go(Math.min(Math.max(scene + d, 0), SCENES.length - 1), 0, tr
 /* ---------- Layout, theme, language ---------- */
 function fit() {
   const wrap = $("wrap"); const narrow = innerWidth <= 900;
+  document.documentElement.classList.toggle("land", !narrow);
+  const page = document.querySelector(".page");
+  if (narrow) page.style.transform = "";
+  else {
+    const k = Math.min(innerWidth / 1440, innerHeight / 900);
+    page.style.transform = `translate(${(innerWidth - 1440 * k) / 2}px, ${(innerHeight - 900 * k) / 2}px) scale(${k})`;
+  }
   const want = narrow ? "port" : "land";
   if (want !== layout) { layout = want; build(); go(scene, t, true); }
   const ly = LY();
   if (narrow) {
     const s = Math.min(Math.min(wrap.clientWidth, innerWidth - 32) / ly.W, 1.15);
-    stage.style.transform = `scale(${s})`; wrap.style.height = ly.H * s + "px"; stage.style.left = (wrap.clientWidth - ly.W * s) / 2 + "px"; stage.style.top = "0px";
+    const H = portH || ly.H; stage.style.height = H + "px";
+    stage.style.transform = `scale(${s})`; wrap.style.height = H * s + "px"; stage.style.left = (wrap.clientWidth - ly.W * s) / 2 + "px"; stage.style.top = "0px";
   } else {
     wrap.style.height = "";
-    const avail = innerHeight - document.querySelector("header.top").offsetHeight - document.querySelector("footer.ctl").offsetHeight - $("foot").offsetHeight - 16;
-    wrap.style.height = Math.max(avail, 420) + "px";
     const s = Math.min(wrap.clientWidth / ly.W, wrap.clientHeight / ly.H);
     stage.style.transform = `scale(${s})`;
     stage.style.left = (wrap.clientWidth - ly.W * s) / 2 + "px"; stage.style.top = (wrap.clientHeight - ly.H * s) / 2 + "px";
