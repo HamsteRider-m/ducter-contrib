@@ -9,6 +9,24 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## The morning note, after D-PENDING (issue #357; `connectors.md` §4.3)
+
+- **One core per data folder, not only one writer of the morning.** The proactive lease keeps two
+  cores on one folder from saying the morning twice or writing over each other's state, but the
+  rest of a second core still runs: its decisions, tasks and partner never hear what the first
+  appends (each process hears only its own appends), so a client on it sees a stale home. The end
+  state is a process-level lock taken before anything starts, with the update hand-over
+  (`apps/desktop/internal/update/update.go`) and the app's own child core
+  (`apps/desktop/internal/local/supervisor.go`) waiting for the old core to let go. *Trigger:* the
+  next sign of two cores on one folder (two identical batches in one Log second), or the next
+  change to the hand-over.
+- **How two cores came to run on the reporter's Mac is not known** (INFERRED from the Log: two
+  identical `passDue` batches at 00:00:00, 20 s before the update). *Trigger:* `ducter doctor`
+  learning to say "another Ducter uses this data folder" (the lease names its pid).
+- **A loose end done in a later task that neither started from it nor names its address** (and
+  shares too few words) is still offered. Giving the spotter the task list itself, not code's guess
+  at which tasks relate, is the next step. *Trigger:* such an offer seen live.
+
 ## Languages I write in, after D750 (issue #340)
 
 - With `DUCTER_PARTNERS=off` the partner tool isn't registered, so a language said in the chat

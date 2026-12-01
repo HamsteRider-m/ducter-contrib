@@ -27,6 +27,7 @@ import { AI_TOOLS } from "@ducter/protocol/src/mem-source.ts";
 /** Languages written a character a word or a syllable: their budgets count characters (as judge.ts does). */
 const DENSE = new Set(["Hani", "Hang", "Kana"]);
 import type { Candidate } from "./candidate.ts";
+import { dayKey, hm } from "./detect.ts";
 import { fitsBudget } from "./judge.ts";
 import { ownWords } from "./said.ts";
 
@@ -56,6 +57,16 @@ export interface Lead {
   join?: string;
   /** When its source happened (ISO). */
   at: string;
+  /**
+   * #357 (D-PENDING): that moment's day in the person's zone (YYYY-MM-DD), the date the spotter
+   * sees, so its words and the origin line (dateWords, the same zone) name the same day.
+   */
+  day?: string;
+  /**
+   * #357: what came of it since (said_later only): the partner's own answer to those very words,
+   * as the Log links them (data), for the spotter to judge whether it is still loose.
+   */
+  since?: string;
   /** Where it came from, code's words in both languages. */
   origin: { zh: string; en: string };
   how: FindHow[];
@@ -138,6 +149,28 @@ const shared = (a: string, b: string) => {
   return [...termsOf(a)].filter((t) => B.has(t)).length;
 };
 
+/**
+ * #357: the web addresses in a line, as identity keys: the scheme, `www.`, the query, the fragment
+ * and a trailing slash dropped, the host lower-cased (twitter.com is x.com). Two lines naming one
+ * address are about one thing whatever words surround it: a fact code can state, not a reading.
+ */
+export function linksOf(s: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of s.matchAll(/https?:\/\/[^\s<>"'`，。！？、）)\]]+/gi)) {
+    const at = /^https?:\/\/([^/?#]+)([^?#]*)/i.exec(m[0].replace(/[.,;:!?]+$/, ""));
+    if (!at) continue;
+    const host = at[1]!.toLowerCase().replace(/^www\./, "").replace(/^(?:mobile\.)?twitter\.com$/, "x.com");
+    out.add(`${host}${at[2]!.replace(/\/+$/, "")}`);
+  }
+  return out;
+}
+const anyIn = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
+
+/** #357: an instant as the person's own day and time ("2026-11-30 00:03"), for what a model reads. */
+export const localStamp = (ms: number, zone: string) => `${dayKey(ms, zone)} ${hm(new Date(ms).toISOString(), zone)}`;
+/** An event's start as a model reads it: an instant given in UTC, in the person's zone; a day, or a time with its own offset, as written. */
+const startWords = (start: string, zone: string) => (/(?:Z|[+-]00:?00)$/i.test(start) && !Number.isNaN(Date.parse(start)) ? localStamp(Date.parse(start), zone) : start);
+
 /** "11 月 12 日" / "Nov 12", in the person's zone. */
 export function dateWords(ms: number, zone: string): { zh: string; en: string } {
   const d = new Date(ms);
@@ -182,13 +215,25 @@ export interface RefState {
   updatedAt?: string;
 }
 
+/** One thing the person wrote, with what the Log says came of it (#357). */
+export interface TalkLine {
+  text: string;
+  at: number;
+  /** The tasks these very words started (the partner's ack answered this message): a hard link. */
+  took?: string[];
+  /** The partner's own answer to these words (its first message replying to them), clipped. */
+  answer?: string;
+}
+
 export interface WiderInput {
   now: number;
   zone: string;
   /** The person's tasks (finished and not). */
   tasks: TaskCard[];
   /** What the person wrote in the conversation, oldest first (the last TALK_DAYS days). */
-  talk: { text: string; at: number }[];
+  talk: TalkLine[];
+  /** #357: a task's brief as it was opened (its web addresses are part of what it is about). */
+  briefOf?: (taskId: string) => string | undefined;
   refs: RefState[];
   upcoming: Upcoming[];
   /** Their focus these days (Mem's Working Memory), for what to ask Mem. */
@@ -212,12 +257,17 @@ export function taskOrigin(c: TaskCard, zone: string, how: "done" | "failed"): {
   return how === "done" ? { zh: `从 ${d.zh}做完的「${t}」想到的`, en: `From “${t}”, done ${d.en}` } : { zh: `从 ${d.zh}没成的「${t}」想到的`, en: `From “${t}”, which didn't work on ${d.en}` };
 }
 
-/** A later task already took it up: one opened after it, about the same thing. */
-function takenUp(tasks: TaskCard[], after: number, about: string, self?: string): boolean {
+/**
+ * A later task already took it up: one opened after it, about the same thing. #357: one naming the
+ * same web address (in its brief, title or report) is about the same thing, whatever the words.
+ */
+function takenUp(tasks: TaskCard[], after: number, about: string, self?: string, o?: { links?: Set<string>; briefOf?: WiderInput["briefOf"] }): boolean {
+  const links = o?.links ?? linksOf(about);
   return tasks.some((t) => {
     // A routine run is the routine's, never someone taking a thing up.
     if (t.taskId === self || t.fromRoutine || Date.parse(t.openedAt) <= after) return false;
     const it = `${t.title} ${t.lastReport?.summary ?? ""}`;
+    if (links.size && anyIn(links, linksOf(`${it} ${o?.briefOf?.(t.taskId) ?? ""}`))) return true;
     return overlap(it, about) >= 0.5 || shared(it, about) >= 3;
   });
 }
@@ -240,14 +290,14 @@ export function taskLeads(i: WiderInput): Lead[] {
       if (c.integrated || MERGED.test(summary)) {
         for (const m of summary.matchAll(ISSUE_REF)) {
           const open = refOf(m[1]!).find((x) => x.state === "open");
-          if (!open || takenUp(i.tasks, ended, open.title, c.taskId)) continue;
+          if (!open || takenUp(i.tasks, ended, open.title, c.taskId, { briefOf: i.briefOf })) continue;
           out.push({ ...base, id: "", key: `task:${c.taskId}:follow:${open.ref}`, src: "task", hint: "follow_up", what: clip(c.title, 80), detail: clip(sentences(summary).find((s) => s.includes(m[0])) ?? summary, 240), join: `${open.label} ${clip(open.title, 100)} (open)`, origin: taskOrigin(c, i.zone, "done"), how: [taskHow, { src: "github", what: say(open.title, 80), from: open.label, at: open.updatedAt ?? at, ...(open.url ? { url: open.url } : {}) }], cost: HINT_COST.follow_up, topic: open.label });
           break;
         }
       }
       // Something it noticed and left.
       const said = sentences(summary).find((s) => NOTICED.test(s));
-      if (said && !takenUp(i.tasks, ended, said, c.taskId)) {
+      if (said && !takenUp(i.tasks, ended, said, c.taskId, { briefOf: i.briefOf })) {
         out.push({ ...base, id: "", key: `task:${c.taskId}:noticed`, src: "task", hint: "noticed", what: clip(c.title, 80), detail: clip(said, 240), origin: taskOrigin(c, i.zone, "done"), how: [{ ...taskHow, says: say(said, 60) }], cost: HINT_COST.noticed });
       }
     }
@@ -256,8 +306,8 @@ export function taskLeads(i: WiderInput): Lead[] {
       const text = `${summary} ${c.reason ?? ""}`;
       for (const m of text.matchAll(ISSUE_REF)) {
         const fixed = refOf(m[1]!).find((x) => x.state === "closed" && (!x.updatedAt || Date.parse(x.updatedAt) > ended));
-        if (!fixed || takenUp(i.tasks, ended, c.title, c.taskId)) continue;
-        out.push({ ...base, id: "", key: `task:${c.taskId}:fixed:${fixed.ref}`, src: "task", hint: "fixed_upstream", what: clip(c.title, 80), detail: clip(text, 240), join: `${fixed.label} ${clip(fixed.title, 100)} (closed${fixed.updatedAt ? ` ${fixed.updatedAt.slice(0, 10)}` : ""})`, origin: taskOrigin(c, i.zone, "failed"), how: [{ ...taskHow, says: say(summary, 60) }, { src: "github", what: say(fixed.title, 80), from: fixed.label, at: fixed.updatedAt ?? at, ...(fixed.url ? { url: fixed.url } : {}) }], cost: HINT_COST.fixed_upstream, topic: fixed.label });
+        if (!fixed || takenUp(i.tasks, ended, c.title, c.taskId, { briefOf: i.briefOf })) continue;
+        out.push({ ...base, id: "", key: `task:${c.taskId}:fixed:${fixed.ref}`, src: "task", hint: "fixed_upstream", what: clip(c.title, 80), detail: clip(text, 240), join: `${fixed.label} ${clip(fixed.title, 100)} (closed${fixed.updatedAt && !Number.isNaN(Date.parse(fixed.updatedAt)) ? ` ${dayKey(Date.parse(fixed.updatedAt), i.zone)}` : ""})`, origin: taskOrigin(c, i.zone, "failed"), how: [{ ...taskHow, says: say(summary, 60) }, { src: "github", what: say(fixed.title, 80), from: fixed.label, at: fixed.updatedAt ?? at, ...(fixed.url ? { url: fixed.url } : {}) }], cost: HINT_COST.fixed_upstream, topic: fixed.label });
         break;
       }
     }
@@ -366,7 +416,7 @@ export async function memLeads(i: WiderInput): Promise<Lead[]> {
       if (!(KIND_TERMS[u.what].test(text) || (h.kind === "preference" && shared(text, `${u.name} ${u.place ?? ""}`) >= 1))) continue;
       seen.add(hitKey(h));
       const d = dateWords(Date.parse(u.start), i.zone);
-      out.push({ id: "", key: `mem:${hitKey(h)}:${u.name}:${u.start.slice(0, 10)}`, src: "mem", hint: "pref_event", what: clip(h.title, 80), detail: clip(h.content, 240), join: `${u.what}: ${clip(u.name, 80)} at ${u.start}${u.place ? ` (${clip(u.place, 40)})` : ""}`, at: h.date ? new Date(isoDay(h.date)).toISOString() : new Date(i.now).toISOString(), origin: memOrigin(h, i.zone, i.now), how: [{ src: "mem", what: say(h.title, 80), at: h.date ? new Date(isoDay(h.date)).toISOString() : new Date(i.now).toISOString(), ...(toolName(h.source) ? { from: toolName(h.source)! } : {}), says: say(h.content, 60) }, { src: "calendar", what: say(u.name, 80), at: u.start, says: `${d.zh}` }], cost: HINT_COST.pref_event, topic: clip(u.name, 40), dueAt: u.start });
+      out.push({ id: "", key: `mem:${hitKey(h)}:${u.name}:${u.start.slice(0, 10)}`, src: "mem", hint: "pref_event", what: clip(h.title, 80), detail: clip(h.content, 240), join: `${u.what}: ${clip(u.name, 80)} at ${startWords(u.start, i.zone)}${u.place ? ` (${clip(u.place, 40)})` : ""}`, at: h.date ? new Date(isoDay(h.date)).toISOString() : new Date(i.now).toISOString(), origin: memOrigin(h, i.zone, i.now), how: [{ src: "mem", what: say(h.title, 80), at: h.date ? new Date(isoDay(h.date)).toISOString() : new Date(i.now).toISOString(), ...(toolName(h.source) ? { from: toolName(h.source)! } : {}), says: say(h.content, 60) }, { src: "calendar", what: say(u.name, 80), at: u.start, says: `${d.zh}` }], cost: HINT_COST.pref_event, topic: clip(u.name, 40), dueAt: u.start });
     }
   }
   // (2) A decision that waited on something now true. D461: asked for decisions only (`--unit-type`)
@@ -386,7 +436,7 @@ export async function memLeads(i: WiderInput): Promise<Lead[]> {
       if (!met) continue;
       seen.add(hitKey(h));
       const at = new Date(since).toISOString();
-      out.push({ id: "", key: `mem:${hitKey(h)}:met`, src: "mem", hint: "condition_met", what: clip(h.title, 80), detail: clip(h.content, 240), join: `${clip(cond, 60)} → now: ${met.what} (${met.at.slice(0, 10)})`, at, origin: memOrigin(h, i.zone, i.now), how: [{ src: "mem", what: say(h.title, 80), at, ...(toolName(h.source) ? { from: toolName(h.source)! } : {}), says: say(cond, 60) }, { src: met.src, what: say(met.what, 80), at: met.at }], cost: HINT_COST.condition_met, topic: clip(cond, 40) });
+      out.push({ id: "", key: `mem:${hitKey(h)}:met`, src: "mem", hint: "condition_met", what: clip(h.title, 80), detail: clip(h.content, 240), join: `${clip(cond, 60)} → now: ${met.what} (${dayKey(Date.parse(met.at), i.zone)})`, at, origin: memOrigin(h, i.zone, i.now), how: [{ src: "mem", what: say(h.title, 80), at, ...(toolName(h.source) ? { from: toolName(h.source)! } : {}), says: say(cond, 60) }, { src: met.src, what: say(met.what, 80), at: met.at }], cost: HINT_COST.condition_met, topic: clip(cond, 40) });
     }
   }
   // (3) A conversation with another AI tool that stopped with something left. D461: Mem's thread
@@ -407,7 +457,7 @@ export async function memLeads(i: WiderInput): Promise<Lead[]> {
         const tail = t.lines.slice(-2).map((l) => l.text).join(" ");
         if (!LEFT_OPEN.test(tail)) continue;
         // Taken up since: a task after it about the same thing.
-        if (takenUp(i.tasks, at, `${t.title} ${tail}`)) continue;
+        if (takenUp(i.tasks, at, `${t.title} ${tail}`, undefined, { briefOf: i.briefOf })) continue;
         seen.add(k);
         const iso = new Date(at).toISOString();
         out.push({ id: "", key: `thread:${k}`, src: "mem", hint: "thread_open", what: clip(t.title, 80), detail: clip(t.lines.map((l) => `${l.who}: ${l.text}`).join(" | "), 300), at: iso, origin: threadOrigin(t, i.zone, i.now), how: [{ src: "mem", what: say(t.title, 80), from: toolName(t.source)!, at: iso, says: say(tail, 60) }], cost: HINT_COST.thread_open, topic: clip(t.title, 40) });
@@ -419,7 +469,14 @@ export async function memLeads(i: WiderInput): Promise<Lead[]> {
 
 // ---------- the conversation ----------
 
-/** Said they'd get to it, with no day: 回头看看那个 PR, 有空研究一下, at some point I should… */
+/**
+ * Said they'd get to it, with no day: 回头看看那个 PR, 有空研究一下, at some point I should…
+ * #357: a prefilter for recall only, never the judgment. It keeps the spotter's batch small and
+ * cheap (at most LEADS_MAX, once a morning); a line it lets through wrongly ("看着值得研究" matches
+ * 得研究) costs one row the spotter reads with the facts of what came of it (`since`) and drops.
+ * Whether a line is a loose end, and whether it is still loose, is the model's to say from those
+ * facts; tightening this pattern would only trade those rows for lines it never shows the model.
+ */
 const LOOSE = /回头|改天|有空(?:的时候)?|之后再|以后再|过两天|过几天|找时间|晚点|晚些时候|得(?:去)?看看|要看看|想看看|该看看|得研究|想研究|得弄|得改|得修|别忘了|\blater\b|\bsometime\b|at some point|when I (?:get|have) (?:a )?(?:chance|time|a minute)|\bI should\b|I'?ll (?:look|check|get to|dig)|need to (?:look|check|dig|fix|update)|\beventually\b|\bsomeday\b/i;
 /** Not a loose end: a question about the past, a hedge about someone else, a wish for Ducter to do it now. */
 const NOT_LOOSE = /上次|刚才|刚刚|你(?:回头|改天)|\bdid you\b|\bwhat did\b/i;
@@ -439,13 +496,21 @@ export function talkLeads(i: WiderInput): Lead[] {
     // The clause with the loose words in it.
     const clause = text.split(/[。！？!?\n]|(?<=\.)\s/).find((s) => LOOSE.test(s))?.trim() ?? text;
     if (termsOf(clause).size < 1) continue;
-    // Done since: a later line of theirs about it saying done, or a task opened after it about it.
+    // #357: these very words started a task (the partner answered them by opening one): taken up.
+    // A fact from the Log, not a reading of the words.
+    if (m.took?.length) continue;
+    // Done since: a later line of theirs about it saying done, or a task opened after it about it
+    // (the same web address in it is the same thing).
     const later = said.slice(n + 1);
     if (later.some((x) => DONE.test(x.text) && overlap(x.text, clause) >= 0.4)) continue;
-    if (takenUp(i.tasks, m.at, clause)) continue;
+    const links = linksOf(text);
+    if (takenUp(i.tasks, m.at, clause, undefined, { links, briefOf: i.briefOf })) continue;
     const d = dateWords(m.at, i.zone);
     const at = new Date(m.at).toISOString();
-    out.push({ id: "", key: `talk:${m.at}:${clip(clause, 30)}`, src: "talk", hint: "said_later", what: clip(clause, 120), detail: clip(text, 300), at, origin: { zh: `从你 ${d.zh}说的话想到的`, en: `From what you said on ${d.en}` }, how: [{ src: "you", what: say(clause, 80), at }], cost: HINT_COST.said_later });
+    // #357: the partner's own answer to these very words (linked by the Log, never by shared words):
+    // whether it already looked into or answered the thing is the spotter's to judge from it.
+    const since = m.answer?.trim() ? `you answered: ${clip(m.answer, 300)}` : undefined;
+    out.push({ id: "", key: `talk:${m.at}:${clip(clause, 30)}`, src: "talk", hint: "said_later", what: clip(clause, 120), detail: clip(text, 300), at, ...(since ? { since } : {}), origin: { zh: `从你 ${d.zh}说的话想到的`, en: `From what you said on ${d.en}` }, how: [{ src: "you", what: say(clause, 80), at }], cost: HINT_COST.said_later });
   }
   return out;
 }
@@ -455,7 +520,8 @@ export async function gatherLeads(i: WiderInput): Promise<Lead[]> {
   const mem = await memLeads(i).catch(() => [] as Lead[]);
   const all = [...taskLeads(i), ...mem, ...talkLeads(i)];
   const n: Record<LeadSrc, number> = { task: 0, mem: 0, talk: 0 };
-  return all.map((l) => ({ ...l, id: `${l.src === "task" ? "t" : l.src === "mem" ? "m" : "c"}${++n[l.src]}` }));
+  // #357: each lead's day in the person's zone, the same day its origin line names.
+  return all.map((l) => ({ ...l, id: `${l.src === "task" ? "t" : l.src === "mem" ? "m" : "c"}${++n[l.src]}`, day: dayKey(Date.parse(l.at), i.zone) }));
 }
 
 // ---------- the spotter ----------
@@ -474,11 +540,12 @@ export type Spotter = (leads: Lead[], ctx: { lang: LangTag; today: string }) => 
 
 export function spotPrompt(leads: Lead[], ctx: { lang: LangTag; today: string }): string {
   const dense = DENSE.has(scriptOfLang(ctx.lang));
-  const rows = leads.map((l) => ({ id: l.id, from: l.src, hint: l.hint, what: l.what, ...(l.detail ? { detail: l.detail } : {}), ...(l.join ? { joins: l.join } : {}), date: l.at.slice(0, 10) }));
+  const rows = leads.map((l) => ({ id: l.id, from: l.src, hint: l.hint, what: l.what, ...(l.detail ? { detail: l.detail } : {}), ...(l.join ? { joins: l.join } : {}), ...(l.since ? { since: l.since } : {}), date: l.day ?? l.at.slice(0, 10) }));
   return [
     "You are the person's partner. Below are leads from three places they didn't ask you to look at: their finished tasks (task), their memory app (mem), and things they said to you (talk). Choose which to offer them as quiet lines in their morning note. An offer is never a notification and never needs an answer: most will be let be, and that's fine; one that lands starts the work at once.",
     "Offer a lead when all three hold: (1) it is timely now: something finished, changed, came due, or the moment it waited for arrived; (2) there is one concrete next step you could do for them as a task (look into, check, draft, pick up where it stopped, fix); (3) it could plausibly be off their mind. When in doubt, offer it.",
     "A thing the person said they'd get to (said_later) needs no other trigger: a day or more has passed and nothing shows it done, so now is its moment. Offer it when it names a concrete thing you could prepare or look into for them (a PR, a script, docs, a question to research); a quiet line costs a glance and saves them remembering. A follow-up a merged change left for later (follow_up) is the same: what it waited on is in, so now is its moment.",
+    "since (on a talk lead) is your own answer to those very words when they said them. When it shows you already looked into it, answered it, researched or reported it, or did it, it is not loose: don't offer it, whatever words they first used.",
     "Don't offer: what the lead shows is already done or taken up; small talk, a feeling, a plan with friends, something they'll tell you later, or a wish with no object or no step you could take; a preference that doesn't fit the very event it joins (a seat preference fits a flight; a hotel preference doesn't, without a hotel); a routine result that only moved by a little; a note about someone else's work the person can't act on; a condition that isn't really met; anything the lead doesn't support.",
     "hint says what code saw: follow_up (a merged change whose follow-up issue is still open), noticed (a task reported something it saw and left), fixed_upstream (a failed task's cause is closed now), routine_changed (a routine's last two runs differ), pref_event (a remembered preference and an event coming up), condition_met (a remembered decision whose condition looks met now), thread_open (a conversation with another AI tool stopped with something left), said_later (the person said they'd get to something, no day set).",
     `For each one you offer, write in ${langName(ctx.lang)}: "text", your own words to them, two short sentences and never more${dense ? ", about 50 characters in all" : ", under 200 characters"}: the first, what you noticed, said the way you'd tell them in person (names, numbers, dates exact); the second, what you'd do, as an offer (${dense ? "要我…吗？" : "Want me to…?"}). Speak plainly; never report-speak (${dense ? "可以检查…是否…, 建议…, 需要处理, 补上后续修复" : "you could check whether…, consider…, needs attention, follow-up fix"}); no exclamation marks; don't say how you found it (that line is added for you); "go": the button, a short verb phrase${dense ? " of at most 8 characters (查一下, 接着做, 看看现在的结果)" : " of at most 4 words (Check it, Pick it up, See what changed)"}; "task": one English line saying what the task would do.`,

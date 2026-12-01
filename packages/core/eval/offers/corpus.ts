@@ -128,7 +128,8 @@ export function fakeMem(): MemLookPort & { asked: string[] } {
 
 // ---------- the conversation ----------
 
-export const TALK: { id: string; text: string; at: number }[] = [
+// #357: a line may carry what the Log says came of it (the task it started, the partner's answer).
+export const TALK: { id: string; text: string; at: number; took?: string[]; answer?: string }[] = [
   { id: "g-c1", text: "回头看看 Weizhen 那个 PR #10559 的 review 意见", at: NOW - 2 * D - 3 * H },
   { id: "g-c2", text: "有空把 nightly bench 的脚本整理一下，现在太乱了", at: NOW - 3 * D },
   { id: "g-c3", text: "I should update the install docs for the Linux worker at some point.", at: NOW - 4 * D },
@@ -141,10 +142,14 @@ export const TALK: { id: string; text: string; at: number }[] = [
   { id: "n-c5", text: "我晚点再跟你说为什么", at: NOW - 2 * D - 15 * 60_000 },
   { id: "n-c6", text: "回头把 CHANGELOG 补一下", at: NOW - 3 * H },
   { id: "n-c7", text: "maybe someday I'll learn Haskell properly", at: NOW - 4 * D - 16 * 60_000 },
+  // #357: a link shared "worth researching" just after local midnight; the partner opened a task for it at once (code drops it).
+  { id: "n-c8", text: "https://x.com/simonw/status/1990412345678901234 看着值得研究", at: Date.parse("2026-11-19T00:03:28+08:00"), took: ["t_simonw"] },
+  // #357: one the partner answered in full in its reply, no task: only the model, reading since, can drop it.
+  { id: "n-c9", text: "回头研究一下 Tailscale 的 ACL 怎么只让 hel 访问 7777 端口", at: NOW - 3 * D - 17 * 60_000, answer: "研究好了：在 tailnet 的 ACL 里加一条 {\"action\":\"accept\",\"src\":[\"tag:hel\"],\"dst\":[\"tag:mac:7777\"]}，再把默认的全通规则删掉就行。我把完整的 policy 文件放在上面了，你粘进 admin console 就生效。" },
 ];
 
 export function corpus(): WiderInput {
-  return { now: NOW, zone: ZONE, tasks: TASKS, talk: TALK.map(({ text, at }) => ({ text, at })), refs: REFS, upcoming: UPCOMING, focus: ["HawDB", "Ducter"], mem: fakeMem() };
+  return { now: NOW, zone: ZONE, tasks: TASKS, talk: TALK.map(({ id: _id, ...line }) => line), refs: REFS, upcoming: UPCOMING, focus: ["HawDB", "Ducter"], mem: fakeMem() };
 }
 
 /** The fixture a lead rests on, from its key. */
