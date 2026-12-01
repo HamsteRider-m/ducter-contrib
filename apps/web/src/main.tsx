@@ -9,7 +9,7 @@ import { Api, baseUrl, codeFromHash, pair, storage, type Me, type PairError } fr
 import { kvSet } from "./idb.ts";
 import { forgetGlance, loadGlance, type Glance } from "./glance.ts";
 import { registerWorker } from "./push-client.ts";
-import { deviceFromApp, inApp, tellApp } from "./native.ts";
+import { deviceFromApp, inApp, tellApp, tellPaper } from "./native.ts";
 import { startAutospace } from "./autospace.ts";
 import { listenForCodeCopy } from "./conv-copy.ts";
 import { Avatar, Conversation, OnHand, Places, Sheets, TaskView, Toasts } from "./views.tsx";
@@ -30,7 +30,7 @@ import { installFocusTrap } from "./focus-trap.ts";
 import { scrollToTop } from "./scroll-top.ts";
 import { wideNow } from "./fold.ts";
 import { applyDensity, applyPaper, densityKey } from "./settings-more.tsx";
-import { applyThemeTokens, savedTheme } from "./theme.ts";
+import { applyThemeTokens, savedPaper, savedTheme } from "./theme.ts";
 import { keepAboveKeyboard } from "./keyboard.ts";
 import { watchTextSize } from "./text-scale.ts";
 import { holdZoom } from "./zoom.ts";
@@ -71,7 +71,10 @@ function App() {
   // an update's card on Android (D181), follow it.
   const lang = A.L.lang;
   useEffect(() => {
-    if (inApp()) tellApp({ base: base.href, locale: lang, personaName: A.S.personaName });
+    if (inApp()) {
+      tellApp({ base: base.href, locale: lang, personaName: A.S.personaName });
+      tellPaper(savedPaper());
+    }
   }, [lang]);
   const r = A.route;
   // D497: the page's clay figure is in the shown partner's own clay (app.css --clay); one partner: as drawn.
@@ -402,6 +405,7 @@ async function opening(pairing?: PairView) {
 function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   if (had) void kvSet("token", had);
   tellApp({ token: had, base: base.href, locale: A.L.lang, personaName: me.personaName, ...recordForApp() });
+  tellPaper(savedPaper()); // D758: the app's status bar and bar icons follow this paper
   if (!inApp()) void registerWorker(base); // the app's notifications are its own (APNs)
   A.glanceDevice = device;
   A.onPhoneFrame = phoneFrame; // D217

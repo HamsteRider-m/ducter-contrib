@@ -3,6 +3,7 @@ package co.nowledge.ducter.android
 import android.webkit.WebViewClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +37,22 @@ class NativeFeelTest {
         assertTrue(NativeFeel.badGateway(503))
         assertFalse(NativeFeel.badGateway(200))
         assertFalse(NativeFeel.badGateway(404))
+    }
+
+    @Test fun theBarIconsFollowThePaper() {
+        // D758: a light paper gets dark icons, a dark paper light ones (the status and navigation bars).
+        assertTrue(NativeFeel.lightPaper(0xFFF4F1EA.toInt()))
+        assertTrue(NativeFeel.lightPaper(0xFFFFFFFF.toInt()))
+        assertFalse(NativeFeel.lightPaper(0xFF0E1420.toInt()))
+        assertFalse(NativeFeel.lightPaper(0xFF000000.toInt()))
+    }
+
+    @Test fun thePaperSettingIsOnlyLightOrDark() {
+        // D758: a forced paper, or null for the phone's own (an older page sends nothing).
+        assertEquals("dark", NativeFeel.paperMode("dark"))
+        assertEquals("light", NativeFeel.paperMode("light"))
+        assertNull(NativeFeel.paperMode("system"))
+        assertNull(NativeFeel.paperMode(null))
     }
 
     @Test fun onlyDuctersOwnPageIsShown() {

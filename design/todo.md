@@ -381,6 +381,13 @@ line.
 - [ ] **Touch walked on iOS:** a long press on a message (D492; read in code only), the keyboard over the
   composer and a sheet, overscroll. The Simulator can't be touched from the shell. *Trigger:* a driver that
   can tap the Simulator, or a real iPhone in hand.
+- [ ] **The keyboard's form bar with the software keyboard up (D758).** The probe verifies the no-bar
+  content-view class, the runtime override and typing; the software keyboard itself cannot be raised
+  headlessly here (the Simulator keeps a hardware keyboard, and XCUITest is refused by the session's
+  PTY). Dictation and the predictive bar stay owed with it. *Trigger:* a real iPhone in hand.
+- [ ] **The launch screen is Pebble's** (Info.plist `Paper`): a non-Pebble look, or a forced paper on
+  the other phone light/dark, can flash Pebble's paper before the app's first frame (D758). *Trigger:*
+  a way to draw a launch screen from the kept look, or the author's call to leave it.
 
 ## On hand, after D508 (`on-hand.md` "Under its PR")
 

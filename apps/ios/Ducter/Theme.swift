@@ -51,7 +51,11 @@ enum Pebble {
         }
     }
 
-    static let uiBg = UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x17120E) : UIColor(hex: 0xFFF6EA) }
+    /// Pebble's paper in each light, for a paper the page has forced (D758).
+    static let bgLight: UInt32 = 0xFFF6EA
+    static let bgDark: UInt32 = 0x17120E
+
+    static let uiBg = UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: bgDark) : UIColor(hex: bgLight) }
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
@@ -71,6 +75,8 @@ extension UIColor {
 /// and stays Pebble.
 enum Look {
     private static let key = "look"
+    /// D758: the page's paper setting, light or dark forced, else nil (the phone's own).
+    private static let paperKey = "paper"
 
     /// "#RRGGBB" (or "#RGB") to its number; nil for anything else.
     static func hex(_ s: String?) -> UInt32? {
@@ -96,20 +102,60 @@ enum Look {
         return (l, d)
     }
 
-    /// The paper behind the page, in the phone's light or dark.
+    /// D758: the page's paper setting ("light" or "dark"), or nil for the phone's own.
+    static var paperMode: String? {
+        guard let m = UserDefaults.standard.string(forKey: paperKey), m == "light" || m == "dark" else { return nil }
+        return m
+    }
+
+    /// D758: the paper setting the page just sent; "" or "system" goes back to the phone's own.
+    static func keepPaper(_ s: String?) {
+        if s == "light" || s == "dark" { UserDefaults.standard.set(s, forKey: paperKey) }
+        else { UserDefaults.standard.removeObject(forKey: paperKey) }
+    }
+
+    /// The paper behind the page: the chosen look's paper in the phone's light or dark, or the
+    /// forced paper the page is in even when the phone's light/dark is the other way (D758).
     static var paper: UIColor {
+        if let m = paperMode {
+            let k = kept
+            return UIColor(hex: m == "dark" ? (k?.dark ?? Pebble.bgDark) : (k?.light ?? Pebble.bgLight))
+        }
         guard let k = kept else { return Pebble.uiBg }
         return UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: k.dark) : UIColor(hex: k.light) }
     }
 
     /// The loading screen's line on that paper: Pebble's muted ink for a light paper or for a dark one.
     static var inkMuted: Color {
+        if let m = paperMode {
+            let k = kept
+            let p = m == "dark" ? (k?.dark ?? Pebble.bgDark) : (k?.light ?? Pebble.bgLight)
+            let luma = 0.299 * Double((p >> 16) & 0xFF) + 0.587 * Double((p >> 8) & 0xFF) + 0.114 * Double(p & 0xFF)
+            return Color(UIColor(hex: luma < 128 ? 0xA8957E : 0x75654F))
+        }
         guard let k = kept else { return Pebble.inkMuted }
         return Color(UIColor { t in
             let p = t.userInterfaceStyle == .dark ? k.dark : k.light
             let luma = 0.299 * Double((p >> 16) & 0xFF) + 0.587 * Double((p >> 8) & 0xFF) + 0.114 * Double(p & 0xFF)
             return UIColor(hex: luma < 128 ? 0xA8957E : 0x75654F)
         })
+    }
+
+    /// D758: the window's interface style for that paper: forced light/dark, else the phone's own.
+    /// It is what makes UIKit's own status bar content (and the keyboard, a sheet's dimming) match.
+    static var interfaceStyle: UIUserInterfaceStyle {
+        switch paperMode {
+        case "light": return .light
+        case "dark": return .dark
+        default: return .unspecified
+        }
+    }
+
+    /// Applies the paper's interface style to the window (the status bar follows it), now.
+    static func apply(to window: UIWindow?) {
+        guard let window else { return }
+        if window.overrideUserInterfaceStyle != interfaceStyle { window.overrideUserInterfaceStyle = interfaceStyle }
+        window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
     }
 }
 

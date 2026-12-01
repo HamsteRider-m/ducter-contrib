@@ -22,6 +22,7 @@
 		3C7CA7C0C771493667A2DC7B /* Glance.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2D381E652CD49B804B2D626D /* Glance.strings */; };
 		438BE27FF7DD4B9BEC164E11 /* ShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC80225F828611830C4212AC /* ShareInput.swift */; };
 		45C67028072AECABD8CFE461 /* BricolageGrotesque.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5C1AA35A18761F27CAB058C4 /* BricolageGrotesque.ttf */; };
+		5A6F9F9430CAE599F18708FE /* NativeFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29320448866B311D26BF362B /* NativeFeel.swift */; };
 		5BB00299EF14494B05764666 /* DucterNotify.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F13E0FF5AD5B5FA5A4F165D /* DucterNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		615A6280BAAD69EFFE59F8C2 /* Paired.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98E20FD5074DDBE29520C61A /* Paired.swift */; };
 		6993B16A49C4EC814B3A793A /* GlanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7065DF49A8E17322541000 /* GlanceWidget.swift */; };
@@ -35,6 +36,7 @@
 		95D4E1BC6B9220A696E63A2C /* Reach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84704336FCF4C4D5ADBE36B2 /* Reach.swift */; };
 		A1992281817EB0645E4CA667 /* Paired.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98E20FD5074DDBE29520C61A /* Paired.swift */; };
 		A40B690E501CC0874EB034F7 /* ShareSpecimen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4366D351EE56F4D7F50AE5A /* ShareSpecimen.swift */; };
+		A502DB0A8F4F25B3238A3B38 /* NativeFeelProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CF23FF15CE0F8E25B6FDB1 /* NativeFeelProbe.swift */; };
 		A8A67290C3FE4008D63E86F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 55B12901E540FA984F872F21 /* Assets.xcassets */; };
 		AD4ED5462FD2005D72767E67 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE70874634C0BE491CD57671 /* Theme.swift */; };
 		BB006DAB1BC3125ADA1BE6A1 /* Reach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84704336FCF4C4D5ADBE36B2 /* Reach.swift */; };
@@ -105,6 +107,7 @@
 		1BA484EDBACF41372CE47F1E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		24B42D82D9DF61E529FD62C6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		28F11E951AACB586EC351653 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Share.strings"; sourceTree = "<group>"; };
+		29320448866B311D26BF362B /* NativeFeel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeFeel.swift; sourceTree = "<group>"; };
 		36E1820CEB79934CDC921D02 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		37FD06E373B7723CF157DB7C /* DucterLive.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DucterLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C5BB769E3A6C6BB2B008152 /* Share.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Share.xcassets; sourceTree = "<group>"; };
@@ -113,6 +116,7 @@
 		555FFBF5B2E7FB2F09720CE3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		55B12901E540FA984F872F21 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5C1AA35A18761F27CAB058C4 /* BricolageGrotesque.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = BricolageGrotesque.ttf; sourceTree = "<group>"; };
+		64CF23FF15CE0F8E25B6FDB1 /* NativeFeelProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeFeelProbe.swift; sourceTree = "<group>"; };
 		6548216897C56E24F23D5EFD /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		678956EB3EC7A031EFAC8ACE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		67DC47251FA712A1E5991515 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -189,6 +193,8 @@
 				8923DEFAF6516B2F2BB862A6 /* HomeOlder.swift */,
 				CBBE7F91E3393AE65BB6ABF7 /* HomeVersion.swift */,
 				36E1820CEB79934CDC921D02 /* Info.plist */,
+				29320448866B311D26BF362B /* NativeFeel.swift */,
+				64CF23FF15CE0F8E25B6FDB1 /* NativeFeelProbe.swift */,
 				DF24A8D192017C97A5783A0B /* Push.swift */,
 				08C5B880B5BEE0A2A05E3B60 /* Store.swift */,
 				CE70874634C0BE491CD57671 /* Theme.swift */,
@@ -485,6 +491,8 @@
 				8D8A7BB51699074F5E1C77B7 /* GlanceSpecimen.swift in Sources */,
 				81A9148619D3B94044E551DB /* HomeOlder.swift in Sources */,
 				71627E4184D1E53396F4ACC5 /* HomeVersion.swift in Sources */,
+				5A6F9F9430CAE599F18708FE /* NativeFeel.swift in Sources */,
+				A502DB0A8F4F25B3238A3B38 /* NativeFeelProbe.swift in Sources */,
 				BD53D26780AC51209ABD06EF /* Paired.swift in Sources */,
 				2B8826AE33539926AC1E4ABC /* Push.swift in Sources */,
 				7798E0851BCB793E7A4C4D0A /* PushCrypto.swift in Sources */,

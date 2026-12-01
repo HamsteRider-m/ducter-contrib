@@ -4181,6 +4181,7 @@ class AppState {
     this.pending.push(p);
     this.thinkingSince = Date.now();
     this.markRead();
+    haptic("light"); // D758: a message sent, the one light tap a messaging app gives
     // D206: the pictures went up when they were picked; one still going holds the message (with its words).
     const want = reply ? { reply: wantOf(reply) } : {};
     this.afterUpload(pics, (media) => this.sendKept({ t: "send", text, clientId, ...(media.length ? { media } : {}), ...want, ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes: quotes.map(quoteWant) } : {}) }, reply), () => ((p.failed = true), this.changed()));
@@ -4358,6 +4359,7 @@ class AppState {
     }
     this.held = undefined;
     const clientId = this.cid("t");
+    haptic("light"); // D758: a message sent to a task, the same one light tap
     const sd = this.S.addSend(id, text, Date.now(), clientId);
     if (pics.length) noteFlights(pics), (sd.pics = pics), this.picks.delete(id);
     // D706 (#294, Phase 2): the pins leave the composer with the words; a resend carries them too
