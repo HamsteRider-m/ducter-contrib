@@ -1,9 +1,9 @@
-// The person's own words across a fresh session (D733, D-PENDING). A fresh seed (a re-cut, a cold
+// The person's own words across a fresh session (D733, D762). A fresh seed (a re-cut, a cold
 // start, a harness switch) is the one moment the partner can lose what the person said: the warm
 // transcript holds every line until then. Code copies those lines into <your_words>; the model
 // only reads them. Nothing here is model-written.
 //
-// Also here, behind a setting (D-PENDING, off by default): the trimmed window, where the
+// Also here, behind a setting (D762, off by default): the trimmed window, where the
 // partner's and the agents' long lines are cut to their first line with a pointer, so the same
 // verbatim budget holds more of the person's words.
 import type { Bodies, EventKind, LogEvent } from "../../protocol/src/index.ts";
@@ -13,7 +13,7 @@ import { SPINE_KINDS } from "./spine/segment.ts";
 
 /** D733: half the seed's window budget (24K), for the person's own words; harness-facts `windows.partner.yourWords`. */
 export const YOUR_WORDS_CAP = 16_000;
-/** D-PENDING: one line of the block is cut here, with a pointer to the whole line. */
+/** D762: one line of the block is cut here, with a pointer to the whole line. */
 export const YOUR_WORDS_LINE_CHARS = 600;
 
 export interface WordLine {
@@ -92,7 +92,7 @@ export function renderYourWords(lines: WordLine[], protectedSeqs: ReadonlySet<nu
   return `<your_words>\nThe person's own words from earlier in this conversation, copied exactly, oldest first; a very long one is cut where it says so. #n names a line of the conversation: log_read (stream "channel", fromSeq n) shows it whole, log_search finds anything else.\n\n${kept.map((l) => safe(wordLine(l, maxChars))).join("\n")}\n</your_words>`;
 }
 
-// ---------- the trimmed window (D-PENDING, an experiment behind a setting) ----------
+// ---------- the trimmed window (D762, an experiment behind a setting) ----------
 
 /** The kinds whose long lines the trimmed window cuts: the partner's replies and the agents' reports. */
 const TRIMMED: ReadonlySet<EventKind> = new Set<EventKind>(["ai_msg", "report"]);

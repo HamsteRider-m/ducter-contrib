@@ -108,14 +108,14 @@ is written again.
   not chosen as an anchor would be lost at a cut. Code builds `<your_words>` from the Log: every
   `user_msg` before the window, copied exactly, oldest first, each with its `#seq`; forwarded
   thread text, media-only messages and Bridge messages are not the person's own words; secrets
-  are redacted. One line is cut at 600 characters with a `log_read #seq` pointer (D-PENDING).
+  are redacted. One line is cut at 600 characters with a `log_read #seq` pointer (D762).
   It is capped at about 16K tokens, half the seed's window budget
   (`Settings.windows.partner.yourWords`). Past the cap the oldest other lines yield first, in
   quarter-cap steps from the first line, so between steps the block only grows at its end;
   anchors (every anchor in the frozen digests, epochs included), the person's pinned items and
   lines Ducter kept a rule from (`said.keptFrom`) never yield. Nothing in it is model-written,
   and it changes only at a cut. `packages/partner/src/your-words.ts` builds it for the partner
-  and for both evals. Measured (D-PENDING): the rules eval (`eval/rules-recut`, a week, three
+  and for both evals. Measured (D762): the rules eval (`eval/rules-recut`, a week, three
   rules said once, two re-cuts) and the memory eval's `words` and `trim` conditions.
 - **Search** (`log_search`): a second FTS5 index over CJK bigrams and words (`unicode61` over
   text tokenized in code: Chinese runs become overlapping bigrams), BM25-ranked, fused by

@@ -3633,7 +3633,7 @@ export interface PeersSettings {
  */
 export interface ContextWindows {
   /**
-   * D-PENDING: yourWords caps the person's own words in a fresh seed (tokens; 0 = no block);
+   * D762: yourWords caps the person's own words in a fresh seed (tokens; 0 = no block);
    * trimReplies cuts the partner's and agents' long lines in the seed's verbatim window (an
    * experiment, off by default).
    */

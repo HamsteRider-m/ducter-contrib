@@ -1,4 +1,4 @@
-// D-PENDING: the rules eval's week (eval/rules-recut) without a model. Today's seed has none of
+// D762: the rules eval's week (eval/rules-recut) without a model. Today's seed has none of
 // the three rules in view (outside the window, not a digest anchor or gist); the seed with
 // <your_words> has every one; the trimmed window holds more of the person's lines in the same
 // budget. The real-model arms are eval/rules-recut/run.ts.

@@ -1289,7 +1289,7 @@ export const WINDOW_DEFAULTS: ContextWindows = {
   partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000, yourWords: 16_000, trimReplies: false },
   tasks: { window: 200_000, compactAt: 160_000 },
 };
-/** D-PENDING: the range for the person's words in a seed (0 turns the block off). */
+/** D762: the range for the person's words in a seed (0 turns the block off). */
 export const YOUR_WORDS_MIN = 1_000;
 export const YOUR_WORDS_MAX = 64_000;
 /** Claude Code's accepted window range (CLAUDE_CODE_AUTO_COMPACT_WINDOW), the bounds for every harness. */
@@ -1345,7 +1345,7 @@ export function resolveWindows(file: WindowsInput | undefined, env: Record<strin
   const tw = pick("tasks.window", WINDOW_ENV.taskWindow, t.window, inWindow, WINDOW_DEFAULTS.tasks.window);
   const tcDefault = tw === WINDOW_DEFAULTS.tasks.window ? WINDOW_DEFAULTS.tasks.compactAt : Math.round(tw * 0.8);
   const tc = pick("tasks.compactAt", WINDOW_ENV.taskCompactAt, t.compactAt, (n) => n >= 50_000 && n <= tw, tcDefault);
-  // D-PENDING: the person's words in a seed, 0 (off) or 1K-64K; the trimmed window, on or off.
+  // D762: the person's words in a seed, 0 (off) or 1K-64K; the trimmed window, on or off.
   // DUCTER_YOUR_WORDS=off (D733's toggle) still turns the block off.
   const ywRaw = env[WINDOW_ENV.partnerYourWords] !== undefined && env[WINDOW_ENV.partnerYourWords] !== "" ? env[WINDOW_ENV.partnerYourWords] : p.yourWords;
   const yw = env.DUCTER_YOUR_WORDS === "off" || ywRaw === 0 || ywRaw === "0" || ywRaw === "off" ? 0 : pick("partner.yourWords", WINDOW_ENV.partnerYourWords, p.yourWords, (n) => n >= YOUR_WORDS_MIN && n <= YOUR_WORDS_MAX, WINDOW_DEFAULTS.partner.yourWords);

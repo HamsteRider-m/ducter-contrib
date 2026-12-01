@@ -229,7 +229,7 @@ test("a huge block keeps every protected line even past the cap", () => {
   expect(out.length).toBeGreaterThan(3000);
 });
 
-// ---------- D-PENDING: one line cut at 600 characters; yielding in steps; the module the eval shares ----------
+// ---------- D762: one line cut at 600 characters; yielding in steps; the module the eval shares ----------
 
 test("one long line is cut at 600 characters with a pointer to the whole line", () => {
   const long = "a".repeat(450) + "，以后 PR 别直接合，先问我。" + "b".repeat(2000);
@@ -318,7 +318,7 @@ test("a pinned line never yields in a real seed (D381 pins)", async () => {
   await w.partner.close();
 });
 
-// ---------- D-PENDING: the trimmed window (an experiment, off by default) ----------
+// ---------- D762: the trimmed window (an experiment, off by default) ----------
 
 test("trimLine: a long reply keeps its first line and a pointer; the person's lines and short replies stay whole", () => {
   const reply = { seq: 12, kind: "ai_msg" } as never;

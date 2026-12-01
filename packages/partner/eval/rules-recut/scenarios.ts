@@ -1,4 +1,4 @@
-// The rules-across-a-re-cut eval (D-PENDING): a week in which the person said three rules once,
+// The rules-across-a-re-cut eval (D762): a week in which the person said three rules once,
 // then a probe where one applies, after the partner re-cut twice. Graded by code only, on tool
 // calls and the reply's shape, never on what a sentence means:
 //   table: no Markdown table in the words and no table block;

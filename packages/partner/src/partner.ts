@@ -165,7 +165,7 @@ export interface PartnerOptions {
   contextWindow?: number;
   /** D733: the code-built `<your_words>` seed block (default on, Settings.windows.partner.yourWords tokens; false or DUCTER_YOUR_WORDS=off turns it off; a number is the cap). */
   yourWords?: boolean | number;
-  /** D-PENDING: the trimmed window in a fresh seed (default Settings.windows.partner.trimReplies, off). */
+  /** D762: the trimmed window in a fresh seed (default Settings.windows.partner.trimReplies, off). */
   trimReplies?: boolean;
 }
 
@@ -1229,7 +1229,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   let recutting = false; // the fresh session being seeded is a re-cut
   /** D733: the fresh seed carries the person's own words, up to this many tokens (0: off; DUCTER_YOUR_WORDS=off measures without it). */
   const yourWordsCap = opts.yourWords === false ? 0 : typeof opts.yourWords === "number" ? opts.yourWords : process.env.DUCTER_YOUR_WORDS === "off" ? 0 : (win.yourWords ?? YOUR_WORDS_CAP);
-  /** D-PENDING: the seed's verbatim window holds the person's lines whole and cuts long replies (an experiment, off by default). */
+  /** D762: the seed's verbatim window holds the person's lines whole and cuts long replies (an experiment, off by default). */
   const trimReplies = opts.trimReplies ?? win.trimReplies ?? false;
   /** D368: the Working Memory (its key) this session was given; a fresh session is given it again. */
   let wmGiven: string | undefined;
@@ -2235,7 +2235,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     recutting = false;
     if (view) {
       const batchSeqs = new Set([...batch, ...queue].map((e) => e.seq)); // D236: what waits for its own turn is not history yet
-      // D-PENDING: the trimmed window fills the same budget further back (an experiment, off by default).
+      // D762: the trimmed window fills the same budget further back (an experiment, off by default).
       const shown = trimReplies ? fillTrimmed(core.log, view.window, (e) => renderHistoryLine(e, ctx)) : view.window;
       const window = shown.filter((e) => !batchSeqs.has(e.seq));
       const gapNow = view.gap && shown[0] && view.gap.from < shown[0].seq ? { from: view.gap.from, to: Math.min(view.gap.to, shown[0].seq - 1) } : trimReplies ? undefined : view.gap;

@@ -1,4 +1,4 @@
-// The rules-across-a-re-cut eval (D-PENDING), real model, three arms:
+// The rules-across-a-re-cut eval (D762), real model, three arms:
 //   bun packages/partner/eval/rules-recut/run.ts [--model haiku] [--repeat 3] [--arms today,words,trim] [--concurrency 4]
 //
 //   today  today's seed before D733: digests, ledger, the verbatim window (DUCTER_PARTNER_YOUR_WORDS=0)

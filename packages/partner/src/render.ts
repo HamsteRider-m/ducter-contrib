@@ -1143,7 +1143,7 @@ export interface SpineBlocks {
   ledger: string; // open obligations and decisions in force
   gap?: { from: number; to: number }; // lines not shown between the digests and the window
   yourWords?: string; // D733: the person's own words before the window, rendered by renderYourWords
-  /** D-PENDING: the trimmed window (an experiment): the partner's and agents' long lines cut to their first line. */
+  /** D762: the trimmed window (an experiment): the partner's and agents' long lines cut to their first line. */
   trim?: boolean;
 }
 

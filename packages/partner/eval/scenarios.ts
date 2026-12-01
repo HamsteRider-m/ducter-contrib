@@ -317,7 +317,7 @@ export interface Expect {
   /** D303: a ducter-ui block of this type was drawn / none was; a chart of this kind; what the blocks' JSON must match. */
   ui?: "table" | "chart" | "checklist" | "choices" | "lend";
   noUi?: boolean;
-  /** D-PENDING: no ducter-ui block of these types (a rule said "no tables"). */
+  /** D762: no ducter-ui block of these types (a rule said "no tables"). */
   uiNot?: string[];
   uiKind?: "bar" | "line";
   uiRequire?: RegExp[];
@@ -400,7 +400,7 @@ export interface Scenario {
   steps: Step[];
   /** D733: force a re-cut at this context size (the rules-survive-a-re-cut family). */
   recutTokens?: number;
-  /** D-PENDING: the rules eval's week (rules-recut/): its digests by the rules writer, at the scaled cut, written before the steps. */
+  /** D762: the rules eval's week (rules-recut/): its digests by the rules writer, at the scaled cut, written before the steps. */
   rulesWeek?: "zh" | "en";
   /** D733: no spine for this scenario, so the eval measures <your_words> alone (no anchors). */
   spine?: false;

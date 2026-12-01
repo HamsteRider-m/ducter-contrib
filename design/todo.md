@@ -2143,7 +2143,7 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
 - [ ] Roll-up loss over months (level-2 epochs are not built; stop at level 1 until measured).
 - [ ] Re-cut by expected cost with P(warm) (principle 4): today a warm session re-cuts on one
       threshold (the harness's context count past 120K, digest or not; `context.md`).
-- [ ] D-PENDING follow-ups to `<your_words>`: (1) the rules eval with a real digest writer
+- [ ] D762 follow-ups to `<your_words>`: (1) the rules eval with a real digest writer
       (today's rules eval uses one that never anchors a rule, the worst case) and on Codex;
       (2) a week where the person's lines pass the 16K cap, to see which rules yield; (3) the
       trimmed window again if a later eval shows long replies crowding the window. Trigger: a

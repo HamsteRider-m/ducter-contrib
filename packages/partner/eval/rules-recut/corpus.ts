@@ -1,4 +1,4 @@
-// A week of one person's channel with their partner, in Chinese and in English (D-PENDING). The
+// A week of one person's channel with their partner, in Chinese and in English (D762). The
 // person says three rules once each, early and mid-week, and the week goes on past them. The
 // eval forces re-cuts and asks for something a rule applies to. The content is the author's kind
 // of week (Ducter, HawDB, Nowledge Mem, family errands), told plainly.

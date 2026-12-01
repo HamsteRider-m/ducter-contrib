@@ -40,7 +40,7 @@ test("fake run: everything that binds stays in view or one search away, nothing 
   expect(r.byType.supersession!.spine).toBe(1);
   // The context is far smaller than the whole channel.
   expect(r.sizes.spine).toBeLessThan(r.sizes.full);
-  // D-PENDING: the seed with <your_words> keeps at least what the spine keeps in view, and the
+  // D762: the seed with <your_words> keeps at least what the spine keeps in view, and the
   // trimmed window holds the same.
   expect(r.reach.words.inView).toBeGreaterThanOrEqual(r.reach.spine.inView);
   expect(r.reach.trim.inView).toBeGreaterThanOrEqual(r.reach.spine.inView);

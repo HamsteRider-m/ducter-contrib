@@ -140,7 +140,7 @@ export async function runSpine(w: World, writer: DigestWriter, store = w.log.spi
   return spine;
 }
 
-// D-PENDING: "words" is the seed as it ships (spine + <your_words>); "trim" adds the trimmed window.
+// D762: "words" is the seed as it ships (spine + <your_words>); "trim" adds the trimmed window.
 export type Condition = "full" | "window" | "spine" | "words" | "trim";
 export const CONDITIONS: Condition[] = ["full", "window", "spine", "words", "trim"];
 

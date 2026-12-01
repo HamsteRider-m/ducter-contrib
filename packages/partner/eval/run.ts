@@ -151,7 +151,7 @@ const LABEL = arg("label", "");
 const ONLY = arg("only")?.split(",").filter(Boolean);
 // D477: only the world puzzles (category "puzzle"); like --only, never rewrites LATEST.json.
 const PUZZLES = flag("puzzles");
-/** D-PENDING: the rules-across-a-re-cut week (rules-recut/), run apart from the D175 set. */
+/** D762: the rules-across-a-re-cut week (rules-recut/), run apart from the D175 set. */
 const RULES = flag("rules-recut");
 const REPEAT = Math.max(1, Number(arg("repeat", "1")));
 const AGAINST = arg("against");
@@ -1040,7 +1040,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   let error: string | undefined;
   const lines: string[] = [];
   try {
-    // D-PENDING: the week's digests are written before the first step, as they would be by then.
+    // D762: the week's digests are written before the first step, as they would be by then.
     if (sc.rulesWeek && partner.spine) {
       for (let k = 0; k < 40; k++) {
         const n = partner.spine.stats.written;

@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
 import { CACHE_TTL_FALLBACK_MS, cacheTtlMs, claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
 
-test("D-PENDING: the person's words in a seed and the trimmed window are settings", () => {
+test("D762: the person's words in a seed and the trimmed window are settings", () => {
   expect(resolveWindows(undefined, {}).windows.partner).toMatchObject({ yourWords: 16_000, trimReplies: false });
   expect(resolveWindows({ partner: { yourWords: 8_000, trimReplies: true } }).windows.partner).toMatchObject({ yourWords: 8_000, trimReplies: true });
   expect(resolveWindows(undefined, { DUCTER_PARTNER_YOUR_WORDS: "24k", DUCTER_PARTNER_TRIM_REPLIES: "1" }).windows.partner).toMatchObject({ yourWords: 24_000, trimReplies: true });
