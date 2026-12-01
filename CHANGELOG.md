@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.141 - 2026-12-01
+
+<!-- whats-new
+zh: 用 Mem 云端时，改记忆和忘掉都正常了
+en: Editing and forgetting memories works on Mem cloud
+-->
+
+**Memory**
+- On a Nowledge Mem cloud store, your answers to the memories Mem is unsure about are taken again, including "Handle all as suggested". Thanks to kikko-me for the fix.
+- Correcting a memory on a cloud store now leaves exactly one memory with your new words, instead of two. Forget works where the store can delete; where it can't yet, Settings says so plainly, and never that Mem can't be reached.
+
 ## 0.1.140 - 2026-12-01
 
 <!-- whats-new
