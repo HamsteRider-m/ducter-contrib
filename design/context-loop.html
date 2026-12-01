@@ -530,7 +530,7 @@ const FACTS = {
     // D766: one real 30-turn partner session on hel: a median turn, and the repeat in it no longer sent
     turnTok: "1.8K", heldTok: "0.7K",
     // D766: a week of hel's real Log replayed (242 turns, Codex): the TTL by harness and sign-in (D733) vs a fixed 55 min
-    replayTurns: "242", ttlSaves: "19%",
+    replayTurns: "242",
     // design/context.md "Working set and folds" (planned): a read-fold's conclusion cap, a late fold's measured rewrite
     foldBack: "2K", lateFold: "480",
     // design/todo.md: hel's fresh starts, none of which read the provider's cache across a rebuild
@@ -665,7 +665,7 @@ const FACTS = {
       ],
       refs: { zh: ["原则 2、6", "D766", "design/focus-window.md"], en: ["Principles 2, 6", "D766", "design/focus-window.md"] } },
     { name: { zh: "上下文变长", en: "Growing" }, title: { zh: "对话越长，|session 越大", en: "The longer the conversation,|the bigger the session" },
-      lines: [{ at: 200, zh: "session 超过 {recut} 时，Ducter 从 Log 重建一个新的。", en: "Past {recut}, Ducter rebuilds the session from the Log." }, { at: 2200, zh: "所以 Claude Code 不会自己压缩。", en: "So Claude Code never compacts it." }],
+      lines: [{ at: 200, zh: "session 超过 {recut} 时，Ducter 从 Log 重建一个新的。", en: "Past {recut}, Ducter rebuilds the session from the Log." }, { at: 2200, zh: "这样就轮不到 Claude Code 自己压缩。", en: "So Claude Code never gets to compact it." }],
       chip: { at: "gauge", s: "built", t: 4900 },
       details: [
         { s: "built", zh: "session 的上限是 {window}（D135）。定这个上限是为了让模型想得清楚，和模型最多能装多少无关。", en: "The session is capped at {window} (D135) so the model reasons well, whatever more it could hold." },
@@ -693,13 +693,13 @@ const FACTS = {
       ],
       refs: { zh: ["原则 1–4", "D733、D762、D768", "design/memory.md", "render.ts", "partner.ts"], en: ["Principles 1–4", "D733, D762, D768", "design/memory.md", "render.ts", "partner.ts"] } },
     { name: { zh: "缓存过期", en: "Cache expiry" }, title: { zh: "缓存过期，|也会重建", en: "A cold cache|also means a rebuild" },
-      lines: [{ at: 300, zh: "不管 session 多大，缓存一过期就重建。", en: "Idle past the cache's TTL, the session is rebuilt at any size." }, { at: 3800, zh: "往过期的缓存里重发整段历史，比重建更贵。", en: "Resending a long history into a cold cache costs more than a rebuild." }],
+      lines: [{ at: 300, zh: "不管 session 多大，缓存一过期就重建。", en: "Idle past the cache's TTL, the session is rebuilt at any size." }, { at: 3800, zh: "缓存过期后，重发整段历史比重建更贵。", en: "Once the cache is cold, resending the whole history costs more than a rebuild." }],
       chip: { at: "gauge", s: "built", t: 2400 },
       details: [
         { ttl: true },
         { s: "built", zh: "缓存过期后，继续用旧 session 就要把整段历史按缓存写入的价格重新发一遍。从 Log 重建的 session 只有摘要、原话和最近几轮，通常小得多，写入更便宜。所以即使 session 远没到 {recut}，也会重建。", en: "Once the cache is cold, keeping the old session means sending its whole history again at the cache-write price. A session rebuilt from the Log holds only the digests, your words and the recent turns, usually far less, so it is cheaper to write. That is why it rebuilds even far below {recut}." },
         { s: "built", zh: "Codex 的缓存跟着 thread 走，空闲不会让它过期，所以在 Codex 上不会因为空闲而重建。", en: "Codex keeps its cache with the thread, so idling never expires it, and on Codex a pause never causes a rebuild." },
-        { s: ["built", "measured"], zh: "按 harness 和登录方式定缓存时限，有实测支持：用 hel 上一周真实的 Log 回放（{replayTurns} 轮，D766），比固定 55 分钟少花 {ttlSaves}（按输入 token 折算）。", en: "Timing the cache by harness and sign-in is backed by a measurement: a week of hel's real Log replayed ({replayTurns} turns, D766) costs {ttlSaves} less, in input-token terms, than a fixed 55 minutes." },
+        { s: ["built", "measured"], zh: "Codex 的缓存确实跟着 thread：在 hel 一周真实的 Log 里（{replayTurns} 轮，D766），空闲 30 到 51 分钟后再接着聊，9 次里有 8 次缓存还是热的。", en: "Codex's cache does follow the thread: in a week of hel's real Log ({replayTurns} turns, D766), 8 of 9 resumes after 30 to 51 idle minutes still found the cache warm." },
       ],
       refs: { zh: ["原则 4", "D733、D766", "harness-facts.ts"], en: ["Principle 4", "D733, D766", "harness-facts.ts"] } },
     { name: { zh: "记忆", en: "Memory" }, title: { zh: "Nowledge Mem |里有什么", en: "What's in|Nowledge Mem" },
