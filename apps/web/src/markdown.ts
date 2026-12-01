@@ -21,6 +21,7 @@ export function inline(s: string): string {
     return p ? `<a href="#" class="file-link" data-path="${esc(p)}" title="${esc(p)}">${t}</a>` : m;
   });
   s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_m, pre: string, u: string) => `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  s = s.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
   s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1<em>$2</em>");
   // A short code token never breaks mid-word ("ducter/fix-ci"); only a long path may wrap.
