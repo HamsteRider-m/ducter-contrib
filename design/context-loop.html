@@ -12,8 +12,9 @@
   HOW TO UPDATE
   - Every number, status, decision id and line of copy lives in `const FACTS` at the top of the
     first <script>. Change a number there and every scene that says it follows.
-  - Flip a status with one word: "built" | "measuring" | "designed" (FACTS.next[*].status, and the
-    `s:` of any caption line).
+  - Flip a status with one word: "built" | "measured" | "measuring" | "designed" | "off"
+    (FACTS.next[*].status, the `s:` of a caption line or a seed row, FACTS.ui.ttlStatus); several
+    as a list. The stage shows a label's status when it is anything but plain "built".
   - The motion is in `SCENES` (beats at milliseconds); the art is inlined at the bottom (`ART`).
   - Ground truth: design/context.md, design/memory.md, design/principles.md (1, 2, 4, 5),
     design/decisions.md (D135, D733), packages/partner/src/{partner,render}.ts,
@@ -111,6 +112,11 @@ main.body { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap:
 .st.built i { background: var(--done-dot); }
 .st.measuring i { background: linear-gradient(90deg, var(--waiting-dot) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--waiting-dot); }
 .st.designed i { box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
+.st.measured i { background: var(--working-dot); }
+.st.off i { background: var(--faint); }
+.st + .st { margin-left: 8px; }
+.srow .st, .sheet .sh .st { font-family: var(--font); font-size: 11px; margin-left: 8px; }
+.srow:not(.on) .st { visibility: hidden; }
 
 /* Stage */
 .stage-wrap { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -256,6 +262,7 @@ img.dk { display: none; }
 .nx { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--base); padding: 20px 22px; opacity: 0; transform: translateY(12px); transition: opacity .5s var(--ease), transform .7s var(--spring); }
 .nx.on { opacity: 1; transform: none; }
 .nx h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
+.nx p code { font-family: var(--mono); font-size: 0.9em; background: var(--sunken); padding: 1px 4px; border-radius: 5px; }
 .nx p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
 .nx .st { margin-left: 0; font-size: 12.5px; }
 
@@ -384,6 +391,9 @@ const FACTS = {
     digestMax: "3K",     // a segment digest's size cap (audit.ts, spine.ts capTokens)
     anchors: "6",        // at most this many anchors per segment (audit.ts MAX_ANCHORS)
     epochAfter: "16",    // past this many segments the oldest 8 roll up (spine.ts epochAfter)
+    lineCut: "600",      // D762: one line of <your_words> past this many characters is cut, with log_read #seq
+    // D762: rules kept across two re-cuts, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
+    rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%", rulesTrim: "32/36",
   },
   // Token sizes the gauge draws, in K. Marks are exact; the turn strata are illustrative.
   k: { window: 200, recut: 120, harnessCompact: 167, headClaude: 41, headCodex: 19, seed: 37, turnsBefore: 8 },
@@ -396,9 +406,9 @@ const FACTS = {
     { zh: ["不知道时", "pi，或登录方式未知"], en: ["Unknown", "pi, or the sign-in unknown"], v: { zh: "55 分钟", en: "55 min" } },
   ],
   next: [
-    { status: "measuring",
-      zh: ["剪短逐字窗口里 agent 的长回复", "重切时，窗口里任务和 agent 的长回复占了地方。剪短它们，你自己的话能多放一些。"],
-      en: ["Trim agents' long replies in the verbatim window", "At a re-cut, long replies from tasks and agents take the window's room. Trimmed, more of your own words fit."] },
+    { status: "off",
+      zh: ["剪短逐字窗口里 agent 的长回复", "想给你的话多腾地方。实测守住规则 {rulesTrim}，只开 <your_words> 是 {rulesWith}：没有收益，还丢了回复的原话。留作设置，默认关（D762）。"],
+      en: ["Trim agents' long replies in the verbatim window", "Meant to make room for your words. Measured: rules held {rulesTrim}, against {rulesWith} with <your_words> alone. No gain, and it costs the replies' own words, so it ships as a setting, off (D762)."] },
     { status: "measuring",
       zh: ["状态块只在变了的时候发", "在跑的任务、设备、项目这些块现在每轮整份追加。只发变了的，session 长得慢，重切来得晚。"],
       en: ["Send status blocks only when they change", "Live tasks, devices, projects: each turn appends them whole today. Sent only on a change, the session grows slower and re-cuts later."] },
@@ -409,7 +419,8 @@ const FACTS = {
       zh: ["fork 出去读，spine 保持热", "大块的读取在共享缓存的分支里做，只带回结论和指针。Claude Code 的 fork 测过能保住 spine 的缓存。"],
       en: ["A forked read-fold keeps the spine warm", "A bulky read runs in a branch that shares the cache; only a conclusion and a pointer come back. Claude Code's fork was measured to keep the spine cached."] },
   ],
-  status: { built: { zh: "已建成", en: "built" }, measuring: { zh: "在测量", en: "measuring" }, designed: { zh: "已设计", en: "designed" } },
+  // A line's or a card's `s` / `status` may be one status or several, e.g. ["built", "measured"].
+  status: { built: { zh: "已建成", en: "built" }, measured: { zh: "已实测", en: "measured" }, measuring: { zh: "在测量", en: "measuring" }, designed: { zh: "已设计", en: "designed" }, off: { zh: "测过：没有收益，默认关", en: "measured: no gain, kept off" } },
   // Each scene: its scrubber name, title, caption lines (at: ms the line appears; s: status), refs.
   scenes: [
     { name: { zh: "登场", en: "The cast" }, title: { zh: "谁在场", en: "Who's here" },
@@ -438,11 +449,12 @@ const FACTS = {
         { at: 5800, s: "built", zh: "大小用 harness 自己报的数；它不报时用字符估算。", en: "The size is the harness's own count; a character estimate fills in when it reports none." },
       ] },
     { name: { zh: "重切", en: "The re-cut" }, title: { zh: "重切：从 Log 重新投影", en: "The re‑cut: projected again from the Log" },
-      refs: { zh: "原则 1–4 · D733 · design/memory.md · render.ts renderProjection", en: "Principles 1–4 · D733 · design/memory.md · render.ts renderProjection" },
+      refs: { zh: "原则 1–4 · D733、D762 · design/memory.md · render.ts renderProjection", en: "Principles 1–4 · D733, D762 · design/memory.md · render.ts renderProjection" },
       lines: [
         { at: 300, s: "built", zh: "两轮之间丢掉这个 session。它本来就只是缓存。", en: "Between turns the session is dropped. It was only ever a cache." },
         { at: 1800, s: "built", zh: "新的种子按固定顺序从 Log 投影出来，最少变的在前。", en: "A fresh seed is projected from the Log in a fixed order, what changes least first." },
-        { at: 4600, s: "built", zh: "你说过的话逐字跟过来，最多约 {yourWords}；锚点、置顶的和定过规则的那句永不让位。", en: "Your own earlier words cross verbatim, up to about {yourWords}; anchors, pins and lines a rule was kept from never yield." },
+        { at: 4600, s: "built", zh: "你说过的话逐字跟过来，默认最多 {yourWords}（可设置）。超出时最早的按四分之一上限一步步让位；锚点、置顶的和定过规则的那句永不让位。", en: "Your own earlier words cross verbatim, up to {yourWords} by default (a setting). Past it the oldest yield in quarter-cap steps; anchors, pins and lines a rule was kept from never yield." },
+        { at: 5600, s: ["built", "measured"], zh: "实测（D762，Haiku，两次重切，规则都不是锚点，每组 36 次）：没有 <code>&lt;your_words&gt;</code> 守住 {rulesWithout}（{rulesWithoutPct}），有了 {rulesWith}（{rulesWithPct}）；记忆 eval 不降。", en: "Measured (D762, Haiku, two re-cuts, no rule an anchor, 36 attempts each): without <code>&lt;your_words&gt;</code> rules held {rulesWithout} ({rulesWithoutPct}), with it {rulesWith} ({rulesWithPct}); the memory eval did not drop." },
         { at: 8000, s: "built", zh: "稳定的头字节不变，缓存照样能用。读起来是同一段对话，从不说“你被重置了”。", en: "The stable head stays byte-identical, so the cache still works. It reads as the same conversation, never “you were reset”." },
       ] },
     { name: { zh: "凉了", en: "Gone cold" }, title: { zh: "凉了，就从投影重新开始", en: "Gone cold: start fresh from the projection" },
@@ -459,9 +471,10 @@ const FACTS = {
         { at: 4600, s: "built", zh: "换一个 harness 想事情：同一份 Log 投影给新的 harness，名字、记得的事和对话都还在。", en: "Switch what it thinks with: the same Log seeds the new harness, and its name, what it remembers and the conversation all stay." },
       ] },
     { name: { zh: "接下来", en: "What's next" }, title: { zh: "接下来", en: "What's next" },
-      refs: { zh: "都还没建成 · 原则 4、5 · design/todo.md", en: "None of these is built · Principles 4, 5 · design/todo.md" },
+      refs: { zh: "都不是默认行为 · 原则 4、5 · D762 · design/todo.md", en: "None of these is on by default · Principles 4, 5 · D762 · design/todo.md" },
       lines: [
-        { at: 200, s: "measuring", zh: "三件在测量：先用真实的 Log 量出来，再决定。", en: "Three are being measured: real logs first, then a decision." },
+        { at: 200, s: "measuring", zh: "两件在测量：先用真实的 Log 量出来，再决定。", en: "Two are being measured: real logs first, then a decision." },
+        { at: 1200, s: "off", zh: "一件测完了：没有收益，默认关着。", en: "One was measured and showed no gain: it stays off." },
         { at: 2200, s: "designed", zh: "一件已设计，等着建。", en: "One is designed and waits to be built." },
       ] },
   ],
@@ -474,8 +487,8 @@ const FACTS = {
     gaugeHead: { zh: "伙伴的 session", en: "The partner's session" }, gaugeHeadSub: { zh: "只是缓存", en: "only a cache" },
     tickWindow: { zh: "窗口", en: "window" }, tickCompact: { zh: "Claude Code 自己压缩", en: "Claude Code compacts" }, tickRecut: { zh: "Ducter 重切", en: "Ducter re-cuts" },
     never: { zh: "到不了这里", en: "never reached" },
-    head: { zh: "L0 harness、工具 · L1 身份", en: "L0 harness, tools · L1 identity" },
-    seedBlk: { zh: "L2 spine：种子", en: "L2 spine: the seed" },
+    head: { zh: "L0 harness、工具 · L1 身份", en: "L0 harness, tools · L1 identity" }, headShort: { zh: "L0 · L1", en: "L0 · L1" },
+    seedBlk: { zh: "L2 spine：种子", en: "L2 spine: the seed" }, seedBlkShort: { zh: "L2 种子", en: "L2 seed" },
     sideL4: { zh: "L4 这一轮的增量", en: "L4 this turn's deltas" },
     sideCached: { zh: "缓存命中", en: "cached" }, sideSame: { zh: "同样的字节", en: "same bytes" },
     tagDropped: { zh: "丢掉 session", en: "Session dropped" }, tagSame: { zh: "还是同一段对话", en: "Still the same conversation" },
@@ -495,11 +508,11 @@ const FACTS = {
     clock: { zh: "空闲", en: "idle" },
     seedHead: { zh: "新的种子", en: "The fresh seed" }, seedSub: { zh: "按顺序，从 Log 投影", en: "projected from the Log, in order" },
     seed: [
-      { tag: "<earlier_conversation>", zh: "冻结的摘要：模型写，代码审计，冻结后只追加", en: "Frozen digests: model-written, code-audited, then append-only" },
-      { tag: "<your_words>", zh: "你说过的每一句，逐字，≤ {yourWords}", en: "Every line you wrote, verbatim, ≤ {yourWords}" },
-      { tag: "<open_items>", zh: "台账：还欠着的事", en: "The ledger: what is still owed" },
-      { tag: "<conversation_so_far>", zh: "最近的 {verbatim}，逐字", en: "The last {verbatim}, verbatim" },
-      { tag: "<tasks>", zh: "每个任务现在怎样", en: "Where each task stands" },
+      { tag: "<earlier_conversation>", s: "built", zh: "冻结的摘要：模型写，代码审计，冻结后只追加", en: "Frozen digests: model-written, code-audited, then append-only" },
+      { tag: "<your_words>", s: ["built", "measured"], zh: "你说过的每一句，逐字，默认 ≤ {yourWords}；一句过 {lineCut} 字就截断，留 log_read #seq", en: "Every line you wrote, verbatim, ≤ {yourWords} by default; a line past {lineCut} characters is cut, with log_read #seq" },
+      { tag: "<open_items>", s: "built", zh: "台账：还欠着的事", en: "The ledger: what is still owed" },
+      { tag: "<conversation_so_far>", s: "built", zh: "最近的 {verbatim}，逐字", en: "The last {verbatim}, verbatim" },
+      { tag: "<tasks>", s: "built", zh: "每个任务现在怎样", en: "Where each task stands" },
     ],
     checks: [
       { zh: "锚点是原话的精确引用，每段 ≤ {anchors}", en: "Anchors are exact quotes, ≤ {anchors} a segment" },
@@ -507,7 +520,7 @@ const FACTS = {
       { zh: "每个没回答的请求都记在台账上", en: "Every unanswered ask is mapped" },
       { zh: "不过就重写，过了才冻结", en: "A failure is rewritten; only a pass freezes" },
     ],
-    ttlHead: { zh: "缓存能热多久（D733）", en: "How long a cache stays warm (D733)" }, ttlSub: { zh: "跟着 harness 和登录方式", en: "by harness and sign-in" },
+    ttlHead: { zh: "缓存能热多久（D733）", en: "How long a cache stays warm (D733)" }, ttlStatus: "built", ttlSub: { zh: "跟着 harness 和登录方式", en: "by harness and sign-in" },
     bubbles: {
       ship: { zh: "0.1.138 可以发了", en: "0.1.138 is good to ship" },
       morning: { zh: "早，昨天那个 PR 呢？", en: "Morning. Where's yesterday's PR?" },
@@ -698,9 +711,9 @@ function build() {
   const tk = (k, cls, label) => `<div class="tick ${cls}" style="bottom:${(k / K.window) * GH}px;width:${BW}px"></div><div class="tick-l ${cls}" data-k="${cls}" style="left:${BW + 10}px;top:${GH - (k / K.window) * GH}px"><b>${k}K</b>${label}</div>`;
   $("g-ticks").innerHTML = tk(K.window, "top", L(FACTS.ui.tickWindow)) + tk(K.harnessCompact, "compact", L(FACTS.ui.tickCompact)) + tk(K.recut, "recut", L(FACTS.ui.tickRecut));
   $("tasks").innerHTML = `<div class="cap">${L(FACTS.ui.tasksCap)}</div>` + FACTS.ui.tasks.map((t, i) => `<div class="task" id="task${i}"><div class="cn">${coinImg(t.coin)}</div><div class="tt">${L(t)}</div><div class="ts"><i></i><span></span></div><div class="bar"><b></b></div></div>`).join("");
-  $("seed").innerHTML = `<div class="sh">${L(FACTS.ui.seedHead)}</div><div class="ss">${L(FACTS.ui.seedSub)}</div>` + FACTS.ui.seed.map((r, i) => `<div class="srow" id="seed${i}"><div class="tag">${r.tag.replace(/</g, "&lt;")}</div><div class="d">${L(r)}</div>${i === 0 ? `<ul class="checks">${FACTS.ui.checks.map((c) => `<li>${L(c)}</li>`).join("")}</ul>` : ""}</div>`).join("");
-  $("ttl").innerHTML = `<div class="sh">${L(FACTS.ui.ttlHead)}</div><div class="ss">${L(FACTS.ui.ttlSub)}</div>` + FACTS.ttl.map((r) => `<div class="ttlrow"><span class="w">${r[lang][0]}<small>${r[lang][1]}</small></span><b>${L(r.v)}</b></div>`).join("");
-  $("next").innerHTML = FACTS.next.map((c) => `<div class="nx"><h3>${c[lang][0]}</h3><p>${c[lang][1]}</p>${stTag(c.status)}</div>`).join("");
+  $("seed").innerHTML = `<div class="sh">${L(FACTS.ui.seedHead)}</div><div class="ss">${L(FACTS.ui.seedSub)}</div>` + FACTS.ui.seed.map((r, i) => `<div class="srow" id="seed${i}"><div class="tag">${r.tag.replace(/</g, "&lt;")}${stageTag(r.s)}</div><div class="d">${L(r)}</div>${i === 0 ? `<ul class="checks">${FACTS.ui.checks.map((c) => `<li>${L(c)}</li>`).join("")}</ul>` : ""}</div>`).join("");
+  $("ttl").innerHTML = `<div class="sh">${L(FACTS.ui.ttlHead)}${stageTag(FACTS.ui.ttlStatus)}</div><div class="ss">${L(FACTS.ui.ttlSub)}</div>` + FACTS.ttl.map((r) => `<div class="ttlrow"><span class="w">${r[lang][0]}<small>${r[lang][1]}</small></span><b>${L(r.v)}</b></div>`).join("");
+  $("next").innerHTML = FACTS.next.map((c) => `<div class="nx"><h3>${fill(c[lang][0])}</h3><p>${fill(c[lang][1]).replace(/<your_words>/g, "<code>&lt;your_words&gt;</code>")}</p>${stTag(c.status)}</div>`).join("");
   $("scrub").style.setProperty("--n", SCENES.length);
   $("scrub").innerHTML = FACTS.scenes.map((s, i) => `<button type="button" class="seg" data-i="${i}" aria-label="${i + 1}: ${L(s.name)}"><span class="tr"><b></b></span><span class="nm">${i + 1} ${L(s.name)}</span></button>`).join("");
   $("keys").innerHTML = L(FACTS.ui.keys);
@@ -712,7 +725,9 @@ function build() {
   $("g-col").innerHTML = ""; $("log-r").innerHTML = ""; $("log-d").innerHTML = ""; $("g-side").innerHTML = "";
   stage.querySelectorAll(".fly").forEach((f) => f.remove());
 }
-const stTag = (s) => `<span class="st ${s}"><i></i>${L(FACTS.status[s])}</span>`;
+// On the stage a label shows its status only when it is not plain "built" (the caption carries every status).
+const stageTag = (s) => stTag((Array.isArray(s) ? s : s ? [s] : []).filter((x) => x !== "built"));
+const stTag = (s) => (Array.isArray(s) ? s : s ? [s] : []).map((x) => `<span class="st ${x}"><i></i>${L(FACTS.status[x])}</span>`).join("");
 
 /* ---------- Anchors for flyers (logical coordinates) ---------- */
 function anchor(name, st) {
@@ -756,7 +771,7 @@ function render(st, scene, t, instant) {
     const fresh = !e;
     if (!e) { e = document.createElement("div"); e.className = `blk ${bk.kind === "turns" ? "reply" : bk.kind} new`; col.appendChild(e); rendered.blocks.set(bk.id, e); }
     const h = px(bk.k);
-    if (bk.label && h >= 20) e.innerHTML = `<span><span class="bl-t">${L(FACTS.ui[bk.label === "head" ? "head" : "seedBlk"])}</span><span class="bl-s">${bk.label === "head" ? (st.coin === "codex" ? FACTS.n.headCodex : FACTS.n.headClaude) : "≤ " + FACTS.n.seedCeiling}</span></span>`;
+    if (bk.label && h >= 20) e.innerHTML = `<span><span class="bl-t">${L(FACTS.ui[(bk.label === "head" ? "head" : "seedBlk") + (BW < 150 ? "Short" : "")])}</span><span class="bl-s">${bk.label === "head" ? (st.coin === "codex" ? FACTS.n.headCodex : FACTS.n.headClaude) : "≤ " + FACTS.n.seedCeiling}</span></span>`;
     e.style.bottom = px(acc) + "px"; e.style.height = Math.max(h - (h > 3 ? 1 : 0), 1.2) + "px";
     pos[bk.label || bk.side || bk.id] = px(acc) + h / 2;
     e.classList.toggle("drop", !!bk.drop); e.classList.toggle("cold", !!bk.cold && !bk.drop);
