@@ -401,7 +401,9 @@ export interface Scenario {
   /** D733: force a re-cut at this context size (the rules-survive-a-re-cut family). */
   recutTokens?: number;
   /** D762: the rules eval's week (rules-recut/): its digests by the rules writer, at the scaled cut, written before the steps. */
-  rulesWeek?: "zh" | "en";
+  rulesWeek?: import("./rules-recut/corpus.ts").WeekId;
+  /** D-PENDING: the <your_words> cap for this scenario (the rules eval scales it with the cut); unset = the default. */
+  yourWordsCap?: number;
   /** D733: no spine for this scenario, so the eval measures <your_words> alone (no anchors). */
   spine?: false;
   /** D372: the home has never put an errand on a faster model (Ducter says its one line once). */

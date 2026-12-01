@@ -2197,6 +2197,15 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
 - [ ] A fresh seed that shares its prefix with the last one (frozen digests first) could read
       from the provider's cache across a re-cut; none of hel's 48 fresh starts did. Trigger: the
       cost-model work.
+- [x] D762 follow-ups (1) and (2): the rules eval with the real digest writer, on Codex, a rule
+      at the end of a long message and a week past the cap (D-PENDING; head + tail lines, long
+      lines yield first).
+- [ ] `<your_words>` follow-ups (D-PENDING): (1) a rule in the middle of a message over 800
+      characters is still cut (only its two ends are kept); measure it if a real channel shows one;
+      (2) the cap at its real 16K with a real channel's months of lines (the eval scales the cap to
+      3K with the cut); (3) the trimmed window again if a later eval shows long replies crowding
+      the window. Trigger: a rule broken after a re-cut in real use, or a harness switch for the
+      partner.
 - [x] The partner's harness compactor bounded above the re-cut (Claude Code window + no idle or
       precomputed compaction; Codex token limit), the context size taken from the harness's own
       count and kept across a resume, and a re-cut with no digest (research/11 §7.3.7).

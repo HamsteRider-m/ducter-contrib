@@ -522,7 +522,9 @@ const FACTS = {
     digestMax: "3K",     // a segment digest's size cap (audit.ts, spine.ts capTokens)
     anchors: "6",        // at most this many anchors per segment (audit.ts MAX_ANCHORS)
     epochAfter: "16",    // past this many segments the oldest 8 roll up (spine.ts epochAfter)
-    lineCut: "600",      // D762: one line of <your_words> past this many characters is cut, with log_read #seq
+    lineCut: "800",      // D762, D768: a line of <your_words> past this many characters keeps its first 600 and last 200, with log_read #seq
+    // D768: the real digest writer (Sonnet), base week, Haiku partner; and Codex as partner and writer
+    rulesRealWithout: "34/36", rulesRealWith: "33/34", rulesCodexWithout: "28/36", rulesCodexWith: "32/36", rulesCapFixed: "22/24",
     // D762: rules kept across two re-cuts, Haiku, no rule chosen as an anchor (the worst case), 36 attempts per arm
     rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%", rulesTrim: "32/36",
   },
@@ -544,7 +546,7 @@ const FACTS = {
   // What goes in a clean session, in this order, from the Log (render.ts). `short` is what the stage says.
   seed: [
     { tag: "<earlier_conversation>", s: "built", short: { zh: "摘要", en: "Digests" }, zh: "冻结的摘要：模型写，代码一条条核对过才冻结，之后只加不改。", en: "Frozen digests: a model writes them, code checks each line before they freeze, then they are only ever added to." },
-    { tag: "<your_words>", s: ["built", "measured"], short: { zh: "你说过的原话", en: "Your own words" }, zh: "你说过的每一句，原样，默认最多 {yourWords}。超过 {lineCut} 字的一句会截断，留下 log_read #seq。", en: "Every line you wrote, as written, up to {yourWords} by default. A line past {lineCut} characters is cut, with log_read #seq." },
+    { tag: "<your_words>", s: ["built", "measured"], short: { zh: "你说过的原话", en: "Your own words" }, zh: "你说过的每一句，原样，默认最多 {yourWords}。超过 {lineCut} 字的一句留下开头和结尾，中间换成 log_read #seq。放不下时，长段先让位。", en: "Every line you wrote, as written, up to {yourWords} by default. A line past {lineCut} characters keeps its start and its end, with log_read #seq between. When it is full, long lines give way first." },
     { tag: "<open_items>", s: "built", short: { zh: "还欠你的事", en: "What I still owe you" }, zh: "我还欠你的事。", en: "What I still owe you." },
     { tag: "<conversation_so_far>", s: "built", short: { zh: "最近几轮", en: "The last few turns" }, zh: "最近的 {verbatim}，原样。", en: "The last {verbatim}, as said." },
     { tag: "<tasks>", s: "built", short: { zh: "每个任务到哪了", en: "Where each task is" }, zh: "每个任务走到哪了。", en: "Where each task is." },
@@ -661,8 +663,9 @@ const FACTS = {
       details: [
         { s: "built", zh: "旧的 session 本来就只是一份缓存，放下它不丢任何东西。", en: "The old session was only ever a cache; letting it go loses nothing." },
         { seed: true },
-        { s: ["built", "measured"], zh: "你的原话默认最多 {yourWords}，可以调。放不下时从最早的开始让，一次让出上限的四分之一；摘要引过的、你置顶的、我据此定了规矩的，一直留着。", en: "Your own words: up to {yourWords} by default, and you can change that. When they don't fit, the oldest give way, a quarter of the cap at a time; lines a digest quotes, lines you pinned and lines I took a rule from always stay." },
+        { s: ["built", "measured"], zh: "你的原话默认最多 {yourWords}，可以调。放不下时，贴进来的长段先让，再从最早的短句让，一次让出上限的四分之一；摘要引过的、你置顶的、我据此定了规矩的，一直留着。", en: "Your own words: up to {yourWords} by default, and you can change that. When they don't fit, long pastes give way first, then the oldest short lines, a quarter of the cap at a time; lines a digest quotes, lines you pinned and lines I took a rule from always stay." },
         { s: "measured", zh: "我们量过（D762：Haiku，换新两次，规则都没进摘要，每组 36 次）：不带你的原话，规则守住 {rulesWithout}（{rulesWithoutPct}）；带上，{rulesWith}（{rulesWithPct}）。记忆测试的分数没有降。", en: "We measured it (D762: Haiku, two clean starts, no rule in any digest, 36 tries an arm). Without your words, rules held {rulesWithout} ({rulesWithoutPct}); with them, {rulesWith} ({rulesWithPct}). The memory eval did not drop." },
+        { s: "measured", zh: "换成真的摘要写手再量（D768）：规则大多本来就进了摘要，不带也守住 {rulesRealWithout}，带上 {rulesRealWith}；用 Codex，{rulesCodexWithout} 到 {rulesCodexWith}。原话真正派上用场的，是规则藏在长消息末尾、或者原话多到放不下的时候：修好让位顺序后守住 {rulesCapFixed}。", en: "Measured again with the real digest writer (D768): it usually puts the rule in a digest anyway, so rules held {rulesRealWithout} without your words and {rulesRealWith} with them; on Codex, {rulesCodexWithout} to {rulesCodexWith}. Your words earn their place when a rule sits at the end of a long message, or when there are more of them than fit: with the new order, {rulesCapFixed}." },
         { checks: true },
         { s: "built", zh: "最前面两层（L0、L1）的字节没变，缓存照样命中。我接着聊，不会说“我刚被重置了”。", en: "The first layers (L0, L1) stay byte for byte the same, so the cache still hits. I just carry on, and never tell you I was reset." },
         { s: "built", zh: "新 session 的整个首轮输入不超过 {seedCeiling}。一句问候，在 Claude Code 上前两层约 {headClaude}，在 Codex 上约 {headCodex}。", en: "A clean session's whole first input stays under {seedCeiling}. For a one-line hello, the first two layers are about {headClaude} on Claude Code and {headCodex} on Codex." },
