@@ -22,6 +22,12 @@ en: Add your ACP agent right from Plugins
 - Your partner gets the state of your computers, apps and tasks only when something changed, so a long day's conversation grows more slowly.
 - After a long conversation starts fresh, a long message of yours keeps both its start and its end, and when your words don't all fit, long pastes make room before your short rules do.
 
+**Reading documents**
+- Markdown on the web and phone now draws diagrams written in Mermaid, right in Ducter and only when a page has one. It also shows strikethrough, and a Markdown file in a task's Files opens formatted, with Show source a tap away. Thanks to HamsteRider-m.
+
+**Phone**
+- The back button at the top of Tasks and of an opened task takes you straight to the conversation, instead of bouncing back into a task on Android. Thanks to HamsteRider-m.
+
 **Settings**
 - Plugins fills the window on a wide screen, like every other pane.
 
