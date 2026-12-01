@@ -2168,6 +2168,17 @@ SSH-tunnel paths, desktop connect card, worker enrollment, presence and task pla
       (2) a week where the person's lines pass the 16K cap, to see which rules yield; (3) the
       trimmed window again if a later eval shows long replies crowding the window. Trigger: a
       rule broken after a re-cut in real use, or a harness switch for the partner.
+      threshold (the harness's context count past 120K, digest or not; `context.md`). D-PENDING's
+      replay found the cost rule worth under a point on hel; run it again (`bun
+      packages/partner/eval/cache-replay.ts <export>`) on a week of turns that carry
+      `contextTokens` and `blocks`, and on a Claude Code home. Trigger: a week of logs after the
+      release, or Q raised for a cheaper-reading model.
+- [ ] Codex's cache after a long idle (D-PENDING): the thread kept it warm after 72 minutes once;
+      if resumes past an hour come back cold, Codex needs a timed TTL instead of `thread`. Trigger:
+      the next replay, read from its "resumed after idle" line.
+- [ ] A fresh seed that shares its prefix with the last one (frozen digests first) could read
+      from the provider's cache across a re-cut; none of hel's 48 fresh starts did. Trigger: the
+      cost-model work.
 - [x] The partner's harness compactor bounded above the re-cut (Claude Code window + no idle or
       precomputed compaction; Codex token limit), the context size taken from the harness's own
       count and kept across a resume, and a re-cut with no digest (research/11 §7.3.7).
