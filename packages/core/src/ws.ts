@@ -472,7 +472,8 @@ export function createWsHandler(deps: WsDeps) {
   const rulesFrame = async (): Promise<ServerFrame> => {
     const defaults = (await deps.loadout?.defaults().catch(() => undefined)) ?? [];
     const standing = deps.standing?.list() ?? [];
-    return { t: "rules", rules: deps.rules!.list(), ...(defaults.length ? { defaults } : {}), ...(standing.length ? { standing } : {}) };
+    const nevers = deps.connections?.nevers() ?? [];
+    return { t: "rules", rules: deps.rules!.list(), ...(defaults.length ? { defaults } : {}), ...(standing.length ? { standing } : {}), ...(nevers.length ? { nevers } : {}) };
   };
   // D381: the pinned blocks go to every socket on the default conversation, after the welcome and on
   // each change (a tap on any device, the partner changing one, a tick).
@@ -1869,6 +1870,22 @@ export function createWsHandler(deps: WsDeps) {
         ws.data.rules = true;
         // A revoke pushes a fresh frame to every subscriber; an unknown id: answer this one.
         if (!deps.standing.revoke(String(f.id ?? ""))) send(ws, await rulesFrame());
+        return;
+      }
+      case "connection_never": {
+        // D-PENDING (#353): Never taken back for one write: its exact deny entry goes; it asks again.
+        if (!deps.connections || !deps.rules) throw new Error("connections are not available");
+        ws.data.rules = true;
+        deps.connections.setNever?.(String(f.connectionId ?? ""), String(f.action ?? ""), false);
+        send(ws, await rulesFrame());
+        return;
+      }
+      case "write_undo": {
+        // D-PENDING (#353): Undo on a write done without asking: its inverse, once, on this tap; never retried.
+        if (!deps.connections) throw new Error("connections are not available");
+        // The inverse travels on the write's own record (the service's, or the one the person named).
+        const r = await deps.connections.undo(String(f.callId ?? ""));
+        if (!r.ok) throw new Error(r.error);
         return;
       }
       case "rule_where": {

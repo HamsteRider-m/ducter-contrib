@@ -77,7 +77,10 @@ its own element (D291: never joined with " · "):
 6. **Undo, only where one truly exists**: a folder task's changes while their copy is kept
    (**改回去 / Undo**, D142, until **{date} 前可以改回去 / Can be undone until {date}**). Nothing
    else offers Undo: a sent message, a payment, a call or a merge cannot be taken back, and the
-   page does not pretend.
+   page does not pretend. D-PENDING (#353): a connection write done without asking shows its go
+   (**你说过不用问：「…」**, or **你点过「…」 / You tapped “…”** for a tap) and **撤销 / Undo** only when
+   an inverse exists (the service names it, or the person did when allowing; `write_undo` runs it
+   once, then **撤回了 / Undone**); with none it says **这里撤不回 / Can't be undone here**.
 
 ### The words per kind
 

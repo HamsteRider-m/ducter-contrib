@@ -3,7 +3,7 @@
 // only where there is a choice, the reassurance only then), who does the tasks (one row per signed-in
 // AI agent, how Ducter picks, the override in a task), and one place to add another AI (an agent to
 // sign in, or a pasted key) with what it would give. Coins at the tile size; the tray is on Devices.
-import { FREE_TIERS, HARNESSES, isHarnessId, type DeviceHarness, type DeviceView, type FreeBudget, type OutsideAgent } from "@ducter/protocol";
+import { FREE_TIERS, HARNESSES, isHarnessId, type DeviceHarness, type DeviceView, type FreeBudget, type OutsideAgent, type StandingView } from "@ducter/protocol";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
 import { useState } from "preact/hooks";
 import { A } from "./app.ts";
@@ -545,13 +545,17 @@ function RecordsRows() {
 /** D413: 不用问我的 / Without asking, inside 要不要先问: what the person said may go without asking, each with 收回. */
 function StandingList() {
   const xs = A.standing;
-  if (!xs.length) return null;
+  const nevers = A.nevers;
+  if (!xs.length && !nevers.length) return null;
   const sep = t("standing.sep");
   return (
     <div class="trust own without" id="standing">
       <b>{t("standing.title")}</b>
       <ul>
-        {xs.map((x) => (
+        {xs.map((x) =>
+          x.action === "connection_write" && x.conn ? (
+            <WriteGoRow key={x.id} x={x} />
+          ) : (
           <li key={x.id}>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M5 10.5l3.5 3.5L15 6.5" />
@@ -572,9 +576,64 @@ function StandingList() {
             </span>
             <DangerButton quiet label={t("standing.revoke")} about={t(`standing.${x.action}`)} onClick={() => (A.send({ t: "standing_revoke", id: x.id }), say("trust", t("standing.revoked")))} />
           </li>
+          ),
+        )}
+        {nevers.map((n) => (
+          <li key={`never:${n.connectionId}:${n.action}`} class="never">
+            {/* D-PENDING (#353): Never, the connection's own deny: a drawn "no" in the same quiet ink. */}
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 3.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM5.4 5.4l9.2 9.2" />
+            </svg>
+            <span class="grow">
+              <span>{t("standing.never", actionWords(n.action))}</span>
+              <small>{t("standing.write.where", n.connection)}</small>
+            </span>
+            <DangerButton
+              quiet
+              label={t("standing.revoke")}
+              about={t("standing.never", actionWords(n.action))}
+              onClick={() => (A.send({ t: "connection_never", connectionId: n.connectionId, action: n.action, on: false }), say("trust", t("standing.never.revoked")))}
+            />
+          </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** D-PENDING (#353): a connection action as its service names it, in words (notion.create_page → notion create page). */
+export const actionWords = (action: string) => action.replace(/[._]+/g, " ").trim();
+
+/**
+ * D-PENDING (#353): one connection write that goes without asking: the action, where (the connection,
+ * one account when bound), whether Done for you can undo it, their words or their tap, and 收回.
+ */
+function WriteGoRow({ x }: { x: StandingView }) {
+  const c = x.conn!;
+  const what = t("standing.write", actionWords(c.action));
+  return (
+    <li>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M5 10.5l3.5 3.5L15 6.5" />
+      </svg>
+      <span class="grow">
+        <span>{what}</span>
+        {/* Where, and whether Done for you can undo it: two facts, one line (each its own element, D291). */}
+        <small class="tapped">
+          <span>{c.account ? t("standing.write.account", c.connection, c.account) : t("standing.write.where", c.connection)}</span>
+          <span class="when">{t(c.inverse ? "standing.write.undo" : "standing.write.noUndo")}</span>
+        </small>
+        {x.by === "tap" ? (
+          <small class="tapped">
+            <span>{t("standing.tapped", x.text)}</span>
+            <span class="when">{day(A.L, x.createdAt)}</span>
+          </small>
+        ) : (
+          <small>{t("standing.said", x.text)}</small>
+        )}
+      </span>
+      <DangerButton quiet label={t("standing.revoke")} about={what} onClick={() => (A.send({ t: "standing_revoke", id: x.id }), say("trust", t("standing.revoked")))} />
+    </li>
   );
 }
 

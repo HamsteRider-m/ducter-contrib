@@ -204,6 +204,11 @@ Every pane walked in the real Mac app (cua-driver, scratch bundle id and HOME) a
   D601: a row kept by a tap on a Go card's **以后这类直接做 / Always do this** says so in place of words,
   **你点了「以后这类直接做」 / You tapped “Always do this”**, with its day as its own element, bounded **在 {owner}**
   (where that card acted); **收回** as every row, and the next card of that kind asks again. Shots `.shots/always-do/`.
+  D-PENDING (#353): a connection write is a row too, **「{action}」直接做，做完告诉你 / “{action}” goes without
+  asking, and you're told after**, bounded **在 {connection}** (or **在 {connection} 的 {account}**), with whether
+  it can be undone (**能在「替你做过的」里撤回** or **这里撤不回**), their words or their tap, and **收回**. A write
+  set to Never is a row with a drawn ring and stroke, **「{action}」从不做 / “{action}” never runs**, and **收回**
+  (it asks again; said **收回了：以后这个先问你。**). Shots `.shots/without-asking-writes/`.
 - The records switch speaks of the partner as 它 / it, like every Settings line; Passwords & cards' kept line
   says 解锁用的密钥在 Mac 的钥匙串里 (密钥 alone read as the API keys right above it).
 

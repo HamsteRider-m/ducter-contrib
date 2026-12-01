@@ -131,7 +131,8 @@ function whoOf(it: DidItem): string {
 function goOf(it: DidItem): string {
   if (!it.go) return "";
   if (it.go.by === "you") return t("did.go.you", it.go.at ? clock(it.go.at) : "");
-  if (it.go.by === "said") return t("did.go.said", it.go.words ?? "");
+  // D-PENDING (#353): a go kept by a tap is said as a tap, never as their words.
+  if (it.go.by === "said") return t(it.go.tapped ? "did.go.tapped" : "did.go.said", it.go.words ?? "");
   if (it.go.by === "paid") return t("did.go.paid", it.go.at ? clock(it.go.at) : ""); // D436
   return t(`did.go.${it.go.by}`);
 }
@@ -158,15 +159,18 @@ function dayLabel(dayStart: number): { name: string; date?: string } {
 // ---------- pieces ----------
 
 function undo(it: DidItem) {
-  if (!it.undo) return;
+  if (!it.undo && !it.undoWrite) return;
   D.undoing.add(it.id);
-  A.folderAction(it.undo.taskId, "undo");
+  // D-PENDING (#353): a connection write done without asking: its inverse runs once, then the list is read again.
+  if (it.undoWrite) A.send({ t: "write_undo", callId: it.undoWrite.callId }), setTimeout(() => ask(true), 600);
+  else A.folderAction(it.undo!.taskId, "undo");
   A.toast(t("did.undo.sent"));
 }
 
 function Card({ it }: { it: DidItem }) {
   const openTask = it.taskId && A.S.tasks.get(it.taskId) ? it.taskId : undefined;
-  const undoable = it.undo && Date.parse(it.undo.until) > Date.now() && !D.undoing.has(it.id);
+  const folderUndo = !!it.undo && Date.parse(it.undo.until) > Date.now() && !D.undoing.has(it.id);
+  const undoable = folderUndo || (!!it.undoWrite && !D.undoing.has(it.id));
   const tint = TINT[it.kind];
   return (
     <div class={`pcard did ${it.kind}`} data-id={it.id}>
@@ -191,6 +195,9 @@ function Card({ it }: { it: DidItem }) {
               it.files && it.files.removed > 0 && t("did.files.removed", it.files.removed),
               whoOf(it),
               goOf(it),
+              // D-PENDING (#353): done without asking: undone, or said plainly that it can't be undone here.
+              it.undone && t("did.undone"),
+              it.noUndo && t("did.noUndo"),
               whereOf(it),
               it.kind !== "read" && it.via && it.where?.kind === "home" && it.sub !== "agent" && t("did.where.home", it.via),
             ]}
@@ -199,7 +206,7 @@ function Card({ it }: { it: DidItem }) {
       </div>
       {(openTask || it.link || undoable) && (
         <span class="pacts on did-acts">
-          {undoable && <span class="did-until">{t("did.undo.until", day(A.L, it.undo!.until))}</span>}
+          {folderUndo && <span class="did-until">{t("did.undo.until", day(A.L, it.undo!.until))}</span>}
           {undoable && <Btn kind="secondary" size="sm" label={t("did.undo")} onClick={() => undo(it)} />}
           {it.link && <Btn kind="text" size="sm" label={t("did.see")} onClick={() => window.open(it.link, "_blank", "noopener")} />}
           {openTask && <Btn kind="text" size="sm" label={t("did.open")} onClick={() => (close(), A.go({ name: "task", id: openTask }))} />}

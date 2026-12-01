@@ -9,6 +9,20 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Without asking for connection writes, after D-PENDING (issue #353)
+
+- OpenConnector and oo actions declare no reach, so none can have a go yet. Trigger: OOMOL's catalog
+  carries a reach (an `openWorldHint` or its own field) on its guides, or a person asks for a go on one;
+  then read it in `facts` (no curated list of own-data actions in Ducter).
+- A service-named inverse is read only from an MCP tool's `_meta.inverse` (no standard exists). Trigger:
+  MCP or OpenConnector names one.
+- An Undo whose inverse needs the write's result (create → delete by its new id) is not offered; deleting
+  stays the floor. Trigger: a person asks to undo a created record.
+- "Read something outside" counts connection reads, web looks and Bridge messages; a task's report in
+  the same turn counts through the triggers. Other tools that return outside words (own_session_find)
+  don't mark it. Trigger: a write asked for that way.
+- The burst is fixed (six in ten minutes per go). Trigger: a person's ordinary use trips it.
+
 ## Languages I write in, after D750 (issue #340)
 
 - With `DUCTER_PARTNERS=off` the partner tool isn't registered, so a language said in the chat

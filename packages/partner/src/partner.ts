@@ -81,6 +81,7 @@ import { ducterDataRefusal, isDucterData } from "../../protocol/src/ducter-folde
 import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, renderPromises, renderTime, renderTrigger, renderYourWords, reportMakesCard, setRenderZone, type RenderCtx } from "./render.ts";
 import { namesAgent, relayAnswer, relayHead, relayLocal, relayNotSent, relayQuestion, relayWaiting, whoForTask } from "./bridge-relay.ts";
 import { destructiveChoice } from "../../protocol/src/destructive.ts";
+import { heldWords as writeHeldWords, toldLine } from "../../protocol/src/write-told.ts";
 import { parseRich, RICH_LIMITS, wordsOnly, type RichUi } from "../../protocol/src/rich.ts";
 import { MADE_KINDS, type MadeItem, type MadeKind, type MadeQuery } from "../../protocol/src/made.ts";
 import { PINS_MAX, type PinView } from "../../protocol/src/pins.ts";
@@ -249,6 +250,15 @@ interface TurnState {
   listed?: boolean;
   /** D304: the seq of the last words it said this turn (an ai_msg or ack). */
   lastSaid?: number;
+  /**
+   * D-PENDING (#353): something from outside was read this turn (a connection read, a web look, a
+   * Bridge message taken in): a write after it gets its card even under a kept go.
+   */
+  readOutside?: boolean;
+  /** D-PENDING (#353): writes done without asking this turn (their card words), said in one line at its end. */
+  told?: { what: string; standing: string }[];
+  /** D-PENDING (#353): a kept go this turn stopped (a burst, or two errors in a row), said in that line. */
+  stoppedGo?: { why: "burst" | "errors"; what: string };
   noted: { title: string; memoryId?: string; replaced?: Replaced; waiting?: string }[]; // memory_add successes, shown after the turn's text
   shows?: MediaRef[]; // D206: what the triggering reports showed, put under this turn's first message
   cal?: CalGlance; // D222: the day card calendar do=agenda show put under this turn's next message
@@ -552,6 +562,29 @@ function bridgeOnly(t: TurnState | null): boolean {
   if (!t) return false;
   const kinds = new Set(t.triggers.map((e) => e.kind));
   return kinds.has("bridge_msg") && !kinds.has("user_msg") && !kinds.has("decision_resolved");
+}
+
+/**
+ * D-PENDING (#353): a turn the person's own words opened, where nothing from outside came in: every
+ * trigger is their own message (not forwarded, shared, from a chat thread or passed on by another
+ * partner) or their own answer to a card, and nothing outside was read before now (a connection
+ * read, a web look, a Bridge message). Only there does a kept go run a connection write with no
+ * card: a write that a mail, a page or another agent asked for still gets one. Facts, not words.
+ */
+export function ownTurn(t: Pick<TurnState, "triggers" | "readOutside"> | null): boolean {
+  if (!t || t.readOutside || !t.triggers.length) return false;
+  let said = false;
+  for (const e of t.triggers) {
+    if (e.kind === "user_msg" && e.origin === "user") {
+      const b = e.body as Bodies["user_msg"];
+      if (b.forwarded || b.shared || b.thread || b.passed) return false;
+      said = true;
+      continue;
+    }
+    if (e.kind === "decision_resolved" && e.origin === "user") continue;
+    return false;
+  }
+  return said;
 }
 
 /** Prose that tells the user to pick Go / Hold (only true when a decision event exists). */
@@ -2552,6 +2585,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (tasks.length) keepPromise({ at: new Date(now()).toISOString(), text: turn.later.slice(0, 200), tasks });
       }
       flushPending();
+      // D-PENDING (#353): the writes done without asking this turn, and a go it stopped: one line, at its end.
+      if (turn.told?.length || turn.stoppedGo) {
+        const firsts = [...new Set((turn.told ?? []).map((x) => x.standing))].map((id) => core.writeGoes?.firstUse(id) ?? false);
+        const text = toldLine(turn.lang ?? userLang(), { done: (turn.told ?? []).map((x) => x.what), first: firsts.some(Boolean), ...(turn.stoppedGo ? { stopped: turn.stoppedGo } : {}) });
+        if (text) core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
+        turn.told = undefined;
+        turn.stoppedGo = undefined;
+      }
       settlePromises(promisesShown, core.log.read({ stream: "channel", fromSeq: turnFrom + 1, limit: 50, kinds: ["ai_msg", "ack"] }).some((e) => e.origin === "partner"));
       promisesShown = [];
       // D373: taken up again and nothing said after it: the task still moves under this turn.
@@ -3395,6 +3436,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // The line before the look (if any) is said now; a short one after it is filler.
         flushPending();
         t.looked = true;
+        t.readOutside = true; // D-PENDING (#353): a page was read
+
         const lookId = newId("look");
         const replyTo = replyToFor(t);
         const lang = t.lang ?? userLang() ?? languageOfTexts(t.userTexts);
@@ -4593,33 +4636,90 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         .filter((e) => e.origin === "user" || (e.body as Bodies["task_event"]).from === "user")
         .map((e) => (e.body as Bodies["task_event"]).text ?? ""),
     ];
+    /**
+     * D-PENDING (#353): a go (or Never) for one write on one connection, in the person's words. The
+     * bound is the connection and the action, optionally one account. Code keeps a go only for a
+     * write the service declares stays in their own data and doesn't mark destructive, never the
+     * floor; anything that reaches people keeps asking. Never is the connection's own policy.deny.
+     */
+    const connectionGo = async (
+      args: { do?: unknown; connection?: unknown; write?: unknown; account?: unknown; undo?: unknown },
+      c: { theirs: () => boolean; notTheirs: { ok: false; error: string }; quote: string; at: string; seq?: number; key: string },
+    ) => {
+      const conns = core.connections;
+      const connection = typeof args.connection === "string" ? args.connection.trim() : "";
+      const write = typeof args.write === "string" ? args.write.trim() : "";
+      const account = typeof args.account === "string" && args.account.trim() ? args.account.trim() : undefined;
+      if (!conns?.facts || !connection || !write) return { ok: false, error: "connection_write needs `connection` and `write` (the action id, from connection_search). Nothing was kept." };
+      if (!c.theirs()) return c.notTheirs;
+      const f = await conns.facts(connection, write);
+      if (!f) return { ok: false, error: "No such connection. Nothing was kept." };
+      const bound = { connectionId: f.connectionId, action: f.action, ...(account ? { account } : {}) };
+      if (args.do === "take_back") {
+        const r = standingStore.hear(c.key, { kind: "revoke", action: "connection_write", quote: c.quote, conn: bound }, c.at, c.seq);
+        conns.setNever?.(f.connectionId, f.action, false);
+        return { ok: true, note: r?.revoked?.length ? "Taken back: it asks before each one again. Say so in one short line." : "It asks each time already (and isn't set to never). Say so in one short line." };
+      }
+      if (args.do === "never") {
+        standingStore.hear(c.key, { kind: "revoke", action: "connection_write", quote: c.quote, conn: bound }, c.at, c.seq);
+        if (!conns.setNever?.(f.connectionId, f.action, true)) return { ok: false, error: "Couldn't set it to never. Nothing changed." };
+        return { ok: true, note: `${f.action} on ${f.connection} never runs now (Settings › Partner, Without asking). Say it back in one short line.` };
+      }
+      if (args.do !== "keep") return { ok: false, error: "connection_write takes keep, take_back or never." };
+      if (f.floor) return { ok: false, error: "That one is paying, signing in or deleting: it always asks. Nothing was kept; say so plainly." };
+      if (f.destructive) return { ok: false, error: "The service marks that action destructive (or doesn't say it isn't): it always asks. Nothing was kept; say so plainly." };
+      if (f.reach !== "own") return { ok: false, error: "That one reaches other people, or the service doesn't say it stays in their own data: it keeps asking each time. Nothing was kept; say so plainly, in one line." };
+      let inverse: { action: string; by: "service" | "you" } | undefined = f.inverse ? { action: f.inverse, by: "service" } : undefined;
+      const undo = typeof args.undo === "string" ? args.undo.trim() : "";
+      if (undo) {
+        const u = await conns.facts(connection, undo);
+        if (!u || u.destructive || u.floor || u.action === f.action) return { ok: false, error: `${undo} can't be its Undo here (it must be another action on ${f.connection}, not destructive, not deleting). Nothing was kept.` };
+        inverse = { action: u.action, by: "you" };
+      }
+      conns.setNever?.(f.connectionId, f.action, false);
+      const r = standingStore.hear(c.key, { kind: "grant", action: "connection_write", quote: c.quote, conn: { ...bound, connection: f.connection, ...(inverse ? { inverse } : {}) } }, c.at, c.seq);
+      if (!r?.kept) return { ok: false, error: "Nothing was kept." };
+      return {
+        ok: true,
+        kept: { connection: f.connection, write: f.action, ...(account ? { account } : {}), undo: inverse ? inverse.action : "none" },
+        note: `Kept (Settings › Partner, Without asking): ${f.action} on ${f.connection} now runs with no card in their own turns, and Ducter tells them in one line after; each one is in Done for you${inverse ? "" : ", where it says it can't be undone here"}. Say it back in one short line, no card.`,
+      };
+    };
     tools.register(
       "partner",
       "without_asking",
-      "The user says an outward step may go without asking them (\"review 直接发，别问我\"; about one task: \"这个 PR 你自己推进到能合并，别问我\": pass task), or takes it back (\"先问我\"). answer: a task asks about a step they already allowed (a kept go, or their words): Ducter says Go for them, no card. Not for this once. Paying, sign-ins, deleting, merging never.",
+      "The user says an outward step may go without asking them (\"review 直接发，别问我\"; about one task: \"这个 PR 你自己推进到能合并，别问我\": pass task), or takes it back (\"先问我\"). answer: a task asks about a step they already allowed (a kept go, or their words): Ducter says Go for them, no card. connection_write: one write on one connection (\"往 Todoist 加待办不用问我\"); never: that write never runs. Not for this once. Paying, sign-ins, deleting, merging never.",
       {
         type: "object",
         properties: {
-          do: { type: "string", enum: ["keep", "take_back", "answer"] },
-          action: { type: "string", enum: [...STANDING_ACTIONS], description: "pr_review: post PR reviews; issue_comment: comment on issues handed over; ci_rerun: rerun a task's PR checks (/test); pr_comment: comment on its PR; branch_push: push its own branch; pr_open: verified dev work pushed, its PR opened and handed to their helper or a person" },
+          do: { type: "string", enum: ["keep", "take_back", "answer", "never"] },
+          action: { type: "string", enum: [...STANDING_ACTIONS], description: "pr_review: post PR reviews; issue_comment: comment on issues handed over; ci_rerun: rerun a task's PR checks (/test); pr_comment: comment on its PR; branch_push: push its own branch; pr_open: verified dev work pushed, its PR opened and handed to their helper or a person; connection_write: one connection action (pass connection and write)" },
           owners: { type: "array", items: { type: "string" }, description: "GitHub owners or owner/repo, only if named" },
           task: { type: "string", description: "Only this task's id, when said about one task" },
           ask: { type: "string", description: "answer: the ask's id (ask d_…)" },
           said: { type: "string", description: "Their own words, copied exactly (answer: when no go is kept yet)" },
+          connection: { type: "string", description: "connection_write: the connection" },
+          write: { type: "string", description: "connection_write: its action id" },
+          account: { type: "string", description: "connection_write: one account, only if named" },
+          undo: { type: "string", description: "connection_write: the action that takes it back, only if they named one" },
         },
         required: ["do", "action"],
       },
-      async (args: { do?: unknown; action?: unknown; owners?: unknown; task?: unknown; ask?: unknown; said?: unknown }) => {
+      async (args: { do?: unknown; action?: unknown; owners?: unknown; task?: unknown; ask?: unknown; said?: unknown; connection?: unknown; write?: unknown; account?: unknown; undo?: unknown }) => {
         const action = String(args?.action ?? "") as StandingAction;
         if (!STANDING_ACTIONS.includes(action)) return { ok: false, error: `Only ${STANDING_ACTIONS.join(", ")} can go without asking. Nothing was kept; say plainly what Ducter can't keep yet.` };
         const said = typeof args?.said === "string" ? args.said.trim().slice(0, 400) : "";
         const theirs = () => !!said && saidInConversation(said, heardForStanding(turn));
-        const notTheirs = { ok: false, error: "Those words aren't in what the user said (their messages, card replies, words to a task). Copy their exact words, or don't keep it. Nothing was kept." };
+        const notTheirs = { ok: false as const, error: "Those words aren't in what the user said (their messages, card replies, words to a task). Copy their exact words, or don't keep it. Nothing was kept." };
         const quote = [...said].length <= 90 ? said : `${[...said].slice(0, 89).join("").trimEnd()}…`;
         const at = new Date().toISOString();
         const seq = turn ? replyToFor(turn) : undefined;
         // Unique per call: a keep and a take_back in the same millisecond are two sayings.
         const key = `tool:${at}:${action}:${randomBytes(3).toString("hex")}`;
+        // D-PENDING (#353): one write on one connection. Code decides from what the service declares
+        // whether it can stand (own data, not destructive, not the floor); the model never does.
+        if (action === "connection_write") return connectionGo(args, { theirs, notTheirs, quote, at, seq, key });
+        if (args?.do === "never") return { ok: false, error: "never is for connection_write only." };
         // D499: a task's ask about a step the person already allowed: Go for them (code checks the rest).
         if (args?.do === "answer") {
           const askId = String(args?.ask ?? "").trim();
@@ -4799,6 +4899,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const op = await conns.classify(connection, action);
         if (op === "read") {
           const r = await conns.read(P, connection, action, a.input ?? {}, s_(a.account) || undefined);
+          if (r.ok && turn) turn.readOutside = true; // D-PENDING (#353): what it read may ask for a write; that write gets a card
           return r.ok ? { ...r, result: cutForHeadroom(r.result) } : r;
         }
         // D222: a Google Calendar change is the calendar tool's own card, never a generic one,
@@ -4811,11 +4912,38 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (!question || !goLabel)
           return { ok: false, op, error: "This one changes something outside (it writes). Call again with `question` and `goLabel` in the user's language; the user decides." };
         await Bun.sleep(5);
+        const account = s_(a.account) || undefined;
+        // D-PENDING (#353): a write the person let go without asking runs now, with no card; code
+        // decides from facts (own data, not destructive, not the floor, their own turn with nothing
+        // outside read, no failure or burst before it). The line at the end of the turn tells them.
+        const wg = core.writeGoes;
+        const g = wg ? await wg.check({ connection, action, account, input: a.input ?? {}, own: ownTurn(turn) }) : {};
+        let lead = "";
+        if (g.covered && conns.runCovered) {
+          const go = g.covered;
+          const r = await conns.runCovered(connection, action, a.input ?? {}, account, { standing: go.id, said: go.text, ...(go.by === "tap" ? { tapped: true } : {}), ...(go.conn?.inverse?.by === "you" ? { inverse: go.conn.inverse.action } : {}), what: goLabel });
+          const after = wg!.ran(go, r.ok);
+          if (after.stopped && turn) turn.stoppedGo = { why: after.stopped, what: goLabel };
+          if (r.ok) {
+            if (turn) (turn.told ??= []).push({ what: goLabel, standing: go.id });
+            return {
+              ok: true,
+              op: "write",
+              ran: true,
+              result: cutForHeadroom(r.result),
+              note: `Done without asking, under the go they kept ("${go.text}"); it is in Done for you. Ducter tells them in one line at the end of this turn: don't say it again, and don't ask. Answer from the result only if they asked for something in it.`,
+            };
+          }
+          // Never retried: a failure, or an answer that never came (it may have happened), falls back to a card.
+          lead = writeHeldWords(turn?.lang, r.lost ? "lost" : "failed", connection);
+          if (turn?.askedId) return { ok: false, op: "write", error: `${r.error} Nothing is retried. You already asked this turn, so tell them in one plain line what happened and stop.` };
+        } else if (g.held === "failed" || g.held === "lost") lead = writeHeldWords(turn?.lang, g.held, connection);
+        else if (g.held === "burst" && turn) turn.stoppedGo = { why: "burst", what: goLabel };
         // D659 (#257): no flushPending here. A line written before this call is a preamble:
         // the card is the message, and that line must not be sent before it.
         if (turn?.askedId) return { ok: false, error: "You already asked this turn; that card is on screen. End your turn." };
-        const body: Bodies["decision"] = { decisionId: newId("d"), question: stripDefault(question), goLabel, defaultOption: "hold", reversible: false, write: { connection, action } };
-        const staged = conns.stage(connection, action, a.input ?? {}, body.decisionId, s_(a.account) || undefined);
+        const body: Bodies["decision"] = { decisionId: newId("d"), question: lead + stripDefault(question), goLabel, defaultOption: "hold", reversible: false, write: { connection, action }, ...(g.always ? { always: g.always } : {}) };
+        const staged = conns.stage(connection, action, a.input ?? {}, body.decisionId, account);
         if (!staged.ok) return { ok: false, error: staged.error };
         core.log.append({ stream: "channel", origin: "partner", kind: "decision", body });
         if (turn) (turn.asked = true), (turn.askedId = body.decisionId);
@@ -6685,6 +6813,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (turn) {
           turn.triggers.push(...mine); // handled by this turn (a restart doesn't wake them again)
           for (const e of mine) turn.checked.add((e.body as Bodies["bridge_msg"]).messageId);
+          if (mine.length) turn.readOutside = true; // D-PENDING (#353): another agent's words were taken in
         }
         const t = now();
         const clipTo = (s: string, n: number) => [...s.replace(/\s+/g, " ")].slice(0, n).join("");

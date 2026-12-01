@@ -10,7 +10,7 @@ import { onAppsFrame, openApp } from "./apps.tsx";
 import { onDidFrame, openDid } from "./did.tsx";
 import { onUsageFrame } from "./usage-week.tsx";
 import { say } from "./set-grid.tsx";
-import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
+import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, ConnNever, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
 import { APP_POINTS_MAX, MEDIA_LIMITS, QUOTES_MAX, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError, type QuoteWant } from "@ducter/protocol";
 import { PINS_MAX, type PinView } from "@ducter/protocol/src/pins.ts";
 import { keepLocal, noteFlights, prepare, tooBigWords, upload, type Pic, type ViewerState } from "./media-up.ts";
@@ -477,6 +477,8 @@ class AppState {
   rules?: RuleView[];
   /** D413: 不用问我的 / Without asking, from the rules frame. */
   standing: StandingView[] = [];
+  /** D-PENDING (#353): connection writes set to Never (Settings lists them beside the goes). */
+  nevers: ConnNever[] = [];
   /** D381: 置顶 / Pinned, newest first, from the home (the default conversation only). */
   pins: PinView[] = [];
   /** D372: the built-in default per kind of work, from the rules frame. */
@@ -1175,6 +1177,7 @@ class AppState {
       this.rules = f.rules;
       this.ruleDefaults = f.defaults ?? [];
       this.standing = f.standing ?? [];
+      this.nevers = f.nevers ?? [];
       this.flushSaidAfter(); // D296: a rule's removal is said once the home's rules no longer have it
       return void this.changed();
     }

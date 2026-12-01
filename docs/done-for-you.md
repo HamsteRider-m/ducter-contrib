@@ -35,8 +35,10 @@ changed. Then one card per action, newest first:
 - **Open the task** takes you to the task it belongs to; **See it** opens the result (the event,
   the pull request).
 - **Undo** appears only where an undo truly exists: a task that changed files in a folder can put
-  the folder back for a week. A message that was sent, a payment, a call or a merge can't be taken
-  back, so they don't pretend to have an Undo.
+  the folder back for a week, and a change in one of your accounts done without asking can be
+  undone when that service has a way back. A message that was sent, a payment, a call or a merge can't be taken
+  back, so they don't pretend to have an Undo; a change done without asking that has no way back here
+  says **Can't be undone here**.
 
 **Looked at** lists the accounts Ducter read from (your mail, your calendar) and how many times.
 It never shows what it read.

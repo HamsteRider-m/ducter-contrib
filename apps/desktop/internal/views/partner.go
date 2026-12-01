@@ -826,7 +826,7 @@ func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
 // asking, where, in their words, each with 收回 / Take back. Nothing at
 // all until they say one.
 func (a *App) standingList(c *ui.Context) {
-	if len(a.S.Standing) == 0 {
+	if len(a.S.Standing) == 0 && len(a.S.Nevers) == 0 {
 		return
 	}
 	t := a.T
@@ -850,11 +850,32 @@ func (a *App) standingList(c *ui.Context) {
 				where = a.L.T("standing.where.owners", strings.Join(x.Orgs, sep))
 			}
 			title := a.L.T("standing." + x.Action)
+			undo := ""
+			// D-PENDING (#353): one write on one connection: the action, where
+			// (the connection, one account when bound) and whether Done for you
+			// can undo it.
+			if x.Action == "connection_write" && x.Conn != nil {
+				title = a.L.T("standing.write", actionWords(x.Conn.Action))
+				where = a.L.T("standing.write.where", x.Conn.Connection)
+				if x.Conn.Account != "" {
+					where = a.L.T("standing.write.account", x.Conn.Connection, x.Conn.Account)
+				}
+				undo = a.L.T("standing.write.noUndo")
+				if x.Conn.Inverse != nil {
+					undo = a.L.T("standing.write.undo")
+				}
+			}
 			ui.Row(c.Key("standing:" + x.ID)).Gap(t.S3).AlignItems(ui.Start).Children(func() {
 				ui.Box(c).Size(20, 20).Draw(drawCheck(t.Done.Ink)).Shrink(0).Margin(1, 0, 0, 0)
 				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
 					uiText(c, title).FontSize(t.MD).LineHeight(a.leading(1.45))
-					if where != "" {
+					if undo != "" {
+						// Where, and whether Done for you can undo it: two facts, one line (D291).
+						ui.Row(c.Key("where:" + x.ID)).Gap(t.S2).Wrap().Children(func() {
+							uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+							uiText(c.Key("undo:"+x.ID), undo).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+						})
+					} else if where != "" {
 						uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 					}
 					if x.By == "tap" {
@@ -873,7 +894,45 @@ func (a *App) standingList(c *ui.Context) {
 				}
 			})
 		}
+		// D-PENDING (#353): Never, the connection's own deny, with 收回 / Take back.
+		for _, n := range a.S.Nevers {
+			n := n
+			title := a.L.T("standing.never", actionWords(n.Action))
+			key := "never:" + n.ConnectionID + ":" + n.Action
+			ui.Row(c.Key(key)).Gap(t.S3).AlignItems(ui.Start).Children(func() {
+				ui.Box(c).Size(20, 20).Draw(drawNever(t.InkMuted)).Shrink(0).Margin(1, 0, 0, 0)
+				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
+					uiText(c, title).FontSize(t.MD).LineHeight(a.leading(1.45))
+					uiText(c, a.L.T("standing.write.where", n.Connection)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+				})
+				if a.quietDanger(c, key, a.L.T("standing.revoke"), title) {
+					a.send(protocol.ConnectionNever{T: "connection_never", ConnectionID: n.ConnectionID, Action: n.Action, On: false})
+					a.say("trust", a.L.T("standing.never.revoked"))
+				}
+			})
+		}
 	})
+}
+
+// actionWords (D-PENDING, #353) is a connection action as its service
+// names it, in words: notion.create_page → notion create page.
+func actionWords(action string) string {
+	return strings.TrimSpace(strings.NewReplacer(".", " ", "_", " ").Replace(action))
+}
+
+// drawNever (D-PENDING, #353) is Never's mark: a ring with a stroke through
+// it, in the same quiet ink and weight as the check beside it.
+func drawNever(col ui.Color) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		var m ui.Path
+		m.Circle(cx, cy, 6.5)
+		p.StrokePath(&m, 2, col)
+		var s ui.Path
+		s.MoveTo(cx-4.6, cy-4.6)
+		s.LineTo(cx+4.6, cy+4.6)
+		p.StrokePath(&s, 2, col)
+	}
 }
 
 // ---------- 账号 / Accounts: it can read (D96) ----------

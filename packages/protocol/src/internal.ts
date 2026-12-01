@@ -239,8 +239,8 @@ export interface CoreApi {
     hear(
       key: string,
       s:
-        | { kind: "grant"; action: import("./standing.ts").StandingAction; orgs?: string[]; quote: string; taskId?: string; taskTitle?: string }
-        | { kind: "revoke"; action: import("./standing.ts").StandingAction; quote: string; taskId?: string },
+        | { kind: "grant"; action: import("./standing.ts").StandingAction; orgs?: string[]; quote: string; taskId?: string; taskTitle?: string; conn?: import("./standing.ts").ConnGo }
+        | { kind: "revoke"; action: import("./standing.ts").StandingAction; quote: string; taskId?: string; conn?: { connectionId: string; action: string; account?: string } },
       at: string,
       seq?: number,
     ): { kept?: import("./standing.ts").StandingView; revoked?: import("./standing.ts").StandingView[] } | undefined;
@@ -248,6 +248,8 @@ export interface CoreApi {
     covers?(action: import("./standing.ts").StandingAction, at: { taskId: string; owner?: string; repo?: string }): import("./standing.ts").StandingView | undefined;
     /** D596: true the first time this key is asked on this home (kept in standing.json), then false. */
     once?(key: string): boolean;
+    /** D-PENDING (#353): the go kept for this connection write, if any. */
+    coversWrite?(connectionId: string, action: string, account?: string): import("./standing.ts").StandingView | undefined;
   };
   /**
    * D499: a task's open ask answered Go for the person under a kept permission (code checks the ask
@@ -259,6 +261,22 @@ export interface CoreApi {
    * where the card acted (by "tap") and says Go to it once.
    */
   always?: { tap(decisionId: string): { ok: true; standing: import("./standing.ts").StandingView } | { ok: false; error: string } };
+  /**
+   * D-PENDING (#353): Without asking for connection writes. check: the kept go that lets this write
+   * run now (only in the person's own turn with nothing outside read, own data, not destructive,
+   * not the floor, not after a failure, not in a burst), or the card's Always do this. ran: after a
+   * covered write (two errors in a row stop the go). firstUse: the go's one-time line.
+   */
+  writeGoes?: {
+    check(q: { connection: string; action: string; account?: string; input: unknown; own: boolean }): Promise<{
+      facts?: WriteFacts;
+      covered?: import("./standing.ts").StandingView;
+      always?: import("./standing.ts").AlwaysAsk;
+      held?: "read" | "failed" | "lost" | "burst";
+    }>;
+    ran(go: import("./standing.ts").StandingView, ok: boolean): { stopped?: "errors" };
+    firstUse(id: string): boolean;
+  };
   /** D528: the person's time zone (IANA), so a task writes the times they read in it. */
   zone?(): string;
   /**
@@ -640,6 +658,39 @@ export interface ConnectionsApi {
   stagedResult(decisionId: string, who: { persona: string }): string | undefined;
   /** Lets a task read one connection (the partner decides; recorded). */
   grant(taskId: string, connection: string): { ok: true } | { ok: false; error: string };
+  /**
+   * D-PENDING (#353): what the service declares about one write, and Ducter's own classification of
+   * it (code, never the model): whether it stays in the person's own data, is marked destructive,
+   * or is the floor. Undefined: no such connection.
+   */
+  facts?(connection: string, action: string): Promise<WriteFacts | undefined>;
+  /**
+   * D-PENDING (#353): a write a standing go covers, run now with no card, once (never retried):
+   * recorded as a connection_call with the go's id and words, in Done for you. `lost`: the service
+   * didn't answer, so it may or may not have happened.
+   */
+  runCovered?(connection: string, action: string, input: unknown, account: string | undefined, go: { standing: string; said: string; tapped?: boolean; inverse?: string; what?: string }, stream?: string): Promise<(ConnectionOutcome & { lost?: boolean; callId?: string; summary?: string })>;
+  /** D-PENDING (#353): Never for one write: an exact policy.deny entry on that connection (on) or taken back (off). */
+  setNever?(connection: string, action: string, on: boolean): boolean;
+}
+
+/** D-PENDING (#353): one connection write, as its service declares it and as Ducter classifies it. */
+export interface WriteFacts {
+  connectionId: string;
+  connection: string;
+  action: string;
+  /**
+   * own: the service declares it stays in the person's own data (an MCP tool's `openWorldHint:
+   * false`) and Ducter's effect classification doesn't say it reaches people; people: anything else
+   * (a send, a post, a chat service, or a reach nobody declared).
+   */
+  reach: "own" | "people";
+  /** The service marks it destructive (MCP `destructiveHint`, OpenConnector `operationType: destructive`). */
+  destructive: boolean;
+  /** The floor (D61 GQ5): paying, passwords and sign-ins, deleting. */
+  floor: boolean;
+  /** The service's own inverse (an MCP tool's `_meta.inverse`), when it names one on the same connection. */
+  inverse?: string;
 }
 
 /** What a write to Nowledge Mem answered: taken, or why not (D652: the page says which). */

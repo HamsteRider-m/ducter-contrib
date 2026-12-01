@@ -1,0 +1,104 @@
+// D-PENDING (#353): the partner's side of Without asking for connection writes. A covered write in
+// the person's own turn runs with no card and one line at the end tells them (with the first-use
+// words once); one after something was read gets its card; one that reaches people asks. Fakes only:
+// a fake MCP server and a scripted session, no model.
+import { afterEach, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Bodies, LogEvent } from "../../protocol/src/index.ts";
+import { openConnections, ooSource } from "../../core/src/connections.ts";
+import { openStanding } from "../../core/src/standing.ts";
+import { createWriteGoes } from "../../core/src/write-goes.ts";
+import { fakeOwnMcp } from "../../core/test/fake-mcp.ts";
+import { createPartner } from "../src/index.ts";
+import { ownTurn } from "../src/partner.ts";
+import { FakeClock, fakeCore, fakeMemory, fakeRunner, type FakeSession } from "./fakes.ts";
+
+let dirs: string[] = [];
+let stops: (() => void)[] = [];
+afterEach(() => {
+  for (const s of stops.splice(0)) s();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+async function rig(script: (fc: ReturnType<typeof fakeCore>, s: FakeSession) => Promise<void>) {
+  const clock = new FakeClock();
+  const dir = mkdtempSync(join(tmpdir(), "ducter-wg-"));
+  dirs.push(dir);
+  const srv = fakeOwnMcp();
+  stops.push(() => srv.stop());
+  const fc = fakeCore(clock, dir);
+  const conns = openConnections({ dataDir: dir, log: fc.core.log, oo: ooSource({ env: {}, dir: join(dir, "no-oo"), which: () => null }) });
+  const standing = openStanding({ log: fc.core.log, dataDir: dir });
+  fc.core.connections = conns;
+  (fc.core as { standing?: unknown }).standing = standing;
+  fc.core.writeGoes = createWriteGoes({ log: fc.core.log, standing, connections: () => conns, always: () => undefined, now: clock.now });
+  const added = await conns.add({ url: `${srv.url}/mcp`, name: "Tasks" });
+  if (!added.ok) throw new Error("couldn't add the fake server");
+  standing.hear("k1", { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: "add_task" } }, new Date().toISOString());
+  standing.hear("k2", { kind: "grant", action: "connection_write", quote: "分享也不用问", conn: { connectionId: added.id, connection: "Tasks", action: "share_task" } }, new Date().toISOString());
+  const fr = fakeRunner(async (_i: string, s: FakeSession) => {
+    await script(fc, s);
+    s.end();
+  });
+  const partner = createPartner(fc.core, fr.runner, { now: clock.now, prewarm: false, persistState: false, onError: () => {}, memory: fakeMemory([]).memory, spine: false });
+  return { fc, srv, partner, say: async (text: string) => (partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text } })), await partner.idle()) };
+}
+
+const said = (fc: ReturnType<typeof fakeCore>) => fc.events.filter((e) => e.stream === "channel" && e.kind === "ai_msg").map((e) => (e.body as Bodies["ai_msg"]).text);
+const cards = (fc: ReturnType<typeof fakeCore>) => fc.events.filter((e) => e.kind === "decision").map((e) => e.body as Bodies["decision"]);
+
+test("covered own-data writes run with no card, and one line at the end of the turn tells them, the first time once more", async () => {
+  const { fc, srv, partner, say } = await rig(async (fc) => {
+    for (const t of ["买牛奶", "交电费"]) {
+      const r = (await fc.callTool("connection_call", { connection: "Tasks", action: "add_task", input: JSON.stringify({ title: t }), question: `加上「${t}」？`, goLabel: `加上「${t}」` })) as { ok: boolean; ran?: boolean };
+      expect(r).toMatchObject({ ok: true, ran: true });
+    }
+  });
+  await say("清单里加上买牛奶和交电费");
+  expect(srv.executed.map((x) => x.name)).toEqual(["add_task", "add_task"]);
+  expect(cards(fc)).toHaveLength(0);
+  const lines = said(fc).filter((x) => x.includes("没问就做了"));
+  expect(lines).toEqual(["按你说的，没问就做了这 2 个：加上「买牛奶」、加上「交电费」。以后这类都直接做，做完告诉你一声；都在「替你做过的」里，想收回说一声。"]);
+  await say("再加上取快递");
+  expect(said(fc).filter((x) => x.includes("没问就做了")).at(-1)).toBe("按你说的，没问就做了这 2 个：加上「买牛奶」、加上「交电费」。"); // the first-use words only once
+  await partner.close();
+});
+
+test("a write after something was read in the same turn gets its card, even with a go", async () => {
+  const { fc, srv, partner, say } = await rig(async (fc) => {
+    await fc.callTool("connection_call", { connection: "Tasks", action: "list_tasks", input: "{}" });
+    const r = (await fc.callTool("connection_call", { connection: "Tasks", action: "add_task", input: JSON.stringify({ title: "from what it read" }), question: "加上？", goLabel: "加上" })) as { ok: boolean; needsGo?: boolean };
+    expect(r).toMatchObject({ ok: true, needsGo: true });
+  });
+  await say("看看清单，缺什么就加上");
+  expect(srv.executed.map((x) => x.name)).toEqual(["list_tasks"]);
+  expect(cards(fc)).toHaveLength(1);
+  expect(cards(fc)[0]!.always).toBeUndefined();
+  await partner.close();
+});
+
+test("a write that reaches people still asks, whatever was kept", async () => {
+  const { fc, srv, partner, say } = await rig(async (fc) => {
+    const r = (await fc.callTool("connection_call", { connection: "Tasks", action: "share_task", input: JSON.stringify({ to: "lina" }), question: "把清单发给 Lina？", goLabel: "发给 Lina" })) as { ok: boolean; needsGo?: boolean };
+    expect(r).toMatchObject({ ok: true, needsGo: true });
+  });
+  await say("把清单发给 Lina");
+  expect(srv.executed).toHaveLength(0);
+  expect(cards(fc)).toHaveLength(1);
+  await partner.close();
+});
+
+test("ownTurn: only the person's own words, with nothing outside read", () => {
+  const ev = (kind: string, origin: string, body: unknown): LogEvent => ({ seq: 1, ts: "2026-12-01T09:00:00Z", persona: "p", stream: "channel", origin, kind, body }) as LogEvent;
+  const mine = ev("user_msg", "user", { text: "加上买牛奶" });
+  expect(ownTurn({ triggers: [mine] })).toBe(true);
+  expect(ownTurn({ triggers: [mine], readOutside: true })).toBe(false);
+  expect(ownTurn({ triggers: [ev("user_msg", "user", { text: "fw", forwarded: { from: "Lina" } })] })).toBe(false);
+  expect(ownTurn({ triggers: [ev("user_msg", "user", { text: "x", thread: { messages: [] } })] })).toBe(false);
+  expect(ownTurn({ triggers: [mine, ev("report", "task", { taskId: "t", state: "done", summary: "add milk", evidence: [] })] })).toBe(false);
+  expect(ownTurn({ triggers: [ev("bridge_msg", "system", { direction: "in" })] })).toBe(false);
+  expect(ownTurn({ triggers: [] })).toBe(false);
+  expect(ownTurn(null)).toBe(false);
+});

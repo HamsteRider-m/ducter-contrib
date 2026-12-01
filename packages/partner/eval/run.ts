@@ -43,6 +43,7 @@ import { scenarios, type Expect, type Scenario, type Step } from "./scenarios.ts
 import { fakeMemory } from "../test/fakes.ts";
 import { fakeTuwa } from "../../core/test/fake-tuwa.ts";
 import { fakeOoCalendar } from "../../core/test/fake-oo-calendar.ts";
+import { fakeOwnMcp } from "../../core/test/fake-mcp.ts";
 import { fakeGh } from "../../core/test/fake-gh-issues.ts";
 import { createPlaces, createRepoWhere, type WhereComputer } from "../../core/src/repo-where.ts";
 import type { PlacesPort } from "../../protocol/src/internal.ts";
@@ -719,6 +720,15 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     w.link = (d: string) => (d === "w-own" || d === ws.name ? link : link0(d));
   }
   if (calOo && !(await core.connections.addFromOo()).ok) throw new Error("fake oo calendar: not added");
+  // D-PENDING (#353): the person's own to-do server (a fake MCP server that declares its tools' reach),
+  // with a go kept in their words for each action listed.
+  const ownSrv = sc.ownTasks ? fakeOwnMcp() : undefined;
+  if (ownSrv) {
+    const added = await core.connections.add({ url: `${ownSrv.url}/mcp`, name: "Tasks" });
+    if (!added.ok) throw new Error("fake own tasks: not added");
+    for (const a of sc.ownTasks!.go ?? [])
+      core.standing.hear(`eval:${a}`, { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: a } }, new Date().toISOString());
+  }
   if (todoGh && !(await core.taskSources.add("github")).ok) throw new Error("fake GitHub: not added");
   // D385: the pile sorted before the conversation (subjects and groups by the fake cheapest model).
   if (sc.todosPile) {
@@ -1299,6 +1309,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     .map((ev) => ({ to: core.partners.nameOf(ev.stream.startsWith("channel:") ? ev.stream.slice("channel:".length) : "default"), text: (ev.body as Bodies["user_msg"]).text }));
   await core.stop().catch(() => {});
   tuwa?.stop();
+  ownSrv?.stop();
   const boundRefs = new Map(core.tasks.list().filter((c) => c.source).map((c) => [c.taskId, c.source!.ref] as [string, string]));
   const appsNow = core.apps.list(persona.id ?? core.persona.id).map((m) => ({ id: m.id, name: m.name, version: m.version, html: core.apps.html(m.id) ?? "", data: core.apps.data(m.id), ...(m.task ? { task: m.task.id } : {}) }));
   // D405: the apps the model wrote, kept whole for a look (the results file clips them); never committed.
