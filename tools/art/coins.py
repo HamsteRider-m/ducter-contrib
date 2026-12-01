@@ -57,7 +57,7 @@ COINS = {
     "kimi": 0.90,
     "opencode": 0.84,
     "dim": 0.90,
-    # The Agent Client Protocol's mark (D-PENDING), the fallback for an ACP plugin agent with no
+    # The Agent Client Protocol's mark (D760), the fallback for an ACP plugin agent with no
     # icon of its own: a wide mark (about 2.5:1), so it fills the whole width to keep its height.
     "acp": 0.96,
 }

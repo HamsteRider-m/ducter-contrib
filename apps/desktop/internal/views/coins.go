@@ -30,7 +30,7 @@ var coinIDs = map[string]string{
 	"kimi":             "kimi",
 	"opencode":         "opencode",
 	"dim":              "dim",
-	// The Agent Client Protocol's own mark (D-PENDING): the coin for any ACP
+	// The Agent Client Protocol's own mark (D760): the coin for any ACP
 	// plugin agent that has no icon of its own.
 	"acp": "acp",
 }
