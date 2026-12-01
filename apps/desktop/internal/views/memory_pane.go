@@ -36,7 +36,9 @@ func (a *App) memoryPanel(c *ui.Context) {
 	case "on":
 		// D563, D664: while a step of the setup isn't done (Mem signed out, out of reach, too old),
 		// the setup comes first, its fix under the line that says it; never a page below.
-		first := !a.memSetupNow(false).Done
+		// D-PENDING: so does a plugin update the head names as a need: its row leads the group, right
+		// under the sentence that says it, never at the page's foot.
+		first := !a.memSetupNow(false).Done || a.memPluginPending()
 		if first {
 			a.memLink(c, b)
 		}
@@ -684,7 +686,11 @@ func (a *App) openMemAt(b *protocol.BridgeView) {
 // them), how much it holds, the one update worth a tap, and the raw facts behind 详情.
 func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 	m := a.S.Mem
+	lead := a.memPluginPending()
 	a.memSetup(c, "mem-app", false, nil, func(stepsShown bool) {
+		if lead {
+			a.memPluginRows(c) // D-PENDING: the update the head names, first in the group
+		}
 		a.memPluginOffer(c)
 		if w := a.memWhere(b); w != "" && !stepsShown {
 			a.tileRow(c, "mem-where", nil, a.L.T("mem.app.kept.title"), w, nil)
@@ -723,7 +729,9 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 		}
 		// D466: an agent's Nowledge Mem with a newer version out, or in more
 		// than once: one row each, asked in place (memplugin.go).
-		a.memPluginRows(c)
+		if !lead {
+			a.memPluginRows(c)
+		}
 		if a.memDetails {
 			a.textBlock(c, "mem-details", func() { a.memFacts(c, b) })
 		}
@@ -770,6 +778,17 @@ func (a *App) memFilesRow(c *ui.Context) {
 			a.say("memfiles", a.L.T("said.memfiles.off"))
 		}
 	}
+}
+
+// memPluginPending (D-PENDING) is whether Memory's head names an agent plugin's update as a need:
+// then its row leads the Nowledge Mem group and the group leads the page.
+func (a *App) memPluginPending() bool {
+	for _, n := range a.needsOf(TabMemory) {
+		if n.row {
+			return true
+		}
+	}
+	return false
 }
 
 // memPluginOffer is D554's offer under the setup: agents on the home without Mem's plugin, with

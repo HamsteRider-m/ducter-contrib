@@ -180,17 +180,19 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.send = (f: any) => void sent.push(f);
     const needs = h.setNeeds();
     const memp = needs.find((n) => n.key.startsWith("memp:"))!;
-    // D-: one 更新 per act: the need opens the pane, whose row carries the update.
-    expect(memp.go).toBe("查看");
+    // D-PENDING (over D697): on Overview the need is the update itself, done in place with the
+    // Memory row's own ask; on Memory the row carries it and the head says the sentence alone.
+    expect(memp.go).toBe("更新");
     expect(memp.row).toBe(true);
-    expect(memp.fix).toBeUndefined();
+    expect(memp.dv?.id).toBe("local");
+    expect(memp.h?.harness).toBe("claude-code");
+    expect(memp.land).toBe("Hetzner Server 上的 Claude Code");
     // Batch C: the update is the Your devices hero's one line and one button.
     expect(needs.find((n) => n.key === "update")).toBeUndefined();
     expect(src("updateall.tsx")).toContain("offerLine(");
     const s = src("settings-home.tsx");
-    expect(s).toContain('t("need.go.look")');
-    expect(s).toContain("const press = () => go(n.page);");
-    expect(s).not.toContain('n.fix?.kind === "memp"');
+    expect(s).toContain("<MemAsk dv={dv} h={h}");
+    expect(s).toContain("landOn(n.page, [n.land])");
     expect(sent).toEqual([]);
     // D569: a computer that is asleep, or one with no AI signed in, is no need (nothing claims 去更新);
     // its row on Memory says why.
@@ -209,8 +211,7 @@ describe("Settings' Overview, round 2 (D469)", () => {
     A.updateAll = undefined as any;
     expect(memCant(haswell as any)).toBe("");
     const n = h.setNeeds().find((x) => x.key === "memp:w1:claude-code")!;
-    expect(n).toMatchObject({ go: "查看", page: "memory", row: true });
-    expect(n.fix).toBeUndefined();
+    expect(n).toMatchObject({ go: "更新", page: "memory", row: true, land: "haswell 上的 Claude Code" });
     expect(memCant({ ...haswell, state: "unreachable" } as any)).toBe("away");
     expect(memCant({ ...haswell, harnesses: [agent("claude-code", { loggedIn: false })] } as any)).toBe("no_agent");
     // On its own page the need is the sentence alone; the row below carries the one 更新.

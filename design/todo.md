@@ -9,6 +9,19 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Settings' ways over, after D-PENDING (`settings.md` "Done where it is asked")
+
+- **The landing is by the row's drawn title.** A row whose title changes with its state (a source
+  renamed, a step's title moving on) is landed on by the words it draws now; one that draws none of
+  them falls back to the pane's top after 5 s. A stable row key shared by both clients would be
+  sturdier. *Trigger:* a way over that opens at the top in a walk.
+- **Accounts' phone card from a call ability** (`openCalls`) and the Mac's folder row
+  (`openFolderRow`) still open by their own state, not by `landOn`. *Trigger:* the next change to
+  either.
+- **The word after an update is said on Overview only while Overview saw it under way.** Started on
+  Memory and finished while the person is on Overview, it isn't said there. *Trigger:* the author
+  missing it.
+
 ## The morning note, after D767 (issue #357; `connectors.md` §4.3)
 
 - **One core per data folder, not only one writer of the morning.** The proactive lease keeps two

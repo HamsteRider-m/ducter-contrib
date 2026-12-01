@@ -22741,6 +22741,27 @@ html[data-text-size="large"] .brand-mark > svg {
   background: var(--surface);
   box-shadow: var(--base);
 }
+/* D-PENDING: the Memory row's own ask, in place on Overview: the card is the ask's ground. */
+.set-brief .sb-ask {
+  color: var(--ink);
+  font-weight: 400;
+}
+/* A column while asking: the words keep their own height (the phone's 10em basis is a width). */
+.set-brief .sb-need.asking > .sb-words,
+.set-brief.phone .sb-need.asking .sb-words {
+  flex: none;
+}
+.set-brief .sb-ask .dev-cut {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.set-brief .sb-why {
+  flex-basis: 100%;
+  font-size: var(--sm);
+  line-height: 1.5;
+  color: var(--failed-ink);
+}
 .set-card > .quiet-hours {
   display: flex;
   align-items: center;

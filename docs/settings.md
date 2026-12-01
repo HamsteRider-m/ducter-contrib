@@ -73,9 +73,12 @@ of your AI agents that can be updated from here (with the computer's name when i
 partner runs on, or you have more than one), updates ready), your partner raises its little flag,
 says so first, and gives you a button that takes you to where you fix it.
 
-Updates ready start with one tap, right there. A newer Nowledge Mem for one of your AI agents opens
-**Memory**, where the row asks you first and then updates it on that computer (any AI signed in
-there does it); the page's head is the same line, and the row carries the one **Update**. When the app
+Updates ready start with one tap, right there. A newer Nowledge Mem for one of your AI agents is
+updated right on Overview: **Update** asks you first what it will do and on which computer, then
+updates it there (any AI signed in there does it), reads **Updating…** while it runs, and your
+partner says **Updated to 0.7.37; start Claude Code again to use it** when it's done. On **Memory**
+the same update is the first row under the page's head while it waits. Any other button that takes
+you to another tab opens it on the very row you need, in view and briefly highlighted. When the app
 is closed, **Remembered** on Overview says **Nowledge Mem isn't open**, never **Not connected yet**,
 and a connection problem on Agent messaging is named here too, with a way to that page. What
 Nowledge Mem itself isn't sure about never asks for your
