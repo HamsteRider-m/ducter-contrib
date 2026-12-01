@@ -370,13 +370,24 @@ func (a *App) coinTray(c *ui.Context, dv *protocol.DeviceView) {
 			missing++
 		}
 	}
-	socket := missing > 0
+	// D-PENDING: the socket is always there on a computer: an ACP agent on it is added from here
+	// even when every agent Ducter installs is already on it.
+	socket := missing > 0 || len(dv.Harnesses) > 0
 	n := len(shown)
 	if socket {
 		n++
 	}
 	if n == 0 {
 		return
+	}
+	// D-PENDING: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
+	a.acpInit()
+	if sel := a.dev.acp.sel; strings.HasPrefix(sel, dv.ID+"|") {
+		for _, h := range shown {
+			if coinKey(dv.ID, h.Harness) == sel {
+				s.coin, a.dev.acp.sel = sel, ""
+			}
+		}
 	}
 	open := ""
 	if strings.HasPrefix(s.coin, dv.ID+"|") {
@@ -399,12 +410,17 @@ func (a *App) coinTray(c *ui.Context, dv *protocol.DeviceView) {
 			a.socketTile(c, dv, open == "+", ws[n-1])
 		}
 	})
+	if open == "" {
+		delete(a.dev.acp.asked, dv.ID) // closed: the next open asks that computer again
+	}
 	switch {
 	case open == "+" && socket:
 		a.socketDetail(c, dv, n-1, ws)
 	case open != "":
 		for i, h := range shown {
-			if h.Harness == open {
+			if h.Harness == open && h.Acp {
+				a.acpCoinDetail(c, dv, h, i, ws)
+			} else if h.Harness == open {
 				a.coinDetail(c, dv, h, i, ws)
 			}
 		}
@@ -463,6 +479,9 @@ func (a *App) coinTile(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 	out, avail := "", ""
 	if !h.LoggedIn {
 		out = a.L.T("coin.signed_out")
+		if h.Acp {
+			out = a.L.T("acp.dev.off") // D-PENDING: off until its Go, never "signed out"
+		}
 	}
 	if dot {
 		avail = a.L.T("agentv.available", h.Latest)
@@ -761,8 +780,15 @@ func (a *App) socketDetail(c *ui.Context, dv *protocol.DeviceView, idx int, ws [
 	t := a.T
 	d := a.devState()
 	a.detailBox(c, coinKey(dv.ID, "+"), a.L.T("coin.socket"), idx, ws, func() {
-		uiText(c, a.L.T("coin.socket.there", a.deviceNameIn(dv))).FontSize(t.SM).TextColor(t.InkMuted).LineHeight(1.5)
-		installable, agyOnly, other := false, false, false
+		installable, agyOnly, other, any := false, false, false, false
+		for _, h := range dv.Harnesses {
+			if !h.Installed && !anySetup([]protocol.DeviceHarness{h}, "installing", "queued") {
+				any = true
+			}
+		}
+		if any {
+			uiText(c, a.L.T("coin.socket.there", a.deviceNameIn(dv))).FontSize(t.SM).TextColor(t.InkMuted).LineHeight(1.5)
+		}
 		for _, h := range dv.Harnesses {
 			if h.Installed || anySetup([]protocol.DeviceHarness{h}, "installing", "queued") {
 				continue
@@ -794,6 +820,8 @@ func (a *App) socketDetail(c *ui.Context, dv *protocol.DeviceView, idx int, ws [
 		} else if !agyOnly && other && !(a.Backend != nil && dv.Home) {
 			uiText(c, a.L.T("coin.there", a.deviceNameIn(dv))).FontSize(t.XS).TextColor(t.InkMuted).LineHeight(1.5)
 		}
+		// D-PENDING: the ACP agents on this computer, added here like any other agent.
+		a.acpAddPart(c, dv, any)
 	})
 }
 

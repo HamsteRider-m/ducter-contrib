@@ -10,6 +10,7 @@ export { browserSidecar, browserGate, browserBrief, browserDriverPref, nativeBro
 export type { BrowserOptions, BrowserSidecar, CuaDriverInfo } from "./browser.ts";
 export { mergeTaskBranch, openDraftPr, type ActionResult } from "./integrate.ts";
 export { remoteOps, deviceOf, isOffline, DeviceOfflineError, DEVICE_BACK, type PlaceOps } from "./remote.ts";
+export { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 export { createWorkerHost, rewriteMcp, type WorkerHost, type WorkerHostOptions } from "./worker-host.ts";
 export { unreachableReason } from "./runner.ts";
 export { createKeyShelf, shellVar, keyEnvOk, type KeyShelf, type KeyShelfOptions } from "@ducter/protocol/src/key-shelf.ts";

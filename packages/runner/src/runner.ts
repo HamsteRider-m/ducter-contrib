@@ -427,6 +427,11 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const harness = opts.harness ?? (opts.agents ? compositeHarnessPort(oar, opts.agents) : oar);
   /** issue #343: an ACP agent plugin's own name for the card's who line ("" for a built-in). */
   const agentNameOf = (h: string) => opts.agents?.get(h)?.name.en ?? "";
+  /** issue #343, D-PENDING: a person's own ACP agent can take the task: one of the home's (its
+   *  plugin is here), or a worker's (its id, on a task placed there: the worker's own port launches
+   *  it after its own checks, or says plainly why not). Never a built-in's id. */
+  const acpAgentOn = (h: string, device?: string): boolean =>
+    !!opts.agents?.get(h) || (!!device && device !== "local" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(h) && !(HARNESSES as readonly string[]).includes(h));
   // D151: a server's browser places run on Ducter's own browser, held by core.
   const browserOpts: BrowserOptions = { ...opts.browser, ...(opts.browser?.ducter ?? core.browser ? { ducter: opts.browser?.ducter ?? core.browser } : {}) };
   const now = opts.now ?? (() => new Date());
@@ -2135,7 +2140,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (picked && "none" in picked) throw new Error(picked.none);
     // D372: the kind of work, as the partner said it or as Ducter read it from its needs and place.
     const workKind = input.workKind ?? (picked && "workKind" in picked ? picked.workKind : undefined);
-    const pick = picked && HARNESSES.includes(picked.harness as HarnessId) ? picked : undefined;
+    const pick = picked && (HARNESSES.includes(picked.harness as HarnessId) || acpAgentOn(picked.harness, (picked as { device?: string }).device)) ? picked : undefined;
     // D202: an effort is sent only when the chosen model on its computer offers it (core checks
     // it against the agent's own list); else it is left out, with one line in the task.
     const effort = input.effort ? (pick ? pick.effort : undefined) : undefined;
@@ -2157,7 +2162,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const accounts = core.settings?.get().taskAccounts ?? {};
     const enabled = (x: HarnessId) => accounts[x]?.enabled !== false;
     const h = (input.harness ?? opts.defaultHarness ?? HARNESSES.find(enabled) ?? "claude-code") as HarnessId;
-    if (!HARNESSES.includes(h)) throw new Error(`unknown harness ${input.harness}`);
+    if (!HARNESSES.includes(h) && !acpAgentOn(h, deviceOf(input.place))) throw new Error(`unknown harness ${input.harness}`);
     if (input.harness && !enabled(h)) throw new Error(`the user switched ${harnessName(h)} off for tasks; leave harness out or ask them`);
     const title = input.title.trim() || "Untitled task";
     const named = await naming;

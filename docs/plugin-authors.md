@@ -210,12 +210,13 @@ Its manifest is also `ducter-plugin/1`:
 
 ### What the person sees before it runs
 
-`ducter plugin add <folder-or-git-url>` puts your agent on the shelf in
-**Settings › 插件 / Plugins**, under **ACP agent / ACP agents**; so does **添加 ACP agent / Add an
-ACP agent › 从文件夹或 git 地址添加 / From a folder or git address** in the app. (A person whose agent
-needs no manifest of its own can also add it there by its command line, or pick it from
-**在这台电脑上找到 / Found on this computer**; Ducter then writes the manifest itself, with no
-variables, ACP v1 only.) Its row shows **打开 / Turn on**. The sheet names, word for word:
+`ducter plugin add <folder-or-git-url>` adds your agent to the computer it runs on; so does, on
+any of the person's computers, its card in **你的设备 / Your devices** › **再登录一个 / Add an AI** ›
+**从文件夹或 git 地址添加 / From a folder or git address** (the folder or address is read on that
+computer). (A person whose agent needs no manifest of its own can also add it there by its command
+line, or pick it from **{device} 上的 ACP agent / ACP agents on {device}**; Ducter then writes the
+manifest itself, with no variables, ACP v1 only.) It joins that computer's agents as a grey coin,
+**关着 / Off**, and its card names, word for word:
 
 - the **command and its arguments** — the whole line, exactly as Ducter will start it;
 - **where it works** — the task's folder (`"cwd": "task"`, the default) or the plugin's own folder (`"cwd": "plugin"`);

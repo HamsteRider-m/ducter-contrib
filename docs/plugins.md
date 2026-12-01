@@ -6,9 +6,10 @@ order: 2.75
 
 # Plugins
 
-A plugin adds something to Ducter that someone else made: a **look** (colours and feel), an
-**importer** that brings your past conversations in from another app, or an **ACP agent**, an agent
-on your computer that takes tasks like any other. Pages and connectors come later.
+A plugin adds something to Ducter that someone else made: a **look** (colours and feel), or an
+**importer** that brings your past conversations in from another app. Pages and connectors come
+later. An agent on your computer that speaks ACP is added where your other agents are, on that
+computer's card: see [ACP agents](devices.md#acp-agents).
 
 Open **Settings › 插件 / Plugins**. At the top Ducter says which look you're using and how many looks
 and importers you can still install.
@@ -29,23 +30,6 @@ how many conversations it brought in), and **安装 / Install**, **更新 / Upda
 Installed**. What it brings in shows in Past tasks, read only. The same rows are in **导入 /
 Import**; an app that isn't on this computer says **在哪台电脑上有？ / Which computer has it?** and
 offers no install.
-
-## ACP agents
-
-An agent on your computer that speaks ACP (the Agent Client Protocol) can take tasks like the agents
-Ducter already knows. Under **ACP agent / ACP agents**, tap **添加 ACP agent / Add an ACP agent**:
-
-- **在这台电脑上找到 / Found on this computer** lists the ones Ducter knows that are installed here
-  (Gemini CLI, goose, Qwen Code, GitHub Copilot CLI, Auggie, Cline, Kiro CLI, Mistral Vibe and
-  OpenHands), each with the exact command it will run. Ducter only looks for the file; nothing runs.
-  Tap **添加 / Add**.
-- **用命令添加 / Add by its command**: give it a name and the command that starts it in ACP mode
-  (for example `kestrel --acp`). Or tap **从文件夹或 git 地址添加 / From a folder or git address**
-  for an agent that comes with its own plugin file.
-
-Either way, its sheet opens next: what it runs, the folder it works in, the variables it gets and
-how it speaks. Nothing runs until you tap **打开 / Turn on**. After that it's one of the agents you
-can pick for a task, and its own slash commands show when you type `/` in its task.
 
 A plugin from outside Ducter's official repository says where it comes from: **Ducter 查过 /
 Reviewed** (the official repository lists this exact version), **你加的仓库 / From your

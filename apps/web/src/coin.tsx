@@ -31,10 +31,11 @@ const DARK = new Set(["codex", "cursor", "kimi", "opencode", "acp"]);
 /** The coin's image for an agent; off: signed out or not installed (the same object in grey clay);
  *  dark: the dark theme's rendition, where there is one. A sculpted mark reads at every size it is
  *  drawn (28 points and up, D213), so the size doesn't pick the image. */
-/** D760: the installed ACP plugin agents (the agents frame), which wear ACP's coin when they have none of their own. */
+/** D760: the installed ACP plugin agents (each computer's, from the devices and agents frames),
+ *  which wear ACP's coin when they have none of their own. Learned, never forgotten: an id once an
+ *  ACP agent's stays one (a removed one's coin is never drawn again anyway). */
 const acpAgents = new Set<string>();
 export function noteAcpAgents(ids: string[]): void {
-  acpAgents.clear();
   for (const id of ids) acpAgents.add(id);
 }
 /** The coin table's key for an agent: its own, else "acp" for an installed ACP plugin agent. */

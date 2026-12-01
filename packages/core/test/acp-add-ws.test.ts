@@ -96,3 +96,31 @@ test("a typed command line: resolved to a file, or refused with why; a folder in
   c.send({ t: "agent_add", source: folder });
   expect(await c.until<Added>((f) => f.t === "agent_added")).toEqual({ t: "agent_added", ok: true, id: "kestrel-pro" });
 });
+
+// D-PENDING: every frame is about one computer. The home answers by its own id ("local"), the Go
+// and the turn-off change its rows, and a computer that isn't connected says so: never the home's
+// agents in its place.
+test("per computer: the home by its id; turned on, then off; a computer away says so", async () => {
+  const c = await boot((cmd) => (cmd === "gemini" ? "/opt/homebrew/bin/gemini" : null));
+  c.send({ t: "agents_find", device: "local" });
+  const found = await c.until<Found>((f) => f.t === "agents_found");
+  expect(found.device).toBe("local");
+  expect(found.found.map((x) => x.key)).toEqual(["gemini-cli"]);
+  c.send({ t: "agent_add", device: "local", key: "gemini-cli" });
+  expect(await c.until<Added>((f) => f.t === "agent_added")).toEqual({ t: "agent_added", device: "local", ok: true, id: "gemini-cli" });
+  c.frames.length = 0;
+  c.send({ t: "agent_consent", device: "local", id: "gemini-cli", env: [], secrets: [], mcp: [] });
+  const rows = await c.until<Agents>((f) => f.t === "agents" && f.agents.some((a) => !!a.granted));
+  expect(rows.device).toBe("local");
+  c.frames.length = 0;
+  c.send({ t: "agent_off", device: "local", id: "gemini-cli" });
+  const off = await c.until<Agents>((f) => f.t === "agents");
+  expect(off.agents.map((a) => [a.id, !!a.granted])).toEqual([["gemini-cli", false]]);
+  // A computer not connected: said, with no agents and nothing found.
+  c.frames.length = 0;
+  c.send({ t: "agents_find", device: "nowhere" });
+  const away = await c.until<Found>((f) => f.t === "agents_found");
+  expect(away).toEqual({ t: "agents_found", device: "nowhere", found: [], cant: "away" });
+  c.send({ t: "agent_add", device: "nowhere", key: "gemini-cli" });
+  expect(await c.until<Added>((f) => f.t === "agent_added")).toMatchObject({ device: "nowhere", ok: false, error: "away" });
+});
