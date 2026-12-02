@@ -341,6 +341,14 @@ if (process.env.DEMO_PARTNERS === "1") {
     const hv = core.partnerView(home.partner.id);
     hv.log.append({ stream: "task:t_home1", origin: "partner", kind: "task_open", body: { taskId: "t_home1", title: zh ? "查社区游泳馆周日的课" : "Sunday swimming lessons at the pool", project: "", place: { kind: "none" }, harness: "claude-code", brief: "Find the community pool's Sunday lessons for a seven-year-old." } });
     hv.log.append({ stream: "task:t_home1", origin: "task", kind: "report", body: { taskId: "t_home1", state: "progress", summary: zh ? "在看游泳馆的课表" : "Reading the pool's timetable", questions: [], evidence: [] } });
+    // #374: DEMO_FIGURE_DIR=<a figure folder>: the home partner wears a figure of the person's own
+    // (installed as "mochi", the way `ducter partner figures add` does).
+    const figDir = process.env.DEMO_FIGURE_DIR;
+    if (figDir) {
+      const r = core.customFigures.install(figDir, "mochi");
+      if (!r.ok) console.error(`DEMO_FIGURE_DIR: ${r.issues.join(" ")}`);
+      else core.partners.set(home.partner.id, { figure: "mochi" });
+    }
     await tick();
   }
   // D497: DEMO_PARTNER_NEW=1: a third partner the person made but never talked to (its empty

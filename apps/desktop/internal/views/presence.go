@@ -102,6 +102,7 @@ func (a *App) avatarAs(c *ui.Context, wear, who string, p theme.Presence, size f
 			phase := phaseOf(fmt.Sprint("avatar", size))
 			ui.Box(c.Key(q)).Size(size, size).Absolute().Top(0).Left(0).Opacity(op).Draw(func(p *ui.Painter, r ui.Rect) {
 				clayArt(p, r, bmp, idleBreathe, phase, lids)
+				a.standMark(p, r, wear, q, a.T.Bg) // #374
 			})
 		}
 	})

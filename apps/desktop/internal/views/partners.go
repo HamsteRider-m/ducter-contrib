@@ -529,11 +529,15 @@ func (a *App) partnersGroup(c *ui.Context, top bool) {
 								was := firstNonEmpty(p.Figure, "pebble")
 								if f := a.figurePick(c, id, was, p.Look, false); f != "" && f != was {
 									a.send(protocol.PartnerSet{T: "partner_set", ID: id, Figure: f})
-									a.sayAs("fig:"+id, a.L.T("said.figure", a.L.T("partners.figure."+f)), theme.Wear(p.Look, f))
+									a.sayAs("fig:"+id, a.L.T("said.figure", a.figureName(f)), theme.Wear(p.Look, f))
 								}
-								uiText(c, a.L.T("partners.look")).FontSize(t.SM).TextColor(t.InkMuted)
-								if l := a.lookPick(c, id, p.Look, p.Figure); l != "" && l != p.Look {
-									a.send(protocol.PartnerSet{T: "partner_set", ID: id, Look: l})
+								// #374, D791 (e): a figure of the person's own that keeps its own
+								// colours has no colour to pick: no row, never one that changes nothing.
+								if !theme.KeepsOwnColours(p.Figure) {
+									uiText(c, a.L.T("partners.look")).FontSize(t.SM).TextColor(t.InkMuted)
+									if l := a.lookPick(c, id, p.Look, p.Figure); l != "" && l != p.Look {
+										a.send(protocol.PartnerSet{T: "partner_set", ID: id, Look: l})
+									}
 								}
 							})
 							a.thinksPick(c, p)

@@ -92,6 +92,7 @@ var zhPartners = Table{
 	"partners.figure.air.cube":   "方方正正，有条不紊",
 	"partners.figure.air.bean":   "安安静静，好脾气",
 	"partners.figure.label":      "%s，%s",
+	"partners.figure.yours":      "你加的样子",
 	"partners.meet":              "挑一个样子。哪个都一样能干，以后随时能换。",
 	"said.figure":                "好，我现在是%s了，还是我。",
 }
@@ -184,6 +185,7 @@ var enPartners = Table{
 	"partners.figure.air.cube":   "Neat and orderly",
 	"partners.figure.air.bean":   "Quiet and easygoing",
 	"partners.figure.label":      "%s, %s",
+	"partners.figure.yours":      "one of your figures",
 	"partners.meet":              "Pick how it looks. Any of them can do the same things, and you can change it any time.",
 	"said.figure":                "There: I'm %s now. Still me.",
 }

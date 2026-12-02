@@ -135,6 +135,8 @@ type App struct {
 	// pasteboard, the home's address; nil hides adding pictures.
 	Media MediaHands
 	media mediaState
+	// figs is the home's figure folders as fetched (#374, customfigs.go).
+	figFolders figState
 	// Voice and Speaker are this Mac's own speech engines (D305): hold to
 	// talk and Read aloud; nil says voice isn't available here.
 	Voice   voice.Recognizer
@@ -1412,6 +1414,7 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.peekOthers()
 	case "partners":
 		a.peekOthers()
+		a.syncFigures() // #374: a partner's own figure's frames
 	case "settings":
 		// D296: a trust change's word waits for the home's own settings frame.
 		a.flushSaidAfter()

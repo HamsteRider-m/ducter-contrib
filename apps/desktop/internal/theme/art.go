@@ -51,6 +51,9 @@ func ArtAs(wear string, p Presence, px float32) *ui.Bitmap {
 		size = 400
 	}
 	fig, _ := splitWear(wear)
+	if cf := customOf(fig); cf != nil {
+		return customArt(cf, wear, p, size, true)
+	}
 	return loadAs(squarePath(fig, p, size), wear)
 }
 
@@ -91,6 +94,9 @@ func FaceClosedAs(look string, px float32) *ui.Bitmap {
 		size = 256
 	}
 	fig, _ := splitWear(look)
+	if cf := customOf(fig); cf != nil {
+		return customArt(cf, look, "idle_closed", size, false)
+	}
 	return loadAs(facePath(fig, "idle_closed", size), look)
 }
 
@@ -107,6 +113,9 @@ func ArtClosedAs(wear string, px float32) *ui.Bitmap {
 		size = 400
 	}
 	fig, _ := splitWear(wear)
+	if cf := customOf(fig); cf != nil {
+		return customArt(cf, wear, "idle_closed", size, true)
+	}
 	return loadAs(squarePath(fig, "idle_closed", size), wear)
 }
 
@@ -137,6 +146,10 @@ var artDark atomic.Bool
 
 // UseDarkArt says whether the window is dark; the app sets it every frame.
 func UseDarkArt(dark bool) { artDark.Store(dark) }
+
+// ArtIsDark is whether the window is dark now (UseDarkArt's), for a
+// painter that has no tokens at hand.
+func ArtIsDark() bool { return artDark.Load() }
 
 func clay(name string) *ui.Bitmap {
 	for _, size := range []int{1280, 640, 256, 128} {

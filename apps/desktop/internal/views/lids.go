@@ -66,6 +66,14 @@ func drawLids(p *ui.Painter, b *blinkArt, dr ui.Rect, k float64) {
 		return
 	}
 	k = math.Min(1, k)
+	if len(b.lids) == 0 {
+		// #374: a figure folder's eyes aren't known: its idle_closed frame,
+		// whole, for the middle of the blink (the web's .shut).
+		if k > 0.5 {
+			p.ImageRegion(b.closed, ui.Rect{}, dr, ui.ImageOptions{})
+		}
+		return
+	}
 	kf := float32(k)
 	for _, l := range b.lids {
 		bx, by, bw, bh := dr.X+l.X*dr.W, dr.Y+l.Y*dr.H, l.W*dr.W, l.H*dr.H

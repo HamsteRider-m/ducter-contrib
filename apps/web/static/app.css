@@ -26861,6 +26861,8 @@ img[src*="art/fig/sprout"] { filter: none !important; }
   border-radius: var(--r-md);
   background: var(--surface-sunken);
 }
+/* Issue 374: with figures of the person's own, seven or eight chips: two rows of four. */
+.fig-pick.four { grid-template-columns: repeat(4, 64px); }
 .partners-set .partner-row > .fig-pick,
 .partners-set .partner-row > .said-line { margin-inline-start: 52px; }
 /* D582: the figure and the colours, opened by 改一下 / Change: under the name's edge, each with its
@@ -26899,7 +26901,7 @@ img[src*="art/fig/sprout"] { filter: none !important; }
 .fig-chip:not(.on):active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .fig-chip.on { background: var(--surface); box-shadow: 0 2px 0 var(--line-2); color: var(--ink); font-weight: 700; }
 .fig-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fig-name { line-height: 1.2; white-space: nowrap; }
+.fig-name { line-height: 1.2; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; }
 /* The meeting: the six on the paper, breathing and blinking out of step; the chosen raised, a tap
    hops it forward; its name and air beneath. */
 .meet { display: flex; flex-direction: column; gap: var(--s2); }

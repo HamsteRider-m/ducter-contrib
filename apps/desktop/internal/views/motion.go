@@ -226,6 +226,7 @@ func (a *App) faceOf(c *ui.Context, key, look, who string, p theme.Presence, w, 
 			lids = faceBlinkAs(look, w*2)
 		}
 		clayArt(pt, at, bmp, idleBreathe, phase, lids)
+		a.standMark(pt, artRect(r, room), look, p, a.T.Bg) // #374: a pose its figure has no frame for
 	})
 	return box
 }

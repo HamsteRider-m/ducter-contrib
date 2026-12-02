@@ -38,26 +38,47 @@ func (a *App) lookForFigure(figure string) string {
 // figurePick is the six figures as a 3 × 2 grid, each standing in the
 // given clay (the partner's own, so the person sees what they'd get) or,
 // with own, in its suggested clay, at one optical size; the chosen one as
-// the shared choices show theirs. It returns the figure clicked, or "".
+// the shared choices show theirs. In a partner's row (not own) the figure
+// folders the person added come first, each a chip like the six, named by
+// its folder and drawn from its idle frame (#374, D-PENDING): the one the
+// partner wears is the chosen one, and every usable folder stays there
+// while it is installed, so a figure picked away can be picked back. It
+// returns the figure clicked, or "".
 func (a *App) figurePick(c *ui.Context, key, value, look string, own bool) string {
 	t := a.T
 	hit := ""
+	type figChip struct{ id, name, air string }
+	var chips []figChip
+	if !own {
+		for _, f := range a.yourFigures() {
+			chips = append(chips, figChip{f.Slug, f.Name, firstNonEmpty(f.Air, a.L.T("partners.figure.yours"))})
+		}
+	}
+	for _, f := range protocol.PartnerFigures {
+		chips = append(chips, figChip{f, a.L.T("partners.figure." + f), a.L.T("partners.figure.air." + f)})
+	}
 	// The shared choices' clay (D76, D161): a sunken track, the chosen one a
 	// white surface standing on its 2-point base in ink 700, the others muted.
-	ui.Column(c.Key("figs:" + key)).Width(3*64 + 4*t.S1).Gap(t.S1).Padding(t.S1).Radius(t.RadiusMD).Background(t.SurfaceSunken).
+	// Seven or eight chips stand in two rows of four, never a lone chip on a third row.
+	cols := 3
+	if len(chips) > 6 {
+		cols = 4
+	}
+	ui.Column(c.Key("figs:" + key)).Width(float32(cols)*64 + float32(cols+1)*t.S1).Gap(t.S1).Padding(t.S1).Radius(t.RadiusMD).Background(t.SurfaceSunken).
 		Role(ui.RoleRadioGroup).Label(a.L.T("partners.figure")).Children(func() {
-		for row := 0; row < 2; row++ {
+		for row := 0; row*cols < len(chips); row++ {
 			ui.Row(c.Key("figs-row:" + key + string(rune('0'+row)))).Gap(t.S1).Children(func() {
-				for _, f := range protocol.PartnerFigures[row*3 : row*3+3] {
+				for _, fc := range chips[row*cols : min(len(chips), row*cols+cols)] {
+					f := fc.id
 					on := f == value
-					name := a.L.T("partners.figure." + f)
+					name := fc.name
 					clay := look
 					if own || clay == "" {
-						clay = protocol.FigureLook[f]
+						clay = firstNonEmpty(protocol.FigureLook[f], "sand")
 					}
 					wear := theme.Wear(clay, f)
 					chip := ui.Column(c.Key("fig:"+key+":"+f)).Size(64, 72).Radius(t.RadiusSM).Padding(6, 0, 6, 0).Gap(2).AlignItems(ui.Center).Justify(ui.End).
-						Cursor(ui.CursorPointer).Role(ui.RoleRadio).Label(a.L.T("partners.figure.label", name, a.L.T("partners.figure.air."+f))).AccessSelected(on).Focusable()
+						Cursor(ui.CursorPointer).Role(ui.RoleRadio).Label(a.L.T("partners.figure.label", name, fc.air)).AccessSelected(on).Focusable()
 					fg, weight := t.InkMuted, 500
 					switch {
 					case on:
@@ -80,7 +101,7 @@ func (a *App) figurePick(c *ui.Context, key, value, look string, own bool) strin
 							at.Y = box.Y + box.H - at.H
 							pt.Image(bmp, figureIn(bmp, box, wear, at), ui.Contain)
 						})
-						uiText(c, name).FontSize(t.XS).FontWeight(weight).TextColor(fg).SingleLine().AccessHidden(true)
+						uiText(c, name).FontSize(t.XS).FontWeight(weight).TextColor(fg).SingleLine().MaxWidth(58).AccessHidden(true)
 					})
 					if chip.Clicked() && !on {
 						hit = f
@@ -90,6 +111,29 @@ func (a *App) figurePick(c *ui.Context, key, value, look string, own bool) strin
 		}
 	})
 	return hit
+}
+
+// yourFigures are the figure folders the home lists whose frames the Mac
+// has (an unusable folder never shows: the pebble stands in for it).
+func (a *App) yourFigures() []protocol.CustomFigureInfo {
+	var out []protocol.CustomFigureInfo
+	for _, f := range a.S.Figures {
+		if theme.IsCustomFigure(f.Slug) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// figureName is what a figure is called in words: a built-in's own name,
+// a folder's name (#374).
+func (a *App) figureName(f string) string {
+	for _, x := range a.S.Figures {
+		if x.Slug == f && x.Name != "" {
+			return x.Name
+		}
+	}
+	return a.L.T("partners.figure." + f)
 }
 
 // figureIn is where a partner's figure in wear stands in its box r (D565):

@@ -2207,6 +2207,34 @@ var PartnerFigures = []string{"pebble", "bun", "sprout", "cloud", "cube", "bean"
 // FigureLook is each figure's suggested clay (FIGURE_LOOK on the web).
 var FigureLook = map[string]string{"pebble": "sand", "bun": "butter", "sprout": "apricot", "cloud": "sky", "cube": "plum", "bean": "sage"}
 
+// CustomFigureInfo is a figure folder the home checked (#374, D790, D791;
+// CustomFigureInfo in packages/protocol/src/partners.ts): its frames are
+// at app/art/custom-fig/<slug>/<pose>.<format> (idle, then each of
+// Poses, and idle_closed when HasClosed).
+type CustomFigureInfo struct {
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	// Air is its one line of character, when figure.json has one.
+	Air string `json:"air,omitempty"`
+	// Optical is a WebP pack's size beside the pebble (a PNG's is measured).
+	Optical float64 `json:"optical,omitempty"`
+	// Tint "none": the figure keeps its own colours (no look tints it).
+	Tint      string   `json:"tint,omitempty"`
+	Poses     []string `json:"poses"`
+	HasClosed bool     `json:"hasClosed,omitempty"`
+	Format    string   `json:"format"`
+	// Fit is each PNG frame's measured stand (the web's; the Mac measures
+	// the same frames by the same rule).
+	Fit map[string]FigureFit `json:"fit,omitempty"`
+}
+
+// FigureFit is how one measured frame stands (FigureFit on the web).
+type FigureFit struct {
+	S float64 `json:"s"`
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
 // DefaultPartner is the partner every home starts with.
 const DefaultPartner = "default"
 
@@ -3739,6 +3767,9 @@ type ServerFrame struct {
 	// the one this socket shows; a refused add or set says why in WbError.
 	Partners []PartnerInfo `json:"partners,omitempty"`
 	Shown    string        `json:"shown,omitempty"`
+	// Figures are the figure folders the home has checked (#374), on the
+	// partners frame: a partner whose Figure is one of their slugs wears it.
+	Figures []CustomFigureInfo `json:"figures,omitempty"`
 	// settings: the partner's settings, its memory, and how a forget went.
 	Settings *Settings `json:"settings,omitempty"`
 	Mem      *MemView  `json:"mem,omitempty"`
