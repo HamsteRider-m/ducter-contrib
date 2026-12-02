@@ -150,7 +150,7 @@ func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
 					if focused && a.colTabs && hidden > 0 {
 						a.columnTabs(c)
 					}
-					ui.Column(c.Key("body:" + task.ID)).Grow(1).MinHeight(0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).Children(func() {
+					ui.Column(c.Key("body:"+task.ID)).Grow(1).MinHeight(0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).Children(func() {
 						a.taskBody(c, task)
 					})
 					if focused && a.benchShown(task) {
