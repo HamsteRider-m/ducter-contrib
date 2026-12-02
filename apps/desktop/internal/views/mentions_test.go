@@ -172,3 +172,62 @@ func TestSlashListKeyedAndStale(t *testing.T) {
 		t.Errorf("a New task's answer isn't read back: %+v", app.S.Mentions.Slash)
 	}
 }
+
+// D-PENDING: a / answers at once with what the home knows and says pending; the full answer
+// follows under the same id. The selection stays on its row when the list fills in under it, and
+// a pending answer whose follow-up was lost is asked again after a while.
+func TestSlashPendingFillsInUnderTheSelection(t *testing.T) {
+	app, sent := iaApp(t, i18n.EN)
+	base := time.Now() // the store stamps an answer with the wall clock
+	app.Now = func() time.Time { return base }
+	place := &mentionPlace{where: "t1", task: true, harness: "claude-code"}
+	*sent = nil
+	app.slashList(place)
+	ask, ok := (*sent)[len(*sent)-1].(protocol.SlashFind)
+	if !ok {
+		t.Fatalf("no ask: %v", *sent)
+	}
+	first := []protocol.SlashEntry{{Name: "pause", Group: "task"}, {Name: "model", Group: "native"}, {Name: "effort", Group: "native"}}
+	var decoded protocol.SlashList
+	if err := json.Unmarshal([]byte(`{"id":"s1","pending":true,"entries":[]}`), &decoded); err != nil || !decoded.Pending {
+		t.Fatalf("pending isn't decoded: %v %+v", err, decoded)
+	}
+	app.Receive(protocol.ServerFrame{T: "slash_list", Slash: &protocol.SlashList{ID: ask.ID, TaskID: "t1", Harness: "claude-code", Pending: true, Entries: first}})
+	l := app.slashList(place)
+	if l == nil || !l.Pending || len(l.Entries) != 3 {
+		t.Fatalf("the pending answer isn't read: %+v", l)
+	}
+	*sent = nil
+	app.slashList(place)
+	if len(*sent) != 0 {
+		t.Fatalf("a pending answer asked again at once: %v", *sent)
+	}
+	// The person walks to /effort.
+	p := &popState{kind: '/'}
+	rows := func(es []protocol.SlashEntry) []popRow {
+		out := make([]popRow, len(es))
+		for i := range es {
+			out[i] = popRow{entry: &es[i]}
+		}
+		return out
+	}
+	p.selectRow(rows(first), 2)
+	// The full answer lands: more rows before /effort; the selection stays on it.
+	full := []protocol.SlashEntry{{Name: "pause", Group: "task"}, {Name: "model", Group: "native"}, {Name: "compact", Group: "native"}, {Name: "kill-ai-slop", Group: "native"}, {Name: "effort", Group: "native"}}
+	app.Receive(protocol.ServerFrame{T: "slash_list", Slash: &protocol.SlashList{ID: ask.ID, TaskID: "t1", Harness: "claude-code", Entries: full}})
+	if l := app.slashList(place); l == nil || l.Pending || len(l.Entries) != 5 {
+		t.Fatalf("the full answer didn't replace it: %+v", l)
+	}
+	p.followSel(rows(full))
+	if p.sel != 4 {
+		t.Errorf("the selection moved off /effort: %d", p.sel)
+	}
+	// A pending answer whose follow-up never came is asked again after 90 s.
+	app.Receive(protocol.ServerFrame{T: "slash_list", Slash: &protocol.SlashList{ID: ask.ID, TaskID: "t1", Harness: "claude-code", Pending: true, Entries: first}})
+	app.Now = func() time.Time { return base.Add(2 * time.Minute) }
+	*sent = nil
+	app.slashList(place)
+	if len(*sent) != 1 {
+		t.Errorf("a lost follow-up wasn't asked again: %v", *sent)
+	}
+}

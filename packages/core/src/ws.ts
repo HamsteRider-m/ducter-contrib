@@ -2579,14 +2579,24 @@ export function createWsHandler(deps: WsDeps) {
         const taskId = typeof f.taskId === "string" ? f.taskId : undefined;
         const harness = typeof f.harness === "string" ? f.harness : undefined;
         const cwd = typeof f.cwd === "string" ? f.cwd : undefined;
+        // D-PENDING: answered at once with what the home knows; while the agent's own catalog is
+        // still being read the answer says pending, and the full one follows under the same id.
+        const frame = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string; pending?: true }): ServerFrame => ({ t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}), ...(r.pending ? { pending: true } : {}) });
+        const later = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string }) => {
+          try {
+            if (sockets.has(ws)) send(ws, frame(r));
+          } catch {
+            /* the socket closed while the read ran: the next / asks again */
+          }
+        };
         const r = deps.mentions
           ? taskId
-            ? await deps.mentions.slash(taskId)
+            ? await deps.mentions.slash(taskId, later)
             : harness
-              ? await deps.mentions.slashFor({ harness, ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(cwd ? { cwd } : {}) })
-              : await deps.mentions.slash()
+              ? await deps.mentions.slashFor({ harness, ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(cwd ? { cwd } : {}) }, later)
+              : await deps.mentions.slash(undefined, later)
           : { entries: [] };
-        return send(ws, { t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}) });
+        return send(ws, frame(r));
       }
       // D655 (private research, 2026-11-28): Settings › 导入 / Import: the pane, the consent, 再带一次,
       // 删掉这个来源 and Past tasks' one line.

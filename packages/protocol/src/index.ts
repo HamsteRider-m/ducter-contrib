@@ -2498,7 +2498,7 @@ export type ServerFrame =
   // D320: the task's session index; fromSeq echoed: its turns from there on replace the client's.
   | { t: "task_index"; taskId: string; index: import("./session.ts").SessionIndex; fromSeq?: number }
   | { t: "mention_list"; id: string; items: import("./mentions.ts").MentionItem[] } // D534
-  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string; /** #295: the computer the entries were read on (a worker's id), for the client's cache key. */ device?: string; /** #295: the folder a New task's entries were read in (echoed, so a client's key is self-describing). */ cwd?: string } // D534
+  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string; /** #295: the computer the entries were read on (a worker's id), for the client's cache key. */ device?: string; /** #295: the folder a New task's entries were read in (echoed, so a client's key is self-describing). */ cwd?: string; /** D-PENDING: what the home knew at once; the agent's own catalog is still being read and a second slash_list with the same id follows (without pending). */ pending?: true } // D534
   | { t: "sent"; taskId: string; delivered: Delivery; clientId?: string } // ack for task_send (D325: its clientId; "queued" = held, TaskCard.held)
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths). already says the action was a no-op because

@@ -4,7 +4,7 @@ import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
-import { createOarHarnessPort } from "./oar.ts";
+import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
@@ -3402,7 +3402,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // yet — or the computer is away): say partial, so the home shows the fixed ones but never
       // keeps this as the catalog answer.
       if (!facts || !port?.inventory || !cwd || (local && !existsSync(cwd))) return { harness: h, partial: true };
-      const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(20_000).then(() => undefined)]) : Promise.resolve(undefined));
+      // D-PENDING: the home answers a / at once from what it knows, so this read runs in the
+      // background and gets a cold start's real time (INVENTORY_MS, plus a little for the spawn).
+      const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]) : Promise.resolve(undefined));
       // A read that failed (a worker away, a harness that can't say) rejects: the home shows the
       // fixed ones and never caches the empty answer (#295).
       const [commands, skills] = await Promise.all([read("commands"), read("skills")]);
@@ -3421,7 +3423,17 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // No folder picked: the agent's user skills still answer from that computer's home — the
       // worker's own (the worker-host op defaults there), else this home's.
       const dir = cwd?.trim() || (link ? "" : homedir());
-      return Promise.race([port.inventory(h, kind, dir), Bun.sleep(20_000).then(() => undefined)]);
+      return Promise.race([port.inventory(h, kind, dir), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]);
+    },
+
+    // D-PENDING: what the task's live session announced itself when it started (Claude Code's
+    // system/init slash_commands): at once, no process spawned. A session on a worker says nothing
+    // here (its frames are read there).
+    announced(taskId) {
+      const t = tasks.get(taskId);
+      const h = t?.base.harness;
+      const commands = h ? t?.session?.announced?.() : undefined;
+      return h && commands?.length ? { harness: h, commands } : undefined;
     },
 
     inventory: async (h, kind, cwd) => (harness.inventory ? await harness.inventory(h, kind, cwd) : undefined),

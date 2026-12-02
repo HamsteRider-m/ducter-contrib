@@ -19,7 +19,7 @@ import { A } from "./app.ts";
 import { KeyCaps, KeyHint } from "./controls.tsx";
 import { harnessName } from "./format.ts";
 import { Menu, MenuItem } from "./menu.tsx";
-import { askMentions, closeMentions, M, mentionSections, pickRef, runSlash, slashOf, slashSections, type PopRow, type PopSection } from "./mentions.ts";
+import { askMentions, closeMentions, M, mentionSections, pickRef, rowKey, runSlash, slashOf, slashSections, type PopRow, type PopSection } from "./mentions.ts";
 import { scaledRow } from "./text-scale.ts";
 import { longestThatFits, WORDS_LINES } from "./words-fit.ts";
 
@@ -317,13 +317,22 @@ function PopRowView(p: { row: PopRow; id: string; on: boolean; onHover: () => vo
 }
 
 /** The popover over the composer: its sections, its rows, its waiting and empty states, its keys. */
-function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel: number; harness?: string; listId: string; left: number; maxH: number; below: boolean; sheet: boolean; onHover: (i: number) => void; onPick: (r: PopRow) => void; onClose: () => void }) {
+function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; refreshing?: boolean; sel: number; harness?: string; listId: string; left: number; maxH: number; below: boolean; sheet: boolean; onHover: (i: number) => void; onPick: (r: PopRow) => void; onClose: () => void }) {
   let n = -1;
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     ref.current?.querySelector(".mp-row.on")?.scrollIntoView({ block: "nearest" });
   }, [p.sel]);
   const empty = !p.sections.length;
+  // D-PENDING: the list stands as it is known while the agent's own catalog is still read: one
+  // quiet line at the foot (in the keys' footer, which stays in view), never a spinner over rows
+  // the person can already pick.
+  const more = p.refreshing && !empty && p.harness && (
+    <div class="mp-more" role="status">
+      <span class="mp-breath" aria-hidden="true" />
+      <span>{t("slash.refreshing", harnessName(p.harness))}</span>
+    </div>
+  );
   return (
     <div
       ref={ref}
@@ -364,9 +373,11 @@ function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel
           })}
         </div>
       ))}
+      {p.sheet && more}
       {!p.sheet && !empty && (
-        <div class="mp-keys" aria-hidden="true">
-          <span class="mp-k">
+        <div class="mp-keys">
+          {more}
+          <span class="mp-k" aria-hidden="true">
             <kbd>
               <KeyMark k="up" />
             </kbd>
@@ -375,13 +386,13 @@ function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; sel
             </kbd>
             <span>{t("mention.keys.walk")}</span>
           </span>
-          <span class="mp-k">
+          <span class="mp-k" aria-hidden="true">
             <kbd>
               <KeyMark k="return" />
             </kbd>
             <span>{t("mention.keys.pick")}</span>
           </span>
-          <span class="mp-k">
+          <span class="mp-k" aria-hidden="true">
             <kbd>esc</kbd>
             <span>{t("mention.keys.close")}</span>
           </span>
@@ -476,7 +487,9 @@ export function ComposerBox(p: {
   const taRef = p.textRef ?? ownTa;
   const boxRef = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<Pop | undefined>();
-  const [sel, setSel] = useState(0);
+  // D-PENDING: the selection is a row, not a position: when the agent's own catalog fills the list
+  // in under it, it stays on the row the person was on (no row has been chosen: the first).
+  const [selKey, setSelKey] = useState<string | undefined>();
   const [shut, setShut] = useState("");
   const [place, setPlace] = useState({ left: 0, maxH: 320, below: false });
   const mn = p.mentions;
@@ -496,13 +509,14 @@ export function ComposerBox(p: {
       if (pop) closeMentions();
       return setPop(undefined);
     }
-    if (!pop || pop.kind !== next.kind || pop.q !== next.q || pop.start !== next.start) setSel(0);
+    if (!pop || pop.kind !== next.kind || pop.q !== next.q || pop.start !== next.start) setSelKey(undefined);
     setPop(next);
     if (next.kind === "@") askMentions(where, next.q, !!mn.task);
   };
 
   let sections: PopSection[] = [];
   let waiting = false;
+  let refreshing = false;
   let harness: string | undefined;
   if (pop?.kind === "@") {
     const have = M.where === where ? M.items : undefined;
@@ -514,10 +528,13 @@ export function ComposerBox(p: {
     // list has no agent and keeps the plain heading.
     const list = slashOf(where, mn);
     harness = list?.harness ?? mn?.harness ?? undefined;
-    waiting = !list;
+    waiting = !list || (!!list.pending && !list.entries.length);
+    refreshing = !!list?.pending;
     sections = list ? slashSections(mn?.skillsOnly ? list.entries.filter((e) => e.group === "skills") : list.entries, pop.q, slashWord) : [];
   }
   const rows = sections.flatMap((s) => s.rows);
+  const sel = Math.max(0, selKey ? rows.findIndex((r) => rowKey(r) === selKey) : 0);
+  const setSel = (i: number) => setSelKey(rows[i] ? rowKey(rows[i]!) : undefined);
   const open = !!pop;
   const listId = `${p.id ?? "composer"}-pop`;
 
@@ -612,6 +629,7 @@ export function ComposerBox(p: {
           pop={pop}
           sections={sections}
           waiting={waiting}
+          refreshing={refreshing}
           sel={Math.min(sel, Math.max(0, rows.length - 1))}
           harness={harness}
           listId={listId}

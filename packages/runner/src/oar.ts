@@ -22,7 +22,7 @@ import { readAgyUsage, type AgyExec } from "./agy-usage.ts";
 import { CURSOR_SDK_VERSION } from "@ducter/protocol/src/cursor.ts";
 import { readEnvFile, readKeys } from "@ducter/protocol/src/keys.ts";
 import { CLAUDE_SWITCHES, DSH_PROFILE, HARNESS_FACTS, PI_READ_ONLY_TOOLS, liveModels, modelForWindow, parseCodexCatalog, windowKnobs } from "@ducter/protocol/src/harness-facts.ts";
-import type { HarnessEvent, HarnessPort, HarnessSession, ListedModel, SessionSpec } from "@ducter/protocol/src/internal.ts";
+import type { HarnessEvent, HarnessPort, HarnessSession, ListedModel, NativeEntry, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import type { Runtime, Session, SessionOptions, McpServer } from "@botiverse/oar/browser";
 import { Normalizer } from "./normalize.ts";
 import { nativeUsage } from "./native-usage.ts";
@@ -958,6 +958,9 @@ function modelFor(h: HarnessId, model: string | undefined, dshAccount = false): 
   return model || undefined;
 }
 
+/** D-PENDING: how long one catalog read may take (a cold start with many plugins). */
+export const INVENTORY_MS = 60_000;
+
 export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
   const dataDir = opts.dataDir ?? process.env.DUCTER_DATA_DIR ?? join(homedir(), ".ducter");
   const load = opts.loadRuntime ?? ((h, v) => defaultLoader(h, v, opts.community, { dataDir, ...(opts.compiled === undefined ? {} : { compiled: opts.compiled }), ...(opts.execPath ? { execPath: opts.execPath } : {}) }));
@@ -1083,7 +1086,9 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
         const env = harnessEnv(h, { env: opts.env, dataDir });
         const inst = await rt?.installation?.({ env });
         if (!read || !inst || inst.kind !== "available") return undefined;
-        const r = await read(inst, { env, cwd, timeoutMs: 20_000 });
+        // D-PENDING: never waited on by a person (the / answers at once from what is known), so it
+        // gets a cold start's real time: 274 commands took 9-20 s alone and over 20 s beside others.
+        const r = await read(inst, { env, cwd, timeoutMs: INVENTORY_MS });
         if (r.kind !== "ok" || !r.items) return undefined;
         return r.items.map((i) => ({
           name: i.name,
@@ -1263,6 +1268,18 @@ function memStepsFor(spec: SessionSpec, overlay: Record<string, string | null>, 
   return { fact, env, nmem, exec: seam?.exec ?? realExec };
 }
 
+/**
+ * D-PENDING: the slash commands a native frame announces: Claude Code's system/init message lists
+ * the session's `slash_commands` (its built-ins, the person's commands and skills, a project's) by
+ * name (research/08). Undefined for any other frame. Exported for the tests.
+ */
+export function announcedCommands(native: unknown): NativeEntry[] | undefined {
+  const n = native && typeof native === "object" ? (native as Record<string, unknown>) : undefined;
+  if (!n || n.type !== "system" || n.subtype !== "init" || !Array.isArray(n.slash_commands)) return undefined;
+  const names = n.slash_commands.filter((x): x is string => typeof x === "string").map((x) => x.replace(/^\//, "").trim()).filter((x) => /^[\w:.-]+$/.test(x));
+  return [...new Set(names)].map((name) => ({ name }));
+}
+
 function wrapSession(s: Session, preamble?: string, harness?: HarnessId, mem: { lead?: string; turnEnded?: () => void } = {}): HarnessSessionExt {
   // At turn_ended OAR has already folded the turn's usage (live, claude 2.1.319: contextUsage()
   // read in the turn_ended callback equals the usage record that follows it).
@@ -1287,8 +1304,13 @@ function wrapSession(s: Session, preamble?: string, harness?: HarnessId, mem: { 
     wake?.();
   };
   // D288: the account's limits as the session says them live (frames OAR reads no events from).
+  // D-PENDING: the commands the session announced itself when it started (Claude Code's
+  // system/init `slash_commands`, research/08), so a / in the task lists them at once.
+  let announced: NativeEntry[] | undefined;
   const unRaw = s.rawEvents?.((r) => {
     if (r.kind !== "frame" || r.agentPath.length) return;
+    const said = announcedCommands(r.body.native);
+    if (said) announced = said;
     const n = nativeUsage(r.body.type, r.body.native);
     if (n?.limits) push(normalizer.native({ limits: n.limits }));
   });
@@ -1336,6 +1358,7 @@ function wrapSession(s: Session, preamble?: string, harness?: HarnessId, mem: { 
       return st.kind === "running" || st.pendingPrompt != null;
     },
     backgroundLive: () => (ended ? 0 : normalizer.backgroundLive()),
+    announced: () => (ended ? undefined : announced),
     async send(text, mode = "turn", pics, _files, inputId) {
       const input = framed(text);
       // D206: the runtime's own image input; a runtime that takes none gets the words only (the
