@@ -329,12 +329,48 @@ changes.
 - **Gate the effects.** High-stakes external effects that Ducter mediates (messages, posts,
   calls, spending) are logged as intents before they run. A task's own `git push` and pull
   request are not gated (D132): a task may push its branch and open a PR itself, and what went
-  out is recorded where Ducter sees it (the report, the transcript, Sent out). A user policy decides
+  out is recorded where Ducter sees it (the report, the transcript, Sent out), except a task that
+  started from untrusted content (D-PENDING, below). A user policy decides
   which need approval and defaults to mostly auto-approve. A resumed worker checks the world
   against its intents before repeating anything.
 - **Isolation is only as strong as the environment.** A sandbox is strong; the user's Mac is
   not, and Ducter says so. On a server, the account Ducter runs as is the boundary: an ordinary
   user by default, never root unless the person asks (D549).
+
+### A task that started from untrusted content can't push by itself (D-PENDING)
+
+A task whose brief carries words that aren't the person's own can hold their private data,
+someone else's instructions and a way out at once. Prompt injection is contained, not solved:
+the containment is that the way out needs the person.
+
+- **The mark, by code.** The partner's turn knows what it took in: a forwarded message, something
+  shared from another app, others' words in a chat thread (`user_msg` forwarded, shared, thread),
+  another agent's message (a `bridge_msg` trigger, `bridge_check`, or the agent's request the
+  person said go to), a page (a web look) or an account (a connection read). A task opened in that
+  turn carries `untrusted: {from}` on its `task_open` (protocol `untrusted.ts`); the registry keeps
+  it on every later `task_open` of that task (a retitle, a switch of agent) and across restarts.
+  Not counted: the person's own words, a message another partner passed on (still theirs), and a
+  request from one of their own agents they let start work without asking (D170 X2, a helper).
+- **The gate, in the task's own environment** (`packages/runner/src/push-gate.ts`). A marked
+  task's spec carries `DUCTER_UNTRUSTED`; where its harness starts (the home or a worker),
+  `harnessEnv` adds `core.hooksPath` through `GIT_CONFIG_COUNT/KEY/VALUE` (no file of the
+  person's changed) to Ducter's hooks folder under `<dataDir>/push-gate`, whose pre-push refuses
+  and whose other hooks run the repository's own, and puts a `gh` first on `PATH` that refuses
+  `pr create|new|merge|ready` (not on Windows). The refusal tells the agent to ask with
+  `report_to_main` (step `branch_push` or `pr_open`). Its brief says the same, and lists no
+  standing goes; `open_pr` refuses it.
+- **The card is the floor (D61 GQ5).** The task's step card carries `untrusted` with where it came
+  from and says why in one line (glossary). No default, no countdown, no **以后这类直接做 / Always
+  do this**, no answer for the person under a kept go (D499, D601, D774), never by voice.
+- **On the person's own Go Ducter takes the step**: `pushBranch` (its own branch, never the base,
+  never `--force`) or `openPr` as a draft, through Ducter's own git, never the task's gated
+  environment; the task hears that it is under way and then what came of it.
+- **Not a wall.** The agent runs as the person: `git push --no-verify`, its own
+  `-c core.hooksPath=`, gh's API or curl step around it. The gate stops the ordinary path, makes any
+  other a deliberate step around an explicit refusal, and that step shows in the transcript.
+  Still ungated (`todo.md`): comments and issues through gh, any network call, ACP agents
+  (their own spawn path), to-do sources' and routines' tasks, and untrusted text read in an
+  earlier turn that is still in the partner's context.
 
 ### A doorbell is a bearer URL, and it can only ring (D620)
 

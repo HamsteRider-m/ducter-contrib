@@ -56,6 +56,7 @@ import { join } from "node:path";
 import type { AliveSource } from "../../protocol/src/alive.ts";
 import { ASKS_MAX, SAME_CAUSE_WHYS, type AskLine, callWakes, STANDING_ACTIONS, type StandingAction, FREE_TIERS, fileView, harnessName, HARNESSES, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL, pickTag, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, isHarnessId, relaysBridge, isImage, isWorkKind, WORK_KINDS, type WorkKind, MEDIA_LIMITS, viewText, type MediaRef, type ActivityStep, type Bodies, type BodyWhy, type Brain, type CalEvent, type CalGlance, type DayAfter, type EventKind, type HarnessId, type LogEvent, type Place, type TaskBound, type TaskCard, type TaskGroupFrame, type TaskGroupView, type TaskNeeds } from "../../protocol/src/index.ts";
 import { boundWords } from "../../protocol/src/where.ts";
+import { untrustedOf, type TaskUntrusted, type UntrustedFrom } from "../../protocol/src/untrusted.ts";
 import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
 import { reportMayWake } from "../../protocol/src/report-wake.ts";
 import { roomFor } from "../../protocol/src/resources.ts";
@@ -257,6 +258,8 @@ interface TurnState {
    * Bridge message taken in): a write after it gets its card even under a kept go.
    */
   readOutside?: boolean;
+  /** D-PENDING: what was read from outside this turn, by kind (a page, an account): a task opened after it is marked untrusted. */
+  outside?: Set<UntrustedFrom>;
   /** D774 (#353): writes done without asking this turn (their card words), said in one line at its end. */
   told?: { what: string; standing: string }[];
   /** D774 (#353): a kept go this turn stopped (a burst, or two errors in a row), said in that line. */
@@ -587,6 +590,30 @@ export function ownTurn(t: Pick<TurnState, "triggers" | "readOutside"> | null): 
     return false;
   }
   return said;
+}
+
+/**
+ * D-PENDING: where the content a task opened in this turn may carry came from, when it isn't the
+ * person's own words: their message forwarded, shared in or written under a chat thread (others'
+ * words), another agent's message (a Bridge trigger, or the agent's request the person said go to),
+ * and what the turn read from outside (a page, an account). Facts the Log and the turn already
+ * hold, never words. `trustedAgent`: the request came from one of the person's own agents they let
+ * start work without asking (D170 X2, a helper): that agent's words are not counted.
+ */
+export function untrustedOfTurn(t: Pick<TurnState, "triggers" | "outside"> | null, o: { trustedAgent?: boolean; forAgent?: boolean } = {}): TaskUntrusted | undefined {
+  if (!t) return undefined;
+  const from = new Set<UntrustedFrom>(t.outside ?? []);
+  for (const e of t.triggers) {
+    if (e.kind === "user_msg") {
+      const b = e.body as Bodies["user_msg"];
+      if (b.forwarded) from.add("forwarded");
+      if (b.shared) from.add("shared");
+      if (b.thread) from.add("chat");
+    } else if (e.kind === "bridge_msg") from.add("agent");
+  }
+  if (o.forAgent) from.add("agent");
+  if (o.trustedAgent) from.delete("agent");
+  return untrustedOf({ from: [...from] });
 }
 
 /** Prose that tells the user to pick Go / Hold (only true when a decision event exists). */
@@ -1914,6 +1941,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // #304: never at the title — it names neither, so every call would replace one open with another.
   function openEarly(t: TurnState, head: Record<string, unknown>, callId: string | undefined) {
     if (!runner.openTaskEarly || bridgeOnly(t)) return;
+    // D-PENDING: a turn that took in untrusted content opens at its call, where the mark is set with all its facts.
+    if (untrustedOfTurn(t)) return;
     const title = typeof head.title === "string" ? head.title.trim() : "";
     if (!title) return;
     // #304: D373 will ask this turn's first open back; starting it now would leave a dropped task.
@@ -3271,6 +3300,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           ...(bound ? { bound } : {}),
           ...(replaces ? { replaces } : {}),
           ...(handed.length ? { media: handed } : {}),
+          // D-PENDING: by code, from what this turn took in: the task's own pushes and PRs ask.
+          ...((u) => (u ? { untrusted: u } : {}))(untrustedOfTurn(t, { trustedAgent: !!trustedFor, forAgent: !!forOriginal })),
         };
         // D360: a later part in the same folder waits for the one before it: held, no task yet.
         if (groupName && groups && groups.wouldHold(core.persona.id, groupName, place)) {
@@ -3464,6 +3495,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         flushPending();
         t.looked = true;
         t.readOutside = true; // D774 (#353): a page was read
+        (t.outside ??= new Set()).add("web"); // D-PENDING
 
         const lookId = newId("look");
         const replyTo = replyToFor(t);
@@ -4926,7 +4958,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const op = await conns.classify(connection, action);
         if (op === "read") {
           const r = await conns.read(P, connection, action, a.input ?? {}, s_(a.account) || undefined);
-          if (r.ok && turn) turn.readOutside = true; // D774 (#353): what it read may ask for a write; that write gets a card
+          if (r.ok && turn) (turn.readOutside = true), (turn.outside ??= new Set()).add("account"); // D774 (#353): what it read may ask for a write; that write gets a card. D-PENDING: and marks a task opened after it
           return r.ok ? { ...r, result: cutForHeadroom(r.result) } : r;
         }
         // D222: a Google Calendar change is the calendar tool's own card, never a generic one,
@@ -6840,7 +6872,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         if (turn) {
           turn.triggers.push(...mine); // handled by this turn (a restart doesn't wake them again)
           for (const e of mine) turn.checked.add((e.body as Bodies["bridge_msg"]).messageId);
-          if (mine.length) turn.readOutside = true; // D774 (#353): another agent's words were taken in
+          if (mine.length) (turn.readOutside = true), (turn.outside ??= new Set()).add("agent"); // D774 (#353): another agent's words were taken in
         }
         const t = now();
         const clipTo = (s: string, n: number) => [...s.replace(/\s+/g, " ")].slice(0, n).join("");

@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
+import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
@@ -109,6 +110,8 @@ export interface RunnerExt extends Runner {
   undrop(taskId: string): Promise<ActionResult>;
   merge(taskId: string): Promise<ActionResult>;
   openPr(taskId: string, pr?: PrOptions): Promise<ActionResult>;
+  /** D-PENDING: push the task's own branch (never the base, never --force), as Ducter. */
+  pushBranch(taskId: string): Promise<ActionResult>;
   /** What the task's branch holds that its base doesn't; undefined when not a repo task or unknown. */
   branchChanges(taskId: string): Promise<BranchChanges | undefined>;
   /** A done report's evidence with `check` set where it can be checked here (evidence.ts); a worker's task: unchecked. */
@@ -1949,7 +1952,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // D449: on a free key whose day is shared with the partner, the task is asked to be frugal.
         ...(core.freeBudget?.frugal?.(open.harness ?? "") ? { frugal: true } : {}),
         // D499: what the user already allowed this task to do without asking (kept for it, or for its repo's owner).
-        ...((g) => (g.length ? { goes: g.map((s) => ({ action: s.action, words: s.text, ...(s.orgs?.length ? { where: s.orgs } : {}) })) } : {}))(core.goesFor?.(id) ?? []),
+        // D-PENDING: none for a task that started from untrusted content: its pushes and PRs ask each time.
+        ...((g) => (g.length ? { goes: g.map((s) => ({ action: s.action, words: s.text, ...(s.orgs?.length ? { where: s.orgs } : {}) })) } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted) ? [] : (core.goesFor?.(id) ?? [])),
+        ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted)),
       }),
       mcp: [mcp],
       permissionMode: "bypass",
@@ -2006,6 +2011,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     // D142: a folder task writes only inside its folder where the harness can hold it there (Codex's sandbox).
     if (open.place.kind === "folder") spec.confineWrites = true;
+    // D-PENDING: a task that started from untrusted content: its own git push and gh pr create /
+    // merge / ready meet the gate (push-gate.ts, set up where the harness starts, a worker too).
+    const marked = untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted);
+    if (marked) spec.env = { ...(spec.env ?? {}), [UNTRUSTED_ENV]: untrustedEnvValue(marked) };
     return spec;
   }
 
@@ -2280,7 +2289,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectKey = input.projectKey ?? projectId?.key;
     const projectName = input.projectName ?? projectId?.name;
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
-    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}) };
+    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
     core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
@@ -2291,6 +2300,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}),
       ...(projectGroup ? { projectGroup } : {}),
       ...(workKind ? { workKind } : {}),
+      ...(body.untrusted ? { untrusted: body.untrusted } : {}),
       place: resolved.place,
       harness: h,
       model,
@@ -3318,6 +3328,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (r.ok) logEvent(t, { role: "system", from: "runner", text: r.message, raw: { effect: "outside", what: pr?.ready ? "pr" : "draft_pr", ref: r.ref } });
       // A failure stays on the task, not only in a toast that fades (fresh-user QA: no origin).
       else logEvent(t, { role: "system", from: "runner", text: r.message, raw: { failed: "draft_pr" } });
+      return r;
+    },
+
+    async pushBranch(taskId) {
+      const t = get(taskId);
+      const card = core.tasks.get(taskId) ?? t.card;
+      if (card.place.kind !== "repo" || !card.place.branch) return { ok: false, message: "This task has no branch of its own to push." };
+      if (card.place.baseBranch && card.place.branch === card.place.baseBranch) return { ok: false, message: `${card.place.branch} is the repository's own branch, not this task's: nothing was pushed.` };
+      const r = await t.ops.push(card.place);
+      // Pushing leaves the user's machines: an outside effect (I-results "Outside").
+      if (r.ok) logEvent(t, { role: "system", from: "runner", text: r.message, raw: { effect: "outside", what: "push", ref: r.ref } });
+      else logEvent(t, { role: "system", from: "runner", text: r.message, raw: { failed: "push" } });
       return r;
     },
 

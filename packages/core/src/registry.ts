@@ -1,6 +1,7 @@
 // TaskRegistry: the TaskCard projection, rebuilt from the Log and kept live by subscription.
 import type { Attention, Bodies, LogEvent, OnHand, PastMark, Place, Residency, TaskCard } from "@ducter/protocol";
 import { isDoneToday } from "@ducter/protocol/src/done-today.ts";
+import { untrustedJoin, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import { prGoesOn, prUrl, type TaskPR } from "@ducter/protocol/src/pr-state.ts";
 import { handoffLine, type HandoffBody, type HandoffLine } from "@ducter/protocol/src/handoff.ts";
 import type { LogStore, TaskRegistry } from "@ducter/protocol/src/internal.ts";
@@ -161,6 +162,8 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           ...(b.projectName ? { projectName: b.projectName } : prev?.projectName ? { projectName: prev.projectName } : {}),
           ...(b.projectGroup ? { projectGroup: b.projectGroup } : prev?.projectGroup ? { projectGroup: prev.projectGroup } : {}),
           ...(b.workKind ? { workKind: b.workKind } : prev?.workKind ? { workKind: prev.workKind } : {}),
+          // D-PENDING: sticky: once marked untrusted, a later task_open (a retitle, a switch) never clears it.
+          ...((u) => (u ? { untrusted: u } : {}))(untrustedJoin(prev?.untrusted, untrustedOf(b.untrusted))),
           place: movedPlace(b.place),
           harness: b.harness,
           model: b.model,

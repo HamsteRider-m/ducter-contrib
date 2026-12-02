@@ -31,6 +31,8 @@ import { nmemOf, readContext, realExec, saveThread, theirMemPlugin, threadSaver,
 import { childEnvOverlay } from "./child-env.ts";
 import { cursorRuntimePlan } from "./cursor.ts";
 import { taskCredentials } from "./task-credentials.ts";
+import { ensureGate, gateEnv } from "./push-gate.ts";
+import { UNTRUSTED_ENV } from "@ducter/protocol/src/untrusted.ts";
 import { CODEX_NATIVE_MCP, CODEX_NATIVE_PLUGINS } from "@ducter/protocol/src/native-browser.ts";
 import { whichNow } from "@ducter/protocol/src/which.ts";
 import { dshCredentialKey as ownDshKey, dshCredentialsFile, dshModel, dshOwnSignIns } from "@ducter/protocol/src/dsh.ts";
@@ -410,7 +412,9 @@ export function harnessEnv(h: HarnessId, ctx: { env?: Record<string, string | nu
   const seen: Record<string, string | undefined> = { ...inherited };
   for (const [k, v] of Object.entries(ctx.env ?? {})) seen[k] = v ?? undefined;
   const git = taskCredentials({ kind: "home" }, seen).env;
-  return childEnvOverlay(h, { inherited, overlay: ctx.env, keys: readKeys(ctx.dataDir), grants, explicit: { ...git, OO_CONFIG_DIR: ooSignedOut(ctx.dataDir), ...explicit } });
+  // D-PENDING: a task that started from untrusted content: its own push and PR meet the gate (push-gate.ts).
+  const gate = (explicit?.[UNTRUSTED_ENV] ?? ctx.env?.[UNTRUSTED_ENV]) ? gateEnv({ ...seen, ...explicit }, ensureGate(ctx.dataDir)) : {};
+  return childEnvOverlay(h, { inherited, overlay: ctx.env, keys: readKeys(ctx.dataDir), grants, explicit: { ...git, OO_CONFIG_DIR: ooSignedOut(ctx.dataDir), ...explicit, ...gate } });
 }
 
 /**

@@ -70,6 +70,7 @@ export * from "./doc-bar.ts";
 export * from "./free-budget.ts";
 export * from "./background.ts";
 export * from "./first-meet.ts";
+export * from "./untrusted.ts";
 export * from "./mem-source.ts";
 export * from "./mem-health.ts";
 export * from "./memory-line.ts";
@@ -607,6 +608,10 @@ export interface Bodies {
     // origin words, the task's report gists since, the person's earlier answers, the partner's
     // lines). Computed by core at ask time; travels with the card to every surface.
     backstory?: import("./backstory.ts").Backstory;
+    // D-PENDING: a task that started from untrusted content asks to push or open its PR: the card
+    // says why (untrustedLine), Go is the person's own tap (no default, no standing go, no Always
+    // do this, never by voice) and Ducter takes the step itself on that Go (`step`).
+    untrusted?: import("./untrusted.ts").TaskUntrusted & { step?: import("./untrusted.ts").GatedStep };
   };
   // now (D208): a call's Go given as 现在就打 / Call now, over the callee's courtesy hours.
   // delivered (D233): the task already has the answer (it came back in the tool call it was waiting
@@ -680,6 +685,9 @@ export interface Bodies {
     // D651 (private research, 2026-11-28): one thread from another app, brought in read only. Absent for
     // Ducter's own tasks. Its task id is derived from app | account | threadId, so it is stable.
     imported?: ImportedTask;
+    // D-PENDING: its brief carries content that isn't the person's own words (untrusted.ts): set by
+    // code at open, kept by every later task_open of it; its own pushes and PRs ask first.
+    untrusted?: import("./untrusted.ts").TaskUntrusted;
   };
   task_state: { taskId: string; attention: Attention; residency: Residency; reason?: string; cant?: CantStart; /** D645 (private research, 2026-11-27 §3.7): what it waits for when it waits on the person, in one line. */ waitsFor?: string };
   // D662 (private research, 2026-11-27 §3.5): one bulk action on a selection, logged once as a batch, with what
@@ -1298,6 +1306,8 @@ export interface TaskCard {
   /** D654: the kind of work the partner said at open (D372), so a keyless task can be told
    *  apart: an errand belongs under 电脑上的事 / On your computers. */
   workKind?: import("./loadout.ts").WorkKind;
+  /** D-PENDING: it started from content that isn't the person's own words (untrusted.ts); its pushes and PRs ask. */
+  untrusted?: import("./untrusted.ts").TaskUntrusted;
   place: Place;
   harness: string;
   /** issue #343: an ACP agent plugin's own name, for the card's who line (never its id). */

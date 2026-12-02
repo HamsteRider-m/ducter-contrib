@@ -1713,6 +1713,22 @@ textarea,
 .look-line .it {
   overflow-wrap: anywhere;
 }
+/* D-PENDING: why a task's push or PR asks (it started from untrusted content): one plain line in
+   the needs-you ink under the question, like a where ask's own lines; no box, no bar, no icon. */
+.untrusted-line {
+  margin: 6px 0;
+  font-size: var(--sm);
+  line-height: 1.45;
+  color: var(--needs-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* In the conversation's ask: set in like every line under a bubble, within the bubble's measure. */
+.askq > .untrusted-line {
+  max-width: min(88%, var(--bubble-measure));
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
 /* D451: 第一次 / The first time. One line under the thing, in the partner's words, led by its small
    clay face held still (a line, not a chat): ink-soft at 500 on the text edge of what it sits under;
    no box, no bar, no pill, no button (D441). It settles in once; the face gives one small nod. */
