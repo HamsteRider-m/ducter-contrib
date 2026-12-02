@@ -4044,7 +4044,7 @@ export interface BridgeView {
    */
   backend?: "cloud" | "local";
   /**
-   * D-PENDING (research/private/259 §5.8): on a connected Local Bridge, what 断开 / Disconnect
+   * D801 (research/private/259 §5.8): on a connected Local Bridge, what 断开 / Disconnect
    * reaches, in Mem's own word from the connection list: "server" when the list is the server's
    * own inventory (`revoke_scope: "server_connection"`, nmem 0.10.127: the server ends this
    * computer's connection and the other computers keep theirs), "device" when it is this

@@ -42,7 +42,7 @@ const homeOf = (b: BridgeView | undefined) => b?.home || A.homeName || "";
  * the frame doesn't say where, so the count never sends the person to the wrong place.
  */
 /**
- * The switch's line while it is on. D730: a Local Bridge names the picked place; D-PENDING: what
+ * The switch's line while it is on. D730: a Local Bridge names the picked place; D801: what
  * turning it off reaches is Mem's own word (`revoke`): the server ends this computer's connection
  * (nmem 0.10.127), or only this computer stops (0.10.126). Before Mem has said, the place alone.
  */

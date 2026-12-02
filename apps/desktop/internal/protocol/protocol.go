@@ -2794,7 +2794,7 @@ type BridgeView struct {
 	// reports ("cloud" or "local", never guessed from the URL): on a
 	// self-hosted Local server it says the Local Bridge is in use.
 	Backend string `json:"backend,omitempty"`
-	// D-PENDING: Revoke, on a connected Local Bridge, is what 断开 reaches
+	// D801: Revoke, on a connected Local Bridge, is what 断开 reaches
 	// in Mem's own word: "server" (the server ends this computer's
 	// connection, nmem 0.10.127) or "device" (only this computer's Context,
 	// 0.10.126); empty until a connection list was read, and on Cloud.

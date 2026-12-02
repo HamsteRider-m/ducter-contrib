@@ -11,7 +11,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (D697's leftovers): one count and one door on a to-do source; a source down said once,
+// D801 (D697's leftovers): one count and one door on a to-do source; a source down said once,
 // on its own row; the Agent messaging switch's Local note says what turning it off reaches in
 // Mem's own word.
 

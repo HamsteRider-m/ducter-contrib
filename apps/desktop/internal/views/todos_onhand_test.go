@@ -163,7 +163,7 @@ func TestTodoFold(t *testing.T) {
 	}
 }
 
-// Settings' count opens On hand at the group: the fold open on the source's to-dos. D-PENDING: the
+// Settings' count opens On hand at the group: the fold open on the source's to-dos. D801: the
 // count is the card's one door; the PRs waiting for review are the head's sentence and Tasks' own.
 func TestTodoCountsLinkToOnHand(t *testing.T) {
 	app, sent, tt := todoApp(t, i18n.ZH, 1280, 1700)

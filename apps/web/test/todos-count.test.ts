@@ -20,7 +20,7 @@ describe("to-do sources' count", () => {
     expect(countOf({ state: "signed_out" })).toBe("failed");
   });
 
-  // D-PENDING: one count, one door. PRs waiting for review are the pane head's sentence, never a
+  // D801: one count, one door. PRs waiting for review are the pane head's sentence, never a
   // second link beside the count.
   test("one count: the true total, or at least when only a bound is known", async () => {
     const { A } = await import("../src/app.ts");

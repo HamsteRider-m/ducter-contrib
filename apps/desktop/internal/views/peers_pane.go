@@ -92,7 +92,7 @@ func (a *App) peersPicture(c *ui.Context) {
 
 // peersCard is the tab's groups (D332).
 // peersOnNote is the switch's line while it is on (the web's peersOnNote). D730: a Local Bridge
-// names the picked place; D-PENDING: what turning it off reaches is Mem's own word (Revoke): the
+// names the picked place; D801: what turning it off reaches is Mem's own word (Revoke): the
 // server ends this computer's connection (nmem 0.10.127), or only this computer stops (0.10.126).
 // Before Mem has said, the place alone.
 func (a *App) peersOnNote(b *protocol.BridgeView, plain string) string {

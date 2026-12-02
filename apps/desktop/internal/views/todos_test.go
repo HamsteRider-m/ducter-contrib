@@ -322,7 +322,7 @@ func TestTodosCountOnlyAfterALook(t *testing.T) {
 			{ID: "src_x", Kind: "github", Name: "lin-dev", State: "ok", WhenNew: "tell", WhenDone: "ask", CheckedAt: at, Open: 50, AtLeast: true},
 		}}}})
 		todoFrames(tt, 2)
-		// D-PENDING: one count, one door; the PRs waiting are the head's sentence, never a second link.
+		// D801: one count, one door; the PRs waiting are the head's sentence, never a second link.
 		if hasText(tt, w("4 个 PR 等你 review", "4 PRs waiting for your review")) {
 			t.Errorf("%s: the review count still stands beside the open count", lang)
 		}

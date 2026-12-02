@@ -3637,7 +3637,7 @@ textarea,
 .sheet > .set-page.pushed ~ .sheet-close {
   display: none;
 }
-/* D-PENDING (D697's leftover): Settings has one exit at every width. A phone's list opens with
+/* D801 (D697's leftover): Settings has one exit at every width. A phone's list opens with
    ‹ 对话 / Conversation at its head (D644), so the sheet's own 关闭 under the last row was a second
    way out; a swipe down, the scrim and Escape still close it. */
 .settings-sheet .sheet > .sheet-close {

@@ -358,7 +358,7 @@ export function countWord(v: Pick<SourceView, "open" | "openAtLeast">): string {
 }
 
 /**
- * D-PENDING (D697's leftover): one count, one door. The open count is what the source holds, and
+ * D801 (D697's leftover): one count, one door. The open count is what the source holds, and
  * (D357) a link to its to-dos on Tasks, never a list here. PRs waiting for review are the pane
  * head's sentence (todosSay) and Tasks' own row; what is being done is on Tasks. Never two
  * touching links with two chevrons on one line.

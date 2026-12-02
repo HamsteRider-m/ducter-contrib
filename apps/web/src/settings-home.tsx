@@ -219,7 +219,7 @@ export function paneSay(page: SettingsPage): string {
 export function PaneSays({ page }: { page: SettingsPage }) {
   const say = paneSay(page);
   // D489: on Agent messaging the agent's own row carries its offer; the head says it once, as the partner.
-  // D-PENDING: on Accounts a source down is said once, on its own first row with 再试一次 (Overview's
+  // D801: on Accounts a source down is said once, on its own first row with 再试一次 (Overview's
   // need lands there); the head never says the fault a second time.
   const needs = page === "peers" || page === "accounts" ? [] : needsOf(page);
   if (!say && !needs.length) return null;

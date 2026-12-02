@@ -487,7 +487,7 @@ func (a *App) sourceStatus(cv protocol.ConnectionView) (string, ui.Color) {
 	case cv.State == "unauthorized":
 		return a.L.T("card.key_bad"), t.Failed.Ink
 	case cv.State == "unreachable":
-		// D-PENDING: the fault is said here only, with what it costs and 再试一次 beside it; the
+		// D801: the fault is said here only, with what it costs and 再试一次 beside it; the
 		// pane's head no longer says it again (Overview's need lands on this row).
 		return a.L.T("card.unreachable.src"), t.Failed.Ink
 	case cv.Source != "mcp" && cv.Apps != nil && len(cv.Apps) == 0:

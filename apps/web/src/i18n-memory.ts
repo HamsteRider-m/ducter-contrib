@@ -262,7 +262,7 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "say.peers.off": "开关关着，你的 agent 现在找不到我。",
     "peers.last": "%s来过",
     "peers.switch.on": "它们能把事交给我，也能问我；要你定的，都会出现在对话里。",
-    // D730 (issue 284): a Local Bridge reads the picked Space. D-PENDING: what turning it off reaches is Mem's word (revoke):
+    // D730 (issue 284): a Local Bridge reads the picked Space. D801: what turning it off reaches is Mem's word (revoke):
     // the server ends this computer's connection (0.10.127), or only this computer stops (0.10.126); unread, the place alone.
     "peers.switch.on.local": "用的是你选的「%s」。关掉只停这台电脑；Nowledge Mem 和别的电脑照常。",
     "peers.switch.on.local.server": "用的是你选的「%s」。关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。",
@@ -677,7 +677,7 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "say.peers.off": "It's switched off, so your agents can't reach me now.",
     "peers.last": "Last came %s",
     "peers.switch.on": "They can hand me work and ask me things; anything that needs your call shows up in your conversation.",
-    // D730 (issue 284): a Local Bridge reads the picked Space. D-PENDING: what turning it off reaches is Mem's word (revoke):
+    // D730 (issue 284): a Local Bridge reads the picked Space. D801: what turning it off reaches is Mem's word (revoke):
     // the server ends this computer's connection (0.10.127), or only this computer stops (0.10.126); unread, the place alone.
     "peers.switch.on.local": "Using your picked place \u201c%s\u201d. Turning it off stops only this computer; Nowledge Mem and your other computers carry on.",
     "peers.switch.on.local.server": "Using your picked place \u201c%s\u201d. Turn it off and Nowledge Mem stops passing messages to this computer; your other computers carry on.",

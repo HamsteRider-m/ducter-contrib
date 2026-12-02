@@ -205,7 +205,7 @@ func (a *App) todoSourceGroup(c *ui.Context, s protocol.SourceView) {
 			if s.State != "ok" || s.CheckedAt == "" {
 				return
 			}
-			// D-PENDING (D697's leftover): one count, one door. The open count is what the source
+			// D801 (D697's leftover): one count, one door. The open count is what the source
 			// holds, and it opens the source's to-dos on Tasks. PRs waiting for review are the
 			// pane head's sentence (todosSay) and Tasks' own row; what is being done is on Tasks.
 			// The card never sets two touching links with two chevrons on one line.

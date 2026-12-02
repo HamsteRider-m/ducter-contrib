@@ -86,7 +86,7 @@ writer) and never claims mail from a Space was read when Mem's answer didn't cov
 A 0.10.126 Local `connections list` is this device's Context inventory — per-Space
 Contexts included — so it is never "another home" and never offers 只留这台 or revokes a
 reader; a 0.10.127 list says `server_managed` and shows other homes, as above. What disconnect
-reaches is Mem's own word on that list (D-PENDING; research/private/259 §5.8), never the backend: on a
+reaches is Mem's own word on that list (D801; research/private/259 §5.8), never the backend: on a
 0.10.127 list (`revoke_scope: "server_connection"`) the revoke ends this home's connection on the
 server and the other homes keep theirs (Mem still owes the revoke of `select`ed per-Space readers,
 which Ducter forgets on its side); on a 0.10.126 list (`this_device_context`) it only clears this
@@ -127,7 +127,7 @@ for its agent id — never the raw id; with no card, its Space's wording stands 
 The Agent messaging switch's note on Local says the picked
 Space and, once Mem's connection list has said (the view's `revoke`), what turning it off reaches:
 **关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。** on 0.10.127, **关掉只停这台电脑；Nowledge Mem 和
-别的电脑照常。** on 0.10.126, the place alone before the list is read (D-PENDING). Cloud keeps its behavior byte
+别的电脑照常。** on 0.10.126, the place alone before the list is read (D801). Cloud keeps its behavior byte
 for byte.
 
 Still open: the installed self-hosted host (a real 0.10.126 and 0.10.127 server over

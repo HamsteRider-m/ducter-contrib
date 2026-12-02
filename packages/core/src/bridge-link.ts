@@ -1247,7 +1247,7 @@ export function createBridgeLink(opts: {
       // D730 (issue 284): on Local, "which of your own agents can receive" is a Cloud concept
       // (the local connection list is this device's Contexts, not the person's tools): nothing to say.
       const local = r.backend === "local" || bridgeBackend === "local";
-      // D-PENDING (research/private/259 §5.8): what 断开 reaches on Local, in Mem's own word from
+      // D801 (research/private/259 §5.8): what 断开 reaches on Local, in Mem's own word from
       // the list just read: the server's own inventory revokes this computer's connection there;
       // a device list clears only this computer's Context. Unread: nothing is claimed.
       const revoke = local && p.conns ? { revoke: listManaged ? ("server" as const) : ("device" as const) } : {};

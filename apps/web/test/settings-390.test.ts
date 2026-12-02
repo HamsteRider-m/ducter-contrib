@@ -44,7 +44,7 @@ describe("Settings at 390px phone width", () => {
     expect(css).toMatch(/\.sheet > \.set-page\.pushed ~ \.sheet-close \{[^}]*display: none;/);
   });
 
-  test("the phone's Settings list has one exit too: ‹ 对话 at its head, no 关闭 under the last row (D-PENDING)", () => {
+  test("the phone's Settings list has one exit too: ‹ 对话 at its head, no 关闭 under the last row (D801)", () => {
     // Outside any media query, so it holds at 390 as on a wide sheet.
     const top = css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^{}]*\}/g, "");
     expect(top).toMatch(/\n\.settings-sheet \.sheet > \.sheet-close \{[^}]*display: none;/);

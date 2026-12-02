@@ -368,7 +368,7 @@ func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 	needs := a.needsOf(tab)
 	if tab == TabPeers || tab == TabAccounts {
 		// D489: the agent's own row carries its offer; the head says it once, as the partner.
-		// D-PENDING: a source down is said once, on its own first row with 再试一次 (Overview's
+		// D801: a source down is said once, on its own first row with 再试一次 (Overview's
 		// need lands there); the head never says the fault a second time.
 		needs = nil
 	}

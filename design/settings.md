@@ -2101,7 +2101,7 @@ Memory at the top, and the row with **更新** was at the very bottom. The perso
 - Shots: `.shots/mem-update-flow/mac/` (1150) and `web/` (1280, 390), zh and en, light and dark:
   the Overview before, the ask, updating, done, Memory pending, Accounts landed.
 
-## D697's leftovers, decided (D-PENDING, settings-pass-150)
+## D697's leftovers, decided (D801, settings-pass-150)
 
 Four things D697 and D707 left "for a structural decision", each decided from who is in the moment.
 

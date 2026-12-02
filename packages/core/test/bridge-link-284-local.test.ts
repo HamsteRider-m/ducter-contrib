@@ -255,7 +255,7 @@ describe("D784: a 0.10.127 Local server, as the live check saw it (research/priv
   });
 });
 
-// D-PENDING (research/private/259 §5.8): the Settings note says what 断开 reaches from Mem's own
+// D801 (research/private/259 §5.8): the Settings note says what 断开 reaches from Mem's own
 // word on the connection list, never from the backend alone.
 describe("what disconnect reaches on Local, in Mem's word", () => {
   test("0.10.127, the server's own inventory: revoke reaches the server", async () => {

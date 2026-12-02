@@ -410,7 +410,7 @@ var zhMemory = Table{
 	"memsetup.look.busy":        "正在弄",
 	"memsetup.look.later":       "之后",
 
-	// D-PENDING: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
+	// D801: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
 	"peers.switch.on.local.server": "用的是你选的「%s」。关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。",
 	"peers.switch.on.local.place":  "用的是你选的「%s」。",
 }
@@ -816,7 +816,7 @@ var enMemory = Table{
 	"memsetup.look.busy":        "Working on it",
 	"memsetup.look.later":       "After that",
 
-	// D-PENDING: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
+	// D801: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
 	"peers.switch.on.local.server": "Using your picked place “%s”. Turn it off and Nowledge Mem stops passing messages to this computer; your other computers carry on.",
 	"peers.switch.on.local.place":  "Using your picked place “%s”.",
 }

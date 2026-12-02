@@ -1398,7 +1398,7 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
       0.10.126/0.10.127 servers is done; still owed: the person's real server over public HTTPS, a real
       `outcome_unknown` on Local, and Mem's fixes on mem#11928 (one reader for every Space, a wait past opened entries, revoke reaching
       `select`ed Contexts, a setup that says the mailbox is off). The Settings note's old "disconnect
-      stops only this computer" is done in D-PENDING (the switch's note says what turning it off reaches,
+      stops only this computer" is done in D801 (the switch's note says what turning it off reaches,
       from Mem's revoke scope). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
 - [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
       Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
@@ -4378,7 +4378,7 @@ The live check on the real PC is the lead's. What waits:
 ## Settings, one pass at 0.1.111 (D697)
 
 - [x] **To-do sources' two count links**, **Accounts' fault twice**, **About's two 更新** and **the
-  web pane's 关闭 under ‹ 设置**: done in D-PENDING (one count and one door; the fault on its row
+  web pane's 关闭 under ‹ 设置**: done in D801 (one count and one door; the fault on its row
   only; About's rows already carry no 更新 while the card offers it, Batch C, checked in the shots;
   no 关闭 anywhere in Settings on the web).
 - **The look preview's 详情 ›**, the Mac's Pebble swatch strip (the web draws the look's own
