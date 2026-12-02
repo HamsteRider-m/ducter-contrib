@@ -47,7 +47,7 @@ async function client(url: string) {
 
 const REMOTE = { "x-forwarded-for": "198.51.100.7" };
 
-async function worker(core: Core, c: Awaited<ReturnType<typeof client>>) {
+async function worker(core: Core, c: Awaited<ReturnType<typeof client>>, installed: object = { setup: { phase: "installing" } }) {
   c.send({ t: "lend_code" });
   const w = await c.until<Extract<ServerFrame, { t: "lend" }>>((f) => f.t === "lend" && f.state === "waiting");
   const res = await fetch(`http://127.0.0.1:${core.port}/pair`, { method: "POST", headers: REMOTE, body: JSON.stringify({ code: w.code, name: "haswell", platform: "linux-x64", role: "worker", computer: "haswell" }) });
@@ -61,7 +61,7 @@ async function worker(core: Core, c: Awaited<ReturnType<typeof client>>) {
     if (f.t !== "req" || f.op !== "agent_setup") return;
     ops.push(f.args);
     ws.send(JSON.stringify({ t: "res", id: f.id, ok: true, result: { ok: true } }));
-    if (f.args.action === "install") ws.send(JSON.stringify({ t: "agents", harnesses: rows({ setup: { phase: "installing" } }) }));
+    if (f.args.action === "install") ws.send(JSON.stringify({ t: "agents", harnesses: rows(installed) }));
     if (f.args.action === "login") ws.send(JSON.stringify({ t: "agents", harnesses: rows({ installed: true, installable: false, login: { state: "waiting", url: "https://auth.openai.com/codex/device", code: "ABCD-EFGHI" } }) }));
   };
   await new Promise<void>((r) => (ws.onopen = () => r()));
@@ -94,6 +94,17 @@ test("agent_setup install and login reach the worker; its rows come back on the 
   c.send({ t: "agent_setup", device: deviceId, action: "look" });
   for (let i = 0; i < 100 && ops.length < 3; i++) await Bun.sleep(10);
   expect(ops).toEqual([{ action: "install", harnesses: ["codex", "claude-code"] }, { action: "login", harness: "codex" }, { action: "look" }]);
+});
+
+test("#368: a worker's install that ended with the agent not answering reaches the card with its facts", async () => {
+  const core = boot();
+  const c = await client(core.url);
+  const setup = { phase: "failed", reason: "no_answer", node: { have: "20.11.1", need: "24.9.0" } };
+  const { deviceId } = await worker(core, c, { setup });
+  await c.until((f) => !!card(f, deviceId)?.harnesses.length);
+  c.send({ t: "agent_setup", device: deviceId, action: "install", harnesses: ["codex"] });
+  const failed = await c.until((f) => card(f, deviceId)?.harnesses.find((h) => h.harness === "codex")?.setup?.phase === "failed");
+  expect(card(failed, deviceId)!.harnesses.find((h) => h.harness === "codex")!.setup).toEqual(setup as any);
 });
 
 test("agent_setup for a device that isn't there says so", async () => {

@@ -22,12 +22,15 @@ const peekSize = 50
 
 // convKept is one partner's conversation as this window last showed it.
 type convKept struct {
-	conv       *store.Conv
-	draft      string
-	pending    []pendingMsg
-	list       ui.ListState
-	fl         follow
-	rp         replyState
+	conv    *store.Conv
+	draft   string
+	pending []pendingMsg
+	list    ui.ListState
+	fl      follow
+	rp      replyState
+	// qs are its composer's quotes (#378): each partner's are its own, never
+	// carried into another's composer.
+	qs         quoteState
 	headRows   map[int64]bool
 	livingAway map[int64]bool
 	readSent   int64
@@ -61,7 +64,8 @@ func (a *App) keepShown(from, id string) bool {
 	if next != nil {
 		conv = next.conv
 	}
-	out := &convKept{conv: a.S.SwapConv(conv), draft: a.draft, pending: a.pending, list: a.list, fl: a.fl, rp: a.rp,
+	a.qs.focus = false
+	out := &convKept{conv: a.S.SwapConv(conv), draft: a.draft, pending: a.pending, list: a.list, fl: a.fl, rp: a.rp, qs: a.qs,
 		headRows: a.headRows, livingAway: a.livingAway, readSent: a.readSent, unreadAt: a.unreadAt}
 	if a.list.AtEnd() {
 		// Read to its end: it comes back at its end, with what came since
@@ -73,18 +77,32 @@ func (a *App) keepShown(from, id string) bool {
 	if next == nil {
 		next = &convKept{}
 	}
-	a.draft, a.pending, a.list, a.fl, a.rp = next.draft, next.pending, next.list, next.fl, next.rp
+	a.draft, a.pending, a.list, a.fl, a.rp, a.qs = next.draft, next.pending, next.list, next.fl, next.rp, next.qs
 	a.headRows, a.livingAway, a.readSent, a.unreadAt = next.headRows, next.livingAway, next.readSent, next.unreadAt
 	if a.livingAway == nil {
 		a.livingAway = map[int64]bool{}
 	}
+	// #378: a partner not held this run brings back its kept composer.
+	a.bringAway(id)
 	a.S.Persona = id
 	return len(a.S.Channel) > 0
 }
 
 // forgetKept drops every conversation held aside (a Log that started over,
-// another home).
+// another home). Their unsent words stay, kept for a switch back (#378);
+// their quotes and replies named that Log's messages and go.
 func (a *App) forgetKept() {
+	for id, k := range a.sw.kept {
+		if k.draft == "" {
+			continue
+		}
+		if a.dk.away == nil {
+			a.dk.away = map[string]composeDraft{}
+		}
+		if _, ok := a.dk.away[id]; !ok {
+			a.dk.away[id] = composeDraft{text: k.draft}
+		}
+	}
 	a.sw = partnerSwitch{}
 }
 

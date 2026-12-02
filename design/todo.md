@@ -9,6 +9,20 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Custom partners and figures, after #376 (`personas.md` "Custom partners and clay figures")
+
+- **A WebP frame is checked to its header only**: its alpha (an uncut background, an empty frame)
+  and its figure's box (fit beside the pebble) aren't measured, so it is drawn whole and scaled by
+  `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
+  measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
+  in the tree that decodes WebP.
+- **The Mac and the phone apps' own views** draw built-in figures only; a custom figure shows there
+  as the pebble. *Trigger:* Phase 2's Settings picker for custom figures.
+- **A Settings picker for custom figures and the partner file** (today CLI and JSON only).
+  *Trigger:* Phase 2 of #374.
+- **Human raters** for a custom figure's missing-pose mark against a full pack. *Trigger:* D497's
+  rater round.
+
 ## Untrusted-sourced tasks, after D780 (`system.md` "A task that started from untrusted content")
 
 - **gh comments, issues and API writes from a marked task** (`pr comment|review`, `issue
@@ -56,6 +70,21 @@ line.
   person's fix) and on keeping the same task. Trigger: the release's full eval.
 - **Live check on a worker that lost its agent.** Trigger: the reporter's confirmation, or a
   worker on hand to uninstall pi from.
+
+## Moving or putting down a code task whose computer lost its agent, after D785 (issue #371; `where.md` §6.1, `self-repair.md`)
+
+- **A Go on the Switch sheet for a move from origin's commit.** Today the sheet's toast says what
+  would stay behind and to say so in the conversation; only the partner's `task_switch from_pushed`
+  carries it on. *Trigger:* a person who taps Switch and meets that toast (a Mac and web change:
+  the toast's action, both languages, shots).
+- **A move into a copy that already has the branch** (moved back to where it was): the plan there
+  names a free branch (`freeBranch`'s `-2`) and the fetch of it from origin fails. *Trigger:* the
+  first move back, or the next change to `planPlace`.
+- **The partner eval for `task_send` mode `end` and `task_switch from_pushed`** (D175): a scenario
+  where the person says "放下吧" to a task that couldn't carry on, judged on mode end and one line.
+  *Trigger:* the release's full eval.
+- **Live check on the reporter's Windows worker** (a code task moved off it by origin, and one put
+  down). *Trigger:* the reporter's confirmation.
 
 ## The morning note, after D767 (issue #357; `connectors.md` §4.3)
 
@@ -1330,7 +1359,12 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
       `open`'s `sender.custodian_id` read as the person's own (an own agent is mine, a teammate's
       is not), the sender named by its `contacts` card's `display_name`, a 30-minute recheck held
       while a send is outcome_unknown (no `agents context select`), and a
-      disconnect that leaves another device reading. Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
+      disconnect that leaves another device reading. D784 (research/private/259 §5): the scratch live check on
+      0.10.126/0.10.127 servers is done; still owed: the person's real server over public HTTPS, a real
+      `outcome_unknown` on Local, the Settings note's "disconnect stops only this computer" on a
+      0.10.127 server (its revoke is server-side now: a copy change, through the UI bar), and Mem's
+      fixes on mem#11928 (one reader for every Space, a wait past opened entries, revoke reaching
+      `select`ed Contexts, a setup that says the mailbox is off). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
 - [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
       Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
       unread Space stays one quiet row. Trigger: the same installed host.
@@ -3424,6 +3458,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 
 - [x] **Phase 1b, the Mac** (built, D765; shots `.shots/mac-quote/`; trigger to close: the lead's and the author's review): 引用 / Quote as the first item of the right-click menu on a selection (`replyMenu`, through `autospaceCopy` so the words match), the chip row above `composerBox` (`appWinPointChips`' grammar), the note field, the Go mirror of `Send.Quotes` and `UserMsg.Quotes`, the sent bubble's chips, the words in `conv.go`. Trigger: right after phase 1 merges.
 - [ ] **A floating pill on the Mac**: needs the selection's bounds from MyGo (`textSelectionBounds` is unexported). Trigger: MyGo exposes them.
+- [ ] **Waiting on MyGo: the selection stays drawn under its right-click menu (#377, HamsteRider-m).** On the Mac (conversation bubbles and the task transcript alike) the highlight goes pale while 引用 / Reply / Copy is open, and comes back when it closes; the selection itself is kept, so Quote and Copy still take the right words. Cause: MyGo v0.10.0 (unchanged in v0.11.1) draws a selection only while text in its own scope holds the focus (`textSelectionVisible`), and the drawn menu's panel takes the focus as it opens (`popovermenu.go`, `panel.Focus()`). Nothing in a view can reach that, so the fix is MyGo's: a selection also shows while the focus is in an overlay that opened from it (`rt.openers`), as a native menu leaves it. The patch and its MyGo test are in `.shots/fix377/mygo-selection-under-menu.patch`; MyGo's whole `ui` suite passes with it, and Ducter's `TestSelectionStaysDrawnUnderItsMenu` (skipped until then) passes against it. Trigger: MyGo releases it; then bump, drop the skip, and retake `.shots/fix377/`.
 - [ ] **Quotes in an opened task's transcript and in the file view (D239)**, sent fenced with `task_send.quotes` beside D706's points. Trigger: phase 1 is used.
 - [ ] **The exact part found on a tap** (prefix and suffix around the quote, #307's idea), not only the message. Trigger: finding the message proves not enough.
 - [ ] **A quote carried from one page to another** (a task's words into the partner's composer). Trigger: asked for.
@@ -4410,4 +4445,3 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
   start. *Trigger:* one such turn in a real conversation (not only under the eval's load): then
   read the harness's own start-up line for the server's state and rebuild the session once when
   Ducter's tools are missing.
-- [ ] **An install that ends with the agent still not answering says so** (D783): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.

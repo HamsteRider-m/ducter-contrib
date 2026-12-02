@@ -38,6 +38,8 @@ export interface PlaceOps {
   folder: FolderOps;
   /** D157: push the task branch before the task moves to another computer (E3). */
   push(place: Place): Promise<ActionResult>;
+  /** #371: the branch on origin, read on the computer a task moves to (integrate.ts remoteBranchAt); undefined: it can't tell (an older worker). */
+  remoteBranch?(place: Place, branch: string): Promise<{ sha?: string; none?: true; error?: string } | undefined>;
   /** D157: a browser place on a worker, built there with its browsers; absent for this machine. */
   browser?(input: SidecarInput): Promise<BrowserSidecar>;
   /** D206: a file the task shows the user, read where the task runs (shown.ts). */
@@ -240,6 +242,8 @@ export function remoteOps(link: WorkerLink, o: { ducter?: DucterBrowserPort } = 
     merge: (place) => guard(link.call<ActionResult>("merge", { place }, 5 * 60_000)),
     // An older worker doesn't know "push": the move says so instead of moving half.
     push: (place) => guard(link.call<ActionResult>("push", { place }, 5 * 60_000)).catch((err) => (isOffline(err) ? Promise.reject(err) : { ok: false, message: `${link.name} couldn't push the branch: ${(err as Error).message}` })),
+    // #371: an older worker doesn't know "remoteBranch": it can't tell, and the move asks first.
+    remoteBranch: (place, branch) => link.call<{ sha?: string; none?: true; error?: string }>("remoteBranch", { place, branch }, 60_000).catch(() => undefined),
     openPr: (place, pr) => guard(link.call<ActionResult>("openPr", { place, ...(pr ? { pr } : {}) }, 5 * 60_000)),
     // An older worker doesn't know "changes": unknown, never an error in a report.
     changes: (place) => link.call<BranchChanges | undefined>("changes", { place }, 10_000).catch(() => undefined),

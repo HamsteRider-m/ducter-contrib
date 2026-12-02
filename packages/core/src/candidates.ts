@@ -129,6 +129,12 @@ export interface CandidateInput {
   current?: { harness: string; model?: string; device?: string; uses?: "chrome" | "ducter" };
   /** D202: the New task card: every agent on every computer, an agent on another computer than the folder's included (one row each). */
   every?: true;
+  /**
+   * D785 (issue #371): an existing task the person may move (the Switch sheet, task_switch): a
+   * repo goes to another computer through its pushed branch (E3), so other computers are offered; a
+   * folder never moves (D142). Absent for new work: a repo's computer is where its copy is.
+   */
+  moves?: true;
 }
 
 /** Why this agent can't take a task now, if it can't. */
@@ -208,9 +214,10 @@ const isComputer = (c: Computer, name: string | undefined) => {
 };
 
 /** What a computer can do for these needs: why not, or what it would use. */
-function fit(c: Computer, needs: TaskNeeds | undefined, place: Place | undefined): { block?: WhereBlock; uses?: "chrome" | "ducter"; needsSignIn?: boolean } {
-  // A folder or a repo lives on one computer: the task runs there (a folder never moves, D142).
-  if (place && (place.kind === "repo" || place.kind === "folder") && !isComputer(c, place.device)) return { block: "elsewhere" };
+function fit(c: Computer, needs: TaskNeeds | undefined, place: Place | undefined, moves?: true): { block?: WhereBlock; uses?: "chrome" | "ducter"; needsSignIn?: boolean } {
+  // A folder lives on one computer and never moves (D142). A repo's new work runs where its copy
+  // is; a task on it already moves through its pushed branch (E3, #371), so a move may go elsewhere.
+  if (place && (place.kind === "folder" || (place.kind === "repo" && !moves)) && !isComputer(c, place.device)) return { block: "elsewhere" };
   if (needs?.app && !c.mac) return { block: "no_app" };
   // D217: work on an app on a phone runs where Ducter's phone is.
   if (needs?.phone && !c.phone) return { block: "no_phone" };
@@ -263,7 +270,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
   const places = placeRulesFor(inp.rules, inp.work, inp.needs, inp.place);
   const all: Row[] = [];
   for (const c of comps) {
-    const f = fit(c, inp.needs, inp.place);
+    const f = fit(c, inp.needs, inp.place, inp.moves);
     for (const h of c.harnesses) {
       // issue #343: an ACP agent plugin is a task agent too; its row says its own name.
       const builtin = isHarnessId(h.harness);

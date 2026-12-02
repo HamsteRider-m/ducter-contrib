@@ -22,6 +22,21 @@ const dimRow: { harness: string; installed: boolean; loggedIn: boolean; version?
 const cursorRow = cursorState
   ? [{ harness: "cursor", installed: cursorState !== "install", loggedIn: cursorState === "ready", version: "1.4.1", how: "ducter", ...(cursorState === "signin" ? { login: { state: "waiting", url: "https://cursor.com/login?challenge=abc" } } : {}), ...(cursorState === "node-old" ? { trouble: { kind: "node_old", need: "22.13.0", have: "20.11.0" } } : {}) }]
   : [];
+// Issue #368: DeepSeek Harness installed on home-server but not answering, for shots. DEMO_DSH=node
+// (its Node older than it needs), error (its own first line), silent (it said nothing); before (the
+// row as it read before: back to 安装 / Install, without a word).
+const dshState = process.env.DEMO_DSH;
+const dshRow = dshState
+  ? [
+      {
+        harness: "deepseek-harness",
+        installed: false,
+        loggedIn: false,
+        installable: true,
+        ...(dshState === "before" ? {} : { setup: { phase: "failed", reason: "no_answer", ...(dshState === "node" ? { node: { have: "20.19.2", need: "24.9.0" } } : dshState === "error" ? { detail: "SyntaxError: Unexpected identifier 'assert'" } : {}) } }),
+      },
+    ]
+  : [];
 // D692 (issue #278): 装 cua-driver's card states. DEMO_CUA=install (the first state: the
 // button), ask (the Go), running, failed, done, canceled. The home is a Mac then, and the installer
 // never runs: a scripted stand-in answers.
@@ -63,6 +78,7 @@ const core = startCore({ ooSource: noOo,
       { harness: "codex", installed: true, loggedIn: false, version: "0.167.0", how: "npm" },
       ...(dimRow ? [dimRow] : []),
       ...cursorRow,
+      ...dshRow,
     ],
     kind: async () => (cuaSetup ? "laptop" : "server"),
   },

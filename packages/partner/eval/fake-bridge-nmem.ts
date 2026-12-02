@@ -160,6 +160,20 @@ const ANSWER_LOCAL = (process.env.NMEM_FAKE_ANSWER_BACKEND ?? process.env.NMEM_F
 // mem#11928 (#284): Mem's own backend word rides every Bridge answer on Local (never `status`, which
 // is the backend Mem really runs, nor `agents context show`, which is a local read).
 const BRIDGE_ANSWER = process.argv.slice(2).includes("bridge");
+// D784 (research/private/259 §5, the shapes VERIFIED live on scratch 0.10.126 and 0.10.127 Local
+// servers on 2026-12-02): the Local Bridge of a 0.10.127 CLI. The parity is in the CLI, not the server
+// (a 0.10.127 CLI on a 0.10.126 server got the same verbs), so it keys on NMEM_FAKE_VERSION 0.10.127+;
+// NMEM_FAKE_LOCAL_PARITY=0|1 says it outright. With it: the unscoped inbox says `authorized_spaces` but
+// lists only the Context's own Space (the live finding), `--space-id <own>` reads it named, rows carry
+// `sender_card`/`sender_display_name`, `spaces[].outgoing` is null, `--wait` returns at once with
+// `wait_applied: false` while any entry is listed, `--watch` prints whole pages, `follow` answers its
+// real shape (no body), `open` says `read_receipt: "recorded"`, and receipts are in the outbox's
+// `items[].read_receipt`. Without it (a 0.10.126 CLI) `--wait`, `--watch` and `follow` are refused in
+// Mem's plain text, exit 1.
+const LOCAL_PARITY = process.env.NMEM_FAKE_LOCAL_PARITY !== undefined ? process.env.NMEM_FAKE_LOCAL_PARITY === "1" : (() => {
+  const [a, b, c] = (process.env.NMEM_FAKE_VERSION ?? "0.10.118").split(/[.-]/).map(Number);
+  return a! > 0 || b! > 10 || (b === 10 && c! >= 127);
+})();
 const out = (v: unknown) => console.log(JSON.stringify(ANSWER_LOCAL && BRIDGE_ANSWER && v && typeof v === "object" && !Array.isArray(v) ? { backend: "local", ...(v as object) } : v, null, 2));
 const fail = (code: string, message: string, exit = 1) => {
   console.error(JSON.stringify({ error: code, message }));
@@ -205,6 +219,13 @@ if (argv[0] === "agents" && argv[1] === "context" && argv[2] === "show") {
   const id = st?.identities[name];
   if (!id) {
     out({ state: "selection_required", configured: false, name });
+    process.exit(0);
+  }
+  // D784 (VERIFIED live on 0.10.127 Local, research/private/259 §5.3): the Context `connections
+  // connect` saved reads invalidated right after the connect, with no selection, while every Bridge
+  // verb keeps working with it. NMEM_FAKE_CONTEXT_INVALIDATED=<name>[,<name>] answers that for those.
+  if ((process.env.NMEM_FAKE_CONTEXT_INVALIDATED ?? "").split(",").includes(name)) {
+    out({ state: "invalidated", name, reason: "destination_changed" });
     process.exit(0);
   }
   const member = id.member_id ?? id.member;
@@ -283,6 +304,12 @@ if (argv[0] === "agents" && (argv[1] === "show" || argv[1] === "set")) {
   process.exit(0);
 }
 if (argv[0] !== "bridge") fail("bad_arguments", "fake nmem: only `bridge` is implemented", 2);
+// `bridge --space-id <id> <verb>` (D784: the per-Space Local read) and `--resolved-space-id`.
+let SPACE_SEL: string | undefined;
+while (argv[1] === "--space-id" || argv[1] === "--resolved-space-id") {
+  SPACE_SEL = argv[2];
+  argv.splice(1, 2);
+}
 const verb = argv[1];
 if (!verb || verb === "--help" || verb === "help") {
   console.log("fake nmem bridge: setup | contacts [--query Q] | send --to CONTACT (--body TEXT | --body-file -) | inbox | open MESSAGE | reply (--body TEXT | --body-file -) MESSAGE | outbox | inspect OP | resume OP | follow OPERATION");
@@ -655,6 +682,11 @@ switch (verb) {
       to = orig!.from;
       inReplyTo = orig!.id;
       space = msgSpace(orig!);
+      // VERIFIED live: a Local reply from another Space's Context is Mem's 404, not retryable.
+      if (ANSWER_LOCAL && space !== spaceOf(me)) {
+        console.log(JSON.stringify({ error_code: "mailbox_message_unavailable", detail: "The mailbox message is unavailable.", retryable: false, http_status: 404 }));
+        process.exit(1);
+      }
     }
     const text = await body();
     if (process.env.NMEM_FAKE_UNREGISTERED && process.env.NMEM_FAKE_UNREGISTERED === to) {
@@ -674,10 +706,15 @@ switch (verb) {
     // unless NMEM_FAKE_LOCAL_COMMIT=0. NMEM_FAKE_LOCAL_BUMP=1: an unknown answer comes with the
     // sender's Context reselected (a new revision), as when another Space or revision was chosen.
     const rid = ANSWER_LOCAL ? rid0 : undefined;
+    // VERIFIED live (0.10.127 Local): the send/reply answer.
+    const sentLocal = (x: Msg, id: string) => {
+      const at = Math.floor((Date.parse(x.created_at) || Date.now()) / 1000);
+      return { kind: "sent", result: { request_id: id, message_id: x.id, delivery_ids: [`dq-${x.id}`], committed_at: at, replay_until: at + 90 * 86_400 }, backend: "local", coverage: "selected_space_only", space_id: msgSpace(x), message: x.id, operation: id };
+    };
     if (rid) {
       const had = s.messages.find((x) => x.request_id === rid && x.from === me);
       if (had && (had.body !== text || had.to !== to)) {
-        out({ backend: "local", operation: verb, error_code: "request_id_conflict", detail: "That request ID belongs to another original.", outcome_unknown: false, retryable: false });
+        out({ error_code: "mailbox_request_conflict", detail: "The retained mailbox request has different content or scope.", request_id: rid, state: "outcome_unknown" });
         process.exit(1);
       }
       const tries = (s.localTries?.[rid] ?? 0) + 1;
@@ -691,7 +728,7 @@ switch (verb) {
       }
       if (had) {
         save(s);
-        out({ backend: "local", operation: verb, message: had.id, state: "committed", replayed: true });
+        out(sentLocal(had, rid));
         break;
       }
       const kept = { ...m, request_id: rid };
@@ -702,7 +739,7 @@ switch (verb) {
         console.error("connection reset by peer");
         process.exit(1);
       }
-      out({ backend: "local", operation: verb, message: m.id, state: "committed", replayed: false });
+      out(sentLocal(m, rid));
       break;
     }
     s.messages.push(m);
@@ -721,10 +758,19 @@ switch (verb) {
     // INFERRED one (see the header); `NMEM_FAKE_FOLLOW_SHAPE=other` is the unseen shape a real CLI
     // may answer, which the client must not adopt: the inbox still delivers the reply.
     if (!FOLLOW) fail("bad_arguments", "fake nmem: bridge follow is not implemented", 2);
+    if (ANSWER_LOCAL && !LOCAL_PARITY) {
+      console.error("This Bridge action has no Local identity-mailbox adapter; use the explicit Local mailbox command with its original request ID");
+      process.exit(1);
+    }
     const wanted = unref(argv[2]);
-    const orig = s.messages.find((m) => (m.op === wanted || m.id === wanted) && m.from === me);
+    const orig = s.messages.find((m) => (m.op === wanted || m.id === wanted || (!!m.request_id && m.request_id === wanted)) && m.from === me);
     if (!orig) fail("not_found", "No such operation.");
     const replies = s.messages.filter((m) => m.in_reply_to === orig!.id && m.from !== me && !m.pending);
+    if (ANSWER_LOCAL) {
+      // VERIFIED live (0.10.127 Local): replies by id with their sender's address, no body, no time.
+      out({ operation: wanted, space_id: msgSpace(orig!), wait_applied: false, reply_state: replies.length ? "observed" : "none", work_state: "unknown", replies: replies.map((m) => ({ message: m.id, sender: { custodian_id: memberId(m.from), agent_id: agentOfCtx(m.from) }, in_reply_to: m.in_reply_to })), pages_read: 1, scan_complete: true, incomplete: false, message: orig!.id, next_cursor: null, follow_args: [], next_args: [], stop_reason: replies.length ? "reply_observed" : "scan_complete" });
+      break;
+    }
     if (process.env.NMEM_FAKE_FOLLOW_SHAPE === "other") {
       out({ operation: orig!.op, state: "sent", items: replies.map((m) => ({ message: m.id })) });
       break;
@@ -738,13 +784,83 @@ switch (verb) {
   }
   case "inbox": {
     if (ANSWER_LOCAL) {
-      // mem#11928 (#284, INFERRED from Mem's Local CLI): a Local inbox reads one exact Space (this
-      // Context's), an entry carries no sender (the `open` answer does), and Local has no outgoing
-      // read status. No --wait or --watch: the client never asks for them on Local (D730).
-      const bad = argv.find((a) => a === "--watch" || a === "--wait" || a === "--all-spaces");
-      if (bad) {
-        console.error(`error: unexpected argument '${bad}' found`);
+      // A Local inbox (VERIFIED live on 0.10.126 and 0.10.127 Local servers, research/private/259 §5.4,
+      // §5.7): rows of this Context's own Space only. The unscoped 0.10.127 read says
+      // `coverage: "authorized_spaces"` and still lists only the Context's own Space (a message in
+      // another Space the identity is in is missed: the live check's finding); `--space-id <its own
+      // Space>` reads it named; another Space's id is refused in plain text.
+      if (argv.includes("--all-spaces")) {
+        console.error("error: unexpected argument '--all-spaces' found");
         process.exit(2);
+      }
+      if (!LOCAL_PARITY && (argv.includes("--wait") || argv.includes("--watch"))) {
+        console.error("Local Bridge inbox supports a passive selected-Space page; use one Context per Space for polling");
+        process.exit(1);
+      }
+      if (SPACE_SEL !== undefined && SPACE_SEL !== spaceOf(me)) {
+        console.error("Bridge Space differs from the named Agent Context");
+        process.exit(1);
+      }
+      if (LOCAL_PARITY) {
+        const own = (m: Msg) => agentOfCtx(m.to) === agentOfCtx(me) && msgSpace(m) === spaceOf(me) && !m.pending;
+        const ref = (m: Msg) => `bm1:${Buffer.from(JSON.stringify({ message: m.id })).toString("base64url")}`;
+        const page = (list: Msg[], extra: object = {}) => ({
+          ...(SPACE_SEL !== undefined ? { coverage: "selected_space_only", coverage_scope: "selected_space_only", aggregate_inbox: { status: "available", scope: "omit_space_selector" } } : { coverage: "authorized_spaces", coverage_scope: "current_space_batch", order: "mailbox_sequence", restart_for_unavailable_spaces: false, outcome_unknown: false, identity: agentOfCtx(me), spaces: [{ space_id: spaceOf(me), status: "observed", next_cursor: null, outgoing: null }], incomplete: false }),
+          messages: list.map((m, i) => {
+            const at = Date.parse(m.created_at) || Date.now();
+            return {
+              message: m.id,
+              delivery_id: `dq-${m.id}`,
+              sender: { custodian_id: memberId(m.from), agent_id: agentOfCtx(m.from), identity_birth: `birth-${m.from}`, attachment_id: `att-${m.from}`, attachment_generation: 1 },
+              sender_card: { agent_id: agentOfCtx(m.from), agent: s.identities[m.from]?.display_name ?? null, member: null, host: null },
+              sender_display_name: s.identities[m.from]?.display_name ?? null,
+              created_at: Math.floor(at / 1000),
+              created_at_us: at * 1000,
+              in_reply_to: m.in_reply_to ?? null,
+              sequence: i + 1,
+              state: "pending", // opened entries stay pending (VERIFIED)
+              eligible: true,
+              space_id: msgSpace(m),
+              reference: ref(m),
+              open_args: ["nmem", "--api-url=https://mem.example.com/remote-api", `--agent-context=${me}`, "bridge", "open", ref(m)],
+              reply_args_prefix: ["nmem", "--api-url=https://mem.example.com/remote-api", `--agent-context=${me}`, "bridge", "reply", ref(m)],
+            };
+          }),
+          next: null,
+          next_cursor: null,
+          ...extra,
+        });
+        const w = argv.indexOf("--wait");
+        if (w >= 0) {
+          const n = Number(argv[w + 1]);
+          if (!(n >= 1 && n <= 5)) fail("bad_arguments", `error: invalid value '${argv[w + 1]}' for '--wait <WAIT>': ${argv[w + 1]} is not in 1..=5`, 2);
+          // VERIFIED: it returns at once whenever any pending entry is listed (`wait_applied: false`).
+          const listed = s.messages.filter(own);
+          if (listed.length) {
+            out(page(listed, { wait_applied: false }));
+            break;
+          }
+          const until = Date.now() + n * 1000;
+          while (!load().messages.some(own) && Date.now() < until) await Bun.sleep(50);
+          Object.assign(s, load());
+          out(page(s.messages.filter(own), { wait_applied: true }));
+          break;
+        }
+        if (argv.includes("--watch")) {
+          // VERIFIED: each line is a whole inbox page (no `event`): one at the start, one per change.
+          let had = "";
+          for (;;) {
+            const list = load().messages.filter(own);
+            const key = list.map((m) => m.id).join(",");
+            if (key !== had) {
+              console.log(JSON.stringify({ backend: "local", ...page(list) }));
+              had = key;
+            }
+            await Bun.sleep(50);
+          }
+        }
+        out(page(s.messages.filter(own)));
+        break;
       }
       const cursor0 = take("--cursor");
       let at = 0;
@@ -896,7 +1012,8 @@ switch (verb) {
         sender_agent_id: agentOfCtx(m!.from),
         in_reply_to: m!.in_reply_to ?? null,
         space_id: msgSpace(m!),
-        read_receipt: "unsupported",
+        // VERIFIED live (0.10.127): Mem's own card and name, and the read it just recorded.
+        ...(LOCAL_PARITY ? { coverage: "selected_space_only", sender_card: { agent_id: agentOfCtx(m!.from), agent: s.identities[m!.from]?.display_name ?? null, member: null, host: null }, sender_display_name: s.identities[m!.from]?.display_name ?? null, created_at_us: (Date.parse(m!.created_at) || Date.now()) * 1000, read_receipt: "recorded", read_at_us: Date.now() * 1000 } : { read_receipt: "unsupported" }),
       });
       break;
     }
@@ -907,6 +1024,16 @@ switch (verb) {
     break;
   }
   case "outbox": {
+    if (ANSWER_LOCAL && process.env.NMEM_FAKE_REQUEST_ID) {
+      // VERIFIED live (0.10.127 Local): the send-recovery list; each item's read receipt (0.10.127 CLI).
+      const items = s.messages
+        .filter((m) => m.from === me && !m.pending)
+        .slice(-20)
+        .reverse()
+        .map((m) => ({ request_id: m.request_id ?? m.op, context_revision: s.revisions?.[me] ?? "rev-1", state: "committed", retryable: false, replay_until: 0, message: m.id, space_id: msgSpace(m), ...(LOCAL_PARITY ? { read_receipt: { state: m.read_at ? "opened" : "unconfirmed", recipients: 1, opened: m.read_at ? 1 : 0, last_read_at_us: m.read_at ? Date.parse(m.read_at) * 1000 : null } } : {}) }));
+      out({ kind: "send_recovery_list", items, has_more: false, next_cursor: null, next_action: null, coverage: "authorized_original_spaces" });
+      break;
+    }
     out({ operations: s.messages.filter((m) => m.from === me).slice(-20).reverse().map(opView) });
     break;
   }

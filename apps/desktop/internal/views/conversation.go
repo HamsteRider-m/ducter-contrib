@@ -1005,11 +1005,7 @@ func (a *App) decisionCard(c *ui.Context, d *store.DecisionState, taskID string)
 	ui.Column(c).Padding(t.S5).Gap(t.S2+2).Radius(t.RadiusLG).Background(t.NeedsYou.Surface).
 		Shadow(0, t.Raised.Y, 0, 0, t.NeedsYou.Ledge).Children(func() {
 		// D650: a Keep's own ask names the Keep and links to its page (a question stands alone).
-		if d.Keep != nil {
-			if a.quietButton(c, "keepask:"+d.Keep.ID, d.Keep.Title, d.Keep.Title, true, 1) {
-				a.openKeep(d.Keep.ID)
-			}
-		}
+		a.keepAsker(c, d, true)
 		if d.Asker != nil {
 			a.peerAskerRow(c, d.Asker)
 		} else if task := a.S.Task(id); task != nil && task.Title() != "" && !(a.Route == RouteTask && a.TaskID == id) {
@@ -1061,6 +1057,9 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 	if d.Untrusted != nil && d.Resolved == nil {
 		// D780: why a task's push or PR asks: information, in the soft ink (never the needs-you ink).
 		uiText(c, a.untrustedLine(d.Untrusted.From)).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.45)
+	}
+	if d.Resolved == nil && a.keepRoundLineText(d) != "" {
+		a.keepRoundLine(c, d) // #379: what the round the Keep asks about did, before End
 	}
 	a.todoAskBody(c, d) // D341: the comment as it goes out, or the to-do's chip
 	if d.RoutineID != "" && d.Resolved == nil {

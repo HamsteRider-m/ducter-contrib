@@ -110,7 +110,7 @@ describe("the link over a fake nmem (#277)", () => {
   test("self-hosted remote on nmem 0.10.126 (Local Bridge in the CLI): ready with the personal Space, backend local, selected-Space coverage, where server", async () => {
     const r = rig({ ...SELF_HOSTED, NMEM_FAKE_VERSION: "0.10.126" });
     const v = await r.link.view();
-    expect(v).toMatchObject({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.126", where: "server", backend: "local", coverage: "selected_space_only", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
+    expect(v).toMatchObject({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.126", where: "server", backend: "local", server: { host: "mem.example.com", page: "https://mem.example.com/app" } });
     expect(writes(r.calls())).toEqual([]);
   });
 

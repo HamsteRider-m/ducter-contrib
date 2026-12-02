@@ -10,7 +10,7 @@ import { AliveLine } from "./alive.tsx";
 import { Coin } from "./coin.tsx";
 import { harnessName } from "./format.ts";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
-import { agentRowLook, troubleWords } from "./agent-setup-view.ts";
+import { agentRowLook, failedDetailWords, troubleWords } from "./agent-setup-view.ts";
 import { HARNESSES, isHarnessId } from "@ducter/protocol";
 
 /** D416: an agent Ducter can sign out with its own sign-out (Antigravity). */
@@ -211,6 +211,12 @@ function KeyLogin({ dv, h, code, setCode }: { dv: DeviceView; h: DeviceHarness; 
   );
 }
 
+/** The line under a failed install, in this language (failedDetailWords). */
+function failedDetail(dv: DeviceView, h: DeviceHarness): string | undefined {
+  const w = failedDetailWords(h.setup, dv.name);
+  return w && ("text" in w ? w.text : t(w.key, ...w.args));
+}
+
 /** One agent's row. `pick`: the lend sheet's checkbox instead of 安装 (before anything was asked). */
 export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pick?: { checked: boolean; onChange: (v: boolean) => void } }) {
   const look = agentRowLook(h);
@@ -263,7 +269,7 @@ export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pi
           <Btn kind="text" size="sm" label={t("ag.signout")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness })} />
         ) : null}
       </div>
-      {look === "failed" && h.setup?.detail && <div class="ag-detail">{h.setup.detail}</div>}
+      {look === "failed" && failedDetail(dv, h) && <div class="ag-detail">{failedDetail(dv, h)}</div>}
       {/* D549: why it won't run there, and what fixes it, in plain words; no button pretends otherwise. */}
       {look === "cant" &&
         (h.trouble?.kind === "node_old" ? (

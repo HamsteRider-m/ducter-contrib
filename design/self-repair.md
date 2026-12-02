@@ -82,6 +82,16 @@ with the person's own fix (install or sign in, then Try again). A restart's re-s
 that meets the same cause tells nobody again. A computer that is away is not this: the answer waits
 through D293's grace and goes when it is back.
 
+**Moving it or putting it down (#371, D785).** A code task moves to another computer like
+any other (its branch pushed behind the person's Go; the Switch sheet offers the other computers,
+and only a folder stays, D142). The computer it leaves may be unable to push (away, its disk gone):
+when origin already has the branch at the commit that computer holds, it moves; when origin may be
+behind (that computer away, commits or changes not on origin), the move says exactly what would
+stay there and waits for a second Go to carry on from origin's commit, and the steps say what
+stayed. When the person asks to stop or drop it instead, the partner puts it down through D633's
+one end (`task_send` mode `end`): its agent is never woken, a failed task becomes dropped, and the
+steps say the person put it down through the partner.
+
 **A cause that holds is never tried again by the same agent there (D549).** Some start failures
 are facts of that computer, not luck: its agent refuses to run as root, isn't installed, isn't
 signed in, or Ducter there is too old (`SAME_CAUSE_WHYS`). Those skip retry and repair and go

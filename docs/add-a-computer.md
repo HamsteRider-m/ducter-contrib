@@ -58,6 +58,9 @@ there gets one line saying so; the task never quietly runs somewhere else.
 **Your devices** whenever you like: **Add an AI** lists what isn't there yet, each with
 **Install**, and an AI that isn't signed in opens on **Sign in**. If you install an AI on that
 computer yourself (with npm, nvm or its own installer), its card shows it within seconds.
+If an install finishes but the AI doesn't start there, its row says so instead of going back to
+**Install**: when that computer's Node.js is older than the AI needs, it names both versions;
+otherwise it shows the first line the AI itself printed. **Try again** installs it again.
 
 For Codex, the code works once device sign-in is on in your ChatGPT account's security
 settings; if it isn't, Ducter says so. pi signs in from a terminal on that computer: run `pi`,

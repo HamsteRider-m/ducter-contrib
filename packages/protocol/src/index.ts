@@ -170,6 +170,22 @@ export interface ImportedTask {
   archived?: boolean;
 }
 
+/**
+ * D788 (#379): the round a Keep's stall ask is about, as it stood when the ask was made.
+ * `line`: what it did, in one line to the person (the cheap model's reading when it came in time,
+ * else its report's first sentence, as the Keep's head says it). `report` (≤ 600) and `evidence`
+ * stand behind Details; `taskId` is the round's task, the way into what it did.
+ */
+export interface KeepAskRound {
+  line?: string;
+  report?: string;
+  evidence?: EvidenceRef[];
+  taskId?: string;
+  at?: string;
+  /** The round said it is done (the ask is 这一轮说做完了); absent: rounds with nothing new. */
+  done?: true;
+}
+
 export interface EvidenceRef {
   kind: "ci" | "diff" | "file" | "url" | "log" | "test";
   label: string;
@@ -530,7 +546,9 @@ export interface Bodies {
     loop?: { taskId: string; move?: string }; // D427: the keeper's one word about a late or failing loop: Go runs a round now; D429: with move (a device id), Go runs it on that awake computer instead
     // D650: a Keep's own ask (no task): it stalled (结束 / 再看 6 轮 / 改结束条件) or Ducter paused it
     // (a budget, a sign-in). Go is the first choice, Hold the second; the Keep's page is the third.
-    keep?: { id: string; title: string; ask: "stall" | "paused" };
+    // D788 (#379): a stall ask carries the round it is about (`round`): what that round did in
+    // one line, its report and evidence behind Details, and its task, so End is never chosen blind.
+    keep?: { id: string; title: string; ask: "stall" | "paused"; round?: KeepAskRound };
     // D650 (B11): a routine paused by Ducter because the month's budget is used: Go raises the cap,
     // Hold leaves it paused. `monthTokens` is the cap the question asks about.
     budget?: { monthTokens: number };
@@ -2035,9 +2053,9 @@ export type ClientFrame =
   // (name, look); partner_set renames one or changes its look (the default's name is settings_set's).
   // Switching is a new hello with persona: the socket then shows that partner's conversation.
   | { t: "partners" }
-  | { t: "partner_add"; name: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigure; about?: string; clientId?: string }
+  | { t: "partner_add"; name: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigureId; about?: string; /** #374 */ profile?: import("./partners.ts").PartnerProfile; clientId?: string }
   // D536: brain, what another partner thinks with (null: the same as the default partner's, Settings.brain).
-  | { t: "partner_set"; id: string; name?: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigure; about?: string; brain?: Brain | null; /** D770: the agent its tasks go to (null: the same as New tasks start) */ taskAgent?: import("./harnesses.ts").HarnessId | null; clientId?: string }
+  | { t: "partner_set"; id: string; name?: string; look?: import("./partners.ts").PartnerLook; /** D565 / #374 */ figure?: import("./partners.ts").PartnerFigureId; about?: string; /** #374 */ profile?: import("./partners.ts").PartnerProfile | null; brain?: Brain | null; /** D770: the agent its tasks go to (null: the same as New tasks start) */ taskAgent?: import("./harnesses.ts").HarnessId | null; clientId?: string }
   // D486: removes another partner (never the default): its conversation stays in the Log, unread;
   // its tasks and routines become the default's; a device showing it shows the default's.
   | { t: "partner_remove"; id: string; clientId?: string }
@@ -2566,7 +2584,8 @@ export type ServerFrame =
   | { t: "pins"; pins: PinView[]; refused?: "full" | "gone" | "kind" }
   // D309: every partner on the home, the default first; shown: the one this socket's conversation is.
   // error (to the asking socket only): why a partner_add or partner_set didn't happen.
-  | { t: "partners"; partners: import("./partners.ts").PartnerInfo[]; shown: string; clientId?: string; error?: "empty" | "long" | "taken" | "full" | "unknown" }
+  // figures (#374): optional catalog of validated custom clay figures installed in <dataDir>/figures/.
+  | { t: "partners"; partners: import("./partners.ts").PartnerInfo[]; shown: string; figures?: import("./partners.ts").CustomFigureInfo[]; clientId?: string; error?: "empty" | "long" | "taken" | "full" | "unknown" }
   | { t: "candidates"; taskId: string; candidates: Candidate[] }
   // D288: no usage: the agent doesn't share it (unsupported), isn't signed in, or the read failed.
   | { t: "account_usage"; harness: string; usage?: AccountUsage; why?: "unsupported" | "signed_out" | "unavailable" }
@@ -2937,16 +2956,22 @@ export type AgentTrouble = { kind: "too_old"; need: string } | { kind: "broken" 
 
 /** D363: what an agent_setup asks of a device. */
 export type AgentSetupAction = "install" | "login" | "code" | "cancel" | "look" | "logout";
-/** D363: why putting an agent on a device didn't work: no network, no room, no build for that computer, anything else. */
-export type AgentSetupReason = "network" | "space" | "unsupported" | "failed";
+/**
+ * D363: why putting an agent on a device didn't work: no network, no room, no build for that computer, anything else.
+ * D786 (issue #368): no_answer: the install ended well but the agent's own `--version` gives
+ * nothing back there; `node` says its Node is below what it needs, else `detail` is its own first line.
+ */
+export type AgentSetupReason = "network" | "space" | "unsupported" | "failed" | "no_answer";
 /** D363: queued: waiting its turn; installing: being put there; failed: one line and 再试一次. */
 export interface AgentSetupState {
   phase: "queued" | "installing" | "failed";
   /** While installing: how far, 0–100, when it can tell (the first one downloads Node, the slow part). */
   pct?: number;
   reason?: AgentSetupReason;
-  /** A short line from the installer when it failed (never a secret). */
+  /** A short line from the installer when it failed (never a secret); no_answer: the agent's own first line. */
   detail?: string;
+  /** D786 (#368), no_answer: the Node its entry runs under there (`have`) is below its package's `engines.node` (`need`). */
+  node?: { have: string; need: string };
 }
 /**
  * D363: an agent's own sign-in, run on that device and shown wherever the person is.
@@ -4015,9 +4040,9 @@ export interface BridgeView {
    */
   backend?: "cloud" | "local";
   /**
-   * D730 (issue 284): on Local, a Context reads one exact Space and `coverage` is
-   * "selected_space_only": the UI says what is reachable (the chosen Space and, per Space, its
-   * own Context) and never claims mail from another Space was read. Absent on Cloud.
+   * D730 (issue 284): was "selected_space_only" on Local. D784: no longer sent (Mem says its
+   * coverage on every answer, and it differs per verb: the live check of research/private/259 §5);
+   * the field stays optional for an older core. No view reads it.
    */
   coverage?: "selected_space_only";
   /**

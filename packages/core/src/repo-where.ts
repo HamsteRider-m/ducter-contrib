@@ -342,6 +342,8 @@ export interface PlacesDeps {
   rules?(): RuleView[];
   /** D538: the awake computers without room for heavy work now (ids, "local" the home), with their free memory. */
   noRoom?(): Promise<{ id: string; free?: number }[]>;
+  /** #371: a place's repository origin as Ducter already knows it (D654's project identity), read without asking its computer. */
+  remoteOf?(place: Place): string | undefined;
 }
 
 /** D538: bytes as a person reads them ("1.0 GB"). */
@@ -566,6 +568,25 @@ export function createPlaces(d: PlacesDeps): PlacesPort {
       const r = await d.where.resolve({ remote, ...(how.action === "start_at" && how.device ? { named: how.device } : stay), ...given, ...(b ? { bound: b } : {}) });
       if (!r.ok) return { ok: false, message: r.message };
       return { ok: true, place: { ...r.place, ...keep } };
+    },
+    async moveTarget(taskId, device) {
+      const c = d.tasks.get(taskId);
+      if (!c || c.place.kind !== "repo") return undefined;
+      const o = d.opened(taskId);
+      // The repository as Ducter knows it: its clone address, its to-do, its words, then the origin
+      // its project was read with (kept, so the computer it leaves need not answer: #371).
+      const remote = remoteOfTask(c, o ? [o.title, o.brief] : []) ?? d.remoteOf?.(c.place);
+      if (!remote) return undefined;
+      const target = findComputer(device);
+      if (!target) return { ok: false, message: "That computer isn't one of this home's any more." };
+      // The person's Go to move it there is their word for that computer (as replan by the person).
+      let b = boundOf(taskId);
+      if (b) b = { ...b, ...(b.only && b.only !== idOf(target) ? { only: idOf(target) } : {}), not: (b.not ?? []).filter((x) => x !== idOf(target)) };
+      d.where.forget(target.id);
+      const r = await d.where.resolve({ remote, named: idOf(target), ...(b ? { bound: b } : {}) });
+      if (!r.ok) return { ok: false, message: r.message };
+      if (r.place.device !== target.id) return { ok: false, message: `${target.name} has no copy of ${repoName(remote)} and can't clone it.` };
+      return { ok: true, place: { ...r.place, ...(c.place.baseBranch ? { baseBranch: c.place.baseBranch } : {}) } };
     },
     boundOf,
     nameOf: (dev) => nameOf(dev),

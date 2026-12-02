@@ -152,6 +152,96 @@ func TestQuoteFromSelection(t *testing.T) {
 	}
 }
 
+// #377: the selection stays drawn while the right-click menu on it is open,
+// and after it closes. DUCTER_MAC_QUOTE_SHOTS=1 with DUCTER_SHOTS_DIR writes
+// the three moments at 2x.
+func TestSelectionStaysDrawnUnderItsMenu(t *testing.T) {
+	// MyGo v0.10.0 (and v0.11.1) draws a selection only while its own text
+	// holds the focus, and the drawn menu takes the focus as it opens; the fix
+	// is MyGo's (textSelectionVisible), see design/todo.md "Waiting on MyGo".
+	// This passes against the patched MyGo; drop the skip with the bump.
+	t.Skip("waits for MyGo: a selection under the drawn menu it opened (#377)")
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt, _ := replyApp(t, lang)
+		tt.SetScale(2)
+		tt.Frame()
+		r, ok := tt.Find(autospace(replyRun[lang].fixed))
+		if !ok {
+			t.Fatalf("%s: no result bubble: %q", lang, texts(tt))
+		}
+		s := float32(tt.Image().Bounds().Dx()) / 1100
+		box := image.Rect(int(r.X*s), int(r.Y*s), int((r.X+r.W)*s), int((r.Y+r.H)*s))
+		plain := cloneRGBA(tt.Image())
+		dragSelect(tt, r)
+		selected := cloneRGBA(tt.Image())
+		drawn := changedPixels(plain, selected, box, image.Rectangle{})
+		if drawn < 200 {
+			t.Fatalf("%s: the selection isn't drawn before the menu (%d px)", lang, drawn)
+		}
+		tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.Frame()
+		tt.Frame()
+		if len(tt.Menu()) == 0 || tt.Menu()[0] != app.L.T("quote.action") {
+			t.Fatalf("%s: no Quote menu: %q", lang, tt.Menu())
+		}
+		var menu image.Rectangle
+		if m, ok := tt.AccessByRole(ui.RoleMenu, ""); ok {
+			b := m.Bounds
+			menu = image.Rect(int(b.X*s), int(b.Y*s), int((b.X+b.W)*s), int((b.Y+b.H)*s)).Inset(-int(24 * s))
+		}
+		open := cloneRGBA(tt.Image())
+		quoteShot(t, tt, "mac-"+string(lang)+"-light-1100-selection-menu", box.Union(menu).Inset(-int(16*s)))
+		// The menu's own card covers part of the bubble; the rest keeps its highlight.
+		before := changedPixels(plain, selected, box, menu)
+		under := changedPixels(plain, open, box, menu)
+		if under < before/2 {
+			t.Errorf("%s: the selection went pale under its menu: %d px drawn, %d before", lang, under, before)
+		}
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+		tt.Frame()
+		if len(tt.Menu()) != 0 {
+			t.Fatalf("%s: Esc left the menu open", lang)
+		}
+		if after := changedPixels(plain, cloneRGBA(tt.Image()), box, image.Rectangle{}); after < drawn/2 {
+			t.Errorf("%s: the selection didn't come back after the menu: %d px, %d before", lang, after, drawn)
+		}
+	}
+}
+
+func cloneRGBA(m *image.RGBA) *image.RGBA {
+	out := image.NewRGBA(m.Bounds())
+	copy(out.Pix, m.Pix)
+	return out
+}
+
+// changedPixels counts the pixels inside box, outside skip, that differ
+// between a and b by more than a faint anti-aliasing step.
+func changedPixels(a, b *image.RGBA, box, skip image.Rectangle) int {
+	n := 0
+	box = box.Intersect(a.Bounds()).Intersect(b.Bounds())
+	for y := box.Min.Y; y < box.Max.Y; y++ {
+		for x := box.Min.X; x < box.Max.X; x++ {
+			if (image.Point{x, y}).In(skip) {
+				continue
+			}
+			i, j := a.PixOffset(x, y), b.PixOffset(x, y)
+			d := 0
+			for k := 0; k < 3; k++ {
+				v := int(a.Pix[i+k]) - int(b.Pix[j+k])
+				if v < 0 {
+					v = -v
+				}
+				d += v
+			}
+			if d > 24 {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 func pick(lang i18n.Lang, zh, en string) string {
 	if lang == i18n.ZH {
 		return zh
@@ -240,6 +330,91 @@ func TestQuoteChipsShots(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// #375: × on the chip whose note is open, × on a chip before it, and Clear
+// while a note is open act inside the frame that drew the note; the note
+// follows its quote by id, and nothing panics.
+func TestQuoteRemoveWithNoteOpen(t *testing.T) {
+	removes := func(tt *ui.Tester, name string) []ui.Rect {
+		var out []ui.Rect
+		for _, n := range tt.AccessAll() {
+			if n.Role == ui.RoleButton && n.Name == name {
+				out = append(out, n.Bounds)
+			}
+		}
+		return out
+	}
+	clickX := func(t *testing.T, app *App, tt *ui.Tester, i int) {
+		t.Helper()
+		xs := removes(tt, app.L.T("quote.remove"))
+		if i >= len(xs) {
+			t.Fatalf("no × %d among %d", i+1, len(xs))
+		}
+		r := xs[i]
+		tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	}
+	frames := func(tt *ui.Tester) {
+		for i := 0; i < 3; i++ {
+			tt.Frame()
+		}
+	}
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		// The only chip, its note open: × takes it.
+		app, tt, _ := replyApp(t, lang)
+		quoteFixture(app, lang, 1)
+		app.qs.open = app.qs.list[0].id
+		frames(tt)
+		clickX(t, app, tt, 0)
+		frames(tt)
+		if len(app.qs.list) != 0 || app.qs.open != "" || hasText(tt, app.L.T("quote.note.place")) {
+			t.Fatalf("%s: × on the only open chip: %+v", lang, app.qs)
+		}
+
+		// The last of five, its note open: × takes it, no note stays.
+		app, tt, _ = replyApp(t, lang)
+		quoteFixture(app, lang, 5)
+		app.qs.open = app.qs.list[4].id
+		frames(tt)
+		clickX(t, app, tt, 4)
+		frames(tt)
+		if len(app.qs.list) != 4 || app.qs.open != "" {
+			t.Fatalf("%s: × on the last open chip: %d left, open %q", lang, len(app.qs.list), app.qs.open)
+		}
+
+		// × on the first while the last is open: the note stays its own quote's.
+		app, tt, _ = replyApp(t, lang)
+		quoteFixture(app, lang, 5)
+		last := app.qs.list[4].id
+		app.qs.open, app.qs.focus = last, true
+		app.qs.list[4].note = "the last one's note"
+		frames(tt)
+		clickX(t, app, tt, 0)
+		frames(tt)
+		if len(app.qs.list) != 4 || app.qs.open != last || app.openQuote() != 3 {
+			t.Fatalf("%s: × before the open chip: open %q at %d", lang, app.qs.open, app.openQuote())
+		}
+		app.qs.focus = true // the × took the keyboard; give it back to the note
+		frames(tt)
+		tt.Type(" more")
+		tt.Frame()
+		if got := app.qs.list[3].note; !strings.Contains(got, "the last one's note") || !strings.Contains(got, "more") {
+			t.Errorf("%s: the note field moved to another quote: %q", lang, got)
+		}
+
+		// Clear with a note open: everything goes.
+		app, tt, _ = replyApp(t, lang)
+		quoteFixture(app, lang, 3)
+		app.qs.open = app.qs.list[1].id
+		frames(tt)
+		if err := tt.Click(app.L.T("quote.clear")); err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		frames(tt)
+		if len(app.qs.list) != 0 || app.qs.open != "" || hasText(tt, app.L.T("quote.clear")) {
+			t.Fatalf("%s: Clear with a note open: %+v", lang, app.qs)
 		}
 	}
 }

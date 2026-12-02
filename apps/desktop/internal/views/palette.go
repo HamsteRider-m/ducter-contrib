@@ -95,7 +95,7 @@ func (a *App) palPartners() []palPlace {
 	var out []palPlace
 	shown := a.shownPartnerID()
 	for i, p := range a.S.Partners {
-		if p.ID != shown && i < 4 {
+		if p.ID != shown && i < 8 {
 			out = append(out, palPlace{palPartner + p.ID, a.L.T("partners.switch", p.Name), fmt.Sprintf("⌥⌘%d", i+1)})
 		}
 	}

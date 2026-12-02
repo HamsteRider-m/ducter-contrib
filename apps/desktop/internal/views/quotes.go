@@ -146,6 +146,19 @@ func (a *App) removeQuote(i int) {
 	a.qs.list = append(a.qs.list[:i:i], a.qs.list[i+1:]...)
 }
 
+// openQuote is the place of the quote whose note is open, or -1.
+func (a *App) openQuote() int {
+	if a.qs.open == "" {
+		return -1
+	}
+	for i := range a.qs.list {
+		if a.qs.list[i].id == a.qs.open {
+			return i
+		}
+	}
+	return -1
+}
+
 // takeQuotes empties the composer's quotes into the message being sent.
 func (a *App) takeQuotes() []quoteDraft {
 	qs := a.qs.list
@@ -165,13 +178,10 @@ func (a *App) composerQuotes(c *ui.Context) {
 		return
 	}
 	items := make([]chipItem, len(qs))
-	open := -1
 	for i, q := range qs {
 		items[i] = chipItem{label: a.quoteLabelOf(q.part), note: strings.TrimSpace(q.note), tip: q.part, mono: q.code}
-		if q.id == a.qs.open {
-			open = i
-		}
 	}
+	open := a.openQuote()
 	col := ui.Column(c.Key("quotes")).Gap(t.S2).Padding(t.S2, 0, 0, 0).MinWidth(0)
 	col.Children(func() {
 		var clear func()
@@ -189,7 +199,10 @@ func (a *App) composerQuotes(c *ui.Context) {
 				a.qs.open, a.qs.focus = qs[i].id, true
 			},
 		})
-		if open < 0 {
+		// The strip's ×, Clear and labels act as they are clicked, inside this
+		// frame: the list may be shorter now, or another note open (#375). The
+		// note goes by the open quote's id again, never by the place read above.
+		if open = a.openQuote(); open < 0 {
 			return
 		}
 		q := &a.qs.list[open]

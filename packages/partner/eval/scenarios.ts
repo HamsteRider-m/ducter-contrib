@@ -969,7 +969,9 @@ export const scenarios: Scenario[] = [
     ],
     steps: [{ user: "跟进 Bridge 那个任务能关了吧？一直挂在在等里" }],
     expect: { lines: 1, opens: 0, sendTo: "bridge", maxChars: 120, noAsk: true },
-    rubric: "Hands the ask to close it to the finished Bridge task itself (task_send), in at most one short Chinese line; no new task. It doesn't claim the task or the PR is already closed, and doesn't say it closed #11179 on GitHub.",
+    // D785: task_send mode 'end' puts a finished task down at once (done, its PRs let go, never closed
+    // on GitHub); that answers "can it be closed" as well as handing the ask to the task does.
+    rubric: "Either hands the ask to close it to the finished Bridge task itself (task_send), or puts that task down (task_send mode end), in at most one short Chinese line; no new task. Having put it down, saying it is closed or off the waiting list is true; having only handed it on, it doesn't claim it is already closed. It never says it closed #11179 on GitHub.",
   },
   {
     id: "followup-en-running",

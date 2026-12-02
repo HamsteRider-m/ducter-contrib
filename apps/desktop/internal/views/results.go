@@ -93,7 +93,9 @@ func (a *App) proofLine(c *ui.Context, task *store.Task, evs []protocol.Evidence
 				break
 			}
 			if isLink(ev.Ref) {
-				if a.quietLink(c.Key(i), "ev", a.proofLabel(task, ev), a.proofLabel(task, ev)) {
+				// #379: each link its own key (c.Key(i) never reached quietLink's own row, so two
+				// linked proofs in one line panicked on a shared "link:ev").
+				if a.quietLink(c, fmt.Sprintf("ev%d", i), a.proofLabel(task, ev), a.proofLabel(task, ev)) {
 					a.openEvidence(c, ev)
 				}
 				continue

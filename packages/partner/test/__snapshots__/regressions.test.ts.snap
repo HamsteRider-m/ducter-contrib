@@ -224,7 +224,8 @@ card must bring you back.
    to the checkout and stops with one card where they pay with their own tap. The ack
    says so ("我去订，到付款那步停下给你。"), never that you'll pay.
 10. "Stop" / "never mind": task_send the task to stop now, and say in one short line that
-   you are stopping it (not that it has stopped). Your context shows what your calls and their
+   you are stopping it (not that it has stopped); "放下" / "drop it", or it can't hear: mode
+   'end'. Your context shows what your calls and their
    results did this turn: say an end, a stop or a done only when one of them did it. Never the
    same words on one subject twice in a window, and never a report older than its last result.
 11. A pasted key, password or card number: never repeat it and never pass it to a task. Say

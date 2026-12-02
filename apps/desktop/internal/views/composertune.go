@@ -3,6 +3,7 @@ package views
 import (
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -19,6 +20,7 @@ import (
 // list was last asked for, and the one quiet line said after a choice.
 type composerTuneState struct {
 	open      bool
+	openFor   string
 	models    bool
 	pend      float64
 	pendSet   bool
@@ -72,11 +74,23 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 		return
 	}
 	ct := &a.ctune
-	if ct.askedFor != task.ID && a.S.Welcomed && a.Status == client.Connected {
-		// The agent's own list, read again for each task opened (D352: the
-		// home keeps it per agent version, so asking is cheap).
-		ct.askedFor, ct.open = task.ID, false
-		a.send(protocol.TaskNewOptions{T: "task_new_options"})
+	if !a.S.Welcomed || a.Status != client.Connected {
+		ct.askedFor = ""
+	} else {
+		askKey := task.ID
+		if a.columnsOn {
+			askKey = "cols:" + strings.Join(a.beside, ",")
+		}
+		if ct.askedFor != askKey {
+			// The agent's own list, read again for each task (or column set) opened
+			// and on reconnect (D352: the home keeps it per agent version, so asking
+			// is cheap).
+			ct.askedFor = askKey
+			if !a.columnsOn {
+				ct.open, ct.openFor = false, ""
+			}
+			a.send(protocol.TaskNewOptions{T: "task_new_options"})
+		}
 	}
 	models, model, effort, ok := a.liveTune(task, task.Place().Device)
 	if !ok || model == nil {
@@ -96,14 +110,21 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 	}
 	levels := model.Efforts
 	at := slices.Index(levels, effort)
-	if ct.cardFor != task.ID || ct.shownWith != model.ID {
-		// Another task, or another model: the card starts again from it.
+	open := ct.open && (ct.openFor == "" || ct.openFor == task.ID)
+	if ct.cardFor == task.ID && ct.shownWith != model.ID {
+		// The task's model changed elsewhere (web, partner, Switch who does it):
+		// clear any pending effort from the old model before commit() can run.
+		ct.shownWith, ct.pendSet, ct.sent = model.ID, false, ""
+	}
+	if open && ct.cardFor != task.ID {
+		// Another task's card opened: start again from it.
 		ct.cardFor, ct.shownWith, ct.pendSet, ct.sent = task.ID, model.ID, false, ""
 	}
+	ownsCard := open || (!a.columnsOn && ct.cardFor == task.ID) || (ct.cardFor == task.ID && ct.pendSet)
 	// The level moved to and resting long enough switches; it stays shown
 	// as picked until the task's own effort says so.
 	commit := func() {
-		if !ct.pendSet {
+		if !ct.pendSet || ct.cardFor != task.ID {
 			return
 		}
 		k := int(ct.pend)
@@ -120,33 +141,44 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 			pick(model.ID, lv, a.L.T("tune.next.effort", a.effortWord(lv)))
 		}
 	}
-	if ct.pendSet && ct.pendAt.Add(tuneSettle).After(a.Now()) {
-		c.After(ct.pendAt.Add(tuneSettle).Sub(a.Now()))
-	} else {
-		commit()
+	if ownsCard && ct.pendSet {
+		if ct.pendAt.Add(tuneSettle).After(a.Now()) {
+			c.After(ct.pendAt.Add(tuneSettle).Sub(a.Now()))
+		} else {
+			commit()
+		}
 	}
 	shown := at
-	if ct.pendSet {
+	if ownsCard && ct.pendSet && ct.cardFor == task.ID {
 		shown = int(ct.pend)
 	}
 	eWord := a.L.T("newtask.effort.default") // the agent's own, unnamed
 	if shown >= 0 && shown < len(levels) {
 		eWord = a.effortWord(levels[shown])
 	}
-	wasOpen := ct.open
-	chip := a.tuneChip(c, task, model, levels, shown, eWord)
+	wasOpen := open
+	chip := a.tuneChip(c, task, model, levels, shown, eWord, open)
 	if chip.Clicked() {
-		ct.open = !ct.open
-		ct.models = len(levels) == 0
+		if open {
+			ct.open, ct.openFor = false, ""
+			open = false
+		} else {
+			ct.open, ct.openFor = true, task.ID
+			ct.models = len(levels) == 0
+			if ct.cardFor != task.ID || ct.shownWith != model.ID {
+				ct.cardFor, ct.shownWith, ct.pendSet, ct.sent = task.ID, model.ID, false, ""
+			}
+			open = true
+		}
 	}
-	if ct.open {
+	if open {
 		ui.PopoverBase(c, chip, &ct.open, func(panel ui.Element) {
 			panel.Margin(t.S2, 0, 0, 0).Width(300).Padding(t.S4, t.S4, t.S3, t.S4).Radius(t.RadiusMD).Background(t.Surface).AttachEdgeMargin(12).
 				Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Border(1, t.LineSoft)
 			if ct.models {
 				panel.Label(a.L.T("newtask.model"))
 				a.tuneModels(c, models, model, len(levels) > 0, func(m protocol.ModelChoice) {
-					ct.open = false
+					ct.open, ct.openFor = false, ""
 					pick(m.ID, "", a.L.T("tune.next.model", m.Label))
 				})
 			} else {
@@ -157,11 +189,15 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 				uiText(c.Key("ct-said-in"), ct.said).FontSize(t.XS).TextColor(t.InkMuted).Margin(t.S2, 0, 0, 0).Role(ui.RoleAlert)
 			}
 		})
+		if !ct.open {
+			ct.openFor = ""
+			open = false
+		}
 	}
-	if wasOpen && !ct.open {
+	if wasOpen && !open {
 		commit()
 	}
-	if !ct.open && ct.saidFor == task.ID && ct.said != "" {
+	if !open && ct.saidFor == task.ID && ct.said != "" {
 		if left := tuneSaidFor - a.Now().Sub(ct.saidAt); left > 0 {
 			c.After(left)
 			uiText(c.Key("ct-said"), ct.said).FontSize(t.XS).TextColor(t.InkMuted).SingleLine().MinWidth(0).Shrink(1).Role(ui.RoleAlert)
@@ -174,21 +210,24 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 // tuneChip is the one quiet chip: the agent muted (D677), the model in
 // ink, then the effort muted with its level mark, a caret; no fill until
 // hovered; open, it stands on the surface on its clay ledge.
-func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelChoice, levels []string, shown int, eWord string) ui.Element {
+func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelChoice, levels []string, shown int, eWord string, open bool) ui.Element {
 	t := a.T
 	agent := a.agentName(task)
 	about := spoken(a.L, agent, a.L.T("newtask.model"), model.Label)
 	if len(levels) > 0 {
 		about = spoken(a.L, agent, a.L.T("newtask.model"), model.Label, a.L.T("newtask.effort"), eWord)
 	}
-	return a.tuneChipLook(c, "ct-chip", about, a.ctune.open, func(ink, muted ui.Color) {
+	narrow := a.composerNarrow()
+	return a.tuneChipLook(c, "ct-chip", about, open, func(ink, muted ui.Color) {
 		a.tuneChipAgent(c, agent, muted)
 		uiText(c, model.Label).FontSize(t.XS).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
 		if len(levels) > 0 {
 			if bars := tuneMarkBars(shown, len(levels)); bars > 0 {
 				ui.Box(c).Size(12, 10).Shrink(0).Draw(drawLevelMark(bars, muted, t.Faint)).AccessHidden(true)
 			}
-			uiText(c, eWord).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
+			if !narrow {
+				uiText(c, eWord).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
+			}
 		}
 	})
 }
@@ -207,10 +246,11 @@ func (a *App) tuneStillChip(c *ui.Context, task *store.Task) ui.Element {
 	if e := task.Effort(); e != "" {
 		effort = a.effortWord(e)
 	}
+	narrow := a.composerNarrow()
 	return a.tuneChipLook(c, "ct-still", spoken(a.L, agent, model, effort), false, func(ink, muted ui.Color) {
 		a.tuneChipAgent(c, agent, muted)
 		uiText(c, model).FontSize(t.XS).FontWeight(650).TextColor(ink).SingleLine().Shrink(1).MinWidth(0).AccessHidden(true)
-		if effort != "" {
+		if effort != "" && !narrow {
 			uiText(c, effort).FontSize(t.XS).FontWeight(500).TextColor(muted).SingleLine().Shrink(0).AccessHidden(true)
 		}
 	})
@@ -228,8 +268,8 @@ func (a *App) tuneChipAgent(c *ui.Context, agent string, muted ui.Color) {
 // with its words and a caret; open, on the surface on its ledge.
 func (a *App) tuneChipLook(c *ui.Context, key, about string, open bool, body func(ink, muted ui.Color)) ui.Element {
 	t := a.T
-	e := ui.Row(c.Key(key)).Height(t.ControlSM).Padding(0, t.S2+2).Gap(t.S1 + 3).Radius(t.ControlSM / 2).AlignItems(ui.Center).Shrink(1).MinWidth(0).
-		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(about).Expanded(open).Focusable()
+	e := ui.Row(c.Key(key)).Height(t.ControlSM).Padding(0, t.S2+2).Gap(t.S1 + 3).Radius(t.ControlSM / 2).AlignItems(ui.Center).Shrink(1).MinWidth(0).Clip().
+		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(about).Tooltip(about).Expanded(open).Focusable()
 	ink, muted := t.InkSoft, t.InkMuted
 	switch {
 	case open:

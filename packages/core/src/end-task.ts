@@ -37,8 +37,10 @@ export async function endTaskByPerson(d: EndTaskDeps, taskId: string, reason = "
     for (const p of prsCarried(c.prs)) letGoPr(d.log, taskId, p.pr, "ended", at, c.persona);
     if (c.attention !== "done") d.tasks.setState(taskId, "done", c.residency);
     out = "done";
-  } else if (c.attention !== "failed") {
+  } else {
     // D602: unfinished work the person stopped following is put down, never shown as a turn.
+    // #371: a task that failed (couldn't carry on: its agent gone from its computer) is unfinished
+    // too: put down, never left failed after the person ended it.
     // D715 (tapnow): the card is settled first and its agent's session dropped behind it.
     // The person's tap changes the screen now; dropping a live session is the runner's business
     // and used to hold the action_result (and so the screen) for seconds.
