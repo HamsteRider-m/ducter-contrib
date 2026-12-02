@@ -4,7 +4,7 @@ package views
 // (apps/web/src/partners.tsx). With one partner nothing here shows. D497:
 // with more, each partner is the clay figure in its own clay (theme.LookClay),
 // D513: the others are in the list of partners at the conversation's left
-// (partners_list.go), and a click on one (or ⌥⌘1–⌥⌘4) shows its conversation. Settings
+// (partners_list.go), and a click on one (or ⌥⌘1–⌥⌘8) shows its conversation. Settings
 // › 伙伴 lists them, changes a look and adds one (a name, what it looks
 // after and a colour). D486: what each looks after shows under its name, a
 // partner's name and that line change in place, and another partner is
@@ -384,7 +384,7 @@ func (a *App) passedLine(c *ui.Context, key, from string) {
 	})
 }
 
-// partnerKeys: ⌥⌘1–⌥⌘4 show the first to fourth partner (D497), in the
+// partnerKeys: ⌥⌘1–⌥⌘8 show the first to eighth partner (D497, D787), in the
 // order Settings lists them, the default first.
 func (a *App) partnerKeys(c *ui.Context) {
 	if !a.manyPartners() {

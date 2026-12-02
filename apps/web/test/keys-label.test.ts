@@ -1,5 +1,5 @@
 // D684 (#270): a drawn shortcut is said in the viewer's own convention, and the two keys that
-// collide off a Mac are not only relabelled: the handlers use Alt+1–9 and Ctrl+Shift+1–4 there.
+// collide off a Mac are not only relabelled: the handlers use Alt+1–9 and Ctrl+Shift+1–8 there.
 import { expect, test } from "bun:test";
 import { keyHint, keyToken, keyWords } from "../src/keys-label.ts";
 import { nthKeyOn } from "../src/onhand.tsx";
@@ -15,9 +15,9 @@ test("Apple keeps its glyphs; elsewhere they are words in Windows' order", () =>
   expect(keyToken("⌫", false)).toBe("Backspace");
 });
 
-test("the two collisions: Alt+1–9 and Ctrl+Shift+1–4 off a Mac", () => {
+test("the two collisions: Alt+1–9 and Ctrl+Shift+1–8 off a Mac", () => {
   expect(keyHint("⌃1–⌃9", false)).toBe("Alt+1–9");
-  expect(keyHint("⌥⌘1–⌥⌘4", false)).toBe("Ctrl+Shift+1–4");
+  expect(keyHint("⌥⌘1–⌥⌘8", false)).toBe("Ctrl+Shift+1–8");
   expect(keyHint("⌃N ⌃P", false)).toBe("Alt+N Alt+P");
 });
 
@@ -39,7 +39,7 @@ test("the key that opens the nth task is ⌃1–9 on a Mac and Alt+1–9 elsewhe
   expect(nthKeyOn(e({ altKey: true, shiftKey: true }), false)).toBe(false);
 });
 
-test("the key for a partner is ⌥⌘1–4 on a Mac and Ctrl+Shift+1–4 elsewhere", () => {
+test("the key for a partner is ⌥⌘1–8 on a Mac and Ctrl+Shift+1–8 elsewhere", () => {
   const e = (o: Partial<Record<"ctrlKey" | "altKey" | "metaKey" | "shiftKey", boolean>>) => ({ ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...o });
   expect(partnerKeyOn(e({ metaKey: true, altKey: true }), true)).toBe(true);
   expect(partnerKeyOn(e({ ctrlKey: true, altKey: true }), false)).toBe(false); // AltGr: never
