@@ -105,3 +105,42 @@ test("the go forwarded to the task names the step and the words, and that the re
   expect(s).toContain('"这些都别问我"');
   expect(s).toContain("anything else that reaches other people still asks");
 });
+
+// #384: Without asking is the person's, so a second partner answers its own task's ask under a
+// kept go too, and its task's brief lists the go; another partner's task asks stay out of its reach.
+test("a second partner answers its own task's ask under a kept go; another partner's ask isn't its to answer", async () => {
+  const t = tempDir();
+  const core = startCore({ dataDir: join(t.dir, "data"), port: 0, push: false, batchMs: 5, partners: true });
+  stops.push(t.cleanup, () => core.stop());
+  core.setPartner({ onTrigger: () => {} });
+  core.setPartnerFactory(() => ({ onTrigger: () => {} }));
+  core.setRunner({
+    harness: { start: async () => Promise.reject(new Error("no model")), available: async () => [] },
+    openTask: async (): Promise<TaskCard> => Promise.reject(new Error("no")),
+    send: async () => ({ delivered: "prompted" as const }),
+    interrupt: async () => {},
+    drop: async () => {},
+  } as unknown as Runner);
+  const a = core.partners.add({ name: "小家", about: "家里的事" });
+  const b = core.partners.add({ name: "小臭", about: "记账" });
+  const p2 = a.ok ? a.partner.id : "";
+  const p3 = b.ok ? b.partner.id : "";
+  const view = core.partnerView(p2);
+  view.log.append({ stream: "task:t9", origin: "partner", kind: "task_open", body: { taskId: "t9", title: "修好家里的网站", project: "", place: { kind: "repo", device: "local", repoPath: "/r/site", clone: "kikko/site", branch: "ducter/fix" }, harness: "claude-code", brief: "Fix it." } });
+  core.tasks.setState("t9", "working", "hot");
+  core.log.append({ persona: p2, stream: "task:t9", origin: "task", kind: "report", body: { taskId: "t9", state: "needs_input", summary: "E2E flaked.", evidence: [], questions: [{ id: "q", text: "重跑 E2E？", blocking: true, default: "重跑", reversible: true }] } });
+  const d = core.log.read({ stream: `channel:${p2}`, kinds: ["decision"], limit: 50 }).at(-1)!.body as Bodies["decision"];
+  core.standing.hear("tool:1", { kind: "grant", action: "ci_rerun", quote: "这些都别问我", taskId: "t9", taskTitle: "修好家里的网站" }, new Date().toISOString());
+
+  expect(view.askOf?.(d.decisionId)).toMatchObject({ taskId: "t9", open: true });
+  expect(view.goesFor?.("t9").map((s) => s.action)).toEqual(["ci_rerun"]);
+  // Another partner's view: the ask and the task aren't its own.
+  const other = core.partnerView(p3);
+  expect(other.askOf?.(d.decisionId)).toBeUndefined();
+  expect(other.goesFor?.("t9") ?? []).toEqual([]);
+  expect(other.answerFor?.(d.decisionId, "ci_rerun").ok ?? false).toBe(false);
+  expect(core.decisions.isPending(d.decisionId)).toBe(true);
+  // Its own: Go for the person, on their word.
+  expect(view.answerFor?.(d.decisionId, "ci_rerun")).toMatchObject({ ok: true });
+  expect(core.decisions.resolution(d.decisionId)).toMatchObject({ option: "go", by: "said", action: "ci_rerun", said: "这些都别问我" });
+});

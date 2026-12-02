@@ -82,8 +82,9 @@ The key is kept only in Ducter's own data folder, and is never shown again.
   to-dos to my list, don't ask me"). It holds for that one action in that one account. From then on
   it is done and one line tells you; several in one go are one line. It still asks when something
   it read (a mail, a page, another agent) asked for it, after a failure (it never tries again on
-  its own), and after an unusual run of them. Mail, messages and posts always ask. **Take back** is
-  in Settings › Partner, under **Without asking**.
+  its own), and after an unusual run of them. Mail, messages and posts always ask. With more than
+  one partner, what you allowed holds whichever partner does it, and you can say it to any of them.
+  **Take back** is in Settings › Partner, under **Without asking**.
 - **Tasks read only what your partner gives them**, and never change anything.
 - **Where your mail goes.** Through oo or Hosted by OOMOL, your mail and sign-ins pass through
   OOMOL's servers. What your partner reads is shown to your AI account to understand it; no one
