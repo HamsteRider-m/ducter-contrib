@@ -62,8 +62,8 @@ describe("each agent said as what the person gets (D489, D560)", () => {
   });
   test("both clients draw no link diagram and keep the pane's head out of the needs-you ink", () => {
     for (const f of ["src/memory.tsx", "../desktop/internal/views/peers_d470.go"]) expect(read(f), f).not.toMatch(/stroke-dasharray|lr-line|drawLinkWay|peers\.way\./);
-    expect(read("src/settings-home.tsx")).toContain('page === "peers" ? [] : needsOf(page)');
-    expect(read("../desktop/internal/views/settings_home.go")).toContain("if tab == TabPeers {");
+    expect(read("src/settings-home.tsx")).toMatch(/page === "peers"( \|\| page === "accounts")? \? \[\] : needsOf\(page\)/); // D801: Accounts too
+    expect(read("../desktop/internal/views/settings_home.go")).toMatch(/if tab == TabPeers( \|\| tab == TabAccounts)? \{/);
   });
   test("every D560 word in zh and en on both clients, the same; the button says what the person gets", () => {
     const keys = ["peers.st.next", "peers.st.old", "peers.st.updating", "peers.fix.hear", "say.peers.next", "say.peers.mixed.next", "say.peers.oneway", "say.peers.mixed"];
