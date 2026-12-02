@@ -11,6 +11,7 @@ const TOLD = {
     many: "按你说的，没问就做了这 {n} 个：{list}。",
     more: "等 {n} 个",
     sep: "、",
+    join: "",
     first: "以后这类都直接做，做完告诉你一声；都在「替你做过的」里，想收回说一声。",
     burst: "一下子做了太多次「{what}」，我先停下，下一次先问你。",
     errors: "「{what}」连着出错两次，我先停下，下一次先问你。",
@@ -22,6 +23,7 @@ const TOLD = {
     many: "Done {n} without asking, as you said: {list}.",
     more: "and {n} more",
     sep: ", ",
+    join: " ",
     first: "From now on this kind goes without asking and I'll tell you after; it's all in Done for you, and you can take it back any time.",
     burst: "That was a lot of “{what}” at once, so I've stopped doing it without asking; the next one asks you first.",
     errors: "“{what}” failed twice in a row, so I've stopped doing it without asking; the next one asks you first.",
@@ -43,7 +45,7 @@ export function toldLine(lang: LangTag | undefined, v: { done: string[]; first?:
     if (v.first) parts.push(w.first);
   }
   if (v.stopped) parts.push(fill(w[v.stopped.why], { what: v.stopped.what }));
-  return parts.length ? parts.join(w === TOLD.zh ? "" : " ") : undefined;
+  return parts.length ? parts.join(w.join) : undefined;
 }
 
 /** The fallback card's first words when a kept go held back after a failure (never retried by Ducter). */

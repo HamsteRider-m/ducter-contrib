@@ -345,19 +345,19 @@ func (a *App) acpCoinDetail(c *ui.Context, dv *protocol.DeviceView, h protocol.D
 		} else {
 			ui.Column(c.Key("will")).Gap(2).Margin(t.S1, 0, 0, 0).Role(ui.RoleGroup).Label(a.L.T("acp.dev.will")).Children(func() {
 				uiText(c.Key("h"), a.L.T("acp.dev.will")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading)
-				line("runs", "• "+a.L.T("acp.dev.runs"), t.Ink)
+				line("runs", a.L.T("acp.dev.runs"), t.Ink)
 				ui.Row(c.Key("run-in")).Padding(0, 0, 0, t.S3).Children(func() { a.acpRun(c, "run", ag.Command, ag.Args, t.Sunken) })
 				where := "acp.dev.where.task"
 				if ag.Cwd == "plugin" {
 					where = "acp.dev.where.plugin"
 				}
-				line("where", "• "+a.L.T(where), t.Ink)
+				line("where", a.L.T(where), t.Ink)
 				if len(ag.Env) > 0 {
 					secrets := map[string]bool{}
 					for _, v := range ag.Secrets {
 						secrets[v] = true
 					}
-					line("vars", "• "+a.L.T("acp.dev.vars"), t.Ink)
+					line("vars", a.L.T("acp.dev.vars"), t.Ink)
 					for _, v := range ag.Env {
 						word := v
 						if secrets[v] {
@@ -370,12 +370,12 @@ func (a *App) acpCoinDetail(c *ui.Context, dv *protocol.DeviceView, h protocol.D
 					})
 				}
 				if len(ag.Mcp) > 0 {
-					line("mcp", "• "+a.L.T("acp.dev.mcp")+" "+strings.Join(ag.Mcp, ", "), t.Ink)
+					line("mcp", a.L.T("acp.dev.mcp")+" "+strings.Join(ag.Mcp, ", "), t.Ink)
 				}
-				line("via", "• "+a.L.T("acp.dev.speaks", a.acpVia(*ag)), t.Ink)
+				line("via", a.L.T("acp.dev.speaks", a.acpVia(*ag)), t.Ink)
 				uiText(c.Key("wh"), a.L.T("acp.dev.wont")).FontSize(t.SM).FontWeight(700).TextColor(t.Ink).Role(ui.RoleHeading).Margin(t.S2, 0, 0, 0)
 				for _, k := range []string{"env", "auto", "yes"} {
-					line("w:"+k, "• "+a.L.T("acp.dev.wont."+k), t.Ink)
+					line("w:"+k, a.L.T("acp.dev.wont."+k), t.Ink)
 				}
 			})
 			if ag.Made != "" {
