@@ -144,7 +144,7 @@ describe("D400: the identity inbox (nmem 0.10.121)", () => {
     const r = await b.check(new Set());
     expect(r.ok).toBe(true);
     expect(w.inboxReads().map((argv) => argv[2])).toEqual(["ducter", "ducter-in-team"]);
-    // D-PENDING (amends D730): no wait or watch on Local while several Spaces are read (the Local
+    // D784 (amends D730): no wait or watch on Local while several Spaces are read (the Local
     // wait and watch see one Context's unscoped inbox); follow is offered by the help, and this
     // host's refusal is remembered for this nmem (never the backend's name).
     expect(await b.canWait?.()).toBe(false);
@@ -227,7 +227,7 @@ describe("D400: the identity inbox (nmem 0.10.121)", () => {
     const w = world("0.10.126", { NMEM_FAKE_BACKEND: "cloud", NMEM_FAKE_ANSWER_BACKEND: "local", NMEM_FAKE_REQUEST_ID: "1", NMEM_FAKE_IDENTITY: "0" });
     const b = w.bridge();
     expect((await b.check(new Set())).ok).toBe(true);
-    // D-PENDING: the Local inbox said `selected_space_only`: a reader per Space, as Mem says.
+    // D784: the Local inbox said `selected_space_only`: a reader per Space, as Mem says.
     expect(b.waitContexts!()).toEqual(["ducter", "ducter-in-team"]);
     expect(await b.send("terminal", "Local after all")).toMatchObject({ ok: true });
     const send = sends(w)[0]!;

@@ -116,7 +116,7 @@ export interface BridgeConnectionRecord {
    */
   backend?: "cloud" | "local";
   /**
-   * D730 (issue 284): written as "selected_space_only" on Local before D-PENDING; no longer written
+   * D730 (issue 284): written as "selected_space_only" on Local before D784; no longer written
    * (Mem says its coverage on each answer, and the partner reads each Space with its own Context).
    * Kept on the type so an older record still parses.
    */
@@ -535,7 +535,7 @@ export interface MemConnection {
   active: boolean;
   /** D433: when Mem last saw that connection's computer (ms), from `--include-activity`; advisory. */
   seenAt?: number;
-  /** D-PENDING: Mem's own home and device label for the connection (`--include-activity`), when it says. */
+  /** D784: Mem's own home and device label for the connection (`--include-activity`), when it says. */
   homeId?: string;
   deviceLabel?: string;
 }
@@ -762,7 +762,7 @@ export function createBridgeLink(opts: {
   // one place for this home; it is not another home, and is never offered for 只留这台 either.
   const homeConn = (c: MemConnection, agent: string) => c.label === agent || (!!labelHome(c.label, agent) && !isPlaceReader(c.label, agent));
   const othersIn = (conns: MemConnection[] | undefined, r: BridgeConnectionRecord | undefined, agent: string) => {
-    // D-PENDING: on a Local host whose list is its own inventory (server-managed, VERIFIED on
+    // D784: on a Local host whose list is its own inventory (server-managed, VERIFIED on
     // 0.10.127), another home is a connection with another `home_id` than this home's own; Mem's
     // labels there are device labels, never Ducter's `<identity>-on-<home>`.
     if (localBridgeNow() && listManaged) {
@@ -888,9 +888,9 @@ export function createBridgeLink(opts: {
   /** Mem's whole list for the identity in one place; undefined when it can't be told (a failure, a partial page). */
   // D433: whether this nmem's list takes --include-activity (its help says so), read once per version.
   const activityBy = new Map<string, boolean>();
-  /** D-PENDING: the last connection list Mem gave is the host's own inventory (server-managed), not this device's. */
+  /** D784: the last connection list Mem gave is the host's own inventory (server-managed), not this device's. */
   let listManaged = false;
-  /** D-PENDING: the last connect was answered `mailbox_transport_disabled`: the server's Local mailbox is off. */
+  /** D784: the last connect was answered `mailbox_transport_disabled`: the server's Local mailbox is off. */
   let mailboxOff: string | undefined;
   async function listConns(spaceId: string, agentId: string, version?: string): Promise<MemConnection[] | undefined> {
     const base = ["bridge", "connections", "list", "--space-id", spaceId, "--agent-id", agentId];
@@ -907,7 +907,7 @@ export function createBridgeLink(opts: {
     if (!l || l.code !== 0) return undefined;
     const j = jsonIn(l.out)[0];
     if (!Array.isArray(j?.connections) || j.next_connection_id) return undefined; // a partial page proves nothing
-    // D-PENDING (VERIFIED live on a 0.10.127 Local server, research/private/259 §5.8): the list says
+    // D784 (VERIFIED live on a 0.10.127 Local server, research/private/259 §5.8): the list says
     // whether it is the host's own inventory (`coverage: "server_managed"`, `revoke_scope:
     // "server_connection"`), with each connection's home and device label; 0.10.126's Local list is
     // this device's Contexts (`this_device_context`).
@@ -1377,7 +1377,7 @@ export function createBridgeLink(opts: {
           (j.selection?.scope?.space_id ?? space.id) === space.id;
         if (!ok) {
           const code = errorCodeIn(c.out, c.err);
-          // D-PENDING (VERIFIED live, research/private/259 §5.2): a headless server whose Local mailbox
+          // D784 (VERIFIED live, research/private/259 §5.2): a headless server whose Local mailbox
           // is off answers the connect (not the passive setup) `mailbox_transport_disabled` (501):
           // the row says the server hasn't opened messaging, the fix on the server.
           if (code === "mailbox_transport_disabled") {
@@ -1426,7 +1426,7 @@ export function createBridgeLink(opts: {
       }
     },
     async lookAgain() {
-      // D-PENDING: 再看一次 after the server's mailbox was off: the next tap tries the connect again.
+      // D784: 再看一次 after the server's mailbox was off: the next tap tries the connect again.
       if (mailboxOff && !busy) {
         mailboxOff = undefined;
         changed();

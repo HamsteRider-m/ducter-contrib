@@ -160,7 +160,7 @@ const ANSWER_LOCAL = (process.env.NMEM_FAKE_ANSWER_BACKEND ?? process.env.NMEM_F
 // mem#11928 (#284): Mem's own backend word rides every Bridge answer on Local (never `status`, which
 // is the backend Mem really runs, nor `agents context show`, which is a local read).
 const BRIDGE_ANSWER = process.argv.slice(2).includes("bridge");
-// D-PENDING (research/private/259 §5, the shapes VERIFIED live on scratch 0.10.126 and 0.10.127 Local
+// D784 (research/private/259 §5, the shapes VERIFIED live on scratch 0.10.126 and 0.10.127 Local
 // servers on 2026-12-02): the Local Bridge of a 0.10.127 CLI. The parity is in the CLI, not the server
 // (a 0.10.127 CLI on a 0.10.126 server got the same verbs), so it keys on NMEM_FAKE_VERSION 0.10.127+;
 // NMEM_FAKE_LOCAL_PARITY=0|1 says it outright. With it: the unscoped inbox says `authorized_spaces` but
@@ -221,7 +221,7 @@ if (argv[0] === "agents" && argv[1] === "context" && argv[2] === "show") {
     out({ state: "selection_required", configured: false, name });
     process.exit(0);
   }
-  // D-PENDING (VERIFIED live on 0.10.127 Local, research/private/259 §5.3): the Context `connections
+  // D784 (VERIFIED live on 0.10.127 Local, research/private/259 §5.3): the Context `connections
   // connect` saved reads invalidated right after the connect, with no selection, while every Bridge
   // verb keeps working with it. NMEM_FAKE_CONTEXT_INVALIDATED=<name>[,<name>] answers that for those.
   if ((process.env.NMEM_FAKE_CONTEXT_INVALIDATED ?? "").split(",").includes(name)) {
@@ -304,7 +304,7 @@ if (argv[0] === "agents" && (argv[1] === "show" || argv[1] === "set")) {
   process.exit(0);
 }
 if (argv[0] !== "bridge") fail("bad_arguments", "fake nmem: only `bridge` is implemented", 2);
-// `bridge --space-id <id> <verb>` (D-PENDING: the per-Space Local read) and `--resolved-space-id`.
+// `bridge --space-id <id> <verb>` (D784: the per-Space Local read) and `--resolved-space-id`.
 let SPACE_SEL: string | undefined;
 while (argv[1] === "--space-id" || argv[1] === "--resolved-space-id") {
   SPACE_SEL = argv[2];

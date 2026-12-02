@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.147 - 2026-12-02
+
+<!-- whats-new
+zh: 自己部署的 Mem 上，和其他 agent 对话更稳了
+en: Talking with other agents on a self-hosted Mem is steadier
+-->
+
+**Your agents and Nowledge Mem**
+- On a self-hosted Nowledge Mem (Local Bridge), Ducter now follows what Mem itself says it can do, checked against a real Mem 0.10.127 server: it reads every Space you share, waits and watches where that is safe, and shows when your messages were read.
+- Your other computers connected to the same Mem server now show by name, and each computer's connection carries its own name.
+- A reply sent in the wrong Space, or a send whose request was reused with other words, is said plainly as not sent, instead of waiting as if it might have gone.
+- When the Mem server's agent messaging is turned off, Ducter says so with Mem's own words, and Look again tries once more after it's turned on. Thanks to hawkingrei for asking for self-hosted Bridge.
+
 ## 0.1.146 - 2026-12-02
 
 <!-- whats-new

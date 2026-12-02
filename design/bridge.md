@@ -13,7 +13,7 @@ Cloud-only routes and stop. nowledge-co/mem#11743 (merged 2026-11-29) routes
 it. Ducter gates the Local journey on `nmem >= 0.10.126` (`BRIDGE_LOCAL_SINCE`)
 and says so; the installed-host check is still owed (todo).
 
-**Mem's answers, read as they really are (D-PENDING; research/private/259 item 1 and §5).**
+**Mem's answers, read as they really are (D784; research/private/259 item 1 and §5).**
 Bridge Local = Cloud: a difference between the backends is Mem's to state in its answers, and Ducter
 reads the answers instead of branching on `backend: "local"`, trusting a claim only as far as a real
 read proves it. A live check on scratch 0.10.126 and 0.10.127 Local servers (2026-12-02) recorded the

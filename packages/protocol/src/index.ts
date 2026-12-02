@@ -4015,7 +4015,7 @@ export interface BridgeView {
    */
   backend?: "cloud" | "local";
   /**
-   * D730 (issue 284): was "selected_space_only" on Local. D-PENDING: no longer sent (Mem says its
+   * D730 (issue 284): was "selected_space_only" on Local. D784: no longer sent (Mem says its
    * coverage on every answer, and it differs per verb: the live check of research/private/259 §5);
    * the field stays optional for an older core. No view reads it.
    */

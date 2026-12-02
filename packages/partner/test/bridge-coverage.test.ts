@@ -1,4 +1,4 @@
-// D-PENDING (research/private/259 item 1, revised after the live check of §5 on scratch 0.10.126 and
+// D784 (research/private/259 item 1, revised after the live check of §5 on scratch 0.10.126 and
 // 0.10.127 Local servers): the partner's Bridge follows what Mem's answers really say. On Local each
 // Space keeps its own reader (a 0.10.127 CLI names the Space: `bridge --space-id <id> inbox`), because
 // the unscoped `authorized_spaces` read missed another Space's mail; receipts come from the Local

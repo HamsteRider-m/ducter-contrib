@@ -1330,7 +1330,7 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
       `open`'s `sender.custodian_id` read as the person's own (an own agent is mine, a teammate's
       is not), the sender named by its `contacts` card's `display_name`, a 30-minute recheck held
       while a send is outcome_unknown (no `agents context select`), and a
-      disconnect that leaves another device reading. D-PENDING (research/private/259 §5): the scratch live check on
+      disconnect that leaves another device reading. D784 (research/private/259 §5): the scratch live check on
       0.10.126/0.10.127 servers is done; still owed: the person's real server over public HTTPS, a real
       `outcome_unknown` on Local, the Settings note's "disconnect stops only this computer" on a
       0.10.127 server (its revoke is server-side now: a copy change, through the UI bar), and Mem's

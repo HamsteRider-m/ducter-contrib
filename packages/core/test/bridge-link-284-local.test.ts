@@ -62,7 +62,7 @@ function lance(opts: { version: string; status?: object; setup?: () => object; s
     if (a.startsWith("--agent-context") && a.includes("bridge setup")) return { code: 0, out: JSON.stringify(opts.setupCtx?.() ?? { state: "ready", backend: "local", endpoint: { scope: { space_id: "p1" }, address: { agent_id: "ducter", custodian_id: "owner" } }, registration_verified: true, messaging_verified: false, receiving_verified: false }), err: "" };
     if (a === "bridge connections list --help") return { code: 0, out: "Options:\n      --include-activity", err: "" };
     if (a === "bridge connections connect --help") return { code: 0, out: opts.managed ? "Options:\n      --device-label <DEVICE_LABEL>" : "", err: "" };
-    // D-PENDING (VERIFIED live on a 0.10.127 Local server, research/private/259 §5.8): the host's own inventory.
+    // D784 (VERIFIED live on a 0.10.127 Local server, research/private/259 §5.8): the host's own inventory.
     if (opts.managed && a.startsWith("bridge connections list")) {
       return { code: 0, out: JSON.stringify({ backend: "local", coverage: "server_managed", revoke_scope: "server_connection", schema_version: 2, outcome_unknown: false, metadata_available: true, activity_available: true, connections: made.map((r) => ({ connection_kind: "agent_role", identity_birth: "b1", created_at_ms: 1, last_seen_at_ms: 1796180000000, device_label: null, home_id: null, ...r })), next_connection_id: null, legacy_connections: "untracked" }), err: "" };
     }
@@ -118,7 +118,7 @@ describe("issue 284: the self-hosted Local Bridge journey (#11743, gated on nmem
     expect(existsSync(join(r.data, "bridge-space-pick.json"))).toBe(false);
   });
 
-  test("0.10.126 on a self-hosted Local server: ready, backend local, where server (D-PENDING: no coverage claimed for Mem)", async () => {
+  test("0.10.126 on a self-hosted Local server: ready, backend local, where server (D784: no coverage claimed for Mem)", async () => {
     const r = lance({ version: "0.10.126" });
     const v = await r.link.view();
     expect(v).toMatchObject({ state: "ready", identity: "ducter", home: "hel", version: "0.10.126", where: "server", server: { host: "mem.example.com", page: "https://mem.example.com/app" }, transport: HOST, space: { id: "p1", label: "Only me" }, backend: "local" });
@@ -134,7 +134,7 @@ describe("issue 284: the self-hosted Local Bridge journey (#11743, gated on nmem
     expect(v?.coverage).toBeUndefined();
   });
   test("D730: a setup that says local is Local even when the status says cloud", async () => {
-    // D-PENDING: the real passive setup (VERIFIED live on 0.10.127) says `coverage: "authorized_spaces"`; the row claims none.
+    // D784: the real passive setup (VERIFIED live on 0.10.127) says `coverage: "authorized_spaces"`; the row claims none.
     const r = lance({ version: "0.10.126", status: { ...SELF_HOSTED, backend: "cloud" }, setup: () => ({ ...roster([personal("p1", "Only me", { write_default: true })]), backend: "local", coverage: "authorized_spaces" }) });
     expect(await r.link.view()).toMatchObject({ state: "ready", backend: "local" });
     await r.link.connect();
@@ -212,7 +212,7 @@ describe("issue 284: the self-hosted Local Bridge journey (#11743, gated on nmem
     expect(await second.link.view()).toMatchObject({ state: "ready", space: { id: "p1", label: "Only me" } });
   });
 });
-describe("D-PENDING: a 0.10.127 Local server, as the live check saw it (research/private/259 §5)", () => {
+describe("D784: a 0.10.127 Local server, as the live check saw it (research/private/259 §5)", () => {
   test("its list is the host's own inventory: the connect sends the home's device label", async () => {
     const r = lance({ version: "0.10.127", managed: true });
     expect(await r.link.view()).toMatchObject({ state: "ready", backend: "local" });

@@ -7059,7 +7059,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   async function watchLoop(b: BridgeClient, key: string, on: Set<string>): Promise<void> {
     on.add(key);
     let fails = 0;
-    let instead = false; // D-PENDING: Mem refused the watch here: the wait (or the timer) takes over at once
+    let instead = false; // D784: Mem refused the watch here: the wait (or the timer) takes over at once
     try {
       while (!closed && bridge === b) {
         const t0 = now();
@@ -7073,7 +7073,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           waitFailedAt = now();
           return;
         }
-        // D-PENDING: a host that refused `--watch` (remembered by the client per nmem version) is not
+        // D784: a host that refused `--watch` (remembered by the client per nmem version) is not
         // asked again with backoff: the long-poll path chooses again, the wait or the timer.
         if (!r.ok && !(await b.canWatch!().catch(() => false))) {
           instead = true;
@@ -7123,7 +7123,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const start = await startMark();
         const known = new Set([...loggedBridge().filter((e) => e.body.direction === "in").map((e) => e.body.messageId), ...(start?.skip ?? [])]);
         const fresh = r.ids.some((id) => !known.has(id));
-        // D-PENDING (VERIFIED live, research/private/259 §5.7): Mem said it didn't hold the wait (a Local
+        // D784 (VERIFIED live, research/private/259 §5.7): Mem said it didn't hold the wait (a Local
         // inbox returns at once while any entry is pending, and opened ones stay pending) and nothing
         // is new: the minute timer takes this place's arrivals again, never a loop of instant waits.
         if (r.held === false && !fresh) {
