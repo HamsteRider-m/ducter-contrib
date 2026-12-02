@@ -84,14 +84,16 @@ func (a *App) memFilesPlaceRow(c *ui.Context) {
 		a.saidLineIn(c, "memplace")
 		return
 	}
+	// The row's action in the ink its group's other actions (查看) and the web's Btn text use;
+	// its chevron points on while closed and turns down while open (D213, as the web's Btn chev).
 	a.tileRow(c, "memplace", nil, title, line, func() {
 		switch act {
 		case "change":
-			if a.quietButton(c, "memplace-change", a.L.T("memfile.place.change"), "", false, map[bool]int{false: 1, true: 2}[open]) {
+			if a.quietButton(c, "memplace-change", a.L.T("memfile.place.change"), "", true, map[bool]int{false: 1, true: 2}[open]) {
 				a.open["memplace"] = !open
 			}
 		case "retry":
-			if a.quietButton(c, "memplace-retry", a.L.T("memfile.retry"), title, false, 0) {
+			if a.quietButton(c, "memplace-retry", a.L.T("memfile.retry"), title, true, 0) {
 				a.send(protocol.MemFilesPlaceReq{T: "mem_files_place"})
 			}
 		}
