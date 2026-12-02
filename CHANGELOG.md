@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.150 - 2026-12-03
+
+<!-- whats-new
+zh: 用 / 选的技能，到别的电脑上的任务也读得到
+en: A skill you pick with / reaches a task on another computer
+-->
+
+**Tasks**
+- A skill you pick with / for a task that runs on another computer now goes along in the task's words, so the agent there can follow it. Before, it got a path on this computer that it couldn't open. Only the skill's written instructions go, up to 16,000 characters; any scripts in it stay on this computer. A skill that computer has itself is used from there as before. Thanks to HamsteRider-m for the RFC.
+
 ## 0.1.149 - 2026-12-03
 
 <!-- whats-new

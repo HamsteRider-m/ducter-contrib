@@ -4469,7 +4469,7 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
 - **The failure the partner hears.** A failed write's error is clipped at 400 characters (`errorText`), and its wake carries no guide: four validation errors became one and a half, and the partner guessed again. Trigger: a second report of a retry that a fuller error would have saved; then lift the clip for a staged write's wake only and add the action's guide.
 - **The shape that worked, across a rebuild.** After `partner_session` rebuilds, the partner staged from memory of the action's shape. Trigger: the schema check (#388) still sees repeated misses right after rebuilds; then keep the last input that went through per action in the rebuilt history.
 
-## Skills across computers, after D-PENDING (RFC #386; `mentions.md` "A skill on another computer")
+## Skills across computers, after D798 (RFC #386; `mentions.md` "A skill on another computer")
 
 Built: a skill picked with `/` reaches a task on another computer as its SKILL.md text, capped,
 its scripts never. Each later stage of the RFC waits on its trigger; none changes D17's default

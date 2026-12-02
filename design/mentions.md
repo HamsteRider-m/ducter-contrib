@@ -77,7 +77,7 @@ very start of the words (an agent reads a command there).
 
 **The hand-over's note** (D734, #295 phase 3): **给{name}的话 / A note for {name}** is the same shared composer: `/` lists the skills of the agent Who names on the computer Where names, as references only (no commands: the note becomes briefs), or the home's own skills under **你的技能 / Your skills** while the usual agent is left to pick; `@` lists the home's tasks, Keeps, partners, PRs and issues. On Go the references still in the note ride as `pile_hand.noteRefs`, and every brief the hand-over writes reads them fenced right after the person's note.
 
-**A skill on another computer** (D-PENDING, RFC #386): the computer a task runs on is settled by the
+**A skill on another computer** (D798, RFC #386): the computer a task runs on is settled by the
 runner's pick, after the words are written, so a skill reference's SKILL.md line is made right
 there, in one place for every way words reach a task (a New task, each brief of a hand-over, a note
 told to a running lead). When the task's computer lists the skill itself (its own catalog, read by
@@ -152,7 +152,7 @@ and its escaping and nothing else; a quote never becomes a `Ref`.
   A skill on an agent with no verified native form is offered as a **skill reference** — a chip
   carrying the skill's name, description and its SKILL.md path on the computer the task runs on
   (read there and followed, fenced in `<ducter-refs>`; its text instead when that computer can't
-  read the path, D-PENDING), labeled a skill, never a command; and in
+  read the path, D798), labeled a skill, never a command; and in
   New task's words every skill is a reference, because the words become a brief.
 - A `/command` the person actually typed stays the message's first word: a note Ducter would
   prepend (what the user changed in the workbench, what waits for the next turn after a
