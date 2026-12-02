@@ -4970,6 +4970,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const goLabel = s_(a.goLabel);
         if (!question || !goLabel)
           return { ok: false, op, error: "This one changes something outside (it writes). Call again with `question` and `goLabel` in the user's language; the user decides." };
+        // An input the action's own schema rules out gets no card (and no run under a kept go):
+        // the model is told what is wrong and fixes it first, so a Go is never spent on a call
+        // that can only fail and the person is not shown the same card twice.
+        const wrong = await conns.inputProblem?.(connection, action, a.input ?? {});
+        if (wrong) return { ok: false, op, error: wrong };
         await Bun.sleep(5);
         const account = s_(a.account) || undefined;
         // D774 (#353): a write the person let go without asking runs now, with no card; code

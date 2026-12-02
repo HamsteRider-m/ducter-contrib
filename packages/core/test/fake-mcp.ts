@@ -219,3 +219,24 @@ export function fakeOwnMcp(o: { fail?: () => boolean; zh?: boolean } = {}): Fake
   ];
   return serve(tools.map((t) => ({ ...t, annotations: named(t.name, (t.annotations ?? {}) as Record<string, unknown>) })));
 }
+
+/**
+ * A plain MCP server whose one write states its input: required fields and plain types, as a
+ * person's own bookkeeping server does. A call that breaks the schema fails, as the real one does.
+ */
+export function fakeStrictMcp(): FakeServer {
+  const inputSchema = {
+    type: "object",
+    properties: { kind: { type: "string", enum: ["out", "in"] }, amount: { type: "string" }, note: { type: "string" }, quote: { type: "string" }, repeat: { type: "boolean", default: false } },
+    required: ["kind", "amount", "quote"],
+  };
+  return serve([
+    {
+      name: "add_entry",
+      description: "Add one entry. kind is out or in; amount is text, as the person wrote it.",
+      inputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      run: (a) => (typeof a.amount === "string" && typeof a.kind === "string" && typeof a.quote === "string" ? { id: "e1" } : { ok: false, error: { code: "invalid", message: "validation error" } }),
+    },
+  ]);
+}
