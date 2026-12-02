@@ -82,7 +82,7 @@ import { ducterDataRefusal, isDucterData } from "../../protocol/src/ducter-folde
 import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, renderPromises, renderTime, renderTrigger, renderYourWords, reportMakesCard, setRenderZone, type RenderCtx } from "./render.ts";
 import { namesAgent, relayAnswer, relayHead, relayLocal, relayNotSent, relayQuestion, relayWaiting, whoForTask } from "./bridge-relay.ts";
 import { destructiveChoice } from "../../protocol/src/destructive.ts";
-import { heldWords as writeHeldWords, toldLine } from "../../protocol/src/write-told.ts";
+import { heldWords as writeHeldWords, retryWords, toldLine } from "../../protocol/src/write-told.ts";
 import { refusalTitled, type Refusal } from "../../protocol/src/refusal.ts";
 import { parseRich, RICH_LIMITS, wordsOnly, type RichUi } from "../../protocol/src/rich.ts";
 import { MADE_KINDS, type MadeItem, type MadeKind, type MadeQuery } from "../../protocol/src/made.ts";
@@ -576,6 +576,19 @@ function bridgeOnly(t: TurnState | null): boolean {
  * read, a web look, a Bridge message). Only there does a kept go run a connection write with no
  * card: a write that a mail, a page or another agent asked for still gets one. Facts, not words.
  */
+/** #388: the card whose staged write failed on Go and woke this turn, when it is the same
+ *  connection (by name or id) and action as the write staged now: the new card is its retry. */
+export function retriedCard(t: Pick<TurnState, "triggers"> | null, connection: string, action: string): string | undefined {
+  if (!t) return;
+  const key = connection.trim().toLowerCase();
+  for (const e of [...t.triggers].reverse()) {
+    if (e.kind !== "connection_call") continue;
+    const c = e.body as Bodies["connection_call"];
+    if (c.op !== "write" || c.state !== "failed" || !c.staged || !c.decisionId || c.action !== action) continue;
+    if (c.connection.trim().toLowerCase() === key || c.connectionId === connection) return c.decisionId;
+  }
+}
+
 export function ownTurn(t: Pick<TurnState, "triggers" | "readOutside"> | null): boolean {
   if (!t || t.readOutside || !t.triggers.length) return false;
   let said = false;
@@ -4993,6 +5006,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const goLabel = s_(a.goLabel);
         if (!question || !goLabel)
           return { ok: false, op, error: "This one changes something outside (it writes). Call again with `question` and `goLabel` in the user's language; the user decides." };
+        // An input the action's own schema rules out gets no card (and no run under a kept go):
+        // the model is told what is wrong and fixes it first, so a Go is never spent on a call
+        // that can only fail and the person is not shown the same card twice.
+        const wrong = await conns.inputProblem?.(connection, action, a.input ?? {});
+        if (wrong) return { ok: false, op, error: wrong };
         await Bun.sleep(5);
         const account = s_(a.account) || undefined;
         // D774 (#353): a write the person let go without asking runs now, with no card; code
@@ -5024,7 +5042,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // D659 (#257): no flushPending here. A line written before this call is a preamble:
         // the card is the message, and that line must not be sent before it.
         if (turn?.askedId) return { ok: false, error: "You already asked this turn; that card is on screen. End your turn." };
-        const body: Bodies["decision"] = { decisionId: newId("d"), question: lead + stripDefault(question), goLabel, defaultOption: "hold", reversible: false, write: { connection, action }, ...(g.always ? { always: g.always } : {}) };
+        // #388: a fact, not a reading of meaning: this turn was woken by that same write failing on
+        // Go (same connection and action), so this card is its corrected retry. It says so, and
+        // clients fold the earlier card away, so the same question never stands twice.
+        const retries = retriedCard(turn, connection, action);
+        if (retries && !lead) lead = retryWords(turn?.lang);
+        const body: Bodies["decision"] = { decisionId: newId("d"), question: lead + stripDefault(question), goLabel, defaultOption: "hold", reversible: false, write: { connection, action }, ...(retries ? { retries } : {}), ...(g.always ? { always: g.always } : {}) };
         const staged = conns.stage(connection, action, a.input ?? {}, body.decisionId, account);
         if (!staged.ok) return { ok: false, error: staged.error };
         core.log.append({ stream: "channel", origin: "partner", kind: "decision", body });

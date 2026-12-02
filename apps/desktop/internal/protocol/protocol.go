@@ -275,6 +275,9 @@ type Decision struct {
 	DefaultOption string     `json:"defaultOption"` // go | hold
 	DefaultAt     string     `json:"defaultAt,omitempty"`
 	Reversible    bool       `json:"reversible"`
+	// Retries (#388): the write card this one asks again, corrected, after
+	// its write failed on Go; this card says so, and that one folds away.
+	Retries string `json:"retries,omitempty"`
 	// Later and BackAt (D382) come on a task card's pendingDecision: put
 	// off until Later (晚点再问我 / Ask me later), or back since BackAt.
 	Later  string `json:"later,omitempty"`

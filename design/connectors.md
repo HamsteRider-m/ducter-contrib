@@ -1157,6 +1157,26 @@ A connection write is one object from staging to outcome, for every connection a
    `recutAt` is cut for that turn (with a note saying it was cut and how to read less at a time)
    instead of putting the session over the budget and re-cutting every turn; the re-cut policy is
    otherwise unchanged.
+6. **No card for an input the action's own schema rules out (D-PENDING).** A plain MCP server
+   lists an input schema per tool. Before the partner's `connection_call` stages a write (or runs
+   it under a kept go), `connections.inputProblem` checks the input against it: a required field
+   that is missing, a value that is not the plain type the schema names, a value outside a stated
+   enum. Top level only; whatever the schema doesn't state outright passes, and so does every
+   catalog or oo action (their guides are prose or cost a call). A mismatch is an error to the
+   model with what is wrong, the tool's description and its schema, and the words that nothing
+   was put on a card; nothing is logged and the person sees nothing. Without it the card went up,
+   the person's Go was spent on a call the service refused, and the corrected retry was one more
+   card with the same question: one entry, two or three cards.
+7. **A corrected retry folds the card it replaces (the second D-PENDING, #388).** What the schema
+   can't judge (a category whose values are only in the description) still fails only on Go. When
+   the partner stages the same action on the same connection in the turn that write's failure
+   woke, code (a fact, not a reading of meaning) stamps the new card `retries: <the failed card's
+   decisionId>` and puts code-made first words on its question: 上一次没成，这次改过了。/ The last
+   try didn't go through; this one is corrected. Clients (web and phone, the Mac) then leave the
+   earlier, answered card out of the conversation, so the same question never stands twice; the
+   failed run stays in the Log. A write staged in any other turn (the person asks for another
+   entry) is a card of its own. A kept go's fallback card keeps its own first words (D774), with
+   no second line before them.
 
 *The calendar is an instance, not a special case:* its `propose` stages through the same
 `connections.stage` with `quietDone`; its old subscriber is gone. The zone, all-day, title/where/

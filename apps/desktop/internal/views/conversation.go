@@ -39,7 +39,7 @@ func (a *App) rows() []row {
 		if e.User != nil && e.User.ClientID != "" {
 			echoed[e.User.ClientID] = true
 		}
-		if e.Decision != nil && (a.S.DecisionShownInLiving(e.Decision.DecisionID) || a.pinnedCallQuestion(e.Decision.DecisionID)) {
+		if e.Decision != nil && (a.S.DecisionShownInLiving(e.Decision.DecisionID) || a.pinnedCallQuestion(e.Decision.DecisionID) || a.S.Retried(e.Decision.DecisionID)) {
 			continue
 		}
 		// A Noted line lives in the Details of the reply it belongs to (D104).

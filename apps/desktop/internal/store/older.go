@@ -170,6 +170,7 @@ func (s *Store) joinOlder(sc *Store) {
 		}
 	}
 	for id, d := range sc.Decisions {
+		s.noteRetry(&d.Decision)
 		m := s.Decisions[id]
 		switch {
 		case m == nil:

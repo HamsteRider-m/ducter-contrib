@@ -653,6 +653,12 @@ export interface ConnectionsApi {
   guide(who: ConnectionCaller, connection: string, action: string): Promise<ConnectionOutcome>;
   /** read or write, from the server's own metadata; unknown counts as write. */
   classify(connection: string, action: string): Promise<"read" | "write">;
+  /**
+   * Before a write is staged: what the action's own published input schema says is wrong with
+   * this input (a missing required field, a wrong plain type), with the action's guide, as one
+   * text for the model. Undefined when it fits or when nothing can tell.
+   */
+  inputProblem?(connection: string, action: string, input: unknown): Promise<string | undefined>;
   /** Runs a read. A write is refused here: it needs stage() and the user's Go. */
   read(who: ConnectionCaller, connection: string, action: string, input: unknown, account?: string): Promise<ConnectionOutcome>;
   /** Records a write that waits for Go on decisionId (the partner made the card). */

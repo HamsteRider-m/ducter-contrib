@@ -520,6 +520,39 @@ const errorText = (r: LinkResult) => {
   return clip(typeof r.data === "string" ? r.data : JSON.stringify(r.data), 400);
 };
 
+/**
+ * What an action's own published schema says is wrong with an input, before anything is staged:
+ * a required field that is missing, or a field whose value is not of the plain type (or one of
+ * the enum values) the schema names. Only what the schema states outright is checked (top level,
+ * single plain types); anything it can't judge passes, and the service stays the judge of the rest.
+ */
+export function inputProblems(schema: unknown, input: unknown): string[] {
+  const sc = schema as { type?: unknown; properties?: Record<string, { type?: unknown; enum?: unknown }>; required?: unknown } | undefined;
+  if (!sc || typeof sc !== "object" || (sc.type !== undefined && sc.type !== "object")) return [];
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return ["the input must be a JSON object"];
+  const inp = input as Record<string, unknown>;
+  const out: string[] = [];
+  const missing = (Array.isArray(sc.required) ? sc.required : []).filter((k): k is string => typeof k === "string" && inp[k] === undefined);
+  if (missing.length) out.push(`missing required ${missing.map((k) => `\`${k}\``).join(", ")}`);
+  const kindOf = (v: unknown) => (Array.isArray(v) ? "array" : v === null ? "null" : typeof v);
+  for (const [k, p] of Object.entries(sc.properties ?? {})) {
+    const v = inp[k];
+    if (v === undefined || v === null || !p || typeof p !== "object") continue;
+    const want = p.type;
+    if (typeof want === "string" && ["string", "number", "integer", "boolean", "array", "object"].includes(want)) {
+      const got = kindOf(v);
+      const fits = want === "integer" ? Number.isInteger(v) : want === got;
+      if (!fits) {
+        out.push(`\`${k}\` must be ${want === "array" || want === "object" || want === "integer" ? `an ${want}` : `a ${want}`} (got ${got === "string" ? "a string" : got === "number" ? "a number" : got})`);
+        continue;
+      }
+    }
+    if (Array.isArray(p.enum) && p.enum.length && p.enum.every((x) => x === null || ["string", "number", "boolean"].includes(typeof x)) && !p.enum.includes(v))
+      out.push(`\`${k}\` must be one of ${p.enum.map((x) => JSON.stringify(x)).join(", ")}`);
+  }
+  return out;
+}
+
 export interface ConnectionsStore extends ConnectionsApi {
   /** Settings: the user's connections, without secrets. */
   view(): ConnectionView[];
@@ -1075,6 +1108,25 @@ export function openConnections(opts: {
     },
 
     classify,
+
+    // A write whose input the action's own schema already rules out never reaches a card: the
+    // person's Go would be spent on a call that can only fail, and the corrected retry is one
+    // more card for the same thing. Only a plain MCP server lists a schema per tool; a catalog's
+    // guide is prose and oo's needs a call of its own, so those pass. Can't tell = no objection.
+    async inputProblem(key, action, input) {
+      const r = find(key);
+      if (!r || r.source === "oo") return;
+      try {
+        if (await speaksCatalog(r)) return;
+        const t = (await tools(r)).find((x) => x.name === action);
+        if (!t?.inputSchema) return;
+        const problems = inputProblems(t.inputSchema, input);
+        if (!problems.length) return;
+        return `${action} on ${r.name} can't take this input: ${problems.join("; ")}. Nothing was put on a card and the user has seen nothing. Fix the input from the action's own guide below and call again once.\nGuide: ${clip(t.description ?? "", 2000)}\nInput schema: ${clip(JSON.stringify(t.inputSchema), 4000)}`;
+      } catch {
+        return;
+      }
+    },
 
     async read(who, key, action, input, account) {
       const r = find(key);

@@ -567,6 +567,10 @@ export interface Bodies {
     memPlugin?: MemPluginAsk; // D169: put Nowledge Mem into this agent on that computer (Go); 先不装 / Not now (Hold, the default)
     /** D659 (#257): this card stages a connection write; Go runs it by itself (not a plain ask). */
     write?: { connection: string; action: string };
+    /** #388: the staged write this card asks again, corrected, from the turn its failure woke (same
+     *  connection and action). Set by code only. Clients fold that earlier card away: this one says
+     *  the last try didn't go through, so the same question never stands twice. */
+    retries?: string;
     // D165: a find's one next step. Clients render it inside its note (not as a card of its own);
     // On hand lists it like any ask. Never pushed on its own: the note is the one notification.
     findId?: string;

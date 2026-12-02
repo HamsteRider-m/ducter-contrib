@@ -1325,6 +1325,9 @@ function LivingLine({ it }: { it: LivingItem }) {
 }
 
 const openAsk = (d?: DecisionState) => !!d && !d.resolved && !d.pending;
+/** #388: a write card answered, its write failed on Go, and asked again corrected by a later card
+ *  (which says so): it folds away in the conversation, so the same question never stands twice. */
+export const foldedRetry = (d: DecisionState) => A.S.retriedBy.has(d.decisionId) && !!(d.resolved || d.pending);
 const dueAt = (d: DecisionState) => (d.defaultAt ? Date.parse(d.defaultAt) : Infinity);
 
 /** One ask in the partner's words (D104): the question as it speaks, its default in one muted
@@ -1929,6 +1932,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
   if (e.decision) {
     const d = A.S.decisions.get(e.decision.decisionId);
     if (!d) return null;
+    if (foldedRetry(d)) return null;
     // D385: plan first's card: the plan itself, its parts and its three answers.
     if (d.src?.kind === "plan") return <PlanCard d={d} seq={e.firstSeq} />;
     return <Ask d={d} rk={rk} seq={e.firstSeq} nameQuestion={nextIsQuestion} />;
