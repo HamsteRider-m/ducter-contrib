@@ -43,7 +43,8 @@ top to bottom like a character in a game:
   (it carries on when it wakes) or *Can't reach* (last seen 2 h ago).
 - **What it carries:** its AI agents, one coin each. A grey coin is signed out; a small dot means
   a newer version is out. Tap a coin to see its details right there: its version and how it was
-  installed, an update, **Use it for tasks**, and who shares its account. **Add an AI** at the end
+  installed, an update, **Use it for tasks** (with **Doesn't work on web pages** under it on an agent
+  that never takes web-page work), and who shares its account. **Add an AI** at the end
   of the row lists the agents not on that device yet, and the [ACP agents](#acp-agents) on it you
   can add.
 - **What it can do:** a few chips, such as **Browse**, **Use the computer** and **From outside**. One tap

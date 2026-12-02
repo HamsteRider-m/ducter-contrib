@@ -9,7 +9,7 @@ const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url),
 const KEYS = [
   "loadout.brain.title", "loadout.tasks.title", "loadout.brain.none", "loadout.brain.none.line", "loadout.model.default.line",
   "loadout.brain.fallback", "loadout.brain.key", "loadout.acct.paid.short", "loadout.use", "said.brain", "loadout.tasks.how",
-  "loadout.tasks.only", "loadout.acct.thinks", "said.tasks.on", "said.tasks.off", "loadout.rule.line", "loadout.rule.add.line",
+  "loadout.tasks.only", "loadout.acct.thinks", "said.tasks.on", "said.tasks.off", "said.tasks.off.noweb", "said.tasks.web.sep", "said.tasks.web.or", "loadout.rule.line", "loadout.rule.add.line",
   "loadout.tasks.override", "loadout.add.title", "loadout.add.none", "loadout.add.one", "loadout.add.more", "loadout.add.install",
   "loadout.add.install.go", "loadout.add.signin", "loadout.add.signin.go", "partner.header.none", "handoff.one",
 ];
@@ -61,4 +61,42 @@ test("can think, can do tasks: the five cases", async () => {
     expect([name, noBrain()]).toEqual([name, none]);
     expect([name, readyAgents().length]).toEqual([name, ready]);
   }
+});
+
+// D-PENDING (issue #365): the reporter's setup. One computer that browses, Antigravity on, pi and
+// DeepSeek Harness signed in. Turning off the last agent that can work on web pages says so and
+// names the ones to turn back on; any other switch says the plain word.
+test("issue #365: turning off the last agent that can work on web pages says so, and which to turn back on", async () => {
+  const { A } = await import("../src/app.ts");
+  const { saidTasksOff, webAgents } = await import("../src/partner-story.tsx");
+  const { deviceHarness } = await import("@ducter/protocol");
+  const agent = (harness: string) => deviceHarness({ harness, installed: true, loggedIn: true });
+  const mac = (abilities: any[], state = "awake") => ({ id: "local", name: "MacBook", kind: "laptop", home: true, state, abilities, harnesses: [agent("antigravity"), agent("pi"), agent("deepseek-harness")] }) as any;
+  const web = [{ id: "web", state: "on", where: "ducter" }];
+  const devices = [mac(web)];
+  expect(webAgents(devices, {}, true)).toEqual(["pi", "deepseek-harness"]);
+  const was = A.L;
+  for (const lang of ["zh", "en"] as const) {
+    A.L = (await import("../src/i18n.ts")).strings(lang);
+    // pi off while DeepSeek Harness is on: web pages still have an agent, the plain word.
+    expect(saidTasksOff("pi", {}, devices)).toBe(A.L.t("said.tasks.off", "pi"));
+    // DeepSeek Harness was already off: pi is the last, so the word says it and names both.
+    const last = saidTasksOff("pi", { "deepseek-harness": { enabled: false } }, devices);
+    expect(last).toBe(lang === "zh" ? "好，pi 先不接新的事了。这样网页上的事就没有 AI agent 能做了，需要的话再打开 pi 或 DeepSeek Harness。" : "Got it: pi won't get new tasks for now. That leaves no AI agent for work on web pages; turn pi or DeepSeek Harness back on if you need it.");
+    // Antigravity off changes nothing for web pages: the plain word.
+    expect(saidTasksOff("antigravity", { pi: { enabled: false } }, devices)).toBe(A.L.t("said.tasks.off", "Antigravity"));
+    // No computer browses: no agent could do web pages before either, so nothing new to say.
+    expect(saidTasksOff("pi", { "deepseek-harness": { enabled: false } }, [mac([])])).toBe(A.L.t("said.tasks.off", "pi"));
+    // The only browsing computer can't be reached: the same.
+    expect(saidTasksOff("pi", { "deepseek-harness": { enabled: false } }, [mac(web, "unreachable")])).toBe(A.L.t("said.tasks.off", "pi"));
+  }
+  A.L = was;
+});
+
+test("issue #365: Doing work and an agent's detail say the web-page limit beside Use it for tasks", () => {
+  // The same words as the switch sheet's (switch.cant.webpages), from the protocol's noWebTasks.
+  expect(src("partner-story.tsx")).toMatch(/if \(h\.noWebTasks\) lines\.push\(t\("switch\.cant\.webpages"\)\)/);
+  expect(src("devcard.tsx")).toMatch(/label=\{t\("loadout\.acct\.tasks"\)\} help=\{h\.noWebTasks \? t\("switch\.cant\.webpages"\) : undefined\}/);
+  expect(strings("zh").t("switch.cant.webpages")).toBe("不在网页上做事");
+  expect(strings("en").t("switch.cant.webpages")).toBe("Doesn't work on web pages");
 });

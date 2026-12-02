@@ -82,6 +82,7 @@ import { FILE_INLINE_CHARS, refsLine, renderHistoryLine, renderProjection, rende
 import { namesAgent, relayAnswer, relayHead, relayLocal, relayNotSent, relayQuestion, relayWaiting, whoForTask } from "./bridge-relay.ts";
 import { destructiveChoice } from "../../protocol/src/destructive.ts";
 import { heldWords as writeHeldWords, toldLine } from "../../protocol/src/write-told.ts";
+import { refusalTitled, type Refusal } from "../../protocol/src/refusal.ts";
 import { parseRich, RICH_LIMITS, wordsOnly, type RichUi } from "../../protocol/src/rich.ts";
 import { MADE_KINDS, type MadeItem, type MadeKind, type MadeQuery } from "../../protocol/src/made.ts";
 import { PINS_MAX, type PinView } from "../../protocol/src/pins.ts";
@@ -295,7 +296,7 @@ interface TurnState {
   openSigs?: Map<string, Promise<unknown>>;
   /** D462: titles of this turn's task_open calls the stream has seen (a duplicate call gets no ack of its own). */
   ackedTitles?: Set<string>;
-  failedOpens?: Map<string, { jobId: string; title: string; reason: string; atSeq: number; isolated: boolean }>;
+  failedOpens?: Map<string, { jobId: string; title: string; reason: string; /** the line as the person reads it (title and reason) */ text: string; atSeq: number; isolated: boolean }>;
   lastOpenFailed?: boolean;
 }
 
@@ -1650,7 +1651,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         stream: "channel",
         origin: "partner",
         kind: "job_status",
-        body: { jobId: f.jobId, text: `${f.title}: ${f.reason}`, state: "failed" },
+        body: { jobId: f.jobId, text: f.text, state: "failed" },
       });
     }
   };
@@ -3312,11 +3313,14 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // newtask.ts). #301: held to the turn's end, so a retry that opens takes the same line and an
         // explanation the partner writes stands instead of a red status above it.
         const reason = forPerson(msg);
+        // D-PENDING (#365): a refusal that carries its facts is said in the person's language (D292).
+        const said = (err as { said?: Refusal } | undefined)?.said;
+        const text = said ? refusalTitled(t?.lang ?? userLang(), args.title, said) : `${args.title}: ${reason}`;
         if (t) {
           t.lastOpenFailed = true;
-          (t.failedOpens ??= new Map()).set(jobId, { jobId, title: args.title, reason, atSeq: core.log.head(), isolated: !askWords.length && !groupName });
+          (t.failedOpens ??= new Map()).set(jobId, { jobId, title: args.title, reason, text, atSeq: core.log.head(), isolated: !askWords.length && !groupName });
         } else {
-          core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text: `${args.title}: ${reason}`, state: "failed" } });
+          core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, text, state: "failed" } });
         }
         return { ok: false, error: `task_open failed: ${msg}` };
       }

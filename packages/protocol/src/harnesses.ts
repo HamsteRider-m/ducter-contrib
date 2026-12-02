@@ -452,10 +452,14 @@ export const HARNESS_KEYS: Readonly<Record<HarnessId, readonly string[]>> = {
   dim: [],
 };
 
-/** A device's view of one harness, completed from the table: may it be the partner, how is it paid. */
-export function deviceHarness<T extends { harness: string; installed: boolean; loggedIn: boolean; billing?: "plan" | "usage"; trouble?: { kind: string } }>(h: T): T & { canBePartner: boolean; billing?: "plan" | "usage" } {
+/**
+ * A device's view of one harness, completed from the table: may it be the partner, how is it paid,
+ * and (D-PENDING, issue #365) whether it never takes a task that reads web pages, so the clients
+ * can say so beside its Use it for tasks switch.
+ */
+export function deviceHarness<T extends { harness: string; installed: boolean; loggedIn: boolean; billing?: "plan" | "usage"; trouble?: { kind: string } }>(h: T): T & { canBePartner: boolean; billing?: "plan" | "usage"; noWebTasks?: true } {
   const info = isHarnessId(h.harness) ? HARNESSES[h.harness] : undefined;
   const billing = h.billing ?? (h.loggedIn ? info?.billing : undefined);
   // D549: an agent that refuses to run as root here can't carry the partner here either.
-  return { ...h, canBePartner: !!info?.partner && h.installed && h.loggedIn && h.trouble?.kind !== "root", ...(billing ? { billing } : {}) };
+  return { ...h, canBePartner: !!info?.partner && h.installed && h.loggedIn && h.trouble?.kind !== "root", ...(billing ? { billing } : {}), ...(info?.noWebTasks ? { noWebTasks: true as const } : {}) };
 }

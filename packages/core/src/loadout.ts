@@ -7,7 +7,7 @@ import { HARNESSES, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, harnessName, isHarne
 import { effectiveBrain } from "./brain.ts";
 import { resolveModel } from "@ducter/protocol/src/harness-facts.ts";
 import type { BodyChoice, LogStore, Runner } from "@ducter/protocol/src/internal.ts";
-import { blockOf, chooseBody, computersOf, fwCandidates, kindDefaults, kindOf, noAgentProblem, roomFor, signInRoute, smartestFor, type Computer, noPhoneLine } from "./candidates.ts";
+import { blockOf, chooseBody, computersOf, fwCandidates, kindDefaults, kindOf, noAgentRefusal, roomFor, signInRoute, smartestFor, type Computer, noPhoneLine } from "./candidates.ts";
 import { checkEffort, type ModelCatalog } from "./models.ts";
 
 /** D395: the levels tried, in order, when the model doesn't offer the one asked for in words. */
@@ -320,7 +320,7 @@ export function createLoadout(o: {
         ? saidPick(chooseBody({ ...input, rules: [...saved, ...said] }), () => chooseBody({ ...unpinned, rules: saved }), said)
         : chooseBody({ ...input, rules: saved });
       // The person's own pick can't run: their one line, never a silent move.
-      if (pickS && "problem" in pickS) return { none: pickS.problem };
+      if (pickS && "problem" in pickS) return { none: pickS.problem, ...("said" in pickS && pickS.said ? { said: pickS.said } : {}) };
       // D401: a "never" the person said (kept as their rule at once) that moved the pick says so with
       // their words, as a rule that names an agent does; where it changed nothing, nothing is said.
       const pick0 = work.by === "you" || !pickS ? pickS : neverPick(pickS, () => chooseBody({ ...unpinned, rules: saved.filter((r) => !r.never) }), saved, input.work);
@@ -344,7 +344,8 @@ export function createLoadout(o: {
         const picked = work.by === "you" || pinDevice || work.place?.kind === "folder" ? picked0 : await keepForPartner(picked0, work, comps);
         return work.effort ? withEffort(picked, work.effort) : picked;
       }
-      return { none: noAgentProblem({ ...unpinned, rules: said.length ? [...saved, ...said] : saved }) };
+      // D-PENDING (#365): with its facts, so the person's line is said in their language.
+      return noAgentRefusal({ ...unpinned, rules: said.length ? [...saved, ...said] : saved });
     },
 
     async candidatesFor(work0, opts) {
@@ -725,10 +726,10 @@ export function isRuleHint(e: LogEvent): boolean {
  * partner can ask once to keep it. Otherwise the pick as it is.
  */
 export function saidPick<P extends { harness: string; why: BodyWhy }>(
-  withSaid: P | { problem: string } | undefined,
-  without: (() => P | { problem: string } | undefined) | undefined,
+  withSaid: P | { problem: string; said?: import("@ducter/protocol/src/refusal.ts").Refusal } | undefined,
+  without: (() => P | { problem: string; said?: import("@ducter/protocol/src/refusal.ts").Refusal } | undefined) | undefined,
   said: RuleView[],
-): P | { problem: string } | undefined {
+): P | { problem: string; said?: import("@ducter/protocol/src/refusal.ts").Refusal } | undefined {
   if (!without || !withSaid || "problem" in withSaid) return withSaid;
   const why = withSaid.why;
   const named = why.kind === "rule" ? said.find((r) => r.id === why.ruleId) : undefined;
@@ -751,7 +752,7 @@ export function saidPick<P extends { harness: string; why: BodyWhy }>(
  * otherwise the pick as it is. Only over Ducter's own reasons (default, kind of work, the
  * partner's pick): the person's own pick, a rule that names an agent and a saying say their own.
  */
-export function neverPick<P extends { harness: string; model?: string; why: BodyWhy }>(pick: P, without: () => P | { problem: string } | undefined, rules: RuleView[], work: RuleWork): P {
+export function neverPick<P extends { harness: string; model?: string; why: BodyWhy }>(pick: P, without: () => P | { problem: string; said?: import("@ducter/protocol/src/refusal.ts").Refusal } | undefined, rules: RuleView[], work: RuleWork): P {
   if (!["default", "kind", "partner"].includes(pick.why.kind)) return pick;
   const nevers = neverFor(rules, work);
   if (!nevers.length) return pick;
