@@ -371,8 +371,12 @@ func (a *App) contextRing(c *ui.Context, task *store.Task) {
 		word, label = a.L.T("ctx.full"), a.L.T("ctx.full")
 	}
 	f, at := meterFracs(m)
+	narrow := a.composerNarrow()
 	// D530: under the composer, the ring with its share in words beside it,
-	// so it reads as a meter and never as something loading.
+	// so it reads as a meter and never as something loading. In a narrow
+	// column (matching web @container composer <= 560px), drop the word and
+	// keep the ring + percentage; the tooltip and spoken label keep the full
+	// phrasing.
 	b := ui.Row(c.Key("ctx-ring")).Gap(t.S1).Height(t.ControlSM).Padding(0, t.S2).Radius(t.RadiusXS).AlignItems(ui.Center).Shrink(0).
 		Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Focusable()
 	open := ctxUI.open && ctxUI.task == task.ID
@@ -381,13 +385,16 @@ func (a *App) contextRing(c *ui.Context, task *store.Task) {
 	}
 	b.Children(func() {
 		ui.Box(c).Size(14, 14).Draw(drawContextRing(t.LineSoft, a.meterColors(m), t.Faint, f, at)).AccessHidden(true)
-		uiText(c, word).FontSize(t.XS).TextColor(ink).SingleLine().AccessHidden(true)
+		if !narrow || pct == "" {
+			uiText(c, word).FontSize(t.XS).TextColor(ink).SingleLine().AccessHidden(true)
+		}
 		if pct != "" {
 			uiText(c, pct).FontSize(t.XS).TextColor(ink).FontFeatures("tnum").SingleLine().AccessHidden(true)
 		}
 	})
-	// D677: warm, where /compact reaches its agent, a quiet 压缩 / Compact beside it.
-	if m.Warm && reaches && ctxUI.asked != task.ID && a.button(c, a.L.T("ctx.warm.compact"), btnText, t.ControlSM, t.Surface) {
+	// D677: warm, where /compact reaches its agent, a quiet 压缩 / Compact beside it
+	// (in a narrow column the warm ring opens the card with Compact now).
+	if !narrow && m.Warm && reaches && ctxUI.asked != task.ID && a.button(c, a.L.T("ctx.warm.compact"), btnText, t.ControlSM, t.Surface) {
 		a.compactTask(task)
 	}
 	if b.Clicked() {

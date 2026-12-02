@@ -74,8 +74,9 @@ func (a *App) taskInfo(c *ui.Context, task *store.Task) {
 	b := ui.Row(c.Key("task-info")).Height(h).Padding(0, a.textPad(h)).Gap(t.S1 + 2).Radius(a.buttonRadius(h)).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(name).
 		Focusable().Shrink(1).MinWidth(0).Tooltip(tip)
+	open := a.infoOpen && (a.infoTask == "" || a.infoTask == task.ID)
 	kind := btnText
-	if a.infoOpen {
+	if open {
 		kind = btnSecondary
 	} else if pr != nil {
 		// The PR is the bar's anchor: a chip pressed into the bar (sunken, no
@@ -102,13 +103,24 @@ func (a *App) taskInfo(c *ui.Context, task *store.Task) {
 		ui.Box(c).Size(10, 10).Shrink(0).Draw(drawCaret(fg)).AccessHidden(true)
 	})
 	if b.Clicked() {
-		a.infoOpen = !a.infoOpen
+		if open {
+			a.infoOpen, a.infoTask = false, ""
+			open = false
+		} else {
+			a.infoOpen, a.infoTask = true, task.ID
+			open = true
+		}
 	}
-	ui.PopoverBase(c, b, &a.infoOpen, func(panel ui.Element) {
-		panel.Margin(t.S2, 0, 0, 0).Width(380).Padding(t.S2).Radius(t.RadiusMD).Background(t.Surface).
-			Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Border(1, t.LineSoft).Label(a.L.T("info.about"))
-		a.taskInfoBody(c, task)
-	})
+	if open {
+		ui.PopoverBase(c, b, &a.infoOpen, func(panel ui.Element) {
+			panel.Margin(t.S2, 0, 0, 0).Width(380).Padding(t.S2).Radius(t.RadiusMD).Background(t.Surface).
+				Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).Border(1, t.LineSoft).Label(a.L.T("info.about"))
+			a.taskInfoBody(c, task)
+		})
+		if !a.infoOpen {
+			a.infoTask = ""
+		}
+	}
 }
 
 func (a *App) infoRow(c *ui.Context, key, mark, label string, body func()) {

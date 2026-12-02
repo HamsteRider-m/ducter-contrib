@@ -512,6 +512,7 @@ type App struct {
 	openFailed string
 	// D220: 工作副本 / Working copy: its panel open, and when its path was copied.
 	infoOpen   bool
+	infoTask   string
 	ctune      composerTuneState // D354: the model and effort chips under the task's composer
 	infoCopied time.Time
 	past       pastState // D285: 做过的事 / Past tasks (past.go)

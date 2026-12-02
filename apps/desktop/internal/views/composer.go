@@ -77,7 +77,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 	if o.lead == nil {
 		left = t.S5
 	}
-	box := ui.Column(c.Key(o.key+"-box")).Grow(1).Padding(t.S2, t.S2, t.S2, left).
+	box := ui.Column(c.Key(o.key+"-box")).Grow(1).MinWidth(0).Padding(t.S2, t.S2, t.S2, left).
 		Radius(t.RadiusXL).Background(t.Surface).Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color)
 	if o.box != nil {
 		o.box(box)
@@ -164,7 +164,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 				o.tools()
 			}
 			if spread {
-				ui.Box(c).Grow(1)
+				ui.Box(c).Grow(1).MinWidth(0)
 			}
 			if o.end != nil {
 				o.end()
@@ -175,8 +175,8 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 			}
 		}
 		if o.tiered {
-			ui.Row(c).Padding(0, t.S2, 0, t.S2).Children(words)
-			ui.Row(c).Gap(t.S2).AlignItems(ui.End).Children(func() {
+			ui.Row(c).Padding(0, t.S2, 0, t.S2).MinWidth(0).Children(words)
+			ui.Row(c).Gap(t.S2).AlignItems(ui.End).MinWidth(0).Children(func() {
 				if o.lead != nil {
 					o.lead()
 				}

@@ -282,7 +282,11 @@ func (a *App) taskBody(c *ui.Context, task *store.Task) {
 					top = t.S4
 				}
 			}
-			ui.Row(c).Justify(ui.Center).Padding(top, t.S5, bottom, t.S5).Children(func() {
+			padX := t.S5
+			if a.columnsOn {
+				padX = t.S4
+			}
+			ui.Row(c).Justify(ui.Center).Padding(top, padX, bottom, padX).Children(func() {
 				// D268: one centered reading measure for the whole task.
 				ui.Column(c).Grow(1).MaxWidth(readMeasure).MinWidth(0).Children(func() {
 					switch {
