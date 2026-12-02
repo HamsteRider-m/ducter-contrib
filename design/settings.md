@@ -165,7 +165,14 @@ Rules: coins at the 40 tile size (D289), no sunken panels or art inside groups; 
 nothing (已登录 on a signed-in agent, 自动选的 when there was no choice) is not shown; the
 reassurance and any control appear only where a change is possible; a change is answered once in
 the partner's voice under its group (D296: **好，从你的下一句话开始，我用 Codex 想事情。**, **好，挑谁
-做事的时候我会算上 Codex。** / **好，Codex 先不接新的事了。**), never a floating toast. The tray, the socket
+做事的时候我会算上 Codex。** / **好，Codex 先不接新的事了。**; D777: when that switch leaves no AI agent
+that can work on web pages, signed in on a computer that browses and can be reached, **好，pi 先不接新的事了。
+这样网页上的事就没有 AI agent 能做了，需要的话再打开 pi 或 DeepSeek Harness。 / Got it: pi won't get new tasks
+for now. That leaves no AI agent for work on web pages; turn pi or DeepSeek Harness back on if you need it.**),
+never a floating toast. An agent that never takes work on web pages (D416: Antigravity, Cursor, Devin CLI,
+Kimi Code CLI, OpenCode, Dim) says **不在网页上做事 / Doesn't work on web pages** as a muted line on its row here
+and under its **用它做事** in its detail on Your devices (D43: the limit shown where the switch is, from the
+device view's `noWebTasks`). The tray, the socket
 and the token's flight stay where they belong, on Devices (D89's game moment moves there whole).
 
 Shots: `.shots/d322/before`, `.shots/d322/after` (Mac 1280 and 900, web 1400 and 390, zh and en, light

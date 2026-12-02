@@ -128,9 +128,16 @@ export function replyOf(e: Entry): Replying | undefined {
   if (e.job?.ack) return { seq: e.firstSeq, from: "partner", quote: e.job.ack.text };
   if (e.decision) {
     const d = A.S.decisions.get(e.decision.decisionId);
-    return { seq: e.firstSeq, from: "partner", quote: plainWords(d?.said || e.decision.question) };
+    return { seq: e.firstSeq, from: "partner", ...quoteOf(d?.said || e.decision.question, d?.media ?? e.decision.media) };
   }
   return undefined;
+}
+
+/** #364: a task's question where it is drawn inside a living message (its own row is not drawn):
+ *  replying names its decision event, in the words it shows, with what it showed (D640). */
+export function replyOfAsk(d: { seq: number; question: string; said?: string; media?: MediaRef[] }): Replying | undefined {
+  if (!(d.seq > 0)) return undefined;
+  return { seq: d.seq, from: "partner", ...quoteOf(d.said || d.question, d.media) };
 }
 
 /** D430: one line under the person's message: its words, pressed in as a part of what they said. */
@@ -249,7 +256,8 @@ export function useReplyGestures(scroller: { current: HTMLElement | null }): Men
       if (ev.button !== 0) return;
       const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-reply]");
       // D430, #329: a line under the person's message and a task card open their task on a tap and still take a swipe and a long press.
-      if (!el || (ev.target as HTMLElement).closest("button:not(.ask-row):not(.subject-row), textarea, input, .tray, .imprint")) return;
+      // #364: so does a picture's tile (a tap opens the viewer; a picture-only message is replied to from its pictures).
+      if (!el || (ev.target as HTMLElement).closest("button:not(.ask-row):not(.subject-row):not(.tile), textarea, input, .tray, .imprint")) return;
       // #329: never a swipe from either edge (the system's back), nor inside what scrolls sideways itself (code, a wide table, a strip); a long press still opens the menu there.
       const swipes = startsAt(ev.clientX, window.innerWidth) && !inSidewaysScroll(ev.target as HTMLElement, root, (n) => getComputedStyle(n as HTMLElement).overflowX);
       // D254: a link held opens the menu with Copy link; it never swipes.

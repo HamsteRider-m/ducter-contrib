@@ -372,8 +372,11 @@ learn: the gesture is the one their thumb already knows.
 **What can be replied to.** Any bubble in the conversation: the partner's words (a result, an
 ack, a task's question in its words), the user's own message, a message with pictures, and each
 find of a note (D165) on its own, a living message's sentence (a task that didn't work or came
-back), and **each task card under a message** (D653) on its own (D744, #329). Not a card's
-buttons, not a status line.
+back), and **each task card under a message** (D653) on its own (D744, #329). A task's question is a target wherever it is
+drawn: inside a living message too, where its own row is not drawn, it names its question (the
+partner's words for it, and the files the task showed with it, D640), and an imprint of it finds
+the living message (D776, #364). A picture's tile takes the swipe and the long press like the
+bubble around it; a tap still opens the viewer. Not a card's buttons, not a status line.
 
 **Gestures.** Phone: swipe the bubble **left or right** (D744, #329: left as in Telegram,
 right kept from the start for muscle memory; no other sideways action is planned on a row). The row

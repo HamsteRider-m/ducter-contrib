@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Context Loop</title>
-<meta name="description" content="How Ducter's partner keeps its context: the Log, the session, when the session is rebuilt, and the cache.">
+<meta name="description" content="How Ducter's partner keeps its context: the Log, the session, when the session is rebuilt, the cache, and how its tasks report and carry on.">
 <!--
   design/context-loop.html: an animated explainer of how the partner (Ducter's main AI) keeps its
   context and runs its loop. A design document and a presentation slide in one file.
@@ -21,8 +21,9 @@
   - The motion is in `SCENES` (beats at milliseconds); per-scene positions in `SCENE_LY`; the art is
     inlined at the bottom (`ART`).
   - Ground truth: design/context.md, design/memory.md, design/principles.md (1, 2, 4, 5),
-    design/decisions.md (D135, D733, D762, D766, D768), packages/partner/src/{partner,render}.ts,
-    packages/partner/src/spine/*, packages/protocol/src/harness-facts.ts. If code and this page
+    design/decisions.md (D135, D733, D762, D766, D768, D282, D293, D775, D778 fencing),
+    packages/partner/src/{partner,render}.ts, packages/partner/src/spine/*, packages/protocol/src/harness-facts.ts,
+    packages/runner/src/{runner,tools}.ts, packages/core/src/{mcp,workers,decisions}.ts. If code and this page
     disagree, the code wins: fix FACTS.
   - Frames for review: ?scene=3&t=4000&lang=en&theme=dark&play=0 (scene is 1-based; &details=1
     opens the drawer).
@@ -376,8 +377,33 @@ main.body { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap:
 .ask .bt { display: flex; gap: 8px; margin-top: 12px; }
 .ask .bt span { border-radius: var(--r-sm); padding: 6px 14px; font-size: 13px; font-weight: 700; background: var(--surface); box-shadow: 0 2px 0 var(--line-2), inset 0 0 0 1px var(--line); }
 .ask .bt span.go { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--press-accent); }
+/* Tasks: the tasks on hand as rows (agent coin, title, who and where, state), me beside them */
+#tkx { display: grid; grid-template-columns: 1fr 236px; gap: 48px; align-items: center; }
+#tkx > .card { padding: 22px 24px 14px; }
+.tk-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 16px 0; box-shadow: inset 0 1px 0 var(--line-soft); }
+.tk-row:first-of-type { box-shadow: none; }
+.tk-row .ac { position: relative; width: 40px; height: 40px; }
+.tk-row .ac .cc { position: absolute; inset: 0; opacity: 0; transform: scale(.6) rotate(-20deg); transition: opacity .4s var(--ease), transform .6s var(--spring); }
+.tk-row .ac .cc.on { opacity: 1; transform: none; }
+.tk-row .ac img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tk-row b { display: block; font-size: 15px; line-height: 1.3; }
+.tk-row .w { display: block; font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+.tk-st { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.tk-st i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--working-dot); }
+.tk-st[data-s="working"] i { animation: pulse 1.6s ease-in-out infinite; }
+.tk-st[data-s="done"] { color: var(--done-ink); } .tk-st[data-s="done"] i { background: var(--done-dot); }
+.tk-st[data-s="asks"] { color: var(--needs-ink); } .tk-st[data-s="asks"] i { background: var(--accent); }
+.tk-st[data-s="wait"] i, .tk-st[data-s="lid"] i { background: var(--waiting-dot); }
+.tk-st[data-s="old"] i, .tk-st[data-s="refused"] i, .tk-st[data-s="closed"] i { background: var(--faint); }
+.tk-row.old { margin: 6px 0 8px; padding: 14px 16px; border-radius: var(--r-md); background: var(--sunken); box-shadow: inset 0 2px 5px var(--well-shade), inset 0 -1px 0 var(--well-lip); }
+.tk-row.old .ac { filter: grayscale(.85); opacity: .6; }
+.tk-row.old b { color: var(--ink-soft); }
+#tkx .asks { min-height: 118px; }
+.tk-oldw { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .7s var(--spring), opacity .5s var(--ease); }
+.tk-oldw.on { max-height: 120px; opacity: 1; }
+.ask .hd { display: block; font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-bottom: 4px; }
 /* On a phone the sections stack in one column */
-.port #memx, .port #brx { grid-template-columns: 1fr; gap: var(--s4); }
+.port #memx, .port #brx, .port #tkx { grid-template-columns: 1fr; gap: var(--s4); }
 .port .cells { grid-template-columns: 1fr 1fr; }
 .port .asks { min-height: 0; }
 .port .ask { position: relative; }
@@ -498,6 +524,7 @@ footer.ctl { position: sticky; bottom: 0; background: var(--bg); padding: 12px 3
         <div class="el" id="next"></div>
         <div class="el sect" id="memx"></div>
         <div class="el sect" id="brx"></div>
+        <div class="el sect" id="tkx"></div>
         <div id="legend"></div>
       </div>
     </div>
@@ -541,6 +568,8 @@ const FACTS = {
     rulesWithout: "14/36", rulesWithoutPct: "39%", rulesWith: "33/36", rulesWithPct: "92%",
     // D766: one real 30-turn partner session on hel: a median turn, and the repeat in it no longer sent
     turnTok: "1.8K", heldTok: "0.7K",
+    // D293: how long a worker keeps a task's session after its connection drops (core/src/workers.ts and cli/src/uplink.ts HOLD_MS = 120_000)
+    holdMin: "2",
     // D766: a week of hel's real Log replayed (242 turns, Codex): the TTL by harness and sign-in (D733) vs a fixed 55 min
     replayTurns: "242",
     // design/context.md "Working set and folds" (planned): a read-fold's conclusion cap, a late fold's measured rewrite
@@ -650,6 +679,34 @@ const FACTS = {
       { s: "built", zh: "Local：已实现，还没有实测。--wait、follow、contact-status 和已读回执，Mem 还在补。", en: "Local: built, not checked live yet. --wait, follow, contact-status and read receipts are still being added in Mem." },
     ],
   },
+  // The tasks, as the partner sees them (runner/src/runner.ts, runner/src/tools.ts report_to_main,
+  // core/src/decisions.ts and D775's owed answer, D282 switching, D778 fencing, D293 the worker's grace).
+  tasks: {
+    head: { zh: "手上的任务", en: "Your tasks" },
+    rows: [
+      { id: "tk-a0", zh: "给 API 加导出字段", en: "Add the export field to the API" },
+      { id: "tk-a1", zh: "修 hel 上的 CI", en: "Fix CI on hel" },
+    ],
+    old: { zh: "MacBook 上原来的会话", en: "The old session on the MacBook" },
+    where: {
+      claudeMac: { zh: "Claude Code 在 MacBook 上", en: "Claude Code on the MacBook" },
+      codexHel: { zh: "Codex 在 hel 上", en: "Codex on hel" },
+      claudeHel: { zh: "Claude Code 在 hel 上", en: "Claude Code on hel" },
+      codexBack: { zh: "Codex 在 hel 上，接着它自己的会话", en: "Codex on hel, back in its own session" },
+      oldClaude: { zh: "Claude Code", en: "Claude Code" },
+    },
+    states: {
+      working: { zh: "在做", en: "Working" }, done: { zh: "做完了", en: "Done" }, asks: { zh: "等你决定", en: "Needs you" },
+      lid: { zh: "MacBook 合上了", en: "The MacBook is closed" }, wait: { zh: "等 MacBook 连回来", en: "Waiting for the MacBook" },
+      old: { zh: "MacBook 醒了，它还在跑", en: "The MacBook woke; it still runs" }, refused: { zh: "报告被拒收", en: "Report refused" }, closed: { zh: "已经关掉", en: "Closed" },
+    },
+    cards: {
+      ci: { hd: { zh: "修 hel 上的 CI", en: "Fix CI on hel" }, zh: "CI 修好了，已经推上去。", en: "CI is fixed and pushed." },
+      ask: { hd: { zh: "给 API 加导出字段", en: "Add the export field to the API" }, zh: "字段名用 snake_case 吗？", en: "Name the field in snake_case?", go: { zh: "好", en: "Go" } },
+      kept: { zh: "你的回答记下了，MacBook 连回来就交给它。", en: "Your answer is kept; it goes to the task once the MacBook is back." },
+      moved: { zh: "「给 API 加导出字段」搬到 hel 上，换 Codex 接着做了。", en: "“Add the export field” moved to hel; Codex carries on." },
+    },
+  },
   // Each scene: its scrubber name, title, at most two caption lines (at: ms the line appears),
   // the one status chip its stage shows (chip: { at, s, t }), and its details (every fact, number and reference).
   scenes: [
@@ -674,8 +731,9 @@ const FACTS = {
         { s: "built", zh: "Working Memory 每个 session 发一次，有变化再发。", en: "Working Memory is sent once per session, and again when it changes." },
         { s: "built", zh: "前面几层逐字节不变：L0 是 harness 和工具，L1 是身份，L2 是 spine，只在末尾追加。所以每一轮都能命中缓存。", en: "The layers before it stay byte for byte the same: L0 the harness and tools, L1 identity, L2 the spine, which only grows at its end. So every turn hits the cache." },
         { s: "built", zh: "把工作交给任务时，Ducter 只发一份简报，等任务交回报告；任务的执行过程不进 Ducter 的 session。没有消息，就说明一切正常。", en: "When Ducter hands work to a task, it sends a brief and waits for the report; the task's transcript never enters Ducter's session. No news means all is well." },
+        { s: "built", zh: "在 Claude Code 和 pi 上，Ducter 自己的工具在 session 开始时就全部加载好，用的时候不用先搜：Claude Code 关掉了工具搜索，每个工具也标了始终加载。Codex 上，支持工具搜索的模型会把 MCP 工具都放到搜索后面，没有开关能关，所以 Ducter 的 session 里只留它自己的工具（D512）。", en: "On Claude Code and pi, Ducter's own tools are all loaded when the session starts, so it never searches for one first: Claude Code has tool search off and each tool marked always-load. On Codex, a model with tool search puts every MCP tool behind it and no switch turns that off, so Ducter's session holds only its own tools (D512)." },
       ],
-      refs: { zh: ["原则 2、6", "D766", "design/focus-window.md"], en: ["Principles 2, 6", "D766", "design/focus-window.md"] } },
+      refs: { zh: ["原则 2、6", "D512、D766", "design/focus-window.md"], en: ["Principles 2, 6", "D512, D766", "design/focus-window.md"] } },
     { name: { zh: "上下文变长", en: "Growing" }, title: { zh: "对话越长，|session 越大", en: "The longer the conversation,|the bigger the session" },
       lines: [{ at: 200, zh: "session 超过 {recut} 时，Ducter 从 Log 重建一个新的。", en: "Past {recut}, Ducter rebuilds the session from the Log." }, { at: 2200, zh: "这样就轮不到 Claude Code 自己压缩。", en: "So Claude Code never gets to compact it." }],
       chip: { at: "gauge", s: "built", t: 4900 },
@@ -739,6 +797,28 @@ const FACTS = {
         { s: "built", zh: "切换 harness 时（D89），同一份 Log 为新的 harness 重建 session。Ducter 的名字、记忆和你们的对话都不变。", en: "When you switch the harness (D89), the same Log rebuilds the session for the new one. Ducter's name, its memory and your conversation stay the same." },
       ],
       refs: { zh: ["原则 1、9", "D89", "log_search、log_read"], en: ["Principles 1, 9", "D89", "log_search, log_read"] } },
+    { name: { zh: "任务", en: "Tasks" }, title: { zh: "任务只向 Ducter |汇报", en: "Tasks report|to Ducter only" },
+      lines: [{ at: 0, zh: "任务做完、卡住或者要你拿主意，都只报告给 Ducter。", en: "A task reports only to Ducter: done, stuck, or a call that is yours." }, { at: 6400, zh: "你的回答一定送到：电脑不在线就先记着，连回来再交。", en: "Your answer always arrives: if the computer is offline it is kept, and goes once it is back." }],
+      chip: { at: "#tk-card", s: "built", t: 2700 },
+      details: [
+        { s: "built", zh: "任务联系 Ducter 只有一条路：调用 <code>report_to_main</code>，报告做完了、没做成、卡住了，或者提一个要你决定的问题，并带上默认选项。任务的执行过程不进 Ducter 的 session。", en: "A task has one way to reach Ducter: <code>report_to_main</code>, saying it is done, failed or blocked, or asking a question that is yours, with a default. Its transcript never enters Ducter's session." },
+        { s: "built", zh: "Ducter 读完报告，只把你需要知道的告诉你：一句结果，或者一张带默认选项的卡片。一个任务要用到另一个任务的结果，也由 Ducter 转告。", en: "Ducter reads the report and tells you only what you need: the result in a line, or a card with a default. When one task needs another's result, Ducter passes it on." },
+        { s: "built", zh: "你的回答先写进 Log，再交给任务。任务所在的电脑不在线，或者它的 agent 一时起不来，这个回答就先记成“还没送到”；等电脑连回来、任务重新开始，或者 Ducter 重启之后，会再交一次，不会丢，也不会重复。这期间卡片上写明为什么还没送到，不会一直显示“在做”（D775）。", en: "Your answer goes into the Log first, then to the task. If the task's computer is offline, or its agent can't start, the answer is kept as not yet delivered; once the computer is back, the task starts again, or Ducter restarts, it is sent again, never lost and never twice. Meanwhile the card says why it hasn't arrived, never “Working” (D775)." },
+        { s: "built", zh: "跑任务的电脑断线后，任务的会话在那台电脑上保留 {holdMin} 分钟；这期间连回来，任务接着做，什么都不用重来（D293）。", en: "When a computer running a task drops, it keeps the task's session for {holdMin} minutes; back within that time, the task simply carries on (D293)." },
+      ],
+      refs: { zh: ["原则 2、6", "D293、D609、D775", "report_to_main", "design/system.md"], en: ["Principles 2, 6", "D293, D609, D775", "report_to_main", "design/system.md"] } },
+    { name: { zh: "接手", en: "Taking over" }, title: { zh: "换了电脑或 agent，|也能接着做", en: "Another agent|or computer|carries on" },
+      lines: [{ at: 2000, zh: "接手的从 git 记录里看进度，接着往下做。", en: "The one taking over reads the progress from git and carries on." }, { at: 4600, zh: "原来那个会话迟到的报告，Ducter 不收。", en: "A late report from the old session is refused." }],
+      chip: { at: "#tk-card", s: "built", t: 4800 },
+      details: [
+        { s: "built", zh: "同一个 agent 换模型或思考强度：还是原来的会话，下一轮按新设置接着做。", en: "The same agent with another model or effort keeps its session; the next turn runs with the new setting." },
+        { s: "built", zh: "换成另一个 agent：旧会话关掉，会话 id 按 agent 记下来。新 agent 拿到任务简报、最近一次报告、你后来说的话和上一个 agent 最后说的话，再从工作目录和 git 记录里看进度，做完的部分不重做（D282）。", en: "Another agent: the old session closes and its id is kept per agent. The new one gets the brief, the last report, what you said since and the previous agent's last words, then reads the progress from the working copy and git; nothing done is redone (D282)." },
+        { s: "built", zh: "换回原来的 agent：接着它自己的会话，并告诉它“你不在的时候 Codex 在这里改过，先看 git status 和 git log”。改动都在工作目录里，对话不重放。", en: "Back to an earlier agent: it resumes its own session and is told “while you were away, Codex worked here; check git status and git log”. The changes are in the working copy; no conversation is replayed." },
+        { s: "built", zh: "搬到另一台电脑：只有提交并推送了的改动跟着走。原来那台电脑上的会话留在那里，不再接回来。", en: "To another computer: only committed, pushed work moves. The sessions on the old computer stay there and are never resumed." },
+        { s: "built", zh: "每换一次电脑或 agent，任务的会话序号加一，新会话拿到的工具凭证里带着这个序号。旧会话拿着旧凭证调用任何工具都会被拒绝，任务的步骤里只记一次；Ducter 重启后，序号从 Log 里重新数出来（D778）。", en: "Each move to another computer or agent adds one to the task's session number, and the new session's tool credential carries it. An old session calling any tool with its old credential is refused, noted once in the task's steps; after a restart the number is counted again from the Log (D778)." },
+        { s: "built", zh: "原来那台电脑连回来时，如果还留着一个没有任务在等的会话，Ducter 让它关掉，不让它接着跑、接着花钱。", en: "When the old computer comes back holding a session no task waits for, Ducter has it closed, so it doesn't run on and keep spending." },
+      ],
+      refs: { zh: ["D157、D282、D778", "design/where.md", "design/system.md"], en: ["D157, D282, D778", "design/where.md", "design/system.md"] } },
     { name: { zh: "还没实现的", en: "Not built yet" }, title: { zh: "还没实现的", en: "Not built yet" },
       lines: [{ at: 200, zh: "下面几项已经设计好，还没实现。", en: "These are designed but not built yet." }, { at: 1800, zh: "每一项都记在 design/todo.md，写明了什么时候做。", en: "Each is in design/todo.md, with what will trigger it." }],
       details: [{ next: true }],
@@ -776,7 +856,7 @@ const FACTS = {
       morning: { zh: "早，#358 昨晚合并了。", en: "Morning. #358 merged last night." },
       found: { zh: "你说过：发布前先跑 changelog 测试。", en: "You said: run the changelog test before a release." },
     },
-    fly: { bundle: { zh: "Context Bundle", en: "Context Bundle" }, handover: { zh: "交办", en: "hand-off" }, result: { zh: "结果", en: "result" }, asks: { zh: "提问", en: "a question" }, reply: { zh: "回复", en: "reply" }, question: { zh: "提问", en: "asks" }, brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, msg: { zh: "你的消息", en: "your message" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, fromLog: { zh: "从 Log", en: "from the Log" }, remember: { zh: "写回记忆", en: "remember" } },
+    fly: { bundle: { zh: "Context Bundle", en: "Context Bundle" }, handover: { zh: "交办", en: "hand-off" }, result: { zh: "结果", en: "result" }, asks: { zh: "提问", en: "a question" }, reply: { zh: "回复", en: "reply" }, question: { zh: "提问", en: "asks" }, brief: { zh: "简报", en: "brief" }, report: { zh: "报告", en: "report" }, msg: { zh: "你的消息", en: "your message" }, digests: { zh: "摘要", en: "digests" }, words: { zh: "你的原话", en: "your words" }, fromLog: { zh: "从 Log", en: "from the Log" }, remember: { zh: "写回记忆", en: "remember" }, answer: { zh: "你的回答", en: "your answer" }, late: { zh: "迟到的报告", en: "a late report" } },
     details: { zh: "细节", en: "Details" },
     theme: { light: { zh: "浅色", en: "Light" }, dark: { zh: "深色", en: "Dark" } },
     narrow: { zh: "这页需要更宽的屏幕，请在电脑上打开。", en: "This page needs a wider screen. Open it on a computer." },
@@ -815,11 +895,11 @@ const LAYOUT = {
   land: { W: 920, H: 664, LABW: 150,
     you: [0, 72, 48, 48], bubble: [60, 72, 196, 0], clock: [176, 128, 80, 96], zz: [168, 226, 60, 30], partner: [10, 238, 196, 0], pbubble: [0, 486, 236, 0],
     gauge: [280, 136, 330, 448], task: [660, 448, 260, 0], seed: [660, 268, 260, 0],
-    log: [660, 112, 260, 312], mem: [660, 448, 260, 60], next: [272, 192, 648, 0], memx: [0, 96, 920, 0], brx: [0, 108, 920, 0] },
+    log: [660, 112, 260, 312], mem: [660, 448, 260, 60], next: [272, 192, 648, 0], memx: [0, 96, 920, 0], brx: [0, 108, 920, 0], tkx: [0, 104, 920, 0] },
   port: { W: 380, H: 1040, LABW: 128,
     you: [12, 8, 48, 48], bubble: [70, 8, 220, 0], clock: [292, 100, 76, 92], zz: [290, 120, 60, 30], partner: [12, 76, 150, 0], pbubble: [170, 96, 200, 0],
     gauge: [12, 324, 356, 420], task: [12, 920, 356, 0], seed: [12, 920, 356, 0],
-    log: [12, 768, 356, 140], mem: [12, 924, 356, 60], next: [12, 300, 356, 0], memx: [12, 8, 356, 0], brx: [12, 8, 356, 0] },
+    log: [12, 768, 356, 140], mem: [12, 924, 356, 60], next: [12, 300, 356, 0], memx: [12, 8, 356, 0], brx: [12, 8, 356, 0], tkx: [12, 8, 356, 0] },
 };
 /* Per-scene changes to the layout (0-based scene). */
 const SCENE_LY = {
@@ -839,7 +919,7 @@ function initial() {
     bubble: null, says: null, pose: "idle", coin: "claude",
     blocks: [], brace: false, turn: false, tag: null, readout: false, hit: false, never: false, marks: false,
     task: "working", rows: [], digs: 0, rowHl: null, rowsMine: false,
-    seedOn: 0, clockSpin: 0, fly: [], mx: null, bx: null, nextOn: 0,
+    seedOn: 0, clockSpin: 0, fly: [], mx: null, bx: null, tk: null, nextOn: 0,
   };
 }
 const blk = (kind, k, extra = {}) => ({ id: `b${uid++}`, kind, k, ...extra });
@@ -962,9 +1042,38 @@ const SCENES = [
     [6500, (st) => { st.blocks.push(blk("seed", K.seed, { label: "seed" }), blk("delta", 2.4), blk("user", 0.6)); }],
     [7200, (st) => { st.tag = "tagSwitch"; st.pose = "done"; }],
   ] },
-  // 9 Not built yet
+  // 9 Tasks report to me only; your answer always gets there (D775)
+  { dur: 9800, beats: [
+    [0, (st) => { st.tag = null; st.bubble = null; st.says = null; st.bx = null; st.mx = null; st.rowHl = null; st.show = {}; st.quiet = {};
+      st.tk = { c0: "claude", w0: "claudeMac", s0: "working", s1: "working", card: null, pose: "idle", old: false }; }],
+    ...fly(600, "k1", "#tk-me", "#tk-a0", "brief", "brief"),
+    [1800, (st) => { st.tk = { ...st.tk, s1: "done" }; }],
+    ...fly(1900, "k2", "#tk-a1", "#tk-me", "report", "report"),
+    [2700, (st) => { st.tk = { ...st.tk, card: "ci", pose: "done" }; }],
+    [3800, (st) => { st.tk = { ...st.tk, s0: "asks", card: null, pose: "idle" }; }],
+    ...fly(3900, "k3", "#tk-a0", "#tk-me", "user", "question"),
+    [4700, (st) => { st.tk = { ...st.tk, card: "ask", pose: "needsyou" }; }],
+    [5800, (st) => { st.tk = { ...st.tk, s0: "lid" }; }],
+    [6400, (st) => { st.tk = { ...st.tk, card: "kept", pose: "idle", s0: "wait" }; }],
+    ...fly(8200, "k4", "#tk-me", "#tk-a0", "user", "answer"),
+    [9000, (st) => { st.tk = { ...st.tk, s0: "working", card: null, pose: "done" }; }],
+  ] },
+  // 10 Another computer or agent carries on; the old session's late report is refused (D282, D778)
+  { dur: 10400, beats: [
+    [0, (st) => { st.tk = { c0: "claude", w0: "claudeMac", s0: "working", s1: "done", card: null, pose: "idle", old: false }; st.show = {}; }],
+    [400, (st) => { st.tk = { ...st.tk, s0: "lid" }; }],
+    [1400, (st) => { st.tk = { ...st.tk, card: "moved", pose: "done" }; }],
+    [2000, (st) => { st.tk = { ...st.tk, c0: "codex", w0: "codexHel", s0: "working", old: true, so: "lid" }; }],
+    [3400, (st) => { st.tk = { ...st.tk, so: "old", card: null, pose: "idle" }; }],
+    ...fly(3700, "w1", "#tk-old", "#tk-me", "report", "late"),
+    [4600, (st) => { st.tk = { ...st.tk, so: "refused" }; }],
+    [5800, (st) => { st.tk = { ...st.tk, so: "closed" }; }],
+    [7000, (st) => { st.tk = { ...st.tk, c0: "claude", w0: "claudeHel" }; }],
+    [8600, (st) => { st.tk = { ...st.tk, c0: "codex", w0: "codexBack" }; }],
+  ] },
+  // 11 Not built yet
   { dur: 5400, beats: [
-    [0, (st) => { st.tag = null; st.bubble = null; st.says = null; st.show = { partner: true, next: true }; st.quiet = {}; st.pose = "idle"; }],
+    [0, (st) => { st.tag = null; st.bubble = null; st.says = null; st.tk = null; st.show = { partner: true, next: true }; st.quiet = {}; st.pose = "idle"; }],
     [300, (st) => { st.nextOn = 1; }], [700, (st) => { st.nextOn = 2; }], [1100, (st) => { st.nextOn = 3; }], [1500, (st) => { st.nextOn = 4; }],
     [3200, (st) => { st.pose = "done"; }],
   ] },
@@ -1005,7 +1114,7 @@ function build() {
   $("task").innerHTML = `<div class="cn">${coinImg(T.coin)}</div><div class="tt">${L(T)}</div><div class="ts"><i></i><span></span></div>`;
   $("seed").innerHTML = `<div class="sh">${L(FACTS.ui.seedHead)}</div>` + FACTS.seed.map((r, i) => `<div class="srow" id="seed${i}">${L(r.short)}</div>`).join("");
   $("next").innerHTML = FACTS.next.map((c) => `<div class="nx"><h3>${L(c.title)}</h3>${stTag(c.status)}</div>`).join("");
-  buildMem(); buildBridge();
+  buildMem(); buildBridge(); buildTasks();
   $("scrub").style.setProperty("--n", SCENES.length);
   $("scrub").innerHTML = FACTS.scenes.map((s, i) => `<button type="button" class="seg" data-i="${i}" aria-label="${i + 1}: ${L(s.name)}"><span class="tr"><b></b></span><span class="nm">${i + 1} ${L(s.name)}</span></button>`).join("");
   $("keys").innerHTML = L(FACTS.ui.keys).map((k) => Array.isArray(k) ? k.map((x) => `<kbd>${x}</kbd>`).join("") : `<span>${k}</span><span class="gap"></span>`).join("");
@@ -1049,6 +1158,30 @@ function buildBridge() {
         <div class="ask step" data-ms="4">${L(B.cards.ask)}<div class="bt"><span class="go">${L(B.cards.send)}</span></div></div>
         <div class="ask step" data-ms="6">${L(B.cards.col)}<div class="bt"><span class="go">${L(B.cards.let)}</span><span>${L(B.cards.ignore)}</span></div></div>
       </div></div>`;
+}
+
+/* The Tasks scenes: the tasks on hand (left), me and the one line you hear (right). */
+function tkCoin(c) { return ["claude", "codex"].map((x) => `<span class="cc" data-coin="${x}">${coinImg(x)}</span>`).join(""); }
+function buildTasks() {
+  const T = FACTS.tasks;
+  const row = (id, title, cls = "") => `<div class="tk-row ${cls}" id="${id}"><span class="ac">${tkCoin()}</span><div><b>${title}</b><span class="w"></span></div><span class="tk-st"><i></i><span></span></span></div>`;
+  $("tkx").innerHTML = `<div class="card" id="tk-card"><h4>${L(T.head)}</h4>${T.rows.map((r) => row(r.id, L(r))).join("")}<div class="tk-oldw" data-ms="20">${row("tk-old", L(T.old), "old")}</div></div>
+    <div class="me-col"><div id="tk-me"><div class="fig2">${["idle", "working", "needsyou", "done"].map((p) => `<img data-pose="${p}" src="${ART[p]}" alt="">`).join("")}</div><div class="lbl">Ducter</div></div>
+      <div class="asks">${Object.entries(T.cards).map(([k, c]) => `<div class="ask step" data-card="${k}">${c.hd ? `<span class="hd">${L(c.hd)}</span>` : ""}${L(c)}${c.go ? `<div class="bt"><span class="go">${L(c.go)}</span></div>` : ""}</div>`).join("")}</div></div>`;
+}
+function renderTasks(st) {
+  const k = st.tk; const e = $("tkx"); e.classList.toggle("on", !!k);
+  if (!k) return;
+  const T = FACTS.tasks;
+  const set = (id, coin, where, s) => {
+    const r = $(id); r.querySelectorAll(".cc").forEach((c) => c.classList.toggle("on", c.dataset.coin === coin));
+    r.querySelector(".w").textContent = L(T.where[where]);
+    const t = r.querySelector(".tk-st"); t.dataset.s = s; t.querySelector("span").textContent = L(T.states[s]);
+  };
+  set("tk-a0", k.c0, k.w0, k.s0); set("tk-a1", "codex", "codexHel", k.s1); set("tk-old", "claude", "oldClaude", k.so || "old");
+  e.querySelectorAll("[data-ms]").forEach((x) => x.classList.toggle("on", !!k.old));
+  e.querySelectorAll(".ask").forEach((a) => a.classList.toggle("on", a.dataset.card === k.card));
+  e.querySelectorAll(".fig2 img").forEach((i) => i.classList.toggle("on", i.dataset.pose === (k.pose || "idle")));
 }
 
 /* ---------- The details drawer: every fact of the scene, with its status ---------- */
@@ -1107,7 +1240,7 @@ function chipAt(name, si) {
 /* ---------- Render ---------- */
 let rendered, portH = 0, lastPose = null;
 const PAD = 8; // the vessel's inset, in px
-const EL = ["you", "bubble", "partner", "pbubble", "gauge", "task", "log", "mem", "seed", "clock", "zz", "next", "memx", "brx"];
+const EL = ["you", "bubble", "partner", "pbubble", "gauge", "task", "log", "mem", "seed", "clock", "zz", "next", "memx", "brx", "tkx"];
 function render(st, si, t, instant) {
   if (instant) stage.classList.add("instant");
   const ly = LY();
@@ -1136,7 +1269,8 @@ function render(st, si, t, instant) {
   const mxPose = st.mx >= 8 ? "done" : st.mx >= 7 ? "working" : "idle";
   $("memx").querySelectorAll(".fig2 img").forEach((i) => i.classList.toggle("on", i.dataset.pose === mxPose));
   // On a phone the Mem and Bridge scenes stack, so the stage grows to hold them.
-  portH = layout === "port" && st.mx != null ? $("memx").scrollHeight + 24 : layout === "port" && st.bx != null ? $("brx").scrollHeight + 24 : 0;
+  renderTasks(st);
+  portH = layout === "port" && st.tk ? $("tkx").scrollHeight + 24 : layout === "port" && st.mx != null ? $("memx").scrollHeight + 24 : layout === "port" && st.bx != null ? $("brx").scrollHeight + 24 : 0;
   const fig = $("fig");
   fig.querySelectorAll("img[data-pose]").forEach((i) => i.classList.toggle("on", i.dataset.pose === st.pose));
   fig.classList.toggle("idle", st.pose === "idle");

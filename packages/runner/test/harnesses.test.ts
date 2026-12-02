@@ -350,7 +350,7 @@ describe("adaptSpec: the partner's clean setup per harness", () => {
     expect(a.options.model).toBe("minimax-coding-plan/MiniMax-M3");
   });
 
-  test("D776: the dsh Ducter installed starts through its launcher; the person's own copy, or their OAR_DSH_BIN, as it is", () => {
+  test("D-PENDING: the dsh Ducter installed starts through its launcher; the person's own copy, or their OAR_DSH_BIN, as it is", () => {
     const bin = join(dir, "tools", "node", "bin");
     const launcher = join(dir, "tools", "launch", "dsh");
     const theirs = join(dir, "theirs");

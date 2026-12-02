@@ -124,8 +124,10 @@ own behind **More** — shown only once an AI agent is signed in.
 - **Who does the tasks.** One card that says how your partner picks: the best fit with the most
   limit left, or the one your rule names. Each signed-in AI agent's limit is said once, on this
   card's own line, with the agent's name. Open it to see each agent: with two or
-  more, each has **Use it for tasks** (on unless you turn it off); one paid per use says so. With
-  only one, the line says every task goes to it.
+  more, each has **Use it for tasks** (on unless you turn it off); one paid per use says so, and one
+  that never takes work on web pages (Antigravity, for one) says **Doesn't work on web pages**. If
+  turning one off leaves no AI agent that can work on web pages, your partner says so right there
+  and names the ones to turn back on. With only one, the line says every task goes to it.
 - **More.** The rows for a home with AI agents of its own rest behind this one card, shown only
   once an AI agent is signed in: **Task rules**, **New tasks start**, **When a limit runs out**,
   **What your AI agents keep**, **On my own, or ask you first**, and **Your own agents can hand me

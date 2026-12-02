@@ -49,7 +49,8 @@ composer, are removed one by one or cleared, and go with the next send.
 ### Web, wide screen with a mouse
 
 1. Select words in any message: the partner's, the person's own, a find of a note, a task's
-   question in the partner's words.
+   question in the partner's words (wherever it is drawn, inside a living message too; the home
+   checks the part against those words and the question's own, D776, #364).
 2. One small pill floats over the selection: **引用 / Quote** with a drawn quote mark (under the
    words when they are near the conversation's top edge, never over the header). It took the place
    of **回复这段 / Reply to this part** (one action, never two). Tab reaches it from a keyboard

@@ -129,7 +129,7 @@ describe("the rules of where", () => {
     // Signed in but turned off for tasks: says why, not "sign in".
     const off: Computer[] = [...setup(), { id: "lab", name: "Lab box", home: false, state: "awake", alwaysOn: true, mac: false, harnesses: [h("codex")] }];
     const q = chooseBody({ work, computers: off, settings: { ...settings, taskAccounts: { codex: { enabled: false } } }, rules: [], pinDevice: "Lab box" }) as { problem: string };
-    expect(q.problem).toContain("Codex: Use it for tasks is off for it");
+    expect(q.problem).toContain("Lab box can't take this task: Use it for tasks is off for Codex, which could take it; turn it back on for Codex in Settings › Partner. No task was opened.");
     expect(q.problem).not.toContain("sign in an AI agent");
     // A name that isn't a computer here: no opinion (the ranking decides, as before).
     expect(choose(setup(), { pinDevice: "nowhere" }).device).toBe("local");
@@ -154,7 +154,7 @@ describe("the rules of where", () => {
       },
     ];
     const p = chooseBody({ work, computers: comps, settings: { ...settings, taskAccounts: { codex: { enabled: false } } }, rules: [], pinDevice: "Lab box" }) as { problem: string };
-    expect(p.problem).toContain("Codex: Use it for tasks is off for it");
+    expect(p.problem).toContain("Use it for tasks is off for Codex, which could take it; turn it back on for Codex in Settings › Partner.");
     expect(p.problem).not.toContain("Claude Code");
     expect(p.problem).not.toContain("Cursor");
     expect(p.problem).not.toContain("Antigravity");

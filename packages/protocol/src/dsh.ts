@@ -21,7 +21,7 @@ export function dshAppPaths(home: string = homedir()): string[] {
   return ["/Applications", join(home, "Applications")].map((d) => join(d, DSH_APP_BUNDLE));
 }
 /**
- * D776: the `dsh` Ducter installed with npm runs under Ducter's own Node. Its entry is
+ * D-PENDING: the `dsh` Ducter installed with npm runs under Ducter's own Node. Its entry is
  * `#!/usr/bin/env node` and needs Node 24.9 or newer; Ducter's tools folder is last on PATH (D363:
  * the person's own copy of an agent wins), so on a computer whose own `node` is older the entry ran
  * under that one, printed nothing and exited 0: installed, and never seen as installed. This small

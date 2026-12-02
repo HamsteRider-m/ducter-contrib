@@ -774,7 +774,7 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
       const browser = !clean && spec.userConfiguration === "exclude";
       // D371: signed in only with the DeepSeek account (the desktop app's 登录): the account route.
       dshAccount = !env?.[DSH_KEY_ENV] && dshSignIn(ctx.dataDir, ctx.env ?? {}) === "account";
-      // D776: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
+      // D-PENDING: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
       // `node` is first on PATH); the person's own OAR_DSH_BIN, or their own copy, is left as it is.
       // A null in the session's environment unsets that name: gone here too.
       const sessionEnv: Record<string, string | undefined> = Object.fromEntries(Object.entries({ ...process.env, ...ctx.env, ...env }).map(([k, v]) => [k, v ?? undefined]));

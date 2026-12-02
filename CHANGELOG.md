@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.145 - 2026-12-02
+
+<!-- whats-new
+zh: 任务的提问也能回复和引用了
+en: Reply to and quote a task's question
+-->
+
+**The conversation**
+- A task's question, inside the message that follows that task, can now be replied to and quoted like any other message: swipe or long-press it on the phone, hover or right-click it on a computer, or select its words for Quote. A reply or quote uses the words your partner showed and keeps the files the task attached. Pictures can be swiped and long-pressed too. Thanks to HamsteRider-m for the careful report.
+
+**Tasks**
+- Agents that don't work on web pages, like Antigravity, now say so beside Use it for tasks in Settings › Partner and on Your devices.
+- Turning off the last agent that can work on web pages says so right there, and names the agents to turn back on.
+- When a web-page task can't start, the message is in your language and names exactly which switch brings web pages back. Thanks to HamsteRider-m.
+- When a task moves to another computer or agent, the session it left can no longer report for it or change it, and a computer that comes back is told to close that session instead of letting it run on.
+
 ## 0.1.144 - 2026-12-02
 
 <!-- whats-new

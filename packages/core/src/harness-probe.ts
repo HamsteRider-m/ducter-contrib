@@ -243,7 +243,7 @@ export async function detectAgent(h: HarnessId, o: Pick<HarnessProbeEnv, "exec" 
   const agy = h === "antigravity" ? await pickAgy(o) : undefined;
   const path = h === "antigravity" ? (agy?.bin ?? agy?.oldBin ?? agyPaths(o)[0]) : (h === "deepseek-harness" ? o.env?.OAR_DSH_BIN : undefined) || agentPaths(h, o)[0] || o.which(cmd);
   if (!path) return undefined;
-  // D776: Ducter's own dsh answers through its launcher (Ducter's Node); where it is and how it was
+  // D-PENDING: Ducter's own dsh answers through its launcher (Ducter's Node); where it is and how it was
   // installed are still read from the copy itself.
   const run = h === "deepseek-harness" && o.dataDir ? dshOwnBin({ dataDir: o.dataDir, env: o.env ?? {}, which: o.which, ...(o.exists ? { exists: o.exists } : {}) }) : undefined;
   const r = await o.exec([run ?? path, ...HARNESS_FACTS[h].version.command.slice(1)], 15_000);
@@ -414,7 +414,7 @@ export async function probeHarnesses(o: HarnessProbeEnv): Promise<DeviceHarness[
     return { harness: "pi", installed: !!(o.which("pi") || (o.which("node") && o.piBundled?.() !== undefined)), loggedIn: !!loggedIn };
   };
   const dsh = async (): Promise<RawHarness> => {
-    // D776: Ducter's own copy through its launcher, so it runs under Ducter's Node.
+    // D-PENDING: Ducter's own copy through its launcher, so it runs under Ducter's Node.
     const bin = dshOwnBin({ dataDir, env, which: o.which, ...(o.exists ? { exists: o.exists } : {}) }) || o.which("dsh");
     if (!bin) return { harness: "deepseek-harness", installed: false, loggedIn: false };
     const v = await o.exec([bin, "--version"], 15_000);

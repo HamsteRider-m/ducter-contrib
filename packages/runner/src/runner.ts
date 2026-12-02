@@ -183,6 +183,14 @@ interface TaskRt {
   handedFrom?: string;
   /** D282: each agent's last native session on this task, in this place: switching back resumes it. */
   past?: Record<string, string>;
+  /**
+   * D778 (fencing): how many times the task moved to another agent or computer (its `switched`
+   * steps in the Log). A session's MCP token carries the number it started under; a call from an
+   * older one (a worker back with the session it had before the move) is refused, said once.
+   */
+  gen?: number;
+  /** The generations whose late calls were already said in the steps (once each). */
+  fencedSaid?: Set<number>;
   /** D282: switched back to an agent whose own session resumes: its first turn says what happened since. */
   backFrom?: string;
   /** D282: the model or effort changed mid-turn: the session reopens (resumed) before the next turn. */
@@ -444,6 +452,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const now = opts.now ?? (() => new Date());
   const newId = opts.newId ?? shortId;
   const tasks = new Map<string, TaskRt>();
+  // D778 (fencing): a call from a session the task moved on from (another agent or computer
+  // took it: a worker back with the session it had, a closing process's last report) is refused,
+  // and said once in the task's steps. The task's own session is never touched by it.
+  core.mcp.setTaskFence?.((taskId, gen, tool) => {
+    const t = tasks.get(taskId);
+    if (!t || gen >= (t.gen ?? 0)) return undefined;
+    if (!(t.fencedSaid ??= new Set()).has(gen)) {
+      t.fencedSaid.add(gen);
+      logEvent(t, { role: "system", from: "runner", text: `refused ${tool} from the session this task left when it moved`, raw: { fenced: { gen, now: t.gen, tool } } });
+    }
+    return "This session no longer does this task: it was moved to another agent or computer, which carries on with it. Nothing you send here reaches the user. Stop now and don't call Ducter's tools again.";
+  });
   let disposed = false;
   const graceMs = opts.offlineGraceMs ?? Number(process.env.DUCTER_OFFLINE_GRACE_MS || 120_000);
   const freshRounds = opts.freshRounds ?? process.env.DUCTER_FRESH_ROUNDS !== "0";
@@ -567,6 +587,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   function logEvent(t: TaskRt, ev: Omit<Bodies["task_event"], "taskId">) {
+    // D778 (fencing): a move to another agent or computer starts a new session generation.
+    if ((ev.raw as { switched?: unknown } | undefined)?.switched) t.gen = (t.gen ?? 0) + 1;
     return core.log.append({ persona: t.persona, stream: stream(t.id), origin: "task", kind: "task_event", body: { taskId: t.id, ...ev } });
   }
 
@@ -979,6 +1001,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // home here, a worker there: worker-host.ts). Never kept in t.spec, never in the Log.
     const refs = core.keyCopy?.refsFor(t.id) ?? [];
     if (refs.length) spec = { ...spec, keyRefs: refs };
+    // D778 (fencing): after a move, the session's token names its generation, so a session
+    // from before the move can be told apart (and refused) when it calls in late.
+    if (t.gen) {
+      const plain = core.mcp.configFor({ taskId: t.id });
+      const own = core.mcp.configFor({ taskId: t.id, gen: t.gen });
+      spec = { ...spec, mcp: spec.mcp.map((m) => (m.name === plain.name && "url" in m && m.url === plain.url ? own : m)) };
+    }
     const session = await t.ops.harness.start(refs.length && !t.ops.device && core.keyCopy ? core.keyCopy.withKeys(spec) : spec);
     t.session = session;
     // issue #343: an ACP agent's permission request is a protocol event held for the person, never
@@ -2110,6 +2139,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // Moved to another agent (D89): the session ids before it are the old agent's; ignore them.
       // D282: switched back to an agent whose own session it had: that one resumes.
       if (raw?.switched) {
+        t.gen = (t.gen ?? 0) + 1; // D778 (fencing): the same count as when it was logged
         if (raw.moved) t.past = undefined; // another computer: the old sessions stayed there
         const back = raw.switched.back && raw.switched.to ? t.past?.[raw.switched.to] : undefined;
         t.sessionId = back;
@@ -2182,7 +2212,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // chooser; a pick this runner can't run (or no device info) keeps the old default.
     const you = input.origin === "you"; // D128: the user opened it; a harness given is their pick
     const picked = await core.bodies?.choose({ title: input.title, brief: input.brief, place: input.place, harness: input.harness, model: input.model, ...(input.effort ? { effort: input.effort } : {}), ...(you ? { by: "you" as const } : {}), ...(input.needs ? { needs: input.needs } : {}), ...(input.workKind ? { workKind: input.workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.persona ? { persona: input.persona } : {}), ...(input.unattended ? { unattended: true as const } : {}) });
-    if (picked && "none" in picked) throw new Error(picked.none);
+    // D777 (#365): the refusal's facts ride on the error, so the partner says the person's line in their language.
+    if (picked && "none" in picked) throw Object.assign(new Error(picked.none), "said" in picked && picked.said ? { said: picked.said } : {});
     // D372: the kind of work, as the partner said it or as Ducter read it from its needs and place.
     const workKind = input.workKind ?? (picked && "workKind" in picked ? picked.workKind : undefined);
     const pick = picked && (HARNESSES.includes(picked.harness as HarnessId) || acpAgentOn(picked.harness, (picked as { device?: string }).device)) ? picked : undefined;

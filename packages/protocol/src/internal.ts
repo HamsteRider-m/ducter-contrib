@@ -113,8 +113,12 @@ export interface McpHub {
   register(role: "partner" | "task", name: string, description: string, inputSchema: object | (() => object), handler: ToolHandler): void;
   // Listed only while `visible` holds (checked on each tools/list); D205: Bridge's tools while it is on.
   registerWhen?(role: "partner" | "task", name: string, description: string, inputSchema: object | (() => object), handler: ToolHandler, visible: (ctx: { role: "partner" | "task"; taskId?: string }) => boolean): void;
-  // MCP server config to inject into a harness session for this role.
-  configFor(role: "partner" | { taskId: string }): { name: string; url: string; headers: Record<string, string> };
+  // MCP server config to inject into a harness session for this role. gen: the task's session
+  // generation (D778 fencing), minted into the token; absent for a task that never moved.
+  configFor(role: "partner" | { taskId: string; gen?: number }): { name: string; url: string; headers: Record<string, string> };
+  // D778 (fencing): the runner's word on each task-role call that came over HTTP: a refusal
+  // (the reason the old session reads) for a session the task moved on from, else undefined.
+  setTaskFence?(fn: (taskId: string, gen: number, tool: string) => string | undefined): void;
 }
 
 /**
@@ -586,7 +590,7 @@ export interface BodyChooser {
   // D157: needs say what the task needs of its computer; the pick says which computer (device:
   // its name, "local" for the home), whether it waits there, and what it uses.
   // D202: effort, the user's pick, is checked against the chosen model's levels on its computer.
-  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476 */ bound?: import("./index.ts").TaskBound; /** D770: whose task it is */ persona?: string; /** D770: a routine's or a Keep's run */ unattended?: true }): Promise<BodyChoice | { none: string } | undefined>;
+  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476 */ bound?: import("./index.ts").TaskBound; /** D770: whose task it is */ persona?: string; /** D770: a routine's or a Keep's run */ unattended?: true }): Promise<BodyChoice | { none: string; /** D777 (#365): the refusal's facts, for the person's line in their language. */ said?: import("./refusal.ts").Refusal } | undefined>;
   /**
    * D538: whether that computer ("local" for the home, else a worker's id) has room for heavy work
    * now (its memory free and its heavy tasks under its share). A task waiting for room asks this.

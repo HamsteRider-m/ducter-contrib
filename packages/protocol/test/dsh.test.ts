@@ -54,7 +54,7 @@ test("where its files are", () => {
   expect(dshAppPaths("/Users/w")).toEqual(["/Applications/DeepSeek Harness.app", "/Users/w/Applications/DeepSeek Harness.app"]);
 });
 
-test("D776: Ducter's launcher only for the dsh Ducter installed; the person's own copy or OAR_DSH_BIN as they are", () => {
+test("D-PENDING: Ducter's launcher only for the dsh Ducter installed; the person's own copy or OAR_DSH_BIN as they are", () => {
   const own = "/d/tools/node/bin/dsh";
   const launcher = dshLauncher("/d");
   expect(launcher).toBe("/d/tools/launch/dsh");

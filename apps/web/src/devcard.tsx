@@ -598,7 +598,8 @@ function CoinDetail({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
           {(behindNow || retry) && dv.state === "awake" && <Btn kind="primary" size="sm" label={t(retry ? "agentv.retry" : "agentv.button")} about={name} onClick={() => A.updateAgent(dv.id, h.harness)} />}
         </div>
       )}
-      {A.settings && <Toggle label={t("loadout.acct.tasks")} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
+      {/* D777 (#365): an agent that never takes web-page work says so under its switch (D43). */}
+      {A.settings && <Toggle label={t("loadout.acct.tasks")} help={h.noWebTasks ? t("switch.cant.webpages") : undefined} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
       {/* D416: an agent Ducter can sign out with its own sign-out (Antigravity). */}
       {canSignOut(h.harness) ? (
         dv.state === "awake" && <Btn kind="text" size="sm" label={t("ag.signout")} about={name} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness })} />

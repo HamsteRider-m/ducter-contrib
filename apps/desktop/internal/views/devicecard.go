@@ -743,7 +743,12 @@ func (a *App) coinDetail(c *ui.Context, dv *protocol.DeviceView, h protocol.Devi
 		a.agentUpdate(c, dv, h)
 		if st := a.S.Settings; st != nil {
 			on := a.taskReady(h)
-			if v, ch := a.switchRow(c, "tasks:"+dv.ID+":"+h.Harness, a.L.T("loadout.acct.tasks"), "", on); ch {
+			// D777 (#365): an agent that never takes web-page work says so under its switch (D43).
+			note := ""
+			if h.NoWebTasks {
+				note = a.L.T("switch.cant.webpages")
+			}
+			if v, ch := a.switchRow(c, "tasks:"+dv.ID+":"+h.Harness, a.L.T("loadout.acct.tasks"), note, on); ch {
 				if st.TaskAccounts == nil {
 					st.TaskAccounts = map[string]protocol.TaskAccount{}
 				}

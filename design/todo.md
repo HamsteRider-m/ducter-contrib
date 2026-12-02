@@ -4374,4 +4374,14 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
 - [ ] **The partner naming a plugin agent by name** (task_open/switch tools stay the built-ins in phase 1; the person's pick is the New task card).
 - [ ] **Mid-turn steering** for an agent whose capabilities advertise it, when a baseline exists; until then `canSteer` is false and the composer says so.
 - [ ] **A next v2 spec release**: re-pin `ACP_V2_SPEC` deliberately (a Preview breaking change), never assume it.
-- [ ] **An install that ends with the agent still not answering says so** (D776): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.
+- [ ] **The word after turning off the last agent for web pages, on Your devices** (D777, issue #365): an agent's detail shows **不在网页上做事** under **用它做事**, but its switch has no word slot, so turning pi off there is still silent about web pages (做事的 says it). *Trigger:* a word slot for an agent's detail, or a report of a person losing web pages from there.
+
+
+## The partner's tools in a session (D778 (2))
+
+- [ ] **A partner turn that says it has no tool and called none of Ducter's.** On Claude Code the
+  tools are loaded up front, so this would be a session whose Ducter server didn't connect at its
+  start. *Trigger:* one such turn in a real conversation (not only under the eval's load): then
+  read the harness's own start-up line for the server's state and rebuild the session once when
+  Ducter's tools are missing.
+- [ ] **An install that ends with the agent still not answering says so** (D-PENDING): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.

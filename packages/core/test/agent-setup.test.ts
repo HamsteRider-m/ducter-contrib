@@ -83,7 +83,7 @@ test("install: queued in order, one at a time, npm with Ducter's node as the pre
   r.done();
 });
 
-test("D776: after installing DeepSeek Harness, a launcher that runs it under Ducter's own Node; no other agent gets one, and none on Windows", async () => {
+test("D-PENDING: after installing DeepSeek Harness, a launcher that runs it under Ducter's own Node; no other agent gets one, and none on Windows", async () => {
   const r = rig({ nodeThere: true });
   r.s.install(["codex", "deepseek-harness"]);
   await settle(r.s);
