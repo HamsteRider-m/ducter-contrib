@@ -240,6 +240,12 @@ question (not claimed answered); a quote from a code block; zh and en.
   at 320, 390 and 1400.
 - **A sent message's quotes after a reconnect.** They ride with the outbox's resend (D543), as
   D706's pins do.
+- **Quotes not sent yet, through a restart or a switch (#378, D-PENDING).** They are the
+  partner's composer's, like its words: kept on the device with their notes (the web beside D543's
+  draft, the Mac in its own folder) and back after a reload or a restart; each partner's own, never
+  carried into another partner's composer on a switch (the Mac keeps them in `convKept` as the web
+  in `convs`). One naming a message past the Log's head goes quietly at the welcome; a note that
+  looks like a key is never written down. Sent or cleared, they never come back.
 
 ## Words (in the glossary)
 

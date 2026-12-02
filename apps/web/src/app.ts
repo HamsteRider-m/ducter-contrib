@@ -37,7 +37,7 @@ import { BESIDE_MAX, readBeside, stepColumn, visibleColumns, writeBeside, column
 import { kindOf, navMove } from "./nav.ts";
 import { forgetGlance, keepEvents, loadGlance, saveGlance, type Glance } from "./glance.ts";
 import { gotKeys } from "./media-fresh.ts";
-import { keepDraft, keepTaskDrafts, readDraft, readTaskDrafts } from "./follow.ts";
+import { forgetCompose, keepCompose, keepDraft, keepTaskDrafts, readCompose, readDraft, readTaskDrafts, withoutGone } from "./follow.ts";
 import type { AccountUsage, LogEvent, PartnerAsk, ReplyWant } from "@ducter/protocol";
 import { switchPlace } from "./conv-place.ts";
 import { DEFAULT_PARTNER, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
@@ -631,10 +631,12 @@ class AppState {
   previewPoints = new Map<string, import("@ducter/protocol").AppPoint[]>();
   /** D534: the home's answers to the composers' @ and / lists (mentions.ts sets this; no import cycle). */
   mentionFrame?: (f: Extract<ServerFrame, { t: "mention_list" } | { t: "slash_list" }>) => void;
+  /** #378: the quotes and the reply this partner's composer held when the page last closed. */
+  private composeKept = readCompose(savedPartner());
   /** D236: the one message the composer replies to (its imprint sits above the field). */
-  replying?: Replying;
+  replying?: Replying = this.composeKept.replying as Replying | undefined;
   /** #307 (D737): the parts quoted into the conversation's composer, in the order made (at most QUOTES_MAX). */
-  quotes: QuoteDraft[] = [];
+  quotes: QuoteDraft[] = this.composeKept.quotes;
   /** #307: the quote whose note is open (its one-line field under the chips). */
   quoteNote?: string;
   /** D206: pictures picked for a message not sent yet: "" the conversation, a task id, "new" the New task card. */
@@ -653,7 +655,24 @@ class AppState {
   }
   set draft(v: string) {
     this.draftNow = v;
-    keepDraft(v, this.partnerShown);
+    // #378: words that look like a key are held in memory only, never written down.
+    keepDraft(looksSecret(v) ? "" : v, this.partnerShown);
+  }
+  /** #378: the composer's quotes (with their notes) and its reply, kept on this device beside its draft. */
+  private keepCompose() {
+    const quotes = this.quotes.map((q) => (looksSecret(q.note) ? { ...q, note: "" } : q));
+    keepCompose({ quotes, ...(this.replying ? { replying: this.replying } : {}) }, this.partnerShown);
+  }
+  /** #378: a welcome says where the Log ends: a kept quote or reply past it names a message that
+   *  is gone (the Log started over, or another home), and goes quietly. The home also drops a quote
+   *  naming nothing in this conversation, and logs a reply to one it can't find as a plain message. */
+  dropGoneCompose(head: number) {
+    const now = withoutGone({ quotes: this.quotes, replying: this.replying }, head);
+    if (now.quotes.length === this.quotes.length && now.replying === this.replying) return;
+    this.quotes = now.quotes;
+    this.replying = now.replying;
+    if (this.quoteNote && !this.quotes.some((q) => q.id === this.quoteNote)) this.quoteNote = undefined;
+    this.keepCompose();
   }
   /** D543: each partner's draft is its own, and a task's draft survives the page too. */
   taskDrafts: Map<string, string> = new KeptMap(readTaskDrafts(), keepTaskDrafts);
@@ -1120,9 +1139,15 @@ class AppState {
       this.inDoubt = undefined;
       this.historyAsked.clear();
       this.livingAway.clear();
+      // #378: the quotes and replies kept named its messages; the words typed stay.
+      forgetCompose();
+      this.quotes = [];
+      this.replying = undefined;
+      this.quoteNote = undefined;
       this.route = { name: "conv" };
       this.conn?.rehello();
     }
+    if (f.t === "welcome") this.dropGoneCompose(f.headSeq);
     if (f.t === "live" || f.t === "live_frame" || f.t === "live_turn" || f.t === "live_doing") return this.liveFrame(f);
     if (f.t === "live_point") return this.livePointFrame(f);
     // D217: Ducter's phone (phone-use.tsx keeps its own state).
@@ -2857,8 +2882,10 @@ class AppState {
     this.pending = next?.pending ?? [];
     // D543: its draft is its own, kept on this device (the setter would write this one's as "").
     this.draftNow = next?.draft ?? readDraft(id);
-    this.replying = next?.replying;
-    this.quotes = next?.quotes ?? [];
+    // #378: and its quotes and reply too, held by this page or kept on this device.
+    const kept = next ? undefined : readCompose(id);
+    this.replying = next ? next.replying : (kept!.replying as Replying | undefined);
+    this.quotes = next ? (next.quotes ?? []) : kept!.quotes;
     this.quoteNote = undefined;
     // D543: what waited for this partner in the outbox shows again with its pending mark.
     this.restoreOutbox();
@@ -3969,6 +3996,7 @@ class AppState {
   /** D236: reply to this message: its imprint slides into the composer and the field takes focus. */
   startReply(r: Replying) {
     this.replying = r;
+    this.keepCompose();
     haptic("light");
     this.changed();
     requestAnimationFrame(() => (document.getElementById("composer") as HTMLTextAreaElement | null)?.focus());
@@ -3976,6 +4004,7 @@ class AppState {
   cancelReply() {
     if (!this.replying) return;
     this.replying = undefined;
+    this.keepCompose();
     this.changed();
   }
   /** #307: parts quoted into the composer (one per message a selection touched), in order; the
@@ -3988,17 +4017,19 @@ class AppState {
     if (!add.length) return;
     this.quotes.push(...add);
     this.quoteNote = add.at(-1)!.id;
+    this.keepCompose();
     haptic("light");
     this.changed();
   }
   removeQuote(id?: string) {
     this.quotes = id ? this.quotes.filter((q) => q.id !== id) : [];
     if (!id || this.quoteNote === id) this.quoteNote = undefined;
+    this.keepCompose();
     this.changed();
   }
   noteQuote(id: string, note: string) {
     const q = this.quotes.find((x) => x.id === id);
-    if (q) (q.note = note), this.changed();
+    if (q) (q.note = note), this.keepCompose(), this.changed();
   }
   openQuoteNote(id: string | undefined) {
     this.quoteNote = id;
@@ -4188,6 +4219,7 @@ class AppState {
     this.replying = undefined;
     this.quotes = [];
     this.quoteNote = undefined;
+    this.keepCompose(); // #378: sent, so it never comes back
     const refs = liveRefs(text, this.refsFor.get("") ?? []);
     this.refsFor.delete("");
     const p: AppState["pending"][number] = { clientId, text, ...(pics.length ? { pics } : {}), ...(reply ? { reply } : {}), ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes } : {}) };
