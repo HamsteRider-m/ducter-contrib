@@ -3,11 +3,12 @@
 // Never forces anything; every refusal says what to do in plain words.
 import { existsSync, readdirSync, rmdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import type { BranchChanges, CopyFacts, Place } from "@ducter/protocol";
 import { ghEnv } from "@ducter/protocol/src/tool-env.ts";
 import { worktreesRootOf } from "@ducter/protocol/src/ducter-folder.ts";
 import { forkPoint } from "./fork-point.ts";
-import { git } from "./places.ts";
+import { expandHome, git } from "./places.ts";
 
 // Kept where callers have always found it (integrate's own stats and branchChanges); the one
 // implementation lives in fork-point.ts, beside the workbench and the Mac's diff.
@@ -17,6 +18,12 @@ export interface ActionResult {
   ok: boolean;
   message: string;
   ref?: string; // merge commit or PR URL
+  /**
+   * #371: a push for a move that didn't go: what the computer holding the branch said of it, so the
+   * move can tell whether origin already has all of it. head: the branch's commit there;
+   * uncommitted: its working copy has changes no commit holds.
+   */
+  branch?: { head?: string; uncommitted?: boolean };
 }
 
 type RepoPlace = Extract<Place, { kind: "repo" }>;
@@ -133,12 +140,33 @@ export async function pushForMove(place: Place): Promise<ActionResult> {
   if (!p) return { ok: false, message: "This task has no branch to move." };
   const remote = await git(p.repoPath, ["remote", "get-url", "origin"]);
   if (!remote.ok) return { ok: false, message: "This repo has no origin remote, so its branch can't move to another computer." };
+  const head = await git(p.repoPath, ["rev-parse", "--verify", "--quiet", `refs/heads/${p.branch}`]);
+  const at = head.ok && head.out ? { head: head.out } : {};
   const pending = await git(p.worktree!, ["status", "--porcelain", "--untracked-files=no"]);
-  if (pending.out) return { ok: false, message: `The task has uncommitted changes on ${p.branch}. Ask it to commit first, then move it.` };
+  if (pending.out) return { ok: false, message: `The task has uncommitted changes on ${p.branch}. Ask it to commit first, then move it.`, branch: { ...at, uncommitted: true } };
   const pushed = await git(p.worktree!, ["push", "-u", "origin", p.branch!]);
-  if (!pushed.ok) return { ok: false, message: `Pushing ${p.branch} failed: ${pushed.err.split("\n")[0]}` };
+  if (!pushed.ok) return { ok: false, message: `Pushing ${p.branch} failed: ${pushed.err.split("\n")[0]}`, branch: at };
   const host = /github\.com/i.test(remote.out) ? "GitHub" : /gitlab/i.test(remote.out) ? "GitLab" : "origin";
   return { ok: true, message: `Pushed ${p.branch} to ${host}.`, ref: p.branch };
+}
+
+/**
+ * #371: where a branch stands on origin, read from the computer a task moves to (its copy's origin,
+ * or the address it will be cloned from): sha: the branch's commit there; none: origin has no such
+ * branch; error: origin couldn't be read. A move whose old computer can't push decides by this.
+ */
+export async function remoteBranchAt(place: Place, branch: string): Promise<{ sha?: string; none?: true; error?: string }> {
+  if (place.kind !== "repo" || !branch || asOption(branch)) return { error: "not a branch" };
+  const ref = `refs/heads/${branch}`;
+  const repoPath = expandHome(place.repoPath);
+  const viaCopy = existsSync(repoPath);
+  if (!viaCopy && (!place.clone || asOption(place.clone))) return { error: `${place.repoPath} isn't there` };
+  // A copy there asks its own origin; none yet asks the address it would be cloned from (gh's owner/name: GitHub).
+  const addr = viaCopy ? "origin" : /^[\w.-]+\/[\w.-]+$/.test(place.clone!) ? `https://github.com/${place.clone}.git` : place.clone!;
+  const r = viaCopy ? await git(repoPath, ["ls-remote", "--heads", addr, ref]) : await run(["git", "ls-remote", "--heads", addr, ref], tmpdir());
+  if (!r.ok) return { error: r.err.split("\n")[0] || "git ls-remote failed" };
+  const sha = r.out.split("\n").map((l) => l.trim().split(/\s+/)).find((x) => x[1] === ref)?.[0];
+  return sha ? { sha } : { none: true };
 }
 
 /** D596: a PR opened under the person's standing go: the task's own title and body, ready for review (not a draft). */

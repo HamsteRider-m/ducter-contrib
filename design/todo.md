@@ -57,6 +57,21 @@ line.
 - **Live check on a worker that lost its agent.** Trigger: the reporter's confirmation, or a
   worker on hand to uninstall pi from.
 
+## Moving or putting down a code task whose computer lost its agent, after D-PENDING (issue #371; `where.md` §6.1, `self-repair.md`)
+
+- **A Go on the Switch sheet for a move from origin's commit.** Today the sheet's toast says what
+  would stay behind and to say so in the conversation; only the partner's `task_switch from_pushed`
+  carries it on. *Trigger:* a person who taps Switch and meets that toast (a Mac and web change:
+  the toast's action, both languages, shots).
+- **A move into a copy that already has the branch** (moved back to where it was): the plan there
+  names a free branch (`freeBranch`'s `-2`) and the fetch of it from origin fails. *Trigger:* the
+  first move back, or the next change to `planPlace`.
+- **The partner eval for `task_send` mode `end` and `task_switch from_pushed`** (D175): a scenario
+  where the person says "放下吧" to a task that couldn't carry on, judged on mode end and one line.
+  *Trigger:* the release's full eval.
+- **Live check on the reporter's Windows worker** (a code task moved off it by origin, and one put
+  down). *Trigger:* the reporter's confirmation.
+
 ## The morning note, after D767 (issue #357; `connectors.md` §4.3)
 
 - **One core per data folder, not only one writer of the morning.** The proactive lease keeps two

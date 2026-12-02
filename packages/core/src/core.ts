@@ -1821,6 +1821,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     return { key: id.key, name: id.key ? name || id.key : "", ...(id.remote ? { remote: id.remote } : {}) };
   };
   work.routines.setProjectOf?.((place) => api.projectKeyFor!(place).then((p) => (p.key ? { key: p.key, name: p.name } : undefined)));
+  // #371: the partner's task_send mode end goes through the one end every door uses (D633).
+  api.endTask = (id, reason) => work.endTask(id, reason);
   api.projectChange = (change) => {
     const r = projects.change(change);
     return r.ok ? { ok: true, changed: change } : r;
@@ -2018,6 +2020,8 @@ export function startCore(opts: CoreOptions = {}): Core {
       return b ? { title: b.title, brief: b.brief, ...(b.language ? { language: b.language } : {}) } : undefined;
     },
     lang: () => langNow(),
+    // #371: the origin a repository task's project was read with, for its move to another computer.
+    remoteOf: (p) => projectIdentities.of(p).remote,
     staged: () => taskSourcesRef?.stagedItem(),
     fs: { isDir: (p) => realFs.isDir(p), readText: (p) => realFs.readText?.(p), home: homedir() },
     // D472: a folder task's folder looked for there first.
