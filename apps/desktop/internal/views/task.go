@@ -838,6 +838,9 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 		place = a.L.T("composer.task.agent", harnessName(agent)) // D677: who reads it
 	}
 	switch {
+	case a.composerNarrow() && agent != "":
+		// A narrow column keeps the short "Tell {agent}…": a text area's placeholder wraps
+		// but never sizes the box, so a long one would be cut in half.
 	case working && steers:
 		place = a.L.T("composer.steer.place")
 	case working:
@@ -892,6 +895,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						}
 					},
 					tiered: true,
+					tight:  a.composerNarrow(),
 					keys: func(k ui.TextKey) bool {
 						if a.pictureKeys(tray, k) {
 							return true
