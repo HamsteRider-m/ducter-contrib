@@ -34,7 +34,7 @@ func webTasksDevices(webOn bool) []protocol.DeviceView {
 func webTasksApp(t *testing.T, lang i18n.Lang, w, h int, dark bool) (*App, *ui.Tester) {
 	t.Helper()
 	app, _ := iaApp(t, lang)
-	app.Status = 2 // client.Connected
+	app.Status = 1 // client.Connected
 	app.OpenPartner()
 	f := settingsFrame()
 	f.Settings.Brain = &protocol.Brain{Harness: "pi"}
@@ -149,5 +149,46 @@ func TestSaidTasksOffWebPages365(t *testing.T) {
 	zh := i18n.New(i18n.ZH)
 	if got := zh.T("said.tasks.off.noweb", "pi", "pi"+zh.T("said.tasks.web.or")+"DeepSeek Harness"); got != "好，pi 先不接新的事了。这样网页上的事就没有 AI agent 能做了，需要的话再打开 pi 或 DeepSeek Harness。" {
 		t.Errorf("zh: %q", got)
+	}
+}
+
+// The refused web-page task's line in the conversation, as the home writes it in the person's
+// language (protocol refusal.ts): the Mac draws it as it came, whole, in either language.
+func TestWebTaskRefusedLine365(t *testing.T) {
+	cases := map[i18n.Lang][2]string{
+		i18n.ZH: {"帮我读一下这个网页，看看新版本改了什么", "现在没有 AI agent 能接「读一下这篇发布说明」：Antigravity 在 Ducter 里不做网页上的事。pi 和 DeepSeek Harness 可以做网页上的事，在 设置 › 伙伴 里把「用它做事」打开就行。"},
+		i18n.EN: {"Read this page and tell me what changed in the new version", "Read the release notes page: No AI agent can take this task right now (Antigravity: it doesn't work on web pages in Ducter). pi and DeepSeek Harness can work on web pages: turn Use it for tasks back on for pi or DeepSeek Harness in Settings › Partner."},
+	}
+	for lang, c := range cases {
+		for _, w := range []int{1000, 1400} {
+			for _, dark := range []bool{false, true} {
+				mode := map[bool]string{false: "light", true: "dark"}[dark]
+				app, _ := iaApp(t, lang)
+				app.Status = 1 // client.Connected
+				app.Receive(protocol.ServerFrame{T: "first_screen", First: &protocol.FirstScreen{Visit: "returning"}})
+				now := app.Now()
+				app.Receive(protocol.ServerFrame{T: "events", Events: []protocol.LogEvent{
+					protocol.NewEvent(1, now.Add(-time.Minute).UTC().Format(time.RFC3339), "default", "channel", protocol.OriginUser, protocol.KindUserMsg, protocol.UserMsg{Text: c[0]}),
+					protocol.NewEvent(2, now.Add(-50*time.Second).UTC().Format(time.RFC3339), "default", "channel", protocol.OriginPartner, protocol.KindJobStatus, protocol.JobStatus{JobID: "j1", Text: c[1], State: "failed"}),
+				}})
+				if dark {
+					app.Local.SetAppearance("dark")
+				} else {
+					app.Local.SetAppearance("light")
+				}
+				tt := ui.NewTesterWith(app.View, w, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+				for i := 0; i < 4; i++ {
+					tt.Frame()
+					tt.Advance(300 * time.Millisecond)
+				}
+				all := strings.Join(tt.Texts(), "")
+				if !strings.Contains(strings.ReplaceAll(all, "\n", ""), "Antigravity") || !hasTextLike(tt.Texts(), "DeepSeek") {
+					t.Errorf("%s %d: the refused line isn't drawn: %q", lang, w, tt.Texts())
+				}
+				webTasksShot(t, tt, "mac-webtasks-failed-"+itoa(int64(w))+"-"+mode+"-"+string(lang))
+				app.Local.SetAppearance("system")
+			}
+		}
 	}
 }

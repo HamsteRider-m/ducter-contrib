@@ -13,6 +13,7 @@ import { directOnly, HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RE
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
+import type { Refusal } from "@ducter/protocol/src/refusal.ts";
 
 /** One AI agent and model, as the tier table knows it. smart: the strongest; fast: quick and light on the limit. */
 interface Tier {
@@ -450,6 +451,11 @@ const offOnlyNames = (rows: { harness: string; offOnly?: true }[]) => [...new Se
 
 /** D353: the computer the user named has no agent that can take the task (none signed in there, or each one blocked). */
 export function devicePinProblem(c: Pick<Computer, "name">, rows0: { harness: string; blocked?: CandidateBlock; offOnly?: true; under?: CandidateBlock }[], browses = false): string {
+  return devicePinRefusal(c, rows0, browses).problem;
+}
+
+/** devicePinProblem's line for the partner, and (D-PENDING, #365) its facts for the person's line (protocol refusal.ts). */
+export function devicePinRefusal(c: Pick<Computer, "name">, rows0: { harness: string; blocked?: CandidateBlock; offOnly?: true; under?: CandidateBlock }[], browses = false): { problem: string; said: Refusal } {
   // D-PENDING (#365): an agent switched off that couldn't take it anyway is said by the deeper reason.
   const rows = rows0.map((r) => (r.under ? { ...r, blocked: r.under } : r));
   const active = activeBlocked(rows);
@@ -461,13 +467,26 @@ export function devicePinProblem(c: Pick<Computer, "name">, rows0: { harness: st
   const back = switchBackOn(offs, browses, !rest.length);
   const why = !signedIn ? "no AI agent is signed in there yet." : rest.length ? `${[...new Map(rest.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => `${harnessName(h)}: ${blockReason(b)}`).join("; ")}.` : "";
   const fix = back ? "turn that switch back on" : signedIn ? "fix that" : `sign in an AI agent on ${c.name} (for example run claude or codex in a terminal there)`;
-  return `${c.name} can't take this task: ${[why, back].filter(Boolean).join(" ")} No task was opened. Tell the user in one line: ${fix} and ask again, or say to do it on another computer.`;
+  const said: Refusal = {
+    pin: c.name,
+    ...(browses ? { web: true as const } : {}),
+    ...(!signedIn ? { empty: "signed_in" as const } : {}),
+    why: [...new Map(rest.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => ({ agent: harnessName(h), ...(b ? { block: b } : {}) })),
+    off: offs,
+  };
+  return { problem: `${c.name} can't take this task: ${[why, back].filter(Boolean).join(" ")} No task was opened. Tell the user in one line: ${fix} and ask again, or say to do it on another computer.`, said };
 }
 
 const AGENT_WIDE_BLOCKS = new Set<CandidateBlock>(["no_web", "no_draw", "ruled_out"]);
 
 export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
+  return noAgentRefusal(inp).none;
+}
+
+/** noAgentProblem's line for the partner, and (D-PENDING, #365) its facts for the person's line (protocol refusal.ts). */
+export function noAgentRefusal(inp: Omit<CandidateInput, "current">): { none: string; said: Refusal } {
   const { rows: all, multi } = rank(inp);
+  const web = browsing(inp) ? { web: true as const } : {};
   const uniq: Row[] = [];
   const seen = new Set<string>();
   for (const r of all) {
@@ -480,11 +499,11 @@ export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
   }
   const installed = uniq.filter((r) => r.blocked !== "not_installed");
   if (!installed.length) {
-    return "no AI agent can take this task right now (no AI agent is installed yet). Tell the user in one line and offer what would make one available.";
+    return { none: "no AI agent can take this task right now (no AI agent is installed yet). Tell the user in one line and offer what would make one available.", said: { ...web, empty: "installed", why: [], off: [] } };
   }
   const active = activeBlocked(installed);
   if (!active.length) {
-    return "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.";
+    return { none: "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.", said: { ...web, empty: "signed_in", why: [], off: [] } };
   }
   // D-PENDING (#365): the agents only their switch keeps from it, named once as the one thing to do
   // (before "Tell the user", so the person reads it too), not also as a reason.
@@ -501,15 +520,10 @@ export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
     }
     if (r.comp.name && !g.devices.includes(r.comp.name)) g.devices.push(r.comp.name);
   }
-  const why = [...groups.values()]
-    .map(({ harness, blocked, devices }) => {
-      const reason = blockReason(blocked);
-      const where = multi && devices.length && (!blocked || !AGENT_WIDE_BLOCKS.has(blocked)) ? ` on ${devices.join(", ")}` : "";
-      return `${harnessName(harness)}${where}: ${reason}`;
-    })
-    .join("; ");
+  const items = [...groups.values()].map(({ harness, blocked, devices }) => ({ agent: harnessName(harness), ...(blocked ? { block: blocked } : {}), ...(multi && devices.length && (!blocked || !AGENT_WIDE_BLOCKS.has(blocked)) ? { devices } : {}) }));
+  const why = items.map(({ agent, block, devices }) => `${agent}${devices ? ` on ${devices.join(", ")}` : ""}: ${blockReason(block)}`).join("; ");
   const head = "no AI agent can take this task right now";
-  return `${why ? `${head} (${why}).${back ? ` ${back}` : ""}` : `${head}: ${back}`} Tell the user in one line and offer what would make one available.`;
+  return { none: `${why ? `${head} (${why}).${back ? ` ${back}` : ""}` : `${head}: ${back}`} Tell the user in one line and offer what would make one available.`, said: { ...web, why: items, off: offs } };
 }
 
 /**
@@ -639,14 +653,14 @@ export interface BodyPick {
  * person's own pick never moves silently: `problem` is the one line to show them. Undefined when
  * no AI agent can take it: the caller says so in one line.
  */
-export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { harness: string; model?: string }; pinnedBy?: "you" }): BodyPick | { problem: string } | undefined {
+export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { harness: string; model?: string }; pinnedBy?: "you" }): BodyPick | { problem: string; said?: Refusal } | undefined {
   const { rows: all, multi } = rank(inp);
   // A computer the user named holds, even asleep: the task waits there (never moved silently).
   const named = inp.pinDevice ? all.filter((c) => !c.blocked && isComputer(c.comp, inp.pinDevice)) : [];
   // D353: a computer the user named where no agent can take it (a lent server with none signed
   // in): their one line, never a silent move to another computer.
   const there = inp.pinDevice ? inp.computers?.find((c) => isComputer(c, inp.pinDevice)) : undefined;
-  if (there && !named.length) return { problem: devicePinProblem(there, all.filter((r) => r.comp.id === there.id), browsing(inp)) };
+  if (there && !named.length) return devicePinRefusal(there, all.filter((r) => r.comp.id === there.id), browsing(inp));
   const ok = named.length ? named : all.filter((c) => !c.blocked);
   const rule = ruleFor(inp.rules, inp.work);
   const pick = (c: Row, why: BodyWhy): BodyPick => {

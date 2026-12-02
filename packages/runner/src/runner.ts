@@ -2182,7 +2182,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // chooser; a pick this runner can't run (or no device info) keeps the old default.
     const you = input.origin === "you"; // D128: the user opened it; a harness given is their pick
     const picked = await core.bodies?.choose({ title: input.title, brief: input.brief, place: input.place, harness: input.harness, model: input.model, ...(input.effort ? { effort: input.effort } : {}), ...(you ? { by: "you" as const } : {}), ...(input.needs ? { needs: input.needs } : {}), ...(input.workKind ? { workKind: input.workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.persona ? { persona: input.persona } : {}), ...(input.unattended ? { unattended: true as const } : {}) });
-    if (picked && "none" in picked) throw new Error(picked.none);
+    // D-PENDING (#365): the refusal's facts ride on the error, so the partner says the person's line in their language.
+    if (picked && "none" in picked) throw Object.assign(new Error(picked.none), "said" in picked && picked.said ? { said: picked.said } : {});
     // D372: the kind of work, as the partner said it or as Ducter read it from its needs and place.
     const workKind = input.workKind ?? (picked && "workKind" in picked ? picked.workKind : undefined);
     const pick = picked && (HARNESSES.includes(picked.harness as HarnessId) || acpAgentOn(picked.harness, (picked as { device?: string }).device)) ? picked : undefined;

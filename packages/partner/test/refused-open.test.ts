@@ -129,3 +129,32 @@ test("batched turn with two tasks keeps each jobId separate and still flushes fa
   expect((failed[0]!.body as { text: string }).text).toStartWith("soak a: ");
   expect(ch.filter((e) => e.kind === "ai_msg")).toHaveLength(0);
 });
+
+// D-PENDING (issue #365): a refusal that carries its facts is said in the person's language; the
+// partner still hears core's whole English line.
+test("issue #365: a web-page task refused for the reporter's setup reads in Chinese for a Chinese conversation", async () => {
+  const NONE = "no AI agent can take this task right now (Antigravity: it doesn't work on web pages in Ducter). pi and DeepSeek Harness can work on web pages: turn Use it for tasks back on for pi or DeepSeek Harness in Settings › Partner. Tell the user in one line and offer what would make one available.";
+  const said = { web: true, why: [{ agent: "Antigravity", block: "no_web" }], off: ["pi", "DeepSeek Harness"] };
+  for (const [ask, title, want] of [
+    ["帮我读一下这个网页，看看新版本改了什么", "读一下这篇发布说明", "现在没有 AI agent 能接「读一下这篇发布说明」：Antigravity 在 Ducter 里不做网页上的事。pi 和 DeepSeek Harness 可以做网页上的事，在 设置 › 伙伴 里把「用它做事」打开就行。"],
+    ["Read this page and tell me what changed in the new version", "Read the release notes page", "Read the release notes page: No AI agent can take this task right now (Antigravity: it doesn't work on web pages in Ducter). pi and DeepSeek Harness can work on web pages: turn Use it for tasks back on for pi or DeepSeek Harness in Settings › Partner."],
+  ] as const) {
+    const clock = new FakeClock();
+    const fc = fakeCore(clock, mkdtempSync(join(tmpdir(), "ducter-refused-365-")));
+    let heard: { ok?: boolean; error?: string } | undefined;
+    const fr = fakeRunner(async (_input, s) => {
+      heard = (await fc.callTool("task_open", { title, place: { kind: "browser", profile: "default" }, needs: { browse: true }, brief: ask })) as typeof heard;
+      s.end();
+    });
+    fr.runner.openTask = async () => {
+      throw Object.assign(new Error(NONE), { said });
+    };
+    const partner = createPartner(fc.core, fr.runner, { now: clock.now, persistState: false, settleMs: 0, onError: () => {} });
+    partner.onTrigger(fc.core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: ask } }));
+    await partner.idle();
+    expect(heard?.error).toBe(`task_open failed: ${NONE}`);
+    const failed = fc.events.filter((e) => e.kind === "job_status" && (e.body as { state?: string }).state === "failed");
+    expect(failed).toHaveLength(1);
+    expect((failed[0]!.body as { text: string }).text.replace(/\u2060/g, "").replace(/\u00a0/g, " ")).toBe(want);
+  }
+});

@@ -2,13 +2,13 @@
 // Antigravity, pi and DeepSeek Harness signed in. Antigravity is on; DeepSeek Harness has Use it for
 // tasks off, so turning pi off leaves no AI agent that can work on web pages (the partner's word says
 // so). DEMO_FAILED=1 turns pi off too and puts the failure a web-page task gets then in the
-// conversation, as the real choice says it (the loadout's own words, the part the person reads).
+// conversation, as the partner writes it from the real choice's facts in the person's language.
 // Real core and real web client; the runner is a stub.
 //   DUCTER_PORT=7871 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-web-tasks.ts
 import { startCore, stubRunner } from "./demo-core.ts";
 import { noOo } from "./demo-oo.ts";
 import type { DeviceHarness } from "@ducter/protocol";
-import { forPerson } from "../../packages/partner/src/partner.ts";
+import { refusalTitled, type Refusal } from "@ducter/protocol/src/refusal.ts";
 
 const zh = (process.env.DEMO_LANG ?? "zh") === "zh";
 if (!process.env.DUCTER_DATA_DIR) throw new Error("set DUCTER_DATA_DIR to a scratch folder");
@@ -40,10 +40,10 @@ if (failed) {
   await Bun.sleep(800);
   const title = zh ? "读一下这篇发布说明" : "Read the release notes page";
   const ask = zh ? "帮我读一下这个网页，看看新版本改了什么" : "Read this page and tell me what changed in the new version";
-  const r = (await core.loadout.choose({ title, place: { kind: "browser", profile: "default" }, needs: { browse: true } } as never)) as { none?: string };
-  if (!r.none) throw new Error("the demo's web-page task found an agent");
+  const r = (await core.loadout.choose({ title, place: { kind: "browser", profile: "default" }, needs: { browse: true } } as never)) as { none?: string; said?: Refusal };
+  if (!r.none || !r.said) throw new Error("the demo's web-page task found an agent");
   core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: ask } });
-  core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId: "j1", text: `${title}: ${forPerson(r.none)}`, state: "failed" } });
+  core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId: "j1", text: refusalTitled(zh ? "zh" : "en", title, r.said), state: "failed" } });
   console.log(`[demo-web-tasks] ${r.none}`);
 }
 console.log(`demo-web-tasks on ${core.url} · ${zh ? "zh" : "en"}`);

@@ -477,6 +477,10 @@ test("issue #365: a web-page task with only Antigravity on names the switches th
   expect(seen).not.toContain("is off for it");
   expect(seen).toStartWith("no AI agent can take this task right now (Antigravity: it doesn't work on web pages in Ducter). ");
   expect(seen).toMatch(/(pi and DeepSeek Harness|DeepSeek Harness and pi) can work on web pages: turn Use it for tasks back on for (pi or DeepSeek Harness|DeepSeek Harness or pi) in Settings › Partner\.$/);
+  // The facts for the person's line in their language (protocol refusal.ts): the same, as data.
+  const said = (r as { said?: any }).said;
+  expect(said).toMatchObject({ web: true, why: [{ agent: "Antigravity", block: "no_web" }] });
+  expect([...said.off].sort()).toEqual(["DeepSeek Harness", "pi"]);
   // Never the old session-isolation plumbing.
   expect(r.none).not.toContain("its own setup");
   expect(r.none).not.toContain("left out of a session");
@@ -511,6 +515,7 @@ test("issue #365: a computer named by the person says the same switch (devicePin
   expect(problem).toContain("Antigravity: it doesn't work on web pages in Ducter");
   expect(forPersonPart(problem)).toMatch(/(pi and DeepSeek Harness|DeepSeek Harness and pi) can work on web pages: turn Use it for tasks back on for (pi or DeepSeek Harness|DeepSeek Harness or pi) in Settings › Partner\. No task was opened\.$/);
   expect(problem).toContain("Tell the user in one line: turn that switch back on and ask again");
+  expect((pinned as { said?: any }).said).toMatchObject({ pin: "MacBook", web: true, why: [{ agent: "Antigravity", block: "no_web" }] });
 });
 
 test("choose: all uninstalled or all signed-out collapses to one plain reason", async () => {
