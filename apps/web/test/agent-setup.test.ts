@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { DeviceHarness } from "@ducter/protocol";
-import { agentRowLook, anyInstalling, anyReady, offerable } from "../src/agent-setup-view.ts";
+import { agentRowLook, anyInstalling, anyReady, failedDetailWords, offerable } from "../src/agent-setup-view.ts";
 import { loginSteps, loginTrouble, manualWhereKey, minutesLeft, shortUrl, terminalKey, termsKey } from "../src/agent-setup.tsx";
 import { agentSetupWords } from "../src/i18n-agentsetup.ts";
 
@@ -34,6 +34,22 @@ describe("a row's look", () => {
     expect(agentRowLook(h("dim"))).toBe("missing");
     expect(agentRowLook(h("dim", { installed: true, loggedIn: true }))).toBe("ready");
     expect(agentRowLook(h("dim", { trouble: { kind: "coming" } }))).toBe("coming");
+  });
+
+  test("#368: installed but it doesn't start: a failed row with its own line, the Node it needs, or that it said nothing; in both languages", () => {
+    const node = { phase: "failed" as const, reason: "no_answer" as const, node: { have: "20.11.1", need: "24.9.0" } };
+    expect(agentRowLook(h("deepseek-harness", { installable: true, setup: node }))).toBe("failed");
+    expect(failedDetailWords(node, "haswell")).toEqual({ key: "ag.no_answer.node", args: ["24.9.0", "haswell", "20.11.1"] });
+    expect(failedDetailWords({ phase: "failed", reason: "no_answer", detail: "SyntaxError: Unexpected identifier 'assert'" }, "haswell")).toEqual({ text: "SyntaxError: Unexpected identifier 'assert'" });
+    expect(failedDetailWords({ phase: "failed", reason: "no_answer" }, "haswell")).toEqual({ key: "ag.no_answer.silent", args: [] });
+    // Any other failure keeps the installer's own line, or none.
+    expect(failedDetailWords({ phase: "failed", reason: "network", detail: "npm error code ENOTFOUND" }, "haswell")).toEqual({ text: "npm error code ENOTFOUND" });
+    expect(failedDetailWords({ phase: "failed", reason: "failed" }, "haswell")).toBeUndefined();
+    for (const l of ["zh", "en"] as const) {
+      const w = agentSetupWords[l] as Record<string, string>;
+      for (const k of ["ag.failed.no_answer", "ag.no_answer.node", "ag.no_answer.silent"]) expect(w[k]).toBeTruthy();
+      expect(w["ag.no_answer.node"]!.split("%s").length).toBe(4);
+    }
   });
 
   test("the lend sheet offers what can be installed, Codex and Claude Code checked, pi not", () => {

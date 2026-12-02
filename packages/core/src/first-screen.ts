@@ -11,6 +11,7 @@
 // screen isn't the same three lines every time.
 import { basename } from "node:path";
 import type { FirstScreen, OnHand, OoApp, StarterKind, TaskCard, Words } from "@ducter/protocol";
+import type { PartnerStarter } from "@ducter/protocol/src/partners.ts";
 
 export interface FirstScreenInput {
   /** Every task the home knows (TaskRegistry.list()). */
@@ -270,6 +271,8 @@ export interface PartnerScreenInput extends FirstScreenInput {
   about: string;
   /** The default partner's name: the one whose conversation this one never sees. */
   defaultName: string;
+  /** #374: optional domain-specific bilingual starters from the partner's custom profile. */
+  customStarters?: readonly PartnerStarter[];
 }
 
 /**
@@ -277,8 +280,9 @@ export interface PartnerScreenInput extends FirstScreenInput {
  * conversation has never had a word), so it says who it is (the clients' "我是 {name}" greeting,
  * visit "first"), what it looks after in the person's own words, and that it never sees the other
  * partner's conversation. Its starters come from real things only: its own task in progress
- * (i.tasks holds only its own), then everyday examples that fit any part of life; never a sentence
- * made by pasting the person's words into a frame (principle 21). No model runs.
+ * (i.tasks holds only its own), then optional partner-specific starters (#374) or everyday
+ * examples that fit any part of life; never a sentence made by pasting the person's words into a
+ * frame (principle 21). No model runs.
  */
 export function partnerScreen(i: PartnerScreenInput): FirstScreen {
   const day = dayOf(i.now, i.tz);
@@ -292,6 +296,13 @@ export function partnerScreen(i: PartnerScreenInput): FirstScreen {
   const working = byNew.find((t) => t.attention === "working" || t.attention === "blocked" || t.attention === "needs_you");
   if (working) out.push({ kind: "task", key: `task:${working.taskId}`, words: w(`「${short(working.title)}」做到哪了？`, `How far along is “${short(working.title)}”?`) });
   const can = w("你能帮我做些什么？举三个例子", "What can you do for me? Give me three examples");
+  for (const [idx, s] of (i.customStarters ?? []).entries()) {
+    if (out.length >= STARTERS - 1) break;
+    const zh = s.zh.trim();
+    const en = s.en.trim();
+    if (!zh || !en || zh === can.zh) continue;
+    out.push({ kind: "everyday", key: `custom:${idx}`, words: w(zh, en) });
+  }
   for (const k of rotate(["reminder", "plan", "trip"] as const, day)) {
     if (out.length >= STARTERS - 1) break;
     // D501: "plan" can pick the very words of the last starter; never the same starter twice.

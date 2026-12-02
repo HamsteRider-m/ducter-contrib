@@ -243,7 +243,12 @@ func (a *App) decisionTray(c *ui.Context, d *store.DecisionState, task *store.Ta
 		card.Children(func() {
 			var foot func()
 			if details {
-				foot = func() { a.detailsToggle(c, key, task.Title()) }
+				// #379: a Keep's own ask has no task: its Details are about the Keep.
+				detAbout := about
+				if task != nil {
+					detAbout = task.Title()
+				}
+				foot = func() { a.detailsToggle(c, key, detAbout) }
 			}
 			a.decideRow(c, d, about, t.ControlSM, t.Surface, nil, func() {
 				if d.Cal == nil {

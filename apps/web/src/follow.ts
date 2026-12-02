@@ -126,3 +126,66 @@ export function keepTaskDrafts(m: Record<string, string>, s: Kv | undefined = kv
     else s?.removeItem(TASK_DRAFTS);
   } catch {}
 }
+
+// ---------- the composer's quotes and reply (#378) ----------
+
+/** #378: what else the partner's composer holds besides its words: the quotes (D737) with their
+ *  notes and the one message it replies to (D236). Kept beside the draft, per partner, on this
+ *  device only. The shapes are app.ts's QuoteDraft and Replying, kept loose here (no import cycle). */
+export interface KeptCompose {
+  quotes: { id: string; seq: number; part: string; note: string; from: "you" | "partner"; findId?: string; code?: boolean }[];
+  replying?: { seq: number; from: "you" | "partner"; quote: string };
+}
+const COMPOSE = "ducter.compose";
+const composeKey = (partner?: string) => (!partner || partner === "default" ? COMPOSE : `${COMPOSE}:${partner}`);
+/** The protocol's own caps: 8 quotes, 600 for a part, 280 for a note. */
+const KEPT_QUOTES = 8;
+const KEPT_PART = 600;
+const KEPT_NOTE = 280;
+
+const seqOk = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n > 0;
+const fromOk = (f: unknown) => f === "you" || f === "partner";
+
+/** The quotes and reply kept for this partner (or the default); none when nothing or unreadable. */
+export function readCompose(partner?: string, s: Kv | undefined = kv()): KeptCompose {
+  try {
+    const v = JSON.parse(s?.getItem(composeKey(partner)) ?? "null") as Partial<KeptCompose> | null;
+    if (!v || typeof v !== "object") return { quotes: [] };
+    const quotes = (Array.isArray(v.quotes) ? v.quotes : [])
+      .filter((q) => !!q && typeof q.id === "string" && seqOk(q.seq) && typeof q.part === "string" && !!q.part && fromOk(q.from))
+      .slice(0, KEPT_QUOTES)
+      .map((q) => ({ ...q, note: typeof q.note === "string" ? q.note : "" }));
+    const r = v.replying;
+    const replying = r && typeof r === "object" && seqOk(r.seq) && fromOk(r.from) && typeof r.quote === "string" ? r : undefined;
+    return { quotes, ...(replying ? { replying } : {}) };
+  } catch {
+    return { quotes: [] };
+  }
+}
+
+/** Keeps them; with nothing to keep the key goes at once, so a sent or cleared composer never comes back. */
+export function keepCompose(c: KeptCompose, partner?: string, s: Kv | undefined = kv()) {
+  try {
+    const quotes = c.quotes.slice(0, KEPT_QUOTES).map((q) => ({ ...q, part: q.part.slice(0, KEPT_PART), note: q.note.slice(0, KEPT_NOTE) }));
+    if (!quotes.length && !c.replying) return void s?.removeItem(composeKey(partner));
+    s?.setItem(composeKey(partner), JSON.stringify({ quotes, ...(c.replying ? { replying: c.replying } : {}) }));
+  } catch {}
+}
+
+/** #378: a message past the Log's head can't be in it (the Log started over, or another home):
+ *  what names one is dropped, quietly. */
+export function withoutGone<C extends KeptCompose>(c: C, head: number): C {
+  return { ...c, quotes: c.quotes.filter((q) => q.seq <= head), replying: c.replying && c.replying.seq <= head ? c.replying : undefined };
+}
+
+/** #378: every partner's kept quotes and reply forgotten (a Log that started over: they named its messages). */
+export function forgetCompose(s: (Kv & { readonly length: number; key(i: number): string | null }) | undefined = kv() as never) {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < (s?.length ?? 0); i++) {
+      const k = s!.key(i);
+      if (k === COMPOSE || k?.startsWith(`${COMPOSE}:`)) keys.push(k);
+    }
+    for (const k of keys) s!.removeItem(k);
+  } catch {}
+}

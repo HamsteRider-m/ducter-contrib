@@ -185,6 +185,18 @@ action and where: **我到你 MacBook 的 Chrome 上用携程比一下价格，�
 partner back once when the words want the account and the task's computer lacks it. A code task
 moves only after the person's go (its branch is pushed); a folder never.
 
+#371 (D785): a code task's ranking for a move (`candidates(taskId)`, the Switch sheet and
+`task_switch`) never blocks another computer as `elsewhere`; only a folder does (D142), and new
+work on a repository still starts where its copy is. Its place there is that computer's copy of the
+repository found by its origin (`PlacesPort.moveTarget`, repo-where's resolver; a clone there when
+none and its git can read it), never the path it had: `C:\Users\…` on a Windows worker means
+nothing on a Mac (with no origin known, the home folder is carried as `~`). The computer it leaves
+pushes the branch; when it can't (away, its disk gone), the target reads the branch on origin: the
+same commit as that computer's moves; origin without it refuses; origin possibly behind returns
+`behind` (what would stay there, in words) and moves only with `task_switch from_pushed` after the
+person's second Go, the steps saying what stayed. Ducter's own moves never push a branch without a
+Go: D503's limit move skips a code task; 我要合电脑了's card is the person's Go for its moves.
+
 ### 6.2 The switch sheet: who and where together
 
 The action stays **换谁来做 / Switch who does it** (D89, D152). With one computer the sheet is

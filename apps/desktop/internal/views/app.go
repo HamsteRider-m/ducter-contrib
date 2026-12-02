@@ -124,6 +124,11 @@ type App struct {
 	// Local is what the client knows about this Mac (first-run hints,
 	// whether the first result was celebrated); in memory unless set.
 	Local *hints.Local
+	// DraftsDir is the app's own folder where the unsent composers are kept
+	// (#378, composer_kept.go); empty: in memory only. RestoreDrafts reads it.
+	DraftsDir string
+	// dk is what composer_kept.go last kept, and what waits to be.
+	dk draftKeep
 
 	Status client.Status
 	// Media is the app's hands for pictures (D206): the picker, the
@@ -521,6 +526,7 @@ type App struct {
 	openFailed string
 	// D220: 工作副本 / Working copy: its panel open, and when its path was copied.
 	infoOpen   bool
+	infoTask   string
 	ctune      composerTuneState // D354: the model and effort chips under the task's composer
 	infoCopied time.Time
 	past       pastState // D285: 做过的事 / Past tasks (past.go)
@@ -673,8 +679,9 @@ func (a *App) flushOutbox() {
 
 // View is the window's content.
 func (a *App) View(c *ui.Context) {
-	a.convFrame(c) // D573: the layers counted, the place noted, the zoom
-	a.talkFeed(c)  // D442: while talking hands-free, what came is said, on any page
+	a.convFrame(c)             // D573: the layers counted, the place noted, the zoom
+	a.talkFeed(c)              // D442: while talking hands-free, what came is said, on any page
+	defer a.keepDraftsFrame(c) // #378: what the composers hold, kept once this frame has typed it
 	if a.followAppearance(c) {
 		a.uiTheme = nil
 	}
@@ -779,7 +786,7 @@ func (a *App) shortcuts(c *ui.Context) {
 	}
 	a.railKeys(c)    // D244: ⌘⇧] and ⌘⇧[ walk the tasks, from anywhere
 	a.taskKeys(c)    // D456: ⌃1–⌃9 the nth task on hand; ⌘/ every key
-	a.partnerKeys(c) // D497: ⌥⌘1–⌥⌘4 the partners
+	a.partnerKeys(c) // D497, D787: ⌥⌘1–⌥⌘8 the partners
 	if a.navKeys(c) {
 		return // D573: ⌘[ ⌘], a swipe between pages, a mouse's side buttons
 	}
@@ -1330,6 +1337,7 @@ func (a *App) Welcomed() {
 // app now talks to another Ducter.
 func (a *App) forgetShown() {
 	a.forgetKept()
+	a.dropGoneDrafts(-1) // #378: quotes and replies named that Log's messages; the words stay
 	a.S.Reset()
 	a.pending, a.diffs = nil, map[string]*diffPane{}
 	a.actSent, a.inDoubt = nil, nil
@@ -1364,6 +1372,9 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.actResolve(f) // D715 (tapnow): the tap whose id it echoes is released
 	}
 	a.S.Apply(f)
+	if f.T == "welcome" {
+		a.dropGoneDrafts(f.HeadSeq) // #378: a kept quote or reply past the Log's head names nothing
+	}
 	if f.T == "agents" {
 		noteAcpAgents(f.Agents) // D760: installed ACP agents wear ACP's coin
 	}
@@ -1395,6 +1406,7 @@ func (a *App) Receive(f protocol.ServerFrame) {
 			a.switchWelcomed()
 		} else {
 			a.sw.peeked = nil // a new socket asks again
+			a.ctune.askedFor = ""
 			a.Welcomed()
 		}
 		a.peekOthers()

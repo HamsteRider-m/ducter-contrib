@@ -228,6 +228,8 @@ export interface WsDeps {
   /** D285: 做过的事 / Past tasks (past.ts); absent in tests that don't need it. */
   /** D309: 伙伴们 / Partners (partners.ts); absent in tests that don't need them. */
   partners?: Partners;
+  /** #374: validated local custom clay figures under <dataDir>/figures/. */
+  customFigures?: import("./partner-kit.ts").CustomFigures;
   /** D486: removes another partner (core's: its session ends too); absent: partners.remove alone. */
   removePartner?: (id: string) => { ok: true } | { ok: false; error: import("./partners.ts").PartnerError };
   past?: import("./past.ts").Past & { marks: import("./past.ts").Marks; persona: () => string; ongoing?: import("./ongoing.ts").Ongoing; /** D511 */ keeps?: import("./keeps.ts").Keeps; outside?: import("./outside.ts").Outside; made?: import("./made.ts").Made; redo?: import("./redo.ts").Redo };
@@ -700,7 +702,10 @@ export function createWsHandler(deps: WsDeps) {
       return last ? { ...p, last } : p;
     });
   };
-  const partnersFrame = (ws: ServerWebSocket<WsData>): ServerFrame & { t: "partners" } => ({ t: "partners", partners: partnersList(), shown: ws.data.partner ?? DEFAULT_PARTNER });
+  const partnersFrame = (ws: ServerWebSocket<WsData>): ServerFrame & { t: "partners" } => {
+    const figs = deps.customFigures?.list();
+    return { t: "partners", partners: partnersList(), shown: ws.data.partner ?? DEFAULT_PARTNER, ...(figs?.length ? { figures: figs } : {}) };
+  };
   let partnersTimer: ReturnType<typeof setTimeout> | undefined;
   /** Every live socket gets a fresh partners frame (soon, once for a burst). */
   const partnersChanged = () => {
@@ -787,6 +792,7 @@ export function createWsHandler(deps: WsDeps) {
         ...(tz ? { tz } : {}),
         about: other.about ?? "",
         defaultName: deps.partners?.nameOf(DEFAULT_PARTNER) || core.persona.name,
+        ...(other.profile?.starters?.length ? { customStarters: other.profile.starters } : {}),
       });
     }
     const noted = deps.settings ? (await deps.settings.view()).mem.noted : [];
@@ -1066,13 +1072,13 @@ export function createWsHandler(deps: WsDeps) {
       }
       case "partner_add": {
         if (!deps.partners) throw new Error("partners unavailable");
-        const r = deps.partners.add({ name: String(f.name ?? ""), look: f.look, ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}) });
+        const r = deps.partners.add({ name: String(f.name ?? ""), look: f.look, ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}), ...(f.profile !== undefined ? { profile: f.profile } : {}) });
         // A made one: every socket hears it (onChange); this one also gets its clientId back.
         return send(ws, { ...partnersFrame(ws), ...(typeof f.clientId === "string" ? { clientId: f.clientId.slice(0, 64) } : {}), ...(r.ok ? {} : { error: r.error }) });
       }
       case "partner_set": {
         if (!deps.partners) throw new Error("partners unavailable");
-        const r = deps.partners.set(String(f.id ?? ""), { ...(f.name !== undefined ? { name: String(f.name) } : {}), ...(f.look !== undefined ? { look: f.look } : {}), ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}), ...(f.brain !== undefined ? { brain: f.brain } : {}), ...(f.taskAgent !== undefined ? { taskAgent: f.taskAgent } : {}) });
+        const r = deps.partners.set(String(f.id ?? ""), { ...(f.name !== undefined ? { name: String(f.name) } : {}), ...(f.look !== undefined ? { look: f.look } : {}), ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}), ...(f.profile !== undefined ? { profile: f.profile } : {}), ...(f.brain !== undefined ? { brain: f.brain } : {}), ...(f.taskAgent !== undefined ? { taskAgent: f.taskAgent } : {}) });
         return send(ws, { ...partnersFrame(ws), ...(typeof f.clientId === "string" ? { clientId: f.clientId.slice(0, 64) } : {}), ...(r.ok ? {} : { error: r.error }) });
       }
       case "partner_remove": {

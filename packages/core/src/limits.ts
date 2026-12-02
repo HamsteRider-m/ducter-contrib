@@ -130,8 +130,9 @@ export function createLimitWaits(o: LimitDeps): LimitWaits {
     const tries = prev && prev.harness === hit.harness && now - prev.at < AGAIN_MS ? prev.tries + 1 : 1;
     // D503: a used-up account is not a used-up model. The same agent and model signed in to another
     // account elsewhere takes the task at once, with nothing to choose: the task's own lines say it
-    // once (its limit, then 换到 {computer} 接着做). A throttle passes by itself; a folder can't move.
-    if (hit.failure === "quota" && card.place.kind !== "folder" && !directOnly(hit.harness)) {
+    // once (its limit, then 换到 {computer} 接着做). A throttle passes by itself; a folder can't move,
+    // and a repo moves only on the person's Go (its branch is pushed: #371), never by itself.
+    if (hit.failure === "quota" && card.place.kind !== "folder" && card.place.kind !== "repo" && !directOnly(hit.harness)) {
       const route = await sameModel(hit.taskId, hit.harness, card.model, card.place.device);
       if (route) {
         const r = await o.loadout!.switchTask(hit.taskId, hit.harness, card.model, o.runner(), route.device, undefined, "limit").catch((err) => ({ ok: false, message: (err as Error).message }));

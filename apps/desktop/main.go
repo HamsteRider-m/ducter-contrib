@@ -85,6 +85,13 @@ func main() {
 	app.ApplyAppearance = func(v string) { mygo.Theme.SetSource(mygo.ThemeSource(v)) }
 	app.LocaleFixed = i18n.Fixed() || chosen
 	app.Local = local0
+	// #378: the unsent composers come back as they were left. They are the
+	// person's own writing on this Mac: the app's own folder (a scratch
+	// build's own), never Ducter's data folder; a bare `go run` keeps none.
+	if inApp {
+		app.DraftsDir = local.SupportDir(bid)
+	}
+	app.RestoreDrafts()
 	app.SystemLang = system
 	app.Version, app.Commit = buildVersion()
 	app.OpenExternal = local.OpenURL
@@ -105,6 +112,8 @@ func main() {
 	// would keep them on screen, blank and beach-balling. Gone at once
 	// instead: registered first, so it runs before every other handler.
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { flushWindows() })
+	// #378: what typing changed in the last moment is written before the app goes.
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { app.FlushDrafts() })
 
 	// The app runs the Ducter of this Mac itself, unless the window is
 	// pointed somewhere else (DUCTER_URL, or a saved remote connection).

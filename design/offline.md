@@ -72,6 +72,14 @@ writes that lived only in memory, the browser with no shell, a line that flicker
    (**断开得太久，刚才的回答没有替你发出去。再看一眼那张卡片。**). A card shown as answered whose answer
    isn't kept opens again on the next welcome; the replay closes it if the home did get it.
 6. **Drafts survive** per partner (the default's keeps its old key) and per task, in localStorage.
+   With the words, the partner's composer keeps its quotes with their notes and the message it
+   replies to (`ducter.compose`, a second partner's `ducter.compose:{id}`; #378, D789), so a
+   reload brings the composer back as it was left. Sent or cleared, they go at once. A welcome
+   drops quietly a quote or reply naming a message past the Log's head, and a Log that started
+   over drops them all (the words stay). Words or a note that look like a key are never written
+   down. The Mac app keeps the same in its own folder on the Mac
+   (`~/Library/Application Support/Ducter/drafts.json`, 0600, never the home's `~/.ducter`):
+   written 400 ms after typing rests, at once when something is taken away, and on quit.
 7. **A durable cache to read from.** The last screen (D209's glance) is now kept per partner, so a
    switch to another partner with the link down shows its conversation. The tasks opened lately (12,
    their newest 300 events and their session index) are kept in IndexedDB (`taskwin.ts`) and read

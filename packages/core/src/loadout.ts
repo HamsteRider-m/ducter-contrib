@@ -6,7 +6,7 @@ import { allowedBy } from "./bound.ts";
 import { HARNESSES, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, harnessName, isHarnessId, isWorkKind, NO_LOOK_KIND, whichPhone, WORK_KINDS, type HarnessId } from "@ducter/protocol";
 import { effectiveBrain } from "./brain.ts";
 import { resolveModel } from "@ducter/protocol/src/harness-facts.ts";
-import type { BodyChoice, LogStore, Runner } from "@ducter/protocol/src/internal.ts";
+import type { BodyChoice, LogStore, MoveBehind, Runner } from "@ducter/protocol/src/internal.ts";
 import { blockOf, chooseBody, computersOf, fwCandidates, kindDefaults, kindOf, noAgentRefusal, roomFor, signInRoute, smartestFor, type Computer, noPhoneLine } from "./candidates.ts";
 import { checkEffort, type ModelCatalog } from "./models.ts";
 
@@ -35,7 +35,8 @@ export const RULE_HINT_SUFFIX = "_rule_hint";
 export interface Loadout {
   /** Who does a new task: the pick and why, "none" with a reason when nobody can, undefined without device info. */
   choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476: the person's word on where it runs */ bound?: TaskBound; /** D770: whose task it is (its own task default) */ persona?: string; /** D770: a run nobody asked for in the moment (a routine's, a Keep's) */ unattended?: true }): Promise<BodyChoice | { none: string } | undefined>;
-  candidates(taskId: string): Promise<Candidate[]>;
+  /** every (#371): every row, not the sheet's first few per computer (a move checks the one it names). */
+  candidates(taskId: string, opts?: { every?: true }): Promise<Candidate[]>;
   /** D538: whether that computer ("local" the home) has room for heavy work now (a task waiting for room asks). */
   room(device: string): Promise<boolean>;
   /** D538: heavy tasks at work or starting now, per computer ("local" the home). */
@@ -48,7 +49,8 @@ export interface Loadout {
   /** 换到 X 接着做 / Continue on X; D157: on another computer (device: its id or name), the task moves there. */
   // effort (D282): the same agent with another model or effort keeps its native session.
   // by (D376): the partner moved it for the person's follow-up (the note says so); D503 "limit": Ducter moved it, same agent and model, off a used-up account; else the person did.
-  switchTask(taskId: string, harness: string, model: string | undefined, runner: Runner | undefined, device?: string, effort?: string, by?: "partner" | "limit"): Promise<{ ok: boolean; message?: string }>;
+  // fromPushed (#371): the person's Go to move a repo task from its branch as origin has it (the computer it leaves can't push); `behind` asks for it.
+  switchTask(taskId: string, harness: string, model: string | undefined, runner: Runner | undefined, device?: string, effort?: string, by?: "partner" | "limit", move?: { fromPushed?: boolean }): Promise<{ ok: boolean; message?: string; behind?: MoveBehind }>;
   /**
    * D505: a task's browser asked for the person's sign-in to a site on a computer they don't sit at
    * (a server home). `to`: an awake computer already has that sign-in (Ducter's browser signed in
@@ -360,7 +362,7 @@ export function createLoadout(o: {
       return fwCandidates({ work, harnesses: hs, settings: o.settings.get(), rules: rulesWith(kind), ...(opts?.every ? { every: true as const } : {}) });
     },
 
-    async candidates(taskId) {
+    async candidates(taskId, opts) {
       const card = o.tasks.get(taskId);
       if (!card) throw new Error(`unknown task ${taskId}`);
       // The latest: a task opened before its brief was written logs the brief in a second one (D120).
@@ -378,6 +380,9 @@ export function createLoadout(o: {
           work,
           computers: comps,
           place: card.place,
+          // #371: a task already on a repo moves through its pushed branch; only a folder stays.
+          moves: true,
+          ...(opts?.every ? { every: true as const } : {}),
           ...(open?.needs ? { needs: open.needs } : {}),
           settings: o.settings.get(),
           rules: rulesWith(kind),
@@ -434,7 +439,7 @@ export function createLoadout(o: {
       };
     },
 
-    async switchTask(taskId, harness, model, runner, device, effort, by) {
+    async switchTask(taskId, harness, model, runner, device, effort, by, move) {
       const card = o.tasks.get(taskId);
       if (!card) return { ok: false, message: "I can't find that task." };
       if (card.attention === "dropped") return { ok: false, message: "That task was dropped. Undo the drop first." };
@@ -444,14 +449,15 @@ export function createLoadout(o: {
         const to = comps.find((x) => x.id === device || x.name === device);
         const here = comps.find((x) => (card.place.device && card.place.device !== "local" ? x.id === card.place.device || x.name === card.place.device : x.home));
         if (to && here && to.id !== here.id) {
-          const list = await api.candidates(taskId);
+          // #371: the agent named there, even past the sheet's first three on that computer.
+          const list = await api.candidates(taskId, { every: true });
           const c = list.find((x) => x.device === to.id && x.harness === harness && (x.model ?? "") === (model ?? "")) ?? list.find((x) => x.device === to.id && x.harness === harness);
           if (!c) return { ok: false, message: `${harnessName(harness)} can't take this task on ${to.name}.` };
           if (c.blocked) return { ok: false, message: `${harnessName(harness)} can't take it on ${to.name} right now (${c.blocked}).` };
           if (c.waits) return { ok: false, message: `${to.name} is ${c.waits === "asleep" ? "asleep" : "out of reach"}; move it once it's back.` };
           if (!runner?.moveTask) return { ok: false, message: "Moving a task to another computer isn't available here." };
           const home = comps.find((x) => x.home)?.name;
-          const r = await runner.moveTask(taskId, { device: to.home ? "local" : to.name, name: to.name, ...(home ? { homeName: home } : {}) }, harness, model);
+          const r = await runner.moveTask(taskId, { device: to.home ? "local" : to.name, name: to.name, ...(home ? { homeName: home } : {}), ...(move?.fromPushed ? { fromPushed: true } : {}) }, harness, model);
           if (!r.ok) return r;
           o.log.append({
             stream: "channel",
@@ -618,10 +624,11 @@ export function registerSwitchTool(mcp: CoreMcpHub, o: { loadout: Loadout; tasks
             "Move it to this computer (its [devices] name) with its brief, progress and last report, when the user names it or the follow-up needs what only it has (their signed-in Chrome, an app). Then task_send it the follow-up.",
         },
         confirmed: { type: "boolean", description: "Only after the user's go to pushing a code task's branch" },
+        from_pushed: { type: "boolean", description: "Only after the user's go to moving a code task from its branch as origin has it (its computer couldn't push)" },
       },
       required: ["taskId"],
     },
-    async (a: { taskId?: unknown; harness?: unknown; model?: unknown; effort?: unknown; device?: unknown; confirmed?: unknown }) => {
+    async (a: { taskId?: unknown; harness?: unknown; model?: unknown; effort?: unknown; device?: unknown; confirmed?: unknown; from_pushed?: unknown }) => {
       const taskId = String(a.taskId ?? "");
       const card = o.tasks.get(taskId);
       if (!card) return { ok: false, error: "I can't find that task." };
@@ -665,7 +672,10 @@ export function registerSwitchTool(mcp: CoreMcpHub, o: { loadout: Loadout; tasks
         const ok = checkEffort(harness, model, effort, list);
         if (!ok.ok) return { ok: false, error: ok.why };
       }
-      const r = await o.loadout.switchTask(taskId, harness, model, o.runner(), to?.id, effort, to ? "partner" : undefined).catch((err) => ({ ok: false, message: (err as Error).message }));
+      const r: { ok: boolean; message?: string; behind?: MoveBehind } = await o.loadout.switchTask(taskId, harness, model, o.runner(), to?.id, effort, to ? "partner" : undefined, to && a.from_pushed === true ? { fromPushed: true } : undefined).catch((err) => ({ ok: false, message: (err as Error).message }));
+      // #371: its computer couldn't push and origin may be behind: what stays there is the user's call.
+      if (!r.ok && r.behind && to)
+        return { ok: false, error: `Not moved. ${(r.message ?? "").replace(/ Nothing moved; to carry on from \w+ anyway, say so in the conversation\.$/, "")} Ask the user first, in one short line in their language, saying what would stay on ${r.behind.from} (ask: Go = carry on on ${to.name} from ${r.behind.sha.slice(0, 7)}, default hold); on go, call task_switch again with confirmed: true and from_pushed: true.` };
       if (!r.ok) return { ok: false, error: r.message ?? "That switch didn't go through." };
       const entry = model ? list?.find((m) => m.id === model) : undefined;
       const running = card.attention === "working" || card.attention === "queued";

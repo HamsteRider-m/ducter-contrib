@@ -137,7 +137,7 @@ A family that needs privacy from each other needs separate homes.
 - **The bar speaks for the shown partner only**: its figure leads (on a phone, the others tuck
   behind it as the way to them), its name and counts line; no other partner's face stands beside
   its name.
-- **Keys and words.** ⌥⌘1–⌥⌘4 show the first to fourth partner in Settings' order (the default
+- **Keys and words.** ⌥⌘1–⌥⌘8 show the first to eighth partner in Settings' order (the default
   first), on the Mac and the web; 键盘 / Keyboard lists them (**第 1 到第 4 个伙伴 / The first to
   fourth partner**). ⌘K 找什么都行 / Find anything lists each other partner as a place to go,
   **换到{name} / Switch to {name}**, found by its name.
@@ -335,7 +335,7 @@ can do or what its states mean.
 - **Not taken** (research/230): the star (reads as a rating, and its big eyes turn every state into
   alarm), the drop (a tear or a flame, and the pebble's eyes), any animal (a species and a pet).
   Chat apps' icons (Slack's face, D531) stay the pebble in the partner's colour (todo).
-- At most four partners on a home (the default and three).
+- At most eight partners on a home (the default and seven; D787, issue #373: the cap of four came from the faces in the bar, D497, which D513 replaced with a list).
 
 ## Partners know each other, and hand over (D486)
 
@@ -379,7 +379,7 @@ On every home (`DUCTER_PARTNERS=off` turns it off; `startCore({ partners })` in 
   task, Keep or conversation carries that partner.
 - Web (wide and phone) and Mac: D497's recoloured figure; D513's list of partners (a column at the
   conversation's left, slim from 1000 to 1359; on a phone the level above the conversation with ‹),
-  each row's last line from the partners frame (`PartnerInfo.last`); ⌥⌘1–⌥⌘4 and Find anything, the
+  each row's last line from the partners frame (`PartnerInfo.last`); ⌥⌘1–⌥⌘8 and Find anything, the
   bar's line by whose, the first meeting, Settings › 伙伴's 伙伴们 (list, look, add, change, remove;
   D513: each row three lines, so a phone never squeezes the words).
   The Mac's menu bar lists the other partners with something waiting; its notice names whose.
@@ -465,6 +465,39 @@ place, with whose they are; the needs-you count stays the person's. iMessage, fo
 partner the Mac shows, with its name when it isn't the default. Why one thread and not a bot per
 partner: WeChat and iMessage have one identity, and a bot per partner on Telegram is an upgrade for
 the few (owed).
+
+## Custom partners and clay figures (`D790`, #374)
+
+A person or their agent can go beyond a name, what it looks after and the six built-in figures
+without forking Ducter or loosening its safety and visual bar (words: product-model's row "a partner
+made from a file").
+
+- **Layer 1 (author-locked):** L0 safety rules (Go before send/pay/call, honesty, D24/D312
+  per-partner memory isolation), the clay material and 6-pose grammar, the pebble's height rule
+  (optical `0.85..1.12`), the six looks (D497), and the fall-back to the built-in pebble stay
+  Ducter's.
+- **Layer 2 (bounded, the person's):**
+  - **The partner file (`partner.json`; internally a blueprint with a `profile`):** optional
+    **how it talks** (`style`, <= 200 chars), **how it works** (`instructions`, <= 1,200 chars) and
+    up to 4 bilingual `{ zh, en }` lines under 可以这样开头 / You could start with (`starters`,
+    before the everyday ones). Style and instructions enter `otherIdentity` below L0 and isolation,
+    labelled as the person's own words, every line quoted, capped by `IDENTITY_MAX`. Its colour is
+    one of the six looks; there is no free tint. **The first partner takes no profile** (its
+    character is its Mem identity and Settings): a file with its name may set look, figure and
+    `about` only.
+  - **Custom clay figure packs (`<dataDir>/figures/<slug>/`):** `figure.json` plus `idle.png` or
+    `idle.webp`: square, still, `64..2048 px`, <= 512 KB a frame, a real cutout, every pose the same
+    size, no symlinks. A PNG is decoded and measured on the home (no transparency, uncut corners, an
+    empty frame or a figure under half its frame refused); its bounding box stands it on its feet
+    at the pebble's height. A WebP is checked to its header and keeps `figure.json`'s `optical`.
+    `tint: "none"` keeps the figure's own colours, and then Settings shows no colour row for it.
+    Where a pack has no frame for a state, its idle stands in wearing the state's drawn mark (resting:
+    faded); a broken pack falls back to the pebble with one plain reason, its slug kept. Results are
+    cached per change of the pack's files.
+  - **CLI (`ducter partner`):** `kit [--json]` prints the partner kit with this home's real figures
+    folder; `figures`, `figures check|add`; `check`, idempotent `import`, `create`. Every line in zh
+    and en. An import while the home runs reaches every open app within a second. A fresh single-partner
+    home sees nothing new.
 
 ## What's left
 

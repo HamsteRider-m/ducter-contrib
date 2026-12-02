@@ -1297,6 +1297,9 @@ func (a *App) decisionAbout(d *store.DecisionState) string {
 	if d.Cal != nil {
 		return a.calAsk(d.Cal) // D642: a reader hears the short ask, never the title again
 	}
+	if d.Keep != nil && d.Keep.Title != "" {
+		return d.Keep.Title // #379: a Keep's own ask is about that Keep
+	}
 	q := []rune(d.Question)
 	if len(q) > 40 {
 		return string(q[:40]) + "…"
@@ -1876,7 +1879,9 @@ func (a *App) chipButtonClose(c *ui.Context, key, label, about string, on, close
 	b.Children(func() {
 		// D715 (tapnow): a chip's words are one line, clipped by construction.
 		if !close {
-			uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
+			ui.Row(c).Height(30).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+				uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
+			})
 			return
 		}
 		// D722: the words and the × on one centred line, the pill's full height
