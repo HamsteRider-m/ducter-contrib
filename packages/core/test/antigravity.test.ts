@@ -13,7 +13,7 @@ import { ANTIGRAVITY, HARNESS_FACTS, agyPlatform, versionStanding } from "@ducte
 import { agyPaths, agyVersion, agentHow, probeHarnesses } from "../src/harness-probe.ts";
 import { createAgentSetup, parseLogin, type AgentSetupSys, type LoginProc } from "../src/agent-setup.ts";
 import { latestUrl, updatePlan } from "../src/agents.ts";
-import { fwCandidates } from "../src/candidates.ts";
+import { chooseBody, fwCandidates } from "../src/candidates.ts";
 import { agentSignature } from "../src/agent-path.ts";
 
 const HOME = "/home/w";
@@ -45,7 +45,7 @@ function probe(o: { onPath?: string; official?: boolean; versions?: Record<strin
 }
 
 test("the registry: a task agent that is never the partner, picked not chosen, no web pages, OAR's floor", () => {
-  expect(HARNESSES.antigravity).toMatchObject({ name: "Antigravity", command: "agy", partner: false, task: true, steer: true, images: true, mcp: "stdio-bridge", pickOnly: true, noWebTasks: true });
+  expect(HARNESSES.antigravity).toMatchObject({ name: "Antigravity", command: "agy", partner: false, task: true, steer: true, images: true, draws: true, mcp: "stdio-bridge", pickOnly: true, noWebTasks: true });
   // D771 (research/260): Google's terms now permit it from another harness; not direct-only.
   expect(HARNESSES.antigravity.directOnly).toBeUndefined();
   expect(HARNESS_FACTS.antigravity.verified.from).toBe("1.5.0");
@@ -350,6 +350,26 @@ test("picked, never chosen: after every other agent that can take it, first only
 test("never web pages: a browsing task greys it as no_web", () => {
   const c = fwCandidates({ work: { kind: "errand" } as any, harnesses: [dh("antigravity"), dh("claude-code")], needs: { browse: true }, place: { kind: "browser", device: "local", profile: "default" } as any, settings, rules: [], every: true });
   expect(c.find((x) => x.harness === "antigravity")?.blocked).toBe("no_web");
+});
+
+test("drawing tasks: Antigravity is image-capable while staying pick-only behind Codex by default", () => {
+  const list = fwCandidates({
+    work: { title: "画一个卡通头像" },
+    harnesses: [dh("antigravity"), dh("codex"), dh("claude-code")],
+    needs: { draw: true },
+    settings,
+    rules: [],
+    every: true,
+  });
+  expect(list.filter((x) => !x.blocked).map((x) => x.harness)).toEqual(["codex", "antigravity"]);
+  expect(list.find((x) => x.harness === "claude-code")?.blocked).toBe("no_draw");
+  // Default unpinned pick still goes to Codex (pickOnly keeps Antigravity behind Codex).
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "codex" });
+  // Explicitly pinning Antigravity (by partner or user) succeeds instead of being rejected with no_draw.
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" } })).toMatchObject({ harness: "antigravity", why: { kind: "partner" } });
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" }, pinnedBy: "you" })).toMatchObject({ harness: "antigravity", why: { kind: "you" } });
+  // When only Antigravity is signed in, it takes the drawing task.
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex", { loggedIn: false })], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "antigravity" });
 });
 
 test("said: its name, its command and 反重力 name it", async () => {

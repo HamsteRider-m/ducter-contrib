@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { HARNESS_IDS, type BodyWhy, type DeviceHarness, type DeviceView, type LogEvent, type RuleView, type ServerFrame, type Settings } from "@ducter/protocol";
-import { brainModelRows, chooseBody, computersOf, fwCandidates } from "../src/candidates.ts";
+import { brainModelRows, chooseBody, computersOf, fwCandidates, noAgentProblem } from "../src/candidates.ts";
 import { startCore, triggersPartner, type Core } from "../src/core.ts";
 import { createLoadout } from "../src/loadout.ts";
 import { createModelCatalog } from "../src/models.ts";
@@ -344,12 +344,58 @@ test("choose: an explicit model outside the agent's own list is one line, not a 
 });
 
 test("candidates (D206): a picture to make goes only to an agent that makes pictures; none: nobody, with why", () => {
-  const draw = fwCandidates({ work: { title: "画一只猫" }, harnesses: [cc(), cx()], settings: settings(), rules: [], needs: { draw: true } });
-  expect(draw.filter((c) => !c.blocked).map((c) => c.harness)).toEqual(["codex"]);
+  const agy: DeviceHarness = { harness: "antigravity", installed: true, loggedIn: true, canBePartner: false, billing: "plan" };
+  const draw = fwCandidates({ work: { title: "画一只猫" }, harnesses: [cc(), cx(), agy], settings: settings(), rules: [], needs: { draw: true } });
+  expect(draw.filter((c) => !c.blocked).map((c) => c.harness)).toEqual(["codex", "antigravity"]);
   expect(draw.filter((c) => c.harness === "claude-code").every((c) => c.blocked === "no_draw")).toBe(true);
   // The partner names Claude Code by mistake: it moves to Codex, never draws on an agent that can't.
-  expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc(), cx()], settings: settings(), rules: [], needs: { draw: true }, pinned: { harness: "claude-code" } })).toMatchObject({ harness: "codex" });
+  expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc(), cx(), agy], settings: settings(), rules: [], needs: { draw: true }, pinned: { harness: "claude-code" } })).toMatchObject({ harness: "codex" });
+  // Explicitly pinning Antigravity succeeds for drawing tasks, while unpinned default stays on Codex.
+  expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc(), cx(), agy], settings: settings(), rules: [], needs: { draw: true }, pinned: { harness: "antigravity" } })).toMatchObject({ harness: "antigravity" });
   expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc()], settings: settings(), rules: [], needs: { draw: true } })).toBeUndefined();
+  expect(noAgentProblem({ work: { title: "画一只猫" }, harnesses: [cc()], settings: settings(), rules: [], needs: { draw: true } })).toContain("only Codex and Antigravity can");
+});
+
+test("switchTask (D206): a multi-computer drawing task on Codex can switch to Antigravity, while Claude Code stays blocked as no_draw", async () => {
+  const t = tempDir();
+  const agy: DeviceHarness = { harness: "antigravity", installed: true, loggedIn: true, canBePartner: false, billing: "plan" };
+  const devices: DeviceView[] = [
+    { id: "local", name: "Laptop", kind: "laptop", home: true, state: "awake", abilities: [], harnesses: [cc(), cx(), agy] },
+    { id: "w1", name: "Workstation", kind: "server", home: false, state: "awake", abilities: [], harnesses: [cx(), agy] },
+  ];
+  const core = startCore({
+    dataDir: t.dir,
+    port: 0,
+    batchMs: 5,
+    deviceProbes: { cua: async () => ({ missing: "test" }), native: async () => "codex", harnesses: async () => [cc(), cx(), agy], kind: async () => "laptop" },
+  });
+  stops.push(t.cleanup, () => core.stop());
+  const loadout = createLoadout({
+    log: core.log,
+    tasks: core.tasks,
+    settings: core.settings,
+    rules: core.rules,
+    devices: () => ({ frame: async () => ({ t: "devices" as const, devices }) }) as any,
+  });
+  core.log.append({
+    stream: "task:t_draw",
+    origin: "partner",
+    kind: "task_open",
+    body: { taskId: "t_draw", title: "画一个头像", brief: "Draw an avatar", place: { kind: "none" }, harness: "codex", needs: { draw: true } },
+  });
+  const switched: { taskId: string; harness: string }[] = [];
+  const fakeRunner = {
+    switchBody: async (taskId: string, harness: string) => {
+      switched.push({ taskId, harness });
+      return { ok: true };
+    },
+  } as any;
+  const blocked = await loadout.switchTask("t_draw", "claude-code", undefined, fakeRunner);
+  expect(blocked).toEqual({ ok: false, message: "Claude Code can't take it right now (no_draw)." });
+  const ok = await loadout.switchTask("t_draw", "antigravity", undefined, fakeRunner);
+  expect(ok).toEqual({ ok: true });
+  expect(switched).toEqual([{ taskId: "t_draw", harness: "antigravity" }]);
+  expect(core.tasks.get("t_draw")?.harness).toBe("antigravity");
 });
 
 test("D372: an errand opens on Sonnet with Opus kept, marked first once; the rules frame carries the defaults", async () => {

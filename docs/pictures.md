@@ -75,8 +75,9 @@ right there, like a file a task made (below).
 ## Ask for a drawing
 
 Say "draw…" (画一张…) and your partner hands it to an AI agent that can make pictures. Today that
-is Codex, signed in on one of your computers. The picture comes back in the conversation when it's
-ready. If none of your computers has Codex signed in, your partner tells you so.
+is Codex or Antigravity, signed in on one of your computers. The picture comes back in the
+conversation when it's ready. If none of your computers has an image-capable agent signed in, your
+partner tells you so.
 
 ## Look at pictures
 
