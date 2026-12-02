@@ -469,11 +469,17 @@ func (a *App) ask(c *ui.Context, d *store.DecisionState, taskID string) {
 		if d.Asker != nil {
 			a.peerAskerRow(c, d.Asker) // X1: who asks, before the question
 		}
+		// #379: a Keep's own ask names the Keep as the way to its page, as it does in Tasks.
+		a.keepAsker(c, d, false)
 		a.partnerAskWords(c, d.DecisionID, words, askKind(d)) // D599: its links and codes real; D642: its kind mark
 		a.askFiles(c, d, "conv")                              // D640 (#254): what came with the question
 		// D437: what another AI still found in what this Go sends.
 		if d.Look != nil && openAsk(d) {
 			a.underBubble(c, func() { a.lookLine(c, "ask:"+d.DecisionID, d.Look.Left) })
+		}
+		// #379: what the round the Keep asks about did, before End.
+		if openAsk(d) && a.keepRoundLineText(d) != "" {
+			a.underBubble(c, func() { a.keepRoundLine(c, d) })
 		}
 		// D341: a write-back's comment, whole as it goes out, or the to-do's chip.
 		if d.Src != nil && openAsk(d) {
@@ -544,7 +550,14 @@ func (a *App) ask(c *ui.Context, d *store.DecisionState, taskID string) {
 			return
 		}
 		details := task != nil && task.Title() != "" && !inTask
-		a.decisionTray(c, d, task, key, details)
+		// #379: a Keep's own ask has no task; its Details are the round it is about.
+		keepDetails := task == nil && a.keepRoundDetails(d)
+		a.decisionTray(c, d, task, key, details || keepDetails)
+		if keepDetails && a.detailsOpen(key) {
+			a.underBubble(c, func() {
+				a.detailsPane(c, key, func() { a.keepRoundDetailsBody(c, d) })
+			})
+		}
 		if details && a.detailsOpen(key) {
 			a.underBubble(c, func() {
 				a.detailsPane(c, key, func() {

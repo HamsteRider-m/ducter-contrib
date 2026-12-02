@@ -170,6 +170,22 @@ export interface ImportedTask {
   archived?: boolean;
 }
 
+/**
+ * D788 (#379): the round a Keep's stall ask is about, as it stood when the ask was made.
+ * `line`: what it did, in one line to the person (the cheap model's reading when it came in time,
+ * else its report's first sentence, as the Keep's head says it). `report` (≤ 600) and `evidence`
+ * stand behind Details; `taskId` is the round's task, the way into what it did.
+ */
+export interface KeepAskRound {
+  line?: string;
+  report?: string;
+  evidence?: EvidenceRef[];
+  taskId?: string;
+  at?: string;
+  /** The round said it is done (the ask is 这一轮说做完了); absent: rounds with nothing new. */
+  done?: true;
+}
+
 export interface EvidenceRef {
   kind: "ci" | "diff" | "file" | "url" | "log" | "test";
   label: string;
@@ -530,7 +546,9 @@ export interface Bodies {
     loop?: { taskId: string; move?: string }; // D427: the keeper's one word about a late or failing loop: Go runs a round now; D429: with move (a device id), Go runs it on that awake computer instead
     // D650: a Keep's own ask (no task): it stalled (结束 / 再看 6 轮 / 改结束条件) or Ducter paused it
     // (a budget, a sign-in). Go is the first choice, Hold the second; the Keep's page is the third.
-    keep?: { id: string; title: string; ask: "stall" | "paused" };
+    // D788 (#379): a stall ask carries the round it is about (`round`): what that round did in
+    // one line, its report and evidence behind Details, and its task, so End is never chosen blind.
+    keep?: { id: string; title: string; ask: "stall" | "paused"; round?: KeepAskRound };
     // D650 (B11): a routine paused by Ducter because the month's budget is used: Go raises the cap,
     // Hold leaves it paused. `monthTokens` is the cap the question asks about.
     budget?: { monthTokens: number };

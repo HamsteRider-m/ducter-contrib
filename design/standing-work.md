@@ -109,7 +109,13 @@
   finishes. The head says the end, `第 N 轮` and `跑了 …`; a no-end Keep says 没有说什么时候结束.
   After six rounds with nothing new (or a round that reports done on a Keep with no testable end) it
   asks once in 待你处理: **结束** (the default after 24 h), **再看 6 轮**, **改结束条件**. The round
-  protocol lets a round report done with evidence that the whole thing is over. Stop (别看了 /
+  protocol lets a round report done with evidence that the whole thing is over. The ask is never
+  answered blind (D788, #379): it carries its round (what it did in one line, read in the
+  person's words first; its report, evidence and task), and wherever it is drawn (the conversation
+  and Tasks) the Keep's title above the question opens its page, one line under it says
+  这一轮：… (最近一轮：… for a stall), and 详情 / Details holds the report, the evidence and the
+  round's task. It has no Reply: its three answers are the whole question, and words about the Keep
+  go to its page (words said in reply to the card still reach the partner and count as 再看 6 轮). Stop (别看了 /
   别跑了 / 结束看守) ends it, never pauses it; pause is only 暂停到…. A system pause (the month's
   budget) is an ask in words with its number, never a reason code. A review standing belongs only to
   a review Keep and only to its current round; a reviewed PR is never the reviewer's `owned` PR.

@@ -64,7 +64,9 @@ while. A rule you gave ("only Tide batch-merges") is a rule, not an end.
 If the end you gave is something only a person can judge, or you gave none, Ducter does not
 pretend: after six rounds with nothing new it asks once under **Needs you**, with **End** (the
 default after a day), **Six more rounds** and **Change the end**. A round that says the whole
-thing is done asks the same question once. When something Ducter cannot test keeps it from
+thing is done asks the same question once. Either way the question says what that round did in
+one line, its name opens the thing it is looking after, and **Details** shows the round's own
+report, what it pointed to, and its task. When something Ducter cannot test keeps it from
 running — the month's usage is used up — that pause is also an ask, in words and with the number.
 
 In Past tasks › Looking after each card says how it is keeping its time, and only when it isn't:
