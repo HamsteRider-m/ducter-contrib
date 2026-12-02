@@ -31,7 +31,7 @@ type marketState struct {
 	// sheet is the importer whose consent sheet is open; online its second, explicit tick.
 	sheet  *protocol.ImportAvailable
 	online bool
-	try *tryOn
+	try    *tryOn
 	// removed waits for the frame that no longer lists it, then the partner says so (D296).
 	removed *struct{ id, name, shelf string }
 }
