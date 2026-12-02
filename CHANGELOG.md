@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.151 - 2026-12-03
+
+<!-- whats-new
+zh: Mac 上也能用你自己做的伙伴样子了
+en: Your own partner figures on the Mac too
+-->
+
+**Partners**
+- The Mac app shows a partner's own figure from its figure folder, the same size as the built-in ones everywhere: the bar, the partner list, Settings and Tasks. A pose it has no picture for shows its resting picture with that state's mark.
+- In Settings, How it looks lists your own figures first, by name, so you can switch to a built-in one and back. Thanks to HamsteRider-m for the partner kit.
+
+**Memory**
+- When the partner leaned on a past conversation you had with Claude Code or Codex, tapping its line shows the one or two lines it used and who said them. Don't show this again hides the line; the conversation stays in Nowledge Mem.
+
+**Settings**
+- To-do sources show one count per source, which opens its to-dos on Tasks.
+- An account source that can't be reached says so once, on its own row, with Try again.
+- On a phone, Settings has one way out.
+- With a self-hosted Nowledge Mem, the note under Let them find me says what switching it off really does on your Mem's version.
+
+**On the Mac**
+- The selection stays highlighted while its right-click menu is open, and the menu's own items say 拷贝 and 全选 in Chinese. Thanks to HamsteRider-m for the report.
+
 ## 0.1.150 - 2026-12-03
 
 <!-- whats-new
