@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.149 - 2026-12-03
+
+<!-- whats-new
+zh: 换伙伴时消息和图片不再串到别的伙伴
+en: Switching partners keeps each message and picture with its partner
+-->
+
+**Partners**
+- Switching partners while a picture uploads, or switching back and forth quickly, keeps each message, picture and draft with the partner it was for. A message no longer waits forever, and one partner's conversation never shows under another. Thanks to HamsteRider-m for the report and the fix.
+- Without asking works for every partner: a second partner's cards offer Always do this, and what you allowed holds whichever partner you said it to. Sending, paying and calling still ask each time. Thanks to kikko-me for the report and the fix.
+
+**Tasks**
+- A finished task whose pull request waits on a reviewer or on its next round no longer turns into a stop after 30 minutes. Waiting on CI is said only while its checks still run. Thanks to HamsteRider-m for the report.
+- Antigravity can make pictures too. With Codex also there, Codex draws unless you ask for Antigravity. Thanks to HamsteRider-m for the fix.
+
+**Your accounts**
+- A write whose details the service itself would refuse gets no card. The partner fixes the details first. When a write fails on Go and the partner corrects it right away, the new card says so and the old one goes away. Thanks to kikko-me for the report and the fix.
+
 ## 0.1.148 - 2026-12-02
 
 <!-- whats-new
