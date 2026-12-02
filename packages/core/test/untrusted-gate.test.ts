@@ -70,8 +70,8 @@ test("an untrusted-sourced task's push asks: the person's own Go only, the why o
   expect(d.always).toBeUndefined();
   expect(plainAsk(d)).toBe(false);
   expect(talkFloor(d)).toBe("untrusted");
-  expect(untrustedLine(d.untrusted!, "zh")).toBe("这个任务从一个网页和你账户里的内容开始，所以发出去之前都要问你。");
-  expect(untrustedLine(d.untrusted!, "en")).toBe("This task started from a web page and something read from your accounts, so it asks you before anything goes out.");
+  expect(untrustedLine(d.untrusted!, "zh")).toBe("这事是从一个网页和一封邮件或文档来的，内容不是你写的，所以推送之前先问你一声。");
+  expect(untrustedLine(d.untrusted!, "en")).toBe("This one came from a web page you didn't write and an email or document you didn't write, so it asks before anything goes out.");
 
   core.decisions.decide(d.decisionId, "go");
   await until(() => told.length === 2);

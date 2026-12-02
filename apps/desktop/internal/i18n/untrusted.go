@@ -5,24 +5,24 @@ package i18n
 // the web client (apps/web/src/i18n.ts).
 
 var zhUntrusted = Table{
-	"untrusted.line":           "这个任务从%s开始，所以发出去之前都要问你。",
+	"untrusted.line":           "这事是从%s来的，内容不是你写的，所以推送之前先问你一声。",
 	"untrusted.from.web":       "一个网页",
-	"untrusted.from.account":   "你账户里的内容",
+	"untrusted.from.account":   "一封邮件或文档",
 	"untrusted.from.forwarded": "一条转发来的消息",
-	"untrusted.from.shared":    "从别的应用分享来的内容",
-	"untrusted.from.chat":      "聊天里别人的消息",
-	"untrusted.from.agent":     "另一个 AI 的消息",
+	"untrusted.from.shared":    "从别的应用分享来的东西",
+	"untrusted.from.chat":      "别人发来的消息",
+	"untrusted.from.agent":     "另一个 agent 的消息",
 	"untrusted.sep":            "、",
 	"untrusted.last":           "和",
 }
 
 var enUntrusted = Table{
-	"untrusted.line":           "This task started from %s, so it asks you before anything goes out.",
-	"untrusted.from.web":       "a web page",
-	"untrusted.from.account":   "something read from your accounts",
-	"untrusted.from.forwarded": "a forwarded message",
-	"untrusted.from.shared":    "something shared from another app",
-	"untrusted.from.chat":      "other people's messages in a chat",
+	"untrusted.line":           "This one came from %s, so it asks before anything goes out.",
+	"untrusted.from.web":       "a web page you didn't write",
+	"untrusted.from.account":   "an email or document you didn't write",
+	"untrusted.from.forwarded": "a forwarded message you didn't write",
+	"untrusted.from.shared":    "something shared from another app that you didn't write",
+	"untrusted.from.chat":      "someone else's message in a chat",
 	"untrusted.from.agent":     "another agent's message",
 	"untrusted.sep":            ", ",
 	"untrusted.last":           " and ",

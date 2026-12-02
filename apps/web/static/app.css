@@ -1713,13 +1713,14 @@ textarea,
 .look-line .it {
   overflow-wrap: anywhere;
 }
-/* D-PENDING: why a task's push or PR asks (it started from untrusted content): one plain line in
-   the needs-you ink under the question, like a where ask's own lines; no box, no bar, no icon. */
+/* D-PENDING: why a task's push or PR asks (it came from words the person didn't write): one plain
+   line of information under the question, in the soft ink of the other lines under a bubble (never
+   the needs-you or error ink); no box, no bar, no icon. */
 .untrusted-line {
   margin: 6px 0;
   font-size: var(--sm);
   line-height: 1.45;
-  color: var(--needs-ink);
+  color: var(--ink-soft);
   min-width: 0;
   overflow-wrap: anywhere;
 }

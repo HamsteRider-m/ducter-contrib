@@ -68,33 +68,33 @@ interface UntrustedWords {
 const W: { en: UntrustedWords } & Partial<Record<LangTag, UntrustedWords>> = {
   en: {
     from: {
-      web: "a web page",
-      account: "something read from your accounts",
-      forwarded: "a forwarded message",
-      shared: "something shared from another app",
-      chat: "other people's messages in a chat",
+      web: "a web page you didn't write",
+      account: "an email or document you didn't write",
+      forwarded: "a forwarded message you didn't write",
+      shared: "something shared from another app that you didn't write",
+      chat: "someone else's message in a chat",
       agent: "another agent's message",
     },
     sep: ", ",
     last: " and ",
-    line: "This task started from {from}, so it asks you before anything goes out.",
+    line: "This one came from {from}, so it asks before anything goes out.",
   },
   zh: {
     from: {
       web: "一个网页",
-      account: "你账户里的内容",
+      account: "一封邮件或文档",
       forwarded: "一条转发来的消息",
-      shared: "从别的应用分享来的内容",
-      chat: "聊天里别人的消息",
-      agent: "另一个 AI 的消息",
+      shared: "从别的应用分享来的东西",
+      chat: "别人发来的消息",
+      agent: "另一个 agent 的消息",
     },
     sep: "、",
     last: "和",
-    line: "这个任务从{from}开始，所以发出去之前都要问你。",
+    line: "这事是从{from}来的，内容不是你写的，所以推送之前先问你一声。",
   },
 };
 
-/** The Go card's plain why, in the person's language (glossary: 从…开始 / started from). */
+/** The Go card's plain why, in the person's language (glossary: 这事是从…来的 / This one came from). */
 export function untrustedLine(u: TaskUntrusted, lang: LangTag | undefined): string {
   const w = words(W, lang);
   const xs = u.from.map((k) => w.from[k]);
