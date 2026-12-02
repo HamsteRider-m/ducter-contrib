@@ -249,8 +249,8 @@ func (a *App) SwitchPartner(id string) {
 		hello.Cursor = &cur
 	}
 	a.sw.to, a.sw.sameSock = id, a.S.Welcomed && a.Status == client.Connected
-	if a.Send != nil {
-		_ = a.Send(hello) // never the outbox: a hello is the link's own
+	if a.Send != nil && a.Send(hello) == nil { // never the outbox: a hello is the link's own
+		a.saidHello() // #382: its welcome is the switch's answer; any earlier one is not
 	}
 }
 

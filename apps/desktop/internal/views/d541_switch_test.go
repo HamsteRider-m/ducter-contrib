@@ -225,3 +225,31 @@ func TestD541ChromeStill(t *testing.T) {
 		}
 	}
 }
+
+func TestD541StaleWelcomeIgnored(t *testing.T) {
+	app, _, _ := d541App(t)
+	app.SwitchPartner("p2")
+	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "p2", PersonaName: "小家", HeadSeq: 2000})
+	app.Receive(protocol.ServerFrame{T: "events", Events: d541Talk("家里", 2100, 2)})
+
+	// Switch to default while a stale welcome + events for p2 are still in flight
+	// (the link came back and its new socket's hello asked for p2, #382).
+	app.Linked(client.Connecting, nil)
+	app.Linked(client.Connected, nil)
+	app.SwitchPartner("default")
+	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "p2", PersonaName: "小家", HeadSeq: 2200})
+	app.Receive(protocol.ServerFrame{T: "events", Events: d541Talk("串台", 2201, 1)})
+
+	if app.sw.to != "default" {
+		t.Fatalf("stale welcome cleared sw.to: got %q, want %q", app.sw.to, "default")
+	}
+	for _, e := range app.S.Channel {
+		if e.User != nil && e.User.Text == "串台 问 0" {
+			t.Fatalf("stale p2 event leaked into default channel")
+		}
+	}
+	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "default", PersonaName: "Ducter", HeadSeq: 2300})
+	if app.sw.to != "" {
+		t.Fatalf("matching welcome did not clear sw.to: %q", app.sw.to)
+	}
+}

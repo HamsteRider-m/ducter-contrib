@@ -179,6 +179,10 @@ export class Connection {
   private ws?: WebSocket;
   private outbox: ClientFrame[] = [];
   private welcomed = false;
+  /** #382: the hellos said on this socket that no welcome has answered yet. The home answers each
+   *  hello with one welcome, in order, so a welcome that leaves one owed answers an earlier hello
+   *  (a partner switched again before it came) and is not the conversation now asked for. */
+  helloOwed = 0;
   private attempt = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private stopped = false;
@@ -293,9 +297,13 @@ export class Connection {
     const ws = tok ? new WebSocket(this.url, ["ducter", tok]) : new WebSocket(this.url);
     this.ws = ws;
     this.welcomed = false;
+    this.helloOwed = 0;
     // D284: a large frame (a task's history) comes gzipped where the page can unzip it.
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => ws.send(JSON.stringify({ ...this.hello(), ...(CAN_GUNZIP ? { gzip: true } : {}) }));
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ ...this.hello(), ...(CAN_GUNZIP ? { gzip: true } : {}) }));
+      if (this.ws === ws) this.helloOwed++;
+    };
     clearTimeout(this.helloWait);
     this.helloWait = setTimeout(() => !this.welcomed && this.abandon(ws), WELCOME_WAIT_MS);
     ws.onmessage = (m) => {
@@ -361,6 +369,7 @@ export class Connection {
       return;
     }
     if (f.t === "welcome") {
+      this.helloOwed = Math.max(0, this.helloOwed - 1);
       this.welcomed = true;
       clearTimeout(this.helloWait);
       this.attempt = 0;
@@ -397,7 +406,9 @@ export class Connection {
 
   /** Re-says hello on the open socket (a Log that started over). */
   rehello() {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(this.hello()));
+    if (this.ws?.readyState !== WebSocket.OPEN) return; // the next socket's own hello asks for what is shown then
+    this.ws.send(JSON.stringify(this.hello()));
+    this.helloOwed++;
   }
 
   send(f: ClientFrame) {

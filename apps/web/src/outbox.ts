@@ -33,7 +33,7 @@ const idOf = (i: OutItem) => (i.kind === "decide" ? `d:${i.decisionId}` : i.kind
 
 /** The frame an item sends. */
 export function frameOf(i: OutItem): ClientFrame {
-  if (i.kind === "send") return { t: "send", text: i.text, clientId: i.clientId, ...(i.media?.length ? { media: i.media } : {}), ...(i.reply ? { reply: i.reply } : {}), ...(i.refs?.length ? { refs: i.refs } : {}), ...(i.corrects ? { corrects: i.corrects } : {}), ...(i.quotes?.length ? { quotes: i.quotes } : {}) };
+  if (i.kind === "send") return { t: "send", text: i.text, clientId: i.clientId, ...(i.persona ? { persona: i.persona } : {}), ...(i.media?.length ? { media: i.media } : {}), ...(i.reply ? { reply: i.reply } : {}), ...(i.refs?.length ? { refs: i.refs } : {}), ...(i.corrects ? { corrects: i.corrects } : {}), ...(i.quotes?.length ? { quotes: i.quotes } : {}) };
   if (i.kind === "task_send") return { t: "task_send", taskId: i.taskId, text: i.text, clientId: i.clientId, ...(i.media?.length ? { media: i.media } : {}), ...(i.mode ? { mode: i.mode } : {}), ...(i.refs?.length ? { refs: i.refs } : {}), ...(i.points?.length ? { points: i.points } : {}) };
   if (i.kind === "hand") return i.frame;
   return { t: "decide", decisionId: i.decisionId, option: i.option, ...(i.text ? { text: i.text } : {}) };
