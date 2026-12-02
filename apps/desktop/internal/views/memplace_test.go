@@ -28,7 +28,7 @@ func memPlaceTester(t *testing.T, lang i18n.Lang, w int, p *protocol.MemFilesPla
 
 var everyone = protocol.MemFileShared{Label: "Everyone", Readers: 10, Personal: true}
 
-// D-PENDING (D575 (c)): 文件存到哪 / Where files are kept says where files go
+// D803 (D575 (c)): 文件存到哪 / Where files are kept says where files go
 // from now on by Mem's own name; 换个地方 opens D575's own question (the same
 // words and answers as under a file); a change sends one frame and the
 // partner's one line says files already kept stay where they are.

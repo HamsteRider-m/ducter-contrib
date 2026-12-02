@@ -66,7 +66,7 @@ func decodeMemFileAnswer(data []byte, f ServerFrame) (ServerFrame, error) {
 	return f, nil
 }
 
-// MemFilesPlace (D-PENDING, D575 (c)) is where the files Ducter keeps in
+// MemFilesPlace (D803, D575 (c)) is where the files Ducter keeps in
 // Nowledge Mem go from now on, by Mem's own name (packages/protocol
 // MemFilesPlace), present only once files are in play. State: reading |
 // here | ask | default | none | unread. Mine: the person's own Space;

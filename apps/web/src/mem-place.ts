@@ -1,4 +1,4 @@
-// D-PENDING (D575 (c)): Settings › 记忆 › 文件存到哪 / Where files are kept: where the files Ducter keeps
+// D803 (D575 (c)): Settings › 记忆 › 文件存到哪 / Where files are kept: where the files Ducter keeps
 // in Nowledge Mem go from now on, by Mem's own name, and the way to change it: D575's own question (the
 // same words as under a file). A change counts for future saves only; files already kept stay where
 // they are, and the one line after a change says so. Mem's Spaces not read: the real state, with

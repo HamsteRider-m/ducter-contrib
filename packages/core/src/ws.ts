@@ -3162,7 +3162,7 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "mem_files_place": {
-        // D-PENDING: Settings › Memory changes where future files go (D575's answer again), or reads
+        // D803: Settings › Memory changes where future files go (D575's answer again), or reads
         // Mem's Spaces again; the settings frame (mem.filesPlace) carries what it now is.
         const mf = deps.core.memFiles;
         if (!mf?.choose || ws.data.client === "cli") return;

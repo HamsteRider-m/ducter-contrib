@@ -395,7 +395,7 @@ test("Mem's recommended personal Space is the personal one; without it, the kind
   expect(placeFrom(undefined, spacesFrom(setup([{ ...everyone, recommended: true }])))).toBe("none");
 });
 
-// D-PENDING (D575 (c)): where files kept in Mem go, seen and changed in Settings › Memory. Future saves
+// D803 (D575 (c)): where files kept in Mem go, seen and changed in Settings › Memory. Future saves
 // only: a file already kept stays where it is (never a move or a delete); Mem's own names; the real state
 // when Mem's Spaces can't be read; nothing shown while no file is in play.
 test("the place: nothing before a file is in play; then Mem's own name, and the choice once made", async () => {

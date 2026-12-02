@@ -33,7 +33,7 @@ export const memFilesWords: { zh: Record<string, string>; en: Record<string, str
     "memfile.pick.personal": "只给我看",
     "memfile.pick.shared": "放进「%s」",
     "memfile.why.shared_space": "Nowledge Mem 会放进别人也看得到的空间，先在文件下面选一次放哪",
-    // D-PENDING: Settings › 记忆: where files kept from now on go, Mem's own name; changed with D575's own question.
+    // D803: Settings › 记忆: where files kept from now on go, Mem's own name; changed with D575's own question.
     "memfile.place.row": "文件存到哪",
     "memfile.place.mine": "「%s」，只有你能看到。",
     "memfile.place.mine.nameless": "只有你能看到的空间。",

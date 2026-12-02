@@ -7,7 +7,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (D575 (c)): Settings › 记忆 › 文件存到哪 / Where files are kept:
+// D803 (D575 (c)): Settings › 记忆 › 文件存到哪 / Where files are kept:
 // where the files Ducter keeps in Nowledge Mem go from now on, by Mem's own
 // name, shown once a file is in play (one kept, the default on, or D575's
 // question met). 换个地方 / Switch place opens D575's own question under the

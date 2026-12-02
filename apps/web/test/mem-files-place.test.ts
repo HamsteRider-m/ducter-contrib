@@ -1,4 +1,4 @@
-// D-PENDING (D575 (c)): Settings › Memory says where files kept in Nowledge Mem go from now on, by Mem's
+// D803 (D575 (c)): Settings › Memory says where files kept in Nowledge Mem go from now on, by Mem's
 // own name, and changes it with D575's own question (the same words as under a file). A change counts
 // for future saves only and says so in one line; Mem not read says the real state with a live retry,
 // never a dead control. The same words as the Mac's (apps/desktop/internal/i18n/memfiles.go).

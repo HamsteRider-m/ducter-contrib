@@ -16,7 +16,7 @@ export function memKeepWire(send: (f: ClientFrame) => boolean | void, redraw: ()
   changed = redraw;
 }
 
-/** D-PENDING: a frame of Settings' place row (mem-place.ts), through the same wire. */
+/** D803: a frame of Settings' place row (mem-place.ts), through the same wire. */
 export function memKeepSend(f: ClientFrame) {
   sender?.(f);
 }

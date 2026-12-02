@@ -1064,7 +1064,7 @@ where their agents look; the consumer who never opens it (off is right for them)
 without Mem never sees the group.
 
 Under it, once a file is in play (one kept, the switch on, D575's question met), **文件存到哪 /
-Where files are kept** (D-PENDING): where future files go by Mem's own name and who reads it; where
+Where files are kept** (D803): where future files go by Mem's own name and who reads it; where
 Mem's target is shared and the person has their own Space, **换个地方 / Switch place** opens D575's own
 question under the row (the current answer pressed in), before the first answer the row is that
 question, open. A change is for future saves only, and the partner's word says files already kept stay

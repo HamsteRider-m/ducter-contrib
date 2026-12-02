@@ -20,7 +20,7 @@
 // D597: DEMO_HEALTH=update597: Claude Code's 0.7.38 with 0.7.39 out; 更新 runs its own commands
 //   (pretended, DEMO_DIRECT: ok · fail, a task takes over · stuck, no task could · running); DEMO_TAP=1
 //   taps it as the core starts, so a picture opens in that state.
-// D-PENDING (D575 (c)): DEMO_FILES=mine | shared | ask | commons | signed_out: Settings' 文件存到哪 /
+// D803 (D575 (c)): DEMO_FILES=mine | shared | ask | commons | signed_out: Settings' 文件存到哪 /
 //   Where files are kept, over a scripted Mem whose write target is Everyone (ten readers, as hel's key)
 //   with the person's own "Only me" (commons: none), one file already kept so the row shows; the
 //   person chose Only me (mine), Everyone (shared), or nothing yet (ask). Needs DUCTER_DATA_DIR.

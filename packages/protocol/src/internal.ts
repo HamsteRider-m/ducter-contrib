@@ -338,7 +338,7 @@ export interface CoreApi {
   /** D566: keeps a file Ducter made (by its media id) in the person's Nowledge Mem (core/src/mem-files.ts); absent in stubs. */
   memFiles?: {
     save(mediaId: string, by?: "tap" | "partner" | "auto", pick?: "personal" | "shared"): Promise<({ ok: true; saved: import("./index.ts").MemFileSaved }) | { ok: false; why: import("./index.ts").MemFileWhy; message?: string; shared?: import("./index.ts").MemFileShared }>;
-    /** D-PENDING: where future files go, changed in Settings (D575's answer again); no pick: read Mem's Spaces again. */
+    /** D803: where future files go, changed in Settings (D575's answer again); no pick: read Mem's Spaces again. */
     choose?(pick?: "personal" | "shared"): Promise<{ ok: boolean; place?: import("./index.ts").MemFilesPlace }>;
   };
   /** D205: the persona's own Bridge connection, made from Settings › 伙伴 (core/src/bridge-link.ts); absent in tests and stubs. */

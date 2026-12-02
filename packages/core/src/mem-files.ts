@@ -32,7 +32,7 @@
 //     behind 原话 / Its words (D572). The file always stays where it is. Every step that asks Mem
 //     and fails (the folder's too) leaves its raw answer in the Log as mem_file.
 // Never `delete`, `move` or a folder rename: Ducter only adds and updates what it saved.
-// D-PENDING (D575 (c)): where files go is seen and changed in Settings › Memory (place, choose): the same
+// D803 (D575 (c)): where files go is seen and changed in Settings › Memory (place, choose): the same
 // question D575 asks under a file, answered again for future saves only. A file already kept stays where
 // it is; a newer version of it after a change is a new artifact in the new place (the old one stays).
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -94,14 +94,14 @@ interface State {
   web?: string;
   /** D575: the person's answer, once, for Mem's shared write target (by that Space's id). */
   choice?: { target: string; pick: MemFilePick; at: string };
-  /** D-PENDING: D575's question was met under a file (so Settings shows where files go). */
+  /** D803: D575's question was met under a file (so Settings shows where files go). */
   asked?: true;
 }
 
 export interface MemFiles {
   save(mediaId: string, by?: MemFileBy, pick?: MemFilePick): Promise<MemFileResult>;
   view(): Record<string, MemFileSaved>;
-  /** D-PENDING: where future files go, once a file is in play (else undefined); starts a read of Mem's Spaces when none is known. */
+  /** D803: where future files go, once a file is in play (else undefined); starts a read of Mem's Spaces when none is known. */
   place(): MemFilesPlace | undefined;
   /** The place once Mem's Spaces are read (tests, and an answer to a change). */
   placeRead(): Promise<MemFilesPlace | undefined>;
@@ -532,7 +532,7 @@ export function createMemFiles(d: MemFilesDeps): MemFiles {
     }
   });
 
-  // D-PENDING (D575 (c)): where future files go, for Settings › Memory. Read from the same facts a save
+  // D803 (D575 (c)): where future files go, for Settings › Memory. Read from the same facts a save
   // reads (read-only `context` and passive `bridge setup`), once a run; a label the save path didn't need
   // (Mem's personal_zone target) is read from the passive setup once more. Never a write.
   let placeFail: MemFileWhy | undefined;

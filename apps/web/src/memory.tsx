@@ -713,7 +713,7 @@ function MemFilesRow() {
 }
 
 /**
- * D-PENDING (D575 (c)): 文件存到哪 / Where files are kept: where files go from now on, by Mem's own name,
+ * D803 (D575 (c)): 文件存到哪 / Where files are kept: where files go from now on, by Mem's own name,
  * once a file is in play. 换个地方 / Switch place opens D575's own question under the row (the same
  * sentence and the same two answers as under a file, the current one pressed); a change counts for
  * future saves only and the partner's one line says files already kept stay. Not read: the real state

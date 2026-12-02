@@ -1926,7 +1926,7 @@ export type ClientFrame =
   // D575: space, the person's answer when Mem's write target is a Space others read (shared_space):
   // personal (their own, the default) or shared (Mem's target); asked once, then remembered.
   | { t: "mem_file_save"; id: string; media: string; space?: "personal" | "shared" }
-  // D-PENDING: Settings › Memory: where future files go (D575's answer, changed); no pick: read Mem's Spaces again.
+  // D803: Settings › Memory: where future files go (D575's answer, changed); no pick: read Mem's Spaces again.
   | { t: "mem_files_place"; pick?: "personal" | "shared" }
   | { t: "read"; upToSeq: number }
   // D284: an opened task asks for its newest window first (limit ~200), then older pages with
@@ -3828,12 +3828,12 @@ export interface MemView {
   files?: Record<string, MemFileSaved>;
   /** D566: the last file the Settings default didn't keep, and why (said once under its row; gone after the next one is kept). */
   fileTrouble?: { name: string; why: MemFileWhy; message?: string; at: string };
-  /** D-PENDING: where files kept in Mem go from now on (Settings › Memory), once a file is in play. */
+  /** D803: where files kept in Mem go from now on (Settings › Memory), once a file is in play. */
   filesPlace?: MemFilesPlace;
 }
 
 /**
- * D-PENDING (D575 (c)): where the files Ducter keeps in Nowledge Mem go from now on, as Mem names it.
+ * D803 (D575 (c)): where the files Ducter keeps in Nowledge Mem go from now on, as Mem names it.
  * Present only once files are in play (one kept, the Settings default on, or D575's question met).
  * reading: Mem's Spaces are being read; here: future files go to `label` (Mem's own name; absent when
  * Mem gave none); ask: Mem's only target is a Space others read and nothing is chosen yet (the same
