@@ -40,6 +40,136 @@ export const LOOK_CLAY: Record<PartnerLook, { hue: number; sat: number }> = {
  */
 export const PARTNER_FIGURES = ["pebble", "bun", "sprout", "cloud", "cube", "bean"] as const;
 export type PartnerFigure = (typeof PARTNER_FIGURES)[number];
+/** A built-in figure or a validated custom clay figure slug registered on the home (#374). */
+export type PartnerFigureId = PartnerFigure | (string & {});
+
+/** Canonical clay pose states shared by every built-in and custom figure (D565, #374). */
+export const PARTNER_POSES = ["idle", "working", "waiting", "needsyou", "done", "napping"] as const;
+export type PartnerPose = (typeof PARTNER_POSES)[number];
+
+/** Custom figure slug format: lowercase ASCII letters, digits, hyphens (2-32 chars, starts with a letter). */
+export const CUSTOM_FIGURE_RE = /^[a-z][a-z0-9-]{1,31}$/;
+
+/** True when `v` is a valid custom figure slug that does not collide with a built-in figure. */
+export const isCustomFigureSlug = (v: unknown): v is string =>
+  typeof v === "string" && CUSTOM_FIGURE_RE.test(v) && !(PARTNER_FIGURES as readonly string[]).includes(v);
+
+/**
+ * A custom figure's colour (#374, D791 (e)): absent, the partner's look (one of D497's six
+ * clays) tints it as it tints every built-in figure; `"none"`, the figure keeps the colours it was
+ * painted in, and Settings shows no colour choice for it (a choice that changes nothing is a dead
+ * control). There is no free hue: the six looks are the one colour control a person has.
+ */
+export type PartnerTint = "none";
+
+/** The one accepted tint value, or undefined. */
+export function cleanPartnerTint(v: unknown): PartnerTint | undefined {
+  return v === "none" ? "none" : undefined;
+}
+
+/** The CSS filter a look gives a clay figure; `"none"` keeps a custom figure's own colours. */
+export function clayFilterCss(look: PartnerLook | undefined, tint?: PartnerTint): string {
+  if (tint === "none") return "none";
+  const c = look ? LOOK_CLAY[look] : undefined;
+  return !c || (c.hue === 0 && c.sat === 1) ? "none" : `hue-rotate(${c.hue}deg) saturate(${c.sat})`;
+}
+
+/**
+ * How one frame of a custom figure stands in a figure's square (#374, D791 (c)), measured from
+ * its alpha by the home: `s` scales it about (`x`, `y`) (its feet, as fractions of the frame) so it
+ * reads as tall as the pebble, then it is moved so its feet stand at the square's bottom centre,
+ * where a built-in figure stands. Absent (a WebP frame, whose pixels the home doesn't decode): the
+ * frame is drawn as it is, scaled by `optical`.
+ */
+export interface FigureFit {
+  s: number;
+  x: number;
+  y: number;
+}
+
+/** Metadata for a validated local custom clay figure pack (<dataDir>/figures/<slug>/, #374). */
+export interface CustomFigureInfo {
+  slug: string;
+  name: string;
+  air?: string;
+  /** A WebP pack's optical size from figure.json (0.85..1.12); a PNG pack's is measured into `fit`. */
+  optical?: number;
+  /** `"none"`: the figure keeps its own colours (no look tints it). */
+  tint?: PartnerTint;
+  poses: PartnerPose[];
+  hasClosed?: boolean;
+  format: "webp" | "png";
+  /** PNG packs: each frame's measured fit, by pose (`idle_closed` uses `idle`'s). */
+  fit?: Partial<Record<PartnerPose, FigureFit>>;
+}
+
+/** Bounds on optional custom persona profile fields (Principle 5: cap every read before L1). */
+export const PARTNER_STYLE_MAX = 200;
+export const PARTNER_INSTRUCTIONS_MAX = 1_200;
+export const PARTNER_STARTERS_MAX = 4;
+export const PARTNER_STARTER_TEXT_MAX = 80;
+
+export interface PartnerStarter {
+  zh: string;
+  en: string;
+}
+
+/** Optional bounded custom persona blueprint attached to a partner (#374). Enters L1 as data below L0. */
+export interface PartnerProfile {
+  /** Short tone / temperament description ("calm, concise, editorial"). */
+  style?: string;
+  /** Domain-specific working preferences / checklist (bounded L1 data; never overrides L0 rules). */
+  instructions?: string;
+  /** Optional domain-specific bilingual starters for this partner's empty conversation screen. */
+  starters?: PartnerStarter[];
+}
+
+function cleanLine(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  const one = v.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
+  return [...one].slice(0, max).join("");
+}
+
+function cleanBlock(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  const text = v
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\p{Cc}\p{Cf}]/gu, (ch) => (ch === "\n" ? "\n" : " "))
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return [...text].slice(0, max).join("");
+}
+
+/** Sanitizes and bounds a partner's optional custom persona profile; returns undefined when empty. */
+export function cleanPartnerProfile(v: unknown): PartnerProfile | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const raw = v as { style?: unknown; instructions?: unknown; starters?: unknown };
+  const style = cleanLine(raw.style, PARTNER_STYLE_MAX);
+  const instructions = cleanBlock(raw.instructions, PARTNER_INSTRUCTIONS_MAX);
+  const starters: PartnerStarter[] = [];
+  if (Array.isArray(raw.starters)) {
+    const seen = new Set<string>();
+    for (const item of raw.starters) {
+      if (starters.length >= PARTNER_STARTERS_MAX) break;
+      if (!item || typeof item !== "object") continue;
+      const s = item as { zh?: unknown; en?: unknown };
+      const zh = cleanLine(s.zh, PARTNER_STARTER_TEXT_MAX);
+      const en = cleanLine(s.en, PARTNER_STARTER_TEXT_MAX);
+      if (!zh || !en) continue;
+      const key = `${zh}\0${en}`.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      starters.push({ zh, en });
+    }
+  }
+  if (!style && !instructions && !starters.length) return undefined;
+  return {
+    ...(style ? { style } : {}),
+    ...(instructions ? { instructions } : {}),
+    ...(starters.length ? { starters } : {}),
+  };
+}
 
 /** D565: each figure's suggested clay: the look it arrives in unless someone has it already. */
 export const FIGURE_LOOK: Record<PartnerFigure, PartnerLook> = {
@@ -69,12 +199,14 @@ export interface PartnerInfo {
   id: string;
   name: string;
   look: PartnerLook;
-  /** D565: its figure (its shape); absent: the pebble. */
-  figure?: PartnerFigure;
+  /** D565: its figure (its shape); absent: the pebble. May be a built-in figure or a registered custom figure slug (#374). */
+  figure?: PartnerFigureId;
   /** Open questions in this partner's own conversation; its tasks' are On hand's (shared). */
   asks: number;
   /** D486: what it looks after, in the person's own words ("家里的事、看病、孩子"); absent: not said. */
   about?: string;
+  /** Optional bounded custom persona blueprint (#374): style, domain instructions, and starters. */
+  profile?: PartnerProfile;
   /**
    * D513: the last thing said in its conversation, for the person's list of partners (the Mac's
    * and the web's): the words, when, and whether the person said them. Sent to the person's own

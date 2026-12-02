@@ -458,6 +458,39 @@ partner the Mac shows, with its name when it isn't the default. Why one thread a
 partner: WeChat and iMessage have one identity, and a bot per partner on Telegram is an upgrade for
 the few (owed).
 
+## Custom partners and clay figures (`D790`, #374)
+
+A person or their agent can go beyond a name, what it looks after and the six built-in figures
+without forking Ducter or loosening its safety and visual bar (words: product-model's row "a partner
+made from a file").
+
+- **Layer 1 (author-locked):** L0 safety rules (Go before send/pay/call, honesty, D24/D312
+  per-partner memory isolation), the clay material and 6-pose grammar, the pebble's height rule
+  (optical `0.85..1.12`), the six looks (D497), and the fall-back to the built-in pebble stay
+  Ducter's.
+- **Layer 2 (bounded, the person's):**
+  - **The partner file (`partner.json`; internally a blueprint with a `profile`):** optional
+    **how it talks** (`style`, <= 200 chars), **how it works** (`instructions`, <= 1,200 chars) and
+    up to 4 bilingual `{ zh, en }` lines under 可以这样开头 / You could start with (`starters`,
+    before the everyday ones). Style and instructions enter `otherIdentity` below L0 and isolation,
+    labelled as the person's own words, every line quoted, capped by `IDENTITY_MAX`. Its colour is
+    one of the six looks; there is no free tint. **The first partner takes no profile** (its
+    character is its Mem identity and Settings): a file with its name may set look, figure and
+    `about` only.
+  - **Custom clay figure packs (`<dataDir>/figures/<slug>/`):** `figure.json` plus `idle.png` or
+    `idle.webp`: square, still, `64..2048 px`, <= 512 KB a frame, a real cutout, every pose the same
+    size, no symlinks. A PNG is decoded and measured on the home (no transparency, uncut corners, an
+    empty frame or a figure under half its frame refused); its bounding box stands it on its feet
+    at the pebble's height. A WebP is checked to its header and keeps `figure.json`'s `optical`.
+    `tint: "none"` keeps the figure's own colours, and then Settings shows no colour row for it.
+    Where a pack has no frame for a state, its idle stands in wearing the state's drawn mark (resting:
+    faded); a broken pack falls back to the pebble with one plain reason, its slug kept. Results are
+    cached per change of the pack's files.
+  - **CLI (`ducter partner`):** `kit [--json]` prints the partner kit with this home's real figures
+    folder; `figures`, `figures check|add`; `check`, idempotent `import`, `create`. Every line in zh
+    and en. An import while the home runs reaches every open app within a second. A fresh single-partner
+    home sees nothing new.
+
 ## What's left
 
 1. **Bridge per partner.** Bridge stays the default's connection. D494: a standing address other agents

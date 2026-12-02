@@ -40,9 +40,10 @@ import { gotKeys } from "./media-fresh.ts";
 import { forgetCompose, keepCompose, keepDraft, keepTaskDrafts, readCompose, readDraft, readTaskDrafts, withoutGone } from "./follow.ts";
 import type { AccountUsage, LogEvent, PartnerAsk, ReplyWant } from "@ducter/protocol";
 import { switchPlace } from "./conv-place.ts";
-import { DEFAULT_PARTNER, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
-/** D565: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn). */
-export type Wear = { figure?: PartnerFigure; look?: PartnerLook };
+import { customFigureRules } from "./custom-figures.ts";
+import { DEFAULT_PARTNER, type CustomFigureInfo, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
+/** D565 / #374: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn) plus optional custom tint. */
+export type Wear = { figure?: PartnerFigureId; look?: PartnerLook; tint?: PartnerTint };
 /** D568: who a figure stands for (A.speakerFor). */
 export type Speaker = { id?: string; name: string; wear: Wear; brand?: true };
 /** D568: the product itself, for A.speakerFor. */
@@ -568,6 +569,8 @@ class AppState {
   arrived?: { name: string; at: number };
   /** D309: every partner on the home (absent: a home without them, or one only). */
   partners?: PartnerInfo[];
+  /** #374: validated custom clay figures registered on this home, keyed by slug. */
+  customFigures = new Map<string, CustomFigureInfo>();
   /** D309: the partner this page shows; the hello asks for it. */
   partnerShown = savedPartner();
   /** D309: a partner_add or partner_set on its way, and what came back for it. */
@@ -2697,11 +2700,18 @@ class AppState {
     return this.ownerOf(persona)?.look;
   }
 
+  /** #374, D791 (e): "none" when the partner's figure is a custom one painted in its own colours (no look tints it). */
+  tintOf(p?: { figure?: PartnerFigureId }): PartnerTint | undefined {
+    return p?.figure ? this.customFigures.get(p.figure)?.tint : undefined;
+  }
+
   /** D565: the owner's figure and clay for an object's art (an opened task's mark, a row's face, a
    *  wait's figure): undefined with one partner, so the art is the pebble as drawn. */
   wearOf(persona?: string): Wear | undefined {
     const p = this.ownerOf(persona);
-    return p && { figure: p.figure, look: p.look };
+    if (!p) return undefined;
+    const tint = this.tintOf(p);
+    return { figure: p.figure, look: p.look, ...(tint !== undefined ? { tint } : {}) };
   }
 
   /** D565: the page's own figure: the shown partner's figure and clay (D568: speakerFor's, with one partner too). */
@@ -2720,7 +2730,10 @@ class AppState {
     if (who === SPEAK_BRAND) return { name: "Ducter", wear: { look: "sand" }, brand: true };
     const id = who || this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     const p = this.partners?.find((x) => x.id === id) ?? (who ? this.partners?.find((x) => x.id === DEFAULT_PARTNER) : undefined);
-    if (p) return { id: p.id, name: p.name, wear: { figure: p.figure, look: p.look } };
+    if (p) {
+      const tint = this.tintOf(p);
+      return { id: p.id, name: p.name, wear: { figure: p.figure, look: p.look, ...(tint !== undefined ? { tint } : {}) } };
+    }
     return { id: DEFAULT_PARTNER, name: this.S.personaName || this.defaultName() || "Ducter", wear: {} };
   }
 
@@ -2748,6 +2761,21 @@ class AppState {
     // mid-restart, a page resuming) never blanks a sidebar that already had names: keep the last.
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
+    this.customFigures = new Map((f.figures ?? []).map((fig) => [fig.slug, fig]));
+    if (typeof document !== "undefined") {
+      const rules = customFigureRules([...this.customFigures.values()]);
+      let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
+      if (rules) {
+        if (!st) {
+          st = document.createElement("style");
+          st.dataset.customFigures = "";
+          document.head.append(st);
+        }
+        st.textContent = rules;
+      } else if (st) {
+        st.remove();
+      }
+    }
     if (this.partnersAsked) (this.partnersAsked = false), (this.partnersOpen = this.manyPartners() && !wideNow());
     // D513: back to one partner (another removed): no list stands in for the conversation.
     if (!this.manyPartners()) this.partnersOpen = false;
@@ -2919,7 +2947,7 @@ class AppState {
   }
 
   /** D309: 再加一个伙伴 / Add a partner; D486: with what it looks after. */
-  addPartner(name: string, look: PartnerLook, about = "", figure?: PartnerFigure) {
+  addPartner(name: string, look: PartnerLook, about = "", figure?: PartnerFigureId) {
     const cid = `pa-${Date.now().toString(36)}`;
     this.partnerAsk = { cid, kind: "add", name: name.trim() };
     this.send({ t: "partner_add", name, look, ...(figure ? { figure } : {}), ...(about.trim() ? { about: about.trim() } : {}), clientId: cid });
@@ -2936,7 +2964,7 @@ class AppState {
   }
 
   /** D309: a partner's new name or look (the default's name is setSettings'). */
-  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
+  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 / #374 */ figure?: PartnerFigureId; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
     if (id === DEFAULT_PARTNER && patch.name) {
       this.setSettings({ name: patch.name });
       const { name: _n, ...rest } = patch;

@@ -2053,9 +2053,9 @@ export type ClientFrame =
   // (name, look); partner_set renames one or changes its look (the default's name is settings_set's).
   // Switching is a new hello with persona: the socket then shows that partner's conversation.
   | { t: "partners" }
-  | { t: "partner_add"; name: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigure; about?: string; clientId?: string }
+  | { t: "partner_add"; name: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigureId; about?: string; /** #374 */ profile?: import("./partners.ts").PartnerProfile; clientId?: string }
   // D536: brain, what another partner thinks with (null: the same as the default partner's, Settings.brain).
-  | { t: "partner_set"; id: string; name?: string; look?: import("./partners.ts").PartnerLook; /** D565 */ figure?: import("./partners.ts").PartnerFigure; about?: string; brain?: Brain | null; /** D770: the agent its tasks go to (null: the same as New tasks start) */ taskAgent?: import("./harnesses.ts").HarnessId | null; clientId?: string }
+  | { t: "partner_set"; id: string; name?: string; look?: import("./partners.ts").PartnerLook; /** D565 / #374 */ figure?: import("./partners.ts").PartnerFigureId; about?: string; /** #374 */ profile?: import("./partners.ts").PartnerProfile | null; brain?: Brain | null; /** D770: the agent its tasks go to (null: the same as New tasks start) */ taskAgent?: import("./harnesses.ts").HarnessId | null; clientId?: string }
   // D486: removes another partner (never the default): its conversation stays in the Log, unread;
   // its tasks and routines become the default's; a device showing it shows the default's.
   | { t: "partner_remove"; id: string; clientId?: string }
@@ -2584,7 +2584,8 @@ export type ServerFrame =
   | { t: "pins"; pins: PinView[]; refused?: "full" | "gone" | "kind" }
   // D309: every partner on the home, the default first; shown: the one this socket's conversation is.
   // error (to the asking socket only): why a partner_add or partner_set didn't happen.
-  | { t: "partners"; partners: import("./partners.ts").PartnerInfo[]; shown: string; clientId?: string; error?: "empty" | "long" | "taken" | "full" | "unknown" }
+  // figures (#374): optional catalog of validated custom clay figures installed in <dataDir>/figures/.
+  | { t: "partners"; partners: import("./partners.ts").PartnerInfo[]; shown: string; figures?: import("./partners.ts").CustomFigureInfo[]; clientId?: string; error?: "empty" | "long" | "taken" | "full" | "unknown" }
   | { t: "candidates"; taskId: string; candidates: Candidate[] }
   // D288: no usage: the agent doesn't share it (unsupported), isn't signed in, or the read failed.
   | { t: "account_usage"; harness: string; usage?: AccountUsage; why?: "unsupported" | "signed_out" | "unavailable" }

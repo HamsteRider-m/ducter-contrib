@@ -26818,6 +26818,31 @@ html.kb #app {
    frames are tinted by --clay as the pebble's are; the sprout's come ready in each clay (its leaves
    stay green), so no filter touches them. */
 img[src*="art/fig/"] { filter: var(--clay, none); }
+img[src*="art/custom-fig/"] { filter: var(--clay, none); }
+/* Issue 374, D791 (b): a custom figure with no frame for its state stands as its idle and wears the
+   state's drawn mark on its shoulder, a clay pebble in the state's own surface and ink (the count
+   pebble's shape, .pl-n); resting, the idle is faded as anything down is (D374). */
+.avatar > .pose-mark {
+  left: auto;
+  bottom: auto;
+  top: 0;
+  right: -4%;
+  opacity: 1;
+  width: max(14px, 32%);
+  height: max(14px, 32%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: 0 0 0 1.5px var(--bg), 0 2px 0 1.5px color-mix(in srgb, var(--pm-surface) 60%, var(--pm-ink));
+}
+.avatar > .pose-mark svg { width: 62%; height: 62%; }
+.avatar > .pose-mark.k-needsyou { --pm-surface: var(--needs-surface); --pm-ink: var(--needs-ink); }
+.avatar > .pose-mark.k-working { --pm-surface: var(--working-surface); --pm-ink: var(--working-ink); }
+.avatar > .pose-mark.k-waiting { --pm-surface: var(--waiting-surface); --pm-ink: var(--waiting-ink); }
+.avatar > .pose-mark.k-done { --pm-surface: var(--done-surface); --pm-ink: var(--done-ink); }
+.avatar.stand-faded img { filter: var(--faded-art); }
 img[src*="art/fig/sprout"] { filter: none !important; }
 /* The six as a 3 × 2 grid above the colours, as on the Mac. */
 /* The shared choices' clay (D76, D161, .seg): a sunken track; the chosen one a white surface standing

@@ -76,6 +76,7 @@ import { createWsHandler, type WsData } from "./ws.ts";
 import { createKeyCopy } from "./key-copy.ts";
 import { MCP_CALL_WAIT } from "@ducter/protocol/src/harness-facts.ts";
 import { openPartners, type Partners, type PartnerError } from "./partners.ts";
+import { openCustomFigures, type CustomFigures } from "./partner-kit.ts";
 import { registerPartnerTool } from "./partner-tool.ts";
 import { DEFAULT_PARTNER, channelOf, isOtherChannel } from "@ducter/protocol/src/partners.ts";
 import { asSeenBy, createWhose, partnerView } from "./partner-view.ts";
@@ -540,6 +541,8 @@ export interface Core extends CoreApi {
   stop(): Promise<void>;
   /** D309: 伙伴们 / Partners. */
   partners: Partners;
+  /** #374: validated custom clay figure packs under <dataDir>/figures/. */
+  customFigures: CustomFigures;
   /**
    * D312: how another partner's session is made (main.ts: createPartner on its view). Each one
    * starts on its first trigger (or at once when it ran before, so a restart picks up what it
@@ -732,7 +735,8 @@ export function startCore(opts: CoreOptions = {}): Core {
   const push = openPushStore(dataDir);
   const settings = openSettings({ dataDir, log, push, persona, memoryPinnedOff: process.env.DUCTER_MEMORY === "off" });
   // D309: the partners on this home (the default is persona; more only in the preview).
-  const partners = openPartners({ dataDir, log, persona, ...(opts.partners !== undefined ? { on: opts.partners } : {}) });
+  const customFigures = openCustomFigures({ dataDir });
+  const partners = openPartners({ dataDir, log, persona, customFigures, ...(opts.partners !== undefined ? { on: opts.partners } : {}) });
   // D312: whose an event is, and where core's own writes to the conversation go: a write that
   // belongs to another partner's task, question, wait, call or routine (or is made while that
   // partner's tool call is handled) lands in that partner's conversation. One partner: as before.
@@ -1867,7 +1871,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     const me = partners.get(id);
     const name = me?.name ?? partners.nameOf(id);
     const others = partners.list().filter((p) => p.id !== id).map((p) => p.name);
-    const base = otherIdentity(name, others, me?.about);
+    const base = otherIdentity(name, others, me?.about, me?.profile);
     const bundle = bundleOf.get(id);
     return bundle ? `${base}\n\n${bundle}` : base;
   };
@@ -2570,6 +2574,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       socketsChanged: () => reachRef?.refresh(),
     },
     partners,
+    customFigures,
     removePartner: (id: string) => removeOther(id),
     core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, agentPlugins: () => pluginAgents, acpAgents: (device, f) => acpAgentsOp(device, f), ...(opts.agentWhich ? { agentWhich: opts.agentWhich } : {}), past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
   handsets.onChange(() => (devicesView?.changed(), ws.onHandChanged()));
@@ -3614,6 +3619,14 @@ export function startCore(opts: CoreOptions = {}): Core {
         const s = devices.standing(token);
         return Response.json(identity.attest(s.standing, s.device, n), { headers: { "cache-control": "no-store" } });
       }
+      // #374: validated local custom clay figures under <dataDir>/figures/<slug>/ (checked before webStatic's /app/ 404).
+      const customFig = /^\/app\/art\/custom-fig\/([a-z][a-z0-9-]{1,31})\/([a-z_]{1,20})\.(webp|png)$/.exec(url.pathname);
+      if (customFig && (req.method === "GET" || req.method === "HEAD")) {
+        const asset = customFigures.resolveAsset(customFig[1]!, customFig[2]!);
+        if (!asset) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+        const headers = { "content-type": asset.type, "cache-control": "no-cache", "x-content-type-options": "nosniff" };
+        return new Response(req.method === "HEAD" ? null : Bun.file(asset.path), { headers });
+      }
       // The phone/web client's own files are public (web.ts); everything it talks to is not.
       const page = await webStatic(req);
       if (page) return page;
@@ -3721,6 +3734,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     push,
     pusher,
     partners,
+    customFigures,
     channels,
     settings,
     bridgeLink,

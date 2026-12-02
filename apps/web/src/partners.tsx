@@ -10,7 +10,7 @@
 // name and is changed with it; another partner is removed in two taps (its conversation stays).
 // A partner can also be made, renamed or handed the person's words from the conversation.
 import { useState } from "preact/hooks";
-import { DEFAULT_PARTNER, FIGURE_LOOK, LOOK_CLAY, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, lookForFigure, nextFigure, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
+import { DEFAULT_PARTNER, FIGURE_LOOK, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, clayFilterCss, isFigure, lookForFigure, nextFigure, type PartnerFigure, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
 import { directOnly, type Brain, type HarnessId, type PartnerAsk } from "@ducter/protocol";
 import { A, type Wear } from "./app.ts";
 import { FIGURE_OPTICAL } from "@ducter/protocol/src/figures-gen.ts";
@@ -148,30 +148,48 @@ function TasksPick({ p }: { p: PartnerInfo }) {
   );
 }
 
+/** #374: `--clay: none` for a custom figure painted in its own colours (figure.json tint "none"); else none needed. */
+export function clayStyle(look: PartnerLook | undefined, figure?: PartnerFigureId, tint?: PartnerTint): Record<string, string> | undefined {
+  const own = tint ?? (figure ? A.customFigures.get(figure)?.tint : undefined);
+  return own !== undefined ? { "--clay": clayFilterCss(look, own) } : undefined;
+}
+
+/** #374, D791 (e): a partner whose custom figure keeps its own colours has no colour to pick. */
+export const keepsOwnColours = (figure?: PartnerFigureId) => !!figure && A.customFigures.get(figure)?.tint === "none";
+
 /** D497: a partner's face: the idle clay figure in its own clay (app.css .stone, --clay). The name
  *  "stone" stays for the code (D309's disc); nothing on screen says it. */
-export function Stone({ look, size, figure, who }: { look: PartnerLook; size: number; /** D565 */ figure?: PartnerFigure; /** D568: whom it stands for, for the identity test */ who?: string }) {
+export function Stone({ look, size, figure, tint, who }: { look: PartnerLook; size: number; /** D565 / #374 */ figure?: PartnerFigureId; /** #374 */ tint?: PartnerTint; /** D568: whom it stands for, for the identity test */ who?: string }) {
+  const cs = clayStyle(look, figure, tint);
   return (
-    <span class="stone" data-look={look} data-figure={figure ?? "pebble"} data-who={who} style={{ width: size, height: size }} aria-hidden="true">
+    <span class="stone" data-look={look} data-figure={figure ?? "pebble"} data-who={who} style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} aria-hidden="true">
       <img src={figArt("idle", { figure, look })} alt="" draggable={false} />
     </span>
   );
 }
 
-/** D565: a pose's frame of a partner's figure. The pebble's is the art as it always was; the others
- *  are under art/fig/ (tools/art/figures.py), tinted by --clay as the pebble is, except the sprout,
- *  whose frames come ready in each clay so its leaves stay green. No wear: the pebble as drawn. */
+/** D565 / #374: a pose's frame of a partner's figure. The pebble's is the art as it always was; the
+ *  built-in others are under art/fig/ (tools/art/figures.py), tinted by --clay as the pebble is,
+ *  except the sprout, whose frames come ready in each clay so its leaves stay green. Registered
+ *  custom figures serve from art/custom-fig/<slug>/ and fall back cleanly to pebble if absent. */
 export function figArt(pose: string, w?: Wear): string {
   const f = w?.figure;
-  if (!f || f === "pebble" || !PARTNER_FIGURES.includes(f)) return `app/art/${pose}.webp`;
-  if (f === "sprout" && w?.look && w.look !== "sand") return `app/art/fig/sprout-${w.look}_${pose}.webp`;
-  return `app/art/fig/${f}_${pose}.webp`;
+  if (!f || f === "pebble") return `app/art/${pose}.webp`;
+  if (isFigure(f)) {
+    if (f === "sprout" && w?.look && w.look !== "sand") return `app/art/fig/sprout-${w.look}_${pose}.webp`;
+    return `app/art/fig/${f}_${pose}.webp`;
+  }
+  const custom = A.customFigures.get(f);
+  // A pose the pack has no frame for asks for its idle (Avatar then draws the state's mark, D791 (b)).
+  const has = pose === "idle_closed" ? custom?.hasClosed : (custom?.poses as readonly string[] | undefined)?.includes(pose);
+  if (custom) return `app/art/custom-fig/${f}/${has ? pose : "idle"}.${custom.format}`;
+  return `app/art/${pose}.webp`;
 }
 
 /** D565: the six figures as a 3 × 2 grid (as on the Mac), each figure standing in
  *  the clay given (a partner's own, so the person sees what they'd get) or in its own suggested clay
  *  (`own`, when a partner is being made); the chosen one ringed and a touch taller. */
-function FigurePick({ value, look, onPick, own }: { value: PartnerFigure; look?: PartnerLook; onPick: (f: PartnerFigure) => void; own?: boolean }) {
+function FigurePick({ value, look, onPick, own }: { /** #374: a custom figure's slug picks none of the six */ value: PartnerFigureId; look?: PartnerLook; onPick: (f: PartnerFigure) => void; own?: boolean }) {
   return (
     <span class="fig-pick" role="radiogroup" aria-label={t("partners.figure")}>
       {PARTNER_FIGURES.map((f) => {
@@ -219,10 +237,9 @@ function Meet({ value, look, onPick }: { value: PartnerFigure; look: PartnerLook
   );
 }
 
-/** D497: the CSS filter a look gives the clay figure, from the protocol's one table. */
-export function clayFilter(look: PartnerLook | undefined): string {
-  const c = look ? LOOK_CLAY[look] : undefined;
-  return !c || (c.hue === 0 && c.sat === 1) ? "none" : `hue-rotate(${c.hue}deg) saturate(${c.sat})`;
+/** D497 / #374: the CSS filter a look (plus optional custom tint) gives the clay figure. */
+export function clayFilter(look: PartnerLook | undefined, tint?: PartnerTint): string {
+  return clayFilterCss(look, tint);
 }
 
 /** D312: whose a task is, on its On hand row or card, once there is more than one partner. */
@@ -280,10 +297,11 @@ function hopOf(p: PartnerInfo, needs: number, shown: string): number {
  *  others (app.css .pl-breathe, .shut), hops when something new comes, and carries its number as a
  *  clay pebble. Still under Reduce Motion. */
 function RailFace({ p, i, size, needs, hop }: { p: PartnerInfo; i: number; size: number; needs: number; hop: number }) {
+  const cs = clayStyle(p.look, p.figure);
   return (
-    <span class="pl-face" data-look={p.look} style={{ "--d": `${-(i * 1.7 + 0.4)}s` } as Record<string, string>}>
+    <span class="pl-face" data-look={p.look} style={{ "--d": `${-(i * 1.7 + 0.4)}s`, ...(cs ?? {}) } as Record<string, string>}>
       <span key={hop} class={hop ? "pl-hop on" : "pl-hop"}>
-        <span class="stone pl-breathe" style={{ width: size, height: size }} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} aria-hidden="true">
+        <span class="stone pl-breathe" style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} aria-hidden="true">
           <img src={figArt("idle", p)} alt="" draggable={false} />
           <img class="shut" src={figArt("idle_closed", p)} alt="" draggable={false} />
         </span>
@@ -385,7 +403,7 @@ export function PartnersBack({ withShown = false }: { /** D548: on a phone or a 
       <Chev back cls="pb-chev" />
       <span class="pb-faces" aria-hidden="true">
         {faces.slice(0, 3).map((p) => (
-          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name}>
+          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} style={clayStyle(p.look, p.figure)}>
             <img src={figArt("idle", p)} alt="" draggable={false} />
           </span>
         ))}
@@ -436,7 +454,7 @@ export function partnerKey(e: KeyboardEvent) {
 
 const errorWord = (e: string | undefined) => (e ? t(`partners.error.${e}`) : "");
 
-function LookPick({ value, onPick, label, figure }: { value: PartnerLook; onPick: (l: PartnerLook) => void; label: string; /** D565: the figure each clay is shown on */ figure?: PartnerFigure }) {
+function LookPick({ value, onPick, label, figure }: { value: PartnerLook; onPick: (l: PartnerLook) => void; label: string; /** D565 / #374: the figure each clay is shown on */ figure?: PartnerFigureId }) {
   return (
     <span class="look-pick" role="radiogroup" aria-label={label}>
       {PARTNER_LOOKS.map((l) => (
@@ -539,8 +557,13 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
               say(`fig:${p.id}`, t("said.figure", t(`partners.figure.${figure}`)), "fig:", { src: figArt("idle", { figure, look: p.look }), look: p.look });
             }}
           />
-          <span class="small">{t("partners.look")}</span>
-          <LookPick value={p.look} figure={p.figure} label={t("partners.look")} onPick={(look) => A.setPartner(p.id, { look })} />
+          {/* #374, D791 (e): a custom figure painted in its own colours has no colour to pick. */}
+          {!keepsOwnColours(p.figure) && (
+            <>
+              <span class="small">{t("partners.look")}</span>
+              <LookPick value={p.look} figure={p.figure} label={t("partners.look")} onPick={(look) => A.setPartner(p.id, { look })} />
+            </>
+          )}
         </div>
       )}
       {editing && <ThinksPick p={p} />}
@@ -569,7 +592,7 @@ function AddForm({ done }: { done: () => void }) {
   // D565: the first figure nobody has, in its own clay unless taken; a picked figure brings its own
   // clay along until the person picks a colour themselves.
   const taken = A.partners ?? [];
-  const [figure, setFigure] = useState<PartnerFigure>(() => nextFigure(taken.map((p) => p.figure ?? "pebble")));
+  const [figure, setFigure] = useState<PartnerFigure>(() => nextFigure(taken.map((p) => (isFigure(p.figure) ? p.figure : "pebble"))));
   const [look, setLook] = useState<PartnerLook>(() => lookForFigure(figure, taken.map((p) => p.look)));
   const [ownLook, setOwnLook] = useState(false);
   const pickFigure = (f: PartnerFigure) => {
