@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.144 - 2026-12-02
+
+<!-- whats-new
+zh: 每个伙伴可以有自己的任务 agent，Antigravity 也能看守和定时了
+en: A task agent per partner, and Antigravity runs on its own
+-->
+
+**Your partners**
+- Settings › Partners › a partner › Tasks go to: pick the agent that partner's new tasks start on. A task you name an agent for, or a rule for that kind of work, still comes first, and each task says whose default it followed. Thanks to kikko-me for the idea.
+
+**Antigravity**
+- Google's terms now allow Antigravity's own command line to be used by another program, so Antigravity works like the other agents: it can wait, check back, run a routine or look after a pull request. Ducter reads its quota through that same command line and never reads the sign-in it keeps.
+
+**Your devices**
+- An ACP agent is added on the computer it runs on: Your devices › that computer › Add an AI lists the ACP agents found there, next to the agents you can install. Other computers find, add and run their own. Plugins no longer lists agents.
+
+**Memory**
+- When a Nowledge Mem plugin needs an update, Update on Overview does it right there, with the same ask as on Memory. Any link in Settings that points at a row lands on that row instead of the top of the pane.
+
+**Connections**
+- Without asking now covers writes through a connection: after a write, Always do this lets that one action on that one connection go ahead next time, and your partner tells you once it is done. Anything that sends to people still asks, and each write is in Done for you, ready to take back. Thanks to kikko-me for the idea.
+
+**Tasks**
+- An answer that can't reach its task, for example because the agent went missing on a worker, is never lost: the task shows it didn't work out, your partner says so once, and Try again delivers the same answer when the agent is back. Thanks to HamsteRider-m for the careful report.
+
 ## 0.1.143 - 2026-12-01
 
 <!-- whats-new
