@@ -164,7 +164,7 @@ row under the head line; the section heads are h2 under the page's h1.
    behind (**没能开始：仓库被另一个 git 操作锁住了。**), else **停在了一个我没认出的错误上。**; a stop with no
    waiter is said as the partner, from the task's last words, with the honest next step (D471 rev.):
    **PR #n 已经提了，在等 CI，之后没人再看过。接着做，它先去看 CI 的结果。** (接着做 asks it to check that
-   PR's CI first; D-PENDING, issue #387: once Ducter has read that PR on GitHub, only while its checks
+   PR's CI first; D796, issue #387: once Ducter has read that PR on GitHub, only while its checks
    still run, never because the words said CI), **它提了 PR #n 就停下了，之后没再说话。** (接着做 then just carries on), **它最后说「…」，之后就停了。**, else **它停了，没留下
    话。接着做，它从停下的地方接着来。** (its whole last words are the peek's, under **它最后说**). D473: a failure
    or a stop Ducter is mending right now (its newest event a repair under way, not the partner's
@@ -198,7 +198,7 @@ row under the head line; the section heads are h2 under the page's h1.
    the head is what stands out. The card itself (wash, ledge, radius, buttons) is unchanged.
    Sections by attention (D467): 待你处理, 在做, 等结果, D507's **你的帮手 / Your helpers**, D498's **一直在跑的 / Ongoing**, 今天做完. 待你处理 answers in place (decision cards),
    then what **stopped** (a wait nothing brings back on its own: no waiter of any kind, not a
-   question put off, not a computer that will come back, quiet for 30 minutes or more; D-PENDING,
+   question put off, not a computer that will come back, quiet for 30 minutes or more; D796,
    issue #387: when the card carries core's state, a wait core named, such as a PR on CI or a
    reviewer or the next round, is never a stop, and only core's fresh stop is aged by the clock) with
    **接着做 / Continue** and **放下 / Put down** always shown and **上次有动静是 {ago}**, then what

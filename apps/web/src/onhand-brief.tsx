@@ -148,7 +148,7 @@ export type BriefNeed = { task: Task; kind: StuckKind; text: string; line: strin
 export function lastWords(summary: string, quote = summary, prs?: readonly TaskPR[]): { line: string; pr?: string; ci?: boolean } {
   const s = summary.trim();
   const pr = /\bPR\s*#(\d+)/i.exec(s)?.[1];
-  // D-PENDING (issue #387): what Ducter read of that PR on GitHub is the fact; the task's old words
+  // D796 (issue #387): what Ducter read of that PR on GitHub is the fact; the task's old words
   // are only a guess while nobody has read it. Read, CI is waited on only while its checks still run.
   const read = pr ? prs?.find((p) => p.pr.endsWith(`#${pr}`) && (p.state !== "open" || p.standing)) : undefined;
   const ci = read ? read.state === "open" && (read.standing?.checks?.pending.length ?? 0) > 0 : /\bCI\b|checks?\b|流水线|检查/i.test(s);

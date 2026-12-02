@@ -168,7 +168,7 @@ var (
 
 // lastWords is what a stopped task last said, in the partner's words
 // (D471 round 2): a PR it opened that waited on CI, a PR it opened, else its
-// last words quoted short, else that it left none. D-PENDING (issue #387):
+// last words quoted short, else that it left none. D796 (issue #387):
 // what Ducter read of that PR on GitHub is the fact; the words are only a
 // guess while nobody has read it. Read, CI is waited on only while its checks
 // still run. ci says whether Continue should ask it to look at CI first.

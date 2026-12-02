@@ -1,6 +1,6 @@
 package views
 
-// Issue #387 (D-PENDING): a finished task whose PR is open and green waits on
+// Issue #387 (D796): a finished task whose PR is open and green waits on
 // a reviewer. Core says so (D508, D661: waiting, named), and the row keeps
 // saying it after half an hour: the Mac never ages a wait core named into a
 // stop of its own. Only a stop is aged, by core or by the same clock. A stop's

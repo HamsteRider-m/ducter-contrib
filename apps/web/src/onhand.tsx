@@ -220,7 +220,7 @@ function lastChange(task: Task): number {
  *  in 等你 with 接着做 and 放下, never under 在等. */
 export function stoppedWait(task: Task, now = Date.now()): boolean {
   if (attention(task) !== "blocked") return false;
-  // D-PENDING (issue #387): when core has said where the task stands (D661), that is the answer, and
+  // D796 (issue #387): when core has said where the task stands (D661), that is the answer, and
   // the client never second-guesses it with a rule of its own. A wait core named (a PR on CI or a
   // reviewer, the next round, an answer put off, another agent, a computer, a blind read in its
   // half hour) comes back by itself: never a stop. A stop core already aged is one. Only a fresh
