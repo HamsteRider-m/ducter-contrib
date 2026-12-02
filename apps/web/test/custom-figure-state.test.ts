@@ -2,11 +2,11 @@
 // Verifies:
 // 1. Registered custom figures resolve to `/app/art/custom-fig/<slug>/<pose>.<ext>`; a pose the pack
 //    has no frame for asks for its idle; an unknown figure falls back to the built-in pebble.
-// 2. D-PENDING (b): a state with no frame is never a silent idle: Avatar's standsIn names it, and the
+// 2. D791 (b): a state with no frame is never a silent idle: Avatar's standsIn names it, and the
 //    stylesheet draws its mark (the state's own surface and ink) or fades a resting one.
-// 3. D-PENDING (e): the only colour override is a pack's `tint: "none"`; a partner wearing such a pack
+// 3. D791 (e): the only colour override is a pack's `tint: "none"`; a partner wearing such a pack
 //    has no colour to pick; every other partner keeps its look's exact LOOK_CLAY filter.
-// 4. D-PENDING (c): each measured frame stands on its feet at the square's bottom centre.
+// 4. D791 (c): each measured frame stands on its feet at the square's bottom centre.
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,7 +42,7 @@ describe("custom figures on web (#374)", () => {
     expect(figArt("needsyou", { figure: "missing-fig", look: "sage" })).toBe("app/art/needsyou.webp");
   });
 
-  test("D-PENDING (b): a state the pack has no frame for is named, and the stylesheet draws it", () => {
+  test("D791 (b): a state the pack has no frame for is named, and the stylesheet draws it", () => {
     A.customFigures = new Map([["owl", OWL]]);
     const owl = { figure: "owl", look: "plum" as const };
     expect(standsIn("idle", owl)).toBeUndefined();
@@ -63,7 +63,7 @@ describe("custom figures on web (#374)", () => {
     expect(views).toContain('class={`pose-mark k-${stand}`}');
   });
 
-  test("D-PENDING (e): only a pack's own colours override the look, and such a partner has no colour to pick", () => {
+  test("D791 (e): only a pack's own colours override the look, and such a partner has no colour to pick", () => {
     A.customFigures = new Map([["owl", OWL], ["fox", FOX]]);
     A.partners = [
       { id: "default", name: "Ducter", look: "sand", asks: 0 },
@@ -91,7 +91,7 @@ describe("custom figures on web (#374)", () => {
     expect(A.partnerNeeds(A.partners[1]!)).toBe(2);
   });
 
-  test("D-PENDING (c): a measured frame is scaled about its feet and stood at the bottom centre; a WebP one by its optical", () => {
+  test("D791 (c): a measured frame is scaled about its feet and stood at the bottom centre; a WebP one by its optical", () => {
     const css = customFigureRules([OWL, FOX]);
     expect(css).toContain('img[src*="art/custom-fig/owl/idle."], img[src*="art/custom-fig/owl/idle_closed."] { transform-origin: 50% 95%; scale: 1.125; translate: 0% 5%; }');
     expect(css).toContain('img[src*="art/custom-fig/owl/working."] { transform-origin: 48% 97%; scale: 1.2; translate: 2% 3%; }');
