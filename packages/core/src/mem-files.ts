@@ -32,10 +32,13 @@
 //     behind 原话 / Its words (D572). The file always stays where it is. Every step that asks Mem
 //     and fails (the folder's too) leaves its raw answer in the Log as mem_file.
 // Never `delete`, `move` or a folder rename: Ducter only adds and updates what it saved.
+// D-PENDING (D575 (c)): where files go is seen and changed in Settings › Memory (place, choose): the same
+// question D575 asks under a file, answered again for future saves only. A file already kept stays where
+// it is; a newer version of it after a change is a new artifact in the new place (the old one stays).
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { fileFamily, memAutoKeeps, memKeeps, secretFileName, type Bodies, type LogEvent, type MediaRef, type MemFileSaved, type MemFileShared, type MemFileWhy } from "@ducter/protocol";
+import { fileFamily, memAutoKeeps, memKeeps, secretFileName, type Bodies, type LogEvent, type MediaRef, type MemFileSaved, type MemFileShared, type MemFilesPlace, type MemFileWhy } from "@ducter/protocol";
 import { redact } from "@ducter/protocol/src/redact.ts";
 import { nmemEnv } from "@ducter/protocol/src/tool-env.ts";
 import { placeFrom, spacesFrom, writeTargetFrom, type SpaceSeen } from "./mem-place.ts";
@@ -91,11 +94,19 @@ interface State {
   web?: string;
   /** D575: the person's answer, once, for Mem's shared write target (by that Space's id). */
   choice?: { target: string; pick: MemFilePick; at: string };
+  /** D-PENDING: D575's question was met under a file (so Settings shows where files go). */
+  asked?: true;
 }
 
 export interface MemFiles {
   save(mediaId: string, by?: MemFileBy, pick?: MemFilePick): Promise<MemFileResult>;
   view(): Record<string, MemFileSaved>;
+  /** D-PENDING: where future files go, once a file is in play (else undefined); starts a read of Mem's Spaces when none is known. */
+  place(): MemFilesPlace | undefined;
+  /** The place once Mem's Spaces are read (tests, and an answer to a change). */
+  placeRead(): Promise<MemFilesPlace | undefined>;
+  /** The person's answer, changed in Settings (future saves only); no pick: read Mem's Spaces again. */
+  choose(pick?: MemFilePick): Promise<{ ok: boolean; place?: MemFilesPlace }>;
   trouble(): State["trouble"];
   /** The one place Mem says why a save failed, said as it is (never a stack). */
   stop(): void;
@@ -245,7 +256,7 @@ export function createMemFiles(d: MemFilesDeps): MemFiles {
    */
   type Where = { key: string; args: string[] };
   type Said = { code: number; out: string; err: string } | { missing: true };
-  type Facts = { place: ReturnType<typeof placeFrom>; raw: string };
+  type Facts = { place: ReturnType<typeof placeFrom>; raw: string; spaces?: SpaceSeen[] };
   let facts: Facts | undefined;
   let targetRaw: string | undefined;
   const readFacts = async (): Promise<Facts | { fail: Said }> => {
@@ -268,7 +279,7 @@ export function createMemFiles(d: MemFilesDeps): MemFiles {
     }
     // A Mem that answers neither read the way 0.10.123 does: its own default, as before (D566).
     if (!wt.target && spaces === undefined) return (facts = { place: "off", raw: wt.raw });
-    return (facts = { place: placeFrom(wt.target, spaces), raw: wt.raw });
+    return (facts = { place: placeFrom(wt.target, spaces), raw: wt.raw, ...(Array.isArray(spaces) ? { spaces } : {}) });
   };
   const byId = (id: string): Where => ({ key: id, args: ["--space-id", id] });
   const NONE: Where = { key: "", args: [] };
@@ -428,6 +439,11 @@ export function createMemFiles(d: MemFilesDeps): MemFiles {
       at = { key: w.shared, args: [] };
       const res: MemFileResult = { ok: false, why: "shared_space", shared: w.ask };
       note("space", undefined, res);
+      if (!st.asked) {
+        st.asked = true;
+        keep();
+        d.changed();
+      }
       return res;
     }
     at = w;
@@ -516,8 +532,98 @@ export function createMemFiles(d: MemFilesDeps): MemFiles {
     }
   });
 
+  // D-PENDING (D575 (c)): where future files go, for Settings › Memory. Read from the same facts a save
+  // reads (read-only `context` and passive `bridge setup`), once a run; a label the save path didn't need
+  // (Mem's personal_zone target) is read from the passive setup once more. Never a write.
+  let placeFail: MemFileWhy | undefined;
+  let placing: Promise<void> | undefined;
+  let labels: SpaceSeen[] | "tried" | undefined;
+  /** Mem's personal_zone target named without its label: read once from the passive setup. */
+  const labelOwed = () => {
+    const p = facts?.place;
+    return typeof p === "object" && !("shared" in p) && !facts?.spaces?.some((x) => x.id === p.personal) && !labels;
+  };
+  const inPlay = () => d.autoOn() || Object.keys(st.saved).length > 0 || !!st.choice || !!st.asked;
+  const readPlace = (): Promise<void> =>
+    (placing ??= (async () => {
+      const f = await readFacts();
+      if ("fail" in f) {
+        placeFail = whyOf(f.fail).why;
+        return;
+      }
+      placeFail = undefined;
+      if (labelOwed()) {
+        labels = "tried";
+        const r = await run(["bridge", "setup"], 20_000);
+        const got = !("missing" in r) && r.code === 0 ? spacesFrom(r.out) : undefined;
+        if (Array.isArray(got)) labels = got;
+      }
+    })()
+      .catch((e) => console.warn("[mem-files] couldn't read where files go:", (e as Error)?.message ?? e))
+      .finally(() => {
+        placing = undefined;
+        d.changed();
+      }));
+  const seen = (id: string) => facts?.spaces?.find((x) => x.id === id) ?? (Array.isArray(labels) ? labels.find((x) => x.id === id) : undefined);
+  const placeNow = (): MemFilesPlace => {
+    const bound = d.identity()?.space;
+    if (bound) return { state: "here", label: bound, bound: true };
+    if (d.memState() === "missing") return { state: "unread", why: "missing" };
+    if (placeFail) return { state: "unread", why: placeFail };
+    if (!facts) {
+      void readPlace();
+      return { state: "reading" };
+    }
+    if (labelOwed()) void readPlace();
+    const p = facts.place;
+    if (p === "off") return { state: "default" };
+    if (p === "none") return { state: "none" };
+    const mine = (id: string): MemFilesPlace => {
+      const s = seen(id);
+      return { state: "here", ...(s ? { label: s.label } : {}), readers: 1, mine: true };
+    };
+    if (!("shared" in p)) return mine(p.personal);
+    const { shared, personal } = p;
+    const choice = { label: shared.label, ...(shared.readers ? { readers: shared.readers } : {}), personal: !!personal };
+    const pick = st.choice?.target === shared.id ? st.choice.pick : undefined;
+    if (pick === "shared") return { state: "here", label: shared.label, ...(shared.readers ? { readers: shared.readers } : {}), choice: { ...choice, pick } };
+    if (pick === "personal" && personal) return { ...mine(personal), choice: { ...choice, pick } };
+    return { state: "ask", choice };
+  };
+  const place = () => (inPlay() ? placeNow() : undefined);
+  const placeRead = async () => {
+    if (!inPlay()) return undefined;
+    if (!d.identity()?.space && d.memState() !== "missing" && (!facts || labelOwed()) && !placeFail) await readPlace();
+    else if (placing) await placing;
+    return placeNow();
+  };
+  const choose = async (pick?: MemFilePick): Promise<{ ok: boolean; place?: MemFilesPlace }> => {
+    if (!pick) {
+      // Read Mem's Spaces again (after a failure, or a change in Mem).
+      facts = undefined;
+      placeFail = undefined;
+      labels = undefined;
+      await readPlace();
+      return { ok: true, place: placeNow() };
+    }
+    if (d.identity()?.space) return { ok: false, place: placeNow() };
+    if (!facts) {
+      placeFail = undefined;
+      await readPlace();
+    }
+    const p = facts?.place;
+    if (!p || typeof p !== "object" || !("shared" in p) || (pick === "personal" && !p.personal)) return { ok: false, place: placeNow() };
+    st.choice = { target: p.shared.id, pick, at: new Date(now()).toISOString() };
+    keep();
+    d.changed();
+    return { ok: true, place: placeNow() };
+  };
+
   return {
     save,
+    place,
+    placeRead,
+    choose,
     view: () => ({ ...st.saved }),
     trouble: () => st.trouble,
     stop: off,

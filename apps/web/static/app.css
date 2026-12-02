@@ -27021,6 +27021,9 @@ img[src*="art/fig/sprout"] { filter: none !important; }
 .fc-keep > .mk-trouble .mk-fail { padding-inline-start: 9px; }
 .mk-line .btn.text.sm { padding-inline: 8px; color: var(--ink-soft); }
 .mk-line .btn.text.sm.mk-fix { color: var(--ink); }
+/* D-PENDING (D575 (c)): Settings › Memory's 文件存到哪 / Where files are kept: D575's own answers under the
+   question's sentence, their words on the row's text edge (mk-line steps back by a text button's padding). */
+.chat-row .mem-place-ask { margin-top: var(--s1); gap: var(--s1); }
 .mk-raw { margin: 0 0 var(--s2); padding-inline-start: 1px; color: var(--ink-muted); font-size: var(--xs); line-height: 1.5; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .fv-trouble { flex: none; padding: 4px 20px 0; background: var(--surface); box-shadow: 0 -1px 0 var(--line); animation: pop-in var(--t-med) var(--spring); }
 .fv-trouble + .fv-bar { box-shadow: none; }

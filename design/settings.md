@@ -1063,6 +1063,14 @@ Mem.** When the last one it should have kept didn't go, the line says so in the 
 where their agents look; the consumer who never opens it (off is right for them); the fresh user
 without Mem never sees the group.
 
+Under it, once a file is in play (one kept, the switch on, D575's question met), **文件存到哪 /
+Where files are kept** (D-PENDING): where future files go by Mem's own name and who reads it; where
+Mem's target is shared and the person has their own Space, **换个地方 / Switch place** opens D575's own
+question under the row (the current answer pressed in), before the first answer the row is that
+question, open. A change is for future saves only, and the partner's word says files already kept stay
+where they are. Mem not read: the real reason with **再试一次 / Try again** (a read-only read again).
+Mac `memplace.go`, web `mem-place.ts`; `memory.md` "Files in Nowledge Mem".
+
 ## Memory: the update that can be found, Mem's asks as one quiet row, the newest preferences (D569)
 
 The author on 0.1.67, home on hel: Overview said 「待你处理 · Claude Code 里的 Nowledge Mem 有新版本。[去更新]」; 去更新

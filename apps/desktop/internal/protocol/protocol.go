@@ -2515,6 +2515,8 @@ type MemView struct {
 	// one the Settings default didn't keep.
 	Files       map[string]MemFileSaved `json:"files,omitempty"`
 	FileTrouble *MemFileTrouble         `json:"fileTrouble,omitempty"`
+	// FilesPlace (D-PENDING) is where files kept in Mem go from now on.
+	FilesPlace *MemFilesPlace `json:"filesPlace,omitempty"`
 }
 
 // MemCheck is what Nowledge Mem would like the person to settle (D465): Asks

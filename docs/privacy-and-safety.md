@@ -182,7 +182,8 @@ no memory: the plugin is switched off inside them too.
 If Nowledge Mem would save it somewhere other people read too (a space for everyone on your team,
 say), nothing goes until you choose: the first time, the line under the file says where Nowledge
 Mem would put it and how many people read it there, with **Only me** and **Put it in “{space}”**.
-Your choice is kept, so it asks once. **In Nowledge Mem** says it is there. Saving it
+Your choice is kept, so it asks once; **Settings › Memory › Where files are kept** shows where files
+go and lets you change it for files you keep from then on (files already kept stay where they are). **In Nowledge Mem** says it is there. Saving it
 again after the task changed it makes a new version of the same file, never a copy. You can also
 just ask: "save this report to Mem". It is your own data going to your own memory, so it doesn't
 ask first. Nothing goes by itself unless you turn on **Also keep files I make in Nowledge Mem**, and

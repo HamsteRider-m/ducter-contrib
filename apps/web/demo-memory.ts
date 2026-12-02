@@ -20,9 +20,31 @@
 // D597: DEMO_HEALTH=update597: Claude Code's 0.7.38 with 0.7.39 out; 更新 runs its own commands
 //   (pretended, DEMO_DIRECT: ok · fail, a task takes over · stuck, no task could · running); DEMO_TAP=1
 //   taps it as the core starts, so a picture opens in that state.
+// D-PENDING (D575 (c)): DEMO_FILES=mine | shared | ask | commons | signed_out: Settings' 文件存到哪 /
+//   Where files are kept, over a scripted Mem whose write target is Everyone (ten readers, as hel's key)
+//   with the person's own "Only me" (commons: none), one file already kept so the row shows; the
+//   person chose Only me (mine), Everyone (shared), or nothing yet (ask). Needs DUCTER_DATA_DIR.
 // then open http://127.0.0.1:7864/app#settings=memory (or #settings=peers)
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { startCore, stubRunner } from "./demo-core.ts";
 import { noOo } from "./demo-oo.ts";
+
+const filesDemo = process.env.DEMO_FILES;
+if (filesDemo && process.env.DUCTER_DATA_DIR) {
+  const pick = filesDemo === "shared" || filesDemo === "commons" ? "shared" : filesDemo === "mine" ? "personal" : undefined;
+  const saved = { ["a".repeat(64)]: { uri: "nowledgemem://source/src_demo", rev: 1, at: "2026-12-02T09:12:00Z" } };
+  writeFileSync(join(process.env.DUCTER_DATA_DIR, "mem-files.json"), JSON.stringify({ folders: {}, docs: {}, saved, asked: true, ...(pick ? { choice: { target: "all", pick, at: "2026-12-02T09:11:00Z" } } : {}) }));
+}
+/** The scripted Mem for DEMO_FILES: read-only `context` and passive `bridge setup` only. */
+const filesRun = async (argv: string[]) => {
+  const said = (j: unknown) => ({ code: 0, out: JSON.stringify(j), err: "" });
+  if (filesDemo === "signed_out") return { code: 1, out: "", err: "error: /sources returned 401: Invalid or missing API key." };
+  if (argv[0] === "context") return said({ active_space: { write_target: { space_id: "all", reason: "key_write_space" } } });
+  if (argv[0] === "bridge" && argv[1] === "setup")
+    return said({ state: "selection_needed", candidates: [{ id: "all", label: "Everyone", kind: "commons", readers: 10, write_default: true }, ...(filesDemo === "commons" ? [] : [{ id: "personal-demo", label: "Only me", kind: "personal", readers: 1 }])] });
+  return { code: 2, out: "", err: "demo: not scripted" };
+};
 
 const zh = (process.env.DEMO_LANG ?? "zh") === "zh";
 const want = process.env.DEMO_MEM ?? "newer";
@@ -199,7 +221,7 @@ const healthOpts = health
       },
     }
   : {};
-const core = startCore({ ...(healthOpts as object), ooSource: noOo, clock, ...(bridgeSpace ? { bridgeByItself: true } : {}), persona: { id: "default", name: zh ? "小鸭" : "Duckie", identity: "" }, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" }, bridgeLink: { run: run as never, env: {}, sys, exec, ...(want === "closed" ? { memApp: () => "/Applications/Nowledge Mem.app" } : {}) } as never });
+const core = startCore({ ...(healthOpts as object), ...(filesDemo ? { memFiles: { run: filesRun } } : {}), ooSource: noOo, clock, ...(bridgeSpace ? { bridgeByItself: true } : {}), persona: { id: "default", name: zh ? "小鸭" : "Duckie", identity: "" }, hostname: process.env.DUCTER_HOST || "127.0.0.1", update: { homeName: "home-server" }, bridgeLink: { run: run as never, env: {}, sys, exec, ...(want === "closed" ? { memApp: () => "/Applications/Nowledge Mem.app" } : {}) } as never });
 const stub = stubRunner(core);
 core.setRunner(
   health === "update552"

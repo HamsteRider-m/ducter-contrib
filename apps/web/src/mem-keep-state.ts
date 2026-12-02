@@ -16,6 +16,11 @@ export function memKeepWire(send: (f: ClientFrame) => boolean | void, redraw: ()
   changed = redraw;
 }
 
+/** D-PENDING: a frame of Settings' place row (mem-place.ts), through the same wire. */
+export function memKeepSend(f: ClientFrame) {
+  sender?.(f);
+}
+
 /** What a file's Save to Nowledge Mem is doing on this device (nothing: as Mem's own state says). */
 export const keepNow = (mediaId: string): KeepNow | undefined => now.get(mediaId);
 

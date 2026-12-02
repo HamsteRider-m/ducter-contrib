@@ -98,7 +98,8 @@ library (its Artifacts), where every agent that reads their Mem finds it. Eviden
   else Mem's write target, but never silently into a Space others read: the first save asks once,
   **Nowledge Mem 会放进「{Space}」，{n} 人能看到。/ Nowledge Mem would put it in “{Space}”, seen
   by {n} people.** with **只给我看 / Only me** (first, the default) and **放进「{Space}」/
-  Put it in “{Space}”**; never one Ducter picks.
+  Put it in “{Space}”**; never one Ducter picks. The answer can be changed later in Settings › 记忆 ›
+  **文件存到哪 / Where files are kept** (D-PENDING), for files kept from then on; files already kept stay.
 - **By itself.** Settings › 记忆: **做好的文件也存进 Nowledge Mem / Also keep files I make in
   Nowledge Mem**, off by default: a done report's documents only, never a log, code, a screenshot
   or a file with a key in it (`settings.md`, `memory.md` "Files in Nowledge Mem").
