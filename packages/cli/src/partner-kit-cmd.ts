@@ -1,17 +1,19 @@
-// `ducter partner`: Agent-ready entry point for the Two-Layer Partner Creation Framework (#374).
+// `ducter partner`: the entry point for people and their agents to make a partner (#374).
 //
-// Subcommands:
-//   ducter partner kit [--json]                    print the official prompt spec, schema & clay 6-pose contract
-//   ducter partner validate <blueprint.json>       validate a partner blueprint against Layer 1 bounds & installed figures
-//   ducter partner import <blueprint.json>         validate & upsert a custom partner (idempotent for Agent loops)
-//   ducter partner create <blueprint.json>         validate & create a new custom partner (fails if name exists)
-//   ducter partner figures                         list built-in, valid custom, and invalid (pebble-fallback) clay figures
-//   ducter partner figures validate <dir>          validate a custom clay figure folder before installing
-//   ducter partner figures add <dir> [slug]        validate & install a custom clay figure into <dataDir>/figures/<slug>/ (idempotent)
+//   ducter partner kit [--json]                 the partner kit: what a partner file and a figure folder hold
+//   ducter partner check <partner.json>         check a partner file (validate is the same)
+//   ducter partner import <partner.json>        add that partner, or update the one with its name (safe to re-run)
+//   ducter partner create <partner.json>        only add (fails if the name is taken)
+//   ducter partner figures                      Ducter's figures, yours, and any that can't be used (the pebble stands in)
+//   ducter partner figures check <folder>       check a figure folder (validate is the same)
+//   ducter partner figures add <folder> [slug]  add it into <data dir>/figures/<slug>/, replacing one with the same slug
+//
+// Lines a person reads go through the i18n tables (zh and en); what is wrong with a file is said in
+// the validator's own words, which name the field, for the person or the agent fixing it.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { openLog } from "@ducter/core/src/log.ts";
-import { openPartners } from "@ducter/core/src/partners.ts";
+import { openPartners, type PartnerError } from "@ducter/core/src/partners.ts";
 import {
   openCustomFigures,
   partnerKitSpec,
@@ -19,50 +21,47 @@ import {
   validateCustomFigureDir,
   validatePartnerBlueprint,
 } from "@ducter/core/src/partner-kit.ts";
-import { DEFAULT_PARTNER, PARTNER_FIGURES } from "@ducter/protocol/src/partners.ts";
+import { DEFAULT_PARTNER, PARTNER_FIGURES, type PartnerInfo } from "@ducter/protocol/src/partners.ts";
 import { readPersonaFile } from "./firstrun.ts";
+import { translator, type T } from "./i18n.ts";
 
 export interface PartnerCmdCtx {
+  t?: T;
   dataDir: string;
   json: boolean;
   rest: string[];
   print?: (s: string) => void;
 }
 
-function readJsonFile(path: string): { ok: true; data: unknown } | { ok: false; error: string } {
-  if (!existsSync(path)) return { ok: false, error: `File not found: ${path}` };
+function readJsonFile(path: string): { ok: true; data: unknown } | { ok: false; why: string } {
+  if (!existsSync(path)) return { ok: false, why: "no such file" };
   try {
     return { ok: true, data: JSON.parse(readFileSync(path, "utf8")) };
   } catch (err) {
-    return { ok: false, error: `Invalid JSON in ${path}: ${(err as Error).message}` };
+    return { ok: false, why: (err as Error).message };
   }
 }
 
+const isCheck = (s: string | undefined) => s === "check" || s === "validate";
+
 export function cmdPartner(c: PartnerCmdCtx): number {
+  const t = c.t ?? translator("en");
   const out = c.print ?? ((s: string) => console.log(s));
   const [sub, ...args] = c.rest;
   const figures = openCustomFigures({ dataDir: c.dataDir });
   const emit = (payload: unknown, text: string) => out(c.json ? JSON.stringify(payload, null, 2) : text);
+  const issues = (head: string, list: readonly string[]) => [head, ...list.map((issue) => t("partner.issue", { issue }))].join("\n");
+  const why = (e: PartnerError) => t(`partner.why.${e}`);
+  const facts = (p: PartnerInfo) => t("partner.facts", { figure: p.figure ?? "pebble", look: p.look });
 
   if (!sub || sub === "help") {
-    emit(
-      { ok: true, commands: ["kit", "validate <file>", "import <file>", "create <file>", "figures", "figures validate <dir>", "figures add <dir> [slug]"] },
-      [
-        "Usage: ducter partner <subcommand>",
-        "  kit [--json]               Print the official Partner Creation Kit (prompt spec, schema, clay 6-pose contract)",
-        "  validate <blueprint.json>  Validate a partner blueprint JSON",
-        "  import <blueprint.json>    Validate and create or update a partner by name (idempotent)",
-        "  create <blueprint.json>    Validate and create a new partner (fails if the name is taken)",
-        "  figures                    List built-in, custom, and invalid (pebble-fallback) clay figures",
-        "  figures validate <dir>     Validate a custom clay figure folder",
-        "  figures add <dir> [slug]   Validate and install a custom clay figure pack (idempotent)",
-      ].join("\n"),
-    );
+    emit({ ok: true, commands: ["kit", "check <partner.json>", "import <partner.json>", "create <partner.json>", "figures", "figures check <folder>", "figures add <folder> [slug]"] }, t("partner.usage"));
     return 0;
   }
 
   if (sub === "kit") {
-    emit(partnerKitSpec(), renderPartnerKitPrompt());
+    // The kit names this home's real figures folder (--data-dir, DUCTER_DATA_DIR), never a guess.
+    emit(partnerKitSpec(figures.dir()), renderPartnerKitPrompt(figures.dir()));
     return 0;
   }
 
@@ -70,116 +69,98 @@ export function cmdPartner(c: PartnerCmdCtx): number {
     const [action, dirArg, slugArg] = args;
     if (!action || action === "list") {
       const { valid: custom, invalid } = figures.diagnose();
-      const lines = [
-        `Built-in figures (${PARTNER_FIGURES.length}): ${PARTNER_FIGURES.join(", ")}`,
-        custom.length
-          ? `Custom figures (${custom.length}):\n` +
-            custom
-              .map((f) => `  - ${f.slug} (${f.name}; ${f.format}; poses: ${f.poses.join(", ")}${f.tint === "none" ? "; tint: none" : f.tint ? `; tint: custom` : ""})`)
-              .join("\n")
-          : `Custom figures (0) in ${figures.dir()}`,
-        ...(invalid.length
-          ? [
-              `Invalid figures (${invalid.length}, falling back to pebble):\n` +
-                invalid.map((bad) => `  - ${bad.slug}: ${bad.reason}`).join("\n"),
-            ]
-          : []),
-      ];
-      emit({ builtIn: [...PARTNER_FIGURES], custom, invalid }, lines.join("\n"));
+      const lines = [t("partner.figures.builtIn", { names: PARTNER_FIGURES.join(", ") })];
+      if (custom.length) {
+        lines.push(t("partner.figures.yours", { dir: figures.dir() }));
+        for (const f of custom) lines.push(t("partner.figures.row", { slug: f.slug, name: f.name, format: f.format, poses: f.poses.join(", ") }) + (f.tint === "none" ? t("partner.figures.ownColours") : ""));
+      } else lines.push(t("partner.figures.none", { dir: figures.dir() }));
+      if (invalid.length) {
+        lines.push(t("partner.figures.broken"));
+        for (const bad of invalid) lines.push(t("partner.figures.brokenRow", { slug: bad.slug, why: bad.reason }));
+      }
+      emit({ builtIn: [...PARTNER_FIGURES], custom, invalid, dir: figures.dir() }, lines.join("\n"));
       return 0;
     }
-    if (action === "validate") {
+    if (isCheck(action) || action === "add") {
       if (!dirArg) {
-        emit({ ok: false, issues: ["Missing figure directory path."] }, "Missing figure directory path.");
+        emit({ ok: false, issues: ["Missing figure folder."] }, t("partner.missingDir", { action: isCheck(action) ? "check" : "add" }));
         return 1;
       }
-      const res = validateCustomFigureDir(dirArg);
-      if (!res.ok) {
-        emit(res, `Invalid figure directory:\n${res.issues.map((x) => `  - ${x}`).join("\n")}`);
-        return 1;
-      }
-      emit(
-        { ok: true, figure: res.info },
-        `Valid custom figure: ${res.info.name} (${res.info.format}; poses: ${res.info.poses.join(", ")}${res.info.hasClosed ? ", idle_closed" : ""})`,
-      );
-      return 0;
-    }
-    if (action === "add") {
-      if (!dirArg) {
-        emit({ ok: false, issues: ["Missing figure directory path."] }, "Missing figure directory path.");
-        return 1;
+      if (isCheck(action)) {
+        const res = validateCustomFigureDir(dirArg);
+        if (!res.ok) {
+          emit(res, issues(t("partner.figure.bad"), res.issues));
+          return 1;
+        }
+        const poses = [...res.info.poses, ...(res.info.hasClosed ? ["idle_closed"] : [])].join(", ");
+        emit({ ok: true, figure: res.info }, t("partner.figure.ok", { name: res.info.name, format: res.info.format, poses }));
+        return 0;
       }
       const slug = (slugArg ?? basename(dirArg)).trim().toLowerCase();
       const res = figures.install(dirArg, slug);
       if (!res.ok) {
-        emit(res, `Could not install figure "${slug}":\n${res.issues.map((x) => `  - ${x}`).join("\n")}`);
+        emit(res, issues(t("partner.figure.notAdded", { slug }), res.issues));
         return 1;
       }
-      emit(
-        res,
-        `Installed custom figure "${res.figure.slug}" (${res.figure.name}; poses: ${res.figure.poses.join(", ")}) into ${figures.dir()}.`,
-      );
+      emit(res, t("partner.figure.added", { slug: res.figure.slug, name: res.figure.name, poses: res.figure.poses.join(", "), dir: figures.dir() }));
       return 0;
     }
-    emit({ ok: false, error: `Unknown figures subcommand: ${action}` }, `Unknown figures subcommand: ${action}`);
+    emit({ ok: false, error: `Unknown figures subcommand: ${action}` }, t("partner.unknown", { sub: `figures ${action}` }));
     return 1;
   }
 
-  if (sub === "validate" || sub === "create" || sub === "import") {
+  if (isCheck(sub) || sub === "create" || sub === "import") {
     const filePath = args[0];
     if (!filePath) {
-      emit({ ok: false, issues: ["Missing blueprint JSON file path."] }, "Missing blueprint JSON file path.");
+      emit({ ok: false, issues: ["Missing partner file."] }, t("partner.missingFile", { action: isCheck(sub) ? "check" : sub }));
       return 1;
     }
     const parsed = readJsonFile(filePath);
     if (!parsed.ok) {
-      emit({ ok: false, issues: [parsed.error] }, parsed.error);
+      emit({ ok: false, issues: [`${filePath}: ${parsed.why}`] }, t("partner.unreadable", { path: filePath, why: parsed.why }));
       return 1;
     }
     const knownCustom = new Set(figures.list().map((f) => f.slug));
     const checked = validatePartnerBlueprint(parsed.data, { knownCustomFigures: knownCustom });
     if (!checked.ok) {
-      emit(checked, `Invalid partner blueprint:\n${checked.issues.map((x) => `  - ${x}`).join("\n")}`);
+      emit(checked, issues(t("partner.file.bad"), checked.issues));
       return 1;
     }
-    if (sub === "validate") {
-      const warnText = checked.warnings.length ? `\nWarnings:\n${checked.warnings.map((w) => `  - ${w}`).join("\n")}` : "";
-      emit(checked, `Valid partner blueprint: ${checked.blueprint.name}${warnText}`);
+    const changed = checked.warnings.length ? "\n" + issues(t("partner.file.changed"), checked.warnings) : "";
+    if (isCheck(sub)) {
+      emit(checked, t("partner.file.ok", { name: checked.blueprint.name }) + changed);
       return 0;
     }
     const defaultName = readPersonaFile(c.dataDir)?.name || "Ducter";
     const log = openLog({ path: join(c.dataDir, "ducter.db"), persona: "default" });
     try {
-      const partners = openPartners({ dataDir: c.dataDir, log, persona: { id: "default", name: defaultName }, customFigures: figures });
+      const partners = openPartners({ dataDir: c.dataDir, log, persona: { id: DEFAULT_PARTNER, name: defaultName }, customFigures: figures });
       const bp = checked.blueprint;
-      if (sub === "import") {
-        const existing = partners.byName(bp.name);
-        if (existing) {
-          const patch: Parameters<typeof partners.set>[1] = {
-            ...(bp.about !== undefined ? { about: bp.about } : {}),
-            ...(bp.look !== undefined ? { look: bp.look } : {}),
-            ...(bp.figure !== undefined ? { figure: bp.figure } : {}),
-            ...(bp.profile !== undefined ? { profile: bp.profile } : {}),
-            ...(existing.id !== DEFAULT_PARTNER && bp.brain !== undefined ? { brain: bp.brain } : {}),
-          };
-          if (!Object.keys(patch).length) {
-            emit(
-              { ok: true, action: "unchanged", partner: existing, warnings: checked.warnings },
-              `Partner "${existing.name}" already up to date (id=${existing.id}, figure=${existing.figure ?? "pebble"}, look=${existing.look}).`,
-            );
-            return 0;
-          }
-          const updated = partners.set(existing.id, patch);
-          if (!updated.ok) {
-            emit({ ok: false, error: updated.error }, `Could not update partner "${bp.name}": ${updated.error}.`);
-            return 1;
-          }
-          emit(
-            { ok: true, action: "updated", partner: updated.partner, warnings: checked.warnings },
-            `Updated partner "${updated.partner.name}" (id=${updated.partner.id}, figure=${updated.partner.figure ?? "pebble"}, look=${updated.partner.look}).`,
-          );
+      const existing = sub === "import" ? partners.byName(bp.name) : undefined;
+      // D-PENDING (f): the first partner's character is Settings' and its Mem identity's; a file never sets it.
+      if (existing?.id === DEFAULT_PARTNER && bp.profile) {
+        emit({ ok: false, error: "default_profile", partner: existing }, t("partner.default.profile", { name: existing.name }));
+        return 1;
+      }
+      if (existing) {
+        const patch: Parameters<typeof partners.set>[1] = {
+          ...(bp.about !== undefined ? { about: bp.about } : {}),
+          ...(bp.look !== undefined ? { look: bp.look } : {}),
+          ...(bp.figure !== undefined ? { figure: bp.figure } : {}),
+          ...(bp.profile !== undefined ? { profile: bp.profile } : {}),
+          ...(existing.id !== DEFAULT_PARTNER && bp.brain !== undefined ? { brain: bp.brain } : {}),
+        };
+        if (!Object.keys(patch).length) {
+          emit({ ok: true, action: "unchanged", partner: existing, warnings: checked.warnings }, t("partner.unchanged", { name: existing.name }) + "\n" + facts(existing) + changed);
           return 0;
         }
+        const updated = partners.set(existing.id, patch);
+        if (!updated.ok) {
+          emit({ ok: false, error: updated.error }, t("partner.notUpdated", { name: bp.name, why: why(updated.error) }));
+          return 1;
+        }
+        emit({ ok: true, action: "updated", partner: updated.partner, warnings: checked.warnings }, t("partner.updated", { name: updated.partner.name }) + "\n" + facts(updated.partner) + changed);
+        return 0;
       }
       const added = partners.add({
         name: bp.name,
@@ -190,19 +171,16 @@ export function cmdPartner(c: PartnerCmdCtx): number {
         ...(bp.brain ? { brain: bp.brain } : {}),
       });
       if (!added.ok) {
-        emit({ ok: false, error: added.error }, `Could not create partner "${bp.name}": ${added.error}.`);
+        emit({ ok: false, error: added.error }, t("partner.notCreated", { name: bp.name, why: why(added.error) }));
         return 1;
       }
-      emit(
-        { ok: true, ...(sub === "import" ? { action: "created" } : {}), partner: added.partner, warnings: checked.warnings },
-        `Created partner "${added.partner.name}" (id=${added.partner.id}, figure=${added.partner.figure ?? "pebble"}, look=${added.partner.look}).`,
-      );
+      emit({ ok: true, ...(sub === "import" ? { action: "created" } : {}), partner: added.partner, warnings: checked.warnings }, t("partner.created", { name: added.partner.name }) + "\n" + facts(added.partner) + changed);
       return 0;
     } finally {
       log.close();
     }
   }
 
-  emit({ ok: false, error: `Unknown partner subcommand: ${sub}` }, `Unknown partner subcommand: ${sub}. Run \`ducter partner help\`.`);
+  emit({ ok: false, error: `Unknown partner subcommand: ${sub}` }, t("partner.unknown", { sub }));
   return 1;
 }
