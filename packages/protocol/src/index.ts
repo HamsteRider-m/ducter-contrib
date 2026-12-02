@@ -2937,16 +2937,22 @@ export type AgentTrouble = { kind: "too_old"; need: string } | { kind: "broken" 
 
 /** D363: what an agent_setup asks of a device. */
 export type AgentSetupAction = "install" | "login" | "code" | "cancel" | "look" | "logout";
-/** D363: why putting an agent on a device didn't work: no network, no room, no build for that computer, anything else. */
-export type AgentSetupReason = "network" | "space" | "unsupported" | "failed";
+/**
+ * D363: why putting an agent on a device didn't work: no network, no room, no build for that computer, anything else.
+ * D-PENDING (issue #368): no_answer: the install ended well but the agent's own `--version` gives
+ * nothing back there; `node` says its Node is below what it needs, else `detail` is its own first line.
+ */
+export type AgentSetupReason = "network" | "space" | "unsupported" | "failed" | "no_answer";
 /** D363: queued: waiting its turn; installing: being put there; failed: one line and 再试一次. */
 export interface AgentSetupState {
   phase: "queued" | "installing" | "failed";
   /** While installing: how far, 0–100, when it can tell (the first one downloads Node, the slow part). */
   pct?: number;
   reason?: AgentSetupReason;
-  /** A short line from the installer when it failed (never a secret). */
+  /** A short line from the installer when it failed (never a secret); no_answer: the agent's own first line. */
   detail?: string;
+  /** D-PENDING (#368), no_answer: the Node its entry runs under there (`have`) is below its package's `engines.node` (`need`). */
+  node?: { have: string; need: string };
 }
 /**
  * D363: an agent's own sign-in, run on that device and shown wherever the person is.
