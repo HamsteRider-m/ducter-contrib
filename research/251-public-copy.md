@@ -64,7 +64,7 @@ things. Hear back only what needs you.") is this statement in eight words, and i
 ### 1.4 The advantages, checked against what is built
 
 No single item below is unheard of. Other tools already offer quiet agents, personal assistants or
-self-hosting (INFERRED; the reference products are named in research/170 and research/245, never on a
+self-hosting (INFERRED; the reference products are named in research/170 and private research, 2026-11-27, never on a
 public page). **The claim is the combination**, and each part is built today:
 
 | # | Advantage (what only Ducter puts together) | Built today? | Evidence |

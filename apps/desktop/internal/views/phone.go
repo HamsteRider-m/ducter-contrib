@@ -25,6 +25,7 @@ type phoneState struct {
 	stopping   bool                 // 不用 Tuwa 打电话了 asks in place
 	deleting   bool                 // 删除我的声音 asks in place
 	voiceAbout bool                 // D289: 说明 under the voice row is open
+	voiceBack  bool                 // Batch D: 去 Tuwa 录 was tapped; 录好了 shows once, as the confirm
 	summary    map[string]bool      // a Go card's provider summary, unfolded
 	open       map[string]bool      // an ended call's result, open in place
 	script     map[string]bool      // its transcript, unfolded
@@ -377,12 +378,17 @@ func (a *App) phoneVoice(c *ui.Context, cv protocol.ConnectionView) {
 	v := cv.Phone.Voice
 	if v == nil || !v.Enrolled {
 		a.tileRow(c, "phone-voice", nil, a.L.T("phone.voice.title"), a.L.T("phone.voice.none"), func() {
-			// D551: the primary first (D533, D543): record, then the quiet "done recording".
+			// Batch D: one state — not recorded shows 去 Tuwa 录 › alone; 录好了 is the
+			// one-time confirm after recording (set by the record tap), never resting beside it.
 			if a.buttonFor(c, a.L.T("phone.voice.record"), a.L.T("phone.voice.title"), btnSecondary, t.ControlSM, t.Surface) {
+				a.ph().voiceBack = true
 				a.send(protocol.PhoneVoice{T: "phone_voice", Action: "record"})
 			}
-			if a.quietButton(c, "phone-voice-recorded", a.L.T("phone.voice.recorded"), a.L.T("phone.voice.title"), false, 0) {
-				a.send(protocol.PhoneVoice{T: "phone_voice", Action: "refresh"})
+			if a.ph().voiceBack {
+				if a.quietButton(c, "phone-voice-recorded", a.L.T("phone.voice.recorded"), a.L.T("phone.voice.title"), false, 0) {
+					a.ph().voiceBack = false
+					a.send(protocol.PhoneVoice{T: "phone_voice", Action: "refresh"})
+				}
 			}
 		})
 		return

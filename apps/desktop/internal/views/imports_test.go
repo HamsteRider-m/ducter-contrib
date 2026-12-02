@@ -10,7 +10,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D655/D668/D670 (research/246 §3.10, §3.11): 导入 / Import on the Mac. The pane subscribes
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11): 导入 / Import on the Mac. The pane subscribes
 // as it opens; a plugin row says its state; 带进来 opens the consent card, all literal, and its
 // 带进来 asks the home; an unreviewed online reader must tick the second line first; the quiet
 // Available list installs then opens the same card; a repository can be added; a removal says

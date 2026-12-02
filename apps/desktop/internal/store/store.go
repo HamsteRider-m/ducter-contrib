@@ -103,6 +103,8 @@ type Send struct {
 	Media []protocol.MediaRef
 	// Refs (D534): what its words refer to with @, sent again with a resend.
 	Refs []protocol.Ref
+	// Points (D706): the pins pointed at in the task's pages, sent again with a resend.
+	Points []protocol.AppPoint
 }
 
 // CheckpointAt is a checkpoint with its time.
@@ -266,7 +268,7 @@ func (t *Task) Title() string {
 	return ""
 }
 
-// Attention is the task's live attention state. D661 (research/245 §3.3): when the card
+// Attention is the task's live attention state. D661 (private research, 2026-11-27 §3.3): when the card
 // carries core's one derived state, that is the answer, unless a newer live task_state has
 // already moved past the card; the old lookup is the fallback for a home without it.
 func (t *Task) Attention() protocol.Attention {
@@ -469,7 +471,7 @@ func (t *Task) Project() string {
 	return ""
 }
 
-// ProjectKey (D654, research/245 §3.2): the project identity core derived. Never a folder
+// ProjectKey (D654, private research, 2026-11-27 §3.2): the project identity core derived. Never a folder
 // name: the Mac reads what the home sent.
 func (t *Task) ProjectKey() string {
 	if t.Open != nil && t.Open.ProjectKey != "" {
@@ -678,6 +680,11 @@ type Store struct {
 	// Themes (D673): Settings › 外观和声音 / Look and sound's installed themes.
 	Themes       *protocol.ThemesFrame
 	ThemeAnswers []protocol.ThemesFrame
+	// AcpAgents and AcpFound (issue #343, D772): each computer's own ACP agents and what was
+	// found on it, by device id ("local" = the home); AgentAdded: the last add's answer.
+	AcpAgents  map[string]*protocol.AcpAgentsFrame
+	AcpFound   map[string]*protocol.AcpAgentsFoundFrame
+	AgentAdded *protocol.AcpAgentAddedFrame
 	// PairCode is the newest pairing code the server minted for this app.
 	PairCode *protocol.ServerFrame
 	// Lend is 加一台做事的电脑 / Add a computer for tasks's code as last said (D347):
@@ -766,7 +773,9 @@ type Store struct {
 	RuleDefaults []protocol.KindDefault
 	// Standing (D413): 不用问我的 / Without asking.
 	Standing []protocol.StandingView
-	RulesAt  time.Time
+	// Nevers (D774, #353): connection writes set to Never.
+	Nevers  []protocol.ConnNever
+	RulesAt time.Time
 	// Pins are 置顶 / Pinned, newest first, as the home last sent (D381);
 	// PinRefused is why the last pin didn't happen, until shown.
 	Pins       []protocol.PinView
@@ -941,6 +950,24 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 		if f.Themes != nil {
 			s.ThemeAnswers = append(s.ThemeAnswers, *f.Themes)
 		}
+	case "agents":
+		if f.Agents != nil {
+			if s.AcpAgents == nil {
+				s.AcpAgents = map[string]*protocol.AcpAgentsFrame{}
+			}
+			s.AcpAgents[acpDevice(f.Agents.Device)] = f.Agents
+		}
+	case "agents_found":
+		if f.AgentsFound != nil {
+			if s.AcpFound == nil {
+				s.AcpFound = map[string]*protocol.AcpAgentsFoundFrame{}
+			}
+			s.AcpFound[acpDevice(f.AgentsFound.Device)] = f.AgentsFound
+		}
+	case "agent_added":
+		if f.AgentAdded != nil {
+			s.AgentAdded = f.AgentAdded
+		}
 	case "source_items_result", "pile_items_result", "pile_result", "pile_find_result", "pile_how_result", "group_review_result": // D359, D385: the pile's answers by clientId too
 		if f.Sources != nil {
 			if s.SourceItems == nil {
@@ -1082,6 +1109,7 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 	case "rules":
 		s.Rules, s.RuleDefaults, s.RulesAt = f.Rules, f.Defaults, time.Now()
 		s.Standing = f.StandingList
+		s.Nevers = f.Nevers
 	case "pins":
 		s.Pins, s.PinRefused = f.Pins, f.Refused
 	case "apps":
@@ -2411,7 +2439,7 @@ func (s *Store) Board() Board {
 		if away[t.ID] {
 			continue
 		}
-		// D661 (research/245 §3.3 rule 5): its outside thing is shown once, under its
+		// D661 (private research, 2026-11-27 §3.3 rule 5): its outside thing is shown once, under its
 		// holder's row, so this row never stands on the board beside it.
 		if t.HeldUnder() != nil {
 			continue
@@ -2570,4 +2598,12 @@ func subjectCardsPut(list []protocol.SubjectCard, c protocol.SubjectCard) []prot
 		}
 	}
 	return append(list, c)
+}
+
+// acpDevice is the computer an agents frame is about: its device id, the home's ("local") when none.
+func acpDevice(d string) string {
+	if d == "" {
+		return "local"
+	}
+	return d
 }

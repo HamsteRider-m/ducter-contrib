@@ -1,4 +1,4 @@
-// A demo core for D388 (research/154): what Ducter says by itself about one coming plan whose
+// A demo core for D388 (private research, 2026-11-19): what Ducter says by itself about one coming plan whose
 // sources disagree, and the follow-up that fills the time it named, each with 怎么知道的 open to
 // its sources (where it was read, what it says, a link for the page), what it doesn't know, and
 // that it changed nothing. Synthetic: every person, company and page is made up.

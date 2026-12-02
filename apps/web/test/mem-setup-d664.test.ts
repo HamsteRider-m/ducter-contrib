@@ -201,7 +201,7 @@ describe("one component, live", () => {
     expect(memory).toContain('import { failedWhy, MemSetup, memSetupNow } from "./mem-setup.tsx";');
     const page = memory.slice(memory.indexOf("export function PeersPage"));
     expect(page).toContain("<MemSetup\n          mailbox");
-    expect(page).toContain("<MemSetup mailbox />");
+    expect(page).toContain("<MemSetup mailbox foot="); // D757: the arrival line under the Nowledge Mem card
     expect(memory).toMatch(/function MemLink[\s\S]*?<MemSetup\n/);
     expect(memory).toMatch(/function MemFirst[\s\S]*?<MemSetup\n/);
     expect(memory).not.toMatch(/function (MemSteps|MemClosed|MemHealthHead|MemProblemRow)\b/);

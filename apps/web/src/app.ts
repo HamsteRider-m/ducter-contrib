@@ -10,7 +10,7 @@ import { onAppsFrame, openApp } from "./apps.tsx";
 import { onDidFrame, openDid } from "./did.tsx";
 import { onUsageFrame } from "./usage-week.tsx";
 import { say } from "./set-grid.tsx";
-import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
+import type { AgentModels, AgentReason, MemPluginReason, BrainNow, BrainOption, Brain, BridgeView, HarnessId, Candidate, ModelChoice, ClientFrame, Place, PlaceChoice, ConnectionReason, ConnectionView, DeviceHarness, DeviceView, DucterFolderView, GhInstallPlan, GitLoginState, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemView, OoDetect, Reach, KindDefault, RuleView, ServerFrame, StandingView, ConnNever, Settings, SettingsPatch, UpdateAllView, UpdateReason } from "@ducter/protocol";
 import { APP_POINTS_MAX, MEDIA_LIMITS, QUOTES_MAX, TUWA_MCP, WATCH_LIVE, liveRefs, type MediaRef, type FileOpenError, type QuoteWant } from "@ducter/protocol";
 import { PINS_MAX, type PinView } from "@ducter/protocol/src/pins.ts";
 import { keepLocal, noteFlights, prepare, tooBigWords, upload, type Pic, type ViewerState } from "./media-up.ts";
@@ -23,14 +23,15 @@ import { ANSWER_TTL_MS, frameOf, Outbox, type OutItem } from "./outbox.ts";
 import { taskWindows } from "./taskwin.ts";
 import { destructiveChoice } from "@ducter/protocol/src/destructive.ts";
 import { detectLang, langOfText, strings, TABLE_LANGS, type Handheld, type Lang, type Strings, type TableLang } from "./i18n.ts";
-import { languageOfTexts, normalizeTag } from "@ducter/protocol/src/lang.ts";
+import { languageOfTexts, normalizeTag, yourLanguagesFor } from "@ducter/protocol/src/lang.ts";
 import { pushState, type PushState } from "./push-client.ts";
 import { isLayerEntry } from "./layer-history.ts";
 import { haptic, inApp, nativeCall, nativeInfo, tellReach, tellWays } from "./native.ts";
 import { copy } from "./conv-copy.ts";
 import { applyLend, LEND_WAIT_MS, lendError, type LendKind, type LendState } from "./lend-view.ts";
 import { attention, doneTodayOf, finished, LANE, laneOf, looksSecret, olderPage, placeOf, Store, title, windowAsk, type DecisionState, type Entry } from "./store.ts";
-import { harnessName, learnModelLabels, modelName, shownDeviceName, spoken, stamp, withoutStaleAgentUpdate, withoutStaleFailure } from "./format.ts";
+import { harnessName, learnModelLabels, modelName, noteAgentNames, shownDeviceName, spoken, stamp, withoutStaleAgentUpdate, withoutStaleFailure } from "./format.ts";
+import { noteAcpAgents } from "./coin.tsx";
 import { canFillNow, currentSplit, wideNow } from "./fold.ts";
 import { BESIDE_MAX, readBeside, stepColumn, visibleColumns, writeBeside, columnsAt, SPLIT_FROM } from "./beside.ts";
 import { kindOf, navMove } from "./nav.ts";
@@ -477,6 +478,8 @@ class AppState {
   rules?: RuleView[];
   /** D413: 不用问我的 / Without asking, from the rules frame. */
   standing: StandingView[] = [];
+  /** D774 (#353): connection writes set to Never (Settings lists them beside the goes). */
+  nevers: ConnNever[] = [];
   /** D381: 置顶 / Pinned, newest first, from the home (the default conversation only). */
   pins: PinView[] = [];
   /** D372: the built-in default per kind of work, from the rules frame. */
@@ -694,6 +697,8 @@ class AppState {
   /** D655: Settings › 导入 / Import and Past tasks' offer (imports.tsx keeps its own state). */
   onImportsFrame?: (f: import("@ducter/protocol").ImportsServerFrame) => void;
   onThemesFrame?: (f: import("@ducter/protocol").ThemesServerFrame) => void;
+  /** issue #343: a person's own local ACP agents (market.tsx keeps its own state). */
+  onAgentsFrame?: (f: import("@ducter/protocol").AgentsServerFrame) => void;
   /** D674: shadow_review_result, handed to the review sheet (shadow-review.tsx sets it). */
   onShadowFrame?: (f: Extract<import("@ducter/protocol").ServerFrame, { t: "shadow_review_result" }>) => void;
   /** D357: a to-do handed over from Tasks (todos.tsx): true when the answer was its. */
@@ -1131,6 +1136,7 @@ class AppState {
     if (f.t === "channels" || f.t === "channel_result") return void this.onChannelFrame?.(f);
     if (f.t === "imports" || f.t === "import_answer") return void this.onImportsFrame?.(f as import("@ducter/protocol").ImportsServerFrame);
     if (f.t === "themes" || f.t === "theme_answer") return void this.onThemesFrame?.(f as import("@ducter/protocol").ThemesServerFrame);
+    if (f.t === "agents" || f.t === "agents_found" || f.t === "agent_added") return void this.onAgentsFrame?.(f as import("@ducter/protocol").AgentsServerFrame);
     if (f.t === "sources" || f.t === "source_items_result" || f.t === "source_result" || f.t === "pile_items_result" || f.t === "pile_result" || f.t === "pile_find_result" || f.t === "pile_how_result" || f.t === "group_review_result") return void this.onSourcesFrame?.(f);
     // D238: the person's own phone (handset.tsx relays the home's calls to this phone's app).
     if (f.t.startsWith("handset_")) return void this.onHandsetFrame?.(f as import("@ducter/protocol").HandsetServerFrame);
@@ -1177,6 +1183,7 @@ class AppState {
       this.rules = f.rules;
       this.ruleDefaults = f.defaults ?? [];
       this.standing = f.standing ?? [];
+      this.nevers = f.nevers ?? [];
       this.flushSaidAfter(); // D296: a rule's removal is said once the home's rules no longer have it
       return void this.changed();
     }
@@ -1196,11 +1203,18 @@ class AppState {
       // D291: a name from before shows as the model alone ("iPad · Ducter" → "iPad").
       const devices = f.devices.map((d) => ({ ...d, name: shownDeviceName(d.name), ...(d.update ? { update: withoutStaleFailure(d.update) } : {}), harnesses: d.harnesses.map(withoutStaleAgentUpdate) }));
       learnModelLabels(devices.flatMap((d) => d.harnesses)); // D355: a model in its agent's own words
+      // D772: each computer's own ACP agents wear ACP's coin (D760) and say their plugin's name.
+      const acps = devices.flatMap((d) => d.harnesses.filter((h) => h.acp));
+      noteAcpAgents(acps.map((h) => h.harness));
+      noteAgentNames(acps.filter((h) => h.name).map((h): [string, string] => [h.harness, h.name!]));
       this.updateAll = f.updateAll;
       this.cua = f.cua;
       this.afterUpdateAll(f.updateAll);
       // D532: the home's name, for the link's words on a later open while it can't be reached.
       if (home?.name && this.linkMemo.get().home !== home.name) this.linkMemo.set({ ...this.linkMemo.get(), home: home.name });
+      // The open switch's group heads read this frame; refresh its candidates too, whose waits
+      // were computed from the device states in the previous one.
+      if (this.switchFor) this.send({ t: "candidates", taskId: this.switchFor });
       return void ((this.agents = devices.find((d) => d.home)?.harnesses ?? home?.harnesses ?? []), (this.homeName = home?.name), (this.devices = devices), (this.reach = f.reach && { ...f.reach, clients: f.reach.clients.map((c) => ({ ...c, name: shownDeviceName(c.name) })) }), this.changed());
     }
     if (f.t === "lend") return void ((this.lend = applyLend(this.lend, f)), this.changed());
@@ -1404,7 +1418,7 @@ class AppState {
       // D157: every task says which computer it runs on once there are two: know them. D435: and the
       // settings, so the header says when the partner answers again while its own agent is held.
       else this.send({ t: "devices" }), this.send({ t: "settings" });
-      // D673 (research/248 phase 1): the active theme applies on every open, not just in Settings.
+      // D673 (private research, 2026-11-28) phase 1): the active theme applies on every open, not just in Settings.
       this.send({ t: "themes" });
       if (this.connections || this.sheet?.kind === "settings") this.send({ t: "connections" });
       // D226: the day, and the reading problem that shows without opening, once asked: a
@@ -2756,6 +2770,8 @@ class AppState {
     const shown = f.partners.find((p) => p.id === shownId);
     if (shown && shown.name !== this.S.personaName) this.S.personaName = shown.name;
     this.peekOthers();
+    // D770 (#361): a partner's task default is said once the home's partners frame has it.
+    this.flushSaidAfter();
     this.changed();
   }
 
@@ -2917,7 +2933,7 @@ class AppState {
   }
 
   /** D309: a partner's new name or look (the default's name is setSettings'). */
-  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null }) {
+  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
     if (id === DEFAULT_PARTNER && patch.name) {
       this.setSettings({ name: patch.name });
       const { name: _n, ...rest } = patch;
@@ -2926,13 +2942,15 @@ class AppState {
     }
     const cid = `ps-${Date.now().toString(36)}`;
     this.partnerAsk = { cid, kind: "set" };
-    const { brain, ...words } = patch;
+    const { brain, taskAgent, ...words } = patch;
     if (this.partners)
       this.partners = this.partners.map((p) => {
         if (p.id !== id) return p;
         const next = { ...p, ...words };
         if (brain === null) delete next.brain;
         else if (brain) next.brain = brain;
+        if (taskAgent === null) delete next.taskAgent;
+        else if (taskAgent) next.taskAgent = taskAgent;
         return next;
       });
     this.send({ t: "partner_set", id, ...patch, clientId: cid });
@@ -2941,7 +2959,11 @@ class AppState {
 
   /** Changes partner settings: shown at once, then confirmed by the server's frame. */
   setSettings(patch: SettingsPatch) {
-    if (this.settings) this.settings = { ...this.settings, ...patch };
+    if (this.settings) {
+      // Issue #340: languages go as a list and come back as the person's (chosen, else inferred again).
+      const { languages, ...rest } = patch;
+      this.settings = { ...this.settings, ...rest, ...(languages?.length ? { languages: { tags: languages, by: "chosen" as const } } : {}) };
+    }
     if (patch.name && this.showsDefault()) this.S.personaName = patch.name;
     this.send({ t: "settings_set", patch });
     this.changed();
@@ -3505,10 +3527,16 @@ class AppState {
   /** D292: the conversation's language, from the person's own messages (oldest first). */
   get convLang(): Lang | undefined {
     const ch = this.S.channel;
-    const key = `${ch.length}:${ch[0]?.firstSeq ?? 0}:${ch[ch.length - 1]?.firstSeq ?? 0}:${ch[ch.length - 1]?.revision ?? 0}`;
+    // Issue #340: within the person's languages where the script is shared.
+    const mine = yourLanguagesFor(this.settings?.languages);
+    const key = `${ch.length}:${ch[0]?.firstSeq ?? 0}:${ch[ch.length - 1]?.firstSeq ?? 0}:${ch[ch.length - 1]?.revision ?? 0}:${mine?.join(",") ?? ""}`;
     if (key !== this.convKey) {
       this.convKey = key;
-      this.convVal = languageOfTexts(ch.flatMap((e) => (e.user?.text ? [e.user.text] : [])));
+      this.convVal = languageOfTexts(
+        ch.flatMap((e) => (e.user?.text ? [e.user.text] : [])),
+        undefined,
+        mine,
+      );
     }
     return this.convVal;
   }
@@ -4198,6 +4226,7 @@ class AppState {
     this.pending.push(p);
     this.thinkingSince = Date.now();
     this.markRead();
+    haptic("light"); // D758: a message sent, the one light tap a messaging app gives
     // D206: the pictures went up when they were picked; one still going holds the message (with its words).
     // Pin the target partner at send time so switching partners mid-upload never misroutes it.
     const want = reply ? { reply: wantOf(reply) } : {};
@@ -4377,6 +4406,7 @@ class AppState {
     }
     this.held = undefined;
     const clientId = this.cid("t");
+    haptic("light"); // D758: a message sent to a task, the same one light tap
     const sd = this.S.addSend(id, text, Date.now(), clientId);
     if (pics.length) noteFlights(pics), (sd.pics = pics), this.picks.delete(id);
     // D706 (#294, Phase 2): the pins leave the composer with the words; a resend carries them too
@@ -4711,7 +4741,7 @@ class AppState {
   /** D602: the task whose 结束任务 asks in place (its one line under the head), or none. */
   ending?: string;
 
-  /** D662 (research/245 §3.5): On hand is in 列表 / List now (set by the board each render), so
+  /** D662 (private research, 2026-11-27 §3.5): On hand is in 列表 / List now (set by the board each render), so
    *  its keys and the wide layout know; and the one way a saved view is applied. */
   listMode = false;
   /** The board has eight tasks or more, so the toggle (and its ⌘1 / ⌘2) is offered. */
@@ -4730,7 +4760,7 @@ class AppState {
     this.taskActionKey(`task:${id}:${action}`, id, action); // D715 (tapnow): its own id and busy
   }
 
-  /** D662 (research/245 §3.5): one gesture on a selection; core runs each through its own
+  /** D662 (private research, 2026-11-27 §3.5): one gesture on a selection; core runs each through its own
    *  path and answers once. The bar asks first; this only sends. */
   bulk(taskIds: string[], op: import("@ducter/protocol").BulkOp, opts: { device?: string; harness?: string; model?: string } = {}) {
     if (!taskIds.length) return;
@@ -4742,7 +4772,7 @@ class AppState {
     this.send({ t: "task_bulk_undo", batchId });
   }
 
-  /** D662 (research/245 §3.5): 存成视图 / Save as view, and removing one of the person's own. */
+  /** D662 (private research, 2026-11-27 §3.5): 存成视图 / Save as view, and removing one of the person's own. */
   viewSave(view: import("@ducter/protocol").BoardView, remove = false) {
     this.send({ t: "view_save", view, ...(remove ? { remove: true } : {}) });
   }
@@ -4986,6 +5016,15 @@ class AppState {
     // D517: the same items as On hand's 等你 and the badges (a stop, a failure and a PR to merge too).
     const needs = this.manyPartners() ? this.needsCount(this.S.persona || this.partnerShown || DEFAULT_PARTNER) : this.needsCount();
     if (needs) add(1, L.t("header.needs", needs));
+    // #363: what didn't work out is said here as Tasks' own head says it, never "nothing on hand":
+    // the one truth keeps failures out of needs-you (D661), so they are named apart (the old split
+    // already counts them in needs).
+    const truth = this.S.onHand?.truth;
+    if (truth) {
+      const onBoard = new Set(b.lanes.flat().map((x) => x.id));
+      const failed = truth.failed.filter((x) => x.taskId && onBoard.has(x.taskId)).length;
+      if (failed) add(0, L.t("header.failed", failed));
+    }
     // Thinking is said where the reply will appear (Presence, D104), not here.
     if (b.lanes[LANE.working]!.length) add(2, L.t("header.working", b.lanes[LANE.working]!.length));
     // What it waits for is felt here, not in the conversation (D104, D115).

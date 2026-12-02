@@ -465,7 +465,7 @@ the few (owed).
    conversation keeps that partner (its tasks are its), its mail still read by the one home.
 2. **Forgetting and correcting** a second partner's memories from Settings (today the default's).
 3. **Per-partner settings.** How it talks, memory on or off, which accounts it may use (what it thinks
-   with is its own since D536). A task default per partner (its tasks on its own agent): later, when asked.
+   with is its own since D536; whom its tasks go to, **任务交给 / Tasks go to**, since D770, issue #361).
 4. **A bot of its own per partner** (D516 (7)): a Telegram bot or Slack app bound to a chosen
    partner, its own contact in the chat app's list; and iMessage on its own connection, so it
    follows the one-thread rules instead of the partner the Mac shows.

@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 )
 
-// D650 (research/245 §3.8): the Keep card's head, the stall ask and the budget ask, on the Mac
+// D650 (private research, 2026-11-27 §3.8): the Keep card's head, the stall ask and the budget ask, on the Mac
 // at 1150, headless. A live run against apps/web/demo-keep-ends.ts:
 //
 //	DUCTER_PORT=7611 DUCTER_DATA_DIR=<scratch> DEMO_LANG=zh bun apps/web/demo-keep-ends.ts

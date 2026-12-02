@@ -1,6 +1,6 @@
 # 用电脑 / Use the computer: tasks in the person's Mac apps
 
-Decided in D235 (2026-11-12), the shared screen rules and teach by showing in D248 (§7, §8); evidence in [research/23](../research/23-browser-and-computer-use.md),
+Decided in D235 (2026-11-12), the shared screen rules and teach by showing in D248 (§7, §8); evidence in private research (2026-11-08),
 [research/38](../research/38-harness-native-browser.md) and
 [research/70](../research/70-zh-names.md) (the name). Ducter's own phone is a different thing:
 [phone-use.md](phone-use.md). Which computer a task runs on: [where.md](where.md).
@@ -23,7 +23,7 @@ and money out of reach, 停下 from any window), 惊喜 (it really uses the app,
 - Macs only for now. Windows shows the D199 ghost with **以后会有**; a home with no screen (a server,
   a Linux home) shows no 用电脑 chip at all, or, when a Mac has it, **用电脑 · 在 {Mac} 上**, which
   opens that Mac's card (D237).
-- It needs cua-driver on that Mac (上网 already installs it there, research/23). Missing, the chip
+- It needs cua-driver on that Mac (上网 already installs it there, private research, 2026-11-08). Missing, the chip
   is flat and its ⓘ says to install it — and does, in place (D692, issue #278): the card's
   **装 cua-driver / Install cua-driver** opens the Go that names the exact command Cua's official
   installer runs (`curl -fsSL https://cua.ai/driver/install.sh -- --no-connect --no-test

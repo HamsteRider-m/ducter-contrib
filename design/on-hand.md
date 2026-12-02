@@ -19,7 +19,7 @@ Words are the glossary's (`product-model.md`); the visuals are Pebble's (`ui.md`
 | **State** (filter) | What needs me, what works, what waits, what got done? | The strip: four counts, each a filter; the board's sections | Not kept: Esc or a second press lets go |
 | **From** (filter, D654) | Is this work from GitHub, Obsidian, Linear? | **来自 / From** chips over any project | Not kept: Esc lets go |
 
-**D654 (research/245 §3.2): a project's identity is its repository.** Core derives
+**D654 (private research, 2026-11-27 §3.2): a project's identity is its repository.** Core derives
 `projectKey`/`projectName` once (the normalized `origin`: `github.com/owner/repo`, `git@` and
 `https` alike, `.git` stripped, case-folded; D679: a bare `owner/repo`, GitHub's shorthand a clone
 Ducter made records, reads as `github.com/owner/repo`, and keys stamped before are canonicalised on
@@ -126,11 +126,11 @@ row under the head line; the section heads are h2 under the page's h1.
    **手上没有事。** It never repeats a count. The long sentence (`headSay`, D287) stays the menu bar's.
    D471: nothing more under it. D467's lines (刚才, 待你处理 with the first two stuck tasks, 接下来) named
    tasks the rows named again, and on the author's real board the two disagreed; every task is now its
-   own row, said once. **A turn's end is checked every time** (D645, research/245 §3.7): 在做 only
+   own row, said once. **A turn's end is checked every time** (D645, private research, 2026-11-27 §3.7): 在做 only
    while a turn runs (or a start is queued); a task told to wait for the person is 等你 with its question
    until the answer reaches it; a turn that ended with nothing running is stopped (D467's 停下了). A
    task whose GitHub read no computer can run says so on its row after half an hour, with the fix
-   (装上 gh on that computer, or 在 hel 上读). **D661 (research/245 §3.3): one state, derived
+   (装上 gh on that computer, or 在 hel 上读). **D661 (private research, 2026-11-27 §3.3): one state, derived
    once in core.** `OnHand.truth` is `{needsYou, working, waiting, stopped, done, failed}`; each
    card carries the same state in `truth`, and the head's line, the counts, the sections, the Dock
    badge, the menu bar, the phone and the partner's facts read it, so the Mac and the web cannot
@@ -566,7 +566,7 @@ the peek; `{mac,web}-r2-…` and the frame sequences `{mac,web}-r2-motion-01..06
 A task's `wait_for` is refused when its reason reads as notes (`shorthand` in `core/src/work.ts`)
 or its check only reads the clock (`clockCheck`). The reason is shown to the person as written.
 
-## 列表 / List (D662, research/245 §3.5; D702: the one toolbar, the filter-on head, adaptive columns, one PR fact, the keys behind ?, the places in the rail)
+## 列表 / List (D662, private research, 2026-11-27 §3.5; D702: the one toolbar, the filter-on head, adaptive columns, one PR fact, the keys behind ?, the places in the rail)
 
 **Who.** The heavy multi-agent developer: 20 to 100 tasks over four to six repositories, three
 computers and four or more agents, helpers and loops running overnight. The consumer with 3 to 8

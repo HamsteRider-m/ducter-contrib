@@ -89,7 +89,10 @@ type memStateView struct {
 	Action   string // sign_in, open_mem, check_again, update, retry, none
 	Act      string
 	Tone     string // bad or muted
-	Fact     *memWord
+	// D755 (D705 (4)): Bridge is optional and nothing is lost while the place waits: its
+	// pane row and setup step stay, but Overview asks nothing (no need, no 记得 line).
+	Quiet bool
+	Fact  *memWord
 }
 
 type memStateDef struct {
@@ -152,6 +155,7 @@ func memStateOf(m *protocol.MemView, b *protocol.BridgeView, home, why string) *
 		return &memStateView{
 			State: state, Title: word(d.Title), Line: line, Overview: word(d.Overview),
 			Need: memWord{Key: d.Need, Args: needArgs(d.Need, home)}, NeedPage: d.Page, Action: d.Action, Act: d.Act, Tone: d.Tone,
+			Quiet: state == "pick_space",
 		}
 	}
 	switch b.State {
@@ -676,7 +680,7 @@ func (a *App) drawNotebook() func(p *ui.Painter, r ui.Rect) {
 // peersPanel is the persona's connection with the person's other agents
 // (D205) and who may reach it (D170). Mem's own steps live in Memory.
 func (a *App) peersPanel(c *ui.Context) {
-	a.panelHead(c, TabPeers, a.L.T("settings.lede.peers", a.personaName()))
+	a.panelHead(c, TabPeers, a.L.T("settings.lede.peers"))
 	if a.loadingLine(c) {
 		return
 	}

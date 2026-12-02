@@ -83,7 +83,7 @@ Checked and holding on main (VERIFIED):
 - The clean setup is measured per harness (43K → 13K, 13.5K → 1.2K), and the partner is
   isolated from the user's config while tasks inherit it.
 - Waits are code, with a cheap judge over changed data only. Peers poll with the main model
-  (research/20).
+  (private research, 2026-11-08).
 - Reports are typed and evidence is checked by Ducter, not by the model.
 
 **Behind, or not proven:**

@@ -12,6 +12,7 @@ import { HandsetAskBody, HandsetLine, handsetAskTitle } from "./handset.tsx";
 import type { AgentUpdate, Attention, Bodies, Candidate, CantStart, DeviceHarness, DeviceUpdate, DeviceView, EvidenceRef, FolderChange, FolderSummary, LivingItem, OoDetect, Reach } from "@ducter/protocol";
 import { Fragment, type ComponentChildren } from "preact";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
+import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
 import { inTongue, proofLabel, sayable } from "@ducter/protocol/src/say.ts";
 import { autonym, LANGUAGES, words as byLang } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -30,19 +31,20 @@ import { HARNESSES, isHarnessId, ownAgentSelf, splitRefs, TRY_LIVE, type HeldMsg
 import type { PingGroup } from "./store.ts";
 import { keyHint } from "./keys-label.ts";
 import { closingWords, computerApart, computerOf, computers, computerState, manyComputers, whereAsk, watchesBrowser, whereCandReason } from "./where.ts";
-import { ago, behind, cjkPad, clock, colTime, day, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
+import { ago, behind, cjkPad, clock, colTime, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { mermaidRef } from "./mermaid-view.tsx";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
-import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
+import { AddRow, AppsMark, BackstoryLine, BackstoryStep, Btn, Chev, ChipButton, Choice, CountDoor, DevicesMark, Facts, Gear, KindMark, NavBtn, NeedsDoor, OnHandMark, PlaceSeg, PlacesMenu, PlusMark, RailTab, Seg, TextLink, Toggle, UpdatePebble } from "./controls.tsx";
 import { deviceArt, deviceCardShown, DevicesSection } from "./devcard.tsx";
 import { CallsSection, ProactiveChips, QuietDay, SourceCards } from "./accounts.tsx";
 import { OwnPhoneCard } from "./own-phone.tsx";
 import { GRow, Said, say, Waiting } from "./set-grid.tsx";
-import { AskText, BackGlyph, DangerButton, Notice, TaskLink } from "./controls.tsx";
+import { AskText, BackGlyph, Notice, TaskLink } from "./controls.tsx";
 import { askKind } from "./ask-kind.ts";
 import { DeviceSignInBody } from "./device-signin.tsx";
-import { Select } from "./menu.tsx";
+import { MultiSelect, Select } from "./menu.tsx";
 import { cheer, LookPreview, NotifyPreview, TalkSample } from "./settings-delight.tsx";
 import { AskLines, TaskAsks } from "./asks.tsx";
 import { SubjectCards } from "./subjects.tsx";
@@ -61,8 +63,8 @@ import { DocLine } from "./doc-line.tsx";
 import { FileLinkSheet, FileViewer } from "./fileview.tsx";
 import { NewTaskSheet } from "./newtask.tsx";
 import { AddFolderSheet } from "./addfolder.tsx";
-import { MemoryPage, Notebook, PeersInvite, PeersPage, peersPageShown } from "./memory.tsx";
-import { homeThinks, PaneSays, PlacesMap, SetBrief, speakerThinks } from "./settings-home.tsx";
+import { MemoryPage, Notebook, PeersPage, peersPageShown } from "./memory.tsx";
+import { homeThinks, PaneSays, SetBrief, SetFoot, speakerThinks } from "./settings-home.tsx";
 import { memBadge, memUpdate, peerCalled, peerInConversation } from "./mem-view.ts";
 import { benchable, openBenchAt, syncPreviewPoint } from "./workbench.tsx";
 import { PointChips } from "./point-chips.tsx";
@@ -70,7 +72,7 @@ import { PhoneMore, ShareButton, taskPr } from "./task-sheet.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 import { headPrs, PrChip, TaskHeadActs, TaskVerb } from "./task-head.tsx";
 import { prSaid } from "@ducter/protocol/src/pr-state.ts";
-import { NARROW, usePhone, useRoomy } from "./wide.ts";
+import { NARROW, SETTINGS_PAGE, usePhone, useRoomy } from "./wide.ts";
 import { prNumber } from "./task-words.ts";
 
 /** A pull request's drawn mark (D484): two branches meeting, never a font glyph. */
@@ -94,11 +96,12 @@ import { CheckoutBody, StepBody } from "./errand.tsx";
 import { ChatAppsSettings } from "./channels.tsx";
 import { SourceCardBody, TodoSourcesSettings, TS } from "./todos.tsx";
 import { ImportSettings } from "./imports.tsx";
-import { DensityRow, HandoffSettings, PaperRow, RecordsSettings } from "./settings-more.tsx";
+import { DensityRow, PaperRow } from "./settings-more.tsx";
+import { UsageWeek } from "./usage-week.tsx";
 import { LookThemes, PluginsSettings } from "./plugins.tsx";
 import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers itself with plugins.tsx
-import { AddSection, brainHeld, heldAt, NewTasksSection, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
-import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
+import { AddSection, brainHeld, heldAt, MoreTier, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
+import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, replyOfAsk, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { QuoteChips, QuotePill, SentQuotes } from "./quotes.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
 import { gapOf, stillFollowing } from "./follow.ts";
@@ -123,7 +126,7 @@ import { ComposerTune } from "./composer-tune.tsx";
 import { LoopLine } from "./loop-line.tsx";
 import { Goal, Groove, RoutineFacts, RoutineShelf, TryStrip, untilLine, backWords, WatchCard } from "./work.tsx";
 import { CantStartView, cantClause, cantFixes } from "./cant.tsx";
-import { SECTIONS } from "./set-sections.ts";
+import { HOME_SECTION, SECTIONS } from "./set-sections.ts";
 import { SetFindBox, SetFindResults, SetLanding, setFindKey, SF } from "./setfind-view.tsx";
 import { EndAsk, HandoffNote, Locator, safe, saidSince, shortGo, shortTitle, taskBlocks, TaskFoot, TaskMeta, TimerPie, wakesOf, WhatItDid } from "./transcript.tsx";
 import { outcomeSaidBefore } from "./task-result.tsx";
@@ -655,6 +658,8 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
       </div>
       <AskFiles d={d} inTask={inTask} />
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
+      {/* D780: a task that started from untrusted content: why this asks, one plain line. */}
+      {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
       {d.routineId && <RoutineFacts routineId={d.routineId} />}
       {d.cal && <CalFacts d={d} />}
       {d.src && <SourceCardBody src={d.src} />}
@@ -879,6 +884,18 @@ function prFailure(task: Task): string {
  * plainly where the person decides: its lead, then each thing on its own line (D291). Nothing when
  * the look was clean or the task fixed what it found.
  */
+/** D780: why a task's push or PR asks: where its content came from, said as one sentence. */
+export function UntrustedLine({ from }: { from: readonly string[] }) {
+  const xs = from.map((k) => t(`untrusted.from.${k}`));
+  if (!xs.length) return null;
+  const list = xs.length === 1 ? xs[0]! : `${xs.slice(0, -1).join(t("untrusted.sep"))}${t("untrusted.last")}${xs[xs.length - 1]}`;
+  return (
+    <div class="untrusted-line" role="note" dir="auto">
+      {t("untrusted.line", list)}
+    </div>
+  );
+}
+
 export function LookLine({ left, at }: { left?: string[]; at: string }) {
   if (!left?.length) return null;
   return (
@@ -1353,6 +1370,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || handsetAskTitle(d)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <HandsetAskBody d={d} compact />}
       </div>
@@ -1363,6 +1381,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || d.question}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <PhoneAskBody d={d} compact />}
       </div>
@@ -1374,6 +1393,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("co.title", d.checkout.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <CheckoutBody d={d} compact />}
       </div>
@@ -1384,6 +1404,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("step.title", d.signIn.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <StepBody d={d} compact />}
       </div>
@@ -1394,6 +1415,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("signin.title", d.signIn.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <SignInBody d={d} compact />}
       </div>
@@ -1405,6 +1427,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || (d.pay ? t("pay.title", d.pay.site) : fillTitle(d.fill!))}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && (d.pay ? <PayBody d={d} compact /> : <FillBody d={d} compact />)}
       </div>
@@ -1440,6 +1463,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
           <span class="ask-words">
             <AskText text={d.said || t("dsi.title", d.deviceSignIn.service)} />
           </span>
+          <HoverReply k={rk} />
         </div>
         {open && buttons && (
           <div class="tray dk-card">
@@ -1465,6 +1489,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <span class="ask-words">
           <AskText text={q} />
         </span>
+        {/* #364: the hover pebble beside the question, as beside any of the partner's words. */}
+        <HoverReply k={rk} />
       </div>
       {/* D640 (#254): what the task showed with its question, on the card under its words. */}
       <AskFiles d={d} />
@@ -1474,6 +1500,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
       {d.src && <SourceCardBody src={d.src} />}
       {/* D437: what another AI still found in what this Go sends. */}
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
+      {/* D780: a task that started from untrusted content: why this asks. */}
+      {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
       {/* A routine's proposal card (D29, D114): what it would do, before one Go. */}
       {d.routineId && open && <RoutineFacts routineId={d.routineId} />}
       {open && d.later ? (
@@ -1567,10 +1595,11 @@ function Living({ e, items: given, chipOwner }: { e: Entry; items: LivingItem[];
       )}
       {answered.map(({ it, d }) => (
         // D722: the next item is another question (head), so this answer names its own.
-        <Ask key={d.decisionId} d={d} taskId={it.taskId} nameQuestion={head.length > 0} />
+        // #364: its own row is not drawn, so the question here is the reply and quote target.
+        <Ask key={d.decisionId} d={d} taskId={it.taskId} nameQuestion={head.length > 0} rk={replyKey(replyOfAsk(d))} seq={d.seq || undefined} />
       ))}
       {head.map(({ it, d }) => (
-        <Ask key={d.decisionId} d={d} taskId={it.taskId} />
+        <Ask key={d.decisionId} d={d} taskId={it.taskId} rk={replyKey(replyOfAsk(d))} seq={d.seq || undefined} />
       ))}
       {/* D586: what stays is 「n 个都按默认」, one act on all of them, under an ask that is shown
           (D587: an ask still being put into words is never in head, so one is). */}
@@ -1663,7 +1692,7 @@ function RichWords({ e, ans, rk }: { e: Entry; ans?: { seq: number; quote: strin
         if ("block" in p) return <RichBlock b={p.block} at={{ seq: e.firstSeq, index: p.index, live, ...(next?.user ? { picked: next.user.text.trim() } : {}) }} />;
         const head = first;
         first = false;
-        const words = <div class="md" dir="auto" dangerouslySetInnerHTML={{ __html: markdown(p.words, t("reply.copy")) }} />;
+        const words = <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(p.words, t("reply.copy")) }} />;
         return head && ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
@@ -1787,15 +1816,15 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             pictures under the words never move it). */}
         {e.ai.ui?.length ? (
           <RichWords e={e} ans={ans} rk={rk} />
-        ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf)) && (ans ? (
+        ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
-            <div dir="auto" dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ) : (
           <div class="bubble">
-            <div class="md" dir="auto" dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ))}
@@ -2056,7 +2085,9 @@ export function Top({ back, plus, level, extra, own, up }: { back?: string; plus
           // D262: the crumb is the place it goes back to, in one word, as on the Mac (‹ 对话).
           // D535: inside On hand (a Keep's page) it goes up one level, beside the conversation and
           // on a phone alike, as an opened task's does: ‹ 任务.
-          <button class="back" aria-label={up ? up.label : wide ? t("nav.onhand") : back} onClick={() => (up ? up.go() : wide ? A.go({ name: "onhand" }) : history.length > 1 && location.hash ? history.back() : A.go({ name: "conv" }))}>
+          // Go straight to the named place instead of history.back(): Android's backOne() pushes
+          // routes onto history, so history.back() could bounce from Tasks back into a task.
+          <button class="back" aria-label={up ? up.label : wide ? t("nav.onhand") : back} onClick={() => (up ? up.go() : A.go({ name: wide ? "onhand" : "conv" }))}>
             <Back />
             {up ? up.label : wide ? t("nav.onhand") : t("nav.conversation")}
           </button>
@@ -2213,11 +2244,14 @@ function Composer({ taskId }: { taskId?: string }) {
   const canSend = !!value.trim() || !!pics.length || !!points.length;
   const quoted = !taskId && !!A.quotes.length;
   const agent = task ? harnessOf(task) : "";
-  const steers = !isHarnessId(agent) || HARNESSES[agent].steer;
+  // issue #343: a plugin agent's session never steers in phase 1 (its canSteer is false), known
+  // by the ACP facts its session recorded on the card.
+  const steers = !task?.card?.acp && (!isHarnessId(agent) || HARNESSES[agent].steer);
+  const agentShown = task?.card?.harnessName ?? harnessName(agent);
   // D542: an agent that can't steer says so in the words' place on every screen (no row under the box for it).
   // D547: longest first; the box shows the longest that fits its width, never a cut one.
   const name = A.S.personaName;
-  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? (agent ? [t("composer.task.agent", harnessName(agent)), t("composer.task")] : [t("composer.task")]) : !steers ? [t("composer.nosteer.place", harnessName(agent)), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
+  const place: string[] = !taskId ? (A.replying ? [`${replyLabel(A.replying.from)}…`] : [t("composer.placeholder", name), t("composer.placeholder.short", name), t("composer.placeholder.bare")]) : !busy ? (agent ? [t("composer.task.agent", agentShown), t("composer.task")] : [t("composer.task")]) : !steers ? [t("composer.nosteer.place", agentShown), t("composer.nosteer.place.short")] : coarse() ? [t("composer.task")] : [t("composer.steer.place"), t("composer.steer.place.short")];
   return (
     <div class="composer-wrap" ref={wrap}>
       <LinkLost />
@@ -2748,8 +2782,13 @@ function whoSentence(task: Task): string {
   const who = whoName(harnessOf(task), m);
   if (!who) return "";
   const w = whoOf(task)?.why;
-  // D510: New tasks start named the agent (or named one that couldn't take it here).
-  if (w?.ruleId === "new_tasks") return w.kind === "rule" ? t("who.sentence.newtasks", who) : t("who.sentence.newtasks.away", who, harnessName(w.from ?? ""));
+  // D510: New tasks start named the agent (or named one that couldn't take it here). D770: or
+  // this partner's own task default; one that works only when asked (D594) says so.
+  if (w?.ruleId === "new_tasks") return w.kind === "rule" ? t("who.sentence.newtasks", who) : t(w.blocked === "direct_only" ? "who.sentence.newtasks.direct" : "who.sentence.newtasks.away", who, harnessName(w.from ?? ""));
+  if (w?.ruleId === "partner_tasks") {
+    const p = w.text || A.nameOf(task.card?.persona);
+    return w.kind === "rule" ? t("who.sentence.partnertasks", who, p) : t(w.blocked === "direct_only" ? "who.sentence.partnertasks.direct" : "who.sentence.partnertasks.away", who, p, harnessName(w.from ?? ""));
+  }
   if (w?.kind === "rule" && w.text) return t("who.sentence.rule", who, w.text);
   if (w?.kind === "said" && w.text) return t("who.sentence.said", who, w.text);
   if ((w?.kind === "limit" || w?.kind === "unavailable") && w.ruleId) return t("who.sentence.limit.rule", who, harnessName(w.from ?? ""));
@@ -2779,7 +2818,11 @@ function whoLine(task: Task): [string[], string] {
   const who = [harnessName(harnessOf(task)), m && modelName(m), e && effortWord(A.L, e)].filter((x): x is string => !!x);
   const w = whoOf(task)?.why;
   if (!w) return [who, ""];
-  if (w.ruleId === "new_tasks") return [who, w.kind === "rule" ? t("who.why.newtasks") : t("who.why.newtasks.away", harnessName(w.from ?? ""))];
+  if (w.ruleId === "new_tasks") return [who, w.kind === "rule" ? t("who.why.newtasks") : t(w.blocked === "direct_only" ? "who.why.newtasks.direct" : "who.why.newtasks.away", harnessName(w.from ?? ""))];
+  if (w.ruleId === "partner_tasks") {
+    const p = w.text || A.nameOf(task.card?.persona);
+    return [who, w.kind === "rule" ? t("who.why.partnertasks", p) : t(w.blocked === "direct_only" ? "who.why.partnertasks.direct" : "who.why.partnertasks.away", p, harnessName(w.from ?? ""))];
+  }
   if (w.kind === "rule" && w.text) return [who, t("who.why.rule", w.text)];
   if (w.kind === "said" && w.text) return [who, t("who.why.said", w.text)];
   if (w.kind === "limit" || w.kind === "unavailable") {
@@ -3279,7 +3322,10 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   // D633: when the outside thing ending was its last word, the head says that, not the report
   // it wrote while it still waited.
   const settled = finished(task) ? settledLine(task) : undefined;
-  const [headline, fullLede] = settled ? [settled, ""] : finished(task) && r ? splitOutcome(safe(r.summary)) : ["", ""];
+  // #363: one that couldn't carry on after its question was answered: its cant says what stands,
+  // never the question it had asked (it reads as still asking).
+  const askedBefore = a === "failed" && !!cantOf(task) && r?.state === "needs_input";
+  const [headline, fullLede] = settled ? [settled, ""] : finished(task) && r && !askedBefore ? splitOutcome(safe(r.summary)) : ["", ""];
   // D677: when a result card in the transcript already says this, the head keeps its one line.
   const lede = outcomeSaidBefore(task) ? "" : fullLede;
   const blocks = taskBlocks(task);
@@ -3585,6 +3631,56 @@ export function talkOptions(current: string): { v: string; label: string }[] {
   return [...opts, { v: TALK_OTHER, label: t("partner.talk.other") }];
 }
 
+/** Issue #340: 我用的语言 / Languages I write in: Guess from what I write, the person's own, the
+ *  common ones by their own names, then the rest under More languages. */
+const LANGS_AUTO = "auto";
+export function langsOptions(tags: readonly string[]): { v: string; label: string; head?: string }[] {
+  // Another form of one of theirs comes next (Português (Brasil) beside Português), where a tick finds it.
+  const head = (tag: string) => tag.split("-")[0];
+  const near = LANGUAGES.filter((l) => !tags.includes(l.tag) && tags.some((x) => head(x) === head(l.tag))).map((l) => l.tag);
+  const listed = [...tags, ...near];
+  const common = LANGUAGES.filter((l) => l.common && !listed.includes(l.tag)).map((l) => l.tag);
+  const rest = LANGUAGES.filter((l) => !l.common && !listed.includes(l.tag)).map((l) => l.tag);
+  return [
+    { v: LANGS_AUTO, label: t("partner.langs.auto") },
+    ...listed.map((tag) => ({ v: tag, label: autonym(tag) })),
+    ...common.map((tag) => ({ v: tag, label: autonym(tag) })),
+    ...rest.map((tag, i) => ({ v: tag, label: autonym(tag), ...(i === 0 ? { head: t("partner.langs.more") } : {}) })),
+  ];
+}
+
+/** The languages as one list of names in this interface's separator: Português (Brasil)、English. */
+export const langsShown = (tags: readonly string[]) => tags.map((tag) => autonym(tag)).join(t("acct.sep"));
+
+function LangsRow() {
+  const s = A.settings;
+  const y = s?.languages;
+  if (!s || !y) return null; // a home before issue #340
+  const inferred = y.by === "inferred";
+  const tags = y.tags.length ? y.tags : [A.L.lang];
+  const toggle = (v: string) => {
+    if (v === LANGS_AUTO) {
+      if (!inferred) A.setSettings({ languages: [] }), say("langs", t("said.langs.auto"));
+      return;
+    }
+    const next = tags.includes(v) ? tags.filter((x) => x !== v) : [...tags, v];
+    if (!next.length) return; // at least one: the last one stays
+    A.setSettings({ languages: next });
+    say("langs", t("said.langs", langsShown(next)));
+  };
+  return (
+    <div class="set-item talk-row langs-row">
+      <span class="grow">
+        <b>{t("settings.langs.row")}</b>
+        {inferred && <small>{t("partner.langs.guess")}</small>}
+      </span>
+      <span class="pick">
+        <MultiSelect label={t("settings.langs.row")} shown={langsShown(tags)} values={inferred ? [LANGS_AUTO, ...tags] : tags} options={langsOptions(tags)} onToggle={toggle} />
+      </span>
+    </div>
+  );
+}
+
 function TalkSettings() {
   const s = A.settings;
   const [other, setOther] = useState(false);
@@ -3624,80 +3720,15 @@ function TalkSettings() {
             </div>
           </div>
         )}
+        <LangsRow />
       </div>
+      <Said k="langs" />
     </section>
   );
 }
 
-/** D413: 不用问我的 / Without asking: what the person said may go without asking, each with 收回 / Take back. */
-function StandingList() {
-  const xs = A.standing;
-  if (!xs.length) return null;
-  const sep = t("standing.sep");
-  // A third list in 要不要先问's card, in the done ink: the person's own word beside Ducter's two.
-  return (
-    <div class="trust own without" id="standing">
-      <b>{t("standing.title")}</b>
-      <ul>
-        {xs.map((x) => (
-          <li key={x.id}>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 10.5l3.5 3.5L15 6.5" />
-            </svg>
-            <span class="grow">
-              <span>{t(`standing.${x.action}`)}</span>
-              {/* D424: "PRs that ask for your review" is what the title already means; the owners only when bounded. D499: one task's, by its name. */}
-              {x.taskId ? <small>{t("standing.where.task", x.taskTitle ?? x.taskId)}</small> : x.orgs?.length ? <small>{t(x.action === "pr_review" ? "standing.where.orgs" : "standing.where.owners", x.orgs.join(sep))}</small> : null}
-              {/* D601: kept by a tap, said as a tap with its day; never as words they didn't say. */}
-              {x.by === "tap" ? (
-                <small class="tapped">
-                  <span>{t("standing.tapped", x.text)}</span>
-                  <span class="when">{day(A.L, x.createdAt)}</span>
-                </small>
-              ) : (
-                <small>{t("standing.said", x.text)}</small>
-              )}
-            </span>
-            <DangerButton quiet label={t("standing.revoke")} about={t(`standing.${x.action}`)} onClick={() => (A.send({ t: "standing_revoke", id: x.id }), say("trust", t("standing.revoked")))} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** 要不要先问: the rules core keeps, in everyday words (read-only). */
-function TrustSettings() {
-  const list = (head: string, prefix: string, cls: string) => (
-    <div class={`trust ${cls}`}>
-      <b>{t(head)}</b>
-      <ul>
-        {[1, 2, 3, 4].map((i) => (
-          <li key={i}>
-            {/* D365: the Mac's drawn marks (a check for what it does itself, a bubble for what it asks), not bullets. */}
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              {cls === "own" ? <path d="M5 10.5l3.5 3.5L15 6.5" /> : <path d="M7 4.5h6q3 0 3 3V10q0 3-3 3H9l-3 3.5.2-3.5H7q-3 0-3-3V7.5q0-3 3-3z" />}
-            </svg>
-            <span>{t(`${prefix}.${i}`)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-  return (
-    <section class="set">
-      <h3>{t("partner.trust.title")}</h3>
-      {/* D424: one clause on how a review stops asking, only until one does (the list then shows it). */}
-      {!A.standing.length && <p class="g-note">{t("partner.trust.note")}</p>}
-      <div class="set-card trust-card">
-        {list("partner.trust.own", "partner.trust.own", "own")}
-        {list("partner.trust.asks", "partner.trust.asks", "asks")}
-        <StandingList />
-      </div>
-      <Said k="trust" />
-    </section>
-  );
-}
+/** D413: 不用问我的 / Without asking and 要不要先问 live on 伙伴 through Batch B's More tier
+ *  (partner-story.tsx MoreTier); this file keeps the panes' ledes. */
 
 /** D468: the day's half hours, 24-hour, as the Mac's quiet-hours pills; an odd time someone set elsewhere stays listed. */
 export function halfHours(cur: string): { v: string; label: string }[] {
@@ -4144,18 +4175,23 @@ function updatesWaiting(): string {
   return n ? t(n === 1 ? "upall.title.one" : "upall.title", n) : "";
 }
 
-/** Settings (D150): the same sections as the Mac's rail, as a list; a tap pushes its page. */
+/** Settings (D150): the same sections as the Mac's rail. Below 1000 it is a list; a tap pushes its
+ *  page. From 1000 (D754, Batch A) it is the Mac's place: the rail on the left (找设置 first,
+ *  the panes in the Mac's order, 概览 first), the pane beside it, no dimmed app behind. */
 export function SettingsSheet() {
   useEffect(() => {
     if (!A.settings && A.S.welcomed) A.send({ t: "settings" });
   }, []);
   const page = (A.sheet?.kind === "settings" && A.sheet.page) || "";
   const go = (p: SettingsPage) => ((A.sheet = { kind: "settings", page: p }), A.changed());
+  const close = () => ((A.sheet = null), A.changed());
   // D290: the list comes back from the leading side, as a pushed page's way back.
   const was = useRef(page);
   const popped = !page && was.current !== "";
   useEffect(() => void (was.current = page), [page]);
   const sec = SECTIONS.find((x) => x.page === page);
+  // D754 (Batch A): from 1000 Settings is a place with the Mac's rail; below, the phone's list.
+  const wide = useRoomy(SETTINGS_PAGE);
   // D311: a device's card pushed inside 你的设备 brings its own ‹ 你的设备, the one way back shown.
   const [dev, setDev] = useState<string | null>(null);
   useEffect(() => setDev(null), [page]);
@@ -4174,28 +4210,34 @@ export function SettingsSheet() {
   }, []);
   return (
     <Sheet label={t("settings.title")} frameClass="settings-sheet" resetKey={page || "overview"}>
+      {wide && <SettingsRail page={page} go={go} close={close} />}
       {!sec ? (
         <div class={`set-page${popped ? " popped" : ""}`} key="list" data-page="overview">
-          {/* D644 amendment: a full-height Settings is a place, not a glance; the list's way back
-              is the conversation, the panes' is 设置. Hidden on a wide sheet, where a tap outside
-              closes and the list keeps its one title. */}
-          <button class="set-back list-back" onClick={() => ((A.sheet = null), A.changed())} aria-label={t("nav.conversation")}>
-            <span class="back-chev" aria-hidden="true">
-              <Chev back />
-            </span>
-            {t("nav.conversation")}
-          </button>
-          <h2>{t("settings.title")}</h2>
-          {/* D663: 找设置 / Find a setting, under the title; with words, what they find stands in
-              place of the brief and the list, each a setting (never a pane). */}
-          <SetFindBox />
+          {!wide && (
+            <>
+              {/* D644 amendment: a full-height Settings is a place, not a glance; the list's way back
+                  is the conversation, the panes' is 设置. Hidden on a wide sheet, where the rail's own
+                  back and a tap outside close, and the list keeps its one title. */}
+              <button class="set-back list-back" onClick={close} aria-label={t("nav.conversation")}>
+                <span class="back-chev" aria-hidden="true">
+                  <Chev back />
+                </span>
+                {t("nav.conversation")}
+              </button>
+              <h2>{t("settings.title")}</h2>
+              {/* D663: 找设置 / Find a setting, under the title; with words, what they find stands in
+                  place of the brief and the list, each a setting (never a pane). */}
+              <SetFindBox />
+            </>
+          )}
           {SF.q.trim() ? (
             <SetFindResults art={(p) => <SectionArt art={SECTIONS.find((x) => x.page === p)!.art} size={32} />} />
           ) : (
           <>
-          {/* D469: the partner's brief on its own world, then where things live; the pages after. */}
+          {/* D469, D754: the partner's brief (what needs you first, the fact lines from 1000
+              where the rail is the list), then the panes. Nothing else sits between. */}
           <SetBrief go={go} />
-          <PlacesMap go={go} />
+          {!wide && (
           <div class="set-card set-list">
             {/* D469: the brief replaced the partner's hero, so the partner is a row of the list again. */}
             {SECTIONS.filter((x) => x.page !== "peers" || peersPageShown()).map((x) => (
@@ -4210,6 +4252,8 @@ export function SettingsSheet() {
               </button>
             ))}
           </div>
+          )}
+          <SetFoot />
           </>
           )}
         </div>
@@ -4237,22 +4281,28 @@ export function SettingsSheet() {
           )}
           {page === "partner" && (
             <>
+              {/* Batch B: the pane in three tiers. Top, everyone: the partner, 伙伴们 (several), then
+                  回你用的语言. Thinks and does: one card each, collapsed to its state line, the row the
+                  act; the quota is said once, on 做事的's row. More: the agent-only rows, one OpenRow
+                  each, hidden until an agent is signed in. Adding another agent comes after; 伙伴们 at
+                  the foot for one partner (D500). */}
               <NameRow />
               {/* D309: 伙伴们 / Your partners, on a home that offers more than one; first when there are several (D500). */}
               <PartnersSection at="top" />
+              {/* D292: 回你用的语言 / Replies in, with the languages the person writes in. */}
+              <TalkSettings />
               {/* D322: one story: what it thinks with, who does the tasks, adding another AI (a key too), then the hand-off (D297). */}
               <ThinksSection />
+              {/* D591, D754: where the week's allowance went, under the thinks group, its shares
+                  in words (占 / took) so they can't read as quota left. */}
+              <UsageWeek />
               <TasksSection />
-              <NewTasksSection />
+              {/* Batch B: 更多 / More — the rows for a home with its own AI agents (rules, new-task
+                  defaults, the hand-off, records, trust, the agents' hand-over); hidden until then. */}
+              <MoreTier peers={peersPageShown()} />
               <AddSection />
-              <HandoffSettings />
-              <TalkSettings />
-              <RecordsSettings />
-              <TrustSettings />
               {/* D500: with one partner, adding another is the page's last group. */}
               <PartnersSection at="foot" />
-              {/* D332: one quiet line for someone Ducter hasn't seen run AI agents of their own. */}
-              <PeersInvite />
             </>
           )}
           {page === "memory" && <MemoryPage />}
@@ -4269,6 +4319,42 @@ export function SettingsSheet() {
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** The wide Settings' rail (D754, Batch A: the Mac's `settingsRail`, settings.go): the way
+ *  back to the conversation, the title, 找设置 / Find a setting, then the panes in the Mac's order —
+ *  概览 / Overview first — the chosen one standing on the knob, and the version quietly at its foot.
+ *  The row states the list carries (updates waiting, a Nowledge Mem update) badge the same tabs. */
+function SettingsRail({ page, go, close }: { page: SettingsPage; go: (p: SettingsPage) => void; close: () => void }) {
+  // 概览's clay is the home computer's, as the Mac's rail tab (settings.go's tabIcon); deviceArt
+  // names the file as `app/art/….webp`, which SectionArt's own `app/art/` prefix would double.
+  const home = A.devices?.find((d) => d.home);
+  const homeArt = home ? deviceArt(home).replace(/^app\/art\//, "").replace(/\.webp$/, "") : HOME_SECTION.art;
+  const rows = [{ ...HOME_SECTION, art: homeArt }, ...SECTIONS.filter((x) => x.page !== "peers" || peersPageShown())];
+  const at = Math.max(0, rows.findIndex((x) => (x.page || "") === (page || "")));
+  const badge = (p: string) => (p === "memory" ? memWaiting() : p === "devices" ? updatesWaiting() : "");
+  return (
+    <aside class="settings-rail" aria-label={t("nav.settings")}>
+      <div class="sr-head">
+        <button class="set-back list-back sr-back" onClick={close} aria-label={t("nav.conversation")}>
+          <span class="back-chev" aria-hidden="true">
+            <Chev back />
+          </span>
+          {t("nav.conversation")}
+        </button>
+        <h2 class="sr-title">{t("settings.title")}</h2>
+        <SetFindBox />
+      </div>
+      <div class="sr-tabs">
+        {/* The chosen tab's knob slides to it on Across's spring, as the Mac's rail knob (D296). */}
+        <span class="sr-knob" style={{ transform: `translateY(${at * 64}px)` }} aria-hidden="true" />
+        {rows.map((x) => (
+          <RailTab key={x.page || "home"} art={<SectionArt art={x.art} size={40} />} label={t(x.page === "peers" ? "settings.short.peers" : x.title)} on={(x.page || "") === (page || "")} badge={badge(x.page)} onClick={() => go(x.page)} />
+        ))}
+      </div>
+      <div class="sr-version">Ducter {DUCTER_VERSION}</div>
+    </aside>
   );
 }
 

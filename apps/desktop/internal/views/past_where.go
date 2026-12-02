@@ -385,7 +385,7 @@ func (a *App) pastWhereActs(c *ui.Context, it *protocol.PastItem) {
 			ps.sheet = false
 			a.pastOpen(it)
 		}
-		// D651 (research/246): an imported task is read only: Open and New task from this.
+		// D651 (private research, 2026-11-28): an imported task is read only: Open and New task from this.
 		if it.Imported != nil && a.buttonFor(c, a.L.T("past.seed"), it.Title, btnText, t.ControlSM, t.Surface) {
 			ps.sheet = false
 			a.pastSeed(it)

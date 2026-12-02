@@ -1,4 +1,4 @@
-// D651 (research/246): the `ducter-import/1` validator. Every record kind, every limit, an
+// D651 (private research, 2026-11-28): the `ducter-import/1` validator. Every record kind, every limit, an
 // unknown record, a stream with no end, a future time, and a key hidden before anything exists.
 import { describe, expect, test } from "bun:test";
 import { HIDDEN } from "@ducter/protocol/src/redact.ts";

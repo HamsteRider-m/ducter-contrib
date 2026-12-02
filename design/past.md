@@ -83,7 +83,7 @@ Hover (or the keys on it) lifts the card 2 pt with a deeper drop, and shows its 
 | **标记 / Mark** | The marks popover |
 | **从这一步开新任务 / New task from this step** (D391) | On a step in 停在哪儿 / Where it stopped, or 从某一步开新任务… in the foot: a new task does that step again from what led up to it, its code from the last commit before it, any agent; the original stays (`sessions.md`) |
 
-A task brought in from another app (D651, research/246) offers **打开 / Open** and
+A task brought in from another app (D651, private research, 2026-11-28) offers **打开 / Open** and
 **带着它开新任务 / New task from this** only: never Continue, Continue with another agent, or a
 redo, because Ducter holds a copy and the conversation lives in the other app.
 
@@ -230,12 +230,12 @@ talking (`routine_change`: pause, resume, run now, every, end). `#ongoing` opens
   marked; 改时间 opens its own small sheet at the ⋯ (a time field has no place in a menu); 打开,
   标记, then 结束 in the failed ink.
 
-## 从别的 app 带进来的 / Brought in from another app (D651, research/246)
+## 从别的 app 带进来的 / Brought in from another app (D651, private research, 2026-11-28)
 
 Leaving an agent app shouldn't mean leaving its months of conversations. A reader prints
 `ducter-import/1` (JSON lines: a source, threads, messages, what was skipped, an end) and
 `reader | ducter import -` copies them in as read-only past tasks. The format, its limits and how
-to write a reader are in `docs/import.md`; the evidence and the mapping are in `research/246`.
+to write a reader are in `docs/import.md`; the evidence and the mapping are in `(private research, 2026-11-28)`.
 
 - **Checked once.** The validator in `packages/core/src/imports/format.ts` is the only reader of
   the format: types, order, 256 KB a message, 200 characters a title, 20,000 messages a thread a

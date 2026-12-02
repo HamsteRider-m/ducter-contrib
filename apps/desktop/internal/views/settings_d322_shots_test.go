@@ -147,9 +147,16 @@ func TestD322PartnerStory(t *testing.T) {
 		never(tt, "one", L.T("loadout.brain.keep"), L.T("loadout.switch"), L.T("loadout.signed_in"), L.T("loadout.brain.auto", "Codex"),
 			L.T("loadout.tray", "Hetzner Server"), L.T("loadout.tasks.devices"))
 		// Two agents: the choice, the reassurance, a switch per agent, how it picks.
+		// Batch B: the cards open in place — the thinks card, then 做事的.
 		tt, sent := frame(cases["two-agents"])
-		must(tt, "two", L.T("loadout.brain.keep"), L.T("loadout.tasks.how"), L.T("loadout.tasks.override"), L.T("loadout.add.more"))
+		must(tt, "two", L.T("loadout.tasks.how"), L.T("loadout.add.more"))
 		never(tt, "two", L.T("handoff.one"))
+		state := L.T("loadout.brain.line", harnessName("claude-code"), "Opus")
+		if err := tt.Click(state); err != nil {
+			t.Fatalf("%s: open the thinks card: %v in %q", lang, err, tt.Texts())
+		}
+		tt.Frame()
+		must(tt, "two", L.T("loadout.brain.keep"))
 		if err := tt.Click(spoken(L, L.T("loadout.switch"), L.T("loadout.brain.title"))); err != nil {
 			t.Fatalf("%s: %v", lang, err)
 		}
@@ -164,6 +171,11 @@ func TestD322PartnerStory(t *testing.T) {
 		if !hasText(tt, L.T("said.brain", "Codex")) {
 			t.Errorf("%s: no word after the switch", lang)
 		}
+		if err := tt.Click(L.T("loadout.tasks.how")); err != nil {
+			t.Fatalf("%s: open 做事的: %v in %q", lang, err, tt.Texts())
+		}
+		tt.Frame()
+		must(tt, "two", L.T("loadout.tasks.override"))
 		// Nothing signed in: one empty row, the add block, no tasks or hand-off.
 		tt, _ = frame(cases["none"])
 		must(tt, "none", L.T("loadout.brain.none"), L.T("loadout.add.none"), L.T("loadout.add.signin.go"), L.T("loadout.add.install.go"))

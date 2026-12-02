@@ -1,7 +1,7 @@
 // D371: DeepSeek Harness's sign-ins, read from its own credential file by presence only, and the
 // model route each one runs (research/140).
 import { expect, test } from "bun:test";
-import { dshAppPaths, dshCredentialsFile, dshModel, dshSignIns } from "../src/dsh.ts";
+import { dshAppPaths, dshCredentialsFile, dshLauncher, dshModel, dshOwnBin, dshSignIns } from "../src/dsh.ts";
 
 // The shape DeepSeek Harness.app 0.2.2-rc.3 writes (values replaced; research/140 §3).
 const BOTH = [
@@ -52,4 +52,16 @@ test("where its files are", () => {
   expect(dshCredentialsFile({}, "/Users/w")).toBe("/Users/w/.dsh/.credentials.yaml");
   expect(dshCredentialsFile({ DSH_HOME: "/x" }, "/Users/w")).toBe("/x/.credentials.yaml");
   expect(dshAppPaths("/Users/w")).toEqual(["/Applications/DeepSeek Harness.app", "/Users/w/Applications/DeepSeek Harness.app"]);
+});
+
+test("D783: Ducter's launcher only for the dsh Ducter installed; the person's own copy or OAR_DSH_BIN as they are", () => {
+  const own = "/d/tools/node/bin/dsh";
+  const launcher = dshLauncher("/d");
+  expect(launcher).toBe("/d/tools/launch/dsh");
+  const there = (p: string) => p === launcher;
+  expect(dshOwnBin({ dataDir: "/d", env: {}, which: () => own, exists: there })).toBe(launcher);
+  expect(dshOwnBin({ dataDir: "/d", env: {}, which: () => own, exists: () => false })).toBeUndefined();
+  expect(dshOwnBin({ dataDir: "/d", env: {}, which: () => "/usr/local/bin/dsh", exists: there })).toBeUndefined();
+  expect(dshOwnBin({ dataDir: "/d", env: {}, which: () => null, exists: there })).toBeUndefined();
+  expect(dshOwnBin({ dataDir: "/d", env: { OAR_DSH_BIN: "/opt/dsh" }, which: () => own, exists: there })).toBe("/opt/dsh");
 });

@@ -358,6 +358,23 @@ test("D486: the partner tool makes a partner, passes the person's words into ano
   expect(await call({ do: "set", to: "Ducter", name: "X" })).toMatchObject({ ok: false });
 });
 
+test("issue #340: a language said in the chat sets Replies in, the same setting Settings shows", async () => {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const core = startCore({ dataDir: t.dir, port: 0, batchMs: 5, partners: true });
+  stops.push(() => core.stop());
+  core.setPartner({ onTrigger: () => {} });
+  const call = (args: object) => core.mcp.call({ role: "partner" }, "partner", args) as Promise<any>;
+  // "keep this conversation in Brazilian Portuguese": the model names the language; code checks the tag.
+  expect(await call({ do: "set", language: "pt_BR" })).toMatchObject({ ok: true, language: "pt-BR" });
+  expect(core.settings.get().language).toBe("pt-BR");
+  expect(await call({ do: "set", language: "not a language!" })).toMatchObject({ ok: false });
+  expect(core.settings.get().language).toBe("pt-BR");
+  // "just follow me again"
+  expect(await call({ do: "set", language: "auto" })).toMatchObject({ ok: true, language: "auto" });
+  expect(core.settings.get().language).toBe("auto");
+});
+
 test("a question in a second partner's conversation counts for every client, and a decision there shows only there", async () => {
   const t = tempDir();
   stops.push(t.cleanup);

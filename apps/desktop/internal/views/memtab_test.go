@@ -120,7 +120,7 @@ func TestMemoryTab(t *testing.T) {
 		tt.Frame()
 		tt.Frame()
 		L := app.L
-		for _, w := range []string{L.T("mem.hero.on", app.personaName()), L.T("mem.update.newer", "0.10.121"), L.T("mem.update.newer.body", "hel", "0.10.118"), L.T("mem.badge.newer"),
+		for _, w := range []string{L.T("mem.hero.on"), L.T("mem.update.newer", "0.10.121"), L.T("mem.update.newer.body", "hel", "0.10.118"), L.T("mem.badge.newer"),
 			L.T("mem.about.title"), L.T("mem.kind.preference"), L.T("mem.kind.decision"), L.T("mem.by.tool", "Codex"), L.T("mem.tools.title"), L.T("mem.tools.count", "53"),
 			L.T("mem.all.count", "10,980"), L.T("mem.all.open"), L.T("mem.app.on"), L.T("mem.app.kept.cloud"), L.T("mem.week.count", "5"), L.T("mem.head.check")} {
 			if !hasText(tt, w) {

@@ -114,7 +114,7 @@ describe("D585: a question typed in the task", () => {
   });
 
   test("its turn ended with no report: stopped, not working; a person's words are a conversation then", async () => {
-    // D645 (research/245 §3.7, B4): a turn that ends with nothing running is stopped (D467's
+    // D645 (private research, 2026-11-27 §3.7, B4): a turn that ends with nothing running is stopped (D467's
     // 停下了), never 在做. Its first turn was nudged; the nudge turn said nothing new, so it is
     // stopped. The person's own words there are a conversation (D585): it goes back to stopped,
     // owes no report, and is never nudged twice for it.

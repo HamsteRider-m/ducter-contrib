@@ -1,6 +1,6 @@
 package views
 
-// D661 (research/245 §3.3): the Mac reads the snapshot's one derived state. These tests
+// D661 (private research, 2026-11-27 §3.3): the Mac reads the snapshot's one derived state. These tests
 // build an On hand snapshot with OnHand.Truth and the cards beside it, then check every surface
 // this change touches: the strip's counts (all and each lens), a needs-you row's line, the raw
 // report behind 它说, a task held under another row leaving the board, and the holder's facts.

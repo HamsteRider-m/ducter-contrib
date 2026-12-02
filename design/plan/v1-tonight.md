@@ -290,7 +290,7 @@ acks name the new scope. One ask card per turn.
 
 Frozen digest + recall index · expire-aware re-cut and folds · Ducter Edge · routines with
 proposal cards · body selection ranking · the Isles/metaphor · onboarding cartoon · credentials
-vault (`research/25`) · multi-persona UI · computer use (macOS VMs).
+vault (`private research, 2026-11-08`) · multi-persona UI · computer use (macOS VMs).
 
 Pulled in overnight after all (see "State of v1" above): multiple devices (server mode, code
 pairing, workers; D54), phone web with Web Push, Ducter.app, and the long-term memory slice.

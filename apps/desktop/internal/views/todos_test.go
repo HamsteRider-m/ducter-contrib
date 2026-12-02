@@ -156,7 +156,7 @@ func TestTodoFramesDecode(t *testing.T) {
 
 // Settings › 待办来源: it subscribes as it opens; each source says what it
 // reads and its counts as separate facts; a choice sends source_set; Remove
-// asks in place before source_remove; a found vault and Jira are offered.
+// asks in place before source_remove; a found vault is offered.
 func TestTodosPane(t *testing.T) {
 	app, sent, tt := todoApp(t, i18n.ZH, 1280, 1700)
 	app.openTab(TabTodos)
@@ -165,7 +165,7 @@ func TestTodosPane(t *testing.T) {
 	}
 	todoFrames(tt, 4)
 	for _, want := range []string{"待办来源", "GitHub", "指派给 lin-dev 的 issue 和 PR", "Life", "整个库", "3 个没做完", "1 个在做", "你接下过两次以后定的",
-		"新的来了", "做完以后", "勾掉", "还能加上", "Work notes", "Obsidian 库…", "Jira", "即将推出"} {
+		"新的来了", "做完以后", "勾掉", "还能加上", "Work notes", "Obsidian 库…"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -364,7 +364,7 @@ func TestTodoLens(t *testing.T) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	// D654 (research/245 §3.2): 来自 / From is a filter over any project lens, never a row.
+	// D654 (private research, 2026-11-27 §3.2): 来自 / From is a filter over any project lens, never a row.
 	groups := app.sourceLensGroups(app.S.Board())
 	g := groupOf(groups, "src:src_gh")
 	if g == nil || len(g.tasks) != 2 || g.kind != "github" {

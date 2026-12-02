@@ -27,7 +27,7 @@ takes): `--user-data-dir=<profile>` (persists cookies, local storage, IndexedDB)
 `--remote-debugging-port=0`, after which Chrome writes the port and browser endpoint path to
 `<profile>/DevToolsActivePort`; bound to 127.0.0.1 only. `--password-store=basic` keeps Chrome
 off a desktop keyring (a server has none; cookies are then encrypted with a fixed key, so the
-profile must be treated as secret, `research/25` §2). As root Chrome refuses to start without
+profile must be treated as secret, `(private research, 2026-11-08)` §2). As root Chrome refuses to start without
 `--no-sandbox` (DOCUMENTED, well known); running Ducter as a normal user keeps the sandbox.
 
 **Headless tells.** New headless sends `HeadlessChrome/<v>` in its user agent (DOCUMENTED).

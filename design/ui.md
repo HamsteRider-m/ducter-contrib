@@ -7,8 +7,7 @@
 **Pebble is the default theme.** Volt, Paper, Signal, and Midnight are designed as
 alternative themes; only Pebble ships. A theme is a **token set**; components never hard-code a
 color, font, radius, or shadow, so adding or switching a theme is pure data. The same tokens drive
-the MyGo desktop UI, the phone web client and the iPhone app's own screens. From research/248
-phase 1 (D673) a look can be **installed as a plugin**: one `ducter-theme/1` token file, both
+the MyGo desktop UI, the phone web client and the iPhone app's own screens. From (private research, 2026-11-28) phase 1 (D673) a look can be **installed as a plugin**: one `ducter-theme/1` token file, both
 papers, the shipped faces, contrast-checked, applied by every client and reverted to Pebble in one
 tap (`applyTheme`; Settings › 外观和声音 / Look and sound lists them, 换回 Pebble / Back to Pebble
 always one tap away). An installed look covers every surface in both papers — the paper, cards,
@@ -132,7 +131,9 @@ surface; D543 put every card on it), and the row reads from its left edge: it is
 to the right end, where a primary that comes first would stand in the middle. A quiet text button
 that starts a line inside a card (a fact that opens more, a corrected memory's **改过了 {day}**) is
 **flush** (`Btn flush`, no side padding): its words keep the card's one left edge, and inline after
-other facts the row's own gap still parts it. A button whose words are not Ducter's own (a
+other facts the row's own gap still parts it. A card's foot starts on that same edge too: **正在用 /
+In use** or the first action begins on the words column, never a step left of the title (Batch E;
+the Mac's `textRow`, the web's `--end-pad` pull on a leading text button). A button whose words are not Ducter's own (a
 choice the partner offered, an agent's own Go, a card's Hold) is **two** (`Btn two`, web
 `.btn.two`): its one-line height is its least, its words wrap (anywhere a long token needs it) to
 at most two lines, and it is never wider than what holds it; the conversation never scrolls
@@ -294,7 +295,9 @@ lives in Details. On hand needs no state chip: the lane is the state.
   flat, no underline.
 - A one-time highlight (a decision found from a notification) deepens the card's own tint;
   it never glows.
-- Selection on a card is a 2-point ink hairline (cards are containers: no ledge).
+- Selection on a card is a 2-point ink hairline (cards are containers: no ledge). A chosen thing
+  (a look on Plugins) is the exception the state needs: a 2-point **accent** ring inset on the card
+  and the word **正在用 / In use** once, never the done tint or a second check (Batch E).
 - On the devices stage (D81), every word sits on a small clay tag (a cream card on a 2pt base)
   and no two overlap at 1280 or 900 wide; an ability is labelled by its name only; under an
   island only what is unusual; the accessible name carries the full state. The chosen island
@@ -587,7 +590,7 @@ A new control is added to the set (and to this table) before it is used.
 | A row whose one line says a state in its tone (D731): the failed ink for a fault, the muted for a fact; an importer's row on Plugins | `tileRowTone` (`settings_rows.go`) | `GRow` with `tone="bad"` (`set-grid.tsx`) |
 | A choice of a few as a row: its title on the text column, the choice at the right edge, on a phone under the words at the text column's width (D432); a group's choice rows share one column, the widest track's, so their left edges line up too (D618) | `tileRow` with `choices`; `choiceCol` (`settings.go`) | `chat-row` with `Seg` (`todo-src`'s shared 21rem); any card with `choice-col` (its tracks one width, `--choice-col`, 17rem by default; This computer, D720 setpolish-web) |
 | A pane still being read: its first group's shape, a soft sunken square and the word; the square breathes (1.6 s, still under reduced motion) on both (D432, D445) | `paneWait` (`settings_rows.go`) | `Waiting` (`set-grid.tsx`) |
-| A line to copy (a command to run on a computer) with 复制 → 已复制 (D432); a line to run is the ink's slab with the accent's $ in bold mono on both, a check or a sentence to say the sunken tint (D459) | `lendCopy` kind `line` / `check` / `ask` (`lend.go`) | `CopyLine` (`lend.tsx`) |
+| A line to copy (a command to run on a computer) with 复制 → 已复制 (D432); a line to run is a dark slab in both papers — the ink's slab in the light, `surface-sunken` with the ink in the dark, never the ink inverted to a cream slab (Batch C) — the accent's $ in bold mono; a check or a sentence to say on the sunken tint (D459) | `lendCopy` kind `line` / `check` / `ask` (`lend.go`); `codeLineColors` | `CopyLine` (`lend.tsx`); `--cmd-ground` / `--cmd-ink` |
 | A pane's one switch: its first group's head row (mark, who it is about, this week in a few words, the switch), where it shows up as the group's last line, the said line under the group (D459) | `headRow` + `footRow` (`memory_pane.go`, `peers_pane.go`) | `GHead` + `Switch` + `GFoot` (`memory.tsx`) |
 | A pane's lede under its title, every pane (D459) | `panelHead` | `PANE_LEDE` (`views.tsx`), or the pane's own lede with its note |
 | A row's words beside its control while they keep 160, else the control under them on the text edge (D445; on a phone the web keeps a 12rem column, where English lines no longer come out under about 160) | `wordsThenControl` (`settings_rows.go`; `row`, `tileRow`, `headRow`) | `chat-row` / `set-item` (D273), and a group's head row `chat-head` by the same rule (D589, D618; never its switch); `Seg` stacks when its own words overflow |
@@ -597,7 +600,7 @@ A new control is added to the set (and to this table) before it is used.
 | A choice mark at a row's trailing edge (D705 #284): an empty ring at rest, filled with the check once picked; the ring is the affordance a touch screen can see, never a hint of its own | `choiceMark` (`shared.go`) | `ChoiceMark` (`controls.tsx`) |
 | A value row's side link (检查更新 and its 正在检查…, 没能更新 ›; D167) | `sideLink` inside `valueRow` (`settings.go`) | the `Versions` line under the device list (`Btn` kind `text`) |
 | Disclosure row (素材和致谢) and link row | `disclosureRow` (`shared.go`), `linkRow` (`settings.go`) | — |
-| Settings rail tab | `railTab` (`settings.go`) | the pushed-page list |
+| Settings rail tab (D754, Batch A: from 1000 the wide web is the Mac's rail: its clay at 40, its name, its one line and badge, the chosen one standing on the sliding knob, 概览 first) | `railTab` (`settings.go`), the rail `settingsRail` | `RailTab` (`controls.tsx`); the rail itself `SettingsRail` (`views.tsx`) |
 | Destructive text button (断开这台 MacBook, a connection's 断开) | `dangerText` (`shared.go`) | `DangerButton` |
 | ⋯ that opens more in place | `moreButton` (`shared.go`) | `MoreButton` |
 | A row's ⋯ that opens the one clay menu (Import's source row; D655) | `menuDots` (`menu.go`) | `MoreButton` with `Menu` |
@@ -612,6 +615,7 @@ A new control is added to the set (and to this table) before it is used.
 | An app a source can read, on the accounts card (D166; the dashed 再连一个 too) | `appTile` (`shared.go`) | `AppTile` |
 | A candidate row in 换谁来做 | `candRow` (`shared.go`) | the `cand` row in `SwitchList` |
 | A property pill that opens a short list, and that list's rows (New task's where, branch, computer, who, when; D185) | `pill`, `menuRow`, `menuRowEl` (the row too, to bring the chosen one into sight; `shared.go`; the list is `listPanel`) | `Pill`, `MenuRow` |
+| Several of many in one pill (Languages I write in, D750): the list ticks and unticks and stays open, each chosen row checked | `pill` + `listPanel` + `menuTick` (`shared.go`; a check box to a screen reader; `menuRowAs` draws both its row and `menuRow`'s) | `MultiSelect` (`menu.tsx`, a listbox with `aria-multiselectable`) |
 | One short choice in a row of them, the chosen one raised (New task's model and effort under the chosen agent; D202) | `choice` (`shared.go`) | `Choice` |
 | A group's name that folds it, with its count (By project; D244) | `foldHead` (`shared.go`) | the folding `Section` in `onhand.tsx` |
 | Back to the list | the chrome's crumb | `BackRow` |
@@ -622,6 +626,7 @@ A new control is added to the set (and to this table) before it is used.
 | A rare destructive action of something a row opens (移除 a partner; D583): inside the open row, at the far end of its actions line, across from the primary, as `quietDanger`; the row at rest shows only what is done often. Not a ⋯ menu: a menu of one item is a menu for nothing (D421) | `quietDanger` after a growing spacer | `DangerButton quiet` in `.partner-remove` |
 | A row that opens more under it, a switch apart at its right edge (a source's service, a setup's step; D289); in a list with no mark to draw, no tile column (D582) | `openRow`, `openRowOn` (`settings_rows.go`) | `OpenRow`; a `chat-row` with no tile |
 | A row that goes elsewhere with its tile in the tile column (AI accounts → Devices with the agents' coins; D296) | `tileLinkRow` (`settings_rows.go`) | the phone's Settings list rows |
+| A row whose whole body is the act (伙伴们's rows: the row opens that partner's edit in place; its stone and words, 正在聊 when it is, and the chevron at the trailing edge; Batch B) | `actRow` (`settings_rows.go`) | `RowAct` (`controls.tsx`) |
 | The one switch alone at a row's right edge, its words the row's own (Memory's head row, D295; 用我的声音打, D296); a bare switch in a pushed page keeps its 44 × 26 box (the finger's 44 square under coarse), never a 56-tall padded row (D644) | `switchControl` inside the row's control | `Switch` |
 | Words someone may edit in place before they go out (a reply already written in a find, D403) | `ui.TextArea` in a sunken well (`findDraft`) | `TextBox` |
 | One line of words someone types (a partner's name, what it looks after; D536): 44 tall, a hairline that becomes the one accent ring while typing, never a second focus ring outside it | `lineField` (`components.go`) | `Field` |
@@ -630,7 +635,7 @@ A new control is added to the set (and to this table) before it is used.
 | A drawn glyph alone as a button, its name the tooltip and the label (a tray row's 停下 / Stop; D521); a tooltip that adds its key, a toggle's state (the file viewer's 铺满 / Fill the window, ⌘Return; D567) | `iconButton`, `iconButtonTip` (`components.go`), kind text | `IconBtn` (`tip`, `pressed`, `cls`) |
 | The other partners' faces, a stack of up to three 24-pt discs in their clays with what waits in them on a `CountPebble`, the way up to (or back to a hidden) list of partners (D541, D545) | `othersStack` (`shared.go`) | `PartnersBack` |
 | A partner's figure (D565): the six as a 3 × 2 grid of chips on a sunken track, each the figure in the partner's colour at one optical size with its name under it, the chosen one as the shared choices show theirs (a white surface on its 2-point base, ink 700); and the meeting, the six on a sunken stage breathing and blinking, the chosen raised and hopping, its name and manner beneath | `figurePick`, `meetStage` (`figures.go`) | `FigurePick`, `Meet` (`partners.tsx`) |
-| One dense row of a quiet tray: a drawn mark, its words on one line, its facts at the right edge (a state word, a time in mono), a chevron when it opens, an action slot apart at the far right (the opened task's 后台 / In the background; D521); a row that goes elsewhere (a task), its chevron pointing on and never expanded (Overview's 这周的额度用在了哪儿; D591) | `trayRow` (`shared.go`), `goes` | `TrayRow`, `goes` |
+| One dense row of a quiet tray: a drawn mark, its words on one line, its facts at the right edge (a state word, a time in mono), a chevron when it opens, an action slot apart at the far right (the opened task's 后台 / In the background; D521); a row that goes elsewhere (a task), its chevron pointing on and never expanded (伙伴 / Partner's 这周的额度用在了哪儿; D591, moved by D754) | `trayRow` (`shared.go`), `goes` | `TrayRow`, `goes` |
 | A key drawn in its cap and what it does, in the small muted type (the working composer's 「↩ 插一句」, 「⌥↩ 等它做完再说」; D530) | `keyHint`, `keycap` (`palette.go`) | `KeyHint` |
 | A dense table's row (列表 / List, D662; D702): 40 tall, its cells side by side (the columns belong to the list and appear only while they differ), the one row hover (D529), a picked row in the accent's 12% tint, the keys' row outlined inside in the accent (nothing moves); the whole row one press, ⌘-click and ⇧-click pick; a right-click (Control-click) opens the one clay menu with the actions that fit the row and their keys as hints; on a phone a held row starts picking (there is no standing Select); stopped is its own grey ⊗ with a muted title, never the needs ! | `tableRow` (`components.go`) | `TableRow` |
 | One PR fact in a list row (D702): the drawn PR mark, `#n`, and where it stands in a word or two (`检查 2/3`, `已合并`, `可合并`) in the phase's ink; one cell, never the number and CI as two columns | `prCell` (`onhandtable.go`) | `PrCell` (`onhand-list.tsx`) |
@@ -661,7 +666,7 @@ A new control is added to the set (and to this table) before it is used.
 | A count of what needs you on a figure or a back button (D517): a clay pebble 18 tall, radius 8, the needs-you surface and ink on the needs-you ledge, a 1.5-pt ring of the ground it sits on | `countPebble` (`components.go`) | `CountPebble` (`.pl-n`) |
 | A needs-you count as a door (D535): a pebble with a pointer's room round it that lifts a point under the pointer; the bar's 「n 个待你处理」 as a quiet text button in the needs-you ink; the line over the composer as a clay pill 30 tall in the needs-you surface on its 2-pt ledge, its words 13/700 and the drawn chevron, sinking 2 pt pressed. A tap opens the next item that waits | `pebbleDoor`, `countDoor`, `needsDoor` (`components.go`) | `CountPebble` in a door row, `CountDoor`, `NeedsDoor` (`.sum-needs`, `.needs-door`) |
 | **The composer**: words for the partner or a task with the round accent send (the conversation, an opened task, a Keep's talk box, a small app's ask, which comes up on 修改, ⌘L or / and is never a bar under an app at rest (D603), a call's reply; D519). One card (`Surface`, `RadiusXL`, `Raised`), words growing to five lines then scrolling inside (the cap from their own line height), the caret in the accent, one 2-pt accent ring on the card on focus with a pointer (none on a phone); the placeholder the longest of its list that fits one line, never cut. D547: every button in its row (attach, the mic, Stop, Send) one size (44, the Mac's `ControlMD`), round, `S2` from the card's edge, on one bottom line, the words' single line centred on their centre, so as the words grow only the card's top moves; attach and the mic quiet (under 420 wide the mic steps aside while there are words), Stop the secondary clay kept 20 from Send; the pictures picked inside the card above the words; an opened task's card tiered at every width (the words their own line, under them attach, the model chip, the meter, then Stop and Send at the right edge; the chip's name truncates first, and under 340 the meter's number goes before its ring). After this turn is the send's alternate in its menu (right-click, a long press on a phone). The send in three states: empty (sunken and flat, its arrow muted, not pressable), ready (the raised accent, a small pop as it becomes so), sending (pressed into its ledge, the words greyed, until the home has them) | `composerBox`, `sendButton`, `roundButton` (`composer.go`) | `ComposerBox`, `SendButton`, `AutoText` (`composer.tsx`) |
-| Numbered chips in a composer (D704, D706; #307's quotes): the shared ref-chip with its number bead in the accent, what it points at (a pin's name, or a quote in the language's marks, a code quote in mono), the person's note in muted ink, × to drop one, and **清空 / Clear** (the shared text button) from two; a chip whose label opens something (a quote's note; a sent quote's message) has the label as the button and stands pressed in while open; read-only (no ×) in a sent bubble | `appWinPointChips` (`appwin.go`; the conversation's quotes: phase 1b) | `PointChips` (`point-chips.tsx`; `items`, `onOpen`, `words`) |
+| Numbered chips in a composer (D704, D706; #307's quotes): the shared ref-chip with its number bead in the accent, what it points at (a pin's name, or a quote in the language's marks, a code quote in mono), the person's note in muted ink, × to drop one, and **清空 / Clear** (the shared text button) from two; a chip whose label opens something (a quote's note; a sent quote's message) has the label as the button and stands pressed in while open; read-only (no ×) in a sent bubble | `pointChips` (`pointchips.go`; the app window's pins, the conversation's quotes and its sent bubble, the opened task's pins) | `PointChips` (`point-chips.tsx`; `items`, `onOpen`, `words`) |
 | A section's name over its card (待你处理, 手上的, 每一轮, 怎么做; D519): XS 600 muted, a heading; inside a card's own groups (D616: 手上的事) | `secHead` (`composer.go`); `secHeadIn` for a group inside a card | `SectionHead` (inside a card, its flush variant is the same control) |
 | A small state word on its tint (照看中, 1 件在等你, 11 月 22 日起; D519): on (done), needs, plain (sunken); D542: working, waiting, failed for an opened task's state; one line, clipped to its column by construction (Shrink 1, MinWidth 0, at most 320; the web `max-width: 100%`), with an ellipsis and the whole word on hover — a length of data such as a Keep's end never draws past its column (D715, tapnow) | `tag` (`composer.go`) | `Tag` |
 | A quiet chip that is itself a small button (D685, D677 (2): 「旁边还有 1 个」 over the folded columns): a sunken clay pill 30 tall in the muted ink, the surface and its knob when open; never a grey button, and never louder than the one clay verb beside it; D722: with a small drawn × after its words when the whole pill is one act that leaves a mode (the subject lens's chip), the × its affordance, never a second target | `chipButton`, `chipButtonClose` (`components.go`) | `ChipButton` |
@@ -861,7 +866,9 @@ Apple zh, WeChat, Feishu and Things say them.
   (暂不发送, 暂不购买, 暂不关闭); D212's 先不用 stays only as an ask's decline. Never 算了, 先不,
   先不X or 不X了 (不登录了, 不连了, 不借了) on a control.
 - **Details is 详情.** Never 看细节. Looking at a list is 查看; 看看 is the partner's word, not a
-  button's.
+  button's. Every row link says one of 查看, 怎么做到的 or 详情 and nothing else.
+- **Switch is 换到 {name} / Switch to {name}** for one partner; a list of agents is **换一个 AI
+  agent / Switch AI agent**, never a bare 换一个 (Batch D).
 - **State words say the fact.** Under way **正在 + verb** (正在做, 正在保存…, 正在连接…; 这一轮正在做),
   done **已 + verb** (已停止, 已结束, 已撤销), failed **没能 + verb** (没能完成, 没能保存). What woke a
   round says it plainly (按计划（每 45 分钟一轮）, 你让它立即运行, 第一轮), and a round that said nothing
@@ -869,7 +876,10 @@ Apple zh, WeChat, Feishu and Things say them.
   有活就接. Never 到点了, 进行中 inside a sentence, 有新动静 or 出声.
 - **A long line under a card is two lines at most, then 展开 / Show all** (收起 / Show less), and its
   actions (撤销) stand under it on the same text edge, never floating at the far right of a block.
-- **Install and connect are 安装 and 连接**, never 装上 or 接上.
+- **Install and connect are 安装 and 连接**, never 装上 or 接上. A plugin's card says **安装 / Install**
+  and **预览 / Preview** (D592); the look in use says **正在用 / In use** once.
+- **A row that only says where to find the partner is four words** (在 Telegram 里找我 / Find me in
+  Telegram); the long privacy sentence belongs to the setup's first step, where the person decides.
 
 ## Platform conventions (D573)
 
@@ -926,6 +936,13 @@ and `TestEveryWindowRemembersItsPlace` (apps/desktop), `TestDialogsCloseWithCmdW
   sheet shares. Edge-to-edge insets on Android (`--safe-*`).
 - iOS: one back gesture on the left edge, the page's own (WebKit's history swipe is off, D578); a
   tap on the status bar moves the view being read to its top (a relay view, `ducterTop`).
+- **No form bar, bars on the paper (D758).** The iPhone app's keyboard has no WebKit bar above it
+  (no ‹ › 完成 / Done): the web view's content view answers a nil `inputAccessoryView` (a runtime
+  subclass, guarded), so the page's composer is the whole bar and typing, dictation and the
+  predictive bar stay the keyboard's own. The bars follow the paper the page is in: the page tells
+  the app whether it is in a forced light or dark paper (or the phone's own), and the iPhone
+  window's interface style and status bar, and Android's status and navigation bar icons, take that
+  paper's light or dark, never the phone's setting alone.
 - **Native feel (D743).** Never zoomed by accident: the viewport is `width=device-width,
   initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content`, the
   shell is `touch-action: manipulation` (no double-tap zoom, no tap delay), the iPhone app's scroll
@@ -1510,7 +1527,9 @@ Flip, Razr, Magic V Flip, Find N Flip, MIX Flip) open into a phone and stay one.
   out (`*_off`); a coin whose clay would vanish on the dark ground has a third, the dark theme's
   (`*_dark`, D213): the same object re-cast in a pale clay, its form and top light kept (Codex's
   charcoal knot becomes bone clay, the way the mark itself turns light on a dark page). Shown at
-  28 pt and up only (D213). Pipeline and sources: `design/art/LOGOS.md`, `tools/art/coins.py`.
+  28 pt and up only (D213). An agent plugged in over the Agent Client Protocol with no icon of
+  its own gets ACP's mark in clay (`acp`, D760), not the plain token. Pipeline and sources:
+  `design/art/LOGOS.md`, `tools/art/coins.py`.
 - **Marks (D314): three families, one rule each.** A third-party product (Telegram, Slack,
   Messages, WeChat, Gmail, Google Calendar, GitHub, Discord, OOMOL, Tuwa, Nowledge Mem, and the
   AI tools in Memory: Cursor, Cline, Windsurf, Gemini, Zed, Raycast) is shown by its own mark,

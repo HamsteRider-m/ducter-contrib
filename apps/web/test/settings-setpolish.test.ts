@@ -41,7 +41,7 @@ test("Look and sound's looks are one group titled above its card, Pebble always 
   expect(strings("zh").t("settings.look.back.note")).not.toContain("卵石");
 });
 
-test("Import: the head is what was brought in; what else can be brought in lives in Plugins", async () => {
+test("Import: the head is what was brought in, and Import lists its importers itself (Batch E)", async () => {
   const { A } = await import("../src/app.ts");
   const { IM } = await import("../src/imports.tsx");
   const { paneSay } = await import("../src/settings-home.tsx");
@@ -53,8 +53,10 @@ test("Import: the head is what was brought in; what else can be brought in lives
   IM.frame = undefined;
   const pane = src("imports.tsx");
   expect(pane).not.toContain("import-lede");
-  // D678 (D677 part 4): the Available group moved to Plugins; Import links there.
-  expect(pane).not.toContain('<h3>{t("imports.avail.title")}</h3>');
+  // Batch E: the importers are listed here, each with 安装; only the repositories still live in Plugins.
+  expect(pane).toContain('<h3>{t("imports.avail.title")}</h3>');
+  expect(pane).toContain('t("plugins.install")');
+  expect(pane).toContain("importerCanInstall(");
   expect(pane).toContain('t("imports.more.plugins.go")');
   // The repositories are the same group, drawn on Plugins now.
   expect(pane).toContain('<h3>{t("imports.repo.title")}</h3>');
@@ -64,14 +66,14 @@ test("Import: the head is what was brought in; what else can be brought in lives
   expect(pane).toContain('<DangerButton quiet label={t("imports.repo.remove")}');
 });
 
-test("a phone paired but never here says so on Overview, as Your devices does", async () => {
+test("D754 (Batch A): a phone paired but never here is Your devices' own row, not Overview's map", async () => {
   const { A } = await import("../src/app.ts");
   const h = await import("../src/settings-home.tsx");
   A.L = strings("zh");
   A.devices = [] as never;
   A.reach = { clients: [{ id: "c1", name: "iPad", platform: "ios-app", connected: false }] } as never;
-  const ps = h.mapPlaces();
-  expect(ps.map((p) => [p.role, p.now])).toEqual([["随时找我", "还没连上过"]]);
+  // The map is gone: the Overview no longer draws the handhelds; Your devices' rows carry them.
+  expect(h).not.toHaveProperty("mapPlaces");
   A.reach = undefined as never;
 });
 

@@ -11,17 +11,17 @@
 // A partner can also be made, renamed or handed the person's words from the conversation.
 import { useState } from "preact/hooks";
 import { DEFAULT_PARTNER, FIGURE_LOOK, LOOK_CLAY, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, lookForFigure, nextFigure, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
-import type { Brain, HarnessId, PartnerAsk } from "@ducter/protocol";
+import { directOnly, type Brain, type HarnessId, type PartnerAsk } from "@ducter/protocol";
 import { A, type Wear } from "./app.ts";
 import { FIGURE_OPTICAL } from "@ducter/protocol/src/figures-gen.ts";
 import { say, Said } from "./set-grid.tsx";
 import { Coin } from "./coin.tsx";
-import { AddRow, Btn, Chev, CountPebble, DangerButton, Facts, Field, IconBtn, Tag } from "./controls.tsx";
+import { AddRow, Btn, Chev, CountPebble, DangerButton, Facts, Field, IconBtn, RowAct, Tag } from "./controls.tsx";
 import { phoneNow } from "./wide.ts";
 import { currentSplit } from "./fold.ts";
-import { harnessName, modelName } from "./format.ts";
+import { harnessName, modelName, spoken } from "./format.ts";
 import { Select } from "./menu.tsx";
-import { noBrain } from "./partner-story.tsx";
+import { noBrain, taskAgents } from "./partner-story.tsx";
 import { IS_APPLE } from "./keys-label.ts";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -48,9 +48,10 @@ function thinksOf(p: PartnerInfo): Brain | undefined {
   return p.brain;
 }
 
-/** D536: the line under a partner's name: its agent's coin, the agent, its model and effort, each its own fact; else the same as the default's. */
-function ThinksLine({ p }: { p: PartnerInfo }) {
+/** D536: the line under a partner's name: its agent's coin, the agent, its model and effort, each its own fact; else the same as the default's. Batch B: the default partner folds 默认 into this same quiet line. */
+function ThinksLine({ p, defaultLine }: { p: PartnerInfo; defaultLine?: boolean }) {
   const b = thinksOf(p);
+  const def = defaultLine ? t("partners.thinks.default") : "";
   // D697: with no agent signed in the row cannot claim one; it says the agent set and that it can't
   // think yet, in the same facts (the head above already says the pane has no usable agent).
   if (noBrain()) {
@@ -58,16 +59,16 @@ function ThinksLine({ p }: { p: PartnerInfo }) {
     return (
       <small class="partner-thinks">
         <Coin harness={b.harness} size={18} off />
-        <Facts items={[t("partners.thinks.with", harnessName(b.harness)), t("partners.thinks.notsigned")]} />
+        <Facts items={[t("partners.thinks.with", harnessName(b.harness)), t("partners.thinks.notsigned"), def]} />
       </small>
     );
   }
-  if (!b) return <small class="partner-thinks same">{t("partners.thinks.same", A.defaultName())}</small>;
+  if (!b) return <small class="partner-thinks same"><Facts items={[t("partners.thinks.same", A.defaultName()), def]} /></small>;
   const m = b.model ? (brainModels(b.harness).find((x) => x.id === b.model)?.label ?? modelName(b.model)) : undefined;
   return (
     <small class="partner-thinks">
       <Coin harness={b.harness} size={18} />
-      <Facts items={[t("partners.thinks.with", harnessName(b.harness)), m, b.effort ? t("partners.thinks.effort", t(`effort.${b.effort}`)) : null, p.id === DEFAULT_PARTNER && (A.partners?.length ?? 0) > 1 ? t("partners.thinks.default") : null]} />
+      <Facts items={[t("partners.thinks.with", harnessName(b.harness)), m, b.effort ? t("partners.thinks.effort", t(`effort.${b.effort}`)) : null, def]} />
     </small>
   );
 }
@@ -114,6 +115,35 @@ function ThinksPick({ p }: { p: PartnerInfo }) {
           />
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * D770 (#361): 改一下's 任务交给 / Tasks go to for another partner: the same as New tasks start,
+ * or an agent that does tasks here. Only with a choice (two agents, or one already set); the first
+ * partner's tasks are New tasks start itself. A pick applies at once, and the partner says what
+ * will now happen (D296): an agent that works only when asked (D594) gets its one clause.
+ */
+function TasksPick({ p }: { p: PartnerInfo }) {
+  if (p.id === DEFAULT_PARTNER) return null;
+  const agents = taskAgents();
+  const own = p.taskAgent;
+  if (agents.length < 2 && !own) return null;
+  const opts = [{ v: SAME, label: t("partners.tasks.same.pick") }, ...[...new Set([...agents, ...(own ? [own] : [])])].map((h) => ({ v: h as string, label: harnessName(h) }))];
+  const pick = (v: string) => {
+    if (v === (own ?? SAME)) return;
+    const agent = v === SAME ? null : (v as HarnessId);
+    A.setPartner(p.id, { taskAgent: agent });
+    const line = agent ? t(directOnly(agent) ? "said.partner.tasks.direct" : "said.partner.tasks", p.name, harnessName(agent)) : t("said.partner.tasks.same", p.name);
+    A.sayAfter(`tasks:${p.id}`, line, () => (A.partners?.find((x) => x.id === p.id)?.taskAgent ?? null) === agent);
+  };
+  return (
+    <span class="partner-thinks-pick">
+      <span class="pick">
+        <span class="small">{t("partners.tasks.title")}</span>
+        <Select label={t("partners.tasks.title")} value={own ?? SAME} options={opts} onPick={pick} />
+      </span>
     </span>
   );
 }
@@ -446,9 +476,8 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
     if (e.key === "Enter" && !e.isComposing) save();
     if (e.key === "Escape") e.stopPropagation(), setEditing(false);
   };
-  // D513: a row is three lines, never one: who (the figure, the name, what it looks after), its
-  // colours, then its actions. On one line the buttons took the width and the words were squeezed
-  // to a strip one character wide on a phone.
+  // Batch B: a resting row is one normal row — its stone, its name, one quiet second line —
+  // with 正在聊 and its chevron at the trailing edge. The whole row opens its edit; no 修改 line.
   if (removing)
     return (
       <div class="set-row partner-row partner-removing" role="group" aria-label={t("partners.remove.ask", p.name)}>
@@ -466,24 +495,35 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
       </div>
     );
   return (
-    <div class="set-row partner-row">
-      <span class="partner-top">
-        <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
-        <span class="grow partner-words">
-          {editing ? (
-            <>
-              <Field strong value={draft} maxLength={PARTNER_NAME_MAX} label={t("partners.rename")} autoFocus onInput={setDraft} onKeyDown={keys} />
-              <Field value={aboutDraft} maxLength={PARTNER_ABOUT_MAX} label={t("partners.about")} placeholder={t("partners.about.placeholder")} onInput={setAboutDraft} onKeyDown={keys} />
-            </>
-          ) : (
-            <>
-              <b>{p.name}</b>
-              {p.about ? <small class="partner-about">{t("partners.about.shown", p.about)}</small> : null}
-              <ThinksLine p={p} />
-            </>
-          )}
+    <div class={`set-row partner-row${editing ? " partner-editing" : ""}`}>
+      {/* Batch B: the row is the act — the whole row opens that partner's edit in place. A resting
+          row carries no 修改 button on a line of its own, and no blank band under it. */}
+      {editing ? (
+        <span class="partner-top">
+          <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
+          <span class="grow partner-words">
+            <Field strong value={draft} maxLength={PARTNER_NAME_MAX} label={t("partners.rename")} autoFocus onInput={setDraft} onKeyDown={keys} />
+            <Field value={aboutDraft} maxLength={PARTNER_ABOUT_MAX} label={t("partners.about")} placeholder={t("partners.about.placeholder")} onInput={setAboutDraft} onKeyDown={keys} />
+            {p.id === DEFAULT_PARTNER && (A.partners?.length ?? 0) > 1 && <small class="partner-default-note">{t("partners.thinks.default.line")}</small>}
+          </span>
         </span>
-      </span>
+      ) : (
+        <RowAct
+          label={spoken(A.L, t("partners.change"), p.name)}
+          open={editing}
+          onClick={() => (setDraft(p.name), setAboutDraft(p.about ?? ""), setEditing(true))}
+        >
+          <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
+          <span class="grow partner-words">
+            <b>{p.name}</b>
+            <ThinksLine p={p} defaultLine={p.id === DEFAULT_PARTNER && (A.partners?.length ?? 0) > 1} />
+          </span>
+          <span class="partner-tail">
+            {shown && (A.partners?.length ?? 0) > 1 && <Tag text={t("partners.talking")} tone="on" />}
+            <Chev />
+          </span>
+        </RowAct>
+      )}
       {/* D582: the six figures and the colours rest behind 改一下 / Change, with the name, what it
           looks after and what it thinks with: the row itself shows the figure it has. Open on every
           row they made the page four screens long. A figure or a colour still takes at once. */}
@@ -504,29 +544,21 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
         </div>
       )}
       {editing && <ThinksPick p={p} />}
-      <span class="partner-acts">
-        {editing ? (
-          <>
-            <Btn kind="primary" size="sm" label={t("partners.rename.save")} onClick={save} />
-            {/* D583: 移除 rests with the rest of 改一下, the shared quiet destructive action (D289)
-                at the far end, asking in place; at rest a row has only 换到 and 改一下. */}
-            {p.id !== DEFAULT_PARTNER && (
-              <span class="partner-remove">
-                <DangerButton quiet label={t("partners.remove")} about={p.name} onClick={() => (setEditing(false), setRemoving(true))} />
-              </span>
-            )}
-          </>
-        ) : (
-          <>
-            {/* D589: the one you're talking with says so where the others have 换到, as the shared
-                state word: every row's actions start on one edge, at one height. */}
-            {shown && (A.partners?.length ?? 0) > 1 && <Tag text={t("partners.talking")} tone="on" />}
-            {!shown && <Btn kind="secondary" size="sm" label={t("partners.switch", p.name)} onClick={() => A.openPartner(p.id)} />}
-            <Btn kind="text" size="sm" label={t("partners.change")} about={p.name} onClick={() => (setDraft(p.name), setAboutDraft(p.about ?? ""), setEditing(true))} />
-          </>
-        )}
-      </span>
+      {editing && <TasksPick p={p} />}
+      {/* D583: 移除 rests with the rest of 改一下, the shared quiet destructive action (D289) at
+          the far end, asking in place; a resting row has no actions line of its own (Batch B). */}
+      {editing && (
+        <span class="partner-acts">
+          <Btn kind="primary" size="sm" label={t("partners.rename.save")} onClick={save} />
+          {p.id !== DEFAULT_PARTNER && (
+            <span class="partner-remove">
+              <DangerButton quiet label={t("partners.remove")} about={p.name} onClick={() => (setEditing(false), setRemoving(true))} />
+            </span>
+          )}
+        </span>
+      )}
       <Said k={`fig:${p.id}`} />
+      <Said k={`tasks:${p.id}`} />
     </div>
   );
 }

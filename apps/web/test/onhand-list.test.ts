@@ -1,4 +1,4 @@
-// D662 (research/245 §3.5): 列表 / List. A 40-task board with real lengths (zh and en titles, a long
+// D662 (private research, 2026-11-27 §3.5): 列表 / List. A 40-task board with real lengths (zh and en titles, a long
 // repository name, seven agents, three computers, PRs with CI): the columns, the urgency order, the
 // filters and the three built-in views (only while they have rows), PR and CI as their own cells,
 // the muted 它说 fallback, the one ask that names the count and what is skipped, the keys hint in

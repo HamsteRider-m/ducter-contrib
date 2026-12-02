@@ -5,7 +5,7 @@
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies, MemCheckAnswer, MemDoneOp, MemDoneWhy, MemItem, MemItemPast, MemView, NewTasks, PeersSettings, QuietHours, Settings, SettingsPatch, TalkLanguage } from "@ducter/protocol";
-import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, isHarnessId, normalizeTag, type Brain, type HarnessId, type ProactiveMode } from "@ducter/protocol";
+import { DEFAULT_PROACTIVE_BUDGET, FIRST_MEETS, isFirstMeet, DEFAULT_AFTER_CHOICES, DEFAULT_PROACTIVE, HARNESSES, PROACTIVE_MODES, baseTag, inferLanguages, isHarnessId, normalizeTag, type Brain, type HarnessId, type LangTag, type ProactiveMode, type YourLanguages } from "@ducter/protocol";
 import type { LogStore, MemIdentity, SettingsApi } from "@ducter/protocol/src/internal.ts";
 import { resolveWindows, type WindowsInput } from "@ducter/protocol/src/harness-facts.ts";
 import type { PushStore } from "./push.ts";
@@ -27,7 +27,7 @@ export interface GlanceOps {
 }
 
 /** D652: what the partner's Mem client answers for one write, before it is said to the page. */
-export type MemWriteResult = { ok: boolean; id?: string; reason?: string; why?: "missing" | "signed_out" | "off"; message?: string };
+export type MemWriteResult = { ok: boolean; id?: string; reason?: string; why?: "missing" | "signed_out" | "off"; message?: string; left?: string; changed?: boolean };
 /** D652: the page's answer for 改 / 忘掉: Mem took it, or why not in D590's three words. */
 export type MemDoneResult = { ok: true; title?: string; id?: string } | { ok: false; why: MemDoneWhy };
 
@@ -76,6 +76,25 @@ interface SettingsFile {
   newTasks?: NewTasks;
   /** D204: the Ducter folder the person chose per computer (device id; "local" for the home). */
   folderPaths?: Record<string, string>;
+  /** D750 (issue #340): 我用的语言 / Languages I write in, as the person chose them (absent: inferred). */
+  languages?: string[];
+  /** D750: the interface languages the person's apps said hello in, newest first (at most 3). */
+  uiLocales?: string[];
+}
+
+/** How many of the person's messages say which languages they write in, and how many languages they may choose. */
+const LANG_READ = 200;
+const LANGS_MAX = 8;
+
+/** D750: languages as kept: canonical tags, no repeats, at most LANGS_MAX; junk dropped. */
+export function cleanLanguages(v: unknown): LangTag[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: LangTag[] = [];
+  for (const x of v) {
+    const t = typeof x === "string" ? normalizeTag(x) : undefined;
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, LANGS_MAX);
 }
 
 /** A list of agent names as kept: trimmed, one line, at most 80 characters, 50 names, no repeats. */
@@ -104,6 +123,8 @@ export interface SettingsStore extends SettingsApi {
   set(patch: SettingsPatch): string[];
   /** D298: may the first words look at this computer's AI agents' own records (on unless the person said no). */
   localAgents(): boolean;
+  /** D750 (issue #340): an app said hello in this interface language; it counts among the person's languages. */
+  sawLocale(tag: LangTag): void;
   setLocalAgents(on: boolean): void;
   /** D298: a pasted key's brain, only when nothing was chosen (the person's own choice stays). */
   brainFromKey(harness: HarnessId, model?: string): boolean;
@@ -208,6 +229,28 @@ export function openSettings(opts: {
   const windowsNow = () => resolveWindows(data.windows, opts.env ?? process.env);
   for (const p of windowsNow().problems) console.warn(`[settings] windows: ${p}`);
 
+  // D750 (issue #340): the person's languages, inferred from the Log (so a restart reads the
+  // same) and the interface's, kept until the Log or the locales move.
+  let langKey = "";
+  let langVal: YourLanguages = { tags: [], by: "inferred" };
+  const yourLanguages = (): YourLanguages => {
+    const chosen = cleanLanguages(data.languages);
+    if (chosen?.length) return { tags: chosen, by: "chosen" };
+    const ui = data.uiLocales ?? [];
+    try {
+      const key = `${opts.log.head()}|${ui.join(",")}`;
+      if (key !== langKey) {
+        // Oldest first, so a tie between two languages goes to the one written first.
+        const texts = opts.log.read({ stream: "channel", kinds: ["user_msg"], limit: LANG_READ }).map((e) => (e.body as Bodies["user_msg"]).text ?? "");
+        const { tags, heard } = inferLanguages(texts, ui);
+        langKey = key;
+        langVal = { tags, by: "inferred", ...(heard.length ? { heard } : {}) };
+      }
+    } catch {
+      // The Log is closed (the home is stopping): the last reading stands; settings never throw for it.
+    }
+    return langVal;
+  };
   const get = (): Settings => {
     const p = opts.push.settings();
     return {
@@ -237,6 +280,7 @@ export function openSettings(opts: {
       // D505 (rev.): only when there is one (Settings › 上网 lists them, each with 移除 / Remove).
       ...(data.chromeSites?.length ? { chromeSites: data.chromeSites } : {}),
       ...(data.folderPaths && Object.keys(data.folderPaths).length ? { folderPaths: data.folderPaths } : {}),
+      languages: yourLanguages(),
     };
   };
   /** D170: a change to who may reach the partner, from a client or from the partner itself. */
@@ -303,9 +347,15 @@ export function openSettings(opts: {
   let corrector: ((id: string, title: string) => Promise<boolean>) | undefined;
   let replacer: ((id: string, title: string, kind?: MemItem["kind"]) => Promise<MemWriteResult>) | undefined;
   let feeder: ((id: string, note?: string) => Promise<boolean>) | undefined;
-  /** D652: Mem's own reason in D590's words, for the page's failed line. */
-  const memWhy = (r: { reason?: string; why?: string }): MemDoneWhy =>
-    r.why === "signed_out" ? "signed_out" : r.why === "off" ? "off" : r.why === "missing" ? "missing" : r.reason === "unavailable" ? "unreachable" : "refused";
+  /**
+   * D652: Mem's own reason in D590's words, for the page's failed line. D764 (#354): a verb the
+   * store lacks is `unsupported` and a correction's leftover copy `copy_left`, never "can't be reached".
+   */
+  const memWhy = (r: { reason?: string; why?: string; left?: string }): MemDoneWhy =>
+    r.left ? "copy_left" : r.why === "signed_out" ? "signed_out" : r.why === "off" ? "off" : r.why === "missing" ? "missing" : r.reason === "unsupported" ? "unsupported" : r.reason === "unavailable" ? "unreachable" : "refused";
+  /** D764 (#354): a Mem write that didn't take is logged in Mem's own words (the client clipped and scrubbed them). */
+  const memFailed = (what: string, r: { reason?: string; message?: string; left?: string }) =>
+    console.warn(`[settings] ${what} in Mem didn't take (${r.reason ?? "refused"}${r.left ? `, left ${r.left}` : ""}): ${r.message ?? "no words"}`);
   /** D652: tell Mem the recall was wrong when it can; the Log holds the intent either way. */
   const feedbackMem = async (id: string, op: MemDoneOp, note?: string) => {
     const sent = feeder ? await feeder(id, note).catch((err) => (console.warn("[settings] telling Mem a memory was wrong failed:", (err as Error).message), false)) : false;
@@ -375,7 +425,10 @@ export function openSettings(opts: {
       if (!forgetter || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { ok: false, why: forgetter ? "refused" : "missing" };
       const title = glance?.()?.about.find((x) => x.id === id)?.title;
       const r = await forgetter(id).catch((err) => (console.warn("[settings] forgetting in Mem failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
-      if (!r.ok) return { ok: false, why: memWhy(r) };
+      if (!r.ok) {
+        memFailed("forgetting", r);
+        return { ok: false, why: memWhy(r) };
+      }
       glanceOps?.forgot(id);
       void feedbackMem(id, "forget");
       return { ok: true, ...(title ? { title } : {}) };
@@ -387,9 +440,17 @@ export function openSettings(opts: {
       // older partner's client has only `correct`, which edits in place; the result is still a
       // correction that sticks, just without the two-copy audit trail.
       if (replacer) {
-        const r = await replacer(id, words, kind).catch((err) => (console.warn("[settings] fixing in Mem failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
-        if (!r.ok) return { ok: false, why: memWhy(r) };
-        glanceOps?.replaced(id, r.id ?? id, words, kind);
+        const r: MemWriteResult = await replacer(id, words, kind).catch((err) => (console.warn("[settings] fixing in Mem failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
+        if (!r.ok) {
+          memFailed("fixing", r);
+          // D764 (#354): the memory itself already reads the new words (only a leftover copy is
+          // said), so the row shows them.
+          if (r.changed) glanceOps?.fixed(id, words);
+          return { ok: false, why: memWhy(r) };
+        }
+        // D764 (#354): corrected in place (a store with no supersede) keeps its id.
+        if ((r.id ?? id) === id) glanceOps?.fixed(id, words);
+        else glanceOps?.replaced(id, r.id!, words, kind);
         void feedbackMem(id, "fix", words);
         return { ok: true, title: words, ...(r.id ? { id: r.id } : {}) };
       }
@@ -422,8 +483,12 @@ export function openSettings(opts: {
         changed();
       };
       if (replacer) {
-        const r = await replacer(id, words, k).catch((err) => (console.warn("[settings] fixing a recalled memory failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
-        if (!r.ok) return { ok: false, why: memWhy(r) };
+        const r: MemWriteResult = await replacer(id, words, k).catch((err) => (console.warn("[settings] fixing a recalled memory failed:", (err as Error).message), { ok: false as const, reason: "unavailable" as const }));
+        if (!r.ok) {
+          memFailed("fixing a recalled memory", r);
+          if (r.changed) remember();
+          return { ok: false, why: memWhy(r) };
+        }
         remember(r.id);
         void feedbackMem(id, "fix", words);
         return { ok: true, title: words, ...(r.id ? { id: r.id } : {}) };
@@ -476,6 +541,14 @@ export function openSettings(opts: {
       changed();
     },
     localAgents: () => data.localAgents !== false,
+    sawLocale(tag) {
+      const n = normalizeTag(tag);
+      const t = n && baseTag(n); // the interface says a language, not a region
+      if (!t || data.uiLocales?.[0] === t) return;
+      data.uiLocales = [t, ...(data.uiLocales ?? []).filter((x) => x !== t)].slice(0, 3);
+      save();
+      if (!cleanLanguages(data.languages)?.length) changed();
+    },
     setLocalAgents(on) {
       if ((data.localAgents !== false) === on) return;
       if (on) delete data.localAgents;
@@ -531,6 +604,13 @@ export function openSettings(opts: {
       const language: TalkLanguage | undefined = patch.language === "auto" ? "auto" : typeof patch.language === "string" ? normalizeTag(patch.language) : undefined;
       if (language) {
         if ((data.language ?? "auto") !== language) (data.language = language), did.push("language");
+      }
+      // D750 (issue #340): the person's languages as they chose them; [] goes back to inferring them.
+      const langs = cleanLanguages(patch.languages);
+      if (langs && langs.join(",") !== (cleanLanguages(data.languages) ?? []).join(",")) {
+        if (langs.length) data.languages = langs;
+        else delete data.languages;
+        did.push("languages");
       }
       if (typeof patch.memory === "boolean" && !opts.memoryPinnedOff) {
         if ((data.memory !== false) !== patch.memory) (data.memory = patch.memory), did.push("memory");

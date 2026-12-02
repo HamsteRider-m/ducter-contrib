@@ -7,7 +7,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D668 (research/246 §3.6, §3.10, §3.11): an added plugin's row on the Mac. It says 你加的
+// D668 (private research, 2026-11-28 §3.6, §3.10, §3.11): an added plugin's row on the Mac. It says 你加的
 // / Added by you, who made it and its repository as their own lines, and 没有人替你检查过 /
 // Nobody has checked it for you outside the curated list. Its consent card names each declared
 // path; 更新 sends the update request; an update that widens the list opens the card again.

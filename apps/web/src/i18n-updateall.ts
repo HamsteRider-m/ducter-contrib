@@ -46,6 +46,9 @@ export const updateAllWords: { zh: Record<string, string>; en: Record<string, st
     "upall.notnow.app_old.many": "%s 上的 Ducter 要在那台 Mac 上各更新一次。",
     "upall.notnow.other": "%s 上的 Ducter 要另外更新。",
     "upall.notnow.other.many": "%s 上的 Ducter 要另外更新。",
+    // Batch C: one installer block for every computer the one 更新 can't reach, naming them.
+    "upall.run.one": "在 %s 上运行一次。",
+    "upall.run.many": "在 %s 上各运行一次。",
     "upall.auto": "以后自动更新",
     "upall.auto.note": "在免打扰时段里（没设就是夜里 3 点到 5 点）、没有事在做的时候，按同样的顺序更新；AI 只更新到 Ducter 验证过的版本。",
     "upall.app.mac": "这台 Mac 上的 Ducter 应用",
@@ -111,6 +114,8 @@ export const updateAllWords: { zh: Record<string, string>; en: Record<string, st
     "upall.notnow.app_old.many": "On each Mac, update Ducter once: %s.",
     "upall.notnow.other": "Ducter on %s updates another way.",
     "upall.notnow.other.many": "Ducter on %s updates another way.",
+    "upall.run.one": "Run this once on %s.",
+    "upall.run.many": "Run this once on each of %s.",
     "upall.auto": "Keep everything up to date",
     "upall.auto.note": "In quiet hours (3–5 am if none are set), when nothing is running, in the same order; AI agents only to versions Ducter has checked.",
     "upall.app.mac": "The Ducter app on this Mac",

@@ -1,11 +1,12 @@
 // D591: where the week's allowance went (glossary in design/product-model.md, "what was used"):
-// Settings › Overview's quiet section, and the limit card's line naming what used most of it. The
-// same keys and words as the Mac (apps/desktop/internal/i18n/usage.go). The partner speaks (我, I).
-// No " · " joins (D291): each fact is its own element.
+// Settings › 伙伴 / Partner's quiet section under 想事情用 (since D754; it left the Overview),
+// and the limit card's line naming what used most of it. Each share is said in words (占 / took),
+// never a bare % that could read as quota left. The same keys and words as the Mac
+// (apps/desktop/internal/i18n/usage.go). The partner speaks (我, I). No " · " joins (D291).
 export const usageWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {
     "usage.head": "这周的额度用在了哪儿",
-    "usage.agent": "%s %s",
+    "usage.agent": "%s 占 %s",
     "usage.more": "更多",
     "usage.models": "按模型",
     "usage.talk": "我回你的消息",
@@ -19,7 +20,7 @@ export const usageWords: { zh: Record<string, string>; en: Record<string, string
   },
   en: {
     "usage.head": "Where this week's allowance went",
-    "usage.agent": "%s %s",
+    "usage.agent": "%s took %s",
     "usage.more": "More",
     "usage.models": "By model",
     "usage.talk": "My replies to you",

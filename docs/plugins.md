@@ -6,25 +6,30 @@ order: 2.75
 
 # Plugins
 
-A plugin adds something to Ducter that someone else made: a **look** (colours and feel) or an
+A plugin adds something to Ducter that someone else made: a **look** (colours and feel), or an
 **importer** that brings your past conversations in from another app. Pages and connectors come
-later.
+later. An agent on your computer that speaks ACP is added where your other agents are, on that
+computer's card: see [ACP agents](devices.md#acp-agents).
 
 Open **Settings › 插件 / Plugins**. At the top Ducter says which look you're using and how many looks
 and importers you can still install.
 
 ## Looks
 
-Each look is a card: a small window in its own colours, its name, and its character in a word or two
-(**暖色 / Warm**, **冷色 / Cool**, **素色 / Plain** or **深色 / Dark**). A look only changes colours and
-feel, and reads nothing. On the card: **试试 / Try it**, **装上 / Install**, **换上 / Use it** or
-**正在用 / In use**, and **更新 / Update** when its repository has a newer version.
+Each look is a card: the conversation in its own colours (your line, its reply and what it noted),
+its name, and its character in a word or two (**暖色 / Warm**, **冷色 / Cool**, **素色 / Plain** or
+**深色 / Dark**). A look only changes colours and feel, and reads nothing. On the card:
+**预览 / Preview**, **安装 / Install**, **用它 / Use it** or **正在用 / In use** (wearing the selected
+ring in the look's accent, once), and **更新 / Update** when its repository has a newer version.
+**更多外观 / More looks** at the end of Look opens this shelf.
 
 ## Importers
 
 Each importer is a row: the app's icon, its name, one fact (whether the app is on this computer, or
-how many conversations it brought in), and **装上 / Install**, **更新 / Update** or **已装 /
-Installed**. What it brings in shows in Past tasks, read only.
+how many conversations it brought in), and **安装 / Install**, **更新 / Update** or **已装 /
+Installed**. What it brings in shows in Past tasks, read only. The same rows are in **导入 /
+Import**; an app that isn't on this computer says **在哪台电脑上有？ / Which computer has it?** and
+offers no install.
 
 A plugin from outside Ducter's official repository says where it comes from: **Ducter 查过 /
 Reviewed** (the official repository lists this exact version), **你加的仓库 / From your
@@ -36,13 +41,13 @@ repository**, or **你自己加的 / Added by you**.
 the bottom says so, with **留着 / Keep** to install it and **换回 Pebble / Back to Pebble** (or the
 look you were on). After ten seconds, or if you leave the page, your look comes back by itself.
 
-**装上 / Install** on a look installs it and puts it on at once. A look is only data: it has no
+**安装 / Install** on a look installs it and puts it on at once. A look is only data: it has no
 code, reads nothing of yours, never goes online and never changes how a page is laid out, so it
 doesn't ask anything first. Pebble is always on the shelf, one tap away.
 
 ## Anything that reads asks first
 
-**装上 / Install** on an importer opens a sheet before anything happens. It says, one fact each:
+**安装 / Install** on an importer opens a sheet before anything happens. It says, one fact each:
 
 - **它会 / It will**: every place it reads, every command it starts and the plugin's own sentence
   for it, and that what it brings in shows in Past tasks, read only;
@@ -51,7 +56,7 @@ doesn't ask anything first. Pebble is always on the shelf, one tap away.
 - where it comes from, its version and the exact version it is pinned to, and who made it.
 
 If an importer goes online and the official repository hasn't checked that version, you tick one
-more line before **装上** works. After it installs, Ducter tells you in the conversation what came in.
+more line before **安装** works. After it installs, Ducter tells you in the conversation what came in.
 
 ## When something is off
 

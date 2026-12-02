@@ -61,7 +61,7 @@ export function canonicalProjectKey(key: string): string {
 }
 
 /**
- * D654 (research/245 §3.2): a project's identity, derived once in core.
+ * D654 (private research, 2026-11-27 §3.2): a project's identity, derived once in core.
  * A repository is its normalized origin (`github.com/owner/repo`: ssh and https, `git@`, `.git`
  * and the case all agree). A folder without one is its own project, keyed by the computer it is on
  * and its path there. `device` is "local" for the home.

@@ -62,6 +62,7 @@ describe("the phone/web client", () => {
     for (const [path, type] of [
       ["/app/app.js", "javascript"],
       ["/app/app.css", "css"],
+      ["/app/mermaid.js", "javascript"],
       ["/sw.js", "javascript"],
       ["/app/art/needsyou.webp", "image/webp"],
       ["/app/fonts/rounded-sc-bold.woff2", "font/woff2"],

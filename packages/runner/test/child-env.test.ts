@@ -200,6 +200,8 @@ describe("the allowlist", () => {
     expect(allowedFor("pi", "GIT_TOKEN")).toBe(false);
     expect(allowedFor("deepseek-harness", "DUCTER_APNS_KEY_FILE")).toBe(false);
     expect(allowedFor("deepseek-harness", "SSH_AUTH_SOCK")).toBe(true);
+    expect(allowedFor("deepseek-harness", "OAR_DSH_BIN")).toBe(true); // D783: where dsh is
+    expect(allowedFor("codex", "OAR_DSH_BIN")).toBe(false);
     const env = childEnvironment("pi", { inherited: { PATH: "/bin", ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d" }, explicit: { ENABLE_X: "1" } });
     expect(env).toEqual({ PATH: "/bin", ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d", ENABLE_X: "1" }); // D298: pi signs in with DeepSeek too
   });

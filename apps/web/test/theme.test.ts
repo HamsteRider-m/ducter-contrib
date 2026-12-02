@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the web applies a theme as CSS variables. These tests hold
+// (private research, 2026-11-28) phase 1 (D673): the web applies a theme as CSS variables. These tests hold
 // the theme's tokens to the variables `app.css` actually reads (a token reaches a drawn element),
 // and that 换回 Pebble / Back to Pebble removes the injected style so Pebble's own values return.
 import { expect, test } from "bun:test";

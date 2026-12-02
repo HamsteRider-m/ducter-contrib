@@ -31,7 +31,7 @@ func TestMemTroubleFirst(t *testing.T) {
 				tt.Frame()
 			}
 			mem, ok1 := tt.Find("Nowledge Mem")
-			head, ok2 := tt.Find(L.T("mem.hero.on", app.personaName()))
+			head, ok2 := tt.Find(L.T("mem.hero.on"))
 			if !ok1 || !ok2 {
 				t.Fatalf("%s %+v: missing a group in %q", lang, c.h, tt.Texts())
 			}

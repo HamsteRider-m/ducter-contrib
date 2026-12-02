@@ -1,4 +1,4 @@
-// D654 (research/245 §3.2): the project lens is core's. A card names its project (key and
+// D654 (private research, 2026-11-27 §3.2): the project lens is core's. A card names its project (key and
 // name); the web never derives one from a folder again. Machines and worktrees are attributes, and
 // 来自 / From is a filter chip, never a project row.
 import { describe, expect, test } from "bun:test";

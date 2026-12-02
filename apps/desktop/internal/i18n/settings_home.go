@@ -35,7 +35,7 @@ var zhSetHome = Table{
 	"home.role.window":  "看 %s 的窗口",
 	"home.role.away":    "这会儿连不上",
 
-	"home.role.lent":       "借给任务用",
+	"home.role.lent":       "能借给任务",
 	"home.now.tasks.one":   "在做 1 个任务",
 	"home.now.tasks":       "在做 %d 个任务",
 	"home.now.asleep":      "睡着了",
@@ -57,7 +57,7 @@ var zhSetHome = Table{
 	"need.update.one":      "有一项更新可以装。",
 	"need.update":          "有 %d 项更新可以装。",
 	"need.go.signin":       "去登录",
-	"need.go.look":         "去看看",
+	"need.go.look":         "查看",
 	"need.go.update":       "去更新",
 
 	"say.accounts":          "我在留意 %d 个账号：读和起草我自己来，发出去、花钱的先问你。",
@@ -132,7 +132,7 @@ var enSetHome = Table{
 	"home.role.window":  "A window on %s",
 	"home.role.away":    "Out of reach now",
 
-	"home.role.lent":       "Lent to tasks",
+	"home.role.lent":       "Can be lent",
 	"home.now.tasks.one":   "1 task under way",
 	"home.now.tasks":       "%d tasks under way",
 	"home.now.asleep":      "Asleep",
@@ -154,7 +154,7 @@ var enSetHome = Table{
 	"need.update.one":      "One update is ready.",
 	"need.update":          "%d updates are ready.",
 	"need.go.signin":       "Sign in",
-	"need.go.look":         "Take a look",
+	"need.go.look":         "View",
 	"need.go.update":       "Update",
 
 	"say.accounts":          "I'm keeping an eye on %d accounts: I read and draft on my own, and ask before anything goes out or costs money.",

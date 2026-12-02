@@ -79,16 +79,14 @@ describe("To-do sources (D296)", () => {
     }
   });
 
-  test("the pane asks for the errors, the whole head and Jira's line, never a raw row", () => {
+  test("the pane asks for the errors and the whole head, never a raw row; Jira's line is out", () => {
     const src = read("src/todos.tsx");
     expect(src).toContain("todos.error.line");
     expect(src).toContain("todos.details");
     expect(src).toContain("<GBlock>");
-    expect(src).toContain("todos.jira.line");
-    expect(src).not.toContain("todos.jira.sub");
+    expect(src).not.toContain("todos.jira.line");
     expect(todoWords.zh["todos.add.first"]).toBe("可以加上这些");
     expect(todoWords.en["todos.add.first"]).toBe("You can add these");
-    expect(todoWords.zh["todos.jira.line"]).toContain("即将推出");
     expect(todoWords.en["todos.details"]).toBe("Details");
   });
 });

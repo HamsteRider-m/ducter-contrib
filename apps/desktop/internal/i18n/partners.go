@@ -5,7 +5,9 @@ package i18n
 // joins (D291).
 
 var zhPartners = Table{
-	"partners.title":             "伙伴们",
+	"partners.title": "伙伴们",
+	// Batch B: the pane's third tier, the rows for a home with its own AI agents.
+	"partner.more":               "更多",
 	"partners.help":              "每个伙伴的对话是分开的；设备、账号和任务大家一起用。",
 	"partners.add":               "再加一个伙伴",
 	"partners.add.help":          "比如一个管工作、一个管家里，或者家里每人一个。",
@@ -52,18 +54,27 @@ var zhPartners = Table{
 	"partners.rail.show":         "显示伙伴栏",
 	"partners.back.asks":         "所有伙伴，别处有 %d 个待你处理",
 	// D536: what each partner thinks with: its own, else the default partner's.
-	"partners.thinks.title":       "想事情用",
-	"partners.thinks.with":        "想事情用 %s",
-	"partners.thinks.same":        "想事情跟 %s 一样",
-	"partners.thinks.same.pick":   "跟 %s 一样",
-	"partners.thinks.effort":      "思考：%s",
-	"partners.thinks.default":     "默认",
-	"partners.thinks.none":        "还没有 AI agent",
-	"partners.thinks.notsigned":   "还没登录",
-	"partners.thinks.acct":        "%s想事情也用它",
-	"partners.thinks.and":         "、",
+	"partners.thinks.title":     "想事情用",
+	"partners.thinks.with":      "想事情用 %s",
+	"partners.thinks.same":      "想事情跟 %s 一样",
+	"partners.thinks.same.pick": "跟 %s 一样",
+	"partners.thinks.effort":    "思考：%s",
+	"partners.thinks.default":   "默认",
+	// Batch B: 默认 is a quiet line under the default partner's row, never a floating tag.
+	"partners.thinks.default.line": "新伙伴默认的样子",
+	"partners.thinks.none":         "还没有 AI agent",
+	"partners.thinks.notsigned":    "还没登录",
+	"partners.thinks.acct":         "%s想事情也用它",
+	"partners.thinks.and":          "、",
+	// D770 (#361): another partner's own task default.
+	"partners.tasks.title":        "任务交给",
+	"partners.tasks.same.pick":    "跟新任务默认一样",
+	"partners.tasks.acct":         "%s的任务默认交给它",
+	"said.partner.tasks":          "好，以后%s的任务交给 %s。",
+	"said.partner.tasks.direct":   "好，以后%s的任务交给 %s。它只在你发话时干活，定时和重复的事我交给别的 AI。",
+	"said.partner.tasks.same":     "好，%s的任务又跟新任务默认一样了。",
 	"loadout.brain.title.default": "默认用什么想事情",
-	"loadout.brain.default.note":  "%s 和没单独选的伙伴都用这个；要给哪一个单独选，点它的「修改」。",
+	"loadout.brain.default.note":  "没单独选的伙伴都用这个。每个伙伴可以想得不一样。",
 	"said.effort":                 "好，从你的下一句话开始，思考深度用「%s」。",
 	// D565: each partner's figure, its shape, and the one line of how it carries itself.
 	"partners.look.butter":       "奶黄",
@@ -86,7 +97,9 @@ var zhPartners = Table{
 }
 
 var enPartners = Table{
-	"partners.title":             "Your partners",
+	"partners.title": "Your partners",
+	// Batch B: the pane's third tier, the rows for a home with its own AI agents.
+	"partner.more":               "More",
 	"partners.help":              "Each partner's conversation is private; devices, accounts and tasks are shared.",
 	"partners.add":               "Add a partner",
 	"partners.add.help":          "One for work and one for home, say, or one for each person in the family.",
@@ -133,18 +146,27 @@ var enPartners = Table{
 	"partners.rail.show":         "Show your partners",
 	"partners.back.asks":         "All your partners, %d need you elsewhere",
 	// D536: what each partner thinks with: its own, else the default partner's.
-	"partners.thinks.title":       "Thinks with",
-	"partners.thinks.with":        "Thinks with %s",
-	"partners.thinks.same":        "Thinks with the same as %s",
-	"partners.thinks.same.pick":   "Same as %s",
-	"partners.thinks.effort":      "Effort: %s",
-	"partners.thinks.default":     "The default",
-	"partners.thinks.none":        "No AI agent yet",
-	"partners.thinks.notsigned":   "not signed in",
-	"partners.thinks.acct":        "Also thinks for %s",
-	"partners.thinks.and":         " and ",
+	"partners.thinks.title":     "Thinks with",
+	"partners.thinks.with":      "Thinks with %s",
+	"partners.thinks.same":      "Thinks with the same as %s",
+	"partners.thinks.same.pick": "Same as %s",
+	"partners.thinks.effort":    "Effort: %s",
+	"partners.thinks.default":   "Default",
+	// Batch B: the default is a quiet line under the default partner's row, never a floating tag.
+	"partners.thinks.default.line": "What new partners get by default",
+	"partners.thinks.none":         "No AI agent yet",
+	"partners.thinks.notsigned":    "not signed in",
+	"partners.thinks.acct":         "Also thinks for %s",
+	"partners.thinks.and":          " and ",
+	// D770 (#361): another partner's own task default.
+	"partners.tasks.title":        "Tasks go to",
+	"partners.tasks.same.pick":    "Same as New tasks start",
+	"partners.tasks.acct":         "Takes %s's tasks by default",
+	"said.partner.tasks":          "Got it: %s's tasks go to %s from now on.",
+	"said.partner.tasks.direct":   "Got it: %s's tasks go to %s from now on. It works only when you ask, so anything on a timer or on repeat goes to another AI.",
+	"said.partner.tasks.same":     "Got it: %s's tasks follow New tasks start again.",
 	"loadout.brain.title.default": "What partners think with by default",
-	"loadout.brain.default.note":  "%s and every partner without its own choice use this; to give one its own, choose Change on its row.",
+	"loadout.brain.default.note":  "Partners without their own choice use this. Each partner can think differently.",
 	"said.effort":                 "Got it: from your next message, I use %s effort.",
 	// D565: each partner's figure, its shape, and the one line of how it carries itself.
 	"partners.look.butter":       "Butter",

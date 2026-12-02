@@ -34,8 +34,8 @@ func TestSetPolish3Shots(t *testing.T) {
 	}{
 		{"autofill", TabAutofill, "我替你锁着", "I keep", seedAutofill, 220},
 		{"chats", TabChats, "飞书", "Feishu", seedChats, 330},
-		{"update", TabAbout, "有 1 项更新", "1 update", seedDevices, 360},
-		{"memory", TabMemory, "我还不太了解你", "I don't know much", seedMemory, 220},
+		{"update", TabAbout, "有一项更新可以装。", "One update is ready.", seedDevices, 360},
+		{"memory", TabMemory, "记得你", "I remember you", seedMemory, 220},
 		{"todos", TabTodos, "个人知识库（工作、生活和读书笔记）", "个人知识库（工作、生活和读书笔记）", seedTodos, 280},
 	}
 	for _, lg := range []i18n.Lang{i18n.ZH, i18n.EN} {
@@ -116,6 +116,17 @@ func seedMemory(t *testing.T, app *App) {
 	f := settingsFrame()
 	f.Settings.Memory = true
 	f.Mem = &protocol.MemView{State: "connected", Noted: nil}
+	app.Receive(f)
+	app.S.Bridge = &protocol.BridgeView{State: "ready", Identity: "ducter", Home: "Hetzner Server"}
+}
+
+// seedMemoryNotConnected is Batch D's empty Memory: Mem is on but not connected, so the empty
+// card (with the partner's calm figure) is what the page says.
+func seedMemoryNotConnected(t *testing.T, app *App) {
+	t.Helper()
+	f := settingsFrame()
+	f.Settings.Memory = true
+	f.Mem = &protocol.MemView{State: "missing", Noted: nil}
 	app.Receive(f)
 	app.S.Bridge = &protocol.BridgeView{State: "ready", Identity: "ducter", Home: "Hetzner Server"}
 }

@@ -1,4 +1,4 @@
-// D655 (research/246 §3.10, §3.11): Settings › 导入 / Import, its consent card, its one line
+// D655 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import, its consent card, its one line
 // in Past tasks and removal. The same keys and words as the Mac (i18n/imports.go).
 export const importWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {
@@ -12,6 +12,8 @@ export const importWords: { zh: Record<string, string>; en: Record<string, strin
     "imports.empty.title": "可以带进来的",
     "imports.empty.what": "从别的 app 带进来",
     "imports.empty.line": "装一个对应的插件，就能把那个 app 里的对话带进「做过的事」，只读。",
+    "imports.avail.note": "选了会先给你看它读什么、运行什么。",
+    "imports.avail.away": "在哪台电脑上有？",
     "imports.state.looking": "正在看…",
     "imports.state.total": "%s 段对话",
     "imports.state.total.one": "1 段对话",
@@ -126,6 +128,8 @@ export const importWords: { zh: Record<string, string>; en: Record<string, strin
     "imports.empty.title": "What can come in",
     "imports.empty.what": "Bring in from another app",
     "imports.empty.line": "Add the plugin for that app to bring its conversations into Past tasks, read only.",
+    "imports.avail.note": "Choosing one shows what it reads and runs first.",
+    "imports.avail.away": "Which computer has it?",
     "imports.state.looking": "Looking…",
     "imports.state.total": "%s conversations",
     "imports.state.total.one": "1 conversation",

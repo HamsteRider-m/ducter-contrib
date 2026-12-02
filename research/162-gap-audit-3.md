@@ -153,7 +153,7 @@ Rank = pain × breadth × feasibility, ties broken by the motivation's weight.
 
 - **Evidence (VERIFIED, hel).** 13 finds since 11-12, all "X 天前问你…，还没回", all Held; the go label
   "拟个回复" opens a task to draft rather than showing the draft; the Saturday trip conflict was found
-  by a task, not by the watch. D388 (research/154: the coming plan, sources side by side, the
+  by a task, not by the watch. D388 (private research, 2026-11-19): the coming plan, sources side by side, the
   question answered once; rebuilt week 2/5 → 5/5) and the cold-pitch filter are in 0.0.93, not on hel.
 - **The moment.** The consumer and the author both, every morning: one find he would have missed,
   with the next step already done to the point of a tap.
@@ -221,7 +221,7 @@ Rank = pain × breadth × feasibility, ties broken by the motivation's weight.
    posted on Go 10:36. SQL only.
 2. **D388 after hel reaches 0.0.93:** `ssh hel ducter proactive replay --days 3` (nothing sent or
    changed; one model run): does it say the AGI Bar Friday/Saturday conflict and the provider's 95%
-   quota mail, with sources, and drop the cold pitches? Compare with research/154's week.
+   quota mail, with sources, and drop the cold pitches? Compare with (private research, 2026-11-19)'s week.
 3. **The MacBook's own browser for #2:** on the MacBook, D130's probe without a model
    (`claude --claude-in-chrome-mcp` → `list_connected_browsers`, ~2 s) and `ducter browser check
    --json` (Ducter's browser, example.com in its own tab); plus `ducter devices --json` on hel for each

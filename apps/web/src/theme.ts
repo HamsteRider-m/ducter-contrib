@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the web client applies a theme as pure token data. The active
+// (private research, 2026-11-28) phase 1 (D673): the web client applies a theme as pure token data. The active
 // theme's colours are injected as CSS variables over Pebble's own `app.css`, in the same
 // selector structure (light, system dark, forced dark), so switching the paper (D302) and the
 // theme (换回 Pebble / Back to Pebble) both "just work". A theme covers every surface token — the
@@ -124,6 +124,21 @@ export function modeToCss(m: ThemeModeTokens, dark = false): Record<string, stri
     "--highlight-ink": m.ink,
     ...clayToCss(m, dark),
   };
+}
+
+// D302 on the web, D758 on the phone: this device's light and dark. The page wears it, and the
+// apps' own bars follow the paper it names (native.ts `tellPaper`), never the phone's setting alone.
+export type Paper = "system" | "light" | "dark";
+const PAPER_KEY = "ducter.paper";
+
+/** This device's paper: a forced light or dark, else the phone's (system). */
+export function savedPaper(): Paper {
+  try {
+    const v = localStorage.getItem(PAPER_KEY);
+    return v === "light" || v === "dark" ? v : "system";
+  } catch {
+    return "system";
+  }
 }
 
 /** The paper the page shows now: the forced one, else the system's. */

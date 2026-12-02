@@ -14,7 +14,11 @@ exactly what it will and won't do. This page lists it.
 - **It never merges your code.** A finished coding task offers **Merge into main** or **Open
   draft PR**. Nothing lands in your main branch until you choose. A task may push its own
   branch or open a pull request itself when the work calls for it; when it does, the result
-  says so under **Sent out**.
+  says so under **Sent out**. A task that started from something that isn't your own words (an
+  email, a web page, a forwarded message, other people's messages in a chat, another agent's
+  message) doesn't: its card says **This one came from…, so it asks before anything goes out.**,
+  and the branch or pull request goes out only when you tap Go. Your standing "go ahead"
+  doesn't cover it.
 - **It never works in your own checkout.** Each coding task works in its own copy of the project,
   on its own branch (`ducter/…`). Your checkout changes only when you choose **Merge into main**.
 - **It never works in Ducter's own data.** The hidden folder where Ducter keeps its history and
@@ -47,6 +51,10 @@ exactly what it will and won't do. This page lists it.
   AI or into your conversation. Afterwards the task reads pages as the signed-in you, but never
   the contents of password fields, and it can't type into them. What it can see: the pages it
   opens, their text and links, and pictures of them it saves as evidence.
+- **It never says OK to a page for you.** When a page in Ducter's own browser pops up *Are you
+  sure?* or asks for an answer, Ducter answers Cancel, and the task can ask you instead. It presses
+  only what you could press yourself: a button that is greyed out, or hidden under a banner, is
+  left alone, and the task is told what is in the way.
 - **Your sign-ins stay on the computer they're on.** When Ducter runs on a server and a task needs
   a site you're signed in to on your Mac, Ducter asks you once for that site, then the task runs
   on your Mac rather than asking for your password on the server. It never uses your own Chrome

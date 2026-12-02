@@ -176,7 +176,7 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 // hovered; open, it stands on the surface on its clay ledge.
 func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelChoice, levels []string, shown int, eWord string) ui.Element {
 	t := a.T
-	agent := harnessName(task.Harness())
+	agent := a.agentName(task)
 	about := spoken(a.L, agent, a.L.T("newtask.model"), model.Label)
 	if len(levels) > 0 {
 		about = spoken(a.L, agent, a.L.T("newtask.model"), model.Label, a.L.T("newtask.effort"), eWord)
@@ -198,7 +198,7 @@ func (a *App) tuneChip(c *ui.Context, task *store.Task, model *protocol.ModelCho
 // the same look; a press opens 换谁来做 / Switch who does it.
 func (a *App) tuneStillChip(c *ui.Context, task *store.Task) ui.Element {
 	t := a.T
-	agent := harnessName(task.Harness())
+	agent := a.agentName(task)
 	model := a.L.T("newtask.effort.default")
 	if m := task.Model(); m != "" {
 		model = a.modelWord(task.Harness(), task.Place().Device, m)

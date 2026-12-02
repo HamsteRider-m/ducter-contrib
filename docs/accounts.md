@@ -74,9 +74,16 @@ The key is kept only in Ducter's own data folder, and is never shown again.
 ## What it does with them
 
 - **Reading just happens.** Your partner looks for itself when you ask, and quotes little.
-- **Sending, replying, drafting, labelling, archiving, deleting: always your Go.** You see a
+- **Sending, replying, drafting, labelling, archiving, deleting: your Go.** You see a
   card with what would happen; it waits on **Hold** until you decide. Through oo, anything
   Ducter can't tell is only a read counts as a change and asks you first.
+- **A change that stays in your own data can go without asking**, if the service says it stays
+  there and doesn't mark it as destructive. Tap **Always do this** on its card, or say so ("adding
+  to-dos to my list, don't ask me"). It holds for that one action in that one account. From then on
+  it is done and one line tells you; several in one go are one line. It still asks when something
+  it read (a mail, a page, another agent) asked for it, after a failure (it never tries again on
+  its own), and after an unusual run of them. Mail, messages and posts always ask. **Take back** is
+  in Settings › Partner, under **Without asking**.
 - **Tasks read only what your partner gives them**, and never change anything.
 - **Where your mail goes.** Through oo or Hosted by OOMOL, your mail and sign-ins pass through
   OOMOL's servers. What your partner reads is shown to your AI account to understand it; no one
@@ -142,7 +149,7 @@ You can change the same choice any time in **Settings › Notifications**:
   nothing: no news is good news.
 - **Only when you ask**: it doesn't look by itself.
 
-Under them, **Monthly budget** sets how much each account may use in a month to read and judge
+Under them, **How long it lasts** sets how much each account may use in a month to read and judge
 mail: **2M**, **4M** (the default), **8M** or **No limit**. When a month's budget runs out your
 partner says so once, plainly, and keeps just one thing going: it still reads the mail that can be
 urgent and says only what can't wait; a card in the conversation offers the one way to raise the
@@ -158,9 +165,11 @@ under it saying where the idea came from:
   reads your memory for this and never writes to it.
 - **You mentioned**: something you said you'd get to some time ("I'll look at that PR later") with
   no day and no reminder. Anything with a day or a reminder is still a reminder, said at its time.
+  Something your partner already looked into or answered when you said it isn't offered again.
 
 Each offer has one button. If you leave it alone, it fades the next morning and nothing more is
-said about it.
+said about it. If you reply to it instead, your reply is the answer: the button goes, and your
+partner takes it from your words.
 
 If you choose here instead of answering the first question, or don't answer it, it still takes one quiet look back
 over earlier mail and your calendars, so it knows the bookings and bills already there. It says

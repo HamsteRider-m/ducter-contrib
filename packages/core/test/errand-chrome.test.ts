@@ -153,7 +153,7 @@ run("An errand to the checkout on a fixture shop (D436)", () => {
       expect(co).not.toContain("立即支付"); // nothing on the button says pay
       const { b, sessionId } = await core.ducterBrowser!.host.tab("t_buy");
       const page = async (expression: string) => (await b.cdp.send("Runtime.evaluate", { expression, returnByValue: true }, sessionId)).result.value;
-      const go = Number(await page(`document.getElementById("go").getAttribute("data-ducter-ref")`));
+      const go = Number(co.match(/^\[(\d+)\] button$/m)?.[1]); // the arrow: a button with no words
       expect(go).toBeGreaterThan(0);
       // The arrow submits a form that asks for a card: a click, Enter on it, a submit from a field.
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/paying is the user's own tap/);
@@ -165,6 +165,9 @@ run("An errand to the checkout on a fixture shop (D436)", () => {
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/paying is the user's own tap/);
       // Neither, but the icon is named: its svg's title.
       await page(`document.querySelector("form").setAttribute("action", "/order"); const s = document.querySelector("#go svg"); const t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = "立即支付"; s.prepend(t); true`);
+      // Its words changed, so its number is stale until read again (D748); read, it keeps its number.
+      await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/stale/);
+      expect(await call("browser_read")).toContain(`[${go}] button "立即支付"`);
       await expect(core.mcp.call(ctx, "browser_click", { ref: go })).rejects.toThrow(/paying is the user's own tap/);
       await Bun.sleep(300);
       expect(icon.presses).toHaveLength(0);

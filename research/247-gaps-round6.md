@@ -6,7 +6,7 @@ author's standing ask, in their words: 「参考 cindy 等项目仔细对比我�
 还没做的事情」 — compare Ducter against the reference projects and `motivation.md`, and find the
 high-priority things not yet built. This round the author's standing areas are Nowledge Bridge's
 progress, the depth and feel of the Nowledge Mem integration, and every Settings pane's flow and look,
-plus research/245's Tasks for builders (phases 1–5 built) and research/244's conversation attention
+plus (private research, 2026-11-27)'s Tasks for builders (phases 1–5 built) and research/244's conversation attention
 load (rules 1–10 built).
 
 Read: `AGENTS.md`, `motivation.md`, research/235 and 243 and their private notes, research/244,
@@ -188,7 +188,7 @@ a comprehension pass on the said lines are still owed.
 
 ## 5. Tasks for builders, after phases 1–5
 
-research/245's redesign is built: phases 1–5 map to D645, D650, D654, D661 and D662. Of its 14 bugs,
+(private research, 2026-11-27)'s redesign is built: phases 1–5 map to D645, D650, D654, D661 and D662. Of its 14 bugs,
 **B1–B13 are fixed** in code (B1 at `work.ts`'s `githubLookRepo`, B3's template gone from
 `task-sources/index.ts`, B12's uncached budget in `routines.ts`); **B14 is still open**: the Chinese group title is `"{title} 等 {n} 个"`
 (`packages/core/src/task-sources/handover.ts:62`), where English already says "and {n} more".
@@ -289,7 +289,7 @@ label store, and the promotion gate in code. That is Brief B.
 
 **Naming first.** The open agent app's claims below are DOCUMENTED in its own docs and commits, read
 only; Raft's are VERIFIED in its source. The author's "cindy" appears in the research only as **Raft's
-onboarding agent** (research/235 line 14: "whose onboarding agent is called Cindy"; research/02 §2).
+onboarding agent** (research/235 line 14: "whose onboarding agent is called Cindy"; private research, 2026-11-08 §2).
 The other reference 235 and 243 read — an open agent app — is kept unnamed in git by their own rule; its name and commit
 are in `research/private/235-gap-notes.md` and `research/private/247-gap-notes.md`. If by cindy the
 author means that app (the private notes name it), it is the second reference below; the public repo
@@ -316,7 +316,7 @@ not a new core:
   Ducter has live views of its own phone and browser, and the workbench, but no remote desktop of a
   Mac. This is 235 #9, still open; #10 below.
 - **Plugin engines:** ACP plugin engines, per-machine tool cards, user system prompts
-  (`2be3d43e`, `4c076964`). Ducter's agents are OAR runtimes; research/246 §2 says keep it so. No gap.
+  (`2be3d43e`, `4c076964`). Ducter's agents are OAR runtimes; (private research, 2026-11-28) §2 says keep it so. No gap.
 - **Sidebar display settings, model/provider groups, region and editions** (500a8597, model-groups,
   region-and-editions): UI and commercial packaging; model/provider groups' auto-routing is D503's
   ground. Not applicable.

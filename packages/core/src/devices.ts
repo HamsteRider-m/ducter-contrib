@@ -475,6 +475,8 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
                 ...(h.login ? { login: h.login } : {}),
                 // D549: it won't run as root, and Ducter runs as root there.
                 ...(h.trouble ? { trouble: h.trouble } : {}),
+                // D772: an ACP agent plugin there, named by its plugin name, never its id.
+                ...(h.acp ? { acp: true as const, ...(h.name ? { name: h.name } : {}) } : {}),
               }),
             ),
           ),

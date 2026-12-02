@@ -255,6 +255,9 @@ its pushed branch; uncommitted work never moves. What this note adds:
    account (D376), or (D505 and its rev., §22) from their 换过去 / Move it there on a site's first
    sign-in card on a server (remembered for that site), where the alternative is typing a password
    into a browser the server relays.
+6. **The session it left can't speak for it** (D778, built): a session still running on the
+   computer the task left (it was away when the task moved) is refused if it reports late, and
+   closed there when that computer is back (design/system.md "Workers").
 
 ## 8. Copy (zh + en, from the glossary; D78 spacing: a space where Han meets Latin or a digit)
 
@@ -353,7 +356,7 @@ test of the stage (D81's open item) should include one Lands and one Moves clip 
    conversation). The Log, the partner and Mem stay on the home. Unchanged, now said plainly
    because more tasks will run on the Mac worker.
 2. **Sign-ins stay on their computer.** No browser profile, cookie or harness login is ever
-   copied between computers (research/25, research/29). A task that needs the user's sign-ins
+   copied between computers (private research, 2026-11-08), research/29). A task that needs the user's sign-ins
    runs where they are, or the user signs in again there themselves (D151).
 3. **Never widen access silently.** Picking or moving toward the user's Chrome, or a computer
    signed in as them, needs their pick, their rule or their Go. A tie goes to the least access.
@@ -836,6 +839,15 @@ default computer is asked first (its copy, or a clone there when its git can rea
 hel 上做 / Your default: on hel**, the agent's **你设的默认 / your default**, and when the default agent
 can't run where the task must go, **你设的默认是 Codex，它在这儿用不了**. The hand-over sheet (D385) says
 **你设的默认 / Your default** under Where and Who.
+
+**A partner's own (D770, issue #361).** Another partner can have its own agent for its tasks
+(`PartnerInfo.taskAgent`, **任务交给 / Tasks go to** in its opened row, or `new_tasks` with `partner`).
+The order: an agent named for the task > the person's rule for that kind of work > what the task needs >
+this partner's agent > New tasks start's agent > Ducter's pick; New tasks start's computer still holds
+(`prefer`: computer 4, the partner's agent 2, New tasks start's agent 1). Said as **你给{name}设的默认 /
+your default for {name}**, moved as **你给{name}设的默认是 {agent}，它在这儿用不了**. A run nobody asked
+for in the moment (a routine's, a Keep's: `unattended`) never goes to an agent that works only when asked
+(D600: Kimi Code and OpenCode; Antigravity no longer, D771; block `direct_only`), whichever default names it: **你设的默认是 {agent}，它只在你发话时干活**.
 
 ## 24. Which computer gets which work: what it measured, what you said (D538)
 

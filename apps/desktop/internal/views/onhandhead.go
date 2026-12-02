@@ -683,7 +683,7 @@ func (a *App) whereMeta(task *store.Task) []string {
 			meta = append(meta, a.L.T("bg.onhand", n))
 		}
 	}
-	// D661 (research/245 §3.3 rule 5): another holder of the same outside thing, each its
+	// D661 (private research, 2026-11-27 §3.3 rule 5): another holder of the same outside thing, each its
 	// own element (作者 / 复审 / 交给), never a line joined by a dot.
 	if task.Card != nil {
 		for _, h := range task.Card.Holders {
@@ -696,7 +696,7 @@ func (a *App) whereMeta(task *store.Task) []string {
 }
 
 // holderFact is one other holder of an outside thing in the row's words (D661,
-// research/245 §3.3 rule 5): the role and who holds it. A task's who is its agent, with the
+// (private research, 2026-11-27 §3.3 rule 5): the role and who holds it. A task's who is its agent, with the
 // computer it runs on when that is known; a Keep is its name; a hand-off is who it went to.
 func (a *App) holderFact(h protocol.TruthAttr) string {
 	who := ""

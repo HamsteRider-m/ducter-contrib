@@ -149,7 +149,7 @@ test("a reply to one find of a note carries that find", async () => {
   expect((u.body as Bodies["user_msg"]).reply).toMatchObject({ kind: "find", findId: "f2", decisionId: "d_f2", quote: "ducter.dev 11 月 20 日到期，自动续费的卡过期了。" });
   await partner.idle();
   expect(inputs().at(-1)).toContain("replying to something you noticed");
-  expect(inputs().at(-1)).toContain("a find from their accounts with a next step offered");
+  expect(inputs().at(-1)).toContain("something you noticed, with a next step offered");
 });
 
 test("a reply to an open task question answers it: core forwards the words, the partner is told not to", async () => {

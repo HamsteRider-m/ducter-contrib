@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
+// (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
 // themes, one live preview tile each, and 换回 Pebble / Back to Pebble is always one tap away.
 // The same frame also feeds Settings › 插件 / Plugins' theme rows. The active theme is shared on
 // the home, so the web and the Mac agree; `pebble` is the shipped default and is never installed.

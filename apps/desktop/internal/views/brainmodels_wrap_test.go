@@ -36,6 +36,12 @@ func TestPartnerModelsInOnePillWhenMany(t *testing.T) {
 			tt := ui.NewTesterWith(app.View, w, 1100, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 			tt.Frame()
 			tt.Frame()
+			// Batch B: the thinks card rests collapsed on its state line; open it.
+			state := app.L.T("loadout.brain.line", harnessName("codex"), f.BrainNow.Models[0].Label)
+			if err := tt.Click(state); err != nil {
+				t.Fatalf("%s %d: open the thinks card: %v in %q", lang, w, err, tt.Texts())
+			}
+			tt.Frame()
 			if dir := os.Getenv("DUCTER_SHOTS_DIR"); dir != "" && w == 1000 {
 				if f, err := os.Create(filepath.Join(dir, "brain-models-many-"+string(lang)+".png")); err == nil {
 					_ = png.Encode(f, tt.Image())

@@ -341,7 +341,7 @@ export function openSaved(o: { dataDir: string; persona: string; key?: KeySource
         if (expYear < 100) expYear += 2000;
         if (!(expMonth >= 1 && expMonth <= 12) || !(expYear >= 2000 && expYear < 2100)) throw new SavedError("invalid", "the expiry date doesn't look right");
         if (expYear * 12 + expMonth < now.getUTCFullYear() * 12 + now.getUTCMonth() + 1) throw new SavedError("invalid", "that card has expired");
-        // D191: the security code is never kept (PCI DSS 3.3.1.2; research/54): each Go asks for it.
+        // D191: the security code is never kept (PCI DSS 3.3.1.2; private research, 2026-11-11): each Go asks for it.
         const name = String(input.name ?? "").trim();
         if (!name) throw new SavedError("invalid", "a card needs the name on it");
         const brand = cardBrand(number);

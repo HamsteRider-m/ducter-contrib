@@ -747,8 +747,8 @@ func (a *App) cantStart(c *ui.Context, task *store.Task, k *protocol.CantStart) 
 	t := a.T
 	uiText(c.Key("cant-line"), a.cantLine(k)).FontSize(t.MD).LineHeight(1.5).TextColor(t.Ink).MaxWidth(readMeasure)
 	// D415: the agent's own words, then what the fix does, muted under the reason.
-	if k.Detail != "" {
-		uiText(c.Key("cant-detail"), k.Detail).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
+	if d := cantDetail(k); d != "" {
+		uiText(c.Key("cant-detail"), d).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
 	}
 	if hint := a.cantHint(k); hint != "" {
 		uiText(c.Key("cant-hint"), hint).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkMuted).MaxWidth(readMeasure)
@@ -765,9 +765,9 @@ func (a *App) cantStart(c *ui.Context, task *store.Task, k *protocol.CantStart) 
 			}
 		}
 	})
-	if open && k.More != "" {
+	if more := cantMore(k); open && more != "" {
 		ui.Column(c.Key("cant-more")).Padding(t.S2+2, t.S3, t.S2+2, t.S3).Radius(t.RadiusSM).Background(t.Sunken).MaxWidth(readMeasure).Children(func() {
-			uiText(c, k.More).Font(t.Mono).Selectable().FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft)
+			uiText(c, more).Font(t.Mono).Selectable().FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft)
 		})
 	}
 }
@@ -831,16 +831,21 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 	// the composer.
 	working := task.Attention() == protocol.Working
 	agent := task.Harness()
-	steers := protocol.HarnessSteers(agent)
+	agentWord := harnessName(agent)
+	if task.Card != nil && task.Card.HarnessName != "" {
+		agentWord = task.Card.HarnessName // issue #343: an ACP agent plugin's own name
+	}
+	// issue #343: an ACP plugin agent's session can't take words mid-turn (canSteer false).
+	steers := protocol.HarnessSteers(agent) && !(task.Card != nil && task.Card.Acp != nil)
 	place := a.L.T("composer.task")
 	if agent != "" {
-		place = a.L.T("composer.task.agent", harnessName(agent)) // D677: who reads it
+		place = a.L.T("composer.task.agent", agentWord) // D677: who reads it
 	}
 	switch {
 	case working && steers:
 		place = a.L.T("composer.steer.place")
 	case working:
-		place = a.L.T("composer.nosteer.place", harnessName(agent))
+		place = a.L.T("composer.nosteer.place", agentWord)
 	}
 	mode := func(queue bool) string {
 		switch {
@@ -866,6 +871,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						if over {
 							a.dropHint(c)
 						}
+						a.taskPointChips(c, task.ID) // D706, #294: the pins pointed at in its pages
 						a.picTray(c, tray)
 					},
 					lead: a.attachLead(c, tray),
@@ -900,7 +906,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						}
 						return false
 					},
-					canSend: ptrBool(strings.TrimSpace(draft) != "" || len(a.med().trays[tray]) > 0),
+					canSend: ptrBool(strings.TrimSpace(draft) != "" || len(a.med().trays[tray]) > 0 || len(a.taskPoints[task.ID]) > 0),
 					sendMenu: func(m *ui.Menu) {
 						if !working || !steers {
 							return

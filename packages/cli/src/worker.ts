@@ -19,6 +19,8 @@ import { localDeviceKind } from "@ducter/core/src/devices.ts";
 import { bundledPiVersion, detectAgent, probeHarnesses as probeLocalHarnesses, signedInNow } from "@ducter/core/src/harness-probe.ts";
 import { agentSignature, captureLoginPath, saveLoginPath, widenAgentPath } from "@ducter/core/src/agent-path.ts";
 import { createAgentSetup, realAgentSetupSys, type AgentSetup } from "@ducter/core/src/agent-setup.ts";
+import { createAgentPlugins } from "@ducter/core/src/plugins/agent.ts";
+import { ACP_OPS, acpOp, type AcpOp } from "@ducter/core/src/plugins/acp-ops.ts";
 import { createWorkerMem, realWorkerMemSys } from "@ducter/core/src/worker-mem.ts";
 import { realMemUpdateSys, runMemPluginUpdate } from "@ducter/core/src/mem-plugin-update.ts";
 import { createWorkerRecords } from "@ducter/core/src/worker-records.ts";
@@ -103,7 +105,7 @@ async function probeHarnesses(_t: T, dataDir: string, setup?: AgentSetup) {
   });
   // D156: each agent's version and how it was installed ride along; the main reads its latest.
   // D503: whose account it is, as a fingerprint, so the main can tell one limit from two.
-  const rows = found.map((h) => ({ id: h.harness, installed: h.installed, loggedIn: h.loggedIn, ...(h.version ? { version: h.version } : {}), ...(h.how ? { how: h.how } : {}), ...(h.account ? { account: h.account } : {}), ...(h.trouble ? { trouble: h.trouble } : {}) }));
+  const rows = found.map((h) => ({ id: h.harness, installed: h.installed, loggedIn: h.loggedIn, ...(h.version ? { version: h.version } : {}), ...(h.how ? { how: h.how } : {}), ...(h.account ? { account: h.account } : {}), ...(h.trouble ? { trouble: h.trouble } : {}), ...(h.acp ? { acp: true as const, ...(h.name ? { name: h.name } : {}) } : {}) }));
   return setup ? setup.decorate(rows) : rows;
 }
 
@@ -313,7 +315,13 @@ export async function cmdWorker(o: {
   const resTimer = setInterval(lookRes, 15_000);
   (resTimer as { unref?: () => void }).unref?.();
   // DUCTER_SCRIPTED_MODEL=1: canned model words, real tools (scripted.ts), for demos and e2e.
-  const harness = process.env.DUCTER_SCRIPTED_MODEL === "1" ? scriptedHarness(runnerMod) : runnerMod.createOarHarnessPort({ dataDir: o.dataDir });
+  // D772: this computer's own ACP agents (plugins, kind `agent`, in its own data folder): found,
+  // added, turned on and off and removed from its card on the home (the `acp` op), and run here by
+  // Ducter's own ACP client beside OAR, after the person's Go, exactly as on the home.
+  const acpAgents = createAgentPlugins({ dataDir: o.dataDir });
+  acpAgents.onChange(() => void reprobe().catch(() => {}));
+  const oarPort = process.env.DUCTER_SCRIPTED_MODEL === "1" ? scriptedHarness(runnerMod) : runnerMod.createOarHarnessPort({ dataDir: o.dataDir });
+  const harness = runnerMod.compositeHarnessPort(oarPort, acpAgents);
   const s = saved;
   const dataDir = o.dataDir;
   updater = createWorkerUpdater({
@@ -338,7 +346,7 @@ export async function cmdWorker(o: {
     sendUp = send;
     // D293: one host for the life of this process; its sessions outlive a dropped socket for the
     // grace. mainBase follows the way in use, for the sessions started after a switch.
-    const host = runnerMod.createWorkerHost({ dataDir, harness, get mainBase() { return s.url; }, deviceToken: s.token, send, keys: keptKeys, browser: { ducter: browse.ducter }, extraOps: { ...browse.ops, ...records.ops, mem_plugins: async () => (await inspectMemPlugins(nmemInspectExec(process.env))) ?? null, mem_bridge_look: async () => (await inspectMemBridge(nmemInspectExec(process.env))) ?? null, mem_connect: (a: { harnesses?: unknown }) => mem.connectTools(Array.isArray(a?.harnesses) ? a.harnesses.filter((x): x is string => typeof x === "string") : []), mem_plugin_update: async (a: { harness?: unknown }) => (typeof a?.harness === "string" ? ((await runMemPluginUpdate(a.harness, realMemUpdateSys())) ?? null) : null) }, abilities: browse });
+    const host = runnerMod.createWorkerHost({ dataDir, harness, get mainBase() { return s.url; }, deviceToken: s.token, send, keys: keptKeys, browser: { ducter: browse.ducter }, extraOps: { ...browse.ops, ...records.ops, mem_plugins: async () => (await inspectMemPlugins(nmemInspectExec(process.env))) ?? null, mem_bridge_look: async () => (await inspectMemBridge(nmemInspectExec(process.env))) ?? null, mem_connect: (a: { harnesses?: unknown }) => mem.connectTools(Array.isArray(a?.harnesses) ? a.harnesses.filter((x): x is string => typeof x === "string") : []), mem_plugin_update: async (a: { harness?: unknown }) => (typeof a?.harness === "string" ? ((await runMemPluginUpdate(a.harness, realMemUpdateSys())) ?? null) : null), acp: async (a: { op?: { t?: unknown } }) => (a?.op && ACP_OPS.has(String(a.op.t)) ? acpOp(acpAgents, a.op as AcpOp, { which: (c) => whichNow(c) }) : null) }, abilities: browse });
     // Nobody to drive Ducter's browser here once the socket is gone: quit it (sign-ins saved).
     const closeAll = host.closeAll;
     host.closeAll = async () => {

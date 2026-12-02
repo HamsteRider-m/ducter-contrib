@@ -1,4 +1,4 @@
-// D661 (research/245 §1.1, §3.3): hel's 15:18 board as data, for the one state. The four cards
+// D661 (private research, 2026-11-27 §1.1, §3.3): hel's 15:18 board as data, for the one state. The four cards
 // the report names, their Keeps and the review routine paused by the month's budget. The tests read
 // them through core/src/truth.ts (core/test/truth.test.ts) and through the holder index
 // (core/test/holders.test.ts).

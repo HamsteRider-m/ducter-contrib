@@ -1,4 +1,4 @@
-// D668 (research/246 §3.3, §3.7): the sandbox, as a profile in text and as real denials.
+// D668 (private research, 2026-11-28 §3.3, §3.7): the sandbox, as a profile in text and as real denials.
 //
 // The profile tests are platform text: macOS's Seatbelt rules and bwrap's arguments can be read
 // without running anything. The live tests on macOS run our own fixture reader and three probes

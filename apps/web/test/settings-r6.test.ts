@@ -39,6 +39,72 @@ describe("Settings after D589 (D618)", () => {
   });
 });
 
+// D754 (Batch A): the place. Overview is the partner's line and what needs you, then the pane
+// list; the facts card, the devices and accounts maps and the usage tray leave the Overview (devices
+// and accounts already have their panes; the usage tray moves to Partner and says its share in
+// words). From 1000 the web is a page with the Mac's rail, not a phone sheet over a dimmed app.
+describe("Settings Batch A: the place (D754)", () => {
+  const views = readFileSync(join(import.meta.dir, "../src/views.tsx"), "utf8");
+  const home = readFileSync(join(import.meta.dir, "../src/settings-home.tsx"), "utf8");
+  const sections = readFileSync(join(import.meta.dir, "../src/set-sections.ts"), "utf8");
+
+  test("the web drops the dashboard: no facts card, no places map, no usage tray on the list", () => {
+    // The facts card and the map were the brief's and the map's own (settings-home.tsx); the usage
+    // tray moved to Partner. The list page draws the brief and the panes only.
+    expect(views).toContain("<SetBrief go={go} />");
+    expect(views).not.toContain("<PlacesMap");
+    // The list page holds the brief and the panes; nothing else sits between them and the rows.
+    const page = views.slice(views.indexOf('key="list" data-page="overview"'), views.indexOf('key={page} data-page={page}'));
+    expect(page).not.toMatch(/UsageWeek|<PlacesMap|set-map|usage-week/);
+    // The usage tray is drawn on the partner page, under 想事情用 / What it thinks with.
+    expect(views).toContain("<ThinksSection />");
+    const partner = views.slice(views.indexOf("<ThinksSection />"));
+    expect(partner.indexOf("<UsageWeek />")).toBeGreaterThan(0);
+    expect(partner.indexOf("<UsageWeek />")).toBeLessThan(partner.indexOf("<TasksSection />"));
+    // The map helpers are gone with it (devices and accounts live in their panes).
+    expect(home).not.toMatch(/export function PlacesMap|export function mapPlaces|export function accountPlaces/);
+    // The share is said in words, never a bare % beside an agent's name.
+    const usage = readFileSync(join(import.meta.dir, "../src/i18n-usage.ts"), "utf8");
+    expect(usage).toMatch(/"usage\.agent":\s*"[^"]*占\s*%s"/);
+    expect(usage).toMatch(/"usage\.agent":\s*"[^"]*took %s"/);
+  });
+
+  test("the list is the Mac's rail order, and the wide page draws the rail first", () => {
+    // The Mac's settingsTabs (settings.go): home, partner, memory, peers, notify, accounts, todos,
+    // import, chats, autofill, look, plugins, run, about. Where the web's panes correspond the list
+    // follows the Mac; look is the web's 这台电脑 / This computer, run is 你的设备 / Your devices.
+    const order = [...sections.matchAll(/page: "([a-z]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["partner", "memory", "peers", "notify", "accounts", "todos", "import", "chats", "autofill", "phone", "plugins", "devices"]);
+    // The wide layout is a rail beside the pane, 概览 first, as on the Mac.
+    expect(views).toContain('class="settings-rail"');
+    expect(sections).toContain('"settings.tab.home"');
+  });
+
+  test("from 1000 the frame is a page, not a sheet: full window, no scrim, the pane's scrollbar from tokens", () => {
+    // The one media block the wide Settings page lives in (app.css, marked by its comment).
+    const at = css.indexOf("/* D754 (settings-place): from 1000 Settings is a page");
+    expect(at, "the wide Settings block").toBeGreaterThan(0);
+    const open = css.indexOf("@media (min-width: 1000px) {", at);
+    expect(open).toBeGreaterThan(at);
+    const wide = css.slice(open, css.indexOf("\n@media ", open + 10));
+    expect(wide).toMatch(/^@media \(min-width: 1000px\) \{[\s\S]*?\.sheet-frame\.settings-sheet \{/);
+    expect(wide).toMatch(/\.sheet-frame\.settings-sheet \{[^}]*top: 0;[^}]*left: 0;[^}]*right: 0;[^}]*width: 100%;[^}]*max-width: none;[^}]*translate: none;[^}]*border-radius: 0/);
+    expect(wide).toMatch(/\{[\s\S]*\.scrim:has\(~ \.sheet-frame\.settings-sheet\) \{[^}]*display: none/);
+    expect(wide).toMatch(/\.settings-rail \{[^}]*position: sticky/);
+    // The pane's scrollbar comes from tokens: a thin track, the thumb the line ink, never the browser's grey.
+    expect(wide).toMatch(/\.sheet-frame\.settings-sheet > \.sheet \{[^}]*scrollbar-color: var\(--line-2\) transparent/);
+    expect(wide).toMatch(/\.sheet-frame\.settings-sheet > \.sheet::-webkit-scrollbar \{[^}]*width: 10px/);
+    expect(wide).toMatch(/\.sheet-frame\.settings-sheet > \.sheet::-webkit-scrollbar-thumb \{[^}]*background: var\(--line-2\)/);
+    // Default (below 1000): no rail, and the brief's facts stay out (the list's rows say them).
+    const below = css.slice(0, at);
+    expect(below).toMatch(/\.settings-rail \{\s*display: none/);
+    expect(below).toMatch(/\.sheet \.set-brief \.sb-lines \{\s*display: none/);
+    // From 1000: the rail shows, and the facts are the Overview's body, as on the Mac.
+    expect(wide).toMatch(/\.settings-rail \{[^}]*display: flex/);
+    expect(wide).toMatch(/\.set-brief \.sb-lines \{[^}]*display: grid/);
+  });
+});
+
 /** Chrome or Chromium, wherever this machine keeps it; undefined where the test can only check the CSS. */
 function chrome(): string | undefined {
   const home = process.env.HOME ?? "";

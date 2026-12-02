@@ -33,7 +33,7 @@ export interface SourceItemRef {
   url?: string;
   /** github: a pull request rather than an issue. */
   pr?: boolean;
-  /** What the app said when this was bound (research/245 B2): an item already closed then never reads as "closed by someone". */
+  /** What the app said when this was bound (private research, 2026-11-27) B2): an item already closed then never reads as "closed by someone". */
   state?: "open" | "closed" | "gone";
   /** github: who closed it, when GitHub names them (a closed `source_seen` says by whom). */
   closedBy?: string;
@@ -345,6 +345,11 @@ export interface SourceAsk {
   taskId?: string;
   /** trust: which standing go. */
   trust?: "take" | "write";
+  /**
+   * offer: D781 (offers-batch): time-sensitive to-dos (a review request, a mention, due by
+   * tomorrow), offered at the next quiet moment outside the spacing and the day's cap.
+   */
+  urgent?: true;
   /** batch, picks: the to-dos (batch: with the line each one gets). */
   items?: { item: SourceItemRef; text?: string }[];
   /*

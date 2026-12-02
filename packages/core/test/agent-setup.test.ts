@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DSH_LAUNCHER_TEXT, dshLauncher } from "@ducter/protocol/src/dsh.ts";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { agentPin, createAgentSetup, LOGIN_WAIT_MS, NODE_RELEASE, parseLogin, type AgentSetupSys, type LoginProc } from "../src/agent-setup.ts";
 
@@ -24,6 +25,8 @@ function rig(o: { nodeThere?: boolean; npm?: (argv: string[]) => { code: number;
   const timers: { fn: () => void; ms: number }[] = [];
   let probes = 0;
   let changes = 0;
+  const wrote: { path: string; text: string }[] = [];
+  const modes: string[] = [];
   const sys: AgentSetupSys = {
     platform: o.platform ?? "linux",
     arch: "x64",
@@ -37,14 +40,15 @@ function rig(o: { nodeThere?: boolean; npm?: (argv: string[]) => { code: number;
     which: (c) => `/home/w/.ducter/tools/node/bin/${c}`,
     env: () => ({ PATH: "/usr/bin", HOME: "/home/w" }),
     exists: (p) => (!!o.nodeThere && /tools\/node\/bin\/(node|npm)$/.test(p)) || (!!o.app && p === "/Applications/DeepSeek Harness.app"),
-    writeFile: () => {},
+    writeFile: (p, b) => void wrote.push({ path: p, text: new TextDecoder().decode(b.length > 4096 ? b.slice(0, 0) : b) }),
+    chmod: (p) => void modes.push(p),
     // D371: DeepSeek Harness's sign-in files (its own credential file, Ducter's key file), and DeepSeek's key check.
     read: (p) => o.files?.[p],
     dshApps: () => ["/Applications/DeepSeek Harness.app", "/Users/w/Applications/DeepSeek Harness.app"],
     ...(o.checkKey ? { checkKey: o.checkKey } : {}),
   };
   const s = createAgentSetup({ dataDir: dir, sys, probe: async () => void probes++, changed: () => void changes++, setTimer: (fn, ms) => (timers.push({ fn, ms }), timers.length), clearTimer: () => {} });
-  return { s, dir, runs, spawned, timers, probes: () => probes, changes: () => changes, done: () => rmSync(dir, { recursive: true, force: true }) };
+  return { s, dir, runs, spawned, timers, wrote, modes, probes: () => probes, changes: () => changes, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
 const settle = async (s: { busy(): boolean }) => {
@@ -77,6 +81,33 @@ test("install: queued in order, one at a time, npm with Ducter's node as the pre
   expect(r.probes()).toBe(4); // a probe after each, so they arrive one by one
   expect(r.s.state("codex").setup).toBeUndefined();
   r.done();
+});
+
+test("D783: after installing DeepSeek Harness, a launcher that runs it under Ducter's own Node; no other agent gets one, and none on Windows", async () => {
+  const r = rig({ nodeThere: true });
+  r.s.install(["codex", "deepseek-harness"]);
+  await settle(r.s);
+  const launcher = dshLauncher(r.dir);
+  expect(launcher).toBe(join(r.dir, "tools", "launch", "dsh"));
+  expect(r.wrote.filter((w) => w.path.includes(join("tools", "launch")))).toEqual([{ path: launcher, text: DSH_LAUNCHER_TEXT }]);
+  expect(r.modes).toEqual([launcher]);
+  // It finds the Node by its own place (a data folder that moves keeps working), and passes every argument on.
+  expect(DSH_LAUNCHER_TEXT).toContain('exec "$d/node" "$d/dsh" "$@"');
+  expect(DSH_LAUNCHER_TEXT).not.toContain(r.dir);
+  expect(r.s.state("deepseek-harness").setup).toBeUndefined();
+  r.done();
+
+  const failed = rig({ nodeThere: true, npm: () => ({ code: 1, out: "npm error code ENOTFOUND" }) });
+  failed.s.install(["deepseek-harness"]);
+  await settle(failed.s);
+  expect(failed.wrote.filter((w) => w.path.includes(join("tools", "launch")))).toEqual([]);
+  failed.done();
+
+  const win = rig({ nodeThere: true, platform: "win32" });
+  win.s.install(["deepseek-harness"]);
+  await settle(win.s);
+  expect(win.wrote.filter((w) => /launch/.test(w.path))).toEqual([]);
+  win.done();
 });
 
 test("install fails into one reason: no network, no room, anything else; a checksum that doesn't match never installs", async () => {

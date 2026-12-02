@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -538,6 +539,9 @@ func (a *App) updateCannot(dv *protocol.DeviceView) string {
 // updateLine is the one line to run on that computer to update it by hand ("" when none helps).
 func (a *App) updateLine(dv *protocol.DeviceView) string {
 	u := dv.Update
+	if u == nil {
+		return ""
+	}
 	switch u.How {
 	case "manual":
 		if winPlatform(dv.Platform) {
@@ -553,6 +557,50 @@ func (a *App) updateLine(dv *protocol.DeviceView) string {
 		return updateLineSh
 	}
 	return ""
+}
+
+// updateFromHere: the one 更新 on About updates this computer (how self awake, or an app that asks
+// its app from here). Batch C: such a row says its version only, never a second button.
+func (a *App) updateFromHere(dv *protocol.DeviceView) bool {
+	u := dv.Update
+	if u == nil || !behind(dv) || dv.State != protocol.DeviceAwake {
+		return false
+	}
+	return u.How == "self" || (u.How == "app" && u.FromHere)
+}
+
+// installerLine is one line to run on the computers that can't be updated from here, and their
+// names (Batch C: one block under the group, never one per row).
+type installerLine struct {
+	line  string
+	names []string
+}
+
+// installerLines groups the computers that need a hand by their exact line, in the list's order.
+func (a *App) installerLines(shown []*protocol.DeviceView) []installerLine {
+	var out []installerLine
+	for _, dv := range shown {
+		if !behind(dv) || a.updateFromHere(dv) {
+			continue
+		}
+		line := a.updateLine(dv)
+		if line == "" {
+			continue
+		}
+		at := -1
+		for i := range out {
+			if out[i].line == line {
+				at = i
+				break
+			}
+		}
+		if at < 0 {
+			out = append(out, installerLine{line: line, names: []string{dv.Name}})
+			continue
+		}
+		out[at].names = append(out[at].names, dv.Name)
+	}
+	return out
 }
 
 // updateSection is Settings' list of every computer's Ducter version
@@ -577,6 +625,20 @@ func (a *App) updateSection(c *ui.Context) {
 		home := homeDevice(shown)
 		for _, dv := range shown {
 			a.versionRow(c, dv, dv == home)
+		}
+		// Batch C: every computer the one 更新 can't reach shares one block under the rows, naming
+		// them; two Macs behind the same way are the same line once, never the same slab twice.
+		for i, g := range a.installerLines(shown) {
+			key := "ver:run:" + strconv.Itoa(i)
+			group := g
+			a.rowBlock(c, key, func() {
+				note := "upall.run.many"
+				if len(group.names) == 1 {
+					note = "upall.run.one"
+				}
+				a.note(c, a.L.T(note, a.listWords(group.names)))
+				a.lendCopy(c, key, group.line, "line")
+			})
 		}
 		if auto := a.S.Settings; auto != nil {
 			v, ch := auto.AutoUpdate, false
@@ -614,6 +676,11 @@ func (a *App) versionRow(c *ui.Context, dv *protocol.DeviceView, home bool) {
 	failed := u != nil && u.Phase == "failed"
 	// D337: this Mac's app says the one check and has the one button.
 	current := u != nil && u.Latest != "" && u.Phase == "" && !behind(dv) && !(home && a.homeHere() == dv)
+	// This Mac's row, home or worker, is itself the way to update it (D187); a remote Mac app
+	// that can ask its app updates from here too (D690, #280: it was a dead end in Settings).
+	act := a.updateFromHere(dv) || (behind(dv) && u.How == "app" && a.appOnThisMac(dv))
+	// Batch C: the hero's one 更新 covers what it can reach from here; the row keeps only its version.
+	covered := act && a.updateOfferWaiting()
 	state := func() {
 		if u == nil {
 			return
@@ -633,7 +700,11 @@ func (a *App) versionRow(c *ui.Context, dv *protocol.DeviceView, home bool) {
 				a.open[key] = !open
 			}
 		case behind(dv):
-			a.sideStatus(c, a.L.T("devup.available", u.Latest), sideInk)
+			// Batch C: a computer the hero's one 更新 reaches says its version only; one it can't
+			// speaks (有新版本) because it differs.
+			if !covered {
+				a.sideStatus(c, a.L.T("devup.available", u.Latest), sideInk)
+			}
 		case current && home:
 			// D399: said once, on the home's row; a computer that does tasks is current with it and
 			// says nothing (three rows of the same words were a wall).
@@ -652,21 +723,15 @@ func (a *App) versionRow(c *ui.Context, dv *protocol.DeviceView, home bool) {
 	if home && a.S.Settings == nil {
 		action = a.versionsCheck(c, dv)
 	}
-	// This Mac's row, home or worker, is itself the way to update it (D187); a remote Mac app
-	// that can ask its app updates from here too (D690, #280: it was a dead end in Settings).
-	act := behind(dv) && (u.How == "self" && dv.State == protocol.DeviceAwake || u.How == "app" && (a.appOnThisMac(dv) || u.FromHere && dv.State == protocol.DeviceAwake))
 	retry := failed && open && u.Available && u.How == "self" && dv.State == protocol.DeviceAwake
-	// A computer that is behind and can't be updated from here says why, and the one line to run
-	// on it (D690, #280): never a dead end that reads as if nothing were owed.
+	// A computer that is behind and can't be updated from here says why (D690, #280): never a dead
+	// end that reads as if nothing were owed. Its one line to run is the group's single block.
 	cant := behind(dv) && !act
 	var below func()
-	if act || failed && open || cant {
+	if (act && !covered) || (failed && open) || cant {
 		below = func() {
 			if cant {
 				a.note(c, a.updateCannot(dv))
-				if line := a.updateLine(dv); line != "" {
-					a.lendCopy(c, "ver:"+dv.ID+":line", line, "line")
-				}
 				return
 			}
 			if failed && open {
@@ -675,7 +740,7 @@ func (a *App) versionRow(c *ui.Context, dv *protocol.DeviceView, home bool) {
 					a.note(c, u.Detail)
 				}
 			}
-			if act || retry {
+			if (act && !covered) || retry {
 				a.updateAction(c, dv)
 			}
 		}

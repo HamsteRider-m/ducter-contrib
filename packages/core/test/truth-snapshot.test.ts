@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): the snapshot carries the one state. A home's OnHand has `truth`,
+// D661 (private research, 2026-11-27 §3.3): the snapshot carries the one state. A home's OnHand has `truth`,
 // its counts are the truth's, each card carries its derived state, and a gist from the cheap model
 // lands on the card (one line per report).
 import { afterEach, describe, expect, test } from "bun:test";

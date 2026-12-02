@@ -19,7 +19,7 @@ Machine: MacBook Pro, Apple M-series (arm64), 16 cores, 128 GB RAM, macOS 15.7.9
 Snapshot: `DIYgod/pinky` `4002b94` (2026-11-11 20:21 +0800, release `v2026.1111.19`), shallow
 clone in the session scratchpad.
 
-| | Now | Since research/22 |
+| | Now | Since (private research, 2026-11-08) |
 |---|---|---|
 | Maturity | README still says **pre-alpha** (VERIFIED `README.md:31`). 1,842 stars, 194 forks, 22 open issues, created 2026-11-06 (VERIFIED GitHub API). 109 releases in six days; 19 on 2026-11-11 alone (VERIFIED `CHANGELOG.md`). 405 `*_test.go`; acceptance 9 items checked, 28 not (VERIFIED `docs/ACCEPTANCE.md`) | 20 releases a day then; the pace held |
 | Releases | Calendar versions; each release has darwin-arm64 zip (22.4 MB), dmg, Linux tar/deb, Windows, an `.mcpb`, a Homebrew cask and `SHA256SUMS` (VERIFIED GitHub API) | Pinnable by tag and checksum |
@@ -61,7 +61,7 @@ agent; screen text marked as data. Pinky stays the best answer for **the user's 
 phones and iPhones** (iOS 27 without WebDriverAgent, Tailscale away from home) once it has a way to
 approve from outside its window: revisit at M4 or when a presence-proving control client lands.
 
-Alternatives considered: android-use (Python MCP, safety by prompt; research/22) has the same
+Alternatives considered: android-use (Python MCP, safety by prompt; private research, 2026-11-08) has the same
 "someone else's gate" problem and is weaker on safety; **Ducter driving adb itself** is small (the
 tool surface is ten tools), keeps the gate in Ducter's code and cards, and needs nothing but
 Google's own packages. Chosen.

@@ -16,6 +16,7 @@
 //   - Tests inject a fake MemoryClient or point `bin` at a stub; nothing in tests reaches the
 //     user's real Mem.
 import { aboutSource } from "../../protocol/src/mem-source.ts";
+import { hideMemSecrets } from "../../protocol/src/mem-plugins.ts";
 
 /** What nmem needs from Ducter's environment: paths, user, locale, temp folder, proxies, CA bundles. */
 const NMEM_BASICS = new Set([
@@ -123,7 +124,13 @@ export interface Replaced {
 /** D563: why a call found no Mem to use: memory switched off, no Mem on the home, or Mem there but not signed in. */
 export type MemWhy = "off" | "missing" | "signed_out";
 
-export type MemoryResult<T> = ({ ok: true } & T) | { ok: false; reason: "not_configured" | "unavailable" | "rejected"; message: string; why?: MemWhy };
+/**
+ * D764 (#354): `unsupported` is a store that has no such verb (a Nowledge Mem Cloud store at
+ * nmem 0.10.126 has no supersede, archive or forget: an empty 404), never "can't be reached".
+ * `left`: a correction left the copy it wrote beside the other one and couldn't remove it (its id);
+ * `changed`: the memory itself already holds the corrected words.
+ */
+export type MemoryResult<T> = ({ ok: true } & T) | { ok: false; reason: "not_configured" | "unavailable" | "rejected" | "unsupported"; message: string; why?: MemWhy; left?: string; changed?: boolean };
 
 /** D461: a narrower read for the morning's offers: one kind of memory (`--unit-type`). */
 export interface SearchOpts {
@@ -152,6 +159,7 @@ export interface MemoryClient {
    * Forgets one memory the user asked to forget (the Partner page, D71): `nmem m forget`, which
    * hides it from recall and explicit by-id reads. Not a hard delete. D652: the result carries
    * Mem's own reason (signed out, unreachable, refused), so the page can say why it wasn't forgotten.
+   * D764 (#354): a store with no forget deletes it (`m delete`), else answers `unsupported`.
    */
   forget?(id: string): Promise<MemoryResult<{ id?: string }>>;
   /**
@@ -162,8 +170,9 @@ export interface MemoryClient {
   /**
    * D652: the person corrected a memory by its id on Settings › 记忆. The corrected words are
    * written as a new memory (keeping Mem's kind), then `m supersede <old> <new>` retires the one
-   * that was wrong, whoever wrote it; the new id is the one the page shows next. Archiving the new
-   * one is the rollback when the supersede itself fails, so a refusal never leaves two live copies.
+   * that was wrong, whoever wrote it; the new id is the one the page shows next. Taking the new one
+   * back is the rollback when the supersede itself fails, its answer read; a copy left is said (`left`).
+   * D764 (#354): a store with no supersede corrects the memory in place (`m update`, same id).
    */
   replace?(id: string, title: string, provenance: Provenance, kind?: "preference" | "decision" | "fact" | "other"): Promise<MemoryResult<{ id?: string }>>;
   /**
@@ -178,7 +187,7 @@ export interface MemoryClient {
    * notes), newest first, ABOUT_PER_KIND each (`nmem m list --unit-type`, read only; D321's rule).
    */
   about?(): Promise<MemoryResult<{ hits: MemoryHit[] }>>;
-  /** D329: 撤销 / Undo on a Noted line: `nmem m archive` (hidden from recall, kept audit-readable; never deleted). */
+  /** D329: 撤销 / Undo on a Noted line: `nmem m archive` (hidden from recall, kept audit-readable); a store with no archive deletes it (D764, #354). */
   archive?(id: string): Promise<boolean>;
   /** D538: the memories carrying one label, newest first (`nmem m list -l`), read only. */
   labeled?(label: string, limit: number): Promise<MemoryResult<{ hits: MemoryHit[] }>>;
@@ -238,6 +247,21 @@ const clip = (s: string, n: number) => {
   return t.length <= n ? t : t.slice(0, n - 1) + "…";
 };
 
+/**
+ * D764 (#354): a verb this store has no route for. Mem Cloud (nmem 0.10.126) answers a missing
+ * route with an empty-bodied 404 (`/memories/<id>/supersede returned 404: `), where a missing memory
+ * says `404: Memory not found (Request ID …)`; Mem's asked-for `unsupported_on_backend` (mem#11982)
+ * is read the same way once it lands.
+ */
+export function noRoute(text: string): boolean {
+  return /unsupported_on_backend/i.test(text) || /returned 404:?[ \t]*(?:$|["}\]])/im.test(text);
+}
+
+/** Mem's own words for the log: clipped, Mem's connect links, tokens and keys hidden (D597), a bearer token too. */
+export function memSaid(text: string): string {
+  return clip(hideMemSecrets(text).text.replace(/(bearer\s+)[A-Za-z0-9._~+\/=-]{8,}/gi, "$1…"), 300);
+}
+
 /** Compacts one search hit from `nmem --json m search`. */
 export function compactHit(m: any, maxChars = 280): MemoryHit {
   const hit: MemoryHit = { title: clip(String(m?.title ?? ""), 80), content: clip(String(m?.content ?? ""), maxChars) };
@@ -291,7 +315,99 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     const text = `${r.err}\n${r.out}`;
     if (/api key|unauthori[sz]ed|not configured|no (api )?url|connect link|401|403/i.test(text))
       return { ok: false as const, reason: "not_configured" as const, message: "Nowledge Mem isn't connected.", why: "signed_out" as const };
-    return { ok: false as const, reason: "unavailable" as const, message: `Nowledge Mem didn't answer (${clip(r.err || r.out || `exit ${r.code}`, 120)}).` };
+    if (noRoute(text)) return { ok: false as const, reason: "unsupported" as const, message: `This Nowledge Mem can't do that yet (${memSaid(r.err || r.out || `exit ${r.code}`).slice(0, 120)}).` };
+    return { ok: false as const, reason: "unavailable" as const, message: `Nowledge Mem didn't answer (${memSaid(r.err || r.out || `exit ${r.code}`).slice(0, 120)}).` };
+  };
+  type Ran = { code: number; err: string; out: string } | { missing: true };
+  const took = (r: Ran) => !("missing" in r) && r.code === 0;
+  // D764 (#354): every failed Mem write is logged in Mem's own words (clipped, secrets hidden),
+  // whatever the caller does with the result.
+  const logFail = (verb: string, r: Ran) =>
+    console.warn(`[memory] nmem m ${verb} failed: ${"missing" in r ? "nmem isn't installed here" : `exit ${r.code}: ${memSaid(r.err || r.out) || "(no words)"}`}`);
+  /**
+   * D764 (#354): a write's failure for the person's own act (Settings › Memory's 改 and 忘掉):
+   * "can't be reached" only for a real transport failure (no answer, a timeout, a network error,
+   * a 5xx); a verb the store lacks is `unsupported`; any other answer Mem gave is its refusal.
+   */
+  const writeFailure = (verb: string, r: Ran) => {
+    logFail(verb, r);
+    const f = failure(r);
+    if (f.reason !== "unavailable" || "missing" in r) return f;
+    const text = `${r.err}\n${r.out}`.trim();
+    if (!text || /timed? ?out|connection (refused|reset|aborted|closed)|could not connect|unreachable|name resolution|dns|network|\b5\d\d\b|ECONN|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN/i.test(text)) return f;
+    return { ok: false as const, reason: "rejected" as const, message: `Nowledge Mem didn't take it (${memSaid(r.err || r.out).slice(0, 120)}).` };
+  };
+  // D764 (#354): the verbs this store answered with no route, remembered for this run per store
+  // (nmem and the Mem it is pointed at), so the next correction goes straight to the way that works.
+  const lacking = new Map<string, Set<string>>();
+  const storeKey = () => `${binNow()}|${(opts.env ?? process.env).NMEM_API_URL ?? ""}`;
+  const lacks = (verb: string) => lacking.get(storeKey())?.has(verb) ?? false;
+  const lack = (verb: string) => {
+    const k = storeKey();
+    lacking.set(k, new Set([...(lacking.get(k) ?? []), verb]));
+  };
+  // `m delete`'s own help, read once per store the first time a delete is needed: whether this nmem
+  // has the verb, and whether it takes --force (never guessed).
+  const deleteHelp = new Map<string, Promise<{ has: boolean; force: boolean }>>();
+  const deleteArgs = async (id: string): Promise<string[] | undefined> => {
+    const k = storeKey();
+    if (!deleteHelp.has(k)) {
+      deleteHelp.set(
+        k,
+        run(["m", "delete", "--help"]).then((h) => {
+          const text = "missing" in h ? "" : `${h.out}\n${h.err}`;
+          const has = !("missing" in h) && h.code === 0 && /\bdelete\b/i.test(text) && !/no such command/i.test(text);
+          return { has, force: has && /--force\b/.test(text) };
+        }),
+      );
+    }
+    const d = await deleteHelp.get(k)!;
+    if (!d.has || lacks("delete")) return undefined;
+    return ["m", "delete", ...(d.force ? ["--force"] : []), "--", id];
+  };
+  /** Deletes one memory; undefined when this store (or this nmem) has no delete. */
+  const del = async (id: string): Promise<Ran | undefined> => {
+    const args = await deleteArgs(id);
+    if (!args) return undefined;
+    const r = await run(args);
+    if (!took(r) && !("missing" in r) && noRoute(`${r.err}\n${r.out}`)) {
+      lack("delete");
+      logFail("delete", r);
+      return undefined;
+    }
+    return r;
+  };
+  /**
+   * D764 (#354): take back the copy a correction wrote seconds ago when it couldn't retire the
+   * old one: deleted when the store can (it is Ducter's own write, never the person's memory), else
+   * archived; true only when Mem said it was done.
+   */
+  const takeBack = async (newId: string, space: string[]): Promise<boolean> => {
+    const d = await del(newId);
+    if (d && took(d)) return true;
+    if (d) logFail("delete", d);
+    if (lacks("archive")) return false;
+    const a = await run(["m", "archive", "--reason", "Correction didn't supersede", ...space, "--", newId]);
+    if (took(a)) return true;
+    if (!("missing" in a) && noRoute(`${a.err}\n${a.out}`)) lack("archive");
+    logFail("archive", a);
+    return false;
+  };
+  const LEFT = "Nowledge Mem kept the corrected copy beside the other one, and it couldn't be removed.";
+  /**
+   * D764 (#354): on a store with no supersede, a correction edits the memory in place
+   * (`m update`), so exactly one memory holds the corrected words (the history link is lost until
+   * Mem has supersede, mem#11982). `wrote`: the copy already written, taken back first.
+   */
+  const inPlace = async (id: string, title: string, content: string, wrote: string | undefined, space: string[]): Promise<MemoryResult<{ id?: string }>> => {
+    const gone = wrote ? await takeBack(wrote, space) : true;
+    const u = await run(["m", "update", `--title=${title}`, `--content=${content}`, "--", id]);
+    if (!took(u)) {
+      const f = writeFailure("update", u);
+      return gone ? f : { ...f, message: LEFT, left: wrote! };
+    }
+    if (!gone) return { ok: false, reason: "rejected", message: LEFT, left: wrote!, changed: true };
+    return { ok: true, id };
   };
   // D652: whether this nmem advertises a memory-feedback verb; read once, the first time the
   // person corrects something. Undefined: not asked yet.
@@ -388,13 +504,23 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
           : undefined;
       let replaced: Replaced | undefined;
       if (old?.id && id && old.id !== String(id)) {
-        const s = await run(["m", "supersede", "--reason", explicit ? "Corrected by the person in Ducter" : "Said again in Ducter", ...(who?.space ? ["--space", who.space] : []), "--", old.id, String(id)]);
-        if (!("missing" in s) && s.code === 0) replaced = { id: old.id, title: old.title };
-        else if (explicit) {
-          // A right one beside the wrong one is the fault this path exists to end: take the new one
-          // back out of recall (archive, never delete) and tell the caller it didn't happen.
-          await run(["m", "archive", "--reason", "Correction didn't supersede", ...(who?.space ? ["--space", who.space] : []), "--", String(id)]);
-          return { ok: false, reason: "rejected", message: "Nowledge Mem didn't take the supersede." };
+        const sp = who?.space ? ["--space", who.space] : [];
+        // D764 (#354): a store known to have no supersede: the person's correction edits that
+        // memory in place; the partner's own restatement (D329) is left as written.
+        if (explicit && lacks("supersede")) return inPlace(old.id, m.title, m.content, String(id), sp);
+        const s = lacks("supersede") ? undefined : await run(["m", "supersede", "--reason", explicit ? "Corrected by the person in Ducter" : "Said again in Ducter", ...sp, "--", old.id, String(id)]);
+        if (s && took(s)) replaced = { id: old.id, title: old.title };
+        else if (s) {
+          const missingRoute = !("missing" in s) && noRoute(`${s.err}\n${s.out}`);
+          if (missingRoute) lack("supersede");
+          logFail("supersede", s);
+          if (explicit && missingRoute) return inPlace(old.id, m.title, m.content, String(id), sp);
+          if (explicit) {
+            // A right one beside the wrong one is the fault this path exists to end: take the new one
+            // back out of recall and tell the caller it didn't happen; a take-back Mem refused is said.
+            const gone = await takeBack(String(id), sp);
+            return { ok: false, reason: "rejected", message: gone ? "Nowledge Mem didn't take the supersede." : LEFT, ...(gone ? {} : { left: String(id) }) };
+          }
         }
       }
       return { ok: true, ...(id ? { id: String(id) } : {}), ...(replaced ? { replaced } : {}) };
@@ -436,8 +562,17 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     },
     async archive(id) {
       if (!SAFE_ID.test(id)) return false;
-      const r = await run(["m", "archive", "--reason", "Undone in Ducter", "--", id]);
-      return !("missing" in r) && r.code === 0;
+      if (!lacks("archive")) {
+        const r = await run(["m", "archive", "--reason", "Undone in Ducter", "--", id]);
+        if (took(r)) return true;
+        logFail("archive", r);
+        if ("missing" in r || !noRoute(`${r.err}\n${r.out}`)) return false;
+        lack("archive");
+      }
+      // D764 (#354): a store with no archive: the person's Undo takes the save back by deleting it.
+      const d = await del(id);
+      if (d && !took(d)) logFail("delete", d);
+      return Boolean(d && took(d));
     },
     async restore(id, provenance) {
       if (!SAFE_ID.test(id)) return false;
@@ -458,8 +593,19 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     },
     async forget(id) {
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { ok: false as const, reason: "rejected" as const, message: "Not a memory id." };
-      const r = await run(["m", "forget", "--force", "--reason", "Forgotten from Ducter's Partner page", "--", id]);
-      if ("missing" in r || r.code !== 0) return failure(r);
+      if (!lacks("forget")) {
+        const r = await run(["m", "forget", "--force", "--reason", "Forgotten from Ducter's Partner page", "--", id]);
+        if (took(r)) return { ok: true as const, id };
+        if ("missing" in r || !noRoute(`${r.err}\n${r.out}`)) return writeFailure("forget", r);
+        lack("forget");
+        logFail("forget", r);
+      }
+      // D764 (#354): a store with no forget (Mem Cloud at nmem 0.10.126): the person asked for
+      // this memory to be gone, so it is deleted when the store can; else said plainly, never
+      // "can't be reached".
+      const d = await del(id);
+      if (!d) return { ok: false as const, reason: "unsupported" as const, message: "This Nowledge Mem can't forget or delete a memory yet." };
+      if (!took(d)) return writeFailure("delete", d);
       return { ok: true as const, id };
     },
     async replace(id, title, provenance, kind) {
@@ -470,8 +616,10 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
       const args = ["m", "add", "--stdin", `--title=${words}`, "-i", "0.70", "--source", "ducter", "--source-app", "ducter", "--source-msg", provenanceRef(provenance)];
       if (kind && kind !== "other") args.push("--unit-type", kind);
       if (who) args.push("--agent-id", who.agentId, ...space);
+      // D764 (#354): a store known to have no supersede: correct the memory in place.
+      if (lacks("supersede")) return inPlace(id, words, words, undefined, space);
       const r = await run(args, words);
-      if ("missing" in r || r.code !== 0) return failure(r);
+      if ("missing" in r || r.code !== 0) return writeFailure("add", r);
       let newId: string | undefined;
       try {
         const j = JSON.parse(r.out);
@@ -484,12 +632,19 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
         return { ok: false as const, reason: "unavailable" as const, message: "Nowledge Mem wrote the correction but named no id." };
       }
       const s = await run(["m", "supersede", "--reason", "Corrected by the person in Ducter", ...space, "--", id, newId]);
-      if ("missing" in s || s.code !== 0) {
-        // Never leave the right one beside the wrong one: archive the new copy (never delete).
-        await run(["m", "archive", "--reason", "Correction didn't supersede", ...space, "--", newId]);
-        return failure(s);
+      if (took(s)) return { ok: true as const, id: newId };
+      if (!("missing" in s) && noRoute(`${s.err}\n${s.out}`)) {
+        // D764 (#354): this store has no supersede: take the new copy back and correct the
+        // memory itself, so exactly one memory holds the corrected words.
+        lack("supersede");
+        logFail("supersede", s);
+        return inPlace(id, words, words, newId, space);
       }
-      return { ok: true as const, id: newId };
+      // Never leave the right one beside the wrong one: take the new copy back, and say it when Mem
+      // wouldn't (D764, #354: the take-back's answer is read, never assumed).
+      const f = writeFailure("supersede", s);
+      const gone = await takeBack(newId, space);
+      return gone ? f : { ...f, message: LEFT, left: newId };
     },
     async feedback(id, note) {
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return false;
@@ -510,7 +665,8 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !words) return false;
       // The `--x=value` form: words starting with "-" would otherwise parse as a flag.
       const r = await run(["m", "update", `--title=${words}`, `--content=${words}`, "--", id]);
-      return !("missing" in r) && r.code === 0;
+      if (!took(r)) logFail("update", r);
+      return took(r);
     },
   };
   return client;

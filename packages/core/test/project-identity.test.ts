@@ -1,4 +1,4 @@
-// D654 (research/245 §3.2): a project is its repository, derived once in core. ssh and https
+// D654 (private research, 2026-11-27 §3.2): a project is its repository, derived once in core. ssh and https
 // forms of one origin agree, a nested repository is its own project, a folder with no remote is
 // keyed by its computer and path, and the person's rename/merge/hide/pin/order are kept on the home.
 import { afterEach, beforeEach, expect, test } from "bun:test";

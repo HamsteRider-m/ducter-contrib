@@ -1,4 +1,4 @@
-// D651 (research/246): a reader's stream at real lengths, for the import service's memory and
+// D651 (private research, 2026-11-28): a reader's stream at real lengths, for the import service's memory and
 // count checks: 300 threads, one of them 4,000 messages, Chinese and English mixed, the way months
 // of one person's work looks.
 import { IMPORT_FORMAT } from "../../src/imports/format.ts";

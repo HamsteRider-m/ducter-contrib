@@ -2,6 +2,8 @@
 
 > Design note for principles 1, 2, 4, 5 · Evidence: `research/03`, `11`, `12`, `13`.
 > Memory (digest, window, recall) lives in `memory.md`.
+> Animated walkthrough of this note (the loop, the re-cut, the cache, what's next): [`context-loop.html`](context-loop.html),
+> one file; every number and status sits in its `FACTS` block.
 
 ## Log contents (principle 1)
 
@@ -34,10 +36,15 @@
 | L1 | stable identity sections from Mem | only at cut points |
 | L2 | spine (see `memory.md`) | append-only between cuts |
 | L3 | bounded excerpt | ephemeral, rare |
-| L4 | this turn's deltas: new events, recall, Working Memory, status, time | every turn |
+| L4 | this turn's deltas: new events, recall, time; Working Memory and status when they change | every turn |
 
-- The spine is rendered as a few large blocks. Cache lookback counts blocks: in [13], a fold
-  15 turns deep missed the cache. The mechanism is inferred and still needs testing.
+- The spine is rendered as a few large blocks. Cache lookback counts blocks, VERIFIED: the API
+  checks at most 20 positions back from each cache breakpoint (a run of `tool_use` or of
+  `tool_result` blocks counts as one), and an entry written further back is not found
+  ([Anthropic, prompt caching, "How automatic prefix checking works"](https://platform.claude.com/docs/en/build-with-claude/prompt-caching),
+  read 2026-12-02). Claude Code puts its breakpoint only on the system blocks and the last
+  message, so in [13] a fold 4 pairs deep hit and a fold 15 pairs deep (about 30 positions)
+  missed and rewrote the prefix. Fold shallow, or treat a deep fold as a re-cut.
 - Harness-injected volatile context (cwd, date, account) is pinned where possible, using one
   fixed working directory per persona. The date rollover counts as a natural cut. Determinism
   covers the bytes Ducter controls.
@@ -50,7 +57,8 @@ fresh from the projection; a warm one past 120K re-cuts (the size is the harness
 with the estimate as the fallback; "as built" below). The TTL follows the harness and the
 sign-in (D733): Claude Code 5 minutes on an API key, 1 hour on a subscription, 1 hour on an
 API key when the harness asks for it, Codex thread-cached, 55 minutes when unknown. P(warm) from
-cache signals and the cost comparison are not built.
+cache signals and the cost comparison are not built in the turn path; the cost rule below is
+replayed offline from the Log (D766, "The re-cut replay").
 
 The design:
 
@@ -89,10 +97,23 @@ The design:
   `<your_words>` after `<earlier_conversation>` and before `<open_items>`: every `user_msg`
   before the verbatim window, verbatim and oldest first, each with its `#seq`, built by code
   from the Log (forwarded thread text, media-only messages and Bridge messages are not the
-  person's own words; secrets are redacted). It is capped at about 16K tokens, half the seed's
-  window budget; past it the oldest other lines yield first, while the digests' anchors, the person's pinned items and the
-  lines Ducter kept a rule from never yield. `DUCTER_YOUR_WORDS=off` turns it off for the eval's
-  without arm. It costs tokens only at a cut, never in a warm turn.
+  person's own words; secrets are redacted). A line over 800 characters keeps its first 600
+  and its last 200, with a `log_read #seq` pointer where the middle is cut (D762, D768: the
+  person's own words around a paste or a long note sit at its two ends). The block is capped at
+  about 16K tokens, half the seed's window budget (`Settings.windows.partner.yourWords`, env
+  `DUCTER_PARTNER_YOUR_WORDS`; 0 turns it off, as `DUCTER_YOUR_WORDS=off` still does). Past the
+  cap, lines longer than 200 characters (pastes, drafts, long notes) yield first, oldest first,
+  then the short ones, oldest first (D768; code reads only the length), in steps of a
+  quarter of the cap, so between steps the block only grows at its end and the seed's head
+  stays the same bytes from one cut to the next; the digests' anchors, the person's pinned items
+  and the lines Ducter kept a rule from never yield. It costs tokens only at a cut, never in a
+  warm turn.
+- **The trimmed window (D762, an experiment, off).** `Settings.windows.partner.trimReplies`
+  (env `DUCTER_PARTNER_TRIM_REPLIES=1`) keeps the person's lines in the seed's verbatim window
+  whole and cuts the partner's and agents' replies over about 50 tokens to their first sentence
+  with a `log_read #seq` pointer, filling the window's same token budget further back. It stays
+  off: the rules eval measured no gain over `<your_words>` alone (rules kept 32/36 against
+  33/36; without the block 14/36), and the memory eval was even (D762).
 - **A small window (D135).** The partner runs on a 200K window with a standard-window model,
   never a 1M variant, and its harness's own compactor is capped at that window, so Ducter's
   re-cut at 120K always comes first. Values come from `Settings.windows` (settings.json, env
@@ -115,8 +136,35 @@ The design:
   the turn's cache read (`cached`) and cache write (`written`, which `Normalizer.turnOf` used
   to drop). The first `turn_used` of a fresh session also carries `rebuildTokens`: the
   harness's own context count for L0 + L1 + the seed. With the recut and idle facts already in
-  the Log, R, g, n, the cache TTL and the per-turn read/write can be fitted offline, without
-  inventing prices in the registry.
+  the Log, R, g, n, the cache TTL and the per-turn read/write can be fitted offline. D766
+  adds `contextTokens` (C after the turn, the harness's count), `blocks` (each status block's
+  rough tokens this turn, sent or not, and `time`) and `blocksHeld` (the ones not sent).
+- **Cache prices (D766).** `harness-facts.ts` holds `cachePrice` (paid by use) and
+  `cachePricePlan` (a subscription) per harness, relative to an uncached input token, never
+  dollars: Claude Code write 1.25 (2 for the one-hour cache), read 0.1 (0.05 on Opus and Sonnet
+  5.5), DOCUMENTED; on a subscription write 2, INFERRED (Anthropic states no plan rule); Codex
+  write 1.25 by key, 1 on a plan (INFERRED), read 0.1 (0.05 on GPT-6.1 Sol); DeepSeek write 1,
+  read 0.02. Only the replay reads them.
+- **Status blocks only when they change (D766).** The L4 blocks `[pinned]`, `[apps]`,
+  `[devices]`, `[projects]`, `[partners]`, `[live]`, `[keeps]`, `[helpers]` and
+  `[your agents' mail]` go into a session only when their text changes (`status-blocks.ts`);
+  `[time]` goes every turn. A computer's free memory alone is no change; its room for heavy work
+  is. A block that goes away is said once (`[live] Nothing now…`); the held ones are named in one
+  `[unchanged]` line. A fresh or resumed session starts empty, so it gets every block once, and a
+  turn whose input never reached the harness commits nothing. Measured on hel before it shipped
+  (30 turns, 2026-11-30): the blocks were ~1.15K of a median 1.8K-token turn, ~0.7K of it a
+  repeat (devices 315 tokens, helpers 327, partners 158, apps 115, live 94, keeps 83, projects
+  45, time 16).
+- **The re-cut replay (D766).** `packages/partner/eval/cache-replay.ts` reads a Log's
+  `partner_session` events, rebuilds each turn (calls, growth, fresh, resumed with a cold cache)
+  and prices three policies in base-input tokens: (a) cold after 55 minutes, (b) cold after the
+  harness's TTL (D733), (c) the cost rule `re-cut ⇔ C ≥ Q ∨ n·(C−R) ≥ 2·(w·R+W)/ρ ∨ (cold ∧
+  w·(C−R) > W)`, W = 10K, Q = 120K. On hel's Log (242 turns, 2026-11-24 to 12-01, Codex
+  gpt-6.2-astra) (b) weighs 19% less than (a) when Codex keeps the cache with the thread, and
+  18% more if the provider dropped it after 30 minutes; the Log's resumes say it mostly holds
+  (warm after 30–51 min in 8 of 9, after 72 min in 1 of 1). (c) adds under a point to (b) on
+  Codex and costs 1–2 points on Claude Code, so it stays out of the turn path. Priced as Claude
+  Code on an API key, (b) is 19% under (a); on a subscription the two are within 2%.
 
 ## Replies: a reference that survives the window (D236)
 

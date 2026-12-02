@@ -16,8 +16,8 @@ run: nothing here needed a model call, and no harness, browser or user config wa
 | Claude Code | Terminal = this computer; `claude --remote "task"` or the `&` prefix starts a cloud session with a snapshot of the current context; the desktop app's "Continue in" sends a local session to the web | `--teleport` / `/teleport` pulls a cloud session down (branch + conversation), one way; needs a clean git state and the same account | DOCUMENTED (secondary guides, [sfeir](https://institute.sfeir.com/en/claude-code/claude-code-surfaces-and-environments/web/), [dev.to](https://dev.to/proflead/claude-code-tutorial-syncing-web-sessions-to-local-cli-34e0)); official page [code.claude.com](https://code.claude.com/docs/en/claude-code-on-the-web.md) not opened |
 | Cursor 3 | A picker under the prompt (This Computer / Cloud / a remote or self-hosted machine), defaulting to **"Last Used"** | Move to Cloud carries the conversation but **not uncommitted changes**; Move to Local appears only when a local agent for the same repo is open | DOCUMENTED [cursor.com/help/ai-features/cloud-agents](https://cursor.com/help/ai-features/cloud-agents) (fetched); [forum](https://forum.cursor.com/t/can-we-move-from-cloud-agent-to-local/165263) |
 | Cursor, a user's complaint (2026-10-07) | One cloud run made later agents start in the cloud ("Last Used"); the agent then could not touch the open folder and the user found out only when it failed: "A Cloud Agent is a remote machine. It cannot read or write the folder on my computer." Asks: label cloud before the first prompt; "Run this on my computer" | The answer: set the default to Local, watch the picker, Move to > Local | DOCUMENTED [forum thread](https://forum.cursor.com/t/desktop-agents-should-work-on-the-open-local-folder-cloud-should-be-a-choice-not-the-surprise/173943) |
-| ChatGPT agent | Its own separate browser that does not touch the user's tabs or passwords; sign-ins are stored sessions, listed and clearable in settings | n/a | DOCUMENTED (secondary) [learnprompting](https://newsletter.learnprompting.org/p/chatgpt-can-book-and-browse-while-signed-in-as-you); research/25 |
-| ChatGPT Atlas (retired 2026-08) | Agent mode in the user's own browser, with an explicit **logged-in / logged-out** choice; paused on sensitive sites while watched | n/a | DOCUMENTED [help.openai.com 12628199](https://help.openai.com/en/articles/12628199-chatgpt-atlas-agent-mode); research/23 |
+| ChatGPT agent | Its own separate browser that does not touch the user's tabs or passwords; sign-ins are stored sessions, listed and clearable in settings | n/a | DOCUMENTED (secondary) [learnprompting](https://newsletter.learnprompting.org/p/chatgpt-can-book-and-browse-while-signed-in-as-you); (private research, 2026-11-08) |
+| ChatGPT Atlas (retired 2026-08) | Agent mode in the user's own browser, with an explicit **logged-in / logged-out** choice; paused on sensitive sites while watched | n/a | DOCUMENTED [help.openai.com 12628199](https://help.openai.com/en/articles/12628199-chatgpt-atlas-agent-mode); (private research, 2026-11-08) |
 
 **What they share (INFERRED):**
 1. The place is a **mode the person picks** before starting (Codex, Cursor), or a **command**
@@ -47,14 +47,14 @@ run: nothing here needed a model call, and no harness, browser or user config wa
 | The device states the protocol knows: `awake \| asleep \| unreachable` ("asleep" only when the device said it was going to sleep) | `index.ts:760` |
 | Browser drivers: on a Mac, native first (Codex Computer Use drives the user's Chrome; Claude Code uses Claude in Chrome when its extension is connected), cua-driver as fallback (D130); on Linux, Ducter's own headless Chrome for Testing with per-persona profile and user-done sign-ins (D151) | `design/decisions.md` D130, D151 |
 
-## 3. What each kind of need asks of a machine (from §2 and research/23, 34, 38, 39)
+## 3. What each kind of need asks of a machine (from §2 and private research, 2026-11-08, 34, 38, 39)
 
 | Need | A machine qualifies when | Notes |
 |---|---|---|
 | A repo | it has a checkout, or can clone it with its own git login (asked once per repo, C1) | Moving needs the branch pushed (E3) |
 | A folder that isn't git | it is the machine the folder is on | Never moves: the D142 copy is local |
 | Browse public pages | any machine with 上网 on (a Mac: native or cua; a server: Ducter's own browser) | — |
-| Browse **as the user** (their signed-in sites) | the Mac with the user's Chrome, through a native driver; or Ducter's own browser on a machine where the user already signed in to that site (Signed-in sites, D151) | Sign-ins never copy between machines (research/25) |
+| Browse **as the user** (their signed-in sites) | the Mac with the user's Chrome, through a native driver; or Ducter's own browser on a machine where the user already signed in to that site (Signed-in sites, D151) | Sign-ins never copy between machines (private research, 2026-11-08) |
 | A Mac app (Keynote, Xcode) | a Mac with 用电脑 (computer use) | Today `later` everywhere; Codex Computer Use can drive apps on a Mac (research/38) |
 | A specific agent (pin, rule) | that agent installed and signed in there | Claude Code is on the Mac only in the author's setup |
 | Long-running, or must keep going when the laptop closes | a machine that doesn't sleep (a server, a plugged-in mini) | A laptop sleeps on lid close on battery (A3) |

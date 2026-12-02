@@ -1534,10 +1534,21 @@ func (a *App) setupStep(c *ui.Context, n int, look, title, line, state string, a
 // control height, as wide as its column allows up to 420, a hairline that
 // becomes the one accent ring while typing in it. strong: a name, bolder.
 func (a *App) lineField(c *ui.Context, key, label string, v *string, placeholder string, strong bool, submit func()) ui.Element {
+	return a.lineFieldW(c, key, label, v, placeholder, strong, 420, submit)
+}
+
+// lineFieldW is lineField at a width: 0 takes the rest of its row (a quote's
+// note beside its number, D737).
+func (a *App) lineFieldW(c *ui.Context, key, label string, v *string, placeholder string, strong bool, width float32, submit func()) ui.Element {
 	t := a.T
 	in := ui.TextInput(c.Key("input:"+key), v).Placeholder(placeholder).Label(label).
 		FontSize(t.MD).Height(t.ControlMD).Padding(0, t.S3).Radius(t.RadiusSM).Background(t.Surface).
-		Width(420).MaxWidthPercent(100)
+		MaxWidthPercent(100)
+	if width > 0 {
+		in.Width(width)
+	} else {
+		in.Grow(1).MinWidth(0)
+	}
 	if strong {
 		in.FontWeight(700)
 	}
@@ -1618,7 +1629,7 @@ func (a *App) dateLeaf(c *ui.Context, month, day, weekday string, color ui.Color
 // a title and its last step beside each other, still dense enough for forty tasks).
 const tableRowH = 40
 
-// tableRow is one row of the dense table (D662, research/245 §3.5; D702: 40
+// tableRow is one row of the dense table (D662, private research, 2026-11-27 §3.5; D702: 40
 // tall, the cells side by side, the keys' row outlined in the accent, a
 // picked row in its own tint, the one row hover (D529) otherwise. The
 // whole row is one press; it reports the press and the modifiers held, so
@@ -1743,11 +1754,13 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 		})
 		ui.Spacer(c)
 		if p.on {
-			// The look in use is ringed in the done tint, drawn over the card so nothing inside moves.
-			ui.Box(c.Key("ring")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(t.RadiusLG).Border(2, t.Done.Dot).
+			// Batch E: the look in use wears the shared selected ring in accent, over the card.
+			ui.Box(c.Key("ring")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(t.RadiusLG).Border(2, t.Accent).
 				ZIndex(1).IgnoreInput(true).AccessHidden(true)
 		}
-		ui.Row(c.Key("foot")).Gap(t.S1).Padding(t.S2, t.S3, t.S3, t.S3).Height(t.ControlSM + t.S2 + t.S3).Shrink(0).AlignItems(ui.Center).Children(func() {
+		// One left edge: the foot starts on the words column, so 正在用 and the 预览 / 安装 row
+		// line up with the title. A text button's own pull (textRow) keeps its words there too.
+		ui.Row(c.Key("foot")).Gap(t.S1).Padding(t.S2, t.S3, t.S3, t.S4).Height(t.ControlSM + t.S2 + t.S3).Shrink(0).AlignItems(ui.Center).Children(func() {
 			if p.foot != nil {
 				p.foot()
 			}
@@ -1755,12 +1768,11 @@ func (a *App) pluginCard(c *ui.Context, w float32, p plugCard) {
 	})
 }
 
-// plugOn is a card's 正在用 / In use: the drawn check and the word on the done tint.
+// plugOn is a card's 正在用 / In use: the word alone on the accent; the ring is the state.
 func (a *App) plugOn(c *ui.Context, key, label string) {
 	t := a.T
-	ui.Row(c.Key("on:"+key)).Gap(t.S1).Padding(3, 10, 3, 8).Radius(999).Background(t.Done.Surface).AlignItems(ui.Center).Shrink(0).Label(label).Children(func() {
-		a.glyph(c, 14, drawCheck(t.Done.Ink))
-		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.Done.Ink).SingleLine().AccessHidden(true)
+	ui.Row(c.Key("on:"+key)).Gap(t.S1).Padding(3, 0).AlignItems(ui.Center).Shrink(0).Label(label).Children(func() {
+		uiText(c, label).FontSize(t.SM).FontWeight(700).TextColor(t.Accent).SingleLine().AccessHidden(true)
 	})
 }
 

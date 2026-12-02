@@ -3,6 +3,7 @@ package views
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,6 +31,8 @@ type partnerState struct {
 	// The reply-language list is open (D292), and its Other language
 	// fold shows the rest.
 	talkOpen, talkMore bool
+	// Issue #340: Languages I write in's list is open.
+	langsOpen bool
 	// The quiet hours being edited, and the server's value they came from.
 	// D445: a quiet-hours end's list of half hours is open; qJust is its first
 	// frame, when the chosen time is brought into sight.
@@ -103,20 +106,21 @@ func (a *App) partnerPanel(c *ui.Context, w float32) {
 	}
 	st := a.S.Settings
 	a.partnerToast(c)
+	// Batch B: the pane in three tiers. Top, everyone: 伙伴们 (several), then
+	// 回你用的语言. Thinks and does: one card each, collapsed to its state
+	// line, the row the act; the quota is said once, on 做事的's row. More:
+	// the agent-only rows, one openRow each, hidden until an agent is signed
+	// in. Adding another agent comes after; 伙伴们 at the foot for one (D500).
 	a.partnersGroup(c, true) // D309: 伙伴们 / Your partners, first when there are several (D500)
-	// D322: one story. What it thinks with, who does the tasks, one place
-	// to add another AI, then when a limit runs out (D297, D307).
+	a.talkCard(c, st)        // D292: 回你用的语言 / Replies in, and the person's languages
+	// D322: one story on D273's grid: what it thinks with, who does the tasks.
 	a.thinksGroup(c)
+	a.usageWeek(c) // D591, D754: where the week's allowance went, under the thinks group
 	a.tasksGroup(c)
-	a.newTasksGroup(c) // D510: 新任务默认 / New tasks start
-	a.addGroup(c)
-	a.handoffGroup(c, st)
-	a.talkCard(c, st)
-	a.recordsGroup(c) // D307: their records (D298, D299)
-	a.trustCard(c)
-	a.saidLine(c, "trust")
-	a.partnersGroup(c, false) // D500: with one partner, adding another comes last
-	a.peersInvite(c)          // D332: one quiet line, for someone not seen running agents of their own
+	a.moreGroup(c, st) // Batch B: 更多 / More — the rows for a home with its own AI agents
+	a.addGroup(c)      // 再添一个 AI agent (D322, D307)
+	// D500: with one partner, adding another comes last.
+	a.partnersGroup(c, false)
 	// D257: what it remembers and 和你的其他 agent 通信 are tabs of their own (memory.go).
 }
 
@@ -417,6 +421,132 @@ func (a *App) talkCard(c *ui.Context, st *protocol.Settings) {
 				}
 			})
 		})
+		a.langsRow(c, st)
+	})
+	a.saidLine(c, "langs") // D296
+}
+
+// langsAuto is the first row of Languages I write in: guess them again.
+const langsAuto = "auto"
+
+// langsOrder is Languages I write in's list (issue #340; the web's
+// langsOptions): the person's own first, then the common ones by their
+// own names, then the rest, which open with More languages (more is
+// the index of the first of them, or -1).
+func langsOrder(tags []string) (order []string, more int) {
+	order = append(order, tags...)
+	// Another form of one of theirs comes next (Português (Brasil) beside
+	// Português), where a tick finds it.
+	for _, l := range lang.Languages {
+		if slices.Contains(order, l.Tag) {
+			continue
+		}
+		for _, tag := range tags {
+			if strings.SplitN(tag, "-", 2)[0] == strings.SplitN(l.Tag, "-", 2)[0] {
+				order = append(order, l.Tag)
+				break
+			}
+		}
+	}
+	more = -1
+	for _, common := range []bool{true, false} {
+		for _, l := range lang.Languages {
+			if l.Common != common || slices.Contains(order, l.Tag) {
+				continue
+			}
+			if !common && more < 0 {
+				more = len(order)
+			}
+			order = append(order, l.Tag)
+		}
+	}
+	return order, more
+}
+
+// langsShown is the languages as one list of names: Português (Brasil)、English.
+func (a *App) langsShown(tags []string) string {
+	names := make([]string, len(tags))
+	for i, tag := range tags {
+		names[i] = lang.Autonym(tag)
+	}
+	return strings.Join(names, a.L.T("acct.sep"))
+}
+
+// langsRow is 我用的语言 / Languages I write in (issue #340): the
+// languages detection chooses within, inferred until the person picks
+// them. Its pill shows them by their own names; its list ticks several
+// and stays open; 按我写的话猜 / Guess from what I write goes back to
+// inferring them.
+func (a *App) langsRow(c *ui.Context, st *protocol.Settings) {
+	y := st.Languages
+	if y == nil {
+		return // a home before it
+	}
+	t := a.T
+	ps := &a.partner
+	inferred := y.By != "chosen"
+	tags := y.Tags
+	if len(tags) == 0 {
+		tags = []string{string(a.L.Lang)}
+	}
+	shown := a.langsShown(tags)
+	title := a.L.T("settings.langs.row")
+	a.rowUnder(c, "langs", title, func() {
+		if inferred {
+			a.note(c, a.L.T("partner.langs.guess"))
+		}
+	}, func() {
+		e, click := a.pill(c, "langs", spoken(a.L, title, shown), ps.langsOpen, func() {
+			uiText(c, shown).FontSize(t.MD).TextColor(t.Ink).SingleLine().Shrink(1).MinWidth(0).MaxWidth(220).AccessHidden(true)
+		})
+		if click {
+			ps.langsOpen = !ps.langsOpen
+		}
+		if !ps.langsOpen {
+			return
+		}
+		set := func(next []string) {
+			if inferred && len(next) == 0 {
+				return
+			}
+			if len(next) == 0 {
+				st.Languages = &protocol.YourLanguages{Tags: y.Tags, By: "inferred", Heard: y.Heard}
+				a.say("langs", a.L.T("said.langs.auto"))
+			} else {
+				st.Languages = &protocol.YourLanguages{Tags: next, By: "chosen"}
+				a.say("langs", a.L.T("said.langs", a.langsShown(next)))
+			}
+			a.SetSettings(protocol.SettingsPatch{Languages: &next})
+		}
+		a.listPanel(c, e, &ps.langsOpen, title, 260, func() {
+			auto := a.L.T("partner.langs.auto")
+			if a.menuTick(c, "langs:auto", auto, inferred, func() {
+				uiText(c, auto).FontSize(t.MD).TextColor(t.Ink).SingleLine().Grow(1).MinWidth(0)
+			}) && !inferred {
+				set([]string{})
+			}
+			order, more := langsOrder(tags)
+			for i, tag := range order {
+				if i == more {
+					uiText(c, a.L.T("partner.langs.more")).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).Padding(t.S2, t.S3, t.S1, t.S3)
+				}
+				on := slices.Contains(tags, tag)
+				name := lang.Autonym(tag)
+				if !a.menuTick(c, "langs:"+tag, name, on, func() {
+					uiText(c, name).FontSize(t.MD).TextColor(t.Ink).SingleLine().Grow(1).MinWidth(0)
+				}) {
+					continue
+				}
+				if on {
+					if len(tags) == 1 {
+						continue // at least one: the last one stays
+					}
+					set(slices.DeleteFunc(slices.Clone(tags), func(x string) bool { return x == tag }))
+				} else {
+					set(append(slices.Clone(tags), tag))
+				}
+			}
+		})
 	})
 }
 
@@ -552,33 +682,143 @@ func (a *App) drainForgot() {
 	a.partner.say(a.L.T(key, title), noticeDone, a.Now())
 }
 
-// trustCard is 要不要先问: the two lists side by side in one
-// card, read-only, in everyday words (the rules core keeps: G-safety,
-// D62, D130, D132).
-func (a *App) trustCard(c *ui.Context) {
+// trustRows is 要不要先问 (Batch B, inside 更多's own OpenRow): the two lists
+// stacked on one left edge in one card, read-only, in everyday words (the
+// rules core keeps: G-safety, D62, D130, D132).
+func (a *App) trustRows(c *ui.Context) {
 	t := a.T
 	// D424: one clause on how a review stops asking, only until one does (the list then shows it).
-	note := a.L.T("partner.trust.note")
-	if len(a.S.Standing) > 0 {
-		note = ""
+	// Batch B: the note starts on the row title's edge (card inset S5), never at the card's edge.
+	if len(a.S.Standing) == 0 {
+		ui.Column(c).Padding(0, t.S5).Children(func() { a.note(c, a.L.T("partner.trust.note")) })
 	}
-	a.group(c, "trust", a.L.T("partner.trust.title"), note, func() {
-		list := func(head string, prefix string, sc theme.StateColors, glyph func(ui.Color) func(*ui.Painter, ui.Rect)) {
-			ui.Column(c).Gap(t.S3).Grow(1).Basis(0).MinWidth(240).Children(func() {
-				uiText(c, head).FontSize(t.MD).FontWeight(800).TextColor(sc.Ink)
-				for i := 1; i <= 4; i++ {
-					ui.Row(c).Gap(t.S3).AlignItems(ui.Start).Children(func() {
-						ui.Box(c).Size(20, 20).Draw(glyph(sc.Ink)).Shrink(0).Margin(1, 0, 0, 0)
-						uiText(c, a.L.T(prefix+itoa(int64(i)))).FontSize(t.MD).LineHeight(a.leading(1.45)).Grow(1).MinWidth(0)
-					})
+	// Batch B: both headings keep the ink; both lists are in the quiet ink, never the needs colour (the review's 先问你
+	// note): a check for what it does itself, a speech bubble for what it asks first.
+	list := func(head string, prefix string, glyph func(ui.Color) func(p *ui.Painter, r ui.Rect)) {
+		ui.Column(c).Gap(t.S3).MinWidth(0).Children(func() {
+			uiText(c, head).FontSize(t.MD).FontWeight(800).TextColor(t.Ink)
+			for i := 1; i <= 4; i++ {
+				ui.Row(c).Gap(t.S3).AlignItems(ui.Start).Children(func() {
+					ui.Box(c).Size(20, 20).Draw(glyph(t.InkMuted)).Shrink(0).Margin(1, 0, 0, 0)
+					uiText(c, a.L.T(prefix+itoa(int64(i)))).FontSize(t.MD).LineHeight(a.leading(1.45)).Grow(1).MinWidth(0)
+				})
+			}
+		})
+	}
+	// Batch B: both lists keep one left edge (the row title's): stacked, never a second column.
+	// D774 (#353): each list is a group, its header (先问你) standing off the list above (S6, as the web).
+	ui.Column(c).Gap(t.S6).Padding(t.S5).Children(func() {
+		list(a.L.T("partner.trust.own"), "partner.trust.own.", drawCheck)
+		list(a.L.T("partner.trust.asks"), "partner.trust.asks.", drawAsk)
+	})
+	a.standingList(c)
+	a.saidLine(c, "trust")
+}
+
+// moreGroup is 更多 / More (Batch B): the pane's third tier, the rows that
+// belong to H's own AI agents — the routing rules (做事的规则), 新任务默认, the
+// limit hand-off, what the person's own agents keep, 要不要先问, and the
+// agents' hand-over. One openRow each, opening in place. Hidden until an
+// agent is signed in: a fresh home meets none of it (the review's "things
+// with no subject" are this tier).
+func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
+	t := a.T
+	if st == nil || len(a.readyAgents()) == 0 {
+		return
+	}
+	openOf := func(k string) bool { return a.open != nil && a.open["more:"+k] }
+	toggle := func(k string) {
+		if a.open == nil {
+			a.open = map[string]bool{}
+		}
+		a.open["more:"+k] = !openOf(k)
+	}
+	// 做事的规则's collapsed line: the built-in defaults in words, else the person's rules.
+	var ruleLines []string
+	errandRule := false
+	for _, r := range a.S.Rules {
+		for _, k := range r.Kinds {
+			errandRule = errandRule || k == "errand"
+		}
+	}
+	for _, d := range a.S.RuleDefaults {
+		if st.NewTasks != nil && st.NewTasks.Agent != "" {
+			break
+		}
+		if d.Work == "errand" && errandRule {
+			continue
+		}
+		if d.Work == "errand" {
+			ruleLines = append(ruleLines, a.L.T("loadout.default.errand", a.whoName(d.Harness, d.Model)))
+		} else {
+			ruleLines = append(ruleLines, a.L.T("loadout.default.rest", a.whoName(d.Harness, d.Model)))
+		}
+	}
+	if len(ruleLines) == 0 {
+		for _, r := range a.S.Rules {
+			ruleLines = append(ruleLines, a.ruleWords(r.Text))
+		}
+	}
+	ready := len(a.readyAgents())
+	// 你的 AI agent 留下的记录's collapsed line: what a quiet list says, once.
+	recordsNote := ""
+	if f := a.S.First; f != nil && f.Looking() && len(f.OutsideHidden) == 0 && len(f.OutsideFolders) == 0 {
+		recordsNote = a.L.T("records.past.note")
+	}
+	handoffLine := ""
+	if ready == 1 {
+		handoffLine = a.L.T("handoff.one")
+	}
+	a.group(c, "more", a.L.T("partner.more"), "", func() {
+		if a.openRowOn(c, "more-rules", nil, true, a.L.T("loadout.rules.title"), strings.Join(ruleLines, a.L.T("acct.sep")), "", t.InkMuted, openOf("rules"), nil) {
+			toggle("rules")
+		}
+		if openOf("rules") {
+			a.rulesRows(c)
+		}
+		if a.newTasksShown() {
+			if a.openRowOn(c, "more-newtasks", nil, true, a.L.T("newtasks.title"), a.newTasksState(), "", t.InkMuted, openOf("newtasks"), nil) {
+				toggle("newtasks")
+			}
+			if openOf("newtasks") {
+				a.newTasksGroup(c)
+			}
+		}
+		if f := a.S.First; f != nil {
+			if a.openRowOn(c, "more-records", nil, true, a.L.T("records.title"), recordsNote, "", t.InkMuted, openOf("records"), nil) {
+				toggle("records")
+			}
+			if openOf("records") {
+				a.recordsRows(c)
+			}
+		}
+		if a.openRowOn(c, "more-handoff", nil, true, a.L.T("handoff.title"), handoffLine, "", t.InkMuted, openOf("handoff"), nil) {
+			toggle("handoff")
+		}
+		if openOf("handoff") {
+			a.handoffRows(c, st)
+		}
+		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), "", "", t.InkMuted, openOf("trust"), nil) {
+			toggle("trust")
+		}
+		if openOf("trust") {
+			a.trustRows(c)
+		}
+		// D332: your own agents handing work over — one quiet row to 和你的其他 agent 通信.
+		peersShown := false
+		for _, tab := range a.visibleTabs() {
+			if tab == TabPeers {
+				peersShown = true
+			}
+		}
+		if !peersShown {
+			a.row(c, "more-peers", a.L.T("peers.invite"), "", func() {
+				if a.button(c, a.L.T("peers.invite.go"), btnText, t.ControlSM, t.Surface) {
+					a.peersAsked = true
+					a.openTab(TabPeers)
 				}
 			})
 		}
-		ui.Row(c).Gap(t.S6).Wrap().Padding(t.S5).AlignItems(ui.Start).Children(func() {
-			list(a.L.T("partner.trust.own"), "partner.trust.own.", t.Done, drawCheck)
-			list(a.L.T("partner.trust.asks"), "partner.trust.asks.", t.NeedsYou, drawAsk)
-		})
-		a.standingList(c)
 	})
 }
 
@@ -587,7 +827,7 @@ func (a *App) trustCard(c *ui.Context) {
 // asking, where, in their words, each with 收回 / Take back. Nothing at
 // all until they say one.
 func (a *App) standingList(c *ui.Context) {
-	if len(a.S.Standing) == 0 {
+	if len(a.S.Standing) == 0 && len(a.S.Nevers) == 0 {
 		return
 	}
 	t := a.T
@@ -611,11 +851,37 @@ func (a *App) standingList(c *ui.Context) {
 				where = a.L.T("standing.where.owners", strings.Join(x.Orgs, sep))
 			}
 			title := a.L.T("standing." + x.Action)
+			undo := ""
+			// D774 (#353): one write on one connection: the action, where
+			// (the connection, one account when bound) and whether Done for you
+			// can undo it.
+			if x.Action == "connection_write" && x.Conn != nil {
+				title = a.writeName(x.Conn.Title, x.Conn.Kind, x.Conn.Connection, false)
+				where = "" // the connection is in the name when the service gives the action none
+				if x.Conn.Title != "" {
+					where = a.L.T("standing.write.where", x.Conn.Connection)
+				}
+				if x.Conn.Account != "" {
+					where = a.L.T("standing.write.account", x.Conn.Connection, x.Conn.Account)
+				}
+				undo = a.L.T("standing.write.noUndo")
+				if x.Conn.Inverse != nil {
+					undo = a.L.T("standing.write.undo")
+				}
+			}
 			ui.Row(c.Key("standing:" + x.ID)).Gap(t.S3).AlignItems(ui.Start).Children(func() {
 				ui.Box(c).Size(20, 20).Draw(drawCheck(t.Done.Ink)).Shrink(0).Margin(1, 0, 0, 0)
 				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
 					uiText(c, title).FontSize(t.MD).LineHeight(a.leading(1.45))
-					if where != "" {
+					if undo != "" {
+						// Where, and whether Done for you can undo it: two facts, one line (D291).
+						ui.Row(c.Key("where:" + x.ID)).Gap(t.S2).Wrap().Children(func() {
+							if where != "" {
+								uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+							}
+							uiText(c.Key("undo:"+x.ID), undo).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+						})
+					} else if where != "" {
 						uiText(c, where).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
 					}
 					if x.By == "tap" {
@@ -634,7 +900,61 @@ func (a *App) standingList(c *ui.Context) {
 				}
 			})
 		}
+		// D774 (#353): Never, the connection's own deny, with 收回 / Take back.
+		for _, n := range a.S.Nevers {
+			n := n
+			title := a.writeName(n.Title, n.Kind, n.Connection, true)
+			key := "never:" + n.ConnectionID + ":" + n.Action
+			ui.Row(c.Key(key)).Gap(t.S3).AlignItems(ui.Start).Children(func() {
+				ui.Box(c).Size(20, 20).Draw(drawNever(t.InkMuted)).Shrink(0).Margin(1, 0, 0, 0)
+				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
+					uiText(c, title).FontSize(t.MD).LineHeight(a.leading(1.45))
+					if n.Title != "" {
+						uiText(c, a.L.T("standing.write.where", n.Connection)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+					}
+				})
+				if a.quietDanger(c, key, a.L.T("standing.revoke"), title) {
+					a.send(protocol.ConnectionNever{T: "connection_never", ConnectionID: n.ConnectionID, Action: n.Action, On: false})
+					a.say("trust", a.L.T("standing.never.revoked"))
+				}
+			})
+		}
 	})
+}
+
+// writeName (D774, #353) is a connection write in the person's words:
+// as its service names it (title), else by what Done for you calls it in
+// that connection (改东西, 发消息…). Never by its id.
+func (a *App) writeName(title, kind, connection string, never bool) string {
+	if title != "" {
+		if never {
+			return a.L.T("standing.never", title)
+		}
+		return a.L.T("standing.write", title)
+	}
+	if !never {
+		return a.L.T("standing.write.any", connection)
+	}
+	switch kind {
+	case "mail", "message", "post", "item":
+		return a.L.T("standing.never."+kind, connection)
+	}
+	return a.L.T("standing.never.write", connection)
+}
+
+// drawNever (D774, #353) is Never's mark: a ring with a stroke through
+// it, in the same quiet ink and weight as the check beside it.
+func drawNever(col ui.Color) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		var m ui.Path
+		m.Circle(cx, cy, 6.5)
+		p.StrokePath(&m, 2, col)
+		var s ui.Path
+		s.MoveTo(cx-4.6, cy-4.6)
+		s.LineTo(cx+4.6, cy+4.6)
+		p.StrokePath(&s, 2, col)
+	}
 }
 
 // ---------- 账号 / Accounts: it can read (D96) ----------

@@ -236,7 +236,14 @@ export function firstClause(s: string): string {
 }
 
 export function harnessName(h: string): string {
-  return { "claude-code": "Claude Code", codex: "Codex", pi: "pi", "deepseek-harness": "DeepSeek Harness", antigravity: "Antigravity", cursor: "Cursor", devin: "Devin CLI", kimi: "Kimi Code CLI", opencode: "OpenCode", dim: "Dim" }[h] ?? h;
+  return { "claude-code": "Claude Code", codex: "Codex", pi: "pi", "deepseek-harness": "DeepSeek Harness", antigravity: "Antigravity", cursor: "Cursor", devin: "Devin CLI", kimi: "Kimi Code CLI", opencode: "OpenCode", dim: "Dim" }[h] ?? agentNames.get(h) ?? h;
+}
+
+/** D769: an ACP plugin agent is named by its plugin name, never its id (D763), wherever an
+ *  agent is named by id (the / list's "{agent}'s commands"); learned from the agents frame. */
+const agentNames = new Map<string, string>();
+export function noteAgentNames(rows: [string, string][]): void {
+  for (const [id, name] of rows) agentNames.set(id, name);
 }
 
 /** The words each agent lists its models with, learned from its lists (the computers' accounts, the

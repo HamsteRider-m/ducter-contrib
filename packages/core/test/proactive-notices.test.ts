@@ -1,4 +1,4 @@
-// D243 (research/81): service notices reach triage; the new detectors (快到了 / Coming up,
+// D243 (private research, 2026-11-13): service notices reach triage; the new detectors (快到了 / Coming up,
 // 你用的服务 / A service you use, money changing, 之前说的有变 / An update to what I told you),
 // each by code over the ledger, with words that fit the phone.
 import { afterEach, expect, test } from "bun:test";

@@ -1,6 +1,7 @@
-// D594 (research/236): Antigravity works only when the person asks. On a fake clock with a stub
-// runner (no agy, no model, no network): its task can't arm a wait or a timer of its own, the
-// partner can't arm one for it, a routine never runs on it, and another agent's task still waits.
+// D594/D600: an agent that works only when the person asks (Kimi Code, OpenCode). D771
+// (research/260): Antigravity no longer is: Google's terms now permit the unmodified agy run from
+// another harness, headless included, so its tasks wait and its routines run like Codex's. On a
+// fake clock with a stub runner (no agy, no model, no network).
 import { afterEach, expect, test } from "bun:test";
 import type { Runner, TaskCard } from "@ducter/protocol";
 import { HARNESSES, HARNESS_IDS, directOnly, directOnlyWhy } from "@ducter/protocol";
@@ -42,9 +43,9 @@ const open = (b: Boot, taskId: string, harness: string) => {
 };
 const armed = (b: Boot, taskId: string) => b.core.work.waiters.views().filter((w) => w.taskId === taskId && w.state === "armed");
 
-test("D594/D600: Antigravity, Kimi Code and OpenCode work only when asked", () => {
-  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["antigravity", "kimi", "opencode"]);
-  for (const h of ["antigravity", "kimi", "opencode"] as const) {
+test("D600: Kimi Code and OpenCode work only when asked; Antigravity no longer does (D771)", () => {
+  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["kimi", "opencode"]);
+  for (const h of ["kimi", "opencode"] as const) {
     expect(HARNESSES[h].directOnly).toBe(true);
     // The one line names the agent and the way on, in both languages, and carries its source.
     const why = directOnlyWhy(h)!;
@@ -52,49 +53,45 @@ test("D594/D600: Antigravity, Kimi Code and OpenCode work only when asked", () =
     expect(why.en).toContain("{agent} works only when you ask");
     expect(why.source).toMatch(/^https:\/\//);
   }
+  expect(HARNESSES.antigravity.directOnly).toBeUndefined();
+  expect(directOnlyWhy("antigravity")).toBeUndefined();
   expect(directOnly(undefined)).toBe(false);
   expect(directOnly("not-an-agent")).toBe(false);
   expect(directOnlyWhy("codex")).toBeUndefined();
 });
 
-test("an Antigravity task arms no timer and no check of its own; a Codex task still does", async () => {
+test("D771: an Antigravity task arms a timer and a check of its own, like a Codex task", async () => {
   const b = boot();
   open(b, "vd8hamrb", "antigravity");
-  open(b, "swj3zc4w", "codex");
   await tick();
   const timer = (await b.core.mcp.call({ role: "task", taskId: "vd8hamrb" } as never, "wait_for", { reason: "四十五分钟后再看一轮 Mem 的设置页", afterMinutes: 45 })) as { ok: boolean; error?: string };
-  expect(timer.ok).toBe(false);
-  expect(timer.error).toContain("Antigravity 只在你发话时干活");
-  expect(timer.error).toContain("Nothing was armed");
-  const check = (await b.core.mcp.call({ role: "task", taskId: "vd8hamrb" } as never, "wait_for", { reason: "PR #11105 的 CI 通过", check: { argv: ["gh", "pr", "checks", "11105"], everyMinutes: 5 } })) as { ok: boolean };
-  expect(check.ok).toBe(false);
-  expect(armed(b, "vd8hamrb")).toEqual([]);
-  const codex = (await b.core.mcp.call({ role: "task", taskId: "swj3zc4w" } as never, "wait_for", { reason: "四十五分钟后再看一轮评审", afterMinutes: 45 })) as { ok: boolean };
-  expect(codex.ok).toBe(true);
-  expect(armed(b, "swj3zc4w").length).toBe(1);
+  expect(timer.ok).toBe(true);
+  const check = (await b.core.mcp.call({ role: "task", taskId: "vd8hamrb" } as never, "wait_for", { reason: "PR #11105 的 CI 通过", check: { argv: ["gh", "pr", "checks", "11105"], succeedWhen: { exitCode: 0 } }, everyMinutes: 5 })) as { ok: boolean };
+  expect(check).toMatchObject({ ok: true });
+  expect(armed(b, "vd8hamrb").length).toBeGreaterThan(0);
 });
 
-test("the partner can't park an Antigravity task on a wait either; the words come in English for English", async () => {
+test("D771: the partner can park an Antigravity task on a wait", async () => {
   const b = boot();
   open(b, "vd8hamrb", "antigravity");
   await tick();
-  const r = (await b.core.mcp.call({ role: "partner" } as never, "wait_for", { reason: "PR #11105's CI passes", taskId: "vd8hamrb", check: { argv: ["gh", "pr", "checks", "11105"] } })) as { ok: boolean; error?: string };
-  expect(r.ok).toBe(false);
-  expect(r.error).toContain("Antigravity works only when you ask");
-  expect(r.error).toContain("move the work to another agent");
-  expect(armed(b, "vd8hamrb")).toEqual([]);
+  const r = (await b.core.mcp.call({ role: "partner" } as never, "wait_for", { reason: "PR #11105's CI passes", taskId: "vd8hamrb", check: { argv: ["gh", "pr", "checks", "11105"], succeedWhen: { exitCode: 0 } } })) as { ok: boolean; error?: string };
+  expect(r).toMatchObject({ ok: true });
+  expect(armed(b, "vd8hamrb").length).toBe(1);
 });
 
-test("a routine is never set on Antigravity, Kimi or OpenCode, and never moved to them", async () => {
+test("a routine is never set on Kimi or OpenCode, nor moved to them; Antigravity takes one (D771)", async () => {
   const b = boot();
   const daily = { kind: "time" as const, every: "day" as const, time: "09:00", zone: "world" as const, tz: "Asia/Shanghai" };
-  expect(() => b.core.work.routines.yours({ name: "看一眼 Mem 的评审", trigger: daily, brief: "看一眼 Mem 的评审。", harness: "antigravity" })).toThrow("Antigravity 只在你发话时干活");
   // D600: Kimi's own guidelines keep subscriptions to interactive use.
   expect(() => b.core.work.routines.yours({ name: "看一眼 Mem 的评审", trigger: daily, brief: "看一眼 Mem 的评审。", harness: "kimi" })).toThrow("Kimi Code 的订阅只限个人交互使用");
   // D600: OpenCode's subscription-OAuth route.
   expect(() => b.core.work.routines.yours({ name: "看一眼 Mem 的评审", trigger: daily, brief: "看一眼 Mem 的评审。", harness: "opencode" })).toThrow("Anthropic");
-  const v = b.core.work.routines.yours({ name: "看一眼 Mem 的评审", trigger: daily, brief: "看一眼 Mem 的评审。", harness: "codex" });
-  for (const h of ["antigravity", "kimi", "opencode"] as const) expect(b.core.work.routines.relocate(v.routineId, { harness: h })).toBe(false);
+  const agy = b.core.work.routines.yours({ name: "看一眼 Mem 的评审", trigger: daily, brief: "看一眼 Mem 的评审。", harness: "antigravity" });
+  expect(agy.routineId).toBeTruthy();
+  const v = b.core.work.routines.yours({ name: "每周看一眼依赖", trigger: daily, brief: "看一眼依赖更新。", harness: "codex" });
+  for (const h of ["kimi", "opencode"] as const) expect(b.core.work.routines.relocate(v.routineId, { harness: h })).toBe(false);
+  expect(b.core.work.routines.relocate(v.routineId, { harness: "antigravity" })).toBe(true);
   expect(b.core.work.routines.relocate(v.routineId, { harness: "claude-code" })).toBe(true);
 });
 

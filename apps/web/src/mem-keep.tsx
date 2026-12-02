@@ -18,6 +18,7 @@ import { memKeeps, type MediaRef, type MemFileShared, type MemFileWhy } from "@d
 import { A } from "./app.ts";
 import { keepClauses } from "./format.ts";
 import { Btn, TextLink } from "./controls.tsx";
+import { landOn } from "./set-land.ts";
 import { keepInMem, keepNow, memKeepReady, memKeepWire } from "./mem-keep-state.ts";
 
 memKeepWire((f) => A.send(f), () => A.changed());
@@ -40,7 +41,7 @@ export function keepLook(m: MediaRef): "save" | "saving" | "saved" | "failed" | 
 /** The one fix for a reason: Sign in or Open Settings (Settings › Memory), Try again, or none. */
 function Fix({ m, why }: { m: MediaRef; why: MemFileWhy }) {
   if (why === "signed_out" || why === "missing" || why === "off")
-    return <Btn kind="text" size="sm" class="mk-fix" chev label={t(why === "signed_out" ? "memfile.signin" : "memfile.settings")} about="Nowledge Mem" onClick={() => ((A.fileView = undefined), A.openSettings("memory"))} />;
+    return <Btn kind="text" size="sm" class="mk-fix" chev label={t(why === "signed_out" ? "memfile.signin" : "memfile.settings")} about="Nowledge Mem" onClick={() => ((A.fileView = undefined), landOn("memory", [why === "off" ? t("memfile.row") : "Nowledge Mem"]))} />;
   if (why === "unreachable" || why === "refused" || why === "no_space") return <Btn kind="text" size="sm" class="mk-fix" label={t("memfile.retry")} about={m.name ?? ""} onClick={() => keepInMem(m.id)} />;
   return null;
 }

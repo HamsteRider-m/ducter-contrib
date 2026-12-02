@@ -163,13 +163,26 @@ func (a *App) replyOf(e *store.Entry) *replyTo {
 	case e.Job != nil && e.Job.Ack != nil:
 		return &replyTo{seq: e.FirstSeq, from: "partner", quote: e.Job.Ack.Text}
 	case e.Decision != nil:
-		q := e.Decision.Question
+		q, media := e.Decision.Question, e.Decision.Media
 		if d := a.S.Decisions[e.Decision.DecisionID]; d != nil {
 			q = firstNonEmpty(d.Said, d.Question, q)
+			if len(d.Media) > 0 {
+				media = d.Media
+			}
 		}
-		return &replyTo{seq: e.FirstSeq, from: "partner", quote: plainWords(q)}
+		return &replyTo{seq: e.FirstSeq, from: "partner", quote: plainWords(q), pics: len(media)}
 	}
 	return nil
+}
+
+// replyOfAsk (#364) is a task's question where a living message draws it
+// (its own row is not drawn): replying names its decision event, in the
+// words it shows, with what it showed (D640).
+func (a *App) replyOfAsk(d *store.DecisionState) *replyTo {
+	if d == nil || d.Seq <= 0 {
+		return nil
+	}
+	return &replyTo{seq: d.Seq, from: "partner", quote: plainWords(firstNonEmpty(d.Said, d.Question)), pics: len(d.Media)}
 }
 
 // takeReply hands the bubble being drawn its reply target.
@@ -223,7 +236,7 @@ func (a *App) noteRows(rows []row) {
 // conversation says so.
 func (a *App) jumpTo(c *ui.Context, seq int64, findID string) bool {
 	for i, r := range a.rp.rows {
-		if e := r.entry; e != nil && (e.FirstSeq == seq || e.Event.Seq == seq) {
+		if e := r.entry; e != nil && (e.FirstSeq == seq || e.Event.Seq == seq || a.livingAsks(e, seq)) {
 			a.list.ScrollTo(i, ui.Center)
 			a.rp.found.seq, a.rp.found.findID, a.rp.found.at = seq, findID, a.Now()
 			c.Invalidate()
@@ -231,6 +244,20 @@ func (a *App) jumpTo(c *ui.Context, seq int64, findID string) bool {
 		}
 	}
 	c.Toast(a.L.T("reply.gone"))
+	return false
+}
+
+// livingAsks (#364) says whether a living message draws the question
+// logged at seq (its own row is not drawn).
+func (a *App) livingAsks(e *store.Entry, seq int64) bool {
+	if e.Living == nil {
+		return false
+	}
+	for _, it := range e.Living.Items {
+		if d := a.S.Decisions[it.DecisionID]; it.DecisionID != "" && d != nil && d.Seq == seq {
+			return true
+		}
+	}
 	return false
 }
 
@@ -487,12 +514,19 @@ func (a *App) replyButton(c *ui.Context, r *replyTo, side int) ui.Element {
 	return b
 }
 
-// replyMenu is right-click on a bubble: Reply, then Copy. D254: with words
+// replyMenu is right-click on a bubble: Quote (with words selected, D737), Reply, then Copy. D254: with words
 // selected in it, Copy is the selection's (the system's own items, Select
 // All with it); else the whole message, as written (D492: its Markdown,
 // and formatted beside it).
 func (a *App) replyMenu(c *ui.Context, e ui.Element, r *replyTo, text string) {
 	a.contextMenu(c, e, func(m *ui.Menu) {
+		// D737: words selected in a message: 引用 / Quote comes first (a task card is replied
+		// to whole, never quoted as words).
+		if sel := e.SelectedTexts(); r != nil && r.subject == "" && len(sel) > 0 {
+			if m.Item(a.L.T("quote.action")).Icon(menuGlyph("quote")).Chosen() {
+				a.quoteSelection(c, r, sel, text)
+			}
+		}
 		if r != nil && m.Item(a.replyWord(r)).Icon(menuGlyph("reply")).Chosen() {
 			a.StartReply(r)
 		}

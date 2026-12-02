@@ -27,8 +27,9 @@ const notes = (extra: Record<string, unknown> = {}) => ({ id: "p3", label: "Note
 /** Mem's own passive answer when it lists the places and picks none. */
 const selecting = (candidates: object[], state = "selection_needed") => ({ state, detail: "Choose the exact Space for Bridge. No identity, credential or mailbox was created.", next: "Choose one of candidates.", candidates, note: "Name the Space explicitly by its id." });
 
-/** One link over a shared data folder; `setupNow` is what passive `bridge setup` answers at this moment. */
-function rig(dataDir: string, setupNow: () => object): { link: ReturnType<typeof createBridgeLink>; calls: string[][] } {
+/** One link over a shared data folder; `setupNow` is what passive `bridge setup` answers at this
+ * moment, `contextNow` what the read-only `context` bundle answers (its write target, D755). */
+function rig(dataDir: string, setupNow: () => object, contextNow: () => object = () => ({})): { link: ReturnType<typeof createBridgeLink>; calls: string[][] } {
   const calls: string[][] = [];
   let made: { connection_id: string; agent_id: string; state: string; client_label: string } | undefined;
   const run: NmemCall = async (args) => {
@@ -38,6 +39,7 @@ function rig(dataDir: string, setupNow: () => object): { link: ReturnType<typeof
     if (a === "bridge connections --help") return { code: 0, out: "", err: "" };
     if (args[0] === "status") return { code: 0, out: JSON.stringify(SELF_HOSTED), err: "" };
     if (a === "bridge setup") return { code: 0, out: JSON.stringify(setupNow()), err: "" };
+    if (a.startsWith("context")) return { code: 0, out: JSON.stringify(contextNow()), err: "" };
     if (a === "bridge inbox --help") return { code: 0, out: "List incoming identity mail across currently authorized Spaces", err: "" };
     if (a === "bridge connections list --help") return { code: 0, out: "Options:\n      --include-activity", err: "" };
     if (a.startsWith("bridge connections list")) return { code: 0, out: JSON.stringify({ schema_version: 2, connections: made ? [made] : [], next_connection_id: null, activity_available: true }), err: "" };
@@ -47,6 +49,11 @@ function rig(dataDir: string, setupNow: () => object): { link: ReturnType<typeof
       const ctx = args[args.indexOf("--context") + 1];
       made = { connection_id: "c-1", agent_id: agent, state: "active", client_label: ctx };
       return { code: 0, out: JSON.stringify({ state: "connected", agent_context: ctx, connection: made, selection: { scope: { space_id: space }, address: { agent_id: agent } } }), err: "" };
+    }
+    if (a.startsWith("bridge connections revoke")) {
+      const id = args[args.indexOf("revoke") + 1];
+      if (made && made.connection_id === id) made = { ...made, state: "revoked" };
+      return { code: 0, out: JSON.stringify({ connection: made ?? { connection_id: id, state: "revoked" } }), err: "" };
     }
     if (a.startsWith("--agent-context") && a.includes("bridge setup")) return { code: 0, out: JSON.stringify({ state: "enable_needed", endpoint: { address: { agent_id: "ducter" } } }), err: "" };
     return { code: 0, out: "{}", err: "" };
@@ -183,6 +190,59 @@ describe("issue 284: several personal places, none marked — pick_space, never 
       { id: "personal-9c1f0a3b-2d4e-4f5a-8b6c-7d8e9f0a1b2c", label: "Only me", fact: { kind: "id", text: "9c1f0a3b" } },
       { id: "personal-2f8e6d1a-4b6c-4d7e-8f90-a1b2c3d4e5f6", label: "Only me", fact: { kind: "id", text: "2f8e6d1a" } },
     ]);
+  });
+
+  test("D755: Mem's own write target (personal) is the place among three unmarked ones; no pick, the list rides for 换个地方", async () => {
+    const data = freshDir();
+    const r = rig(data, () => selecting([only1(), only2(), notes()]), () => ({ active_space: { write_target: { space_id: "p2", reason: "personal_zone" } } }));
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "ready", space: { id: "p2", label: "Only me" }, placeWhy: "mem_target" });
+    expect(v!.candidates).toEqual([
+      { id: "p1", label: "Only me", fact: { kind: "memories", n: 1284 } },
+      { id: "p2", label: "Only me", fact: { kind: "memories", n: 37 } },
+      { id: "p3", label: "Notes", fact: { kind: "lastWritten", at: "2026-11-26T18:00:00Z" } },
+    ]);
+    // Never a write and nothing remembered: Mem's own answer is the default.
+    expect(writes(r.calls)).toEqual([]);
+    expect(existsSync(join(data, BRIDGE_CONNECTION_FILE))).toBe(false);
+    expect(existsSync(join(data, BRIDGE_SPACE_PICK_FILE))).toBe(false);
+  });
+
+  test("D755: a write target that names a shared Space (hel's key_write_space) is never the anchor: still asks", async () => {
+    const data = freshDir();
+    const r = rig(data, () => selecting([only1(), only2(), notes()]), () => ({ active_space: { write_target: { space_id: "all", reason: "key_write_space" } } }));
+    expect(await r.link.view()).toMatchObject({ state: "pick_space" });
+    expect(existsSync(join(data, BRIDGE_SPACE_PICK_FILE))).toBe(false);
+  });
+
+  test("D755: a write_default mark is the place without a pick, and a recommended mark after it", async () => {
+    const data = freshDir();
+    const byDefault = rig(data, () => selecting([only1(), only2({ write_default: true }), notes()]));
+    expect(await byDefault.link.view()).toMatchObject({ state: "ready", space: { id: "p2", label: "Only me" }, placeWhy: "mem_default" });
+    const byRecommended = rig(data, () => selecting([only1({ recommended: true }), only2(), notes()]));
+    expect(await byRecommended.link.view()).toMatchObject({ state: "ready", space: { id: "p1", label: "Only me" }, placeWhy: "recommended" });
+  });
+
+  test("D755: picking another place while connected moves the connection (revoke, then connect the pick)", async () => {
+    const data = freshDir();
+    const r = rig(data, () => selecting([only1(), only2(), notes()]), () => ({ active_space: { write_target: { space_id: "p2", reason: "personal_zone" } } }));
+    // Connected in p2 on the person's go.
+    await r.link.view();
+    await r.link.connect();
+    expect(writes(r.calls).map((c) => c[c.indexOf("connect") + 2])).toEqual(["p2"]);
+    // 换个地方: the tap is the go; the old connection ends and the new place is named.
+    await r.link.pickSpace("p3");
+    const w = writes(r.calls);
+    expect(w.map((c) => c.includes("revoke") ? "revoke" : c[c.indexOf("connect") + 2])).toEqual(["p2", "revoke", "p3"]);
+    expect(await r.link.view()).toMatchObject({ state: "connected", space: { id: "p3", label: "Notes" } });
+  });
+
+  test("D755: a remembered pick wins over Mem's own write target (the person's choice, not a default)", async () => {
+    const data = freshDir();
+    const r = rig(data, () => selecting([only1(), only2(), notes()]));
+    await r.link.view();
+    await r.link.pickSpace("p3");
+    expect(await r.link.view()).toMatchObject({ state: "ready", space: { id: "p3", label: "Notes" }, placeWhy: "picked" });
   });
 
   test("pickCandidates: readers alone, counts and a last write each become the one real fact", () => {

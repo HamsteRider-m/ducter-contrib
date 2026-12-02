@@ -40,6 +40,10 @@ type setupStepView struct {
 	Account     bool
 	// D705 (issue 284): pick: the "Only me" places the person chooses between (no single action).
 	Choices []protocol.BridgeSpace
+	// D755 (D705 (4)): a done place step with several places: 换个地方 reveals the rows.
+	Change bool
+	// Current is the place in use now: its row is checked in the 换个地方 list.
+	Current string
 	// Checking: the next step while a look again is under way: its mark is the spinner; its words
 	// and action stay.
 	Checking bool
@@ -276,7 +280,17 @@ func memStepSpace(m *protocol.MemView, b *protocol.BridgeView, mailbox bool) (se
 	case b == nil:
 		s.Look, s.Title = "later", mw("memsetup.space")
 	case b.Space != nil && b.Space.Label != "":
-		s.Look, s.Title, s.Line = "done", mw("memsetup.space.done"), mwp("memsetup.space.line", b.Space.Label)
+		// D755 (D705 (4)): on Agent messaging Mem's own answer is the place, said in one
+		// line; the other places wait behind 换个地方. On Memory the step stays the fact where
+		// files are kept (D664), with no agent words.
+		if mailbox {
+			s.Look, s.Title = "done", mw("memsetup.space.found", b.Space.Label)
+			if len(b.Candidates) > 1 {
+				s.Change, s.Choices, s.Current = true, b.Candidates, b.Space.ID
+			}
+		} else {
+			s.Look, s.Title, s.Line = "done", mw("memsetup.space.done"), mwp("memsetup.space.line", b.Space.Label)
+		}
 	case !mailbox:
 		return s, false
 	case b.State == "local_mem":
@@ -315,12 +329,12 @@ func memStepMailbox(m *protocol.MemView, b *protocol.BridgeView, home, why, part
 	case "connected", "disconnecting", "elsewhere":
 		s.Look, s.Title = "done", mw("memsetup.mailbox.done")
 	case "connecting":
-		s.Look, s.Line = "busy", mwp("peers.joining", partner)
+		s.Look, s.Line = "busy", mwp("peers.joining")
 	case "ready":
 		if b.Asks {
 			s.Look, s.Line, s.Act, s.Label = "now", mwp("memsetup.mailbox.asks"), "connect", "memsetup.mailbox.go"
 		} else {
-			s.Look, s.Line = "busy", mwp("peers.joining", partner)
+			s.Look, s.Line = "busy", mwp("peers.joining")
 		}
 	case "remote_no_bridge": // D691: same line as the space step's; memory still works.
 		s.Look, s.Title, s.Line, s.Act, s.Label = "failed", mw("bridge.remote.title"), mwp("bridge.remote.line"), "check_again", "mem.health.again"
@@ -521,6 +535,16 @@ func (a *App) memSetupSteps(c *ui.Context, key string, v memSetupView) {
 				}
 				if s.Look != "later" && s.Look != "busy" && s.Look != "done" {
 					a.memSetupAct(c, s)
+				} else if s.Look == "done" && s.Change {
+					// D755 (D705 (4)): one line, then 换个地方; only then are the other places drawn.
+					if a.quietButton(c, key+"-space", a.L.T("memsetup.space.change"), "Nowledge Mem", false, map[bool]int{false: 1, true: 2}[a.memSpaceOpen]) {
+						a.memSpaceOpen = !a.memSpaceOpen
+					}
+					if a.memSpaceOpen {
+						pick := s
+						pick.Act = "pick"
+						a.memSetupAct(c, pick)
+					}
 				} else if s.Look == "later" && s.Account {
 					if a.quietLink(c, "mem-account", a.L.T("mem.step.account.go"), a.L.T("mem.step.account.go")) {
 						a.openLink(memSite)
@@ -620,13 +644,15 @@ func (a *App) memSetupAct(c *ui.Context, s setupStepView) {
 			for _, ch := range s.Choices {
 				ch := ch
 				fact := a.memSpaceFact(ch.Fact)
-				if a.selectRow(c, "pick:"+ch.ID, spoken(a.L, ch.Label, fact), a.memPicked == ch.ID, false, true, func() {
+				on := a.memPicked == ch.ID || (a.memPicked == "" && s.Current == ch.ID)
+				if a.selectRow(c, "pick:"+ch.ID, spoken(a.L, ch.Label, fact), on, false, true, func() {
 					uiText(c, ch.Label).FontSize(t.SM).FontWeight(700).LineHeight(a.leading(1.4))
 					if fact != "" {
 						uiText(c, fact).FontSize(t.XS).TextColor(t.InkMuted).LineHeight(a.leading(1.45))
 					}
 				}) {
 					a.memPicked = ch.ID
+					a.memSpaceOpen = false
 					a.memLookedAt, a.memChecking, a.memLookFrom = a.Now(), true, a.S.SettingsN
 					a.send(protocol.BridgePickSpace{T: "bridge_pick_space", SpaceID: ch.ID})
 				}

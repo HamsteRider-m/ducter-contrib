@@ -2,7 +2,7 @@
 // already there, or asks the person for their one step; the pure readers below are what the tests
 // hold against fakes.
 import { basename, join } from "node:path";
-import { BRIDGE_CONNECTION_FILE, pipxCmd, seenAtOf } from "@ducter/core/src/bridge-link.ts";
+import { BRIDGE_CONNECTION_FILE, isPlaceReader, labelHome, lastArrivalIn, noticesForIn, pipxCmd, seenAtOf } from "@ducter/core/src/bridge-link.ts";
 import { findNmem } from "@ducter/core/src/mem-cli.ts";
 import { popplerCmd } from "@ducter/core/src/pkg-line.ts";
 import { foundOf } from "@ducter/core/src/mem-glance.ts";
@@ -222,6 +222,37 @@ export function inboxSpaceShapes(j: any): Observed & { stuck: number } {
   return { spaces: spaces.length, states: [...new Set(states)].join(","), stuck, messages: Array.isArray(j?.messages) ? j.messages.length : 0, refused: inboxRefused(j) ?? null, stuckSpace: !!stuckSpaceIn(j) };
 }
 
+/**
+ * D757 (research/258 item 3): who reads a partner's mailbox, from `connections list` — the
+ * homes (a label names one, D324), the per-place readers (D334's `<label>-in-<space>` contexts, not
+ * homes), and the rest (a task's own session, D494, never offered for 只留这台). `here`: this
+ * connection's label or id, whose advisory last-seen rides along as `hereSeen`.
+ */
+export function bridgeHealthReaders(j: any, agent: string, here?: string): Observed {
+  const conns: any[] = Array.isArray(j?.connections) ? j.connections : [];
+  const homes = new Set<string>();
+  let places = 0;
+  let others = 0;
+  let hereSeen: number | undefined;
+  for (const c of conns) {
+    if (!c || c?.state !== "active") continue;
+    const label = typeof c?.client_label === "string" ? c.client_label : "";
+    if (here && (label === here || c?.connection_id === here)) {
+      const seen = seenAtOf(c, j);
+      if (seen) hereSeen = seen;
+    }
+    if (!label) continue;
+    if (isPlaceReader(label, agent)) {
+      places++;
+    } else if (label === agent || labelHome(label, agent)) {
+      homes.add(label);
+    } else {
+      others++;
+    }
+  }
+  return { readers: conns.filter((c) => c?.state === "active").length, homes: [...homes], places, others, ...(hereSeen ? { hereSeen } : {}) };
+}
+
 /** D449: the 429 as pi would pass it (the body's words), read by Ducter's own reader. */
 export function limitShapes(provider: FreeProvider, status: number, headers: Record<string, string>, body: string, now: number): Observed & { ok: boolean } {
   const read = readFreeLimit(body, now);
@@ -424,6 +455,131 @@ const memShapes: Check = {
         if (!j) return { outcome: "fail", note: `bridge inbox gave no JSON (exit ${r?.code ?? "none"})` };
         const s = inboxSpaceShapes(j);
         return { outcome: s.stuck ? "fail" : "pass", observed: s, ...(s.stuck ? { note: `${s.stuck} Space(s) still say a cloud_mailbox_*_unreconciled code` } : {}) };
+      },
+    },
+  ],
+};
+
+/**
+ * D757 (research/258 item 3): the mailbox health, read-only. `connections list` says which
+ * homes read the partner's mailbox (a per-place reader is not a home); `notices status` says whether
+ * Mem also tells the person; each place this home reads is asked (inbox lists, never acknowledges);
+ * the Log says when the last message arrived. Two homes, or a place nobody reads, is the existing
+ * one-fix row — never a revoke or a write from here.
+ */
+const bridgeHealth: Check = {
+  name: "bridge-health",
+  decisions: ["D324", "D334", "D338", "D400"],
+  title: "The mailbox health, read-only: who reads it, which places, when the last message arrived",
+  needs: ["Nowledge Mem signed in on this computer (nmem)", "the home's Bridge connection (Settings › Agent messaging)"],
+  where: "the home that reads the mailbox (hel, the author's Mac, or any home with Bridge on)",
+  minutes: 2,
+  todo: "Nowledge Bridge (D105–D111, D162–D164, D170–D171, D205, D225, D249, `design/bridge.md`)",
+  steps: [
+    {
+      id: "nmem",
+      title: "nmem is here",
+      by: "auto",
+      async run(c) {
+        const bin = nmemBin(c);
+        if (!bin) return { outcome: "fail", note: "nmem isn't on this computer", stop: true };
+        c.memo.nmem = bin;
+        const v = await c.env.run([bin, "--version"], 15_000);
+        const version = /(\d+\.\d+\.\d+\S*)/.exec(`${v?.out ?? ""} ${v?.err ?? ""}`)?.[1] ?? null;
+        return { outcome: v && v.code === 0 ? "pass" : "fail", observed: { version }, ...(v && v.code === 0 ? {} : { stop: true, note: "nmem --version failed" }) };
+      },
+    },
+    {
+      id: "connection",
+      title: "the home's Bridge connection (bridge-connection.json): the identity and the places it reads",
+      by: "auto",
+      async run(c) {
+        const rec = connectionOf(c);
+        if (!rec || typeof rec.connectionId !== "string" || typeof rec.spaceId !== "string" || typeof rec.agentId !== "string") {
+          return { outcome: "not-yet", note: "this home has no Bridge connection: connect it in Settings › Agent messaging first", stop: true };
+        }
+        c.memo.rec = rec;
+        return { outcome: "pass", observed: { wide: !!rec.wide, places: Array.isArray(rec.places) ? rec.places.length : 0, unread: Array.isArray(rec.unread) ? rec.unread.length : 0 } };
+      },
+    },
+    {
+      id: "list",
+      title: "connections list: which homes read this mailbox (a per-place reader is not a home)",
+      by: "auto",
+      async run(c) {
+        const rec = c.memo.rec as any;
+        const h = await nmem(c, ["bridge", "connections", "list", "--help"], 15_000);
+        const activity = !!h && /--include-activity/.test(`${h.out}\n${h.err}`);
+        const base = ["bridge", "connections", "list", "--space-id", rec.spaceId, "--agent-id", rec.agentId];
+        let r = await nmem(c, activity ? [...base, "--include-activity"] : base);
+        if (activity && (!r || r.code !== 0)) r = await nmem(c, base); // an activity read never costs the list
+        const j = r && r.code === 0 ? jsonOf(r.out) : undefined;
+        if (!j) return { outcome: "fail", note: `connections list failed or gave no JSON (exit ${r?.code ?? "none"})` };
+        const s = bridgeHealthReaders(j, rec.agentId, rec.context);
+        c.memo.listObserved = s;
+        const homes = s.homes as string[];
+        if (homes.length > 1) {
+          // The existing one-fix row (D324's 只留这台): read-only here; the person's own tap ends one.
+          return { outcome: "fail", observed: s, note: `${homes.length} homes read this mailbox: ${homes.join(", ")} — keep only one (Settings › Agent messaging, Keep only this one)` };
+        }
+        return { outcome: "pass", observed: s, note: homes.length === 1 ? `one home reads it: ${homes[0]}${Number(s.places) ? `; ${s.places} per-place reader(s)` : ""}` : "no active home connection for the identity here" };
+      },
+    },
+    {
+      id: "notices",
+      title: "notices status: whether Mem also tells the person about mail here (D400's fact)",
+      by: "auto",
+      async run(c) {
+        const rec = c.memo.rec as any;
+        const h = await nmem(c, ["bridge", "notices", "--help"], 15_000);
+        if (!h || !/\bstatus\b/.test(`${h.out}\n${h.err}`)) return { outcome: "pass", observed: { offered: false }, note: "this nmem has no bridge notices status: Mem's own notices are not known here" };
+        const r = await nmem(c, ["--agent-context", rec.context, "bridge", "notices", "status"], 15_000);
+        const j = r && r.code === 0 ? jsonOf(r.out) : undefined;
+        const on = j ? noticesForIn(j, [rec.agentId, rec.context]) : undefined;
+        return { outcome: "pass", observed: { offered: true, ...(on === undefined ? {} : { notices: on }) }, ...(on === true ? { note: "Mem also tells the person about mail here (D400): one message may reach them twice" } : on === undefined ? { note: "notices status gave no answer" } : {}) };
+      },
+    },
+    {
+      id: "places",
+      title: "per-place reachability: each place this home reads answers, and no place is left unread",
+      by: "auto",
+      async run(c) {
+        const rec = c.memo.rec as any;
+        const contexts: string[] = rec.wide ? [rec.context] : [rec.context, ...(Array.isArray(rec.places) ? rec.places.map((p: any) => p.context) : [])];
+        let read = 0;
+        let failed = 0;
+        let stuck = 0;
+        for (const ctx of contexts) {
+          // Read only: `inbox` lists and never acknowledges; nothing is opened (opening records a read).
+          const r = await nmem(c, ["--agent-context", ctx, "bridge", "inbox"], 120_000);
+          const j = r && r.code === 0 ? jsonOf(r.out) : undefined;
+          if (!j) {
+            failed++;
+            continue;
+          }
+          read++;
+          stuck += inboxSpaceShapes(j).stuck;
+        }
+        const refused: string[] = (Array.isArray(rec.unread) ? rec.unread : []).map((u: any) => (typeof u?.spaceLabel === "string" ? u.spaceLabel : "")).filter(Boolean);
+        if (failed || stuck) return { outcome: "fail", observed: { places: contexts.length, read, failed, stuck }, note: `${failed} place read(s) did not answer${stuck ? `; ${stuck} Space(s) still say an …_unreconciled code` : ""}` };
+        if (refused.length) return { outcome: "fail", observed: { places: contexts.length, read, refused: refused.length }, note: `${refused.join(", ")}: nobody reads it here (D334) — the pane says {name} can't get messages sent to it, with Try again` };
+        return { outcome: "pass", observed: { places: contexts.length, read }, note: rec.wide ? "one inbox reads every Space this identity is in" : `${read} place(s) read` };
+      },
+    },
+    {
+      id: "last",
+      title: "the last inbox read: when the last message arrived (the Log), and when Mem last saw this home",
+      by: "auto",
+      async run(c) {
+        const evs = c.env.events(["bridge_msg"], 0);
+        if (!evs) return { outcome: "fail", note: "no Log here: run it on the home (where ~/.ducter/ducter.db is)" };
+        const last = lastArrivalIn(evs);
+        const seen = Number((c.memo.listObserved as any)?.hereSeen) || undefined;
+        return {
+          outcome: "pass",
+          observed: { ...(last ? { lastArrival: last } : {}), ...(seen ? { lastSeen: seen } : {}) },
+          ...(last ? { note: `the last message arrived ${new Date(last).toISOString()}` } : { note: "no message has arrived in this Log yet" }),
+        };
       },
     },
   ],
@@ -1026,6 +1182,6 @@ const workerBrowser: Check = {
 };
 
 /** Every owed check, the riskiest first (research/194 §2, research/201). */
-export const CHECKS: readonly Check[] = [errand, payWords, workerBrowser, firstAnswerCheck, freeKey, limitHit, loops, memShapes, talk, offers, addFolder, poppler, iosDevice, miniWindow, pkgLine];
+export const CHECKS: readonly Check[] = [errand, payWords, workerBrowser, firstAnswerCheck, freeKey, limitHit, loops, memShapes, bridgeHealth, talk, offers, addFolder, poppler, iosDevice, miniWindow, pkgLine];
 
 export const checkNamed = (name: string) => CHECKS.find((c) => c.name === name);

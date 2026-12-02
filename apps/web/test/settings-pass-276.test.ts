@@ -14,27 +14,29 @@ describe("Settings, one pass (0.1.111)", () => {
     const s = src("imports.tsx");
     expect(s).toContain('t("imports.empty.title")');
     expect(s).toContain('t("imports.empty.line")');
-    expect(s).toContain("{f.sources.length > 0 && (");
+    expect(s).toContain("{(f.sources.length > 0 || (f.available ?? []).length > 0) && (");
     const t = src("i18n-imports.ts");
     for (const k of ["imports.empty.title", "imports.empty.line"]) {
       expect(t).toContain(`"${k}"`);
     }
   });
 
-  test("the saved things' empty use list is a card with its heading, not a note on the paper", () => {
+  test("the saved things' empty use list is the group's note under its title, not a card (Batch E)", () => {
     const s = src("autofill.tsx");
     expect(s).toContain('<h3>{t("af.uses")}</h3>');
-    expect(s).toContain('t("af.uses.none.title")');
-    expect(s).not.toContain('<div class="small sub">{t("af.uses.none")}</div>');
+    expect(s).toContain('<p class="g-note">{t("af.uses.none")}</p>');
+    expect(s).not.toContain('t("af.uses.none.title")');
   });
 
-  test("a Mem plugin's update is one act: the need opens Memory, whose row carries 更新", () => {
+  test("a Mem plugin's update is one act on each page: in place on Overview, the row on Memory (D773 over D697)", () => {
     const s = src("settings-home.tsx");
     expect(s).toContain("row: true");
-    expect(s).toContain('t("need.go.look")');
-    expect(s).toContain("if (n.row) return go(n.page);");
-    expect(s).not.toContain('n.fix?.kind === "memp"');
-    expect(src("i18n-settings.ts")).toContain('"need.go.look"');
+    // Overview: the Memory row's own ask, in place; never a 查看 that jumps to the foot of Memory.
+    expect(s).toContain("<MemAsk dv={dv} h={h}");
+    expect(s).not.toContain('n.row && !n.busy ? t("need.go.look")');
+    // Memory's head stays the sentence alone; the row leads its group while it is pending.
+    expect(s).toContain('<p key={n.key} class="ps-need">');
+    expect(src("memory.tsx")).toContain("{lead && <MemPluginRows />}");
   });
 
   test("a connected Mem with nothing kept does not say it kept everything", () => {

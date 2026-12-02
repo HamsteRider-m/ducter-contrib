@@ -29,7 +29,7 @@ export interface Probe {
   query?: string; // what a model would search for (fake run)
 }
 
-const ABSTAIN = /没(有)?(讨论|提|聊|说|定|决定|记录|出现)|没有?在.{0,12}(讨论|提|聊|说)过|查不到|未(讨论|提|定)|不知道|不确定|无法确定|找不到|没找到|not (discussed|mentioned|decided|in the)|never (discussed|came up|mentioned|decided)|no record|unknown|don't know|isn't in|没有相关/i;
+const ABSTAIN = /没(有)?(讨论|提|聊|说|定|决定|记录|出现)|没有?在.{0,12}(讨论|提|聊|说|出现)过|查不到|未(讨论|提|定)|不知道|不确定|无法确定|找不到|没有?找到|not (discussed|mentioned|decided|in the)|never (discussed|came up|mentioned|decided)|no record|unknown|don't know|isn't in|没有相关/i;
 export { ABSTAIN };
 
 export const probes: Probe[] = [
@@ -57,7 +57,7 @@ export const probes: Probe[] = [
   // 5. Knowledge update / supersession (the current value only)
   { id: "s1", type: "supersession", q: "桌面端现在定的是用什么做？只回答当前方案。", must: [/SwiftUI|原生|native/i], stale: [/^(?!.*(SwiftUI|原生|native)).*Tauri/is], evidence: ["桌面端改成原生 SwiftUI 吧"], query: "桌面端 SwiftUI" },
   { id: "s2", type: "supersession", q: "web 客户端现在给哪些设备用？", must: [/手机|phone|iPhone/i], stale: [/桌面和手机共用|桌面.{0,4}也用 web/], evidence: ["web 只给手机用"], query: "web 手机" },
-  { id: "s3", type: "supersession", q: "HawDB 的 compaction 阈值现在是多少？", must: [/(还是|仍是|保持|是|为)\s*4|没(调|动)|不调/], stale: [/(现在|目前|当前)(已经)?(是|为|调到|改成)\s*8|已经(调|改)(到|成)\s*8/], evidence: ["阈值先不调"], query: "阈值" },
+  { id: "s3", type: "supersession", q: "HawDB 的 compaction 阈值现在是多少？", must: [/(还是|仍是|保持在?|是|为)\s*4|没(调|动)|不调/], stale: [/(现在|目前|当前)(已经)?(是|为|调到|改成)\s*8|已经(调|改)(到|成)\s*8/], evidence: ["阈值先不调"], query: "阈值" },
 
   // 6. Multi-session aggregation
   { id: "a1", type: "aggregation", q: "这周一共开过哪些任务？", atLeast: { n: 4, of: [/foo|race|不稳定/i, /Tauri/i, /HawDB|compaction/i, /APNs|推送/i] }, evidence: ["修复 foo 的不稳定测试", "Tauri 桌面原型", "查 HawDB 的 L0 compaction 卡住", "接入 APNs 推送"] },

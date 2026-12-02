@@ -84,7 +84,7 @@ Design notes:
 - `computer-use.md`: 用电脑 / Use the computer, tasks in the person's Mac apps (D235).
 - `on-hand.md`: 任务 / Tasks, the conductor surface: projects as a lens, the strip, the folds (D261).
 - `past.md`: 做过的事 / Past tasks and 一直在跑的 / Ongoing: finding, marking, continuing, pausing (D285).
-- `remarks.md`: 引用 / Quote, several parts of the conversation with a note each in one message: the pill on a selection, Point's chips in the composer, `send.quotes` checked against each message, one fence for the partner, never an answer (D737, phase 1 built; the Mac is phase 1b).
+- `remarks.md`: 引用 / Quote, several parts of the conversation with a note each in one message: the pill on a selection, Point's chips in the composer, `send.quotes` checked against each message, one fence for the partner, never an answer (D737, phase 1 built on the web and phone; phase 1b built on the Mac).
 - `mentions.md`: @ and / in the composers: referring to a task, file, partner or PR; Ducter's actions, the person's skills and each agent's own commands that really reach it (D534).
 - `sessions.md`: every task open: ⌘K 找什么都行 / Find anything, where a task stopped, its steps, a new task from any step, and the partner's task_find / task_fork (D391).
 - `imessage.md`: the partner in iMessage through the Mac app: chat.db, AppleScript, identity, pairing (D277).
@@ -148,6 +148,9 @@ Design notes:
   directory. Never modify the user's config or existing sessions. Afterwards, delete only the
   `~/.claude/projects/*` folders your experiment created. Never paste secrets, emails, or
   env dumps into reports.
+- **Public vs private.** Public `research/` holds facts Ducter depends on: harness/model behaviour,
+  protocols, platform APIs, our own measurements and experiments, and user research about Ducter.
+  Research mainly about another product or company goes in `research/private/` (gitignored), concepts only.
 - **Closed-source sources** (e.g. `nowledge-co/mem`) go to `research/private/`, which is
   gitignored. Describe concepts and interfaces only, never source code.
 - **Watch for stale snapshots** (e.g. `raft-source` is older than current Raft). Say so in

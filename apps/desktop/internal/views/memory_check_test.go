@@ -47,7 +47,7 @@ func TestMemCheck(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
-		for _, w := range []string{L.T("mem.check.take"), L.T("mem.check.mine", L.T("mem.check.newer")), "后记的那条是更正。", L.T("mem.check.mems", L.T("mem.check.use")), L.T("mem.check.contra"), L.T("mem.check.earlier"), L.T("mem.check.later"), L.T("mem.check.rule"), L.T("mem.check.more"), L.T("mem.rules.title"), L.T("mem.rules.note", app.personaName())} {
+		for _, w := range []string{L.T("mem.check.take"), L.T("mem.check.mine", L.T("mem.check.newer")), "后记的那条是更正。", L.T("mem.check.mems", L.T("mem.check.use")), L.T("mem.check.contra"), L.T("mem.check.earlier"), L.T("mem.check.later"), L.T("mem.check.rule"), L.T("mem.check.more"), L.T("mem.rules.title"), L.T("mem.rules.note")} {
 			if !hasText(tt, w) {
 				t.Fatalf("%s: no %q in %q", lang, w, tt.Texts())
 			}

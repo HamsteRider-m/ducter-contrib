@@ -1,6 +1,6 @@
 package views
 
-// 列表 / List (D662, research/245 §3.5; D702): the same board as one dense table, for the
+// 列表 / List (D662, private research, 2026-11-27 §3.5; D702): the same board as one dense table, for the
 // builder with forty tasks over five repositories, three computers and seven agents. One row per
 // task (tableRow, 40 tall): its state glyph, title, project, computer, agent, age, last step (its
 // gist; before it, the task's own words muted behind 它说), and its PR as one fact. One filter with

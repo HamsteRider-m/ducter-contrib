@@ -264,7 +264,7 @@ test("closed by someone else on a running task: no bare card; the partner gets t
 });
 
 test("bound to a to-do already closed: the state is recorded at bind, and the first look never raises the closed path", async () => {
-  // research/245 B2: hel's #10500 had closed a week before the bind; the first look read it as
+  // (private research, 2026-11-27) B2: hel's #10500 had closed a week before the bind; the first look read it as
   // "just closed by someone" and asked whether to stop work the person had just continued.
   const { core, open, cards } = boot([
     { repo: "acme/web", number: 12, title: "Closed before the bind", state: "closed" },
@@ -294,7 +294,7 @@ test("bound to a to-do already closed: the state is recorded at bind, and the fi
 });
 
 test("a closed card's reply, Hold and Go reach the task; the note is in the task's language", async () => {
-  // research/245 B3/B5: hel's zqcpawnf waited for ever because the reply went only to the
+  // (private research, 2026-11-27) B3/B5: hel's zqcpawnf waited for ever because the reply went only to the
   // partner, and its note was English in a Chinese task.
   const { core, gh, open, cards } = boot([
     { repo: "acme/web", number: 12, title: "Fix the login redirect" },
@@ -525,11 +525,10 @@ test("research/244 rules 5 and 6: new to-dos wait while a subject is live, then 
   expect(seen[0]).toMatchObject({ offered: true });
   // research/244 rule 5: the partner is not woken to ask again in its own words.
   expect(triggersPartner(core.log.read({ kinds: ["source_seen"] }).at(-1)!)).toBe(false);
-  // With one item there is no list, so the question names it.
+  // D781 (offers-batch): one arriving while that card is open waits; it never makes a second
+  // card on top (offers-batch.test.ts walks the spacing, the day's cap and a restart).
   gh.issues.push({ repo: "acme/web", number: 18, title: "Fix the settings card's label", state: "open", assigned: true });
   gh.touch(gh.issues.at(-1)!);
   await ts.look();
-  const second = cards().filter((c) => c.src?.kind === "offer").at(-1)!;
-  expect(second.question).toBe("One new in your to-dos: “Fix the settings card's label”. Shall I start it?");
-  expect(second.src!.items).toHaveLength(1);
+  expect(cards().filter((c) => c.src?.kind === "offer")).toHaveLength(1);
 });

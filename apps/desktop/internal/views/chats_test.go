@@ -32,8 +32,9 @@ func TestChatsPanel(t *testing.T) {
 		{Kind: "telegram", State: "linked", Bot: &protocol.ChannelBot{Name: "Ducter", Handle: "my_ducter_bot"}, Linked: &protocol.ChannelLinked{Name: "Wey", At: at}},
 		{Kind: "slack", State: "off"},
 	})
-	// D365: Slack, never connected, rests as its row with Set up and its note; Set up opens the steps.
-	if hasText(tt, "Copy the app manifest") || !hasText(tt, "Set up") || !hasText(tt, "This workspace's admins may be able to see what's said here.") {
+	// D365, Batch E: Slack, never connected, rests as its row with Set up and the four-word line;
+	// its privacy sentence waits in the first step.
+	if hasText(tt, "Copy the app manifest") || !hasText(tt, "Set up") || !hasText(tt, "Find me in Slack") || hasText(tt, "This workspace's admins may be able to see what's said here.") {
 		t.Errorf("Slack isn't resting: %q", tt.Texts())
 	}
 	if err := tt.Click("Set up"); err != nil {

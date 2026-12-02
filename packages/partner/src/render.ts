@@ -13,7 +13,7 @@ import { isImage, kindWords, shortId, sizeWords, type MediaRef } from "../../pro
 import { shownOut, whoForModel } from "./bridge-out.ts";
 import { refWords, tokenOf, type HeldRef } from "../../protocol/src/mentions.ts";
 import { appPointEsc, appPointFence } from "../../protocol/src/app-point.ts";
-import { estTokens } from "./spine/digest.ts";
+import { trimLine } from "./your-words.ts";
 import { REFS_CLOSE, REFS_OPEN } from "../../protocol/src/mentions.ts";
 import type { QuoteRef } from "../../protocol/src/quote.ts";
 
@@ -405,7 +405,8 @@ export function replyAbout(r: ReplyRef, ctx: RenderCtx): string[] {
   if (r.kind === "task") out.push("  (about that one task only: its card, not the message's other tasks)");
   if (r.ask !== undefined) out.push(r.taskIds?.length ? "  (about that one line only: it goes to its task above, not to the other lines' tasks)" : "  (that line has no task yet: answer about it, or open it with asks)");
   if (r.kind === "question" && r.decisionId) out.push("  (that question was already answered or has its own buttons: answer the user from what they say now)");
-  if (r.kind === "find") out.push(`  (a find from their accounts${r.decisionId ? " with a next step offered" : ""}: answer about that one; if they want it done, it is work like any other (rule 2))`);
+  // #357: a reply to a find settles its offer card (core): what they want done is work like any other.
+  if (r.kind === "find") out.push(`  (something you noticed${r.decisionId ? ", with a next step offered" : ""}: answer about that one; if they want it done, it is work like any other (rule 2), never a trip back to its card)`);
   const pics = (r.media ?? []).filter(isImage);
   if (pics.length) out.push(`  (it had ${mediaWords(pics)}; you see ${pics.length === 1 ? "it" : "them"} again with this message)`);
   // D259: a file it had is named with where it is, read there when the reply needs it.
@@ -798,6 +799,7 @@ export function renderMend(m: Bodies["mend"], title: string | undefined, cant?: 
       `task_send it the one clear next step, task_switch it if its agent is the trouble, or open it again on another agent.${again} Never ask it to redo anything it already sent, posted or paid. Tell the user only if it truly needs them, in one short line; otherwise say nothing. Never say anything the facts don't show.`
     );
   const where = cant?.computer ? ` on ${cant.computer}` : "";
+  if (cant?.resume) return renderCarryOn(m, name, cant, where, facts);
   const what = cant?.path ? ` (${cant.path})` : cant?.what ? ` (${cant.what})` : "";
   const itSaid = cant?.detail ? ` Its agent said: "${clip(cant.detail, 160)}".` : "";
   const tried = m.tried.length ? ` Ducter already ${m.tried.map((t) => `${MEND_HOW[t.how] ?? t.how}${t.on ? ` on ${t.on}` : ""}`).join(", then ")}; that didn't do it.` : "";
@@ -813,6 +815,26 @@ export function renderMend(m: Bodies["mend"], title: string | undefined, cant?: 
     `${head} The user hasn't been told; find another way first, from the facts and [devices] (which computers, their agents, the code on each).${again} ` +
     `Code not on the computer the work belongs on is cloned there first; if its agent couldn't start, open it on another agent there. ` +
     `Only if none of that can work, ask the user once, in one short line, with the one real fix. Never paste error text or list what failed; a fix that worked needs no word at all. Never say anything [devices] or these facts don't show.`
+  );
+}
+
+/**
+ * #363: a task that had run couldn't be brought back to take what it was sent: the user's answer
+ * to its question (a Go, a reply) or words. Its card says 没能接着做 and why; the answer is held by
+ * the task and goes first with the next words that reach it. The user said Go to what, not to who
+ * or where: moving it is the partner's judgment, and it is never silent.
+ */
+function renderCarryOn(m: Bodies["mend"], name: string, cant: CantStart, where: string, facts?: MendFacts): string {
+  const agent = cant.harness ? harnessName(cant.harness) : "its agent";
+  const itSaid = cant.detail ? ` Its agent said: "${clip(cant.detail, 160)}".` : "";
+  const head = `[task ${m.taskId} ${name} had been working and couldn't carry on${where}: ${MEND_WHY[m.why ?? "other"] ?? MEND_WHY.other}.${itSaid} What it was last sent (the user's answer to its question, or words) hasn't reached it; the task holds it, and it goes first with the next words that reach the task.]${factsLine(facts)}`;
+  if (m.again) return `${head} It came back to you a second time. Tell the user once now, in one short line in their language, what happened and the one real fix (install or sign in ${agent}${where}, or another agent or computer). No error text.`;
+  const how = m.same
+    ? `This cause doesn't change by trying again: ${agent}${where} will fail the same way. If another agent there, or another computer the user allows, can carry it on (the facts and [devices]), task_switch this same task there (never task_open: its progress and the held answer live in it), then task_send it one line to carry on.`
+    : `If it can carry on there once the cause passes, leave it: its card has 再试一次 / Try again. If another agent or computer the user allows can carry it on, task_switch this same task there (never task_open), then task_send it one line to carry on.`;
+  return (
+    `${head} The user answered and walked away; its card in the conversation already says it couldn't carry on and why, and nobody has said more. ${how} ` +
+    `Either way say one short line in their language that adds what the card doesn't: that their answer is still waiting, and what you did (who or where it carries on now: they said Go to what, not to who or where) or the one fix that is theirs (install or sign in ${agent}${where}, then Try again). Never say it is at work before it is; never paste error text.`
   );
 }
 
@@ -1083,7 +1105,7 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   // A task dropped before its brief arrived (D120) never did anything: not worth a line.
   // D661: a PR shown under its holder's row is one task here too, never two.
   const cards = all.filter((c) => !c.heldUnder && !(c.attention === "dropped" && c.reason === "not started"));
-  // D651 (research/246): what another app had is never listed here (it is read only, and
+  // D651 (private research, 2026-11-28): what another app had is never listed here (it is read only, and
   // task_find is how it is reached); the count below says it is one task_find away.
   const earlier = cards.filter((c) => c.imported);
   const own = cards.filter((c) => !c.imported);
@@ -1125,7 +1147,7 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   if (closed.length) {
     out.push("Recently finished:");
     out.push(...closed.map(line));
-    // D391: everything older is one task_find away. D651 (research/246): imported threads are
+    // D391: everything older is one task_find away. D651 (private research, 2026-11-28): imported threads are
     // never listed, but they are counted here among them; the line stays where it was, so a history
     // with nothing imported says exactly what it said before.
     const older = earlier.length + (own.length - allOpen.length - closed.length);
@@ -1134,34 +1156,8 @@ export function renderTasks(all: TaskCard[], maxDone = 8, ctx?: Pick<RenderCtx, 
   return out.join("\n");
 }
 
-/** D733: half the seed's window budget, for the person's own words. */
-export const YOUR_WORDS_CAP = 16_000;
-
-/**
- * D733: the person's own words from before the verbatim window, copied by code, oldest
- * first. A line the digests anchor, or one Ducter kept a rule from, never yields; past the cap
- * the oldest other lines yield first. Nothing here is model-written.
- */
-export function renderYourWords(lines: { seq: number; text: string }[], protectedSeqs: ReadonlySet<number>, capTokens = YOUR_WORDS_CAP): string {
-  if (!lines.length) return "";
-  const size = (l: { seq: number; text: string }) => estTokens(`#${l.seq} ${l.text}`) + 1;
-  let kept = lines;
-  let used = lines.reduce((n, l) => n + size(l), 0);
-  if (used > capTokens) {
-    const keep = new Set(lines.map((l) => l.seq));
-    // Oldest yields first; a protected line is stepped over, so it never yields.
-    for (const l of lines) {
-      if (used <= capTokens) break;
-      if (protectedSeqs.has(l.seq)) continue;
-      keep.delete(l.seq);
-      used -= size(l);
-    }
-    kept = lines.filter((l) => keep.has(l.seq));
-  }
-  if (!kept.length) return "";
-  const safe = (t: string) => t.replace(/<\/your_words/gi, "‹/your_words").replace(/<your_words/gi, "‹your_words");
-  return `<your_words>\nThe person's own words from earlier in this conversation, copied exactly, oldest first. #n names a line of the conversation: log_read (stream "channel", fromSeq n) shows it, log_search finds anything else.\n\n${kept.map((l) => `#${l.seq} ${safe(l.text)}`).join("\n")}\n</your_words>`;
-}
+// D733: the block itself lives in your-words.ts (the eval builds it the same way).
+export { renderYourWords, YOUR_WORDS_CAP } from "./your-words.ts";
 
 /** The spine's part of a projection (spine/spine.ts SpineView), already rendered. */
 export interface SpineBlocks {
@@ -1169,6 +1165,8 @@ export interface SpineBlocks {
   ledger: string; // open obligations and decisions in force
   gap?: { from: number; to: number }; // lines not shown between the digests and the window
   yourWords?: string; // D733: the person's own words before the window, rendered by renderYourWords
+  /** D762: the trimmed window (an experiment): the partner's and agents' long lines cut to their first line. */
+  trim?: boolean;
 }
 
 /**
@@ -1178,7 +1176,8 @@ export interface SpineBlocks {
  */
 export function renderProjection(history: LogEvent[], cards: TaskCard[], ctx: RenderCtx, spine?: SpineBlocks): string {
   const lines = history.map((e) => {
-    const l = renderHistoryLine(e, ctx);
+    const raw = renderHistoryLine(e, ctx);
+    const l = raw !== null && spine?.trim ? trimLine(e, raw) : raw;
     return l === null ? null : spine ? `#${e.seq} ${l}` : l;
   }).filter((x): x is string => x !== null);
   const parts: string[] = [];

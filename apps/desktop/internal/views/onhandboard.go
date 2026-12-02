@@ -179,7 +179,7 @@ func (a *App) currentLens(groups []lensGroup) string {
 	return ""
 }
 
-// lensOf is the lens key a task is under, read from core's card (D654, research/245 §3.2).
+// lensOf is the lens key a task is under, read from core's card (D654, private research, 2026-11-27 §3.2).
 func lensOf(task *store.Task) string { return lensKey(task) }
 
 // lensBoard is the board narrowed to a lens ("" is all of it).
@@ -200,7 +200,7 @@ func lensBoard(b store.Board, lens string) store.Board {
 }
 
 // sourceBoard is D341's 来自 / From as a filter over any lens, never a lens of its own
-// (D654, research/245 §3.2).
+// (D654, private research, 2026-11-27 §3.2).
 func sourceBoard(b store.Board, key string) store.Board {
 	if key == "" {
 		return b
@@ -474,12 +474,12 @@ func (a *App) lensRow(c *ui.Context, key, name string, tasks []*store.Task, on, 
 		} else {
 			uiText(c.Key("n"), n).FontSize(t.SM).FontWeight(700).TextColor(ink).FontFeatures("tnum").Width(44).TextAlign(ui.End).Shrink(0).AccessHidden(true).Tooltip(words)
 		}
-		// D654 (research/245 §3.2): the project row's ⋯ (D421's one menu).
+		// D654 (private research, 2026-11-27 §3.2): the project row's ⋯ (D421's one menu).
 		if project {
 			a.projectMore(c, g)
 		}
 	})
-	// D654 (research/245 §3.2): a drag on a project row keeps the person's order, on the home.
+	// D654 (private research, 2026-11-27 §3.2): a drag on a project row keeps the person's order, on the home.
 	if g != nil {
 		_, dy, held := r.Dragged()
 		if held && !a.oh.projDrag {
@@ -548,7 +548,7 @@ func (a *App) newTaskIn(g *lensGroup) {
 	}
 }
 
-// reorderProjects moves a project one place in the person's order (D654, research/245 §3.2).
+// reorderProjects moves a project one place in the person's order (D654, private research, 2026-11-27 §3.2).
 func (a *App) reorderProjects(key string, by int) {
 	var keys []string
 	for _, g := range a.lensGroups(a.S.Board()) {
@@ -634,7 +634,7 @@ func (a *App) projectChange(ch protocol.ProjectChange) {
 // row of names, the chosen one raised.
 func (a *App) lensTabs(c *ui.Context, groups []lensGroup, lens string) {
 	t := a.T
-	// D654 (research/245 §3.2): one row that never wraps; what does not fit goes into the one
+	// D654 (private research, 2026-11-27 §3.2): one row that never wraps; what does not fit goes into the one
 	// 更多 / More menu.
 	budget := float32(a.winW) - 48
 	if budget < 190 {
@@ -724,7 +724,7 @@ func (a *App) lensTabs(c *ui.Context, groups []lensGroup, lens string) {
 }
 
 // sourceChips is D341's 来自 / From over the board: one chip per to-do source that has a task,
-// a filter on any project's lens (D654, research/245 §3.2).
+// a filter on any project's lens (D654, private research, 2026-11-27 §3.2).
 func (a *App) sourceChips(c *ui.Context, b store.Board) {
 	t := a.T
 	groups := a.sourceLensGroups(b)
@@ -759,7 +759,7 @@ func (a *App) sourceChips(c *ui.Context, b store.Board) {
 // D467: what stopped and what didn't work out need you too; done today is
 // what 今天做完 lists (today's, never yesterday's).
 func (a *App) stateCounts(b store.Board, lens string) [4]int {
-	// D661 (research/245 §3.3): the home derived one state for the whole board; the strip
+	// D661 (private research, 2026-11-27 §3.3): the home derived one state for the whole board; the strip
 	// counts that, filtered to the lens, so the Mac and the web cannot disagree.
 	if a.S.OnHand != nil && a.S.OnHand.Truth != nil {
 		return a.truthCounts(lens)
@@ -775,7 +775,7 @@ func (a *App) stateCounts(b store.Board, lens string) [4]int {
 }
 
 // truthCounts are the strip's four counts from the snapshot's one truth (D661,
-// research/245 §3.3): needs you, working, waiting and today's done, each filtered to the lens by
+// (private research, 2026-11-27 §3.3): needs you, working, waiting and today's done, each filtered to the lens by
 // the project key and group core stamped. The task-less waits and other partners' asks are
 // already in the list, so nothing is added here.
 func (a *App) truthCounts(lens string) [4]int {

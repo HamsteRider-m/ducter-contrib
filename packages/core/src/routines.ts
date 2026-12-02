@@ -49,7 +49,7 @@ const FAILS_TO_PAUSE = 3;
 const UNREAD_TO_PAUSE = 3;
 // D650 (B12): the default month in uncached input + output; INFERRED from hel's first runs and to
 // be checked against `ducter usage` before release. The old 2M counted cached input and stopped a
-// real review routine after one run (research/245 §1.4 H).
+// real review routine after one run (private research, 2026-11-27 §1.4 H).
 const DEFAULT_MONTH_TOKENS = 20_000_000;
 const MAX_DELAY = 2 ** 31 - 1;
 /** D245: a run this late is told it is late. */
@@ -143,7 +143,7 @@ export interface Routines {
   ever(): RoutineView[];
   /** The user's current zone, from the latest client hello (personal routines follow it). */
   setUserZone(tz: string): void;
-  /** D654 (research/245 §3.2): how a routine's folder becomes a project key (set by core). */
+  /** D654 (private research, 2026-11-27 §3.2): how a routine's folder becomes a project key (set by core). */
   setProjectOf(f: ((place: Place) => Promise<{ key: string; name: string } | undefined>) | undefined): void;
   /** D627: a move freezes the clocks; release re-arms the active ones and catches up. */
   hold(): void;
@@ -160,6 +160,8 @@ interface Pending {
   catchUp?: boolean;
   observed?: string;
   detail?: string;
+  /** D747 (#338): a safe retry carries the task of the try it repeats; it opens with `replaces` = it. */
+  replaces?: string;
 }
 
 interface Running {
@@ -255,7 +257,7 @@ export function createRoutines(opts: {
   defaultZone?: string;
   /** D533: its Keep's rules as they are now, once the person changed them: told to every run. */
   rules?: (routineId: string) => string | undefined;
-  /** D654 (research/245 §3.2): a routine's project identity, from its folder, read once in core. */
+  /** D654 (private research, 2026-11-27 §3.2): a routine's project identity, from its folder, read once in core. */
   projectOf?: (place: Place) => Promise<{ key: string; name: string } | undefined>;
 }): Routines {
   const { log, tasks, waiters } = opts;
@@ -326,7 +328,7 @@ export function createRoutines(opts: {
   };
 
   // ---------- runs ----------
-  async function startRun(s: State, scheduledFor: number, extra: { catchUp?: boolean; coalesced?: number; observed?: string; detail?: string; attempt?: number } = {}) {
+  async function startRun(s: State, scheduledFor: number, extra: { catchUp?: boolean; coalesced?: number; observed?: string; detail?: string; attempt?: number; replaces?: string } = {}) {
     const r = s.r;
     const at = iso(scheduledFor);
     const runId = newId("run");
@@ -344,7 +346,7 @@ export function createRoutines(opts: {
     if (!runner) {
       // Just after a restart the runner may not be wired yet: wait a little, don't lose the firing.
       if (clock.now() + NOT_READY_MS - scheduledFor <= lateOk(s)) {
-        s.pending = { scheduledFor, at: clock.now() + NOT_READY_MS, attempt, coalesced, ...(extra.catchUp ? { catchUp: true } : {}), ...(extra.observed ? { observed: extra.observed } : {}), ...(extra.detail ? { detail: extra.detail } : {}) };
+        s.pending = { scheduledFor, at: clock.now() + NOT_READY_MS, attempt, coalesced, ...(extra.catchUp ? { catchUp: true } : {}), ...(extra.observed ? { observed: extra.observed } : {}), ...(extra.detail ? { detail: extra.detail } : {}), ...(extra.replaces ? { replaces: extra.replaces } : {}) };
       } else run({ routineId: r.routineId, runId, scheduledFor: at, state: "skipped", reason: "not_ready" });
       return;
     }
@@ -380,6 +382,9 @@ export function createRoutines(opts: {
     const folded = coalesced ? ` ${coalesced} missed time${coalesced === 1 ? "" : "s"} folded into this one; run once, for now.` : "";
     const retryLine = attempt ? "A try of this run before this one didn't work; it had done nothing yet, so this is a fresh start." : "";
     const once = r.trigger.kind === "time" && r.trigger.every === "once";
+    // D747 (#338): a safe retry (opened only because the try before it did nothing) records that
+    // it carries that try's work, so core sets the failed one aside. A new round never does.
+    const replaces = attempt && extra.replaces ? { replaces: extra.replaces } : {};
     const started = (taskId: string) => {
       s.running = { taskId, runId, scheduledFor: at, tokens: 0, attempt, acted: false, coalesced, ...(extra.observed ? { observed: extra.observed } : {}), ...(extra.detail ? { detail: extra.detail } : {}) };
       byTask.set(taskId, r.routineId);
@@ -401,6 +406,9 @@ export function createRoutines(opts: {
           ...(r.harness ? { harness: r.harness, ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}) } : {}),
           language: lang,
           origin: "you",
+          // D770: it starts at its time, not at the person's word: never on an agent that works only when asked.
+          unattended: true,
+          ...replaces,
         });
         started(card.taskId);
         // For the partner only (hidden in every client, never wakes it), like New task's note.
@@ -435,7 +443,7 @@ export function createRoutines(opts: {
     ].join("\n");
     try {
       // D533: the agent the person picked on its Keep's page, when they did.
-      const card = await runner.openTask({ persona: r.persona ?? opts.persona, title: runTitle, brief, ...(r.place ? { place: r.place } : {}), project: r.project ?? "", ...(r.projectKey ? { projectKey: r.projectKey, ...(r.projectName ? { projectName: r.projectName } : {}) } : {}), ...(r.harness ? { harness: r.harness } : {}) });
+      const card = await runner.openTask({ persona: r.persona ?? opts.persona, title: runTitle, brief, ...(r.place ? { place: r.place } : {}), project: r.project ?? "", ...(r.projectKey ? { projectKey: r.projectKey, ...(r.projectName ? { projectName: r.projectName } : {}) } : {}), ...(r.harness ? { harness: r.harness } : {}), unattended: true, ...replaces });
       started(card.taskId);
     } catch (err) {
       afterFailure(s, { runId, scheduledFor: at, attempt, acted: false, coalesced, tokens: 0, ...(extra.observed ? { observed: extra.observed } : {}), ...(extra.detail ? { detail: extra.detail } : {}) }, (err as Error).message);
@@ -493,7 +501,7 @@ export function createRoutines(opts: {
       ...(spent ? { spent: true } : {}),
     });
     if (retryAt !== undefined)
-      s.pending = { scheduledFor: Date.parse(cur.scheduledFor), at: retryAt, attempt: cur.attempt + 1, coalesced: cur.coalesced, ...(cur.observed ? { observed: cur.observed } : {}), ...(cur.detail ? { detail: cur.detail } : {}) };
+      s.pending = { scheduledFor: Date.parse(cur.scheduledFor), at: retryAt, attempt: cur.attempt + 1, coalesced: cur.coalesced, ...(cur.observed ? { observed: cur.observed } : {}), ...(cur.detail ? { detail: cur.detail } : {}), ...(cur.taskId ? { replaces: cur.taskId } : {}) };
     if (trouble && active) {
       const b = s.r.backoff;
       const failures = (b?.failures ?? 0) + 1;
@@ -566,7 +574,7 @@ export function createRoutines(opts: {
         run({ routineId: s.r.routineId, runId: newId("run"), scheduledFor: iso(scheduledFor), state: "skipped", reason: "missed", coalesced: coalesced + 1 });
         return arm(s);
       }
-      void startRun(s, scheduledFor, { attempt: p.attempt, coalesced, ...(p.catchUp || folded.length ? { catchUp: true } : {}), ...(p.observed ? { observed: p.observed } : {}), ...(p.detail ? { detail: p.detail } : {}) }).finally(() => arm(s));
+      void startRun(s, scheduledFor, { attempt: p.attempt, coalesced, ...(p.catchUp || folded.length ? { catchUp: true } : {}), ...(p.observed ? { observed: p.observed } : {}), ...(p.detail ? { detail: p.detail } : {}), ...(p.replaces ? { replaces: p.replaces } : {}) }).finally(() => arm(s));
       return;
     }
     if (s.r.trigger.kind !== "time") return arm(s);
@@ -905,7 +913,7 @@ export function createRoutines(opts: {
         s.running = { taskId: b.taskId, runId: b.runId, scheduledFor: b.scheduledFor, tokens: 0, attempt: b.attempt ?? 0, acted: false, coalesced: b.coalesced ?? 0 };
       } else if (b.state === "done" || b.state === "failed") {
         s.running = undefined;
-        s.pending = b.retryAt ? { scheduledFor: Date.parse(b.scheduledFor), at: Date.parse(b.retryAt), attempt: (b.attempt ?? 0) + 1, coalesced: 0 } : undefined;
+        s.pending = b.retryAt ? { scheduledFor: Date.parse(b.scheduledFor), at: Date.parse(b.retryAt), attempt: (b.attempt ?? 0) + 1, coalesced: 0, ...(b.taskId ? { replaces: b.taskId } : {}) } : undefined;
         // What counted toward "3 in a row" when it happened (D245): not a retried one, not an account error before the spacing was spent.
         if (b.state === "done") s.fails = 0;
         else if (!b.retryAt && (!b.trouble || b.spent)) s.fails++;

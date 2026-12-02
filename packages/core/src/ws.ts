@@ -89,7 +89,7 @@ export interface WsData {
   imessageOn?: string;
   /** D293: how this socket reached the home (core reads it off the upgrade request). */
   via?: import("@ducter/protocol").DeviceVia & { url?: string };
-  /** D651 (research/246): an import's stream while its chunks arrive. */
+  /** D651 (private research, 2026-11-28): an import's stream while its chunks arrive. */
   importBuf?: string;
 }
 
@@ -121,12 +121,18 @@ export interface WsDeps {
   runner: () => Runner | undefined;
   /** Your devices and abilities (devices.ts); absent in tests that don't need it. */
   devices?: () => DevicesView | undefined;
-  /** D651 (research/246): `ducter import`'s reader stream, appended by core's import service. */
+  /** D651 (private research, 2026-11-28): `ducter import`'s reader stream, appended by core's import service. */
   imports?: (data: string) => Promise<import("@ducter/protocol").ImportAnswer>;
-  /** D655 (research/246): Settings › 导入 / Import's one source, the offer and removal. */
+  /** D655 (private research, 2026-11-28): Settings › 导入 / Import's one source, the offer and removal. */
   importSources?: () => import("./imports/sources.ts").ImportSources | undefined;
-  /** D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
+  /** D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
+  /** issue #343: the person's own local ACP agents (plugin kind `agent`). */
+  agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
+  /** D769: a command on this home's agent PATH (Plugins' Add sheet finds agents with it; never runs one). Tests inject it. */
+  agentWhich?: (cmd: string) => string | null;
+  /** D772: one computer's ACP agents: the home answers itself, a worker over its socket. */
+  acpAgents?: (device: string | undefined, f: import("./plugins/acp-ops.ts").AcpOp) => Promise<import("./plugins/acp-ops.ts").AcpOpAnswer & { cant?: import("@ducter/protocol").AcpDeviceCant }>;
   /** D741: `ducter plugin dev`'s local look (plugins/dev.ts). */
   pluginDev?: () => import("./plugins/dev.ts").DevLook | undefined;
   /** D347: 加一台做事的电脑 / Add a computer for tasks (lend.ts); absent in tests that don't need it. */
@@ -470,7 +476,8 @@ export function createWsHandler(deps: WsDeps) {
   const rulesFrame = async (): Promise<ServerFrame> => {
     const defaults = (await deps.loadout?.defaults().catch(() => undefined)) ?? [];
     const standing = deps.standing?.list() ?? [];
-    return { t: "rules", rules: deps.rules!.list(), ...(defaults.length ? { defaults } : {}), ...(standing.length ? { standing } : {}) };
+    const nevers = deps.connections?.nevers() ?? [];
+    return { t: "rules", rules: deps.rules!.list(), ...(defaults.length ? { defaults } : {}), ...(standing.length ? { standing } : {}), ...(nevers.length ? { nevers } : {}) };
   };
   // D381: the pinned blocks go to every socket on the default conversation, after the welcome and on
   // each change (a tap on any device, the partner changing one, a tick).
@@ -567,7 +574,7 @@ export function createWsHandler(deps: WsDeps) {
   };
   // D276: 聊天软件 / Chat apps: every subscriber gets a fresh frame on every change.
   const offChannels = deps.channels?.onChange(channelsChanged);
-  // D655 (research/246): Settings › 导入 / Import: subscribed on its first frame.
+  // D655 (private research, 2026-11-28): Settings › 导入 / Import: subscribed on its first frame.
   let offImports: (() => void) | undefined;
   const importsChanged = () => {
     const imp = deps.importSources?.();
@@ -580,7 +587,7 @@ export function createWsHandler(deps: WsDeps) {
     offImports = deps.importSources?.()?.onChange(importsChanged);
     if (offImports) for (const ws of sockets) if (ws.data.imports) send(ws, { t: "imports", ...deps.importSources!()!.view() });
   };
-  // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+  // D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's themes.
   let offThemes: (() => void) | undefined;
   const themesChanged = () => {
     const th = deps.themes?.();
@@ -916,6 +923,8 @@ export function createWsHandler(deps: WsDeps) {
         else delete ws.data.partner;
         const tag = typeof f.locale === "string" ? normalizeTag(f.locale) : undefined;
         if (tag) ws.data.locale = tag;
+        // D750 (issue #340): the interface's language is one of the person's (an app, not the CLI).
+        if (tag && f.client !== "cli") deps.settings?.sawLocale?.(tag);
         if (typeof f.tz === "string" && f.tz) ws.data.tz = f.tz;
         // D298: the first words go in before the read below, so this hello already carries them.
         if (f.client === "desktop" || f.client === "web") {
@@ -1063,7 +1072,7 @@ export function createWsHandler(deps: WsDeps) {
       }
       case "partner_set": {
         if (!deps.partners) throw new Error("partners unavailable");
-        const r = deps.partners.set(String(f.id ?? ""), { ...(f.name !== undefined ? { name: String(f.name) } : {}), ...(f.look !== undefined ? { look: f.look } : {}), ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}), ...(f.brain !== undefined ? { brain: f.brain } : {}) });
+        const r = deps.partners.set(String(f.id ?? ""), { ...(f.name !== undefined ? { name: String(f.name) } : {}), ...(f.look !== undefined ? { look: f.look } : {}), ...(f.figure !== undefined ? { figure: f.figure } : {}), ...(f.about !== undefined ? { about: f.about } : {}), ...(f.brain !== undefined ? { brain: f.brain } : {}), ...(f.taskAgent !== undefined ? { taskAgent: f.taskAgent } : {}) });
         return send(ws, { ...partnersFrame(ws), ...(typeof f.clientId === "string" ? { clientId: f.clientId.slice(0, 64) } : {}), ...(r.ok ? {} : { error: r.error }) });
       }
       case "partner_remove": {
@@ -1237,7 +1246,7 @@ export function createWsHandler(deps: WsDeps) {
       case "task_send": {
         const target = tasks.get(f.taskId);
         if (!target) throw new Error(`unknown task ${f.taskId}`);
-        // D651 (research/246): what another app had is read only; typing in it is a Continue.
+        // D651 (private research, 2026-11-28): what another app had is read only; typing in it is a Continue.
         if (target.imported) throw new Error(`This task was brought in from ${target.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();
         if (!r) throw new Error("runner is not available");
@@ -1303,7 +1312,7 @@ export function createWsHandler(deps: WsDeps) {
           send(ws, { t: "action_result", taskId: f.taskId, action: f.action, ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}), ...(ref ? { ref } : {}), ...(confirm ? { confirm } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
-        // D651 (research/246): a task brought in from another app is read only: no action on
+        // D651 (private research, 2026-11-28): a task brought in from another app is read only: no action on
         // it can make it work again (open it, or start a new task from it).
         if (card.imported) return result(false, `This task was brought in from ${card.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();
@@ -1363,7 +1372,8 @@ export function createWsHandler(deps: WsDeps) {
               // D395: a task that couldn't start where it was to work: 再试一次 asks the computers
               // again (it never repeats the same failure), 在 X 上做 starts on X's copy, 拉一份到这里
               // clones it where it was; the place is re-resolved by core, then started there.
-              if (card.cant && core.places && r?.restartAt) {
+              // #363: one that had run and couldn't carry on resumes where it is (reopen below), its held answer first.
+              if (card.cant && !card.cant.resume && core.places && r?.restartAt) {
                 const p = await core.places.replan(f.taskId, { action: f.action, ...(f.device ? { device: f.device } : {}) });
                 if (!p.ok) return result(false, p.message);
                 const s = await r.restartAt(f.taskId, p.place, f.action === "clear_lock" ? { clearLock: true } : undefined);
@@ -1822,21 +1832,21 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "project_change": {
-        // D654 (research/245 §3.2): the project row's ⋯, kept on the home so every device sees it.
+        // D654 (private research, 2026-11-27 §3.2): the project row's ⋯, kept on the home so every device sees it.
         const r = core.projectChange?.(f.change);
         if (!r) throw new Error("projects can't be changed here");
         if (!r.ok) throw new Error(r.error);
         return;
       }
       case "view_save": {
-        // D662 (research/245 §3.5): a view saved on the home (views.json), so every device has it.
+        // D662 (private research, 2026-11-27 §3.5): a view saved on the home (views.json), so every device has it.
         const r = core.viewSave?.(f.view, f.remove === true);
         if (!r) throw new Error("views can't be kept here");
         if (!r.ok) throw new Error(r.error);
         return send(ws, { t: "view_saved", views: r.views });
       }
       case "task_bulk": {
-        // D662 (research/245 §3.5): the selection's one gesture. Every task goes through its
+        // D662 (private research, 2026-11-27 §3.5): the selection's one gesture. Every task goes through its
         // own door in core; the batch is logged once and its undo lasts ten seconds.
         if (!core.bulk) throw new Error("Many at once isn't available here.");
         const r = await core.bulk({ op: f.op, taskIds: Array.isArray(f.taskIds) ? f.taskIds.filter((x): x is string => typeof x === "string") : [], ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(typeof f.harness === "string" && f.harness ? { harness: f.harness } : {}), ...(typeof f.model === "string" && f.model ? { model: f.model } : {}) });
@@ -1882,6 +1892,22 @@ export function createWsHandler(deps: WsDeps) {
         ws.data.rules = true;
         // A revoke pushes a fresh frame to every subscriber; an unknown id: answer this one.
         if (!deps.standing.revoke(String(f.id ?? ""))) send(ws, await rulesFrame());
+        return;
+      }
+      case "connection_never": {
+        // D774 (#353): Never taken back for one write: its exact deny entry goes; it asks again.
+        if (!deps.connections || !deps.rules) throw new Error("connections are not available");
+        ws.data.rules = true;
+        deps.connections.setNever?.(String(f.connectionId ?? ""), String(f.action ?? ""), false);
+        send(ws, await rulesFrame());
+        return;
+      }
+      case "write_undo": {
+        // D774 (#353): Undo on a write done without asking: its inverse, once, on this tap; never retried.
+        if (!deps.connections) throw new Error("connections are not available");
+        // The inverse travels on the write's own record (the service's, or the one the person named).
+        const r = await deps.connections.undo(String(f.callId ?? ""));
+        if (!r.ok) throw new Error(r.error);
         return;
       }
       case "rule_where": {
@@ -2570,16 +2596,26 @@ export function createWsHandler(deps: WsDeps) {
         const taskId = typeof f.taskId === "string" ? f.taskId : undefined;
         const harness = typeof f.harness === "string" ? f.harness : undefined;
         const cwd = typeof f.cwd === "string" ? f.cwd : undefined;
+        // D782: answered at once with what the home knows; while the agent's own catalog is
+        // still being read the answer says pending, and the full one follows under the same id.
+        const frame = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string; pending?: true }): ServerFrame => ({ t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}), ...(r.pending ? { pending: true } : {}) });
+        const later = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string }) => {
+          try {
+            if (sockets.has(ws)) send(ws, frame(r));
+          } catch {
+            /* the socket closed while the read ran: the next / asks again */
+          }
+        };
         const r = deps.mentions
           ? taskId
-            ? await deps.mentions.slash(taskId)
+            ? await deps.mentions.slash(taskId, later)
             : harness
-              ? await deps.mentions.slashFor({ harness, ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(cwd ? { cwd } : {}) })
-              : await deps.mentions.slash()
+              ? await deps.mentions.slashFor({ harness, ...(typeof f.device === "string" && f.device ? { device: f.device } : {}), ...(cwd ? { cwd } : {}) }, later)
+              : await deps.mentions.slash(undefined, later)
           : { entries: [] };
-        return send(ws, { t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}) });
+        return send(ws, frame(r));
       }
-      // D655 (research/246): Settings › 导入 / Import: the pane, the consent, 再带一次,
+      // D655 (private research, 2026-11-28): Settings › 导入 / Import: the pane, the consent, 再带一次,
       // 删掉这个来源 and Past tasks' one line.
       case "imports":
       case "import_consent":
@@ -2689,7 +2725,38 @@ export function createWsHandler(deps: WsDeps) {
         deps.pluginDev?.()?.stop("settings");
         return;
       }
-      // D673 (research/248 phase 1): Settings › 外观和声音 / Look and sound's themes.
+      // issue #343, D772: one computer's own ACP agents (kind `agent`): its agents, what is
+      // found on it, an add, the Go (names only), turning off and removal. The home answers for
+      // itself; a worker answers for its own disk (core.ts acpAgentsOp). Finding runs nothing.
+      case "agents":
+      case "agents_find":
+      case "agent_add":
+      case "agent_consent":
+      case "agent_off":
+      case "agent_remove": {
+        const device = typeof f.device === "string" && f.device ? f.device : undefined;
+        const on = deps.acpAgents;
+        let a: import("./plugins/acp-ops.ts").AcpOpAnswer & { cant?: import("@ducter/protocol").AcpDeviceCant };
+        if (on) a = await on(device, f as import("./plugins/acp-ops.ts").AcpOp);
+        else {
+          const ap = deps.agentPlugins?.();
+          if (!ap) throw new Error("agent plugins aren't available here");
+          const { acpOp } = await import("./plugins/acp-ops.ts");
+          a = await acpOp(ap, f as import("./plugins/acp-ops.ts").AcpOp, deps.agentWhich ? { which: deps.agentWhich } : {});
+        }
+        const dev = device ? { device } : {};
+        const cant = a.cant ? { cant: a.cant } : {};
+        // The rows first, so the tile the client selects for a new id is there.
+        send(ws, { t: "agents", ...dev, agents: a.agents, ...cant });
+        if (f.t === "agents_find") return send(ws, { t: "agents_found", ...dev, found: a.found ?? [], ...cant });
+        if (f.t === "agent_add") {
+          const r = a.added ?? { ok: false, error: a.cant ?? "failed" };
+          return send(ws, { t: "agent_added", ...dev, ok: r.ok, ...(r.id ? { id: r.id } : {}), ...(r.error ? { error: r.error } : {}), ...(r.detail ? { detail: r.detail } : {}) });
+        }
+        if (a.error) throw new Error(a.error);
+        return;
+      }
+      // D673 (private research, 2026-11-28 phase 1): Settings › 外观和声音 / Look and sound's themes.
       case "themes":
       case "theme_set":
       case "theme_consent":
@@ -2745,7 +2812,7 @@ export function createWsHandler(deps: WsDeps) {
         return send(ws, { t: "theme_answer", id, op: "remove", ok: r.ok, active: th.activeId(), ...(r.error ? { error: r.error } : {}) });
       }
       case "import": {
-        // D651 (research/246): the reader's stream arrives in chunks and the home's own
+        // D651 (private research, 2026-11-28): the reader's stream arrives in chunks and the home's own
         // import service is the one that writes it, so every open client sees it at once.
         if (!deps.imports) throw new Error("import is not available");
         const id = typeof f.id === "string" ? f.id.slice(0, 64) : "";
@@ -2963,7 +3030,7 @@ export function createWsHandler(deps: WsDeps) {
         const result = (ok: boolean, message?: string) => send(ws, { t: "action_result", taskId: f.taskId, action: "continue", ok, ...(f.clientId ? { clientId: f.clientId } : {}), ...(message ? { message } : {}) });
         const card = tasks.get(f.taskId);
         if (!card) return result(false, "I can't find that task.");
-        // D651 (research/246): a task brought in from another app is read only: no client's
+        // D651 (private research, 2026-11-28): a task brought in from another app is read only: no client's
         // Continue (a keyboard's too) can make it work again.
         if (card.imported) return result(false, `This task was brought in from ${card.imported.app} and is read only; open it, or start a new task from it.`);
         const r = deps.runner();

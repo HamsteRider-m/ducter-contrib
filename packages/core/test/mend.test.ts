@@ -239,3 +239,50 @@ test("the work opened again with replaces is the same work: its second failure a
   await s.settle();
   expect(s.mends("fwvw9h5y")).toEqual([]);
 });
+
+// #363: a task that had run couldn't carry on (the person's Go didn't reach it: its agent gone from
+// that computer). Mid-run: never a retry or a start again from the brief; the partner at once,
+// however old the task, and nobody told twice.
+const carryOn: CantStart = { why: "not_installed", computer: "windows-book", what: "pi", harness: "pi", device: "w1", resume: true };
+const goInput = (s: ReturnType<typeof setup>, taskId: string, from: "ducter" | "user" | "partner", answer: boolean) =>
+  s.log.append({ stream: `task:${taskId}`, origin: "task", kind: "task_event", body: { taskId, role: "user", from, text: from === "ducter" ? "User says Go: Publish." : "publish it", raw: { delivered: "turn", ...(answer ? { answer: true } : {}) } } });
+
+test("#363: an answer that couldn't reach a task that ran goes to the partner at once (marked same), never retried, even for a task opened days ago", async () => {
+  const s = setup();
+  s.open("g363a", "Write the release notes");
+  s.clock.advance(3 * 24 * 3600_000); // opened three days ago: a start failure would be left to its card
+  goInput(s, "g363a", "ducter", true);
+  s.tasks.setState("g363a", "failed", "parked", "Couldn't carry on: pi isn't installed on windows-book", carryOn);
+  await s.settle();
+  expect(s.replans).toEqual([]);
+  expect(s.restarts).toEqual([]);
+  expect(s.mends("g363a")).toMatchObject([{ cls: "start", rung: "rethink", why: "not_installed", same: true, tried: [] }]);
+  expect(s.woke()).toHaveLength(1);
+  // No quiet line claiming another way was found: nothing was switched yet.
+  expect(s.lines("g363a")).toEqual([]);
+  // A restart's re-send meets the same wall: provisioning, then the same cause: told nobody again.
+  s.tasks.setState("g363a", "failed", "provisioning");
+  s.tasks.setState("g363a", "failed", "parked", "Couldn't carry on: pi isn't installed on windows-book", carryOn);
+  await s.settle();
+  expect(s.woke()).toHaveLength(1);
+});
+
+test("#363: a reply on the card is the person's answer, not the person at work in the task; the partner's own task_send heard its throw", async () => {
+  const s = setup();
+  s.open("g363b", "Write the release notes");
+  goInput(s, "g363b", "user", true);
+  s.tasks.setState("g363b", "failed", "parked", "x", carryOn);
+  await s.settle();
+  expect(s.woke()).toHaveLength(1);
+  s.open("g363c", "Tidy the docs");
+  goInput(s, "g363c", "partner", false);
+  s.tasks.setState("g363c", "failed", "parked", "x", carryOn);
+  await s.settle();
+  expect(s.mends("g363c")).toEqual([]);
+  // The person typing in the task: they saw it there.
+  s.open("g363d", "Tidy the site");
+  goInput(s, "g363d", "user", false);
+  s.tasks.setState("g363d", "failed", "parked", "x", carryOn);
+  await s.settle();
+  expect(s.mends("g363d")).toEqual([]);
+});

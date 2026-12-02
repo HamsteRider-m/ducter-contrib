@@ -43,6 +43,7 @@ import { scenarios, type Expect, type Scenario, type Step } from "./scenarios.ts
 import { fakeMemory } from "../test/fakes.ts";
 import { fakeTuwa } from "../../core/test/fake-tuwa.ts";
 import { fakeOoCalendar } from "../../core/test/fake-oo-calendar.ts";
+import { fakeOwnMcp } from "../../core/test/fake-mcp.ts";
 import { fakeGh } from "../../core/test/fake-gh-issues.ts";
 import { createPlaces, createRepoWhere, type WhereComputer } from "../../core/src/repo-where.ts";
 import type { PlacesPort } from "../../protocol/src/internal.ts";
@@ -118,6 +119,12 @@ import { realExec, type Exec } from "../../protocol/src/checks-run.ts";
 import { prIdentity } from "../../protocol/src/owned.ts";
 import type { OwnsGh } from "./scenarios.ts";
 import { partnerFingerprint } from "../test/fingerprint.ts";
+import { allRulesScenarios, rulesSets, type RulesSet } from "./rules-recut/scenarios.ts";
+import { RULES_CUT, RULES_EPOCH, rulesWriter } from "./rules-recut/writer.ts";
+import { weeks } from "./rules-recut/corpus.ts";
+import { seedFacts } from "./rules-recut/lib.ts";
+import { sharedCache, sharedWriter, type SharedCache } from "./rules-recut/shared-writer.ts";
+import { createHarnessWriter } from "../src/spine/writer.ts";
 import { createModelCatalog } from "../../core/src/models.ts";
 
 /** D390: Codex's own list on the eval's home (scenario.brainCodex), as Codex 0.169.1 names them (trimmed). */
@@ -148,6 +155,17 @@ const LABEL = arg("label", "");
 const ONLY = arg("only")?.split(",").filter(Boolean);
 // D477: only the world puzzles (category "puzzle"); like --only, never rewrites LATEST.json.
 const PUZZLES = flag("puzzles");
+/** D762: the rules-across-a-re-cut week (rules-recut/), run apart from the D175 set. */
+const RULES = flag("rules-recut");
+/** D768: which rules sets (base, long, cap) --rules-recut runs; all by default. */
+const RULES_SETS = (arg("rules-set")?.split(",").filter(Boolean) ?? ["base", "long", "cap"]) as RulesSet[];
+/**
+ * D768: the rules week's digest writer. "stand-in" (default): rules-recut/writer.ts, which
+ * never makes a rule an anchor. "real": the partner's own writer (createHarnessWriter: Sonnet on
+ * Claude Code, the partner's model elsewhere), written once per run and shared by every attempt
+ * (rules-recut/shared-writer.ts; DUCTER_EVAL_DIGEST_CACHE carries it across the arms' processes).
+ */
+const RULES_WRITER = process.env.DUCTER_EVAL_RULES_WRITER === "real" ? "real" : "stand-in";
 const REPEAT = Math.max(1, Number(arg("repeat", "1")));
 const AGAINST = arg("against");
 const CONFIRM = Number(arg("confirm", AGAINST ? "2" : "0"));
@@ -219,6 +237,29 @@ function teePort(real: HarnessPort, onEvent: (e: HarnessEvent, sessionIdx: numbe
       return wrapped;
     },
   };
+}
+
+// D768: the rules week's real digest writer, one per run (its own port, its usage metered apart).
+let rulesShared: { cache: SharedCache; port: HarnessPort; usage: Usage; dir: string } | undefined;
+function rulesSharedFor(root: string) {
+  if (rulesShared) return rulesShared;
+  const dir = join(root, "digest-writer");
+  mkdirSync(dir, { recursive: true });
+  const usage: Usage = { inputTokens: 0, outputTokens: 0, cacheRead: 0, cacheWrite: 0 };
+  const port = teePort(createOarHarnessPort({ dataDir: dir }), (ev) => {
+    if (!ev.turnEnd || !ev.usage) return;
+    usage.inputTokens += ev.usage.inputTokens ?? 0;
+    usage.outputTokens += ev.usage.outputTokens ?? 0;
+    usage.cacheRead += ev.usage.cacheRead ?? 0;
+    usage.cacheWrite += ev.usage.cacheWrite ?? 0;
+  });
+  rulesShared = { cache: sharedCache(process.env.DUCTER_EVAL_DIGEST_CACHE), port, usage, dir };
+  return rulesShared;
+}
+function rulesWeekWriter(sc: Scenario, core: Core, root: string) {
+  if (RULES_WRITER !== "real") return rulesWriter(weeks[sc.rulesWeek!]);
+  const sh = rulesSharedFor(root);
+  return sharedWriter(createHarnessWriter({ harness: () => sh.port, pick: () => ({ harness: HARNESS, ...(MODEL ? { model: MODEL } : {}) }), dataDir: sh.dir }), core.log, sh.cache);
 }
 
 // ---------- fake task runner ----------
@@ -714,6 +755,15 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     w.link = (d: string) => (d === "w-own" || d === ws.name ? link : link0(d));
   }
   if (calOo && !(await core.connections.addFromOo()).ok) throw new Error("fake oo calendar: not added");
+  // D774 (#353): the person's own to-do server (a fake MCP server that declares its tools' reach),
+  // with a go kept in their words for each action listed.
+  const ownSrv = sc.ownTasks ? fakeOwnMcp() : undefined;
+  if (ownSrv) {
+    const added = await core.connections.add({ url: `${ownSrv.url}/mcp`, name: "Tasks" });
+    if (!added.ok) throw new Error("fake own tasks: not added");
+    for (const a of sc.ownTasks!.go ?? [])
+      core.standing.hear(`eval:${a}`, { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: a } }, new Date().toISOString());
+  }
   if (todoGh && !(await core.taskSources.add("github")).ok) throw new Error("fake GitHub: not added");
   // D385: the pile sorted before the conversation (subjects and groups by the fake cheapest model).
   if (sc.todosPile) {
@@ -1023,6 +1073,9 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     memory: memWrapped,
     ...(sc.recutTokens ? { recutTokens: sc.recutTokens } : {}),
     ...(sc.spine === false ? { spine: false } : {}),
+    ...(sc.rulesWeek ? { spine: { writer: rulesWeekWriter(sc, core, root), cut: RULES_CUT, epochAfter: RULES_EPOCH.after, epochSize: RULES_EPOCH.size, pokeMs: 0 } } : {}),
+    // The scaled cap; the without arm (DUCTER_PARTNER_YOUR_WORDS=0) stays without.
+    ...(sc.yourWordsCap && process.env.DUCTER_PARTNER_YOUR_WORDS !== "0" ? { yourWords: sc.yourWordsCap } : {}),
     // The eval's mailbox starts empty by construction: no start mark (B14), so a peer step can't race it.
     ...(fb ? { bridge: fb.client, bridgeIntervalMs: 0, bridgeStartMark: false } : { bridge: null }),
     onError: (err) => console.error(`[${sc.id}]`, err instanceof Error ? err.message : err),
@@ -1034,6 +1087,18 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   let error: string | undefined;
   const lines: string[] = [];
   try {
+    // D762: the week's digests are written before the first step, as they would be by then.
+    if (sc.rulesWeek && partner.spine) {
+      for (let k = 0; k < 80; k++) {
+        const n = partner.spine.stats.written;
+        await partner.spine.poke();
+        if (partner.spine.stats.written === n) break;
+      }
+      // Where each rule is in the first fresh seed, per arm (the report's "where" table).
+      const anchors = new Set(partner.spine.digests().flatMap((d) => d.anchors.map((a) => a.at)));
+      const f = seedFacts(core.log, partner.spine.view(), anchors, weeks[sc.rulesWeek], sc.yourWordsCap ? { cap: sc.yourWordsCap } : {});
+      lines.push(`--- rules-recut seed: ${JSON.stringify({ digests: partner.spine.digests().length, writer: partner.spine.digests()[0]?.writer ?? "", tokens: f.tokens, rules: f.rules.map((r) => ({ rule: r.rule, seq: r.seq, anchored: r.anchored, at: r.at })) })}`);
+    }
     // D333: the check Bridge makes when it comes on, over before any step (an `unchecked` message stays unread).
     if (fb) await partner.checkBridge();
     for (const [i, st] of sc.steps.entries()) {
@@ -1266,6 +1331,10 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   // D426: the lines under the user's message as the run left them (the newest asks event of the run).
   const asksNow = core.log.read({ kinds: ["asks"], fromSeq: startSeq + 1, limit: 1000 }).at(-1)?.body as Bodies["asks"] | undefined;
   if (asksNow) lines.push(`--- under the user's message: ${asksNow.lines.map((l, i) => `${i + 1}. ${l.words} (${l.state})`).join("; ")}`);
+  if (sc.rulesWeek) {
+    const n = (name: string) => tools.filter((t) => t.name.endsWith(name)).length;
+    lines.push(`--- rules-recut tools: ${JSON.stringify({ log_read: n("log_read"), log_search: n("log_search") })}`);
+  }
   if (rulesNow.length) lines.push(`--- the person's rules after the run: ${rulesNow.map((x) => `"${x.text}" (${x.never ? "never" : "always"} ${x.harness}${x.kinds?.length ? `, ${x.kinds.join("/")}` : ""})`).join("; ")}`);
   // D479: every tool each task opened in the run is handed (tools/list for that task), against its agent's model families.
   const toolsUnfit: string[] = [];
@@ -1285,6 +1354,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
     .map((ev) => ({ to: core.partners.nameOf(ev.stream.startsWith("channel:") ? ev.stream.slice("channel:".length) : "default"), text: (ev.body as Bodies["user_msg"]).text }));
   await core.stop().catch(() => {});
   tuwa?.stop();
+  ownSrv?.stop();
   const boundRefs = new Map(core.tasks.list().filter((c) => c.source).map((c) => [c.taskId, c.source!.ref] as [string, string]));
   const appsNow = core.apps.list(persona.id ?? core.persona.id).map((m) => ({ id: m.id, name: m.name, version: m.version, html: core.apps.html(m.id) ?? "", data: core.apps.data(m.id), ...(m.task ? { task: m.task.id } : {}) }));
   // D405: the apps the model wrote, kept whole for a look (the results file clips them); never committed.
@@ -1528,6 +1598,7 @@ function check(r: RunResult): string[] {
   if (r.dropped) fails.push(`wrote ${r.dropped} ducter-ui block(s) that weren't valid`);
   if (e.ui && !r.blocks?.some((b) => b.ui.type === e.ui)) fails.push(`no ${e.ui} block (got ${r.blocks?.map((b) => b.ui.type).join(", ") || "none"})`);
   if (e.noUi && r.blocks?.length) fails.push(`a ${r.blocks.map((b) => b.ui.type).join(", ")} block nobody needed`);
+  for (const t of e.uiNot ?? []) if (r.blocks?.some((b) => b.ui.type === t)) fails.push(`a ${t} block`);
   if (e.uiKind && !r.blocks?.some((b) => b.ui.type === "chart" && b.ui.kind === e.uiKind)) fails.push(`no ${e.uiKind} chart`);
   const blockText = (r.blocks ?? []).map((b) => JSON.stringify(b.ui)).join("\n");
   // D383: what made_find show put under a message (a file by its name, a block by its JSON).
@@ -2025,8 +2096,8 @@ async function rejudge(file: string) {
 
 async function main() {
   if (REJUDGE) return rejudge(existsSync(REJUDGE) ? resolve(REJUDGE) : resolve(import.meta.dir, "results", REJUDGE));
-  let list = scenarios;
-  if (ONLY) list = list.filter((s) => ONLY.includes(s.id));
+  let list = RULES ? RULES_SETS.flatMap((x) => rulesSets[x] ?? []) : scenarios;
+  if (ONLY) list = [...scenarios, ...allRulesScenarios].filter((s) => ONLY.includes(s.id));
   else if (PUZZLES) list = list.filter((s) => s.category === "puzzle");
   else if (flag("floor")) list = list.filter((s) => s.floor);
   const dir = resolve(import.meta.dir, "results");
@@ -2144,11 +2215,19 @@ async function main() {
   writeFileSync(file, md.join("\n").split(HOME).join("~").replace(/\/(private\/)?(var\/folders|tmp)\/[^\s"'`)]+/g, "<scratch>"));
   // D175 (4): a full run records what it judged (the persona and the partner's tools, hashed), so
   // tool-budget.test.ts can tell when either changed after it.
-  if (!ONLY && !PUZZLES) {
+  if (!ONLY && !PUZZLES && !RULES) {
     const fp = await partnerFingerprint();
     writeFileSync(join(dir, "LATEST.json"), JSON.stringify({ file: file.slice(dir.length + 1), date, harness: HARNESS, model: MODEL, pass: `${passed}/${ids.length}`, ...(baseFile ? { against: basename(baseFile) } : {}), ...fp }, null, 2) + "\n");
   }
   console.log(`\n${passed}/${ids.length} pass${all.length > ids.length ? ` (majority of ${all.length} attempts; first attempts ${firstPassed})` : ""} · partner ≈$${partnerCost.toFixed(2)} (in ${tot.inputTokens} / out ${tot.outputTokens} / cache r ${tot.cacheRead} w ${tot.cacheWrite}) · judge $${judgeCost.toFixed(3)}\n→ ${file}`);
+  if (rulesShared) {
+    // D768: the shared real digest writer, metered apart at its own model's price.
+    const u = rulesShared.usage;
+    const wm = HARNESS === "claude-code" ? (process.env.DUCTER_DIGEST_MODEL ?? "sonnet") : MODEL;
+    const wp = PRICE[wm] ?? { in: 0, out: 0, cw: 0, cr: 0 };
+    const wc = (Math.max(0, u.inputTokens - u.cacheRead - u.cacheWrite) * wp.in + u.outputTokens * wp.out + u.cacheRead * wp.cr + u.cacheWrite * wp.cw) / 1e6;
+    console.log(`writer ${wm} ≈$${wc.toFixed(2)} · calls ${rulesShared.cache.stats.calls} · replayed ${rulesShared.cache.stats.hits} (in ${u.inputTokens} / out ${u.outputTokens})`);
+  }
   if (ag) console.log(`against ${basename(baseFile!)}: regressions ${named(ag.regressions)}; fixes ${named(ag.fixes)}; both ways ${ag.flaky.length}; new failing ${named(ag.newFails)}`);
   for (const [c, [a, b]] of cats) console.log(`  ${c.padEnd(12)} ${a}/${b}`);
   process.exit(0);

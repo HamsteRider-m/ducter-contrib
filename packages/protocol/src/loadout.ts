@@ -196,9 +196,10 @@ export interface TaskBody {
  * Why an AI agent can't take a task: not_installed, signed_out, off (用它做事 / Use it for tasks
  * is off), reserve (only the part kept for the partner is left), no_model (pi before a model is
  * picked), offline (its device can't be reached), ruled_out (D372: the person's rule says never
- * this one for this kind of work).
+ * this one for this kind of work), direct_only (D770: a run nobody asked for in the moment, a
+ * routine's or a Keep's, and this agent works only when the person asks, D594).
  */
-export type CandidateBlock = "not_installed" | "signed_out" | "refuses_root" | "off" | "reserve" | "no_model" | "offline" | "ruled_out" | WhereBlock;
+export type CandidateBlock = "not_installed" | "signed_out" | "refuses_root" | "off" | "reserve" | "no_model" | "offline" | "ruled_out" | "direct_only" | WhereBlock;
 
 /**
  * D157: why a computer can't take a task (the switch sheet greys its rows with this). no_browser:
@@ -213,6 +214,8 @@ export type WhereBlock = "no_browser" | "no_chrome" | "no_app" | "elsewhere" | "
 /** One AI agent (and model) that could do a task, best first, with why in words the client builds. */
 export interface Candidate {
   harness: string;
+  /** issue #343: an ACP agent plugin's own name; absent for a built-in harness. */
+  name?: string;
   model?: string;
   /** Doing the task now. */
   current?: boolean;

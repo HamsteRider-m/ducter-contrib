@@ -8,6 +8,7 @@ package views
 // applies at once, as a colour does.
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -50,8 +51,9 @@ func (a *App) brainModelLabel(harness, id string) string {
 	return prettyModel(id)
 }
 
-// thinksLine is the line under a partner's name.
-func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo) {
+// thinksLine is the line under a partner's name. 默认 is not a fact here
+// (Batch B): the default partner's row has its own quiet line, 新伙伴默认的样子.
+func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo, extra ...string) {
 	t := a.T
 	b := a.thinksOf(p)
 	// D697: with no agent signed in the row cannot claim one; it says the agent set and that it
@@ -65,29 +67,27 @@ func (a *App) thinksLine(c *ui.Context, p protocol.PartnerInfo) {
 			if bmp := theme.Clay(coinArt(b.Harness, true)); bmp != nil {
 				ui.Image(c, bmp).Size(18, 18).Shrink(0).AccessHidden(true)
 			}
-			a.facts(c, t.SM, t.InkSoft, a.L.T("partners.thinks.with", harnessName(b.Harness)), a.L.T("partners.thinks.notsigned"))
+			a.facts(c, t.SM, t.InkSoft, append([]string{a.L.T("partners.thinks.with", harnessName(b.Harness)), a.L.T("partners.thinks.notsigned")}, extra...)...)
 		})
 		return
 	}
 	if b == nil {
-		uiText(c, a.L.T("partners.thinks.same", a.defaultName())).FontSize(t.SM).TextColor(t.InkMuted).MaxLines(2)
+		// One quiet line, as the default's: 默认 folds into the same facts.
+		a.facts(c, t.SM, t.InkMuted, append([]string{a.L.T("partners.thinks.same", a.defaultName())}, extra...)...)
 		return
 	}
-	model, effort, def := "", "", ""
+	model, effort := "", ""
 	if b.Model != "" {
 		model = a.brainModelLabel(b.Harness, b.Model)
 	}
 	if b.Effort != "" {
 		effort = a.L.T("partners.thinks.effort", a.effortWord(b.Effort))
 	}
-	if p.ID == protocol.DefaultPartner && a.manyPartners() {
-		def = a.L.T("partners.thinks.default")
-	}
 	ui.Row(c.Key("thinks:" + p.ID)).Gap(t.S2).AlignItems(ui.Start).MinWidth(0).Children(func() {
 		if bmp := theme.Clay(coinArt(b.Harness, false)); bmp != nil {
 			ui.Image(c, bmp).Size(18, 18).Shrink(0).AccessHidden(true)
 		}
-		a.facts(c, t.SM, t.InkSoft, a.L.T("partners.thinks.with", harnessName(b.Harness)), model, effort, def)
+		a.facts(c, t.SM, t.InkSoft, append([]string{a.L.T("partners.thinks.with", harnessName(b.Harness)), model, effort}, extra...)...)
 	})
 }
 
@@ -210,4 +210,74 @@ func (a *App) partnersOnAgent(harness string) string {
 		return ""
 	}
 	return a.L.T("partners.thinks.acct", strings.Join(names, a.L.T("partners.thinks.and")))
+}
+
+// directOnlyAgents mirrors HARNESSES[*].directOnly (packages/protocol/src/harnesses.ts,
+// D600): agents that work only when the person asks. Antigravity left it (D771, research/260).
+var directOnlyAgents = map[string]bool{"kimi": true, "opencode": true}
+
+// tasksPick is 改一下's 任务交给 / Tasks go to for another partner (D770,
+// #361), the same as the web's TasksPick: the same as New tasks start, or an
+// agent that does tasks here. Only with a choice (two agents, or one already
+// set); the first partner's tasks are New tasks start itself. A pick applies
+// at once and the partner says what will now happen (D296); an agent that
+// works only when asked (D594) gets its one clause.
+func (a *App) tasksPick(c *ui.Context, p protocol.PartnerInfo) {
+	if p.ID == protocol.DefaultPartner {
+		return
+	}
+	agents := a.taskAgents()
+	own := p.TaskAgent
+	if own != "" && !slices.Contains(agents, own) {
+		agents = append(agents, own)
+	}
+	if len(agents) < 2 && own == "" {
+		return
+	}
+	t := a.T
+	labels := []string{a.L.T("partners.tasks.same.pick")}
+	sel := 0
+	for i, h := range agents {
+		labels = append(labels, harnessName(h))
+		if h == own {
+			sel = i + 1
+		}
+	}
+	title := a.L.T("partners.tasks.title")
+	ui.Row(c.Key("tasks-picks:"+p.ID)).Gap(t.S4).Wrap().AlignItems(ui.Start).Padding(0, 0, 0, 52).Children(func() {
+		ui.Column(c.Key("tasks-pick:" + p.ID)).Gap(t.S1).MinWidth(0).Children(func() {
+			uiText(c, title).FontSize(t.SM).TextColor(t.InkMuted)
+			i := a.pickPill(c, "tasks-agent:"+p.ID, title, labels, sel, true)
+			if i < 0 || i == sel {
+				return
+			}
+			if i == 0 {
+				a.send(protocol.PartnerSet{T: "partner_set", ID: p.ID, TaskAgent: protocol.SameBrain{}})
+				a.say("tasks:"+p.ID, a.L.T("said.partner.tasks.same", p.Name))
+				return
+			}
+			h := agents[i-1]
+			a.send(protocol.PartnerSet{T: "partner_set", ID: p.ID, TaskAgent: h})
+			key := "said.partner.tasks"
+			if directOnlyAgents[h] {
+				key = "said.partner.tasks.direct"
+			}
+			a.say("tasks:"+p.ID, a.L.T(key, p.Name, harnessName(h)))
+		})
+	})
+}
+
+// partnersTaskingAgent is the other partners whose tasks go to this agent by
+// their own default, for 做事的's line (D770, #361).
+func (a *App) partnersTaskingAgent(harness string) string {
+	var names []string
+	for _, p := range a.S.Partners {
+		if p.TaskAgent == harness {
+			names = append(names, p.Name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return a.L.T("partners.tasks.acct", strings.Join(names, a.L.T("partners.thinks.and")))
 }

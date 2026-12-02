@@ -4,6 +4,7 @@
 // integrate.ts directly; remote ops send the same calls down the worker's outbound socket
 // (WorkerLink), where worker-host.ts runs them. The runner keeps all task state on the main.
 import { randomBytes } from "node:crypto";
+import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { basename } from "node:path";
 import type { ShownAsk, ShownFile } from "./shown.ts";
 import type { BranchChanges, CopyFacts, FolderChanges, Place } from "@ducter/protocol";
@@ -86,8 +87,12 @@ export const DEVICE_BACK =
   "The machine you run on lost its connection to Ducter for a while and is back. Check where the work stands, then continue the task. Report via report_to_main when done, blocked, or needing a decision.";
 
 /** A HarnessSession whose process runs on a worker. Events arrive as WorkerSessionFrames. */
-function remoteSession(link: WorkerLink, key: string, init: { sessionId?: string; canSteer: boolean; canStop?: boolean }): HarnessSession {
+function remoteSession(link: WorkerLink, key: string, init: { sessionId?: string; canSteer: boolean; canStop?: boolean; asks?: boolean }): HarnessSession {
   let id = init.sessionId ?? "";
+  // D772: an ACP agent on the worker asking for permission: held here for the person (the
+  // runner's own askAcpPermission), answered by the person's next words, sent down as a send.
+  let pending: AcpPermission | undefined;
+  let onPerm: ((p: AcpPermission) => void) | undefined;
   let busy = false;
   const queue: HarnessEvent[] = [];
   let done: { error?: string; offline?: boolean } | undefined;
@@ -97,6 +102,11 @@ function remoteSession(link: WorkerLink, key: string, init: { sessionId?: string
     // D293: the worker dropped and holds this session, or is back with it: no event, no end.
     if (f.t === "away" || f.t === "back") {
       for (const fn of linkFns) fn(f.t);
+      return;
+    }
+    if (f.t === "perm") {
+      pending = f.p;
+      onPerm?.(f.p);
       return;
     }
     if (f.t === "ev") {
@@ -111,7 +121,21 @@ function remoteSession(link: WorkerLink, key: string, init: { sessionId?: string
     link.call<{ busy?: boolean }>(op, { key, ...args }).then((r) => {
       if (typeof r?.busy === "boolean") busy = r.busy;
     });
+  const asks = init.asks
+    ? {
+        pendingPermission: () => pending,
+        onPermission(fn: (p: AcpPermission) => void) {
+          onPerm = fn;
+          if (pending) fn(pending);
+        },
+        answerPermission(words: string) {
+          pending = undefined;
+          void call("send", { text: words, mode: "steer" }).catch(() => {});
+        },
+      }
+    : {};
   return {
+    ...asks,
     get id() {
       return id;
     },
@@ -203,7 +227,7 @@ export function remoteOps(link: WorkerLink, o: { ducter?: DucterBrowserPort } = 
         const key = randomBytes(8).toString("hex");
         // The worker answers start before it sends the session's first frame, on one ordered
         // socket; the answer resolves in a microtask, so the listener is in place in time.
-        const r = await guard(link.call<{ sessionId?: string; canSteer: boolean; canStop?: boolean }>("start", { key, spec }, 5 * 60_000));
+        const r = await guard(link.call<{ sessionId?: string; canSteer: boolean; canStop?: boolean; asks?: boolean }>("start", { key, spec }, 5 * 60_000));
         return remoteSession(link, key, r);
       },
       // #295: a worker's own agent catalogs, read there: a task's / and the New task card's

@@ -63,7 +63,7 @@ export interface CallPlan {
 
 /**
  * D215: what the owner needs to make the call themselves when no line Ducter has reaches the
- * number's country (Tuwa's coverage, research/53 §8): the first thing to say, the questions to
+ * number's country (Tuwa's coverage, private research, 2026-11-11 §8): the first thing to say, the questions to
  * ask, what not to say or share, what to note down. The words to speak are in the call's
  * language, the user's own where possible. A later provider that reaches the number (the owner's
  * own phone) takes the Go card instead; the sheet is only for numbers nothing can call.

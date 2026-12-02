@@ -13,7 +13,8 @@ import (
 // An AI agent's clay coin (tools/art/coins.py, D183): the agent's own mark
 // sculpted as a small clay object (Claude Code's starburst, Codex's knot,
 // DeepSeek's whale, pi's blocks, Antigravity's arch, Cursor's hexagon,
-// Devin's links, Kimi's K and bubble, OpenCode's frame, Dim's loop); an
+// Devin's links, Kimi's K and bubble, OpenCode's frame, Dim's loop, ACP's
+// three-humped ribbon); an
 // unknown agent gets the generic clay token. The agent's name and model
 // are always text beside the coin.
 
@@ -29,6 +30,9 @@ var coinIDs = map[string]string{
 	"kimi":             "kimi",
 	"opencode":         "opencode",
 	"dim":              "dim",
+	// The Agent Client Protocol's own mark (D760): the coin for any ACP
+	// plugin agent that has no icon of its own.
+	"acp": "acp",
 }
 
 // coinArt names an agent's coin; off: signed out or not installed (the same
@@ -36,6 +40,10 @@ var coinIDs = map[string]string{
 // so there is one image per look, whatever the size.
 func coinArt(harness string, off bool) string {
 	id, ok := coinIDs[harness]
+	if !ok && acpAgentIDs[harness] {
+		// D760: an ACP plugin agent with no coin of its own wears ACP's coin.
+		id, ok = "acp", true
+	}
 	switch {
 	case !ok:
 		return "token_ink"
@@ -48,7 +56,7 @@ func coinArt(harness string, off bool) string {
 // coinKnown: the agent has its own coin (an unknown one is dimmed the old way).
 func coinKnown(harness string) bool {
 	_, ok := coinIDs[harness]
-	return ok
+	return ok || acpAgentIDs[harness]
 }
 
 // coinMotion is how a coin moves (D77: clay may move, status and words
@@ -109,3 +117,30 @@ func (a *App) coinBox(c *ui.Context, key, harness string, size float32, off bool
 		drawCoin(p, r, harness, off, m, phase)
 	})
 }
+
+// acpAgentIDs are the installed ACP plugin agents (the agents frame, store.go), so their tasks and
+// rows wear ACP's coin (D760) instead of the plain clay token. Set on the UI goroutine.
+var acpAgentIDs = map[string]bool{}
+
+// noteAcpAgents learns ACP plugin agents from an agents frame (D772: each computer's own).
+// Learned, never forgotten: an id once an ACP agent's stays one.
+func noteAcpAgents(f *protocol.AcpAgentsFrame) {
+	if f == nil {
+		return
+	}
+	for _, a := range f.Agents {
+		noteAcpAgent(a.ID, a.Name.En)
+	}
+}
+
+// noteAcpAgent learns one ACP plugin agent: its coin is ACP's, its name its plugin's (D769: never
+// its id). The devices frame says every computer's; the agents frame says one computer's.
+func noteAcpAgent(id, name string) {
+	acpAgentIDs[id] = true
+	if name != "" {
+		acpAgentNames[id] = name
+	}
+}
+
+// acpAgentNames are the installed ACP plugin agents' own names, for harnessName.
+var acpAgentNames = map[string]string{}

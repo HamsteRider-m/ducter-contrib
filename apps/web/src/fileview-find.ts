@@ -23,7 +23,7 @@ export function textMap(root: Node): { text: string; nodes: Text[]; starts: numb
   const starts: number[] = [];
   let text = "";
   const walk = root.ownerDocument!.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */, {
-    acceptNode: (n) => ((n.parentElement?.closest(".ln, [aria-hidden='true']") ? 2 : 1) as number),
+    acceptNode: (n) => ((n.parentElement?.closest(".ln, [aria-hidden='true'], .md-mermaid-svg, .md-mermaid-bar, .md-mermaid-skel") ? 2 : 1) as number),
   });
   let block: Element | null | undefined;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

@@ -1,13 +1,13 @@
 # 82 · Screens a task drives: asleep, reconnects, whose turn, what it did, teach by showing
 
-Date: 2026-11-13. Feeds D248. Source of the behaviours: [research/77](77-rakazo.md) §2.3 and §8.5–8.6
+Date: 2026-11-13. Feeds D248. Source of the behaviours: (private research, 2026-11-13) §2.3 and §8.5–8.6
 (Rakazo's computer panel, VERIFIED there from its code). This report does the naming and metaphor
 work AGENTS.md asks for before any of it is drawn, and checks each behaviour against what Ducter
 already has (D190 Ducter's browser, D217/D234 Ducter's phone, D235 用电脑, D238 用这台手机, D220 the
 workbench's Phone page).
 
 Evidence tags: VERIFIED (read in Ducter's code or measured here), DOCUMENTED (Rakazo's docs, via
-research/77), INFERRED (reasoning).
+(private research, 2026-11-13)), INFERRED (reasoning).
 
 ## 1. The moment, per person
 
@@ -136,7 +136,7 @@ reads idle while the phone sleeps.
 **Chosen:** the button **做给它看 / Show it how**; the draft is a **技能 / Skill** (the person's own,
 written as steps, read by tasks like any skill); the draft card offers **试一次 / Try it once**,
 **留着 / Keep it**, and **定期做 / Make it a routine** (which opens D114's routine proposal card,
-never a routine created silently: research/77 §8.7).
+never a routine created silently: (private research, 2026-11-13 §8.7).
 
 ## 5. The behaviours, decided against Ducter's principles
 
@@ -168,7 +168,7 @@ never a routine created silently: research/77 §8.7).
    inputs in their turn, password fields never recorded, a model pass to write the steps, the
    skills page). Ducter's phone is the first place: its live view already carries the person's taps.
 
-Small rules (research/77 §8.6):
+Small rules (private research, 2026-11-13 §8.6):
 - **A request for the person's turn keeps the phone awake 30 minutes**, so the sign-in page is
   still there when they come; then the task lets go and the phone may sleep (opening the card
   wakes it). Built.

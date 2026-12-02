@@ -9,7 +9,7 @@
 // another can be removed: its id is never given again, so its conversation is never inherited.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HARNESSES, isHarnessId, type Bodies, type Brain, type LogEvent, type PartnerAsk } from "@ducter/protocol";
+import { HARNESSES, isHarnessId, type Bodies, type Brain, type HarnessId, type LogEvent, type PartnerAsk } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import { DEFAULT_PARTNER, PARTNERS_MAX, channelOf, cleanAbout, isFigure, isLook, lookForFigure, nextFigure, partnerNameProblem, lastLine, type PartnerFigure, type PartnerInfo, type PartnerLast, type PartnerLook } from "@ducter/protocol/src/partners.ts";
 import { askOpen } from "@ducter/protocol/src/open-asks.ts";
@@ -27,6 +27,13 @@ interface Kept {
   about?: string;
   /** D536: what it thinks with, when the person gave it its own (absent: the default partner's). */
   brain?: Brain;
+  /** D770: the agent its tasks go to, when the person gave it its own (absent: New tasks start). */
+  taskAgent?: HarnessId;
+}
+
+/** D770: an agent another partner's tasks may go to: one that does tasks; else none. */
+export function cleanTaskAgent(v: unknown): HarnessId | undefined {
+  return typeof v === "string" && isHarnessId(v) && HARNESSES[v].task ? v : undefined;
 }
 
 /** D536: a model or effort id as kept: one short token, no spaces or control characters. */
@@ -68,7 +75,7 @@ export interface Partners {
   has(id: string): boolean;
   add(input: { name: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** A rename, a new look or what it looks after. The default's rename goes through settings (persona.json), not here. */
-  set(id: string, patch: { name?: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown; /** D536: null: the default's again. */ brain?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
+  set(id: string, patch: { name?: string; look?: unknown; /** D565 */ figure?: unknown; about?: unknown; /** D536: null: the default's again. */ brain?: unknown; /** D770: null: New tasks start again. */ taskAgent?: unknown }): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** D486: removes another partner (never the default). Its conversation stays in the Log; its tasks become the default's. */
   remove(id: string): { ok: true; partner: PartnerInfo } | { ok: false; error: PartnerError };
   /** D486: a partner by its name (trimmed, case folded), the default included. */
@@ -103,7 +110,7 @@ export function openPartners(opts: {
       const others = (Array.isArray(raw?.others) ? raw.others : [])
         .filter((p: any) => typeof p?.id === "string" && /^[a-z0-9-]{1,40}$/.test(p.id) && p.id !== DEFAULT_PARTNER && typeof p?.name === "string" && p.name.trim())
         .slice(0, PARTNERS_MAX - 1)
-        .map((p: any): Kept => ({ id: p.id, name: String(p.name).trim(), look: isLook(p.look) ? p.look : "sage", ...(isFigure(p.figure) && p.figure !== "pebble" ? { figure: p.figure } : {}), createdAt: typeof p.createdAt === "string" ? p.createdAt : now().toISOString(), ...(cleanAbout(p.about) ? { about: cleanAbout(p.about) } : {}), ...(cleanBrain(p.brain) ? { brain: cleanBrain(p.brain) } : {}) }));
+        .map((p: any): Kept => ({ id: p.id, name: String(p.name).trim(), look: isLook(p.look) ? p.look : "sage", ...(isFigure(p.figure) && p.figure !== "pebble" ? { figure: p.figure } : {}), createdAt: typeof p.createdAt === "string" ? p.createdAt : now().toISOString(), ...(cleanAbout(p.about) ? { about: cleanAbout(p.about) } : {}), ...(cleanBrain(p.brain) ? { brain: cleanBrain(p.brain) } : {}), ...(cleanTaskAgent(p.taskAgent) ? { taskAgent: cleanTaskAgent(p.taskAgent) } : {}) }));
       const gone = (Array.isArray(raw?.gone) ? raw.gone : []).filter((g: unknown): g is string => typeof g === "string" && /^[a-z0-9-]{1,40}$/.test(g));
       return { ...(isLook(raw?.defaultLook) ? { defaultLook: raw.defaultLook } : {}), ...(isFigure(raw?.defaultFigure) && raw.defaultFigure !== "pebble" ? { defaultFigure: raw.defaultFigure } : {}), ...(cleanAbout(raw?.defaultAbout) ? { defaultAbout: cleanAbout(raw.defaultAbout) } : {}), others, ...(gone.length ? { gone } : {}) };
     } catch (err) {
@@ -145,7 +152,7 @@ export function openPartners(opts: {
   const asks = (id: string): number => questions(id).length;
 
   const defaultInfo = (): PartnerInfo => ({ id: DEFAULT_PARTNER, name: opts.persona.name, look: file.defaultLook ?? "sand", ...(file.defaultFigure ? { figure: file.defaultFigure } : {}), asks: asks(DEFAULT_PARTNER), ...(file.defaultAbout ? { about: file.defaultAbout } : {}) });
-  const info = (p: Kept): PartnerInfo => ({ id: p.id, name: p.name, look: p.look, ...(p.figure ? { figure: p.figure } : {}), asks: asks(p.id), ...(p.about ? { about: p.about } : {}), ...(p.brain ? { brain: p.brain } : {}) });
+  const info = (p: Kept): PartnerInfo => ({ id: p.id, name: p.name, look: p.look, ...(p.figure ? { figure: p.figure } : {}), asks: asks(p.id), ...(p.about ? { about: p.about } : {}), ...(p.brain ? { brain: p.brain } : {}), ...(p.taskAgent ? { taskAgent: p.taskAgent } : {}) });
   const names = (except?: string) => [opts.persona.name, ...file.others.map((p) => p.name)].filter((_, i) => (i === 0 ? except !== DEFAULT_PARTNER : file.others[i - 1]!.id !== except));
   const takenLooks = () => [file.defaultLook ?? "sand", ...file.others.map((p) => p.look)];
   const takenFigures = (): PartnerFigure[] => [file.defaultFigure ?? "pebble", ...file.others.map((p) => p.figure ?? "pebble")];
@@ -183,6 +190,7 @@ export function openPartners(opts: {
       if (id === DEFAULT_PARTNER) {
         if (patch.name !== undefined) return { ok: false, error: "unknown" }; // settings_set renames the default
         if (patch.brain !== undefined) return { ok: false, error: "unknown" }; // D536: the default's is Settings.brain
+        if (patch.taskAgent !== undefined) return { ok: false, error: "unknown" }; // D770: the default's is New tasks start
         if (patch.look === undefined && patch.about === undefined && patch.figure === undefined) return { ok: false, error: "unknown" };
         if (patch.look !== undefined && !isLook(patch.look)) return { ok: false, error: "unknown" };
         if (patch.figure !== undefined && !isFigure(patch.figure)) return { ok: false, error: "unknown" };
@@ -223,6 +231,13 @@ export function openPartners(opts: {
         if (patch.brain !== null && !brain) return { ok: false, error: "unknown" };
         const { brain: _was, ...rest } = next;
         next = brain ? { ...rest, brain } : rest;
+      }
+      if (patch.taskAgent !== undefined) {
+        // D770: null is New tasks start again; an agent that doesn't do tasks is refused.
+        const taskAgent = patch.taskAgent === null ? undefined : cleanTaskAgent(patch.taskAgent);
+        if (patch.taskAgent !== null && !taskAgent) return { ok: false, error: "unknown" };
+        const { taskAgent: _was, ...rest } = next;
+        next = taskAgent ? { ...rest, taskAgent } : rest;
       }
       file = { ...file, others: file.others.map((p, i) => (i === at ? next : p)) };
       save();

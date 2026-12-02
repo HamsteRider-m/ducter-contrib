@@ -6,8 +6,8 @@ import { render } from "preact";
 import {
   AddRow, AppTile, AskText, BackRow, BackstoryLine, BackstoryStep, Btn, CalLeaf, Chev, Chip, ChipButton, Choice, ChoiceMark, CodeChip, CodeToCopy,
   CoinButton, CountDoor, CountPebble, CrumbStep, DangerButton, EditRow, FactPill, Facts, Field, FileChip, FindField, Fold, How, IconBtn, KeyCaps,
-  KeyHint, KindMark, LinkBtn, ListRow, MenuRow, MoreButton, NavBtn, NeedsDoor, Notice, NumberField, OpenRow, OptionRow, Pill, PlaceSeg, PlacesMenu,
-  PluginCard, RenameTitle, SectionHead, Seg, SelectionBar, SelectRow, SetupStep, SocketButton, StepNumber, StepRow, Switch, TableRow, Tag, TaskLink, TextBox,
+  KeyHint, KindMark, LinkBtn, ListRow, MenuRow, MoreButton, NavBtn, NeedsDoor, Notice, NumberField, OpenRow, OptionRow, RowAct, Pill, PlaceSeg, PlacesMenu,
+  PluginCard, RailTab, RenameTitle, SectionHead, Seg, SelectionBar, SelectRow, SetupStep, SocketButton, StepNumber, StepRow, Switch, TableRow, Tag, TaskLink, TextBox,
   TextLink, TimeCol, Toggle, TrayRow, TryBar, WorkHead,
 } from "../src/controls.tsx";
 
@@ -44,6 +44,7 @@ const controls = (
     {C("SetupStep", <SetupStep n={1} look="now" title="连上 GitHub" state="正在做" />)}
     {C("ListRow", <ListRow art="data:image/gif;base64,R0lGODlhAQABAAAAACw=" name="Codex" word="已连接" onClick={no} />)}
     {C("BackRow", <BackRow label="设置 Settings" onClick={no} />)}
+    {C("RailTab", <RailTab art={<span />} label="伙伴 Partner" badge="有更新" on={true} onClick={no} />)}
     {C("Seg", <Seg label="主题" value="light" options={[{ v: "light", label: "浅色 Light" }, { v: "dark", label: "深色 Dark" }]} onPick={no} />)}
     {C("AppTile", <AppTile label="记账 Spend" sub="今天 3 笔" onClick={no} />)}
     {C("Pill", <Pill label="在哪 Where" about="where" open={false} onClick={no}>hel</Pill>)}
@@ -55,6 +56,7 @@ const controls = (
     {C("KindMark", <KindMark kind="ask" />)}
     {C("CalLeaf", <CalLeaf month="11月" day="30" weekday="周一" />)}
     {C("OpenRow", <OpenRow tile={<span>T</span>} title="Telegram" line="已连上" open={false} onClick={no} />)}
+    {C("RowAct", <RowAct label="换到小满" onClick={no}><span>小满</span><span class="grow">管家里的事</span></RowAct>)}
     {C("Switch", <Switch label="通知 Notifications" on={true} onChange={no} />)}
     {C("CrumbStep", <CrumbStep label="项目 Projects" onClick={no} />)}
     {C("OptionRow", <OptionRow at={true} onClick={no}>修好登录 Fix the sign-in</OptionRow>)}

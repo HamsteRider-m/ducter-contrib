@@ -40,8 +40,8 @@ describe("能找到{name}的: pi where Ducter runs tasks", () => {
   });
   test("the line says both halves, in both languages", () => {
     // D489: pi and Antigravity share one row, so the line names neither.
-    expect(memoryWords.zh["peers.st.relay"]).toBe("%s开的任务能替它们传话，你自己开的还不行");
-    expect(memoryWords.en["peers.st.relay"]).toBe("Tasks %s runs on them pass messages; yours can't yet");
+    expect(memoryWords.zh["peers.st.relay"]).toBe("我开的任务能替它们传话，你自己开的还不行");
+    expect(memoryWords.en["peers.st.relay"]).toBe("Tasks I run on them pass messages; yours can't yet");
   });
 });
 

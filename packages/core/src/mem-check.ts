@@ -227,8 +227,11 @@ export function actionFor(answer: MemCheckAnswer, allowed: MemCheckAnswer[]): st
 
 /** What `feed resolve` said: applied, or a preview whose plan is to be confirmed by its exact id. */
 export function resolvedOf(out: string): { applied: boolean; planId?: string } {
-  const j = json(out);
-  if (!j || typeof j !== "object") return { applied: false };
+  const top = json(out);
+  if (!top || typeof top !== "object" || top.success === false) return { applied: false };
+  // nmem 0.10.126 on the cloud store wraps the review's answer: {success, result: {success, preview: {plan_id, can_apply}}}.
+  const j = top.result && typeof top.result === "object" ? top.result : top;
+  if (j.success === false || j.preview?.can_apply === false) return { applied: false };
   const planId = [j.plan_id, j.reviewed_plan_id, j.plan?.plan_id, j.plan?.id, j.preview?.plan_id].find((x) => typeof x === "string" && /^[A-Za-z0-9_.:-]{1,200}$/.test(x));
   const applied = j.applied === true || j.resolved === true || j.event?.resolved === true || j.status === "resolved" || j.status === "applied";
   return { applied, ...(planId ? { planId } : {}) };
@@ -391,7 +394,8 @@ export function createMemCheck(opts: { run: NmemCall; on: () => boolean; changed
         const second = await opts.run(["feed", "resolve", id, "--action", action, "--plan-id", done.planId]).catch(() => undefined);
         if (!second || second.code !== 0) return false;
         // A confirm that exits 0 took the exact plan it showed, unless it says an error.
-        if (json(second.out)?.error) return false;
+        const conf = json(second.out);
+        if (conf?.error || conf?.success === false || conf?.result?.success === false) return false;
       }
       settled.add(id);
       set(build(moreLast));

@@ -1,4 +1,4 @@
-// D645 (research/245 §3.7, B4): `working` follows a turn. A task told to wait for the person
+// D645 (private research, 2026-11-27 §3.7, B4): `working` follows a turn. A task told to wait for the person
 // is needs_you with the open question until the answer reaches it; a turn that ends with nothing
 // running is stopped (blocked, D467's 停下了), never 在做. Every turn end is checked, not once at
 // start as D633's repair was.

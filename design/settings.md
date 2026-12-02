@@ -2,7 +2,7 @@
 
 How each pane of Settings feels to the person in it, and the small pieces every pane shares. The
 grid and its rows are D273's and D289's (`ui.md`, `settings_rows.go`, `set-grid.tsx`); the
-words are the glossary's (`product-model.md`). 记忆 / Memory is D295's and 和你的其他 agent 通信 / Talk with
+words are the glossary's (`product-model.md`). 记忆 / Memory is D295's and Agent 通信 / Agent messaging (the rail and pane title; its full name 和你的其他 agent 通信 is its lede) is
 your other agents (short in the list: Agent 通信 / Agent messaging) is D332's (`bridge.md` "Simple, by who"); neither is covered here, except where D459 made them one hand with the rest and D470 gave Agent messaging the partner's voice (below).
 
 ## Who is here, and what they feel
@@ -15,12 +15,12 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 伙伴 / Partner | H (which AI agent, which model, who does tasks); C renames it | "Is it on the smart one? Is it using up my limit?" | It is itself, on the model they chose, and they can see what is left in plain sentences | The partner's face and name at the top; one line where it lives and what it thinks with, as a phrase (住在这台 Mac 上，用 Claude Code 的 Opus 想事情) |
 | 通知 / Notifications | C and F: "will it bother me at night?" | Unsure when it will interrupt | Quiet hours and the default wait are set, and the partner says in one line what that means | Notifications on, quiet hours 23:00–08:00 offered with one switch |
 | 账号 / Accounts | C most (what it may read; whether it may call); F next | A wall of rows each saying the same green word | Calm: the place says how it reads, a row speaks only when it differs; flipping a switch gets one word back from the partner | The one tap (oo) or the add row; nothing read until they say yes |
-| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and its privacy line until pressed (D365); then its steps as rows; nothing connected until they paste a key |
+| 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and a four-word where-line (在钉钉里找我 / Find me in DingTalk) until pressed (D365, Batch E); its privacy sentence waits in the first step; nothing connected until they paste a key |
 | 密码和银行卡 / Passwords & cards (D336) | C booking travel | Unsure what it can see, and what "autofill" even keeps | Each saved thing is a row with its mark; what it can and cannot read said once | Its list line says what it is for and where it is kept (登录、付款、填地址时用，锁着存在你的电脑上); three add rows, one per kind; the uses section says none yet |
-| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (each a live preview tile), then the light/dark, language and sound groups |
-| 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The lede and the looks as plugin rows, each with its consent card and 删掉这个主题 |
+| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (Plugins' cards show that same conversation in each look's own tokens; the chosen one wears the accent ring and 正在用 once), 更多外观 opens Plugins, then the light/dark, language and sound groups |
+| 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The shelf: the looks as cards (a real conversation preview in each look's tokens; the chosen one ringed in accent with 正在用 once), the importers as rows, and the repositories; the privacy sentence waits in an importer's sheet |
 | 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working | The row and its sentence; Rest, data and Remove further down, quiet |
-| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); a computer that can't be updated from here says why and the one line to run on it, copyable, and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
+| 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); one update is one hero line and one 更新 (Batch C); a computer that can't be updated from here says why, and every such computer shares one copyable line under the group (D690, Batch C), and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
 
 ## The flows walked
 
@@ -55,9 +55,22 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A pane's one switch (D459) | `headRow` with the switch, `footRow` for where it shows up | `GHead` with `Switch`, `GFoot` | Memory, Agent messaging |
 | A live preview stage on the paper (D150, D445) | `lookPreview`, `notifyPreview` | `LookPreview`, `NotifyPreview` (`settings-delight.tsx`) | Look and sound / This phone, Notifications |
 | A choice of many as one pill (D445) | `pill` + `listPanel` (`modelPill`, `timePill`) | `Select` | Replies in, Codex's models, quiet hours (Mac) |
+| Several of many as one pill (D750) | `pill` + `listPanel` + `menuTick` (the list stays open) | `MultiSelect` (`menu.tsx`) | Languages I write in |
 | A group's note: under its heading, never under the card (D289, D365) | `group(…, note, …)` | `<p class="g-note">` after the heading | To-do sources' empty line; what your AI agents keep; the trust lists |
 | The rail's chosen tab | the knob under the tabs, sliding (`railKnob`, `Nav.Across`) | — (the phone's list pushes, D290) | Every move between panes |
 | A pane coming in | `paneEnter`: a short rise from the side the knob came from | the pushed page from the trailing side, the list back from the leading side (D290) | Every move between panes |
+
+### Languages I write in (D750, issue #340)
+
+Under **回你用的语言 / Replies in**, in the same card: **你用的语言 / Languages you write in** (Batch D: the group reads as one voice), its pill
+at the row's right edge with the languages by their own names (**Português (Brasil)、English**), and
+while they are inferred **按你写过的话猜的 / Guessed from what you've written** under the words. The
+list ticks several and stays open: **按我写的话猜 / Guess from what I write** (back to inferring),
+the person's own, another form of one of theirs, the common ones, then **更多语言 / More languages**.
+The last one can't be unticked. The partner's word after it: **好，以后认你写的语言，只在 {list} 里
+挑。/ Got it: when I read what you write, I'll pick from {list}.**, or **好，以后从你写的话里看你用哪些
+语言。/ Got it: I'll tell your languages from what you write.** On a phone the pill drops under the
+words as Replies in's does (D468). Shots: `.shots/issue340/`.
 
 ### The partner's word after a change
 
@@ -130,8 +143,8 @@ sunken tray and a 128-pt coin breaking D289's grid; three stacked lines under th
 | Case | 想事情用 / What I think with | 做事的 / Who does the tasks | 再添一个 AI agent / Add another AI agent | 额度用完的时候 |
 |---|---|---|---|---|
 | **First run, none signed in** | One row: **还没有能想事情的 AI agent**, **在下面登录一个，或者贴一个 API 密钥。** | Not shown (nothing to say that the row above didn't) | Its note says what it unlocks (**…就能开始想事情、做事**); a row per agent to install or sign in, then the key | Not shown: no limit can run out |
-| **One agent** (the author: Codex on a server) | The agent, its model (or **用它自己默认的模型**), its limit when it reports one; no Switch, no reassurance | One line on the paper: **现在每个任务都由 Codex 来做。** (its row would repeat the one above) | **有了第二个，Ducter 就能按事情挑；一个的额度用完了，另一个接着做。**; Claude Code **去装上** / **去登录**; the key | The switch, and **现在只有一个 AI agent 能做事：额度用完时，等它恢复再接着做。** |
-| **Several agents** | The agent with **换一个** (the others listed in place, each **用它**), the model's choice with its one phrase, the reassurance as the group's last line | A row per signed-in agent (limit, **Ducter 想事情也用它** on the one it thinks with) with its **用它做事** switch; how it picks as the section's note; the rules; **打开任何一个任务，都能换别的 AI agent 接着做。** | **多一个，我挑的时候就多一个选择。** (D551) and the key | The switch |
+| **One agent** (the author: Codex on a server) | The agent, its model (or **用它自己默认的模型**), its limit when it reports one; no Switch, no reassurance | One line on the paper: **现在每个任务都由 Codex 来做。** (its row would repeat the one above) | **有了第二个，Ducter 就能按事情挑；一个的额度用完了，另一个接着做。**; Claude Code **去安装** / **去登录**; the key | The switch, and **现在只有一个 AI agent 能做事：额度用完时，等它恢复再接着做。** |
+| **Several agents** | The agent with **换一个 AI agent** (the others listed in place, each **用它**), the model's choice with its one phrase, the reassurance as the group's last line | A row per signed-in agent (limit, **Ducter 想事情也用它** on the one it thinks with) with its **用它做事** switch; how it picks as the section's note; the rules; **打开任何一个任务，都能换别的 AI agent 接着做。** | **多一个，我挑的时候就多一个选择。** (D551) and the key | The switch |
 | **On a server** | Same rows; the header says **住在 hel 上**, sign-in rows say **在 hel 上登录** | Same | The buttons go to Devices, where the server's card signs it in | Same |
 | **A pay-per-use key only** | The agent the key runs (DeepSeek Harness) with **用你贴的 API 密钥，按用量付费** | One line, as with one agent | The subscription agents, and the key row again (a second key) | As with one agent |
 | **A free key** (D449: OpenRouter's free models, a Gemini key) | pi with **OpenRouter 的免费额度，今天还剩约 12 次** (Gemini without a cap said: **Gemini 的免费额度，每天有上限，用完了到它的时间就恢复**) and **结果不再让另一个 AI 复查，额度先留给你自己的事**, in place of **按用量付费**; spent: **OpenRouter 的免费额度今天用完了，明天 8:00 恢复；想不等的话，充 $10 就能多很多。这期间发来的消息到时按顺序回** | pi's row **用免费额度，和伙伴共用** (with two or more agents) | As with a key | As with one agent |
@@ -152,7 +165,14 @@ Rules: coins at the 40 tile size (D289), no sunken panels or art inside groups; 
 nothing (已登录 on a signed-in agent, 自动选的 when there was no choice) is not shown; the
 reassurance and any control appear only where a change is possible; a change is answered once in
 the partner's voice under its group (D296: **好，从你的下一句话开始，我用 Codex 想事情。**, **好，挑谁
-做事的时候我会算上 Codex。** / **好，Codex 先不接新的事了。**), never a floating toast. The tray, the socket
+做事的时候我会算上 Codex。** / **好，Codex 先不接新的事了。**; D777: when that switch leaves no AI agent
+that can work on web pages, signed in on a computer that browses and can be reached, **好，pi 先不接新的事了。
+这样网页上的事就没有 AI agent 能做了，需要的话再打开 pi 或 DeepSeek Harness。 / Got it: pi won't get new tasks
+for now. That leaves no AI agent for work on web pages; turn pi or DeepSeek Harness back on if you need it.**),
+never a floating toast. An agent that never takes work on web pages (D416: Antigravity, Cursor, Devin CLI,
+Kimi Code CLI, OpenCode, Dim) says **不在网页上做事 / Doesn't work on web pages** as a muted line on its row here
+and under its **用它做事** in its detail on Your devices (D43: the limit shown where the switch is, from the
+device view's `noWebTasks`). The tray, the socket
 and the token's flight stay where they belong, on Devices (D89's game moment moves there whole).
 
 Shots: `.shots/d322/before`, `.shots/d322/after` (Mac 1280 and 900, web 1400 and 390, zh and en, light
@@ -191,6 +211,15 @@ Every pane walked in the real Mac app (cua-driver, scratch bundle id and HOME) a
   D601: a row kept by a tap on a Go card's **以后这类直接做 / Always do this** says so in place of words,
   **你点了「以后这类直接做」 / You tapped “Always do this”**, with its day as its own element, bounded **在 {owner}**
   (where that card acted); **收回** as every row, and the next card of that kind asks again. Shots `.shots/always-do/`.
+  D774 (#353): a connection write is a row too, **「{action}」直接做，做完告诉你 / “{action}” goes without
+  asking, and you're told after**, bounded **在 {connection}** (or **在 {connection} 的 {account}**), with whether
+  it can be undone (**能在「替你做过的」里撤回** or **这里撤不回**), their words or their tap, and **收回**. A write
+  set to Never is a row with a drawn ring and stroke, **「{action}」从不做 / “{action}” never runs**, and **收回**
+  (it asks again; said **收回了：以后这个先问你。**). {action} is the action as its service names it (an MCP tool's
+  `annotations.title` or `title`, an OpenConnector guide's title), never its id; with no name the row says what it
+  does there by Done for you's classification (**在 {connection} 里改东西…**, **在 {connection} 发消息：从不做**). The three
+  lists under 要不要先问 are groups: each header stands S6 off the list above it, on the web and the Mac.
+  Shots `.shots/without-asking-writes/`.
 - The records switch speaks of the partner as 它 / it, like every Settings line; Passwords & cards' kept line
   says 解锁用的密钥在 Mac 的钥匙串里 (密钥 alone read as the API keys right above it).
 
@@ -199,10 +228,12 @@ Every pane walked in the real Mac app (cua-driver, scratch bundle id and HOME) a
 research/118's three open items, closed (`.shots/settings-0068`: Mac test renderer at 1280, web at 390,
 zh light, demo cores on fresh data folders):
 
-- Accounts: **用你自己的号码打 / Call from your own number** rests as one row (its tile, one line of why,
-  **设置 / Set up**) until the person presses Set up or has started it (a phone plugged in, the
-  live-voice key, a test call); what the home finds by itself is not a start. Both clients share the
-  rule (`ownStarted`).
+- Accounts: **用你自己的号码打 / Call from your own number** is one quiet coming-soon row — its
+  clay, the title, and **即将推出 / Coming soon** as the quiet second line (Batch E; was a feature
+  description with a tag, then a second row repeating the title) — with no setup steps on a server
+  home. On a computer beside the phone the setup still rests as one row with **设置 / Set up** until
+  the person presses it or has started it (a phone plugged in, the live-voice key, a test call);
+  what the home finds by itself is not a start. Both clients share the rule (`ownStarted`).
 - Updates and about on a Mac home says one check, the latest of the app's feed and the home's, with
   one **检查更新** that reads both; this Mac's versions row keeps only an update's news. The web
   already had one.
@@ -215,7 +246,7 @@ A new pane after 账号 / Accounts, for the developer with issues and the consum
 the fresh user sees what it is and nothing happens until something is added. Each source is one group
 (its own mark, whose or which folder, counts apart), two segments (新的来了, 做完以后), the standing line,
 a quiet 移除 that asks in place and says what stays; then 还能加上 (the home's gh, the vaults Obsidian lists
-there, a folder by path, and Jira as one line: **Jira 的分给你的事项，即将推出。**). A failed source is one
+there, a folder by path; Jira's coming-soon line is out (Batch E)). A failed source is one
 sentence in the person's language, the app's own words behind **详情**, and **再试一次**. Flows and words:
 `task-sources.md` §6.
 
@@ -271,6 +302,32 @@ too, not only on its device card.
 aren't in it, that those rows say how they update (**「MacBook」不自动更新，那一行说了怎么更新。**);
 with nothing self, it says no computer updates itself. The night's default window is D399's quiet
 hours, or 3–5 am.
+
+## An update is said once: one hero line, one 更新, one installer block (Batch C)
+
+One update is never announced five times. On the Mac, **关于 / About**'s update card, under the brand card, says it
+**once** — **有一项更新可以装。 / One update is ready.** (or **有 n 项更新可以装。 / n updates are
+ready.**) with one **更新 / Update** button (the shared primary; **全部更新 / Update all** when
+several wait) that starts the same D224 plan. On the web the same line and button are the update
+card at the top of **你的设备 / Your devices**. The titlebar's **更新** pill still points there
+(About; on the web the Settings list's 你的设备 row is the quiet way in). **Overview** no longer
+carries an update need with a second button, and the update card below the hero has no title or
+button of its own: what will update, the order and the computers that can't take part are its
+detail (D224, D707 unchanged).
+
+A computer's row says its version, and speaks only when it differs from the hero: one the hero
+can update from here (`how self` awake, or an app that asks its app from here) says nothing more;
+one that can't says **有新版本** and why (D690's words). Every such computer shares **one installer
+block under the versions group**, one entry per distinct line (the shared `lendCopy` /
+`CopyLine`), the note naming all the computers it is for (**在 MacBook Pro M3、MacBook Air 上各运行
+一次。 / Run this once on each of MacBook Pro M3, MacBook Air.**): two Macs behind the same way are
+one slab, never two. The line block is a dark surface in both papers — the ink's slab in the light,
+`surface-sunken` with the ink in the dark, never the ink inverted to cream (Batch C;
+`codeLineColors`, web `--cmd-ground` / `--cmd-ink`).
+
+**The Mac titlebar pill** (`placeNav`'s 更新, with its count) still opens 关于, where the one line
+and button are; a phone or the wide web gets there from the Settings list. D690's one notNow line
+per reason and the plan's stop / retry / done states are unchanged.
 
 ## The third pass: the person's real counts (D399)
 
@@ -362,7 +419,7 @@ The walk's other leftovers are D408 (below).
   `setAccessibilitySelectedText:` posting an event; not run against the driver). `set_value` doesn't
   double. A real keyboard was not tried.
 - **The window doesn't change page by itself.** The 关于 jump reproduced in a test: the settings rail
-  dropped 和你的其他 agent 通信 when a frame no longer called for it, every tab under it moved up one row,
+  dropped Agent 通信 when a frame no longer called for it, every tab under it moved up one row,
   and a click meant for 在哪儿运行 landed on 关于. The rail now keeps a tab it listed for the session. A
   restart into an update that fails opens Updates and about only after the person's own Restart to
   update here (within two minutes); one asked from the phone or by an Update all plan leaves the page
@@ -386,6 +443,20 @@ passes above, on the device card:
   (**你和 {name} 的对话都存在这台电脑上。**). A phone that is only a window has none.
 - **The role once.** The chip that says **帮你做事** (D556; was **帮 {name} 做事**) is the role; the line under the name then
   says **待命** while idle.
+
+## A computer's own ACP agents (D772)
+
+A person's own ACP agent is added on the computer it is on, where its other agents are (the author:
+"acp agent 不是应该在 devices 里增加么？"). The card's **再登录一个 / Add an AI** is on every computer's
+tray; its panel lists what isn't on it yet, then, under a rule, **{device} 上的 ACP agent / ACP agents on
+{device}**: what D769's registry finds on that computer's PATH (nothing runs), each row the ACP coin,
+its name, the exact command in the mono chip and **添加 / Add** (**已添加 / Added**), then the quiet
+**用命令添加 / Add by its command** opening in place (**名字**, **命令** in mono, the note, **添加**; a
+refusal under it), with **从文件夹或 git 地址添加** as the quiet second way. A computer that can't
+answer says so (away; a Ducter there too old), never the home's agents. An add answered moves the
+panel to the new tile, which is D763's sheet in the panel's look (it will, it won't, who wrote it,
+then **删掉 / Remove** and **打开 / Turn on**); on, it says what it runs and how it speaks, with **关掉 /
+Turn off**. Plugins says nothing about agents. Shots `.shots/acp-devices/{web,mac}`.
 
 ## Read at a glance (D424)
 
@@ -425,8 +496,7 @@ Mac at 1400 and 760 and the web at 1400 and 390, zh and en, light and dark). The
   over `brew install pipx` or `sudo apt install pipx`, the bridge view's `cmd`), with **复制 → 已复制**
   (Mac `lendCopy`, web `CopyLine`).
 - **A setting lives on one pane.** **发现了就说** is Notifications' (with **每月额度** and 今天看了什么);
-  Accounts starts with **它能看的**. **每月额度** is the month's model tokens one source may spend
-  (2M / 4M / 8M / 不限, 4M by default — D729, research/255 A): the same choice row as 发现了就说,
+  Accounts starts with **它能看的**. **够用多久** (Batch D: a share of a month, never a bare token count — **省着 / 平常 / 宽松 / 不限**, 平常 by default — D729, research/255 A): the same choice row as 发现了就说,
   drawn only while noticing is on; a cap's one way up is the card in the conversation, and the row
   follows it at once.
 - **A waiting pane keeps its shape**: its first group with a soft sunken square in the tile column and the
@@ -479,14 +549,15 @@ one shape kept:
 | Seen | Kept |
 |---|---|
 | Memory's switch is its first group's head row; Agent messaging's sat in a last card of its own, its words pushed in by an empty tile column, its title the lede again | **A pane's one switch is its first group's head row** (Memory, Agent messaging): its mark, who it is about, this week in a few words (**这周新记了 5 条**, **这周来往了 3 次**, done ink when there is any), the switch at the right edge, and where it shows up as the group's last line; the said line under that group |
-| Who can reach the partner came after Recently | **Who, then what happened:** 能找到{name}的 before 最近, then 试试看 |
+| Who can reach the partner came after Recently | **Who, then what happened:** 能找到我的 before 最近, then 试试看 |
 | Every memory row a 10-point dot and **你跟我说的**, six times | **A row speaks only when it differs (D399):** what the person told it is said once in the section's note; a row from another tool says so with that tool's coin; a lone 别的 / Other is not titled |
 | A row's title ending in 。 (全部的都在 Nowledge Mem 里。) | A title is a phrase, never a sentence with a full stop |
 | A line to run: a sunken tint on the Mac, the ink's slab with **$** on the web | One look (`lendCopy` kind `line`, web `CopyLine kind="line"`): the ink's slab, the accent's $, bold mono; a check and a sentence to say stay on the sunken tint |
 | The web's Memory, Notifications and Accounts had no lede; Agent messaging drew its own | Every pane's lede sits under its title on both clients (web `PANE_LEDE`); To-do sources, Chat apps and Passwords & cards keep theirs with their lede note |
 | Forgetting or fixing a memory in Settings said nothing (every other change has the partner's word) | **好，忘掉「…」。 / 好，改成「…」。** under the section, D296's said line |
+| On a Nowledge Mem Cloud store, 改 left two copies live and 改 / 忘掉 said **连不上** while Mem answered every other call (issue #354) | D764: a store without supersede corrects the memory in place (one memory left, its id kept); without forget, 忘掉 deletes; a store with neither says **这个 Nowledge Mem 还做不到这一步。** (`unsupported`), never 连不上; a copy that couldn't be taken back is said on its own line; Mem's own words are logged (`design/memory.md`, "A store without supersede, archive or forget") |
 | Memory's notes two sentences each (D424 says one clause) | One: **哪条不想让我记，说一声「别记这个」就好。**; off: **记下的都还在 Nowledge Mem 里，一条没删；再打开就接着用。** |
-| Memory and Agent messaging read as two products of one Mem | Memory's Nowledge Mem group says **你的其他 agent 也通过它找到{name}** with **看看谁能找到 ›** whenever Agent messaging is shown |
+| Memory and Agent messaging read as two products of one Mem | Memory's Nowledge Mem group says **你的其他 agent 也通过它找到我** with **查看 ›** whenever Agent messaging is shown |
 | The Mac's `explainedRow` kept its control beside squeezed words at 760 | It drops the control under the words as `row` and `tileRow` do (D445) |
 
 ## One more hand (D468)
@@ -497,7 +568,7 @@ Every pane but Memory, Agent messaging and On hand rendered against `demo-settin
 
 - **A control stays beside its row's words on every width** while the words keep about 160; then it drops
   under them. The Mac's rule (D445, `rowWordsMin`) is now the web's on a phone too (`.chat-row`, `.chat-foot`,
-  the language's row): 贴密钥, 换一个, 试试 and the model's pill no longer open a line of their own. A group's
+  the language's row): 贴密钥, 换一个 AI agent, 预览 and the model's pill no longer open a line of their own. A group's
   last line on the Mac (`footRow`) follows it, so its note never squeezes to a word a line beside two actions.
 - **A choice of a few is one track or one clean stack.** When its options can't stand in one line even
   under the words, they stack across the text column, one per line (Mac `choices` measures, web `Seg`); four
@@ -531,18 +602,19 @@ web 1400 and 390, zh, light and dark). `design/where.md` §23 has the mechanics.
 
 **Who:** H with several partners who wants one of them (小玛, the growth one) on another agent or model;
 C with a partner per family member; F with one partner, who sees the page exactly as before. **Where:**
-two places on Settings › 伙伴, one meaning each. **伙伴们 / Your partners**: under each partner's name, a
-line with its agent's coin and **想事情用 {agent} / Thinks with {agent}**, its model and **思考：{level} /
-Effort: {level}** as separate facts (the default's adds **默认 / The default**); a partner with none of
-its own says **想事情跟 {default} 一样 / Thinks with the same as {default}** in the muted ink, no coin, so
-the ones set apart stand out. **改一下 / Change** on another partner adds three small pop-ups under its
-colours, indented as they are: **想事情用 / Thinks with** (**跟 {default} 一样 / Same as {default}**, then
-each agent the home can think with), **用哪个模型 / Which model** (only with more than one) and **思考深度 /
-Effort** (only where the model names levels; **默认 / Default** first). A pick applies at once, as a colour
-does; **好 / Save** is for the words only. **The default card**, with more than one partner, is titled
-**默认用什么想事情 / What partners think with by default**, its note under the heading **{default}
-和没单独选的伙伴都用这个。要给哪个伙伴单独选，点它的「改一下」。/ {default} and every partner without its own
-choice use this. To give one its own, choose Change on its row.**, and gains the **思考深度 / Effort** row
+two places on Settings › 伙伴, one meaning each. **伙伴们 / Your partners**: each partner's one quiet
+second line carries its agent's coin and **想事情用 {agent} / Thinks with {agent}**, its model and
+**思考：{level} / Effort: {level}** as separate facts (the default's folds **默认 / Default** into the
+same line); a partner with none of its own says **想事情跟 {default} 一样 / Thinks with the same as
+{default}** in the muted ink, no coin, so the ones set apart stand out. **Opening its row** on another
+partner adds three small pop-ups under its colours, indented as they are: **想事情用 / Thinks with**
+(**跟 {default} 一样 / Same as {default}**, then each agent the home can think with), **用哪个模型 /
+Which model** (only with more than one) and **思考深度 / Effort** (only where the model names levels;
+**默认 / Default** first). A pick applies at once, as a colour does; **好 / Save** is for the words only.
+**The default card**, with more than one partner, is titled **默认用什么想事情 / What partners think
+with by default**, its note under the heading **{default} 和没单独选的伙伴都用这个。每个伙伴可以想得
+不一样。/ {default} and every partner without its own choice use this. Each partner can think
+differently.**, and gains the **思考深度 / Effort** row
 (the said line **好，从你的下一句话开始，思考深度用「{level}」。/ Got it: from your next message, I use
 {level} effort.**). With one partner the card keeps **想事情用 / What I think with** and no note. **做事的**:
 an agent another partner thinks with of its own says **{name}想事情也用它 / Also thinks for {name}**.
@@ -550,6 +622,21 @@ Shared controls only: the web's Select, Facts and Field (the name and its line, 
 accent ring), the Mac's pill (`pickPill`, D445's model pill made general, opening the one clay menu
 above it over its own group, never down over the next heading; it flips where the window has no
 room), `lineField` and facts. Shots: `.shots/partner-model/` (Mac 1150 and 1400, web 390, zh and en, light and dark).
+
+## A task default per partner (D770, issue #361)
+
+**Who:** H with several partners and agents who wants one partner's work on its own agent (the issue's
+小玛 on Antigravity); F with one partner never sees it. **Where:** in another partner's opened row, under
+想事情用, one more pop-up from the shared Select (web) and `pickPill` (Mac): **任务交给 / Tasks go to**,
+**跟新任务默认一样 / Same as New tasks start** first, then each agent that does tasks; shown only with two
+such agents (or one already set). The first partner has none (its tasks are New tasks start's). The
+resting row is unchanged: a fact on its quiet line wrapped it to two lines at 390, against D759's one
+normal row, so the choice is read in the opened row and on 做事的's agent row (**{name}的任务默认交给它 /
+Takes {name}'s tasks by default**, beside 想事情也用它). **The partner's word after it** (D296), under the
+row once the home's partners frame has it: **好，以后{name}的任务交给 {agent}。**; for an agent that works
+only when asked, **…它只在你发话时干活，定时和重复的事我交给别的 AI。**; back, **好，{name}的任务又跟新任务默认
+一样了。** Shots: `.shots/partner-task-default/` (web 390 and 1280, Mac 1000/1150/1400, zh and en, light
+and dark, the pop-up, 2x crops of the new pick and of the resting rows).
 
 ## Not done
 
@@ -610,7 +697,7 @@ with its fix. Candidates, rubric and diagnosis are D469's; what it leaves, on bo
 - **Partner** says its head in the first person (**我在 {home} 上运行，用 {model} 想事情。**). **Notifications**'
   发现了就说 is a row (title and the choice's meaning on the text column, the four choices at the right edge,
   D432), cheering the preview on a pick; every other row already had the right control. **Look and sound**
-  needed nothing (its rows are segmented choices, a switch and the live stage; the intro's sound has 试听).
+  needed nothing (its rows are one choice each, a switch and the live stage; the sound on open has 再看一遍欢迎).
   The web's quiet hours are the 24-hour pills, as the Mac's.
 - **Where it runs names the home this window talks to** (its device, a server or another machine) in its head
   and its row, never 这台 Mac beside a home with another name.
@@ -631,11 +718,21 @@ under a link that isn't whole), **来往** (a thread per agent, each exchange wi
 (the rules in code and the muted), then **试试看**. Overview's **也能找我** adds the agents after the chat apps,
 each part opening its pane. Full words in `bridge.md` "Who reaches whom…" and D470.
 
-D489 (the author: 「这个 bridge 是什么情况？」): **谁能找到谁** is now **你的 agent / Your agents**, a literal row
+D489 (the author: 「这个 bridge 是什么情况？」): **谁能找到谁** is now **agent 插件 / Agent plugins**, a literal row
 per agent saying what it can do as what the person gets (no arrows, no red); pi and Antigravity one quiet row (D555: Antigravity its own row, pi alone in the quiet one);
 the one-way agent's offer under its row with the Space already in it (**让它收到回话**, **换一个空间**; D560: gone, an agent whose next session will hear back says so with nothing to tap, an old plugin's update is **让它也能收到我的回话**). The head
 says it in the plain ink (the pane carries no needs line; Overview's 待你处理 stays), and the switch's last line
 says what the pane is for. `bridge.md` "Your agents, said as what you get…".
+
+The mailbox health (D757, research/258 item 3) is read-only and quiet. Under the Nowledge Mem card
+the pane says when the last message arrived, in words (**上一条 3 分钟前到 / Last message arrived 3 min ago**, or
+**还没有消息来过 / No messages yet**), and nothing else: a fact, not a count and not a needs-you. The two real
+failures are the rows the pane already has. Two homes reading one mailbox is D324's 只留这台 row; a place Mem
+won't let this home read (D334's `unread`) is one quiet row, **{name} 收不到「{label}」里发给它的消息 / {name}
+can't get messages sent to it in "{label}"**, under it **Nowledge Mem 没让这台电脑读那里。 / Nowledge Mem didn't
+let this computer read there.**, with **再试一次 / Try again** where a recheck helps (a 404 or a refusal that
+named no code); the tap only looks again, read-only. A per-place reader is not a home, so it never raises
+只留这台. Nothing here revokes or writes: ending a leftover connection stays the person's own tap.
 
 ## Pane by pane, again (D475)
 
@@ -718,7 +815,7 @@ Every pane's head is the partner speaking (D469). D501 makes the whole pane one 
 - **你 / you is the person, and only the person.** A choice or a button they tap names the act and, when it
   needs a person, says 你 / you: **说一声 / Say so**, **直接接下 / Take it on**, **不用说 / Stay quiet**,
   **先问你 / Ask you first**, **仍然先问你 / Keep asking you**, **等你来问 / Only when you ask**,
-  **跟着你 / Same as yours**, **录好了 / Done recording**, **Have a look**. Never 我 / me meaning the person.
+  **跟着你 / Same as yours**, **录好了 / Done recording**, **查看 / View**. Never 我 / me meaning the person.
 - **它 / it is never the partner.** An account, a calendar, a key, a phone, a connection still are.
 - **Kept as they are:** a line the person sends (the preview's **明天早上提醒我看 PR**) is their own words; pane
   names are the glossary's (**在哪儿运行 / Where it runs**); a line naming the partner among others keeps
@@ -763,15 +860,14 @@ column, read in one glance, every row a target for a thumb. Under 600 wide, on t
 1. **The partner and its lead on one line** (the face at 48, the lead in the display face, 18).
 2. **What needs you**, only when something does: one card on the needs tint, each sentence with its
    fix as a full 44 button at its right (it drops under the sentence when they don't fit).
-3. **The labelled lines** (运行在, 想事情用, 能看的, 记得, 也能找我) as the Settings list's own rows: the
-   label small over what is true, a chevron, the whole row opening its page; 也能找我's agents a row of
-   their own after the chat apps.
-4. **你的电脑和手机** and **你的账号在哪儿** as rows of the list under its heads: the clay at 40, the
-   name, what it is to the partner, what it does now, the home's **对话和记忆在这儿**; a place's
-   accounts as their marks under its line.
-5. The partner's last word, then the list.
+3. **The partner's last word**, then **the panes' list**.
 
-The wide Overview (600 and up, and the Mac) is unchanged. Shots: `.shots/composer-polish/{before,after}/overview-*`.
+**D754 (Batch A):** the labelled lines (运行在, 想事情用, 能看的, 记得, 也能找我) as rows, and the
+**你的电脑和手机** / **你的账号在哪儿** maps, are gone from the phone's Overview: the facts repeated the
+list's rows right under them and the devices and accounts already have their panes. The lead and the
+needs stay first; the panes' list (and the partner's last word under it) follows. The wide Overview
+from 1000 shows the facts as the brief's body, as on the Mac (see "Batch A"). Shots:
+`.shots/composer-polish/{before,after}/overview-*`, and Batch A's `.shots/settings-place/`.
 
 ## Swept again (D551)
 
@@ -880,7 +976,7 @@ D582's leftovers, then the review D582 skipped, on every pane at Mac 1150 and we
 
 | # | Where | Found | Now |
 |---|---|---|---|
-| 1 | Agent messaging | **接上 Nowledge Mem 的 agent** in the lede, the picture and the switch | Said once, as the picture's label (D501's exception). Lede **你的其他 agent 能和我互相发消息。**; switch title **让它们能找到{name}**, its accessible name whole; **你的其他 agent** for 你别的 AI in its rows |
+| 1 | Agent messaging | **接上 Nowledge Mem 的 agent** in the lede, the picture and the switch | Said once (Batch D: the picture is drawn with no labels). Lede **你的其他 agent 能和我互相发消息。**; switch title **让它们能找到我**, its accessible name whole; **你的其他 agent** for 你别的 AI in its rows |
 | 2 | Partner, en at 390 | **Switch to Dobby / Change / Remove**: Remove wrapped to a line of its own | At rest **换到 / 改一下**; **移除** inside the open row, at the far end across from **好**, the shared quiet destructive action asking in place; the ask's **移除** in the danger ink |
 | 3 | Chat apps, phone | **换个账号** and **断开** each on a line of its own | One group in the card's last line, as Accounts' connection: one line when they fit; **Switch account** in en |
 | 4 | Accounts, phone | **去 Tuwa 录 ›** and **录好了** on two lines | One group, one line |
@@ -908,7 +1004,7 @@ figure, the files switch) and held.
 
 | # | Where | Found | Now |
 |---|---|---|---|
-| 1 | Overview with needs (Mac, web 1000) | **去看看 / 更新 / 更新** each right after its sentence: three x | The words take the line; the ways sit at one right edge, as the phone's |
+| 1 | Overview with needs (Mac, web 1000) | **查看 / 更新 / 更新** each right after its sentence: three x | The words take the line; the ways sit at one right edge, as the phone's |
 | 2 | Partner, the one you're talking with | **正在聊** a third line; its **改一下** alone below, off the actions' edge | **正在聊** the shared state word (`tag` on) where the others have **换到**; **改一下** after it |
 | 3 | Passwords & cards › Your details, phone | **+86 / 138 0000 0000** | A phone number never breaks at its spaces |
 | 4 | Where it runs, a home on this Mac this window didn't start | A card with only **这台 Mac**, over the map naming it again | The group shows only with something to do |
@@ -1001,9 +1097,13 @@ sees it until something was used. *Felt before:* the count existed (D588) only i
 - **Where:** Overview, after **你的账号在哪儿** and before the partner's last word; the Mac and the web
   alike, the phone's one column too. Nothing at all before the first counted turn, or while the home
   hasn't answered (no waiting square: it is a footnote, not a pane).
+  *(D754, Batch A: the tray moved to 伙伴 / Partner, under **想事情用 / What it thinks with**;
+  see "Batch A" below. This paragraph is kept for D591's record, superseded in the decisions log.)*
 - **What:** the head **这周的额度用在了哪儿** on the text edge (the places' head); one quiet tray (D521's
-  tray: the sunken surface, the line-soft edge): the agents' shares as facts (**Claude Code 62%**
-  **Codex 35%**, up to three, none under 1%), then the three tasks that used most as tray rows, the
+  tray: the sunken surface, the line-soft edge): the agents' shares as facts (**Claude Code 占 62%**
+  **Codex 占 35%** — in English **Claude Code took 62%**; up to three, none under 1%, each share said in
+  words, never a bare % beside an agent's name, so it can't read as quota left; D754, Batch A),
+  then the three tasks that used most as tray rows, the
   title cut at its end and its share at the right edge, each opening its task (`goes`: the chevron
   points on). **更多 / More** folds the rest: the other two of the five, **我回你的消息** and **我做的检查**
   with their shares, **按模型** only when one agent ran on two models, **你开的任务 n%** **我开的任务 n%**,
@@ -1197,8 +1297,9 @@ filled with `demo-settings-real.ts` (`DEMO_PARTNERS=1`), plus `demo-first.ts DEM
   the email and phone as separate facts, and a key's **kept** as a readable `g-state`; This phone's
   **Folded keeps the conversation…** and its voice help.
 - **Held**: Devices (64 rows, 40 clay, hairlines, versions, the night switch), Agent messaging (the
-  picture names Ducter among an agent's words, D501's exception). The 640 form sheet stays at 1180;
-  a phone or a split pane under 700 is now full height (D644 amendment, below).
+  picture names Ducter among an agent's words, D501's exception). The 640 form sheet stays from 700 to
+  999; from 1000 it is the whole-window page with the rail (D754, Batch A); a phone or a split
+  pane under 700 is now full height (D644 amendment, below).
 - **Proposed, not built**: per-computer version rows on the web; a live D296 flow walk of every
   said line and ask. (Built since: the Settings find/jump, D663, "Find a setting" below; one shared
   Mem setup group with live steps, D664 below.)
@@ -1215,12 +1316,13 @@ split pane under 700 the Settings frame is **`top: 0; height: 100dvh`**, square-
 the content below `--safe-top`, the conversation not visible; the list has **‹ 对话 /
 Conversation** and each pane keeps **‹ 设置 / Settings**. The body resets to its top on every page
 change, so a list scrolled to its last row opens the next pane at its head. Dragging down at the
-top and the back rows close; a wide screen keeps the 640 form sheet. Checked by
-`settings-polish-geometry.test.ts` (top 0 ≤ safe + 16 at 390, full height at 390 and 320, 1180
-still 640 with no list back) and shots `.shots/settings-polish/fullheight/` (every pane's first
-screen at 390 × 844 and 320 × 640, before and after, wide samples and 2× top crops).
+top and the back rows close; from 700 to 999 the wide form sheet stays (D754, Batch A makes
+1000 and up the whole-window page with the rail). Checked by `settings-polish-geometry.test.ts`
+(top 0 ≤ safe + 16 at 390, full height at 390 and 320, 1180 the whole-window page with no scrim)
+and shots `.shots/settings-polish/fullheight/` (every pane's first screen at 390 × 844 and 320 ×
+640, before and after, wide samples and 2× top crops).
 
-## 导入 / Import (D655, D668, D670; research/246 §3.10, §3.11, §4)
+## 导入 / Import (D655, D668, D670; private research, 2026-11-28 §3.10, §3.11, §4)
 
 Leaving an app shouldn't mean leaving the months of conversations in it. Settings › 导入 / Import
 brings what the person did elsewhere into 做过的事 / Past tasks, read only. A reader is a **plugin**
@@ -1399,21 +1501,27 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect, or, D705 #284, the places as a choice); every step
   after it is muted and claims nothing.
-- **Several personal places, none marked (D705, #284).** Mem's own `selection_needed` with
-  several `kind: "personal"` places and no `write_default`/`recommended` mark is `pick_space`, not
-  `no_space`: the place step is the next one (`now`, not a failure — Mem is healthy and the choice is
-  the person's), its line says several places exist and none is marked the default, and each place is
-  one quiet choice row (D161's `selectRow`/`SelectRow`): its name, and under it the one real fact that
-  tells it apart — Mem's own description, memory count, last write or readers when the candidate
-  carries them, else its short id (never a made-up number); at its trailing edge the shared choice
-  mark (an empty ring at rest that fills with the check once picked, D161 `ChoiceMark`/`choiceMark`),
-  so a touch screen can see it is a choice; a tap settles it a hair. The line's **挑一个 / Pick one**
-  is the only instruction, with no extra hint. Picking one
-  is a local write for this home (`bridge-space-pick.json`); the tapped row's ring fills with the check at once while the step's mark is the shared spinner, and the row becomes done with
-  **记在只有你能看到的地方 · Nowledge Mem 里的「{place}」 / Kept where only you can see it · "{place}"
-  in Nowledge Mem**, and the next step is the mailbox as above. A picked place gone from the list
-  asks again. Shots `.shots/spacepick284/` (web 1000 and 320, Mac 1000, zh/en, light/dark; before, after,
-  marked and after the pick, with 2x crops of the step).
+- **One place, Mem's own answer first (D755, amends D705 (4)).** Memory files, the 「Ducter」
+  folder and the Bridge anchor use one resolver (`packages/core/src/mem-place.ts`, read-only): Mem's
+  `context` write target when it is the person's own place, else the one personal candidate marked
+  `write_default`, else the one marked `recommended`, else the single personal candidate. With an
+  answer the place step is done and says one line **你的 agent 在「{label}」里找我 / Your agents reach
+  me in “{label}”** with **换个地方 / Switch place** behind it; the list of the other places appears only
+  behind 换个地方, each place one quiet choice row (D161's `selectRow`/`SelectRow`): its name — Mem's
+  own label, never a bare id — and under it the one real fact that tells it apart (Mem's own
+  description, memory count, last write or readers; a private one says **只有你能看 / Only you can see
+  it** in words; identical names with the same fact fall back to the short id as the second line
+  only); at its trailing edge the shared choice mark (D161 `ChoiceMark`/`choiceMark`). A tap writes
+  the pick for this home (`bridge-space-pick.json`) and the step shows the new place; **接上** is
+  still the go. The person's remembered pick is their explicit choice and wins over any default.
+  The pick is not an Overview need: Bridge is optional, and nothing is lost while it waits.
+- **Several personal places, none marked (D705, #284)** — Mem gives no answer at all (no `write_target`
+  personal, no mark): `pick_space`, never `no_space`: the place step is the next one (`now`, not a
+  failure — Mem is healthy and the choice is the person's), its line says several places exist and
+  none is marked the default, the choice rows as above; **挑一个 / Pick one** is the only
+  instruction. A picked place gone from the list asks again. Shots `.shots/spacepick284/` (web 1000
+  and 320, Mac 1000, zh/en, light/dark; before, after, marked and after the pick, with 2x crops of
+  the step).
 - **Done, one calm line:** **已连上，在 {home} 上 / Connected, on {home}**; for a Mem of the person's own
   **已连上你自己的 Nowledge Mem 服务器：{host} / Connected to your own Nowledge Mem server: {host}**
   (no host: without 「：{host}」), its server from `status`.api_url, never the home computer
@@ -1551,8 +1659,10 @@ anything reads).
    installed looks, looks on offer; the partner's said line under it (D296).
 3. **导入 / Importers**, its note **把别的 app 的对话带进「做过的事」，只读。装之前先给你看它读哪些地方。**,
    then one card of rows: installed first, then on offer.
-4. One line on the paper: **以后还能装页面和连接。**
-5. **插件仓库 / Plugin repositories**, the same group Import had.
+4. Nothing about agents (D772, superseding D769's shelf): a person's own ACP agent lives on its
+   computer's card (Your devices › a device, below), one installed from a folder included.
+5. One line on the paper: **以后还能装页面和连接。**
+6. **插件仓库 / Plugin repositories**, the same group Import had.
 
 No filter: with this few, **全部 / 装了的 / 可以装的** filtered nothing a glance doesn't (it returns past
 about a dozen on a shelf, `todo.md`).
@@ -1568,6 +1678,8 @@ official repository (**Ducter 查过**, **你加的仓库**, **你自己加的**
 actions at the foot on one baseline across the row. In use, the card is ringed 2 pt in the done tint
 (drawn over the card) and the foot says **正在用** with a drawn check. A locked card fades its preview
 under a drawn lock, drops its trust tag, and says why in the failed ink, with nothing to tap.
+
+**An agent's row** (`tileRowTone` / `GRow` with `tone`, issue #343): its coin in the clay token, its own plugin name (never its id), one fact, and **打开 / Turn on** or **已打开 / On** with ⋯; the sheet is the consent (above), and a removed agent's line waits for the frame that no longer lists it.
 
 **An importer's row** (`tileRowTone` / `GRow` with `tone`): the app's own mark, its name, one fact
 (**这台电脑上有它** / **这台电脑上没找到**; **带进来 {n} 段对话** / **还没带进来**; or locked, can't run,
@@ -1641,10 +1753,11 @@ zh dark at both widths), cropped to the pane and split where taller than the rev
 ranked per-pane critique and every crop name are in `.shots/setpass/critique.md`; the before and
 after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule it leaves:
 
-- **One update per act.** A Nowledge Mem plugin's update is a need on Overview that opens Memory
-  (**去看看 / Take a look**) and one **更新 / Update** on its row there; a pane's head never repeats
-  the row's button. Accounts' source-down need was already this shape. (Mac `setNeed.row`,
-  `needFix`, `paneSpeaks`; web `SetNeed.row`, `NeedLine`, `PaneSays`.)
+- **One update per act.** A pane's head never repeats the row's button: on Memory a Nowledge Mem
+  plugin's update is the head's sentence and one **更新 / Update** on its row. (On Overview the
+  same update is now done in place, D773: "Done where it is asked" below.) Accounts'
+  source-down need was already this shape. (Mac `setNeed.row`, `needFix`, `paneSpeaks`; web
+  `SetNeed.row`, `NeedLine`, `PaneSays`.)
 - **An empty page says what it is for and the one way on.** Import with nothing brought in is a
   group (**可以带进来的 / What can come in**) with the page's clay, one line and **插件市场 /
   Plugin marketplace**; the paper link below it is gone while the card says it. The saved things' empty **使用记录 / Use history** is a card with one row, not a heading and a note on the paper. Memory hides
@@ -1675,9 +1788,10 @@ after are `.shots/setpass/{before,after}/<pane>/`. What it changed, and the rule
 Left, with reasons: the two count links on To-do sources (D357 made both counts links); the
 Accounts fault said in the head and on the row (D475's shape); About's top **更新** and a computer
 row's **更新** (two scopes); the web pane's **关闭** under **‹ 设置** (two exits); the look preview's
-**详情 ›**; the Pebble swatch strip on the Mac; Where it runs' worker cards without **待命**; the
-Mem note's accent pebble (D295's `PebbleTile`, not a status dot) and the own-number **即将推出**
-(the shared `Tag`). Each wants its own structural decision.
+stray **详情 ›** (out in Batch E); the Pebble swatch strip on the Mac (Batch E's preview); Where it
+runs' worker cards without **待命**; the Mem note's accent pebble (D295's `PebbleTile`, not a status
+dot) and the own-number **即将推出** (now one quiet row, Batch E). Each wants its own structural
+decision.
 
 Tests: web `settings-pass-276.test.ts` (9), `mem-setup-d664.test.ts` (a case each for cloud, the
 person's own server, local and no `where`), `mem-check`, `mem-remote-277`, `d469`, `setfind`,
@@ -1760,14 +1874,15 @@ one voice).
 | 5 | 通知 / Notifications | Quiet hours said three times: the head, the preview's **23:00 到 08:00 不响，到点一起告诉你。** and the switch row's **这段时间里不发通知，结束时一起告诉你。** | With quiet hours on, the row has no line (the live preview above says the hours and what happens after); off, the row says what it would do |
 | 6 | 导入 / Import, nothing brought in | **在这台电脑上读，用的是这台电脑上的 app 和命令。** under the head, about a reader nobody has | The note shows once something has been brought in; empty, the card says where things come from and the way there |
 | 7 | 关于 / About › 自动更新 | **「Macbook Pro M3、MacBook Air」不自动更新。**; en **MacBook Air don't auto-update.** for one computer | **Macbook Pro M3、MacBook Air 不自动更新。**; en **… don't update themselves.** / **MacBook Air doesn't update itself.** |
-| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **{name} 的消息在 {home} 上收 / {name}'s messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (the web's words, D720) |
+| 8 | 和你的其他 agent 通信 / Agent messaging | Another home receiving was one bold sentence over two lines with no line under it | A title **我的消息在 {home} 上收 / My messages go to {home}** and its line **这台不用再收。/ This computer doesn't need to.** (Batch D: the partner's own voice) |
 | 9 | 记忆 / Memory | Under **我知道的关于你 / What I know about you**, **Ducter 从你说过的话…那里知道的。** (the partner in the third person) | **来自你说过的话、你别的 AI 和 Nowledge Mem。/ From what you said, your other AI tools and Nowledge Mem.** (D501) |
 | 10 | 插件 / Plugins, en at 1400 | The Pages ghost card's **A page someone made** cut to **A page someone m…** in a four-across card | **Someone's page** |
 
 Held: the rows' grammar (D273), the update hero and its section title (D707's two scopes), the
-Look card's swatch strip and **正在用** with its check, To-do sources' two count links (D357),
-Accounts' fault in the head and on the row (D475), Overview's usage tray (D591's sunken tray), the
-own-number card's **即将推出** on its why line. Left, ranked in the critique: the Partner pane's
+Look card's swatch strip and **正在用** with its check (Batch E: the conversation preview, the
+accent ring and the word alone), To-do sources' two count links (D357), Accounts' fault in the head
+and on the row (D475), the usage tray (D591's sunken tray; moved to 伙伴 by D754), the own-number
+card's one quiet row (Batch E). Left, ranked in the critique: the Partner pane's
 length (nine groups; it wants a structural decision about what folds), the installer command said
 under each Mac in About (D690), Agent messaging's picture and its foot saying the channel twice.
 
@@ -1796,8 +1911,9 @@ What changed, as rules:
 - **One left edge, one choice column per card.** `Toggle col` puts a switch's words on the mark
   column of the rows around it (Passwords & cards' keys); `choice-col` gives a card's choice tracks
   one width (This computer), as To-do sources' two already had (D618).
-- **Coming soon is named.** On a server home, calls from your own number say **我替你在电话里说**
-  with its one-line why and **即将推出**, not a squeezed foot.
+- **Coming soon is named.** On a server home, calls from your own number are one quiet row: its
+  clay, the title, and **即将推出 / Coming soon** as the quiet second line, not a squeezed foot and
+  not a second row.
 - **A name stays whole.** In a Chinese line, Nowledge Mem, Claude Code, Hetzner Server, Ada's
   MacBook Air never break at their spaces (`keepNames`, through `keepClauses` and `GRow`'s title;
   the Settings list's lines too).
@@ -1813,3 +1929,174 @@ against Agent messaging's 5 (D664), the 拿不定 pebble (D295) and the plugins 
 state, the coming-soon row, the elsewhere row, and a Chrome probe of the keys switch's edge and the
 shared choice column at 390 and 1180). Shots: `.shots/setpolish-web/{before,after}/`,
 `after/crops/` (2×).
+
+## Batch A: the place — Overview lists the panes, and from 1000 the web is the Mac's rail (D754)
+
+The 2026-12-01 review's ranks 1 and 4 (its "The five a person feels most" 1 and 5), built on both
+clients. Shots: `.shots/settings-place/` (before and after; web 390/1180/1400, Mac 1000/1180/1400,
+zh and en, light and dark).
+
+- **Overview is what needs you, then the panes.** The web's brief is the partner's line and the
+  needs; below 1000 the fact lines (运行在 / 想事情用 / 能看的 / 记得 / 也能找我) are not drawn — the
+  panes' list right under the brief says them — and the devices and accounts maps and the usage tray
+  moved out: the devices and accounts live on their own panes (你的设备 / Your devices, 账号 /
+  Accounts), the usage tray on 伙伴 (below). The first pane row (伙伴) is within the first screen at
+  390. The Mac's 概览 keeps the brief with the needs first and the facts as its body, each line the
+  link to its pane (the rail is not a second copy); nothing else is drawn above the partner's last
+  word.
+- **From 1000 the web is a page with the Mac's rail**, not a phone sheet over a dimmed app: the
+  frame is the whole window, square, with no grab and no scrim (the conversation behind it is not
+  dimmed — Settings is a place, the Mac's RouteSettings), the left rail is 264 wide in the Mac's
+  order (概览 first: the list is the Overview and its tab is the way back; then 伙伴, 记忆, Agent 通信,
+  通知, 账号, 待办来源, 导入, 聊天软件, 密码和银行卡, 这台电脑, 插件, 你的设备), each tab 56 tall with the
+  clay at 40 and the chosen one standing on the sliding knob; 找设置 sits at the rail's head and the
+  version at its foot, as on the Mac. The pane keeps the Mac's 820 measure; the rail is the way back
+  (a pushed page keeps its title, not its ‹ 设置 row; the sheet's own 关闭 is gone). The pane's
+  scrollbar is styled from tokens — `scrollbar-color: var(--line-2) transparent` and a 10-wide thumb
+  in `--line-2` on a `--bg` edge (Firefox and WebKit), never the browser's grey. Below 1000 the sheet
+  stays: full-height under 700, the 640 form sheet from 700 (D644 amendment). The phone list's order
+  follows the Mac's too: one `SECTIONS` table feeds the list and the rail (web `set-sections.ts`);
+  the Mac's `settingsTabs` is the source order (setfind.test.ts holds the two together).
+- **The usage tray lives under 伙伴's 想事情用 / What it thinks with** (web `usage-week.tsx` on the
+  Partner page after `ThinksSection`; Mac `usageWeek` after `thinksGroup`), each share said in words —
+  **Claude Code 占 62% / Claude Code took 62%** — never a bare `Claude Code 62%`, which beside
+  Partner's **额度还剩 n% / n% left** read as quota left. The rest of the tray (the three tasks that
+  used most, 更多 / More, 按模型 / By model, 你开的 / 我开的) is unchanged, and `usage.why` on the limit
+  card keeps its own words.
+- **Shared control (D161):** the web's rail tab `RailTab` (`controls.tsx`) with `railTab`
+  (`settings.go`) on the Mac; the ui.md table row names both. The web rail's bars carry the states the
+  list carried (devices' updates, Memory's Nowledge Mem update) as badges.
+
+## Batch B: 伙伴 is three tiers — the partner, one card each for thinks and does, then 更多 for the
+## agent-only rows (D759)
+
+The 2026-12-01 review's rank 2 ("Partner is a pane of machinery, ten groups long"), built on both
+clients. Shots: `.shots/settings-partner/` (web 390 and 1180, Mac 1180, zh and en, light and dark;
+a fresh home with no agent, and the author's heavy home; 更多's rules and 要不要先问 open, the web's
+trust view in `-more-trust`).
+
+- **Three tiers.** Top, everyone: the partner (face, name, Rename, the one line), 伙伴们 (with
+  several partners; with one it stays the last group, D500), and 回你用的语言 / Replies in (the
+  怎么说话 card with the person's languages). **Thinks and does**: one card each — **想事情用 /
+  What it thinks with** and **做事的 / Who does the tasks** — collapsed to its state line
+  (**用 {agent} 的 {model} 想事情 / Thinks with {model} in {agent}**; **现在每个任务都由 {agent} 来做。 /
+  Every task goes to {agent} for now.** or **每个任务我挑最合适、额度最够的那个。/ For each task I pick
+  the best fit with the most limit left.**), the row itself the act: tapping the row opens the
+  card in place (the model, the effort, the other agents; the per-agent rows with their switches).
+  The week's usage tray stays under the thinks card (D754). **更多 / More**: the rows for a home
+  with AI agents of its own, one `OpenRow` / `openRow` each, opening in place — **做事的规则 /
+  Task rules** (the person's rules, the built-in defaults, the way to add one), **新任务默认 /
+  New tasks start** (its rows; the row is drawn only when there is a choice), **额度用完的时候 /
+  When a limit runs out**, **你的 AI agent 留下的记录 / What your AI agents keep** (its switch and
+  the hidden agents and folders), **要不要先问 / On my own, or ask you first** (the two lists and
+  不用问我的), and **你自己用的 agent 也能把事交给我 / Your own agents can hand me work too** (one
+  quiet row to 和你的其他 agent 通信). 更多 is hidden until an agent is signed in: a fresh home
+  meets none of it (the review's "things with no subject"). 再添一个 AI agent stays a group of its
+  own, after 更多.
+- **The quota is said once, on 做事的's row.** The thinks card says only the model: its state
+  line and its opened rows carry no allowance (额度还剩 / 留了 10% 回你的消息 / 恢复了 moved out,
+  including the other agents' lines in 换一个's list). Each ready agent's allowance sits once on
+  做事的's collapsed line, its name on it (**Codex：额度还剩 64%… / Codex: 64% of the limit
+  left…**); the opened rows say the billing (按用量付费 / paid per use) and 想事情也用它, never the
+  allowance again. The D449 free-key budget stays a thinks fact.
+- **伙伴们's rows are one normal row each.** Its stone, its name, one quiet second line (what it
+  thinks with, else **想事情跟 {default} 一样 / Thinks with the same as {default}**), and **正在聊 /
+  Talking now** (when it is) with the row's chevron at its trailing edge. There is no 换到 and no
+  **修改 / Change** button on a line of its own, and no blank band under the row: **the whole row
+  opens its edit** (the shared row-is-the-act control: `RowAct` on the web, `actRow` on the Mac,
+  in ui.md's table). **默认 / Default** is folded into that quiet second line; the full **新伙伴
+  默认的样子 / What new partners get by default** is said in the opened edit, never as a line or
+  tag of its own.
+- **更多 has one left edge.** A row with no art starts on the card's text edge (the Mac's bare
+  `openRowOn` / `tileRowBare`, the web's no-tile rows); a row with art keeps the art column. Inside
+  an opened row the note and the two lists start on the row title's edge — never indented further
+  and never at the card's edge (on the Mac the note 「评审想直接发，跟我说一声就行。」 had sat at the
+  card's edge). 要不要先问's heading keeps its ink; both lists use the shared quiet check (as
+  自己就做), never the needs colour.
+- **The instructing notes are out.** 新任务默认's 谁来做, still automatic, says only **自动 /
+  Automatic** (`newtasks.who.auto` deleted from both tables); 做事的规则's note under the heading
+  is gone with it. 要不要先问's card needs no "点它的「修改」" — the structure says it (D752 already
+  said the outcome under the card).
+- **Tests:** web `settings-partner-tiers.test.ts` (the tiers in order, 更多 as one OpenRow group
+  hidden without an agent, the quota once on 做事的's row, the instructing notes gone, 伙伴们's
+  one row that opens its edit, 更多's one left edge, 先问你's quiet glyph) and
+  `settings-partner-geometry.test.ts` (rendered at 390 and 1180: every partner row is one normal
+  row; More's no-art row, note and both list headings share one x), with the review's web tests
+  (settings-pass-276, d469, the #340 languages tests) and the Mac's partner suites
+  (`partners_d309`, `partners_d536` shots, `brainmodels`) held; Mac
+  `settings_partner_tiers_test.go` (the thinks card's own code draws no allowance; 更多 hidden for
+  a fresh home and present with an agent; the same geometry at 1180; 先问你's quiet glyph). The
+  partner-tool words are untouched: no persona or tool string moved, so no eval (D175).
+
+## Batch E: plugins, look, import, and the craft list (2026-12-01 review, ranks 6, 9, 10)
+
+The review's ranks 6, 9 and 10, built on both clients. Shots: `.shots/settings-craft/` (web 390 and
+1180, Mac 1180, zh and en, light and dark).
+
+- **Plugins' looks are real previews, and the chosen one is not green.** A look's card draws the
+  same conversation as the Look pane's stage (the partner's clay stone from the shared art, the
+  person's line, the partner's reply, what it noted) in that look's tokens. The miniature is inset
+  evenly on all four sides (`S3`) and centred, so it is whole and never cropped; both clients use
+  the same proportions. The look in use wears the shared selected ring in `accent` and the word
+  **正在用 / In use** once; the done green and the second check are gone. In each card the title, its
+  one line, **正在用 / In use** and the **预览 / 安装** row share the words column's left edge; a
+  text button keeps its hit area while its words align with the title. A Look row in use is the
+  check alone (no **正在用** beside it), and **更多外观 / More looks** at the end of Look opens
+  Plugins' shelf — choosing a look stays in Look.
+- **Import lists its importers itself.** The same rows Plugins shows (the app's mark, name, the
+  fact, the trust tag) are on Import, each with **安装 / Install**, opening the same shared consent
+  sheet (`ImportSheet` in `imports.tsx`, rendered by both panes). An app not on this computer is a
+  quiet row saying **在哪台电脑上有？ / Which computer has it?** and offers no install; the head's
+  count of installable importers counts only those that would bring something.
+- **Chat apps rest short.** A never-set-up app's row says where to find the partner
+  (**在 Telegram 里找我 / Find me in Telegram**, **在钉钉里找我 / Find me in DingTalk**); its privacy
+  sentence moved to the setup's first step, where the person is deciding.
+- **Accounts group by service.** A row's title is the account (**weyl@example.com**) and the service
+  is its mark, so two Gmail addresses never read **Gmail** twice. The unbuilt own-number act is one
+  quiet row — its clay, the title **用你自己的号码打 / Call from your own number**, and **即将推出 /
+  Coming soon** as the quiet second line — with no second row repeating the title; Jira's
+  coming-soon line is out.
+- **The craft list.** A sign-in carries no password mask (the secret is never shown) and a key has
+  no constant **已存 / kept** column (its state speaks only when it differs); an empty use history
+  is the group's note under its title, not a card with an empty tile. A row without a tile loses
+  the tile column at 480 and under (web). A pane's head has one left edge: the lede, its note and
+  **怎么做到的 / How it works** all start on the lede's text column, past the face. The Mac's
+  To-do sources fold their filters behind D720's **我看哪些 / What I look at** `OpenRow`, and the
+  pane's head says what is asked (**GitHub 有 PR 等你 review**) while the card says the open
+  count once.
+
+## Done where it is asked; every way over lands on its row (D773)
+
+The author, 2026-12-01: Overview said a Nowledge Mem plugin had a newer version; its button opened
+Memory at the top, and the row with **更新** was at the very bottom. The person had already said
+"update" once.
+
+- **Who and what they feel.** The heavy developer with a plugin a version behind on the home or a
+  worker; the consumer and the fresh user who meet the line on Overview and have never opened
+  Memory. Before: the flow broke where they acted (a jump, the need said again, no button, a
+  scroll). After: one place, one act, the same ask that says what changes and where, then the
+  partner saying it took.
+- **In place on Overview.** A plugin need's button is the row's own **更新 / Update**. Tapped,
+  the Memory row's ask (D466) opens under the sentence as a card; its **更新** sends the update, the
+  button reads **更新中… / Updating…**, and when the home's check says it took the need goes and
+  the partner's word after a change is said there: **已更新到 {v}，重开 {agent} 就用上了 /
+  Updated to {v}; start {agent} again to use it**. A refusal says why under the line; a stuck one
+  says **这次没更新成，可以再试一次** and **更新** stays. (Mac `needFix`, `homeMempUnder`,
+  `homeMempSaid`, `memAskBlockOn`; web `NeedLine`, `homeMempSaid`, `.sb-ask`, `.sb-why`.)
+- **Memory leads with it while it is pending.** The head says the sentence alone (one button per
+  act); the plugin's row leads the Nowledge Mem group and the group leads the page, as an
+  unfinished setup does, so **更新** is in the first screen (Mac `memPluginPending`, web the same).
+- **One landing (`landOn`).** Every link that opens another pane for one row uses the find's
+  landing (D663): the row whose title the pane draws is scrolled to the centre, tinted on the
+  find's curve for 2.2 s, its control focused; reduced motion: no scroll animation. Checked and
+  wired: Overview's unreachable source (its card on Accounts), Overview's Nowledge Mem needs (the
+  setup group on Memory or Agent messaging), a file card's **去设置 / 去登录** for Nowledge Mem (the
+  files switch when it is off, else the setup group), Agent messaging's **去「记忆」**, a plugin's
+  **在导入里看** and the Mac's **带进来** (the importer's row), and ⌘K's and 找设置's found
+  settings. Opened at the top on purpose (a pane as a whole, no one row): Overview's fact lines,
+  **你的其他 agent 也通过它找到我**'s way to Agent messaging, Import's way to Plugins, a helper's
+  row to Agent messaging, a recalled memory's line to Memory (D617 opens its row itself), and the
+  Partner sign-in need (its fix is the pane's top). Mac `views/setfind.go`, web `set-land.ts` and
+  `SetLanding`.
+- Shots: `.shots/mem-update-flow/mac/` (1150) and `web/` (1280, 390), zh and en, light and dark:
+  the Overview before, the ask, updating, done, Memory pending, Accounts landed.

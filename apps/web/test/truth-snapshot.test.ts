@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): every web surface reads the snapshot's one truth. The counts are
+// D661 (private research, 2026-11-27 §3.3): every web surface reads the snapshot's one truth. The counts are
 // core's lists, the head says what needs the person, a row says what it waits for, a raw report is
 // the task's own words (它说 / It said), a PR shown under its holder is not a second row, and the
 // other holders of a PR are their own facts.

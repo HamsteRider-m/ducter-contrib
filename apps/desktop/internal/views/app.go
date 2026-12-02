@@ -57,6 +57,8 @@ type pendingMsg struct {
 	reply *replyTo
 	// refs (D534): what its words refer to with @ or /.
 	refs []protocol.Ref
+	// quotes (D737): the parts of earlier messages it quotes, with their notes.
+	quotes []quoteDraft
 }
 
 // App is the window's state.
@@ -188,7 +190,9 @@ type App struct {
 	// D705 (issue 284): the personal place whose choice row was tapped, checked until the
 	// home's settings frame (or the setup's wait) answers.
 	memPicked string
-	StatusErr string
+	// D755 (D705 (4)): the done place step's 换个地方 is open, showing the other places.
+	memSpaceOpen bool
+	StatusErr    string
 	// Failed is set once a connection attempt failed, and cleared by a
 	// welcome: until the first welcome it shows the first-run screen.
 	Failed bool
@@ -377,6 +381,11 @@ type App struct {
 	firstHow map[string]bool
 	// rp is replying to one message (D236, reply.go).
 	rp replyState
+	// qs (D737): 引用 / Quote, the parts quoted into the conversation's composer.
+	qs quoteState
+	// taskPoints (D706, #294 Phase 3): the pins pointed at in a task's pages
+	// (the Browser page's live view), waiting in its composer.
+	taskPoints map[string][]protocol.AppPoint
 	// doneAt is when a task last came back done (the done glow).
 	doneAt time.Time
 	// historyAsked marks the tasks whose stream was asked for.
@@ -608,7 +617,7 @@ func (a *App) resendUnechoed() {
 	for _, p := range a.pending {
 		// A message whose pictures are still going up goes when they land.
 		if !echoed[p.clientID] && (len(p.atts) == 0 || allReady(p.atts)) {
-			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs})
+			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs, Quotes: quoteWants(p.quotes)})
 		}
 	}
 	for _, t := range a.S.Tasks {
@@ -618,7 +627,7 @@ func (a *App) resendUnechoed() {
 				for _, m := range sd.Media {
 					ids = append(ids, m.ID)
 				}
-				a.send(protocol.TaskSend{T: "task_send", TaskID: t.ID, Text: sd.Text, ClientID: sd.ClientID, Media: ids, Refs: sd.Refs})
+				a.send(protocol.TaskSend{T: "task_send", TaskID: t.ID, Text: sd.Text, ClientID: sd.ClientID, Media: ids, Refs: sd.Refs, Points: sd.Points})
 			}
 		}
 	}
@@ -817,6 +826,14 @@ func (a *App) shortcuts(c *ui.Context) {
 		if a.closePops() {
 			break // D534: Esc closes a composer's @ or / list first, and nothing else
 		}
+		if a.S.Live != nil && a.live.pointing {
+			a.setLivePointing(false) // #294: Esc lets Point go; the chips stay
+			break
+		}
+		if a.Route == RouteConversation && a.qs.open != "" {
+			a.qs.open = "" // D737: a quote's note closes; the chip stays
+			break
+		}
 		if a.Route == RoutePast {
 			a.pastEsc() // D285: clears, then goes back
 			break
@@ -979,7 +996,8 @@ type heldSend struct {
 // keeps it, until the user says Send anyway or Don't send.
 func (a *App) SendMessage(text string) bool {
 	text = strings.TrimSpace(text)
-	if text == "" && len(a.med().trays["conv"]) == 0 {
+	// D737: quotes alone may go ("say more about these").
+	if text == "" && len(a.med().trays["conv"]) == 0 && len(a.qs.list) == 0 {
 		return false
 	}
 	if LooksSecret(text) {
@@ -1007,11 +1025,12 @@ func (a *App) sendMessage(text string) {
 		a.rp.pressIn[id] = true
 	}
 	refs := a.takeRefs("", text) // D534
-	a.pending = append(a.pending, pendingMsg{clientID: id, text: text, atts: atts, sent: ready, reply: reply, refs: refs})
+	quotes := a.takeQuotes()     // D737
+	a.pending = append(a.pending, pendingMsg{clientID: id, text: text, atts: atts, sent: ready, reply: reply, refs: refs, quotes: quotes})
 	a.thinkingSince = a.Now()
 	a.markRead()
 	if ready {
-		a.send(protocol.Send{T: "send", Text: text, ClientID: id, Media: idsOf(atts), Reply: reply.want(), Refs: refs})
+		a.send(protocol.Send{T: "send", Text: text, ClientID: id, Media: idsOf(atts), Reply: reply.want(), Refs: refs, Quotes: quoteWants(quotes)})
 	}
 	a.list.ScrollToEnd()
 }
@@ -1118,7 +1137,8 @@ func (a *App) SendToTask(id, text string) bool { return a.SendToTaskMode(id, tex
 // for the runner's own choice.
 func (a *App) SendToTaskMode(id, text, mode string) bool {
 	text = strings.TrimSpace(text)
-	if text == "" && len(a.med().trays["task:"+id]) == 0 {
+	// D706: a send with only pins is allowed (the notes carry the ask).
+	if text == "" && len(a.med().trays["task:"+id]) == 0 && len(a.taskPoints[id]) == 0 {
 		return false
 	}
 	if LooksSecret(text) {
@@ -1135,12 +1155,13 @@ func (a *App) sendToTask(id, text, mode string) {
 	cid := fmt.Sprintf("t%d-%d", a.Now().UnixMilli(), a.nextClient)
 	// D206: pictures still going up hold the message (shown) until they land.
 	atts := a.takeTray("task:" + id)
+	points := a.takeTaskPoints(id) // D706: the pins leave the composer with the words
 	if !allReady(atts) {
 		m := a.med()
-		m.taskWait = append(m.taskWait, &taskWait{taskID: id, text: text, clientID: cid, mode: mode, atts: atts, at: a.Now()})
+		m.taskWait = append(m.taskWait, &taskWait{taskID: id, text: text, clientID: cid, mode: mode, atts: atts, points: points, at: a.Now()})
 		return
 	}
-	a.sendToTaskWith(id, text, cid, mode, atts)
+	a.sendToTaskWith(id, text, cid, mode, atts, points...)
 }
 
 // SendHeld sends the held message after all, and empties its composer.
@@ -1289,7 +1310,7 @@ func (a *App) Welcomed() {
 	if a.S.Settings != nil || inSettings || a.Desktop != nil {
 		a.send(protocol.SettingsReq{T: "settings"})
 	}
-	// D673 (research/248 phase 1): the active theme applies on every open, not just in Settings.
+	// D673 (private research, 2026-11-28) phase 1): the active theme applies on every open, not just in Settings.
 	a.send(protocol.ThemesReq{T: "themes"})
 	// Connections (D96): same, once the Partner page asked.
 	if a.S.ConnAsked || inSettings {
@@ -1339,6 +1360,19 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.actResolve(f) // D715 (tapnow): the tap whose id it echoes is released
 	}
 	a.S.Apply(f)
+	if f.T == "agents" {
+		noteAcpAgents(f.Agents) // D760: installed ACP agents wear ACP's coin
+	}
+	if f.T == "devices" {
+		// D772: every computer's own ACP agents, as its card's tiles say them.
+		for _, dv := range a.S.Devices {
+			for _, h := range dv.Harnesses {
+				if h.Acp {
+					noteAcpAgent(h.Harness, h.Name)
+				}
+			}
+		}
+	}
 	if a.bridge != nil {
 		a.bridge.receive(f) // D405: an app window's data, answers, refusals
 	}
@@ -1383,6 +1417,11 @@ func (a *App) Receive(f protocol.ServerFrame) {
 	case "media_keys":
 		a.keysCame(f.MediaKeys)
 	case "devices":
+		// The open switch's group heads read this frame; refresh its candidates too,
+		// whose waits were computed from the device states in the previous one.
+		if a.lo.switchFor != "" {
+			a.send(protocol.CandidatesReq{T: "candidates", TaskID: a.lo.switchFor})
+		}
 		a.hintThisMac()
 		a.restartForPlan() // D224: this app's own step comes last
 	case "update_all_result":
@@ -1402,6 +1441,9 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		}
 	case "task_bulk_result", "task_bulk_undone":
 		a.bulkCame(f) // D662: said with its Undo on the next frame (onhandtable.go)
+	case "live_point":
+		// #294 Phase 3: what a click in Point found on the live view's frame.
+		a.livePointCame(f.LivePoint)
 	case "mem_done":
 		// D652: 改 / 忘掉 on Memory answered after Nowledge Mem did (or didn't).
 		a.memDone(f.MemDone)
@@ -1547,6 +1589,17 @@ func clock(ts string) string {
 	return i18n.Clock(t)
 }
 
+// agentName is who does a task in words: an ACP agent plugin's own name (issue #343), never its id.
+func (a *App) agentName(task *store.Task) string {
+	if task != nil && task.Card != nil && task.Card.HarnessName != "" {
+		return task.Card.HarnessName
+	}
+	if task == nil {
+		return ""
+	}
+	return harnessName(task.Harness())
+}
+
 func harnessName(h string) string {
 	switch h {
 	case "claude-code":
@@ -1569,6 +1622,9 @@ func harnessName(h string) string {
 		return "OpenCode"
 	case "dim":
 		return "Dim"
+	}
+	if n := acpAgentNames[h]; n != "" {
+		return n
 	}
 	return h
 }

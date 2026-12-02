@@ -37,7 +37,7 @@ Two more facts:
   has ever run on Codex here; the user's Codex config also has its own `cua-driver` MCP server.
 
 Why tasks use cua-driver: D41 (computer use built on trycua/cua), D47 (cua-driver for browser and
-computer use, no validation spike), research/23 §3 ("any harness", D44; isolated persistent
+computer use, no validation spike), (private research, 2026-11-08) §3 ("any harness", D44; isolated persistent
 profile; attach-to-real-Chrome as a later opt-in), D62 (browser tasks leave the user's Claude
 config out so the real Chrome is out of reach; 332k → 140k tokens). Code:
 `packages/runner/src/browser.ts` (sidecar, brief, gate), `runner.ts` (wires it into the spec).

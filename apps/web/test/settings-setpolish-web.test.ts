@@ -9,13 +9,13 @@
 // - Passwords & cards and This computer: one left edge and one choice column per card
 //   (rendered under the real app.css in headless Chrome at 390 and 1180).
 import { describe, expect, test } from "bun:test";
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { keepClauses, keepNames } from "../src/format.ts";
 import { strings } from "../src/i18n.ts";
-import { chatRuns, chatWho } from "../src/channels.tsx";
+import { chatRuns, chatWhere } from "../src/channels.tsx";
 import { filterState } from "../src/todos.tsx";
 import { A } from "../src/app.ts";
 
@@ -72,15 +72,21 @@ describe("Chat apps: the ones never set up are one group", () => {
     expect(en.t("chats.im.mac.line")).toBe("Set up in Ducter on your Mac");
     expect(src("channels.tsx")).not.toContain('t("chats.im.mac")');
   });
-  test("each resting row keeps its app's one trust line under its name, as on the Mac (D719)", () => {
+  test("a resting row is short: where to find the partner; the privacy line waits in its first step", () => {
     A.L = zh;
-    expect(chatWho({ kind: "telegram" })).toBe(zh.t("chats.tg.who"));
-    expect(chatWho({ kind: "slack" })).toBe(zh.t("chats.sl.who"));
-    expect(chatWho({ kind: "wechat" })).toBe(zh.t("chats.wx.who"));
-    expect(chatWho({ kind: "feishu", domain: "lark" })).toBe(zh.t("chats.fs.who.lark"));
-    expect(chatWho({ kind: "dingtalk" })).toBe(zh.t("chats.dt.who"));
-    expect(chatWho({ kind: "wecom" })).toBe(zh.t("chats.wc.who"));
-    expect(src("channels.tsx")).toContain("title={name} line={chatWho(v)}");
+    expect(chatWhere({ kind: "telegram" })).toBe("在 Telegram 里找我");
+    expect(chatWhere({ kind: "slack" })).toBe("在 Slack 里找我");
+    expect(chatWhere({ kind: "wechat" })).toBe("在微信里找我");
+    expect(chatWhere({ kind: "feishu", domain: "lark" })).toBe("在 Lark 里找我");
+    expect(chatWhere({ kind: "dingtalk" })).toBe("在钉钉里找我");
+    expect(chatWhere({ kind: "wecom" })).toBe("在企业微信里找我");
+    A.L = en;
+    expect(chatWhere({ kind: "dingtalk" })).toBe("Find me in DingTalk");
+    A.L = zh;
+    expect(src("channels.tsx")).toContain("title={name} line={chatWhere(v)}");
+    // The long trust line is in the setup, on its first step, once.
+    const c = src("channels.tsx");
+    expect(c).toMatch(/Step n=\{1\}[\s\S]{0,700}chat-trust/);
   });
 });
 
@@ -107,22 +113,27 @@ describe("To-do sources: a filter waits behind one row", () => {
 });
 
 describe("Accounts: calls from your own number", () => {
-  test("what is coming soon is a row with its name; its why is one short line beside 即将推出", () => {
+  test("an unbuilt act is one row: its clay, the title once, 即将推出 as the quiet second line", () => {
     const body = src("own-phone.tsx");
-    expect(body).toMatch(/<GRow title=\{t\("own\.away\.speak"\)\} line=\{t\("own\.away\.why", v\.where\)\}>\s*<Tag/);
-    expect(body).not.toContain('<GFoot note={t("own.away.why"');
-    expect(zh.t("own.away.speak")).toBe("我替你在电话里说");
-    expect(zh.t("own.away.why", "Hetzner Server")).toBe("手机得插在你身边的电脑上；Hetzner Server 是服务器。");
-    expect(en.t("own.away.why", "Hetzner Server")).toBe("The phone has to be plugged into a computer beside you; Hetzner Server is a server.");
+    expect(body).toContain('name={t("own.title")}');
+    expect(body).toContain('line={t("own.away.soon")}');
+    expect(body).not.toContain("own.away.soon.row");
+    expect(body).not.toContain("own.away.how");
+    expect(body).not.toContain("own.away.speak");
+    expect(zh.t("own.title")).toBe("用你自己的号码打");
+    expect(en.t("own.title")).toBe("Call from your own number");
+    expect(zh.t("own.away.soon")).toBe("即将推出");
+    expect(en.t("own.away.soon")).toBe("Coming soon");
   });
 });
 
 describe("Agent messaging: received on another computer", () => {
   test("a short title and one line, never a bold two-line sentence", () => {
-    expect(zh.t("peers.elsewhere.title", "Ducter", "另一台电脑")).toBe("Ducter 的消息在另一台电脑上收");
+    // Batch D: the row is the partner's own voice: 我的消息, with the other home as the only name.
+    expect(zh.t("peers.elsewhere.title", "另一台电脑")).toBe("我的消息在另一台电脑上收");
     expect(zh.t("peers.elsewhere.line")).toBe("这台不用再收。");
-    expect(en.t("peers.elsewhere.title", "Ducter", "another computer")).toBe("Ducter's messages go to another computer");
-    expect(src("memory.tsx")).toContain('t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", name, otherWhere(b))');
+    expect(en.t("peers.elsewhere.title", "another computer")).toBe("My messages go to another computer");
+    expect(src("memory.tsx")).toContain('t(away ? "peers.elsewhere.away" : "peers.elsewhere.title", otherWhere(b))');
   });
 });
 
@@ -130,6 +141,103 @@ describe("Your devices: who doesn't update itself is said plainly", () => {
   test("no 「」 around the computers' names", () => {
     expect(zh.t("settings.versions.night.others", "Macbook Pro M3、MacBook Air")).toBe("Macbook Pro M3、MacBook Air 不自动更新。");
     expect(en.t("settings.versions.night.others", "Macbook Pro M3, MacBook Air")).toBe(" Macbook Pro M3, MacBook Air don't auto-update.");
+  });
+});
+
+// Batch C: one update is said once. The hero line and the shared primary 更新 button live in one
+// place (Your devices on the web, 关于 on the Mac); a row speaks only when the hero can't update it;
+// the computers that need a hand share one installer block. D690/D707's plan and notNow lines stay.
+describe("Updates are said once (Batch C)", () => {
+  const dv = (o: Record<string, unknown>) => ({ id: "d", name: "MacBook", kind: "laptop", platform: "darwin-arm64", state: "awake", version: "0.0.93", harnesses: [], abilities: [], ...o }) as any;
+  const at = { current: "0.0.93", latest: "0.0.94", available: true };
+
+  test("one hero line and one primary button; the Overview no longer carries the update", async () => {
+    const { A } = await import("../src/app.ts");
+    const { offerLine } = await import("../src/updateall.tsx");
+    A.L = zh;
+    expect(offerLine(1)).toBe("有一项更新可以装。");
+    expect(offerLine(4)).toBe("有 4 项更新可以装。");
+    expect(en.t("need.update.one")).toBe("One update is ready.");
+    // The offer card's head is the hero line, not the old count title; it has one primary button.
+    const body = src("updateall.tsx");
+    expect(body).toContain("offerLine(");
+    expect(body).not.toContain('t(n === 1 ? "upall.title.one" : "upall.title", n)');
+    expect(body.match(/kind="primary"/g)?.length).toBe(1);
+    // The Settings brief and a pushed pane's head no longer say it with their own button.
+    const { setNeeds } = await import("../src/settings-home.tsx");
+    const saved = { settings: A.settings, connections: A.connections, devices: A.devices, agents: A.agents, updateAll: A.updateAll };
+    try {
+      A.settings = {} as any;
+      A.connections = [];
+      A.devices = [];
+      A.agents = [];
+      A.updateAll = { offer: [{ key: "ducter:local", kind: "ducter", device: "local", deviceName: "hel", from: "0.0.93", to: "0.0.94", state: "queued", at: "" }], notNow: [] } as any;
+      expect(setNeeds().some((n) => n.key === "update")).toBe(false);
+    } finally {
+      Object.assign(A, saved);
+    }
+  });
+
+  test("a device row says 有更新 only when the hero can't update it", async () => {
+    const { updatableFromHere } = await import("../src/updateall.tsx");
+    const self = dv({ id: "h", update: { ...at, how: "self" } });
+    expect(updatableFromHere(self)).toBe(true);
+    expect(updatableFromHere({ ...self, state: "asleep" })).toBe(false);
+    const app = dv({ id: "m", update: { ...at, how: "app", fromHere: true } });
+    expect(updatableFromHere(app)).toBe(true);
+    expect(updatableFromHere({ ...app, update: { ...at, how: "app" } })).toBe(false);
+    expect(updatableFromHere(dv({ update: { ...at, how: "manual" } }))).toBe(false);
+    // The devices list asks this, not the bare 有更新.
+    expect(src("devcard.tsx")).toContain("behind(dv.update) && !updatableFromHere(dv)");
+  });
+
+  test("two computers that need the same line share one installer block", async () => {
+    const { installerLines } = await import("../src/updateall.tsx");
+    const groups = installerLines([
+      dv({ id: "m1", name: "MacBook Pro M3", update: { ...at, how: "app" } }),
+      dv({ id: "m2", name: "MacBook Air", update: { ...at, how: "app" } }),
+      dv({ id: "h", name: "Hetzner Server", update: { ...at, how: "self" } }),
+    ]);
+    expect(groups).toEqual([{ line: "curl -fsSL https://ducter.ai/install.sh | sh", names: ["MacBook Pro M3", "MacBook Air"] }]);
+    // The offer card renders them once each, on the shared code-block control.
+    const body = src("updateall.tsx");
+    expect(body).toContain("installerLines(");
+    expect(body).toContain("<CopyLine");
+    expect(body.match(/<CopyLine/g)?.length).toBe(1);
+  });
+
+  test("the code block is a dark surface in dark mode, with contrast", () => {
+    // The line block reads the code-line tokens; the dark paper uses surface-sunken, never the ink inverted.
+    expect(css).toMatch(/\.lend-copy\.line \{[^}]*background: var\(--cmd-ground\)/);
+    expect(css).toMatch(/\.lend-copy\.line code \{[^}]*color: var\(--cmd-ink\)/);
+    const vars = (block: string) => {
+      const out: Record<string, string> = {};
+      for (const m of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
+      return out;
+    };
+    const root = vars(/:root \{([\s\S]*?)\n\}/.exec(css)![1]!);
+    const dark = vars(/:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/.exec(css)![1]!);
+    const resolve = (v: Record<string, string>, name: string, depth = 0): string => {
+      const key = name.replace(/^--/, "");
+      const raw = v[key] ?? root[key] ?? "";
+      const m = /^var\(--([\w-]+)\)/.exec(raw);
+      return m && depth < 5 ? resolve(v, m[1]!, depth + 1) : raw;
+    };
+    const lin = (hex: string) => {
+      const n = parseInt(hex.replace("#", ""), 16);
+      const ch = (x: number) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * ch(((n >> 16) & 255) / 255) + 0.7152 * ch(((n >> 8) & 255) / 255) + 0.0722 * ch((n & 255) / 255);
+    };
+    const ratio = (a: string, b: string) => {
+      const x = lin(a), y = lin(b);
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    };
+    for (const [mode, v] of [["light", root], ["dark", { ...root, ...dark }]] as const) {
+      const ground = resolve(v, "--cmd-ground");
+      const ink = resolve(v, "--cmd-ink");
+      expect(ratio(ground, ink), `${mode}: code ink on its ground`).toBeGreaterThanOrEqual(4.5);
+      if (mode === "dark") expect(lin(ground), "dark: a dark slab, not the ink inverted").toBeLessThan(lin(ink));
+    }
   });
 });
 
@@ -231,6 +339,92 @@ describe("one left edge, one choice column", () => {
       expect(out).toEqual([]);
     } finally {
       proc.kill();
+    }
+  }, 30000);
+});
+
+
+// Batch E: one left edge in each pane head (the lede, its note, its 怎么做到的), and a row without
+// a tile loses the tile column at 480 and under (the craft list).
+describe("Batch E: the pane head's one edge and the phone's tile column", () => {
+  const probe = (w: number) => `<!doctype html><html lang="zh"><head><meta charset="utf-8"><style>${css}
+html,body{margin:0;background:var(--bg)} #probe{margin:0 auto;width:${w < 700 ? 390 : 608}px;max-width:100%}
+</style></head><body>
+<div id="probe" class="set-page pushed">
+  <div class="pane-says"><span class="avatar" style="width:36px;height:36px;flex:none;border-radius:50%;background:var(--accent)"></span><div class="ps-words"><p class="ps-say" id="say">付款、密码这类事不会发到这里。</p></div></div>
+  <p class="small lede-note" id="note">付款、密码这类事不会发到这里。</p>
+  <div class="how" id="how"><button type="button" class="qlink how-tap">怎么做到的</button></div>
+  <section class="set"><div class="set-card chat-app">
+    <div class="chat-row" id="bare"><span class="grow"><b id="bare-title">我替你在电话里说</b></span></div>
+    <div class="chat-row tiled" id="tiled"><span class="g-tile" aria-hidden="true"></span><span class="grow"><b id="tiled-title">在钉钉里找我</b></span></div>
+    <div class="g-open-row" id="orow"><button class="g-open"><span class="g-tile" aria-hidden="true"></span><span class="grow"><b id="orow-title">我看哪些</b></span></button></div>
+  </div></section>
+</div>
+<pre id="result"></pre>
+<script>
+{
+  const r = (id) => document.getElementById(id).getBoundingClientRect();
+  const notePad = parseFloat(getComputedStyle(document.getElementById('note')).paddingLeft) || 0;
+  const lefts = [r('say').left, r('note').left + notePad, document.querySelector('.how-tap').getBoundingClientRect().left];
+  const row = document.getElementById('bare');
+  const tiled = document.getElementById('tiled');
+  document.getElementById('result').textContent = JSON.stringify({
+    w: ${w}, lefts,
+    headOneEdge: Math.max(...lefts) - Math.min(...lefts),
+    barePad: parseFloat(getComputedStyle(row).paddingLeft),
+    tiledPad: parseFloat(getComputedStyle(tiled).paddingLeft),
+    bareInset: r('bare-title').left - row.getBoundingClientRect().left,
+    orowInset: r('orow-title').left - document.getElementById('orow').getBoundingClientRect().left,
+  });
+}
+</script></body></html>`;
+
+  test("the lede, its note and 怎么做到的 share one x; a tileless row drops its column at 390", async () => {
+    if (!CHROME) return;
+    const dir = mkdtempSync(join(tmpdir(), "ducter-setE-head-"));
+    const port = 9600 + Math.floor(Math.random() * 300);
+    const proc = spawn(CHROME, [
+      "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-crash-reporter", "--no-first-run",
+      "--no-default-browser-check", "--hide-scrollbars", `--remote-debugging-port=${port}`,
+      `--user-data-dir=${join(dir, "profile")}`, "about:blank",
+    ], { stdio: "ignore" });
+    try {
+      await cdp(port);
+      const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
+      const page = targets.find((t) => t.type === "page")!;
+      const ws = new WebSocket(page.webSocketDebuggerUrl);
+      await new Promise<void>((ok, bad) => ((ws.onopen = () => ok()), (ws.onerror = () => bad(new Error("socket")))));
+      let id = 0;
+      const wait = new Map<number, (v: any) => void>();
+      ws.onmessage = (e) => {
+        const m = JSON.parse(String(e.data));
+        if (m.id && wait.has(m.id)) (wait.get(m.id)!(m.result), wait.delete(m.id));
+      };
+      const send = (method: string, params: object = {}) => new Promise<any>((ok) => (wait.set(++id, ok), ws.send(JSON.stringify({ id, method, params }))));
+      for (const w of [390, 1180]) {
+        const file = join(dir, `setE-${w}.html`);
+        writeFileSync(file, probe(w));
+        await send("Emulation.setDeviceMetricsOverride", { width: w, height: 1000, deviceScaleFactor: 1, mobile: false });
+        await send("Page.navigate", { url: `file://${file}` });
+        await Bun.sleep(400);
+        const r = await send("Runtime.evaluate", { expression: "document.getElementById('result').textContent", returnByValue: true });
+        const got = JSON.parse(r.result.value) as { headOneEdge: number; barePad: number; tiledPad: number; bareInset: number; orowInset: number };
+        expect(got.headOneEdge, `${w}: the pane head has more than one left edge`).toBeLessThanOrEqual(1);
+        if (w === 390) {
+          expect(got.barePad, "390: a row without a tile keeps the tile column").toBe(16);
+          expect(got.bareInset, "390: its words start on the card's edge").toBe(16);
+          expect(got.orowInset, "390: an open row with no mark drops its empty tile column").toBe(16);
+        } else {
+          expect(got.barePad, "1180: a row without a tile keeps the shared text column").toBe(68);
+          expect(got.bareInset, "1180: its words keep the text column").toBe(68);
+          expect(got.orowInset, "1180: an open row with no mark keeps the shared text column").toBe(68);
+        }
+        expect(got.tiledPad, `${w}: a tiled row keeps its tile`).toBe(16);
+      }
+      ws.close();
+    } finally {
+      proc.kill();
+      rmSync(dir, { recursive: true, force: true });
     }
   }, 30000);
 });

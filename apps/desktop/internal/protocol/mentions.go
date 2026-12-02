@@ -79,6 +79,9 @@ type SlashList struct {
 	// in (a New task's), for the cache's key.
 	Device string `json:"device,omitempty"`
 	Cwd    string `json:"cwd,omitempty"`
+	// Pending (D782): what the home knew at once; the agent's own catalog is still being
+	// read and a second answer with the same id follows.
+	Pending bool `json:"pending,omitempty"`
 }
 
 func decodeMentions(data []byte, f ServerFrame) (ServerFrame, error) {

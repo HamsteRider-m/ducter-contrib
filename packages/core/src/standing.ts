@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { STANDING_ACTIONS, STANDING_COVERS, fill, words, type LangTag, type StandingAction, type StandingView } from "@ducter/protocol";
+import { STANDING_ACTIONS, STANDING_COVERS, fill, words, type ConnGo, type LangTag, type StandingAction, type StandingView } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 
 export const STANDING_FILE = "standing.json";
@@ -35,8 +35,12 @@ export function prFirstLine(lang: LangTag | undefined, v: { title: string; link:
 
 /** What the partner recorded about asking first (their words in quote). */
 export type StandingSaying =
-  | { kind: "grant"; action: StandingAction; orgs?: string[]; quote: string; taskId?: string; taskTitle?: string }
-  | { kind: "revoke"; action: StandingAction; quote: string; taskId?: string };
+  | { kind: "grant"; action: StandingAction; orgs?: string[]; quote: string; taskId?: string; taskTitle?: string; conn?: ConnGo }
+  | { kind: "revoke"; action: StandingAction; quote: string; taskId?: string; conn?: { connectionId: string; action: string; account?: string } };
+
+/** D774 (#353): the same bound: one connection, one action, the same account (or none). */
+const sameConn = (a: { connectionId: string; action: string; account?: string }, b: { connectionId: string; action: string; account?: string }) =>
+  a.connectionId === b.connectionId && a.action === b.action && (a.account ?? "") === (b.account ?? "");
 
 export interface StandingStore {
   list(): StandingView[];
@@ -57,6 +61,13 @@ export interface StandingStore {
    * no onGrant (the card's own Go does what waits on it now). Undefined for an action that can't stand.
    */
   tap(action: StandingAction, where: string[], at: string, label: string, opts?: { quiet?: boolean }): StandingView | undefined;
+  /**
+   * D774 (#353): the go that lets this write on this connection run without a card: one kept
+   * for this connection and action, for this account or for any account in it.
+   */
+  coversWrite(connectionId: string, action: string, account?: string): StandingView | undefined;
+  /** D774 (#353): kept by a tap on a connection write's Always do this (by "tap", the label as its text). */
+  tapWrite(conn: ConnGo, at: string, label: string): StandingView | undefined;
   /** 收回 / Take back, by id. */
   revoke(id: string): boolean;
   /** The first use of this permission: true once (the one line in the conversation), then false. */
@@ -95,7 +106,9 @@ export function openStanding(o: {
     try {
       const raw = JSON.parse(readFileSync(path, "utf8"));
       st = {
-        items: Array.isArray(raw?.items) ? raw.items.filter((x: StandingView) => x && typeof x.id === "string" && STANDING_ACTIONS.includes(x.action) && typeof x.text === "string") : [],
+        items: Array.isArray(raw?.items)
+          ? raw.items.filter((x: StandingView) => x && typeof x.id === "string" && STANDING_ACTIONS.includes(x.action) && typeof x.text === "string" && (x.action !== "connection_write" || (typeof x.conn?.connectionId === "string" && typeof x.conn?.action === "string")))
+          : [],
         heard: raw?.heard && typeof raw.heard === "object" ? raw.heard : {},
         ...(raw?.told && typeof raw.told === "object" ? { told: raw.told } : {}),
       };
@@ -139,8 +152,20 @@ export function openStanding(o: {
       const mine = st.items.find((s) => fits(s) && s.taskId === at.taskId && live(s));
       return mine ?? st.items.find((s) => s.action === action && !s.taskId && holds(s)) ?? st.items.find((s) => fits(s) && !s.taskId && holds(s));
     },
+    coversWrite(connectionId, action, account) {
+      return st.items.find((s) => s.action === "connection_write" && s.conn?.connectionId === connectionId && s.conn.action === action && (!s.conn.account || s.conn.account === account));
+    },
+    tapWrite(conn, at, label) {
+      if (!conn.connectionId || !conn.action) return undefined;
+      const had = st.items.find((x) => x.action === "connection_write" && x.conn && sameConn(x.conn, conn));
+      if (had) return had;
+      const kept: StandingView = { id: `st_${randomBytes(5).toString("hex")}`, action: "connection_write", conn: { ...conn }, text: label.slice(0, 80), createdAt: at, by: "tap" };
+      st.items = [...st.items, kept];
+      changed();
+      return kept;
+    },
     tap(action, where, at, label, opts) {
-      if (!STANDING_ACTIONS.includes(action)) return undefined;
+      if (!STANDING_ACTIONS.includes(action) || action === "connection_write") return undefined;
       const orgs = [...new Set(where.map((x) => x.toLowerCase()).filter(Boolean))];
       if (!orgs.length) return undefined; // a tap holds where the card acted, never everywhere
       const had = st.items.find((x) => x.action === action && !x.taskId);
@@ -156,6 +181,35 @@ export function openStanding(o: {
     hear(key, s, at, seq) {
       if (st.heard[key]) return undefined;
       if (!STANDING_ACTIONS.includes(s.action)) return undefined;
+      // D774 (#353): a connection write: one go per connection, action and account; taken back by the same bound.
+      if (s.action === "connection_write") {
+        if (!s.conn?.connectionId || !s.conn.action) return undefined;
+        const c = s.conn;
+        if (s.kind === "revoke") {
+          const gone = st.items.filter((x) => x.action === "connection_write" && x.conn && x.conn.connectionId === c.connectionId && x.conn.action === c.action && (!c.account || x.conn.account === c.account));
+          st.items = st.items.filter((x) => !gone.includes(x));
+          st.heard[key] = { kind: "revoked", text: gone[0]?.text ?? s.quote };
+          changed();
+          return { revoked: gone };
+        }
+        const conn = s.conn as ConnGo;
+        const had = st.items.find((x) => x.action === "connection_write" && x.conn && sameConn(x.conn, conn));
+        const kept: StandingView = {
+          id: had?.id ?? `st_${randomBytes(5).toString("hex")}`,
+          action: "connection_write",
+          // Said again: their newest words; an Undo they named before stays unless they named another.
+          conn: { ...conn, ...(conn.inverse ? {} : had?.conn?.inverse ? { inverse: had.conn.inverse } : {}) },
+          text: s.quote,
+          createdAt: at,
+          ...(seq !== undefined ? { seq } : {}),
+          ...(had?.usedAt ? { usedAt: had.usedAt } : {}),
+        };
+        st.items = [...st.items.filter((x) => x.id !== kept.id), kept];
+        st.heard[key] = { kind: "kept", standing: kept };
+        changed();
+        for (const fn of grants) fn(kept);
+        return { kept };
+      }
       if (s.kind === "revoke") {
         // Taken back for the action (D499: only that task's, when one is named).
         const hit = (x: StandingView) => x.action === s.action && (!s.taskId || x.taskId === s.taskId);

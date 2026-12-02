@@ -1,4 +1,4 @@
-// D655/D668/D670 (research/246 §3.10, §3.11): Settings › 导入 / Import.
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11): Settings › 导入 / Import.
 //
 // Readers are plugin sources now. The row's state words, the consent card all literal (paths,
 // commands, online), the quiet Available list and the plugin repositories. Source checks, as
@@ -74,8 +74,9 @@ test("what can be brought in is a row per plugin on Plugins: whether its app is 
       { id: "lody", app: "Lody", name: "Lody", version: "0.1.0", commit: "aaaa", hash: "bbbb", source: "official", sourceUrl: "https://github.com/wey-gu/ducter-plugins", sourceName: "wey-gu/ducter-plugins", official: true, reads: ["~/.lody/**"], uses: [], online: false, detected: true, reviewed: true },
     ],
   });
-  // Import itself no longer lists them; it links to Plugins.
-  expect(src("../src/imports.tsx")).not.toContain("<AvailableRow");
+  // Batch E: Import lists the importers itself; Plugins and Import share the same rows and sheet.
+  expect(src("../src/imports.tsx")).toContain("AvailableImportRow");
+  expect(src("../src/imports.tsx")).toContain('t("imports.avail.title")');
   expect(src("../src/imports.tsx")).toContain('t("imports.more.plugins.go")');
   const market = src("../src/market.tsx");
   expect(market).toContain("im?.available");

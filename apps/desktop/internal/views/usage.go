@@ -10,10 +10,10 @@ import (
 )
 
 // D591: where this week's allowance went, where people look
-// (design/settings.md "Where the allowance went"): Settings › Overview's
-// quiet tray (the agents' shares, the three tasks that used most, each
-// opening its task, the rest behind 更多 / More) and the limit card's one
-// line naming what used most of that agent. The numbers are D588's count
+// (design/settings.md "Where the allowance went"): Settings › 伙伴 / Partner's
+// quiet tray under 想事情用 (the agents' shares said in words, the three tasks that used most, each
+// opening its task, the rest behind 更多 / More) and the limit card's one line naming what used most
+// of that agent. D754 (Batch A): moved off the Overview. The numbers are D588's count
 // from the home's Log (usage_days), asked when one of them shows and at
 // most once a minute. Silent when nothing was used or the home can't
 // count. The web's twin is apps/web/src/usage-week.tsx.
@@ -46,7 +46,8 @@ func usageShare(s float64) string {
 	return fmt.Sprintf("%d%%", int(math.Round(s*100)))
 }
 
-// usageWeek is Overview's section: nothing at all until something was used.
+// usageWeek is 伙伴 / Partner's section under the thinks group: nothing at all until something
+// was used.
 func (a *App) usageWeek(c *ui.Context) {
 	t := a.T
 	a.askUsage()

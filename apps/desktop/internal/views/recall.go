@@ -273,7 +273,7 @@ func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 		if why == "" {
 			why = "refused"
 		}
-		uiText(c, a.L.T("mem.done.failed."+rs.failedOp, a.L.T("mem.done.why."+why))).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
+		uiText(c, memFailLine(a, rs.failedOp, why)).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
 	}
 	ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Wrap().Children(func() {
 		if a.quietButton(c, key+":fix", a.L.T("learned.fix"), title, false, 0) {

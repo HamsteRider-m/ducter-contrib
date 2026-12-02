@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): one state per task, derived once in core from facts, never set by
+// D661 (private research, 2026-11-27 §3.3): one state per task, derived once in core from facts, never set by
 // a client. This is the one function: every surface reads its result (`OnHandTruth`, and each
 // card's `truth`), so the Mac and the web cannot disagree.
 //

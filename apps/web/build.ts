@@ -29,6 +29,10 @@ export async function buildWeb(): Promise<Record<string, string>> {
   const pdfjs = dirname(Bun.resolveSync("pdfjs-dist/build/pdf.min.mjs", here));
   out["pdf.js"] = await Bun.file(join(pdfjs, "pdf.min.mjs")).text();
   out["pdf.worker.js"] = await Bun.file(join(pdfjs, "pdf.worker.min.mjs")).text();
+  // #326: mermaid (MIT, pinned to 11.x to avoid EPL-2.0 elkjs) draws ```mermaid blocks locally
+  // under strict CSP, loaded on demand only when a view contains a diagram.
+  const mermaidJs = Bun.resolveSync("mermaid/dist/mermaid.min.js", here);
+  out["mermaid.js"] = await Bun.file(mermaidJs).text();
   return out;
 }
 

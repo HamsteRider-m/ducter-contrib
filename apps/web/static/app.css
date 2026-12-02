@@ -30,6 +30,10 @@
   --chip-ground: #f7ebda; /* D530: a step's code and file chips (sunken in the light) */
   --surface-sunken: #f3e6d3; /* sunken-2 */
   --surface-raised: #fffbf0;
+  /* The one line to run (D432/D459, Batch C): the ink's slab in the light, the sunken dark surface
+     in the dark, so the dark paper never turns it into a cream slab with the ink inverted. */
+  --cmd-ground: var(--ink);
+  --cmd-ink: var(--bg);
   /* D519: a list's time column (TimeCol): "14:28", 昨天 or "11 月 22 日" on one line. */
   --time-col: 76px;
   --ink: #2b2118;
@@ -237,6 +241,8 @@
     --chip-ground: #231c16; /* D530: the code chip one step above sunken in the dark */
     --surface-raised: #2a221b;
     --surface-sunken: #1d1712;
+    --cmd-ground: var(--surface-sunken);
+    --cmd-ink: var(--ink);
     --ink: #f6ebdd;
     --ink-soft: #dccbb6;
     --ink-muted: #a8957e;
@@ -325,6 +331,8 @@
   --chip-ground: #231c16; /* D530: the code chip one step above sunken in the dark */
   --surface-raised: #2a221b;
   --surface-sunken: #1d1712;
+  --cmd-ground: var(--surface-sunken);
+  --cmd-ink: var(--ink);
   --ink: #f6ebdd;
   --ink-soft: #dccbb6;
   --ink-muted: #a8957e;
@@ -1704,6 +1712,23 @@ textarea,
 }
 .look-line .it {
   overflow-wrap: anywhere;
+}
+/* D780: why a task's push or PR asks (it came from words the person didn't write): one plain
+   line of information under the question, in the soft ink of the other lines under a bubble (never
+   the needs-you or error ink); no box, no bar, no icon. */
+.untrusted-line {
+  margin: 6px 0;
+  font-size: var(--sm);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* In the conversation's ask: set in like every line under a bubble, within the bubble's measure. */
+.askq > .untrusted-line {
+  max-width: min(88%, var(--bubble-measure));
+  margin-top: 2px;
+  margin-bottom: 2px;
 }
 /* D451: 第一次 / The first time. One line under the thing, in the partner's words, led by its small
    clay face held still (a line, not a chat): ink-soft at 500 on the text edge of what it sits under;
@@ -3640,6 +3665,220 @@ textarea,
   font-size: var(--t20);
   line-height: 1.3;
 }
+/* D754 (Batch A): the place. Below 1000 the brief is the lead and what needs you — the facts
+   stay out, because the panes' list right under it says them — and there is no rail. From 1000
+   Settings is a page with the Mac's rail (see the marked block below): the rail is the list and the
+   facts come back as the Overview's body, as on the Mac. */
+.sheet .set-brief .sb-lines {
+  display: none;
+}
+.settings-rail {
+  display: none;
+}
+.sr-back {
+  display: none;
+}
+/* D754 (settings-place): from 1000 Settings is a page with the Mac's rail. */
+@media (min-width: 1000px) {
+  /* The app behind is not dimmed: Settings is a place, not a modal (the Mac's RouteSettings). */
+  .scrim:has(~ .sheet-frame.settings-sheet) {
+    display: none;
+  }
+  /* The frame is the whole window, square, with no grab and no rise from the bottom. */
+  .sheet-frame.settings-sheet {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    translate: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .sheet-frame.settings-sheet > .grab {
+    display: none;
+  }
+  /* The body is the row: the rail at the left, the pane at the right; the body scrolls, the rail
+     sticks. The browser's own grey scrollbar is replaced by the line ink (tokens only). */
+  .sheet-frame.settings-sheet > .sheet {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar {
+    width: 10px;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sheet-frame.settings-sheet > .sheet::-webkit-scrollbar-thumb {
+    background: var(--line-2);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+  }
+  /* The rail: 264 wide, the Mac's, on the deep paper with one hairline at its right. */
+  .settings-rail {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    align-self: stretch;
+    flex: 0 0 264px;
+    width: 264px;
+    padding: var(--s4) 0 var(--s3);
+    gap: var(--s3);
+    background: var(--bg-deep);
+    border-right: 1px solid var(--line-soft);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .settings-rail .sr-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: 0 var(--s4);
+  }
+  .settings-rail .sr-back {
+    display: flex;
+  }
+  .settings-rail .sr-title {
+    margin: 2px 0 0;
+    font-family: var(--head);
+    font-size: var(--t20);
+  }
+  .settings-rail .set-find {
+    margin: 0;
+  }
+  /* The tabs are the Mac's: 56 tall, the clay at 40, the chosen one standing on the sliding knob. */
+  .settings-rail .sr-tabs {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: 0 var(--s4);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .settings-rail .sr-knob {
+    position: absolute;
+    left: var(--s4);
+    right: var(--s4);
+    top: 0;
+    height: 56px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--knob);
+    transition: transform 300ms var(--spring);
+    pointer-events: none;
+  }
+  .settings-rail .sr-tab {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    height: 56px;
+    min-height: 56px;
+    padding: 0 var(--s2) 0 var(--s3);
+    border-radius: var(--r-md);
+    text-align: start;
+    color: inherit;
+  }
+  .settings-rail .sr-tab:not(.on):hover {
+    background: var(--row-hover);
+  }
+  .settings-rail .sr-tab:active {
+    background: var(--surface-sunken);
+  }
+  .settings-rail .sr-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .settings-rail .sr-tab .g-tile {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Direct children only: a composed tile (Agent 通信's two coins) keeps its own sizes. */
+  .settings-rail .sr-tab .g-tile > img,
+  .settings-rail .sr-tab .g-tile > svg {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+  .settings-rail .sr-tab .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .settings-rail .sr-tab b {
+    display: block;
+    font-size: var(--md);
+    font-weight: 700;
+    color: var(--ink-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .settings-rail .sr-tab.on b {
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .settings-rail .sr-tab .sr-badge {
+    display: block;
+    margin-top: 1px;
+    font-size: var(--xs);
+    font-weight: 700;
+    color: var(--highlight-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .settings-rail .sr-version {
+    padding: 0 calc(var(--s4) + var(--s1));
+    font-size: var(--xs);
+    color: var(--ink-muted);
+  }
+  /* The pane: the Mac's 820 measure, its own padding, the whole height beside the rail. */
+  .settings-sheet .sheet > .set-page {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: var(--s6) var(--s6) var(--s7);
+  }
+  /* The rail is the way back: a pushed page keeps its title, not its ‹ 设置 row; the sheet's own
+     关闭 is gone too (the rail's 对话 is the one way out). */
+  .settings-sheet .sheet > .set-page.pushed .set-back {
+    display: none;
+  }
+  .settings-sheet .sheet > .sheet-close {
+    display: none;
+  }
+  /* The facts return as the Overview's body (the rail's tabs are names only, as on the Mac). */
+  .settings-sheet .sheet .set-brief .sb-lines {
+    display: grid;
+  }
+}
+@media (min-width: 1000px) and (prefers-reduced-motion: reduce) {
+  .settings-rail .sr-knob {
+    transition: none;
+  }
+}
 .switch {
   display: flex;
   align-items: center;
@@ -3963,11 +4202,9 @@ textarea,
   font-size: var(--md);
   font-weight: 800;
 }
-.trust.own b {
-  color: var(--done-ink);
-}
+.trust.own b,
 .trust.asks b {
-  color: var(--needs-ink);
+  color: var(--ink);
 }
 .trust ul {
   margin: var(--s2) 0 0;
@@ -7261,11 +7498,6 @@ button.bcard:active {
   box-shadow: none;
   color: var(--ink-soft);
 }
-.af-dots {
-  flex: none;
-  color: var(--faint);
-  letter-spacing: 2px;
-}
 /* The details' facts: the name is the row's title; the email and phone stand apart (D291), the
    phone unbroken at its spaces. */
 .set-row .af-facts {
@@ -8831,7 +9063,7 @@ dl.call-summary dd { margin: 0; }
 .trow .l2.failed {
   color: var(--failed-ink);
 }
-/* D661 (research/245 §3.3 rule 4): the task's own report, before its gist exists, is the
+/* D661 (private research, 2026-11-27 §3.3 rule 4): the task's own report, before its gist exists, is the
    task's words, not the partner's: muted ink, no new colour. */
 .trow .l2.said {
   color: var(--ink-muted);
@@ -9967,6 +10199,8 @@ a.cal-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .ua-more { padding: 6px 0 0 28px; font-size: var(--xs); color: var(--ink-muted); }
 .ua-note { font-size: var(--sm); line-height: 1.5; color: var(--ink-soft); }
 .ua-note.quiet { font-size: var(--xs); color: var(--ink-muted); }
+/* Batch C: the computers the one 更新 can't reach, one line to run under the list. */
+.ua-install { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s1); }
 .ua-act { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .ua-act:empty { display: none; }
 /* D314: the finished card's one decision (完成, or 再试一次 with 完成 quiet before it) stands at the right edge. */
@@ -11598,7 +11832,7 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   width: 20px;
   height: 20px;
 }
-/* D654 (research/245 §3.2): a project row's ⋯ and its menu, one row that never wraps. */
+/* D654 (private research, 2026-11-27 §3.2): a project row's ⋯ and its menu, one row that never wraps. */
 .lens-item {
   position: relative;
   min-width: 0;
@@ -14829,6 +15063,14 @@ button.chip-file {
 .src-cards > .g-group + .set-card,
 .calls-sec > .g-group + .g-group { margin-top: var(--s4); }
 .chat-row.tiled { padding-left: var(--set-in, var(--s4)); }
+/* Batch E: a row with no tile loses the tile column on a phone; it costs a fifth of the width. */
+@media (max-width: 480px) {
+  .chat-row:not(.tiled) { padding-left: var(--set-in, var(--s4)); }
+  /* An open row with no mark (To-do sources' 我看哪些) drops its empty tile column too. */
+  .g-open-row { padding-left: var(--set-in, var(--s4)); }
+  .g-open { padding-left: 0; }
+  .g-open > .g-tile:empty { display: none; }
+}
 .g-tile { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .g-tile.mark { border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line-soft); box-shadow: 0 2px 0 var(--line); }
 .g-tile img { width: 40px; height: 40px; object-fit: contain; }
@@ -14854,6 +15096,26 @@ button.chip-file {
 .g-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); padding: var(--s2); border: 0; border-radius: var(--r-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .g-open:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
 .g-open:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Batch B: a row whose whole body is the act (伙伴们's rows: tap the row to talk with it; 修改 at
+   its end). Same hover family as .g-open; the row's own column layout is the caller's (.partner-…). */
+.g-row-act {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  padding: 2px var(--s1);
+  margin: -2px calc(-1 * var(--s1));
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.g-row-act:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.g-row-act:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.g-row-act:disabled { cursor: default; }
 .g-open .grow { flex: 1; min-width: 0; }
 .g-open b { display: flex; align-items: center; gap: 4px; font-size: var(--md); font-weight: 700; line-height: 1.5; }
 .g-open small { display: block; font-size: var(--sm); line-height: 1.5; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -14873,6 +15135,16 @@ button.chip-file {
 }
 .g-block { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--set-in, var(--s4)) var(--s4) calc(var(--set-in, var(--s4)) + var(--chat-col)); }
 .g-block.first { padding: var(--s4) var(--set-in, var(--s4)); }
+/* Batch B: 更多 has one left edge. Its opened blocks start on the row title's edge (the inset),
+   and their rows and notes keep that edge — a row with art keeps its art column, a row without
+   one has no empty gutter. */
+.more-tier .g-block { padding-inline-start: var(--set-in, var(--s4)); }
+.more-tier .g-block > .chat-row,
+.more-tier .g-block > .chat-foot,
+.more-tier .g-block > .switch,
+.more-tier .g-block > .set-row,
+.more-tier .g-block > .g-note { padding-inline: 0; }
+.more-tier .g-block > .chat-row.tiled { padding-inline-start: 0; }
 .g-group > .switch { min-height: 64px; padding: var(--s3) var(--set-in, var(--s4)) var(--s3) calc(var(--set-in, var(--s4)) + var(--chat-col)); }
 .g-acts { flex: none; display: flex; align-items: center; gap: 4px; }
 /* D583: a group of actions never runs past its line: when even the group alone doesn't fit, it
@@ -15293,6 +15565,32 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
   padding-top: 12px;
   padding-bottom: 12px;
 }
+/* Batch B: a resting row is one normal row (68, as every set-row): its stone, its name, one quiet
+   second line, and 正在聊 and the chevron at its trailing edge. The whole row opens its edit. */
+.partners-set .partner-row:not(.partner-editing):not(.partner-removing) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  padding: var(--s0, 0) var(--s4);
+}
+.partners-set .partner-row:not(.partner-editing):not(.partner-removing) > .g-row-act {
+  flex: 1;
+  min-height: 68px;
+  padding: 0;
+  margin: 0;
+}
+.partners-set .partner-tail {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+}
+/* The trailing state word is the row's, one size smaller than a card's; and the second line's
+   facts sit closer, so 默认 / Default stays on that one quiet line at 390. */
+.partners-set .partner-tail .tag { padding: 2px var(--s2); font-size: var(--xs); }
+.partners-set .partner-thinks .facts { column-gap: var(--s1); }
 .partners-set .partner-top {
   display: flex;
   align-items: center;
@@ -17090,9 +17388,9 @@ svg .wave.w2.on {
 .lend-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 .lend-steps li { counter-increment: step; display: flex; align-items: center; gap: var(--s2); font-size: var(--sm); font-weight: 700; line-height: 1.35; color: var(--ink); }
 .lend-steps li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink-soft); font-size: var(--sm); font-weight: 800; }
-.lend-copy.line { background: var(--ink); padding: var(--s2) var(--s2) var(--s2) var(--s4); }
+.lend-copy.line { background: var(--cmd-ground); padding: var(--s2) var(--s2) var(--s2) var(--s4); }
 .lend-copy.line .prompt { flex: none; font-family: var(--mono); font-size: var(--sm); line-height: 1.5; font-weight: 800; color: var(--accent); }
-.lend-copy.line code { color: var(--bg); font-size: var(--sm); font-weight: 700; }
+.lend-copy.line code { color: var(--cmd-ink); font-size: var(--sm); font-weight: 700; overflow-wrap: break-word; } /* a shell line breaks at its spaces, never inside a URL */
 .lend-copy.ghost { min-height: 64px; background: var(--surface-sunken); }
 .lend-copy.check code { font-size: var(--xs); }
 .lend-facts { display: flex; flex-direction: column; gap: 2px; }
@@ -17961,11 +18259,9 @@ svg .wave.w2.on {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.trust.own li svg {
-  stroke: var(--done-ink);
-}
+.trust.own li svg,
 .trust.asks li svg {
-  stroke: var(--needs-ink);
+  stroke: var(--ink-muted);
 }
 /* D413: 不用问我的 / Without asking, the third list: what, where and their words, each its own line. */
 .trust.without .grow {
@@ -19426,11 +19722,16 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .set-page.pushed .switch-how > .how { padding: 0 var(--set-in) var(--s3); margin-top: calc(-1 * var(--s3)); }
 .g-note + .how { padding: 0 var(--set-in, var(--s4)); margin: calc(-1 * var(--s1)) 0 var(--s1); }
 .lede-note + .how { margin: calc(-1 * var(--s1)) 0 var(--s1); }
+/* Batch E: the note and 怎么做到的 sit on the lede's text edge, past the face (36 + 12), never the
+   page edge: each pane's head has one left edge. */
+.set-page.pushed > .lede-note,
+.set-page.pushed .set > .lede-note { padding-left: calc(36px + var(--s3)); }
+.set-page.pushed .lede-note + .how { padding: 0 var(--set-in) var(--s1) calc(36px + var(--s3)); }
 /* D432: a pane still being read: its first group's shape, the tile a soft sunken square breathing. */
 .set-wait .wait-tile { border-radius: var(--r-sm); background: var(--surface-sunken); animation: own-pulse 1.6s var(--ease) infinite; }
 @media (prefers-reduced-motion: reduce) { .set-wait .wait-tile { animation: none; } }
 /* D432: under a pushed page's lede, 怎么做到的 keeps the lede's text edge. */
-.set-page.pushed .lede-note + .how { padding: 0 var(--set-in); }
+.set-page.pushed .lede-note + .how { padding: 0 var(--set-in) var(--s1) calc(36px + var(--s3)); }
 /* D432: on a phone, a choice that drops under its row's words takes the text column's width, as
    the default wait's does, never a short pill hanging at the right edge. */
 @media (max-width: 520px) {
@@ -21321,7 +21622,7 @@ html[data-text-size="large"] .brand-mark > svg {
 .ocard .o2.failed {
   color: var(--failed-ink);
 }
-/* D661 (research/245 §3.3 rule 4): the task's own report, before its gist exists, is the
+/* D661 (private research, 2026-11-27 §3.3 rule 4): the task's own report, before its gist exists, is the
    task's words, not the partner's: muted ink, no new colour. */
 .ocard .o2.said {
   color: var(--ink-muted);
@@ -22456,6 +22757,27 @@ html[data-text-size="large"] .brand-mark > svg {
   border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--base);
+}
+/* D773: the Memory row's own ask, in place on Overview: the card is the ask's ground. */
+.set-brief .sb-ask {
+  color: var(--ink);
+  font-weight: 400;
+}
+/* A column while asking: the words keep their own height (the phone's 10em basis is a width). */
+.set-brief .sb-need.asking > .sb-words,
+.set-brief.phone .sb-need.asking .sb-words {
+  flex: none;
+}
+.set-brief .sb-ask .dev-cut {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.set-brief .sb-why {
+  flex-basis: 100%;
+  font-size: var(--sm);
+  line-height: 1.5;
+  color: var(--failed-ink);
 }
 .set-card > .quiet-hours {
   display: flex;
@@ -25398,6 +25720,26 @@ button.tray-main:focus-visible,
   color: var(--ink-muted);
 }
 .mp-k { display: inline-flex; align-items: center; gap: 4px; }
+/* D782: the agent's own catalog still being read under a list that already stands: one quiet
+   line at the foot (the keys' footer on a wide screen, the sheet's own foot on a phone). */
+.mp-more {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--xs);
+  color: var(--ink-muted);
+}
+.mp-more .mp-breath { width: 10px; height: 10px; border-radius: 3px; }
+/* The keys' footer stands over the rows' foot: a row walked to stops above it, not behind it. */
+.mention-pop .mp-row { scroll-margin-bottom: 64px; }
+.mention-pop.sheet .mp-more {
+  position: sticky;
+  bottom: -6px;
+  background: var(--surface);
+  padding: 8px 10px;
+  border-top: 1px solid var(--line-soft);
+}
 .mp-k kbd {
   min-width: 18px;
   padding: 0 4px;
@@ -27173,7 +27515,7 @@ button.fd-link,
   .import-remove-ask { padding-left: var(--s4); padding-right: var(--s4); }
 }
 
-/* D662 (research/245 §3.5): 列表 / List — the same board as one dense table. 32 pt a row,
+/* D662 (private research, 2026-11-27 §3.5): 列表 / List — the same board as one dense table. 32 pt a row,
    13/600 title and 12 for the rest; every fact its own cell (PR and CI never dot-joined); the
    filter chips and the selection bar are the shared controls. */
 .onhand-list-table {
@@ -27740,7 +28082,7 @@ button.fd-link,
   .import-avail-acts { flex: 1 1 100%; justify-content: flex-end; }
 }
 
-/* D673 (research/248 phase 1): an installed theme's mark (five of its colours) and its
+/* D673 (private research, 2026-11-28) phase 1): an installed theme's mark (five of its colours) and its
    consent card. The tile mirrors the Mac's clay tile (D622); each fact is its own line. */
 .theme-tile { display: inline-flex; gap: var(--s1); padding: var(--s1); border-radius: var(--r-sm); border: 2px solid var(--ink); flex: none; box-sizing: border-box; }
 .theme-tile i { width: 18px; height: 36px; border-radius: 6px; border: 1px solid var(--line); box-sizing: border-box; }
@@ -28133,7 +28475,10 @@ button.fd-link,
 /* D678, D731: Settings › 插件 / Plugins. The looks fill the pane in one grid of equal cards (at
    least 260 wide; a shelf of two shares the whole width); the importers are rows in one card; the try
    bar floats at the window's foot. */
-@media (min-width: 700px) {
+/* Only while Settings is a form sheet (700–999). From 1000 it is the whole window (D754), and this
+   cap (more specific, later) shrank that window to 780 on Plugins alone: the panes behind showed
+   through on both sides, cut mid-word. */
+@media (min-width: 700px) and (max-width: 999px) {
   .sheet-frame.settings-sheet:has(.set.market) {
     max-width: 780px;
   }
@@ -28253,7 +28598,8 @@ button.fd-link,
   gap: 4px;
   margin-top: auto;
   min-height: 56px;
-  padding: var(--s2) var(--s3) var(--s3);
+  /* Batch E: the foot starts on the words column, like the title and its line. */
+  padding: var(--s2) var(--s3) var(--s3) var(--s4);
 }
 .plug-foot .g-acts {
   display: flex;
@@ -28277,14 +28623,14 @@ button.fd-link,
   min-height: 36px;
   font-size: var(--sm);
   font-weight: 700;
-  color: var(--done-ink);
+  color: var(--accent-ink, var(--accent));
 }
 .plug-card.on::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--done-dot);
+  box-shadow: inset 0 0 0 2px var(--accent);
   pointer-events: none;
 }
 .plug-card.locked .plug-art > :not(.plug-lock) {
@@ -28305,118 +28651,80 @@ button.fd-link,
   color: var(--failed-ink);
 }
 
-/* A look's live mini-window, in its own tokens (set inline from the look's theme). */
-.mini-win {
-  position: relative;
+/* Batch E: a look's card is the real conversation (the Look pane's preview) in its own tokens:
+   the partner's clay stone, the person's line, the reply and what it noted. The miniature is inset
+   evenly on all four sides of the stage, whole and centred (the Mac's lookArt). */
+.plug-preview {
+  position: absolute;
+  inset: var(--s3);
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: min(236px, calc(100% - 48px));
-  height: 124px;
-  margin-bottom: -12px;
-  padding: 0 10px 22px;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3);
   border-radius: 12px;
   background: var(--mw-bg);
   box-shadow: 0 3px 0 var(--mw-line), var(--drop);
   overflow: hidden;
 }
-.mw-bar {
-  display: flex;
-  gap: 4px;
-  height: 16px;
-  align-items: center;
-  margin: 0 -10px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--mw-line);
+.plug-preview > .stone {
+  align-self: flex-end;
 }
-.mw-bar i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mw-line);
-}
-.mw-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-}
-.mw-user {
-  justify-content: flex-end;
-}
-.mw-fig {
-  position: relative;
-  flex: none;
-  width: 20px;
-  height: 22px;
-  border-radius: 50% 50% 46% 46%;
-  background: var(--mw-accent);
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--mw-accent) 80%, var(--mw-ink));
-}
-.mw-fig i {
-  position: absolute;
-  top: 8px;
-  width: 3px;
-  height: 5px;
-  border-radius: 2px;
-  background: var(--mw-on-accent);
-}
-.mw-fig i:first-child { left: 6px; }
-.mw-fig i:last-child { right: 6px; }
-.mw-bubble {
+.pp-talk {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 9px;
+  justify-content: center;
+  gap: var(--s1);
+  flex: 1;
+  min-width: 0;
 }
-.mw-partner .mw-bubble {
-  width: 56%;
-  background: var(--mw-partner);
-  border: 1px solid var(--mw-line);
-  border-bottom-left-radius: 3px;
-}
-.mw-user .mw-bubble {
-  width: 42%;
-  background: var(--mw-user);
-  border-bottom-right-radius: 3px;
-}
-.mw-bubble i {
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mw-on-partner);
-  opacity: 0.55;
-}
-.mw-bubble i.short { width: 60%; }
-.mw-user .mw-bubble i { background: var(--mw-on-user); opacity: 0.7; }
-.mw-controls {
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-}
-.mw-chip {
-  display: flex;
-  align-items: center;
-  width: 38%;
-  height: 12px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--mw-decide);
-}
-.mw-chip i {
-  width: 70%;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mw-decide-ink);
-  opacity: 0.6;
-}
-.mw-knob {
-  width: 30px;
-  height: 14px;
+.pp-you,
+.pp-reply {
+  max-width: 100%;
+  padding: 3px 6px;
   border-radius: 7px;
-  background: var(--mw-accent);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--mw-accent) 70%, var(--mw-ink));
+  font-size: var(--xs);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
+.pp-you {
+  align-self: flex-end;
+  background: var(--mw-user);
+  color: var(--mw-on-user);
+  border-bottom-right-radius: 2px;
+}
+.pp-reply {
+  align-self: flex-start;
+  max-width: 100%;
+  background: var(--mw-partner);
+  color: var(--mw-on-partner);
+  border: 1px solid var(--mw-line);
+  border-bottom-left-radius: 2px;
+}
+.pp-noted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  padding-left: 2px;
+  font-size: var(--xxs);
+  line-height: 1.35;
+  color: var(--mw-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-noted svg {
+  flex: none;
+}
+.pp-noted svg path {
+  fill: none;
+  stroke: var(--mw-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* An importer: the app's own icon meeting Ducter's clay page. */
 .imp-art {
   display: flex;
@@ -28631,6 +28939,124 @@ button.fd-link,
   display: flex;
   gap: var(--s2);
   margin-top: var(--s1);
+}
+/* D772: a computer's own ACP agents, in its agents panel (devacp.tsx). The add part sits
+   under the agents Ducter installs, set apart by a rule; a found agent is an ag-row whose second
+   line is the exact file it will run (a path breaks after a "/" first, never past the panel). An
+   ACP tile's panel is D763's sheet in the panel's own look: what it will and won't do, then the Go. */
+.acp-part {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dc-detail .ag-row + .acp-part,
+.dc-detail .ln + .acp-part {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.acp-part > .dh {
+  margin-bottom: var(--s1);
+}
+.acp-run {
+  display: block;
+  margin: 2px 0;
+  padding: 1px 6px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--r-xs);
+  background: var(--chip-ground);
+  font-family: var(--mono);
+  font-size: var(--xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.acp-found .ag-t .acp-run {
+  margin: 2px 0 0;
+}
+.acp-run .arg {
+  white-space: nowrap;
+}
+.acp-typed .ln b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.acp-added {
+  flex: none;
+  font-size: var(--xs);
+  color: var(--ink-muted);
+}
+.acp-part > .btn.flush {
+  align-self: flex-start;
+  margin-top: var(--s1);
+}
+.acp-typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.acp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.acp-field > span {
+  font-size: var(--sm);
+  color: var(--ink-soft);
+}
+.acp-field .field {
+  width: 100%;
+}
+.acp-field.mono .field {
+  font-family: var(--mono);
+}
+.acp-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.acp-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+}
+.acp-will {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--s1);
+}
+.acp-will .ln b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.acp-list {
+  margin: 0 0 var(--s2);
+  padding: 0 0 0 var(--s4);
+  font-size: var(--sm);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.acp-list small {
+  display: block;
+  font-size: var(--xs);
+  color: var(--ink-muted);
+}
+.dc-detail .ln.warn {
+  color: var(--failed-ink);
+}
+.dc-detail .dh small.ok {
+  color: var(--done-ink);
+}
+.dc-detail .dh small.warn {
+  color: var(--failed-ink);
 }
 @media (max-width: 699px) {
   .past-sheet.plug-sheet {
@@ -28867,3 +29293,220 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
 .live-bottom .btns:has(.live-point) { flex: none; }
 .live-bottom .btns:has(.live-point) .btn.primary { flex: none; min-width: max-content; }
 .live-point-hint > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Issue 326: local on-demand Mermaid diagram cards and pan/zoom lightbox ---------- */
+.fv-doc del, .md del { color: var(--ink-soft); text-decoration-thickness: 1.5px; }
+.md-mermaid { margin: 0 0 1em; }
+.md .md-mermaid:last-child, .fv-doc .md-mermaid:last-child { margin-bottom: 0; }
+.md-mermaid-card {
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--line-soft);
+  overflow: hidden;
+}
+.md-mermaid-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 14px;
+  background: var(--sunken);
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+.md-mermaid-tag {
+  font-family: var(--mono);
+  font-size: var(--xs);
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.md-mermaid-bar .grow { flex: 1; }
+.md-mermaid-acts { display: flex; align-items: center; gap: 4px; flex: none; }
+.md-mermaid-act { width: 32px; height: 32px; }
+.md-mermaid-svg {
+  padding: 16px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: zoom-in;
+  background: var(--surface);
+  min-height: 84px;
+}
+.md-mermaid-svg:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: -3px; }
+.md-mermaid-svg svg { display: block; max-width: 100%; height: auto; }
+.md-mermaid-card pre.md-mermaid-src {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-top: 0;
+}
+.md-mermaid-skel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  color: var(--ink-muted);
+  font-size: var(--sm);
+}
+.md-mermaid-skel-bars { display: flex; align-items: center; gap: 10px; }
+.md-mermaid-skel-bars span {
+  display: block;
+  width: 56px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  animation: md-mermaid-pulse 1.4s var(--ease) infinite;
+}
+.md-mermaid-skel-bars span:nth-child(2) { width: 72px; animation-delay: 140ms; }
+.md-mermaid-skel-bars span:nth-child(3) { width: 48px; animation-delay: 280ms; }
+@keyframes md-mermaid-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.md-mermaid-fallback { display: flex; flex-direction: column; }
+.md-mermaid-err {
+  padding: 10px 14px;
+  background: var(--failed-surface);
+  color: var(--failed-ink);
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+  font-size: var(--sm);
+  line-height: 1.5;
+}
+.md-mermaid-err p { margin: 0; }
+.md-mermaid-err-title { font-weight: 700; }
+.md-mermaid-err-detail {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: var(--xs);
+  opacity: 0.88;
+  word-break: break-word;
+}
+/* Pan/zoom lightbox */
+.md-mermaid-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: var(--ink);
+  animation: fade-in 160ms var(--ease);
+}
+.md-mermaid-lb-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--viewer-scrim);
+}
+.md-mermaid-lb-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(1160px, 100%);
+  height: min(86vh, 880px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--floating), inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  transition: transform 200ms var(--ease);
+}
+.md-mermaid-lb-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 18px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line-soft);
+  touch-action: none;
+}
+.md-mermaid-lb-grab { display: none; }
+.md-mermaid-lb-title {
+  font-family: var(--head);
+  font-weight: 800;
+  font-size: var(--md);
+  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.md-mermaid-lb-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.md-mermaid-zbtn { width: 36px; height: 36px; }
+.md-mermaid-lb-done { display: none; flex: none; }
+.md-mermaid-lb-x { flex: none; width: 40px; height: 40px; }
+.md-mermaid-lb-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.md-mermaid-lb-stage.dragging { cursor: grabbing; }
+.md-mermaid-lb-canvas {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-origin: center center;
+  will-change: transform;
+}
+.md-mermaid-lb-canvas svg { display: block; width: min(100%, 1040px); max-width: none !important; max-height: 76vh; height: auto; }
+@media (max-width: 1179px) {
+  .md-mermaid-lb { padding: 0; place-items: stretch; }
+  .md-mermaid-lb-sheet { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .md-mermaid-lb-head { padding: calc(var(--safe-top) + 16px) max(12px, var(--safe-right)) 10px max(16px, var(--safe-left)); gap: 6px; }
+  .md-mermaid-lb-grab {
+    display: block;
+    position: absolute;
+    top: calc(var(--safe-top) + 6px);
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--line-2);
+  }
+  .md-mermaid-lb-done { display: inline-flex; min-height: 44px; min-width: 44px; }
+  .md-mermaid-lb-x { display: none; }
+  .md-mermaid-zbtn { width: 44px; height: 44px; }
+  .md-mermaid-lb-stage { padding: 16px max(12px, var(--safe-right)) calc(var(--safe-bottom) + 16px) max(12px, var(--safe-left)); }
+}
+@media (max-width: 699px) {
+  .md-mermaid-bar { padding: 6px 8px 6px 12px; }
+  .md-mermaid-svg { padding: 12px; }
+  .md-mermaid-lb-title { display: none; }
+  .md-mermaid-lb-tools { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-mermaid-skel-bars span { animation: none; }
+  .md-mermaid-lb { animation-duration: 1ms; }
+  .md-mermaid-lb-sheet { transition: none; }
+}
+/* Issue 326: formatted Markdown preview inside Workbench -> Files. */
+.wb-md {
+  max-width: none;
+  margin: 0;
+  padding: 18px 20px 28px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 var(--line-soft);
+}
+@media (max-width: 699px) {
+  .wb-md { padding: 14px 14px 24px; }
+}
+/* D774 (issue 353): 要不要先问's three lists are groups: each header (先问你, 不用问我的) stands off the list above it. */
+.trust-card-more { display: flex; flex-direction: column; gap: var(--s6); }

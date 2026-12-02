@@ -1,49 +1,49 @@
 package views
 
 import (
+	"math"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
+	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
 // D618: the Settings round after D589. These are the geometry rules the
 // pass fixed, walked on the real shape at the window's usual widths.
 
-// The Mac's saved sign-ins and keys say what the web says: dots for a sign-in
-// and 已存 (or the key's own hint) for a key, their words on the switches' edge.
-func TestR6MacSavedRowsSayStored(t *testing.T) {
+// Batch E: a sign-in is a sign-in (the secret is never shown, so no mask ends its row), and a
+// key's 已存 never varied, so the column is out; the switch row still shares the text edge.
+func TestR6MacSavedRowsSpeakOnlyWhenTheyDiffer(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app := pass3App(t, lang)
 		app.openTab(TabAutofill)
 		tt := ui.NewTesterWith(app.View, 1150, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
 		d513Frames(tt)
-		dots, ok := tt.Find("••••••")
+		if hasText(tt, "••••••") {
+			t.Fatalf("%s: the sign-in mask is still drawn: %q", lang, tt.Texts())
+		}
+		keys, err := os.ReadFile("keys.go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(keys), "firstNonEmpty(x.Hint") {
+			t.Fatalf("%s: the never-varying 已存 column is still in the key row", lang)
+		}
+		sw, ok := tt.Find(app.L.T("af.keys.ask"))
 		if !ok {
-			t.Fatalf("%s: the sign-ins show no dots: %q", lang, tt.Texts())
+			t.Fatalf("%s: no keys switch: %q", lang, tt.Texts())
 		}
-		kept, ok := tt.Find(app.L.T("af.key.kept"))
+		key, ok := findText(tt, "DO_TOKEN")
 		if !ok {
-			t.Fatalf("%s: the keys show no %q: %q", lang, app.L.T("af.key.kept"), tt.Texts())
+			t.Fatalf("%s: no key row: %q", lang, tt.Texts())
 		}
-		var sw ui.Rect
-		for _, e := range tt.AccessAll() {
-			if e.Role == ui.RoleSwitch && e.Name == app.L.T("af.keys.ask") {
-				sw = e.Bounds
-				break
-			}
-		}
-		if sw.W == 0 {
-			t.Fatalf("%s: no keys switch to measure against", lang)
-		}
-		if d := (dots.X + dots.W) - (sw.X + sw.W); d < -0.6 || d > 0.6 {
-			t.Errorf("%s: the dots end %.1f from the keys switch's edge (%+v vs %+v)", lang, d, dots, sw)
-		}
-		if d := (kept.X + kept.W) - (sw.X + sw.W); d < -0.6 || d > 0.6 {
-			t.Errorf("%s: 已存 ends %.1f from the keys switch's edge (%+v vs %+v)", lang, d, kept, sw)
+		if d := math.Abs(float64(sw.X - key.X)); d > 1 {
+			t.Errorf("%s: the switch's words at %.0f, the key names at %.0f", lang, sw.X, key.X)
 		}
 	}
 }
@@ -155,5 +155,44 @@ func TestR6SpaceNamesWholeAndPathsCutInTheMiddle(t *testing.T) {
 	}
 	if strings.Contains(path, "\u200b") {
 		t.Error("the path grew zero-width breaks")
+	}
+}
+
+// Batch C: one update is said once. 关于 / About's hero carries the one line and the one shared
+// primary 更新; a computer's row speaks only when the hero can't update it; and the Overview no
+// longer carries an update of its own. D690/D707's plan, stop, retry and notNow lines are untouched.
+func TestAboutSaysAnUpdateOnce(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt, _ := uaApp(t, lang, &protocol.UpdateAllView{Offer: uaItems()}, false)
+		hero := app.L.T("need.update", 4)
+		found := 0
+		for _, s := range tt.Texts() {
+			if asSaid(s) == asSaid(hero) {
+				found++
+			}
+		}
+		if found != 1 {
+			t.Errorf("%s: the hero line %q is said %d times: %q", lang, hero, found, tt.Texts())
+		}
+		// One button, the one look: the hero's; no row's second 更新.
+		btns := 0
+		for _, e := range tt.AccessAll() {
+			if e.Role == ui.RoleButton && strings.Contains(e.Name, app.L.T("upall.button")) {
+				btns++
+			}
+		}
+		if btns != 1 {
+			t.Errorf("%s: %d update buttons, want one: %q", lang, btns, tt.Texts())
+		}
+		// A computer the hero updates says its version only: no 有新版本 in its row.
+		if hasText(tt, app.L.T("devup.available", "0.0.31")) {
+			t.Errorf("%s: a covered computer's row still says 有新版本: %q", lang, tt.Texts())
+		}
+		// Overview's head (setNeeds) no longer carries the update; the titlebar pill is the way.
+		for _, n := range app.setNeeds() {
+			if n.key == "update" {
+				t.Errorf("%s: Overview still has an update need: %q", lang, n.text)
+			}
+		}
 	}
 }

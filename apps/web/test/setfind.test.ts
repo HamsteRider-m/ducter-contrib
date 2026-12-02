@@ -52,6 +52,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "memfile.row": "a Mem plugin's option, shown only with the plugin",
   "peers.rules.own.title": "a row of Who may ask me what, found by it",
   "peers.rules.team.title": "a row of Who may ask me what, found by it",
+  "peers.unread.title": "the mailbox health's one-fix row (D757), not a setting",
   "voice.settings.readback": "indexed as readback",
   "settings.versions.night": "indexed as autoupdate",
   "upall.auto": "the same setting offered once after Update all",
@@ -72,6 +73,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "own.prefer": "a step of calling from your own number",
   "own.away.how": "a step of calling from your own number",
   "own.away.speak": "what is coming soon on a server home, beside its tag (D720 setpolish-web)",
+  "own.away.soon": "the quiet second line of the unbuilt own-number row (Batch E)",
   "kept.title": "the keys on a computer's card",
   "reach.how": "a fact on a computer's card",
   "reach.ways.short": "a fact on a computer's card",
@@ -103,6 +105,20 @@ describe("找设置 / Find a setting (D663)", () => {
     for (const e of SET_INDEX) expect(pages, e.id).toContain(e.page);
     expect(Object.keys(PANE_FILES).sort()).toEqual([...pages].sort());
     expect(new Set(SET_INDEX.map((e) => e.id)).size).toBe(SET_INDEX.length);
+  });
+
+  test("the list follows the Mac's rail order (D754, Batch A)", async () => {
+    // The Mac's settingsTabs is the one order the wide web's rail shares (settings.go). 概览 / home is
+    // the list's own page on the web; 更新和关于 / about has no web pane; the Mac's 外观和声音 / look is
+    // the web's 这台电脑 / This computer and its 在哪儿运行 / run is 你的设备 / Your devices.
+    const go = readFileSync(join(import.meta.dir, "../../desktop/internal/views/settings.go"), "utf8");
+    const line = /var settingsTabs = \[\]string\{([^}]*)\}/.exec(go);
+    expect(line).not.toBeNull();
+    const mac = [...line![1]!.matchAll(/Tab([A-Za-z]+)/g)].map((m) => m[1]!.toLowerCase());
+    const web: Record<string, string | undefined> = { home: "", partner: "partner", memory: "memory", peers: "peers", notify: "notify", accounts: "accounts", todos: "todos", import: "import", chats: "chats", autofill: "autofill", look: "phone", plugins: "plugins", run: "devices", about: undefined };
+    const want = mac.map((t) => web[t]).filter((x): x is string => !!x);
+    const { SECTIONS } = await import("../src/set-sections.ts");
+    expect(SECTIONS.map((s) => s.page)).toEqual(want);
   });
 
   test("each entry's words are its pane's own: the key is drawn by the pane's source, in both tables", async () => {

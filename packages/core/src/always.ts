@@ -11,6 +11,7 @@
 // an owner is known. A card whose step is covered already goes on the person's word (D499).
 import { GQ4_DAYS, GQ4_GOES, GQ4_QUIET_DAYS, STEP_WORDS, TASK_STEP_ACTIONS, beyondStanding, words, type AlwaysAsk, type Bodies, type LangTag, type StandingAction, type StandingView } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
+import { destructiveChoice } from "@ducter/protocol/src/destructive.ts";
 import { plainAsk, type Decisions } from "./decisions.ts";
 import type { StandingStore } from "./standing.ts";
 
@@ -37,6 +38,8 @@ export interface Always {
    * word, said or tapped). Nothing for a card a tap can't keep.
    */
   dress(d: Bodies["decision"], step?: StandingAction): { always?: AlwaysAsk; covered?: StandingView };
+  /** D774 (#353): a connection write's second choice, with GQ4's `often` when it is due. */
+  offer(a: { action: StandingAction; where: string[]; conn?: AlwaysAsk["conn"] }): AlwaysAsk;
   /** The tap: keep the permission and say Go to this card, once. */
   tap(decisionId: string): { ok: true; standing: StandingView } | { ok: false; error: string };
   stop(): void;
@@ -110,12 +113,23 @@ export function createAlways(o: {
       }
       return { always: { action: k.action, where: k.where, ...(often(k.action, k.where) ? { often: true as const } : {}) } };
     },
+    offer(a) {
+      return { action: a.action, where: a.where, ...(often(a.action, a.where) ? { often: true as const } : {}), ...(a.conn ? { conn: a.conn } : {}) };
+    },
     tap(decisionId) {
       const decisions = o.decisions();
       const d = decisions?.get(decisionId);
       if (!decisions || !d) return { ok: false, error: "That card isn't here any more." };
       if (!decisions.isPending(decisionId)) return { ok: false, error: "That was answered already." };
       if (!d.always) return { ok: false, error: "This one is asked each time." };
+      // D774 (#353): a connection write's card: keep the go for that connection and action, then Go.
+      if (d.always.action === "connection_write") {
+        if (!d.always.conn || !plainWrite(d)) return { ok: false, error: "This one is asked each time." };
+        const s = o.standing.tapWrite(d.always.conn, new Date(o.now()).toISOString(), alwaysLabel("connection_write", o.lang()));
+        if (!s) return { ok: false, error: "This one is asked each time." };
+        decisions.decide(decisionId, "go", undefined, { always: true, standing: s.id });
+        return { ok: true, standing: s };
+      }
       // The card's kind again, from the card as it stands (it was guarded when asked; still so).
       if (d.src?.kind !== "reviews" && (!plainAsk(d) || beyondStanding(d.question, d.goLabel))) return { ok: false, error: "This one is asked each time." };
       const at = new Date(o.now()).toISOString();
@@ -128,6 +142,19 @@ export function createAlways(o: {
     },
     stop: () => unsub(),
   };
+}
+
+/**
+ * D774 (#353): a connection write's own card (the partner staged it), with nothing of the floor
+ * on it: no task's ask, no payment, sign-in, key, calendar change, nothing another AI flagged, and no
+ * words that delete (D340) or merge. Code set `always` on it only for a write the service declares
+ * stays in the person's own data; this checks the card again when it is tapped.
+ */
+export function plainWrite(d: Bodies["decision"]): boolean {
+  if (!d.write || d.taskId) return false;
+  if (d.pay || d.checkout || d.key || d.copyKey || d.signIn || d.deviceSignIn || d.signInWhere || d.fill || d.phone || d.computer || d.handset || d.call || d.cal || d.src) return false;
+  if (d.look?.left.length) return false;
+  return !destructiveChoice(d.question, d.goLabel) && !beyondStanding(d.question, d.goLabel);
 }
 
 /** D601: what a task hears after a Go given with Always do this (model-visible). */

@@ -1,9 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
+import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
-import { createOarHarnessPort } from "./oar.ts";
+import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
+import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
+import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
@@ -46,7 +49,9 @@ type From = NonNullable<Bodies["task_event"]["from"]>;
 const HARNESSES: readonly HarnessId[] = HARNESS_IDS;
 
 export interface RunnerOptions {
-  harness?: HarnessPort; // default: OAR
+  harness?: HarnessPort; // default: OAR beside the person's ACP agent plugins
+  /** issue #343: the installed ACP agent plugins (kind `agent`); absent: OAR only. */
+  agents?: AcpAgentsPort;
   /** D394: a task's own round runs in a fresh session once the last one compacted (default on). */
   freshRounds?: boolean;
   /** D538: how often a task waiting for room looks again (tests). */
@@ -105,6 +110,8 @@ export interface RunnerExt extends Runner {
   undrop(taskId: string): Promise<ActionResult>;
   merge(taskId: string): Promise<ActionResult>;
   openPr(taskId: string, pr?: PrOptions): Promise<ActionResult>;
+  /** D780: push the task's own branch (never the base, never --force), as Ducter. */
+  pushBranch(taskId: string): Promise<ActionResult>;
   /** What the task's branch holds that its base doesn't; undefined when not a repo task or unknown. */
   branchChanges(taskId: string): Promise<BranchChanges | undefined>;
   /** A done report's evidence with `check` set where it can be checked here (evidence.ts); a worker's task: unchecked. */
@@ -179,6 +186,14 @@ interface TaskRt {
   handedFrom?: string;
   /** D282: each agent's last native session on this task, in this place: switching back resumes it. */
   past?: Record<string, string>;
+  /**
+   * D778 (fencing): how many times the task moved to another agent or computer (its `switched`
+   * steps in the Log). A session's MCP token carries the number it started under; a call from an
+   * older one (a worker back with the session it had before the move) is refused, said once.
+   */
+  gen?: number;
+  /** The generations whose late calls were already said in the steps (once each). */
+  fencedSaid?: Set<number>;
   /** D282: switched back to an agent whose own session resumes: its first turn says what happened since. */
   backFrom?: string;
   /** D282: the model or effort changed mid-turn: the session reopens (resumed) before the next turn. */
@@ -253,6 +268,13 @@ interface TaskRt {
   /** D297: the account's limits as this session said them last (a limit hit reads its reset here). */
   limitsSeen?: HarnessEvent["limits"];
   saveAsked: boolean;
+  /**
+   * #363: the person's answer (a Go, a reply on the card) that couldn't reach this task: its words
+   * and the seq they were logged at. It is still their answer: it goes first with the next words
+   * that reach the task (a retry, the partner's line after a switch, the computer back), and a
+   * `carried` line marks it delivered then.
+   */
+  owed: { text: string; seq: number }[];
   prefix: string[];
   /** D325: the person's words held for after this turn, in order (logged whole as task_held). */
   held: HeldMsg[];
@@ -419,12 +441,32 @@ export function shortId(): string {
 }
 
 export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt {
-  const harness = opts.harness ?? createOarHarnessPort({ dataDir: core.dataDir });
+  const oar = createOarHarnessPort({ dataDir: core.dataDir });
+  const harness = opts.harness ?? (opts.agents ? compositeHarnessPort(oar, opts.agents) : oar);
+  /** issue #343: an ACP agent plugin's own name for the card's who line ("" for a built-in). */
+  const agentNameOf = (h: string) => opts.agents?.get(h)?.name.en ?? "";
+  /** issue #343, D772: a person's own ACP agent can take the task: one of the home's (its
+   *  plugin is here), or a worker's (its id, on a task placed there: the worker's own port launches
+   *  it after its own checks, or says plainly why not). Never a built-in's id. */
+  const acpAgentOn = (h: string, device?: string): boolean =>
+    !!opts.agents?.get(h) || (!!device && device !== "local" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(h) && !(HARNESSES as readonly string[]).includes(h));
   // D151: a server's browser places run on Ducter's own browser, held by core.
   const browserOpts: BrowserOptions = { ...opts.browser, ...(opts.browser?.ducter ?? core.browser ? { ducter: opts.browser?.ducter ?? core.browser } : {}) };
   const now = opts.now ?? (() => new Date());
   const newId = opts.newId ?? shortId;
   const tasks = new Map<string, TaskRt>();
+  // D778 (fencing): a call from a session the task moved on from (another agent or computer
+  // took it: a worker back with the session it had, a closing process's last report) is refused,
+  // and said once in the task's steps. The task's own session is never touched by it.
+  core.mcp.setTaskFence?.((taskId, gen, tool) => {
+    const t = tasks.get(taskId);
+    if (!t || gen >= (t.gen ?? 0)) return undefined;
+    if (!(t.fencedSaid ??= new Set()).has(gen)) {
+      t.fencedSaid.add(gen);
+      logEvent(t, { role: "system", from: "runner", text: `refused ${tool} from the session this task left when it moved`, raw: { fenced: { gen, now: t.gen, tool } } });
+    }
+    return "This session no longer does this task: it was moved to another agent or computer, which carries on with it. Nothing you send here reaches the user. Stop now and don't call Ducter's tools again.";
+  });
   let disposed = false;
   const graceMs = opts.offlineGraceMs ?? Number(process.env.DUCTER_OFFLINE_GRACE_MS || 120_000);
   const freshRounds = opts.freshRounds ?? process.env.DUCTER_FRESH_ROUNDS !== "0";
@@ -548,6 +590,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   function logEvent(t: TaskRt, ev: Omit<Bodies["task_event"], "taskId">) {
+    // D778 (fencing): a move to another agent or computer starts a new session generation.
+    if ((ev.raw as { switched?: unknown } | undefined)?.switched) t.gen = (t.gen ?? 0) + 1;
     return core.log.append({ persona: t.persona, stream: stream(t.id), origin: "task", kind: "task_event", body: { taskId: t.id, ...ev } });
   }
 
@@ -719,6 +763,21 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     setState(t, "needs_you", t.session ? "warm" : "parked");
   }
 
+  /** issue #343: hold an ACP permission request as a question for the person (Go/Hold), never approve. */
+  function askAcpPermission(t: TaskRt, p: import("@ducter/protocol/src/acp.ts").AcpPermission) {
+    const names = p.options.map((o) => o.name).filter(Boolean);
+    const text = [p.title, p.description, names.length ? names.join(" / ") : ""].filter(Boolean).join("\n");
+    logEvent(t, { role: "system", from: "runner", text: `agent asks: ${p.title}`, raw: { acp: { permission: { title: p.title, ...(p.description ? { description: p.description } : {}), options: p.options.map((o) => o.kind) } } } });
+    core.log.append({
+      persona: t.persona,
+      stream: stream(t.id),
+      origin: "task",
+      kind: "report",
+      body: { taskId: t.id, state: "needs_input", summary: text, questions: [{ id: "acp-permission", text, blocking: true, reversible: false }], evidence: [] },
+    });
+    setState(t, "needs_you", t.session ? "warm" : "parked");
+  }
+
   /** Returns false when the turn was held for the folder question (askFirst). */
   async function sendTurn(t: TaskRt, text: string, from: From, logged = false, media?: MediaRef[], conversation = false): Promise<boolean> {
     clearTimeout(t.parkTimer);
@@ -733,7 +792,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // D585: who opened this turn. The person's own words make it a conversation with them: it owes
     // no report, and where the card stood comes back when it ends without one (onTurnEnd).
     if (from === "user") {
-      // D645 (research/245 §3.7, B4): needs_you is owed only while a question is open. After
+      // D645 (private research, 2026-11-27 §3.7, B4): needs_you is owed only while a question is open. After
       // the person answered on the card, the stale state is not restored: the turn ends stopped.
       // D712: the one rule (`questionFor`) decides what counts as an open question, so an offer and
       // an answered report cannot bring the card back to needs_you by two different paths.
@@ -756,8 +815,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   // clientId: the client's id for a user's task_send, so core can tell a resend from a new message.
   // conversation: the partner's own words in the conversation (task_send), the one partner input
   // that may answer the person's open decision; a wake, a watcher's news and Ducter's notes do not.
-  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false) =>
-    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode } });
+  /** answer (#363): the person's answer Ducter carries (a Go, a reply on the card): not the person at work in the task. */
+  const logInput = (t: TaskRt, text: string, from: From, mode: string, clientId?: string, media?: MediaRef[], conversation = false, answer = false) =>
+    logEvent(t, { role: "user", from, text: preview(text, 16 * 1024), ...(clientId ? { clientId } : {}), ...(media?.length ? { media } : {}), ...(conversation ? { conversation: true as const } : {}), raw: { delivered: mode, ...(answer ? { answer: true } : {}) } });
 
   /**
    * D206: the pictures for the agent, as files on the home (a worker's session ships their bytes),
@@ -825,6 +885,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // at once): the agent's own reason, never a TypeError on the gone session.
       const s = t.session;
       if (!s) throw new Error(t.exitedEarly ?? `${harnessName(t.spec.harness)} stopped before it took the message`);
+      // issue #343: an open ACP permission request is what the person's words answer (selected
+      // only for one of the agent's own options; anything else cancels). It is not a task prompt.
+      if ("pendingPermission" in s && (s as import("./acp.ts").AcpSession).pendingPermission()) {
+        (s as import("./acp.ts").AcpSession).answerPermission(sent);
+        return;
+      }
       await s.send(sent, mode, pics.images.length ? pics.images : undefined, docs.files.length ? docs.files : undefined, inputId);
     } catch (err0) {
       // A send the exiting process refused ("prompt rejected: runtime exited") says the exit's own words when known.
@@ -938,8 +1004,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // home here, a worker there: worker-host.ts). Never kept in t.spec, never in the Log.
     const refs = core.keyCopy?.refsFor(t.id) ?? [];
     if (refs.length) spec = { ...spec, keyRefs: refs };
+    // D778 (fencing): after a move, the session's token names its generation, so a session
+    // from before the move can be told apart (and refused) when it calls in late.
+    if (t.gen) {
+      const plain = core.mcp.configFor({ taskId: t.id });
+      const own = core.mcp.configFor({ taskId: t.id, gen: t.gen });
+      spec = { ...spec, mcp: spec.mcp.map((m) => (m.name === plain.name && "url" in m && m.url === plain.url ? own : m)) };
+    }
     const session = await t.ops.harness.start(refs.length && !t.ops.device && core.keyCopy ? core.keyCopy.withKeys(spec) : spec);
     t.session = session;
+    // issue #343: an ACP agent's permission request is a protocol event held for the person, never
+    // answered by code. Its negotiated capabilities ride the session's own opening event.
+    if ("onPermission" in session) (session as import("./acp.ts").AcpSession).onPermission((p) => askAcpPermission(t, p));
     t.exitedEarly = undefined;
     t.bg?.clear(); // D266: a new process runs none of the old one's background work
     if (!spec.resumeSessionId) (t.context = undefined), (t.saveAsked = false); // a fresh context
@@ -989,6 +1065,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
    * go before the next turn's text, or "" when the old session resumed.
    */
   async function resumeOrSeed(t: TaskRt): Promise<string> {
+    let rejected: { why: string | undefined; sessionId: string; backFrom: TaskRt["backFrom"] } | undefined;
     if (t.sessionId) {
       const back = t.backFrom;
       try {
@@ -998,12 +1075,31 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return back ? handedBack(harnessName(back), progressOf(t).slice(-CARRY_CHECKPOINTS), await carryOver(t)) : "";
       } catch (err) {
         if (isOffline(err)) throw err;
-        const why = preview(err instanceof Error ? err.message : String(err), 300);
-        logEvent(t, { role: "system", from: "runner", text: `could not resume the session (${why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
+        rejected = { why: preview(err instanceof Error ? err.message : String(err), 300), sessionId: t.sessionId, backFrom: t.backFrom };
         t.sessionId = undefined;
         t.backFrom = undefined;
       }
     }
+    if (rejected) {
+      try {
+        const seed = await seedFresh(t);
+        // #363: said only once the new session is really there; before, the line read "started a
+        // new one" even when the new one failed the same way (its agent not on that computer).
+        logEvent(t, { role: "system", from: "runner", text: `could not resume the session (${rejected.why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
+        return seed;
+      } catch (err) {
+        // Neither came back: the old session is still the one to resume once the cause is gone
+        // (its agent installed there again), so nothing it did is lost.
+        t.sessionId = rejected.sessionId;
+        t.backFrom = rejected.backFrom;
+        throw err;
+      }
+    }
+    return seedFresh(t);
+  }
+
+  /** A new session in the same task, seeded from the brief (in the system prompt) and its saved progress. */
+  async function seedFresh(t: TaskRt): Promise<string> {
     const progress = progressOf(t);
     const seed = t.movedFrom
       ? movedOver(t.movedFrom.from, t.movedFrom.to, progress, t.movedFrom.repo, await carryOver(t), t.movedFrom.signIn)
@@ -1016,10 +1112,17 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
             ? ((t.seedAfter = true), freshRoundAfter(progress.slice(-CARRY_CHECKPOINTS)))
             : freshRound(progress.slice(-CARRY_CHECKPOINTS))
           : startedAfresh(progress);
+    // #363: what the seed says is kept until a session takes it (a start that failed is tried again with it).
+    const kept = { roundSeed: t.roundSeed, movedFrom: t.movedFrom, outsideOver: t.outsideOver };
     t.roundSeed = undefined;
     t.movedFrom = undefined;
     t.outsideOver = undefined;
-    await startSession(t, false);
+    try {
+      await startSession(t, false);
+    } catch (err) {
+      Object.assign(t, kept);
+      throw err;
+    }
     return seed;
   }
 
@@ -1106,7 +1209,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       return { delivered: "prompted" };
     }
     await retune(t, slash.cmd === "model" ? model : undefined, effort);
-    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: h, ...(t.base.model ? { model: t.base.model } : {}), ...(t.base.effort ? { effort: t.base.effort } : {}), why: { kind: "you" } } });
+    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(t.base.model ? { model: t.base.model } : {}), ...(t.base.effort ? { effort: t.base.effort } : {}), why: { kind: "you" } } });
     return { delivered: "prompted" };
   }
 
@@ -1273,7 +1376,14 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     try {
       if (t.sessionId || t.handedFrom) {
         const seed = await resumeOrSeed(t);
-        await sendTurn(t, seed || DEVICE_BACK, "runner");
+        // #363: an answer that waited for this computer is the turn now (it is what the task was waiting on).
+        const owed = [...t.owed];
+        const said = owed.length ? owed.map((o) => o.text).join("\n\n") : DEVICE_BACK;
+        await sendTurn(t, seed ? seedThen(seed, said) : said, owed.length ? "ducter" : "runner");
+        if (owed.length) {
+          t.owed = t.owed.filter((o) => !owed.includes(o));
+          logEvent(t, { role: "system", from: "runner", raw: { carried: owed.map((o) => o.seq) } });
+        }
       } else {
         await t.ops.provision({ place: t.card.place, cwd: t.spec.cwd });
         await startSession(t, false);
@@ -1283,6 +1393,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (isOffline(err)) return deviceLost(t, true, !fromAlreadyOnline);
       // D472: one that never started says why it couldn't, with its fix, like any start that failed.
       if (neverStarted(t)) return startFailed(t, err);
+      // #363: an answer waited for it and still can't go: the card says why, as a send's would.
+      if (t.owed.length) return cantCarryOn(t, err, t.owed.at(-1)!.seq);
       const reason = preview(err instanceof Error ? err.message : String(err), 500);
       logEvent(t, { role: "system", from: "runner", text: `failed to resume on ${d.name}: ${reason}` });
       setState(t, "failed", "parked", reason);
@@ -1515,7 +1627,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     // D266: its background shells and subagents still run: the session is at work, not idle.
     const bg = busy ? 0 : bgLive(t);
-    // D645 (research/245 §3.7, B4): every turn end, not once at start. A task told to wait for
+    // D645 (private research, 2026-11-27 §3.7, B4): every turn end, not once at start. A task told to wait for
     // the person is needs-you (with the question) until the answer reaches it; a turn that ended with
     // nothing running is stopped, never 在做. A live waiter or background job keeps it at work.
     if (!busy && !t.dropped && !compactTurn && bg === 0 && !(asked && BACK_AFTER_ASKED.has(asked.before))) {
@@ -1840,7 +1952,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // D449: on a free key whose day is shared with the partner, the task is asked to be frugal.
         ...(core.freeBudget?.frugal?.(open.harness ?? "") ? { frugal: true } : {}),
         // D499: what the user already allowed this task to do without asking (kept for it, or for its repo's owner).
-        ...((g) => (g.length ? { goes: g.map((s) => ({ action: s.action, words: s.text, ...(s.orgs?.length ? { where: s.orgs } : {}) })) } : {}))(core.goesFor?.(id) ?? []),
+        // D780: none for a task that started from untrusted content: its pushes and PRs ask each time.
+        ...((g) => (g.length ? { goes: g.map((s) => ({ action: s.action, words: s.text, ...(s.orgs?.length ? { where: s.orgs } : {}) })) } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted) ? [] : (core.goesFor?.(id) ?? [])),
+        ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted)),
       }),
       mcp: [mcp],
       permissionMode: "bypass",
@@ -1897,6 +2011,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     // D142: a folder task writes only inside its folder where the harness can hold it there (Codex's sandbox).
     if (open.place.kind === "folder") spec.confineWrites = true;
+    // D780: a task that started from untrusted content: its own git push and gh pr create /
+    // merge / ready meet the gate (push-gate.ts, set up where the harness starts, a worker too).
+    const marked = untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted);
+    if (marked) spec.env = { ...(spec.env ?? {}), [UNTRUSTED_ENV]: untrustedEnvValue(marked) };
     return spec;
   }
 
@@ -1988,6 +2106,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       compactions: 0,
       saveAsked: false,
       prefix: [],
+      owed: [],
       held: card.held ? structuredClone(card.held) : [],
       steers: [],
     };
@@ -2029,6 +2148,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // Moved to another agent (D89): the session ids before it are the old agent's; ignore them.
       // D282: switched back to an agent whose own session it had: that one resumes.
       if (raw?.switched) {
+        t.gen = (t.gen ?? 0) + 1; // D778 (fencing): the same count as when it was logged
         if (raw.moved) t.past = undefined; // another computer: the old sessions stayed there
         const back = raw.switched.back && raw.switched.to ? t.past?.[raw.switched.to] : undefined;
         t.sessionId = back;
@@ -2100,11 +2220,12 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // Who does it (D89): the person's rules, the limits and Use it for tasks, through core's
     // chooser; a pick this runner can't run (or no device info) keeps the old default.
     const you = input.origin === "you"; // D128: the user opened it; a harness given is their pick
-    const picked = await core.bodies?.choose({ title: input.title, brief: input.brief, place: input.place, harness: input.harness, model: input.model, ...(input.effort ? { effort: input.effort } : {}), ...(you ? { by: "you" as const } : {}), ...(input.needs ? { needs: input.needs } : {}), ...(input.workKind ? { workKind: input.workKind } : {}), ...(input.bound ? { bound: input.bound } : {}) });
-    if (picked && "none" in picked) throw new Error(picked.none);
+    const picked = await core.bodies?.choose({ title: input.title, brief: input.brief, place: input.place, harness: input.harness, model: input.model, ...(input.effort ? { effort: input.effort } : {}), ...(you ? { by: "you" as const } : {}), ...(input.needs ? { needs: input.needs } : {}), ...(input.workKind ? { workKind: input.workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.persona ? { persona: input.persona } : {}), ...(input.unattended ? { unattended: true as const } : {}) });
+    // D777 (#365): the refusal's facts ride on the error, so the partner says the person's line in their language.
+    if (picked && "none" in picked) throw Object.assign(new Error(picked.none), "said" in picked && picked.said ? { said: picked.said } : {});
     // D372: the kind of work, as the partner said it or as Ducter read it from its needs and place.
     const workKind = input.workKind ?? (picked && "workKind" in picked ? picked.workKind : undefined);
-    const pick = picked && HARNESSES.includes(picked.harness as HarnessId) ? picked : undefined;
+    const pick = picked && (HARNESSES.includes(picked.harness as HarnessId) || acpAgentOn(picked.harness, (picked as { device?: string }).device)) ? picked : undefined;
     // D202: an effort is sent only when the chosen model on its computer offers it (core checks
     // it against the agent's own list); else it is left out, with one line in the task.
     const effort = input.effort ? (pick ? pick.effort : undefined) : undefined;
@@ -2126,7 +2247,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const accounts = core.settings?.get().taskAccounts ?? {};
     const enabled = (x: HarnessId) => accounts[x]?.enabled !== false;
     const h = (input.harness ?? opts.defaultHarness ?? HARNESSES.find(enabled) ?? "claude-code") as HarnessId;
-    if (!HARNESSES.includes(h)) throw new Error(`unknown harness ${input.harness}`);
+    if (!HARNESSES.includes(h) && !acpAgentOn(h, deviceOf(input.place))) throw new Error(`unknown harness ${input.harness}`);
     if (input.harness && !enabled(h)) throw new Error(`the user switched ${harnessName(h)} off for tasks; leave harness out or ask them`);
     const title = input.title.trim() || "Untitled task";
     const named = await naming;
@@ -2158,7 +2279,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const fixed = h === "claude-code" ? (opts.defaultModel ?? opts.taskModel ?? process.env.DUCTER_TASK_MODEL) || undefined : undefined;
     const model = (ranked && fixed) || input.model || fixed;
     const later = typeof briefIn !== "string";
-    // D654 (research/245 §3.2): the project's identity is core's, stamped once at open. A
+    // D654 (private research, 2026-11-27 §3.2): the project's identity is core's, stamped once at open. A
     // caller that already knows it (New task, a routine) passes it; otherwise core reads the
     // repository's origin here, so every card, replay and client has the same key.
     const projectId =
@@ -2168,9 +2289,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectKey = input.projectKey ?? projectId?.key;
     const projectName = input.projectName ?? projectId?.name;
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
-    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}) };
+    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
-    core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
+    core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
       taskId: id,
       persona,
@@ -2179,6 +2300,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}),
       ...(projectGroup ? { projectGroup } : {}),
       ...(workKind ? { workKind } : {}),
+      ...(body.untrusted ? { untrusted: body.untrusted } : {}),
       place: resolved.place,
       harness: h,
       model,
@@ -2285,13 +2407,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const device = t.ops.device?.id ?? "local";
     const fallback = (): CantStart & { line: string } => ({ why: problem.why, computer: t.ops.device?.name ?? "", what: "", ...(problem.path ? { path: problem.path } : {}), line: reason });
     const cant = (await core.places?.cantStart(t.id, { ...problem, device }).catch(() => undefined)) ?? fallback();
-    // D415/D472: the agent's own words, one line; for what is truly unknown, a few lines behind 看看为什么.
-    const lines = reason.split("\n").map((l) => l.replace(/^(Error: )+/, "").trim()).filter((l) => l && !/^at\s|^\s*at\s/.test(l));
-    // D549: the agent's own line alone (its stderr), never Ducter's English lead before it.
-    if (["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(problem.why) && !cant.detail && lines[0]) cant.detail = lines[0].replace(/^.{1,40}? (?:exited as it started|refuses to run as root, and Ducter runs as root on this computer): /, "").slice(0, 160);
-    if (problem.why === "other" && !cant.more && lines.length > 1) cant.more = lines.slice(0, 6).join("\n").slice(0, 600);
-    if (!cant.harness) cant.harness = t.base.harness;
-    if (!cant.device) cant.device = device;
+    withAgentWords(t, cant, reason, device);
     // D698 (#289): OAR refused a session that would have run a model other than the one
     // asked for (codex's readback, "kept model X although Y was requested"). The task says so in
     // one clear line, never a silent substitute.
@@ -2305,6 +2421,45 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.attention = "failed";
     t.residency = "archived";
     core.tasks.setState(t.id, "failed", "archived", line || reason, card as CantStart);
+  }
+
+  /** D415/D472: the agent's own words, one line; for what is truly unknown, a few lines behind 看看为什么. */
+  function withAgentWords(t: TaskRt, cant: CantStart, reason: string, device: string) {
+    const lines = reason.split("\n").map((l) => l.replace(/^(Error: )+/, "").trim()).filter((l) => l && !/^at\s|^\s*at\s/.test(l));
+    // D549: the agent's own line alone (its stderr), never Ducter's English lead before it.
+    if (["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(cant.why) && !cant.detail && lines[0]) cant.detail = lines[0].replace(/^.{1,40}? (?:exited as it started|refuses to run as root, and Ducter runs as root on this computer): /, "").slice(0, 160);
+    if (cant.why === "other" && !cant.more && lines.length > 1) cant.more = lines.slice(0, 6).join("\n").slice(0, 600);
+    if (!cant.harness) cant.harness = t.base.harness;
+    if (!cant.device) cant.device = device;
+  }
+
+  /** #363: the person's answer this task still owes a delivery of (it goes first with the next words that reach it). */
+  function owe(t: TaskRt, text: string, seq: number) {
+    if (!t.owed.some((o) => o.seq === seq)) t.owed.push({ text, seq });
+  }
+
+  /**
+   * #363: a task that had run couldn't be brought back to take what it was sent (its agent gone
+   * from that computer, a sign-in, an error as it started). Its state is made true, failed with a
+   * cause (`cant.resume`): out of 在做 (D712's acting ends with the change), its card and the
+   * conversation's card say 没能接着做 and why, and the same general paths as a start that failed
+   * take it from there: the ladder (mend.ts) hands it to the partner, the push says it. The words
+   * that didn't get through say why inline in its steps (`undelivered` names them). The same cause
+   * again on a card that already said it (a restart's re-send, 再试一次) is told nobody again (mend.ts).
+   */
+  async function cantCarryOn(t: TaskRt, err: unknown, undelivered?: number): Promise<void> {
+    const reason = preview(err instanceof Error ? err.message : String(err), 500) ?? "";
+    const problem = startProblem(reason);
+    const device = t.ops.device?.id ?? "local";
+    const got = await core.places?.cantStart(t.id, { ...problem, device, resume: true }).catch(() => undefined);
+    const { line, ...cant }: CantStart & { line: string } = got ?? { why: problem.why, computer: t.ops.device?.name ?? "", what: ["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(problem.why) ? harnessName(t.base.harness) : "", line: reason };
+    cant.resume = true;
+    withAgentWords(t, cant, reason, device);
+    logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}`, raw: { cant, ...(undelivered !== undefined ? { undelivered } : {}) } });
+    if (t.dropped) return;
+    t.attention = "failed";
+    t.residency = "parked";
+    core.tasks.setState(t.id, "failed", "parked", line || reason, cant);
   }
 
   /** Provision the place, start the session, and send the first turn (the brief, once written). */
@@ -2581,7 +2736,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     c.body = { ...c.body, place: kept, harness: now.harness, ...(now.model ? { model: now.model } : {}) };
     core.log.append({ persona: t.persona, stream: stream(t.id), origin: "system", kind: "task_open", body: c.body });
     const name = now.name;
-    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: now.harness, ...(now.model ? { model: now.model } : {}), ...(c.body.effort ? { effort: c.body.effort } : {}), why: { kind: "you", where: { device: name, kind: "you" } } } });
+    core.log.append({ persona: t.persona, stream: stream(t.id), origin: "user", kind: "body_selected", body: { taskId: t.id, harness: now.harness, ...(agentNameOf(now.harness) ? { name: agentNameOf(now.harness) } : {}), ...(now.model ? { model: now.model } : {}), ...(c.body.effort ? { effort: c.body.effort } : {}), why: { kind: "you", where: { device: name, kind: "you" } } } });
     logEvent(t, { role: "system", from: "runner", text: `moved from ${from} to ${name} before it started (the user chose now)`, raw: { device: now.deviceId, moved: { from, to: name } } });
     if (t.ops.device && !t.ops.device.online()) return waitThere(t, c);
     t.waiting = c;
@@ -2745,15 +2900,25 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         return { delivered: "prompted" };
       }
       if (!t.session) {
-        // Its worker is away: say so, and deliver nothing (the partner tells the user).
-        if (t.ops.device && !t.ops.device.online()) throw new DeviceOfflineError(t.ops.device.name);
+        const answer = opts?.answer === true;
+        // #363: the answer as logged: now, or by the run before a restart (its re-send).
+        const logAnswer = () => (opts?.logged !== undefined ? opts.logged : logInput(t, text, from, "turn", clientId, media, conversation, true).seq);
+        if (t.ops.device && !t.ops.device.online()) {
+          // Its worker is away: say so, and deliver nothing (the one who sent it hears the throw).
+          if (!answer) throw new DeviceOfflineError(t.ops.device.name);
+          // #363: an answer has nobody to hear a throw: it waits for its computer, as work in
+          // flight does (D293's grace, then 等 {computer} / waiting for it), and goes when it is back.
+          owe(t, text, logAnswer());
+          deviceLost(t, true);
+          return { delivered: "queued" };
+        }
         // Parked (process gone or restarted): resume by native session id; with none (moved to
         // another agent) or a rejected resume, a new session from the brief + saved progress.
         // Resuming takes seconds (measured ~10 s for Claude Code): log the text now so the
         // transcript shows it at once; a resumed session is idle, so it becomes the next turn.
         // D325: what the person held goes first.
         const before = compacting ? { text: "" } : withHeld(t, "");
-        logInput(t, text, from, "turn", clientId, media, conversation);
+        const logged = answer ? logAnswer() : logInput(t, text, from, "turn", clientId, media, conversation).seq;
         const archived = t.residency === "archived";
         setState(t, currentAttention(t), "provisioning");
         let seed: string;
@@ -2762,8 +2927,20 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           if (archived) await t.ops.provision({ place: core.tasks.get(taskId)?.place ?? t.card.place, cwd: t.spec.cwd, again: true });
           seed = await resumeOrSeed(t);
         } catch (err) {
-          setState(t, currentAttention(t), "parked");
-          logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}` });
+          if (answer) owe(t, text, logged);
+          if (isOffline(err) && answer) {
+            deviceLost(t, true);
+            return { delivered: "queued" };
+          }
+          if (isOffline(err)) {
+            setState(t, currentAttention(t), "parked");
+            logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}` });
+            throw err;
+          }
+          // #363: its session couldn't come back to take these words. The card says so and why
+          // (failed, cant.resume: out of 在做, the ladder's and the push's own path), never a
+          // silent park; the one who sent them also hears the throw.
+          await cantCarryOn(t, err, logged);
           throw err;
         }
         if (compacting && seed) {
@@ -2776,13 +2953,20 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         }
         if (compacting) t.compactTurn = true;
         else setState(t, "working", "hot");
-        const said = before.text ? `${before.text}\n\n${text}` : text;
+        // #363: the person's answer that didn't get through earlier goes first: it is still theirs.
+        const owed = compacting ? [] : t.owed.filter((o) => o.seq !== logged);
+        const carried = compacting ? [] : t.owed.map((o) => o.seq);
+        const said = [...owed.map((o) => o.text), before.text, text].filter(Boolean).join("\n\n");
         const all = [...(before.media ?? []), ...(media ?? [])];
         const after = t.seedAfter;
         t.seedAfter = undefined;
         const edits = takeEdits(taskId, said);
         // #295: a fresh session's seed goes after a /command the person typed, never before it.
         await sendTurn(t, compacting ? text : seed ? (after ? slashKeepsFirst(edits, seed) : seedThen(seed, edits)) : edits, from, true, all.length ? all : undefined, conversation);
+        // #363: the answers it held, and a restart's re-send, reached it now (what takeUnforwarded reads).
+        if (!compacting) t.owed = t.owed.filter((o) => !carried.includes(o.seq));
+        if (answer && opts?.logged !== undefined && !carried.includes(logged)) carried.push(logged);
+        if (carried.length) logEvent(t, { role: "system", from: "runner", raw: { carried } });
         return { delivered: "prompted" };
       }
       if (isBusy(t) && t.stopping) {
@@ -2947,7 +3131,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // D202: the effort moves with the same agent and model; another one runs at its own default.
       if (h !== fromHarness || (model ?? "") !== (t.card.model ?? "")) delete body.effort;
       core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "task_open", body });
-      core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
+      core.log.append({ persona: t.persona, stream: stream(taskId), origin: "user", kind: "body_selected", body: { taskId, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(body.effort ? { effort: body.effort } : {}), why: to.signIn ? { kind: "default", where: { device: to.name, kind: "signed_in", site: to.signIn.site, uses: to.signIn.uses, ...(to.signIn.always ? { always: true } : {}) } } : { kind: "you", where: { device: to.name, kind: "you" } } } });
       t.card = { ...t.card, place: resolved.place, harness: h, ...(model ? { model } : {}) };
       t.base = { ...specFor(taskId, body, resolved.cwd, true, t.dataDir), harness: h };
       t.movedFrom = { from: here === "local" ? (to.homeName ?? "the home") : here, to: to.name, repo: place.kind === "repo", ...(to.signIn ? { signIn: to.signIn } : {}) };
@@ -3147,6 +3331,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       return r;
     },
 
+    async pushBranch(taskId) {
+      const t = get(taskId);
+      const card = core.tasks.get(taskId) ?? t.card;
+      if (card.place.kind !== "repo" || !card.place.branch) return { ok: false, message: "This task has no branch of its own to push." };
+      if (card.place.baseBranch && card.place.branch === card.place.baseBranch) return { ok: false, message: `${card.place.branch} is the repository's own branch, not this task's: nothing was pushed.` };
+      const r = await t.ops.push(card.place);
+      // Pushing leaves the user's machines: an outside effect (I-results "Outside").
+      if (r.ok) logEvent(t, { role: "system", from: "runner", text: r.message, raw: { effect: "outside", what: "push", ref: r.ref } });
+      else logEvent(t, { role: "system", from: "runner", text: r.message, raw: { failed: "push" } });
+      return r;
+    },
+
     async branchChanges(taskId) {
       const t = tasks.get(taskId);
       const place = core.tasks.get(taskId)?.place ?? t?.card.place;
@@ -3190,6 +3386,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const h = t?.base.harness ?? card?.harness;
       if (!h) return undefined;
       const facts = HARNESS_FACTS[h as HarnessId]?.nativeCommands.value;
+      // D769 (#295's remainder): an ACP plugin agent has no registry facts and no catalog to
+      // read; its own commands are the ones it announced in this session (available_commands_update).
+      // Live, so never cached; nothing announced yet (or no session open) is partial.
+      if (!facts && t?.session?.commands) {
+        const commands = t.session.commands();
+        return commands ? { harness: h, commands, live: true } : { harness: h, partial: true };
+      }
       const port = t?.ops.harness ?? harness;
       const place = card?.place ?? t?.card.place;
       // A remote task's cwd is on that computer: only the home's own folder can be looked at here.
@@ -3199,7 +3402,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // yet — or the computer is away): say partial, so the home shows the fixed ones but never
       // keeps this as the catalog answer.
       if (!facts || !port?.inventory || !cwd || (local && !existsSync(cwd))) return { harness: h, partial: true };
-      const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(20_000).then(() => undefined)]) : Promise.resolve(undefined));
+      // D782: the home answers a / at once from what it knows, so this read runs in the
+      // background and gets a cold start's real time (INVENTORY_MS, plus a little for the spawn).
+      const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]) : Promise.resolve(undefined));
       // A read that failed (a worker away, a harness that can't say) rejects: the home shows the
       // fixed ones and never caches the empty answer (#295).
       const [commands, skills] = await Promise.all([read("commands"), read("skills")]);
@@ -3218,7 +3423,17 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // No folder picked: the agent's user skills still answer from that computer's home — the
       // worker's own (the worker-host op defaults there), else this home's.
       const dir = cwd?.trim() || (link ? "" : homedir());
-      return Promise.race([port.inventory(h, kind, dir), Bun.sleep(20_000).then(() => undefined)]);
+      return Promise.race([port.inventory(h, kind, dir), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]);
+    },
+
+    // D782: what the task's live session announced itself when it started (Claude Code's
+    // system/init slash_commands): at once, no process spawned. A session on a worker says nothing
+    // here (its frames are read there).
+    announced(taskId) {
+      const t = tasks.get(taskId);
+      const h = t?.base.harness;
+      const commands = h ? t?.session?.announced?.() : undefined;
+      return h && commands?.length ? { harness: h, commands } : undefined;
     },
 
     inventory: async (h, kind, cwd) => (harness.inventory ? await harness.inventory(h, kind, cwd) : undefined),

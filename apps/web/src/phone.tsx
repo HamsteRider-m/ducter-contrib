@@ -535,6 +535,9 @@ export function PhoneCard({ c }: { c: ConnectionView }) {
   const [stopping, setStopping] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [about, setAbout] = useState(false);
+  // Batch D: 录好了 is the one-time confirm after the person records on Tuwa and comes back,
+  // set by tapping 去 Tuwa 录; it never rests beside the record button.
+  const [justBack, setJustBack] = useState(false);
   const ready = phoneReady(c.state);
   const out = ready !== "ready";
   const v = p.voice;
@@ -574,11 +577,11 @@ export function PhoneCard({ c }: { c: ConnectionView }) {
         </GRow>
       ) : (
         <GRow title={t("call.voice.title")} line={t("call.voice.none")}>
-          {/* D551: the primary first (D533, D543), then the quiet "done recording". */}
-          {/* D583: one group, so the two share a line under the words on a phone, as a foot's do. */}
+          {/* Batch D: one state — not recorded shows 去 {provider} 录 › alone; 录好了 is the
+              confirm after coming back, shown once, never resting beside the record button. */}
           <span class="g-acts">
-            <Btn kind="secondary" size="sm" chev label={t("call.voice.record", p.provider)} onClick={() => A.phoneVoice("record")} />
-            <Btn kind="text" size="sm" label={t("call.voice.done")} onClick={() => A.phoneVoice("refresh")} />
+            <Btn kind="secondary" size="sm" chev label={t("call.voice.record", p.provider)} onClick={() => (setJustBack(true), A.phoneVoice("record"))} />
+            {justBack && <Btn kind="text" size="sm" label={t("call.voice.done")} onClick={() => (setJustBack(false), A.phoneVoice("refresh"))} />}
           </span>
         </GRow>
       )}

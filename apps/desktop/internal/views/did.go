@@ -532,7 +532,11 @@ func (a *App) didFacts(it *protocol.DidItem) []string {
 		case "before":
 			out = append(out, l.T("did.go.before"))
 		case "said":
-			out = append(out, l.T("did.go.said", g.Words))
+			if g.Tapped { // D774 (#353): a go kept by a tap, said as a tap
+				out = append(out, l.T("did.go.tapped", g.Words))
+			} else {
+				out = append(out, l.T("did.go.said", g.Words))
+			}
 		case "paid": // D436: the person paid it themselves at the checkout
 			at := store.ParseTime(g.At)
 			if at.IsZero() {
@@ -567,6 +571,13 @@ func (a *App) didFacts(it *protocol.DidItem) []string {
 	if it.Kind == "read" && it.Count > 0 {
 		out = append(out, l.N("did.times", it.Count, it.Count))
 	}
+	// D774 (#353): done without asking: undone, or said plainly that
+	// nothing takes it back here.
+	if it.Undone {
+		out = append(out, l.T("did.undone"))
+	} else if it.NoUndo {
+		out = append(out, l.T("did.noUndo"))
+	}
 	return out
 }
 
@@ -599,7 +610,7 @@ func (a *App) didCard(c *ui.Context, it *protocol.DidItem) {
 			}
 			// The facts, then the card's ways on at the row's end.
 			facts := a.didFacts(it)
-			if a.didUndoable(it) {
+			if a.didUndoable(it) && it.Undo != nil {
 				until := i18n.Day(a.L.Lang, store.ParseTime(it.Undo.Until), a.Now())
 				facts = append(facts, a.L.T("did.undo.until", until))
 			}
@@ -648,19 +659,28 @@ func (a *App) didActs(c *ui.Context, it *protocol.DidItem) {
 	})
 }
 
-// didUndoable: an Undo truly exists (a folder task's copy, still kept).
+// didUndoable: an Undo truly exists (a folder task's copy, still kept, or
+// D774 (#353) a connection write's inverse the service or the person named).
 func (a *App) didUndoable(it *protocol.DidItem) bool {
+	if it.UndoWrite != nil && it.UndoWrite.CallID != "" {
+		return true
+	}
 	return it.Undo != nil && it.Undo.TaskID != "" && store.ParseTime(it.Undo.Until).After(a.Now())
 }
 
 // didUndo is 改回去 / Undo: the existing task_action undo for the folder
-// task (D142); the list is asked again a moment later.
+// task (D142), or a connection write's inverse (write_undo); the list is
+// asked again a moment later.
 func (a *App) didUndo(it *protocol.DidItem) {
 	ds := &a.did
 	if ds.undoing == nil {
 		ds.undoing = map[string]time.Time{}
 	}
 	ds.undoing[it.ID] = time.Time{} // the view's clock starts the wait (didUndoTick)
+	if it.UndoWrite != nil {
+		a.send(protocol.WriteUndo{T: "write_undo", CallID: it.UndoWrite.CallID})
+		return
+	}
 	if task := a.S.Task(it.Undo.TaskID); task != nil {
 		task.Acting = "undo"
 	}

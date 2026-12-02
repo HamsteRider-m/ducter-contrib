@@ -1,4 +1,4 @@
-// D651/D655 (research/246): bringing another app's past conversations in, read only, through a
+// D651/D655 (private research, 2026-11-28): bringing another app's past conversations in, read only, through a
 // reader that runs where the conversations live. Phase 2: the Lody reader in tree, Settings ›
 // 导入 / Import, the consent card, the offer in Past tasks, and removal.
 //
@@ -9,7 +9,7 @@
 
 /**
  * A source in Settings › 导入 / Import: the built-in `"lody"`, or an added plugin's own id (D668,
- * research/246 §3.6). The wire is a string; the home accepts only ids it knows.
+ * (private research, 2026-11-28 §3.6). The wire is a string; the home accepts only ids it knows.
  */
 export type ImportSourceId = string;
 

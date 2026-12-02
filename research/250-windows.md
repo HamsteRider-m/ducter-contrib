@@ -162,7 +162,7 @@ EPERM on Windows, VERIFIED), `cli/src/uninstall.ts:130, :432` (LaunchAgent / sys
 
 **I. The plugin sandbox.** `core/src/imports/sandbox.ts:94–97` already returns
 `unsupported_platform` off macOS and Linux and fails closed. It runs on the **home** (importers,
-research/246/248), never on a worker, so it costs phase 1 nothing. A Windows **home** would have no
+(private research, 2026-11-28)/248), never on a worker, so it costs phase 1 nothing. A Windows **home** would have no
 importers until an AppContainer or Windows Sandbox design exists (none is proposed here).
 
 ### 1.4 Staying up on Windows: the options, least privilege first

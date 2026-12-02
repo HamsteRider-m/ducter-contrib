@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// 上网 / browsing runs on cua-driver (research/23): CuaDriver.app in
+// 上网 / browsing runs on cua-driver (private research, 2026-11-08): CuaDriver.app in
 // /Applications, which macOS has to allow two things, Accessibility (use
 // the mouse and keyboard) and Screen Recording (see the screen). The app
 // checks both by asking cua-driver itself (`permissions status --json`,

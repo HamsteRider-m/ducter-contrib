@@ -1,7 +1,23 @@
 // D135: the harness facts registry and the small-window settings built on it.
 import { expect, test } from "bun:test";
 import { COMPACTS, HARNESSES, HARNESS_IDS, HARNESS_KEYS, PARTNER_NAMED_HARNESS_IDS, directOnly, directOnlyWhy } from "../src/harnesses.ts";
-import { CACHE_TTL_FALLBACK_MS, cacheTtlMs, claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
+import { CACHE_TTL_FALLBACK_MS, cachePrice, cacheTtlMs,claudeCompactPct, harnessAsksOneHour, HARNESS_FACTS, modelForWindow, parseTokens, resolveWindows, saveBeforeAt, versionStanding, WINDOW_DEFAULTS, windowKnobs } from "../src/harness-facts.ts";
+
+test("D762: the person's words in a seed and the trimmed window are settings", () => {
+  expect(resolveWindows(undefined, {}).windows.partner).toMatchObject({ yourWords: 16_000, trimReplies: false });
+  expect(resolveWindows({ partner: { yourWords: 8_000, trimReplies: true } }).windows.partner).toMatchObject({ yourWords: 8_000, trimReplies: true });
+  expect(resolveWindows(undefined, { DUCTER_PARTNER_YOUR_WORDS: "24k", DUCTER_PARTNER_TRIM_REPLIES: "1" }).windows.partner).toMatchObject({ yourWords: 24_000, trimReplies: true });
+  // 0 or off turns the block off; D733's DUCTER_YOUR_WORDS=off still does.
+  expect(resolveWindows(undefined, { DUCTER_PARTNER_YOUR_WORDS: "0" }).windows.partner.yourWords).toBe(0);
+  expect(resolveWindows({ partner: { yourWords: 0 } }).windows.partner.yourWords).toBe(0);
+  expect(resolveWindows(undefined, { DUCTER_YOUR_WORDS: "off" }).windows.partner.yourWords).toBe(0);
+  // Out of range is named and not used.
+  const bad = resolveWindows({ partner: { yourWords: 500_000 } });
+  expect(bad.windows.partner.yourWords).toBe(16_000);
+  expect(bad.problems).toHaveLength(1);
+  // The env wins over the file either way.
+  expect(resolveWindows({ partner: { trimReplies: true } }, { DUCTER_PARTNER_TRIM_REPLIES: "0" }).windows.partner.trimReplies).toBe(false);
+});
 
 test("every harness has facts, each with evidence", () => {
   for (const h of HARNESS_IDS) {
@@ -48,7 +64,7 @@ test("model ids: aliases as concrete ids, never a 1M variant on a standard windo
 
 test("settings: defaults, env over the file, out-of-range values named and not used", () => {
   expect(resolveWindows(undefined, {})).toEqual({ windows: WINDOW_DEFAULTS, problems: [] });
-  expect(WINDOW_DEFAULTS).toEqual({ partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000 }, tasks: { window: 200_000, compactAt: 160_000 } });
+  expect(WINDOW_DEFAULTS).toEqual({ partner: { window: 200_000, recutAt: 120_000, compactAt: 200_000, yourWords: 16_000, trimReplies: false }, tasks: { window: 200_000, compactAt: 160_000 } });
   const r = resolveWindows({ tasks: { window: 300_000 } }, { DUCTER_TASK_COMPACT_AT: "200k", DUCTER_PARTNER_RECUT_AT: "100000" });
   expect(r.windows.tasks).toEqual({ window: 300_000, compactAt: 200_000 });
   expect(r.windows.partner.recutAt).toBe(100_000);
@@ -84,9 +100,9 @@ test("D600: Cursor, Devin CLI, Kimi Code and OpenCode are task agents with every
   expect(HARNESSES.devin.signOut).toBeUndefined();
   expect(HARNESSES.kimi).toMatchObject({ badge: "km", command: "kimi", images: true, steer: false, isolation: "none", systemPrompt: "none", taskInstructions: "first-turn", mcp: "http", login: "account", billing: "plan", directOnly: true, noWebTasks: true, signOut: true });
   expect(HARNESSES.opencode).toMatchObject({ badge: "oc", command: "opencode", images: true, steer: true, draws: false, isolation: "none", systemPrompt: "replace", taskInstructions: "append", mcp: "http", login: "provider-keys", billing: "usage", pickOnly: true, directOnly: true, noWebTasks: true });
-  // D594/D600: only Kimi and OpenCode join Antigravity, each with its own reason and source.
-  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["antigravity", "kimi", "opencode"]);
-  for (const h of ["antigravity", "kimi", "opencode"] as const) expect(directOnlyWhy(h)?.source).toMatch(/^https:\/\//);
+  // D600: Kimi and OpenCode, each with its own reason and source; Antigravity left them (D771).
+  expect(HARNESS_IDS.filter((h) => directOnly(h))).toEqual(["kimi", "opencode"]);
+  for (const h of ["kimi", "opencode"] as const) expect(directOnlyWhy(h)?.source).toMatch(/^https:\/\//);
   // D600: Cursor's SDK key, Devin's one env key, Kimi's OAuth (no key), OpenCode's own key only.
   expect(HARNESS_KEYS.cursor).toEqual(["CURSOR_API_KEY"]);
   expect(HARNESS_KEYS.devin).toEqual(["WINDSURF_API_KEY"]);
@@ -145,4 +161,20 @@ test("D733: cache TTL by harness and sign-in, with the 55-minute fallback", () =
   expect(harnessAsksOneHour({ ENABLE_PROMPT_CACHING_1H: "0", CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" })).toBe(false);
   expect(HARNESS_FACTS["claude-code"].cacheTtl!.evidence.kind).toBe("DOCUMENTED");
   expect(HARNESS_FACTS.codex.cacheTtl!.evidence.kind).toBe("INFERRED");
+});
+
+test("D766: cache prices relative to base input, by sign-in and model; the plan rows are INFERRED", () => {
+  expect(cachePrice("claude-code", "apiKey")).toEqual({ write: 1.25, read: 0.1 });
+  expect(cachePrice("claude-code", "apiKey", "haiku", true)).toEqual({ write: 2, read: 0.1 });
+  expect(cachePrice("claude-code", "subscription", "opus")).toEqual({ write: 2, read: 0.05 });
+  expect(cachePrice("claude-code", "subscription", "claude-sonnet-5-5")).toEqual({ write: 2, read: 0.05 });
+  expect(cachePrice("codex", "subscription", "gpt-6.2-astra")).toEqual({ write: 1, read: 0.1 });
+  expect(cachePrice("codex", "subscription", "gpt-6.1-sol")).toEqual({ write: 1, read: 0.05 });
+  expect(cachePrice("deepseek-harness", "apiKey", "deepseek-flash")).toEqual({ write: 1, read: 0.02 });
+  expect(cachePrice("claude-code", "unknown")).toBeUndefined();
+  expect(cachePrice("pi", "apiKey")).toBeUndefined();
+  for (const h of ["claude-code", "codex"] as const) {
+    expect(HARNESS_FACTS[h].cachePrice!.evidence.kind).toBe("DOCUMENTED");
+    expect(HARNESS_FACTS[h].cachePricePlan!.evidence.kind).toBe("INFERRED");
+  }
 });

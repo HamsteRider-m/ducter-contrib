@@ -1,4 +1,4 @@
-// D668 (research/246 §3.5, §3.6): `ducter plugin add|list|remove|update`.
+// D668 (private research, 2026-11-28 §3.5, §3.6): `ducter plugin add|list|remove|update`.
 //
 // The CLI is where the word "plugin" lives. It installs a reader or a look at a pinned commit and
 // content hash, never runs an installed reader, and leaves the Log to the import service. Both
@@ -12,6 +12,7 @@ import { openLog } from "@ducter/core/src/log.ts";
 import { createRegistry } from "@ducter/core/src/registry.ts";
 import { createPluginRuntime, gitRunner, looksGit, splitRef, type PluginAnswer, type PluginEntry, type PluginRuntime } from "@ducter/core/src/imports/plugins.ts";
 import { createRepositories, type RepositoryRuntime } from "@ducter/core/src/imports/repos.ts";
+import { createAgentPlugins, type AgentPluginRuntime } from "@ducter/core/src/plugins/agent.ts";
 import { createThemeRuntime, type ThemeRuntime } from "@ducter/core/src/plugins/theme.ts";
 import { readManifest } from "@ducter/core/src/plugins/manifest.ts";
 import { IMPORTS_FILE, keepSourceConsent } from "@ducter/core/src/imports/sources.ts";
@@ -54,6 +55,10 @@ function makeRuntime(c: PluginCmdCtx): PluginRuntime {
 
 function makeThemeRuntime(c: PluginCmdCtx): ThemeRuntime {
   return c.themes ?? createThemeRuntime({ dataDir: c.dataDir });
+}
+
+function makeAgents(c: PluginCmdCtx): AgentPluginRuntime {
+  return createAgentPlugins({ dataDir: c.dataDir });
 }
 
 function makeRepositories(c: PluginCmdCtx, runtime: PluginRuntime, themes: ThemeRuntime): RepositoryRuntime {
@@ -289,6 +294,16 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       }
       // v1, or an unreadable folder: the importer runtime says what is wrong, in its own words.
       const a = await runtime.install(raw);
+      if (!a.ok && a.error === "bad_manifest") {
+        // issue #343: a folder or a git URL whose manifest is kind `agent` installs as one.
+        const ag = await makeAgents(c).install(raw);
+        if (c.json) print(JSON.stringify({ ...ag, kind: "agent" }, null, 2));
+        else if (ag.ok) {
+          print(t("plugin.added.agent", { name: ag.name ?? ag.id ?? "" }));
+          print(t("plugin.added.consent"));
+        } else print(t("plugin.error", { code: ag.error ?? "failed", detail: ag.detail ?? "" }));
+        return ag.ok ? 0 : 1;
+      }
       if (c.json) print(JSON.stringify(a, null, 2));
       else {
         print(answerLine(t, a));
@@ -309,6 +324,13 @@ export async function cmdPlugin(c: PluginCmdCtx): Promise<number> {
       return 2;
     }
     const e = runtime.get(value);
+    if (!e && makeAgents(c).get(value)) {
+      const r = makeAgents(c).remove(value);
+      if (c.json) print(JSON.stringify(r, null, 2));
+      else if (r.ok) print(t("plugin.removed", { id: value }));
+      else print(t("plugin.error", { code: r.error ?? "remove_failed", detail: "" }));
+      return r.ok ? 0 : 1;
+    }
     if (!e) {
       print(t("plugin.error", { code: "not_found", detail: value }));
       return 1;

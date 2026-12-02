@@ -1,4 +1,4 @@
-// D654 (research/245 §3.2): one project per repository, derived once in core.
+// D654 (private research, 2026-11-27 §3.2): one project per repository, derived once in core.
 //
 // A task's project is its repository: the normalized `origin` (github.com/owner/repo, `git@` and
 // `https` alike, `.git` stripped). A folder with no remote is its own project, keyed by the

@@ -47,7 +47,7 @@ test("D683: a tidy that ended with two copies still there is remembered on the r
   expect(memWords(zh, { state: "review", why: "multiple", versions: ["0.1.10", "0.1.59"], lastTry })).toEqual({
     line: "上次没理成：任务做完了，检查还是原样",
     action: "再试一次",
-    open: "看看",
+    open: "查看",
     task: "tsk7",
   });
   expect(memWords(zh, { state: "review", why: "multiple", lastTry: failed }).line).toBe("上次没理成：任务没做成");
@@ -55,12 +55,12 @@ test("D683: a tidy that ended with two copies still there is remembered on the r
   expect(memWords(en, { state: "review", why: "multiple", lastTry })).toEqual({
     line: "Last try: the check is unchanged",
     action: "Try again",
-    open: "See the task",
+    open: "View",
     task: "tsk7",
   });
   // The same memory for the review and install paths that share the task.
   expect(memWords(zh, { state: "review", why: "unclear", lastTry: { ...lastTry, kind: "review" } }).line).toBe("上次没检查成：任务做完了，检查还是原样");
-  expect(memWords(zh, { state: "absent", lastTry: { ...lastTry, kind: "install" } }).line).toBe("上次没装上：任务做完了，检查还是原样");
+  expect(memWords(zh, { state: "absent", lastTry: { ...lastTry, kind: "install" } }).line).toBe("上次没能安装：任务做完了，检查还是原样");
   // The row after a failed tidy is there; after a successful one (installed) it is gone, and an old
   // memory on an installed line is never drawn.
   const dev = (mem: any) => ({ id: "local", name: "hel", home: true, state: "awake", harnesses: [{ harness: "codex", installed: true, mem }] }) as any;
@@ -121,5 +121,5 @@ test("zh and en have the same Nowledge Mem keys, and the same as the Mac", async
   expect(keys("zh")).toEqual(keys("en"));
   const mac = await Bun.file(new URL("../../desktop/internal/i18n/memplugin.go", import.meta.url)).text();
   for (const k of keys("zh")) expect(mac).toContain(`"${k}":`);
-  expect(strings("zh").t("memp.card.question", "Codex", "Mac mini")).toBe("Mac mini 上的 Codex 还没装 Nowledge Mem。装上以后，我在那儿做事和你自己用 Codex 时都记得你；会改 Codex 自己的设置。");
+  expect(strings("zh").t("memp.card.question", "Codex", "Mac mini")).toBe("Mac mini 上的 Codex 还没装 Nowledge Mem。安装以后，我在那儿做事和你自己用 Codex 时都记得你；会改 Codex 自己的设置。");
 });

@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): `ducter plugin new theme <dir>` writes a complete, passing
+// (private research, 2026-11-28) phase 1 (D673): `ducter plugin new theme <dir>` writes a complete, passing
 // theme plugin: a `ducter-plugin/2` manifest and a `theme.json` that fills every token in both
 // modes (Pebble's own values, so it passes contrast by construction) with a calm motion. The
 // author edits it; `ducter plugin check` is the loop.

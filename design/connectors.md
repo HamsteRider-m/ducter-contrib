@@ -6,8 +6,7 @@
 > (the author: "按建议", all eight defaults of §15); **built 2026-11-10** in §14's order, steps
 > 1–9 (§1.1), with fakes and recorded triage; the live trial (step 10) and a live triage run are
 > owed. D165 supersedes the proposals D97–D101 that Draft 3 carried (moved to the
-> decisions log's Superseded section). Evidence: `research/35` (dots, Muse, the Grok bot,
-> Google access, open-connector, the mailbox metaphor test), `research/46` (Gmail's nudges,
+> decisions log's Superseded section). Evidence: private research (2026-11-09) on proactive help and connectors; `research/46` (Gmail's nudges,
 > Microsoft's Briefing email, Apple's interruption levels). Builds on principles 6, 7, 15–18,
 > D43, D61, D104, D114 (routines), D59 (quiet hours), D159 (push), D161 (the character sheet).
 > Prototype: `design/prototypes/accounts.html` (open from the repo; shots in `.shots/accounts/`,
@@ -154,7 +153,7 @@ Since 11-17 the Log has no other connector failing this way: Slack's `list_menti
 times on 11-12 and the next action read (the missing-action memory); Google Calendar's
 `list_calendars` and the "write outside the Go path" denials of 11-10 to 11-12 were fixed then.
 
-### 1.3 The day dots spoke four times (D243, 2026-11-13, research/81)
+### 1.3 The day dots spoke four times (D243, 2026-11-13, private research, 2026-11-13)
 
 dots told the author about a billing change, Saturday's flight (asked), a correction to a
 shutdown it had mentioned, and production database maintenance before the flight; Ducter said
@@ -166,7 +165,7 @@ answer (no access to what the pipeline knew). The fix is D243: notices reach tri
 more kinds (§4), "now" in its own room and ripening by time (§5), the person's zone, and `noticed`
 for the partner. Replayed day: 1/7 → 7/7 said in time, no false alarms.
 
-### 1.4 Another app's morning, and Ducter's week (D388, 2026-11-19, research/154)
+### 1.4 Another app's morning, and Ducter's week (D388, 2026-11-19, private research, 2026-11-19)
 
 The author showed another personal AI's messages of 2026-11-19: a weekly report that put his AGI Bar
 talk on Friday against the calendar's Saturday hold, said before he booked trains, with the time
@@ -214,7 +213,7 @@ bar, the fourth is new). **An offer** needs only (4), (3), and to be plausibly n
 3. **There is something to do or decide**, or it **joins two things** they couldn't easily join
    (the aha class).
 4. **It can show how it knows.** Every find carries 怎么知道的 / How I know: the mails, events or
-   threads, with dates. A find it can't ground is not said (Apple's summary lesson, research/35).
+   threads, with dates. A find it can't ground is not said (Apple's summary lesson, private research, 2026-11-09).
 
 **What it may do on its own:** read; extract typed facts; keep a small ledger of them; prepare
 (a draft kept inside Ducter, a looked-up page, a summary); decide whether to speak.
@@ -359,6 +358,22 @@ again for 14 days. With no model, only the two joins code can word (a follow-up 
 cause closed now). Go opens a task with Ducter's own instruction; the lead rides along as data; a
 task's lead runs where that task ran. Measured with `packages/core/eval/offers/` (research/199 §4).
 
+**What came of a loose end is a fact the spotter reads (D767, issue #357).** Code drops a line
+only on what the Log links: the task those very words started (the partner's ack answered that
+message), or a later task naming the same web address (identity: host, path; query and `www.`
+dropped; twitter.com is x.com). The partner's own answer to those words goes with the lead as
+`since`; whether that answer already looked into, researched or settled it is the spotter's to say.
+The loose-words pattern is a recall prefilter only, never the judgment. Code never guesses relevance
+from shared words for the model (it misled haiku into dropping a good offer). Every date the spotter
+reads, and every date in a Go's brief, is the person's own day: the same day the origin line names.
+
+**One writer per data folder (D767, issue #357).** The proactive state (`proactive.json`,
+`findings.json`, `watch.json`) has one writer: the engine holding `proactive.lease` (pid, token, a
+beat). Another core on the same folder stands by (no pass, look or save) until the lease is free
+(its holder stopped, its pid is gone, or no beat for 20 minutes), then reads all three files again
+before anything runs. The morning said today is also read from the Log, so a lost state file never
+says a second note.
+
 **With several partners (D713 persoffer), a partner's own material is its own leads.** The
 gatherer is asked once per partner and reads that partner's tasks (a Keep in rounds is a task, so
 the rounds it runs are among them), its own conversation, and — for the default partner only — the
@@ -475,7 +490,7 @@ mirrored in Settings › 通知 (什么时候找你):
 `keep_note` (不再需要 to the morning note, §8). Only `keep_note` is ever offered back.
 
 Why the default is not a cap of 3 any more (D453, research/197): false alarms are the main failure
-*for interruptions* (ProactiveBench, KnowU-Bench, research/35); for a quiet line that needs nothing the
+*for interruptions* (ProactiveBench, KnowU-Bench, private research, 2026-11-09); for a quiet line that needs nothing the
 cost is a glance. On hel the cap never bit (the most on a morning was 5, on 有用就说); what bit was every
 find being a needs-you card (13 of 17 cleared by hand) and the Holds raising the bar. 3 in full still fits
 one phone screen; the rest fold.
@@ -555,6 +570,11 @@ is broken. *First time:* under the chips in Settings › 通知 / Notifications,
   words stay, muted, with no button and no word about it; it never sat on 任务. It is not said
   again unless something changed (a later notice on it is still news). A "now" find not acted on
   quietly becomes **已跳过 / Passed** at its date, as before.
+- **Answered by a reply (D767, issue #357; D258):** 回复 on a find with words settles its card
+  as answered (`reply`: the find passes, a hit); the words go to the partner as they are, and doing
+  what they ask is work like any other. A drafted reply's card (D403) and the to-do picks keep
+  theirs. A find's card with no find behind it (lost, or past its 45 days) fades the next morning;
+  an offer is never counted among the things waiting for the person.
 
 ## 7. Following through: a find becomes a task only on Go
 
@@ -711,7 +731,7 @@ signed in) or the add form, then the same three steps.
 
 D161's language, for where accounts come from. One card per source: **oo**, **OOMOL** (Hosted),
 an **OpenConnector** of your own, or **another MCP server**. Nothing new to learn: the
-mailbox (research/35 §5's unlabeled winner, 5/5), app tiles, chips and the in-place detail are
+mailbox (private research, 2026-11-09 §5's unlabeled winner, 5/5), app tiles, chips and the in-place detail are
 existing parts; the app tile is literal (an app's rounded square), not a metaphor.
 
 1. **Who:** the source's clay mailbox at 120 (phone 104) on the sunken oval, its colour saying
@@ -778,7 +798,7 @@ the desktop's own renderer, phone from a scratch core with a fake oo).
   one row and keeping each find to two short sentences (first draft overflowed by a third of a
   screen); the build must hold that budget (zh ≤ ~60 characters a find).
 - **赏心悦目:** the mailbox hero gives each source a character, and the four colours read as
-  four places at a glance; the app tiles read as apps, unlike research/35's round tokens (read
+  four places at a glance; the app tiles read as apps, unlike the round tokens in private research (2026-11-09) (read
   as letters). The drawn mailbox and glyphs are stand-ins; real clay art and marks are owed
   (`todo.md`). The English connection line wraps on the phone ("…OOMOL's servers"); the build
   needs a shorter en form.
@@ -978,6 +998,7 @@ broker speaks only MCP.
 | Partner | `connections_list`, `connection_search`, `connection_guide`, `connection_call`, `connection_share` | Read any connection. A write: `connection_call` with `question` + `goLabel` makes one Go / Hold card (`defaultOption: hold`, not reversible, one per turn, like `ask`) and stages the call. After Go, `connection_call {decisionId}` runs it once. Hold or a reply: it never runs |
 | Task | `connection_search`, `connection_read`, listed only while the user has a connection | Read only what the partner shared (`connection_share`). A write is refused with "tell the partner" |
 
+- **D774 (#353): a write the person let go without asking** (`without_asking` connection_write, or their tap on the card's **Always do this**, which code offers only on a write that can stand) runs with no card: `writeGoes.check` in core decides from facts (`writeFactsOf`: the service's `openWorldHint: false`, not destructive, not the floor; the turn opened by the person's own words with nothing read before it; no failure of the same write; no burst), `runCovered` runs it once and records a `connection_call` with `standing`, `said`, `what` and its `inverse`, and the turn ends with one code-written line. A failure or a lost answer is never retried: that call becomes the card. Never is the connection's `policy.deny` (`setNever`, listed in Settings). Undo is `write_undo`: the inverse with the same input, recorded with `undoOf`.
 - **The grant is in memory.** It is recorded as a `connection_call` "grant" line, and lost on
   restart. The task then asks again.
 - **A write whose answer was lost is never retried.** The partner tells the user to check
@@ -1013,7 +1034,7 @@ broker speaks only MCP.
 
 ### 18.4 The oo CLI: the default way in (D122, built)
 
-The author uses OOMOL's `oo` CLI daily (research/35 §4b). With oo signed in, connecting accounts
+The author uses OOMOL's `oo` CLI daily (private research, 2026-11-09 §4b). With oo signed in, connecting accounts
 is one tap, through oo's own sign-in and its permissions (D122, superseding D96's "never the
 OOMOL account key"). `packages/core/src/oo-link.ts`.
 
@@ -1064,7 +1085,7 @@ OOMOL account key"). `packages/core/src/oo-link.ts`.
 
 ### 18.5 Watching (partly built: event waits on a self-hosted OpenConnector only; never run against a live one)
 
-OpenConnector's Provider Triggers HTTP API carries the watchers (research/35 §4):
+OpenConnector's Provider Triggers HTTP API carries the watchers (private research, 2026-11-09 §4):
 - `POST <base>/v1/providers/<service>/triggers/<triggerId>/execute` with
   `{operation: "read", config, checkpoint}`.
   - The first read takes `checkpoint: null`. Later reads pass back the returned checkpoint
@@ -1089,7 +1110,7 @@ OpenConnector's Provider Triggers HTTP API carries the watchers (research/35 §4
 
 - **Zero-setup fallback** [I]. For services with no API, or for a person who won't make a
   Google client, a task can sign in by takeover in the Ducter browser (D48) and read there.
-- It is slower, costs more tokens and breaks more often (CAPTCHAs on VPS IPs, research/23).
+- It is slower, costs more tokens and breaks more often (CAPTCHAs on VPS IPs, private research, 2026-11-08).
   So it is offered per task ("look in my school's parent portal"), not as a watcher.
 - A watcher over a browser profile is a v2 question.
 
@@ -1148,7 +1169,7 @@ D658 (the calendar's zone).
 |---|---|---|
 | **The accounts in oo** (D122; the default when oo is signed in) | Nothing: they already connected Gmail and the rest in oo. One tap on **用这些账号 / Use these accounts** | OOMOL's servers, and the AI account |
 | **OOMOL Hosted** (default in the form) | Sign in at OOMOL, connect Gmail, Discord and the rest at `console.oomol.com/app-connections` (OOMOL's verified Google apps), make a key at `console.oomol.com/api-key`, paste it (no address to type; D158) | OOMOL's servers, and the AI account |
-| **Self-hosted OpenConnector** | Run OpenConnector (Docker or its single binary), register their own Google OAuth client in its console (research/35 §2: publish it *In production, unverified*, never Testing, which drops grants every 7 days), connect, make a token for Ducter on `/access`, paste address and token. Or tap the oo one-tap | Their own machine, and the AI account |
+| **Self-hosted OpenConnector** | Run OpenConnector (Docker or its single binary), register their own Google OAuth client in its console (private research, 2026-11-09) §2: publish it *In production, unverified*, never Testing, which drops grants every 7 days), connect, make a token for Ducter on `/access`, paste address and token. Or tap the oo one-tap | Their own machine, and the AI account |
 | **Another MCP server** | Paste its address (and token) | Whatever that server does |
 
 The honest line on the form says this, per choice: "OOMOL 托管：…你的邮件和登录凭据会经过 OOMOL
@@ -1207,7 +1228,7 @@ Scores 1–5: **U** usefulness, **R** restraint (low noise risk), **T** trust (l
 wrong), **F** feasibility in v1.x.
 
 The two lead scenarios are the author's own dots moments (first-hand report, 2026-11-09;
-research/35 §1.1). Both are aha for the same two reasons:
+(private research, 2026-11-09 §1.1). Both are aha for the same two reasons:
 - **Missing it costs a lot**: a lost domain, or a night with no room in another country.
 - **It is a join the person can't easily make themselves.** The renewal notice and the payment
   status live in different mails (or on the registrar's site). The flight and the hotel live

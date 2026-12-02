@@ -103,7 +103,7 @@ describe("the link over a fake nmem", () => {
 
   test("ready: what 接上 will do, read passively", async () => {
     const r = rig();
-    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    expect(await r.link.view()).toEqual({ state: "ready", identity: "ducter", space: { id: "fake-space", label: "Only me" }, placeWhy: "mem_default", home: "hel", version: "0.10.118", where: "cloud" });
     expect(writes(r.calls())).toEqual([]);
     expect(r.calls().some((c) => c.includes("--enable"))).toBe(false);
     expect(r.link.context()).toBeUndefined();
@@ -117,7 +117,13 @@ describe("the link over a fake nmem", () => {
     const after = r.calls().slice(r.calls().findIndex((c) => c.includes("connect") && !c.includes("--help")) + 1);
     expect(after[0]).toEqual(["--json", "--agent-context", "ducter-on-hel", "bridge", "setup"]);
     expect(r.link.context()).toBe("ducter-on-hel");
-    expect(await r.link.view()).toEqual({ state: "connected", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    // D757: the connected view says where this home reads (the connection's own place first,
+    // then each per-Space reader the fake's discover made) and when the last message arrived.
+    const cv = await r.link.view();
+    expect(cv).toMatchObject({ state: "connected", identity: "ducter", space: { id: "fake-space", label: "Only me" }, home: "hel", version: "0.10.118", where: "cloud" });
+    expect(cv?.reads?.[0]).toEqual({ id: "fake-space", label: "Only me" });
+    expect(cv?.reads?.length).toBe(3); // the connection's own place, then the fake's two other Spaces
+    expect(cv?.wide).toBeUndefined();
     expect(r.changes()).toBeGreaterThanOrEqual(2); // connecting…, then connected
     const kept = JSON.parse(readFileSync(join(r.data, BRIDGE_CONNECTION_FILE), "utf8"));
     expect(kept).toMatchObject({ context: "ducter-on-hel", agentId: "ducter", spaceId: "fake-space", confirmed: true });
@@ -455,7 +461,7 @@ describe("the link over a fake nmem", () => {
       // issue 284: the Local Bridge journey is gated on mem#11743's CLI (0.10.126); older is local_needs_update.
       NMEM_FAKE_VERSION: "0.10.126",
     });
-    expect(await r.link.view()).toMatchObject({ state: "pick_space", where: "server", backend: "local", coverage: "selected_space_only", server: { host: "nmem.example", page: "https://nmem.example/app" } }); // issue 284: several places, none marked: asked, never local_mem
+    expect(await r.link.view()).toMatchObject({ state: "pick_space", where: "server", backend: "local", server: { host: "nmem.example", page: "https://nmem.example/app" } }); // issue 284: several places, none marked: asked, never local_mem
   });
 
   test("Local Bridge keeps per-Space contexts even when CLI help advertises a wide inbox", async () => {

@@ -45,9 +45,11 @@ in with a cursor.com link (or a Cursor API key already in that computer's keys f
 from its own npm package (`npm install -g dimcode-alpha`): Ducter doesn't install it for you, and
 once `dima` is on that computer its card shows Dim. Dim signs in inside `dima` (`/login`, or
 `/connect` for a key), which Ducter can't see, so its card says it's ready once `dima` is there; a
-missing sign-in shows up on the first task. **Antigravity**, **Kimi Code CLI** and **OpenCode**
-take a task only when you ask for them by name: their terms keep those sign-ins to interactive
-use, so they never wait, wake on a timer or run a routine or a Keep. Devin CLI, Kimi Code CLI and
+missing sign-in shows up on the first task. **Antigravity** takes any task too, through its own
+command line, and is offered last: Ducter gives it a task when you name it, or when nothing else
+can. **Kimi Code CLI** and **OpenCode** take a task only when you ask for them by name: their terms
+keep those sign-ins to interactive use, so they never wait, wake on a timer or run a routine or a
+Keep. Devin CLI, Kimi Code CLI and
 OpenCode are installed with their own installers or from the computer's card, and signed in
 there.
 
@@ -348,7 +350,7 @@ your **Go**. See [Accounts your partner can read](accounts.md).
 ### Can it work with my own Claude Code, Codex or other agents?
 
 Yes. Any agent of yours connected to Nowledge Mem (such as Claude Code, Codex or Grok Build) can
-message your partner through Nowledge Bridge: **Settings › Talk with your other agents** lets the
+message your partner through Nowledge Bridge: **Settings › Agent messaging** lets the
 session you have open hand your partner a job or ask for your call, and lets your partner ask that
 session what it knows. At first your partner checks with you before it takes on a job; on that page
 you can let one of your agents hand it work directly, up to a few tasks a day (past that it asks

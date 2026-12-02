@@ -4,9 +4,9 @@
 import type { ComponentChildren, Ref } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { A, routeHash } from "./app.ts";
-import { inApp } from "./native.ts";
+import { haptic, inApp } from "./native.ts";
 import { Coin } from "./coin.tsx";
-import { spoken } from "./format.ts";
+import { keepClauses, spoken } from "./format.ts";
 import { Menu, MenuItem } from "./menu.tsx";
 import { askTokens } from "@ducter/protocol/src/ask-text.ts";
 import { copyAndSay } from "./conv-copy.ts";
@@ -282,7 +282,8 @@ export function Toggle(p: { label: string; help?: string; checked: boolean; onCh
         {p.label}
         {p.help && <small>{p.help}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={p.checked} disabled={p.disabled} onChange={(e) => p.onChange((e.target as HTMLInputElement).checked)} />
+      {/* D758: a switch is one of the moments a phone app gives a light tap; nothing else added. */}
+      <input type="checkbox" role="switch" checked={p.checked} disabled={p.disabled} onChange={(e) => (haptic("light"), p.onChange((e.target as HTMLInputElement).checked))} />
     </label>
   );
   // D424: the explanation one quiet tap away, outside the label so the tap never flips the switch.
@@ -546,6 +547,27 @@ export function ListRow(p: { art: string; name: string; word: string; tone?: str
 }
 
 /** Back to the list a page was pushed from. */
+/** A Settings rail tab (D754, Batch A: the wide web's Settings rail; the Mac's `railTab`,
+ *  settings.go): the clay at 40, the name, its one quiet line of state; the chosen one stands on
+ *  the sliding knob. Shared: design/ui.md "Shared controls", the Settings rail tab row. */
+export function RailTab(p: { art: ComponentChildren; label: string; line?: string; on?: boolean; badge?: string; onClick: () => void }) {
+  return (
+    <button
+      class={`sr-tab${p.on ? " on" : ""}`}
+      onClick={p.onClick}
+      aria-current={p.on ? "page" : undefined}
+      aria-label={p.line || p.badge ? spoken(A.L, p.label, p.line ?? "", p.badge ?? "") : p.label}
+    >
+      <span class="g-tile">{p.art}</span>
+      <span class="grow">
+        <b>{p.label}</b>
+        {p.line && <small>{keepClauses(p.line)}</small>}
+        {p.badge && <small class="sr-badge">{p.badge}</small>}
+      </span>
+    </button>
+  );
+}
+
 export function BackRow(p: { label: string; onClick: () => void }) {
   return (
     <button class="set-back" onClick={p.onClick}>
@@ -781,6 +803,17 @@ export function OpenRow(p: { tile: ComponentChildren; title: string; line?: stri
       {p.state && <span class={`g-state${p.state.tone ? ` tone-${p.state.tone}` : ""}`}>{p.state.text}</span>}
       {p.sw && <Switch label={p.sw.label} on={p.sw.on} onChange={p.sw.onChange} />}
     </div>
+  );
+}
+
+/** Batch B: a row whose whole body is the act (伙伴们's rows: the row opens that partner's edit
+ *  in place; 正在聊 and its chevron sit at its trailing edge). `open` is the row's opened state,
+ *  for the chevron and for a reader. The Mac's `actRow` (`settings_rows.go`). */
+export function RowAct(p: { label: string; open?: boolean; children: ComponentChildren; onClick: () => void }) {
+  return (
+    <button type="button" class="g-row-act" aria-label={p.label} aria-expanded={p.open} onClick={p.onClick}>
+      {p.children}
+    </button>
   );
 }
 
@@ -1394,7 +1427,7 @@ export function AskText({ text }: { text: string }) {
 }
 
 /**
- * D662 (research/245 §3.5): one row of the dense table (列表 / List). A shared control so the
+ * D662 (private research, 2026-11-27 §3.5): one row of the dense table (列表 / List). A shared control so the
  * list view draws no row of its own: 32 pt, the keys' row outlined, a picked row's own tint, the
  * whole row one click that opens it (⌘-click and Shift-click pick: the caller says through onPick).
  * It holds cells, not a title: the columns and their order belong to the list (the shared table
@@ -1457,7 +1490,7 @@ export function TableRow(p: { at: boolean; selected: boolean; label: string; row
 }
 
 /**
- * D662 (research/245 §3.5): the bar a selection raises at the list's foot. Its count, exactly
+ * D662 (private research, 2026-11-27 §3.5): the bar a selection raises at the list's foot. Its count, exactly
  * the actions that fit the selection, its one ask in place, and 取消选择 / Clear; the whole bar is
  * the shared control, so every client's many-at-once reads the same.
  */
@@ -1489,7 +1522,7 @@ export function SelectionBar(p: { label: string; children: ComponentChildren; on
   );
 }
 
-/** D662 (research/245 §3.5): the keys said once at a list's foot (D457's drawn caps): each pair
+/** D662 (private research, 2026-11-27 §3.5): the keys said once at a list's foot (D457's drawn caps): each pair
  *  a cap and what it does, in the small muted type. The Mac's `keyCaps`. */
 export function KeyCaps(p: { items: { keys: string; words: string }[] }) {
   return (

@@ -1,4 +1,4 @@
-// D645 (research/245 §3.7): hel's shape for the truth fixes, as data. A helper Keep holding a
+// D645 (private research, 2026-11-27 §3.7): hel's shape for the truth fixes, as data. A helper Keep holding a
 // haswell task whose worker has no gh; a home with gh; a loop task whose PR #11408 merged and a
 // hand-off pair `issue:`/`pr:` for it; a task bound to an issue already closed before it was bound,
 // and a reply to its closed card; and a second, unlike shape: an Obsidian-bound task on one Mac.

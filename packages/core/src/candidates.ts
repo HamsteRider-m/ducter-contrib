@@ -9,10 +9,11 @@
 // that can start now over rows that wait, then the person's word (a computer they named, a rule),
 // then the least access that does the job, then a computer that doesn't sleep for long work, then
 // continuity, then the agent's own rank, then the home. One reason says why that computer.
-import { HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
+import { directOnly, HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
+import type { Refusal } from "@ducter/protocol/src/refusal.ts";
 
 /** One AI agent and model, as the tier table knows it. smart: the strongest; fast: quick and light on the limit. */
 interface Tier {
@@ -113,6 +114,16 @@ export interface CandidateInput {
   pinDevice?: string;
   /** D510: newTasks, the person's New tasks start (where and who, preferred whenever they can do it). */
   settings: Pick<Settings, "brain" | "taskAccounts" | "newTasks">;
+  /**
+   * D770 (#361): the partner the task is for, when the person gave it its own task default
+   * (PartnerInfo.taskAgent): after the person's word and their rules, before New tasks start.
+   */
+  partner?: { name: string; agent: string };
+  /**
+   * D770: a run nobody asked for in the moment (a routine's run, a Keep's round): an agent that
+   * works only when the person asks (D594) can't take it (block direct_only).
+   */
+  unattended?: true;
   rules: RuleView[];
   /** Who does it now (the switch sheet marks it), and on which computer. */
   current?: { harness: string; model?: string; device?: string; uses?: "chrome" | "ducter" };
@@ -220,6 +231,13 @@ interface Row extends Candidate {
   comp: Computer;
   /** D372: the row's tier, as the table knows it. */
   tier: Tier;
+  /**
+   * D777 (issue #365): blocked only by its Use it for tasks switch: turned back on, it could
+   * take this task (it can do the work, its computer fits, no rule rules it out).
+   */
+  offOnly?: true;
+  /** D777 (#365): switched off, and it couldn't take this task with the switch on either: why not (said instead of "off"). */
+  under?: CandidateBlock;
 }
 
 /**
@@ -231,6 +249,8 @@ const STEP = { ok: 0, avoid: 1, now: 2, word: 3, access: 4, prefer: 5, keeps: 6,
 
 /** D510: the ruleId a pick's why carries when the person's New tasks start set it. */
 export const NEW_TASKS = "new_tasks";
+/** D770: the ruleId a pick's why carries when the partner's own task default set it (text: the partner's name). */
+export const PARTNER_TASKS = "partner_tasks";
 
 /** Every (computer, agent, model) row, best first. */
 function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
@@ -245,15 +265,28 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
   for (const c of comps) {
     const f = fit(c, inp.needs, inp.place);
     for (const h of c.harnesses) {
-      if (!isHarnessId(h.harness) || !HARNESSES[h.harness].task) continue;
+      // issue #343: an ACP agent plugin is a task agent too; its row says its own name.
+      const builtin = isHarnessId(h.harness);
+      const info = builtin ? HARNESSES[h.harness as HarnessId] : undefined;
+      if (builtin ? !info!.task : !h.acp) continue;
       // D206: a picture to make goes only to an agent that makes pictures. D416: web pages only to
       // an agent whose session can be held to the browser's rules (D241).
-      const browses = !!(inp.needs?.browse || inp.needs?.signedIn || inp.needs?.buy || inp.place?.kind === "browser");
-      const blocked0 =
-        blockOf(h, inp.settings) ?? (browses && HARNESSES[h.harness].noWebTasks ? ("no_web" as const) : undefined) ?? f.block ?? (inp.needs?.draw && !HARNESSES[h.harness].draws ? ("no_draw" as const) : undefined);
+      const browses = browsing(inp);
+      const work0 = (b: CandidateBlock | undefined) =>
+        b ??
+        (browses && info?.noWebTasks ? ("no_web" as const) : undefined) ??
+        f.block ??
+        (inp.needs?.draw && !info?.draws ? ("no_draw" as const) : undefined) ??
+        // D770: a run nobody asked for in the moment never goes to an agent that works only when asked (D594).
+        (inp.unattended && directOnly(h.harness) ? ("direct_only" as const) : undefined);
+      const blocked0 = work0(blockOf(h, inp.settings));
+      // D777 (#365): what would stop it with its Use it for tasks switch on.
+      const switchedOn = blocked0 === "off" ? work0(blockOf(h, { ...inp.settings, taskAccounts: { ...inp.settings.taskAccounts, [h.harness]: { enabled: true } } })) : "off";
       for (const t of rows(h)) {
         const out = nevers.find((r) => rulesOut(r, t));
         const blocked = blocked0 ?? (out ? ("ruled_out" as const) : undefined);
+        const offOnly = blocked0 === "off" && !switchedOn && !out;
+        const under = blocked0 === "off" ? (switchedOn !== "off" ? switchedOn : undefined) ?? (out ? ("ruled_out" as const) : undefined) : undefined;
         const ruled = !!rule && rule.harness === t.harness && (!rule.model || rule.model === t.model);
         const left = h.allowance?.left;
         // D538: heavy work waits for room where there is none (the runner starts it when there is).
@@ -270,11 +303,12 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         // Strongest (D372: the tier for this kind of work); plan before pay-per-use; then the most
         // limit left (the agent's own rank, D89).
         // D416: an agent that is picked, never chosen, comes after every other one that can take it.
-        const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (HARNESSES[h.harness].pickOnly ? 1000 : 0);
+        const agent = tierScore(t, inp.work.kind) + (h.billing === "usage" ? -30 : 0) + (left ?? 0.5) * 20 - (info?.pickOnly ? 1000 : 0);
         // D510: New tasks start, under the person's word in the moment and their rules, and under
-        // what the task needs (least access): their computer, then their agent.
+        // what the task needs (least access): their computer, then their agent. D770: this
+        // partner's own task default comes before New tasks start's agent (its computer still holds).
         const nt = inp.settings.newTasks;
-        const prefer = (nt?.where && isComputer(c, nt.where) ? 2 : 0) + (nt?.agent && t.harness === nt.agent ? 1 : 0);
+        const prefer = (nt?.where && isComputer(c, nt.where) ? 4 : 0) + (inp.partner && t.harness === inp.partner.agent ? 2 : 0) + (nt?.agent && t.harness === nt.agent ? 1 : 0);
         const key = [blocked ? 0 : 1, avoided ? 0 : 1, waits ? 0 : 1, word, access, prefer, inp.needs?.long && c.alwaysOn ? 1 : 0, inp.current?.device && isComputer(c, inp.current.device) ? 1 : 0, agent, c.home ? 1 : 0];
         const reason: Candidate["reason"] = ruled ? { kind: "rule", ruleId: rule!.id, text: rule!.text } : { kind: t.kind === "smart" ? "fit" : "fast" };
         all.push({
@@ -289,11 +323,16 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
           ...(multi && waits ? { waits } : {}),
           ...(f.uses ? { uses: f.uses } : {}),
           ...(f.needsSignIn ? { needsSignIn: true } : {}),
-          ...(isHarnessId(t.harness) && !HARNESSES[t.harness].images ? { noImages: true as const } : {}),
+          // A plugin agent's picture input is only known once it negotiated; until then it is
+          // never assumed (a picture's work waits for a session's own answer).
+          ...(!builtin || !HARNESSES[t.harness as HarnessId].images ? { noImages: true as const } : {}),
+          ...(h.name ? { name: h.name } : {}),
           ...(f.uses === "chrome" && inp.current && inp.current.uses !== "chrome" && (inp.current.uses || inp.place?.kind === "browser") ? { widens: true } : {}),
           key,
           comp: c,
           tier: t,
+          ...(offOnly ? { offOnly: true as const } : {}),
+          ...(under ? { under } : {}),
         });
       }
     }
@@ -305,7 +344,10 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
   return { rows: all, multi };
 }
 
-const strip = ({ key: _k, comp: _c, tier: _t, ...c }: Row): Candidate => c;
+const strip = ({ key: _k, comp: _c, tier: _t, offOnly: _o, under: _u, ...c }: Row): Candidate => c;
+
+/** D416: the task reads web pages (it browses, uses the person's sign-ins, buys, or its place is the browser). */
+const browsing = (inp: Pick<CandidateInput, "needs" | "place">) => !!(inp.needs?.browse || inp.needs?.signedIn || inp.needs?.buy || inp.place?.kind === "browser");
 
 /**
  * Everyone who could do this work, best first: the one doing it now, then others who can take it,
@@ -339,12 +381,13 @@ const BLOCK_WORDS: Record<CandidateBlock, string> = {
   no_model: "no model is picked for it yet",
   offline: "its device can't be reached",
   ruled_out: "the user's rule says not to use it for this kind of work",
+  direct_only: "it works only when the user asks, and this run is one Ducter starts by itself (a routine or a Keep)",
   no_browser: "no computer it is on can browse the web",
   no_chrome: "it needs the user's Chrome, and no computer it is on has it",
   no_app: "it needs a Mac app, and it isn't on a Mac",
   elsewhere: "the folder is on another computer",
   no_draw: "it can't make pictures (only Codex can)",
-  no_web: "it can't work on web pages (its own setup can't be left out of a session that reads them)",
+  no_web: "it doesn't work on web pages in Ducter",
   no_phone: "it needs a phone, and none is set up yet: the user adds 用这台手机 / Use this phone on their Android phone (in the Ducter app there), or 用手机 / Use a phone on their Mac in 设备 / Devices (a one-time download of about 2.3 GB)",
 };
 
@@ -390,40 +433,85 @@ function blockReason(blocked?: CandidateBlock): string {
   return blocked ? BLOCK_WORDS[blocked] : "can't do what this task needs there";
 }
 
+/**
+ * D777 (issue #365): the signed-in agents that only their Use it for tasks switch keeps from
+ * this task, said as the one thing that brings it back (for a task that reads web pages, naming
+ * that they can work on web pages). "" when there are none.
+ */
+function switchBackOn(names: string[], browses: boolean, alone: boolean): string {
+  if (!names.length) return "";
+  const list = (and: string) => (names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`);
+  const can = browses ? "can work on web pages" : "could take it";
+  // Alone: nothing else stands in the way, so the switch is the whole reason.
+  if (alone) return `Use it for tasks is off for ${list("and")}, which ${can}; turn it back on for ${list("or")} in Settings › Partner.`;
+  return `${list("and")} ${can}: turn Use it for tasks back on for ${list("or")} in Settings › Partner.`;
+}
+
+const offOnlyNames = (rows: { harness: string; offOnly?: true }[]) => [...new Set(rows.filter((r) => r.offOnly).map((r) => harnessName(r.harness)))];
+
 /** D353: the computer the user named has no agent that can take the task (none signed in there, or each one blocked). */
-export function devicePinProblem(c: Pick<Computer, "name">, rows: { harness: string; blocked?: CandidateBlock }[]): string {
+export function devicePinProblem(c: Pick<Computer, "name">, rows0: { harness: string; blocked?: CandidateBlock; offOnly?: true; under?: CandidateBlock }[], browses = false): string {
+  return devicePinRefusal(c, rows0, browses).problem;
+}
+
+/** devicePinProblem's line for the partner, and (D777, #365) its facts for the person's line (protocol refusal.ts). */
+export function devicePinRefusal(c: Pick<Computer, "name">, rows0: { harness: string; blocked?: CandidateBlock; offOnly?: true; under?: CandidateBlock }[], browses = false): { problem: string; said: Refusal } {
+  // D777 (#365): an agent switched off that couldn't take it anyway is said by the deeper reason.
+  const rows = rows0.map((r) => (r.under ? { ...r, blocked: r.under } : r));
   const active = activeBlocked(rows);
   const signedIn = active.length > 0;
-  const why = signedIn
-    ? [...new Map(active.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => `${harnessName(h)}: ${blockReason(b)}`).join("; ")
-    : "no AI agent is signed in there yet";
-  const fix = signedIn ? "fix that" : `sign in an AI agent on ${c.name} (for example run claude or codex in a terminal there)`;
-  return `${c.name} can't take this task: ${why}. No task was opened. Tell the user in one line: ${fix} and ask again, or say to do it on another computer.`;
+  // D777 (#365): an agent kept off only by its switch is the fix to name, said once (not also
+  // as a reason) and before "Tell the user", so the person reads it too.
+  const offs = offOnlyNames(active);
+  const rest = offs.length ? active.filter((r) => !r.offOnly) : active;
+  const back = switchBackOn(offs, browses, !rest.length);
+  const why = !signedIn ? "no AI agent is signed in there yet." : rest.length ? `${[...new Map(rest.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => `${harnessName(h)}: ${blockReason(b)}`).join("; ")}.` : "";
+  const fix = back ? "turn that switch back on" : signedIn ? "fix that" : `sign in an AI agent on ${c.name} (for example run claude or codex in a terminal there)`;
+  const said: Refusal = {
+    pin: c.name,
+    ...(browses ? { web: true as const } : {}),
+    ...(!signedIn ? { empty: "signed_in" as const } : {}),
+    why: [...new Map(rest.map((r) => [r.harness, r.blocked])).entries()].map(([h, b]) => ({ agent: harnessName(h), ...(b ? { block: b } : {}) })),
+    off: offs,
+  };
+  return { problem: `${c.name} can't take this task: ${[why, back].filter(Boolean).join(" ")} No task was opened. Tell the user in one line: ${fix} and ask again, or say to do it on another computer.`, said };
 }
 
 const AGENT_WIDE_BLOCKS = new Set<CandidateBlock>(["no_web", "no_draw", "ruled_out"]);
 
 export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
+  return noAgentRefusal(inp).none;
+}
+
+/** noAgentProblem's line for the partner, and (D777, #365) its facts for the person's line (protocol refusal.ts). */
+export function noAgentRefusal(inp: Omit<CandidateInput, "current">): { none: string; said: Refusal } {
   const { rows: all, multi } = rank(inp);
+  const web = browsing(inp) ? { web: true as const } : {};
   const uniq: Row[] = [];
   const seen = new Set<string>();
   for (const r of all) {
     const k = `${r.comp.id}\0${r.harness}`;
     if (!seen.has(k)) {
       seen.add(k);
-      uniq.push(r);
+      // D777 (#365): switched off and unable to take it anyway: said by the deeper reason.
+      uniq.push(r.under ? { ...r, blocked: r.under } : r);
     }
   }
   const installed = uniq.filter((r) => r.blocked !== "not_installed");
   if (!installed.length) {
-    return "no AI agent can take this task right now (no AI agent is installed yet). Tell the user in one line and offer what would make one available.";
+    return { none: "no AI agent can take this task right now (no AI agent is installed yet). Tell the user in one line and offer what would make one available.", said: { ...web, empty: "installed", why: [], off: [] } };
   }
   const active = activeBlocked(installed);
   if (!active.length) {
-    return "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.";
+    return { none: "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.", said: { ...web, empty: "signed_in", why: [], off: [] } };
   }
+  // D777 (#365): the agents only their switch keeps from it, named once as the one thing to do
+  // (before "Tell the user", so the person reads it too), not also as a reason.
+  const offs = offOnlyNames(active);
+  const rest = offs.length ? active.filter((r) => !r.offOnly) : active;
+  const back = switchBackOn(offs, browsing(inp), !rest.length);
   const groups = new Map<string, { harness: string; blocked?: CandidateBlock; devices: string[] }>();
-  for (const r of active) {
+  for (const r of rest) {
     const k = `${r.harness}\0${r.blocked ?? ""}`;
     let g = groups.get(k);
     if (!g) {
@@ -432,14 +520,10 @@ export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
     }
     if (r.comp.name && !g.devices.includes(r.comp.name)) g.devices.push(r.comp.name);
   }
-  const why = [...groups.values()]
-    .map(({ harness, blocked, devices }) => {
-      const reason = blockReason(blocked);
-      const where = multi && devices.length && (!blocked || !AGENT_WIDE_BLOCKS.has(blocked)) ? ` on ${devices.join(", ")}` : "";
-      return `${harnessName(harness)}${where}: ${reason}`;
-    })
-    .join("; ");
-  return `no AI agent can take this task right now (${why}). Tell the user in one line and offer what would make one available.`;
+  const items = [...groups.values()].map(({ harness, blocked, devices }) => ({ agent: harnessName(harness), ...(blocked ? { block: blocked } : {}), ...(multi && devices.length && (!blocked || !AGENT_WIDE_BLOCKS.has(blocked)) ? { devices } : {}) }));
+  const why = items.map(({ agent, block, devices }) => `${agent}${devices ? ` on ${devices.join(", ")}` : ""}: ${blockReason(block)}`).join("; ");
+  const head = "no AI agent can take this task right now";
+  return { none: `${why ? `${head} (${why}).${back ? ` ${back}` : ""}` : `${head}: ${back}`} Tell the user in one line and offer what would make one available.`, said: { ...web, why: items, off: offs } };
 }
 
 /**
@@ -569,14 +653,14 @@ export interface BodyPick {
  * person's own pick never moves silently: `problem` is the one line to show them. Undefined when
  * no AI agent can take it: the caller says so in one line.
  */
-export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { harness: string; model?: string }; pinnedBy?: "you" }): BodyPick | { problem: string } | undefined {
+export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { harness: string; model?: string }; pinnedBy?: "you" }): BodyPick | { problem: string; said?: Refusal } | undefined {
   const { rows: all, multi } = rank(inp);
   // A computer the user named holds, even asleep: the task waits there (never moved silently).
   const named = inp.pinDevice ? all.filter((c) => !c.blocked && isComputer(c.comp, inp.pinDevice)) : [];
   // D353: a computer the user named where no agent can take it (a lent server with none signed
   // in): their one line, never a silent move to another computer.
   const there = inp.pinDevice ? inp.computers?.find((c) => isComputer(c, inp.pinDevice)) : undefined;
-  if (there && !named.length) return { problem: devicePinProblem(there, all.filter((r) => r.comp.id === there.id)) };
+  if (there && !named.length) return devicePinRefusal(there, all.filter((r) => r.comp.id === there.id), browsing(inp));
   const ok = named.length ? named : all.filter((c) => !c.blocked);
   const rule = ruleFor(inp.rules, inp.work);
   const pick = (c: Row, why: BodyWhy): BodyPick => {
@@ -644,12 +728,15 @@ export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { h
     const visible = !!best.needsSignIn || best.uses !== ideal.uses || (best.uses === "chrome" && ideal.uses !== "chrome");
     if (visible) best = ideal;
   }
-  // D510: New tasks start named an agent: the task says so, and says it when it couldn't be that one there.
-  const agent = inp.settings.newTasks?.agent;
+  // D770: this partner's own task default, then New tasks start (D510): the task says whose default
+  // it followed, and says it when that one couldn't take it here (D594's direct_only among the reasons).
+  const own = inp.partner;
+  const agent = own?.agent ?? inp.settings.newTasks?.agent;
   if (agent) {
-    if (best.harness === agent) return pick(best, { kind: "rule", ruleId: NEW_TASKS, text: harnessName(agent) });
-    const b = all.find((c) => c.harness === agent && c.comp.id === best!.comp.id)?.blocked ?? "not_installed";
-    return pick(best, { ...movedWhy(agent, b), ruleId: NEW_TASKS, text: harnessName(agent) });
+    const by = own ? { ruleId: PARTNER_TASKS, text: own.name } : { ruleId: NEW_TASKS, text: harnessName(agent) };
+    if (best.harness === agent) return pick(best, { kind: "rule", ...by });
+    const b = all.find((c) => c.harness === agent && c.comp.id === best!.comp.id)?.blocked ?? all.find((c) => c.harness === agent)?.blocked ?? "not_installed";
+    return pick(best, { ...movedWhy(agent, b), ...by });
   }
   // The brain's own account was the natural first choice but only its reserve is left: say it.
   const brain = best.comp.harnesses.find((x) => x.harness === inp.settings.brain.harness);

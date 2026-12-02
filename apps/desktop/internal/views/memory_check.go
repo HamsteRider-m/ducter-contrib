@@ -256,6 +256,6 @@ func (a *App) memRules(c *ui.Context) {
 				}
 			})
 		}
-		a.footRow(c, "mem-rules", a.L.T("mem.rules.note", a.personaName()), nil)
+		a.footRow(c, "mem-rules", a.L.T("mem.rules.note"), nil)
 	})
 }

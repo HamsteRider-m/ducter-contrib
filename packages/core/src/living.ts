@@ -7,7 +7,7 @@ import { realClock, type Clock } from "./clock.ts";
 import type { Decisions } from "./decisions.ts";
 import type { CoreRegistry } from "./registry.ts";
 
-const RENDER_KINDS = new Set(["report", "decision", "decision_resolved", "decision_later", "decision_back", "task_state", "task_open"]);
+const RENDER_KINDS = new Set(["mend", "report", "decision", "decision_resolved", "decision_later", "decision_back", "task_state", "task_open"]);
 const KIND_ORDER: LivingItem["kind"][] = ["decision", "blocked", "failed", "progress", "done"];
 const WINDOW_MS = 24 * 3600 * 1000;
 
@@ -62,7 +62,7 @@ export interface Living {
  * D312: with more than one partner, each partner's conversation has its own living message, of
  * its own tasks (streamOf: a task's conversation; default: every task is the one conversation's).
  */
-export function createLiving(opts: { log: LogStore; tasks: CoreRegistry; decisions: Decisions; clock?: Clock; streamOf?: (c: TaskCard) => string }): Living {
+export function createLiving(opts: { log: LogStore; tasks: CoreRegistry; decisions: Decisions; clock?: Clock; streamOf?: (c: TaskCard) => string; /** #363: a partner is there to speak for what is handed to it (absent: none, the digest says it). */ partnerHears?: () => boolean }): Living {
   const { log, tasks, decisions } = opts;
   const clock = opts.clock ?? realClock;
   const streamOf = opts.streamOf ?? (() => "channel");
@@ -81,6 +81,18 @@ export function createLiving(opts: { log: LogStore; tasks: CoreRegistry; decisio
     else opens.delete(e.stream);
   }
 
+  /** #363: this failure (since the task last stood anywhere but failed) went to the partner to speak for. */
+  const handedToPartner = (taskId: string): boolean => {
+    if (!opts.partnerHears?.()) return false;
+    const evs = log.read({ stream: `task:${taskId}`, kinds: ["task_state", "mend"], beforeSeq: log.head() + 1, limit: 60 });
+    for (let i = evs.length - 1; i >= 0; i--) {
+      const e = evs[i]!;
+      if (e.kind === "mend" && (e.body as Bodies["mend"]).rung === "rethink") return true;
+      if (e.kind === "task_state" && (e.body as Bodies["task_state"]).attention !== "failed") return false;
+    }
+    return false;
+  };
+
   const compute = (stream: string): LivingItem[] => {
     const now = clock.now();
     const items: LivingItem[] = [];
@@ -96,6 +108,10 @@ export function createLiving(opts: { log: LogStore; tasks: CoreRegistry; decisio
       if (c.fromRoutine && c.attention === "failed" && newestRound.get(c.fromRoutine.routineId)?.taskId !== c.taskId) continue;
       if (c.attention === "dropped" || c.attention === "superseded") continue;
       if (streamOf(c) !== stream) continue;
+      // #363: the partner speaks for a failure handed to it (D473's rethink wakes it, and it says
+      // one line: what it did, or the fix). The digest never says it a second time; with no
+      // hand-over (the ladder held back, no partner to hear it) the digest is the word.
+      if (c.attention === "failed" && handedToPartner(c.taskId)) continue;
       const pending = tasks.pendingDecisions(c.taskId);
       if (!pending.length && now - Date.parse(c.updatedAt) > WINDOW_MS) continue;
       for (const i of itemsFor(c, decisions, pending)) if (!seen.has(sig(i))) items.push(i);

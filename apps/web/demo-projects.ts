@@ -1,4 +1,4 @@
-// D654 (research/245 §3.2): hel's board as the fixture for "one project per repository".
+// D654 (private research, 2026-11-27 §3.2): hel's board as the fixture for "one project per repository".
 // Three folders of nowledge-co/mem on three computers are one project (mem, 10 tasks); mem-backbone
 // (haswell, 1); nowledge-labs-website nested inside the Mac's mem checkout (2); six tasks with no
 // repo, four in 不在项目里 and two machine set-ups in 电脑上的事; two GitHub-bound tasks keep their

@@ -1,7 +1,7 @@
 # Looking after (看守中): one object for work Ducter keeps on for the person
 
 > **D511: accepted; phases 1–3 of §11 built 2026-11-24. D620 adds its doorbell (a secret URL
-> that wakes a round now), built 2026-11-27. D650 (research/245 §3.8) makes every Keep say a
+> that wakes a round now), built 2026-11-27. D650 (private research, 2026-11-27 §3.8) makes every Keep say a
 > testable end, its rounds and age, end by itself, ask once when it stalls, and end on stop.
 > D711 gives a Keep one owner of its cadence: a run is one round, never a second clock, and
 > the page says 等你 once and folds the skips behind it.** The Keep store and the migration
@@ -97,7 +97,7 @@
   for a doorbell to start. The URL uses the address the home already has (its primary way, else the
   address the client reached it at); it opens no new tunnel. It is not a hand-off (D609): it carries
   no work and no owner, and a ring never asks for an outward act, so D61's floor is untouched.
-- **D650 (research/245 §3.8), its end is testable, read once.** A Keep's end is `{sentence, look}`
+- **D650 (private research, 2026-11-27 §3.8), its end is testable, read once.** A Keep's end is `{sentence, look}`
   or noEnd, read once from the person's words by the cheap model: an end Ducter can test with one read it
   can run itself (a PR merged or closed, an issue closed, a date passed). A standing rule (仅 Tide
   批量合并), a one-round ask (本轮先审 #551) and "until I stop" are not ends; a rule stays in the person's

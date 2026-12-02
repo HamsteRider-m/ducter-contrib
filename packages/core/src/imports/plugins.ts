@@ -1,4 +1,4 @@
-// D668/D670 (research/246 §3.5, §3.6, §3.9): the plugin a person can add to 导入 / Import.
+// D668/D670 (private research, 2026-11-28 §3.5, §3.6, §3.9): the plugin a person can add to 导入 / Import.
 //
 // A plugin is a folder with `ducter-plugin.json`: a reader that prints `ducter-import/1`. It is
 // installed at a pinned commit (git/repository) or at the content it had (a folder for authors),
@@ -425,7 +425,8 @@ function loadLedger(dataDir: string): Record<string, PluginRecord> {
   // importer file is migrated in once by readInstalledLedger and left in place.
   const out: Record<string, PluginRecord> = {};
   for (const [id, r] of Object.entries(readInstalledLedger(dataDir))) {
-    if (r.pluginKind === "theme") continue;
+    // issue #343: an ACP agent plugin is not a reader; the one ledger holds all three kinds.
+    if (r.pluginKind !== "importer") continue;
     // `ducter move` carries <dataDir>/plugins: an install's recorded path follows the folder.
     if ((r.kind === "git" || r.kind === "repo") && !existsSync(r.dir)) {
       const moved = join(dataDir, "plugins", id);

@@ -601,7 +601,9 @@ var marks = []struct {
 // Latin language is never rejected.
 var LatinKnown = stopOrder
 
-func latinScore(words []string) (string, bool) {
+// latinPoints is each known Latin language's points in these words: a
+// stopword is 1, a letter only it writes 2; order is first scored first.
+func latinPoints(words []string) (map[string]int, []string) {
 	score := map[string]int{}
 	var order []string
 	add := func(l string, n int) {
@@ -624,6 +626,11 @@ func latinScore(words []string) (string, bool) {
 			add(m.lang, 2)
 		}
 	}
+	return score, order
+}
+
+func latinScore(words []string) (string, bool) {
+	score, order := latinPoints(words)
 	if len(order) == 0 {
 		return "en", false
 	}
@@ -764,11 +771,133 @@ func Resolve(text, prev string) string {
 // OfTexts is the language of a conversation from its messages, oldest
 // first, starting from start ("" for none).
 func OfTexts(texts []string, start string) string {
+	return OfTextsIn(texts, start, nil)
+}
+
+// OfTextsIn is OfTexts within the person's languages (ResolveIn).
+func OfTextsIn(texts []string, start string, mine []string) string {
 	l := start
 	for _, t := range texts {
-		l = Resolve(t, l)
+		l = ResolveIn(t, l, mine)
 	}
 	return l
+}
+
+// Issue #340: a Latin sentence says a language outside the person's own
+// strongly when it gives it at least strongPoints (a stopword 1, a letter
+// only it writes 2) and strongLead more than any of theirs. A two- or
+// three-word line tops out at 3 or 4, and an unaccented Portuguese line that
+// shares Spanish words rarely passes 3; a real Spanish sentence passes on its
+// own words and its ¿ ¡ ñ. The TypeScript's STRONG and STRONG_LEAD.
+const (
+	strongPoints = 5
+	strongLead   = 4
+)
+
+// ownTag is the person's own tag for a detected language (pt → pt-BR when
+// pt-BR is theirs), or "".
+func ownTag(l string, mine []string) string {
+	b := BaseTag(l)
+	for _, t := range mine {
+		if BaseTag(t) == b {
+			return t
+		}
+	}
+	for _, t := range mine {
+		if head(BaseTag(t)) == head(b) && ScriptOfLang(t) == ScriptOfLang(l) {
+			return t
+		}
+	}
+	return ""
+}
+
+func cleanSet(mine []string) []string {
+	var out []string
+	for _, m := range mine {
+		if t := NormalizeTag(m); t != "" && !contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// strongLatin says whether the words say l strongly over the languages in
+// against (every other one when against is empty).
+func strongLatin(words []string, l string, against []string) bool {
+	pts, _ := latinPoints(words)
+	own := pts[l]
+	best := 0
+	for k, n := range pts {
+		if k == l {
+			continue
+		}
+		if len(against) > 0 {
+			in := false
+			for _, a := range against {
+				if head(BaseTag(a)) == k {
+					in = true
+				}
+			}
+			if !in {
+				continue
+			}
+		}
+		if n > best {
+			best = n
+		}
+	}
+	return own >= strongPoints && own-best >= strongLead
+}
+
+// ResolveIn is Resolve within the person's languages (issue #340): with one
+// of them Latin, Latin text chooses only among theirs: one of theirs it says
+// surely; else the last (an ambiguous line: short, unaccented, mixed); else,
+// with nothing before it, the one of theirs it says most, or the first of
+// theirs. Another Latin language only when a sentence says it strongly.
+// Another script still switches. One of theirs is said as their tag.
+func ResolveIn(text, prev string, mine []string) string {
+	set := cleanSet(mine)
+	if len(set) == 0 {
+		return Resolve(text, prev)
+	}
+	d := Detect(text)
+	if d.Lang == "" {
+		return prev
+	}
+	var latinMine []string
+	for _, t := range set {
+		if ScriptOfLang(t) == "Latn" {
+			latinMine = append(latinMine, t)
+		}
+	}
+	if d.Script == "Latn" && len(latinMine) > 0 {
+		own := ownTag(d.Lang, set)
+		if own != "" && d.Sure {
+			return own
+		}
+		words := count(text).latin
+		if own == "" && d.Sure && strongLatin(words, d.Lang, latinMine) {
+			return d.Lang
+		}
+		if prev != "" {
+			return prev
+		}
+		pts, _ := latinPoints(words)
+		pick := latinMine[0]
+		for _, t := range latinMine {
+			if pts[head(BaseTag(t))] > pts[head(BaseTag(pick))] {
+				pick = t
+			}
+		}
+		return pick
+	}
+	r := Resolve(text, prev)
+	if r != prev || prev == "" {
+		if own := ownTag(r, set); own != "" {
+			return own
+		}
+	}
+	return r
 }
 
 // InLanguage says whether text is in that language, for showing it as is

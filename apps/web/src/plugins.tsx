@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
+// (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
 // themes with a live preview tile each, and 换回 Pebble / Back to Pebble is always one tap away.
 // The same rows appear in Settings › 插件 / Plugins. The consent card says the host's own literal
 // lines, one fact each (D291). Each tile shows its own theme in the paper the window is in now.
@@ -6,10 +6,10 @@ import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow, 
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
-import { Btn, LinkBtn } from "./controls.tsx";
+import { AddRow, Btn, LinkBtn } from "./controls.tsx";
 import { GFoot, GRow, Waiting } from "./set-grid.tsx";
-import { applyThemeTokens, currentMode, saveTheme, themeCss, wornCss } from "./theme.ts";
-import { tellLook } from "./native.ts";
+import { applyThemeTokens, currentMode, savedPaper, saveTheme, themeCss, wornCss } from "./theme.ts";
+import { tellLook, tellPaper } from "./native.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 
@@ -51,6 +51,7 @@ function onThemesFrame(f: ThemesServerFrame) {
     if (!f.dev) {
       saveTheme(kept);
       tellLook(kept ? { light: kept.light.bg, dark: kept.dark.bg } : null); // and the app's own paper (Android, iPhone)
+      tellPaper(savedPaper()); // D758: the app's bars follow the paper this device chose
     }
     // The page changes look only when the home's differs from what it wears: a cross-fade then (a
     // switch on another device, or a kept copy the home has since replaced), nothing when the kept
@@ -167,7 +168,8 @@ function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
   return (
     <section class="set themes-set">
       <h3>{t(title)}</h3>
-      <p class="g-note">{t("settings.look.themes.note")}</p>
+      {/* Batch E: the trust line belongs to an installed look, never to the built-in Pebble. */}
+      {rows.length > 0 && <p class="g-note">{t("settings.look.themes.note")}</p>}
       <div class="set-card chat-app g-group themes-card">
         <PebbleRow on={!f || f.active === "pebble"} />
         {rows.map((r) => (
@@ -178,6 +180,7 @@ function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
             <LinkBtn kind="text" size="sm" href={PLUGINS_DOCS} label={t("plugins.how")} />
           </GFoot>
         )}
+        <AddRow label={t("settings.look.more")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />
       </div>
     </section>
   );

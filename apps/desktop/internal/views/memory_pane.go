@@ -24,7 +24,7 @@ import (
 // web's is apps/web/src/memory.tsx; the rules are mem-view.ts / memory.go.
 
 func (a *App) memoryPanel(c *ui.Context) {
-	a.panelHead(c, TabMemory, a.L.T("settings.lede.memory", a.personaName()))
+	a.panelHead(c, TabMemory, a.L.T("settings.lede.memory"))
 	if a.loadingLine(c) {
 		return
 	}
@@ -36,7 +36,9 @@ func (a *App) memoryPanel(c *ui.Context) {
 	case "on":
 		// D563, D664: while a step of the setup isn't done (Mem signed out, out of reach, too old),
 		// the setup comes first, its fix under the line that says it; never a page below.
-		first := !a.memSetupNow(false).Done
+		// D773: so does a plugin update the head names as a need: its row leads the group, right
+		// under the sentence that says it, never at the page's foot.
+		first := !a.memSetupNow(false).Done || a.memPluginPending()
 		if first {
 			a.memLink(c, b)
 		}
@@ -79,11 +81,12 @@ func (a *App) notebookTile(c *ui.Context) func() {
 // memHead is the first group: the partner remembers you, what's new this
 // week, the switch; its note says what the switch does.
 func (a *App) memHead(c *ui.Context, st *protocol.Settings) {
-	name := a.personaName()
 	a.group(c, "mem-head", "", "", func() {
-		title, line, tone := a.L.T("mem.hero.on", name), a.L.T("mem.week.none"), sideMuted
+		// Batch D: the card is 记得你 / I remember you (the head speaks as 我, never its own
+		// name), and the week is said only when there is something this week.
+		title, line, tone := a.L.T("mem.hero.on"), "", sideMuted
 		if !st.Memory {
-			title, line = a.L.T("mem.hero.off", name), a.L.T("mem.off.line")
+			title, line = a.L.T("mem.hero.off"), a.L.T("mem.off.line")
 		} else if m := a.S.Mem; m != nil {
 			if n := memWeek(m.Noted, a.Now()); n > 0 {
 				line, tone = a.L.T("mem.week.count", strconv.Itoa(n)), sideDone
@@ -401,7 +404,7 @@ func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 					why = "refused"
 				}
 				a.textBlock(c, "memi-failed:"+m.ID, func() {
-					uiText(c, a.L.T("mem.done.failed."+ps.failedOp, a.L.T("mem.done.why."+why))).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
+					uiText(c, memFailLine(a, ps.failedOp, why)).FontSize(t.SM).TextColor(t.Failed.Ink).LineHeight(a.leading(1.5))
 				})
 			}
 			a.footRow(c, "memi-acts:"+m.ID, a.L.T("mem.item.wrong"), func() {
@@ -478,7 +481,7 @@ func (a *App) memAbout(c *ui.Context) {
 		// to the conversation's composer (never sent for the person).
 		if len(aboutGroups(items)) > 0 && a.S.MemQuery == "" {
 			ui.Row(c.Key("mem-ask")).Padding(0, t.S4+t.S2).Children(func() {
-				if a.quietButton(c, "mem-ask", a.L.T("mem.about.ask", a.personaName()), "", false, 1) {
+				if a.quietButton(c, "mem-ask", a.L.T("mem.about.ask"), "", false, 1) {
 					a.askAboutMe()
 				}
 			})
@@ -521,6 +524,11 @@ func (a *App) memAbout(c *ui.Context) {
 			})
 			return
 		}
+		// Batch D: a connected Mem already says it in the pane's head (say.memory.empty); the
+		// empty card is for a Mem that isn't connected, so one page no longer says "nothing" thrice.
+		if m != nil && m.State == "connected" {
+			return
+		}
 		a.group(c, "mem-none", "", "", func() {
 			// D675's leftovers: an empty page is not an ask: the partner's calm figure, never the noted line's pebble.
 			a.tileRow(c, "mem-none", func() { a.avatar(c, theme.Idle, 40) }, a.L.T("mem.about.empty"), a.L.T("mem.hero.empty.body"), nil)
@@ -557,7 +565,7 @@ func (a *App) memTools(c *ui.Context) {
 			}
 			a.tileRow(c, "tool:"+x.From, a.toolTile(c, x.From), x.From, a.L.T(key, strconv.Itoa(x.Count)), nil)
 		}
-		a.footRow(c, "mem-tools", a.L.T("mem.tools.note", a.personaName()), nil)
+		a.footRow(c, "mem-tools", a.L.T("mem.tools.note"), nil)
 	})
 }
 
@@ -678,7 +686,11 @@ func (a *App) openMemAt(b *protocol.BridgeView) {
 // them), how much it holds, the one update worth a tap, and the raw facts behind 详情.
 func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 	m := a.S.Mem
+	lead := a.memPluginPending()
 	a.memSetup(c, "mem-app", false, nil, func(stepsShown bool) {
+		if lead {
+			a.memPluginRows(c) // D773: the update the head names, first in the group
+		}
 		a.memPluginOffer(c)
 		if w := a.memWhere(b); w != "" && !stepsShown {
 			a.tileRow(c, "mem-where", nil, a.L.T("mem.app.kept.title"), w, nil)
@@ -704,7 +716,7 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 		// agents reach the partner, said here once with the way over.
 		for _, tab := range a.visibleTabs() {
 			if tab == TabPeers {
-				a.tileRow(c, "mem-peers", nil, a.L.T("mem.peers.row", a.personaName()), "", func() {
+				a.tileRow(c, "mem-peers", nil, a.L.T("mem.peers.row"), "", func() {
 					if a.quietLink(c, "mem-peers", a.L.T("mem.peers.go"), a.L.T("mem.peers.go")) {
 						a.openTab(TabPeers)
 					}
@@ -717,7 +729,9 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 		}
 		// D466: an agent's Nowledge Mem with a newer version out, or in more
 		// than once: one row each, asked in place (memplugin.go).
-		a.memPluginRows(c)
+		if !lead {
+			a.memPluginRows(c)
+		}
 		if a.memDetails {
 			a.textBlock(c, "mem-details", func() { a.memFacts(c, b) })
 		}
@@ -764,6 +778,17 @@ func (a *App) memFilesRow(c *ui.Context) {
 			a.say("memfiles", a.L.T("said.memfiles.off"))
 		}
 	}
+}
+
+// memPluginPending (D773) is whether Memory's head names an agent plugin's update as a need:
+// then its row leads the Nowledge Mem group and the group leads the page.
+func (a *App) memPluginPending() bool {
+	for _, n := range a.needsOf(TabMemory) {
+		if n.row {
+			return true
+		}
+	}
+	return false
 }
 
 // memPluginOffer is D554's offer under the setup: agents on the home without Mem's plugin, with
@@ -950,4 +975,14 @@ func (a *App) askAboutMe() {
 	a.Route = RouteConversation
 	a.draft = a.L.T("mem.about.ask.words")
 	a.focusComposer = true
+}
+
+// memFailLine is the failed line under a memory's 改 / 忘掉 (D652): which change and why. A
+// correction's leftover copy (D764, #354) is said on its own, since the memory itself may
+// already read the new words.
+func memFailLine(a *App, op, why string) string {
+	if why == "copy_left" {
+		return a.L.T("mem.done.why.copy_left")
+	}
+	return a.L.T("mem.done.failed."+op, a.L.T("mem.done.why."+why))
 }

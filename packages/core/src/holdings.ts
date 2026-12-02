@@ -217,7 +217,7 @@ export function createHoldings(o: {
       if (o.keeps?.()?.endByLook(r.ref, state)) changed = true;
       // The hand-off records: D628's own settle, for every record about this ref.
       for (const h of o.handoffs.open()) {
-        // D645 (research/245 §3.7, B7): one record per repo#n, so the ref alone matches it.
+        // D645 (private research, 2026-11-27 §3.7, B7): one record per repo#n, so the ref alone matches it.
         if (h.item.ref.toLowerCase() !== r.ref) continue;
         o.handoffs.observeGithub(r.ref, state, r.kind);
         changed = true;
@@ -397,7 +397,7 @@ export function createHoldings(o: {
   };
 }
 
-/** One PR's one row (D661, research/245 §3.3 rule 5). */
+/** One PR's one row (D661, private research, 2026-11-27 §3.3 rule 5). */
 export interface HolderEntry {
   ref: string;
   /** The task whose row shows it. */
@@ -425,7 +425,7 @@ interface Held {
 const deviceOf = (c: TaskCard): string | undefined => (c.place.kind === "none" ? c.place.device : c.place.device);
 
 /**
- * D661 (research/245 §3.3 rule 5): one holder per outside thing, keyed by `repo#n`. A PR appears
+ * D661 (private research, 2026-11-27 §3.3 rule 5): one holder per outside thing, keyed by `repo#n`. A PR appears
  * once: under the Keep item that holds it, else the task that opened it (the earliest), else the
  * hand-off. The others are attributes on that row, never rows of their own.
  */

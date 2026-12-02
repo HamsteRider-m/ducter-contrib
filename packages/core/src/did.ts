@@ -140,7 +140,13 @@ export function createDid(d: DidDeps): Did {
       const events = d.log.read({ fromSeq: 0, limit: Number.MAX_SAFE_INTEGER, kinds: KINDS as never });
       const decisions = new Map<string, LogEvent<"decision">>();
       const answers = new Map<string, LogEvent<"decision_resolved">>();
+      // D774 (#353): writes done without asking that their Undo took back.
+      const undone = new Set<string>();
       for (const e of events) {
+        if (e.kind === "connection_call") {
+          const b = e.body as Bodies["connection_call"];
+          if (b.undoOf && b.state === "done") undone.add(b.undoOf);
+        }
         if (e.kind === "decision") decisions.set((e.body as Bodies["decision"]).decisionId, e as LogEvent<"decision">);
         else if (e.kind === "decision_resolved") {
           const b = e.body as Bodies["decision_resolved"];
@@ -179,17 +185,21 @@ export function createDid(d: DidDeps): Did {
                 reads.set(key, { id: `r${key}`, kind: "read", sub: "account", at: e.ts, via: b.connection, count: 1, who: who(b.taskId), where: { kind: "home", name: b.connection }, ...(b.taskId ? { taskId: b.taskId } : {}) });
               break;
             }
+            // D774 (#353): an Undo is shown on the write it took back (撤回了 / Undone), not as its own row.
+            if (b.undoOf) break;
             const card = b.decisionId ? decisions.get(b.decisionId)?.body : undefined;
             const cal: CalChange | undefined = card?.cal;
-            const go = goOf(b.decisionId);
-            const base = { id: `e${e.seq}`, at: e.ts, via: b.connection, who: who(b.taskId), where: { kind: "home" as const, name: b.connection }, ...(go ? { go } : {}), ...(b.taskId ? { taskId: b.taskId } : {}), ...(b.link ? { link: b.link } : {}) };
+            // D774 (#353): done without asking under a kept go: its words (or the tapped label), and Undo only where an inverse exists.
+            const go: DidGo | undefined = b.standing ? { by: "said", at: e.ts, ...(b.said ? { words: b.said } : {}), ...(b.tapped ? { tapped: true as const } : {}) } : goOf(b.decisionId);
+            const undo = b.standing ? (undone.has(b.callId) ? { undone: true as const } : b.inverse ? { undoWrite: { callId: b.callId } } : { noUndo: true as const }) : {};
+            const base = { id: `e${e.seq}`, at: e.ts, via: b.connection, who: who(b.taskId), where: { kind: "home" as const, name: b.connection }, ...(go ? { go } : {}), ...(b.taskId ? { taskId: b.taskId } : {}), ...(b.link ? { link: b.link } : {}), ...undo };
             if (cal) {
               items.push({ ...base, kind: cal.kind === "cancel" ? "deleted" : "changed", sub: "calendar", cal: cal.kind, ...(cal.title ? { line: clip(cal.title) } : {}), ...(cal.calendar ? { to: cal.calendar } : {}) });
               break;
             }
             const k = writeKind(b.action, b.connection);
             const to = k.kind === "sent" ? addressee(b.input) : undefined;
-            const line = clip(b.summary);
+            const line = clip(b.what ?? b.summary);
             items.push({ ...base, ...k, ...(to ? { to } : {}), ...(line ? { line } : {}) });
             break;
           }

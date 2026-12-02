@@ -40,11 +40,11 @@ func TestBridgeRow(t *testing.T) {
 			func(L *i18n.Strings) []string {
 				return []string{L.T("peers.mem.what"), L.T("bridge.update", "hel"), L.T("peers.mem.then")}
 			},
-			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect"), L.T("peers.switch", "小鸭")} }},
+			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect"), L.T("peers.switch")} }},
 		// D332: no Mem yet: one sentence of what it is, and its steps in place.
 		{"install-peers", TabPeers, protocol.BridgeView{State: "install_mem", Identity: "ducter", Home: "hel", CanRun: true},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.pic.to", "小鸭"), L.T("peers.mem.what"), L.T("bridge.mem.install.go"), L.T("mem.step.signin")}
+				return []string{L.T("peers.pic.alt"), L.T("peers.mem.what"), L.T("bridge.mem.install.go"), L.T("mem.step.signin")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect"), "ducter"} }},
 		// D225: the home's own Mem command line, put in, updated and signed in, in Memory.
@@ -95,15 +95,15 @@ func TestBridgeRow(t *testing.T) {
 			}, nil},
 		{"ready", TabPeers, protocol.BridgeView{State: "ready", Identity: "ducter", Space: space},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.pic.to", "小鸭"), L.T("peers.joining", "小鸭"), L.T("peers.switch", "小鸭")}
+				return []string{L.T("peers.pic.alt"), L.T("peers.joining"), L.T("peers.switch")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect")} }},
 		{"connecting", TabPeers, protocol.BridgeView{State: "connecting", Identity: "ducter", Space: space},
-			func(L *i18n.Strings) []string { return []string{L.T("peers.joining", "小鸭")} },
+			func(L *i18n.Strings) []string { return []string{L.T("peers.joining")} },
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect")} }},
 		{"connected", TabPeers, protocol.BridgeView{State: "connected", Identity: "ducter", Space: space},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.ex.title"), L.T("peers.ex.empty"), L.T("peers.agents.title"), L.T("peers.switch", "小鸭"), L.T("peers.switch.on", "小鸭")}
+				return []string{L.T("peers.ex.title"), L.T("peers.ex.empty"), L.T("peers.agents.title"), L.T("peers.switch"), L.T("peers.switch.on")}
 			},
 			func(L *i18n.Strings) []string {
 				return []string{L.T("bridge.connect"), L.T("bridge.undo"), "ducter", "Only me", L.T("mem.details")}
@@ -111,7 +111,7 @@ func TestBridgeRow(t *testing.T) {
 		// D400: Mem itself also tells the person about the partner's mail: one quiet line, nothing to tap.
 		{"connected-notices", TabPeers, protocol.BridgeView{State: "connected", Identity: "ducter", Space: space, Notices: true},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.notices.title", "小鸭"), L.T("peers.notices.line", "小鸭")}
+				return []string{L.T("peers.notices.title"), L.T("peers.notices.line")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect"), "%!("} }},
 		{"no-space", TabPeers, protocol.BridgeView{State: "no_space", Identity: "ducter"},
@@ -136,17 +136,17 @@ func TestBridgeRow(t *testing.T) {
 		// D324: another home answers the partner's mailbox: where, and 改由这台收 (no plain Connect).
 		{"elsewhere", TabPeers, protocol.BridgeView{State: "elsewhere", Identity: "ducter", Space: space, Others: []protocol.BridgeOther{{Label: "ducter-on-hel-1a2b3c", Home: "hel"}}},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.elsewhere.title", "小鸭", "hel"), L.T("peers.elsewhere.line"), L.T("peers.elsewhere.go")}
+				return []string{L.T("peers.elsewhere.title", "hel"), L.T("peers.elsewhere.line"), L.T("peers.elsewhere.go")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("bridge.connect")} }},
 		// D324: two homes read it (from before D324: the other's label names no computer).
 		{"twice", TabPeers, protocol.BridgeView{State: "connected", Identity: "ducter", Space: space, Others: []protocol.BridgeOther{{Label: "ducter"}}},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.twice.title", "小鸭", L.T("peers.where.other")), L.T("peers.twice.line"), L.T("peers.twice.go")}
+				return []string{L.T("peers.twice.title", L.T("peers.where.other")), L.T("peers.twice.line"), L.T("peers.twice.go")}
 			}, nil},
 		{"twice-stuck", TabPeers, protocol.BridgeView{State: "connected", Identity: "ducter", Space: space, Others: []protocol.BridgeOther{{Label: "ducter-on-hel-1a2b3c", Home: "hel", Stuck: true}}},
 			func(L *i18n.Strings) []string {
-				return []string{L.T("peers.twice.title", "小鸭", "hel"), L.T("peers.twice.stuck", "hel")}
+				return []string{L.T("peers.twice.title", "hel"), L.T("peers.twice.stuck", "hel")}
 			},
 			func(L *i18n.Strings) []string { return []string{L.T("peers.twice.go")} }},
 	}
@@ -218,9 +218,9 @@ func TestBridgeRow(t *testing.T) {
 					}
 				case "elsewhere", "twice":
 					// D324: the first tap asks in place; the second sends bridge_only_here.
-					goLabel, ask := L.T("peers.elsewhere.go"), L.T("peers.elsewhere.ask", "hel", "小鸭")
+					goLabel, ask := L.T("peers.elsewhere.go"), L.T("peers.elsewhere.ask", "hel")
 					if s.name == "twice" {
-						goLabel, ask = L.T("peers.twice.go"), L.T("peers.twice.ask", L.T("peers.where.other"), "小鸭")
+						goLabel, ask = L.T("peers.twice.go"), L.T("peers.twice.ask", L.T("peers.where.other"))
 					}
 					if err := tt.Click(spoken(L, goLabel, "ducter")); err != nil {
 						t.Fatal(err)
@@ -238,7 +238,7 @@ func TestBridgeRow(t *testing.T) {
 					}
 				case "connected":
 					// D332: the one switch: off is a settings change (core revokes), no confirm.
-					sw, ok := tt.AccessByRole(ui.RoleSwitch, L.T("peers.switch", "小鸭"))
+					sw, ok := tt.AccessByRole(ui.RoleSwitch, L.T("peers.switch"))
 					if !ok {
 						t.Fatalf("no switch")
 					}
@@ -261,9 +261,10 @@ func TestBridgeRow(t *testing.T) {
 
 func ptr[T any](v T) *T { return &v }
 
-// D332: for someone Ducter hasn't seen run agents of their own (and no agent
-// ever written), 和你的其他 agent 通信 stays out of the rail whatever Mem says (J6);
-// the Partner page carries one quiet line that opens it.
+// D332 (Batch B): for someone Ducter hasn't seen run agents of their own, 和你的
+// 其他 agent 通信 stays out of the rail whatever Mem says (J6); the invitation
+// to it lives in 伙伴's 更多 tier, which stays hidden until an agent is signed
+// in — a fresh user meets neither.
 func TestBridgeRowAbsentForAFreshUser(t *testing.T) {
 	for _, b := range []*protocol.BridgeView{nil, {State: "install_mem", Identity: "ducter", Home: "hel", CanRun: true}, {State: "sign_in", Identity: "ducter", Home: "hel"}, {State: "ready", Identity: "ducter"}} {
 		app, _ := iaApp(t, i18n.ZH)
@@ -278,8 +279,8 @@ func TestBridgeRowAbsentForAFreshUser(t *testing.T) {
 		if hasText(tt, app.L.T("settings.tab.peers")) {
 			t.Fatalf("和你的其他 agent 通信 shows for a fresh user (%v): %q", b, tt.Texts())
 		}
-		if b != nil && !hasText(tt, app.L.T("peers.invite")) {
-			t.Fatalf("no invitation on the Partner page (%v): %q", b, tt.Texts())
+		if hasText(tt, app.L.T("peers.invite")) {
+			t.Fatalf("the agents' invitation shows for a fresh user (%v): it is a 更多 row, and a home with no agent meets no 更多", b)
 		}
 	}
 }

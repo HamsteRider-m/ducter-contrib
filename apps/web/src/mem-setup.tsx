@@ -68,7 +68,7 @@ function SignIn({ s, b }: { s: Step; b: BridgeView | undefined }) {
 }
 
 /** The next step's one action. */
-function Act({ s, b, onLook }: { s: Step; b: BridgeView | undefined; onLook: () => void }) {
+function Act({ s, b, onLook, onPicked }: { s: Step; b: BridgeView | undefined; onLook: () => void; onPicked?: () => void }) {
   const home = b?.home || A.homeName || "Nowledge Mem";
   const label = s.label ? t(s.label) : "";
   // D705 (issue 284): the place tapped, checked at once; the home's frame then moves the
@@ -94,7 +94,7 @@ function Act({ s, b, onLook }: { s: Step; b: BridgeView | undefined; onLook: () 
           {choices.map((c) => {
             const fact = spaceFactWords(c.fact, t, (iso) => ago(A.L, iso));
             return (
-              <SelectRow key={c.id} label={spoken(A.L, c.label, fact)} on={picked === c.id} quiet onClick={() => (setPicked(c.id), A.pickBridgeSpace(c.id))}>
+              <SelectRow key={c.id} label={spoken(A.L, c.label, fact)} on={(picked ?? s.current) === c.id} quiet onClick={() => (setPicked(c.id), A.pickBridgeSpace(c.id), onPicked?.())}>
                 <b>{c.label}</b>
                 {fact && <small>{fact}</small>}
               </SelectRow>
@@ -116,6 +116,9 @@ export function MemSetupSteps({ v }: { v: MemSetupView }) {
   const b = A.bridge;
   // D404: a look again that meets the same missing tool says so, instead of the same words coming back.
   const [tried, setTried] = useState<string>("");
+  // D755 (D705 (4)): the place step says one line; 换个地方 reveals the other places, and only
+  // then are they drawn. The list is never on the step at rest.
+  const [changing, setChanging] = useState<string>("");
   const key = (s: Step) => `${s.id}:${s.look}:${s.line?.key ?? ""}`;
   return (
     <ol class="setup-steps">
@@ -126,6 +129,12 @@ export function MemSetupSteps({ v }: { v: MemSetupView }) {
           {s.look !== "later" && s.look !== "busy" && s.look !== "done" && (
             <span class="setup-acts">
               <Act s={s} b={b} onLook={() => setTried(key(s))} />
+            </span>
+          )}
+          {s.look === "done" && s.change && (
+            <span class="setup-acts">
+              <Btn kind="text" size="sm" chev expanded={changing === s.id} label={t("memsetup.space.change")} onClick={() => setChanging(changing === s.id ? "" : s.id)} />
+              {changing === s.id && <Act s={{ ...s, act: "pick" }} b={b} onLook={() => {}} onPicked={() => setChanging("")} />}
             </span>
           )}
           {s.look === "later" && s.account && <LinkBtn kind="text" size="sm" href={MEM_SITE} label={t("mem.step.account.go")} />}

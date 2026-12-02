@@ -43,8 +43,10 @@ top to bottom like a character in a game:
   (it carries on when it wakes) or *Can't reach* (last seen 2 h ago).
 - **What it carries:** its AI agents, one coin each. A grey coin is signed out; a small dot means
   a newer version is out. Tap a coin to see its details right there: its version and how it was
-  installed, an update, **Use it for tasks**, and who shares its account. **Add an AI** at the end
-  of the row lists the agents not on that device yet.
+  installed, an update, **Use it for tasks** (with **Doesn't work on web pages** under it on an agent
+  that never takes web-page work), and who shares its account. **Add an AI** at the end
+  of the row lists the agents not on that device yet, and the [ACP agents](#acp-agents) on it you
+  can add.
 - **What it can do:** a few chips, such as **Browse**, **Use the computer** and **From outside**. One tap
   turns one on or off. The small **i** on a chip says what it does.
   - **Calls** is on the card of the computer Ducter runs on, because a call doesn't run on any
@@ -206,6 +208,27 @@ computer it's on (see [Which computer a task runs on](#which-computer-a-task-run
 - **Update:** a device that's behind says **Update available** by its name and gets an
   **Update** button on its card. A computer that can't update itself from here says why and shows
   the one line to run on it, with **Copy**. See [Updates](install.md#updates).
+
+### ACP agents
+
+An agent that speaks ACP (the Agent Client Protocol), such as Gemini CLI, goose or Qwen Code, can
+take tasks like the agents Ducter already knows. Add it on the computer it's on: open that computer's
+card and tap **再登录一个 / Add an AI** at the end of its agents.
+
+- **{device} 上的 ACP agent / ACP agents on {device}** lists the ones Ducter knows that are installed
+  on that computer (Gemini CLI, goose, Qwen Code, GitHub Copilot CLI, Auggie, Cline, Kiro CLI,
+  Mistral Vibe and OpenHands), each with the exact command it will run. Ducter only looks for the
+  file; nothing runs. Tap **添加 / Add**.
+- **用命令添加 / Add by its command**: give it a name and the command that starts it in ACP mode (for
+  example `kestrel --acp`). Or tap **从文件夹或 git 地址添加 / From a folder or git address** for an
+  agent that comes with its own plugin file.
+
+It joins that computer's agents as a grey coin, **关着 / Off**, and its card opens: what it will run,
+the folder it works in, the variables it gets, how it speaks, and what it won't do. Nothing runs until
+you tap **打开 / Turn on**. After that it's one of the agents you can pick for a task on that
+computer, and its own slash commands show when you type `/` in its task. Tap its coin later to
+**关掉 / Turn off** or **删掉 / Remove** it. This works on any of your computers, the one Ducter runs on
+and the ones that help with tasks.
 
 ### Your AI agents' versions
 

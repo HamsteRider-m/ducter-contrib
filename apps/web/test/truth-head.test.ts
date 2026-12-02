@@ -1,4 +1,4 @@
-// D645 (research/245 §3.7, phase 1): the head and the counts read the same state as the rows.
+// D645 (private research, 2026-11-27 §3.7, phase 1): the head and the counts read the same state as the rows.
 // A task told to wait for the person is needs_you in the count and in the head line (never 没有待你
 // 处理的，我在做); a GitHub-blind card says so after its 30 minutes, with the fix.
 import { describe, expect, test } from "bun:test";

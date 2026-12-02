@@ -108,11 +108,18 @@ is written again.
   not chosen as an anchor would be lost at a cut. Code builds `<your_words>` from the Log: every
   `user_msg` before the window, copied exactly, oldest first, each with its `#seq`; forwarded
   thread text, media-only messages and Bridge messages are not the person's own words; secrets
-  are redacted. It is capped at about 16K tokens, half the seed's window budget. Past the cap
-  the oldest other lines yield first; anchors (every anchor in the frozen digests, epochs
-  included), the person's pinned items and lines Ducter kept a rule from (`said.keptFrom`)
-  never yield. Nothing in it is
-  model-written, and it changes only at a cut. `DUCTER_YOUR_WORDS=off` turns it off.
+  are redacted. A line over 800 characters keeps its first 600 and last 200, with a
+  `log_read #seq` pointer at the cut (D762, D768). It is capped at about 16K tokens, half
+  the seed's window budget (`Settings.windows.partner.yourWords`). Past the cap, lines longer
+  than 200 characters yield first, oldest first, then the short ones (D768), in
+  quarter-cap steps, so between steps the block only grows at its end;
+  anchors (every anchor in the frozen digests, epochs included), the person's pinned items and
+  lines Ducter kept a rule from (`said.keptFrom`) never yield. Nothing in it is model-written,
+  and it changes only at a cut. `packages/partner/src/your-words.ts` builds it for the partner
+  and for both evals. Measured (D762, D768): the rules eval (`eval/rules-recut`, a week,
+  three rules said once, two re-cuts; with the stand-in writer and the real one, on Claude Code
+  and Codex; plus a rule at the end of a long message and a week past the cap) and the memory
+  eval's `words` and `trim` conditions.
 - **Search** (`log_search`): a second FTS5 index over CJK bigrams and words (`unicode61` over
   text tokenized in code: Chinese runs become overlapping bigrams), BM25-ranked, fused by
   reciprocal rank with the exact-substring list and recency, the user's own words boosted
@@ -189,14 +196,14 @@ and tools (principle 17). The slice gives the partner two tools, both through th
   a stated preference (zh and en), no save of a task result or a pasted key, no recall for a
   general question, Mem down.
 
-## Settings › 记忆 / Memory and › 和你的其他 agent 通信 (D295, built 2026-11-17; was D257; the second page is D332's)
+## Settings › 记忆 / Memory and › Agent 通信 / Agent messaging (D295, built 2026-11-17; was D257; the second page is D332's)
 
 ### Who, what they feel, how it starts
 
 - **A fresh user without Mem.** Before: they never thought about "memory"; repeating themselves is a
   quiet tax they accept. After: a small partner holding its notebook says **让 {name} 记住你 / Let
   {name} remember you** and one sentence of what it gives (never repeating yourself; it knows what
-  Claude Code or Codex saved too). How it starts: two steps on one card, **装上 Nowledge Mem** (one
+  Claude Code or Codex saved too). How it starts: two steps on one card, **安装 Nowledge Mem** (one
   tap on the home) and **登录你的 Nowledge Mem** (a one-time link), and the app's way as its note
   (already have the Nowledge Mem app? open it). No concept to learn: no "CLI", "Space", "identity".
 - **A Mem user (Cloud, or the local app / Vault).** Before: Mem is theirs, and they want to see that
@@ -216,7 +223,7 @@ whether Mem forgets or the line only leaves the list; nothing another tool saved
 
 ### The panes (both clients, wide and phone; D289's grid)
 
-**Memory, on:** (1) one group: the notebook in the tile column, **{name} 记得你**, **这周新记了 N 条** in
+**Memory, on:** (1) one group: the notebook in the tile column, **记得你**, **这周新记了 N 条** in
 the done ink (or **这周还没有新记的**), the switch at the right edge; its foot says what the switch does.
 (2)–(3) are D321's now ("What I know about you" below): the groups by kind, the search, the other tools as a
 count, each tool's own mark (D314). (4) **Nowledge Mem** as one group: Mem's own app icon as the tile (D314), its head saying Mem's own health (D375, "Mem's own health" below); **记在哪儿**,
@@ -226,7 +233,7 @@ partner at 84–96 on the paper (an empty state, never inside a group), then one
 letter, how it stands (**还没接上 / {home} 上还没装 / 装好了，还差登录**), the two steps (D283's step
 marks) with D225's words, and the app's way as the foot.
 
-**和你的其他 agent 通信 / Talk with your other agents (D332):** on, 最近 (both ways), 试试看 and the switch, problems first as one row
+**Agent 通信 / Agent messaging (D332):** on, 最近 (both ways), 试试看 and the switch, problems first as one row
 each; before Mem, the literal picture, one sentence of what Nowledge Mem is and the two steps in place; off, the
 picture and the switch. Only **已不再听 X · 恢复** rows as rules. `bridge.md` "Simple, by who".
 
@@ -378,10 +385,10 @@ change waits for Nowledge Mem (D652): the row says it is waiting,
 and only the core's success answer says the partner's line; a refusal leaves the row as it was and one line in
 the failed ink says why (signed out, out of reach, refused) and the one way through. **你别的 AI 也在用这份记忆**: a row per tool, its mark, **这周记了 N 条工作笔记**
 (**N 条以上** when the whole read was this week), and the foot that says why they aren't listed. Then the
-Nowledge Mem group (where it's kept, its name, **Nowledge Mem 里一共有 N 条记忆** with **去 Nowledge Mem 看**
+Nowledge Mem group (where it's kept, its name, **Nowledge Mem 里一共有 N 条记忆** with **查看**
 (the site only for Cloud; a local Mem or your own server opens the app on that computer, and a server's
 label names it — D669 #4),
-D459's **你的其他 agent 也通过它找到{name}** with **看看谁能找到 ›** when Agent messaging is shown, an update, 详情).
+D459's **你的其他 agent 也通过它找到我** with **查看 ›** when Agent messaging is shown, an update, 详情).
 A forget or a fix is answered in the partner's word under the section (**好，忘掉「…」。 / 好，改成「…」。**, D459) only after Nowledge Mem did it (D652); a refusal says **没忘掉：… / 没改成功：…** in the failed ink with the reason and the way through, and the row comes back exactly as it was. Searching replaces the groups with **找到的** until cleared.
 
 **Which memories are "about you"** (`core/src/mem-glance.ts`, the source rules in `protocol/src/mem-source.ts`
@@ -391,7 +398,8 @@ the app): another tool's decisions are its project's. A source Mem doesn't name 
 request, a library document) is not shown as being about the person (search still shows it, as Mem's). At most 8
 per kind; four read-only `nmem --json m list` calls (recent 100, preference 16, decision 40, fact 40) every 2
 minutes while the page's frame is live; after Mem answers, forget removes the row and a fix replaces it
-(the corrected words are a new memory that supersedes the old id, D652, so its id changes).
+(the corrected words are a new memory that supersedes the old id, D652, so its id changes; on a store without
+supersede the memory is corrected in place and keeps its id, D764).
 
 **People and projects are not groups yet.** Mem's list carries no labels (all 200 recent had none) and its people
 graph (`m identity`) is a Labs feature per Space; a "people" group would be invented. Trigger in `todo.md`.
@@ -406,10 +414,40 @@ line, the row and the failed line follow that answer, never the tap. (2) A wrong
 survived 这条不对, because `memory_add` only superseded the partner's own (`sameAs`'s `source === "ducter"`).
 The person's own tap now names the id: `memory_add` takes `replaces`, honoured only when that id is in their
 own words (the tap or the answer that follows it); the page's 改 writes a new memory of the same kind and calls `nmem m supersede <old> <new>`.
-忘掉 stays a hide, never a delete. Mem's own feedback verb is still MCP-only (nmem 0.10.125), so a correction
+忘掉 stays a hide, never a delete, where the store has `m forget` (a store without it deletes, D764 below). Mem's own feedback verb is still MCP-only (nmem 0.10.125), so a correction
 records its intent in the Log (`memory_feedback`, `sent: false`) and `todo.md` carries the trigger. The page's
 own row says why a change didn't happen in D590's words, with the one way through (sign in again, look again,
 or retry).
+
+**A store without supersede, archive or forget (D764, issue #354; mem#11982).** A Nowledge Mem Cloud
+store (nmem 0.10.126) has no route for `m supersede`, `m archive` or `m forget`: each answers an empty-bodied
+404 (`/memories/<id>/supersede returned 404: `), where a memory that isn't there says `404: Memory not found
+(Request ID …)`. The person asked to correct or forget one memory, so the rule is one true memory left and the
+truth said, never two copies:
+- **改 / Fix** on such a store corrects the memory **in place** (`m update --title= --content=`), so its id
+  stays and exactly one memory holds the corrected words; the old-to-new history link is lost there until Mem
+  has supersede. The first time, the new copy is already written when the supersede's 404 comes back: it is
+  taken back first (`m delete` when this nmem lists it in `m delete --help`, it being Ducter's own write of
+  seconds ago; else `m archive`), the take-back's answer is read, then the old memory is updated. The missing
+  verb is remembered per store (nmem and `NMEM_API_URL`) for the run, so the next fix goes straight to
+  `m update`. The partner's own 这条不对 (`memory_add` with `replaces`) does the same; D329's restatement of
+  its own earlier memory is left as written.
+- **A copy that couldn't be taken back** is never silent: the page says, on its own line (not after
+  **没改成功**), **Nowledge Mem 里多了一条写着新说法的记忆，我没能删掉。到 Nowledge Mem 里留下对的那条，删掉另一条。 / Nowledge Mem now has an extra memory with the new words, and I couldn't remove it. In Nowledge Mem, keep the right one and delete the other.** (`copy_left`), and the row already shows the words the
+  memory holds. A failed supersede on any store reads its take-back's answer the same way.
+- **忘掉 / Forget** on a store without `m forget` deletes the memory (`m delete`), because the person asked for
+  it gone and it is their own memory; a store with neither says **没忘掉：这个 Nowledge Mem 还做不到这一步。可以到 Nowledge Mem 里自己处理。** /
+  **Couldn't forget it: This Nowledge Mem can't do that yet. You can settle it in Nowledge Mem itself.** (`unsupported`). The Noted line's 撤销 / Undo deletes the
+  same way when there is no archive.
+- **Words:** `unsupported` is its own reason, never **连不上 / can't be reached**; that one is kept for a real
+  transport failure (no answer, a timeout, a network error, a 5xx). Any other answer Mem gave is its refusal
+  (**Nowledge Mem 没有接受**).
+- **Logs:** every failed Mem write logs nmem's own words, clipped to 300 characters with Mem's links, tokens,
+  keys and a bearer token hidden (D597's `hideMemSecrets`), in the Mem client (`[memory] nmem m <verb>
+  failed: …`) and again in core settings with the reason (`[settings] fixing in Mem didn't take (…)`).
+Mem's side (the verbs on Cloud, a distinct `unsupported_on_backend`, a capabilities list) is mem#11982;
+`unsupported_on_backend` is read as a missing route already. Tests: partner `memory-cloud-354.test.ts` over a
+fake nmem with its own store, core `mem-done.test.ts`.
 
 ## A corrected memory's past (D710, built 2026-11-30)
 
@@ -532,7 +570,7 @@ any of it: nothing to set up, no line, no card. Restraint holds: the partner nev
 *Who and how it feels:* the person who told Ducter on Monday that the dentist moved to Thursday asks on
 Wednesday for a reminder before "Wednesday's dentist"; the partner says it moved, as a friend would, instead of
 setting the wrong reminder. The consumer hears their own preferences kept without saying them again; the fresh
-user, with nothing in Mem yet, sees nothing. Every personal AI research/210 read loads a bounded core memory into
+user, with nothing in Mem yet, sees nothing. Every personal AI in private research (2026-11-23) loads a bounded core memory into
 each fresh session; the partner used to know the person only when it chose to search.
 
 - **What** (`partner/src/known.ts`): D444's about-set (`about()`, D321's rule: preferences from anyone Mem names,
@@ -602,7 +640,7 @@ like a friend who knows them. *How it starts:* nothing to set up; the first "以
   remembers about the person carries the mark); code has no phrase regex, and the mark never reaches the person.
   Nothing shows when the mark isn't there, including an unrelated question.
 - **The Memory pane** (walked, D432's shape kept): the head's foot now says the one thing a person needs to feel in
-  control, **哪条不想让我记，说一声「别记这个」就好。**; under 我知道的关于你, **让{name}说说记得你什么** puts the
+  control, **哪条不想让我记，说一声「别记这个」就好。**; under 我知道的关于你, **让我说说记得你什么** puts the
   question in the composer (never sent for them): the page is the inventory, the conversation is where it feels
   like being known.
 - **Measured:** unit tests over fakes (core `mem-takeback.test.ts` and `mem-no.test.ts` for the refused
@@ -1005,17 +1043,19 @@ a report is a document to find and read, not a fact to recall. `packages/core/sr
   version of the same file (its task and its name); `history` when Mem says a newer version is
   current. Never `delete`, `move` or a folder rename. State in `<dataDir>/mem-files.json` (0600):
   the folder per Space, the artifact per file, every version saved by media id.
-- **Where (D572, D575).** One 「Ducter」 folder at the root of a Space Mem names, by id
+- **Where (D572, D575, D755).** One 「Ducter」 folder at the root of a Space Mem names, by id
   (`--space-id`, for every call): `persona.mem.space` (by name); else the person's **personal**
-  Space: Mem's own write target (read-only `nmem --json context --no-ensure --no-working-memory`,
-  `active_space.write_target`) when its `reason` is `personal_zone`, else the `kind: personal`
-  candidate of Mem's passive `bridge setup` (it creates and selects nothing; asked only when the
-  target isn't `personal_zone`); else Mem's write target, never silently: when the only target Mem
-  gives is a Space others read (`key_write_space`, e.g. hel's Everyone, ten readers), nothing is
-  written until the person chooses once (`shared_space`: the line says where and who reads it, then
-  只给我看 / Only me, the default, and 放进「{Space}」/ Put it in “{Space}”; no personal Space: only
-  the latter). The choice is kept in `mem-files.json` by that Space's id. `bridge setup`'s
-  `write_default` is no longer borrowed. Both reads once a run. Spaces off: no Space. A target
+  Space, from the one resolver shared with the Bridge anchor (`packages/core/src/mem-place.ts`,
+  read-only): Mem's own write target (read-only `nmem --json context --no-ensure
+  --no-working-memory`, `active_space.write_target`) when its `reason` is `personal_zone` (or the
+  id is a `kind: personal` candidate), else the one personal candidate of Mem's passive `bridge
+  setup` (it creates and selects nothing) marked `write_default`, else the one marked `recommended`,
+  else the single personal candidate (several unmarked: the first, as D575 read it); else Mem's
+  write target, never silently: when the only target Mem gives is a Space others read
+  (`key_write_space`, e.g. hel's Everyone, ten readers), nothing is written until the person chooses
+  once (`shared_space`: the line says where and who reads it, then 只给我看 / Only me, the default,
+  and 放进「{Space}」/ Put it in “{Space}”; no personal Space: only the latter). The choice is kept in
+  `mem-files.json` by that Space's id. Both reads once a run. Spaces off: no Space. A target
   missing or asking for an explicit choice, and no personal Space: none is named, never a guess, and
   Mem's own refusal is said (`no_space`). `folders mk` needs a Space
   ("Pass --space (or --parent) to choose where the folder goes."), which D566's "no `--space`"

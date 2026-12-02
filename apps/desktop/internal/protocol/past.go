@@ -65,7 +65,7 @@ type PastItem struct {
 	From       *PastFrom   `json:"from,omitempty"`
 	// Outside: D299, carried on from a session the person ran outside Ducter.
 	Outside *PastOutside `json:"outside,omitempty"`
-	// Imported: D651 (research/246), brought in from another app read only.
+	// Imported: D651 (private research, 2026-11-28), brought in from another app read only.
 	Imported *PastImported `json:"imported,omitempty"`
 	// D391: the agent's last words (one line), what it asks while it waits
 	// on the person, and how many steps it has.
@@ -141,7 +141,7 @@ type PastOutside struct {
 	StartedAt string `json:"startedAt"`
 }
 
-// PastImported is a past task copied in from another app, read only (research/246):
+// PastImported is a past task copied in from another app, read only (private research, 2026-11-28):
 // its app and the source's own last day, and whether its folder is gone.
 type PastImported struct {
 	App      string `json:"app"`

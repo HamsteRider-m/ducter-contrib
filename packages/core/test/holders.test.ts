@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3 rule 5): one holder per outside thing, keyed repo#n. #11230 appears
+// D661 (private research, 2026-11-27 §3.3 rule 5): one holder per outside thing, keyed repo#n. #11230 appears
 // once under the Keep item that holds it; the author is an attribute on that row. #11408 appears
 // once under the task that opened it; the hand-off is an attribute.
 import { describe, expect, test } from "bun:test";

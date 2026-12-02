@@ -83,7 +83,7 @@ func TestD565Picker(t *testing.T) {
 	if _, ok := tt.Find(label); ok {
 		t.Fatalf("the figure picker shows before 改一下: %q", tt.Texts())
 	}
-	if err := tt.Click(app.L.T("partners.change")); err != nil {
+	if err := tt.Click(spoken(app.L, app.L.T("partners.change"), "Ducter")); err != nil {
 		t.Fatal(err)
 	}
 	d513Frames(tt)

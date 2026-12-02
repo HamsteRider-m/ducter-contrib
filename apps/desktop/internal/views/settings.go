@@ -99,7 +99,10 @@ type settingsState struct {
 	cheer int64
 	// said is when a change the partner answers was made (saidLine, D296).
 	said map[string]saidWord
-	// memTried: 再试一次 was pressed while the home still lacked the tool
+	// homeMemp (D773): the Mem plugin updates Overview saw under way, by "device:harness", so
+	// the partner's word follows on Overview when the check says it took.
+	homeMemp map[string]bool
+	// memTried:再试一次 was pressed while the home still lacked the tool
 	// to install Mem with, so the step says it was tried (D404).
 	memTried bool
 	// railFrom is the tab shown before this one, so the pane comes in
@@ -616,7 +619,9 @@ func (a *App) panelHead(c *ui.Context, tab, lede string) {
 // said once at the top, never left under the last card.
 func (a *App) ledeNote(c *ui.Context, key, text string) {
 	t := a.T
-	uiText(c.Key(key), keepClauses(text)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).Margin(-t.S3, 0, 0, 0).Padding(0, t.S5)
+	ui.Row(c.Key("lede-note:"+key)).Margin(-t.S3, 0, 0, 0).Padding(0, 0, 0, 40+t.S3).Children(func() {
+		uiText(c.Key(key), keepClauses(text)).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted)
+	})
 }
 
 // how is the quiet tap that keeps an explanation reachable without showing it (D424): 怎么做到的 /
@@ -664,7 +669,7 @@ func (a *App) explainedRow(c *ui.Context, key, label, help, detail string, contr
 
 // ledeHow is how under a pane's lede note (D424): the note stays one short line.
 func (a *App) ledeHow(c *ui.Context, key, about, detail string) {
-	ui.Column(c.Key("ledehow:"+key)).Margin(-a.T.S4, 0, 0, 0).Padding(0, a.T.S5).Children(func() {
+	ui.Column(c.Key("ledehow:"+key)).Margin(-a.T.S4, 0, 0, 0).Padding(0, 40+a.T.S3).Children(func() {
 		a.how(c, key, about, detail)
 	})
 }

@@ -1048,6 +1048,9 @@ func (a *App) whoPill(c *ui.Context) {
 			best := top != nil && k == ntKey(*top)
 			on := !off && chosen != nil && k == ntKey(*chosen)
 			cname := harnessName(cd.Harness)
+			if cd.Name != "" {
+				cname = cd.Name // issue #343: an ACP agent's own plugin name, never its id
+			}
 			why := a.candReason(cd)
 			if away {
 				why = a.awayLine(cd, place)

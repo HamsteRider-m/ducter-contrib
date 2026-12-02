@@ -1,4 +1,4 @@
-// D662 (research/245 §3.5): many tasks at once, each through its own path. A selection's one
+// D662 (private research, 2026-11-27 §3.5): many tasks at once, each through its own path. A selection's one
 // gesture is never a second way to act: end goes through the task's end (and a Keep's stop), pause
 // through the runner's interrupt, continue through reopen, move and reassign through the one
 // loadout switch, put down through drop. This file only decides who is skipped, runs them in

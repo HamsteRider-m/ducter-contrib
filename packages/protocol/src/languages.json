@@ -13,6 +13,7 @@
     { "tag": "it", "name": "Italiano", "en": "Italian", "common": true },
     { "tag": "ru", "name": "Русский", "en": "Russian", "common": true },
     { "tag": "ar", "name": "العربية", "en": "Arabic", "common": true },
+    { "tag": "pt-BR", "name": "Português (Brasil)", "en": "Brazilian Portuguese" },
     { "tag": "nl", "name": "Nederlands", "en": "Dutch" },
     { "tag": "sv", "name": "Svenska", "en": "Swedish" },
     { "tag": "da", "name": "Dansk", "en": "Danish" },

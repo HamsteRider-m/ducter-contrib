@@ -3,7 +3,7 @@
 > Draft 1 · 2026-11-08 · **Status: drafted, not reviewed by the user.** Proposes flows, copy and
 > motion for scenarios E1–E5 and C1–C6 (`scenarios.md`). Nothing here is decided until it goes
 > through the change loop. Sources: `product-model.md` §2–3, principles 8–14,
-> `focus-window.md`, `focus-window-states.md`, `conversation.md`, `ui.md`, `research/19`.
+> `focus-window.md`, `focus-window-states.md`, `conversation.md`, `ui.md`, `(private research, 2026-11-08)`.
 > Artboards: scratchpad `flows/project/E*.dc.html`, `C*.dc.html` (listed at the end).
 
 **Conventions**
@@ -221,7 +221,7 @@ case. Lease may extend to new path globs (may hit C4).
 4. Source already asleep: honest choice with a default:
    "MacBook 睡着了，最后 2 步还没推上去。等它醒（默认），还是从上次推送的地方在 Linux 上接着做？"
 5. The repo isn't on the target → clone ask (C1 step), once per repo.
-6. Uncommitted work never moves except through the branch (research/19 §4 Q2). Said plainly.
+6. Uncommitted work never moves except through the branch (private research, 2026-11-08 §4 Q2). Said plainly.
 
 ### States touched
 `working → superseded` (old), successor `queued → working`; `blocked` (quota wait);
@@ -603,7 +603,7 @@ The full set is `apps/desktop/internal/i18n/folder.go` (the web client has the s
    - `先不准备，直接做 / Continue without setup` (default, reversible);
    - `让它修 / Let it fix` (the setup job tries nvm/volta; it's within the repo scope);
    - `回复…`.
-3. Never fails silently, never falls back silently (research/19 §5.5).
+3. Never fails silently, never falls back silently (private research, 2026-11-08 §5.5).
 4. An approved recipe that later breaks (lockfile changed) → same decision, plus "更新准备
    方法 †".
 
@@ -769,7 +769,7 @@ archived after 1.5 s. Rebase Go: press-and-settle, a checkpoint tick appears on 
 ### Scenario card
 | | |
 |---|---|
-| **Who** | Developer with many parallel tasks (research/19 §3: 113 worktrees / 3 GB, 13.8 GB) |
+| **Who** | Developer with many parallel tasks (private research, 2026-11-08 §3: 113 worktrees / 3 GB, 13.8 GB) |
 | **Feels before → after** | "These tools fill my disk and never clean up — or they delete my work" → "It cleans what's safe on its own and asks before anything else" |
 | **Emotional value** | 放心 in both directions |
 | **First time** | Usually silent: the first automatic reclaim. The user only meets it as a decision when safe reclaim isn't enough |

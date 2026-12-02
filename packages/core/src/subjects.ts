@@ -7,7 +7,8 @@
 // Who speaks: the partner hears a subject only at a needs-you, a first failure, or the final
 // verified result — once. A progress report never wakes it; a done report from a task that still
 // watches (an open PR, an armed wait, a loop) only revises the card; a second done on the same
-// subject wakes nobody. The partner still judges what to say when woken (principle 21).
+// subject wakes nobody. A report that shows a new file is the exception: files reach the
+// conversation only with a turn (D206, D746). The partner still judges what to say when woken (principle 21).
 import type { Bodies, LogEvent, SubjectCard, TaskCard } from "@ducter/protocol";
 import { channelOf, subjectKey, subjectLine, subjectStateOf, words } from "@ducter/protocol";
 import type { LogStore, TaskRegistry } from "@ducter/protocol/src/internal.ts";
@@ -245,7 +246,8 @@ export function createSubjects(d: SubjectsDeps): Subjects {
       }
       // A done or a failure prefers what the task last said; a wait says its own reason; a task back at
       // work (#296) keeps its own reason, never the last round's result line.
-      const said = r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
+      // #363: a task that couldn't carry on (or start) says why (its cant's line), never the question it had asked.
+      const said = c.attention === "failed" && c.cant ? undefined : r && ["done", "failed", "needs_input", "blocked"].includes(r.state) ? r.summary : undefined;
       line = subjectLine(
         state === "waiting"
           ? c.reason ?? said ?? ""
@@ -329,9 +331,24 @@ export function createSubjects(d: SubjectsDeps): Subjects {
     put({ ...prev, info: t, at: when });
   };
 
+  // D746: the files each task's reports have shown (by content hash), so the same file said again
+  // does not wake the partner again.
+  const shown = new Map<string, Set<string>>();
+  const showsNew = (r: Bodies["report"]): boolean => !!r.media?.some((m) => !shown.get(r.taskId)?.has(m.id));
+  // Only a report that wakes the partner counts its files as shown (a direct done's do not).
+  const markShown = (r: Bodies["report"]): void => {
+    const seen = shown.get(r.taskId) ?? new Set<string>();
+    for (const m of r.media ?? []) seen.add(m.id);
+    shown.set(r.taskId, seen);
+  };
+
   const wakeFor = (e: LogEvent): boolean => {
     if (e.kind !== "report") return false;
     const r = e.body as Bodies["report"];
+    // D746: files a report shows reach the conversation only under the words of the turn it wakes
+    // (D206), so a report that shows a file not shown before wakes: a progress report's first
+    // draft, a second result, or one from a task still watching. The same file again does not.
+    if (showsNew(r) && !(r.state === "done" && r.direct)) return markShown(r), true;
     if (r.state === "progress") return false;
     if (r.state === "done" && r.direct) return false;
     const s = startOf(r.taskId, e.ts);

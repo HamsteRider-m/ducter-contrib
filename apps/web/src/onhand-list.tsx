@@ -1,4 +1,4 @@
-// D662 (research/245 §3.5), D702: 列表 / List, the dense table of the same board. One row per
+// D662 (private research, 2026-11-27 §3.5), D702: 列表 / List, the dense table of the same board. One row per
 // task, 40 tall, its one state glyph, its title (up to two lines), project, computer and agent only
 // while they differ, age, last step (up to two lines), and one PR fact. The list is a way of
 // looking, never a second board: one filter with its count, its head when anything is on, the sort

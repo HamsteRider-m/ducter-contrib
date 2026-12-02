@@ -457,7 +457,7 @@ export function NewTaskSheet() {
             const on = !off && !!who && k === agentKey(who);
             // D206: with pictures on the card, an agent that can't see them says so.
             const line = withPics && c.noImages && !off ? t("media.noImages") : away ? awayLine(c) : <Facts items={candFacts(c)} />;
-            const name = harnessName(c.harness);
+            const name = c.name ?? harnessName(c.harness);
             return (
               <div key={k} class="nt-agent">
                 <MenuRow label={name} on={on} off={off} why={off ? candReason(c) : undefined} onClick={() => A.pickAgent(c)}>

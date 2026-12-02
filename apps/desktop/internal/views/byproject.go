@@ -9,7 +9,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
-// Projects (D128, D186, D261): one group per project. D654 (research/245 §3.2): a project is
+// Projects (D128, D186, D261): one group per project. D654 (private research, 2026-11-27 §3.2): a project is
 // its repository, derived once in core; the Mac reads the card's key and name and never derives one
 // from a folder. 其他 / Other became 不在项目里 / Not in a project, and 电脑上的事 / On your computers
 // holds the errands and machine set-ups.

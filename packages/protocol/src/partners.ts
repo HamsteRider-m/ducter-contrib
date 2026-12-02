@@ -86,6 +86,12 @@ export interface PartnerInfo {
    * absent: the same as the default partner's, Settings.brain, the 默认用什么想事情 card).
    */
   brain?: import("./index.ts").Brain;
+  /**
+   * D770 (#361): the AI agent its tasks go to, when the person gave it its own (another partner
+   * only; absent: the same as New tasks start, Settings.newTasks). After an agent named for the
+   * task and the person's rules for a kind of work; before New tasks start.
+   */
+  taskAgent?: import("./harnesses.ts").HarnessId;
 }
 
 /** D513: one line of a partner's conversation for the list (at most PARTNER_LAST_MAX characters). */

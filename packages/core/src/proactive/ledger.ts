@@ -113,19 +113,24 @@ export interface Ledger {
   /** Removing an account drops its facts. */
   drop(connectionId: string): number;
   size(): number;
+  /** #357: reads the file again (another core on this folder wrote it while this one stood by). */
+  reload(): void;
 }
 
 export function openLedger(dataDir: string): Ledger {
   const path = join(dataDir, FINDINGS_FILE);
   let facts: Fact[] = [];
-  if (existsSync(path)) {
+  const load = () => {
+    facts = [];
+    if (!existsSync(path)) return;
     try {
       const raw = JSON.parse(readFileSync(path, "utf8")) as { facts?: Fact[] };
       facts = Array.isArray(raw.facts) ? raw.facts.map(splitSender) : [];
     } catch {
       facts = [];
     }
-  }
+  };
+  load();
   const save = () => {
     const tmp = `${path}.tmp`;
     writeFileSync(tmp, JSON.stringify({ facts }), { mode: 0o600 });
@@ -133,6 +138,7 @@ export function openLedger(dataDir: string): Ledger {
     renameSync(tmp, path);
   };
   return {
+    reload: load,
     add(list) {
       const known = new Map(facts.map((f) => [identity(f), f]));
       const added: Fact[] = [];

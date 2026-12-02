@@ -61,7 +61,7 @@ test("the chips are Point's shared chip: numbered, ×, Clear from two, at most 8
   expect(app).toContain("QUOTES_MAX");
   expect(app).toContain('this.toast(this.L.t("quote.max"))');
   // PointChips is in ui.md's D161 table, web and Mac.
-  expect(ui).toMatch(/\| [^|]*[Nn]umbered chips[^|]*\| `appWinPointChips`[^|]*\| `PointChips`/);
+  expect(ui).toMatch(/\| [^|]*[Nn]umbered chips[^|]*\| `pointChips`[^|]*\| `PointChips`/);
 });
 
 test("the note: Enter saves and goes back to reading, ⌘/Ctrl+Enter sends, Esc closes; never while an IME composes", () => {

@@ -227,3 +227,30 @@ test("#295: a New task's / list reads the chosen computer's own catalog; a failu
   await fails.slashFor({ harness: "antigravity", device: "worker-1", cwd: "/w" });
   expect(tries).toBe(2);
 });
+
+// D769 (#295's remainder): an ACP plugin agent's / list is what it announced itself in this
+// session (available_commands_update): no registry facts, so no fixed ones, and read live each time.
+test("an ACP plugin agent's own announced commands reach /, live and never cached; none announced lists none", async () => {
+  const kestrel = card("t9", "Fix the login", "working", { place: { kind: "repo", repoPath: "/r" }, harness: "kestrel-acp" });
+  let announced: { name: string; description?: string; source?: string }[] | undefined = [{ name: "review", description: "Review the changes", source: "acp" }];
+  let reads = 0;
+  const m = createMentions({
+    persona: () => "default",
+    tasks: () => [kestrel],
+    task: (id) => (id === "t9" ? kestrel : undefined),
+    native: async () => {
+      reads++;
+      return announced ? { harness: "kestrel-acp", commands: announced, live: true as const } : { harness: "kestrel-acp", partial: true as const };
+    },
+  });
+  const a = await m.slash("t9");
+  expect(a.entries.filter((e) => e.group === "native")).toEqual([{ name: "review", group: "native", insert: "/review ", about: "Review the changes", source: "acp" }]);
+  announced = [{ name: "plan", source: "acp" }];
+  const b = await m.slash("t9");
+  expect(b.entries.filter((e) => e.group === "native").map((e) => e.name)).toEqual(["plan"]);
+  expect(reads).toBe(2);
+  announced = undefined;
+  expect((await m.slash("t9")).entries.filter((e) => e.group === "native")).toEqual([]);
+  // Without the live mark (a harness Ducter has no facts for), nothing is offered at all.
+  expect(nativeEntries("kestrel-acp", { commands: [{ name: "review" }] })).toEqual([]);
+});

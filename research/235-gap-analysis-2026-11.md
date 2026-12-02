@@ -6,12 +6,12 @@ find the high-priority things not yet built, and push the first one forward.
 
 Read: `AGENTS.md`, `motivation.md`, `design/principles.md`, `design/roadmap.md`, `design/todo.md`
 (headings and the open items cited), `design/scenarios.md` (the Built column of every row),
-`design/decisions.md` D500–D587, `research/02`, `research/218`, and Ducter's code where a claim
+`design/decisions.md` D500–D587, `(private research, 2026-11-08)`, `research/218`, and Ducter's code where a claim
 rests on it. Outside, read only and never run: two fresh shallow clones in the session scratchpad,
 **the open agent app** (a desktop and phone GUI over Claude Code, Codex and pi, with a hosted model;
 the same product research/218 calls by that name; its name and commit are in
 `research/private/235-gap-notes.md`) and **Raft** (`botiverse/raft-source`, the team workspace of
-research/02 §2, at its 2026-11-23 head), whose onboarding agent is called Cindy.
+(private research, 2026-11-08 §2, at its 2026-11-23 head), whose onboarding agent is called Cindy.
 
 Tags: **VERIFIED** = read in code or docs at the commit named; **DOCUMENTED** = the product's own
 page or README; **INFERRED** = judgment.

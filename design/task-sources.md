@@ -25,7 +25,7 @@ No field is synced both ways: each has one owner, and the other side only reads 
 | Field | Owner | What Ducter does |
 |---|---|---|
 | Title, body, labels, assignee, due date, priority | the app | Reads them when the task is opened (the brief carries them, fenced as outside text: never instructions). An edit there is told to the running task (`changeNote`), and the chip shows the new title |
-| Open / closed (done) | the app | Never inferred from Ducter's own state. Closed there while the task works: the task is told; no template card is raised (research/244 rule 3). The item's state is recorded at bind, so a to-do already closed then is never read as just closed (research/245 B2). The facts guard it: a task that has finished, or whose own write-back or merged PR closed the item, says nothing. Otherwise the partner gets the fact (the item closed, and by whom when the app names them) together with the person's latest words about that task, and judges whether stopping still matters; if it asks, it names the task by its title, with Go = stop and Hold = keep going. Every answer releases the task: Go stops it, Hold lets it carry on, and a reply is sent into it with the person's own words; Ducter's note to the task is in the task's language (research/245 B3, B5). Reopened, gone (deleted, the line removed): the task is told, the chip says it |
+| Open / closed (done) | the app | Never inferred from Ducter's own state. Closed there while the task works: the task is told; no template card is raised (research/244 rule 3). The item's state is recorded at bind, so a to-do already closed then is never read as just closed (private research, 2026-11-27) B2). The facts guard it: a task that has finished, or whose own write-back or merged PR closed the item, says nothing. Otherwise the partner gets the fact (the item closed, and by whom when the app names them) together with the person's latest words about that task, and judges whether stopping still matters; if it asks, it names the task by its title, with Go = stop and Hold = keep going. Every answer releases the task: Go stops it, Hold lets it carry on, and a reply is sent into it with the person's own words; Ducter's note to the task is in the task's language (private research, 2026-11-27) B3, B5). Reopened, gone (deleted, the line removed): the task is told, the chip says it |
 | The task's title, session, transcript, reports, branch, PR | Ducter | Never written to the app as state. A comment carries the result once, when done |
 | Comments | both, append-only | Ducter adds its own (signed "Written with Ducter"); others' comments are read only when the task looks at the issue itself |
 
@@ -42,7 +42,22 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
   has a live task: picking it opens that task, never a second one). The pick fills the words and binds.
 - **New ones (新的来了):** **说一声 / Say so** (GitHub's default): new ones are an offer, and an offer
   waits for a quiet moment (research/244 rules 5 and 6): while the person wrote in the last few
-  minutes or a card is open it is held, and in quiet hours it waits for morning. Then the batch
+  minutes or a card is open it is held, and in quiet hours it waits for morning. **Tasks shows a new
+  to-do at once** (D781, offers-batch): the look that finds it updates the source's status and
+  the On hand group (`glanceOf`, D357) and the fold in the same pass, before and whatever the card
+  does; what follows governs only the conversation's card, the interruption. An ordinary offer is
+  **one at a time**: while any offer card is open (an earlier to-do offer, the morning picks) nothing
+  new is said; the next comes at least three hours after the last ordinary to-do offer appeared, and at
+  most three a day (`offerRoom` in `core/src/quiet-gap.ts`, read from the open cards and the Log, so a
+  restart keeps it). Whatever arrives meanwhile, from every source and across looks and restarts,
+  joins the one held batch (`held` in `task-sources.json`, the newest 20; one that became a task
+  meanwhile drops out). **Time-sensitive ones skip all three limits** and come at the next quiet
+  moment on their own card (`urgent` in the file, `src.urgent` on the card, outside the count): a new
+  review request waiting on the person (the review list, tracked in `seenReview`; a source's first
+  sight of it only learns), an assigned one that mentions them, an Obsidian line due today or
+  tomorrow (`urgentOf`: code facts, glanceOf's notion of what matters, never the model). A review
+  request is read with GitHub's counts, so it can take up to ten minutes (`TOTAL_MS`) to be seen,
+  in Tasks and on the card alike. Then the batch
   becomes **one card**: its question says how many are new (a single one names its title), and the
   card lists each to-do by its title once: **接下 / Take them** · **现在不 / Not now**
   (the default; left alone it fades like every D453 offer and says nothing). The partner is not woken

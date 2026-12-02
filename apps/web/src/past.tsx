@@ -175,7 +175,7 @@ function open(it: PastItem) {
 }
 
 function carryOn(it: PastItem, harness?: string) {
-  // D651 (research/246): what another app had is read only: Open, never Continue.
+  // D651 (private research, 2026-11-28): what another app had is read only: Open, never Continue.
   if (it.imported || (ACTIVE.has(it.attention) && !harness)) return open(it);
   A.continueTask(`past:${it.taskId}:continue`, it.taskId, undefined, harness);
   A.toast(t("past.continued", it.title));

@@ -318,20 +318,28 @@ func (a *App) partnerAskWords(c *ui.Context, key, text, kind string) {
 			a.partnerWords(c, text)
 			return
 		}
+		// #364: every way the question is drawn keeps its right-click Quote, Reply and Copy.
+		rt := a.rp.next
 		a.partnerBubble(c, a.takeJoin(), func() {
 			ui.Row(c.Key("ask-mark")).Gap(t.S2).AlignItems(ui.Start).Children(func() {
 				mark()
-				uiText(c, autospace(text)).Selectable().CopyData(autospaceCopy).FontSize(t.PartnerSize).
+				w := uiText(c, autospace(text)).Selectable().CopyData(autospaceCopy).FontSize(t.PartnerSize).
 					LineHeight(leadingFor(text, 1.5)).TextColor(t.OnPartnerBubble).Grow(1).Basis(0).MinWidth(0)
+				a.replyMenu(c, w, rt, text)
 			})
 		})
 		return
 	}
+	rt := a.rp.next
 	a.partnerBubble(c, a.takeJoin(), func() {
 		a.askCopied(c)
 		ui.Row(c.Key("ask-mark")).Gap(t.S2).AlignItems(ui.Start).Children(func() {
 			mark()
-			ui.Column(c.Key("ask-bubble:" + key)).Grow(1).Basis(0).MinWidth(0).Children(func() {
+			// The view shares its selection with this box (ShareSelection), whose menu is Ducter's,
+			// as the partner's own Markdown words have it.
+			box := ui.Column(c.Key("ask-bubble:" + key)).Grow(1).Basis(0).MinWidth(0).Selectable().CopyData(autospaceCopy).SelectionColor(t.Highlight)
+			a.replyMenu(c, box, rt, text)
+			box.Children(func() {
 				markdown.View(c, askMarkdown(mdSpace(text), false), a.askOptions(t.PartnerSize, 400, leadingFor(text, 1.5)))
 			})
 		})

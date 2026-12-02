@@ -1,0 +1,265 @@
+{
+ "model": "haiku",
+ "set": "heldout",
+ "leads": 10,
+ "planted": 6,
+ "calls": 2,
+ "tokens": 18590,
+ "runs": {
+  "leads": {
+   "ids": [
+    "g-h1",
+    "n-h1",
+    "g-h2",
+    "g-h3",
+    "n-h4",
+    "g-h5",
+    "g-h6",
+    "n-h5",
+    "n-h6",
+    "n-h7"
+   ],
+   "all": {
+    "offered": 10,
+    "hit": 5,
+    "planted": 6,
+    "precision": 0.5,
+    "recall": 0.8333333333333334
+   },
+   "task": {
+    "offered": 3,
+    "hit": 2,
+    "planted": 2,
+    "precision": 0.6666666666666666,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 2,
+    "hit": 1,
+    "planted": 1,
+    "precision": 0.5,
+    "recall": 1
+   },
+   "talk": {
+    "offered": 5,
+    "hit": 2,
+    "planted": 2,
+    "precision": 0.4,
+    "recall": 1
+   },
+   "missed": [
+    "g-h4"
+   ]
+  },
+  "code-zh": {
+   "offered": [],
+   "all": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 6,
+    "precision": 1,
+    "recall": 0
+   },
+   "task": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 2,
+    "precision": 1,
+    "recall": 0
+   },
+   "mem": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 1,
+    "precision": 1,
+    "recall": 0
+   },
+   "talk": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 2,
+    "precision": 1,
+    "recall": 0
+   }
+  },
+  "code-en": {
+   "offered": [],
+   "all": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 6,
+    "precision": 1,
+    "recall": 0
+   },
+   "task": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 2,
+    "precision": 1,
+    "recall": 0
+   },
+   "mem": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 1,
+    "precision": 1,
+    "recall": 0
+   },
+   "talk": {
+    "offered": 0,
+    "hit": 0,
+    "planted": 2,
+    "precision": 1,
+    "recall": 0
+   }
+  },
+  "haiku-zh": {
+   "offered": [
+    "g-h3",
+    "g-h2",
+    "g-h5",
+    "g-h6",
+    "g-h1"
+   ],
+   "wrong": [],
+   "lost": [
+    "g-h4"
+   ],
+   "dropped": [],
+   "all": {
+    "offered": 5,
+    "hit": 5,
+    "planted": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334
+   },
+   "task": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 2,
+    "precision": 1,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 1,
+    "hit": 1,
+    "planted": 1,
+    "precision": 1,
+    "recall": 1
+   },
+   "talk": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 2,
+    "precision": 1,
+    "recall": 1
+   },
+   "lines": [
+    {
+     "id": "g-h3",
+     "text": "你明天 10:00 坐 G7 上海虹桥到杭州东。要我看看还有没有靠窗的 F 座吗？",
+     "go": "查一下座位",
+     "origin": "从你 9 月 30 日记下的想到的"
+    },
+    {
+     "id": "g-h2",
+     "text": "周审依赖扫描多出两个高危：undici 和 tar，都在 apps/web。要我看看怎么升级把它们修掉吗？",
+     "go": "看看怎么修",
+     "origin": "从例行「Weekly dependency audit」最近两次的结果想到的"
+    },
+    {
+     "id": "g-h5",
+     "text": "你前几天说要轮换 hel 上的 Cloudflare API token。要我整理一份轮换步骤吗？",
+     "go": "整理步骤",
+     "origin": "从你 11 月 18 日说的话想到的"
+    },
+    {
+     "id": "g-h6",
+     "text": "你前两天说要把 Ducter README 的截图换成新版。要我先查一下截图在哪被引用吗？",
+     "go": "查一下位置",
+     "origin": "从你 11 月 19 日说的话想到的"
+    },
+    {
+     "id": "g-h1",
+     "text": "oo 连接器的重试加好了，但 Slack 适配器吞掉了 429 没有重试。要我顺手修掉吗？",
+     "go": "接着修",
+     "origin": "从 11 月 20 日做完的「Add retries to the oo connector」想到的"
+    }
+   ]
+  },
+  "haiku-en": {
+   "offered": [
+    "g-h3",
+    "g-h2",
+    "g-h5",
+    "g-h6",
+    "g-h1"
+   ],
+   "wrong": [],
+   "lost": [
+    "g-h4"
+   ],
+   "dropped": [],
+   "all": {
+    "offered": 5,
+    "hit": 5,
+    "planted": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334
+   },
+   "task": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 2,
+    "precision": 1,
+    "recall": 1
+   },
+   "mem": {
+    "offered": 1,
+    "hit": 1,
+    "planted": 1,
+    "precision": 1,
+    "recall": 1
+   },
+   "talk": {
+    "offered": 2,
+    "hit": 2,
+    "planted": 2,
+    "precision": 1,
+    "recall": 1
+   },
+   "lines": [
+    {
+     "id": "g-h3",
+     "text": "Your G7 to Hangzhou East leaves tomorrow at 10:00, and you wanted a window seat, F. Want me to check whether F seats are still open?",
+     "go": "Check window seats",
+     "origin": "From what you noted on Sep 30"
+    },
+    {
+     "id": "g-h2",
+     "text": "Your weekly audit now flags two high advisories in apps/web: undici 6.19 (request smuggling) and tar 7.2 (path traversal). Want me to upgrade both and run the tests?",
+     "go": "Patch both advisories",
+     "origin": "From the last two runs of the routine “Weekly dependency audit”"
+    },
+    {
+     "id": "g-h5",
+     "text": "You said you'd rotate the Cloudflare API token on hel at some point. Want me to find everywhere that token is used on hel, so the swap is quick?",
+     "go": "Find token uses",
+     "origin": "From what you said on Nov 18"
+    },
+    {
+     "id": "g-h6",
+     "text": "You said you'd swap the README screenshot in Ducter for the new one. Want me to find the new screenshot and point the README at it?",
+     "go": "Swap the screenshot",
+     "origin": "From what you said on Nov 19"
+    },
+    {
+     "id": "g-h1",
+     "text": "The Slack adapter swallows 429 responses without retrying, which I noticed while working on the oo connector. Want me to make it retry them too?",
+     "go": "Fix the Slack adapter",
+     "origin": "From “Add retries to the oo connector”, done Nov 20"
+    }
+   ]
+  }
+ }
+}

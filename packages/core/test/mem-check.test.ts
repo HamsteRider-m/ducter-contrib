@@ -82,6 +82,27 @@ describe("Mem check (D465)", () => {
     expect(resolvedOf("")).toEqual({ applied: false });
   });
 
+  test("the cloud store's wrapped answer: the plan is read inside result.preview; a refusal or a plan that can't apply is not taken", () => {
+    const wrapped = (preview: object, success = true) => JSON.stringify({ protocol_version: 1, success, event_id: "e1", action: "keep_both_linked", result: { success, preview, event_id: "e1" }, message: "Timeline review preview ready." });
+    expect(resolvedOf(wrapped({ action: "keep_both_linked", can_apply: true, cannot_apply_reason: null, plan_id: "9aea32b9" }))).toEqual({ applied: false, planId: "9aea32b9" });
+    expect(resolvedOf(wrapped({ can_apply: false, cannot_apply_reason: "stale", plan_id: "9aea32b9" }))).toEqual({ applied: false });
+    expect(resolvedOf(JSON.stringify({ success: false, event_id: "e1", error: "review_failed", status: 404 }))).toEqual({ applied: false });
+  });
+
+  test("a cloud preview is confirmed by its exact plan; a confirm that says success:false keeps the ask", async () => {
+    const preview = { success: true, result: { success: true, preview: { can_apply: true, plan_id: "plan_c" } } };
+    const f = fake({ preview });
+    const m = createMemCheck({ run: f.run, on: () => true, changed: () => {}, now: () => NOW });
+    await m.refresh();
+    expect(await m.answer("e2", "newer")).toBe(true);
+    expect(f.calls.at(-1)).toBe("feed resolve e2 --action keep-newer-as-latest --plan-id plan_c");
+    const g = fake({ preview, confirm: { code: 0, out: JSON.stringify({ success: false, error: "review_failed" }) } });
+    const n = createMemCheck({ run: g.run, on: () => true, changed: () => {}, now: () => NOW });
+    await n.refresh();
+    expect(await n.answer("e2", "newer")).toBe(false);
+    expect(n.get()!.asks.map((a) => a.id)).toContain("e2");
+  });
+
 
   test("read once per while, only when on: newest contradiction first, a draft rule asked, the rules on listed, the rest said once", async () => {
     const f = fake();

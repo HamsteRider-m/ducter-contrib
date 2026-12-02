@@ -14,6 +14,7 @@ import { detect, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { alwaysForward } from "./always.ts";
 import { codeExpired, deviceNewCodeText, deviceSaidInText, deviceSignedInText } from "@ducter/protocol/src/device-signin.ts";
 import { computeBackstory } from "./backstory.ts";
+import { GATED_STEPS, type GatedStep } from "@ducter/protocol/src/untrusted.ts";
 
 /** The Go of a task's question that names none, in the task's language (the card reads "好，继续", never "好，Continue"). */
 const GO_PLAIN = { en: "Continue", zh: "继续", "zh-Hant": "繼續", ja: "続ける", ko: "계속" } as const;
@@ -50,9 +51,11 @@ export interface Decisions {
   goOnTheirWord(decisionId: string, w: { said: string; action: StandingAction; standing: string }): LogEvent<"decision_resolved">;
   /**
    * Answers resolved before a restart that never reached their task (the process died between
-   * decision_resolved and the forward). Returned once; core hands them over when the runner is wired.
+   * decision_resolved and the forward, or #363: the forward was logged and didn't get through).
+   * Returned once; core hands them over when the runner is wired. logged: the seq of its input
+   * already in the task's steps (re-sent without logging it again).
    */
-  takeUnforwarded(): { taskId: string; text: string; decisionId: string; from: "user" | "ducter" }[];
+  takeUnforwarded(): { taskId: string; text: string; decisionId: string; from: "user" | "ducter"; logged?: number }[];
   /** D481: every question open now (On hand's openAsks: the one source of truth for "open"). */
   openIds(): string[];
   /** D481: the Log seqs that make a question what it is: its decision event, then its later/back/seen and its resolution. */
@@ -78,6 +81,26 @@ export function forwardFrom(r: Bodies["decision_resolved"]): "user" | "ducter" {
   return r.option === "reply" ? "user" : "ducter";
 }
 
+/**
+ * #363: the input logged at `seq` didn't reach its task: the runner's last word on it is a
+ * failure (`undelivered: seq`; before #363, a bare "delivery failed" line of the runner's after it
+ * and before the next input), with no `carried` line naming it since.
+ */
+export function undelivered(evs: LogEvent[], seq: number): boolean {
+  let failed = false;
+  let legacy = true; // a bare line counts only until the next input
+  for (const x of evs) {
+    if (x.seq <= seq) continue;
+    const b = x.body as Bodies["task_event"];
+    const raw = (b.raw ?? {}) as { undelivered?: number; carried?: number[] };
+    if (b.role === "user") legacy = false;
+    if (Array.isArray(raw.carried) && raw.carried.includes(seq)) failed = false;
+    else if (raw.undelivered === seq) failed = true;
+    else if (legacy && b.role === "system" && b.from === "runner" && raw.undelivered === undefined && /^delivery failed/.test(b.text ?? "")) failed = true;
+  }
+  return failed;
+}
+
 
 /**
  * D499: a task's plain question, the only kind Ducter may answer for the person: no card of its own
@@ -89,11 +112,21 @@ export function plainAsk(d: Bodies["decision"]): boolean {
   if (!d.taskId) return false;
   if (d.pay || d.checkout || d.key || d.copyKey || d.signIn || d.deviceSignIn || d.signInWhere || d.fill || d.phone || d.computer || d.handset || d.where || d.relay || d.call || d.anywhere) return false;
   if (d.routineId || d.forApp || d.loop || d.memPlugin || d.src || d.saying || d.findId || d.cal || d.write || d.closing || d.offer || d.draft || d.asker || d.trust || d.sender) return false;
+  // D780: a task that started from untrusted content asking for an outward step: the floor.
+  if (d.untrusted) return false;
   if (d.look?.left.length) return false;
   return !destructiveChoice(d.question, d.goLabel);
 }
 
+/** D780: what a marked task hears on the person's Go to a step Ducter takes for it (model-visible). */
+export function untrustedGoText(goLabel: string, step: GatedStep): string {
+  const what = step === "pr_open" ? "pushing your branch and opening its PR" : "pushing your branch";
+  return `Go: ${goLabel}. The user said go. Ducter is ${what} now: this task started from content that isn't the user's own words, so it doesn't push by itself. Don't push or open a PR yourself; the next message says what came of it.`;
+}
+
 export function forwardText(d: Bodies["decision"], r: Bodies["decision_resolved"]): string {
+  // D780: Ducter takes the step itself on this Go (takeStep); the task hears that now, and what came of it next.
+  if (r.option === "go" && d.untrusted?.step) return untrustedGoText(d.goLabel, d.untrusted.step);
   // D601: Go with Always do this: the task goes, and hears that this kind goes without asking from now on.
   if (r.option === "go" && r.always && d.always) return alwaysForward(d.goLabel, d.always);
   // D499: answered for the person by their own word: the task goes, and learns not to ask about it again.
@@ -178,6 +211,12 @@ export function createDecisions(opts: {
    * the standing permission that covers its step already (then Ducter says Go for them, D499).
    */
   dress?: (d: Bodies["decision"], step?: StandingAction) => { always?: AlwaysAsk; covered?: StandingView };
+  /**
+   * D780: a task that started from untrusted content: whether it is marked (the registry's
+   * card), and the step Ducter takes on the person's own Go (push its branch, or push and open its
+   * PR), answering with what the task hears of it.
+   */
+  takeStep?: (taskId: string, step: GatedStep) => Promise<string>;
 }): Decisions {
   const { log, tasks } = opts;
   const clock = opts.clock ?? realClock;
@@ -319,7 +358,14 @@ export function createDecisions(opts: {
           // D587: a direct done's own ask: nobody relays it, its card says it.
           ...(r.direct && r.state === "done" ? { direct: true as const } : {}),
         };
-        if (q.reversible && hasDefault && !q.deviceSignIn) body.defaultAt = new Date(clock.now() + delay()).toISOString();
+        // D780: a marked task's step card: the person's own Go only (no default, no standing go, no
+        // Always do this, never by voice), and its why on the card. Ducter takes a gated step itself.
+        const mark = q.step ? tasks.get(r.taskId)?.untrusted : undefined;
+        if (mark && q.step) {
+          body.untrusted = { from: mark.from, ...((GATED_STEPS as readonly string[]).includes(q.step) ? { step: q.step as GatedStep } : {}) };
+          body.defaultOption = "hold";
+        }
+        if (q.reversible && hasDefault && !q.deviceSignIn && !body.untrusted) body.defaultAt = new Date(clock.now() + delay()).toISOString();
         // D601: a step a tap may keep: its second choice; one the person already let go: Go for them.
         const dressed = opts.dress?.(body, q.step);
         if (dressed?.always) body.always = dressed.always;
@@ -404,6 +450,15 @@ export function createDecisions(opts: {
       Promise.resolve()
         .then(() => hook!(taskId, text, r))
         .catch((err) => console.error(`[decisions] forwarding ${r.decisionId} to ${taskId} failed:`, err));
+    }
+    // D780: the person's own Go on a marked task's push: Ducter pushes (and opens the PR), then tells the task.
+    const step = d.untrusted?.step;
+    if (step && r.option === "go" && r.by === "user" && opts.takeStep) {
+      const take = opts.takeStep;
+      Promise.resolve()
+        .then(() => take(taskId, step))
+        .then((said) => (hook && said ? hook(taskId, said, r) : undefined))
+        .catch((err) => console.error(`[decisions] ${step} for ${taskId} failed:`, err));
     }
   };
 
@@ -521,10 +576,12 @@ export function createDecisions(opts: {
   for (const d of all.values()) if (!resolved.has(d.decisionId)) schedule(d);
 
   // Answers the process died before handing to their task: the latest resolution of a task
-  // whose forward text never shows up as task input after the question was asked. The runner
-  // logs every input before delivering it, and a task answered by message (silent) has that
-  // message as input, so both count as handed over.
-  const unforwarded: { taskId: string; text: string; decisionId: string; from: "user" | "ducter" }[] = [];
+  // whose forward text never reached it after the question was asked. The runner logs every input
+  // before delivering it, and a task answered by message (silent) has that message as input. #363:
+  // a logged input is an attempt, not a delivery: one the runner said didn't get through (its
+  // `undelivered` line, or before #363 a bare "delivery failed" line after it) and that no later
+  // `carried` line names is re-sent, with the seq it was logged at (it is not logged twice).
+  const unforwarded: { taskId: string; text: string; decisionId: string; from: "user" | "ducter"; logged?: number }[] = [];
   for (const [taskId, e] of lastAnswer) {
     const d = all.get(e.body.decisionId)!;
     const text = forwardText(d, e.body);
@@ -532,12 +589,14 @@ export function createDecisions(opts: {
     // It asked something newer since: it got past this one.
     if ([...all.values()].some((x) => x.taskId === taskId && (askedAt.get(x.decisionId) ?? 0) > e.seq)) continue;
     const after = askedAt.get(d.decisionId) ?? 0;
-    const inputs = log.read({ stream: `task:${taskId}`, fromSeq: after + 1, limit: Number.MAX_SAFE_INTEGER, kinds: ["task_event"] });
-    const handed = inputs.some((x) => {
-      const b = x.body as Bodies["task_event"];
-      return b.role === "user" && (b.text === text || (e.body.option === "reply" && b.text === e.body.text));
-    });
-    if (!handed) unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body) });
+    const evs = log.read({ stream: `task:${taskId}`, fromSeq: after + 1, limit: Number.MAX_SAFE_INTEGER, kinds: ["task_event"] });
+    const isInput = (b: Bodies["task_event"]) => b.role === "user" && (b.text === text || (e.body.option === "reply" && b.text === e.body.text));
+    const input = evs.findLast((x) => isInput(x.body as Bodies["task_event"]));
+    if (!input) {
+      unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body) });
+      continue;
+    }
+    if (undelivered(evs, input.seq)) unforwarded.push({ taskId, text, decisionId: d.decisionId, from: forwardFrom(e.body), logged: input.seq });
   }
 
   /** D481: a task that finished (done, or set aside for another) asks nothing any more. */

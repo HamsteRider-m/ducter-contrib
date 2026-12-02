@@ -182,16 +182,11 @@ func (a *App) lookPreview(c *ui.Context) {
 					Padding(t.S2+2, t.S4-2).Radius(r[1], r[0], r[3], r[2]).Background(t.PartnerBubble).Shadow(0, 2, 0, 0, t.Line).MaxWidthPercent(84)
 				ui.Spacer(c)
 			})
-			ui.Row(c).Padding(0, 0, 0, t.S4-2).Children(func() {
-				if a.Local.DetailsShown() {
+			if a.Local.DetailsShown() {
+				ui.Row(c).Padding(0, 0, 0, t.S4-2).Children(func() {
 					a.markIn(c, drawCheck, t.Done.Ink, a.L.T("settings.preview.noted"), t.InkMuted)
-					return
-				}
-				ui.Row(c).Gap(t.S1).AlignItems(ui.Center).Children(func() {
-					uiText(c, a.L.T("details.show")).FontSize(t.SM).FontWeight(700).TextColor(t.InkSoft)
-					a.glyph(c, 12, drawChevron(t.InkSoft, false))
 				})
-			})
+			}
 		})
 	})
 }
@@ -651,7 +646,8 @@ func (a *App) aboutPanel(c *ui.Context) {
 			}
 		})
 	})
-	a.updateAllSection(c) // D224: 全部更新 / Update all, first: one tap for everything behind
+	a.updateOfferDetails(c) // Batch C: the one hero line, the one 更新, and what it will do
+	a.updateAllSection(c)   // D224: a running or finished 全部更新 / Update all
 	a.appUpdateSection(c)
 	a.updateSection(c) // D148: every computer's Ducter version, the update work's own slot (devupdate.go)
 	a.group(c, "help", a.L.T("settings.help.group"), "", func() {

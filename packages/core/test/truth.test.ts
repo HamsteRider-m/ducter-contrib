@@ -1,4 +1,4 @@
-// D661 (research/245 §3.3): hel's 15:18 board through the one state. Each card's derived state
+// D661 (private research, 2026-11-27 §3.3): hel's 15:18 board through the one state. Each card's derived state
 // and waitsFor is asserted; the paused routine counts as needs-you; the counts come from the same
 // list the web and the Mac read.
 import { describe, expect, test } from "bun:test";

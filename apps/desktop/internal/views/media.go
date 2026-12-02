@@ -114,6 +114,7 @@ type taskWait struct {
 	taskID, text, clientID string
 	mode                   string // D268: steer | queue | ""
 	atts                   []*attach
+	points                 []protocol.AppPoint // D706
 	at                     time.Time
 }
 
@@ -358,14 +359,14 @@ func (a *App) flushMediaSends() {
 		p := &a.pending[i]
 		if len(p.atts) > 0 && !p.sent && allReady(p.atts) {
 			p.sent = true
-			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs})
+			a.send(protocol.Send{T: "send", Text: p.text, ClientID: p.clientID, Media: idsOf(p.atts), Reply: p.reply.want(), Refs: p.refs, Quotes: quoteWants(p.quotes)})
 		}
 	}
 	m := a.med()
 	keep := m.taskWait[:0]
 	for _, w := range m.taskWait {
 		if allReady(w.atts) {
-			a.sendToTaskWith(w.taskID, w.text, w.clientID, w.mode, w.atts)
+			a.sendToTaskWith(w.taskID, w.text, w.clientID, w.mode, w.atts, w.points...)
 			continue
 		}
 		keep = append(keep, w)
@@ -1012,7 +1013,7 @@ func (a *App) dropHint(c *ui.Context) {
 // ---------- sending to a task ----------
 
 // sendToTaskWith sends words and pictures straight into a task.
-func (a *App) sendToTaskWith(id, text, cid, mode string, atts []*attach) {
+func (a *App) sendToTaskWith(id, text, cid, mode string, atts []*attach, points ...protocol.AppPoint) {
 	if cid == "" {
 		a.nextClient++
 		cid = fmt.Sprintf("t%d-%d", a.Now().UnixMilli(), a.nextClient)
@@ -1020,7 +1021,8 @@ func (a *App) sendToTaskWith(id, text, cid, mode string, atts []*attach) {
 	sd := a.S.AddSend(id, text, cid)
 	sd.At, sd.Media = a.Now(), refsOf(atts)
 	sd.Refs = a.takeRefs(id, text) // D534
-	a.send(protocol.TaskSend{T: "task_send", TaskID: id, Text: text, ClientID: cid, Media: idsOf(atts), Mode: mode, Refs: sd.Refs})
+	sd.Points = points             // D706: a resend carries them too
+	a.send(protocol.TaskSend{T: "task_send", TaskID: id, Text: text, ClientID: cid, Media: idsOf(atts), Mode: mode, Refs: sd.Refs, Points: points})
 }
 
 // waitingTaskSends are a task's messages whose pictures are still going up.

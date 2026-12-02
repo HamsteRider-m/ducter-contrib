@@ -12,11 +12,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { A } from "./app.ts";
 import { ACT_WAIT_MS } from "./acts.ts";
-import { Btn, DangerButton, Facts, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
-import { IM, ImportTile, Repositories, whyWords } from "./imports.tsx";
+import { Btn, DangerButton, MoreButton, PluginCard, Tag, Toggle, TryBar } from "./controls.tsx";
+import { IM, ImportSheet, ImportTile, ImporterArt, Repositories, importerCanInstall, trustWord, whyWords } from "./imports.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
+import { Stone } from "./partners.tsx";
 import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
 import { GRow, Said, say } from "./set-grid.tsx";
+import { landOn } from "./set-land.ts";
 import { currentMode } from "./theme.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -27,16 +29,13 @@ const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-r
 export const MK: {
   /** An install or update in flight (per plugin id), until the frame shows it. */
   busy: Record<string, boolean>;
-  /** The consent sheet open for an importer: its id (available or installed). */
-  sheet?: string;
-  ticked: boolean;
   /** The ⋯ menu open, and removal asked in place (per id). */
   more?: string;
   removing?: string;
   err: Record<string, string>;
   /** A look worn for a moment: nothing is installed until 留着 / Keep. */
   trying?: { id: string; name: string; tokens: ThemeTokens; source?: string; installed: boolean; until: number };
-} = { busy: {}, ticked: false, err: {} };
+} = { busy: {}, err: {} };
 
 let tryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -81,14 +80,6 @@ function keepTry() {
 /** A look's name in this language. */
 const lookName = (n: { en: string; zh?: string }) => words(n as { en: string } & Record<string, string>, A.L.lang);
 
-/** The quiet fact for a plugin from outside Ducter's official repository (D731): Ducter 查过,
- *  你加的仓库 or 你自己加的. Official and built in say nothing. The Mac's `trustWord`. */
-function trustWord(official: boolean, reviewed: boolean, repo: boolean): string {
-  if (official) return "";
-  if (reviewed) return t("plugins.trust.reviewed");
-  return t(repo ? "plugins.trust.yours" : "plugins.trust.added");
-}
-
 /** A look's character in a word or two, measured from its own light paper and accent, never its
  *  author's prose (D731): 深色 when even its light paper is dark, 素色 when its accent has
  *  little colour, else 暖色 or 冷色 by the accent's hue. The Mac's `lookChar`. */
@@ -123,79 +114,47 @@ function charWords(tokens?: ThemeTokens): string {
   return t(`plugins.char.${lookChar(tokens.light.bg, tokens.light.accent)}`);
 }
 
-/** The done tag with its drawn check: 正在用 / In use. */
+/** Batch E: the chosen look says 正在用 once; the ring in accent is the state, not a done check. */
 function OnTag() {
   return (
     <span class="plug-on" role="status">
-      <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M4.5 10.5l3.6 3.6L15.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
       {t("plugins.on")}
     </span>
   );
 }
 
-/** A look's live mini-window in its own tokens, in the paper the window is in now: its ground, a
- *  title strip, the partner's bubble with a small figure, the person's bubble, a knob and a chip. */
-function LookArt({ tokens, locked }: { tokens?: ThemeTokens; locked?: boolean }) {
-  if (locked)
-    return (
-      <>
-        <LookWin tokens={tokens} />
-        <LockMark />
-      </>
-    );
-  return <LookWin tokens={tokens} />;
-}
-
-function LookWin({ tokens }: { tokens?: ThemeTokens }) {
+/** Batch E: a look's card is the Look pane's own conversation in that look's tokens — the partner's
+ *  clay stone, the person's line, the reply and what it noted. The miniature is inset evenly on all
+ *  four sides of the stage (the Mac's `lookArt`), so it is whole and centred, never cut off. */
+function LookStage({ tokens, locked }: { tokens?: ThemeTokens; locked?: boolean }) {
   const m = (tokens ?? PEBBLE_TOKENS)[currentMode()];
+  const sp = A.speakerFor();
   const v = {
     "--mw-bg": m.bg,
-    "--mw-surface": m.surface,
-    "--mw-raised": m.surfaceRaised,
-    "--mw-ink": m.ink,
     "--mw-muted": m.inkMuted,
     "--mw-line": m.line,
-    "--mw-accent": m.accent,
-    "--mw-on-accent": m.onAccent,
     "--mw-user": m.userBubble,
     "--mw-on-user": m.onUserBubble,
     "--mw-partner": m.partnerBubble,
     "--mw-on-partner": m.onPartnerBubble,
-    "--mw-decide": m.decide.surface,
-    "--mw-decide-ink": m.decide.ink,
-    "--mw-ok": m.ok.dot,
   } as Record<string, string>;
   return (
-    <div class="mini-win" style={v}>
-      <span class="mw-bar">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span class="mw-row mw-partner">
-        <span class="mw-fig">
-          <i />
-          <i />
+    <>
+      <div class="plug-preview" style={v} aria-hidden="true">
+        <Stone look={sp.wear.look ?? "sand"} figure={sp.wear.figure} size={34} />
+        <span class="pp-talk">
+          <span class="pp-you">{t("settings.preview.user")}</span>
+          <span class="pp-reply">{t("settings.preview.reply")}</span>
+          <span class="pp-noted">
+            <svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 10.5l3.5 3.5L15 6.5" />
+            </svg>
+            {t("settings.preview.noted")}
+          </span>
         </span>
-        <span class="mw-bubble">
-          <i />
-          <i class="short" />
-        </span>
-      </span>
-      <span class="mw-row mw-user">
-        <span class="mw-bubble">
-          <i />
-        </span>
-      </span>
-      <span class="mw-row mw-controls">
-        <span class="mw-chip">
-          <i />
-        </span>
-        <span class="mw-knob" />
-      </span>
-    </div>
+      </div>
+      {locked && <LockMark />}
+    </>
   );
 }
 
@@ -205,28 +164,6 @@ function LockMark() {
       <rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
       <path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
     </svg>
-  );
-}
-
-/** An importer's art: the app's own icon on its white tile, meeting Ducter's clay page. */
-function ImporterArt({ app, icon, locked }: { app: string; icon?: string; locked?: boolean }) {
-  if (locked)
-    return (
-      <>
-        <ImporterArt app={app} icon={icon} />
-        <LockMark />
-      </>
-    );
-  return (
-    <div class="imp-art">
-      <span class="imp-app">
-        <ImportTile app={app} icon={icon} />
-      </span>
-      <svg class="imp-arrow" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
-        <path d="M2 7h19M16 2.5L21.5 7 16 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      <img class="imp-clay" src="app/art/wait_file.webp" alt="" width={64} height={64} draggable={false} />
-    </div>
   );
 }
 
@@ -270,7 +207,7 @@ function CardMore({ id, name, url, importer, previous }: { id: string; name: str
                 <span class="import-avail-url">{url}</span>
               </MenuHead>
             )}
-            {importer && <MenuItem onClick={() => ((MK.more = undefined), (A.sheet = { kind: "settings", page: "import" }), A.changed())}>{t("plugins.open.import")}</MenuItem>}
+            {importer && <MenuItem onClick={() => ((MK.more = undefined), landOn("import", [name]))}>{t("plugins.open.import")}</MenuItem>}
             {previous && (
               <MenuItem disabled={A.acts.busy(backKey(id))} onClick={() => ((MK.more = undefined), goBack(id, !importer))}>
                 {t("plugins.rollback")}
@@ -309,7 +246,7 @@ function PebbleCard() {
       id="pebble"
       name="Pebble"
       on={on}
-      art={<LookArt />}
+      art={<LookStage />}
       stage={stageOf()}
       char={charWords()}
       foot={
@@ -383,7 +320,7 @@ function InstalledLookCard({ r }: { r: ThemeRow }) {
       name={name}
       on={r.active}
       locked={locked}
-      art={<LookArt tokens={r.theme?.tokens} locked={locked} />}
+      art={<LookStage tokens={r.theme?.tokens} locked={locked} />}
       stage={locked ? undefined : stageOf(r.theme?.tokens)}
       char={r.theme ? charWords(r.theme.tokens) : ""}
       trust={locked ? "" : trustWord(!!r.official, !!r.reviewed, !!r.repoId)}
@@ -406,7 +343,7 @@ function OfferedLookCard({ l }: { l: ImportAvailableLook }) {
       id={l.id}
       name={name}
       locked={locked}
-      art={<LookArt tokens={l.theme?.tokens} locked={locked} />}
+      art={<LookStage tokens={l.theme?.tokens} locked={locked} />}
       stage={locked ? undefined : stageOf(l.theme?.tokens)}
       char={l.theme ? charWords(l.theme.tokens) : ""}
       trust={locked ? "" : trustWord(!!l.official, !!l.reviewed, true)}
@@ -454,7 +391,7 @@ function importerFact(r: ImportSourceRow): { line: string; bad: boolean } {
 /** An installed importer as one row of the importers' card: its app's mark, its name, one fact, and
  *  已装 (or 更新, or 带进来) with its ⋯. The Mac's `installedImporterRow`. */
 function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
-  const busy = !!MK.busy[r.id] || !!IM.updating[r.id] || !!r.running;
+  const busy = !!IM.installing[r.id] || !!IM.updating[r.id] || !!r.running;
   const trust = trustWord(!!r.official, !!r.reviewed, !!(r.repo && IM.frame?.repositories?.some((x) => x.url === r.repo)));
   let { line, bad } = importerFact(r);
   const going = A.acts.busy(backKey(r.id));
@@ -492,7 +429,7 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
         {bad ? null : r.update ? (
           <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.update")} about={r.app} busy={busy} fill onClick={() => ((IM.updating[r.id] = true), A.send({ t: "import_update", id: r.id }), A.changed())} />
         ) : !r.consented ? (
-          <Btn kind="secondary" size="sm" label={t("plugins.imp.bring")} about={r.app} onClick={() => ((MK.sheet = r.id), (MK.ticked = false), A.changed())} />
+          <Btn kind="secondary" size="sm" label={t("plugins.imp.bring")} about={r.app} onClick={() => ((IM.sheet = r.id), (IM.ticked = false), A.changed())} />
         ) : (
           <small class="plug-installed">{t("plugins.installed")}</small>
         )}
@@ -509,16 +446,17 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
 /** An importer a repository lists: whether its app is on this computer, and 装上, which opens the
  *  consent sheet first. The Mac's `availableImporterRow`. */
 function OfferedImporterRow({ a }: { a: ImportAvailable }) {
-  const busy = !!MK.busy[a.id];
+  const busy = !!IM.installing[a.id];
   const locked = a.problem === "hash_mismatch";
   const trust = trustWord(!!a.official, !!a.reviewed, true);
-  const err = MK.err[a.id];
-  const line = locked ? t("plugins.locked") : err ? err : t(a.detected ? "imports.avail.detected" : "plugins.imp.absent");
+  const err = IM.err[a.id];
+  const line = locked ? t("plugins.locked") : err ? err : t(a.detected ? "imports.avail.detected" : "imports.avail.away");
+  const can = importerCanInstall(a);
   return (
     <GRow tile={<ImportTile app={a.app} icon={a.icon} faded={locked} />} title={a.app} line={line} tone={locked || err ? "bad" : undefined} cls="plug-row">
       <span class="g-acts plug-row-acts">
         {trust && <Tag text={trust} />}
-        {!locked && <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.install")} about={a.app} busy={busy} fill onClick={() => ((MK.sheet = a.id), (MK.ticked = false), A.changed())} />}
+        {can && <Btn kind="secondary" size="sm" label={busy ? t("plugins.installing") : t("plugins.install")} about={a.app} busy={busy} fill onClick={() => ((IM.sheet = a.id), (IM.ticked = false), A.changed())} />}
       </span>
     </GRow>
   );
@@ -526,97 +464,6 @@ function OfferedImporterRow({ a }: { a: ImportAvailable }) {
 
 /** The consent sheet, for anything that reads or runs: the card's art, 它会 / 它不会, where it comes
  *  from, who made it, and 装上 / 先不装. An unreviewed online reader ticks its second line first. */
-function ConsentSheet() {
-  const id = MK.sheet;
-  const f = IM.frame;
-  if (!id || !f) return null;
-  const a = f.available?.find((x) => x.id === id);
-  const r = f.sources.find((x) => x.id === id);
-  const src = a ?? r;
-  if (!src) return null;
-  const app = src.app;
-  const reads = src.reads ?? [];
-  const uses = src.uses ?? [];
-  const online = !!src.online;
-  const official = !!src.official;
-  const reviewed = !!src.reviewed;
-  const needsTick = online && !reviewed;
-  const version = a?.version;
-  const commit = a?.commit;
-  const fromName = a?.sourceName ?? r?.sourceName ?? "";
-  const close = () => ((MK.sheet = undefined), A.changed());
-  const go = () => {
-    MK.sheet = undefined;
-    MK.busy[id] = true;
-    if (a) A.send({ t: "import_install", source: a.source, id, consent: true, ...(online ? { online: true } : {}) });
-    else A.send({ t: "import_consent", id, ...(online ? { online: true } : {}) });
-    A.changed();
-  };
-  const keys = (e: KeyboardEvent) => {
-    if (e.key === "Escape") (e.stopPropagation(), close());
-  };
-  return createPortal(
-    <>
-      <div class="scrim plug-scrim" onClick={close} />
-      <div class="past-sheet plug-sheet" role="dialog" aria-modal="true" aria-label={app} onKeyDown={keys}>
-        <div class="plug-sheet-art" aria-hidden="true">
-          <ImporterArt app={app} icon={src.icon} />
-        </div>
-        <div class="plug-sheet-head">
-          <h2>{app}</h2>
-          {!official && <Tag text={trustWord(official, reviewed, true)} />}
-        </div>
-        <section class="plug-sheet-part">
-          <b>{t("plugins.sheet.will")}</b>
-          <ul>
-            {reads.length > 0 && (
-              <li>
-                {t("plugins.sheet.reads")}
-                {reads.map((p) => (
-                  <code key={p} class="plug-path">
-                    {p}
-                  </code>
-                ))}
-              </li>
-            )}
-            {uses.map((u) => (
-              <li key={u.command}>
-                <code class="plug-path">{u.command}</code>
-                <span>{whyWords(u.why)}</span>
-              </li>
-            ))}
-            <li>{t("imports.consent.past")}</li>
-          </ul>
-        </section>
-        <section class="plug-sheet-part">
-          <b>{t("plugins.sheet.wont")}</b>
-          <ul>
-            {!online && <li>{t("plugins.sheet.wont.net")}</li>}
-            <li>{t("plugins.sheet.wont.talk")}</li>
-            <li>{t("plugins.sheet.wont.change")}</li>
-            <li>{t("plugins.sheet.wont.else")}</li>
-          </ul>
-        </section>
-        <Facts
-          class="plug-sheet-src"
-          items={[official ? t("plugins.sheet.from.official") : t("plugins.sheet.from", fromName), version && t("plugins.sheet.version", version), commit && <code class="plug-commit">{t("plugins.sheet.pinned", commit.slice(0, 7))}</code>]}
-        />
-        <small class="plug-sheet-made">{official ? t("imports.consent.made.official") : t("imports.consent.made.plugin", r?.author ?? "")}</small>
-        {needsTick && (
-          <div class="import-online-ask">
-            <Toggle label={t("imports.consent.online.unreviewed")} checked={MK.ticked} onChange={(v) => ((MK.ticked = v), A.changed())} />
-          </div>
-        )}
-        <div class="btns plug-sheet-go">
-          <Btn kind="primary" label={t("plugins.sheet.go")} about={app} disabled={needsTick && !MK.ticked} onClick={go} />
-          <Btn kind="text" label={t("plugins.sheet.no")} onClick={close} />
-        </div>
-      </div>
-    </>,
-    document.body,
-  );
-}
-
 /** What is true on Plugins now (D475, D731): the look in use, then how many looks and importers
  *  can still be installed; or that the official repository can't be reached. Each fact its own
  *  sentence. The Mac's `pluginsSay`. */
@@ -630,7 +477,7 @@ export function marketSay(): string {
   if (!im) return wearing;
   if (!off || off.state === "looking") return t("say.plugins.two", wearing, t("say.plugins.looking"));
   const looks = (im.looks ?? []).filter((l) => !l.problem).length;
-  const imps = (im.available ?? []).filter((a) => !a.problem).length;
+  const imps = (im.available ?? []).filter((a) => !a.problem && a.detected).length;
   const n = (key: string, k: number) => (k === 1 ? t(`${key}.one`) : t(key, k));
   const can =
     looks && imps
@@ -742,7 +589,7 @@ export function Market() {
       )}
       <p class="g-note market-coming">{t("plugins.coming.note")}</p>
       {im && <Repositories />}
-      <ConsentSheet />
+      <ImportSheet />
       <Trying />
     </section>
   );
@@ -764,3 +611,4 @@ MARKET.say = marketSay;
 MARKET.pane = Market;
 TH.answer = marketThemeAnswer;
 IM.answer = (f) => backAnswer(f, false);
+

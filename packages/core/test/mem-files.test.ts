@@ -356,7 +356,7 @@ test("Mem's facts, read: the write target, the Spaces, and where that puts a fil
   const c = (o: object) => JSON.stringify({ state: "selection_needed", candidates: [{ id: "all", label: "Everyone", kind: "commons", readers: 10, write_default: true }, o] });
   const spaces = spacesFrom(c({ id: "personal-1", label: "Only me", kind: "personal", readers: 1, write_default: false }));
   expect(spaces).toEqual([
-    { id: "all", label: "Everyone", kind: "commons", readers: 10 },
+    { id: "all", label: "Everyone", kind: "commons", readers: 10, writeDefault: true },
     { id: "personal-1", label: "Only me", kind: "personal", readers: 1 },
   ]);
   expect(spacesFrom(JSON.stringify({ state: "candidates_unavailable", candidates: [] }))).toBe("off");
@@ -382,12 +382,15 @@ test("Mem's recommended personal Space is the personal one; without it, the kind
   const desk = { id: "personal-old", label: "Desktop", kind: "personal", readers: 1, write_default: false };
   const mine = { id: "personal-m", label: "Only me", kind: "personal", readers: 1, write_default: true, recommended: true };
   const now = spacesFrom(setup([everyone, desk, mine]));
-  expect(now).toContainEqual({ id: "personal-m", label: "Only me", kind: "personal", readers: 1, recommended: true });
+  expect(now).toContainEqual({ id: "personal-m", label: "Only me", kind: "personal", readers: 1, writeDefault: true, recommended: true });
   expect(placeFrom(undefined, now)).toEqual({ personal: "personal-m" });
   expect(placeFrom({ id: "all", reason: "key_write_space" }, now)).toEqual({ shared: { id: "all", label: "Everyone", kind: "commons", readers: 10 }, personal: "personal-m" });
-  // 0.10.123: no `recommended` anywhere: the first personal, as D575 read it.
+  // D755 (D705 (4)): without `recommended`, the `write_default` mark is the answer; an older
+  // nmem with neither mark still reads the one personal place.
   const old = spacesFrom(setup([everyone, desk, { ...mine, recommended: undefined }]));
-  expect(placeFrom(undefined, old)).toEqual({ personal: "personal-old" });
+  expect(placeFrom(undefined, old)).toEqual({ personal: "personal-m" });
+  const unmarked = spacesFrom(setup([everyone, desk]));
+  expect(placeFrom(undefined, unmarked)).toEqual({ personal: "personal-old" });
   // A recommended Space that isn't personal is never taken as the person's own.
   expect(placeFrom(undefined, spacesFrom(setup([{ ...everyone, recommended: true }])))).toBe("none");
 });

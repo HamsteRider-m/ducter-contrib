@@ -32,6 +32,8 @@ import swJs from "../../../apps/web/static/sw.js" with { type: "file" };
 // D242: pdf.js, loaded only when a PDF opens in the file viewer.
 import pdfJs from "../../../apps/web/static/pdf.js" with { type: "file" };
 import pdfWorkerJs from "../../../apps/web/static/pdf.worker.js" with { type: "file" };
+// #326: mermaid, loaded on demand only when a view contains a mermaid diagram.
+import mermaidJs from "../../../apps/web/static/mermaid.js" with { type: "file" };
 import manifest from "../../../apps/web/static/manifest.webmanifest" with { type: "file" };
 import font from "../../../apps/web/static/bricolage.woff" with { type: "file" };
 import faviconIco from "../../../apps/web/static/favicon.ico" with { type: "file" };
@@ -78,6 +80,9 @@ import coinOpencodeOff from "../../../apps/web/static/art/coin_opencode_off.webp
 import coinOpencodeDark from "../../../apps/web/static/art/coin_opencode_dark.webp" with { type: "file" };
 import coinDim from "../../../apps/web/static/art/coin_dim.webp" with { type: "file" };
 import coinDimOff from "../../../apps/web/static/art/coin_dim_off.webp" with { type: "file" };
+import coinAcp from "../../../apps/web/static/art/coin_acp.webp" with { type: "file" };
+import coinAcpOff from "../../../apps/web/static/art/coin_acp_off.webp" with { type: "file" };
+import coinAcpDark from "../../../apps/web/static/art/coin_acp_dark.webp" with { type: "file" };
 // Work over time (D112): Ducter waiting, and the clay things it waits for.
 import artWaiting from "../../../apps/web/static/art/waiting.webp" with { type: "file" };
 import waitPr from "../../../apps/web/static/art/wait_pr.webp" with { type: "file" };
@@ -132,6 +137,7 @@ const ASSETS: Record<string, [string, string]> = {
   "app.css": [appCss, "text/css; charset=utf-8"],
   "pdf.js": [pdfJs, "text/javascript; charset=utf-8"],
   "pdf.worker.js": [pdfWorkerJs, "text/javascript; charset=utf-8"],
+  "mermaid.js": [mermaidJs, "text/javascript; charset=utf-8"],
   "manifest.webmanifest": [manifest, "application/manifest+json"],
   "bricolage.woff": [font, "font/woff"],
   "favicon.ico": [faviconIco, "image/x-icon"],
@@ -177,6 +183,9 @@ const ASSETS: Record<string, [string, string]> = {
   "art/coin_opencode_dark.webp": [coinOpencodeDark, "image/webp"],
   "art/coin_dim.webp": [coinDim, "image/webp"],
   "art/coin_dim_off.webp": [coinDimOff, "image/webp"],
+  "art/coin_acp.webp": [coinAcp, "image/webp"],
+  "art/coin_acp_off.webp": [coinAcpOff, "image/webp"],
+  "art/coin_acp_dark.webp": [coinAcpDark, "image/webp"],
   "art/waiting.webp": [artWaiting, "image/webp"],
   "art/wait_pr.webp": [waitPr, "image/webp"],
   "art/wait_ci.webp": [waitCi, "image/webp"],

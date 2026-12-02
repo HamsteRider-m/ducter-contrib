@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): a theme is pure token data. OverlayTheme applies one paper's
+// (private research, 2026-11-28) phase 1 (D673): a theme is pure token data. OverlayTheme applies one paper's
 // colours from a theme.json onto Pebble (light or dark). A theme covers every surface token — the
 // paper, the card, the chrome (titlebar/sidebar), sheets, menus and tooltips — all derived from the
 // theme's own bg/surface/ink/line/accent, so nothing keeps Pebble's warm brown beside a cool

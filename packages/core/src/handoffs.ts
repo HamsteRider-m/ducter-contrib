@@ -82,7 +82,7 @@ export function createHandoffs(o: {
     if (h.from.messageId) byMessage.set(h.from.messageId, h.handoffId);
   };
 
-  // D645 (research/245 §3.7, B7): one record per `repo#n`. Older homes (hel, 11-26) made two
+  // D645 (private research, 2026-11-27 §3.7, B7): one record per `repo#n`. Older homes (hel, 11-26) made two
   // for one item, `issue:…` and `pr:…`; they are one record when read, never rewritten in the Log.
   const RANK: Record<HandoffBody["state"], number> = { settled: 9, done: 8, declined: 7, returned: 7, withdrawn: 6, taken: 5, unclaimed: 4, given: 3 };
   const mergeOld = (a: HandoffBody, b: HandoffBody): HandoffBody => {
@@ -137,7 +137,7 @@ export function createHandoffs(o: {
 
   const GITHUB_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/;
   const settleIfOver = (h: HandoffBody): HandoffBody => {
-    // D645 (research/245 §3.7, B7): repo#n is one item, so either the PR's merge/close or the
+    // D645 (private research, 2026-11-27 §3.7, B7): repo#n is one item, so either the PR's merge/close or the
     // issue's close settles it, whichever kind the record was first written as.
     if (!GITHUB_REF.test(h.item.ref)) return h;
     const p = byPr(h.item.ref);
@@ -362,7 +362,7 @@ export function createHandoffs(o: {
         return;
       }
       if (state !== "closed") return;
-      // D645 (research/245 §3.7, B7): the same ref, whichever kind the record carries.
+      // D645 (private research, 2026-11-27 §3.7, B7): the same ref, whichever kind the record carries.
       for (const h of [...byId.values()]) {
         if (h.item.ref.trim().toLowerCase() !== r) continue;
         if (!HANDOFF_TERMINAL.has(h.state)) settle(h, "closed");

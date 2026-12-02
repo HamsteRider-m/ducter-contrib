@@ -31,6 +31,7 @@ import { A, effortWord } from "./app.ts";
 import { handoffTaskWords } from "./handoff.ts";
 import { duration, harnessName, modelName } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { MarkdownHtml } from "./mermaid-view.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { cantClause, cantLine } from "./cant.tsx";
 import { MediaBlock } from "./media.tsx";
@@ -686,7 +687,7 @@ function Voice({ task, b, took, times, last }: { task: Task; b: Extract<Block, {
   const at = Number.isFinite(ms) ? clock(new Date(ms).toISOString()) : "";
   return (
     <div class="voice">
-      <div class={`tx assistant md${hanClass(b.text)}`} dir="auto" dangerouslySetInnerHTML={{ __html: markdown(b.text, t("reply.copy")) }} />
+      <MarkdownHtml class={`tx assistant md${hanClass(b.text)}`} dir="auto" html={markdown(b.text, t("reply.copy"))} />
       {b.full ? <ShowAll seq={b.seq} n={b.full} /> : null}
       <small class={`vmeta${b.saved || last ? " kept" : ""}${last ? " shown" : ""}`}>
         {b.saved && <span class="saved">{t("task.saved")}</span>}
@@ -786,7 +787,7 @@ function SaidWords({ b }: { b: Extract<Block, { k: "report" }> }) {
       <Btn kind="text" size="sm" chev expanded={open} label={t("result.said")} onClick={() => setOpen(!open)} />
       {open && (
         <div class="rc-said-body" dir="auto">
-          <div class="tx assistant md" dangerouslySetInnerHTML={{ __html: markdown(b.said.text) }} />
+          <MarkdownHtml class="tx assistant md" html={markdown(b.said.text)} />
           {b.said.full ? <ShowAll seq={b.said.seq} n={b.said.full} /> : null}
         </div>
       )}
@@ -874,7 +875,17 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
       // D207: the runner's lines in the user's words; the line as logged only on hover, for an error.
       // D472: an attempt that couldn't start says its real reason (its cant), as the page does.
       // D471 round 2: the same failure again is one line with how many tries.
-      const line = (b.tries ?? 1) > 1 ? (b.cant ? t("note.tries", b.tries, cantClause(b.cant)) : t("note.tries.bare", b.tries)) : b.cant ? cantLine(b.cant) : t(`note.${b.say}`, noteName(b));
+      // #363: words that didn't get through say why inline (消息没送到：windows-book 上还没装 pi), never only on hover.
+      const line =
+        b.say === "error_delivery" && b.cant
+          ? t("note.error_delivery.why", cantClause(b.cant))
+          : (b.tries ?? 1) > 1
+            ? b.cant
+              ? t("note.tries", b.tries, cantClause(b.cant))
+              : t("note.tries.bare", b.tries)
+            : b.cant
+              ? cantLine(b.cant)
+              : t(`note.${b.say}`, noteName(b));
       return (
         <div class={`step note${b.bad ? " bad" : ""}`}>
           {b.bad ? GLYPHS.error!() : GLYPHS.other!()}
@@ -2130,7 +2141,7 @@ export function headFacts(task: Task, chip: boolean): string[] {
   const e = effortOf(task);
   const p = placeOf(task);
   const where = whereParts(p).filter((x) => p.kind !== "repo" || x !== p.branch);
-  return [harnessName(harnessOf(task)), !chip && m && modelName(m), !chip && e && effortWord(A.L, e), ...where].filter((x): x is string => !!x);
+  return [task.card?.harnessName ?? harnessName(harnessOf(task)), !chip && m && modelName(m), !chip && e && effortWord(A.L, e), ...where].filter((x): x is string => !!x);
 }
 
 export function TaskMeta({ task, stateLabel, onSwitch }: { task: Task; stateLabel: string; onSwitch?: () => void }) {
@@ -2187,6 +2198,11 @@ export function TaskMeta({ task, stateLabel, onSwitch }: { task: Task; stateLabe
       </span>
     </div>
     {why && on.why && <div class="where-why small sub">{on.why}</div>}
+    {task.card?.acp && task.card.acp.degraded.length > 0 && (
+      <div class="where-why small sub" role="status">
+        {task.card.acp.degraded.map((k) => t(`acp.cant.${k}`)).join(" ")}
+      </div>
+    )}
     </>
   );
 }

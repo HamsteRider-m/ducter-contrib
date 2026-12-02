@@ -36,7 +36,7 @@ describe("the rails, as pure functions", () => {
     expect(neverCall("+8611000")).toBe(true); // too short to be a real line
     expect(neverCall("+81312345678")).toBe(false);
   });
-  test("price zones (research/53 §4)", () => {
+  test("price zones private research, 2026-11-11 §4)", () => {
     expect(surcharge("+14155550100")).toBe(0);
     expect(surcharge("+81312345678")).toBe(0.1);
     expect(surcharge("+819012345678")).toBe(0.3);

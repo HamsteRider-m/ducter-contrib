@@ -1,4 +1,4 @@
-// D243 (research/81): the day dots spoke four times and Ducter said nothing, replayed through the
+// D243 (private research, 2026-11-13): the day dots spoke four times and Ducter said nothing, replayed through the
 // whole engine on fakes (the rig: the real Log, settings, rules; a fake clock and fake accounts;
 // recorded triage; code's bar). It must say the right things, by themselves, at the right times,
 // in good words, and stay quiet on the noise. The same timeline is printed by

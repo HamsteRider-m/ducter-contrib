@@ -1,4 +1,4 @@
-// D668 (research/246 §3.5, §3.6, §3.9): the manifest, the pinned install and the curated list.
+// D668 (private research, 2026-11-28 §3.5, §3.6, §3.9): the manifest, the pinned install and the curated list.
 //
 // Nothing here runs a reader: install reads the manifest and hashes the files, update moves to a
 // new commit, and the curated list decides "Ducter checked this version" vs "nobody has checked

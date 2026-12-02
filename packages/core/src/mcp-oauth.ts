@@ -5,7 +5,7 @@
 // sees a password. Tokens go to connection-tokens.json (0600, D102) through the caller; nothing
 // here writes a file or logs a token.
 //
-// Tuwa (research/53) is the first such server. Its own bridge starts device authorization with a
+// Tuwa (private research, 2026-11-11) is the first such server. Its own bridge starts device authorization with a
 // `client_name` and no registered client (the endpoint returns the client_id); the standard path
 // registers a public client first (RFC 7591). Ducter tries the standard path and falls back to the
 // vendor's, so a server that supports either works.

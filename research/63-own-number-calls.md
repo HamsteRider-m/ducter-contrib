@@ -1,7 +1,7 @@
 # 63. Calls from the owner's own phone and SIM: the voice engine, adb, the cable, and what was checked
 
 Date: 2026-11-12. Question (the author): "做一下 物理手机+ sim 卡方式，用它打电话，这个适用于全世界的场景".
-Context: Tuwa (research/53, D189, D193, D208) can't call mainland China and calls from its own
+Context: Tuwa (private research, 2026-11-11), D189, D193, D208) can't call mainland China and calls from its own
 numbers. Research 60 (phone calls to mainland China, on its own branch when this was written)
 ranked "your phone makes the call" (its option A) as the live path for China and a useful one
 everywhere: an Android phone with the owner's SIM, a wired headset cable to a computer, adb to dial,

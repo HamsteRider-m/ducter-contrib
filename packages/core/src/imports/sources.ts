@@ -1,4 +1,4 @@
-// D655/D668/D670 (research/246 §3.10, §3.11, §4.2): Settings › 导入 / Import.
+// D655/D668/D670 (private research, 2026-11-28 §3.10, §3.11, §4.2): Settings › 导入 / Import.
 //
 // One row per installed reader. A reader comes from a plugin repository: Ducter's official one,
 // or one the person added (`ducter plugin source add <git-url>`). The official index is the

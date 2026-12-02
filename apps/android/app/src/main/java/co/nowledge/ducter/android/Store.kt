@@ -75,6 +75,11 @@ class Store(context: Context) {
         get() = Look.read(p.getString("look", null))
         set(v) = if (v == null) p.edit().remove("look").apply() else p.edit().putString("look", v.keep()).apply()
 
+    /** D758: the page's paper setting for the app's own bars ("light"/"dark"), or null for the phone's. */
+    var lookPaper: String?
+        get() = NativeFeel.paperMode(p.getString("lookPaper", null))
+        set(v) = if (v == null) p.edit().remove("lookPaper").apply() else p.edit().putString("lookPaper", v).apply()
+
     var locale: String
         get() = p.getString("locale", null) ?: if (Locale.getDefault().language == "zh") "zh" else "en"
         set(v) = p.edit().putString("locale", v).apply()

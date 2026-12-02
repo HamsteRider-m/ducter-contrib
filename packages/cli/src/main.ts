@@ -717,7 +717,7 @@ export async function run(argv: string[]): Promise<number | "running"> {
   fixEnv();
   const style = ansiStyle(Boolean(process.stdout.isTTY) && !process.env.NO_COLOR && !args.json);
   const ctx: Ctx = { args, t, style, host, port, dataDir, target: { kind: "local", port } };
-  // D651 (research/246): --check only reads the stream; it never needs a running home.
+  // D651 (private research, 2026-11-28): --check only reads the stream; it never needs a running home.
   if (args.command === "import" && args.check)
     return cmdImport({ t, target: ctx.target, dataDir, json: args.json, check: true, ...(args.rest?.[0] ? { path: args.rest[0] } : {}) });
   // The CLI itself: which Ducter it follows (D147).
@@ -773,10 +773,10 @@ export async function run(argv: string[]): Promise<number | "running"> {
         return { ...(agents ? { agents } : {}), github: gh };
       },
     });
-  // D651 (research/246): `ducter import` hands a reader's stream to the home.
+  // D651 (private research, 2026-11-28): `ducter import` hands a reader's stream to the home.
   if (args.command === "import")
     return cmdImport({ t, target: ctx.target, dataDir, json: args.json, check: false, ...(args.rest?.[0] ? { path: args.rest[0] } : {}) });
-  // D668 (research/246 §3.6): `ducter plugin` installs a reader or a look; only `check --stream` runs one.
+  // D668 (private research, 2026-11-28 §3.6): `ducter plugin` installs a reader or a look; only `check --stream` runs one.
   if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [], ...(args.stream ? { stream: args.stream } : {}), port, ...(args.stop ? { stop: true } : {}) });
   host.writable(dataDir); // creates it; doctor reports if it can't
   host.pairedDevices = () => {

@@ -1,6 +1,6 @@
 # 引用 / Quote: several parts of the conversation in one message, a note on each
 
-**Status: decided (D737), phase 1 built (web and phone, one client); the Mac is phase 1b.**
+**Status: decided (D737); phase 1 built (web and phone, one client); phase 1b built on the Mac (D765).**
 Issue [#307](https://github.com/wey-gu/ducter/issues/307) (HamsteRider-m), the conversation's part
 of #294's follow-up. It reuses three shipped things: D236's reply (`conversation.md` "Replies"),
 D704/D706's numbered chips and `<ducter-refs>` fence (`apps.md`, `workbench.md`), and #311's
@@ -49,7 +49,8 @@ composer, are removed one by one or cleared, and go with the next send.
 ### Web, wide screen with a mouse
 
 1. Select words in any message: the partner's, the person's own, a find of a note, a task's
-   question in the partner's words.
+   question in the partner's words (wherever it is drawn, inside a living message too; the home
+   checks the part against those words and the question's own, D776, #364).
 2. One small pill floats over the selection: **引用 / Quote** with a drawn quote mark (under the
    words when they are near the conversation's top edge, never over the header). It took the place
    of **回复这段 / Reply to this part** (one action, never two). Tab reaches it from a keyboard
@@ -84,24 +85,32 @@ row wrapping and, past about four rows, scrolling inside the composer, never pus
 screen. The sheet shows the message's words without its code blocks' bounds, so a code quote made
 there is drawn mono once sent (the home marks it), not before.
 
-### Mac (phase 1b, not built yet)
+### Mac (phase 1b, built: D765)
 
 The Mac draws its own views (MyGo). Each bubble is its own `Selectable` container
 (`conversation.go`, `bubbles.go`), so a selection lives inside one message and never spans two.
 `Element.SelectedTexts()` gives the selected parts of each paragraph with rune offsets (VERIFIED in
-mygo v0.10.0 `ui/textinput.go`); today `replyMenu` only uses it to switch Copy to the system's edit
-items.
+mygo v0.10.0 `ui/textinput.go`).
 
-- **What is feasible now:** right-click on a selection gets **引用 / Quote** as its first item, above
-  the system's Copy. It takes the selection through the same `autospaceCopy` rule as Copy (the Mac
-  inserts spaces between CJK and Latin when it draws; the quote must be the message's own words or
-  the home cannot match it). The chip row is a stacked row above `composerBox`, as D704's app
-  window already draws one.
-- **Not feasible yet:** a floating pill beside the selection. MyGo keeps the selection's bounds
-  inside its engine (`textSelectionBounds`, unexported), so a view cannot place anything next to
-  it (INFERRED from the v0.10.0 API surface). This waits for a MyGo API, not a workaround.
-- A keyboard path (a shortcut for 引用 on the current selection) is cheap once the menu item
-  exists; proposed with it, as **⌘⇧Q** only if nothing in the app's menus has it.
+1. Select words in a message, then right-click: **引用 / Quote** is the menu's first item, above
+   Reply and the system's Copy (`replyMenu`). With nothing selected the menu is as before; a task
+   card under a message is replied to whole, never quoted.
+2. The part is the message's own words: autospace's gaps taken out (`autospaceCopy`'s rule; the
+   Mac inserts spaces between CJK and Latin when it draws, and the home must match the words); a
+   part wholly inside a fenced code block keeps its lines and is marked code; prose goes on one
+   line; cut by `quote.ts`'s rule (Go `ClipPart`).
+3. The chip joins the composer under a reply's imprint (`composerQuotes`, the shared `pointChips`),
+   its note open beside its number and focused. **Return** keeps the note and closes it, **⌘Return**
+   keeps it and sends, **Esc** closes it (the window's Esc step closes the note before it puts a
+   reply away); an input method's keys are its own while it composes.
+4. The send carries `send.quotes` exactly as the web's; the sent bubble shows the words, then the
+   chips without ×; a click finds the message.
+
+- **No floating pill.** MyGo keeps the selection's bounds inside its engine
+  (`textSelectionBounds`, unexported in v0.10.0), so a view cannot place anything beside the
+  selection. This waits for a MyGo API, not a workaround.
+- **No keyboard shortcut yet.** The proposed **⌘⇧Q** is macOS's own Log Out in the Apple menu, so
+  it is taken; a keyboard way waits with its trigger in `todo.md`.
 
 ## In the composer, and in the sent message
 
@@ -112,7 +121,7 @@ block shows in the mono face. Clicking or tapping the label opens its note again
 
 `PointChips` took `AppPoint[]`; it now also takes plain items (`{id, label, note?, mono?, title?}`),
 a tap on a label (`onOpen`), the open one (`open`) and its words (`words`), so pins and quotes are
-one control. It is in `ui.md`'s D161 table (web `PointChips`, Mac `appWinPointChips`).
+one control. It is in `ui.md`'s D161 table (web `PointChips`, Mac `pointChips`).
 
 **With a reply.** D236's whole-message reply stays as it is (swipe, pebble, 回复 in the menu). A
 reply's imprint and quote chips can be in the composer together: the imprint above, the chips under
@@ -275,14 +284,17 @@ tap is the only feedback there.
 - Words in both languages, glossary rows, `conversation.md`'s Replies section, `docs/` (the
   conversation page), PointChips in `ui.md`'s D161 table. Shots per the UI bar.
 
-**Phase 1b, the Mac (right after).** 引用 in the right-click menu on a selection, the chip row above
-`composerBox`, the Go mirror of `Send.Quotes`, the sent bubble's chips.
+**Phase 1b, the Mac (built, D765).** 引用 in the right-click menu on a selection, the chips in
+the composer (`pointChips`, shared with the app window's pins and the opened task's), the Go mirror
+of `Send.Quotes` and `UserMsg.Quotes`, the sent bubble's chips.
 
 **Waits, each with its trigger.**
 - Quotes in an opened task's transcript, and in the file view (D239): after phase 1 is used.
 - The exact part found on a tap (prefix/suffix around the quote, #307's idea): when "find the
   message" proves not enough.
 - A floating pill on the Mac: when MyGo exposes the selection's bounds.
+- A keyboard way to quote on the Mac (not ⌘⇧Q, which is macOS's Log Out): when a person asks, or
+  MyGo exposes the window's current selection to a menu-bar item.
 - Carrying a quote from one page to another (a task's words into the partner's composer): when
   asked for.
 - Chat apps (Telegram, Slack, iMessage) use their own reply; nothing here reaches them.
@@ -309,6 +321,17 @@ tap is the only feedback there.
   generalised, Select text's 引用, the send, the outbox and a resend, the pending bubble, the words
   in `i18n-quotes.ts`.
 - Shots: `.shots/remarks307/` from `apps/web/shot-quotes307.ts` against `demo-quotes307.ts`.
+
+## What was built (phase 1b, the Mac)
+
+- Protocol (Go): `quote.go` (`QuoteWant`, `QuoteRef`, the caps, `ClipPart`, `QuoteLabel`),
+  `Send.Quotes`, `UserMsg.Quotes`.
+- Views: `quotes.go` (`selectionPart`, `AddQuote`, `composerQuotes`, `sentQuotes`), 引用 first in
+  `replyMenu`, the shared `pointChips` (`pointchips.go`), the note on `lineFieldW`, the send, the
+  pending bubble and a resend, Esc's step; the words in `i18n/reply.go`.
+- Tests: `protocol/quote_test.go`, `views/quotes_test.go` (a real drag selection and right-click,
+  the note's keys, the cap, the sent bubble's find). Shots: `.shots/mac-quote/` (1000, 1150 and
+  1400, zh/en, light/dark, one and eight chips, the open note, the sent bubble, 2x crops).
 
 ## What it is not
 

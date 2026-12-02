@@ -31,14 +31,14 @@ test("a machine with all four: logins read from their own commands and files", a
     { harness: "pi", installed: true, loggedIn: true, canBePartner: true, billing: "usage" }, // D177
     // D156: a copy that answers --version says it; /bin/dsh is no channel Ducter knows.
     { harness: "deepseek-harness", installed: true, loggedIn: true, canBePartner: true, billing: "usage", version: "0.2.2-rc.1", how: "unknown" },
-    { harness: "antigravity", installed: false, loggedIn: false, canBePartner: false },
-    { harness: "cursor", installed: false, loggedIn: false, canBePartner: false },
-    { harness: "devin", installed: false, loggedIn: false, canBePartner: false },
-    { harness: "kimi", installed: false, loggedIn: false, canBePartner: false },
-    { harness: "opencode", installed: false, loggedIn: false, canBePartner: false },
+    { harness: "antigravity", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
+    { harness: "cursor", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
+    { harness: "devin", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
+    { harness: "kimi", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
+    { harness: "opencode", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
     // D625/OAR 0.138.1: this build runs Dim, and no `dima` is on this machine, so the row is
     // simply not installed (the card gives its own npm install line; Ducter never runs it).
-    { harness: "dim", installed: false, loggedIn: false, canBePartner: false },
+    { harness: "dim", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false },
   ]);
 });
 
@@ -78,6 +78,31 @@ test("pi with no provider and DeepSeek Harness too old or without a key are not 
   expect(envKey[0]!.loggedIn).toBe(true);
 });
 
+test("D783: the dsh Ducter installed is asked through its launcher (Ducter's Node); the person's own copy and OAR_DSH_BIN are left alone", async () => {
+  const own = "/d/tools/node/bin/dsh";
+  const launcher = "/d/tools/launch/dsh";
+  // What a computer whose own node is too old does: the entry prints nothing and exits 0; the launcher answers.
+  const asked: string[] = [];
+  const exec = async (argv: string[]) => (asked.push(argv[0]!), { code: 0, out: argv[0] === launcher ? "0.2.2-rc.3\n" : "" });
+  const base = { env: {}, home: "/h", dataDir: "/d", read: files({}), realpath: (p: string) => (p === own ? "/d/tools/node/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" : p), only: ["deepseek-harness" as const] };
+  const mine = await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? own : null), exists: (p) => p === launcher, exec });
+  expect(mine).toEqual([{ harness: "deepseek-harness", installed: true, loggedIn: false, canBePartner: false, version: "0.2.2-rc.3", how: "npm" }]);
+  expect(new Set(asked)).toEqual(new Set([launcher]));
+  // No launcher yet (installed by an older Ducter): asked as before.
+  asked.length = 0;
+  const before = await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? own : null), exists: () => false, exec });
+  expect(before[0]).toMatchObject({ installed: false });
+  expect(new Set(asked)).toEqual(new Set([own]));
+  // The person's own copy is first on PATH: theirs runs their way, launcher or not.
+  asked.length = 0;
+  await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? "/usr/local/bin/dsh" : null), exists: (p) => p === launcher, exec });
+  expect(new Set(asked)).toEqual(new Set(["/usr/local/bin/dsh"]));
+  // The person's own OAR_DSH_BIN wins over both.
+  asked.length = 0;
+  await probeHarnesses({ ...base, env: { OAR_DSH_BIN: "/opt/dsh" }, which: (c) => (c === "dsh" ? own : null), exists: (p) => p === launcher, exec });
+  expect(new Set(asked)).toEqual(new Set(["/opt/dsh"]));
+});
+
 test("D371: DeepSeek Harness.app's own dsh, signed in with the DeepSeek account (no key): installed with the app, signed in", async () => {
   const bin = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
   const grant = "version: 1\nrecords:\n  deepseek-account-platform/default:\n    kind: grant\n    payload:\n      version: 1\n      token: not-a-real-token\n      issuer: https://platform.deepseek.com\n";
@@ -111,38 +136,38 @@ test("D600: the four new agents are read where their own installers put them, an
     cursorBundled: () => "1.4.1",
   });
   expect(rows).toEqual([
-    { harness: "cursor", installed: true, loggedIn: false, canBePartner: false, version: "1.4.1", how: "ducter" },
-    { harness: "devin", installed: true, loggedIn: true, canBePartner: false, billing: "plan", version: "3000.14.30821", how: "unknown" },
-    { harness: "kimi", installed: true, loggedIn: true, canBePartner: false, billing: "plan", version: "2.6.3", how: "unknown" },
-    { harness: "opencode", installed: true, loggedIn: true, canBePartner: false, billing: "usage", version: "2.3.0", how: "unknown" },
+    { harness: "cursor", installed: true, noWebTasks: true, loggedIn: false, canBePartner: false, version: "1.4.1", how: "ducter" },
+    { harness: "devin", installed: true, noWebTasks: true, loggedIn: true, canBePartner: false, billing: "plan", version: "3000.14.30821", how: "unknown" },
+    { harness: "kimi", installed: true, noWebTasks: true, loggedIn: true, canBePartner: false, billing: "plan", version: "2.6.3", how: "unknown" },
+    { harness: "opencode", installed: true, noWebTasks: true, loggedIn: true, canBePartner: false, billing: "usage", version: "2.3.0", how: "unknown" },
   ]);
   // The Kimi OAuth file is only looked for; its contents never read (read stays unused above).
   const noSdk = await probeHarnesses({ ...({ which: () => null, exec: async () => ({ code: 1, out: "" }), env: {}, home: "/h", dataDir: "/d", read: () => undefined, exists: () => false } as const), only: ["cursor"] });
-  expect(noSdk[0]).toMatchObject({ harness: "cursor", installed: false, loggedIn: false });
+  expect(noSdk[0]).toMatchObject({ harness: "cursor", installed: false, noWebTasks: true, loggedIn: false });
 });
 
 test("D625: OAR 0.138.1 exports Dim, and the row is ready on `dima` on PATH", async () => {
   expect(await dimRuntimeAvailable()).toBe(true);
   const base = { which: (c: string) => (c === "dima" ? "/bin/dima" : c === "dim-nightly" ? "/bin/dim-nightly" : null), exec: async () => ({ code: 0, out: "dimcode 0.1.0-alpha.29\n" }), env: {}, home: "/h", dataDir: "/d", read: () => undefined, exists: () => false, only: ["dim"] as const };
   const here = await probeHarnesses(base);
-  expect(here).toEqual([{ harness: "dim", installed: true, loggedIn: true, canBePartner: false, billing: "usage", version: "0.1.0-alpha.29", how: "unknown" }]);
+  expect(here).toEqual([{ harness: "dim", installed: true, noWebTasks: true, loggedIn: true, canBePartner: false, billing: "usage", version: "0.1.0-alpha.29", how: "unknown" }]);
 });
 
 test("D625: an older home with no createDimRuntime still says coming, and is detected on PATH once it is there", async () => {
   const base = { which: (c: string) => (c === "dima" ? "/bin/dima" : c === "dim-nightly" ? "/bin/dim-nightly" : null), exec: async () => ({ code: 0, out: "dimcode 0.1.0-alpha.29\n" }), env: {}, home: "/h", dataDir: "/d", read: () => undefined, exists: () => false, only: ["dim"] as const };
   const coming = await probeHarnesses({ ...base, dimRuntime: async () => false });
-  expect(coming).toEqual([{ harness: "dim", installed: false, loggedIn: false, canBePartner: false, trouble: { kind: "coming" } }]);
+  expect(coming).toEqual([{ harness: "dim", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false, trouble: { kind: "coming" } }]);
   const here = await probeHarnesses({ ...base, dimRuntime: async () => true });
-  expect(here).toEqual([{ harness: "dim", installed: true, loggedIn: true, canBePartner: false, billing: "usage", version: "0.1.0-alpha.29", how: "unknown" }]);
+  expect(here).toEqual([{ harness: "dim", installed: true, noWebTasks: true, loggedIn: true, canBePartner: false, billing: "usage", version: "0.1.0-alpha.29", how: "unknown" }]);
   // No `dima`: nothing but the truth, not a coming row (the build can run it, it isn't installed).
   const gone = await probeHarnesses({ ...base, which: () => null, dimRuntime: async () => true });
-  expect(gone).toEqual([{ harness: "dim", installed: false, loggedIn: false, canBePartner: false }]);
+  expect(gone).toEqual([{ harness: "dim", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false }]);
   // A command that answers without Dim's own version line is not Dim.
   const wrong = await probeHarnesses({ ...base, exec: async () => ({ code: 0, out: "some other cli 1.2.3" }), dimRuntime: async () => true });
-  expect(wrong[0]).toMatchObject({ harness: "dim", installed: false, loggedIn: false });
+  expect(wrong[0]).toMatchObject({ harness: "dim", installed: false, noWebTasks: true, loggedIn: false });
   // OAR_DIM_BIN alone is enough (OAR's own order), and the nightly names are candidates.
   const pinned = await probeHarnesses({ ...base, which: () => null, env: { OAR_DIM_BIN: "/opt/dima" }, dimRuntime: async () => true });
-  expect(pinned[0]).toMatchObject({ harness: "dim", installed: true, loggedIn: true });
+  expect(pinned[0]).toMatchObject({ harness: "dim", installed: true, noWebTasks: true, loggedIn: true });
 });
 
 test("D630: Cursor is installed only when Ducter's pinned SDK is there, and says a Node floor plainly", async () => {
@@ -156,10 +181,10 @@ test("D630: Cursor is installed only when Ducter's pinned SDK is there, and says
   const base = { which: () => null, exec: async () => ({ code: 1, out: "" }), env: {}, home: "/h", dataDir: dir, read: () => undefined, only: ["cursor"] as const };
   try {
     // Missing: the card offers 安装 (decorate adds installable); the probe itself says not there.
-    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: false, loggedIn: false, canBePartner: false });
+    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false });
     sdk("1.4.1");
     // Ready, signed out: the SDK is there; no credential file and no key.
-    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: true, loggedIn: false, canBePartner: false, version: "1.4.1", how: "ducter" });
+    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: true, noWebTasks: true, loggedIn: false, canBePartner: false, version: "1.4.1", how: "ducter" });
     // Signed in by the SDK's own store, or by CURSOR_API_KEY in keys.env.
     expect((await probeHarnesses({ ...base, exists: (p: string) => p === "/h/.cursor/sdk/auth.json" }))[0]).toMatchObject({ installed: true, loggedIn: true });
     expect((await probeHarnesses({ ...base, exists: () => false, read: files({ [`${dir}/keys.env`]: "CURSOR_API_KEY=key_x\n" }) }))[0]).toMatchObject({ installed: true, loggedIn: true });
@@ -169,7 +194,7 @@ test("D630: Cursor is installed only when Ducter's pinned SDK is there, and says
     expect((await probeHarnesses({ ...base, exists: () => false, cursorNode: () => ({ version: "20.11.0", via: "system" }) }))[0]).toMatchObject({ installed: true, trouble: { kind: "node_old", via: "system" } });
     // OAR pins the SDK exactly: another version is not runnable here.
     sdk("1.4.0");
-    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: false, loggedIn: false, canBePartner: false });
+    expect((await probeHarnesses({ ...base, exists: () => false }))[0]).toEqual({ harness: "cursor", installed: false, noWebTasks: true, loggedIn: false, canBePartner: false });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

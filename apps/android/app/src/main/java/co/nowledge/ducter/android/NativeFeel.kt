@@ -19,6 +19,20 @@ object NativeFeel {
     /** The phone's font scale as the WebView's text zoom: 1.0 is 100, 1.3 is 130 (never under 50). */
     fun textZoom(fontScale: Float): Int = (fontScale.coerceAtLeast(0.5f) * 100).roundToInt()
 
+    /**
+     * D758: the page's paper setting, as the app's own bars read it: a forced "light" or "dark",
+     * else null (the phone's own light/dark). An older page sends nothing.
+     */
+    fun paperMode(s: String?): String? = if (s == "light" || s == "dark") s else null
+
+    /** D758: a light paper gets dark system-bar icons, a dark paper light ones (never the phone's own). */
+    fun lightPaper(paper: Int): Boolean {
+        val r = (paper shr 16) and 0xFF
+        val g = (paper shr 8) and 0xFF
+        val b = paper and 0xFF
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 128
+    }
+
     fun noZoom(s: WebSettings, fontScale: Float) {
         s.setSupportZoom(false)
         s.builtInZoomControls = false

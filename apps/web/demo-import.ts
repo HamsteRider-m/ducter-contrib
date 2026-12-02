@@ -1,4 +1,4 @@
-// D651 (research/246): a demo core for the web client's screenshots of Past tasks with
+// D651 (private research, 2026-11-28): a demo core for the web client's screenshots of Past tasks with
 // conversations brought in from another app. Four threads, read only, each with its own day and
 // project (one folder gone, one chat-only), imported through the real service.
 //   DUCTER_PORT=7512 DUCTER_DATA_DIR=$(mktemp -d) DEMO_LANG=zh bun apps/web/demo-import.ts

@@ -76,7 +76,7 @@ var setIndex = []setEntry{
 	{id: "about", tab: TabMemory, key: "mem.about.title"},
 	{id: "rules", tab: TabMemory, key: "mem.rules.title"},
 	// Agent 通信 / Agent messaging
-	{id: "peers", tab: TabPeers, key: "peers.switch.title", args: func(a *App) []any { return []any{a.personaName()} }},
+	{id: "peers", tab: TabPeers, key: "peers.switch.title"},
 	{id: "peerrules", tab: TabPeers, key: "peers.rules.title"},
 	// 通知 / Notifications
 	{id: "notify", tab: TabNotify, key: "partner.notify.on", value: sfSet(func(a *App) string { return sfOnOff(a, a.S.Settings.Notify) })},
@@ -389,21 +389,45 @@ func (a *App) setJump(e setEntry) {
 	if e.args != nil {
 		args = e.args(a)
 	}
-	l := &sfLand{tab: e.tab} // asked: on the first frame that draws it, on the window's clock
+	var own []string
 	if e.brand != "" {
-		l.own = append(l.own, sfNorm(e.brand))
+		own = append(own, e.brand)
 	}
 	for _, k := range append([]string{e.key}, e.alt...) {
 		if k != "" {
-			l.own = append(l.own, sfNorm(a.L.T(k, args...)))
+			own = append(own, a.L.T(k, args...))
 		}
 	}
+	near := ""
 	if e.near != "" {
-		l.near = sfNorm(a.L.T(e.near))
+		near = a.L.T(e.near)
+	}
+	a.landNear(e.tab, near, own...)
+}
+
+// landOn (D773) is the one way a link in Settings opens another pane for one row: an
+// Overview need, a way over from another pane (带进来, 去设置), a found setting. The pane opens
+// landed on the row whose title is one of titles, as the pane draws it: scrolled to the centre,
+// tinted on the find's curve, the keyboard on its control (sfMark). No titles: the pane's top.
+func (a *App) landOn(tab string, titles ...string) { a.landNear(tab, "", titles...) }
+
+// landNear is landOn with the group heading landed on when the row itself isn't drawn.
+func (a *App) landNear(tab, near string, titles ...string) {
+	l := &sfLand{tab: tab} // asked: on the first frame that draws it, on the window's clock
+	for _, w := range titles {
+		if w = sfNorm(w); w != "" {
+			l.own = append(l.own, w)
+		}
+	}
+	if near != "" {
+		l.near = sfNorm(near)
 	}
 	a.sf.showing = false
-	a.openTab(e.tab)
-	a.sf.land = l
+	a.openTab(tab)
+	a.sf.land = nil
+	if len(l.own) > 0 || l.near != "" {
+		a.sf.land = l
+	}
 }
 
 // sfMark is every Settings row's and heading's part in a landing: the row whose words are the

@@ -29,7 +29,7 @@ export interface WorkerHello {
   /** laptop | mini | server: how the device is drawn on Your devices and abilities. */
   kind?: string;
   /** D156: version and how each agent was installed ride along. */
-  harnesses?: { id: string; installed: boolean; loggedIn: boolean; version?: string; how?: string; account?: string; installable?: boolean; setup?: import("@ducter/protocol").AgentSetupState; login?: import("@ducter/protocol").AgentLoginState; /** D549 */ trouble?: import("@ducter/protocol").AgentTrouble }[];
+  harnesses?: { id: string; installed: boolean; loggedIn: boolean; version?: string; how?: string; account?: string; installable?: boolean; setup?: import("@ducter/protocol").AgentSetupState; login?: import("@ducter/protocol").AgentLoginState; /** D549 */ trouble?: import("@ducter/protocol").AgentTrouble; /** D772: an ACP agent plugin there, by its plugin name (an older Ducter says neither). */ name?: string; acp?: true }[];
   /** D148: how it updates (self · app · source), and the outcome of its last update when it restarted for one. */
   how?: string;
   /** D187: how "app", and it can ask the app on its Mac to update (app-update.ts). */
@@ -444,6 +444,11 @@ export function createWorkers(opts: {
             lost(st, held);
             if (held) for (const [key, fn] of st.sessions) fn({ t: "back", key });
           }
+          // D778 (fencing): a session it still holds that no task here listens for (the task
+          // moved to another agent or computer while it was away, or the home restarted) is
+          // nobody's: it is closed there, so it never runs on or reports late.
+          if (Array.isArray(f.held))
+            for (const key of f.held) if (typeof key === "string" && !st.sessions.has(key)) send(ws, { t: "req", id: `orphan:${key}`, op: "close", args: { key } });
           send(ws, { t: "welcome", personaName: opts.personaName(), deviceId: ws.data.device.id, at: now().toISOString(), ...(opts.welcome?.() ?? {}) });
           for (const fn of st.onOnline) queueMicrotask(fn);
           changed();
@@ -492,7 +497,7 @@ export function createWorkers(opts: {
           clearTimeout(p.timer);
           if (f.ok) p.resolve(f.result);
           else p.reject(new Error(String(f.error ?? "worker error")));
-        } else if (f?.t === "ev" || f?.t === "end" || f?.t === "cdp") {
+        } else if (f?.t === "ev" || f?.t === "end" || f?.t === "cdp" || f?.t === "perm") {
           st.sessions.get(f.key)?.(f as WorkerSessionFrame);
           if (f.t === "end") st.sessions.delete(f.key);
           else if (f.t === "cdp" && f.closed) st.sessions.delete(f.key);

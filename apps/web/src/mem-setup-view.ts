@@ -29,8 +29,13 @@ export type SetupStep = {
   /** The action's label key. */
   label?: string;
   /** D705 (issue 284): pick: the "Only me" places the person chooses between, each with the
-   *  one real fact that tells it apart (no single action). */
+   *  one real fact that tells it apart (no single action); D755: the same rows behind 换个地方
+   *  on a done place step. */
   choices?: BridgeCandidate[];
+  /** D755 (D705 (4)): a done place step with several places: 换个地方 reveals the rows. */
+  change?: true;
+  /** The place in use now: its row is checked in the 换个地方 list. */
+  current?: string;
   /** copy: the line to run on the home. */
   cmd?: string;
   /** The installer's or Mem's own words, behind 细节 / Details (never the line itself). */
@@ -169,13 +174,21 @@ function signinStep(mem: MemView | undefined, b: BridgeView | undefined, home: s
 function spaceStep(mem: MemView | undefined, b: BridgeView | undefined, mailbox: boolean): SetupStep | undefined {
   const id = "space" as const;
   if (!b) return mailbox ? { id, look: mem?.state === "connected" ? "done" : "later", title: w(mem?.state === "connected" ? "memsetup.space.done" : "memsetup.space"), act: "none" } : undefined;
-  if (b.space?.label) return { id, look: "done", title: w("memsetup.space.done"), line: w("memsetup.space.line", b.space.label), act: "none" };
+  if (b.space?.label) {
+    // D755 (D705 (4)): Mem's own answer is the place, said in one line; the list of the
+    // other places sits behind 换个地方, never on the step at rest. On Memory the step is the fact
+    // where files are kept (D664), with no agent words.
+    if (!mailbox) return { id, look: "done", title: w("memsetup.space.done"), line: w("memsetup.space.line", b.space.label), act: "none" };
+    const choices = (b.candidates ?? []).filter((c) => c && typeof c.id === "string" && c.id).map((c) => ({ id: c.id, label: typeof c.label === "string" && c.label.trim() ? c.label.trim() : c.id, ...(c.fact ? { fact: c.fact } : {}) }));
+    return { id, look: "done", title: w("memsetup.space.found", b.space.label), act: "none", ...(choices.length > 1 ? { change: true as const, choices, current: b.space.id } : {}) };
+  }
   if (!mailbox) return undefined;
   if (b.state === "local_mem") return { id, look: "failed", title: w("bridge.mem.local.title"), line: w("bridge.mem.local", b.home ?? ""), act: "connect", label: "bridge.retry" };
   if (b.state === "no_space") return { id, look: "failed", title: w("bridge.no_space.title"), line: w("bridge.no_space"), act: "check_again", label: "mem.health.again" };
   // D705 (issue 284): several "Only me" places, none marked: the places as a short choice, and
   // Ducter remembers the pick (never the false "make one" line, never a guess). The step is the
   // next one, not a failure: Mem is healthy, the choice is the person's.
+  // D755: only when Mem gives no answer at all does the list show without 换个地方.
   if (b.state === "pick_space")
     return {
       id,

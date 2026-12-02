@@ -1,4 +1,4 @@
-// D668 (research/246 §3.3, §3.7, §3.9): the OS sandbox a plugin reader runs in.
+// D668 (private research, 2026-11-28 §3.3, §3.7, §3.9): the OS sandbox a plugin reader runs in.
 //
 // The manifest declares what the reader may read (`reads`, globs allowed) and which programs it
 // may start (`starts`). This module turns that into the platform's own confinement, never into a
@@ -12,7 +12,7 @@
 //          capabilities, die with parent.
 //
 // Where neither is available the plugin is refused with `sandbox_unavailable`; it is never run
-// unconfined (research/246 rule 4, principle 18). The profile is generated for the declaration; a
+// unconfined (private research, 2026-11-28) rule 4, principle 18). The profile is generated for the declaration; a
 // glob is granted at its static prefix (Seatbelt and bwrap have no glob rules), which is the
 // narrowest directory the declaration names.
 import { execFile } from "node:child_process";

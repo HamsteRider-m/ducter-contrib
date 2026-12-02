@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the `ducter-plugin/2` loader. v1 (`ducter-plugin/1`,
+// (private research, 2026-11-28) phase 1 (D673): the `ducter-plugin/2` loader. v1 (`ducter-plugin/1`,
 // D668/D670's importer) is read forever and mapped in memory to `kind: importer`; a v2 manifest
 // has one `kind` and only that kind's object. Phase 1 reads `importer` and `theme`; `ui`,
 // `connector` and `source` are reserved and refused with a clear message.

@@ -27,10 +27,12 @@ import { disablePush } from "./push-client.ts";
 import { turnOnPush } from "./views.tsx";
 import { liveSize } from "./live.tsx";
 import { Mark, UpdateAllCard } from "./updateall.tsx";
+import { isWin, updateLine, updatableFromHere } from "./update-lines.ts";
 import { Qr } from "./phone.tsx";
 import { AddDeviceRow, CopyLine, LendSheet } from "./lend.tsx";
 import { AgentRow, SetupAnswer, canSignOut } from "./agent-setup.tsx";
 import { MemOnDevice } from "./worker-mem.tsx";
+import { ACP, AcpAddPart, AcpCoinDetail } from "./devacp.tsx";
 import { MemAction } from "./mem-plugin.tsx";
 import { RecordsOnDevice } from "./worker-records.tsx";
 import { KeptKeys } from "./autofill.tsx";
@@ -43,18 +45,8 @@ const art = (n: string) => `app/art/${n}.webp`;
 // D690 (#280): the one line to run on a computer whose Ducter can't be updated from here: its
 // platform's installer, or the checkout's own update. A Windows worker from before this release
 // reports source although it is a compiled zip install, so it gets the installer, and self-update
-// works from then on.
-const updateLineSh = "curl -fsSL https://ducter.ai/install.sh | sh";
-const updateLinePs1 = `powershell -NoProfile -Command "irm https://ducter.ai/install.ps1 | iex"`;
-const isWin = (dv: DeviceView) => /^win/i.test(dv.platform ?? "");
-export function updateLine(dv: DeviceView): string {
-  const u = dv.update;
-  if (!u) return "";
-  if (u.how === "manual" || (u.how === "source" && isWin(dv))) return isWin(dv) ? updateLinePs1 : updateLineSh;
-  if (u.how === "source") return "git pull";
-  if (u.how === "app") return updateLineSh;
-  return "";
-}
+// works from then on. Batch C: the list row speaks only where the hero can't update the computer.
+export { updateLine };
 
 // D155: one computer, one card. The command line (and the app window on a computer that does
 // tasks) folds into its computer's card; alone, it stands as its computer, never "CLI on …".
@@ -176,7 +168,8 @@ export function DevicesSection({ open, setOpen }: { open: string | null; setOpen
       <div class="plist">
         {list.map((dv) => {
           const w = listWord(A.L, dv, { persona: A.S.personaName, running: runningOn(dv) });
-          return <ListRow key={dv.id} art={deviceArt(dv)} name={dv.name} word={w.text} tone={w.tone} update={dv.update && behind(dv.update) ? t("devices.update_word") : undefined} onClick={() => setOpen(`dev:${dv.id}`)} />;
+          // Batch C: only a computer the one 更新 can't reach speaks in its row; the others are in the hero.
+          return <ListRow key={dv.id} art={deviceArt(dv)} name={dv.name} word={w.text} tone={w.tone} update={dv.update && behind(dv.update) && !updatableFromHere(dv) ? t("devices.update_word") : undefined} onClick={() => setOpen(`dev:${dv.id}`)} />;
         })}
         {A.reach?.clients
           .filter((cl) => !f.hidden.has(cl.id))
@@ -451,8 +444,19 @@ function CoinTray({ dv }: { dv: DeviceView }) {
   const arriving = (h: DeviceHarness) => h.setup?.phase === "installing" || h.setup?.phase === "queued";
   const shown = dv.harnesses.filter((h) => h.installed || arriving(h));
   const missing = dv.harnesses.filter((h) => !h.installed && !arriving(h));
-  const n = shown.length + (missing.length ? 1 : 0);
+  // D772: the socket is always there on a computer: an ACP agent on it is added from here
+  // even when every agent Ducter installs is already on it.
+  const socket = missing.length > 0 || dv.harnesses.length > 0;
+  const n = shown.length + (socket ? 1 : 0);
   const idx = open === "+" ? shown.length : shown.findIndex((h) => h.harness === open);
+  // D772: an ACP agent just added opens on its own tile (what it runs, and 打开 / Turn on).
+  useEffect(() => {
+    const s = ACP.select;
+    if (s?.device === dv.id && shown.some((h) => h.harness === s.id)) {
+      ACP.select = undefined;
+      setOpen(s.id);
+    }
+  });
   // D518: tiles are as wide as their names, so the notch points at the chosen tile where it is drawn.
   const tray = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<number | undefined>(undefined);
@@ -470,7 +474,8 @@ function CoinTray({ dv }: { dv: DeviceView }) {
         {shown.map((h) => {
           const name = harnessName(h.harness);
           const dot = agentBehind(h);
-          const label = spoken(A.L, name, dv.name, !h.loggedIn && t("coin.signed_out"), dot && t("agentv.available", h.latest));
+          // D772: an ACP agent is off until its Go, never "signed out".
+          const label = spoken(A.L, name, dv.name, !h.loggedIn && t(h.acp ? "acp.dev.off" : "coin.signed_out"), dot && t("agentv.available", h.latest));
           const k = `${dv.id}|${h.harness}`;
           return (
             <CoinButton
@@ -487,13 +492,13 @@ function CoinTray({ dv }: { dv: DeviceView }) {
             />
           );
         })}
-        {!!missing.length && <SocketButton label={t("coin.socket")} sel={open === "+"} onClick={() => setOpen(open === "+" ? "" : "+")} />}
+        {socket && <SocketButton label={t("coin.socket")} sel={open === "+"} onClick={() => setOpen(open === "+" ? "" : "+")} />}
       </div>
       {idx >= 0 && (
         <div class="dc-detail" style={{ "--notch": notch }}>
           {open === "+" ? (
             <>
-              <div class="ln">{t("coin.socket.there", dv.name)}</div>
+              {!!missing.length && <div class="ln">{t("coin.socket.there", dv.name)}</div>}
               {missing.map((h) => (
                 <AgentRow key={h.harness} dv={dv} h={h} />
               ))}
@@ -504,7 +509,11 @@ function CoinTray({ dv }: { dv: DeviceView }) {
               {missing.some((h) => h.trouble?.kind !== "coming") && (
                 <div class="ln small">{t(missing.some((h) => h.installable && h.harness !== "antigravity") ? "ag.where" : "coin.there", dv.name)}</div>
               )}
+              {/* D772: the ACP agents on this computer, added here like any other agent. */}
+              <AcpAddPart dv={dv} />
             </>
+          ) : shown[idx]!.acp ? (
+            <AcpCoinDetail dv={dv} h={shown[idx]!} />
           ) : (
             <CoinDetail dv={dv} h={shown[idx]!} />
           )}
@@ -589,7 +598,8 @@ function CoinDetail({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
           {(behindNow || retry) && dv.state === "awake" && <Btn kind="primary" size="sm" label={t(retry ? "agentv.retry" : "agentv.button")} about={name} onClick={() => A.updateAgent(dv.id, h.harness)} />}
         </div>
       )}
-      {A.settings && <Toggle label={t("loadout.acct.tasks")} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
+      {/* D777 (#365): an agent that never takes web-page work says so under its switch (D43). */}
+      {A.settings && <Toggle label={t("loadout.acct.tasks")} help={h.noWebTasks ? t("switch.cant.webpages") : undefined} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
       {/* D416: an agent Ducter can sign out with its own sign-out (Antigravity). */}
       {canSignOut(h.harness) ? (
         dv.state === "awake" && <Btn kind="text" size="sm" label={t("ag.signout")} about={name} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness })} />

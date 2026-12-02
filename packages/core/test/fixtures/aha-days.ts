@@ -1,4 +1,4 @@
-// D388 (research/154): the moments a good personal AI gives, rebuilt as synthetic mail, calendar
+// D388 (private research, 2026-11-19): the moments a good personal AI gives, rebuilt as synthetic mail, calendar
 // and the person's own words, shaped like the author's real week of 2026-11-18 (no real mail: every
 // company, person, domain and address is made up; example.com/.org/.net).
 //

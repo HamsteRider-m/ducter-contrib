@@ -483,6 +483,27 @@ func (a *App) WaitingCount() int {
 	return a.needsAcross(a.S.Board())
 }
 
+// barFailed is how many of this board's tasks didn't work out, from the one
+// truth (0 without it: the old split counts them in needs).
+func (a *App) barFailed(b store.Board) int {
+	if a.S.OnHand == nil || a.S.OnHand.Truth == nil {
+		return 0
+	}
+	onBoard := map[string]bool{}
+	for _, l := range b.Lanes {
+		for _, x := range l {
+			onBoard[x.ID] = true
+		}
+	}
+	n := 0
+	for _, it := range a.S.OnHand.Truth.Failed {
+		if it.TaskID != "" && onBoard[it.TaskID] {
+			n++
+		}
+	}
+	return n
+}
+
 // summaryFilter is where the counts line leads (D270): ok when it says
 // counts (not connecting, not offline), and the strip's filter (1–4) when it
 // names one thing only, else 0 (the whole of On hand).
@@ -556,6 +577,12 @@ func (a *App) countParts(b store.Board) []string {
 	if n := a.barNeeds(b); n > 0 {
 		parts = append(parts, a.L.T("header.needs", n))
 	}
+	// #363: what didn't work out is said as Tasks' own head says it, never
+	// "nothing on hand": the one truth keeps failures out of needs-you
+	// (D661), so they are named apart (the old split counts them in needs).
+	if n := a.barFailed(b); n > 0 {
+		parts = append(parts, a.L.T("header.failed", n))
+	}
 	// Thinking is said where the reply will appear (the presence row,
 	// D104), not here.
 	if n := len(b.Lanes[store.LaneWorking]); n > 0 {
@@ -602,15 +629,15 @@ func (a *App) doneToday(b store.Board) int {
 func (a *App) pendingRow(c *ui.Context, p *pendingMsg) {
 	t := a.T
 	if len(p.atts) == 0 {
-		a.userReplyBubble(c, p.text, true, nil, p.reply, "", p.refs...)
+		a.userReplyBubble(c, p.text, true, nil, p.reply, "", quoteRefs(p.quotes), p.refs...)
 		return
 	}
 	join := a.takeJoin()
 	ui.Column(c).Gap(t.S1).AlignItems(ui.End).Children(func() {
 		a.messageMedia(c, "p"+p.clientID, nil, p.atts, true, "conv")
-		if p.text != "" || p.reply != nil {
+		if p.text != "" || p.reply != nil || len(p.quotes) > 0 {
 			a.join = join
-			a.userReplyBubble(c, p.text, true, nil, p.reply, "", p.refs...)
+			a.userReplyBubble(c, p.text, true, nil, p.reply, "", quoteRefs(p.quotes), p.refs...)
 		}
 		if anyFailed(p.atts) {
 			ui.Row(c.Key("pfail:" + p.clientID)).Gap(t.S2).AlignItems(ui.Center).Children(func() {
@@ -628,10 +655,10 @@ func (a *App) pendingRow(c *ui.Context, p *pendingMsg) {
 // under it: from core's ReplyRef once echoed (ref), from the composer's
 // target while pending (still).
 func (a *App) userBubble(c *ui.Context, text string, pending bool) {
-	a.userReplyBubble(c, text, pending, nil, nil, "")
+	a.userReplyBubble(c, text, pending, nil, nil, "", nil)
 }
 
-func (a *App) userReplyBubble(c *ui.Context, text string, pending bool, ref *protocol.ReplyRef, still *replyTo, clientID string, refs ...protocol.Ref) {
+func (a *App) userReplyBubble(c *ui.Context, text string, pending bool, ref *protocol.ReplyRef, still *replyTo, clientID string, quotes []protocol.QuoteRef, refs ...protocol.Ref) {
 	t := a.T
 	join := a.takeJoin()
 	rt := a.takeReply()
@@ -646,6 +673,19 @@ func (a *App) userReplyBubble(c *ui.Context, text string, pending bool, ref *pro
 		tr := r[1]
 		if join {
 			tr = t.BubbleJoin
+		}
+		// D737: words with quotes: the words, then the quoted parts as chips under them.
+		if ref == nil && still == nil && len(quotes) > 0 {
+			b := ui.Column(c.Key("quoted")).Gap(t.S2).Padding(t.S2+2, t.S4-2).Radius(r[0], tr, r[2], r[3]).MaxWidth(t.BubbleMeasure).MaxWidthPercent(76).TransformOrigin(1, 0.5)
+			b.Background(a.found(c, b, rt, t.UserBubble, t.Reply.FoundUser, 0.025))
+			if pending {
+				b.Opacity(0.7)
+			}
+			b.Children(func() {
+				a.userWords(c, b, rt, text, refs)
+				a.sentQuotes(c, "sent-quotes", quotes)
+			})
+			return
 		}
 		// D534: words with references: the chips stand where their names were typed.
 		if ref == nil && still == nil && len(refs) > 0 {
@@ -688,6 +728,9 @@ func (a *App) userReplyBubble(c *ui.Context, text string, pending bool, ref *pro
 					TextColor(t.OnUserBubble).Padding(0, t.S4-2-imprintInset)
 				a.replyMenu(c, w, rt, text)
 			}
+			if len(quotes) > 0 {
+				ui.Column(c.Key("sent-quotes-in")).Padding(0, t.S4-2-imprintInset).MinWidth(0).Children(func() { a.sentQuotes(c, "sent-quotes", quotes) })
+			}
 		})
 	})
 }
@@ -721,7 +764,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 					if strings.TrimSpace(e.User.Text) != "" || e.User.Reply != nil {
 						a.join = join
 						a.rp.noPebble = true
-						a.userReplyBubble(c, e.User.Text, false, e.User.Reply, nil, e.User.ClientID, heldRefs(e.User.Refs)...)
+						a.userReplyBubble(c, e.User.Text, false, e.User.Reply, nil, e.User.ClientID, e.User.Quotes, heldRefs(e.User.Refs)...)
 						a.rp.noPebble = false
 					}
 				})
@@ -741,7 +784,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 		if e.User.Passed != nil {
 			a.passedLine(c, itoa(e.FirstSeq), e.User.Passed.From)
 		}
-		a.userReplyBubble(c, e.User.Text, false, e.User.Reply, nil, e.User.ClientID, heldRefs(e.User.Refs)...)
+		a.userReplyBubble(c, e.User.Text, false, e.User.Reply, nil, e.User.ClientID, e.User.Quotes, heldRefs(e.User.Refs)...)
 	case e.AI != nil:
 		// The partner's words get the CJK-Latin gap at display time; a
 		// copy leaves it out (D78).
@@ -760,7 +803,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 			}
 			if len(e.AI.UI) > 0 {
 				a.richWords(c, e, a.rp.next) // D303: its words with the blocks it drew
-			} else if strings.TrimSpace(e.AI.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil) {
+			} else if strings.TrimSpace(e.AI.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil && len(e.AI.Media) == 0) {
 				rt := a.rp.next // D254: Reply and Copy on a right click, as the user's bubbles have
 				a.partnerBubble(c, a.takeJoin(), func() {
 					// The view shares its selection with this box (ShareSelection), whose
@@ -1015,6 +1058,10 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 	if d.Look != nil && d.Resolved == nil {
 		a.lookLine(c, "card:"+d.DecisionID, d.Look.Left) // D437
 	}
+	if d.Untrusted != nil && d.Resolved == nil {
+		// D780: why a task's push or PR asks: information, in the soft ink (never the needs-you ink).
+		uiText(c, a.untrustedLine(d.Untrusted.From)).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.45)
+	}
 	a.todoAskBody(c, d) // D341: the comment as it goes out, or the to-do's chip
 	if d.RoutineID != "" && d.Resolved == nil {
 		a.routineFacts(c, d.RoutineID, t.NeedsYou.Ink)
@@ -1140,7 +1187,8 @@ func (a *App) composer(c *ui.Context) {
 					if over {
 						a.dropHint(c)
 					}
-					a.composerReply(c) // D236: what this replies to, pressed into the card
+					a.composerReply(c)  // D236: what this replies to, pressed into the card
+					a.composerQuotes(c) // D737: the parts quoted, under the reply's imprint
 					a.picTray(c, "conv")
 				},
 				lead:  a.attachLead(c, "conv"),
@@ -1160,7 +1208,7 @@ func (a *App) composer(c *ui.Context) {
 					return false
 				},
 				// Pictures alone may go.
-				canSend: ptrBool(strings.TrimSpace(a.draft) != "" || len(a.med().trays["conv"]) > 0),
+				canSend: ptrBool(strings.TrimSpace(a.draft) != "" || len(a.med().trays["conv"]) > 0 || len(a.qs.list) > 0),
 				onSend: func(text string) bool {
 					if !a.SendMessage(text) {
 						return false
@@ -1228,4 +1276,22 @@ func (a *App) dayAfterRows(c *ui.Context, seq int64, d *protocol.DayAfter) {
 			}
 		}
 	})
+}
+
+// untrustedLine (D780): where a task's content came from, said as one
+// sentence (never facts joined by a dot, D291).
+func (a *App) untrustedLine(from []string) string {
+	xs := make([]string, 0, len(from))
+	for _, k := range from {
+		xs = append(xs, a.L.T("untrusted.from."+k))
+	}
+	list := ""
+	switch len(xs) {
+	case 0:
+	case 1:
+		list = xs[0]
+	default:
+		list = strings.Join(xs[:len(xs)-1], a.L.T("untrusted.sep")) + a.L.T("untrusted.last") + xs[len(xs)-1]
+	}
+	return a.L.T("untrusted.line", list)
 }

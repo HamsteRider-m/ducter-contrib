@@ -8,6 +8,8 @@ import WebKit
 final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     enum Phase: Equatable { case loading, ready, unreachable }
     @Published var phase: Phase = .loading
+    /// D758: bumped when the page's paper changes, so SwiftUI's own ground (loading, can't reach) follows it.
+    @Published var paperChanged = 0
     let web: WKWebView
     /// D578: the one view that says yes to the status bar's tap, a point wide and never seen.
     private let topTap = UIScrollView()
@@ -73,6 +75,10 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         topTap.contentOffset = CGPoint(x: 0, y: 1)
         web.addSubview(topTap)
         web.allowsLinkPreview = false
+        // D758 (native feel): no ‹ › 完成 / Done bar above the keyboard when a field in the page is
+        // focused (NativeFeel.swift: WebKit's content view gets a runtime subclass whose
+        // inputAccessoryView is nil; guarded, and the bar simply stays if WebKit changes).
+        KeyboardBar.remove(from: web)
         // D743 (native feel): never zoomed by accident. The page's viewport caps the scale
         // (maximum-scale=1, which WKWebView honours), and the web view's own scroll view neither
         // pinches nor double-taps into a zoom (`viewForZooming` is nil, the scales are 1). Nor does
@@ -237,6 +243,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         // café's sign-in page in its place goes to the kept page once, then the can't-reach screen.
         let fromCache = cacheFirst
         fitText(force: true)
+        KeyboardBar.remove(from: webView) // D758: the content view exists now, and a reload keeps the no-bar class
         webView.evaluateJavaScript(Shell.pageCheck) { [weak self] r, _ in
             guard let self, let url = self.loaded else { return }
             let (ours, named) = Shell.readPageCheck(r)
@@ -390,6 +397,17 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         }
     }
 
+    /// D758: wears the page's paper on the app's own ground and puts the status bar on it: the window's
+    /// interface style is the forced paper when there is one, else the phone's own.
+    private func applyLook() {
+        let paper = Look.paper
+        web.backgroundColor = paper
+        web.scrollView.backgroundColor = paper
+        web.superview?.backgroundColor = paper
+        Look.apply(to: web.window)
+        paperChanged += 1
+    }
+
     // MARK: the bridge
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
@@ -440,10 +458,13 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         case "look":
             // #302: the home's active look's paper, kept for the next open and worn now.
             Look.keep(light: m["light"] as? String, dark: m["dark"] as? String)
-            let paper = Look.paper
-            web.backgroundColor = paper
-            web.scrollView.backgroundColor = paper
-            web.superview?.backgroundColor = paper
+            applyLook()
+            return (nil, nil)
+        case "paper":
+            // D758: which paper the page is in (forced light/dark, or the phone's own): the window's
+            // interface style, the status bar and the bar content follow that paper, never the phone's.
+            Look.keepPaper(m["paper"] as? String)
+            applyLook()
             return (nil, nil)
         case "push.state":
             return (["state": await AppDelegate.shared?.state() ?? "unsupported"], nil)
@@ -558,6 +579,14 @@ struct WebShellView: UIViewRepresentable {
         }
 
         required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        // D758: the first frame already wears the kept paper's interface style (the status bar and the
+        // keyboard start on the right side), not the phone's when the page is in the other paper.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            backgroundColor = Look.paper
+            Look.apply(to: window)
+        }
 
         @objc private func keyboard(_ n: Notification) {
             guard let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue, let window else { return }

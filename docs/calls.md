@@ -111,7 +111,8 @@ Calls use your partner's voice. To use **your** voice instead:
 
 1. Under **Tuwa**, in the **Your voice** row, tap **Record on Tuwa**. Tuwa's own page opens:
    you agree there and read a short text aloud.
-2. Back in Ducter, tap **Done recording**, then turn on **Call in my voice**.
+2. Back in Ducter, tap **Done recording** (it appears once, after the record), then the row
+   becomes **Use your voice** with a switch; turn it on.
 
 Even in your voice, the call says it is your AI assistant speaking in your voice. Your voice is stored
 by Tuwa's voice provider, in China. **Delete my voice** asks Tuwa to delete it. Only ever your own
@@ -149,9 +150,8 @@ use**, linked by a cable. The reason is the phone itself: a voice can only get i
 through the phone's own headset socket (or, later, Bluetooth). No app on the phone can put a voice
 into a call. So it can't be a server in a data center, or any computer away from you.
 
-If Ducter runs on a server, the **Call from your own number** group says exactly that, shows no
-setup steps, and offers **You call** instead. Live calls through a computer next to your phone
-(a Mac you use, by Bluetooth or a cable) are coming soon.
+If Ducter runs on a server, the **Call from your own number** group is one quiet row: its clay,
+the title, and **Coming soon** as the second line. It has no setup steps.
 
 If Ducter runs on a Mac beside your phone, the group starts as one line with **Set up**; press it
 (or plug the phone in) and it shows five steps, ticking each one off by itself. **Look again** always answers: it shows **Looking…**, then when it looked and what it saw

@@ -370,7 +370,7 @@ const GLYPH = {
   linear: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#5e6ad2"/><path d="M9 18l5 5M9 14l9 9M11 11l10 10M15 9l8 8" stroke="#fff" stroke-width="1.6"/></svg>`,
   slack: `<svg viewBox="0 0 32 32"><rect x="8" y="13" width="16" height="6" rx="3" fill="#36c5f0"/><rect x="13" y="8" width="6" height="16" rx="3" fill="#e01e5a" opacity=".9"/></svg>`,
 };
-/* the clay mailbox (research/35 §5's unlabeled winner); colour says where it runs */
+/* the clay mailbox (private research, 2026-11-09 §5's unlabeled winner); colour says where it runs */
 function mailbox(kind, cls = "") {
   const col = { oo: ["#ffa25e", "#ff8a3d", "#c9642a"], oomol: ["#ffa25e", "#ff8a3d", "#c9642a"], self: ["#6aa3d6", "#3f7fb8", "#2b5f8e"], mcp: ["#c9b9a3", "#a8977f", "#85755f"] }[kind];
   return `<svg class="mb ${cls}" viewBox="0 0 120 150" aria-hidden="true">

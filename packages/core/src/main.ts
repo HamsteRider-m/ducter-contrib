@@ -160,7 +160,7 @@ export async function main(mods: BootModules = {}) {
           ...(core.docCheck ? { docCheck: core.docCheck } : {}),
         });
       else console.warn("[ducter] runner has no registerTaskTools: tasks cannot report_to_main");
-      runner = await runnerMod.createRunner(core);
+      runner = await runnerMod.createRunner(core, { agents: (core as { pluginAgents?: import("./plugins/agent.ts").AgentPluginRuntime }).pluginAgents });
     } catch (err) {
       console.warn("[ducter] createRunner threw; running with a stub runner:", err);
     }

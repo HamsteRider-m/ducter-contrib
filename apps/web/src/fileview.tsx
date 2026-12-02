@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { A } from "./app.ts";
 import { hlLines } from "./hl.ts";
 import { markdownDoc } from "./markdown-doc.ts";
+import { MarkdownHtml } from "./mermaid-view.tsx";
 import { findAll, rangeOf, textMap } from "./fileview-find.ts";
 import { PdfBody } from "./fileview-pdf.tsx";
 import { mediaFetch, mediaUrl } from "./media-fresh.ts";
@@ -700,5 +701,5 @@ export function FileViewer() {
 
 function Doc({ text }: { text: string }) {
   const html = useMemo(() => markdownDoc(text), [text]);
-  return <div class="fv-doc" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <MarkdownHtml class="fv-doc" html={html} />;
 }

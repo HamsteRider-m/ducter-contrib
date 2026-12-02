@@ -1,4 +1,4 @@
-// research/248 phase 1 (D673): the one token file (themes/pebble.json) stays the same object
+// (private research, 2026-11-28) phase 1 (D673): the one token file (themes/pebble.json) stays the same object
 // as PEBBLE_TOKENS, and Pebble's own papers pass the contrast floors the check enforces. A theme
 // that fails these is what `ducter plugin check` refuses.
 import { expect, test } from "bun:test";

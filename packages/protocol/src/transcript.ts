@@ -211,7 +211,11 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   if (r.device !== undefined && r.offline === true) return { say: "offline", ...((n) => (n ? { name: n } : {}))(str(r.name) ?? from(/^(.+?) disconnected/)) };
   if (r.device !== undefined && r.offline === false) return { say: "back", ...((n) => (n ? { name: n } : {}))(str(r.name) ?? from(/^(.+?) is back/)) };
   if (r.waits === "asleep" || r.waits === "unreachable") return { say: "waiting_device", ...((n) => (n ? { name: n } : {}))(str(r.name) ?? from(/^waiting for (.+?):/)) };
-  if (/^delivery failed/i.test(text)) return { say: "error_delivery", bad: true };
+  // #363: the words that didn't get through say why inline (its cant), never only on hover.
+  if (/^delivery failed/i.test(text)) {
+    const c = o("cant");
+    return { say: "error_delivery", bad: true, ...(c && typeof c.why === "string" ? { cant: c as unknown as CantStart } : {}) };
+  }
   // D472: each attempt says why it couldn't start, in the clients' words for its cant (never a bare 没能开始).
   if (/^failed to start/i.test(text)) {
     const c = o("cant");

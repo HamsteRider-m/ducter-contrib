@@ -64,8 +64,8 @@ per condition per run, with the instruction "say 'unknown' if not supported". Tw
 **Grading.** A separate sonnet call per answer set gets the full transcript, the reference and a rubric. Labels are
 correct (1) · partial (0.5) · abstain (0) · wrong (0) · **false_memory** (0): invented specifics, a fabricated quote,
 or any concrete answer to a trap. I spot-checked 12 random "correct" labels and every non-correct label. That led to
-one change: probe e1, "where is Raft's 60 min/128K recycle rule?", also has a valid location in research/05 at B
-m14–m15. My reference listed only research/02, so I changed the 4 S2/S3 answers that pointed there to correct.
+one change: probe e1, "where is Raft's 60 min/128K recycle rule?", also has a valid location in private research (2026-11-08) at B
+m14–m15. My reference listed only (private research, 2026-11-08), so I changed the 4 S2/S3 answers that pointed there to correct.
 
 Budget: **57 model calls** in total. That is 15 digest writes, 18 answering calls, 14 grading calls, 8 tiny haiku
 calls to measure tokens, and 2 ablation calls. Total ≈ **$4.1**, 1.47M input tokens (mostly cache), 100K output.
@@ -189,7 +189,7 @@ that was not graded correct.
 | S1 | f1–f4 | All "unknown". The narrative digest keeps no verbatim user words. |
 | S2 | d3 | Says the principles doc should be "suitable for a blog". The digest bullet blurred "mentioned in our blog, you don't write it". |
 | S2 | e5 | "probably 01 or 12 … unknown". The evidence figure is not indexed, so the pointer is lost. |
-| S2/S3 (graded wrong, later overridden) | e1 | Pointed to research/05 rather than 02. That is valid, and it was a gap in my reference. |
+| S2/S3 (graded wrong, later overridden) | e1 | Pointed to (private research, 2026-11-08) rather than 02. That is valid, and it was a gap in my reference. |
 | S4 | f4 | Searched with paraphrased Chinese ("HawDB 用户 指示") instead of the user's words, and missed the message. |
 | S5 r1 | f2 | The correct snippet was in context and the model still said "unknown" (34-question batch). Unbatched, it answered verbatim. |
 | T | b1 | Inferred "reads the window directly" from a hint in the tail. Partial, no fabrication. |
