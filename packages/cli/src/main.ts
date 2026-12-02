@@ -34,6 +34,7 @@ import { agentLabel, executeUninstall, formatPlan, planUninstall } from "./unins
 import { cmdMove } from "./move.ts";
 import { cmdImport } from "./import.ts";
 import { cmdPlugin } from "./plugin-cmd.ts";
+import { cmdPartner } from "./partner-kit-cmd.ts";
 import { osText, versionsText, writeReport } from "./report.ts";
 import { parentPid, watchParent } from "./parent.ts";
 import { scriptedRunnerModule } from "./scripted.ts";
@@ -93,6 +94,7 @@ export function helpText(t: T): string {
     cmd("move", t("help.move")),
     cmd("import", t("help.import")),
     cmd("plugin", t("help.plugin")),
+    cmd("partner", t("help.partner")),
     cmd("uninstall", t("help.uninstall")),
     cmd("report", t("help.report")),
     cmd("update", t("help.update")),
@@ -778,6 +780,8 @@ export async function run(argv: string[]): Promise<number | "running"> {
     return cmdImport({ t, target: ctx.target, dataDir, json: args.json, check: false, ...(args.rest?.[0] ? { path: args.rest[0] } : {}) });
   // D668 (private research, 2026-11-28 §3.6): `ducter plugin` installs a reader or a look; only `check --stream` runs one.
   if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [], ...(args.stream ? { stream: args.stream } : {}), port, ...(args.stop ? { stop: true } : {}) });
+  // #374: `ducter partner` prints the Partner Creation Kit, validates blueprints/figures, and registers custom partners.
+  if (args.command === "partner") return cmdPartner({ t, dataDir, json: args.json, rest: args.rest ?? [] });
   host.writable(dataDir); // creates it; doctor reports if it can't
   host.pairedDevices = () => {
     try {

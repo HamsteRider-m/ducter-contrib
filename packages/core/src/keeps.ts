@@ -11,7 +11,7 @@
 //   - Code guards facts and invariants: what woke a round, what it reported, whether it asked, what
 //     the person did (pause, resume, stop). Whether a goal holds or a round is news is the model's
 //     to judge (principle 21); nothing here reads meaning from words.
-import type { Bodies, HelperItem, KeepAction, KeepsApi, KeepMakeInput, KeepChange, KeepChanged, KeepBody, KeepCard, KeepEdit, KeepEnd, KeepEndLook, KeepField, KeepFrom, KeepItem, KeepPage, KeepProposal, KeepRound, KeepSheet, KeepWake, LangTag, LogEvent, OngoingItem, Place, RoutineTrigger, RoutineView, TaskCard, TaskLoopBody } from "@ducter/protocol";
+import type { Bodies, HelperItem, KeepAction, KeepsApi, KeepMakeInput, KeepChange, KeepChanged, KeepBody, KeepCard, KeepEdit, KeepEnd, KeepAskRound, KeepEndLook, KeepField, KeepFrom, KeepItem, KeepPage, KeepProposal, KeepRound, KeepSheet, KeepWake, LangTag, LogEvent, OngoingItem, Place, RoutineTrigger, RoutineView, TaskCard, TaskLoopBody } from "@ducter/protocol";
 import { actingPersona } from "./acting.ts";
 import { BELL_ABOUT_MAX, BELL_COALESCE_MS, BELL_JOIN_MS, BELL_RATE_MAX, BELL_RATE_WINDOW_MS, fill, prWakeOf, words, KEEP_CAP_MAX, KEEP_CAP_MIN, KEEP_RULE_MAX, KEEP_SAID_MAX, KEEP_TITLE_MAX, type KeepBellUrl, type PrWake } from "@ducter/protocol";
 import { detect } from "@ducter/protocol/src/lang.ts";
@@ -775,6 +775,12 @@ export function createKeeps(o: {
   const STALL_N = 6;
   /** D650: End is the default after this long. */
   const STALL_DEFAULT_MS = 24 * 3_600_000;
+  /** #379: how long a done round's ask waits for its line in the person's words; the report's first sentence after. */
+  const ROUND_LINE_WAIT_MS = 20_000;
+  const ASK_REPORT_MAX = 600;
+  const ASK_EVIDENCE_MAX = 6;
+  /** #379: Keeps whose done ask is being made (its line read first), so two done reports ask once. */
+  const doneAsking = new Set<string>();
 
   interface OpenAsk {
     decisionId: string;
@@ -854,8 +860,50 @@ export function createKeeps(o: {
     return { waiting: prs.length, again, same: prs.length - again, drafted: prs.reduce((n, p) => n + (Array.isArray(p?.notes) ? p.notes.length : 0), 0), at: ev.ts };
   }
 
+  /**
+   * D788 (#379): the round an ask is about, as the card shows it: its line to the person (the
+   * recorded reading, else its report's first sentence, as the head says it), the report and the
+   * evidence behind Details, and its task. A done report's own words and evidence win over the
+   * round's copy (the same report, whole).
+   */
+  function askRoundOf(k: KeepBody, r: Round | undefined, rep?: Bodies["report"]): KeepAskRound | undefined {
+    if (!r && !rep) return undefined;
+    const said = r?.key ? lineOf.get(k.keepId)?.get(r.key)?.line : undefined;
+    const report = (rep?.summary?.trim() || r?.report || "").slice(0, ASK_REPORT_MAX) || undefined;
+    const line = said ?? r?.did ?? firstLine(report);
+    const evidence = (rep?.evidence ?? []).filter((x) => x?.label && x.ref).slice(0, ASK_EVIDENCE_MAX);
+    const taskId = rep?.taskId ?? r?.taskId;
+    const out: KeepAskRound = { ...(line ? { line } : {}), ...(report && report !== line ? { report } : {}), ...(evidence.length ? { evidence } : {}), ...(taskId ? { taskId } : {}), ...(r?.at ? { at: r.at } : {}), ...(rep?.state === "done" ? { done: true as const } : {}) };
+    return Object.keys(out).length ? out : undefined;
+  }
+
+  /**
+   * D788 (#379): a done round's line, read now (bounded), so the ask says what the round did in
+   * the person's words, not the task's words to Ducter. Recorded like any round's line, so the page
+   * never asks again; with no answer in time the ask goes with the report's first sentence.
+   */
+  async function lineNow(k: KeepBody, r: Round | undefined): Promise<void> {
+    const ask = roundAsk;
+    if (!ask || !r?.key || !r.report || lineOf.get(k.keepId)?.get(r.key)?.line) return;
+    const tag = `${k.keepId}|${r.key}`;
+    if (roundAsking.has(tag)) return;
+    roundAsking.add(tag);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const late = new Promise<undefined>((ok) => {
+        timer = setTimeout(() => ok(undefined), ROUND_LINE_WAIT_MS);
+        (timer as { unref?: () => void }).unref?.();
+      });
+      const line = await Promise.race([ask({ title: k.title, said: k.said, report: r.report, lang: lang() }).then((a) => a.line, () => undefined), late]);
+      if (line && !stopped) putLine({ keepId: k.keepId, round: r.key, line });
+    } finally {
+      if (timer) clearTimeout(timer);
+      roundAsking.delete(tag);
+    }
+  }
+
   /** D650: after N rounds with nothing new (or a round that says it is done), one ask in 待你处理. */
-  function makeStallAsk(k: KeepBody, n: number, lastChangeAt: string, newestAt: string, done = false) {
+  function makeStallAsk(k: KeepBody, n: number, lastChangeAt: string, newestAt: string, done = false, round?: KeepAskRound) {
     if (k.life !== "on" || openAskOfKeep(k.keepId)) return;
     const w = words(W, lang());
     const at = whenWords(lastChangeAt);
@@ -871,7 +919,7 @@ export function createKeeps(o: {
       // default after a day (the one card the brief asks for).
       reversible: true,
       defaultAt: iso(clock.now() + STALL_DEFAULT_MS),
-      keep: { id: k.keepId, title: k.title, ask: "stall" },
+      keep: { id: k.keepId, title: k.title, ask: "stall", ...(round ? { round } : {}) },
     };
     log.append({ stream: "channel", origin: "system", kind: "decision", body, ...(k.persona ? { persona: k.persona } : {}) } as never);
     asksOpen.set(id, { decisionId: id, keepId: k.keepId, question, open: true });
@@ -891,7 +939,7 @@ export function createKeeps(o: {
       const since = k.stall?.round;
       if (since && run.filter((r) => r.at > since).length < STALL_N) continue;
       // The last time something actually changed is the oldest round of the identical run.
-      makeStallAsk(k, run.length, run[run.length - 1]!.at, run[0]!.at);
+      makeStallAsk(k, run.length, run[run.length - 1]!.at, run[0]!.at, false, askRoundOf(k, run[0]));
     }
   }
 
@@ -930,11 +978,21 @@ export function createKeeps(o: {
       const id = byFrom.get(`loop:${b.taskId}`);
       const k = id ? byId.get(id) : undefined;
       if (!k || k.life !== "on" || !k.end || k.end.look || openAskOfKeep(k.keepId)) return;
-      queueMicrotask(() => {
-        const cur = byId.get(k.keepId);
-        if (!cur || cur.life !== "on" || cur.end?.look || openAskOfKeep(cur.keepId)) return;
-        const r = roundsRaw(cur).find((x) => x.state !== "running" && x.woke !== "edit");
-        makeStallAsk(cur, STALL_N, r?.at ?? iso(clock.now()), r?.at ?? iso(clock.now()), true);
+      if (doneAsking.has(k.keepId)) return;
+      doneAsking.add(k.keepId);
+      queueMicrotask(async () => {
+        try {
+          const first = byId.get(k.keepId);
+          if (!first || first.life !== "on" || first.end?.look || openAskOfKeep(first.keepId)) return;
+          // #379: what the round did, in the person's words, before the card asks to end it.
+          await lineNow(first, roundsRaw(first).find((x) => x.state !== "running" && x.woke !== "edit"));
+          const cur = byId.get(k.keepId);
+          if (stopped || !cur || cur.life !== "on" || cur.end?.look || openAskOfKeep(cur.keepId)) return;
+          const r = roundsRaw(cur).find((x) => x.state !== "running" && x.woke !== "edit");
+          makeStallAsk(cur, STALL_N, r?.at ?? iso(clock.now()), r?.at ?? iso(clock.now()), true, askRoundOf(cur, r, b));
+        } finally {
+          doneAsking.delete(k.keepId);
+        }
       });
     }
   });

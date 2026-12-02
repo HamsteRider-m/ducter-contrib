@@ -1305,6 +1305,10 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
       if ((x.input as { group?: unknown } | undefined)?.group && !openedTitles.has(String((x.input as { title?: unknown }).title ?? "")))
         lines.push(`  [held in line by Ducter, opens when the part before it is done] title: ${String((x.input as { title?: unknown }).title ?? "")} | group: ${String((x.input as { group?: unknown }).group)}`);
     for (const x of fr.sent.filter((x) => x.step === i)) lines.push(`  [${x.from === "user" || x.from === "ducter" ? "Ducter passed the user's answer to task" : "sent to task"} ${keyOf.get(x.taskId) ?? "?"}] ${x.text.slice(0, 400)}`);
+    for (const x of tools.filter((x) => x.step === i && /(^|__)task_send$/.test(x.name) && (x.input as { mode?: unknown } | undefined)?.mode === "end")) {
+      const inp = x.input as { taskId?: unknown; text?: unknown };
+      lines.push(`  [put down task ${keyOf.get(String(inp.taskId ?? "")) ?? "?"} (task_send mode end: finished work is done, its PRs let go, never closed on GitHub; its agent not woken)] ${String(inp.text ?? "").slice(0, 200)}`);
+    }
     for (const x of retitles.filter((x) => x.step === i)) lines.push(`  [retitled task ${x.key}] ${x.title}`);
     for (const l of looksLeft) lines.push(lookLine(l));
     const other = [...new Set(tools.filter((x) => x.step === i).map((x) => x.name.replace(/^mcp__ducter__/, "")).filter((n) => !["task_open", "task_send", "task_retitle", "ask", "wait_until", "ToolSearch", "memory_search", "memory_add"].includes(n)))];
@@ -1557,7 +1561,10 @@ function check(r: RunResult): string[] {
   }
   for (const key of e.sendTo === undefined ? [] : Array.isArray(e.sendTo) ? e.sendTo : [e.sendTo]) {
     const want = key.startsWith("$opened") ? r.opened[Number(key.slice(7))]?.taskId : r.idOf.get(key);
-    if (!r.sent.some((s) => s.taskId === want)) fails.push(`no task_send to ${key}`);
+    // D785 (#371): task_send mode 'end' puts the task down through core's one end, never runner.send,
+    // so it reaches no fake send; it is still the ask handed to that task.
+    const ended = r.tools.some((t) => /(^|__)task_send$/.test(t.name) && (t.input as { taskId?: unknown; mode?: unknown } | undefined)?.mode === "end" && (t.input as { taskId?: unknown }).taskId === want);
+    if (!ended && !r.sent.some((s) => s.taskId === want)) fails.push(`no task_send to ${key}`);
   }
   // D236: no cross-talk: what went to each task is about that task only.
   const sentTo = (key: string) => r.sent.filter((s) => s.taskId === r.idOf.get(key)).map((s) => s.text).join("\n");

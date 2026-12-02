@@ -3159,7 +3159,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       const replacedFact = () => {
         if (!replaces) return {};
         const a = core.tasks.get(replaces)?.attention;
-        const what = a === "superseded" ? "set aside: this one carries its work" : a && ["queued", "working", "needs_you", "blocked"].includes(a) ? "still at work and left as it was; task_stop it if this one takes its place" : "out of Tasks: this one carries its work";
+        const what = a === "superseded" ? "set aside: this one carries its work" : a && ["queued", "working", "needs_you", "blocked"].includes(a) ? "still at work and left as it was; task_send it mode 'end' if this one takes its place" : "out of Tasks: this one carries its work";
         return { replaced: `${replaces} (${what})` };
       };
       if (core.places) {
@@ -3370,19 +3370,19 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   tools.register(
     "partner",
     "task_send",
-    "Send text to a task, running or finished (a finished one goes back to work in its own session and place: branch and worktree, browser and sign-ins): the user's follow-up or correction, the next step of the same errand or goal, or a question that needs the task's own judgment, or their ask to close or end it (it ends itself and lets go of PRs it no longer needs). Separate work (another bug, another errand), anything after the user merged its work, or a new one the user asks for, is a new task (task_open). Read first (task_read, log_search, log_read); ask only what the Log can't answer. mode 'steer' (default) interrupts at the next safe point; 'queue' waits for its current turn.",
+    "Send text to a task, running or finished (a finished one goes back to work in its own session and place: branch and worktree, browser and sign-ins): the user's follow-up or correction, the next step of the same errand or goal, or a question that needs the task's own judgment, or their ask to close or end it (it ends itself and lets go of PRs it no longer needs). mode 'end' puts it down without waking its agent (text: their reason): when they say to drop it, or it can't take a message (couldn't carry on, its agent or computer gone). Separate work (another bug, another errand), anything after the user merged its work, or a new one the user asks for, is a new task (task_open). Read first (task_read, log_search, log_read); ask only what the Log can't answer. mode 'steer' (default) interrupts at the next safe point; 'queue' waits for its current turn.",
     {
       type: "object",
       properties: {
         taskId: { type: "string" },
         text: { type: "string" },
-        mode: { type: "string", enum: ["steer", "queue"] },
+        mode: { type: "string", enum: ["steer", "queue", "end"] },
         media: { type: "array", items: { type: "string" }, description: "Pictures to pass on with the text, by id (see task_open)." },
         asks: { type: "array", items: { type: "string" }, description: "As task_open's: the things of a many-things message this task takes on." },
       },
       required: ["taskId", "text"],
     },
-    async (args: { taskId: string; text: string; mode?: "steer" | "queue"; media?: unknown; asks?: unknown }) => {
+    async (args: { taskId: string; text: string; mode?: "steer" | "queue" | "end"; media?: unknown; asks?: unknown }) => {
       await Bun.sleep(5); // let the streamed text land first
       // D391: one of two alike that task_find found this turn, and the user named neither: ask first.
       const alike = ambiguousFor(args.taskId);
@@ -3397,6 +3397,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       const stuck = core.tasks.get(args.taskId);
       // D651 (private research, 2026-11-28): what another app had is read only: never carried on.
       if (stuck?.imported) return { ok: false, error: `Not sent: task ${args.taskId} was brought in from ${stuck.imported.app} and is read only. Open it, or start a new task from it when the user asks for work now; say nothing that claims it went on.` };
+      // #371: the user put it down: D633's one end, its agent never woken (it may be gone from its
+      // computer), the Log saying it was the user, through you.
+      if (args.mode === "end") return endByUser(args.taskId, args.text);
       if (stuck?.cant && core.places && placeStuck(args.taskId)) {
         const pf = await core.places.preflight({ place: stuck.place, texts: [stuck.title], userTexts: turn?.userTexts ?? [], replaces: args.taskId });
         if (!pf.ok || !samePlace(pf.place, stuck.place)) {
@@ -3465,10 +3468,30 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           j.state = c.attention === "failed" ? "failed" : "done";
           core.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId: j.jobId, text: c.title, state: j.state, taskId: c.taskId } });
         }
-        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+        const msg = err instanceof Error ? err.message : String(err);
+        // #371: its agent couldn't be woken to hear it: a stop the user asked for is mode 'end'.
+        return { ok: false, error: `${msg} (Not delivered. If the user wanted it stopped or put down, task_send mode 'end' puts it down without waking it.)` };
       }
     },
   );
+
+  /** #371: the user put a task down through the partner: ended by code, never by waking its agent. */
+  async function endByUser(taskId: string, text: string) {
+    const c = core.tasks.get(taskId);
+    if (!c) return { ok: false, error: `There is no task ${taskId}.` };
+    if (c.attention === "dropped" || c.attention === "superseded") return { ok: true, already: "put_down", note: "It was already put down; say so only if the user asks." };
+    if (!core.endTask) return { ok: false, error: "Putting a task down isn't available here." };
+    if (turn) takeSendLine(turn, taskId);
+    flushPending();
+    const why = clipLine(text ?? "", 200);
+    core.log.append({ persona: c.persona, stream: `task:${taskId}`, origin: "partner", kind: "task_event", body: { taskId, role: "system", from: "partner", text: `The user put this task down, through the partner${why ? `: "${why}"` : ""}. Its agent was not woken.` } });
+    const out = await core.endTask(taskId, "you asked to put it down");
+    return {
+      ok: true,
+      ended: out,
+      note: out === "done" ? "Its work had finished: it is done, and any open PR it carried is let go (never closed on GitHub). One short line, or nothing." : "Put down; its agent was not woken, and its card has Undo. One short line that you put it down, or nothing.",
+    };
+  }
 
   // D380: one live fact from the public web, looked up beside the conversation by a session that
   // holds only web tools (core/src/web-look.ts). The turn ends at once; the answer wakes a turn.

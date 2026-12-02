@@ -2,7 +2,7 @@
 // On an Apple device a shortcut is drawn with its glyphs (⌘K); everywhere else it is words
 // (Ctrl+K, Alt for ⌥, Enter, Backspace). Two keys collide off a Mac and are not just relabelled:
 //   ⌃1–⌃9 (the nth task) becomes Alt+1–9, because Ctrl+1/2 are the app's own levels and the
-//   browser's tab switch; ⌥⌘1–4 (partners) becomes Ctrl+Shift+1–4, because Ctrl+Alt+digit is
+//   browser's tab switch; ⌥⌘1–8 (partners) becomes Ctrl+Shift+1–8, because Ctrl+Alt+digit is
 //   AltGr on many European layouts and types a character. The handlers use the same split.
 const apple = (): boolean => {
   if (typeof navigator === "undefined") return true;
@@ -19,7 +19,7 @@ export const IS_APPLE: boolean = apple();
 
 const SPECIAL: Record<string, string> = {
   "⌃1–⌃9": "Alt+1–9",
-  "⌥⌘1–⌥⌘4": "Ctrl+Shift+1–4",
+  "⌥⌘1–⌥⌘8": "Ctrl+Shift+1–8",
   "⌃N ⌃P": "Alt+N Alt+P",
 };
 

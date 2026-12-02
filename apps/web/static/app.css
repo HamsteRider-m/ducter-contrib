@@ -1565,7 +1565,8 @@ textarea,
 .decision.flash {
   animation: flash 1.4s var(--ease);
 }
-.decision .asker {
+.decision .asker,
+.askq > .asker.keep-ask {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -1577,16 +1578,19 @@ textarea,
   text-align: left;
   min-height: 24px;
 }
-.decision .asker .chev-g {
+.decision .asker .chev-g,
+.askq > .asker.keep-ask .chev-g {
   margin-inline-start: -5px;
 }
-.decision .asker > span:not(.partner-mark) {
+.decision .asker > span:not(.partner-mark),
+.askq > .asker.keep-ask > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.decision .asker:active {
+.decision .asker:active,
+.askq > .asker.keep-ask:active {
   text-decoration: underline;
 }
 /* D170 (X1): asked for one of the user's own agents; not a link, so no underline. */
@@ -1729,6 +1733,32 @@ textarea,
   max-width: min(88%, var(--bubble-measure));
   margin-top: 2px;
   margin-bottom: 2px;
+}
+/* #379: a Keep's ask: the Keep's title above the question (its page, as in Tasks), set in like the
+   question's words; what the round it asks about did, one plain line under the question in the same
+   soft ink as the lines above (no box, no bar, no quote marks). */
+.askq > .asker.keep-ask {
+  max-width: min(88%, var(--bubble-measure));
+  margin: 0 0 2px 4px;
+  /* Quiet here: the question already names it (the strong head is Tasks'). */
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.askq > .asker.keep-ask:hover {
+  color: var(--ink);
+}
+.keep-round-line {
+  margin: 6px 0;
+  font-size: var(--sm);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.askq > .keep-round-line {
+  max-width: min(88%, var(--bubble-measure));
+  margin: 2px 0 2px 4px;
 }
 /* D451: 第一次 / The first time. One line under the thing, in the partner's words, led by its small
    clay face held still (a line, not a chat): ink-soft at 500 on the text edge of what it sits under;
@@ -16307,7 +16337,7 @@ svg .wave.w2.on {
 /* Each small link or chip keeps how it looks; an invisible box around it takes the tap, 44 tall
    where the space around it allows. The boxes position at zero specificity (:where), so a rule
    that places one of these elsewhere still wins. */
-:where(.top .who .name, .top .who button.sum, .recall-line, .inline-link, .turns .work-head, .strip .cell, .lens-tabs .lens-row, .decision .asker, .fold-line, .past-link, .btn.sm, .pchip, .ach, .set-back, .info-btn, .bench-toggle) {
+:where(.top .who .name, .top .who button.sum, .recall-line, .inline-link, .turns .work-head, .strip .cell, .lens-tabs .lens-row, .decision .asker, .askq > .asker.keep-ask, .fold-line, .past-link, .btn.sm, .pchip, .ach, .set-back, .info-btn, .bench-toggle) {
   position: relative;
 }
 .top .who .name::before,
@@ -16318,6 +16348,7 @@ svg .wave.w2.on {
 .strip .cell::before,
 .lens-tabs .lens-row::before,
 .decision .asker::before,
+.askq > .asker.keep-ask::before,
 .fold-line::before,
 .past-link::before,
 .btn.sm::before,
@@ -16348,7 +16379,8 @@ svg .wave.w2.on {
 .btn.sm::before,
 .pchip::before,
 .set-back::before { inset: -4px 0; }
-.decision .asker::before { inset: -10px 0; }
+.decision .asker::before,
+.askq > .asker.keep-ask::before { inset: -10px 0; }
 .fold-line::before { inset: -6px 0; }
 .past-link::before { inset: -3px 0; }
 .ach::before,
@@ -26786,6 +26818,31 @@ html.kb #app {
    frames are tinted by --clay as the pebble's are; the sprout's come ready in each clay (its leaves
    stay green), so no filter touches them. */
 img[src*="art/fig/"] { filter: var(--clay, none); }
+img[src*="art/custom-fig/"] { filter: var(--clay, none); }
+/* Issue 374, D791 (b): a custom figure with no frame for its state stands as its idle and wears the
+   state's drawn mark on its shoulder, a clay pebble in the state's own surface and ink (the count
+   pebble's shape, .pl-n); resting, the idle is faded as anything down is (D374). */
+.avatar > .pose-mark {
+  left: auto;
+  bottom: auto;
+  top: 0;
+  right: -4%;
+  opacity: 1;
+  width: max(14px, 32%);
+  height: max(14px, 32%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: 0 0 0 1.5px var(--bg), 0 2px 0 1.5px color-mix(in srgb, var(--pm-surface) 60%, var(--pm-ink));
+}
+.avatar > .pose-mark svg { width: 62%; height: 62%; }
+.avatar > .pose-mark.k-needsyou { --pm-surface: var(--needs-surface); --pm-ink: var(--needs-ink); }
+.avatar > .pose-mark.k-working { --pm-surface: var(--working-surface); --pm-ink: var(--working-ink); }
+.avatar > .pose-mark.k-waiting { --pm-surface: var(--waiting-surface); --pm-ink: var(--waiting-ink); }
+.avatar > .pose-mark.k-done { --pm-surface: var(--done-surface); --pm-ink: var(--done-ink); }
+.avatar.stand-faded img { filter: var(--faded-art); }
 img[src*="art/fig/sprout"] { filter: none !important; }
 /* The six as a 3 × 2 grid above the colours, as on the Mac. */
 /* The shared choices' clay (D76, D161, .seg): a sunken track; the chosen one a white surface standing

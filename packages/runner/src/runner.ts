@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
 import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
-import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
+import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, MoveBehind, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
 import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
@@ -12,7 +12,7 @@ import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyF
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
 import { checkEvidence } from "./evidence.ts";
 import { PREVIEW_MAX, preview } from "./normalize.ts";
-import { archiveWorktree, copyFacts, branchChanges, mergeTaskBranch, openDraftPr, pushForMove, type ActionResult, type PrOptions } from "./integrate.ts";
+import { archiveWorktree, copyFacts, branchChanges, mergeTaskBranch, openDraftPr, pushForMove, remoteBranchAt, type ActionResult, type PrOptions } from "./integrate.ts";
 import { branchRules, nameBranch } from "./branch-name.ts";
 import { DEVICE_BACK, DeviceOfflineError, deviceOf, isOffline, localFolderOps, remoteOps, type PlaceOps } from "./remote.ts";
 import { createFolderStore, type CantKeep } from "./folder.ts";
@@ -440,6 +440,27 @@ export function shortId(): string {
   return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join("");
 }
 
+/**
+ * #371: a repo's path carried to another computer when its origin isn't known: the home folder as
+ * ~ (macOS, Linux and Windows homes alike), with / between its parts.
+ */
+export function portablePath(p: string): string {
+  if (/^[A-Za-z]:[\\/]/.test(p)) return p.replace(/^[A-Za-z]:[\\/]Users[\\/][^\\/]+(?=[\\/]|$)/i, "~").replace(/\\/g, "/");
+  return p.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
+}
+
+const sentence = (s: string) => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+
+/** #371: what a move from origin's copy of a branch leaves on the computer it leaves, in plain words. */
+export function behindLine(b: MoveBehind): string {
+  const sha = b.sha.slice(0, 7);
+  const parts = [`${sentence(b.why)} Origin has ${b.branch} at ${sha}.`];
+  if (b.unknown) parts.push(`${b.from} can't be reached, so whether it holds newer commits isn't known; anything newer stays on ${b.from}.`);
+  if (b.ahead) parts.push(`${b.from} has commits on it after that which origin doesn't; they stay on ${b.from}.`);
+  if (b.uncommitted) parts.push(`Its uncommitted changes stay on ${b.from} too.`);
+  return parts.join(" ");
+}
+
 export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt {
   const oar = createOarHarnessPort({ dataDir: core.dataDir });
   const harness = opts.harness ?? (opts.agents ? compositeHarnessPort(oar, opts.agents) : oar);
@@ -505,6 +526,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     harness,
     merge: (place) => mergeTaskBranch(place),
     push: (place) => pushForMove(place),
+    remoteBranch: (place, branch) => remoteBranchAt(place, branch),
     openPr: (place, pr) => openDraftPr(place, { gh: opts.gh, ...pr }),
     changes: (place) => branchChanges(place),
     archive: (place, o) => archiveWorktree(place, core.dataDir, o),
@@ -3090,20 +3112,37 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const place = core.tasks.get(taskId)?.place ?? t.card.place;
       const here = t.ops.device?.name ?? "local";
       if (place.kind === "folder") return { ok: false, message: `The folder is on ${here === "local" ? "this computer" : here}; it can't move.` };
-      // Where it goes, as a place there: a repo by the same path from home (~), its pushed branch.
-      const portable = (p: string) => p.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
-      const next: Place =
-        place.kind === "repo"
-          ? { kind: "repo", device: to.device, repoPath: portable(place.repoPath), ...(place.branch ? { branch: place.branch } : {}), ...(place.baseBranch ? { baseBranch: place.baseBranch } : {}) }
-          : place.kind === "browser"
-            ? { kind: "browser", device: to.device, profile: place.profile }
-            : { kind: "none", device: to.device };
+      // Where it goes, as a place there. #371: a repo is that computer's copy of its repository, found
+      // by its origin (core's moveTarget), or one cloned there; only when its origin isn't known, the
+      // same path from home (~), a Windows home included. Its branch comes from origin.
+      let next: Place;
+      if (place.kind === "repo") {
+        const there = await core.places?.moveTarget?.(taskId, to.device).catch((err: Error) => ({ ok: false as const, message: err.message }));
+        if (there && !there.ok) return { ok: false, message: `${to.name} couldn't take it: ${there.message}` };
+        const at = there?.ok && there.place.kind === "repo" ? there.place : undefined;
+        next = { kind: "repo", device: to.device, repoPath: at?.repoPath ?? portablePath(place.repoPath), ...(at?.clone ? { clone: at.clone } : {}), ...(place.branch ? { branch: place.branch } : {}), ...(place.baseBranch ? { baseBranch: place.baseBranch } : {}) };
+      } else next = place.kind === "browser" ? { kind: "browser", device: to.device, profile: place.profile } : { kind: "none", device: to.device };
       const ops = opsFor(next);
       if (ops.device && !ops.device.online()) return { ok: false, message: `${ops.device.name} can't be reached right now; move it once it's back.` };
-      // E3: only committed work moves, through the pushed branch.
+      // E3: only committed work moves, through the pushed branch. #371: a computer that can't push
+      // (away, its disk gone) doesn't hold the move when origin already has all of it; when origin
+      // may be behind, what would stay there is said and the move waits for the person's Go.
+      let left: string | undefined;
       if (place.kind === "repo") {
-        const pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: (err as Error).message }) as ActionResult);
-        if (!pushed.ok) return { ok: false, message: pushed.message };
+        const from = here === "local" ? (to.homeName ?? "the home") : here;
+        const pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: isOffline(err) ? `${from} can't be reached` : (err as Error).message }) as ActionResult);
+        if (!pushed.ok) {
+          if (!place.branch) return { ok: false, message: pushed.message };
+          const onOrigin = await ops.remoteBranch?.(next, place.branch).catch(() => undefined);
+          if (!onOrigin || onOrigin.error) return { ok: false, message: `${sentence(pushed.message)} ${to.name} couldn't read ${place.branch} on origin either${onOrigin?.error ? ` (${onOrigin.error})` : ""}, so nothing moved.` };
+          if (!onOrigin.sha) return { ok: false, message: `${sentence(pushed.message)} Origin has no ${place.branch}, so its work can't reach ${to.name}; nothing moved.` };
+          const head = pushed.branch?.head;
+          if (head !== onOrigin.sha || pushed.branch?.uncommitted) {
+            const behind: MoveBehind = { branch: place.branch, sha: onOrigin.sha, from, why: pushed.message, ...(head ? (head !== onOrigin.sha ? { ahead: true as const } : {}) : { unknown: true as const }), ...(pushed.branch?.uncommitted ? { uncommitted: true as const } : {}) };
+            if (!to.fromPushed) return { ok: false, message: `${behindLine(behind)} Nothing moved; to carry on from ${behind.sha.slice(0, 7)} anyway, say so in the conversation.`, behind };
+            left = behindLine(behind);
+          }
+        }
       }
       const wasRunning = !!t.session && isBusy(t);
       const att = currentAttention(t);
@@ -3137,7 +3176,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.movedFrom = { from: here === "local" ? (to.homeName ?? "the home") : here, to: to.name, repo: place.kind === "repo", ...(to.signIn ? { signIn: to.signIn } : {}) };
       t.past = t.backFrom = undefined; // D282: the sessions it had stay on the computer it left
       if (fromHarness !== h) t.handedFrom = fromHarness;
-      logEvent(t, { role: "system", from: "runner", text: `moved from ${t.movedFrom.from} to ${to.name}`, raw: { switched: { from: fromHarness, to: h }, moved: { from: t.movedFrom.from, to: to.name, ...(to.signIn ? { signIn: to.signIn.site } : {}) } } });
+      // #371: moved from origin's copy of its branch on the person's Go: the steps say what stayed behind.
+      logEvent(t, { role: "system", from: "runner", text: `moved from ${t.movedFrom.from} to ${to.name}${left ? `, from its branch as origin has it, on the user's Go. ${left}` : ""}`, raw: { switched: { from: fromHarness, to: h }, moved: { from: t.movedFrom.from, to: to.name, ...(to.signIn ? { signIn: to.signIn.site } : {}), ...(left ? { fromPushed: true } : {}) } } });
       t.started = (async () => {
         await ops.provision(resolved);
         if (resolved.place.kind === "browser") {

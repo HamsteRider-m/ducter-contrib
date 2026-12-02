@@ -187,6 +187,12 @@ export interface CoreApi {
   bodies?: BodyChooser;
   /** D395: where a repository task works, resolved by code (core/src/repo-where.ts); absent in tests and stubs. */
   places?: PlacesPort;
+  /**
+   * D633's one end, for the partner (#371): the person asked to put a task down. Finished work is
+   * done (its open PRs let go); unfinished work, a failed task's too, is put down. Its agent is never
+   * woken. Absent in tests and stubs.
+   */
+  endTask?(taskId: string, reason?: string): Promise<"done" | "dropped" | "ended">;
   /** D593: the Keep a task in rounds is, as it stands now (the person's words verbatim, its end, the round's own ask), said first again after its context is compacted; absent when it isn't one. */
   keepNow?(taskId: string): string | undefined;
   /** D522: one short, tool-less question on the cheapest model of the agent the partner thinks with, for a new task's branch words (runner/src/branch-name.ts); absent in tests and stubs (then: the fallback name). */
@@ -1071,7 +1077,11 @@ export interface Runner {
   // Optional (D157, E3): move a task to another computer (to.device: its name, "local" for the
   // home), with who does it there. A repo task's branch is pushed first; a folder never moves.
   /** signIn (D505): Ducter moved it there for a sign-in the person already has there (site, and what it browses with); always (D505 rev.): the site is on their straight-to-Chrome list. */
-  moveTask?(taskId: string, to: { device: string; name: string; homeName?: string; signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean } }, harness?: string, model?: string): Promise<{ ok: boolean; message?: string }>;
+  /**
+   * #371: fromPushed: the person's Go to move a repo task from its branch as origin has it, when the
+   * computer it leaves can't push; ok:false with `behind` asks for that Go (what would stay behind).
+   */
+  moveTask?(taskId: string, to: { device: string; name: string; homeName?: string; signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean }; fromPushed?: boolean }, harness?: string, model?: string): Promise<{ ok: boolean; message?: string; behind?: MoveBehind }>;
   drop(taskId: string): Promise<void>;
   // Optional: what a repo task's branch holds that its base doesn't, with its diff stat (D128:
   // On hand by project). Undefined when not a repo task or it can't tell.
@@ -1154,6 +1164,21 @@ export type PreflightResult =
   | { ok: false; error: string };
 
 /** D395: where a repository task works, resolved by code from the repository (core/src/repo-where.ts). */
+/**
+ * #371: a repo task's move that would leave work behind: the computer it leaves couldn't push its
+ * branch, and origin has it at `sha`. ahead: that computer holds commits origin hasn't (known);
+ * unknown: it can't be reached, so whether it does isn't known; uncommitted: changes no commit holds.
+ */
+export interface MoveBehind {
+  branch: string;
+  sha: string;
+  from: string;
+  why: string;
+  ahead?: true;
+  unknown?: true;
+  uncommitted?: true;
+}
+
 export interface PlacesPort {
   /**
    * Before a task exists: a repository place is checked (there, a git repository, that origin),
@@ -1179,6 +1204,12 @@ export interface PlacesPort {
   cantStart(taskId: string, p: { why: import("./index.ts").CantStart["why"]; path: string; device: string; /** #363: it had run and couldn't carry on (没能接着做). */ resume?: boolean }): Promise<import("./index.ts").CantStart & { line: string }>;
   /** 再试一次 / 在 X 上做 / 拉一份到这里 on a task that couldn't start: the place it starts in now. */
   replan(taskId: string, how: { action: "reopen" | "start_at" | "clone_here" | "clear_lock"; device?: string }, by?: "ducter" | "person"): Promise<{ ok: true; place: Place } | { ok: false; message: string }>;
+  /**
+   * #371: a repository task moving to another computer (the person's Go): its repository there, found
+   * by its origin (that computer's copy, or a clone planned there), never by the path it had on the
+   * computer it leaves (a Windows path means nothing on a Mac). undefined: its origin isn't known.
+   */
+  moveTarget?(taskId: string, device: string): Promise<{ ok: true; place: Place } | { ok: false; message: string } | undefined>;
   /** D476: the person's word on where this task's work runs (its own words, and the task it carries on). */
   boundOf?(taskId: string): import("./index.ts").TaskBound | undefined;
   /** D476: a computer's name, for words (its device id; "local" for the home). */

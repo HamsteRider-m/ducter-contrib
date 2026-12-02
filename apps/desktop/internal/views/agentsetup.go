@@ -165,7 +165,10 @@ func (a *App) agentWord(dv *protocol.DeviceView, h protocol.DeviceHarness, look 
 		if h.Setup != nil && h.Setup.Reason != "" {
 			reason = h.Setup.Reason
 		}
-		return a.L.T("ag.failed."+reason, a.deviceNameIn(dv))
+		if reason == "space" { // the one that names the computer
+			return a.L.T("ag.failed.space", a.deviceNameIn(dv))
+		}
+		return a.L.T("ag.failed." + reason)
 	case "cant":
 		if h.Trouble != nil && h.Trouble.Kind == "node_old" {
 			return a.L.T("ag.trouble.node_old")
@@ -178,6 +181,27 @@ func (a *App) agentWord(dv *protocol.DeviceView, h protocol.DeviceHarness, look 
 		return w
 	}
 	return a.L.T("ag.missing")
+}
+
+// failedDetail is the line under a failed install: the installer's own last
+// line; for one that installed but doesn't start (no_answer, issue #368), the
+// Node it runs under against the one it needs, else its own first line, else
+// that it said nothing.
+func (a *App) failedDetail(dv *protocol.DeviceView, h protocol.DeviceHarness) string {
+	s := h.Setup
+	if s == nil {
+		return ""
+	}
+	if s.Reason != "no_answer" {
+		return s.Detail
+	}
+	if s.Node != nil {
+		return a.L.T("ag.no_answer.node", s.Node.Need, a.deviceNameIn(dv), s.Node.Have)
+	}
+	if s.Detail != "" {
+		return s.Detail
+	}
+	return a.L.T("ag.no_answer.silent")
 }
 
 // agentRow is one agent's row. pick: the lend sheet's switch instead of 安装.
@@ -247,8 +271,10 @@ func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 				}
 			}
 		})
-		if look == "failed" && h.Setup != nil && h.Setup.Detail != "" {
-			uiText(c, h.Setup.Detail).FontSize(t.XS).TextColor(t.InkSoft).LineHeight(1.4)
+		if look == "failed" {
+			if d := a.failedDetail(dv, h); d != "" {
+				uiText(c, d).FontSize(t.XS).TextColor(t.InkSoft).LineHeight(1.4)
+			}
 		}
 		// D549: why it won't run there, and what fixes it. D630: Cursor's Node floor too.
 		if look == "cant" {

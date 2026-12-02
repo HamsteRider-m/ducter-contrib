@@ -84,8 +84,8 @@ const PrMark = () => (
     <path d="M4 5.1v5.8M12 10.9V6.5c0-1.1-.9-2-2-2H7.5" />
   </svg>
 );
-import { figArt, PartnerMark, PartnersBack, PartnersSection, PassedFrom, RailToggle, Stone } from "./partners.tsx";
-import { DEFAULT_PARTNER } from "@ducter/protocol/src/partners.ts";
+import { clayStyle, figArt, PartnerMark, PartnersBack, PartnersSection, PassedFrom, RailToggle, Stone } from "./partners.tsx";
+import { DEFAULT_PARTNER, isFigure } from "@ducter/protocol/src/partners.ts";
 import { pointCount } from "@ducter/protocol/src/ask-words.ts";
 import { appPush, disablePush, enablePush } from "./push-client.ts";
 import { inApp, unsupportedKey } from "./native.ts";
@@ -176,6 +176,8 @@ const ART = ["idle", "working", "needsyou", "done", "napping", "waiting"] as con
 type Face = (typeof ART)[number];
 const FACE_KEY = { idle: "face.idle", working: "face.working", needsyou: "face.needs_you", done: "face.done", napping: "face.napping", waiting: "face.waiting" };
 const stillMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** #374, D791 (b): the attention a face stands for, for its drawn mark when a custom figure has no frame for it. */
+const FACE_ATTN = { working: "working", waiting: "blocked", needsyou: "needs_you", done: "done" } as const;
 
 /** Blinks the idle face every 3-6 s, sometimes twice (D77): its closed frame (the same render
  *  with the eyes shut, tools/art/eyes.py) shows for a moment. Character only. */
@@ -198,6 +200,12 @@ function useBlink(ref: { current: HTMLElement | null }, on: boolean) {
   }, [on]);
 }
 
+/** #374, D791 (b): the state a custom figure has no frame for (its idle stands in, wearing the state's mark), else undefined. */
+export function standsIn(face: Face, w: Wear): Face | undefined {
+  const custom = w.figure && !isFigure(w.figure) ? A.customFigures.get(w.figure) : undefined;
+  return custom && face !== "idle" && !custom.poses.includes(face) ? face : undefined;
+}
+
 /** The clay partner: the face for its state (or the one given), breathing; the idle face blinks.
  *  Faces cross-fade on a change, standing on the box's bottom edge. */
 export function Avatar({ size, state, still, who, wear }: { size: number; state?: Face; still?: boolean; /** D546: the owner's name when the face is a partner's object's (an opened task); else the shown partner. */ who?: string; /** D565: the owner's figure and clay; else the shown partner's. */ wear?: Wear }) {
@@ -209,17 +217,28 @@ export function Avatar({ size, state, still, who, wear }: { size: number; state?
   const walking = !wear && !!A.meet && A.meet.id === A.shownPartner()?.id && Date.now() - A.meet.at < 1600;
   const ref = useRef<HTMLSpanElement>(null);
   useBlink(ref, !still);
+  const cs = clayStyle(w.look, w.figure, w.tint);
+  // #374, D791 (b): a custom figure with no frame for this state stands as its idle, and the state
+  // is still said: the state's own drawn mark on its shoulder (needs you, at work, waiting, done), or,
+  // resting, the idle faded as anything down is (D374). Never a silent idle.
+  const stand = standsIn(p, w);
+  const shown = stand ? "idle" : p;
   return (
-    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}`} style={{ width: size, height: size }} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
+    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}${stand === "napping" ? " stand-faded" : ""}`} style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
       {ART.map((n) =>
         n === "idle" ? (
-          <span key={n} class={`idle${n === p ? " on" : ""}`}>
+          <span key={n} class={`idle${n === shown ? " on" : ""}`}>
             <img src={figArt("idle", w)} alt="" draggable={false} />
             <img class="shut" src={figArt("idle_closed", w)} alt="" draggable={false} />
           </span>
         ) : (
-          <img key={n} class={n === p ? "on" : ""} src={figArt(n, w)} alt="" draggable={false} />
+          <img key={n} class={n === shown ? "on" : ""} src={figArt(n, w)} alt="" draggable={false} />
         ),
+      )}
+      {stand && stand !== "napping" && (
+        <span class={`pose-mark k-${stand}`} data-mark={stand} aria-hidden="true">
+          <StateMark a={FACE_ATTN[stand as keyof typeof FACE_ATTN]} />
+        </span>
       )}
     </span>
   );
@@ -660,6 +679,8 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
       {/* D780: a task that started from untrusted content: why this asks, one plain line. */}
       {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
+      {/* #379: what the round the Keep asks about did, before End. */}
+      {open && <KeepRoundLine d={d} />}
       {d.routineId && <RoutineFacts routineId={d.routineId} />}
       {d.cal && <CalFacts d={d} />}
       {d.src && <SourceCardBody src={d.src} />}
@@ -1331,7 +1352,9 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
   const open = openAsk(d);
   const k = `d${d.decisionId}`;
   const q = d.said || (d.cal ? calAsk(d.cal) : d.question);
-  const about = task && title(task) ? title(task) : d.cal ? calAsk(d.cal) : d.question.slice(0, 40);
+  const about = task && title(task) ? title(task) : d.cal ? calAsk(d.cal) : d.keep ? d.keep.title : d.question.slice(0, 40);
+  // #379: Details is the asking task's, or the round a Keep's ask is about.
+  const details = !!(task && title(task)) || (!task && keepRoundDetails(d));
   const draft = A.replyDraft.get(d.decisionId) ?? "";
   const wait = open ? relayDueIn(d) : 0;
   useEffect(() => {
@@ -1481,6 +1504,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
   return (
     <div ref={ref} class={`partner askq${flash ? " flash" : ""}`} id={`d-${d.decisionId}`} data-reply={rk} data-seq={seq}>
       {d.asker && <PeerAsker d={d} />}
+      {/* #379: a Keep's own ask names the Keep as the way to its page, as it does in Tasks. */}
+      {d.keep && <KeepAsker d={d} />}
       {/* D722: how this subject got to this question, one quiet line above it. */}
       <AskBackstory d={d} taskId={taskId} prevSeq={prevSeq} lens />
       {/* D599: a link or a code in the words is real. */}
@@ -1502,6 +1527,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
       {/* D780: a task that started from untrusted content: why this asks. */}
       {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
+      {/* #379: what the round the Keep asks about did, before End. */}
+      {open && <KeepRoundLine d={d} />}
       {/* A routine's proposal card (D29, D114): what it would do, before one Go. */}
       {d.routineId && open && <RoutineFacts routineId={d.routineId} />}
       {open && d.later ? (
@@ -1515,13 +1542,13 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
               the card; Reply… opens its field in place of the row. */}
           {buttons ? (
             <div class="tray dk-card">
-              <DecideRow d={d} about={about} sm dflt={!d.cal} foot={task && title(task) ? <DetailsToggle k={k} about={about} /> : undefined} />
+              <DecideRow d={d} about={about} sm dflt={!d.cal} foot={details ? <DetailsToggle k={k} about={about} /> : undefined} />
             </div>
           ) : (
             !d.cal && (
               <div class="dflt">
                 <span>{defaultInfo(d, Date.now()).line}</span>
-                {task && title(task) && <DetailsToggle k={k} about={about} />}
+                {details && <DetailsToggle k={k} about={about} />}
               </div>
             )
           )}
@@ -1531,6 +1558,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
               {d.said && d.question && <div class="its">{t("decision.its_words", d.question)}</div>}
             </div>
           )}
+          {!task && keepRoundDetails(d) && A.detailsOpen(k) && <KeepRoundDetails d={d} />}
         </>
       ) : d.cal ? (
         <CalSettle d={d} />
@@ -1544,6 +1572,52 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
           {draft.trim() && <LeftDraft d={d} text={draft.trim()} />}
         </>
       )}
+    </div>
+  );
+}
+
+/** #379: the Keep a Keep's own ask is from, as the way to its page (the same link Tasks shows). */
+function KeepAsker({ d }: { d: DecisionState }) {
+  return (
+    <button class="asker keep-ask" aria-label={t("keep.open", d.keep!.title)} onClick={() => openKeep(d.keep!.id)}>
+      <span>{d.keep!.title}</span>
+      <Chev />
+    </button>
+  );
+}
+
+/** #379: what the round a Keep's ask is about did, in one line (这一轮：… / 最近一轮：…). */
+export function KeepRoundLine({ d }: { d: DecisionState }) {
+  const line = d.keep?.round?.line?.trim();
+  if (!line) return null;
+  return (
+    <div class="keep-round-line" dir="auto">
+      {t(d.keep!.round!.done ? "keep.ask.round.done" : "keep.ask.round.stall", line)}
+    </div>
+  );
+}
+
+/** #379: the round has more than its line: its report, its evidence, or its task to open. */
+export function keepRoundDetails(d: DecisionState): boolean {
+  const r = d.keep?.round;
+  if (!r) return false;
+  const task = r.taskId ? A.S.tasks.get(r.taskId) : undefined;
+  return !!r.report || (!!task && (!!r.evidence?.length || !!title(task)));
+}
+
+/** #379: behind Details: the round's report as written, its evidence, and its task as the way in. */
+export function KeepRoundDetails({ d }: { d: DecisionState }) {
+  const r = d.keep!.round!;
+  const task = r.taskId ? A.S.tasks.get(r.taskId) : undefined;
+  return (
+    <div class="det">
+      {r.report && (
+        <div class="its" dir="auto">
+          {r.report}
+        </div>
+      )}
+      {task && !!r.evidence?.length && <ProofLine task={task} evs={r.evidence} />}
+      {task && title(task) && <TaskLine task={task} />}
     </div>
   );
 }

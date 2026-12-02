@@ -72,7 +72,6 @@ test("a second partner is made with a name, a look and what it looks after, kept
   expect(b.ok && b.partner.look).toBe("plum");
   expect(b.ok && b.partner.figure).toBe("sprout");
   expect(partners.add({ name: "Leo" }).ok).toBe(true);
-  expect(partners.add({ name: "Ann" })).toEqual({ ok: false, error: "full" }); // four in all
   expect(partners.list().map((p) => p.name)).toEqual(["Ducter", "小家", "Mia", "Leo"]);
   expect(existsSync(join(dir, PARTNERS_FILE))).toBe(true);
   expect(JSON.parse(readFileSync(join(dir, PARTNERS_FILE), "utf8")).others).toHaveLength(3);
@@ -474,4 +473,11 @@ test("#268: a woken partner's turn runs as itself, both directions, with an asyn
     ["p2", "周六上午提醒你。"],
   ]);
   expect(core.log.read({ stream: "channel", kinds: ["ack", "ai_msg"] }).map((e) => e.persona)).toEqual(["default", "default"]);
+});
+
+test("D787 (#373): a home holds eight partners, the default and seven; the ninth is full", () => {
+  const { partners } = rig();
+  for (const name of ["A1", "A2", "A3", "A4", "A5", "A6", "A7"]) expect(partners.add({ name }).ok).toBe(true);
+  expect(partners.list()).toHaveLength(8);
+  expect(partners.add({ name: "A8" })).toEqual({ ok: false, error: "full" });
 });

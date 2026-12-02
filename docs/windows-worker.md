@@ -95,7 +95,7 @@ choice for Windows folders and tools.
   card finds them.
 
 The web client shows the keys in Windows' own words: **Ctrl**, **Alt**, **Enter**, and
-**Ctrl+Shift+1–4** for partners.
+**Ctrl+Shift+1–8** for partners.
 
 ## If it doesn't connect
 

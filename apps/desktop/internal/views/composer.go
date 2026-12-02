@@ -57,7 +57,9 @@ type composerOpts struct {
 	// tiered (D547): the words take their own line, the whole measure, and the buttons the line
 	// under them inside the card (an opened task, whose row carries the chip and the meter).
 	tiered bool
-	keys   func(k ui.TextKey) bool
+	// tight: a narrow column's row of buttons stands 6 apart, as the web's narrow composer.
+	tight bool
+	keys  func(k ui.TextKey) bool
 	// tray (D242, issue #68): the picture tray a paste fills; "" takes none.
 	tray     string
 	onSend   func(text string) bool // true: sent (the words are emptied)
@@ -77,7 +79,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 	if o.lead == nil {
 		left = t.S5
 	}
-	box := ui.Column(c.Key(o.key+"-box")).Grow(1).Padding(t.S2, t.S2, t.S2, left).
+	box := ui.Column(c.Key(o.key+"-box")).Grow(1).MinWidth(0).Padding(t.S2, t.S2, t.S2, left).
 		Radius(t.RadiusXL).Background(t.Surface).Shadow(0, t.Raised.Y, t.Raised.Blur, 0, t.Raised.Color)
 	if o.box != nil {
 		o.box(box)
@@ -164,7 +166,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 				o.tools()
 			}
 			if spread {
-				ui.Box(c).Grow(1)
+				ui.Box(c).Grow(1).MinWidth(0)
 			}
 			if o.end != nil {
 				o.end()
@@ -175,8 +177,12 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 			}
 		}
 		if o.tiered {
-			ui.Row(c).Padding(0, t.S2, 0, t.S2).Children(words)
-			ui.Row(c).Gap(t.S2).AlignItems(ui.End).Children(func() {
+			ui.Row(c).Padding(0, t.S2, 0, t.S2).MinWidth(0).Children(words)
+			gap := t.S2
+			if o.tight {
+				gap = 6
+			}
+			ui.Row(c).Gap(gap).AlignItems(ui.End).MinWidth(0).Children(func() {
 				if o.lead != nil {
 					o.lead()
 				}
