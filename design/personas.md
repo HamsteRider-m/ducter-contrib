@@ -488,7 +488,7 @@ made from a file").
     cached per change of the pack's files.
   - **CLI (`ducter partner`):** `kit [--json]` prints the partner kit with this home's real figures
     folder; `figures`, `figures check|add`; `check`, idempotent `import`, `create`. Every line in zh
-    and en. An import while the home runs reaches every open app at once. A fresh single-partner
+    and en. An import while the home runs reaches every open app within a second. A fresh single-partner
     home sees nothing new.
 
 ## What's left

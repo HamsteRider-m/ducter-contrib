@@ -7,7 +7,7 @@
 // nothing about partners shows. D312: a second partner answers in its own session, on its own view
 // of core (partner-view.ts). D486: each has what it looks after (`about`, the person's words), and
 // another can be removed: its id is never given again, so its conversation is never inherited.
-import { existsSync, readFileSync, renameSync, statSync, watch, writeFileSync, type FSWatcher } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HARNESSES, isHarnessId, type Bodies, type Brain, type HarnessId, type LogEvent, type PartnerAsk } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
@@ -15,6 +15,8 @@ import { DEFAULT_PARTNER, PARTNERS_MAX, channelOf, cleanAbout, cleanPartnerProfi
 import { askOpen } from "@ducter/protocol/src/open-asks.ts";
 
 export const PARTNERS_FILE = "partners.json";
+/** How often a listened-to home looks whether another process changed partners.json. */
+export const PARTNERS_LOOK_MS = 1000;
 
 interface Kept {
   id: string;
@@ -157,7 +159,7 @@ export function openPartners(opts: {
   let file = read();
   let lastStamp = stamp();
   let syncing = false;
-  let watcher: FSWatcher | undefined;
+  let watcher: ReturnType<typeof setInterval> | undefined;
 
   const notifyListeners = () => {
     syncing = true;
@@ -179,29 +181,19 @@ export function openPartners(opts: {
     return true;
   };
 
+  // An external writer (`ducter partner import` in another process) is noticed by a 1 s look at
+  // partners.json's stamp while someone listens, and by every read. Not fs.watch on the data dir: it
+  // fired on every Log write there and its close hung the home's stop (#376: core.stop() never
+  // resolved in every startCore test).
   const ensureWatcher = () => {
-    if (watcher || !listeners.size || !existsSync(opts.dataDir)) return;
-    try {
-      watcher = watch(opts.dataDir, (_event, name) => {
-        if (!name || String(name) === PARTNERS_FILE) sync(true);
-      });
-      watcher.on("error", () => {
-        try {
-          watcher?.close();
-        } catch {}
-        watcher = undefined;
-      });
-      watcher.unref?.();
-    } catch {
-      watcher = undefined;
-    }
+    if (watcher || !listeners.size) return;
+    watcher = setInterval(() => sync(true), PARTNERS_LOOK_MS);
+    (watcher as { unref?: () => void }).unref?.();
   };
 
   const stopWatcher = () => {
     if (!watcher) return;
-    try {
-      watcher.close();
-    } catch {}
+    clearInterval(watcher);
     watcher = undefined;
   };
 

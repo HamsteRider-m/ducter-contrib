@@ -26787,7 +26787,7 @@ html.kb #app {
    stay green), so no filter touches them. */
 img[src*="art/fig/"] { filter: var(--clay, none); }
 img[src*="art/custom-fig/"] { filter: var(--clay, none); }
-/* #374, D-PENDING (b): a custom figure with no frame for its state stands as its idle and wears the
+/* Issue 374, D-PENDING (b): a custom figure with no frame for its state stands as its idle and wears the
    state's drawn mark on its shoulder, a clay pebble in the state's own surface and ink (the count
    pebble's shape, .pl-n); resting, the idle is faded as anything down is (D374). */
 .avatar > .pose-mark {
