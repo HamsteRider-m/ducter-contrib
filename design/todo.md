@@ -4410,3 +4410,4 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
   start. *Trigger:* one such turn in a real conversation (not only under the eval's load): then
   read the harness's own start-up line for the server's state and rebuild the session once when
   Ducter's tools are missing.
+- [ ] **An install that ends with the agent still not answering says so** (D-PENDING): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.

@@ -35,7 +35,7 @@ import { ensureGate, gateEnv } from "./push-gate.ts";
 import { UNTRUSTED_ENV } from "@ducter/protocol/src/untrusted.ts";
 import { CODEX_NATIVE_MCP, CODEX_NATIVE_PLUGINS } from "@ducter/protocol/src/native-browser.ts";
 import { whichNow } from "@ducter/protocol/src/which.ts";
-import { dshCredentialKey as ownDshKey, dshCredentialsFile, dshModel, dshOwnSignIns } from "@ducter/protocol/src/dsh.ts";
+import { dshCredentialKey as ownDshKey, dshCredentialsFile, dshModel, dshOwnBin, dshOwnSignIns } from "@ducter/protocol/src/dsh.ts";
 import { killTree } from "@ducter/protocol/src/which.ts";
 
 export type { HarnessId };
@@ -778,6 +778,12 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
       const browser = !clean && spec.userConfiguration === "exclude";
       // D371: signed in only with the DeepSeek account (the desktop app's 登录): the account route.
       dshAccount = !env?.[DSH_KEY_ENV] && dshSignIn(ctx.dataDir, ctx.env ?? {}) === "account";
+      // D-PENDING: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
+      // `node` is first on PATH); the person's own OAR_DSH_BIN, or their own copy, is left as it is.
+      // A null in the session's environment unsets that name: gone here too.
+      const sessionEnv: Record<string, string | undefined> = Object.fromEntries(Object.entries({ ...process.env, ...ctx.env, ...env }).map(([k, v]) => [k, v ?? undefined]));
+      const dshBin = dshOwnBin({ dataDir: ctx.dataDir, env: sessionEnv, which: (c) => whichNow(c, sessionEnv) });
+      if (dshBin) env = { ...env, OAR_DSH_BIN: dshBin };
       if (clean || memOff || browser) {
         // A Ducter-owned home: none of the user's profiles, plugins, AGENTS.md or ~/.agents, and a
         // profile layer of Ducter's own (D177, research/50): the clean session's prompt is the

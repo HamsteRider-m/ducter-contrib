@@ -350,6 +350,20 @@ describe("adaptSpec: the partner's clean setup per harness", () => {
     expect(a.options.model).toBe("minimax-coding-plan/MiniMax-M3");
   });
 
+  test("D-PENDING: the dsh Ducter installed starts through its launcher; the person's own copy, or their OAR_DSH_BIN, as it is", () => {
+    const bin = join(dir, "tools", "node", "bin");
+    const launcher = join(dir, "tools", "launch", "dsh");
+    const theirs = join(dir, "theirs");
+    for (const d of [bin, join(dir, "tools", "launch"), theirs]) mkdirSync(d, { recursive: true });
+    for (const f of [join(bin, "dsh"), launcher, join(theirs, "dsh")]) writeFileSync(f, "#!/bin/sh\n", { mode: 0o755 });
+    const envOf = (env: Record<string, string>) => adaptSpec(spec("deepseek-harness", { model: "deepseek-flash" }), { dataDir: dir, env }).options.env as Record<string, string>;
+    expect(envOf({ PATH: `/nowhere:${bin}` }).OAR_DSH_BIN).toBe(launcher);
+    expect(envOf({ PATH: `${theirs}:${bin}` }).OAR_DSH_BIN).toBeUndefined();
+    expect(envOf({ PATH: `/nowhere:${bin}`, OAR_DSH_BIN: "/opt/dsh" }).OAR_DSH_BIN).toBe("/opt/dsh");
+    rmSync(launcher);
+    expect(envOf({ PATH: `/nowhere:${bin}` }).OAR_DSH_BIN).toBeUndefined();
+  });
+
   test("DeepSeek Harness: own home with the prompt as its system-prompt opener, the key from Ducter's file, MCP over the bridge", () => {
     writeFileSync(join(dir, "keys.env"),"# keys\nDEEPSEEK_API_KEY=\"sk-test-not-real\"\n", { mode: 0o600 });
     const a = adaptSpec(spec("deepseek-harness", { model: "deepseek-flash" }), { dataDir: dir, env: {}, refused: dshRuntime.refusedSessionOptions as Record<string, string> });

@@ -45,7 +45,8 @@ const HARNESS_CONFIG: Record<HarnessId, RegExp> = {
   // started under the app (D130; protocol native-browser.ts). A pipe path, an id and a public key.
   codex: /^(?:CODEX_|OPENAI_|BROWSER_USE_ACCESS_(?:PIPE_PATH|EXECUTOR_ID|VERIFYING_IDENTITY)$)/,
   pi: /^PI_/,
-  "deepseek-harness": /^DSH_/,
+  // D-PENDING: where dsh is, when the person (or Ducter, for the copy it installed) names one.
+  "deepseek-harness": /^(?:OAR_DSH_BIN$|DSH_)/,
   // D416: where agy is and keeps its state (OAR_ANTIGRAVITY_BIN, GEMINI_HOME) and its own AGY_* switches.
   antigravity: /^(?:OAR_ANTIGRAVITY_BIN$|GEMINI_HOME$|AGY_|ANTIGRAVITY_)/,
   // D600: where the SDK may find Cursor's own non-secret switches; CURSOR_API_KEY is granted separately.
