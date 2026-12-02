@@ -621,8 +621,11 @@ func (a *App) livingQuiet(c *ui.Context, e *store.Entry, away bool) {
 			a.timeLine(c, a.L.T("living.away"), clockOf(e.Event.TS))
 		}
 		for i, it := range news {
+			// #329, #364: the living message's sentence is a reply target like any of the partner's.
+			a.rp.next = &replyTo{seq: e.FirstSeq, from: "partner", quote: a.livingWords(it)}
 			a.news(c.Key(i), "l"+itoa(e.FirstSeq)+":"+it.TaskID, it, a.chipOwner[it.TaskID] == e.FirstSeq)
 		}
+		a.rp.next = nil
 		if len(lines) > 0 {
 			ui.Column(c).Gap(t.S2).Children(func() {
 				for i, it := range lines {
@@ -630,14 +633,18 @@ func (a *App) livingQuiet(c *ui.Context, e *store.Entry, away bool) {
 				}
 			})
 		}
+		// #364: each question here is the reply and quote target its own (undrawn) row would be.
 		for _, x := range answered {
+			a.rp.next = a.replyOfAsk(x.d)
 			a.ask(c, x.d, x.it.TaskID)
 		}
 		asked := false
 		for _, x := range head {
+			a.rp.next = a.replyOfAsk(x.d)
 			a.ask(c, x.d, x.it.TaskID)
 			asked = true
 		}
+		a.rp.next = nil
 		// D586: what stays is 「n 个都按默认」, one act on all of them, under an ask that is shown
 		// (never alone under a presence still putting the ask into words).
 		if defaults >= 2 && asked {
