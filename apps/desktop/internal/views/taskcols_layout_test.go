@@ -80,16 +80,16 @@ func sideBySideBugApp(t *testing.T, lang i18n.Lang) (*App, *[]any) {
 			Persona:   "default",
 			Project:   "foo",
 			Place:     p3,
-			Harness:   "antigravity",
-			Model:     "gemini-4-neon",
+			Harness:   "claude-code",
+			Model:     "opus",
 			Effort:    "high",
 			Attention: protocol.Working,
 			OpenedAt:  now,
 			UpdatedAt: now,
 		},
 	}}})
-	// Provide live model list for Antigravity so composerTune renders the full
-	// chip (agent + model + level mark + effort word + caret).
+	// Provide live model lists so composerTune renders the full chip
+	// (agent + model + level mark + effort word + caret).
 	app.Receive(protocol.ServerFrame{T: "task_new_options", Models: []protocol.AgentModels{
 		{
 			Harness: "antigravity",
@@ -103,14 +103,26 @@ func sideBySideBugApp(t *testing.T, lang i18n.Lang) (*App, *[]any) {
 				},
 			},
 		},
+		{
+			Harness: "claude-code",
+			From:    "live",
+			Models: []protocol.ModelChoice{
+				{
+					ID:            "opus",
+					Label:         "Opus",
+					Efforts:       []string{"low", "medium", "high", "max"},
+					DefaultEffort: "high",
+				},
+			},
+		},
 	}})
 
-	makeEvents := func(id string, place protocol.Place, tokens, window int64) []protocol.LogEvent {
+	makeEvents := func(id, harness, model string, place protocol.Place, tokens, window int64) []protocol.LogEvent {
 		evs := []protocol.LogEvent{
 			protocol.NewEvent(1, now, "default", "task:"+id, protocol.OriginPartner, protocol.KindTaskOpen, protocol.TaskOpen{
 				TaskID:  id,
-				Harness: "antigravity",
-				Model:   "gemini-4-neon",
+				Harness: harness,
+				Model:   model,
 				Place:   place,
 				Brief:   w("示例任务说明。", "Sample task brief."),
 			}),
@@ -142,9 +154,9 @@ func sideBySideBugApp(t *testing.T, lang i18n.Lang) (*App, *[]any) {
 		return evs
 	}
 
-	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t1", Events: makeEvents("t1", generalPlace, 20_000, 200_000)})
-	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t2", Events: makeEvents("t2", p2, 56_000, 200_000)})
-	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t3", Events: makeEvents("t3", p3, 150_000, 200_000)})
+	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t1", Events: makeEvents("t1", "antigravity", "gemini-4-neon", generalPlace, 20_000, 200_000)})
+	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t2", Events: makeEvents("t2", "antigravity", "gemini-4-neon", p2, 56_000, 200_000)})
+	app.Receive(protocol.ServerFrame{T: "task_history", TaskID: "t3", Events: makeEvents("t3", "claude-code", "opus", p3, 150_000, 200_000)})
 
 	// Open t1 solo first so a.tpage.colW starts at the wide solo width.
 	app.OpenTask("t1")
@@ -200,9 +212,12 @@ func TestSideBySideComposerGeometry(t *testing.T) {
 			sendLabel := app.L.T("composer.send")
 			stopLabel := app.L.T("task.action.pause")
 			attachLabel := app.L.T("media.attach")
+			compactLabel := app.L.T("ctx.warm.compact")
 			chipName := spoken(app.L, "Antigravity", app.L.T("newtask.model"), "Gemini 4 Neon", app.L.T("newtask.effort"), app.L.T("effort.high"))
+			claudeChipName := spoken(app.L, "Claude Code", app.L.T("newtask.model"), "Opus", app.L.T("newtask.effort"), app.L.T("effort.high"))
 			var btns []btn
 			var sends []ui.Rect
+			sawWarmCompact := false
 			for _, a := range tt.AccessAll() {
 				if a.Role != ui.RoleButton || a.Bounds.W <= 0 || a.Bounds.Y < 760 {
 					continue
@@ -210,16 +225,22 @@ func TestSideBySideComposerGeometry(t *testing.T) {
 				switch a.Name {
 				case attachLabel:
 					btns = append(btns, btn{"attach", a.Bounds})
-				case chipName:
+				case chipName, claudeChipName:
 					btns = append(btns, btn{"tune", a.Bounds})
 				case app.L.T("ctx.ring", "10%"), app.L.T("ctx.ring", "28%"), app.L.T("ctx.ring", "75%"), app.L.T("ctx.full"):
 					btns = append(btns, btn{"ctx", a.Bounds})
+				case compactLabel:
+					btns = append(btns, btn{"compact", a.Bounds})
+					sawWarmCompact = true
 				case stopLabel:
 					btns = append(btns, btn{"stop", a.Bounds})
 				case sendLabel:
 					btns = append(btns, btn{"send", a.Bounds})
 					sends = append(sends, a.Bounds)
 				}
+			}
+			if w >= 1500 && !sawWarmCompact {
+				t.Errorf("%s %d: warm 75%% Claude Code column should keep inline %q button in narrow composer", lang, w, compactLabel)
 			}
 
 			if len(sends) != wantCols {
@@ -334,6 +355,97 @@ func TestSideBySideTuneOptionsNoLoopAndScopedPopover(t *testing.T) {
 	}
 	if copyCount != 1 {
 		t.Errorf("expected 1 working-copy popover (1 Copy control), got %d", copyCount)
+	}
+
+	// Reconnecting (a new welcome frame) must re-ask task_new_options once.
+	beforeReconn := len(*sent)
+	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "default", PersonaName: "Ducter", HeadSeq: 1})
+	tt.Frame()
+	tt.Frame()
+	reasked := 0
+	for _, f := range (*sent)[beforeReconn:] {
+		if _, ok := f.(protocol.TaskNewOptions); ok {
+			reasked++
+		}
+	}
+	if reasked != 1 {
+		t.Errorf("expected 1 task_new_options after reconnect in columns mode, got %d", reasked)
+	}
+}
+
+// TestComposerTuneExternalModelSwitchClearsPendingEffort verifies that after an
+// effort pick (leaving pendSet true), an external model change (web, partner,
+// or Switch who does it) resets the pending effort while the card is closed
+// rather than re-sending the old level index against the new model's levels.
+func TestComposerTuneExternalModelSwitchClearsPendingEffort(t *testing.T) {
+	app, sent := sideBySideBugApp(t, i18n.EN)
+	app.Receive(protocol.ServerFrame{T: "task_new_options", Models: []protocol.AgentModels{
+		{
+			Harness: "claude-code",
+			From:    "live",
+			Models: []protocol.ModelChoice{
+				{ID: "opus", Label: "Opus", Efforts: []string{"low", "medium", "high", "max"}, DefaultEffort: "high"},
+			},
+		},
+		{
+			Harness: "codex",
+			From:    "live",
+			Models: []protocol.ModelChoice{
+				{ID: "gpt-5.5", Label: "GPT-5.5", Efforts: []string{"low", "medium", "high", "xhigh"}, DefaultEffort: "medium"},
+			},
+		},
+	}})
+	tt := ui.NewTesterWith(app.View, 1280, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+	app.Now = tt.Now
+	app.OpenTask("t3") // Claude Code / Opus at high
+	tt.Frame()
+	tt.Frame()
+
+	// Open the tune card and pick "max" (index 3), wait for settle so it commits.
+	chipName := spoken(app.L, "Claude Code", app.L.T("newtask.model"), "Opus", app.L.T("newtask.effort"), app.L.T("effort.high"))
+	click(t, tt, chipName)
+	sl, ok := tt.AccessByRole(ui.RoleSlider, app.L.T("newtask.effort"))
+	if !ok {
+		t.Fatalf("no effort slider in tune card")
+	}
+	b := sl.Bounds
+	tt.ClickAt(b.X+b.W-12, b.Y+b.H/2)
+	tt.Frame()
+	tt.Advance(tuneSettle + 100*time.Millisecond)
+	tt.Frame()
+	tt.Frame()
+	if sw, ok := lastFrame[protocol.TaskSwitch](sent); !ok || sw.Model != "opus" || sw.Effort != "max" {
+		t.Fatalf("expected initial switch to opus/max, got %+v (%v)", sw, ok)
+	}
+	// Close the tune card while pendSet is still true.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if app.ctune.open {
+		t.Fatalf("expected tune card closed after Escape")
+	}
+
+	// Simulate an external switch to Codex / GPT-5.5 (e.g., from web, partner, or Switch who does it).
+	beforeSwitch := len(*sent)
+	now := time.Now().UTC().Format(time.RFC3339)
+	app.Receive(protocol.ServerFrame{T: "events", Events: []protocol.LogEvent{
+		protocol.NewEvent(200, now, "default", "task:t3", protocol.OriginSystem, protocol.KindBodySelected, protocol.BodySelected{
+			TaskID:  "t3",
+			Harness: "codex",
+			Model:   "gpt-5.5",
+			Effort:  "medium",
+		}),
+	}})
+	tt.Frame()
+	tt.Frame()
+
+	for _, f := range (*sent)[beforeSwitch:] {
+		if sw, ok := f.(protocol.TaskSwitch); ok {
+			t.Fatalf("external model switch triggered unexpected task_switch: %+v", sw)
+		}
+	}
+	if app.ctune.pendSet {
+		t.Errorf("pendSet was not cleared after external model switch")
 	}
 }
 

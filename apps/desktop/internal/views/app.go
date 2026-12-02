@@ -1358,6 +1358,7 @@ func (a *App) Receive(f protocol.ServerFrame) {
 			a.switchWelcomed()
 		} else {
 			a.sw.peeked = nil // a new socket asks again
+			a.ctune.askedFor = ""
 			a.Welcomed()
 		}
 		a.peekOthers()

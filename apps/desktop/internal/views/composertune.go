@@ -3,6 +3,7 @@ package views
 import (
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -27,7 +28,6 @@ type composerTuneState struct {
 	sent      string
 	cardFor   string
 	askedFor  string
-	asked     map[string]bool
 	said      string
 	saidFor   string
 	saidAt    time.Time
@@ -74,20 +74,21 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 		return
 	}
 	ct := &a.ctune
-	if ct.asked == nil {
-		ct.asked = map[string]bool{}
-	}
-	if a.S.Welcomed && a.Status == client.Connected {
+	if !a.S.Welcomed || a.Status != client.Connected {
+		ct.askedFor = ""
+	} else {
+		askKey := task.ID
 		if a.columnsOn {
-			if !ct.asked[task.ID] {
-				ct.asked[task.ID] = true
-				a.send(protocol.TaskNewOptions{T: "task_new_options"})
+			askKey = "cols:" + strings.Join(a.beside, ",")
+		}
+		if ct.askedFor != askKey {
+			// The agent's own list, read again for each task (or column set) opened
+			// and on reconnect (D352: the home keeps it per agent version, so asking
+			// is cheap).
+			ct.askedFor = askKey
+			if !a.columnsOn {
+				ct.open, ct.openFor = false, ""
 			}
-		} else if ct.askedFor != task.ID {
-			// The agent's own list, read again for each task opened (D352: the
-			// home keeps it per agent version, so asking is cheap).
-			ct.askedFor, ct.open, ct.openFor = task.ID, false, ""
-			ct.asked[task.ID] = true
 			a.send(protocol.TaskNewOptions{T: "task_new_options"})
 		}
 	}
@@ -110,11 +111,16 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 	levels := model.Efforts
 	at := slices.Index(levels, effort)
 	open := ct.open && (ct.openFor == "" || ct.openFor == task.ID)
-	ownsCard := open || (!a.columnsOn && ct.cardFor == task.ID) || (ct.cardFor == task.ID && ct.pendSet)
-	if open && (ct.cardFor != task.ID || ct.shownWith != model.ID) {
-		// Another task, or another model: the card starts again from it.
+	if ct.cardFor == task.ID && ct.shownWith != model.ID {
+		// The task's model changed elsewhere (web, partner, Switch who does it):
+		// clear any pending effort from the old model before commit() can run.
+		ct.shownWith, ct.pendSet, ct.sent = model.ID, false, ""
+	}
+	if open && ct.cardFor != task.ID {
+		// Another task's card opened: start again from it.
 		ct.cardFor, ct.shownWith, ct.pendSet, ct.sent = task.ID, model.ID, false, ""
 	}
+	ownsCard := open || (!a.columnsOn && ct.cardFor == task.ID) || (ct.cardFor == task.ID && ct.pendSet)
 	// The level moved to and resting long enough switches; it stays shown
 	// as picked until the task's own effort says so.
 	commit := func() {
@@ -159,7 +165,9 @@ func (a *App) composerTune(c *ui.Context, task *store.Task) {
 		} else {
 			ct.open, ct.openFor = true, task.ID
 			ct.models = len(levels) == 0
-			ct.cardFor, ct.shownWith, ct.pendSet, ct.sent = task.ID, model.ID, false, ""
+			if ct.cardFor != task.ID || ct.shownWith != model.ID {
+				ct.cardFor, ct.shownWith, ct.pendSet, ct.sent = task.ID, model.ID, false, ""
+			}
 			open = true
 		}
 	}
