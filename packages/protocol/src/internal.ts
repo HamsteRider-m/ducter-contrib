@@ -941,6 +941,9 @@ export interface HarnessSession {
   /** D769 (#295's remainder): the slash commands the agent itself announced in this session
    *  (ACP `available_commands_update`), undefined until it announces any. Only ACP sessions have it. */
   commands?(): NativeEntry[] | undefined;
+  /** D-PENDING: the slash commands a session announced itself when it started (Claude Code's
+   *  system/init `slash_commands`, names only), undefined until it has. Not ACP's (that is `commands`). */
+  announced?(): NativeEntry[] | undefined;
 }
 
 export interface HarnessPort {
@@ -1089,6 +1092,10 @@ export interface Runner {
   // partial (#295): the read couldn't run yet (the place isn't provisioned, or the computer is
   // away): show what the registry fixes, but never keep it as the answer.
   native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
+  // Optional (D-PENDING): the commands the task's live session announced itself when it started
+  // (Claude Code's system/init slash_commands), at once and without a process: names only (the
+  // catalog read gives the descriptions). Undefined with no session open or nothing announced.
+  announced?(taskId: string): { harness: string; commands?: NativeEntry[] } | undefined;
   // Optional (D534): an agent's own skills or commands in a folder on the home (the person's own,
   // for the partner's / list), through the runner's harness port.
   inventory?(harness: string, kind: "commands" | "skills", cwd: string): Promise<NativeEntry[] | undefined>;

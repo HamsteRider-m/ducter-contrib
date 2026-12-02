@@ -37,17 +37,43 @@ export interface MentionSources {
   native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
   /** The person's own skills a task can run (Claude Code's on the home), for the partner's / list. */
   skills?: () => Promise<NativeEntry[] | undefined>;
+  /** D-PENDING: the same skills per agent (each agent's user skills read in the home folder), when
+   *  the home can say which agent lists which. Preferred over `skills` (merged here): a task's
+   *  first / on that agent starts from its own group while its catalog is read. */
+  skillGroups?: () => Promise<{ harness: string; entries: NativeEntry[] }[] | undefined>;
+  /** D-PENDING: the commands a task's live session announced itself when it started (Claude
+   *  Code's system/init slash_commands): names, at once, with no process spawned. Undefined when no
+   *  session is open or it announced nothing yet. */
+  announced?: (taskId: string) => { harness: string; commands?: NativeEntry[] } | undefined;
+  /** D-PENDING: where the last catalogs read are kept across restarts (stale-while-revalidate). */
+  store?: { load(): unknown; save(data: unknown): void };
+  /** D-PENDING: how long a / waits for a read before answering with what is known (default 250 ms);
+   *  the read's answer follows as `later`. */
+  graceMs?: number;
   /** #295: one agent's own commands or skills in a folder on another computer of this home (the
    *  New task card's Where + Who), read there (runner.nativeOn). */
   nativeOn?: (harness: string, kind: "commands" | "skills", device: string, cwd: string) => Promise<NativeEntry[] | undefined>;
 }
 
+/** One / answer. `pending`: the agent's own catalog is still being read; the full answer follows
+ *  through `later` (D-PENDING). */
+export interface SlashAnswer {
+  entries: SlashEntry[];
+  harness?: string;
+  device?: string;
+  pending?: true;
+}
+
 export interface Mentions {
   find(q: string, taskId?: string): Promise<MentionItem[]>;
-  slash(taskId?: string): Promise<{ entries: SlashEntry[]; harness?: string; device?: string }>;
+  /** D-PENDING: answers at once with what the home knows (the last catalog read, kept across
+   *  restarts; the live session's announced commands; the agent's own skill group), never waiting
+   *  on a cold read past `graceMs`; when a read is still going it says `pending` and calls `later`
+   *  once with the full answer. */
+  slash(taskId?: string, later?: (r: SlashAnswer) => void): Promise<SlashAnswer>;
   /** #295: the / list for a New task's chosen computer and agent (mentions.md): its skills as
    *  references only — the words become a brief, so no native command could ever run. */
-  slashFor(o: { harness: string; device?: string; cwd?: string }): Promise<{ entries: SlashEntry[]; harness?: string; device?: string }>;
+  slashFor(o: { harness: string; device?: string; cwd?: string }, later?: (r: SlashAnswer) => void): Promise<SlashAnswer>;
   resolve(refs: Ref[], o?: { forTask?: string }): Promise<HeldRef[]>;
 }
 
@@ -198,15 +224,120 @@ export function mergeSkills(groups: { harness: string; entries: NativeEntry[] }[
 }
 
 export function createMentions(src: MentionSources): Mentions {
-  let skillsAt = 0;
-  let skillsList: NativeEntry[] | undefined;
   type NativeHit = { harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true };
+  type Group = { harness: string; entries: NativeEntry[] };
   // #295: keyed by (task, agent, computer) — a /switch to another agent or computer is a new
   // entry at once; and an answer that couldn't be read (a worker away, the place not provisioned
-  // yet) is never kept, so the next / asks again.
-  const nativeCache = new Map<string, { at: number; v: NativeHit | undefined }>();
+  // yet) is never kept, so the next / asks again. D-PENDING: an old entry is still shown at once
+  // (stale-while-revalidate) while a fresh read runs in the background; and the entries are kept
+  // across restarts (src.store), so a / after a restart is as quick as the one before it.
+  const nativeCache = new Map<string, { at: number; v: NativeHit }>();
   const nativeOnCache = new Map<string, { at: number; v: { skills?: NativeEntry[] } }>();
+  let home: { at: number; list: NativeEntry[]; groups?: Group[] } | undefined;
+  /** When the home's skills were last asked for (a failed read waits FRESH too). */
+  let homeAsked = 0;
   const FRESH = 5 * 60_000;
+  const GRACE = src.graceMs ?? 250;
+  /** How many tasks' catalogs are kept on disk (the newest). */
+  const KEEP = 40;
+
+  const load = (): void => {
+    try {
+      const d = src.store?.load() as { v?: number; tasks?: Record<string, { at: number; v: NativeHit }>; on?: Record<string, { at: number; v: { skills?: NativeEntry[] } }>; home?: { at: number; list: NativeEntry[]; groups?: Group[] } } | undefined;
+      if (!d || d.v !== 1) return;
+      for (const [k, x] of Object.entries(d.tasks ?? {})) if (x?.v?.harness && typeof x.at === "number") nativeCache.set(k, x);
+      for (const [k, x] of Object.entries(d.on ?? {})) if (x?.v && typeof x.at === "number") nativeOnCache.set(k, x);
+      if (d.home && Array.isArray(d.home.list) && typeof d.home.at === "number") home = d.home;
+    } catch {
+      /* a cache that can't be read is an empty one: the next / reads again */
+    }
+  };
+  load();
+  const persist = (): void => {
+    if (!src.store) return;
+    const newest = <T extends { at: number }>(m: Map<string, T>) => Object.fromEntries([...m].sort((a, b) => b[1].at - a[1].at).slice(0, KEEP));
+    try {
+      src.store.save({ v: 1, tasks: newest(nativeCache), on: newest(nativeOnCache), ...(home ? { home } : {}) });
+    } catch {
+      /* kept in memory still */
+    }
+  };
+
+  /** One read per key at a time: a second / while it runs waits on the same read. */
+  const inflight = new Map<string, Promise<unknown>>();
+  const once = <T>(key: string, run: () => Promise<T>): Promise<T> => {
+    let p = inflight.get(key) as Promise<T> | undefined;
+    if (!p) {
+      p = run().finally(() => inflight.delete(key));
+      inflight.set(key, p);
+    }
+    return p;
+  };
+  /** The read's answer if it lands within the grace, else undefined (it keeps going). */
+  const within = async <T>(p: Promise<T>): Promise<{ v: T } | undefined> => {
+    let stop = () => {};
+    const r = await Promise.race([
+      p.then((v) => ({ v })),
+      new Promise<undefined>((ok) => {
+        const timer = setTimeout(ok, GRACE);
+        stop = () => clearTimeout(timer);
+      }),
+    ]);
+    stop();
+    return r;
+  };
+
+  /** Rows that can only belong to the folder they were read in (a project's own skills and
+   *  commands): never carried over to another folder's list. Claude Code labels a project command's
+   *  description "(project)"; a skill says its scope. */
+  const ofFolder = (e: NativeEntry) => e.scope === "project" || /\(project\)$/.test(e.description ?? "");
+  const userOnly = <T extends { commands?: NativeEntry[]; skills?: NativeEntry[] }>(v: T): T => ({ ...v, ...(v.commands ? { commands: v.commands.filter((e) => !ofFolder(e)) } : {}), ...(v.skills ? { skills: v.skills.filter((e) => !ofFolder(e)) } : {}) });
+
+  /** The agent's own skill group from the home's list, in the shape its catalog takes: an agent
+   *  that lists its skills as commands (Claude Code) gets them as commands. Home only. */
+  const seedOf = (harness: string, device: string): NativeHit | undefined => {
+    if (device) return undefined;
+    const g = home?.groups?.find((x) => x.harness === harness);
+    if (!g?.entries.length) return undefined;
+    const facts = HARNESS_FACTS[harness as HarnessId]?.nativeCommands.value;
+    if (!facts) return undefined;
+    const asCommands = facts.discover.includes("commands") && !facts.discover.includes("skills") && !facts.skillForm;
+    return userOnly(asCommands ? { harness, commands: g.entries } : { harness, skills: g.entries });
+  };
+  /** What another task of the same agent on the same computer last read, its folder's own rows
+   *  left out: the person's commands and skills are the same in every folder. */
+  const similarOf = (harness: string, device: string): NativeHit | undefined => {
+    let best: { at: number; v: NativeHit } | undefined;
+    for (const [k, x] of nativeCache) {
+      const [, h, d] = k.split("\u0000");
+      if (h === harness && d === device && (!best || x.at > best.at)) best = x;
+    }
+    return best ? userOnly(best.v) : undefined;
+  };
+  /** The live session's announced names over the best catalog known: every announced name is
+   *  offered (a skill added since the last read included), with the catalog's description. */
+  const withLive = (live: { harness: string; commands?: NativeEntry[] } | undefined, base: NativeHit | undefined): NativeHit | undefined => {
+    if (!live?.commands?.length) return base;
+    const by = new Map((base?.commands ?? []).map((e) => [e.name, e]));
+    const seen = new Set<string>();
+    const commands: NativeEntry[] = [];
+    for (const e of [...live.commands.map((c) => by.get(c.name) ?? c), ...(base?.commands ?? [])]) if (!seen.has(e.name)) seen.add(e.name), commands.push(e);
+    return { ...(base ?? {}), harness: live.harness, commands };
+  };
+
+  /** The home's own skills (the partner's / list), read once per FRESH in the background. */
+  const readHome = (): Promise<void> =>
+    once("home", async () => {
+      homeAsked = Date.now();
+      if (src.skillGroups) {
+        const groups = await src.skillGroups().catch(() => undefined);
+        if (groups) home = { at: Date.now(), list: mergeSkills(groups), groups };
+      } else if (src.skills) {
+        const list = await src.skills().catch(() => undefined);
+        if (list) home = { at: Date.now(), list };
+      }
+      if (home) persist();
+    });
 
   /** The computer of a place as a key: the home is "" (a worker's id, or its name, stays). */
   const keyDevice = (place: TaskCard["place"] | undefined): string => {
@@ -227,7 +358,7 @@ export function createMentions(src: MentionSources): Mentions {
       }
       return undefined;
     }
-    return skillsList?.find((x) => x.name === name) ?? [...nativeOnCache.values()].map((h) => h.v.skills).flat().find((x) => x?.name === name);
+    return home?.list.find((x) => x.name === name) ?? [...nativeOnCache.values()].map((h) => h.v.skills).flat().find((x) => x?.name === name);
   };
 
   const mine = (c: { persona?: string }) => !c.persona || c.persona === src.persona();
@@ -264,54 +395,93 @@ export function createMentions(src: MentionSources): Mentions {
       return [...tasks.slice(0, MENTION_ROWS), ...files.slice(0, MENTION_ROWS), ...keeps.slice(0, 3), ...partners.slice(0, 3), ...codeHits.slice(0, 4)];
     },
 
-    async slash(taskId) {
+    async slash(taskId, later) {
       if (!taskId) {
-        if (src.skills && Date.now() - skillsAt > FRESH) {
-          skillsList = await src.skills().catch(() => undefined);
-          skillsAt = Date.now();
-        }
-        const skills = (skillsList ?? [])
-          .filter((s) => s.userInvocable !== false && s.enabled !== false && /^[\w:.-]+$/.test(s.name))
-          // The person's own first, then what the agent brings.
-          .sort((a, b) => Number(/built/.test(a.source ?? "")) - Number(/built/.test(b.source ?? "")))
-          .map((s): SlashEntry => ({ name: s.name, group: "skills", ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}), ref: { kind: "skill", id: s.name, label: s.name } }));
-        return { entries: [...PARTNER_ACTIONS, ...skills] };
+        const partner = (pending?: true): SlashAnswer => {
+          const skills = (home?.list ?? [])
+            .filter((s) => s.userInvocable !== false && s.enabled !== false && /^[\w:.-]+$/.test(s.name))
+            // The person's own first, then what the agent brings.
+            .sort((a, b) => Number(/built/.test(a.source ?? "")) - Number(/built/.test(b.source ?? "")))
+            .map((s): SlashEntry => ({ name: s.name, group: "skills", ...(s.description ? { about: clip(s.description, 140) } : {}), ...(s.source ? { source: s.source } : {}), ref: { kind: "skill", id: s.name, label: s.name } }));
+          return { entries: [...PARTNER_ACTIONS, ...skills], ...(pending ? { pending } : {}) };
+        };
+        // A read that failed waits FRESH too before the next try; the old list stays meanwhile.
+        if ((!src.skills && !src.skillGroups) || Date.now() - Math.max(home?.at ?? 0, homeAsked) < FRESH) return partner();
+        const p = readHome();
+        if (await within(p)) return partner();
+        if (later) void p.then(() => later(partner()));
+        return partner(true);
       }
       const card = src.task(taskId);
       const harness = card?.harness ?? "";
       const device = keyDevice(card?.place);
       const key = `${taskId}\u0000${harness}\u0000${device}`;
-      const hit = nativeCache.get(key);
-      let found = hit && Date.now() - hit.at < FRESH ? hit.v : undefined;
-      if (!found && src.native) {
-        found = await src.native(taskId).catch(() => undefined);
+      const busy = card && ACTIVE.has(card.attention) && card.attention !== "done_claimed";
+      const acts = TASK_ACTIONS.filter((a) => a.run !== "pause" || busy);
+      // What is known now: this task's last catalog (however old), else another task's of the same
+      // agent on the same computer, else the agent's own skills from the home's list; with what the
+      // live session announced itself laid over it.
+      const known = (): NativeHit | undefined => withLive(src.announced?.(taskId), nativeCache.get(key)?.v ?? similarOf(harness, device) ?? seedOf(harness, device));
+      const answer = (v: NativeHit | undefined, pending?: true): SlashAnswer => ({ entries: [...nativeEntries(v?.harness ?? harness, v), ...acts], harness: v?.harness ?? harness, device, ...(pending ? { pending } : {}) });
+      const kept = nativeCache.get(key);
+      if ((kept && Date.now() - kept.at < FRESH) || !src.native) return answer(known());
+      // Nothing known for this agent at all yet: the home's skill groups give a first list next time.
+      if (!kept && !home && !homeAsked && (src.skillGroups || src.skills) && !similarOf(harness, device)) void readHome();
+      const p = once(`t\u0000${key}`, async () => {
+        const found = await src.native!(taskId).catch(() => undefined);
         // #295: a partial answer (the place isn't provisioned, the computer is away) is shown for
         // this / but never kept: it would go stale the moment the place lands or the computer returns.
         // An ACP agent's own announcement is live (it may change mid-session): read each time, never kept.
-        if (found && !found.partial && !found.live) nativeCache.set(key, { at: Date.now(), v: found });
-      }
-      const busy = card && ACTIVE.has(card.attention) && card.attention !== "done_claimed";
-      const acts = TASK_ACTIONS.filter((a) => a.run !== "pause" || busy);
-      return { entries: [...nativeEntries(found?.harness ?? harness, found), ...acts], harness: found?.harness ?? harness, device };
+        if (found && !found.partial && !found.live) {
+          nativeCache.set(key, { at: Date.now(), v: found });
+          persist();
+        }
+        return found;
+      });
+      // An ACP agent's live announcement is the whole list; anything else lands in the cache.
+      const settled = (found: NativeHit | undefined) => answer(found?.live ? found : known());
+      const quick = await within(p);
+      if (quick) return settled(quick.v);
+      if (later) void p.then((found) => later(settled(found)));
+      return answer(known(), true);
     },
 
-    async slashFor(o) {
+    async slashFor(o, later) {
       const harness = o.harness;
       const device = o.device && o.device !== "local" ? o.device : "";
       const cwd = o.cwd?.trim() || undefined;
       if (!harness) return { entries: [], harness, device };
       const key = `new\u0000${harness}\u0000${device}\u0000${cwd ?? ""}`;
-      const hit = nativeOnCache.get(key);
-      let found = hit && Date.now() - hit.at < FRESH ? hit.v : undefined;
-      if (!found && src.nativeOn) {
-        // #295: a worker away or a folder that can't be read yet says undefined and is never kept:
-        // the person's / asks again (and a Where or Who change is a new key at once). No folder
-        // picked: the agent's user skills still answer from that computer's home (nativeOn).
-        const skills = await src.nativeOn(harness, "skills", device, cwd ?? "").catch(() => undefined);
-        found = skills ? { skills } : undefined;
-        if (skills) nativeOnCache.set(key, { at: Date.now(), v: { skills } });
-      }
-      return { entries: skillRefEntries(found), harness, device };
+      const known = (): { skills?: NativeEntry[] } | undefined => {
+        const hit = nativeOnCache.get(key)?.v;
+        if (hit) return hit;
+        // Another folder's read on the same computer and agent, its folder's own skills left out;
+        // else the agent's own group from the home's list.
+        let best: { at: number; v: { skills?: NativeEntry[] } } | undefined;
+        for (const [k, x] of nativeOnCache) {
+          const [, h, d] = k.split("\u0000");
+          if (h === harness && d === device && (!best || x.at > best.at)) best = x;
+        }
+        if (best) return userOnly(best.v);
+        const g = device ? undefined : home?.groups?.find((x) => x.harness === harness);
+        return g ? userOnly({ skills: g.entries }) : undefined;
+      };
+      const answer = (pending?: true): SlashAnswer => ({ entries: skillRefEntries(known()), harness, device, ...(pending ? { pending } : {}) });
+      const kept = nativeOnCache.get(key);
+      if ((kept && Date.now() - kept.at < FRESH) || !src.nativeOn) return answer();
+      // #295: a worker away or a folder that can't be read yet says undefined and is never kept:
+      // the person's / asks again (and a Where or Who change is a new key at once). No folder
+      // picked: the agent's user skills still answer from that computer's home (nativeOn).
+      const p = once(key, async () => {
+        const skills = await src.nativeOn!(harness, "skills", device, cwd ?? "").catch(() => undefined);
+        if (skills) {
+          nativeOnCache.set(key, { at: Date.now(), v: { skills } });
+          persist();
+        }
+      });
+      if (await within(p)) return answer();
+      if (later) void p.then(() => later(answer()));
+      return answer(true);
     },
 
     async resolve(refs, o = {}) {

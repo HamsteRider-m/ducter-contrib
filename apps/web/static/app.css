@@ -25703,6 +25703,26 @@ button.tray-main:focus-visible,
   color: var(--ink-muted);
 }
 .mp-k { display: inline-flex; align-items: center; gap: 4px; }
+/* D-PENDING: the agent's own catalog still being read under a list that already stands: one quiet
+   line at the foot (the keys' footer on a wide screen, the sheet's own foot on a phone). */
+.mp-more {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--xs);
+  color: var(--ink-muted);
+}
+.mp-more .mp-breath { width: 10px; height: 10px; border-radius: 3px; }
+/* The keys' footer stands over the rows' foot: a row walked to stops above it, not behind it. */
+.mention-pop .mp-row { scroll-margin-bottom: 64px; }
+.mention-pop.sheet .mp-more {
+  position: sticky;
+  bottom: -6px;
+  background: var(--surface);
+  padding: 8px 10px;
+  border-top: 1px solid var(--line-soft);
+}
 .mp-k kbd {
   min-width: 18px;
   padding: 0 4px;

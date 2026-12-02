@@ -4,14 +4,14 @@ import { actAs, actingPersona } from "./acting.ts";
 import { createAlways, type Always } from "./always.ts";
 import { createBackgroundIndex } from "./background.ts";
 import { createWbFrames } from "./workbench.ts";
-import { createMentions, mergeSkills } from "./mentions.ts";
+import { createMentions } from "./mentions.ts";
 import { effectiveBrain } from "./brain.ts";
 import { createBrainHold } from "./brain-hold.ts";
 import { createFreeBudget } from "./free-budget.ts";
 import { createFreshLook, diffFromWorkbench } from "./fresh-look.ts";
 import { createDocCheck } from "./doc-check.ts";
 import { createMediaStore } from "./media.ts";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { thisComputer } from "./this-computer.ts";
 import { basename, join, resolve, sep } from "node:path";
@@ -2497,12 +2497,29 @@ export function startCore(opts: CoreOptions = {}): Core {
     // merged by canonical name with project > user > plugin precedence and a symlink-following
     // cycle guard (mergeSkills). Closest to the old "Claude Code's, else Codex's" for a home with
     // only those two, and it finds a home that runs another agent alone.
-    skills: async () => {
+    // D-PENDING: kept per agent, so a task's first / on that agent starts from its own group.
+    skillGroups: async () => {
       const home = (await devicesView?.frame().catch(() => undefined))?.devices.find((x) => x.home);
       const installed = (home?.harnesses ?? []).filter((h) => h.installed).map((h) => h.harness);
       const ask = (installed.length ? installed : SKILL_READER_HARNESSES).map(async (h) => ({ harness: h, entries: await runner?.inventory?.(h, "skills", homedir()) }));
-      const groups = (await Promise.all(ask)).filter((g): g is { harness: string; entries: NativeEntry[] } => !!g.entries?.length);
-      return mergeSkills(groups);
+      return (await Promise.all(ask)).filter((g): g is { harness: string; entries: NativeEntry[] } => !!g.entries?.length);
+    },
+    // D-PENDING: the commands a task's live session announced when it started, at once.
+    announced: (taskId) => runner?.announced?.(taskId),
+    // D-PENDING: the last catalogs read, kept across restarts (a cache: rebuilt by the next read).
+    store: {
+      load: () => {
+        try {
+          return JSON.parse(readFileSync(join(dataDir, "catalogs.json"), "utf8"));
+        } catch {
+          return undefined;
+        }
+      },
+      save: (data) => {
+        const file = join(dataDir, "catalogs.json");
+        writeFileSync(`${file}.tmp`, JSON.stringify(data), { mode: 0o600 });
+        renameSync(`${file}.tmp`, file);
+      },
     },
     // #295: the New task card's Where + Who: one agent's own commands or skills in a folder on
     // that computer, read there (a worker through its own inventory op).

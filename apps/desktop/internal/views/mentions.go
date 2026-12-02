@@ -284,6 +284,7 @@ type popState struct {
 	start    int
 	q        string
 	sel      int
+	selKey   string // the row sel is on (popRowKey), so it stays there when the list fills in (D-PENDING)
 	shut     string // the trigger Esc closed, until it changes
 	setCaret int    // where the caret goes next frame (-1: nowhere)
 	caret    int    // last frame's
@@ -365,7 +366,10 @@ func (a *App) slashList(mp *mentionPlace) *protocol.SlashList {
 	if id := m.slashAsked[key]; id != "" && have != nil && have.ID == id {
 		delete(m.slashAsked, key) // the ask it was in flight for landed
 	}
-	if have == nil || slashStale(a.Now(), a.S.Mentions.SlashAt[key]) {
+	// D-PENDING: a pending answer's full one follows under the same id; one lost with a dropped
+	// link is asked again after a while.
+	lost := have != nil && have.Pending && a.Now().Sub(time.UnixMilli(a.S.Mentions.SlashAt[key])) > 90*time.Second
+	if have == nil || lost || slashStale(a.Now(), a.S.Mentions.SlashAt[key]) {
 		if m.slashAsked[key] == "" {
 			m.n++
 			m.slashAsked[key] = fmt.Sprintf("s%d", m.n)
@@ -408,6 +412,40 @@ func placeDevice(d string) string {
 type popRow struct {
 	item  *protocol.MentionItem
 	entry *protocol.SlashEntry
+}
+
+// popRowKey is a row's identity (D-PENDING): the selection follows it, not its position, when the
+// agent's own catalog fills the list in under it.
+func popRowKey(r popRow) string {
+	if r.item != nil {
+		return "r\x00" + r.item.Kind + "\x00" + r.item.ID
+	}
+	if r.entry != nil {
+		return "s\x00" + r.entry.Group + "\x00" + r.entry.Name
+	}
+	return ""
+}
+
+// selectRow puts the selection on row i and remembers which row it is.
+func (p *popState) selectRow(rows []popRow, i int) {
+	p.sel = i
+	p.selKey = ""
+	if i >= 0 && i < len(rows) {
+		p.selKey = popRowKey(rows[i])
+	}
+}
+
+// followSel finds the remembered row again after the list changed under it.
+func (p *popState) followSel(rows []popRow) {
+	if p.selKey == "" {
+		return
+	}
+	for i, r := range rows {
+		if popRowKey(r) == p.selKey {
+			p.sel = i
+			return
+		}
+	}
 }
 
 type popSection struct {
@@ -568,7 +606,7 @@ func (a *App) mentionsDetect(key string, mp *mentionPlace, ta ui.Element, text s
 		return p
 	}
 	if p.kind != kind || p.q != q || p.start != start {
-		p.sel = 0
+		p.sel, p.selKey = 0, ""
 	}
 	p.kind, p.start, p.q = kind, start, q
 	if kind == '@' {
@@ -609,12 +647,14 @@ func (a *App) mentionKeys(key string, mp *mentionPlace, k ui.TextKey) bool {
 		if up {
 			d = -1
 		}
-		p.sel = (p.sel + d + len(rows)) % len(rows)
+		p.followSel(rows)
+		p.selectRow(rows, (p.sel+d+len(rows))%len(rows))
 		return true
 	case (k.Key == ui.KeyEnter && k.Mods == 0) || k.Key == ui.KeyTab:
 		if len(rows) == 0 {
 			return k.Key == ui.KeyTab
 		}
+		p.followSel(rows)
 		if p.sel >= len(rows) {
 			p.sel = len(rows) - 1
 		}
@@ -719,12 +759,21 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 		return
 	}
 	secs, waiting, harness := a.popSections(p, mp)
-	nRows := 0
+	var all []popRow
 	for _, s := range secs {
-		nRows += len(s.rows)
+		all = append(all, s.rows...)
 	}
+	nRows := len(all)
+	p.followSel(all)
 	if p.sel >= nRows {
 		p.sel = 0
+	}
+	// D-PENDING: the list stands as it is known while the agent's own catalog is still read.
+	refreshing := false
+	if p.kind == '/' {
+		if l := a.slashList(mp); l != nil && l.Pending {
+			refreshing = true
+		}
 	}
 	b := box.Bounds()
 	_, winH := c.Size()
@@ -802,7 +851,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 					for _, r := range s.rows {
 						n++
 						i := n
-						if a.popRowView(c, fmt.Sprintf("mp-row:%d", i), r, i == p.sel, func() { p.sel = i }) {
+						if a.popRowView(c, fmt.Sprintf("mp-row:%d", i), r, i == p.sel, func() { p.selectRow(all, i) }) {
 							if out, ok := a.pickRow(p, mp, r, *draft); ok {
 								*draft = out
 							}
@@ -812,6 +861,14 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 			}
 		})
 		ui.Box(c.Key("mp-keys-rule")).Height(1).Background(t.LineSoft).Margin(4, 0, 0, 0).Shrink(0)
+		// D-PENDING: one quiet line at the foot while the agent's own catalog is still read, never a
+		// spinner over rows the person can already pick.
+		if refreshing && harness != "" {
+			ui.Row(c.Key("mp-more")).Gap(t.S2).Padding(8, 10, 0, 10).AlignItems(ui.Center).Shrink(0).Children(func() {
+				ui.Box(c.Key("breath")).Size(10, 10).Radius(3).Background(t.SurfaceSunken).Shrink(0)
+				uiText(c, a.L.T("slash.refreshing", harnessName(harness))).FontSize(t.XS).TextColor(t.InkMuted).Role(ui.RoleStatus)
+			})
+		}
 		ui.Row(c.Key("mp-keys")).Gap(t.S3).Padding(8, 10, 4, 10).AccessHidden(true).Shrink(0).Children(func() {
 			// Each key's cap drawn (never a symbol iOS or macOS draws as an emoji).
 			keyCap := func(key, mark string) {
