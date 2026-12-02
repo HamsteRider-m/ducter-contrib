@@ -38,6 +38,7 @@ one's conversation.
 | Tasks, routines, Keeps, groups, waits | listed together in On hand (every partner's, D546) | owned by the partner that opened them (D31: `card.persona`; a Keep's, a group's, a routine's and a wait's `persona`, D546) |
 | Devices, projects, places | yes (D31) | |
 | Accounts (connections), keys, subscriptions | yes: they are the person's | which accounts a partner may use: later (below) |
+| 不用问我的 / Without asking (kept goes, D413, D774) | yes: one list, the person's; any partner keeps one from the person's own words to it, and a kept go covers a write whichever partner stages it | |
 | Settings | notifications, quiet hours, look and sound, devices; **默认用什么想事情 / What partners think with by default** (D536) | its name, look, what it looks after (D486); what it thinks with when the person gives it its own (D536); later its own talk and memory switches |
 | Chat apps (Telegram, Slack, WeChat, Feishu / Lark, iMessage) | one thread per chat app, the default's contact (D516) | who the person's words are for (a reply, its name first, the one the thread is with — kept until they change it — or a switch by asking); with several, every partner's words lead with its name |
 | Notifications | one stream, one quiet hours | each says whose it is |

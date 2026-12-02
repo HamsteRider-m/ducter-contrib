@@ -14,6 +14,8 @@ import { standable } from "../src/connections.ts";
 import { createDid } from "../src/did.ts";
 import { fakeOwnMcp, type FakeServer } from "./fake-mcp.ts";
 import { tempDir } from "./helpers.ts";
+import { createPartner } from "../../partner/src/partner.ts";
+import { fakeRunner } from "../../partner/test/fakes.ts";
 
 let stops: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
@@ -269,4 +271,29 @@ test("a second partner's writes get the same: Always do this on its card, and a 
   expect(offered.always).toMatchObject({ action: "connection_write", conn: { connectionId: added.id, action: "add_task" } });
   const go = keep(core, added.id, "add_task");
   expect((await wg!.check({ connection: added.id, action: "add_task", input: { title: "buy milk" }, own: true })).covered?.id).toBe(go.id);
+});
+
+test("a second partner keeps a go in the person's own words to it, and its next write is covered", async () => {
+  const t = tempDir();
+  const srv: FakeServer = fakeOwnMcp();
+  const core = startCore({ dataDir: join(t.dir, "data"), port: 0, push: false, batchMs: 5, partners: true });
+  stops.push(t.cleanup, () => core.stop(), () => srv.stop());
+  core.setPartner({ onTrigger: () => {} });
+  core.setPartnerFactory(() => ({ onTrigger: () => {} }));
+  const added = await core.connections.add({ url: `${srv.url}/mcp`, name: "Tasks" });
+  if (!added.ok) throw new Error("couldn't add the fake server");
+  const made = core.partners.add({ name: "小臭", about: "记账" });
+  const p2 = made.ok ? made.partner.id : "";
+  const view = core.partnerView(p2);
+  expect(view.standing).toBe(core.standing);
+  const p = createPartner(view, fakeRunner(() => {}).runner, { dir: core.partnerDir(p2), prewarm: false, spine: false, persistState: false, onError: () => {} });
+  stops.push(() => p.close());
+  const call = (args: Record<string, unknown>) => core.mcp.call({ role: "partner", persona: p2 }, "without_asking", args) as Promise<{ ok: boolean; error?: string }>;
+  const ask = { do: "keep", action: "connection_write", connection: added.id, write: "add_task", said: "加待办不用问我" };
+  // Words the person never said to it are refused.
+  expect((await call(ask)).ok).toBe(false);
+  view.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "以后加待办不用问我" } });
+  expect(await call(ask)).toMatchObject({ ok: true });
+  const g = await view.writeGoes!.check({ connection: added.id, action: "add_task", input: { title: "buy milk" }, own: true });
+  expect(g.covered?.text).toBe("加待办不用问我");
 });
