@@ -255,6 +255,9 @@ its pushed branch; uncommitted work never moves. What this note adds:
    account (D376), or (D505 and its rev., §22) from their 换过去 / Move it there on a site's first
    sign-in card on a server (remembered for that site), where the alternative is typing a password
    into a browser the server relays.
+6. **The session it left can't speak for it** (D778, built): a session still running on the
+   computer the task left (it was away when the task moved) is refused if it reports late, and
+   closed there when that computer is back (design/system.md "Workers").
 
 ## 8. Copy (zh + en, from the glossary; D78 spacing: a space where Han meets Latin or a digit)
 

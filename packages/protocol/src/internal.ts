@@ -113,8 +113,12 @@ export interface McpHub {
   register(role: "partner" | "task", name: string, description: string, inputSchema: object | (() => object), handler: ToolHandler): void;
   // Listed only while `visible` holds (checked on each tools/list); D205: Bridge's tools while it is on.
   registerWhen?(role: "partner" | "task", name: string, description: string, inputSchema: object | (() => object), handler: ToolHandler, visible: (ctx: { role: "partner" | "task"; taskId?: string }) => boolean): void;
-  // MCP server config to inject into a harness session for this role.
-  configFor(role: "partner" | { taskId: string }): { name: string; url: string; headers: Record<string, string> };
+  // MCP server config to inject into a harness session for this role. gen: the task's session
+  // generation (D778 fencing), minted into the token; absent for a task that never moved.
+  configFor(role: "partner" | { taskId: string; gen?: number }): { name: string; url: string; headers: Record<string, string> };
+  // D778 (fencing): the runner's word on each task-role call that came over HTTP: a refusal
+  // (the reason the old session reads) for a session the task moved on from, else undefined.
+  setTaskFence?(fn: (taskId: string, gen: number, tool: string) => string | undefined): void;
 }
 
 /**

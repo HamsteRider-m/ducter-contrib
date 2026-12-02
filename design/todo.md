@@ -4375,3 +4375,12 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
 - [ ] **Mid-turn steering** for an agent whose capabilities advertise it, when a baseline exists; until then `canSteer` is false and the composer says so.
 - [ ] **A next v2 spec release**: re-pin `ACP_V2_SPEC` deliberately (a Preview breaking change), never assume it.
 - [ ] **The word after turning off the last agent for web pages, on Your devices** (D777, issue #365): an agent's detail shows **不在网页上做事** under **用它做事**, but its switch has no word slot, so turning pi off there is still silent about web pages (做事的 says it). *Trigger:* a word slot for an agent's detail, or a report of a person losing web pages from there.
+
+
+## The partner's tools in a session (D778 (2))
+
+- [ ] **A partner turn that says it has no tool and called none of Ducter's.** On Claude Code the
+  tools are loaded up front, so this would be a session whose Ducter server didn't connect at its
+  start. *Trigger:* one such turn in a real conversation (not only under the eval's load): then
+  read the harness's own start-up line for the server's state and rebuild the session once when
+  Ducter's tools are missing.
