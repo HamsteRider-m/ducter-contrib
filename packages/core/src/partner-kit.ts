@@ -4,7 +4,7 @@
 // and automatic `pebble` fallback for unknown figures.
 // Layer 2 (user & Agent creative): bounded persona blueprint (`profile`: style, instructions,
 // bilingual starters) and local custom clay figure packs under `<dataDir>/figures/<slug>/`.
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { Brain } from "@ducter/protocol";
 import {
@@ -572,6 +572,7 @@ export function openCustomFigures(opts: { dataDir: string }): CustomFigures {
     const valid: CustomFigureInfo[] = [];
     const invalid: { slug: string; reason: string }[] = [];
     for (const ent of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (ent.name.startsWith(".")) continue;
       if (!ent.isDirectory() && !ent.isSymbolicLink()) continue;
       if (ent.isSymbolicLink()) {
         invalid.push({ slug: ent.name, reason: "figure folder cannot be a symlink" });
@@ -603,10 +604,33 @@ export function openCustomFigures(opts: { dataDir: string }): CustomFigures {
       if (!checked.ok) return checked;
       const dest = join(root, slug);
       if (!isSafeChild(root, dest)) return { ok: false, issues: ["Invalid figure destination."] };
-      mkdirSync(dest, { recursive: true, mode: 0o700 });
-      copyFileSync(join(resolve(srcDir), FIGURE_FILE), join(dest, FIGURE_FILE));
-      for (const [pose, srcPath] of Object.entries(checked.files)) {
-        copyFileSync(srcPath, join(dest, `${pose}.${checked.info.format}`));
+      mkdirSync(root, { recursive: true, mode: 0o700 });
+      // Stage into a hidden sibling folder under figures/ and swap into place so re-adding a pack
+      // with fewer poses replaces the old pack atomically instead of leaving stale pose frames behind.
+      const nonce = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const stage = join(root, `.tmp-${slug}-${nonce}`);
+      const backup = join(root, `.bak-${slug}-${nonce}`);
+      let movedOld = false;
+      try {
+        mkdirSync(stage, { recursive: true, mode: 0o700 });
+        copyFileSync(join(resolve(srcDir), FIGURE_FILE), join(stage, FIGURE_FILE));
+        for (const [pose, srcPath] of Object.entries(checked.files)) {
+          copyFileSync(srcPath, join(stage, `${pose}.${checked.info.format}`));
+        }
+        if (existsSync(dest)) {
+          renameSync(dest, backup);
+          movedOld = true;
+        }
+        renameSync(stage, dest);
+        if (movedOld) rmSync(backup, { recursive: true, force: true });
+      } catch (err) {
+        if (movedOld && !existsSync(dest) && existsSync(backup)) {
+          try {
+            renameSync(backup, dest);
+          } catch {}
+        }
+        rmSync(stage, { recursive: true, force: true });
+        return { ok: false, issues: [`Could not replace figure "${slug}": ${(err as Error).message}`] };
       }
       return { ok: true, figure: { slug, ...checked.info } };
     },

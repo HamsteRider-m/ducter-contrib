@@ -7,11 +7,11 @@
 // nothing about partners shows. D312: a second partner answers in its own session, on its own view
 // of core (partner-view.ts). D486: each has what it looks after (`about`, the person's words), and
 // another can be removed: its id is never given again, so its conversation is never inherited.
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, watch, writeFileSync, type FSWatcher } from "node:fs";
 import { join } from "node:path";
 import { HARNESSES, isHarnessId, type Bodies, type Brain, type HarnessId, type LogEvent, type PartnerAsk } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
-import { DEFAULT_PARTNER, PARTNERS_MAX, channelOf, cleanAbout, cleanPartnerProfile, isFigure, isLook, lookForFigure, nextFigure, partnerNameProblem, lastLine, type PartnerFigure, type PartnerFigureId, type PartnerInfo, type PartnerLast, type PartnerLook, type PartnerProfile } from "@ducter/protocol/src/partners.ts";
+import { DEFAULT_PARTNER, PARTNERS_MAX, channelOf, cleanAbout, cleanPartnerProfile, isCustomFigureSlug, isFigure, isLook, lookForFigure, nextFigure, partnerNameProblem, lastLine, type PartnerFigure, type PartnerFigureId, type PartnerInfo, type PartnerLast, type PartnerLook, type PartnerProfile } from "@ducter/protocol/src/partners.ts";
 import { askOpen } from "@ducter/protocol/src/open-asks.ts";
 
 export const PARTNERS_FILE = "partners.json";
@@ -109,6 +109,18 @@ export function openPartners(opts: {
   const on = opts.on ?? process.env.DUCTER_PARTNERS !== "off";
   const listeners = new Set<() => void>();
   const validFigure = (v: unknown): v is PartnerFigureId => isFigure(v) || (typeof v === "string" && !!opts.customFigures?.has(v));
+  // #374: preserve any valid custom figure slug already stored in partners.json even if its pack is
+  // temporarily invalid or missing at read time; clients fall back to pebble only when drawing.
+  const keepFigure = (v: unknown): v is PartnerFigureId => isFigure(v) || isCustomFigureSlug(v);
+
+  const stamp = (): string => {
+    try {
+      const st = statSync(path);
+      return `${st.ino}:${st.mtimeMs}:${st.ctimeMs}:${st.size}`;
+    } catch {
+      return "";
+    }
+  };
 
   const read = (): File => {
     try {
@@ -123,7 +135,7 @@ export function openPartners(opts: {
             id: p.id,
             name: String(p.name).trim(),
             look: isLook(p.look) ? p.look : "sage",
-            ...(validFigure(p.figure) && p.figure !== "pebble" ? { figure: p.figure } : {}),
+            ...(keepFigure(p.figure) && p.figure !== "pebble" ? { figure: p.figure } : {}),
             createdAt: typeof p.createdAt === "string" ? p.createdAt : now().toISOString(),
             ...(cleanAbout(p.about) ? { about: cleanAbout(p.about) } : {}),
             ...(profile ? { profile } : {}),
@@ -135,7 +147,7 @@ export function openPartners(opts: {
       const defaultProfile = cleanPartnerProfile(raw?.defaultProfile);
       return {
         ...(isLook(raw?.defaultLook) ? { defaultLook: raw.defaultLook } : {}),
-        ...(validFigure(raw?.defaultFigure) && raw.defaultFigure !== "pebble" ? { defaultFigure: raw.defaultFigure } : {}),
+        ...(keepFigure(raw?.defaultFigure) && raw.defaultFigure !== "pebble" ? { defaultFigure: raw.defaultFigure } : {}),
         ...(cleanAbout(raw?.defaultAbout) ? { defaultAbout: cleanAbout(raw.defaultAbout) } : {}),
         ...(defaultProfile ? { defaultProfile } : {}),
         others,
@@ -147,11 +159,62 @@ export function openPartners(opts: {
     }
   };
   let file = read();
+  let lastStamp = stamp();
+  let syncing = false;
+  let watcher: FSWatcher | undefined;
+
+  const notifyListeners = () => {
+    syncing = true;
+    try {
+      for (const fn of listeners) fn();
+    } finally {
+      syncing = false;
+    }
+  };
+
+  /** Re-reads partners.json when an external writer (e.g. `ducter partner import`) updated it on disk. */
+  const sync = (notify = true): boolean => {
+    if (syncing) return false;
+    const cur = stamp();
+    if (cur === lastStamp) return false;
+    lastStamp = cur;
+    file = read();
+    if (notify && listeners.size) notifyListeners();
+    return true;
+  };
+
+  const ensureWatcher = () => {
+    if (watcher || !listeners.size || !existsSync(opts.dataDir)) return;
+    try {
+      watcher = watch(opts.dataDir, (_event, name) => {
+        if (!name || String(name) === PARTNERS_FILE) sync(true);
+      });
+      watcher.on("error", () => {
+        try {
+          watcher?.close();
+        } catch {}
+        watcher = undefined;
+      });
+      watcher.unref?.();
+    } catch {
+      watcher = undefined;
+    }
+  };
+
+  const stopWatcher = () => {
+    if (!watcher) return;
+    try {
+      watcher.close();
+    } catch {}
+    watcher = undefined;
+  };
+
   const save = () => {
     const tmp = `${path}.tmp`;
     writeFileSync(tmp, JSON.stringify(file, null, 2), { mode: 0o600 });
     renameSync(tmp, path);
-    for (const fn of listeners) fn();
+    lastStamp = stamp();
+    notifyListeners();
   };
 
   /** Open questions of a partner's own conversation: its decisions minus their resolutions (no task's). */
@@ -194,14 +257,22 @@ export function openPartners(opts: {
 
   return {
     on: () => on,
-    list: () => [defaultInfo(), ...(on ? file.others.map(info) : [])],
+    list: () => {
+      sync(true);
+      return [defaultInfo(), ...(on ? file.others.map(info) : [])];
+    },
     get(id) {
+      sync(true);
       if (id === DEFAULT_PARTNER) return defaultInfo();
       const p = on ? file.others.find((o) => o.id === id) : undefined;
       return p && info(p);
     },
-    has: (id) => id === DEFAULT_PARTNER || (on && file.others.some((p) => p.id === id)),
+    has: (id) => {
+      sync(true);
+      return id === DEFAULT_PARTNER || (on && file.others.some((p) => p.id === id));
+    },
     add(input) {
+      sync(false);
       if (!on || file.others.length >= PARTNERS_MAX - 1) return { ok: false, error: "full" };
       const name = String(input.name ?? "").trim();
       const why = partnerNameProblem(name, names());
@@ -228,6 +299,7 @@ export function openPartners(opts: {
       return { ok: true, partner: info(kept) };
     },
     set(id, patch) {
+      sync(false);
       if (id === DEFAULT_PARTNER) {
         if (patch.name !== undefined) return { ok: false, error: "unknown" }; // settings_set renames the default
         if (patch.brain !== undefined) return { ok: false, error: "unknown" }; // D536: the default's is Settings.brain
@@ -297,6 +369,7 @@ export function openPartners(opts: {
       return { ok: true, partner: info(next) };
     },
     remove(id) {
+      sync(false);
       const at = on && id !== DEFAULT_PARTNER ? file.others.findIndex((p) => p.id === id) : -1;
       if (at < 0) return { ok: false, error: "unknown" };
       const was = file.others[at]!;
@@ -305,6 +378,7 @@ export function openPartners(opts: {
       return { ok: true, partner: info(was) };
     },
     byName(name) {
+      sync(true);
       const n = name.trim().toLocaleLowerCase();
       if (!n) return undefined;
       if (opts.persona.name.trim().toLocaleLowerCase() === n) return defaultInfo();
@@ -312,6 +386,7 @@ export function openPartners(opts: {
       return p && info(p);
     },
     nameOf(persona) {
+      sync(true);
       if (!persona || persona === DEFAULT_PARTNER) return opts.persona.name;
       return file.others.find((p) => p.id === persona)?.name ?? opts.persona.name;
     },
@@ -323,10 +398,17 @@ export function openPartners(opts: {
       const text = lastLine(e.kind === "decision" ? b.question : b.text);
       return text ? { text, at: e.ts, ...(e.kind === "user_msg" ? { you: true } : {}) } : undefined;
     },
-    questions: () => (on && file.others.length ? [DEFAULT_PARTNER, ...file.others.map((p) => p.id)].flatMap(questions) : []),
+    questions: () => {
+      sync(true);
+      return on && file.others.length ? [DEFAULT_PARTNER, ...file.others.map((p) => p.id)].flatMap(questions) : [];
+    },
     onChange(fn) {
       listeners.add(fn);
-      return () => listeners.delete(fn);
+      ensureWatcher();
+      return () => {
+        listeners.delete(fn);
+        if (!listeners.size) stopWatcher();
+      };
     },
   };
 }
