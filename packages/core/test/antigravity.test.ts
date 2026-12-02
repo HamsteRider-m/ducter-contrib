@@ -369,6 +369,15 @@ test("drawing tasks: Antigravity is image-capable while staying pick-only behind
   expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex", { loggedIn: false })], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "antigravity" });
 });
 
+test("#390: the person's own word puts a drawing on Antigravity: a rule, New tasks start; a computer without it moves on with why", () => {
+  const work = { title: "画一个卡通头像" };
+  const r = { id: "r_agy_draw", text: "画图都用 Antigravity", harness: "antigravity", match: ["画"], createdAt: "2026-12-03T00:00:00Z" };
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [r as any] })).toMatchObject({ harness: "antigravity", why: { kind: "rule", ruleId: r.id } });
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings: { ...settings, newTasks: { agent: "antigravity" } }, rules: [] })).toMatchObject({ harness: "antigravity" });
+  // A drawing never lands on an agent that can't draw, whatever the default says.
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("claude-code")], needs: { draw: true }, settings: { ...settings, newTasks: { agent: "claude-code" } }, rules: [] })).toMatchObject({ harness: "antigravity" });
+});
+
 test("said: its name, its command and 反重力 name it", async () => {
   const { readSaid } = await import("../src/said.ts");
   for (const s of ["写代码的事以后都用 Antigravity。", "以后写代码都用 agy。", "写代码的事以后都用反重力。"]) expect(readSaid(s).map((p) => p.harness)).toContain("antigravity");
