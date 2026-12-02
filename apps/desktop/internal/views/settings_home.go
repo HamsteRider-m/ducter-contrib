@@ -747,7 +747,7 @@ func (a *App) placesMap(c *ui.Context) {
 				continue
 			}
 			p := place{key: "dev:" + dv.ID, art: deviceArt(dv), name: a.deviceNameIn(dv), role: a.placeRole(dv, name), nowInk: t.InkMuted, home: dv.Home}
-			// D-PENDING: a computer's state in the very word and ink its row in Your devices says
+			// D802: a computer's state in the very word and ink its row in Your devices says
 			// (listWord): 醒着, 在做 2 个任务, 睡着了, 连不上, 在更新; awake in the done ink, as a
 			// phone's 现在连着 beside it. The home's role already says it runs; it speaks only when
 			// it differs.
@@ -860,7 +860,7 @@ func gridCardW(w, min, gap float32) float32 {
 
 // placeRole is what a computer is to the partner, in a few words.
 func (a *App) placeRole(dv *protocol.DeviceView, name string) string {
-	// D-PENDING: the role stays the role out of reach too; the state line under it says 连不上.
+	// D802: the role stays the role out of reach too; the state line under it says 连不上.
 	switch {
 	case dv.Home:
 		return a.L.T("home.role.home")

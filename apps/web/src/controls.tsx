@@ -1574,7 +1574,7 @@ export function PluginCard(p: { id?: string; name: string; art: ComponentChildre
  *  current paper), its name, whether it is in use, and a line only when it can't be worn. */
 export type LookTile = { id: string; name: string; spoken?: string; on: boolean; line?: string; vars: Record<string, string> };
 
-/** D-PENDING: Look and sound's looks as one row of tiles, the one way a look is shown in a list
+/** D802: Look and sound's looks as one row of tiles, the one way a look is shown in a list
  *  (the Mac's `lookTiles`): each is the look's own window in miniature (Plugins' card drawing
  *  without its words, which can't be read at this size: the bubbles as their shapes), its name under
  *  it; the look in use wears the accent ring (Plugins' card ring) with its name in ink 700. A radio

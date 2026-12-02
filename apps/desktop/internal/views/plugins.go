@@ -82,7 +82,7 @@ func (a *App) themeConsentCard(c *ui.Context, r protocol.ThemeRow) {
 	})
 }
 
-// themeList is Look and sound's looks (D-PENDING): one row of tiles, Pebble first and every
+// themeList is Look and sound's looks (D802): one row of tiles, Pebble first and every
 // installed look after it, each its own window in miniature with the one in use ringed (lookTiles);
 // a look not yet agreed to opens its consent card under the row; 更多外观 opens Plugins.
 func (a *App) themeList(c *ui.Context) {

@@ -1,5 +1,5 @@
 // (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
-// looks as tiles, each its own window in miniature (D-PENDING), and Pebble is always one tap away.
+// looks as tiles, each its own window in miniature (D802), and Pebble is always one tap away.
 // Settings › 插件 / Plugins shows the same window larger. The consent card says the host's own literal
 // lines, one fact each (D291). Each tile shows its own theme in the paper the window is in now.
 import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow, type ThemeTokens } from "@ducter/protocol";
@@ -125,7 +125,7 @@ function ThemeConsent({ r }: { r: ThemeRow }) {
 }
 
 /** The looks as one group (D673), titled above its card as every group is (D582, the Mac's
- *  Look): D-PENDING, one row of tiles (LookTiles), Pebble first, then each installed look, each its
+ *  Look): D802, one row of tiles (LookTiles), Pebble first, then each installed look, each its
  *  own window in miniature with the one in use ringed; a look not yet agreed to opens its consent
  *  card under the tiles; 更多外观 opens Plugins. */
 function ThemesGroup({ title, onWear }: { title: string; onWear: () => void }) {

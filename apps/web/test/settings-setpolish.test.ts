@@ -33,7 +33,7 @@ test("Look and sound's looks are one group titled above its card, Pebble always 
   // Never a heading drawn as an empty row inside the card, never a bare line on the card's edge.
   expect(p).not.toContain("<span />");
   expect(p).toContain("<h3>{t(title)}</h3>");
-  // D-PENDING: the looks are the shared tiles, Pebble first; no palette swatches anywhere.
+  // D802: the looks are the shared tiles, Pebble first; no palette swatches anywhere.
   expect(p).toContain('{ id: "pebble", name: "Pebble"');
   expect(p).toContain("<LookTiles ");
   expect(p).not.toContain("theme-tile");

@@ -144,7 +144,7 @@ func TestThemeTilesShowTheirOwnTheme(t *testing.T) {
 }
 
 // The head names the theme in use, and Pebble's tile is the one tap back while another is on
-// (D-PENDING: its spoken name says 换回 Pebble; the tile shows Pebble's own window and name).
+// (D802: its spoken name says 换回 Pebble; the tile shows Pebble's own window and name).
 func TestLookNamesTheThemeInUse(t *testing.T) {
 	app, _ := iaApp(t, i18n.ZH)
 	app.S.Themes = midnightFrame(t, "midnight")

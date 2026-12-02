@@ -4382,7 +4382,7 @@ The live check on the real PC is the lead's. What waits:
   only; About's rows already carry no 更新 while the card offers it, Batch C, checked in the shots;
   no 关闭 anywhere in Settings on the web).
 - [x] **The look preview's 详情 ›**, the Mac's Pebble swatch strip and Where it runs' worker cards
-  without **待命**: done in D-PENDING (详情 › was already gone; every look is its own window in
+  without **待命**: done in D802 (详情 › was already gone; every look is its own window in
   miniature on both clients, the one in use ringed; a computer's card says 醒着 / 睡着了 / 连不上 with
   its dot, as Your devices does). Left: the iOS Simulator walk of the tiles.
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo

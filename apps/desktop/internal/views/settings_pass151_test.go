@@ -16,7 +16,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// settings-pass-151 (D-PENDING): Where it runs says each computer in the glossary's device states,
+// settings-pass-151 (D802): Where it runs says each computer in the glossary's device states,
 // in the word and ink its row in Your devices says, never 待命; Look and sound shows each look as
 // its own window in miniature, the one in use ringed, the same drawing Plugins' cards use.
 

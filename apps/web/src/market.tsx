@@ -128,7 +128,7 @@ function OnTag() {
  *  four sides of the stage (the Mac's `lookArt`), so it is whole and centred, never cut off. */
 function LookStage({ tokens, locked }: { tokens?: ThemeTokens; locked?: boolean }) {
   const sp = A.speakerFor();
-  // D-PENDING: the same paper Look's tiles draw with (miniVars), so a look is shown one way.
+  // D802: the same paper Look's tiles draw with (miniVars), so a look is shown one way.
   const v = miniVars(tokens);
   return (
     <>

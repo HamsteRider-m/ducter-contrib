@@ -463,7 +463,7 @@ func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
 	}
 }
 
-// lookMini (D-PENDING) is lookArt at a tile's size, for Look and sound's picker: the same window in
+// lookMini (D802) is lookArt at a tile's size, for Look and sound's picker: the same window in
 // the look's own tokens (its paper and soft line, the partner's stone, the person's bubble, the
 // reply's bubble and what it noted), the words drawn as their bubbles' shapes, since words at this
 // size can't be read. faded draws a look that can't be worn in grey by colour (D374).

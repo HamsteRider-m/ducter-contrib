@@ -1796,7 +1796,7 @@ type lookChoice struct {
 // lookTileW is a look's tile in the picker: the miniature (lookMini) inside the ring's room.
 const lookTileW, lookTileH = 136, 86
 
-// lookTiles (D-PENDING) is Look and sound's looks as one row of tiles, the one way a look is shown
+// lookTiles (D802) is Look and sound's looks as one row of tiles, the one way a look is shown
 // in a list: each is the look's own window in miniature (lookMini, the drawing Plugins' cards use,
 // without its words), its name under it; the look in use wears the shared selected ring in accent
 // (Plugins' card ring) with its name in ink 700, the others in the soft ink. A tile lifts on
