@@ -634,6 +634,16 @@ export function mergeInboxPages(a: any, b: any): any {
   return out;
 }
 
+/**
+ * D-PENDING: `said`, only the rows where Mem says it has a receipt (`receipt_available: true`, at the
+ * top or in a nested `read_receipt`); a row without that word says nothing, never unread.
+ */
+function receiptRows(list: any[] | undefined, said: boolean): any[] | undefined {
+  if (!list || !said) return list;
+  const has = (m: any) => m?.receipt_available === true || (!!m?.read_receipt && typeof m.read_receipt === "object" && m.read_receipt.receipt_available === true);
+  return list.filter(has);
+}
+
 /** The inboxes' `outgoing[]` rows (top level, or D409's one list per Space), when present. */
 function outgoingList(j: any): any[] | undefined {
   const top = Array.isArray(j?.outgoing) ? j.outgoing : Array.isArray(j?.sent) ? j.sent : undefined;
@@ -643,8 +653,8 @@ function outgoingList(j: any): any[] | undefined {
 }
 
 /** Read status of our own sent messages, from the inbox's outgoing refresh (when present). */
-export function outgoingReads(j: any): Record<string, boolean> | undefined {
-  const list = outgoingList(j);
+export function outgoingReads(j: any, said = false): Record<string, boolean> | undefined {
+  const list = receiptRows(outgoingList(j), said);
   if (!list) return undefined;
   const out: Record<string, boolean> = {};
   for (const m of list) {
@@ -664,8 +674,8 @@ export function outgoingReads(j: any): Record<string, boolean> | undefined {
  * 已送达 / 已读 / 「{n}/{m} 已读」, read on the check Ducter already runs. Only rows Mem says something
  * about are in it; a row with no receipt is absent (unknown), never `{ count: 0 }`.
  */
-export function outgoingReceipts(j: any): Record<string, OpRead> | undefined {
-  const list = outgoingList(j);
+export function outgoingReceipts(j: any, said = false): Record<string, OpRead> | undefined {
+  const list = receiptRows(outgoingList(j), said);
   if (!list) return undefined;
   const out: Record<string, OpRead> = {};
   for (const m of list) {
@@ -896,10 +906,26 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
   let wideNow = wide;
   let localNow = false;
   // D730 (#284): Mem's own word on the backend, from its answers: a Local inbox always says
-  // `backend: "local"` (and `coverage: "selected_space_only"`); Cloud's answers stay as they were,
-  // without it. Until an answer has said, the status's word stands in.
+  // `backend: "local"`; Cloud's answers stay as they were, without it. Until an answer has said,
+  // the status's word stands in.
   let backendSaid: "local" | "cloud" | undefined;
   let shapeLast: InboxShape | undefined;
+  // D-PENDING (research/private/259 item 1): what Mem's own inbox answer says it covers, never the
+  // backend's name. `authorized_spaces` (nmem 0.10.127, on Cloud and on Local): one reader sees every
+  // Space the identity may read. `selected_space_only` (a 0.10.126 Local host): one Context, one
+  // Space, so each Space is read with its own. Taken from inbox answers only (an `open` or a
+  // contacts page names its own, narrower scope).
+  let coverageSaid: "wide" | "narrow" | undefined;
+  /**
+   * Whether one inbox read covers every Space. On Local only Mem's own `authorized_spaces` makes it
+   * so (a Local answer that never said keeps a reader per Space). On Cloud, as before: wide unless an
+   * inbox answer said `selected_space_only`, when the connection is wide or the nmem has the identity inbox.
+   */
+  const wideFromAnswers = (): boolean => (localNow ? coverageSaid === "wide" : coverageSaid !== "narrow" && (wide || !!shapeLast?.identity));
+  // D-PENDING: Mem's refusals of a verb or flag (`--wait`, `--watch`, `follow`), per nmem version: a
+  // host that says it can't (a 0.10.126 Local server) is asked once, then never again on that version.
+  const refusedBy = new Set<string>();
+  const refusedNow = (what: "wait" | "watch" | "follow") => refusedBy.has(`${versionNow}\0${what}`);
   // #284: whether this nmem's send/reply take `--request-id`, per version.
   const requestIdBy = new Map<string, boolean>();
   let versionNow = "";
@@ -907,7 +933,11 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
   let linksNow = false;
   const home = places[0]!;
   /** The context that reads (and answers in) a Space; the home's own when it isn't one the home reads. */
-  const ctxFor = (space?: string): string => (wideNow || !space ? home.context : (places.find((p) => p.spaceId === space)?.context ?? home.context));
+  // D-PENDING: on Local a write (send, reply, follow, inspect) in a Space goes with that Space's own
+  // Context even while one reader covers every Space: Mem's Local rule is that replying in a second
+  // Space needs a Context selected for that exact attachment (mem#11957). Cloud's wide identity is one
+  // attachment, so the home's Context answers there, as before.
+  const ctxFor = (space?: string): string => ((wideNow && !localNow) || !space ? home.context : (places.find((p) => p.spaceId === space)?.context ?? home.context));
   // `whole`: the arguments are a whole nmem command (not a `bridge` one under the context).
   // D335: `limitMs` for a long-poll, which holds the read open longer than any other call.
   const run = async (args: string[], o: { input?: string; whole?: boolean; ctx?: string; limitMs?: number } = {}): Promise<{ code: number; out: string; err: string } | { missing: true }> => {
@@ -1092,6 +1122,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       // #284 (PR #288): the backend Mem says it runs. A status that can't be read leaves the
       // Cloud path as it was before (never a refusal: a Cloud send must not wait on `status`).
       // D730: only until one of Mem's own answers has said which backend it is.
+      if (version !== versionNow) coverageSaid = undefined; // another nmem: its own answers say again
       versionNow = version;
       if (!backendSaid) {
         const status = await run(["status"], { whole: true });
@@ -1104,7 +1135,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       }
       const sh = shapeBy.get(version);
       shapeLast = sh;
-      wideNow = !localNow && (wide || !!sh?.identity);
+      wideNow = wideFromAnswers();
       return sh;
     })());
   };
@@ -1153,18 +1184,33 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     return { ok: true, ...(id ? { messageId: id } : {}), ...(operation ? { operation } : {}) };
   };
   /**
-   * D730 (#284): Mem's own backend and coverage, from an answer. An inbox answer without the word is
-   * Cloud's (Mem keeps Cloud's JSON as it was); another answer counts only when it says. On Local a
-   * Context reads one exact Space (`selected_space_only`), so every Space is read with its own.
+   * D730 (#284): Mem's own backend, from an answer. An inbox answer without the word is Cloud's (Mem
+   * keeps Cloud's JSON as it was); another answer counts only when it says. D-PENDING: an inbox
+   * answer's `coverage` decides whether one read covers every Space (`wideFromAnswers`), on both backends.
    */
   const heardBackend = (j: any, inbox: boolean) => {
     if (!j || typeof j !== "object" || Array.isArray(j)) return;
     const b = str(j.backend);
+    if (inbox) {
+      const c = str(j.coverage);
+      if (c === "authorized_spaces") coverageSaid = "wide";
+      else if (c === "selected_space_only") coverageSaid = "narrow";
+      else if (!(b ?? backendSaid) || (b ?? backendSaid) === "cloud") coverageSaid = undefined; // Cloud's older answers: as before
+    }
     if (b === "local" || b === "cloud") backendSaid = b;
     else if (inbox) backendSaid = "cloud";
     else return;
     localNow = backendSaid === "local";
-    wideNow = !localNow && str(j.coverage) !== "selected_space_only" && (wide || !!shapeLast?.identity);
+    wideNow = wideFromAnswers();
+  };
+  /**
+   * D-PENDING: whether a failed wait, watch or follow is Mem (or the CLI) saying it can't do that here,
+   * not a moment's trouble: clap's usage error (exit 2) or a typed "unsupported". Remembered per version.
+   */
+  const refusal = (what: "wait" | "watch" | "follow", r: Ran) => {
+    if ("missing" in r || r.code === 0) return;
+    const text = `${r.err}\n${r.out}`;
+    if (r.code === 2 || /unsupported|not supported|unexpected argument|unrecognized (argument|subcommand)/i.test(text)) refusedBy.add(`${versionNow}\0${what}`);
   };
   /** #284: a stable request ID only where this nmem's send takes one (nowledge-co/mem#11743); 0.10.125 manages it itself. */
   const takesRequestId = async (): Promise<boolean> => {
@@ -1341,6 +1387,8 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
         } else if (pl.spaceId && !receives.some((r) => r.id === pl.spaceId)) receives.push({ id: pl.spaceId, label: pl.spaceLabel ?? pl.spaceId });
       };
       for (const { pl, args } of await inboxes()) {
+        // D-PENDING: the home's read (first) said it covers every Space: the other readers are not asked.
+        if (wideNow && pl !== home) continue;
         const got = await readInbox(args, pl.context);
         if ("fail" in got) {
           lastFail = got.fail;
@@ -1446,12 +1494,12 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
             ...((refs) => (refs.length ? { refs } : {}))(refsIn(b, body)),
           });
         }
-        // D730: Local Bridge has no read receipts (`read_receipt: "unsupported"`, no outgoing list):
-        // nothing is said read or unread there, whatever an answer happens to carry.
-        if (localNow) continue;
-        const rd = outgoingReads(j);
+        // D-PENDING (amends D730's skip): read or unread only where Mem says it has a receipt. On Local
+        // a row counts only with Mem's own `receipt_available: true` (a 0.10.126 host says
+        // `read_receipt: "unsupported"` and lists none, so nothing is said there); Cloud's rows as before.
+        const rd = outgoingReads(j, localNow);
         if (rd) reads = { ...(reads ?? {}), ...rd };
-        const rc = outgoingReceipts(j);
+        const rc = outgoingReceipts(j, localNow);
         if (rc) receipts = { ...(receipts ?? {}), ...rc };
       }
       if (!answered && lastFail) return lastFail;
@@ -1460,6 +1508,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
     async inboxIds() {
       const ids: string[] = [];
       for (const { pl, args } of await inboxes()) {
+        if (wideNow && pl !== home) continue; // D-PENDING: the home's read covered every Space
         const got = await readInbox(args, pl.context);
         if ("fail" in got) return got.fail;
         for (const id of inboxIds(got.j)) if (!ids.includes(id)) ids.push(id);
@@ -1467,23 +1516,25 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       return { ok: true, ids };
     },
     // D335: a long-poll when the CLI offers one, asked once per nmem version.
+    // D-PENDING: on both backends, from the CLI's help and Mem's own refusals; never the backend's name.
     async canWait() {
       const sh = await inboxShape();
       // Wide through `--all-spaces` (an earlier #10402 preview): the wait must take it too.
-      return !localNow && !!sh && sh.waitMax > 0 && (!wideNow || sh.identity || sh.allSpaces);
+      return !refusedNow("wait") && !!sh && sh.waitMax > 0 && (!wideNow || sh.identity || sh.allSpaces);
     },
     // D400: `--watch` (nmem 0.10.121): the identity inbox only, never with a Space selector.
     async canWatch() {
       const sh = await inboxShape();
-      return !localNow && !!sh && sh.watch && (sh.identity || !wideNow);
+      return !refusedNow("watch") && !!sh && sh.watch && (sh.identity || !wideNow);
     },
     // D656: `follow <operation>` (nmem 0.10.125): one original, one scan, no `--wait`.
     async canFollow() {
       await inboxShape();
-      return !localNow && canFollowNow();
+      return !refusedNow("follow") && canFollowNow();
     },
     async follow(operation, space) {
       const r = await run(["follow", operation, "--max-pages", "3"], { ctx: ctxFor(space) });
+      refusal("follow", r);
       if ("missing" in r || r.code !== 0) return failure(r);
       const j = parse(r.out);
       if (j === undefined) return { ok: false, reason: "unavailable", message: "Bridge gave no answer." };
@@ -1509,6 +1560,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
         s = bound;
         r = await run([...at.args, "--wait", String(s)], { ctx: at.pl.context, limitMs: s * 1000 + timeoutMs });
       }
+      refusal("wait", r);
       if ("missing" in r || r.code !== 0) return failure(r);
       const j = parse(r.out);
       if (j === undefined) return { ok: false, reason: "unavailable", message: "Bridge gave no answer." };
@@ -1547,6 +1599,7 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
         const [err, code] = await Promise.all([new Response(p.stderr as ReadableStream).text(), p.exited, lines]);
         if (stopped) return { ok: true };
         if (code === 0) return { ok: false, reason: "unavailable", message: "Bridge's watch ended." };
+        refusal("watch", { code, out: other, err });
         return failure({ code, out: other, err });
       })();
       return {
@@ -1651,7 +1704,9 @@ export function createNmemBridge(opts: NmemBridgeOptions): BridgeClient {
       // D418 (wide): the home's outbox, and each other Space an op went out in by Mem's Space selector
       // (`--resolved-space-id <id>` with the home's context answers that Space's, VERIFIED read-only on hel).
       const home0 = (await placeOf(home.context)).space ?? home.spaceId;
-      const reads: { ctx: string; args: string[]; space?: string }[] = wideNow
+      // D-PENDING: on Local each Context's outbox lists only its own originals (Mem's Local rule), so
+      // it is read per place even while one reader covers every Space.
+      const reads: { ctx: string; args: string[]; space?: string }[] = wideNow && !localNow
         ? [{ ctx: home.context, args: ["outbox"] }, ...[...new Set(spaces ?? [])].filter((x) => x && x !== home0).map((x) => ({ ctx: home.context, args: ["--resolved-space-id", x, "outbox"], space: x }))]
         : places.map((pl) => ({ ctx: pl.context, args: ["outbox"], ...(pl.spaceId ? { space: pl.spaceId } : {}) }));
       for (const at of reads) {

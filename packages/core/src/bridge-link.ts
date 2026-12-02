@@ -116,8 +116,9 @@ export interface BridgeConnectionRecord {
    */
   backend?: "cloud" | "local";
   /**
-   * D730 (issue 284): on Local, a Context reads one exact Space; Ducter keeps one Context per
-   * readable Space, and no line claims mail from another Space was read by this one.
+   * D730 (issue 284): on Local, a Context selects one exact Space; Ducter keeps one Context per
+   * readable Space. D-PENDING: they are the writers there (Mem's Local rule for a reply in a second
+   * Space); whether one read covers every Space is the partner's, from Mem's inbox `coverage`.
    */
   coverage?: "selected_space_only";
   /**

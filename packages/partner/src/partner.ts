@@ -7059,6 +7059,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   async function watchLoop(b: BridgeClient, key: string, on: Set<string>): Promise<void> {
     on.add(key);
     let fails = 0;
+    let instead = false; // D-PENDING: Mem refused the watch here: the wait (or the timer) takes over at once
     try {
       while (!closed && bridge === b) {
         const t0 = now();
@@ -7072,6 +7073,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           waitFailedAt = now();
           return;
         }
+        // D-PENDING: a host that refused `--watch` (remembered by the client per nmem version) is not
+        // asked again with backoff: the long-poll path chooses again, the wait or the timer.
+        if (!r.ok && !(await b.canWatch!().catch(() => false))) {
+          instead = true;
+          return;
+        }
         await new Promise<void>((res) => {
           const h = timers.setTimeout(() => (waitPauses.delete(h), res()), Math.min(WATCH_BACKOFF_MS * 2 ** (fails - 1), WATCH_BACKOFF_MAX_MS));
           waitPauses.add(h);
@@ -7080,6 +7087,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     } finally {
       on.delete(key);
       if (!on.size && waiting.get(b) === on) waiting.delete(b);
+      if (instead && !closed && bridge === b) void longPoll(b);
     }
   }
   let watchAgain = false;

@@ -160,6 +160,18 @@ const ANSWER_LOCAL = (process.env.NMEM_FAKE_ANSWER_BACKEND ?? process.env.NMEM_F
 // mem#11928 (#284): Mem's own backend word rides every Bridge answer on Local (never `status`, which
 // is the backend Mem really runs, nor `agents context show`, which is a local read).
 const BRIDGE_ANSWER = process.argv.slice(2).includes("bridge");
+// D-PENDING (research/private/259, nowledge-co/mem#11928 in nmem 0.10.127; shapes INFERRED from Mem's
+// design note and the CLI's JSON keys until the live check): a Local host with Bridge parity. One
+// unscoped inbox reads every Space the identity may read (`coverage: "authorized_spaces"`, rows with
+// their Space, Mem's open/reply argv, `spaces[]` with `outgoing` receipts carrying `receipt_available`);
+// `inbox --wait`/`--watch` and `follow` work; a reply in another Space than the Context's is refused
+// (Mem's rule: select a Context for that exact attachment). The default at NMEM_FAKE_VERSION 0.10.127+;
+// NMEM_FAKE_LOCAL_PARITY=0|1 says it outright (a new CLI against an older server, or the reverse).
+// Without it (a 0.10.126 Local host) `--wait`, `--watch` and `follow` answer Mem's typed unsupported.
+const LOCAL_PARITY = process.env.NMEM_FAKE_LOCAL_PARITY !== undefined ? process.env.NMEM_FAKE_LOCAL_PARITY === "1" : (() => {
+  const [a, b, c] = (process.env.NMEM_FAKE_VERSION ?? "0.10.118").split(/[.-]/).map(Number);
+  return a! > 0 || b! > 10 || (b === 10 && c! >= 127);
+})();
 const out = (v: unknown) => console.log(JSON.stringify(ANSWER_LOCAL && BRIDGE_ANSWER && v && typeof v === "object" && !Array.isArray(v) ? { backend: "local", ...(v as object) } : v, null, 2));
 const fail = (code: string, message: string, exit = 1) => {
   console.error(JSON.stringify({ error: code, message }));
@@ -655,6 +667,7 @@ switch (verb) {
       to = orig!.from;
       inReplyTo = orig!.id;
       space = msgSpace(orig!);
+      if (ANSWER_LOCAL && LOCAL_PARITY && space !== spaceOf(me)) fail("local_context_selection_required", "Select a Local Agent Context for that message's exact Space before replying.");
     }
     const text = await body();
     if (process.env.NMEM_FAKE_UNREGISTERED && process.env.NMEM_FAKE_UNREGISTERED === to) {
@@ -721,8 +734,9 @@ switch (verb) {
     // INFERRED one (see the header); `NMEM_FAKE_FOLLOW_SHAPE=other` is the unseen shape a real CLI
     // may answer, which the client must not adopt: the inbox still delivers the reply.
     if (!FOLLOW) fail("bad_arguments", "fake nmem: bridge follow is not implemented", 2);
+    if (ANSWER_LOCAL && !LOCAL_PARITY) fail("bridge_local_unsupported", "follow is not supported by this Local Bridge server yet.");
     const wanted = unref(argv[2]);
-    const orig = s.messages.find((m) => (m.op === wanted || m.id === wanted) && m.from === me);
+    const orig = s.messages.find((m) => (m.op === wanted || m.id === wanted || (!!m.request_id && m.request_id === wanted)) && m.from === me);
     if (!orig) fail("not_found", "No such operation.");
     const replies = s.messages.filter((m) => m.in_reply_to === orig!.id && m.from !== me && !m.pending);
     if (process.env.NMEM_FAKE_FOLLOW_SHAPE === "other") {
@@ -741,10 +755,62 @@ switch (verb) {
       // mem#11928 (#284, INFERRED from Mem's Local CLI): a Local inbox reads one exact Space (this
       // Context's), an entry carries no sender (the `open` answer does), and Local has no outgoing
       // read status. No --wait or --watch: the client never asks for them on Local (D730).
-      const bad = argv.find((a) => a === "--watch" || a === "--wait" || a === "--all-spaces");
-      if (bad) {
-        console.error(`error: unexpected argument '${bad}' found`);
+      if (argv.includes("--all-spaces")) {
+        console.error("error: unexpected argument '--all-spaces' found");
         process.exit(2);
+      }
+      if (!LOCAL_PARITY && (argv.includes("--wait") || argv.includes("--watch"))) fail("bridge_local_unsupported", `inbox ${argv.includes("--wait") ? "--wait" : "--watch"} is not supported by this Local Bridge server yet.`);
+      if (LOCAL_PARITY) {
+        // One reader, every Space this agent is in: its messages wherever they came, each row with its Space.
+        const mineHere = (m: Msg) => agentOfCtx(m.to) === agentOfCtx(me) && !m.pending;
+        const w = argv.indexOf("--wait");
+        if (w >= 0) {
+          const n = Number(argv[w + 1]);
+          if (!(n >= 1 && n <= 5)) fail("bad_arguments", `error: invalid value '${argv[w + 1]}' for '--wait <WAIT>': ${argv[w + 1]} is not in 1..=5`, 2);
+          const until = Date.now() + n * 1000;
+          while (!load().messages.some((m) => mineHere(m) && !m.read_at) && Date.now() < until) await Bun.sleep(50);
+          Object.assign(s, load());
+        }
+        if (argv.includes("--watch")) {
+          const unread = () => load().messages.filter((m) => mineHere(m) && !m.read_at).map((m) => m.id);
+          let had = new Set(unread());
+          for (;;) {
+            await Bun.sleep(50);
+            const now = unread();
+            const fresh = now.filter((id) => !had.has(id));
+            if (fresh.length) console.log(JSON.stringify({ backend: "local", event: "incoming_changed", messages: fresh.map((message) => ({ message })) }));
+            had = new Set(now);
+          }
+        }
+        const all = s.messages.filter(mineHere);
+        const ids = [...new Set([spaceOf(me), ...all.map(msgSpace), ...(s.spaces ?? []).map((x) => x.id)])];
+        // Our own sent messages, each with Mem's receipt word (`receipt_available`, `read_state`, counts).
+        const sentIn = (id: string) =>
+          s.messages
+            .filter((m) => agentOfCtx(m.from) === agentOfCtx(me) && !m.pending && msgSpace(m) === id)
+            .map((m) => ({ message: m.id, operation: m.request_id ?? m.op, receipt_available: true, read_state: m.read_at ? "read" : "unread", read_recipients: m.read_at ? 1 : 0, recipients: 1 }));
+        const ref = (m: Msg) => `bm1:${Buffer.from(JSON.stringify({ message: m.id })).toString("base64url")}`;
+        out({
+          coverage: "authorized_spaces",
+          messages: all.map((m, i) => ({
+            message: m.id,
+            delivery_id: `dq-${m.id}`,
+            sequence: i + 1,
+            state: "pending",
+            space_id: msgSpace(m),
+            reference: ref(m),
+            open_args: ["nmem", "--api-url=https://mem.example.com/remote-api", `--agent-context=${me}`, "bridge", "open", ref(m)],
+            reply_args_prefix: ["nmem", "--api-url=https://mem.example.com/remote-api", `--agent-context=${me}`, "bridge", "reply", ref(m)],
+          })),
+          spaces: ids.map((id) => ({ space_id: id, status: "observed", next_cursor: "", outgoing: sentIn(id) })),
+          next: null,
+          next_cursor: null,
+          incomplete: false,
+          coverage_scope: "current_space_batch",
+          outcome_unknown: false,
+          identity: agentOfCtx(me),
+        });
+        break;
       }
       const cursor0 = take("--cursor");
       let at = 0;
@@ -878,7 +944,7 @@ switch (verb) {
     // mem#11928: NMEM_FAKE_OPEN_BACKEND=local models a server whose status/inbox answer is older than
     // its open: only the open carries Mem's Local word, so the client must take the backend from it.
     const OPEN_LOCAL = ANSWER_LOCAL || process.env.NMEM_FAKE_OPEN_BACKEND === "local";
-    const m = s.messages.find((x) => x.id === unref(argv[2]) && agentOfCtx(x.to) === agentOfCtx(me) && (ANSWER_LOCAL ? msgSpace(x) === spaceOf(me) : IDENT || process.env.NMEM_FAKE_WIDE === "1" || msgSpace(x) === spaceOf(me)) && !x.pending);
+    const m = s.messages.find((x) => x.id === unref(argv[2]) && agentOfCtx(x.to) === agentOfCtx(me) && (ANSWER_LOCAL ? LOCAL_PARITY || msgSpace(x) === spaceOf(me) : IDENT || process.env.NMEM_FAKE_WIDE === "1" || msgSpace(x) === spaceOf(me)) && !x.pending);
     if (!m) fail("not_found", "No such message in this mailbox.");
     m!.read_at ??= new Date().toISOString();
     save(s);
@@ -896,7 +962,7 @@ switch (verb) {
         sender_agent_id: agentOfCtx(m!.from),
         in_reply_to: m!.in_reply_to ?? null,
         space_id: msgSpace(m!),
-        read_receipt: "unsupported",
+        ...(LOCAL_PARITY ? { coverage: "selected_space_only" } : { read_receipt: "unsupported" }),
       });
       break;
     }
