@@ -74,7 +74,12 @@ func (a *App) taskInfo(c *ui.Context, task *store.Task) {
 	b := ui.Row(c.Key("task-info")).Height(h).Padding(0, a.textPad(h)).Gap(t.S1 + 2).Radius(a.buttonRadius(h)).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(name).
 		Focusable().Shrink(1).MinWidth(0).Tooltip(tip)
-	open := a.infoOpen && (a.infoTask == "" || a.infoTask == task.ID)
+	if a.infoOpen && !a.columnsOn && a.infoTask != "" && a.infoTask != task.ID {
+		// One task on the page: a panel opened for another (a column since closed,
+		// or the task walked away from) never follows here.
+		a.infoOpen, a.infoTask = false, ""
+	}
+	open := a.infoOpen && (a.infoTask == task.ID || (a.infoTask == "" && !a.columnsOn))
 	kind := btnText
 	if open {
 		kind = btnSecondary

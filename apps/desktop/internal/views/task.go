@@ -3,6 +3,7 @@ package views
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -130,6 +131,10 @@ func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
 	nCols := max(1, len(cols))
 	colW := (w - rw - float32(nCols-1)) / float32(nCols)
 	a.tpage.colW = colW
+	if a.infoOpen && !slices.ContainsFunc(cols, func(x *store.Task) bool { return x.ID == a.infoTask }) {
+		// The working-copy panel belongs to one column; its column gone, it closes.
+		a.infoOpen, a.infoTask = false, ""
+	}
 	still := c.Preferences().ReduceMotion
 	ui.Row(c.Key("benchrow")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		a.slide(c, "rail", rw, func(cw float32) { a.onHandRail(c, cw) })

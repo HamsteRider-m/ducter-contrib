@@ -452,3 +452,43 @@ func TestComposerTuneExternalModelSwitchClearsPendingEffort(t *testing.T) {
 func rectsOverlap(a, b ui.Rect) bool {
 	return a.X < b.X+b.W-1 && b.X < a.X+a.W-1 && a.Y < b.Y+b.H-1 && b.Y < a.Y+a.H-1
 }
+
+// TestSideBySideInfoPanelNeverFollows: the working-copy panel opened in one column closes with
+// that column, and never reopens on another task shown alone.
+func TestSideBySideInfoPanelNeverFollows(t *testing.T) {
+	app, _ := sideBySideBugApp(t, i18n.EN)
+	tt := ui.NewTesterWith(app.View, 1500, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+	app.OpenBeside("t2")
+	app.OpenBeside("t3")
+	tt.Frame()
+	app.infoOpen, app.infoTask = true, "t2"
+	tt.Frame()
+	if !app.infoOpen {
+		t.Fatalf("panel for a shown column closed by itself")
+	}
+	app.CloseColumn("t2")
+	tt.Frame()
+	if app.infoOpen || app.infoTask != "" {
+		t.Errorf("panel outlived its column: infoOpen=%v infoTask=%q", app.infoOpen, app.infoTask)
+	}
+
+	// Alone on the page: a panel left for another task does not open here.
+	app.beside = nil
+	app.OpenTask("t3")
+	app.infoOpen, app.infoTask = true, "t2"
+	tt.Frame()
+	tt.Frame()
+	if app.infoOpen {
+		t.Errorf("panel for t2 followed to t3 shown alone")
+	}
+	n := 0
+	for _, a := range tt.AccessAll() {
+		if a.Name == app.L.T("info.copy") {
+			n++
+		}
+	}
+	if n != 0 {
+		t.Errorf("a working-copy panel is drawn for t3: %d Copy controls", n)
+	}
+}
