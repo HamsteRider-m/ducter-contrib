@@ -77,8 +77,8 @@ function App() {
     }
   }, [lang]);
   const r = A.route;
-  // D497 / #374: the page's clay figure is in the shown partner's own clay (app.css --clay),
-  // with optional custom tint override (profile.tint or figure.json tint); one partner without tint: as drawn.
+  // D497 / #374: the page's clay figure is in the shown partner's own clay (app.css --clay); a custom
+  // figure painted in its own colours (figure.json tint "none") keeps them; one partner: as drawn.
   const shownWear = A.partners?.length ? A.speakerFor().wear : undefined;
   const clay = shownWear?.look ?? ""; // D568
   if (typeof document !== "undefined") {

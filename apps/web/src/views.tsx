@@ -85,7 +85,7 @@ const PrMark = () => (
   </svg>
 );
 import { clayStyle, figArt, PartnerMark, PartnersBack, PartnersSection, PassedFrom, RailToggle, Stone } from "./partners.tsx";
-import { DEFAULT_PARTNER } from "@ducter/protocol/src/partners.ts";
+import { DEFAULT_PARTNER, isFigure } from "@ducter/protocol/src/partners.ts";
 import { pointCount } from "@ducter/protocol/src/ask-words.ts";
 import { appPush, disablePush, enablePush } from "./push-client.ts";
 import { inApp, unsupportedKey } from "./native.ts";
@@ -176,6 +176,8 @@ const ART = ["idle", "working", "needsyou", "done", "napping", "waiting"] as con
 type Face = (typeof ART)[number];
 const FACE_KEY = { idle: "face.idle", working: "face.working", needsyou: "face.needs_you", done: "face.done", napping: "face.napping", waiting: "face.waiting" };
 const stillMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** #374, D-PENDING (b): the attention a face stands for, for its drawn mark when a custom figure has no frame for it. */
+const FACE_ATTN = { working: "working", waiting: "blocked", needsyou: "needs_you", done: "done" } as const;
 
 /** Blinks the idle face every 3-6 s, sometimes twice (D77): its closed frame (the same render
  *  with the eyes shut, tools/art/eyes.py) shows for a moment. Character only. */
@@ -198,6 +200,12 @@ function useBlink(ref: { current: HTMLElement | null }, on: boolean) {
   }, [on]);
 }
 
+/** #374, D-PENDING (b): the state a custom figure has no frame for (its idle stands in, wearing the state's mark), else undefined. */
+export function standsIn(face: Face, w: Wear): Face | undefined {
+  const custom = w.figure && !isFigure(w.figure) ? A.customFigures.get(w.figure) : undefined;
+  return custom && face !== "idle" && !custom.poses.includes(face) ? face : undefined;
+}
+
 /** The clay partner: the face for its state (or the one given), breathing; the idle face blinks.
  *  Faces cross-fade on a change, standing on the box's bottom edge. */
 export function Avatar({ size, state, still, who, wear }: { size: number; state?: Face; still?: boolean; /** D546: the owner's name when the face is a partner's object's (an opened task); else the shown partner. */ who?: string; /** D565: the owner's figure and clay; else the shown partner's. */ wear?: Wear }) {
@@ -210,17 +218,27 @@ export function Avatar({ size, state, still, who, wear }: { size: number; state?
   const ref = useRef<HTMLSpanElement>(null);
   useBlink(ref, !still);
   const cs = clayStyle(w.look, w.figure, w.tint);
+  // #374, D-PENDING (b): a custom figure with no frame for this state stands as its idle, and the state
+  // is still said: the state's own drawn mark on its shoulder (needs you, at work, waiting, done), or,
+  // resting, the idle faded as anything down is (D374). Never a silent idle.
+  const stand = standsIn(p, w);
+  const shown = stand ? "idle" : p;
   return (
-    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}`} style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
+    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}${stand === "napping" ? " stand-faded" : ""}`} style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
       {ART.map((n) =>
         n === "idle" ? (
-          <span key={n} class={`idle${n === p ? " on" : ""}`}>
+          <span key={n} class={`idle${n === shown ? " on" : ""}`}>
             <img src={figArt("idle", w)} alt="" draggable={false} />
             <img class="shut" src={figArt("idle_closed", w)} alt="" draggable={false} />
           </span>
         ) : (
-          <img key={n} class={n === p ? "on" : ""} src={figArt(n, w)} alt="" draggable={false} />
+          <img key={n} class={n === shown ? "on" : ""} src={figArt(n, w)} alt="" draggable={false} />
         ),
+      )}
+      {stand && stand !== "napping" && (
+        <span class={`pose-mark k-${stand}`} data-mark={stand} aria-hidden="true">
+          <StateMark a={FACE_ATTN[stand as keyof typeof FACE_ATTN]} />
+        </span>
       )}
     </span>
   );

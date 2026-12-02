@@ -148,11 +148,14 @@ function TasksPick({ p }: { p: PartnerInfo }) {
   );
 }
 
-/** #374: inline `--clay` style override when a partner profile or custom figure specifies a custom tint. */
+/** #374: `--clay: none` for a custom figure painted in its own colours (figure.json tint "none"); else none needed. */
 export function clayStyle(look: PartnerLook | undefined, figure?: PartnerFigureId, tint?: PartnerTint): Record<string, string> | undefined {
-  const effective = tint !== undefined ? tint : figure ? A.customFigures.get(figure)?.tint : undefined;
-  return effective !== undefined ? { "--clay": clayFilterCss(look, effective) } : undefined;
+  const own = tint ?? (figure ? A.customFigures.get(figure)?.tint : undefined);
+  return own !== undefined ? { "--clay": clayFilterCss(look, own) } : undefined;
 }
+
+/** #374, D-PENDING (e): a partner whose custom figure keeps its own colours has no colour to pick. */
+export const keepsOwnColours = (figure?: PartnerFigureId) => !!figure && A.customFigures.get(figure)?.tint === "none";
 
 /** D497: a partner's face: the idle clay figure in its own clay (app.css .stone, --clay). The name
  *  "stone" stays for the code (D309's disc); nothing on screen says it. */
@@ -177,14 +180,16 @@ export function figArt(pose: string, w?: Wear): string {
     return `app/art/fig/${f}_${pose}.webp`;
   }
   const custom = A.customFigures.get(f);
-  if (custom) return `app/art/custom-fig/${f}/${pose}.${custom.format}`;
+  // A pose the pack has no frame for asks for its idle (Avatar then draws the state's mark, D-PENDING (b)).
+  const has = pose === "idle_closed" ? custom?.hasClosed : (custom?.poses as readonly string[] | undefined)?.includes(pose);
+  if (custom) return `app/art/custom-fig/${f}/${has ? pose : "idle"}.${custom.format}`;
   return `app/art/${pose}.webp`;
 }
 
 /** D565: the six figures as a 3 × 2 grid (as on the Mac), each figure standing in
  *  the clay given (a partner's own, so the person sees what they'd get) or in its own suggested clay
  *  (`own`, when a partner is being made); the chosen one ringed and a touch taller. */
-function FigurePick({ value, look, onPick, own }: { value: PartnerFigure; look?: PartnerLook; onPick: (f: PartnerFigure) => void; own?: boolean }) {
+function FigurePick({ value, look, onPick, own }: { /** #374: a custom figure's slug picks none of the six */ value: PartnerFigureId; look?: PartnerLook; onPick: (f: PartnerFigure) => void; own?: boolean }) {
   return (
     <span class="fig-pick" role="radiogroup" aria-label={t("partners.figure")}>
       {PARTNER_FIGURES.map((f) => {
@@ -244,7 +249,7 @@ export function PartnerMark({ persona }: { persona: string | undefined }) {
   if (!p) return null;
   return (
     <span class="partner-mark" role="img" aria-label={p.name} title={p.name}>
-      <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={18} who={p.name} />
+      <Stone look={p.look} figure={p.figure} size={18} who={p.name} />
     </span>
   );
 }
@@ -255,7 +260,7 @@ export function OtherAsk({ a }: { a: PartnerAsk }) {
   if (!p) return null;
   return (
     <button class="other-ask" data-look={p.look} data-ask={a.decisionId} onClick={() => A.switchPartner(a.persona)} title={t("partners.switch", p.name)}>
-      <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={32} who={p.name} />
+      <Stone look={p.look} figure={p.figure} size={32} who={p.name} />
       <span class="ask-words">
         <span class="who">{t("partners.asks.from", p.name)}</span>
         <span class="q">{a.question}</span>
@@ -292,7 +297,7 @@ function hopOf(p: PartnerInfo, needs: number, shown: string): number {
  *  others (app.css .pl-breathe, .shut), hops when something new comes, and carries its number as a
  *  clay pebble. Still under Reduce Motion. */
 function RailFace({ p, i, size, needs, hop }: { p: PartnerInfo; i: number; size: number; needs: number; hop: number }) {
-  const cs = clayStyle(p.look, p.figure, p.profile?.tint);
+  const cs = clayStyle(p.look, p.figure);
   return (
     <span class="pl-face" data-look={p.look} style={{ "--d": `${-(i * 1.7 + 0.4)}s`, ...(cs ?? {}) } as Record<string, string>}>
       <span key={hop} class={hop ? "pl-hop on" : "pl-hop"}>
@@ -398,7 +403,7 @@ export function PartnersBack({ withShown = false }: { /** D548: on a phone or a 
       <Chev back cls="pb-chev" />
       <span class="pb-faces" aria-hidden="true">
         {faces.slice(0, 3).map((p) => (
-          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} style={clayStyle(p.look, p.figure, p.profile?.tint)}>
+          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} style={clayStyle(p.look, p.figure)}>
             <img src={figArt("idle", p)} alt="" draggable={false} />
           </span>
         ))}
@@ -466,7 +471,7 @@ export function PassedFrom({ from }: { from: string }) {
   const p = A.partners?.find((x) => x.id === from);
   return (
     <button type="button" class="user-app-from passed-from" disabled={!p} onClick={() => p && A.switchPartner(p.id)} title={p ? t("partners.switch", p.name) : undefined}>
-      {p && <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={14} who={p.name} />}
+      {p && <Stone look={p.look} figure={p.figure} size={14} who={p.name} />}
       <span>{p ? t("partners.passed", p.name) : t("partners.passed.gone")}</span>
     </button>
   );
@@ -495,7 +500,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
     return (
       <div class="set-row partner-row partner-removing" role="group" aria-label={t("partners.remove.ask", p.name)}>
         <span class="partner-top">
-          <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={40} who={p.name} />
+          <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
           <span class="grow partner-words">
             <b>{t("partners.remove.ask", p.name)}</b>
             <small>{t("partners.remove.what", A.defaultName())}</small>
@@ -513,7 +518,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
           row carries no 修改 button on a line of its own, and no blank band under it. */}
       {editing ? (
         <span class="partner-top">
-          <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={40} who={p.name} />
+          <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
           <span class="grow partner-words">
             <Field strong value={draft} maxLength={PARTNER_NAME_MAX} label={t("partners.rename")} autoFocus onInput={setDraft} onKeyDown={keys} />
             <Field value={aboutDraft} maxLength={PARTNER_ABOUT_MAX} label={t("partners.about")} placeholder={t("partners.about.placeholder")} onInput={setAboutDraft} onKeyDown={keys} />
@@ -526,7 +531,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
           open={editing}
           onClick={() => (setDraft(p.name), setAboutDraft(p.about ?? ""), setEditing(true))}
         >
-          <Stone look={p.look} figure={p.figure} tint={p.profile?.tint} size={40} who={p.name} />
+          <Stone look={p.look} figure={p.figure} size={40} who={p.name} />
           <span class="grow partner-words">
             <b>{p.name}</b>
             <ThinksLine p={p} defaultLine={p.id === DEFAULT_PARTNER && (A.partners?.length ?? 0) > 1} />
@@ -544,7 +549,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
         <div class="partner-edit">
           <span class="small">{t("partners.figure")}</span>
           <FigurePick
-            value={isFigure(p.figure) ? p.figure : "pebble"}
+            value={p.figure ?? "pebble"}
             look={p.look}
             onPick={(figure) => {
               if (figure === (p.figure ?? "pebble")) return;
@@ -552,8 +557,13 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
               say(`fig:${p.id}`, t("said.figure", t(`partners.figure.${figure}`)), "fig:", { src: figArt("idle", { figure, look: p.look }), look: p.look });
             }}
           />
-          <span class="small">{t("partners.look")}</span>
-          <LookPick value={p.look} figure={p.figure} label={t("partners.look")} onPick={(look) => A.setPartner(p.id, { look })} />
+          {/* #374, D-PENDING (e): a custom figure painted in its own colours has no colour to pick. */}
+          {!keepsOwnColours(p.figure) && (
+            <>
+              <span class="small">{t("partners.look")}</span>
+              <LookPick value={p.look} figure={p.figure} label={t("partners.look")} onPick={(look) => A.setPartner(p.id, { look })} />
+            </>
+          )}
         </div>
       )}
       {editing && <ThinksPick p={p} />}

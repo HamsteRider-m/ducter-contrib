@@ -40,6 +40,7 @@ import { gotKeys } from "./media-fresh.ts";
 import { keepDraft, keepTaskDrafts, readDraft, readTaskDrafts } from "./follow.ts";
 import type { AccountUsage, LogEvent, PartnerAsk, ReplyWant } from "@ducter/protocol";
 import { switchPlace } from "./conv-place.ts";
+import { customFigureRules } from "./custom-figures.ts";
 import { DEFAULT_PARTNER, type CustomFigureInfo, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
 /** D565 / #374: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn) plus optional custom tint. */
 export type Wear = { figure?: PartnerFigureId; look?: PartnerLook; tint?: PartnerTint };
@@ -2674,11 +2675,9 @@ class AppState {
     return this.ownerOf(persona)?.look;
   }
 
-  /** #374: effective custom clay tint for a partner (profile.tint overrides figure.json tint; absent uses LOOK_CLAY). */
-  tintOf(p?: { figure?: PartnerFigureId; profile?: { tint?: PartnerTint } }): PartnerTint | undefined {
-    if (!p) return undefined;
-    if (p.profile?.tint !== undefined) return p.profile.tint;
-    return p.figure ? this.customFigures.get(p.figure)?.tint : undefined;
+  /** #374, D-PENDING (e): "none" when the partner's figure is a custom one painted in its own colours (no look tints it). */
+  tintOf(p?: { figure?: PartnerFigureId }): PartnerTint | undefined {
+    return p?.figure ? this.customFigures.get(p.figure)?.tint : undefined;
   }
 
   /** D565: the owner's figure and clay for an object's art (an opened task's mark, a row's face, a
@@ -2739,10 +2738,7 @@ class AppState {
     this.partners = f.partners;
     this.customFigures = new Map((f.figures ?? []).map((fig) => [fig.slug, fig]));
     if (typeof document !== "undefined") {
-      const rules = [...this.customFigures.values()]
-        .filter((fig) => fig.optical !== undefined && fig.optical !== 1)
-        .map((fig) => `img[src*="art/custom-fig/${fig.slug}/"] { scale: ${fig.optical}; transform-origin: 50% 100%; }`)
-        .join("\n");
+      const rules = customFigureRules([...this.customFigures.values()]);
       let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
       if (rules) {
         if (!st) {
