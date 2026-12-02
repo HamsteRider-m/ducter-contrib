@@ -700,10 +700,10 @@ line.
   beside it. Done (D689): while the setup is not done the plugin's update is no need at the head or on Overview;
   its row waits under the sign-in in the setup group, on web and Mac (`setNeeds`, `memFirst`/`memPluginRows`),
   with the before/after in `.shots/memlist/`.
-- [x] **A past conversation's 想起了 line has no way to dismiss it** (D433, D708). Done (D-PENDING): its card shows the
+- [x] **A past conversation's 想起了 line has no way to dismiss it** (D433, D708). Done (D799): its card shows the
   lines the answer leaned on with who said each, and **不再显示这条 / Don't show this again** hides the line through the
   existing hidden-line path (no Mem write), on web and Mac; shots `.shots/mem-next-150/`.
-- [ ] **D-PENDING leftovers.** (a) The lines are the ones Mem's `t search` matched, not necessarily the ones the answer
+- [ ] **D799 leftovers.** (a) The lines are the ones Mem's `t search` matched, not necessarily the ones the answer
   used most; if a person says "that's not the part", carry the partner's own pick (a ref per line) instead, which
   changes the tool's note (D175's eval). Trigger: a person says the shown lines miss the point. (b) A line over three
   lines is cut at the card's narrowest width (320): show it whole on tap if someone wants the rest. (c) The lines in

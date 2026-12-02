@@ -309,7 +309,7 @@ read is never shown; only the one memory that changed an answer is.
   against the line's seq (`MemView.recallFixed`, like the noted lines' `corrected`), so every client reads
   the corrected title with **你改过** after a reload, and **忘掉** afterwards names the memory that now holds
   them, never the retired copy. A past conversation's card (D433) has no 改 and no 忘掉: that conversation is
-  the tool's; it shows the lines the answer leaned on and can only be hidden (D-PENDING, "The past conversation
+  the tool's; it shows the lines the answer leaned on and can only be hidden (D799, "The past conversation
   an answer leaned on" below). The line's `kind` rides the event so a corrected preference stays under
   你喜欢的做法. Code: `packages/core/src/settings.ts` `fixRecall`, `packages/core/src/ws.ts`, web
   `apps/web/src/recall.tsx` / `app.ts`, Mac `apps/desktop/internal/views/recall.go` / `memory_pane.go`.
@@ -602,10 +602,10 @@ reply. Now each conversation `memory_search` returns with Mem's `thread_id` and 
 note asks for `[[c1]]` only when one changed the answer, one ref per message (a memory's or a conversation's). Code
 checks the ref against this turn's results and logs `memory_recalled {thread: true, from: <tool>, memoryId: <thread
 id>}`. The line: **想起了你 {date} 和 {tool} 聊的 / Remembered your talk with {tool} on {date}**; tapped: its title,
-**你和 {tool} 的对话**, the day, the lines it leaned on (D-PENDING, below), **在 Nowledge Mem 里打开**. No 忘掉 and
+**你和 {tool} 的对话**, the day, the lines it leaned on (D799, below), **在 Nowledge Mem 里打开**. No 忘掉 and
 no 改: the conversation is the tool's. Evals: `thread-recall-en`, `thread-recall-zh` now expect the line.
 
-**Which part, and a way to let it go (D-PENDING, built 2026-12-03).** *Who:* the developer whose Claude Code and
+**Which part, and a way to let it go (D799, built 2026-12-03).** *Who:* the developer whose Claude Code and
 Codex feed Mem (D490 runs a thread search with every memory search, so these lines are common), and the consumer
 who chatted with another AI tool once. *Felt before:* the card said a conversation was used and showed nothing of
 it; its one action opened Mem's site home, not the conversation, and a line they'd rather not see stayed. *After:*

@@ -118,7 +118,7 @@ describe("the source line", () => {
     const msgs = channel().filter((e) => e.kind === "ai_msg");
     expect((msgs[0]!.body as Bodies["ai_msg"]).text).toBe("It raced the index build: the test now awaits indexReady() first.");
     const line = channel().find((e) => e.kind === "memory_recalled")!.body as Bodies["memory_recalled"];
-    // D-PENDING: the lines Mem returned for it ride the event, so the card shows which part it was.
+    // D799: the lines Mem returned for it ride the event, so the card shows which part it was.
     expect(line).toEqual({
       memoryId: "t_flaky",
       title: "Fix flaky recall test",
@@ -135,7 +135,7 @@ describe("the source line", () => {
     });
   });
 
-  // D-PENDING: the card's lines are only what the search gave the partner: secrets out, blank lines dropped, two at most.
+  // D799: the card's lines are only what the search gave the partner: secrets out, blank lines dropped, two at most.
   test("a past conversation's lines on the event: secrets taken out, blank ones dropped, at most two", async () => {
     const token = "ghp_" + "a".repeat(36);
     const noisy = [{ ...THREADS[0]!, lines: [{ who: "user" as const, text: `push fails with ${token}` }, { who: "assistant" as const, text: "   " }, { who: "assistant" as const, text: "Rotate it, then push again." }, { who: "user" as const, text: "done" }] }];

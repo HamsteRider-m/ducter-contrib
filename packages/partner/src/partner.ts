@@ -1451,7 +1451,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       const tool = th.source ? AI_TOOLS[th.source.toLowerCase()] : undefined;
       if (!th.id || !tool) return;
       t.sourced = true;
-      // D-PENDING: the few lines Mem returned for it (the ones the partner read) ride the event, so the
+      // D799: the few lines Mem returned for it (the ones the partner read) ride the event, so the
       // card shows which part of that conversation it was; secrets out, blank ones dropped, two at most.
       const lines = threadLinesForCard(th);
       const body: Bodies["memory_recalled"] = { memoryId: th.id, title: th.title, by: "tool", from: tool, thread: true, aboutSeq, ...(th.date ? { date: th.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}), ...(lines.length ? { lines } : {}) };
@@ -7430,7 +7430,7 @@ const THREAD_MARK =
 
 /** D368 (G3): threads as the model sees them: the tool by name, the date, the matched lines, secrets redacted. */
 /**
- * D-PENDING: the lines of a past conversation the 想起了 card shows (D433): what Mem's thread search
+ * D799: the lines of a past conversation the 想起了 card shows (D433): what Mem's thread search
  * returned for it this turn, the same words the partner read, secrets taken out, blank ones dropped,
  * at most THREAD_LINES_MAX (already clipped by compactThreads).
  */

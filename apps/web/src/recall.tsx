@@ -105,7 +105,7 @@ export function RecallSheet({ seq }: { seq: number }) {
   const thread = !!r.thread && !!tool;
   const from = thread ? t("recall.from.thread", tool) : tool ? t("recall.from.tool", tool) : r.by === "said" ? t("recall.from.said") : t("recall.from.you");
   const coin = tool ? COINS[tool] : undefined;
-  // D-PENDING: which part of the conversation it was: the lines Mem returned to that turn's search.
+  // D799: which part of the conversation it was: the lines Mem returned to that turn's search.
   const said = thread ? threadLines(r) : [];
   const busy = A.memBusy?.id === id && A.memBusy.op === "fix" ? A.memBusy : undefined;
   const failed = A.memFailed?.id === id && A.memFailed.op === "fix" ? A.memFailed : undefined;
@@ -181,7 +181,7 @@ export function RecallSheet({ seq }: { seq: number }) {
           </div>
           <p class="recall-why">{thread ? t(said.length ? "recall.thread.said" : "recall.thread.why") : t("recall.why")}</p>
           {thread ? (
-            // D433: the conversation is the tool's: nothing to fix or forget here. D-PENDING: the line
+            // D433: the conversation is the tool's: nothing to fix or forget here. D799: the line
             // can be hidden (nothing is written to Mem), and Open still leads to where to read it.
             <div class="recall-acts">
               <Btn kind="text" size="sm" label={t("recall.thread.hide")} about={title} onClick={() => (A.forget(r.seq), closeSheet())} />

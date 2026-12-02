@@ -1,4 +1,4 @@
-// D-PENDING: the 想起了 card for a past conversation with another AI tool (D433) shows which part of it the
+// D799: the 想起了 card for a past conversation with another AI tool (D433) shows which part of it the
 // answer leaned on: the lines Nowledge Mem returned to that turn's search, each with who said it (你 /
 // the tool), and 不再显示这条 / Don't show this again, which only hides the line (the conversation is
 // the tool's; nothing is written to Mem). An older line without lines keeps today's card.
@@ -11,7 +11,7 @@ import { threadLines } from "../src/mem-view.ts";
 
 const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf8");
 
-describe("the past conversation's card shows its lines (D-PENDING)", () => {
+describe("the past conversation's card shows its lines (D799)", () => {
   test("each line names who said it: the person, or the tool the conversation was with", () => {
     const r = { by: "tool" as const, from: "Codex", thread: true as const, lines: [{ who: "user" as const, text: "the recall test is flaky again" }, { who: "assistant" as const, text: "It raced the index build; await indexReady() first." }] };
     expect(threadLines(r)).toEqual([

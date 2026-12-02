@@ -30,7 +30,7 @@ export const AI_TOOLS: Record<string, string> = {
 export type RecallBy = "said" | "tool" | "you";
 
 /**
- * D-PENDING: one line of a past conversation an answer leaned on (D433), as Nowledge Mem returned it to
+ * D799: one line of a past conversation an answer leaned on (D433), as Nowledge Mem returned it to
  * that turn's search: who said it (the person, or the tool the conversation was with) and the words,
  * clipped and with secrets taken out. At most two ride a thread's memory_recalled, so the card shows
  * which part of that conversation it was.

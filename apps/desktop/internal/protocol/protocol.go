@@ -887,12 +887,12 @@ type MemoryRecalled struct {
 	ReplyTo  int64  `json:"replyTo,omitempty"`
 	// Thread (D433): a past conversation with another AI tool (From), not a memory.
 	Thread bool `json:"thread,omitempty"`
-	// Lines (D-PENDING): a thread's lines the answer leaned on, as Mem returned them to that
+	// Lines (D799): a thread's lines the answer leaned on, as Mem returned them to that
 	// turn's search (at most two, secrets out), so the card shows which part it was.
 	Lines []RecallThreadLine `json:"lines,omitempty"`
 }
 
-// RecallThreadLine is one line of a past conversation (D-PENDING): Who is "user" (the
+// RecallThreadLine is one line of a past conversation (D799): Who is "user" (the
 // person) or "assistant" (the tool the conversation was with).
 type RecallThreadLine struct {
 	Who  string `json:"who"`

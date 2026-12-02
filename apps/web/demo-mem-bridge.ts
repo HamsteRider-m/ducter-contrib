@@ -114,7 +114,7 @@ if (stage === "boxes") core.bridgeLink.setMailboxes?.([{ harness: "codex", open:
 if (stage === "recall") {
   const u = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "我上次怎么修的那个 recall 测试老挂的问题？" : "How did I fix that flaky recall test last time?" } });
   const m = log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "是索引还没建好就开始查了。你让测试先等 indexReady()，再发第一个查询，之后就没再挂过。" : "It queried before the index was built. You made the test await indexReady() before its first query, and it hasn't failed since.", replyTo: u.seq } });
-  // D-PENDING: the lines Mem returned for it ride the line, so its card shows which part it was
+  // D799: the lines Mem returned for it ride the line, so its card shows which part it was
   // (DEMO_LINES=0: an older line without them, today's card).
   const lines = zh
     ? [

@@ -218,7 +218,7 @@ func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 		a.pastPair(c, key, past)
 	}
 	if r.Thread && r.From != "" {
-		// D433: the conversation is the tool's: nothing to fix or forget here. D-PENDING: which part
+		// D433: the conversation is the tool's: nothing to fix or forget here. D799: which part
 		// it was (the lines Mem returned to that turn's search), the line can be hidden (nothing is
 		// written to Mem), and Open still leads to where to read it.
 		said := threadLines(r.MemoryRecalled)
@@ -303,11 +303,11 @@ func (a *App) recallCard(c *ui.Context, key string, r *store.Recalled) {
 	})
 }
 
-// threadLine is one line of a past conversation on its card (D-PENDING): Who is "you" or the
+// threadLine is one line of a past conversation on its card (D799): Who is "you" or the
 // tool's own name.
 type threadLine struct{ Who, Text string }
 
-// threadLines is a past conversation's lines for its card (D-PENDING): only for a thread line
+// threadLines is a past conversation's lines for its card (D799): only for a thread line
 // whose tool Mem named, at most two, never a blank one. An older line without lines gives none.
 // The web's twin is threadLines in apps/web/src/mem-view.ts.
 func threadLines(r protocol.MemoryRecalled) []threadLine {
@@ -332,7 +332,7 @@ func threadLines(r protocol.MemoryRecalled) []threadLine {
 	return out
 }
 
-// threadSaid draws a past conversation's lines (D-PENDING): under a hairline, each speaker in a
+// threadSaid draws a past conversation's lines (D799): under a hairline, each speaker in a
 // column as wide as the longer one, the words beside it at three lines at most.
 func (a *App) threadSaid(c *ui.Context, key string, said []threadLine) {
 	t := a.T

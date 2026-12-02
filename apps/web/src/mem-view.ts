@@ -505,7 +505,7 @@ export function recallLine(r: { by: "said" | "tool" | "you"; from?: string; thre
 }
 
 /**
- * D-PENDING: the lines of a past conversation the answer leaned on (D433), for its card: who said each
+ * D799: the lines of a past conversation the answer leaned on (D433), for its card: who said each
  * ("you", or the tool's own name) and the words. Only for a thread line whose tool Mem named; at most
  * two, never a blank one. An older line without lines gives none, and the card stays as it was.
  */

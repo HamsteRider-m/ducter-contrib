@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING: the past conversation's 想起了 card on the Mac, at 1000 and 1400 (and the card at 2x),
+// D799: the past conversation's 想起了 card on the Mac, at 1000 and 1400 (and the card at 2x),
 // zh and en, light and dark: the lines the answer leaned on with who said each, 不再显示这条 beside
 // Open. Before: the same fixture without lines (an older line; today's card). Fixtures only
 // (threadApp), never a real Mem.
