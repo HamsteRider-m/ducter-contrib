@@ -186,21 +186,29 @@ export function figArt(pose: string, w?: Wear): string {
   return `app/art/${pose}.webp`;
 }
 
+/** #374: what a figure is called in words: a built-in's own name, a figure folder's name. */
+export const figureName = (f: PartnerFigureId) => (isFigure(f) ? t(`partners.figure.${f}`) : A.customFigures.get(f)?.name || f);
+
 /** D565: the six figures as a 3 × 2 grid (as on the Mac), each figure standing in
  *  the clay given (a partner's own, so the person sees what they'd get) or in its own suggested clay
- *  (`own`, when a partner is being made); the chosen one ringed and a touch taller. */
-function FigurePick({ value, look, onPick, own }: { /** #374: a custom figure's slug picks none of the six */ value: PartnerFigureId; look?: PartnerLook; onPick: (f: PartnerFigure) => void; own?: boolean }) {
+ *  (`own`, when a partner is being made); the chosen one ringed and a touch taller. In a partner's row
+ *  (not `own`) the figure folders the person added come first (#374, D-PENDING), each a chip like the
+ *  six, named by its folder and drawn from its idle frame: the one it wears is chosen, and every
+ *  installed folder stays there, so a figure picked away can be picked back. */
+export function FigurePick({ value, look, onPick, own }: { value: PartnerFigureId; look?: PartnerLook; onPick: (f: PartnerFigureId) => void; own?: boolean }) {
+  const chips: { id: PartnerFigureId; name: string; air: string; clay: PartnerLook }[] = [
+    ...(own ? [] : [...A.customFigures.values()].map((fig) => ({ id: fig.slug, name: fig.name || fig.slug, air: fig.air || t("partners.figure.yours"), clay: look ?? "sand" }))),
+    ...PARTNER_FIGURES.map((f) => ({ id: f, name: t(`partners.figure.${f}`), air: t(`partners.figure.air.${f}`), clay: own ? FIGURE_LOOK[f] : (look ?? "sand") })),
+  ];
+  // Seven or eight chips stand in two rows of four, never a lone chip on a third row.
   return (
-    <span class="fig-pick" role="radiogroup" aria-label={t("partners.figure")}>
-      {PARTNER_FIGURES.map((f) => {
-        const name = t(`partners.figure.${f}`);
-        return (
-          <button key={f} type="button" class={`fig-chip${f === value ? " on" : ""}`} role="radio" aria-checked={f === value} aria-label={t("partners.figure.label", name, t(`partners.figure.air.${f}`))} onClick={() => onPick(f)}>
-            <Stone look={own ? FIGURE_LOOK[f] : (look ?? "sand")} figure={f} size={40} />
-            <span class="fig-name">{name}</span>
-          </button>
-        );
-      })}
+    <span class={`fig-pick${chips.length > 6 ? " four" : ""}`} role="radiogroup" aria-label={t("partners.figure")}>
+      {chips.map((c) => (
+        <button key={c.id} type="button" class={`fig-chip${c.id === value ? " on" : ""}`} role="radio" aria-checked={c.id === value} aria-label={t("partners.figure.label", c.name, c.air)} data-figure={c.id} onClick={() => onPick(c.id)}>
+          <Stone look={c.clay} figure={c.id} size={40} />
+          <span class="fig-name">{c.name}</span>
+        </button>
+      ))}
     </span>
   );
 }
@@ -554,7 +562,7 @@ function PartnerRow({ p }: { p: PartnerInfo }) {
             onPick={(figure) => {
               if (figure === (p.figure ?? "pebble")) return;
               A.setPartner(p.id, { figure });
-              say(`fig:${p.id}`, t("said.figure", t(`partners.figure.${figure}`)), "fig:", { src: figArt("idle", { figure, look: p.look }), look: p.look });
+              say(`fig:${p.id}`, t("said.figure", figureName(figure)), "fig:", { src: figArt("idle", { figure, look: p.look }), look: p.look });
             }}
           />
           {/* #374, D791 (e): a custom figure painted in its own colours has no colour to pick. */}

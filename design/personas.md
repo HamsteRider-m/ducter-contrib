@@ -503,6 +503,10 @@ made from a file").
     pixels; a WebP is drawn whole at its `optical`. A missing pose is its idle wearing the state's
     mark (`standMark`) or, resting, faded; with no `idle_closed` it doesn't blink. Until the frames
     come, or when they can't be had, the pebble stands in.
+  - **How it looks (D-PENDING (7), Mac and web):** in a partner's open row the folders the person
+    added come first, each a chip like the six, named by its folder and drawn from its idle; the one
+    it wears is chosen, and every usable folder stays there, so a figure picked away can be picked
+    back. Seven or eight chips stand in two rows of four. The add form's meeting stays the six.
   - **CLI (`ducter partner`):** `kit [--json]` prints the partner kit with this home's real figures
     folder; `figures`, `figures check|add`; `check`, idempotent `import`, `create`. Every line in zh
     and en. An import while the home runs reaches every open app within a second. A fresh single-partner

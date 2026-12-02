@@ -2204,6 +2204,8 @@ var FigureLook = map[string]string{"pebble": "sand", "bun": "butter", "sprout": 
 type CustomFigureInfo struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
+	// Air is its one line of character, when figure.json has one.
+	Air string `json:"air,omitempty"`
 	// Optical is a WebP pack's size beside the pebble (a PNG's is measured).
 	Optical float64 `json:"optical,omitempty"`
 	// Tint "none": the figure keeps its own colours (no look tints it).

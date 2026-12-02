@@ -92,6 +92,7 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "partners.meet": "挑一个样子。哪个都一样能干，以后随时能换。",
     "said.figure": "好，我现在是%s了，还是我。",
     "partners.figure.label": "%s，%s",
+    "partners.figure.yours": "你加的样子",
   },
   en: {
     "partners.title": "Your partners",
@@ -184,5 +185,6 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "partners.meet": "Pick how it looks. Any of them can do the same things, and you can change it any time.",
     "said.figure": "There: I'm %s now. Still me.",
     "partners.figure.label": "%s, %s",
+    "partners.figure.yours": "one of your figures",
   },
 };

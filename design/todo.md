@@ -16,11 +16,6 @@ line.
   `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
   measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
   in the tree that decodes WebP.
-- **A Settings picker for your own figures and the partner file** (today CLI and JSON only). The
-  six-figure picker shows none chosen for a partner wearing a folder, and picking one of the six
-  leaves the folder's figure with no way back but `ducter partner import`, on the Mac and the web.
-  *Trigger:* the first person who picks a built-in by mistake, or the partner-makes-a-partner build
-  below (its card needs the same chip).
 - **A partner makes a partner** (D-PENDING (6), `personas.md` "A partner makes a partner"): one
   task draws and checks a folder and a file in its own working folder; one card with **Add it**,
   the person's Go, installs them. Owed: the proposing partner tool (D175's eval), the card in both
@@ -29,8 +24,9 @@ line.
 - **The Mac's custom figure frames are fetched again each launch** and a frame changed on disk under
   an identical listing keeps its old pixels until the next launch. *Trigger:* a remote home on a
   slow link where the pebble shows for long, or a report of a stale frame.
-- **A live check of the Mac against a running home's own folder** (the fetch is tested over real
-  HTTP against a test server). *Trigger:* the next release's live pass.
+- **Picking a figure folder in the add form's meeting** and editing the partner file's words from
+  Settings (today the six there, and the CLI for the file). *Trigger:* a person asks, or the
+  partner-makes-a-partner card, which needs the same chip.
 - **Human raters** for a custom figure's missing-pose mark against a full pack. *Trigger:* D497's
   rater round.
 

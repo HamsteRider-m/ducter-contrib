@@ -263,8 +263,9 @@ that partner's shape and colour, and an opened task says which partner gave it t
   <folder>` and give a partner that figure in its partner file (`ducter partner import`). The Mac
   app and the web show it everywhere a partner's figure appears. If the folder has no picture for a
   moment (at work, needs you, waiting, done), its resting picture shows with that moment's small
-  mark on its shoulder. A figure that keeps its own colours has no colour to pick. While a folder
-  can't be used, the pebble stands in.
+  mark on its shoulder. Under **How it looks**, your figures come first, by their own names: pick
+  one of the six and yours stays there, so you can pick it back. A figure that keeps its own colours
+  has no colour to pick. While a folder can't be used, the pebble stands in.
 - **Give one its own AI.** Under each partner's name a line says what it thinks with; one you
   haven't set says **Thinks with the same as** your first partner. Opening its row shows
   **Thinks with**: keep **Same as …**, or pick another signed-in AI agent, then its model and
