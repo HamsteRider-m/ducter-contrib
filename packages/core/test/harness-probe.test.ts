@@ -78,6 +78,31 @@ test("pi with no provider and DeepSeek Harness too old or without a key are not 
   expect(envKey[0]!.loggedIn).toBe(true);
 });
 
+test("D776: the dsh Ducter installed is asked through its launcher (Ducter's Node); the person's own copy and OAR_DSH_BIN are left alone", async () => {
+  const own = "/d/tools/node/bin/dsh";
+  const launcher = "/d/tools/launch/dsh";
+  // What a computer whose own node is too old does: the entry prints nothing and exits 0; the launcher answers.
+  const asked: string[] = [];
+  const exec = async (argv: string[]) => (asked.push(argv[0]!), { code: 0, out: argv[0] === launcher ? "0.2.2-rc.3\n" : "" });
+  const base = { env: {}, home: "/h", dataDir: "/d", read: files({}), realpath: (p: string) => (p === own ? "/d/tools/node/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" : p), only: ["deepseek-harness" as const] };
+  const mine = await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? own : null), exists: (p) => p === launcher, exec });
+  expect(mine).toEqual([{ harness: "deepseek-harness", installed: true, loggedIn: false, canBePartner: false, version: "0.2.2-rc.3", how: "npm" }]);
+  expect(new Set(asked)).toEqual(new Set([launcher]));
+  // No launcher yet (installed by an older Ducter): asked as before.
+  asked.length = 0;
+  const before = await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? own : null), exists: () => false, exec });
+  expect(before[0]).toMatchObject({ installed: false });
+  expect(new Set(asked)).toEqual(new Set([own]));
+  // The person's own copy is first on PATH: theirs runs their way, launcher or not.
+  asked.length = 0;
+  await probeHarnesses({ ...base, which: (c) => (c === "dsh" ? "/usr/local/bin/dsh" : null), exists: (p) => p === launcher, exec });
+  expect(new Set(asked)).toEqual(new Set(["/usr/local/bin/dsh"]));
+  // The person's own OAR_DSH_BIN wins over both.
+  asked.length = 0;
+  await probeHarnesses({ ...base, env: { OAR_DSH_BIN: "/opt/dsh" }, which: (c) => (c === "dsh" ? own : null), exists: (p) => p === launcher, exec });
+  expect(new Set(asked)).toEqual(new Set(["/opt/dsh"]));
+});
+
 test("D371: DeepSeek Harness.app's own dsh, signed in with the DeepSeek account (no key): installed with the app, signed in", async () => {
   const bin = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
   const grant = "version: 1\nrecords:\n  deepseek-account-platform/default:\n    kind: grant\n    payload:\n      version: 1\n      token: not-a-real-token\n      issuer: https://platform.deepseek.com\n";

@@ -35,7 +35,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AgentLoginState, AgentSetupReason, AgentSetupState } from "@ducter/protocol";
 import { cleanKey } from "@ducter/protocol/src/api-keys.ts";
-import { DSH_APP, DSH_KEY_PAGE, dshAppPaths, dshCredentialsFile, dshSignIns } from "@ducter/protocol/src/dsh.ts";
+import { DSH_APP, DSH_KEY_PAGE, DSH_LAUNCHER_TEXT, dshAppPaths, dshCredentialsFile, dshLauncher, dshSignIns } from "@ducter/protocol/src/dsh.ts";
 import { ANTIGRAVITY, HARNESS_FACTS, agyPlatform } from "@ducter/protocol/src/harness-facts.ts";
 import { DSH_KEY_ENV, HARNESSES, isHarnessId, type HarnessId } from "@ducter/protocol/src/harnesses.ts";
 import { readKeys, writeKey } from "@ducter/protocol/src/keys.ts";
@@ -372,6 +372,18 @@ export function createAgentSetup(o: {
     };
     const r = await sys.run([join(nodeBin, "node"), join(nodeBin, "npm"), "install", "-g", "--prefix", nodeDir, `${pin.pkg}@${pin.version}`], { env, timeoutMs: 10 * 60_000 });
     if (r.code !== 0) return fail(h, reasonOf(r.out), lastLine(r.out));
+    // D776: dsh needs a newer Node than a computer's own may be, and its entry takes the first
+    // `node` on PATH: a launcher that runs it under the Node just used to install it.
+    if (h === "deepseek-harness" && sys.platform !== "win32") {
+      try {
+        const launcher = dshLauncher(o.dataDir);
+        mkdirSync(dirname(launcher), { recursive: true });
+        writeFile(launcher, new TextEncoder().encode(DSH_LAUNCHER_TEXT));
+        (sys.chmod ?? ((p: string) => chmodSync(p, 0o755)))(launcher);
+      } catch (e) {
+        return fail(h, reasonOf(String(e)), lastLine(String((e as Error)?.message ?? e)));
+      }
+    }
     setups.delete(h);
   };
 
