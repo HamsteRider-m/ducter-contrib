@@ -589,6 +589,9 @@ type Store struct {
 	Older     OlderState
 	Jobs      map[string]*Job
 	Decisions map[string]*DecisionState
+	// RetriedBy (#388): a write card whose write failed on Go → the card
+	// that asks again, corrected (it says so). The earlier one folds away.
+	RetriedBy map[string]string
 	// KeyCopies (D539): what a copy card's Go did, by decision: the
 	// computers that got the key and those that didn't (why).
 	KeyCopies map[string]*protocol.KeyCopy
@@ -828,6 +831,7 @@ func New() *Store {
 		bySeq:         map[int64]*Entry{},
 		Jobs:          map[string]*Job{},
 		Decisions:     map[string]*DecisionState{},
+		RetriedBy:     map[string]string{},
 		Tasks:         map[string]*Task{},
 		FindStates:    map[string]*protocol.FindState{},
 		FindSends:     map[string]*protocol.FindState{},
@@ -1982,6 +1986,7 @@ func (s *Store) addFinds(ev protocol.LogEvent, b *protocol.Finds) {
 }
 
 func (s *Store) addDecision(ev protocol.LogEvent, d *protocol.Decision) {
+	s.noteRetry(d)
 	if old := s.Decisions[d.DecisionID]; old != nil {
 		old.Decision = *d
 		if old.Seq == 0 {
@@ -2304,6 +2309,27 @@ func (s *Store) LatestLiving() *Entry {
 
 // DecisionShownInLiving reports whether a living message carries the
 // decision, so the conversation does not show it twice.
+func (s *Store) noteRetry(d *protocol.Decision) {
+	if d.Retries == "" {
+		return
+	}
+	if s.RetriedBy == nil {
+		s.RetriedBy = map[string]string{}
+	}
+	s.RetriedBy[d.Retries] = d.DecisionID
+}
+
+// Retried (#388) is true for an answered write card whose write failed on Go
+// and was asked again, corrected, by a later card that says so: the same
+// question never stands twice in the conversation.
+func (s *Store) Retried(id string) bool {
+	if s.RetriedBy[id] == "" {
+		return false
+	}
+	d := s.Decisions[id]
+	return d != nil && (d.Resolved != nil || d.Pending != "")
+}
+
 func (s *Store) DecisionShownInLiving(id string) bool {
 	for _, e := range s.Channel {
 		if e.Living == nil {

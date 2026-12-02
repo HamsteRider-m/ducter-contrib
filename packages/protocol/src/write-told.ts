@@ -17,6 +17,7 @@ const TOLD = {
     errors: "「{what}」连着出错两次，我先停下，下一次先问你。",
     lost: "上次没问就做的那一下，{connection} 没回话，可能已经做了。先看一眼再定：",
     failed: "上次没问就做没成。",
+    retry: "上一次没成，这次改过了。",
   },
   en: {
     one: "Done without asking, as you said: {list}.",
@@ -29,6 +30,7 @@ const TOLD = {
     errors: "“{what}” failed twice in a row, so I've stopped doing it without asking; the next one asks you first.",
     lost: "Last time, done without asking, {connection} didn't answer, so it may have gone through. Check first: ",
     failed: "Doing it without asking didn't work last time. ",
+    retry: "The last try didn't go through; this one is corrected. ",
   },
 };
 
@@ -46,6 +48,11 @@ export function toldLine(lang: LangTag | undefined, v: { done: string[]; first?:
   }
   if (v.stopped) parts.push(fill(w[v.stopped.why], { what: v.stopped.what }));
   return parts.length ? parts.join(w.join) : undefined;
+}
+
+/** #388: the first words of a card that asks again, corrected, after its write failed on Go. */
+export function retryWords(lang: LangTag | undefined): string {
+  return words(TOLD, lang).retry;
 }
 
 /** The fallback card's first words when a kept go held back after a failure (never retried by Ducter). */

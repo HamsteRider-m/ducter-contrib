@@ -1167,6 +1167,16 @@ A connection write is one object from staging to outcome, for every connection a
    was put on a card; nothing is logged and the person sees nothing. Without it the card went up,
    the person's Go was spent on a call the service refused, and the corrected retry was one more
    card with the same question: one entry, two or three cards.
+7. **A corrected retry folds the card it replaces (the second D-PENDING, #388).** What the schema
+   can't judge (a category whose values are only in the description) still fails only on Go. When
+   the partner stages the same action on the same connection in the turn that write's failure
+   woke, code (a fact, not a reading of meaning) stamps the new card `retries: <the failed card's
+   decisionId>` and puts code-made first words on its question: 上一次没成，这次改过了。/ The last
+   try didn't go through; this one is corrected. Clients (web and phone, the Mac) then leave the
+   earlier, answered card out of the conversation, so the same question never stands twice; the
+   failed run stays in the Log. A write staged in any other turn (the person asks for another
+   entry) is a card of its own. A kept go's fallback card keeps its own first words (D774), with
+   no second line before them.
 
 *The calendar is an instance, not a special case:* its `propose` stages through the same
 `connections.stage` with `quietDone`; its old subscriber is gone. The zone, all-day, title/where/

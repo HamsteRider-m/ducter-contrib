@@ -321,6 +321,8 @@ export class Store {
   cardsWaiting = new Map<number, SubjectCard[]>();
   jobs = new Map<string, Job>();
   decisions = new Map<string, DecisionState>();
+  /** #388: a write card whose write failed on Go → the card that asks again, corrected (it says so). */
+  retriedBy = new Map<string, string>();
   tasks = new Map<string, Task>();
   onHand?: OnHand;
   /** D662 (private research, 2026-11-27 §3.5): the person's saved views, from the home. */
@@ -1077,6 +1079,7 @@ export class Store {
   }
 
   private addDecision(ev: Ev<"decision">) {
+    if (ev.body.retries) this.retriedBy.set(ev.body.retries, ev.body.decisionId);
     const d = this.decisions.get(ev.body.decisionId);
     if (d) {
       Object.assign(d, ev.body);

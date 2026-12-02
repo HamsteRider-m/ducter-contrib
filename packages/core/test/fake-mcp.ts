@@ -227,16 +227,21 @@ export function fakeOwnMcp(o: { fail?: () => boolean; zh?: boolean } = {}): Fake
 export function fakeStrictMcp(): FakeServer {
   const inputSchema = {
     type: "object",
-    properties: { kind: { type: "string", enum: ["out", "in"] }, amount: { type: "string" }, note: { type: "string" }, quote: { type: "string" }, repeat: { type: "boolean", default: false } },
+    properties: { kind: { type: "string", enum: ["out", "in"] }, amount: { type: "string" }, note: { type: "string" }, quote: { type: "string" }, category: { type: "string" }, repeat: { type: "boolean", default: false } },
     required: ["kind", "amount", "quote"],
   };
   return serve([
     {
       name: "add_entry",
-      description: "Add one entry. kind is out or in; amount is text, as the person wrote it.",
+      description: "Add one entry. kind is out or in; amount is text, as the person wrote it; category is food or rent.",
       inputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-      run: (a) => (typeof a.amount === "string" && typeof a.kind === "string" && typeof a.quote === "string" ? { id: "e1" } : { ok: false, error: { code: "invalid", message: "validation error" } }),
+      // #388: the allowed categories are only in the description (the schema says "string"), so
+      // only the service can refuse one; that is the failure a retry card follows.
+      run: (a) =>
+        typeof a.amount === "string" && typeof a.kind === "string" && typeof a.quote === "string" && (a.category === undefined || ["food", "rent"].includes(a.category as string))
+          ? { id: "e1" }
+          : { ok: false, error: { code: "invalid", message: "validation error" } },
     },
   ]);
 }
