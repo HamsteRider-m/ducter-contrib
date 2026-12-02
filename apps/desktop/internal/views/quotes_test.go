@@ -153,17 +153,26 @@ func TestQuoteFromSelection(t *testing.T) {
 }
 
 // #377: the selection stays drawn while the right-click menu on it is open,
-// and after it closes. DUCTER_MAC_QUOTE_SHOTS=1 with DUCTER_SHOTS_DIR writes
-// the three moments at 2x.
+// and after it closes, in light and dark. MyGo v0.10.0 (and v0.11.1) drew a
+// selection only while its own text held the focus, and the drawn menu takes
+// the focus as it opens; MyGo fixed it upstream (egoist/mygo#2706, after
+// v0.11.1). DUCTER_MAC_QUOTE_SHOTS=1 with DUCTER_SHOTS_DIR writes the open
+// menu at 2x.
 func TestSelectionStaysDrawnUnderItsMenu(t *testing.T) {
-	// MyGo v0.10.0 (and v0.11.1) draws a selection only while its own text
-	// holds the focus, and the drawn menu takes the focus as it opens; the fix
-	// is MyGo's (textSelectionVisible), see design/todo.md "Waiting on MyGo".
-	// This passes against the patched MyGo; drop the skip with the bump.
-	t.Skip("waits for MyGo: a selection under the drawn menu it opened (#377)")
-	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+	for _, run := range []struct {
+		lang i18n.Lang
+		dark bool
+	}{{i18n.ZH, false}, {i18n.EN, false}, {i18n.ZH, true}, {i18n.EN, true}} {
+		lang, paper := run.lang, "light"
+		if run.dark {
+			paper = "dark"
+		}
 		app, tt, _ := replyApp(t, lang)
 		tt.SetScale(2)
+		if run.dark {
+			tt.SetDark(true)
+			tt.Advance(time.Second) // the appearance, settled
+		}
 		tt.Frame()
 		r, ok := tt.Find(autospace(replyRun[lang].fixed))
 		if !ok {
@@ -190,7 +199,7 @@ func TestSelectionStaysDrawnUnderItsMenu(t *testing.T) {
 			menu = image.Rect(int(b.X*s), int(b.Y*s), int((b.X+b.W)*s), int((b.Y+b.H)*s)).Inset(-int(24 * s))
 		}
 		open := cloneRGBA(tt.Image())
-		quoteShot(t, tt, "mac-"+string(lang)+"-light-1100-selection-menu", box.Union(menu).Inset(-int(16*s)))
+		quoteShot(t, tt, "mac-"+string(lang)+"-"+paper+"-1100-selection-menu", box.Union(menu).Inset(-int(16*s)))
 		// The menu's own card covers part of the bubble; the rest keeps its highlight.
 		before := changedPixels(plain, selected, box, menu)
 		under := changedPixels(plain, open, box, menu)

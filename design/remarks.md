@@ -94,7 +94,9 @@ mygo v0.10.0 `ui/textinput.go`).
 
 1. Select words in a message, then right-click: **引用 / Quote** is the menu's first item, above
    Reply and the system's Copy (`replyMenu`). With nothing selected the menu is as before; a task
-   card under a message is replied to whole, never quoted.
+   card under a message is replied to whole, never quoted. The selection stays drawn while the menu
+   is open, as under a native menu (#377: MyGo's fix, egoist/mygo#2706, pinned at its commit after
+   v0.11.1; `TestSelectionStaysDrawnUnderItsMenu`, light and dark).
 2. The part is the message's own words: autospace's gaps taken out (`autospaceCopy`'s rule; the
    Mac inserts spaces between CJK and Latin when it draws, and the home must match the words); a
    part wholly inside a fenced code block keeps its lines and is marked code; prose goes on one
