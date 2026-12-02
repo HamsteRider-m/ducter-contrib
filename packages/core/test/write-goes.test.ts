@@ -251,3 +251,22 @@ test("the one line: what went, the first time once more, a stop said plainly; th
   expect(toldLine("en", { done: [] })).toBeUndefined();
   expect(heldWords("zh", "lost", "Tasks")).toContain("Tasks 没回话");
 });
+
+test("a second partner's writes get the same: Always do this on its card, and a kept go covers it", async () => {
+  const t = tempDir();
+  const srv: FakeServer = fakeOwnMcp();
+  const core = startCore({ dataDir: join(t.dir, "data"), port: 0, push: false, batchMs: 5, partners: true });
+  stops.push(t.cleanup, () => core.stop(), () => srv.stop());
+  core.setPartner({ onTrigger: () => {} });
+  core.setPartnerFactory(() => ({ onTrigger: () => {} }));
+  const added = await core.connections.add({ url: `${srv.url}/mcp`, name: "Tasks" });
+  if (!added.ok) throw new Error("couldn't add the fake server");
+  const p = core.partners.add({ name: "小臭", about: "记账" });
+  const view = core.partnerView(p.ok ? p.partner.id : "");
+  const wg = view.writeGoes;
+  expect(wg).toBeDefined();
+  const offered = await wg!.check({ connection: added.id, action: "add_task", input: { title: "buy milk" }, own: true });
+  expect(offered.always).toMatchObject({ action: "connection_write", conn: { connectionId: added.id, action: "add_task" } });
+  const go = keep(core, added.id, "add_task");
+  expect((await wg!.check({ connection: added.id, action: "add_task", input: { title: "buy milk" }, own: true })).covered?.id).toBe(go.id);
+});

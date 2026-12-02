@@ -289,6 +289,9 @@ export function partnerView(o: PartnerViewOptions): CoreApi {
     ...(core.brainHold ? { brainHold: holdPort } : {}),
     ...(core.bodies ? { bodies: core.bodies } : {}),
     ...(core.connections ? { connections: core.connections } : {}),
+    // D774 (#353): the person's kept goes for connection writes are theirs, like the connections
+    // they cover: a write staged by any partner gets Always do this, and a kept go covers it.
+    ...(core.writeGoes ? { writeGoes: core.writeGoes } : {}),
     ...(o.activity ? { activity: o.activity } : {}),
     ...(core.spine ? { spine: scopedSpine(core.spine, id) } : {}),
     ...(core.browser ? { browser: core.browser } : {}),
