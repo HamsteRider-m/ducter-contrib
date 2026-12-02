@@ -4,7 +4,7 @@
 // Pure data; tested without a DOM.
 import { countDoneToday, endedUnmet, prGoesOn, prsCarried } from "@ducter/protocol";
 import type { KeyResult } from "@ducter/protocol";
-import type { ActivityStep, Attention, Bodies, BridgeReceipt, ClientFrame, Delivery, EvidenceRef, FirstScreen, FolderChanges, LogEvent, OnHand, Place, RecalledMemory, RoutineView, ServerFrame, TaskBody, TaskCard, TruthState, UndoConfirm, UntilView, WaiterView } from "@ducter/protocol";
+import type { ActivityStep, Attention, Bodies, BridgeReceipt, ClientFrame, Delivery, EvidenceRef, FirstScreen, FolderChanges, LogEvent, OnHand, Place, RecalledMemory, RoutineView, ServerFrame, TaskBody, TaskCard, TaskTruth, TruthState, UndoConfirm, UntilView, WaiterView } from "@ducter/protocol";
 import { hasBranchChanges } from "@ducter/protocol";
 import { outwardOf, type OutwardAct } from "@ducter/protocol/src/outward.ts";
 import { askOpen } from "@ducter/protocol/src/open-asks.ts";
@@ -193,9 +193,12 @@ const TRUTH_LANE: Record<TruthState, Attention> = {
   failed: "failed",
   ended: "dropped",
 };
+/** D661: core's derived state on the card, while it is still the answer: a live `task_state` that
+ *  moved past the card is newer, and then the card's truth is old news. */
+export const truthNow = (t: Task): TaskTruth | undefined => (t.card?.truth && (!t.state || t.state.attention === t.card.attention) ? t.card.truth : undefined);
 export const attention = (t: Task): Attention => {
-  const truth = t.card?.truth?.state;
-  if (truth && (!t.state || t.state.attention === t.card?.attention)) {
+  const truth = truthNow(t)?.state;
+  if (truth) {
     // Issue #293: an ending is off the board, not a stop. Keep the card's own ending word for
     // anything that opens it (dropped or superseded); both lanes are hidden.
     if (truth === "ended") return t.card?.attention === "superseded" ? "superseded" : "dropped";

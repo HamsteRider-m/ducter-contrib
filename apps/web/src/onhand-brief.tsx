@@ -8,7 +8,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Bodies, LogEvent } from "@ducter/protocol";
 import { sayable } from "@ducter/protocol/src/say.ts";
-import { prOf } from "@ducter/protocol/src/pr-state.ts";
+import { prOf, type TaskPR } from "@ducter/protocol/src/pr-state.ts";
 import { A } from "./app.ts";
 import { Btn } from "./controls.tsx";
 import { ago, clock } from "./format.ts";
@@ -138,17 +138,20 @@ export function backAt(task: Task): number {
 
 export type StuckKind = "cant" | "signin" | "signin-pi" | "offline" | "perm" | "phone" | "failed" | "unknown" | "stopped";
 /** `text` names the task (a sentence said anywhere); `line` is the card's own line, without its name. */
-export type BriefNeed = { task: Task; kind: StuckKind; text: string; line: string; device?: string; harness?: string; pr?: string };
+export type BriefNeed = { task: Task; kind: StuckKind; text: string; line: string; device?: string; harness?: string; pr?: string; ci?: boolean };
 
 /**
  * D471 round 2: what a stopped task last said, in the partner's words: a PR it opened that waited on CI
  * (then nobody looked), a PR it opened, else its last words quoted short (cut at a word's end), else
  * that it left none; each with the honest next step. Never a tool's raw line.
  */
-export function lastWords(summary: string, quote = summary): { line: string; pr?: string; ci?: boolean } {
+export function lastWords(summary: string, quote = summary, prs?: readonly TaskPR[]): { line: string; pr?: string; ci?: boolean } {
   const s = summary.trim();
   const pr = /\bPR\s*#(\d+)/i.exec(s)?.[1];
-  const ci = /\bCI\b|checks?\b|流水线|检查/i.test(s);
+  // D-PENDING (issue #387): what Ducter read of that PR on GitHub is the fact; the task's old words
+  // are only a guess while nobody has read it. Read, CI is waited on only while its checks still run.
+  const read = pr ? prs?.find((p) => p.pr.endsWith(`#${pr}`) && (p.state !== "open" || p.standing)) : undefined;
+  const ci = read ? read.state === "open" && (read.standing?.checks?.pending.length ?? 0) > 0 : /\bCI\b|checks?\b|流水线|检查/i.test(s);
   if (pr && ci) return { line: t("onhand.stuck.pr_ci", pr), pr, ci: true };
   if (pr) return { line: t("onhand.stuck.pr", pr), pr };
   const first = firstSentence(quote.trim()).replace(/[。.！!？?]$/, "");
@@ -213,8 +216,8 @@ export function stuckOf(x: Task, name = briefName(title(x)) || t("task.unknown")
   if (onPhone(x) || PHONE_STOPPED.test(reportOf(x)?.summary ?? "")) return of("phone", t("onhand.brief.stopped.phone", name), t("onhand.stuck.phone"));
   // D471 round 2: said as the partner: what it knows from the task's last words, and the honest next step.
   // The PR and CI are read from its own words in any language; only a quote is said in the reader's.
-  const said2 = lastWords(reportOf(x)?.summary ?? "", sayable(reportOf(x)?.summary ?? "", A.readerLang(x)) ?? "");
-  return of("stopped", t("onhand.brief.stopped", name, t("onhand.wait.unsaid")), said2.line, said2.pr ? { pr: said2.pr } : {});
+  const said2 = lastWords(reportOf(x)?.summary ?? "", sayable(reportOf(x)?.summary ?? "", A.readerLang(x)) ?? "", x.card?.prs);
+  return of("stopped", t("onhand.brief.stopped", name, t("onhand.wait.unsaid")), said2.line, said2.pr ? { pr: said2.pr, ci: !!said2.ci } : {});
 }
 
 /** A card's own line for what stopped (the card names the task). */
@@ -283,7 +286,7 @@ export function StuckActs({ n, onRetry }: { n: BriefNeed; onRetry?: () => void }
     default:
       return (
         <>
-          <Btn kind="secondary" size="sm" label={t("onhand.quiet.go")} about={title(x)} onClick={() => go(n.pr ? t("onhand.stuck.pr_ci.words", n.pr) : t("onhand.quiet.go"))} />
+          <Btn kind="secondary" size="sm" label={t("onhand.quiet.go")} about={title(x)} onClick={() => go(n.pr && n.ci ? t("onhand.stuck.pr_ci.words", n.pr) : t("onhand.quiet.go"))} />
           {drop}
         </>
       );
