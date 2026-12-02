@@ -104,7 +104,7 @@ describe("the source line", () => {
   });
 
   // D433: a past conversation with another AI tool leaned on: the same quiet line, naming the tool and the day.
-  test("a past conversation: [[c1]] says which, by its tool and day, never its lines", async () => {
+  test("a past conversation: [[c1]] says which, by its tool and day; its lines ride for the card", async () => {
     let r: any;
     const { partner, user, fc, channel } = setup(async (_i, s) => {
       r = await fc.callTool("memory_search", { query: "recall test flaky" });
@@ -118,7 +118,39 @@ describe("the source line", () => {
     const msgs = channel().filter((e) => e.kind === "ai_msg");
     expect((msgs[0]!.body as Bodies["ai_msg"]).text).toBe("It raced the index build: the test now awaits indexReady() first.");
     const line = channel().find((e) => e.kind === "memory_recalled")!.body as Bodies["memory_recalled"];
-    expect(line).toEqual({ memoryId: "t_flaky", title: "Fix flaky recall test", by: "tool", from: "Codex", thread: true, date: "2026-11-12", aboutSeq: msgs[0]!.seq, replyTo: u.seq });
+    // D-PENDING: the lines Mem returned for it ride the event, so the card shows which part it was.
+    expect(line).toEqual({
+      memoryId: "t_flaky",
+      title: "Fix flaky recall test",
+      by: "tool",
+      from: "Codex",
+      thread: true,
+      date: "2026-11-12",
+      aboutSeq: msgs[0]!.seq,
+      replyTo: u.seq,
+      lines: [
+        { who: "user", text: "the recall test is flaky again" },
+        { who: "assistant", text: "It raced the index build; await indexReady() first." },
+      ],
+    });
+  });
+
+  // D-PENDING: the card's lines are only what the search gave the partner: secrets out, blank lines dropped, two at most.
+  test("a past conversation's lines on the event: secrets taken out, blank ones dropped, at most two", async () => {
+    const token = "ghp_" + "a".repeat(36);
+    const noisy = [{ ...THREADS[0]!, lines: [{ who: "user" as const, text: `push fails with ${token}` }, { who: "assistant" as const, text: "   " }, { who: "assistant" as const, text: "Rotate it, then push again." }, { who: "user" as const, text: "done" }] }];
+    const { partner, user, fc, channel } = setup(async (_i, s) => {
+      await fc.callTool("memory_search", { query: "push fails" });
+      s.say("Rotate the token, then push again. [[c1]]");
+      s.end();
+    }, noisy);
+    user("What did Codex say about the failing push?");
+    await partner.idle();
+    const line = channel().find((e) => e.kind === "memory_recalled")!.body as Bodies["memory_recalled"];
+    expect(line.lines?.length).toBe(2);
+    expect(JSON.stringify(line.lines)).not.toContain("ghp_a");
+    expect(line.lines?.[0]?.who).toBe("user");
+    expect(line.lines?.[1]).toEqual({ who: "assistant", text: "Rotate it, then push again." });
   });
 
   test("a conversation with no thread id or an unknown tool: no ref, no line", async () => {

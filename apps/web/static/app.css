@@ -15948,6 +15948,11 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .mem-past-pair > small { color: var(--ink-soft); overflow-wrap: anywhere; }
 .mem-past-pair .mem-past-who { color: var(--ink-muted); }
 .chat-foot.mem-item-past { align-items: flex-start; }
+/* D-PENDING: a past conversation's card shows the lines its answer leaned on, each with who said it
+   (你 / the tool): a quiet two-column exchange under the facts, the words at three lines at most. */
+.recall-said { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s3); margin: var(--s2) 0 0; padding: var(--s2) 0 0; border-top: 1px solid var(--line-soft); font-size: var(--sm); line-height: var(--lh-read); }
+.recall-said dt { color: var(--ink-muted); font-weight: 700; }
+.recall-said dd { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 .learned-fix { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .learned-fix input { width: 100%; box-sizing: border-box; height: max(40px, 2.5rem); padding: 0 12px; border: 0; border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; box-shadow: inset 0 0 0 1px var(--line); }

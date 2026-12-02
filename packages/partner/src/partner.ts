@@ -55,6 +55,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { AliveSource } from "../../protocol/src/alive.ts";
 import { ASKS_MAX, SAME_CAUSE_WHYS, type AskLine, callWakes, STANDING_ACTIONS, type StandingAction, FREE_TIERS, fileView, harnessName, HARNESSES, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL, pickTag, HARNESS_IDS, PARTNER_NAMED_HARNESS_IDS, isHarnessId, relaysBridge, isImage, isWorkKind, WORK_KINDS, type WorkKind, MEDIA_LIMITS, viewText, type MediaRef, type ActivityStep, type Bodies, type BodyWhy, type Brain, type CalEvent, type CalGlance, type DayAfter, type EventKind, type HarnessId, type LogEvent, type Place, type TaskBound, type TaskCard, type TaskGroupFrame, type TaskGroupView, type TaskNeeds } from "../../protocol/src/index.ts";
+import type { RecallThreadLine } from "../../protocol/src/mem-source.ts";
 import { boundWords } from "../../protocol/src/where.ts";
 import { untrustedOf, type TaskUntrusted, type UntrustedFrom } from "../../protocol/src/untrusted.ts";
 import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
@@ -73,7 +74,7 @@ import { HELPER_DAILY, HELPER_TAKE_MS, LOCAL_MSG, isHelperWork, type Helper } fr
 import { helperQuestions } from "../../protocol/src/handoff.ts";
 import { paneName } from "../../protocol/src/settings-panes.ts";
 import { claimText, fixedOutcome, followCandidates, followGroup, followLine, foldOut, taskWaits, inQuiet, langOfRequest, lostLine, mayHaveGone, namesForUser, overAsks, peerAnswer, pingLine, recipientKey, whoForModel, whoForUser, PING_LATE_MS, PING_SAID_MS, AFTER_SEND_MS, CHECK_EVERY_MS, DAY_MS, FOLLOW_ACTIVE_MS, LIVE_CHECK_MS, LIVE_MS, WAIT_RETRY_MS, WATCH_BACKOFF_MAX_MS, WATCH_BACKOFF_MS, WATCH_TRIES, WAIT_S, WAITING_EVERY_MS, STUCK_EVERY_MS, PEER_ASKS_OPEN, PEER_NOT_YET_MS, SENDER_DAILY, TRUST_AFTER, TRUST_WINDOW_MS, TRUSTED_DAILY, type OutKind, type OutOp, type OutState } from "./bridge-out.ts";
-import { createNmemClient, noMemory, THREADS_MAX, type MemoryClient, type MemoryHit, type MemWhy, type Replaced, type ThreadHit, type ThreadOpts } from "./memory.ts";
+import { createNmemClient, noMemory, THREAD_LINES_MAX, THREADS_MAX, type MemoryClient, type MemoryHit, type MemWhy, type Replaced, type ThreadHit, type ThreadOpts } from "./memory.ts";
 import { withOutbox } from "./outbox.ts";
 import { AI_TOOLS, memSource } from "../../protocol/src/mem-source.ts";
 import { buildSystemPrompt } from "./persona.ts";
@@ -1450,7 +1451,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       const tool = th.source ? AI_TOOLS[th.source.toLowerCase()] : undefined;
       if (!th.id || !tool) return;
       t.sourced = true;
-      const body: Bodies["memory_recalled"] = { memoryId: th.id, title: th.title, by: "tool", from: tool, thread: true, aboutSeq, ...(th.date ? { date: th.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
+      // D-PENDING: the few lines Mem returned for it (the ones the partner read) ride the event, so the
+      // card shows which part of that conversation it was; secrets out, blank ones dropped, two at most.
+      const lines = threadLinesForCard(th);
+      const body: Bodies["memory_recalled"] = { memoryId: th.id, title: th.title, by: "tool", from: tool, thread: true, aboutSeq, ...(th.date ? { date: th.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}), ...(lines.length ? { lines } : {}) };
       core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
       return;
     }
@@ -7425,6 +7429,21 @@ const THREAD_MARK =
   " If what you say comes from one of the conversations, end that message with that conversation's ref instead, like [[c1]]: the app shows a quiet line naming the tool and the day.";
 
 /** D368 (G3): threads as the model sees them: the tool by name, the date, the matched lines, secrets redacted. */
+/**
+ * D-PENDING: the lines of a past conversation the 想起了 card shows (D433): what Mem's thread search
+ * returned for it this turn, the same words the partner read, secrets taken out, blank ones dropped,
+ * at most THREAD_LINES_MAX (already clipped by compactThreads).
+ */
+export function threadLinesForCard(t: ThreadHit): RecallThreadLine[] {
+  const out: RecallThreadLine[] = [];
+  for (const l of t.lines) {
+    const text = redactSecrets(l.text).replace(/\s+/g, " ").trim();
+    if (text) out.push({ who: l.who === "user" ? "user" : "assistant", text });
+    if (out.length >= THREAD_LINES_MAX) break;
+  }
+  return out;
+}
+
 export function threadsForModel(ts: ThreadHit[], refs?: Map<string, ThreadHit>): { ref?: string; title: string; tool?: string; date?: string; lines: string[] }[] {
   return ts.map((t) => {
     const tool = t.source ? AI_TOOLS[t.source.toLowerCase()] ?? t.source : undefined;

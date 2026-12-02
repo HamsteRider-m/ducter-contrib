@@ -17,7 +17,7 @@ import { Coin } from "./coin.tsx";
 import { Btn, Chev, DangerButton, Facts, LinkBtn, TextBox } from "./controls.tsx";
 import { ago, calDay } from "./format.ts";
 import { MEM_SITE, Notebook, PastPair } from "./memory.tsx";
-import { recallLine, weekNoted } from "./mem-view.ts";
+import { recallLine, threadLines, weekNoted } from "./mem-view.ts";
 import { Check } from "./views.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -105,6 +105,8 @@ export function RecallSheet({ seq }: { seq: number }) {
   const thread = !!r.thread && !!tool;
   const from = thread ? t("recall.from.thread", tool) : tool ? t("recall.from.tool", tool) : r.by === "said" ? t("recall.from.said") : t("recall.from.you");
   const coin = tool ? COINS[tool] : undefined;
+  // D-PENDING: which part of the conversation it was: the lines Mem returned to that turn's search.
+  const said = thread ? threadLines(r) : [];
   const busy = A.memBusy?.id === id && A.memBusy.op === "fix" ? A.memBusy : undefined;
   const failed = A.memFailed?.id === id && A.memFailed.op === "fix" ? A.memFailed : undefined;
   const saveFix = () => {
@@ -165,12 +167,24 @@ export function RecallSheet({ seq }: { seq: number }) {
                 ]}
               />
               {past && showPast && !fixing && <PastPair past={past} />}
+              {said.length > 0 && (
+                <dl class="recall-said">
+                  {said.map((l, i) => [
+                    <dt key={`w${i}`}>{l.who === "you" ? t("recall.thread.you") : l.who}</dt>,
+                    <dd key={`t${i}`} dir="auto">
+                      {l.text}
+                    </dd>,
+                  ])}
+                </dl>
+              )}
             </div>
           </div>
-          <p class="recall-why">{thread ? t("recall.thread.why") : t("recall.why")}</p>
+          <p class="recall-why">{thread ? t(said.length ? "recall.thread.said" : "recall.thread.why") : t("recall.why")}</p>
           {thread ? (
-            // D433: the conversation is the tool's: nothing to fix or forget here, only where to read it.
+            // D433: the conversation is the tool's: nothing to fix or forget here. D-PENDING: the line
+            // can be hidden (nothing is written to Mem), and Open still leads to where to read it.
             <div class="recall-acts">
+              <Btn kind="text" size="sm" label={t("recall.thread.hide")} about={title} onClick={() => (A.forget(r.seq), closeSheet())} />
               <LinkBtn kind="secondary" size="sm" href={MEM_SITE} label={t("recall.open")} />
             </div>
           ) : busy ? (
