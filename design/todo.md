@@ -57,7 +57,7 @@ line.
 - **Live check on a worker that lost its agent.** Trigger: the reporter's confirmation, or a
   worker on hand to uninstall pi from.
 
-## Moving or putting down a code task whose computer lost its agent, after D-PENDING (issue #371; `where.md` §6.1, `self-repair.md`)
+## Moving or putting down a code task whose computer lost its agent, after D785 (issue #371; `where.md` §6.1, `self-repair.md`)
 
 - **A Go on the Switch sheet for a move from origin's commit.** Today the sheet's toast says what
   would stay behind and to say so in the conversation; only the partner's `task_switch from_pushed`

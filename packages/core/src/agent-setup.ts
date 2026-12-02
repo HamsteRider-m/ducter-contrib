@@ -416,7 +416,7 @@ export function createAgentSetup(o: {
   };
 
   /**
-   * D-PENDING (issue #368): an install that ended well, and the agent still doesn't answer. Its
+   * D786 (issue #368): an install that ended well, and the agent still doesn't answer. Its
    * command is run the way the card's probe runs it (the tools folder last on PATH, D363; DeepSeek
    * Harness through its launcher, D783); no version back is said as no_answer, with the facts read
    * here: the Node its entry runs under against its package's own `engines.node`, else the first
@@ -825,7 +825,7 @@ export function createAgentSetup(o: {
         const h = r.harness ?? r.id ?? "";
         const s = api.state(h);
         // A sign-in that finished shows no more once the probe says signed in; a setup once it's there.
-        // D-PENDING (#368): an install that read as not answering is over once the probe finds it
+        // D786 (#368): an install that read as not answering is over once the probe finds it
         // answering after all (the person's own copy, a Node updated by hand): cleared, not resurrected.
         if (r.installed && s.setup?.reason === "no_answer") setups.delete(h);
         const setup = s.setup && !(r.installed && (s.setup.phase !== "failed" || s.setup.reason === "no_answer")) ? s.setup : undefined;

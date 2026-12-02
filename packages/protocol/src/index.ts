@@ -2939,7 +2939,7 @@ export type AgentTrouble = { kind: "too_old"; need: string } | { kind: "broken" 
 export type AgentSetupAction = "install" | "login" | "code" | "cancel" | "look" | "logout";
 /**
  * D363: why putting an agent on a device didn't work: no network, no room, no build for that computer, anything else.
- * D-PENDING (issue #368): no_answer: the install ended well but the agent's own `--version` gives
+ * D786 (issue #368): no_answer: the install ended well but the agent's own `--version` gives
  * nothing back there; `node` says its Node is below what it needs, else `detail` is its own first line.
  */
 export type AgentSetupReason = "network" | "space" | "unsupported" | "failed" | "no_answer";
@@ -2951,7 +2951,7 @@ export interface AgentSetupState {
   reason?: AgentSetupReason;
   /** A short line from the installer when it failed (never a secret); no_answer: the agent's own first line. */
   detail?: string;
-  /** D-PENDING (#368), no_answer: the Node its entry runs under there (`have`) is below its package's `engines.node` (`need`). */
+  /** D786 (#368), no_answer: the Node its entry runs under there (`have`) is below its package's `engines.node` (`need`). */
   node?: { have: string; need: string };
 }
 /**

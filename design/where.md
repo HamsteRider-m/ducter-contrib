@@ -185,7 +185,7 @@ action and where: **我到你 MacBook 的 Chrome 上用携程比一下价格，�
 partner back once when the words want the account and the task's computer lacks it. A code task
 moves only after the person's go (its branch is pushed); a folder never.
 
-#371 (D-PENDING): a code task's ranking for a move (`candidates(taskId)`, the Switch sheet and
+#371 (D785): a code task's ranking for a move (`candidates(taskId)`, the Switch sheet and
 `task_switch`) never blocks another computer as `elsewhere`; only a folder does (D142), and new
 work on a repository still starts where its copy is. Its place there is that computer's copy of the
 repository found by its origin (`PlacesPort.moveTarget`, repo-where's resolver; a clone there when

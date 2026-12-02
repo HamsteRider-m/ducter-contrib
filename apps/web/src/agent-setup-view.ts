@@ -64,7 +64,7 @@ export const anyReady = (hs: readonly DeviceHarness[]) => hs.some((h) => h.insta
 export const anyInstalling = (hs: readonly DeviceHarness[]) => hs.some((h) => h.setup?.phase === "installing" || h.setup?.phase === "queued");
 
 /**
- * The line under a failed install: the installer's own last line. D-PENDING (issue #368): for one
+ * The line under a failed install: the installer's own last line. D786 (issue #368): for one
  * that installed but doesn't start, the Node it runs under against the one it needs, else its own
  * first line, else that it said nothing. The Mac's views/agentsetup.go failedDetail reads the same.
  */

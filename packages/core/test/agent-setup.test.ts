@@ -169,7 +169,7 @@ test("decorate: installable only where it isn't there; a finished setup leaves t
   r.done();
 });
 
-// ---------- D-PENDING (issue #368): installed, and it still doesn't answer ----------
+// ---------- D786 (issue #368): installed, and it still doesn't answer ----------
 
 test("#368: installed and its own --version answers: ready as before, asked the way the probe asks (tools folder last; DeepSeek Harness through its launcher)", async () => {
   const r = rig({ nodeThere: true, exists: (p) => p.endsWith(join("tools", "launch", "dsh")) });

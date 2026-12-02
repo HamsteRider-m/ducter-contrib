@@ -82,7 +82,7 @@ with the person's own fix (install or sign in, then Try again). A restart's re-s
 that meets the same cause tells nobody again. A computer that is away is not this: the answer waits
 through D293's grace and goes when it is back.
 
-**Moving it or putting it down (#371, D-PENDING).** A code task moves to another computer like
+**Moving it or putting it down (#371, D785).** A code task moves to another computer like
 any other (its branch pushed behind the person's Go; the Switch sheet offers the other computers,
 and only a folder stays, D142). The computer it leaves may be unable to push (away, its disk gone):
 when origin already has the branch at the commit that computer holds, it moves; when origin may be

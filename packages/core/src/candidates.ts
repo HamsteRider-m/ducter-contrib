@@ -130,7 +130,7 @@ export interface CandidateInput {
   /** D202: the New task card: every agent on every computer, an agent on another computer than the folder's included (one row each). */
   every?: true;
   /**
-   * D-PENDING (issue #371): an existing task the person may move (the Switch sheet, task_switch): a
+   * D785 (issue #371): an existing task the person may move (the Switch sheet, task_switch): a
    * repo goes to another computer through its pushed branch (E3), so other computers are offered; a
    * folder never moves (D142). Absent for new work: a repo's computer is where its copy is.
    */
