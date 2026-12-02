@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -17,6 +17,7 @@ import { openLog } from "../src/log.ts";
 import { openPartners } from "../src/partners.ts";
 import {
   CUSTOM_FIGURE_MAX_BYTES,
+  PEBBLE_IDLE_HEIGHT,
   inspectFigureImage,
   openCustomFigures,
   partnerKitSpec,
@@ -25,29 +26,16 @@ import {
   validatePartnerBlueprint,
 } from "../src/partner-kit.ts";
 import { IDENTITY_MAX, otherIdentity } from "../src/persona.ts";
-
-/** Builds a minimal valid PNG header buffer with exact width, height, and colorType (6=RGBA, 2=RGB). */
-function makePng(width: number, height: number, colorType: 2 | 4 | 6 = 6): Buffer {
-  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const ihdr = Buffer.alloc(25);
-  ihdr.writeUInt32BE(13, 0);
-  ihdr.write("IHDR", 4, "ascii");
-  ihdr.writeUInt32BE(width, 8);
-  ihdr.writeUInt32BE(height, 12);
-  ihdr[16] = 8; // bit depth
-  ihdr[17] = colorType;
-  const iend = Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
-  return Buffer.concat([sig, ihdr, iend]);
-}
+import { makePng } from "./png-fixture.ts";
 
 /** Builds a minimal valid WebP VP8X buffer with exact width, height, and alpha flag. */
-function makeWebpVp8x(width: number, height: number, hasAlpha: boolean): Buffer {
+function makeWebpVp8x(width: number, height: number, hasAlpha: boolean, animated = false): Buffer {
   const buf = Buffer.alloc(30);
   buf.write("RIFF", 0, "ascii");
   buf.writeUInt32LE(22, 4);
   buf.write("WEBPVP8X", 8, "ascii");
   buf.writeUInt32LE(10, 16);
-  buf[20] = hasAlpha ? 0x10 : 0x00;
+  buf[20] = (hasAlpha ? 0x10 : 0x00) | (animated ? 0x02 : 0x00);
   const w = width - 1;
   const h = height - 1;
   buf[24] = w & 0xff;
@@ -83,18 +71,17 @@ function makeFigureDir(
 }
 
 describe("Partner Creation Framework (#374)", () => {
-  test("cleanPartnerTint and clayFilterCss clamp soft pastel tint overrides while leaving built-in looks untouched", () => {
+  test("D-PENDING (e): the only tint is \"none\"; a partner's colour is one of the six looks", () => {
     expect(cleanPartnerTint("none")).toBe("none");
-    expect(cleanPartnerTint({ hue: 145, sat: 0.45, bright: 1.12 })).toEqual({ hue: 145, sat: 0.45, bright: 1.12 });
-    expect(cleanPartnerTint({ hue: 999, sat: 0.05, bright: 2.0 })).toEqual({ hue: 180, sat: 0.2, bright: 1.25 });
+    expect(cleanPartnerTint({ hue: 145, sat: 0.45, bright: 1.12 })).toBeUndefined();
     expect(cleanPartnerTint({ hue: "bad" })).toBeUndefined();
 
-    // Built-in looks without custom tint keep exact upstream CSS filters.
+    // Built-in looks keep exact upstream CSS filters; "none" keeps a custom figure's own colours.
     expect(clayFilterCss("sand")).toBe("none");
     expect(clayFilterCss("sage")).toBe("hue-rotate(95deg) saturate(0.62)");
-    // Custom tints override LOOK_CLAY cleanly.
     expect(clayFilterCss("plum", "none")).toBe("none");
-    expect(clayFilterCss("plum", { hue: 145, sat: 0.45, bright: 1.12 })).toBe("hue-rotate(145deg) saturate(0.45) brightness(1.12)");
+    // A profile carries no colour of its own.
+    expect(cleanPartnerProfile({ style: "Calm", tint: "none" } as unknown)).toEqual({ style: "Calm" });
   });
 
   test("cleanPartnerProfile enforces bounds, strips control chars, deduplicates starters, sanitizes tint, and returns undefined when empty", () => {
@@ -105,7 +92,6 @@ describe("Partner Creation Framework (#374)", () => {
     const cleaned = cleanPartnerProfile({
       style: "  Crisp\u0000 editorial\nvoice  " + "x".repeat(PARTNER_STYLE_MAX + 50),
       instructions: "Line 1\r\n\r\n\r\nLine 2\u0007 " + "y".repeat(PARTNER_INSTRUCTIONS_MAX + 50),
-      tint: { hue: 30, sat: 0.5, bright: 1.08 },
       starters: [
         { zh: "选题排期", en: "Plan topics" },
         { zh: "选题排期", en: "Plan topics" }, // duplicate
@@ -121,7 +107,6 @@ describe("Partner Creation Framework (#374)", () => {
     expect([...cleaned!.instructions!].length).toBe(PARTNER_INSTRUCTIONS_MAX);
     expect(cleaned!.instructions).not.toContain("\u0007");
     expect(cleaned!.instructions).not.toContain("\n\n\n");
-    expect(cleaned!.tint).toEqual({ hue: 30, sat: 0.5, bright: 1.08 });
     expect(cleaned!.starters).toHaveLength(PARTNER_STARTERS_MAX);
     expect(cleaned!.starters![0]).toEqual({ zh: "选题排期", en: "Plan topics" });
     expect(cleaned!.starters![3]).toEqual({ zh: "写标题", en: "Draft titles" });
@@ -195,12 +180,19 @@ describe("Partner Creation Framework (#374)", () => {
     expect(spec.version).toBe(1);
     expect(spec.clayStyle.requiresAlpha).toBe(true);
     expect(Object.keys(spec.clayStyle.poses).sort()).toEqual(["done", "idle", "napping", "needsyou", "waiting", "working"]);
-    const md = renderPartnerKitPrompt();
-    expect(md).toContain("# Ducter Partner Creation Kit (v1)");
+    const md = renderPartnerKitPrompt("/srv/home/figures");
+    expect(md).toContain("# Ducter Partner Kit (v1)");
+    // The kit names the home's real figures folder, never a guessed ~/.ducter.
+    expect(md).toContain("/srv/home/figures/<slug>/");
+    expect(md).not.toContain("~/.ducter");
+    expect(partnerKitSpec("/srv/home/figures").figuresDir).toBe("/srv/home/figures");
+    // Words a person may read: no persona, profile-as-a-noun or blueprint in the kit's prose.
+    expect(md).not.toMatch(/persona|blueprint/i);
     expect(md).toContain("Author-Locked Invariants");
     expect(md).toContain("Canonical 6 poses:");
     expect(md).toContain("ducter partner import");
-    expect(md).toContain("profile.tint");
+    expect(md).not.toContain("profile.tint");
+    expect(md).toContain("square");
   });
 
   test("validatePartnerBlueprint validates schema, bounds, tint, built-ins, and installed custom figures", () => {
@@ -213,7 +205,6 @@ describe("Partner Creation Framework (#374)", () => {
         profile: {
           style: "Direct and calm",
           instructions: "Lead with one clear angle.",
-          tint: "none",
           starters: [{ zh: "理一下选题", en: "Plan topics" }],
         },
       },
@@ -223,12 +214,14 @@ describe("Partner Creation Framework (#374)", () => {
     if (ok.ok) {
       expect(ok.blueprint.figure).toBe("owl");
       expect(ok.blueprint.profile?.style).toBe("Direct and calm");
-      expect(ok.blueprint.profile?.tint).toBe("none");
     }
 
-    const badTint = validatePartnerBlueprint({ name: "Studio", profile: { tint: { hue: "soft" } } });
-    expect(badTint.ok).toBe(false);
-    if (!badTint.ok) expect(badTint.issues[0]).toContain("profile.tint");
+    // D-PENDING (e): any profile.tint, "none" included, is refused with the six looks named.
+    for (const tint of [{ hue: "soft" }, { hue: 140, sat: 0.45 }, "none"]) {
+      const badTint = validatePartnerBlueprint({ name: "Studio", profile: { tint } });
+      expect(badTint.ok).toBe(false);
+      if (!badTint.ok) expect(badTint.issues[0]).toContain("six looks");
+    }
 
     const missingFig = validatePartnerBlueprint({ name: "Studio", figure: "owl" }, { knownCustomFigures: new Set() });
     expect(missingFig.ok).toBe(false);
@@ -244,13 +237,14 @@ describe("Partner Creation Framework (#374)", () => {
     try {
       const figs = openCustomFigures({ dataDir: dir });
 
-      // Valid minimal RGBA PNG pack with tint: "none"
+      // Valid minimal RGBA PNG pack with tint: "none"; a PNG's optical is measured, figure.json's is ignored.
       const src = makeFigureDir(dir, "src-owl", { manifest: { name: "Owl", air: "Calm", optical: 1.04, tint: "none" }, poses: ["idle"] });
       const installed = figs.install(src, "owl");
       expect(installed.ok).toBe(true);
       if (installed.ok) {
         expect(installed.figure.slug).toBe("owl");
-        expect(installed.figure.optical).toBe(1.04);
+        expect(installed.figure.optical).toBeUndefined();
+        expect(installed.figure.fit?.idle).toBeDefined();
         expect(installed.figure.tint).toBe("none");
         expect(installed.figure.poses).toEqual(["idle"]);
         expect(installed.figure.format).toBe("png");
@@ -302,7 +296,7 @@ describe("Partner Creation Framework (#374)", () => {
       const noAlphaPng = makeFigureDir(dir, "opaque-png", { bytes: makePng(256, 256, 2) });
       const noAlphaRes = validateCustomFigureDir(noAlphaPng);
       expect(noAlphaRes.ok).toBe(false);
-      if (!noAlphaRes.ok) expect(noAlphaRes.issues[0]).toContain("alpha");
+      if (!noAlphaRes.ok) expect(noAlphaRes.issues[0]).toContain("no transparent pixels");
 
       const noAlphaWebp = makeFigureDir(dir, "opaque-webp", { format: "webp", bytes: makeWebpVp8x(256, 256, false) });
       const noAlphaWebpRes = validateCustomFigureDir(noAlphaWebp);
@@ -338,7 +332,7 @@ describe("Partner Creation Framework (#374)", () => {
       expect(diag.valid.map((f) => f.slug)).toEqual(["owl"]);
       expect(diag.invalid).toHaveLength(1);
       expect(diag.invalid[0]?.slug).toBe("broken-pack");
-      expect(diag.invalid[0]?.reason).toContain("alpha");
+      expect(diag.invalid[0]?.reason).toContain("transparent");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -370,7 +364,6 @@ describe("Partner Creation Framework (#374)", () => {
         profile: {
           style: "Editorial",
           instructions: "Draft concisely.",
-          tint: { hue: 140, sat: 0.45, bright: 1.1 },
           starters: [{ zh: "排期", en: "Schedule" }],
         },
       });
@@ -378,18 +371,22 @@ describe("Partner Creation Framework (#374)", () => {
       if (custom.ok) {
         expect(custom.partner.figure).toBe("fox");
         expect(custom.partner.profile?.style).toBe("Editorial");
-        expect(custom.partner.profile?.tint).toEqual({ hue: 140, sat: 0.45, bright: 1.1 });
       }
 
       // Uninstalled custom figure rejected.
       expect(partners.add({ name: "Ghost", figure: "ghost-cat" })).toEqual({ ok: false, error: "unknown" });
+
+      // D-PENDING (f): the default partner never takes a profile (its character is Settings' and Mem's).
+      expect(partners.set("default", { profile: { style: "Pirate" } })).toEqual({ ok: false, error: "unknown" });
+      expect(partners.get("default")?.profile).toBeUndefined();
+      writeFileSync(join(dir, "partners.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(dir, "partners.json"), "utf8")), defaultProfile: { style: "Pirate" } }));
+      expect(partners.get("default")?.profile).toBeUndefined();
 
       // Reload from disk preserves custom figure and profile.
       const reopened = openPartners({ dataDir: dir, log, persona: { id: "default", name: "Ducter" }, customFigures: figs });
       const studio = reopened.byName("Studio");
       expect(studio?.figure).toBe("fox");
       expect(studio?.profile?.instructions).toBe("Draft concisely.");
-      expect(studio?.profile?.tint).toEqual({ hue: 140, sat: 0.45, bright: 1.1 });
       expect(studio?.profile?.starters).toEqual([{ zh: "排期", en: "Schedule" }]);
 
       // Reload when custom figure pack is temporarily missing/invalid preserves the slug in partners.json
@@ -448,7 +445,7 @@ describe("Partner Creation Framework (#374)", () => {
           about: "content ops",
           look: "plum",
           figure: "owl",
-          profile: { style: "Direct", tint: "none" },
+          profile: { style: "Direct" },
         });
         expect(added.ok).toBe(true);
       } finally {
@@ -523,10 +520,120 @@ describe("Partner Creation Framework (#374)", () => {
         };
       });
       const pf = frames.find((f) => f.t === "partners");
-      expect(pf?.figures).toEqual([{ slug: "owl", name: "Owl", tint: "none", poses: ["idle"], format: "png" }]);
+      expect(pf?.figures).toMatchObject([{ slug: "owl", name: "Owl", tint: "none", poses: ["idle"], format: "png" }]);
+      expect(pf?.figures?.[0]?.fit?.idle).toBeDefined();
       ws.close();
     } finally {
       await core.stop();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("D-PENDING (c): frames are measured: still, square, cut out, the figure's real box fits it beside the pebble", () => {
+    const dir = scratch();
+    try {
+      const write = (name: string, bytes: Buffer) => {
+        const p = join(dir, name);
+        writeFileSync(p, bytes);
+        return inspectFigureImage(p);
+      };
+      // A real figure: measured box, standing near the bottom.
+      const good = write("good.png", makePng(200, 200, 6, { fill: 0.8, foot: 0.05 }));
+      expect(good.ok).toBe(true);
+      if (good.ok) {
+        expect(good.box!.y1).toBe(190);
+        expect(good.box!.y1 - good.box!.y0).toBe(160);
+      }
+      // Fully opaque (no alpha in the pixels even though the PNG has an alpha channel).
+      const solid = write("solid.png", makePng(128, 128, 6, { ground: true }));
+      expect(solid.ok).toBe(false);
+      if (!solid.ok) expect(solid.reason).toContain("no transparent pixels");
+      // A grey+alpha frame whose ground is solid but a few pixels are clear: corners say it isn't cut out.
+      const ground = Buffer.from(makePng(128, 128, 4, { ground: true }));
+      const uncut = write("uncut.png", ground);
+      expect(uncut.ok).toBe(false);
+      // Nothing drawn.
+      const empty = write("empty.png", makePng(128, 128, 6, { empty: true }));
+      expect(empty.ok).toBe(false);
+      if (!empty.ok) expect(empty.reason).toContain("empty");
+      // A figure lost in its frame.
+      const lost = write("lost.png", makePng(256, 256, 6, { fill: 0.3 }));
+      expect(lost.ok).toBe(false);
+      if (!lost.ok) expect(lost.reason).toContain("fills only");
+      // Not square, animated PNG, animated WebP, non-square WebP.
+      const wide = write("wide.png", makePng(300, 200, 6));
+      expect(wide.ok).toBe(false);
+      if (!wide.ok) expect(wide.reason).toContain("square");
+      const apng = write("anim.png", makePng(128, 128, 6, { apng: true }));
+      expect(apng.ok).toBe(false);
+      if (!apng.ok) expect(apng.reason).toContain("animated");
+      const animWebp = write("anim.webp", makeWebpVp8x(256, 256, true, true));
+      expect(animWebp.ok).toBe(false);
+      if (!animWebp.ok) expect(animWebp.reason).toContain("animated");
+      const wideWebp = write("wide.webp", makeWebpVp8x(300, 256, true));
+      expect(wideWebp.ok).toBe(false);
+      if (!wideWebp.ok) expect(wideWebp.reason).toContain("square");
+
+      // The pack's fit: a figure 0.8 of the frame tall, 0.64 wide: as if cropped to it (side / larger),
+      // then its optical size by the pebble's height rule, clamped as the built-ins are.
+      const pack = makeFigureDir(dir, "pack", { manifest: { name: "Egg", optical: 0.9 }, poses: ["idle", "working"], bytes: makePng(200, 200, 6, { fill: 0.8, foot: 0.05 }) });
+      const v = validateCustomFigureDir(pack);
+      expect(v.ok).toBe(true);
+      if (v.ok) {
+        const fit = v.info.fit!.idle!;
+        const form = Math.min(1.12, Math.max(0.85, PEBBLE_IDLE_HEIGHT / 1));
+        expect(fit.s).toBeCloseTo((200 / 160) * form, 2);
+        expect(fit.x).toBeCloseTo(0.5, 2);
+        expect(fit.y).toBeCloseTo(0.95, 2);
+        expect(v.info.fit!.working).toEqual(fit);
+        expect(v.info.optical).toBeUndefined();
+      }
+      // Every pose on one canvas size.
+      const mixed = makeFigureDir(dir, "mixed", { poses: ["idle"] });
+      writeFileSync(join(mixed, "working.png"), makePng(128, 128, 6));
+      const mv = validateCustomFigureDir(mixed);
+      expect(mv.ok).toBe(false);
+      if (!mv.ok) expect(mv.issues[0]).toContain("one canvas size");
+      // A WebP pack is header-checked and keeps figure.json's optical.
+      const webp = makeFigureDir(dir, "webp", { format: "webp", manifest: { name: "Fox", optical: 0.96 } });
+      const wv = validateCustomFigureDir(webp);
+      expect(wv.ok).toBe(true);
+      if (wv.ok) {
+        expect(wv.info.optical).toBe(0.96);
+        expect(wv.info.fit).toBeUndefined();
+      }
+      // figure.json tint: only "none".
+      const hue = makeFigureDir(dir, "hue", { manifest: { name: "Hue", tint: { hue: 20, sat: 0.5 } } });
+      const hv = validateCustomFigureDir(hue);
+      expect(hv.ok).toBe(false);
+      if (!hv.ok) expect(hv.issues[0]).toContain("tint");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("D-PENDING (d): a pack is validated once per change of its files, not on every request", () => {
+    const dir = scratch();
+    try {
+      const figs = openCustomFigures({ dataDir: dir });
+      expect(figs.install(makeFigureDir(dir, "src", { poses: ["idle"] }), "owl").ok).toBe(true);
+      const idle = join(figs.dir(), "owl", "idle.png");
+      const at = new Date("2026-12-01T10:00:00Z");
+      utimesSync(idle, at, at);
+      expect(figs.has("owl")).toBe(true);
+      const st = statSync(idle);
+      // Same size and mtime, different bytes: the cached result stands (no re-decode per request).
+      writeFileSync(idle, Buffer.alloc(st.size, 7));
+      utimesSync(idle, at, at);
+      expect(figs.has("owl")).toBe(true);
+      expect(figs.resolveAsset("owl", "idle")).toBeDefined();
+      expect(figs.list().map((f) => f.slug)).toEqual(["owl"]);
+      // A real change (a new mtime) is seen at once.
+      utimesSync(idle, at, new Date(at.getTime() + 5000));
+      expect(figs.has("owl")).toBe(false);
+      expect(figs.resolveAsset("owl", "idle")).toBeUndefined();
+      expect(figs.diagnose().invalid.map((x) => x.slug)).toEqual(["owl"]);
+    } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });

@@ -55,48 +55,36 @@ export const isCustomFigureSlug = (v: unknown): v is string =>
   typeof v === "string" && CUSTOM_FIGURE_RE.test(v) && !(PARTNER_FIGURES as readonly string[]).includes(v);
 
 /**
- * Optional colour tint override for a custom clay figure or partner profile (#374):
- * - `"none"` keeps the figure's native clay colours untouched (ideal for airy pastel custom art).
- * - `{ hue, sat, bright? }` applies custom CSS `hue-rotate() saturate() brightness()` so users can
- *   choose softer, lighter, lower-saturation palettes beyond the six LOOK_CLAY presets.
+ * A custom figure's colour (#374, D-PENDING (e)): absent, the partner's look (one of D497's six
+ * clays) tints it as it tints every built-in figure; `"none"`, the figure keeps the colours it was
+ * painted in, and Settings shows no colour choice for it (a choice that changes nothing is a dead
+ * control). There is no free hue: the six looks are the one colour control a person has.
  */
-export type PartnerTint = "none" | { hue: number; sat: number; bright?: number };
-export const PARTNER_TINT_HUE_MIN = -180;
-export const PARTNER_TINT_HUE_MAX = 180;
-export const PARTNER_TINT_SAT_MIN = 0.2;
-export const PARTNER_TINT_SAT_MAX = 1.35;
-export const PARTNER_TINT_BRIGHT_MIN = 0.85;
-export const PARTNER_TINT_BRIGHT_MAX = 1.25;
+export type PartnerTint = "none";
 
-/** Sanitizes and clamps an optional clay tint override; returns undefined when invalid. */
+/** The one accepted tint value, or undefined. */
 export function cleanPartnerTint(v: unknown): PartnerTint | undefined {
-  if (v === "none") return "none";
-  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
-  const raw = v as { hue?: unknown; sat?: unknown; bright?: unknown };
-  if (typeof raw.hue !== "number" || !Number.isFinite(raw.hue)) return undefined;
-  if (typeof raw.sat !== "number" || !Number.isFinite(raw.sat)) return undefined;
-  const hue = Math.round(Math.min(PARTNER_TINT_HUE_MAX, Math.max(PARTNER_TINT_HUE_MIN, raw.hue)) * 10) / 10;
-  const sat = Math.round(Math.min(PARTNER_TINT_SAT_MAX, Math.max(PARTNER_TINT_SAT_MIN, raw.sat)) * 1000) / 1000;
-  let bright: number | undefined;
-  if (raw.bright !== undefined) {
-    if (typeof raw.bright !== "number" || !Number.isFinite(raw.bright)) return undefined;
-    bright = Math.round(Math.min(PARTNER_TINT_BRIGHT_MAX, Math.max(PARTNER_TINT_BRIGHT_MIN, raw.bright)) * 1000) / 1000;
-  }
-  return bright !== undefined ? { hue, sat, bright } : { hue, sat };
+  return v === "none" ? "none" : undefined;
 }
 
-/** Resolves the CSS filter string for a partner's clay look plus optional custom tint override. */
+/** The CSS filter a look gives a clay figure; `"none"` keeps a custom figure's own colours. */
 export function clayFilterCss(look: PartnerLook | undefined, tint?: PartnerTint): string {
   if (tint === "none") return "none";
-  if (tint && typeof tint === "object") {
-    const parts: string[] = [];
-    if (tint.hue !== 0) parts.push(`hue-rotate(${tint.hue}deg)`);
-    if (tint.sat !== 1) parts.push(`saturate(${tint.sat})`);
-    if (tint.bright !== undefined && tint.bright !== 1) parts.push(`brightness(${tint.bright})`);
-    return parts.length ? parts.join(" ") : "none";
-  }
   const c = look ? LOOK_CLAY[look] : undefined;
   return !c || (c.hue === 0 && c.sat === 1) ? "none" : `hue-rotate(${c.hue}deg) saturate(${c.sat})`;
+}
+
+/**
+ * How one frame of a custom figure stands in a figure's square (#374, D-PENDING (c)), measured from
+ * its alpha by the home: `s` scales it about (`x`, `y`) (its feet, as fractions of the frame) so it
+ * reads as tall as the pebble, then it is moved so its feet stand at the square's bottom centre,
+ * where a built-in figure stands. Absent (a WebP frame, whose pixels the home doesn't decode): the
+ * frame is drawn as it is, scaled by `optical`.
+ */
+export interface FigureFit {
+  s: number;
+  x: number;
+  y: number;
 }
 
 /** Metadata for a validated local custom clay figure pack (<dataDir>/figures/<slug>/, #374). */
@@ -104,12 +92,15 @@ export interface CustomFigureInfo {
   slug: string;
   name: string;
   air?: string;
+  /** A WebP pack's optical size from figure.json (0.85..1.12); a PNG pack's is measured into `fit`. */
   optical?: number;
-  /** Optional default tint for this figure (`"none"` keeps native pastel clay art untouched). */
+  /** `"none"`: the figure keeps its own colours (no look tints it). */
   tint?: PartnerTint;
   poses: PartnerPose[];
   hasClosed?: boolean;
   format: "webp" | "png";
+  /** PNG packs: each frame's measured fit, by pose (`idle_closed` uses `idle`'s). */
+  fit?: Partial<Record<PartnerPose, FigureFit>>;
 }
 
 /** Bounds on optional custom persona profile fields (Principle 5: cap every read before L1). */
@@ -131,8 +122,6 @@ export interface PartnerProfile {
   instructions?: string;
   /** Optional domain-specific bilingual starters for this partner's empty conversation screen. */
   starters?: PartnerStarter[];
-  /** Optional custom clay tint override (e.g. `"none"` or softer/lighter `{ hue, sat, bright }`). */
-  tint?: PartnerTint;
 }
 
 function cleanLine(v: unknown, max: number): string {
@@ -155,10 +144,9 @@ function cleanBlock(v: unknown, max: number): string {
 /** Sanitizes and bounds a partner's optional custom persona profile; returns undefined when empty. */
 export function cleanPartnerProfile(v: unknown): PartnerProfile | undefined {
   if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
-  const raw = v as { style?: unknown; instructions?: unknown; starters?: unknown; tint?: unknown };
+  const raw = v as { style?: unknown; instructions?: unknown; starters?: unknown };
   const style = cleanLine(raw.style, PARTNER_STYLE_MAX);
   const instructions = cleanBlock(raw.instructions, PARTNER_INSTRUCTIONS_MAX);
-  const tint = cleanPartnerTint(raw.tint);
   const starters: PartnerStarter[] = [];
   if (Array.isArray(raw.starters)) {
     const seen = new Set<string>();
@@ -175,12 +163,11 @@ export function cleanPartnerProfile(v: unknown): PartnerProfile | undefined {
       starters.push({ zh, en });
     }
   }
-  if (!style && !instructions && !starters.length && tint === undefined) return undefined;
+  if (!style && !instructions && !starters.length) return undefined;
   return {
     ...(style ? { style } : {}),
     ...(instructions ? { instructions } : {}),
     ...(starters.length ? { starters } : {}),
-    ...(tint !== undefined ? { tint } : {}),
   };
 }
 

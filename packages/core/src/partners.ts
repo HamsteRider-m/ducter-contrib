@@ -25,7 +25,7 @@ interface Kept {
   createdAt: string;
   /** D486: what it looks after, in the person's words. */
   about?: string;
-  /** #374: optional bounded custom persona blueprint (style, instructions, bilingual starters). */
+  /** #374: what the person's partner file says of how it talks, how it works and how its conversation opens (never the default's, D-PENDING (f)). */
   profile?: PartnerProfile;
   /** D536: what it thinks with, when the person gave it its own (absent: the default partner's). */
   brain?: Brain;
@@ -59,8 +59,6 @@ interface File {
   defaultFigure?: PartnerFigureId;
   /** D486: what the default partner looks after (once there are others), in the person's words. */
   defaultAbout?: string;
-  /** #374: optional bounded custom persona blueprint for the default partner. */
-  defaultProfile?: PartnerProfile;
   others: Kept[];
   /** D486: ids of removed partners: never given again (their conversations stay in the Log). */
   gone?: string[];
@@ -144,12 +142,10 @@ export function openPartners(opts: {
           };
         });
       const gone = (Array.isArray(raw?.gone) ? raw.gone : []).filter((g: unknown): g is string => typeof g === "string" && /^[a-z0-9-]{1,40}$/.test(g));
-      const defaultProfile = cleanPartnerProfile(raw?.defaultProfile);
       return {
         ...(isLook(raw?.defaultLook) ? { defaultLook: raw.defaultLook } : {}),
         ...(keepFigure(raw?.defaultFigure) && raw.defaultFigure !== "pebble" ? { defaultFigure: raw.defaultFigure } : {}),
         ...(cleanAbout(raw?.defaultAbout) ? { defaultAbout: cleanAbout(raw.defaultAbout) } : {}),
-        ...(defaultProfile ? { defaultProfile } : {}),
         others,
         ...(gone.length ? { gone } : {}),
       };
@@ -242,7 +238,7 @@ export function openPartners(opts: {
   };
   const asks = (id: string): number => questions(id).length;
 
-  const defaultInfo = (): PartnerInfo => ({ id: DEFAULT_PARTNER, name: opts.persona.name, look: file.defaultLook ?? "sand", ...(file.defaultFigure ? { figure: file.defaultFigure } : {}), asks: asks(DEFAULT_PARTNER), ...(file.defaultAbout ? { about: file.defaultAbout } : {}), ...(file.defaultProfile ? { profile: file.defaultProfile } : {}) });
+  const defaultInfo = (): PartnerInfo => ({ id: DEFAULT_PARTNER, name: opts.persona.name, look: file.defaultLook ?? "sand", ...(file.defaultFigure ? { figure: file.defaultFigure } : {}), asks: asks(DEFAULT_PARTNER), ...(file.defaultAbout ? { about: file.defaultAbout } : {}) });
   const info = (p: Kept): PartnerInfo => ({ id: p.id, name: p.name, look: p.look, ...(p.figure ? { figure: p.figure } : {}), asks: asks(p.id), ...(p.about ? { about: p.about } : {}), ...(p.profile ? { profile: p.profile } : {}), ...(p.brain ? { brain: p.brain } : {}), ...(p.taskAgent ? { taskAgent: p.taskAgent } : {}) });
   const names = (except?: string) => [opts.persona.name, ...file.others.map((p) => p.name)].filter((_, i) => (i === 0 ? except !== DEFAULT_PARTNER : file.others[i - 1]!.id !== except));
   const takenLooks = () => [file.defaultLook ?? "sand", ...file.others.map((p) => p.look)];
@@ -304,19 +300,19 @@ export function openPartners(opts: {
         if (patch.name !== undefined) return { ok: false, error: "unknown" }; // settings_set renames the default
         if (patch.brain !== undefined) return { ok: false, error: "unknown" }; // D536: the default's is Settings.brain
         if (patch.taskAgent !== undefined) return { ok: false, error: "unknown" }; // D770: the default's is New tasks start
-        if (patch.look === undefined && patch.about === undefined && patch.figure === undefined && patch.profile === undefined) return { ok: false, error: "unknown" };
+        // D-PENDING (f): the default's character is its Mem identity and Settings, never a profile.
+        if (patch.profile !== undefined) return { ok: false, error: "unknown" };
+        if (patch.look === undefined && patch.about === undefined && patch.figure === undefined) return { ok: false, error: "unknown" };
         if (patch.look !== undefined && !isLook(patch.look)) return { ok: false, error: "unknown" };
         if (patch.figure !== undefined && !validFigure(patch.figure)) return { ok: false, error: "unknown" };
         const about = patch.about !== undefined ? cleanAbout(patch.about) : file.defaultAbout;
         const figure = patch.figure !== undefined ? (patch.figure as PartnerFigureId) : file.defaultFigure;
-        const profile = patch.profile === undefined ? file.defaultProfile : patch.profile === null ? undefined : cleanPartnerProfile(patch.profile);
-        const { defaultAbout: _was, defaultFigure: _fig, defaultProfile: _prof, ...rest } = file;
+        const { defaultAbout: _was, defaultFigure: _fig, ...rest } = file;
         file = {
           ...rest,
           ...(patch.look !== undefined ? { defaultLook: patch.look as PartnerLook } : {}),
           ...(figure && figure !== "pebble" ? { defaultFigure: figure } : {}),
           ...(about ? { defaultAbout: about } : {}),
-          ...(profile ? { defaultProfile: profile } : {}),
         };
         save();
         return { ok: true, partner: defaultInfo() };
