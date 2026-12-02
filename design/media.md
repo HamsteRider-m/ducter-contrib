@@ -167,7 +167,7 @@ long (`MEDIA_KEY`).
 ## Drawing
 
 "画一张… / Draw…" is a task with `needs.draw`. Only an agent that makes pictures takes it
-(`HarnessInfo.draws`): Codex, `image_generation` kept on for tasks; and Antigravity (D-PENDING,
+(`HarnessInfo.draws`): Codex, `image_generation` kept on for tasks; and Antigravity (D793,
 #390), whose agy 1.5 hands image requests to its built-in `image-generator` subagent. Antigravity
 stays picked, not chosen (`pickOnly`): with both signed in an unpinned drawing goes to Codex, and
 Antigravity takes it when the person or the partner names it, a rule or a default does, a Switch

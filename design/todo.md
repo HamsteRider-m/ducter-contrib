@@ -937,7 +937,7 @@ line.
   intermediate Claude.ai credentials or session tokens". It is the person's own token on their own
   Ducter, but copied to a worker it is closer to that line. Trigger: the next key-copy change.
 
-## Who can draw, after D-PENDING (issue #390; `media.md` "Drawing")
+## Who can draw, after D793 (issue #390; `media.md` "Drawing")
 
 - [ ] **A harness's capabilities from the harness, not only the registry.** `HarnessInfo.draws` is a
   release-time fact; harnesses gain tools upstream, a person adds an image MCP server or skill to
