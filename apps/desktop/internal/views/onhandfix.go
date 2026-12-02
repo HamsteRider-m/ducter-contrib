@@ -148,9 +148,13 @@ func (a *App) stuckFix(task *store.Task) stuckFix {
 	}
 	// 7. A stop with nothing more known: what it last said is its own words (the peek's).
 	// D471 round 2: said as the partner: what it knows from its last words, and the honest next step.
-	line, pr := a.lastWords(report)
+	var prs []protocol.TaskPR
+	if task.Card != nil {
+		prs = task.Card.PRs
+	}
+	line, pr, ci := a.lastWords(report, prs)
 	words := a.L.T("onhand.quiet.go")
-	if pr != "" {
+	if pr != "" && ci {
 		words = a.L.T("onhand.stuck.pr_ci.words", pr)
 	}
 	return stuckFix{kind: "stopped", sentence: a.L.T("onhand.brief.stopped", name, a.L.T("onhand.wait.unsaid")), line: line, buttons: []fixButton{
@@ -164,18 +168,28 @@ var (
 
 // lastWords is what a stopped task last said, in the partner's words
 // (D471 round 2): a PR it opened that waited on CI, a PR it opened, else its
-// last words quoted short, else that it left none.
-func (a *App) lastWords(summary string) (line, pr string) {
+// last words quoted short, else that it left none. D-PENDING (issue #387):
+// what Ducter read of that PR on GitHub is the fact; the words are only a
+// guess while nobody has read it. Read, CI is waited on only while its checks
+// still run. ci says whether Continue should ask it to look at CI first.
+func (a *App) lastWords(summary string, prs []protocol.TaskPR) (line, pr string, ci bool) {
 	if m := prNum.FindStringSubmatch(summary); m != nil {
-		if ciWords.MatchString(summary) {
-			return a.L.T("onhand.stuck.pr_ci", m[1]), m[1]
+		ci = ciWords.MatchString(summary)
+		for _, p := range prs {
+			if strings.HasSuffix(p.PR, "#"+m[1]) && (p.State != "open" || p.Standing != nil) {
+				ci = p.State == "open" && p.Standing.Checks != nil && len(p.Standing.Checks.Pending) > 0
+				break
+			}
 		}
-		return a.L.T("onhand.stuck.pr", m[1]), m[1]
+		if ci {
+			return a.L.T("onhand.stuck.pr_ci", m[1]), m[1], true
+		}
+		return a.L.T("onhand.stuck.pr", m[1]), m[1], false
 	}
 	if first := firstSentence(summary, 200); first != "" && rawFailure(first) == "" {
-		return a.L.T("onhand.stuck.said", sayName(first, 40)), ""
+		return a.L.T("onhand.stuck.said", sayName(first, 40)), "", false
 	}
-	return a.L.T("onhand.stuck.stopped"), ""
+	return a.L.T("onhand.stuck.stopped"), "", false
 }
 
 // clause is a fix's sentence without the task's name, for its own card.

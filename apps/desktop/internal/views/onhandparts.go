@@ -28,6 +28,19 @@ func (a *App) stoppedWait(task *store.Task) bool {
 	if task.Attention() != protocol.Blocked {
 		return false
 	}
+	// D-PENDING (issue #387): when core has said where the task stands (D661), that is the
+	// answer, never second-guessed by a rule of the client's own. A wait core named (a PR on CI
+	// or a reviewer, the next round, an answer put off, another agent, a computer, a blind read in
+	// its half hour) comes back by itself: never a stop. A stop core already aged is one. Only a
+	// fresh stop is aged here, by the same clock, because the snapshot is older than now.
+	if truth := task.TruthNow(); truth != nil {
+		switch truth.State {
+		case protocol.TruthWaiting:
+			return false
+		case protocol.TruthNeedsYou:
+			return truth.Needs == "stopped"
+		}
+	}
 	if _, later := a.laterRow(task); later {
 		return false // D382: it asks again at its time
 	}

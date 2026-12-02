@@ -24,7 +24,7 @@ import { openPast } from "./past.tsx";
 import { openDid } from "./did.tsx";
 import { ago, clock, day, harnessName, spoken, when } from "./format.ts";
 import { CallRow } from "./phone.tsx";
-import { attention, canIntegrate, cantOf, endable, ended, finished, harnessOf, headlineEvidence, LANE, placeOf, projectGroupOf, projectNameOf, projectOf, reasonOf, reportOf, title, type Task } from "./store.ts";
+import { attention, canIntegrate, cantOf, endable, ended, finished, harnessOf, headlineEvidence, LANE, placeOf, projectGroupOf, projectNameOf, projectOf, reasonOf, reportOf, title, truthNow, type Task } from "./store.ts";
 import { liveRow, liveWords, rowWords, shortTitle, StepMark, taskBlocks } from "./transcript.tsx";
 import { computerName, deviceWait, manyComputers } from "./where.ts";
 import { Avatar, DecisionCard, stateLabel } from "./views.tsx";
@@ -220,6 +220,14 @@ function lastChange(task: Task): number {
  *  in 等你 with 接着做 and 放下, never under 在等. */
 export function stoppedWait(task: Task, now = Date.now()): boolean {
   if (attention(task) !== "blocked") return false;
+  // D-PENDING (issue #387): when core has said where the task stands (D661), that is the answer, and
+  // the client never second-guesses it with a rule of its own. A wait core named (a PR on CI or a
+  // reviewer, the next round, an answer put off, another agent, a computer, a blind read in its
+  // half hour) comes back by itself: never a stop. A stop core already aged is one. Only a fresh
+  // stop is aged here, by the same clock, because the snapshot is older than now.
+  const truth = truthNow(task);
+  if (truth?.state === "waiting") return false;
+  if (truth?.state === "needs_you") return truth.needs === "stopped";
   if (A.S.pendingDecision(task.id)?.later || A.S.waiterFor(task.id)) return false;
   // D467 round 4: a computer that said it was going to sleep comes back by itself; one that went
   // away without a word needs someone to turn it on, once it has been away a while.

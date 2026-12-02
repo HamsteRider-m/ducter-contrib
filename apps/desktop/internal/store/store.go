@@ -272,7 +272,7 @@ func (t *Task) Title() string {
 // carries core's one derived state, that is the answer, unless a newer live task_state has
 // already moved past the card; the old lookup is the fallback for a home without it.
 func (t *Task) Attention() protocol.Attention {
-	if t.Card != nil && t.Card.Truth != nil && (t.State == nil || t.State.Attention == t.Card.Attention) {
+	if t.TruthNow() != nil {
 		// Issue #293: an ending is off the board, not a stop. Keep the card's own ending word for
 		// anything that opens it (dropped or superseded); both lanes are hidden.
 		if t.Card.Truth.State == protocol.TruthEnded {
@@ -319,6 +319,15 @@ func attentionOfTruth(s protocol.TruthState) (protocol.Attention, bool) {
 }
 
 // Truth is core's one derived state for the task: the only state every surface reads.
+// TruthNow is core's derived state on the card while it is still the answer (D661): a live
+// task_state that moved past the card is newer, and then the card's truth is old news.
+func (t *Task) TruthNow() *protocol.TaskTruth {
+	if t.Card != nil && t.Card.Truth != nil && (t.State == nil || t.State.Attention == t.Card.Attention) {
+		return t.Card.Truth
+	}
+	return nil
+}
+
 func (t *Task) Truth() *protocol.TaskTruth {
 	if t.Card != nil {
 		return t.Card.Truth
