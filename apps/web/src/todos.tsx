@@ -351,27 +351,27 @@ export function countOf(v: Pick<SourceView, "state" | "open" | "checkedAt">): "l
   return v.checkedAt && v.open !== undefined ? "counted" : "looking";
 }
 
-/** The counts, each its own fact (D291): open (the true total, or "at least"), being done, PRs waiting for review. */
-export function countWords(v: Pick<SourceView, "open" | "openAtLeast" | "taken" | "review">): (string | false)[] {
+/** The source's one count: open (the true total, or "at least"). */
+export function countWord(v: Pick<SourceView, "open" | "openAtLeast">): string {
   const n = v.open ?? 0;
-  const open = v.openAtLeast ? t("todos.open.atleast", n) : n === 1 ? t("todos.open.one") : t("todos.open", n);
-  const review = (v.review ?? 0) > 0 && (v.review === 1 ? t("todos.review.one") : t("todos.review", v.review));
-  return [open, (v.taken ?? 0) > 0 && t("todos.taken", v.taken), review];
+  return v.openAtLeast ? t("todos.open.atleast", n) : n === 1 ? t("todos.open.one") : t("todos.open", n);
 }
 
 /**
- * D357: the counts, each its own fact (D291); what can be seen is a link to it on On hand (the open
- * ones, the PRs waiting for review), never a list here.
+ * D-PENDING (D697's leftover): one count, one door. The open count is what the source holds, and
+ * (D357) a link to its to-dos on Tasks, never a list here. PRs waiting for review are the pane
+ * head's sentence (todosSay) and Tasks' own row; what is being done is on Tasks. Never two
+ * touching links with two chevrons on one line.
  */
-function CountLinks({ v }: { v: SourceView }) {
-  const [open, taken, review] = countWords(v);
-  const link = (words: string, o: { review?: boolean }) => (
-    <button class="past-link todo-count-link" title={t("todos.see")} aria-label={spoken(A.L, words, t("todos.see"))} onClick={() => seeTodos({ source: v.id, ...o })}>
-      <span>{words}</span>
+function CountLink({ v }: { v: SourceView }) {
+  const open = countWord(v);
+  const door = (
+    <button class="past-link todo-count-link" title={t("todos.see")} aria-label={spoken(A.L, open, t("todos.see"))} onClick={() => seeTodos({ source: v.id })}>
+      <span>{open}</span>
       <Chev />
     </button>
   );
-  return <Facts class="todo-counts" items={[open && ((v.open ?? 0) > 0 ? link(open, {}) : open), taken, review && link(review, { review: true })]} />;
+  return <Facts class="todo-counts" items={[(v.open ?? 0) > 0 ? door : open]} />;
 }
 
 /** 再试一次 / Try again: asking for the sources again makes the home look now. */
@@ -509,7 +509,7 @@ function SourceCard({ v }: { v: SourceView }) {
         </GBlock>
       )}
       {v.kind === "github" && bad && A.ghTodo && <GhSignIn which="todos" inline />}
-      {count === "counted" && <CountLinks v={v} />}
+      {count === "counted" && <CountLink v={v} />}
       <div class="chat-row">
         <span class="grow">
           <b>{t("todos.new")}</b>

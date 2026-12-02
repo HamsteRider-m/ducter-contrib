@@ -27,8 +27,9 @@ Open **Settings › To-do sources** (**设置 › 待办来源**). Under **You c
 
 Tap **Add** (for GitHub, **Connect**). Nothing starts because you added it.
 
-Right after you add one it says **Looking…** until it has read the list, then how many are open. For
-GitHub it also says how many pull requests are waiting for your review. If it
+Right after you add one it says **Looking…** until it has read the list, then how many are open:
+press the count to see them in Tasks. When pull requests on GitHub are waiting for your review, the
+page's first line says so, and Tasks shows them first. If it
 couldn't read it, it says **Couldn't read GitHub.** (or Obsidian) in your language, with
 **Try again**; GitHub's or Obsidian's own words are behind **Details**.
 

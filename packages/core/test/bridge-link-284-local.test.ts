@@ -254,3 +254,24 @@ describe("D784: a 0.10.127 Local server, as the live check saw it (research/priv
     expect(await r.link.view()).toMatchObject({ state: "connected" });
   });
 });
+
+// D-PENDING (research/private/259 §5.8): the Settings note says what 断开 reaches from Mem's own
+// word on the connection list, never from the backend alone.
+describe("what disconnect reaches on Local, in Mem's word", () => {
+  test("0.10.127, the server's own inventory: revoke reaches the server", async () => {
+    const r = lance({ version: "0.10.127", managed: true });
+    await r.link.connect();
+    expect(await r.link.view()).toMatchObject({ state: "connected", backend: "local", revoke: "server" });
+  });
+  test("0.10.126, this device's Contexts: revoke clears only this computer", async () => {
+    const r = lance({ version: "0.10.126" });
+    await r.link.connect();
+    expect(await r.link.view()).toMatchObject({ state: "connected", backend: "local", revoke: "device" });
+  });
+  test("before a connect nothing is claimed", async () => {
+    const r = lance({ version: "0.10.127", managed: true });
+    const v = await r.link.view();
+    expect(v).toMatchObject({ state: "ready" });
+    expect(v?.revoke).toBeUndefined();
+  });
+});

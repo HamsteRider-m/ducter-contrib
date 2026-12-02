@@ -1380,10 +1380,10 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
       while a send is outcome_unknown (no `agents context select`), and a
       disconnect that leaves another device reading. D784 (research/private/259 §5): the scratch live check on
       0.10.126/0.10.127 servers is done; still owed: the person's real server over public HTTPS, a real
-      `outcome_unknown` on Local, the Settings note's "disconnect stops only this computer" on a
-      0.10.127 server (its revoke is server-side now: a copy change, through the UI bar), and Mem's
-      fixes on mem#11928 (one reader for every Space, a wait past opened entries, revoke reaching
-      `select`ed Contexts, a setup that says the mailbox is off). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
+      `outcome_unknown` on Local, and Mem's fixes on mem#11928 (one reader for every Space, a wait past opened entries, revoke reaching
+      `select`ed Contexts, a setup that says the mailbox is off). The Settings note's old "disconnect
+      stops only this computer" is done in D-PENDING (the switch's note says what turning it off reaches,
+      from Mem's revoke scope). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
 - [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
       Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
       unread Space stays one quiet row. Trigger: the same installed host.
@@ -4361,18 +4361,10 @@ The live check on the real PC is the lead's. What waits:
 
 ## Settings, one pass at 0.1.111 (D697)
 
-- **To-do sources' two count links**: **558 个没做完 ›** and **1 个 PR 等你 review ›** sit as
-  two touching links on one row (at the right on the Mac, as one group at 390). D357 made both
-  counts links to On hand; one count and one door needs a new control (a count that opens, without
-  a second chevron) or a row that is itself the door. Trigger: the next To-do sources pass.
-- **Accounts' fault twice**: the source-down need in the head and **连不上** on its first row
-  (D475's chosen shape). A single place needs a decision about whether the head carries the fix or
-  the row does. Trigger: the next Accounts pass.
-- **About's two 更新**: the top update card and a computer's own row both say **更新** (all vs one).
-  A different word for the card (**全部更新 / Update all** when it stands for every computer) or
-  no button on the row while the card shows. Trigger: the next Updates and about pass.
-- **The web pane's 关闭 under ‹ 设置**: two exits, a list back and a sheet close; on a phone the
-  second is redundant once the list back is there. Trigger: the next phone Settings pass.
+- [x] **To-do sources' two count links**, **Accounts' fault twice**, **About's two 更新** and **the
+  web pane's 关闭 under ‹ 设置**: done in D-PENDING (one count and one door; the fault on its row
+  only; About's rows already carry no 更新 while the card offers it, Batch C, checked in the shots;
+  no 关闭 anywhere in Settings on the web).
 - **The look preview's 详情 ›**, the Mac's Pebble swatch strip (the web draws the look's own
   mini-window on Plugins), and Where it runs' worker cards without **待命**: each wants a
   structural decision, not a one-line fix. Trigger: the next Look / Where it runs pass.

@@ -366,8 +366,11 @@ func (a *App) autofillSay() string {
 func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 	t := a.T
 	needs := a.needsOf(tab)
-	if tab == TabPeers {
-		needs = nil // D489: the agent's own row carries its offer; the head says it once, as the partner
+	if tab == TabPeers || tab == TabAccounts {
+		// D489: the agent's own row carries its offer; the head says it once, as the partner.
+		// D-PENDING: a source down is said once, on its own first row with 再试一次 (Overview's
+		// need lands there); the head never says the fault a second time.
+		needs = nil
 	}
 	pose := theme.Idle
 	if len(needs) > 0 {
@@ -391,7 +394,7 @@ func (a *App) paneSpeaks(c *ui.Context, tab, say string) {
 						continue
 					}
 					// D697: a need on its own page is the sentence alone; the fix is the row below it
-					// (Accounts' 连不上, Memory's plugin update), never two buttons for one act.
+					// (Memory's plugin update), never two buttons for one act.
 					if tab == TabMemory && n.row {
 						// D697: the sentence stays; the row below carries the one 更新.
 						uiText(c.Key("need:"+n.key), keepClauses(autospace(n.text))).FontSize(t.MD).FontWeight(600).LineHeight(a.leading(1.55)).TextColor(t.NeedsYou.Ink)

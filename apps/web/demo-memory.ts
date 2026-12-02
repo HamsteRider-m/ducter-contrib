@@ -29,7 +29,12 @@ const want = process.env.DEMO_MEM ?? "newer";
 // D730 (issue 284): local_old (a self-hosted Local server on nmem 0.10.125: local_needs_update),
 // local_unsupported (0.10.126, the server lacks the capability), local_on (0.10.126, connected: the
 // switch's Local note says it reads the picked place and that disconnect stops only this computer).
-const localState = want === "local_old" || want === "local_unsupported" || want === "local_on";
+// settings-pass-150, local_on127: the same on a 0.10.127 CLI whose connection list is the server's own
+// inventory (coverage server_managed, revoke_scope server_connection): disconnecting ends this
+// computer's connection on the server (research/private/259 §5.8).
+const on127 = want === "local_on127";
+const localOn = want === "local_on" || on127;
+const localState = want === "local_old" || want === "local_unsupported" || localOn;
 /** D755: the Bridge place shots: several personal places, Mem's answer present or absent. */
 const bridgeSpace = want === "bridge_space" || want === "bridge_pick";
 const bridgePlaces = [
@@ -42,7 +47,7 @@ const SPACE = "6f1c0d2e-8b4a-4d1e-9c3f-2a7b5e0d9c11";
 const ok = (j: unknown) => ({ code: 0, out: JSON.stringify(j), err: "" });
 const conn = { connection_id: "00000000-0000-4000-8000-000000000001", agent_id: "ducter", identity_birth: "00000000-0000-4000-8000-000000000900", client_label: "ducter", state: "active" };
 let connected = false;
-const version = want === "old" ? "0.10.116" : want === "local_old" ? "0.10.125" : want === "local_unsupported" || want === "local_on" ? "0.10.126" : "0.10.118";
+const version = want === "old" ? "0.10.116" : want === "local_old" ? "0.10.125" : want === "local_unsupported" || want === "local_on" ? "0.10.126" : on127 ? "0.10.127" : "0.10.118";
 const health = process.env.DEMO_HEALTH;
 const direct = process.env.DEMO_DIRECT ?? "ok";
 let ccIn = false;
@@ -113,10 +118,10 @@ const run = async (args: string[]) => {
     return ok({ state: "selection_needed", candidates: want === "no_space" || want === "local_mem" ? [] : [{ id: SPACE, label: "Only me", kind: "personal", readers: 1, write_default: true }] });
   }
   if (a.includes("connections connect") && !a.includes("--help")) {
-    if (want === "local_on") {
+    if (localOn) {
       connected = true;
       const ctx = args[args.indexOf("--context") + 1] ?? "ducter-on-home";
-      return ok({ schema_version: 1, backend: "local", state: "connected", agent_context: ctx, device_label_scope: "not_registered", selection: { scope: { space_id: SPACE }, address: { agent_id: "ducter" } }, connection: { connection_id: "lc1:demo", backend: "local", revoke_scope: "this_device_context", state: "active", agent_id: "ducter", space_id: SPACE, context: ctx, client_label: ctx } });
+      return ok({ schema_version: 1, backend: "local", state: "connected", agent_context: ctx, device_label_scope: "not_registered", selection: { scope: { space_id: SPACE }, address: { agent_id: "ducter" } }, connection: { connection_id: "lc1:demo", backend: "local", revoke_scope: on127 ? "server_connection" : "this_device_context", state: "active", agent_id: "ducter", space_id: SPACE, context: ctx, client_label: ctx } });
     }
     return want === "refused"
       ? { code: 1, out: JSON.stringify({ error_code: "cloud_bridge_setup_role_authority_missing" }), err: "" }
@@ -131,10 +136,10 @@ const run = async (args: string[]) => {
           }));
   }
   if (args.includes("--agent-context") && a.endsWith("bridge setup"))
-    return want === "local_on"
+    return localOn
       ? ok({ state: "ready", backend: "local", endpoint: { scope: { space_id: SPACE }, address: { agent_id: "ducter", custodian_id: "member-demo" } }, registration_verified: true, messaging_verified: false, receiving_verified: false })
       : ok({ state: "enable_needed", endpoint: { address: { agent_id: "ducter" } } });
-  if (a.includes("connections list") && !a.includes("--help")) return ok({ schema_version: 1, backend: "local", connections: connected && !["refused", "policy", "no_space", "local_mem"].includes(want) ? [want === "local_on" ? { connection_id: "lc1:demo", agent_id: "ducter", client_label: "ducter-on-home", state: "active", space_id: SPACE } : conn] : [], next_connection_id: null });
+  if (a.includes("connections list") && !a.includes("--help")) return ok({ schema_version: on127 ? 2 : 1, backend: "local", ...(on127 ? { coverage: "server_managed", revoke_scope: "server_connection", legacy_connections: "untracked" } : {}), connections: connected && !["refused", "policy", "no_space", "local_mem"].includes(want) ? [localOn ? { connection_id: "lc1:demo", agent_id: "ducter", client_label: "ducter-on-home", state: "active", space_id: SPACE } : conn] : [], next_connection_id: null });
   if (check) {
     // D465 (DEMO_CHECK=1): Mem's own asks, shaped as research/202 read them; answers are taken.
     if (a.startsWith("feed --type flag_contradiction")) return ok({ events: [checkContra] });
@@ -256,7 +261,7 @@ if (want !== "empty" && want !== "fresh" && want !== "sign_in")
   }
 shift = 0;
 if (want === "newer" || want === "on" || want === "empty" || want === "refused" || want === "policy" || want === "local_mem" || want === "no_space" || want === "stuck" || want === "server") void core.bridgeLink.connect();
-if (want === "local_on") void core.bridgeLink.connect();
+if (localOn) void core.bridgeLink.connect();
 if (want === "local_old" || want === "local_unsupported" || want === "remote") void core.bridgeLink.view();
 if (want === "stuck") core.settings.setBridgeTrouble({ code: "cloud_mailbox_own_source_unreconciled" });
 console.log(`[demo] up at http://127.0.0.1:${core.port}/app#settings=memory (data: ${core.dataDir})`);

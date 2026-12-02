@@ -3637,6 +3637,12 @@ textarea,
 .sheet > .set-page.pushed ~ .sheet-close {
   display: none;
 }
+/* D-PENDING (D697's leftover): Settings has one exit at every width. A phone's list opens with
+   ‹ 对话 / Conversation at its head (D644), so the sheet's own 关闭 under the last row was a second
+   way out; a swipe down, the scrim and Escape still close it. */
+.settings-sheet .sheet > .sheet-close {
+  display: none;
+}
 .sheet-frame > .grab {
   flex: none;
   width: 40px;
@@ -29567,3 +29573,15 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
 }
 /* D774 (issue 353): 要不要先问's three lists are groups: each header (先问你, 不用问我的) stands off the list above it. */
 .trust-card-more { display: flex; flex-direction: column; gap: var(--s6); }
+
+/* settings-pass-150: a to-do source's rows keep their words on the card's inset (no tile column),
+   so on a phone the choice under them spans that same column, inset alike on both sides; the
+   general rule's pull to the card's edge left the chosen pill flush on the left only. */
+@media (max-width: 520px) {
+  .set-page.pushed .set-card.todo-src > div.chat-row:not(.tiled) > .seg,
+  .todo-src .chat-row:not(.tiled) > .seg {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+  }
+}

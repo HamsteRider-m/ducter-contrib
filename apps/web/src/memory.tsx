@@ -41,6 +41,17 @@ const homeOf = (b: BridgeView | undefined) => b?.home || A.homeName || "";
  * computer for a local Mem or the person's own server (whose label names the computer). None when
  * the frame doesn't say where, so the count never sends the person to the wrong place.
  */
+/**
+ * The switch's line while it is on. D730: a Local Bridge names the picked place; D-PENDING: what
+ * turning it off reaches is Mem's own word (`revoke`): the server ends this computer's connection
+ * (nmem 0.10.127), or only this computer stops (0.10.126). Before Mem has said, the place alone.
+ */
+export function peersOnNote(b: Pick<BridgeView, "backend" | "space" | "revoke"> | undefined): string {
+  if (b?.backend !== "local" || !b.space?.label) return t("peers.switch.on");
+  const k = b.revoke === "server" ? "peers.switch.on.local.server" : b.revoke === "device" ? "peers.switch.on.local" : "peers.switch.on.local.place";
+  return t(k, b.space.label);
+}
+
 function memOpen(b: BridgeView | undefined): { how: "app" | "site"; href?: string; label: string } | undefined {
   // D691 (issue #277): a Mem of the person's own opens its own page (its host from api_url);
   // with no page to open, the row is left out rather than naming the home computer.
@@ -1293,7 +1304,7 @@ export function PeersPage() {
         <GHead tile={<CoinsTile faded={!on} />} name={t("peers.switch.title")} line={on ? undefined : t("peers.switch.off")}>
           <Switch label={t("peers.switch")} on={on} onChange={flip} />
         </GHead>
-        <GFoot note={on ? (b?.backend === "local" && b.space?.label ? t("peers.switch.on.local", b.space.label) : t("peers.switch.on")) : t("peers.off.kept")} />
+        <GFoot note={on ? peersOnNote(b) : t("peers.off.kept")} />
       </Group>
       <Said k="peers" />
     </section>

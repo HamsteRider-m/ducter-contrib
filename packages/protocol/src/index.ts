@@ -4044,6 +4044,15 @@ export interface BridgeView {
    */
   backend?: "cloud" | "local";
   /**
+   * D-PENDING (research/private/259 §5.8): on a connected Local Bridge, what 断开 / Disconnect
+   * reaches, in Mem's own word from the connection list: "server" when the list is the server's
+   * own inventory (`revoke_scope: "server_connection"`, nmem 0.10.127: the server ends this
+   * computer's connection and the other computers keep theirs), "device" when it is this
+   * device's Contexts (`this_device_context`, 0.10.126: only this computer stops). Absent until a
+   * list was read, and on Cloud; the Settings note then names the place alone.
+   */
+  revoke?: "server" | "device";
+  /**
    * D730 (issue 284): was "selected_space_only" on Local. D784: no longer sent (Mem says its
    * coverage on every answer, and it differs per verb: the live check of research/private/259 §5);
    * the field stays optional for an older core. No view reads it.

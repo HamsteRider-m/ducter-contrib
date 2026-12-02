@@ -91,6 +91,23 @@ func (a *App) peersPicture(c *ui.Context) {
 }
 
 // peersCard is the tab's groups (D332).
+// peersOnNote is the switch's line while it is on (the web's peersOnNote). D730: a Local Bridge
+// names the picked place; D-PENDING: what turning it off reaches is Mem's own word (Revoke): the
+// server ends this computer's connection (nmem 0.10.127), or only this computer stops (0.10.126).
+// Before Mem has said, the place alone.
+func (a *App) peersOnNote(b *protocol.BridgeView, plain string) string {
+	if b == nil || b.Backend != "local" || b.Space == nil || b.Space.Label == "" {
+		return plain
+	}
+	switch b.Revoke {
+	case "server":
+		return a.L.T("peers.switch.on.local.server", b.Space.Label)
+	case "device":
+		return a.L.T("peers.switch.on.local", b.Space.Label)
+	}
+	return a.L.T("peers.switch.on.local.place", b.Space.Label)
+}
+
 func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 	if st == nil || st.Peers == nil {
 		return
@@ -152,10 +169,8 @@ func (a *App) peersCard(c *ui.Context, st *protocol.Settings) {
 			note := a.L.T("peers.switch.on")
 			if !on {
 				note = a.L.T("peers.off.kept")
-			} else if b.Backend == "local" && b.Space != nil && b.Space.Label != "" {
-				// D730 (issue 284): a Local Bridge reads the picked Space, on this computer
-				// only; disconnecting stops only this computer.
-				note = a.L.T("peers.switch.on.local", b.Space.Label)
+			} else {
+				note = a.peersOnNote(b, note)
 			}
 			a.footRow(c, "peers-head", note, nil)
 		})

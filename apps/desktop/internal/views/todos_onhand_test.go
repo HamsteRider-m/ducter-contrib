@@ -163,20 +163,23 @@ func TestTodoFold(t *testing.T) {
 	}
 }
 
-// Settings' counts open On hand at the group: the fold open, the review
-// list when that was tapped.
+// Settings' count opens On hand at the group: the fold open on the source's to-dos. D-PENDING: the
+// count is the card's one door; the PRs waiting for review are the head's sentence and Tasks' own.
 func TestTodoCountsLinkToOnHand(t *testing.T) {
 	app, sent, tt := todoApp(t, i18n.ZH, 1280, 1700)
 	app.Receive(todoGlanceFrame(i18n.ZH))
 	app.openTab(TabTodos)
 	todoFrames(tt, 3)
-	if err := tt.Click(spoken(app.L, "4 个 PR 等你 review", "在任务里看")); err != nil {
+	if hasText(tt, spoken(app.L, "4 个 PR 等你 review", "在任务里看")) {
+		t.Fatal("the review count is still a second door beside the open count")
+	}
+	if err := tt.Click(spoken(app.L, "557 个没做完", "在任务里看")); err != nil {
 		t.Fatalf("%v in %q", err, tt.Texts())
 	}
-	if app.Route != RouteOnHand || !app.todos.fold.open || !app.todos.fold.review {
+	if app.Route != RouteOnHand || !app.todos.fold.open || app.todos.fold.review {
 		t.Fatalf("route %v fold %+v", app.Route, app.todos.fold.open)
 	}
-	if r, ok := lastSent[protocol.SourceItemsReq](*sent); !ok || !r.Review || r.Page != 1 {
+	if r, ok := lastSent[protocol.SourceItemsReq](*sent); !ok || r.Review || r.Page != 1 {
 		t.Fatalf("asks %+v", r)
 	}
 }

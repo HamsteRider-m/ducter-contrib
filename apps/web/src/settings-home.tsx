@@ -219,7 +219,9 @@ export function paneSay(page: SettingsPage): string {
 export function PaneSays({ page }: { page: SettingsPage }) {
   const say = paneSay(page);
   // D489: on Agent messaging the agent's own row carries its offer; the head says it once, as the partner.
-  const needs = page === "peers" ? [] : needsOf(page);
+  // D-PENDING: on Accounts a source down is said once, on its own first row with 再试一次 (Overview's
+  // need lands there); the head never says the fault a second time.
+  const needs = page === "peers" || page === "accounts" ? [] : needsOf(page);
   if (!say && !needs.length) return null;
   return (
     <div class={`pane-says${needs.length ? " needs" : ""}`}>
@@ -228,7 +230,7 @@ export function PaneSays({ page }: { page: SettingsPage }) {
         {say && <p class="ps-say">{keepClauses(say)}</p>}
         {needs.map((n) => (
           // D697: a need on its own page is the sentence alone; the fix is the row below it
-          // (Accounts' 连不上, Memory's plugin update), never a second button for one act.
+          // (Memory's plugin update), never a second button for one act.
           <p key={n.key} class="ps-need">
             {n.text}
           </p>
