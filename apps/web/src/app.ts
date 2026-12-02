@@ -40,9 +40,9 @@ import { gotKeys } from "./media-fresh.ts";
 import { keepDraft, keepTaskDrafts, readDraft, readTaskDrafts } from "./follow.ts";
 import type { AccountUsage, LogEvent, PartnerAsk, ReplyWant } from "@ducter/protocol";
 import { switchPlace } from "./conv-place.ts";
-import { DEFAULT_PARTNER, type PartnerFigure, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
-/** D565: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn). */
-export type Wear = { figure?: PartnerFigure; look?: PartnerLook };
+import { DEFAULT_PARTNER, type CustomFigureInfo, type PartnerFigureId, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
+/** D565 / #374: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn). */
+export type Wear = { figure?: PartnerFigureId; look?: PartnerLook };
 /** D568: who a figure stands for (A.speakerFor). */
 export type Speaker = { id?: string; name: string; wear: Wear; brand?: true };
 /** D568: the product itself, for A.speakerFor. */
@@ -568,6 +568,8 @@ class AppState {
   arrived?: { name: string; at: number };
   /** D309: every partner on the home (absent: a home without them, or one only). */
   partners?: PartnerInfo[];
+  /** #374: validated custom clay figures registered on this home, keyed by slug. */
+  customFigures = new Map<string, CustomFigureInfo>();
   /** D309: the partner this page shows; the hello asks for it. */
   partnerShown = savedPartner();
   /** D309: a partner_add or partner_set on its way, and what came back for it. */
@@ -2723,6 +2725,7 @@ class AppState {
     // mid-restart, a page resuming) never blanks a sidebar that already had names: keep the last.
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
+    this.customFigures = new Map((f.figures ?? []).map((fig) => [fig.slug, fig]));
     if (this.partnersAsked) (this.partnersAsked = false), (this.partnersOpen = this.manyPartners() && !wideNow());
     // D513: back to one partner (another removed): no list stands in for the conversation.
     if (!this.manyPartners()) this.partnersOpen = false;
@@ -2892,7 +2895,7 @@ class AppState {
   }
 
   /** D309: 再加一个伙伴 / Add a partner; D486: with what it looks after. */
-  addPartner(name: string, look: PartnerLook, about = "", figure?: PartnerFigure) {
+  addPartner(name: string, look: PartnerLook, about = "", figure?: PartnerFigureId) {
     const cid = `pa-${Date.now().toString(36)}`;
     this.partnerAsk = { cid, kind: "add", name: name.trim() };
     this.send({ t: "partner_add", name, look, ...(figure ? { figure } : {}), ...(about.trim() ? { about: about.trim() } : {}), clientId: cid });
@@ -2909,7 +2912,7 @@ class AppState {
   }
 
   /** D309: a partner's new name or look (the default's name is setSettings'). */
-  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 */ figure?: PartnerFigure; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
+  setPartner(id: string, patch: { name?: string; look?: PartnerLook; /** D565 / #374 */ figure?: PartnerFigureId; about?: string; /** D536: null: the same as the default partner's. */ brain?: Brain | null; /** D770: null: the same as New tasks start. */ taskAgent?: HarnessId | null }) {
     if (id === DEFAULT_PARTNER && patch.name) {
       this.setSettings({ name: patch.name });
       const { name: _n, ...rest } = patch;
