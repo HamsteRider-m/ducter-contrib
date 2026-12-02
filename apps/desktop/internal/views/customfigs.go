@@ -1,6 +1,6 @@
 package views
 
-// #374, D790, D791, D-PENDING: a partner's own figure on the Mac. The home
+// #374, D790, D791, D800: a partner's own figure on the Mac. The home
 // lists the figure folders it checked on the partners frame (Figures); the
 // Mac fetches each one's frames over the home's own address (GET
 // app/art/custom-fig/<slug>/<pose>.<format>, the files the web shows,

@@ -192,7 +192,7 @@ export const figureName = (f: PartnerFigureId) => (isFigure(f) ? t(`partners.fig
 /** D565: the six figures as a 3 × 2 grid (as on the Mac), each figure standing in
  *  the clay given (a partner's own, so the person sees what they'd get) or in its own suggested clay
  *  (`own`, when a partner is being made); the chosen one ringed and a touch taller. In a partner's row
- *  (not `own`) the figure folders the person added come first (#374, D-PENDING), each a chip like the
+ *  (not `own`) the figure folders the person added come first (#374, D800), each a chip like the
  *  six, named by its folder and drawn from its idle frame: the one it wears is chosen, and every
  *  installed folder stays there, so a figure picked away can be picked back. */
 export function FigurePick({ value, look, onPick, own }: { value: PartnerFigureId; look?: PartnerLook; onPick: (f: PartnerFigureId) => void; own?: boolean }) {

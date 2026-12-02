@@ -16,7 +16,7 @@ line.
   `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
   measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
   in the tree that decodes WebP.
-- **A partner makes a partner** (D-PENDING (6), `personas.md` "A partner makes a partner"): one
+- **A partner makes a partner** (D800 (6), `personas.md` "A partner makes a partner"): one
   task draws and checks a folder and a file in its own working folder; one card with **Add it**,
   the person's Go, installs them. Owed: the proposing partner tool (D175's eval), the card in both
   clients, core's install on Go. *Trigger:* after the Mac's phase 2 is released and a person asks

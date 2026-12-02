@@ -9,7 +9,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// TestCustomFigurePicker (#374, D-PENDING): Settings › 伙伴's 它的样子 for a
+// TestCustomFigurePicker (#374, D800): Settings › 伙伴's 它的样子 for a
 // partner wearing a folder of the person's own: the folder is the first
 // chip and the chosen one, named by its folder; picking a built-in sends
 // it, and the folder's chip stays, so picking it sends the folder back. A

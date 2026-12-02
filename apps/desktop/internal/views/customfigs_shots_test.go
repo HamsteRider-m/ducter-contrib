@@ -22,7 +22,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// The partner kit's phase 2 on the Mac (#374, D-PENDING): a partner wearing
+// The partner kit's phase 2 on the Mac (#374, D800): a partner wearing
 // a figure folder of its own, before (the pebble stood in) and after (its
 // frames fetched from a home over HTTP and drawn), in the conversation with
 // the list of partners beside it, in Settings › 伙伴 with its row open (no

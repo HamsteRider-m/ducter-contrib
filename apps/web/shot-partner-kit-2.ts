@@ -1,4 +1,4 @@
-// #374 phase 2 (D-PENDING): Settings › 伙伴's 它的样子 / How it looks for a partner wearing a figure
+// #374 phase 2 (D800): Settings › 伙伴's 它的样子 / How it looks for a partner wearing a figure
 // of the person's own: the folder's chip first and chosen, the six after it, no colour row. A demo
 // core (fakes, never the network) with DEMO_PARTNERS=1 and a figure folder installed for the home
 // partner; its row opened; 390 and 1000, zh and en, light and dark.

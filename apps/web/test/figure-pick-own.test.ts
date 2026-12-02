@@ -1,4 +1,4 @@
-// #374, D-PENDING: Settings' 它的样子 / How it looks for a partner wearing a figure of the person's
+// #374, D800: Settings' 它的样子 / How it looks for a partner wearing a figure of the person's
 // own. The folder's figure is the first chip and the chosen one; picking a built-in switches to it,
 // and the folder's chip stays so the person can pick it back. Only the folders the home lists (it
 // lists usable ones) show; the add form's picker (own) shows the six only.

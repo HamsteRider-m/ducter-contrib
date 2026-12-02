@@ -495,7 +495,7 @@ made from a file").
     Where a pack has no frame for a state, its idle stands in wearing the state's drawn mark (resting:
     faded); a broken pack falls back to the pebble with one plain reason, its slug kept. Results are
     cached per change of the pack's files.
-  - **On the Mac (D-PENDING):** the same figure from the same files. The partners frame lists the
+  - **On the Mac (D800):** the same figure from the same files. The partners frame lists the
     home's checked folders; the Mac fetches each changed one's frames from the home's address
     (`app/art/custom-fig/…`, as it fetches pictures), keeps them for the session and registers the
     slug as a figure, so every place that draws a partner's face draws it at its usual size. A PNG
@@ -503,7 +503,7 @@ made from a file").
     pixels; a WebP is drawn whole at its `optical`. A missing pose is its idle wearing the state's
     mark (`standMark`) or, resting, faded; with no `idle_closed` it doesn't blink. Until the frames
     come, or when they can't be had, the pebble stands in.
-  - **How it looks (D-PENDING (7), Mac and web):** in a partner's open row the folders the person
+  - **How it looks (D800 (7), Mac and web):** in a partner's open row the folders the person
     added come first, each a chip like the six, named by its folder and drawn from its idle; the one
     it wears is chosen, and every usable folder stays there, so a figure picked away can be picked
     back. Seven or eight chips stand in two rows of four. The add form's meeting stays the six.
@@ -512,7 +512,7 @@ made from a file").
     and en. An import while the home runs reaches every open app within a second. A fresh single-partner
     home sees nothing new.
 
-## A partner makes a partner (D-PENDING (6), designed, not built)
+## A partner makes a partner (D800 (6), designed, not built)
 
 *Who:* the consumer who wants a character without learning a folder layout; the builder who would
 rather say it than write JSON. *Felt:* 惊喜 that the partner can make another one, and 放心 that

@@ -11,7 +11,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// TestPartnerKit2Live (#374, D-PENDING): against a demo core with a figure
+// TestPartnerKit2Live (#374, D800): against a demo core with a figure
 // folder installed for its home partner, the Mac gets the folder from the
 // partners frame, fetches its frames from the home's own route and draws
 // it; Settings › 伙伴 with that partner's row open, light and dark.

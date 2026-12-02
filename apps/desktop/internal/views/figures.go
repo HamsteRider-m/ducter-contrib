@@ -40,7 +40,7 @@ func (a *App) lookForFigure(figure string) string {
 // with own, in its suggested clay, at one optical size; the chosen one as
 // the shared choices show theirs. In a partner's row (not own) the figure
 // folders the person added come first, each a chip like the six, named by
-// its folder and drawn from its idle frame (#374, D-PENDING): the one the
+// its folder and drawn from its idle frame (#374, D800): the one the
 // partner wears is the chosen one, and every usable folder stays there
 // while it is installed, so a figure picked away can be picked back. It
 // returns the figure clicked, or "".

@@ -199,7 +199,7 @@ func figServer(t *testing.T, frames map[string][]byte) (*httptest.Server, *atomi
 	return srv, &n
 }
 
-// TestCustomFigureFetch (#374, D-PENDING): the Mac fetches the frames the
+// TestCustomFigureFetch (#374, D800): the Mac fetches the frames the
 // partners frame lists from the home and draws the partner's own figure;
 // until then, or when its frames can't be had, the pebble stands in; a
 // folder the home stops listing is forgotten; an unchanged listing is not

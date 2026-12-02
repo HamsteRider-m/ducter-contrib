@@ -1,6 +1,6 @@
 package theme
 
-// #374, D790, D791, D-PENDING: a partner's own figure, a figure folder the
+// #374, D790, D791, D800: a partner's own figure, a figure folder the
 // person (or their agent) added on the home (<dataDir>/figures/<slug>/).
 // The Mac gets its frames from the home (GET app/art/custom-fig/…, the
 // same files the web shows; views/customfigs.go fetches them) and hands
