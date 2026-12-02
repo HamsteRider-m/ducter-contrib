@@ -776,8 +776,9 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
       dshAccount = !env?.[DSH_KEY_ENV] && dshSignIn(ctx.dataDir, ctx.env ?? {}) === "account";
       // D776: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
       // `node` is first on PATH); the person's own OAR_DSH_BIN, or their own copy, is left as it is.
-      const dshEnv = { ...process.env, ...ctx.env, ...env };
-      const dshBin = dshOwnBin({ dataDir: ctx.dataDir, env: dshEnv, which: (c) => whichNow(c, dshEnv) });
+      // A null in the session's environment unsets that name: gone here too.
+      const sessionEnv: Record<string, string | undefined> = Object.fromEntries(Object.entries({ ...process.env, ...ctx.env, ...env }).map(([k, v]) => [k, v ?? undefined]));
+      const dshBin = dshOwnBin({ dataDir: ctx.dataDir, env: sessionEnv, which: (c) => whichNow(c, sessionEnv) });
       if (dshBin) env = { ...env, OAR_DSH_BIN: dshBin };
       if (clean || memOff || browser) {
         // A Ducter-owned home: none of the user's profiles, plugins, AGENTS.md or ~/.agents, and a
