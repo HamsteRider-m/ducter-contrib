@@ -26786,6 +26786,7 @@ html.kb #app {
    frames are tinted by --clay as the pebble's are; the sprout's come ready in each clay (its leaves
    stay green), so no filter touches them. */
 img[src*="art/fig/"] { filter: var(--clay, none); }
+img[src*="art/custom-fig/"] { filter: var(--clay, none); }
 img[src*="art/fig/sprout"] { filter: none !important; }
 /* The six as a 3 × 2 grid above the colours, as on the Mac. */
 /* The shared choices' clay (D76, D161, .seg): a sunken track; the chosen one a white surface standing

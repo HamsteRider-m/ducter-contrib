@@ -16,7 +16,7 @@ import { Avatar, Conversation, OnHand, Places, Sheets, TaskView, Toasts } from "
 import { LiveView } from "./live.tsx";
 import { Board, Rail } from "./board.tsx";
 import { openKey, ROOMY, ROOMY_BENCH, useRoomy } from "./wide.ts";
-import { PartnerList, partnerKey } from "./partners.tsx";
+import { PartnerList, clayFilter, partnerKey } from "./partners.tsx";
 import { backOne, escUp, layerUp, phoneNow, tabTitle, useFill, usePhone, useSplit, useWide } from "./wide.ts";
 import { benchKey, benchOpen, benchShown, Workbench } from "./workbench.tsx";
 import { TaskColumns, useColumnWidth } from "./task-cols.tsx";
@@ -77,9 +77,18 @@ function App() {
     }
   }, [lang]);
   const r = A.route;
-  // D497: the page's clay figure is in the shown partner's own clay (app.css --clay); one partner: as drawn.
-  const clay = (A.partners?.length ? A.speakerFor().wear.look : undefined) ?? ""; // D568
-  if (typeof document !== "undefined" && (document.documentElement.dataset.clay ?? "") !== clay) document.documentElement.dataset.clay = clay;
+  // D497 / #374: the page's clay figure is in the shown partner's own clay (app.css --clay),
+  // with optional custom tint override (profile.tint or figure.json tint); one partner without tint: as drawn.
+  const shownWear = A.partners?.length ? A.speakerFor().wear : undefined;
+  const clay = shownWear?.look ?? ""; // D568
+  if (typeof document !== "undefined") {
+    if ((document.documentElement.dataset.clay ?? "") !== clay) document.documentElement.dataset.clay = clay;
+    if (shownWear?.tint !== undefined) {
+      document.documentElement.style.setProperty("--clay", clayFilter(shownWear.look, shownWear.tint));
+    } else if (document.documentElement.style.getPropertyValue("--clay")) {
+      document.documentElement.style.removeProperty("--clay");
+    }
+  }
   // D176: wide enough for two (an iPad held across, a 13" iPad upright, a wide window): the
   // conversation stays on the left, and On hand, or the task opened from it, stands beside it.
   const wide = useWide();

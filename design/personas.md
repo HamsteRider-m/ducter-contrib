@@ -458,6 +458,29 @@ partner the Mac shows, with its name when it isn't the default. Why one thread a
 partner: WeChat and iMessage have one identity, and a bot per partner on Telegram is an upgrade for
 the few (owed).
 
+## Custom partners and clay figures (`D-PENDING`, #374)
+
+A user or an Agent can go beyond a name, one-line `about`, and the six built-in figures without
+forking Ducter or loosening its safety and visual bar:
+
+- **Layer 1 (author-locked):** L0 safety rules (Go before send/pay/call, honesty, D24/D312
+  per-partner memory isolation), the clay material and 6-pose grammar, optical scale bounds
+  (`0.85..1.12`), and automatic fallback to built-in `pebble` stay owned by Ducter Core.
+- **Layer 2 (bounded custom blueprints & local figures):**
+  - **Persona blueprint (`profile`):** optional bounded `style` (<= 200 chars), domain
+    `instructions` (<= 1,200 chars), up to 4 bilingual `{ zh, en }` empty-screen `starters`
+    (falling back to everyday starters above), and optional custom clay `tint` (`"none"` to keep
+    native pastel art untouched, or `{ hue, sat, bright }` for softer, lighter palettes). Style
+    and instructions enter `otherIdentity` strictly below L0 and isolation, explicitly labelled as
+    the person's own words (data only) and capped by `IDENTITY_MAX`.
+  - **Custom clay figure packs (`<dataDir>/figures/<slug>/`):** `figure.json` plus `idle.webp` or
+    `idle.png` (transparent alpha channel, `64..2048 px`, <= 512 KB per frame, no symlinks).
+    Omitted poses fall back to `idle` while existing state marks (count pebble and status
+    indicators) stay visible; invalid packs fall back to `pebble` with one plain diagnostic reason.
+  - **CLI kit (`ducter partner`):** `kit [--json]` prints the official spec and 6-pose contract;
+    `figures validate|add` checks and installs packs; `validate` and idempotent `import` check and
+    apply blueprints safely in Agent loops. A fresh single-partner home sees nothing new.
+
 ## What's left
 
 1. **Bridge per partner.** Bridge stays the default's connection. D494: a standing address other agents

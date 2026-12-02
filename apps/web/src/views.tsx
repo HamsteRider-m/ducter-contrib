@@ -84,7 +84,7 @@ const PrMark = () => (
     <path d="M4 5.1v5.8M12 10.9V6.5c0-1.1-.9-2-2-2H7.5" />
   </svg>
 );
-import { figArt, PartnerMark, PartnersBack, PartnersSection, PassedFrom, RailToggle, Stone } from "./partners.tsx";
+import { clayStyle, figArt, PartnerMark, PartnersBack, PartnersSection, PassedFrom, RailToggle, Stone } from "./partners.tsx";
 import { DEFAULT_PARTNER } from "@ducter/protocol/src/partners.ts";
 import { pointCount } from "@ducter/protocol/src/ask-words.ts";
 import { appPush, disablePush, enablePush } from "./push-client.ts";
@@ -209,8 +209,9 @@ export function Avatar({ size, state, still, who, wear }: { size: number; state?
   const walking = !wear && !!A.meet && A.meet.id === A.shownPartner()?.id && Date.now() - A.meet.at < 1600;
   const ref = useRef<HTMLSpanElement>(null);
   useBlink(ref, !still);
+  const cs = clayStyle(w.look, w.figure, w.tint);
   return (
-    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}`} style={{ width: size, height: size }} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
+    <span ref={ref} class={`avatar${still ? "" : " breathe"}${walking ? " walk-in" : ""}`} style={{ width: size, height: size, ...(cs ?? {}) } as Record<string, string | number>} role="img" aria-label={t(FACE_KEY[p], who ?? sp?.name ?? A.S.personaName)} data-look={w.look ?? "sand"} data-figure={w.figure ?? "pebble"} data-who={who ?? sp?.name ?? A.S.personaName}>
       {ART.map((n) =>
         n === "idle" ? (
           <span key={n} class={`idle${n === p ? " on" : ""}`}>

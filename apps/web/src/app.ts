@@ -40,9 +40,9 @@ import { gotKeys } from "./media-fresh.ts";
 import { keepDraft, keepTaskDrafts, readDraft, readTaskDrafts } from "./follow.ts";
 import type { AccountUsage, LogEvent, PartnerAsk, ReplyWant } from "@ducter/protocol";
 import { switchPlace } from "./conv-place.ts";
-import { DEFAULT_PARTNER, type CustomFigureInfo, type PartnerFigureId, type PartnerInfo, type PartnerLook } from "@ducter/protocol/src/partners.ts";
-/** D565 / #374: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn). */
-export type Wear = { figure?: PartnerFigureId; look?: PartnerLook };
+import { DEFAULT_PARTNER, type CustomFigureInfo, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
+/** D565 / #374: how a partner's figure is drawn: its figure (absent: the pebble) in its clay (absent: as drawn) plus optional custom tint. */
+export type Wear = { figure?: PartnerFigureId; look?: PartnerLook; tint?: PartnerTint };
 /** D568: who a figure stands for (A.speakerFor). */
 export type Speaker = { id?: string; name: string; wear: Wear; brand?: true };
 /** D568: the product itself, for A.speakerFor. */
@@ -2674,11 +2674,20 @@ class AppState {
     return this.ownerOf(persona)?.look;
   }
 
+  /** #374: effective custom clay tint for a partner (profile.tint overrides figure.json tint; absent uses LOOK_CLAY). */
+  tintOf(p?: { figure?: PartnerFigureId; profile?: { tint?: PartnerTint } }): PartnerTint | undefined {
+    if (!p) return undefined;
+    if (p.profile?.tint !== undefined) return p.profile.tint;
+    return p.figure ? this.customFigures.get(p.figure)?.tint : undefined;
+  }
+
   /** D565: the owner's figure and clay for an object's art (an opened task's mark, a row's face, a
    *  wait's figure): undefined with one partner, so the art is the pebble as drawn. */
   wearOf(persona?: string): Wear | undefined {
     const p = this.ownerOf(persona);
-    return p && { figure: p.figure, look: p.look };
+    if (!p) return undefined;
+    const tint = this.tintOf(p);
+    return { figure: p.figure, look: p.look, ...(tint !== undefined ? { tint } : {}) };
   }
 
   /** D565: the page's own figure: the shown partner's figure and clay (D568: speakerFor's, with one partner too). */
@@ -2697,7 +2706,10 @@ class AppState {
     if (who === SPEAK_BRAND) return { name: "Ducter", wear: { look: "sand" }, brand: true };
     const id = who || this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     const p = this.partners?.find((x) => x.id === id) ?? (who ? this.partners?.find((x) => x.id === DEFAULT_PARTNER) : undefined);
-    if (p) return { id: p.id, name: p.name, wear: { figure: p.figure, look: p.look } };
+    if (p) {
+      const tint = this.tintOf(p);
+      return { id: p.id, name: p.name, wear: { figure: p.figure, look: p.look, ...(tint !== undefined ? { tint } : {}) } };
+    }
     return { id: DEFAULT_PARTNER, name: this.S.personaName || this.defaultName() || "Ducter", wear: {} };
   }
 
@@ -2726,6 +2738,23 @@ class AppState {
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
     this.customFigures = new Map((f.figures ?? []).map((fig) => [fig.slug, fig]));
+    if (typeof document !== "undefined") {
+      const rules = [...this.customFigures.values()]
+        .filter((fig) => fig.optical !== undefined && fig.optical !== 1)
+        .map((fig) => `img[src*="art/custom-fig/${fig.slug}/"] { scale: ${fig.optical}; transform-origin: 50% 100%; }`)
+        .join("\n");
+      let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
+      if (rules) {
+        if (!st) {
+          st = document.createElement("style");
+          st.dataset.customFigures = "";
+          document.head.append(st);
+        }
+        st.textContent = rules;
+      } else if (st) {
+        st.remove();
+      }
+    }
     if (this.partnersAsked) (this.partnersAsked = false), (this.partnersOpen = this.manyPartners() && !wideNow());
     // D513: back to one partner (another removed): no list stands in for the conversation.
     if (!this.manyPartners()) this.partnersOpen = false;

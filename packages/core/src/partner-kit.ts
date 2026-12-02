@@ -18,8 +18,15 @@ import {
   PARTNER_STARTERS_MAX,
   PARTNER_STARTER_TEXT_MAX,
   PARTNER_STYLE_MAX,
+  PARTNER_TINT_BRIGHT_MAX,
+  PARTNER_TINT_BRIGHT_MIN,
+  PARTNER_TINT_HUE_MAX,
+  PARTNER_TINT_HUE_MIN,
+  PARTNER_TINT_SAT_MAX,
+  PARTNER_TINT_SAT_MIN,
   cleanAbout,
   cleanPartnerProfile,
+  cleanPartnerTint,
   isCustomFigureSlug,
   isFigure,
   isLook,
@@ -28,6 +35,7 @@ import {
   type PartnerLook,
   type PartnerPose,
   type PartnerProfile,
+  type PartnerTint,
 } from "@ducter/protocol/src/partners.ts";
 import { cleanBrain } from "./partners.ts";
 
@@ -36,6 +44,9 @@ export const FIGURES_DIR = "figures";
 export const FIGURE_FILE = "figure.json";
 /** Per-frame byte ceiling for custom figure assets (keeps serving fast and local storage bounded). */
 export const CUSTOM_FIGURE_MAX_BYTES = 512 * 1024;
+/** Allowed pixel dimensions per axis for custom clay figure frames. */
+export const CUSTOM_FIGURE_MIN_PX = 64;
+export const CUSTOM_FIGURE_MAX_PX = 2048;
 export const OPTICAL_MIN = 0.85;
 export const OPTICAL_MAX = 1.12;
 
@@ -48,10 +59,18 @@ export const CLAY_STYLE_SPEC = {
   material:
     "Puffy matte clay 3D (soft, inflated, rounded volumes, matte velvety surface), one soft key light from top-left, gentle ambient occlusion, soft contact shadow directly under the character. Restrained, warm product-render quality.",
   composition:
-    "ONE character only, centered, filling about 70% of the frame, exported as a clean transparent-background cutout (generate on flat #FFF4E6 if your tool lacks alpha, then cut out cleanly). No floor plane, no extra props except the canonical pose prop, no text, no logos.",
+    "ONE character only, centered, filling about 70% of the frame, exported as a clean transparent-background cutout with a real alpha channel (generate on flat #FFF4E6 if your tool lacks alpha, then cut out cleanly). No floor plane, no extra props except the canonical pose prop, no text, no logos.",
   forbidden: ["glow", "neon", "bloom", "lens flare", "sparkles", "gradients", "gloss", "embedded text or letters", "photorealistic skin/fur"],
-  baseClayColor: "Warm orange pebble clay (#FF7A2E) so Ducter's LOOK_CLAY hue/saturation tinting works consistently across all 6 looks.",
+  baseClayColor:
+    "Warm orange pebble clay (#FF7A2E) when you want Ducter's six built-in LOOK_CLAY filters to recolour it; or paint your own airy low-saturation pastel clay directly and set `\"tint\": \"none\"` in figure.json (or tune `{ hue, sat, bright }` in figure.json / profile.tint).",
+  dimensionsPx: { min: CUSTOM_FIGURE_MIN_PX, max: CUSTOM_FIGURE_MAX_PX },
+  requiresAlpha: true,
   opticalRange: { min: OPTICAL_MIN, max: OPTICAL_MAX, default: 1.0 },
+  tintRange: {
+    hue: { min: PARTNER_TINT_HUE_MIN, max: PARTNER_TINT_HUE_MAX },
+    sat: { min: PARTNER_TINT_SAT_MIN, max: PARTNER_TINT_SAT_MAX },
+    bright: { min: PARTNER_TINT_BRIGHT_MIN, max: PARTNER_TINT_BRIGHT_MAX },
+  },
   looks: [...PARTNER_LOOKS],
   builtInFigures: [...PARTNER_FIGURES],
   poses: {
@@ -65,7 +84,8 @@ export const CLAY_STYLE_SPEC = {
   optionalFrames: {
     idle_closed: "Idle pose with eyes gently closed for blinking animation (optional; idle is reused if omitted).",
   },
-  minimalPackRule: "Only figure.json and idle.webp (or idle.png) are required; omitted poses automatically fall back to idle.",
+  minimalPackRule:
+    "Only figure.json and idle.webp (or idle.png) are required; omitted poses fall back to idle while existing state indicators (such as the needs-you count pebble and status markers) stay visible.",
 } as const;
 
 export const PARTNER_BLUEPRINT_BOUNDS = {
@@ -77,6 +97,8 @@ export const PARTNER_BLUEPRINT_BOUNDS = {
   starterTextMax: PARTNER_STARTER_TEXT_MAX,
   figureSlugPattern: CUSTOM_FIGURE_RE.source,
   figureMaxBytes: CUSTOM_FIGURE_MAX_BYTES,
+  figureMinPx: CUSTOM_FIGURE_MIN_PX,
+  figureMaxPx: CUSTOM_FIGURE_MAX_PX,
 } as const;
 
 export interface PartnerBlueprint {
@@ -166,6 +188,11 @@ export function validatePartnerBlueprint(
           }
         }
       }
+      if (p.tint !== undefined && cleanPartnerTint(p.tint) === undefined) {
+        issues.push(
+          `\`profile.tint\` must be "none" or { hue (${PARTNER_TINT_HUE_MIN}..${PARTNER_TINT_HUE_MAX}), sat (${PARTNER_TINT_SAT_MIN}..${PARTNER_TINT_SAT_MAX}), bright? (${PARTNER_TINT_BRIGHT_MIN}..${PARTNER_TINT_BRIGHT_MAX}) }.`,
+        );
+      }
       profile = cleanPartnerProfile(obj.profile);
     }
   }
@@ -221,6 +248,7 @@ export function partnerKitSpec() {
       name: "Owl",
       air: "Quiet and observant",
       optical: 1.0,
+      tint: "none",
     },
   };
 }
@@ -246,6 +274,7 @@ export function renderPartnerKitPrompt(): string {
     `- \`profile.style\` (optional, <= ${PARTNER_STYLE_MAX} chars): tone and temperament`,
     `- \`profile.instructions\` (optional, <= ${PARTNER_INSTRUCTIONS_MAX} chars): domain checklist and working preferences (data below L0)`,
     `- \`profile.starters\` (optional, <= ${PARTNER_STARTERS_MAX} items): bilingual \`{ "zh": "...", "en": "..." }\` empty-screen prompts (<= ${PARTNER_STARTER_TEXT_MAX} chars each)`,
+    `- \`profile.tint\` (optional): \`"none"\` (native art colours) or \`{ "hue": -180..180, "sat": ${PARTNER_TINT_SAT_MIN}..${PARTNER_TINT_SAT_MAX}, "bright": ${PARTNER_TINT_BRIGHT_MIN}..${PARTNER_TINT_BRIGHT_MAX} }\` to soften or customize clay colours`,
     "",
     "Example blueprint:",
     "```json",
@@ -255,41 +284,121 @@ export function renderPartnerKitPrompt(): string {
     "## 3. Custom Clay Figure Pack (`~/.ducter/figures/<slug>/`)",
     `- **Material & lighting:** ${CLAY_STYLE_SPEC.material}`,
     `- **Composition:** ${CLAY_STYLE_SPEC.composition}`,
-    `- **Base clay color:** ${CLAY_STYLE_SPEC.baseClayColor}`,
+    `- **Base clay color & tint:** ${CLAY_STYLE_SPEC.baseClayColor}`,
     `- **Forbidden:** ${CLAY_STYLE_SPEC.forbidden.join(", ")}`,
+    `- **Dimensions & alpha:** ${CUSTOM_FIGURE_MIN_PX}..${CUSTOM_FIGURE_MAX_PX} px per side, real alpha channel required (RGBA PNG or transparent WebP), <= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB per frame.`,
     `- **Optical scale:** \`optical\` in \`figure.json\` clamped to \`${OPTICAL_MIN}..${OPTICAL_MAX}\` (default \`1.0\`)`,
-    `- **Files:** \`figure.json\` + \`idle.webp\` (or \`idle.png\`) required; <= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB per frame. Omitted poses fall back to \`idle\`.`,
+    `- **Files:** \`figure.json\` + \`idle.webp\` (or \`idle.png\`) required. Omitted poses fall back to \`idle\` while keeping state marks visible.`,
     "",
     "Canonical 6 poses:",
     poseLines,
     `- \`idle_closed\` (optional): ${CLAY_STYLE_SPEC.optionalFrames.idle_closed}`,
     "",
-    "## 4. Validate & Install",
+    "## 4. Validate & Install (Idempotent Agent Loop)",
     "```sh",
     "ducter partner figures validate ./my-figure",
     "ducter partner figures add ./my-figure my-slug",
     "ducter partner validate ./partner.json",
-    "ducter partner create ./partner.json",
+    "ducter partner import ./partner.json",
     "```",
     "",
   ].join("\n");
 }
 
-function sniffImageFormat(path: string): "webp" | "png" | undefined {
+type ImageInspectResult =
+  | { ok: true; format: "webp" | "png"; width: number; height: number }
+  | { ok: false; reason: string };
+
+/** Inspects a candidate PNG/WebP frame: file cap, magic bytes, real alpha channel, and pixel bounds. */
+export function inspectFigureImage(path: string): ImageInspectResult {
+  let buf: Buffer;
   try {
     const st = lstatSync(path);
-    if (!st.isFile() || st.isSymbolicLink() || st.size === 0 || st.size > CUSTOM_FIGURE_MAX_BYTES) return undefined;
-    const head = readFileSync(path).subarray(0, 12);
-    if (head.length >= 8 && head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47 && head[4] === 0x0d && head[5] === 0x0a && head[6] === 0x1a && head[7] === 0x0a) {
-      return "png";
+    if (st.isSymbolicLink() || !st.isFile()) return { ok: false, reason: "must be a regular file (no symlinks)" };
+    if (st.size === 0) return { ok: false, reason: "image file is empty" };
+    if (st.size > CUSTOM_FIGURE_MAX_BYTES) {
+      return { ok: false, reason: `exceeds ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB size cap (${Math.ceil(st.size / 1024)} KB)` };
     }
-    if (head.length >= 12 && head.subarray(0, 4).toString("ascii") === "RIFF" && head.subarray(8, 12).toString("ascii") === "WEBP") {
-      return "webp";
-    }
-    return undefined;
+    buf = readFileSync(path);
   } catch {
-    return undefined;
+    return { ok: false, reason: "cannot read image file" };
   }
+
+  // PNG: 8-byte signature + IHDR chunk (width, height, colorType) + optional tRNS chunk
+  if (
+    buf.length >= 29 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a &&
+    buf.subarray(12, 16).toString("ascii") === "IHDR"
+  ) {
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    const colorType = buf[25]!;
+    if (width < CUSTOM_FIGURE_MIN_PX || height < CUSTOM_FIGURE_MIN_PX || width > CUSTOM_FIGURE_MAX_PX || height > CUSTOM_FIGURE_MAX_PX) {
+      return { ok: false, reason: `dimensions ${width}x${height} out of bounds (must be ${CUSTOM_FIGURE_MIN_PX}..${CUSTOM_FIGURE_MAX_PX} px)` };
+    }
+    let hasAlpha = colorType === 4 || colorType === 6;
+    if (!hasAlpha) {
+      let off = 8;
+      while (off + 12 <= buf.length) {
+        const len = buf.readUInt32BE(off);
+        const type = buf.subarray(off + 4, off + 8).toString("ascii");
+        if (type === "tRNS") {
+          hasAlpha = true;
+          break;
+        }
+        if (type === "IDAT" || type === "IEND") break;
+        const next = off + 12 + len;
+        if (next <= off) break;
+        off = next;
+      }
+    }
+    if (!hasAlpha) {
+      return { ok: false, reason: "PNG has no alpha channel (must be a transparent RGBA cutout)" };
+    }
+    return { ok: true, format: "png", width, height };
+  }
+
+  // WebP: RIFF....WEBP followed by VP8X (extended), VP8L (lossless), or VP8 (basic lossy without alpha)
+  if (buf.length >= 20 && buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") {
+    const chunk = buf.subarray(12, 16).toString("ascii");
+    if (chunk === "VP8X") {
+      if (buf.length < 30) return { ok: false, reason: "truncated WebP VP8X header" };
+      const flags = buf[20]!;
+      const hasAlpha = (flags & 0x10) !== 0;
+      const width = 1 + (buf[24]! | (buf[25]! << 8) | (buf[26]! << 16));
+      const height = 1 + (buf[27]! | (buf[28]! << 8) | (buf[29]! << 16));
+      if (width < CUSTOM_FIGURE_MIN_PX || height < CUSTOM_FIGURE_MIN_PX || width > CUSTOM_FIGURE_MAX_PX || height > CUSTOM_FIGURE_MAX_PX) {
+        return { ok: false, reason: `dimensions ${width}x${height} out of bounds (must be ${CUSTOM_FIGURE_MIN_PX}..${CUSTOM_FIGURE_MAX_PX} px)` };
+      }
+      if (!hasAlpha) return { ok: false, reason: "WebP VP8X has no alpha channel (must be a transparent cutout)" };
+      return { ok: true, format: "webp", width, height };
+    }
+    if (chunk === "VP8L") {
+      if (buf.length < 25 || buf[20] !== 0x2f) return { ok: false, reason: "truncated or invalid WebP VP8L header" };
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      const hasAlpha = ((bits >> 28) & 1) === 1;
+      if (width < CUSTOM_FIGURE_MIN_PX || height < CUSTOM_FIGURE_MIN_PX || width > CUSTOM_FIGURE_MAX_PX || height > CUSTOM_FIGURE_MAX_PX) {
+        return { ok: false, reason: `dimensions ${width}x${height} out of bounds (must be ${CUSTOM_FIGURE_MIN_PX}..${CUSTOM_FIGURE_MAX_PX} px)` };
+      }
+      if (!hasAlpha) return { ok: false, reason: "WebP VP8L has no alpha channel (must be a transparent cutout)" };
+      return { ok: true, format: "webp", width, height };
+    }
+    if (chunk === "VP8 ") {
+      return { ok: false, reason: "lossy WebP (VP8) without VP8X alpha chunk has no transparency" };
+    }
+    return { ok: false, reason: `unsupported WebP chunk "${chunk}"` };
+  }
+
+  return { ok: false, reason: "unsupported image format (must be transparent PNG or WebP)" };
 }
 
 function isSafeChild(root: string, target: string): boolean {
@@ -320,6 +429,7 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
   let name = "";
   let air: string | undefined;
   let optical: number | undefined;
+  let tint: PartnerTint | undefined;
   if (existsSync(manifestPath)) {
     try {
       const st = lstatSync(manifestPath);
@@ -334,8 +444,20 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
         if (raw.optical !== undefined) {
           if (typeof raw.optical !== "number" || !Number.isFinite(raw.optical)) {
             issues.push(`${FIGURE_FILE} \`optical\` must be a finite number between ${OPTICAL_MIN} and ${OPTICAL_MAX}.`);
+          } else if (raw.optical < OPTICAL_MIN || raw.optical > OPTICAL_MAX) {
+            issues.push(`${FIGURE_FILE} \`optical\` (${raw.optical}) must be between ${OPTICAL_MIN} and ${OPTICAL_MAX}.`);
           } else {
-            optical = Math.round(Math.min(OPTICAL_MAX, Math.max(OPTICAL_MIN, raw.optical)) * 1000) / 1000;
+            optical = Math.round(raw.optical * 1000) / 1000;
+          }
+        }
+        if (raw.tint !== undefined) {
+          const cleanedTint = cleanPartnerTint(raw.tint);
+          if (cleanedTint === undefined) {
+            issues.push(
+              `${FIGURE_FILE} \`tint\` must be "none" or { hue (${PARTNER_TINT_HUE_MIN}..${PARTNER_TINT_HUE_MAX}), sat (${PARTNER_TINT_SAT_MIN}..${PARTNER_TINT_SAT_MAX}), bright? (${PARTNER_TINT_BRIGHT_MIN}..${PARTNER_TINT_BRIGHT_MAX}) }.`,
+            );
+          } else {
+            tint = cleanedTint;
           }
         }
       }
@@ -346,11 +468,23 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
 
   const webpIdle = join(root, "idle.webp");
   const pngIdle = join(root, "idle.png");
-  const webpFmt = existsSync(webpIdle) ? sniffImageFormat(webpIdle) : undefined;
-  const pngFmt = existsSync(pngIdle) ? sniffImageFormat(pngIdle) : undefined;
-  const format: "webp" | "png" | undefined = webpFmt === "webp" ? "webp" : pngFmt === "png" ? "png" : undefined;
-  if (!format) {
-    issues.push(`Missing valid idle.webp or idle.png (<= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB, real WebP/PNG magic bytes, no symlinks).`);
+  const hasWebp = existsSync(webpIdle);
+  const hasPng = existsSync(pngIdle);
+  let format: "webp" | "png" | undefined;
+  if (hasWebp) {
+    const r = inspectFigureImage(webpIdle);
+    if (r.ok && r.format === "webp") format = "webp";
+    else if (!hasPng) issues.push(`Invalid idle.webp: ${r.ok ? "not WebP" : r.reason}.`);
+  }
+  if (!format && hasPng) {
+    const r = inspectFigureImage(pngIdle);
+    if (r.ok && r.format === "png") format = "png";
+    else issues.push(`Invalid idle.png: ${r.ok ? "not PNG" : r.reason}.`);
+  }
+  if (!format && !hasWebp && !hasPng) {
+    issues.push(
+      `Missing idle.webp or idle.png (${CUSTOM_FIGURE_MIN_PX}..${CUSTOM_FIGURE_MAX_PX} px, transparent alpha channel, <= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB).`,
+    );
   }
 
   const files: Record<string, string> = {};
@@ -361,8 +495,9 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
     for (const pose of PARTNER_POSES) {
       const p = join(root, `${pose}.${ext}`);
       if (!existsSync(p)) continue;
-      if (sniffImageFormat(p) !== format) {
-        issues.push(`Invalid ${pose}.${ext}: must be a regular ${format.toUpperCase()} image <= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB.`);
+      const r = inspectFigureImage(p);
+      if (!r.ok || r.format !== format) {
+        issues.push(`Invalid ${pose}.${ext}: ${r.ok ? `expected ${format.toUpperCase()}` : r.reason}.`);
         continue;
       }
       files[pose] = p;
@@ -370,8 +505,9 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
     }
     const closedPath = join(root, `idle_closed.${ext}`);
     if (existsSync(closedPath)) {
-      if (sniffImageFormat(closedPath) !== format) {
-        issues.push(`Invalid idle_closed.${ext}: must be a regular ${format.toUpperCase()} image <= ${Math.round(CUSTOM_FIGURE_MAX_BYTES / 1024)} KB.`);
+      const r = inspectFigureImage(closedPath);
+      if (!r.ok || r.format !== format) {
+        issues.push(`Invalid idle_closed.${ext}: ${r.ok ? `expected ${format.toUpperCase()}` : r.reason}.`);
       } else {
         files.idle_closed = closedPath;
         hasClosed = true;
@@ -386,6 +522,7 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
       name,
       ...(air ? { air } : {}),
       ...(optical !== undefined ? { optical } : {}),
+      ...(tint !== undefined ? { tint } : {}),
       poses,
       ...(hasClosed ? { hasClosed: true } : {}),
       format,
@@ -397,9 +534,11 @@ export function validateCustomFigureDir(dir: string): FigureDirValidation {
 export interface CustomFigures {
   dir(): string;
   list(): CustomFigureInfo[];
+  /** Lists valid packs plus any invalid packs with one plain fallback reason (pebble fallback). */
+  diagnose(): { valid: CustomFigureInfo[]; invalid: { slug: string; reason: string }[] };
   get(slug: string): CustomFigureInfo | undefined;
   has(slug: string): boolean;
-  /** Installs a validated figure folder into <dataDir>/figures/<slug>/. */
+  /** Installs a validated figure folder into <dataDir>/figures/<slug>/. Safe to re-run (idempotent). */
   install(srcDir: string, slug: string): { ok: true; figure: CustomFigureInfo } | { ok: false; issues: string[] };
   /** Resolves an HTTP request for `/app/art/custom-fig/<slug>/<pose>.<ext>` safely (falls back to idle). */
   resolveAsset(slug: string, pose: string): { path: string; type: string } | undefined;
@@ -410,36 +549,52 @@ const VALID_ASSET_POSES = new Set<string>([...PARTNER_POSES, "idle_closed"]);
 export function openCustomFigures(opts: { dataDir: string }): CustomFigures {
   const root = join(opts.dataDir, FIGURES_DIR);
 
-  const loadOne = (slug: string): { info: CustomFigureInfo; files: Record<string, string> } | undefined => {
-    if (!isCustomFigureSlug(slug)) return undefined;
+  const loadOne = (
+    slug: string,
+  ): { ok: true; info: CustomFigureInfo; files: Record<string, string> } | { ok: false; reason: string } => {
+    if (!isCustomFigureSlug(slug)) {
+      return { ok: false, reason: `slug must match ${CUSTOM_FIGURE_RE.source} and not collide with built-in figures` };
+    }
     const dir = join(root, slug);
-    if (!isSafeChild(root, dir) || !existsSync(dir)) return undefined;
+    if (!isSafeChild(root, dir) || !existsSync(dir)) return { ok: false, reason: "figure folder missing" };
     try {
-      if (lstatSync(dir).isSymbolicLink()) return undefined;
+      if (lstatSync(dir).isSymbolicLink()) return { ok: false, reason: "figure folder cannot be a symlink" };
     } catch {
-      return undefined;
+      return { ok: false, reason: "cannot read figure folder" };
     }
     const v = validateCustomFigureDir(dir);
-    if (!v.ok) return undefined;
-    return { info: { slug, ...v.info }, files: v.files };
+    if (!v.ok) return { ok: false, reason: v.issues[0] ?? "invalid figure pack" };
+    return { ok: true, info: { slug, ...v.info }, files: v.files };
   };
 
-  const list = (): CustomFigureInfo[] => {
-    if (!existsSync(root)) return [];
-    const out: CustomFigureInfo[] = [];
+  const diagnose = (): { valid: CustomFigureInfo[]; invalid: { slug: string; reason: string }[] } => {
+    if (!existsSync(root)) return { valid: [], invalid: [] };
+    const valid: CustomFigureInfo[] = [];
+    const invalid: { slug: string; reason: string }[] = [];
     for (const ent of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (!ent.isDirectory() || ent.isSymbolicLink()) continue;
+      if (!ent.isDirectory() && !ent.isSymbolicLink()) continue;
+      if (ent.isSymbolicLink()) {
+        invalid.push({ slug: ent.name, reason: "figure folder cannot be a symlink" });
+        continue;
+      }
       const loaded = loadOne(ent.name);
-      if (loaded) out.push(loaded.info);
+      if (loaded.ok) valid.push(loaded.info);
+      else invalid.push({ slug: ent.name, reason: loaded.reason });
     }
-    return out;
+    return { valid, invalid };
   };
+
+  const list = (): CustomFigureInfo[] => diagnose().valid;
 
   return {
     dir: () => root,
     list,
-    get: (slug) => loadOne(slug)?.info,
-    has: (slug) => !!loadOne(slug),
+    diagnose,
+    get: (slug) => {
+      const r = loadOne(slug);
+      return r.ok ? r.info : undefined;
+    },
+    has: (slug) => loadOne(slug).ok,
     install(srcDir, slug) {
       if (!isCustomFigureSlug(slug)) {
         return { ok: false, issues: [`Slug "${slug}" must match ${CUSTOM_FIGURE_RE.source} and not collide with built-in figures (${PARTNER_FIGURES.join(", ")}).`] };
@@ -458,7 +613,7 @@ export function openCustomFigures(opts: { dataDir: string }): CustomFigures {
     resolveAsset(slug, pose) {
       if (!isCustomFigureSlug(slug) || !VALID_ASSET_POSES.has(pose)) return undefined;
       const loaded = loadOne(slug);
-      if (!loaded) return undefined;
+      if (!loaded.ok) return undefined;
       const chosen = loaded.files[pose] ?? loaded.files.idle;
       if (!chosen || !isSafeChild(root, chosen)) return undefined;
       return { path: chosen, type: loaded.info.format === "webp" ? "image/webp" : "image/png" };
