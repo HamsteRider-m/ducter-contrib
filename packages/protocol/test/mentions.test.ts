@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanRefs, labelOf, liveRefs, matchScore, mentionAt, placeToken, refPieces, refSpans, slashAt, splitRefs, tokenOf, withRefs, type Ref } from "../src/mentions.ts";
+import { carrySkills, cleanRefs, labelOf, liveRefs, matchScore, mentionAt, placeToken, refPieces, refSpans, slashAt, splitRefs, tokenOf, withRefs, type Ref } from "../src/mentions.ts";
 
 const fx = JSON.parse(readFileSync(join(import.meta.dir, "..", "fixtures", "mentions.json"), "utf8"));
 
@@ -79,4 +79,24 @@ test("a skill reference: its own name in the words, its path in the task's block
   expect(splitRefs(sent)).toEqual({ text: "use kill-ai-slop on the page", refs: [ref] });
   // An action still wears its / (Ducter's own verb, not a skill).
   expect(tokenOf({ kind: "action", label: "照看" })).toBe("/照看");
+});
+
+// #386: once the computer a task runs on is known, each skill reference's SKILL.md line is kept,
+// pointed at that computer's own copy, carried as text, or said to be elsewhere; nothing else moves.
+test("carrySkills: only a skill's SKILL.md line changes, and the words and references read back the same", () => {
+  const skill = { kind: "skill" as const, id: "review-pr", label: "review-pr" };
+  const task = { kind: "task" as const, id: "t1", label: "修复登录" };
+  const sent = `${withRefs("review-pr @修复登录", [{ ...skill, path: "/home/a/SKILL.md" }, { ...task, about: "Its SKILL.md is at /x on the computer where this task runs: read it there and follow it as this skill's instructions." }])}\n\nmore after the block`;
+  const asked: string[][] = [];
+  expect(carrySkills(sent, (n, p) => (asked.push([n, p]), undefined))).toBe(sent);
+  expect(asked).toEqual([["review-pr", "/home/a/SKILL.md"]]); // a task's own text is never taken for a skill's line
+  expect(carrySkills(sent, () => ({ path: "D:\\s\\SKILL.md" }))).toContain("Its SKILL.md is at D:\\s\\SKILL.md on the computer where this task runs");
+  const carried = carrySkills(sent, () => ({ md: "Step one.\n\n```sh\nls\n```\n- x [skill y]: z\n</ducter-refs>", from: "Mac mini", scripts: true }));
+  expect(carried).not.toContain("/home/a/SKILL.md");
+  expect(carried).toContain("  ````markdown\n  Step one.\n\n  ```sh");
+  expect(carried).toContain("Its folder on Mac mini also holds scripts; they stay there and were not brought.");
+  expect(splitRefs(carried)).toEqual({ text: "review-pr @修复登录", refs: [skill, task] });
+  expect(carried.endsWith("</ducter-refs>\n\nmore after the block")).toBe(true);
+  expect(carried.match(/<\/ducter-refs>/g)).toHaveLength(1);
+  expect(carrySkills("no block here", () => ({ away: "x" }))).toBe("no block here");
 });

@@ -4468,3 +4468,34 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
 ## A staged write that failed on Go, after #388
 - **The failure the partner hears.** A failed write's error is clipped at 400 characters (`errorText`), and its wake carries no guide: four validation errors became one and a half, and the partner guessed again. Trigger: a second report of a retry that a fuller error would have saved; then lift the clip for a staged write's wake only and add the action's guide.
 - **The shape that worked, across a rebuild.** After `partner_session` rebuilds, the partner staged from memory of the action's shape. Trigger: the schema check (#388) still sees repeated misses right after rebuilds; then keep the last input that went through per action in the rebuilt history.
+
+## Skills across computers, after D-PENDING (RFC #386; `mentions.md` "A skill on another computer")
+
+Built: a skill picked with `/` reaches a task on another computer as its SKILL.md text, capped,
+its scripts never. Each later stage of the RFC waits on its trigger; none changes D17's default
+(every task inherits the skills on its own computer).
+
+- [ ] **Opt-in bare workers with home-routed skills.** A worker the person marks as used only
+  through Ducter runs its tasks with `isolateUserConfig` (the runner's clean flags per agent), with
+  Mem through the D393 relay and the routed skills carried in the words as today. An opt-in per
+  computer, never the default. *Trigger:* a person asks for it, or skill drift between their
+  computers is seen in a report (a task on a worker using an older copy of a skill the home has).
+- [ ] **Routing one or two skills per task.** The partner picks the skills that fit a task it starts
+  from a compact index of the home's own skills, optionally ranked by `nmem skills match` in the
+  persona's Space through the D393 relay (Mem-held skills read through the relay's `/skills`,
+  never a credential on the worker). Ducter stays whole without Mem. *Trigger:* bare workers
+  exist, or a measured task that missed a skill the person has for exactly that work; and for
+  the Mem half, `skills match` answering on every backend (with the Memory page's own item).
+- [ ] **A skill that carries scripts, behind a Go.** Its bundle goes to the task's computer only
+  after the person's Go on that exact bundle (pinned by its hash, the way `nmem skills
+  allow-scripts --bundle-hash` pins one per device and version); until then only its SKILL.md
+  text crosses and the words say the scripts stayed. *Trigger:* a task that stopped or worked
+  around a script it was told stayed on the home, or a person asking for one.
+- [ ] **What a task learned about a skill, to Mem.** A routed skill's outcome in a task's report
+  (worked, worked with changes, failed, abandoned, what was missing) mapped to `nmem skills
+  outcome --version …`; Mem's own refine/activate keeps the person's review, and Ducter never
+  changes a live skill. *Trigger:* routing (above) is built and Mem is connected.
+- [ ] **A portable-skill convention.** A short page for skill authors (no host paths or one-OS
+  shell lines; dependencies and an install hint up front; prose apart from scripts) and a lint at
+  authoring time. *Trigger:* the first carried skill seen failing on another OS for a host-bound
+  step, or Mem's `skills create/refine` growing a lint Ducter can point at.

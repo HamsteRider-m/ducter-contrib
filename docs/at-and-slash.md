@@ -60,6 +60,10 @@ Only what really reaches the agent is listed, and what is listed is read on the 
 runs on: a task on a computer you added lists that computer's commands and skills. Switching who
 does it, or where, refreshes the list right away.
 
+A skill you pick from this computer for a task that runs on another one goes along in the task's
+words, so it can follow the skill there. Only the skill's written instructions go; any scripts in
+it stay on this computer.
+
 A command you type stays the first word of your message: anything Ducter adds (like a note about
 files you changed, or the brief again after a long conversation) goes after it, never before.
 On a phone the lists open as a sheet over where you write.

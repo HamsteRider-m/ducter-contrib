@@ -328,6 +328,13 @@ export interface CoreApi {
    * Absent: no Mem connected on the home, memory off, or a test without it.
    */
   memCarry?: MemCarry;
+  /**
+   * #386: the words a task is sent once the computer it runs on is known (device undefined: the
+   * home), each skill reference's SKILL.md made readable there: that computer's own path, or the
+   * home's text carried in the words (scripts never). Nothing is written on that computer. Absent:
+   * the words go as written (tests and stubs).
+   */
+  skillCarry?(text: string, device?: { id: string; name: string }): string;
   /** D566: keeps a file Ducter made (by its media id) in the person's Nowledge Mem (core/src/mem-files.ts); absent in stubs. */
   memFiles?: {
     save(mediaId: string, by?: "tap" | "partner" | "auto", pick?: "personal" | "shared"): Promise<({ ok: true; saved: import("./index.ts").MemFileSaved }) | { ok: false; why: import("./index.ts").MemFileWhy; message?: string; shared?: import("./index.ts").MemFileShared }>;

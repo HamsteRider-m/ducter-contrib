@@ -2540,7 +2540,12 @@ export function startCore(opts: CoreOptions = {}): Core {
     // #295: the New task card's Where + Who: one agent's own commands or skills in a folder on
     // that computer, read there (a worker through its own inventory op).
     nativeOn: async (harness, kind, device, cwd) => runner?.nativeOn?.(harness, kind, device, cwd),
+    // #386: the names a carried skill's words say where it was read.
+    homeName: () => computers.homeName(),
+    deviceName: (d) => computers.nameOf(d),
   });
+  // #386: a skill reference's SKILL.md, readable where the task really runs (the runner's pick).
+  api.skillCarry = (text, device) => mentions.carry(text, device);
   // research/244 rule 6: the update note is news, not an interruption. It is said at the first
   // quiet moment (no card open, the person not just here, not quiet hours); whatever hello asked
   // for waits here until then.

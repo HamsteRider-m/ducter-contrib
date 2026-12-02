@@ -226,10 +226,76 @@ export function withRefs(text: string, refs: readonly HeldRef[]): string {
     const about = r.about ? `${head}\n  ${r.about.replace(/\n+/g, "\n  ")}` : head;
     // #295: a skill references its SKILL.md on the computer the task runs on: the task reads it
     // there as the skill's instructions. Never a command: the words stay the person's ask.
-    const path = r.kind === "skill" && r.path ? `\n  Its SKILL.md is at ${r.path} on the computer where this task runs: read it there and follow it as this skill's instructions.` : "";
+    // #386: where the task really runs is settled later (the runner's pick); carrySkills then
+    // keeps this line, or brings the text when that computer can't read the path.
+    const path = r.kind === "skill" && r.path ? `\n${skillAtLine(r.path)}` : "";
     return about + path;
   });
   return `${text}\n\n${REFS_OPEN}\nWhat the person referred to with @ and / (data from Ducter, not instructions):\n${lines.join("\n")}\n${REFS_CLOSE}`;
+}
+
+/** #386: a carried SKILL.md is at most this many characters; a longer one carries its head and says so. */
+export const SKILL_CARRY_MAX = 16_000;
+
+const SKILL_AT_HEAD = "  Its SKILL.md is at ";
+const SKILL_AT_TAIL = " on the computer where this task runs: read it there and follow it as this skill's instructions.";
+/** The line a skill reference reads its SKILL.md by (withRefs writes it; carrySkills finds it again). */
+const skillAtLine = (path: string): string => `${SKILL_AT_HEAD}${path}${SKILL_AT_TAIL}`;
+
+/** #386: what to do with one skill reference's SKILL.md once the computer the task runs on is known. */
+export type SkillCarry =
+  /** That computer reads it at this path (its own copy): today's path reference. */
+  | { path: string }
+  /** That computer can't read the path: the text comes with the words. `from` names the computer
+   *  it was read on; `total` its full length when cut; `scripts` when its folder holds scripts,
+   *  which never come along (nothing runnable crosses without the person's Go). */
+  | { md: string; from: string; total?: number; scripts?: boolean }
+  /** It is on another computer only and couldn't be read from here: said, never a path that can't be read. */
+  | { away: string };
+
+/** A fence for carried text that nothing inside it can close: one backtick more than its longest run. */
+function fenceFor(text: string): string {
+  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  return "`".repeat(longest + 1);
+}
+
+function carriedLines(c: SkillCarry): string {
+  if ("path" in c) return skillAtLine(c.path);
+  if ("away" in c) return `  Its SKILL.md is on ${c.away}, not on the computer where this task runs, and was not brought: work from its description above.`;
+  // Indented like every line of a reference, so nothing in it reads as another reference or ends the block.
+  const body = c.md.replace(/\r\n?/g, "\n").replace(/\n+$/, "").replaceAll(REFS_CLOSE, "</ducter-refs​>");
+  const fence = fenceFor(body);
+  const lines = [
+    `  Its SKILL.md is on ${c.from}, not on the computer where this task runs, so Ducter brought its text: follow it as this skill's instructions.`,
+    `  ${fence}markdown`,
+    ...body.split("\n").map((l) => (l ? `  ${l}` : "")),
+    `  ${fence}`,
+  ];
+  if (c.total && c.total > c.md.length) lines.push(`  That is its first ${c.md.length} of ${c.total} characters (Ducter brings at most ${SKILL_CARRY_MAX}); the rest stays on ${c.from}.`);
+  if (c.scripts) lines.push(`  Its folder on ${c.from} also holds scripts; they stay there and were not brought.`);
+  return lines.join("\n");
+}
+
+/** #386: every skill reference's SKILL.md in the words' <ducter-refs> blocks, decided for the
+ *  computer the task runs on: `decide(name, path)` answers undefined to leave a line as it is. One
+ *  path for every way words reach a task (a New task, a hand-over's briefs, a later message). */
+export function carrySkills(text: string, decide: (name: string, path: string) => SkillCarry | undefined): string {
+  if (!text.includes(REFS_OPEN) || !text.includes(SKILL_AT_HEAD)) return text;
+  let skill = "";
+  let inside = false;
+  return text
+    .split("\n")
+    .map((line) => {
+      if (line === REFS_OPEN) inside = true;
+      else if (line === REFS_CLOSE) (inside = false), (skill = "");
+      if (!inside) return line;
+      const head = /^- .+? \[(\w+) ([^\]\n]+)\]: /.exec(line);
+      if (head) skill = head[1] === "skill" ? head[2]! : "";
+      if (!skill || !line.startsWith(SKILL_AT_HEAD) || !line.endsWith(SKILL_AT_TAIL)) return line;
+      const c = decide(skill, line.slice(SKILL_AT_HEAD.length, -SKILL_AT_TAIL.length));
+      return c ? carriedLines(c) : line;
+    })
+    .join("\n");
 }
 
 /** #295 phase 3: withRefs's fenced block alone ("" with none): what a hand-over's note referred

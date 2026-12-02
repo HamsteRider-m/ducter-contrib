@@ -541,6 +541,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     input.place.kind !== "browser" ? undefined : ops.device && ops.browser ? ops.browser(input) : browserSidecar(input, browserOpts);
 
   /** A paired worker's ops when the place names one; any other name (e.g. "mac") is this machine. */
+  /** The computer a task's place is on, as #386's carry names it (undefined: the home). */
+  const devOf = (ops: PlaceOps) => (ops.device ? { id: ops.device.id, name: ops.device.name } : undefined);
+
   function opsFor(place: Place | undefined): PlaceOps {
     const device = deviceOf(place);
     const link = device ? core.workers?.link(device) : undefined;
@@ -2277,6 +2280,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // Where it runs: this machine, or a worker. D157: a worker that is asleep or can't be reached
     // right now doesn't refuse the task: it waits for it there and starts when it's back.
     const ops = opsFor(input.place);
+    // #386: a skill reference's SKILL.md made readable on the computer it runs on now: its own
+    // path there, or the home's text in the words (never a path that computer can't read).
+    const carry = (s: string) => core.skillCarry?.(s, devOf(ops)) ?? s;
+    briefIn = typeof briefIn === "string" ? carry(briefIn) : briefIn.then(carry);
     const away = ops.device && !ops.device.online() ? ops.device : undefined;
     // D538: heavy work where there is no room now: it waits there, planned when it starts.
     const roomy = !away && pick?.waits === "room" && !!core.bodies?.room;
@@ -2311,7 +2318,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectKey = input.projectKey ?? projectId?.key;
     const projectName = input.projectName ?? projectId?.name;
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
-    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: later ? "" : briefIn, ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
+    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: typeof briefIn === "string" ? briefIn : "", ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
     core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
@@ -2884,6 +2891,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // meaning on every agent, the card kept true. Every other slash command goes to the harness.
       const slash = from === "user" && !media?.length ? slashOf(text, t.base.harness) : undefined;
       if (slash) return runSlash(t, slash, text, clientId);
+      // #386: words that refer to a skill (a hand-over's note told to its lead) read it where this task runs.
+      text = core.skillCarry?.(text, devOf(t.ops)) ?? text;
       // D288: the person's own Compact now on Claude Code (its /compact runs as typed): not work, so
       // a finished or waiting task keeps its state and owes no report after it (research/108).
       const compacting = from === "user" && !media?.length && t.base.harness === "claude-code" && text.trim() === "/compact";

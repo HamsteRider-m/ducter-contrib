@@ -9,11 +9,12 @@
 //     report, a task's changes), for the partner's turn or the task's words. What to do with them
 //     is the model's judgment.
 import type { PartnerInfo, PastItem, TaskCard } from "@ducter/protocol";
-import { realpathSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { dirname, extname, join } from "node:path";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import type { HarnessId } from "@ducter/protocol/src/harnesses.ts";
 import type { NativeEntry } from "@ducter/protocol/src/internal.ts";
-import { labelOf, MENTION_ROWS, rank, type HeldRef, type MentionItem, type Ref, type SlashEntry } from "@ducter/protocol/src/mentions.ts";
+import { carrySkills, labelOf, MENTION_ROWS, rank, SKILL_CARRY_MAX, type HeldRef, type MentionItem, type Ref, type SkillCarry, type SlashEntry } from "@ducter/protocol/src/mentions.ts";
 
 /** What the @ list and the resolver read. Every source optional: a home without one just lists less. */
 export interface MentionSources {
@@ -53,6 +54,56 @@ export interface MentionSources {
   /** #295: one agent's own commands or skills in a folder on another computer of this home (the
    *  New task card's Where + Who), read there (runner.nativeOn). */
   nativeOn?: (harness: string, kind: "commands" | "skills", device: string, cwd: string) => Promise<NativeEntry[] | undefined>;
+  /** #386: the home computer's name, and a worker's by its id, for the words a carried skill says. */
+  homeName?: () => string | undefined;
+  deviceName?: (device: string) => string | undefined;
+  /** #386: a SKILL.md on the home, read to be carried (default: the home's own disk). */
+  readSkill?: (path: string) => { md: string; total: number; scripts: boolean } | undefined;
+}
+
+/** Files that run: never carried with a skill's text (#386). */
+const SCRIPT_EXT = new Set([".sh", ".bash", ".zsh", ".fish", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".php", ".ps1", ".psm1", ".bat", ".cmd", ".exe", ".lua", ".go", ".jar"]);
+
+/** Whether a skill's folder holds anything that runs: a scripts/ or bin/ folder, a script by its
+ *  extension, or an executable file. A bounded walk (three levels, 400 entries). */
+export function holdsScripts(dir: string): boolean {
+  let seen = 0;
+  const walk = (d: string, depth: number): boolean => {
+    let names: string[];
+    try {
+      names = readdirSync(d);
+    } catch {
+      return false;
+    }
+    for (const n of names) {
+      if (++seen > 400) return false;
+      if (n === "node_modules" || n === ".git") continue;
+      const p = join(d, n);
+      let st;
+      try {
+        st = statSync(p);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory()) {
+        if (n === "scripts" || n === "bin") return true;
+        if (depth < 3 && walk(p, depth + 1)) return true;
+      } else if (SCRIPT_EXT.has(extname(n).toLowerCase()) || (st.mode & 0o111) !== 0) return true;
+    }
+    return false;
+  };
+  return walk(dir, 1);
+}
+
+/** A SKILL.md on this computer, as a task elsewhere gets it: its head (SKILL_CARRY_MAX) and
+ *  whether its folder holds scripts (never carried). */
+export function readSkillHere(path: string): { md: string; total: number; scripts: boolean } | undefined {
+  try {
+    const all = readFileSync(path, "utf8");
+    return { md: all.slice(0, SKILL_CARRY_MAX), total: all.length, scripts: holdsScripts(dirname(path)) };
+  } catch {
+    return undefined;
+  }
 }
 
 /** One / answer. `pending`: the agent's own catalog is still being read; the full answer follows
@@ -75,6 +126,10 @@ export interface Mentions {
    *  references only — the words become a brief, so no native command could ever run. */
   slashFor(o: { harness: string; device?: string; cwd?: string }, later?: (r: SlashAnswer) => void): Promise<SlashAnswer>;
   resolve(refs: Ref[], o?: { forTask?: string }): Promise<HeldRef[]>;
+  /** #386: the words a task on `device` (undefined: the home) is sent, each skill reference's
+   *  SKILL.md made readable there: its own path when that computer lists the skill, else the
+   *  home's text carried in the words, never a path that computer can't read. */
+  carry(text: string, device?: { id: string; name: string }): string;
 }
 
 const ACTIVE = new Set(["queued", "working", "needs_you", "blocked", "done_claimed"]);
@@ -546,6 +601,32 @@ export function createMentions(src: MentionSources): Mentions {
         }
       }
       return out;
+    },
+
+    carry(text, device) {
+      const here = device ? [device.id, device.name].filter(Boolean) : [""];
+      const on = (d: string) => here.includes(d);
+      // Every skill a catalog this home has read lists, by the computer it was read on ("" the home).
+      const listed: { d: string; e: NativeEntry }[] = [];
+      for (const e of home?.list ?? []) listed.push({ d: "", e });
+      for (const [k, x] of nativeOnCache) for (const e of x.v.skills ?? []) listed.push({ d: k.split("\u0000")[2] ?? "", e });
+      for (const [k, x] of nativeCache) for (const e of [...(x.v.skills ?? []), ...(x.v.commands ?? [])]) listed.push({ d: k.split("\u0000")[2] ?? "", e });
+      const nameOf = (d: string) => (d ? (src.deviceName?.(d) ?? d) : (src.homeName?.() ?? "the home computer"));
+      return carrySkills(text, (name, path): SkillCarry | undefined => {
+        // The task's own computer lists it: its path there (the same, or its own copy's).
+        if (listed.some((x) => on(x.d) && x.e.path === path)) return undefined;
+        const own = listed.find((x) => on(x.d) && x.e.name === name && x.e.path);
+        if (own) return { path: own.e.path! };
+        const from = listed.find((x) => x.e.path === path);
+        // Read nowhere this home knows: left as it was written.
+        if (!from) return undefined;
+        // Read on the home, the task elsewhere: the home's text comes with the words, never its path.
+        if (!from.d) {
+          const s = (src.readSkill ?? readSkillHere)(path);
+          return s ? { md: s.md, from: nameOf(""), ...(s.total > s.md.length ? { total: s.total } : {}), ...(s.scripts ? { scripts: true } : {}) } : { away: nameOf("") };
+        }
+        return { away: nameOf(from.d) };
+      });
     },
   };
 }
