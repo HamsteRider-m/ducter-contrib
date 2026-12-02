@@ -157,7 +157,7 @@ A family that needs privacy from each other needs separate homes.
   what is newer, and frames of the conversation left still on the way are dropped until its welcome.
   What is the person's (On hand, tasks, devices, settings) is never swapped. A partner never shown
   on a home before D541 waits for its welcome, with nothing of another's painted.
-- Nothing crosses over (D-PENDING, #382). A message names its partner when Send is tapped (`send`
+- Nothing crosses over (D797, #382). A message names its partner when Send is tapped (`send`
   carries `persona`), so a picture still going up when the person switches lands with the partner
   it was sent to, and the home keeps each partner's messages apart by `clientId`. A composer's
   picked pictures and @ picks stay with its partner, as its draft does. A welcome answers its hello
