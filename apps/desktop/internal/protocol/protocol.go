@@ -3057,12 +3057,22 @@ type AgentTrouble struct {
 
 // AgentSetupState is an agent being put on a device (D363): queued |
 // installing | failed, with why it failed (network | space | unsupported |
-// failed) and the installer's last line.
+// failed | no_answer) and the installer's last line. no_answer (issue #368):
+// installed, but its own --version gives nothing back there; Node says its
+// Node is below what it needs, else Detail is its own first line.
 type AgentSetupState struct {
-	Phase  string `json:"phase"`
-	Pct    int    `json:"pct,omitempty"`
-	Reason string `json:"reason,omitempty"`
-	Detail string `json:"detail,omitempty"`
+	Phase  string          `json:"phase"`
+	Pct    int             `json:"pct,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+	Detail string          `json:"detail,omitempty"`
+	Node   *AgentSetupNode `json:"node,omitempty"`
+}
+
+// AgentSetupNode is the Node an agent's entry runs under (Have) and the
+// lowest its package accepts (Need), when Have is below Need.
+type AgentSetupNode struct {
+	Have string `json:"have"`
+	Need string `json:"need"`
 }
 
 // AgentLoginState is an agent's own sign-in running on that device (D363):

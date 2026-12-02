@@ -62,3 +62,14 @@ export function offerable(hs: readonly DeviceHarness[]): { harness: string; chec
 export const anyReady = (hs: readonly DeviceHarness[]) => hs.some((h) => h.installed && h.loggedIn);
 /** Is anything being put there now? */
 export const anyInstalling = (hs: readonly DeviceHarness[]) => hs.some((h) => h.setup?.phase === "installing" || h.setup?.phase === "queued");
+
+/**
+ * The line under a failed install: the installer's own last line. D-PENDING (issue #368): for one
+ * that installed but doesn't start, the Node it runs under against the one it needs, else its own
+ * first line, else that it said nothing. The Mac's views/agentsetup.go failedDetail reads the same.
+ */
+export function failedDetailWords(s: DeviceHarness["setup"], device: string): { text: string } | { key: string; args: string[] } | undefined {
+  if (s?.reason !== "no_answer") return s?.detail ? { text: s.detail } : undefined;
+  if (s.node) return { key: "ag.no_answer.node", args: [s.node.need, device, s.node.have] };
+  return s.detail ? { text: s.detail } : { key: "ag.no_answer.silent", args: [] };
+}
