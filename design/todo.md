@@ -4381,9 +4381,10 @@ The live check on the real PC is the lead's. What waits:
   web pane's 关闭 under ‹ 设置**: done in D801 (one count and one door; the fault on its row
   only; About's rows already carry no 更新 while the card offers it, Batch C, checked in the shots;
   no 关闭 anywhere in Settings on the web).
-- **The look preview's 详情 ›**, the Mac's Pebble swatch strip (the web draws the look's own
-  mini-window on Plugins), and Where it runs' worker cards without **待命**: each wants a
-  structural decision, not a one-line fix. Trigger: the next Look / Where it runs pass.
+- [x] **The look preview's 详情 ›**, the Mac's Pebble swatch strip and Where it runs' worker cards
+  without **待命**: done in D-PENDING (详情 › was already gone; every look is its own window in
+  miniature on both clients, the one in use ringed; a computer's card says 醒着 / 睡着了 / 连不上 with
+  its dot, as Your devices does). Left: the iOS Simulator walk of the tiles.
 - **Devices' browser client as a place** (**Siweis-MacBook-Pro**, a reach client in the demo
   frame, listed under 你的设备 with 还没连上过) — D551's window-as-place question on the devices
   list, not a Settings rule. Trigger: the next Devices pass.

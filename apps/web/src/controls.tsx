@@ -1570,6 +1570,70 @@ export function PluginCard(p: { id?: string; name: string; art: ComponentChildre
   );
 }
 
+/** One look in Look and sound's tiles: its miniature's paper (`--mw-*` vars of its own tokens in the
+ *  current paper), its name, whether it is in use, and a line only when it can't be worn. */
+export type LookTile = { id: string; name: string; spoken?: string; on: boolean; line?: string; vars: Record<string, string> };
+
+/** D-PENDING: Look and sound's looks as one row of tiles, the one way a look is shown in a list
+ *  (the Mac's `lookTiles`): each is the look's own window in miniature (Plugins' card drawing
+ *  without its words, which can't be read at this size: the bubbles as their shapes), its name under
+ *  it; the look in use wears the accent ring (Plugins' card ring) with its name in ink 700. A radio
+ *  group: arrows move between tiles, Enter or Space wears one; reduced motion keeps the colours
+ *  without the lift. A look that can't be worn is grey by colour (D374) with its why under the name. */
+export function LookTiles(p: { label: string; looks: LookTile[]; stone: ComponentChildren; onPick: (id: string) => void }) {
+  const at = p.looks.findIndex((l) => l.on);
+  const key = (e: KeyboardEvent, i: number) => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + p.looks.length) % p.looks.length;
+    ((e.currentTarget as HTMLElement).parentElement?.children[n] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div class="look-tiles" role="radiogroup" aria-label={p.label}>
+      {p.looks.map((l, i) => (
+        <button
+          type="button"
+          key={l.id}
+          class={`look-tile${l.on ? " on" : ""}${l.line ? " faded" : ""}`}
+          role="radio"
+          aria-checked={l.on}
+          aria-label={l.spoken ?? l.name}
+          tabIndex={i === (at < 0 ? 0 : at) ? 0 : -1}
+          onKeyDown={(e) => key(e as unknown as KeyboardEvent, i)}
+          onClick={() => !l.on && (haptic("light"), p.onPick(l.id))}
+        >
+          <span class="lt-frame" aria-hidden="true">
+            <span class="lt-mini" style={l.vars}>
+              <i class="lt-you" />
+              <span class="lt-them">
+                {p.stone}
+                <span class="lt-talk">
+                  <i class="lt-reply" />
+                  <span class="lt-noted">
+                    <svg width="11" height="11" viewBox="0 0 20 20">
+                      <path d="M5 10.5l3.5 3.5L15 6.5" />
+                    </svg>
+                    <i />
+                  </span>
+                </span>
+              </span>
+            </span>
+          </span>
+          <span class="lt-name" aria-hidden="true">
+            {l.name}
+          </span>
+          {l.line && (
+            <small class="lt-line" aria-hidden="true">
+              {l.line}
+            </small>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** D678 (D677 part 4): 试试 / Try it's bar: a floating clay pill at the window's foot while a
  *  look is worn for a moment, its mark, what is being tried and that nothing is installed yet, a
  *  track that drains over the try, and 换回 {look} / 留着. The Mac's `tryBar`. */

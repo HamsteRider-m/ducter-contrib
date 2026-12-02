@@ -683,10 +683,11 @@ Go. All of it is in [Passwords & cards](passwords-and-cards.md).
 At the top is a small preview of the window as it looks now. Your partner smiles when you pick
 something.
 
-- **Look:** Pebble, the warm paper and clay look, first in the list. Looks you install appear
-  here too; tap one to put it on the whole app, and **Back to Pebble** is always one tap away.
-  **More looks** opens Plugins' shelf, where each look's card shows the same conversation in that
-  look's own colours and the one in use wears the selected ring. See [Plugins](plugins.md).
+- **Look:** each look is a small window of itself in its own colours, with its name under it:
+  Pebble, the warm paper and clay look, first, then the looks you install. The one in use has a
+  ring around it; tap another to put it on the whole app, and tapping Pebble always takes you
+  back. **More looks** opens Plugins' shelf, where each look's card shows the same little window,
+  larger, with its words. See [Plugins](plugins.md).
 - **Light and dark:** **Follow the system** (the default) turns the window dark when your Mac
   does, and back again, with a short fade. **Light** or **Dark** keeps it that way on this Mac.
 - **An opened task:** **Comfortable** (the default) or **Compact**, where your partner's picture
@@ -709,7 +710,9 @@ something.
 
 Under the title your partner says where it runs and what closing the window does. Below are your
 computers and phones, each drawn as itself with what it is to your partner (where it runs, a computer
-that does tasks for it, a phone you reach it from) and what it is doing now when that matters.
+that does tasks for it, a phone you reach it from). Under each computer that does tasks is its state
+with a small dot, in the same words as its line on Your devices: **Awake**, **Doing 2 tasks**,
+**Asleep** or **Can't reach**.
 
 - **Where it runs:** this Mac (Apple silicon or Intel, macOS 13 or later), or a Linux server the
   app is connected to, and in words what happens when you close the window. On this Mac, **Stop**

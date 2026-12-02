@@ -13,7 +13,7 @@
 > the home's says where the conversation is kept) and an optional step as a framed row;
 > §3.5's connection line and §3.6's **断开这台 {device}** now sit in one fold at the foot (**怎么连着**,
 > its summary the way), the one destructive action last inside it; the home's addresses fold the
-> same way. §4's idle word for a computer is **待命 / Ready**; a phone that can be lent says so. On the
+> same way. §4's idle word for a computer is **醒着 / Awake** (D-PENDING; was 待命 / Ready); a phone that can be lent says so. On the
 > stage, coins carry no name tags and other islands no ability glyphs (`design/ui.md`).
 
 The author looked at the right-hand card on the Mac's Devices page (hel, then the MacBook) and

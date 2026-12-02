@@ -265,7 +265,8 @@ func TestAppearanceFollows(t *testing.T) {
 
 	// Reduce Motion: at once.
 	app2, _ := iaApp(t, i18n.EN)
-	tt2 := ui.NewTesterWith(app2.View, 900, 600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	// D-PENDING: Look's looks are tiles now, so the light/dark row sits lower: the window is 760 tall.
+	tt2 := ui.NewTesterWith(app2.View, 900, 760, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt2.Frame()
 	tt2.SetDark(true)
 	tt2.Frame()

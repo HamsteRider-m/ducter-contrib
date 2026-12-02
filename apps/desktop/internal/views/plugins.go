@@ -7,7 +7,6 @@ package views
 import (
 	"github.com/egoist/mygo/ui"
 
-	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
@@ -42,88 +41,21 @@ func (a *App) themesInit() {
 	a.S.ThemeAnswers = nil
 }
 
-// themeTile is a theme's mark: five of its colours (D622's clay tile).
-func (a *App) themeTile(c *ui.Context, cols []ui.Color) {
-	t := a.T
-	if len(cols) == 0 {
-		return
-	}
-	ui.Row(c).Gap(4).Shrink(0).Padding(t.S1).Radius(t.RadiusSM).Border(2, t.Ink).Children(func() {
-		for _, col := range cols {
-			ui.Box(c).Size(18, 36).Radius(t.RadiusXS-2).Background(col).Border(1, t.Line)
-		}
-	})
-}
-
-// tileColors is a theme's own five colours in the window's current light or dark: Pebble's tile is
-// always Pebble and an installed theme's always that theme, whichever theme is in use.
-func (a *App) tileColors(id string) []ui.Color {
+// lookTokensOf is a look's own paper in the window's current light or dark: Pebble's is always
+// Pebble and an installed look's always that look, whichever is in use (nil: not on this computer).
+func (a *App) lookTokensOf(id string) *theme.Tokens {
 	if id == "pebble" {
-		pb := theme.For(a.T.Dark)
-		return []ui.Color{pb.Bg, pb.NeedsYou.Surface, pb.Accent, pb.Done.Surface, pb.Ink}
+		return theme.For(a.T.Dark)
 	}
 	if a.S == nil || a.S.Themes == nil {
 		return nil
 	}
 	for i := range a.S.Themes.Themes {
-		r := &a.S.Themes.Themes[i]
-		if r.ID != id || r.Theme == nil {
-			continue
+		if r := &a.S.Themes.Themes[i]; r.ID == id && r.Theme != nil {
+			return a.lookTokens(r.Theme)
 		}
-		m := &r.Theme.Tokens.Light
-		if a.T.Dark {
-			m = &r.Theme.Tokens.Dark
-		}
-		return []ui.Color{ui.Hex(m.Bg), ui.Hex(m.Decide.Surface), ui.Hex(m.Accent), ui.Hex(m.Ok.Surface), ui.Hex(m.Ink)}
 	}
 	return nil
-}
-
-// themeRow is one theme: its tile, its name, its own facts, and the one tap that applies it.
-func (a *App) themeRow(c *ui.Context, r protocol.ThemeRow, on bool) {
-	t := a.T
-	byLang := map[string]string{"en": r.Name.En}
-	if r.Name.Zh != "" {
-		byLang["zh"] = r.Name.Zh
-	}
-	name := i18n.Pick(a.L, byLang)
-	line := ""
-	switch {
-	case r.Problem == "broken":
-		line = a.L.T("theme.broken")
-	case r.Problem == "needs_newer":
-		line = a.L.T("theme.needsNewer")
-	case on:
-		// Batch E: the row's check is the one state; no 正在用 beside it.
-	case r.Author != "":
-		line = a.L.T("theme.author", r.Author)
-	}
-	if a.selectRow(c, "theme:"+r.ID, name, on, false, false, func() {
-		ui.Row(c).Gap(t.S4).AlignItems(ui.Center).Children(func() {
-			a.themeTile(c, a.tileColors(r.ID))
-			ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-				uiText(c, name).FontSize(t.MD).FontWeight(700)
-				if line != "" {
-					a.note(c, line)
-				}
-			})
-		})
-	}) {
-		if r.Problem != "" || on {
-			return
-		}
-		if !r.Consented {
-			s := &a.themes
-			if s.consent == r.ID {
-				s.consent = ""
-			} else {
-				s.consent = r.ID
-			}
-			return
-		}
-		a.themes.busy[r.ID] = true
-		a.send(protocol.ThemeSetReq{T: "theme_set", ID: r.ID})
-	}
 }
 
 // themeConsentCard is the card under an unconsented theme's row.
@@ -150,10 +82,11 @@ func (a *App) themeConsentCard(c *ui.Context, r protocol.ThemeRow) {
 	})
 }
 
-// themeList draws Pebble (when includePebble) and every installed theme, each its own row.
-func (a *App) themeList(c *ui.Context, includePebble bool) {
+// themeList is Look and sound's looks (D-PENDING): one row of tiles, Pebble first and every
+// installed look after it, each its own window in miniature with the one in use ringed (lookTiles);
+// a look not yet agreed to opens its consent card under the row; 更多外观 opens Plugins.
+func (a *App) themeList(c *ui.Context) {
 	a.themesInit()
-	t := a.T
 	v := a.S.Themes
 	active := "pebble"
 	var rows []protocol.ThemeRow
@@ -161,39 +94,51 @@ func (a *App) themeList(c *ui.Context, includePebble bool) {
 		active = v.Active
 		rows = v.Themes
 	}
-	if includePebble {
-		a.sep(c)
-		on := active == "pebble"
-		// Batch E: the check alone is the state; no 正在用 beside it.
-		line := ""
-		if !on {
-			line = a.L.T("settings.look.back") // the one tap that comes back
-		}
-		if a.selectRow(c, "theme:pebble", "Pebble", on, false, false, func() {
-			ui.Row(c).Gap(t.S4).AlignItems(ui.Center).Children(func() {
-				// Pebble's tile is its own paper in the current light or dark (never the active theme's).
-				a.themeTile(c, a.tileColors("pebble"))
-				ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-					uiText(c, "Pebble").FontSize(t.MD).FontWeight(700)
-					a.note(c, line)
-				})
-			})
-		}) {
-			if !on {
-				a.send(protocol.ThemeSetReq{T: "theme_set", ID: "pebble"})
-			}
-		}
+	looks := []lookChoice{{id: "pebble", name: "Pebble", lt: a.lookTokensOf("pebble"), on: active == "pebble"}}
+	if active != "pebble" {
+		looks[0].spoken = a.L.T("settings.look.back") // the one tap that comes back
 	}
+	byID := map[string]protocol.ThemeRow{}
 	for _, r := range rows {
-		if r.Dev {
-			continue // D741: a look `ducter plugin dev` wears for now is not an installed row
+		if r.Dev || r.Theme == nil {
+			continue // D741: a look `ducter plugin dev` wears for now is not an installed look
 		}
-		a.sep(c)
-		a.themeRow(c, r, r.ID == active)
-		if a.themes.consent == r.ID && !r.Consented {
+		byID[r.ID] = r
+		l := lookChoice{id: r.ID, name: a.pick(r.Name), lt: a.lookTokens(r.Theme), on: r.ID == active}
+		switch r.Problem {
+		case "broken":
+			l.line = a.L.T("theme.broken")
+		case "needs_newer":
+			l.line = a.L.T("theme.needsNewer")
+		}
+		if e := a.themes.err[r.ID]; e != "" && l.line == "" {
+			l.line = e
+		}
+		looks = append(looks, l)
+	}
+	a.rowBlock(c, "looks", func() {
+		hit := a.lookTiles(c, "look", looks)
+		switch r, ok := byID[hit]; {
+		case hit == "pebble":
+			a.themes.consent = ""
+			a.send(protocol.ThemeSetReq{T: "theme_set", ID: "pebble"})
+			a.cheer()
+		case !ok || r.Problem != "" || a.themes.busy[r.ID]:
+		case !r.Consented:
+			if a.themes.consent == r.ID {
+				a.themes.consent = ""
+			} else {
+				a.themes.consent = r.ID
+			}
+		default:
+			a.themes.busy[r.ID] = true
+			a.send(protocol.ThemeSetReq{T: "theme_set", ID: r.ID})
+			a.cheer()
+		}
+		if r, ok := byID[a.themes.consent]; ok && !r.Consented {
 			a.themeConsentCard(c, r)
 		}
-	}
+	})
 	// Batch E: choosing a look stays in Look; Plugins is the shelf for more.
 	if a.addRow(c, "look-more", a.L.T("settings.look.more"), "") {
 		a.openTab(TabPlugins)

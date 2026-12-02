@@ -16,7 +16,7 @@ import { Btn, DangerButton, MoreButton, PluginCard, Tag, Toggle, TryBar } from "
 import { IM, ImportSheet, ImportTile, ImporterArt, Repositories, importerCanInstall, trustWord, whyWords } from "./imports.tsx";
 import { Menu, MenuHead, MenuItem, MenuSep } from "./menu.tsx";
 import { Stone } from "./partners.tsx";
-import { activeThemeName, MARKET, TH, wear } from "./plugins.tsx";
+import { activeThemeName, MARKET, miniVars, TH, wear } from "./plugins.tsx";
 import { GRow, Said, say } from "./set-grid.tsx";
 import { landOn } from "./set-land.ts";
 import { currentMode } from "./theme.ts";
@@ -127,17 +127,9 @@ function OnTag() {
  *  clay stone, the person's line, the reply and what it noted. The miniature is inset evenly on all
  *  four sides of the stage (the Mac's `lookArt`), so it is whole and centred, never cut off. */
 function LookStage({ tokens, locked }: { tokens?: ThemeTokens; locked?: boolean }) {
-  const m = (tokens ?? PEBBLE_TOKENS)[currentMode()];
   const sp = A.speakerFor();
-  const v = {
-    "--mw-bg": m.bg,
-    "--mw-muted": m.inkMuted,
-    "--mw-line": m.line,
-    "--mw-user": m.userBubble,
-    "--mw-on-user": m.onUserBubble,
-    "--mw-partner": m.partnerBubble,
-    "--mw-on-partner": m.onPartnerBubble,
-  } as Record<string, string>;
+  // D-PENDING: the same paper Look's tiles draw with (miniVars), so a look is shown one way.
+  const v = miniVars(tokens);
   return (
     <>
       <div class="plug-preview" style={v} aria-hidden="true">

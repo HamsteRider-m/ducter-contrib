@@ -17,9 +17,9 @@ personal-AI user, **F** a fresh user who has never heard of a subagent.
 | 账号 / Accounts | C most (what it may read; whether it may call); F next | A wall of rows each saying the same green word | Calm: the place says how it reads, a row speaks only when it differs; flipping a switch gets one word back from the partner | The one tap (oo) or the add row; nothing read until they say yes |
 | 聊天软件 / Chat apps | C (Telegram, Slack, Feishu / Lark, DingTalk, WeCom), H (Slack, Feishu, DingTalk, WeCom) | Connected, but to what? | "在 @bot 等你": it is waiting there, by name | One group per app, resting as its row with 设置 / Set up and a four-word where-line (在钉钉里找我 / Find me in DingTalk) until pressed (D365, Batch E); its privacy sentence waits in the first step; nothing connected until they paste a key |
 | 密码和银行卡 / Passwords & cards (D336) | C booking travel | Unsure what it can see, and what "autofill" even keeps | Each saved thing is a row with its mark; what it can and cannot read said once | Its list line says what it is for and where it is kept (登录、付款、填地址时用，锁着存在你的电脑上); three add rows, one per kind; the uses section says none yet |
-| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks (Plugins' cards show that same conversation in each look's own tokens; the chosen one wears the accent ring and 正在用 once), 更多外观 opens Plugins, then the light/dark, language and sound groups |
+| 外观和声音 / Look and sound | Everyone, briefly | — | The preview smiles back at a choice (D150); a look changes the whole app at once and 换回 Pebble is one tap | The preview stage, the installed looks as tiles, each its own window in miniature with the one in use ringed in accent (D-PENDING; Plugins' cards show that same window larger with its words, the ring and 正在用 once), 更多外观 opens Plugins, then the light/dark, language and sound groups |
 | 插件 / Plugins (D673) | H adds a look; C uses a friend's | "Someone else's code, but which part of me?" | The lede says it plainly, and a theme's card says it reads nothing and only changes the look | The shelf: the looks as cards (a real conversation preview in each look's tokens; the chosen one ringed in accent with 正在用 once), the importers as rows, and the repositories; the privacy sentence waits in an importer's sheet |
-| 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working | The row and its sentence; Rest, data and Remove further down, quiet |
+| 在哪儿运行 / Where it runs | H (a server home), F once ("does closing the window stop it?") | Afraid closing the window loses work | This Mac (or hel) as the group's first row, small clay in the tile column, and one sentence that it keeps working; each computer's card says its state as Your devices does (醒着, 在做 2 个任务, 睡着了, 连不上) with its dot (D-PENDING) | The row and its sentence; Rest, data and Remove further down, quiet |
 | 更新和关于 / Updates and about | H checks versions; C reads Help | "Up to date · checked…" read as two facts | One phrase per computer (刚看过，已经是最新的) under a name that says what it is to the partner (Ducter 住在这儿); on a Mac home one check and one button for the app and the home (D337); one update is one hero line and one 更新 (Batch C); a computer that can't be updated from here says why, and every such computer shares one copyable line under the group (D690, Batch C), and 自动更新 names the computers it covers (D690) | The About card; the versions card; help links |
 
 ## The flows walked
@@ -442,7 +442,7 @@ passes above, on the device card:
   in the card's soft tray, no marks: the computer for tasks, the phone lent to tasks, and the home
   (**你和 {name} 的对话都存在这台电脑上。**). A phone that is only a window has none.
 - **The role once.** The chip that says **帮你做事** (D556; was **帮 {name} 做事**) is the role; the line under the name then
-  says **待命** while idle.
+  says **醒着 / Awake** while idle (D-PENDING; was 待命).
 
 ## A computer's own ACP agents (D772)
 
@@ -1820,7 +1820,7 @@ note repeated its cards. Five changes, shared pieces only:
 - **A pushed Settings page has one exit.** On the web the sheet's **关闭 / Close** is no longer
   drawn at the foot of a pushed pane; its **‹ 设置** is the way back. The list keeps it, where a
   wide sheet has no back row. (Mac: the rail is the way back; nothing changed.)
-- **An idle computer for tasks says its state.** **待命 / Ready** under **帮你做事 / Does tasks
+- **An idle computer for tasks says its state.** (Its word is now **醒着 / Awake** with its dot, D-PENDING.) **待命 / Ready** under **帮你做事 / Does tasks
   for you**, on Overview's and Where it runs' cards on both clients — the same word as its row in
   Your devices and its chip; no card ends in empty paper under its role.
 - **Two notes stop repeating.** Plugins' 外观 / Looks note drops **不读你的任何东西** (every look
@@ -2158,3 +2158,31 @@ and `TestSettingsPass150Shots` over `demo-settings-real.ts DEMO_NEEDS=1` and `de
 DEMO_MEM=local_on|local_on127`. Tests: Mac `settings_pass150_test.go` (3), `todos_test.go`; web
 `todos-count.test.ts`, `settings-390.test.ts`; core `bridge-link-284-local.test.ts` (the revoke's
 word). Not reviewed by the author; not in the iOS Simulator.
+
+## Where it runs and Look, the structural calls (D-PENDING, settings-pass-151)
+
+The two leftovers D697, D707 and D801 named as structural, decided and built on both clients. Shots:
+`.shots/settings-pass-151/{before,after}/` (Mac 1000 and 1400 against the real-shape demo core and
+`TestSettingsPass151StateShots`' fixtures: four computers in their states, Pebble beside Midnight,
+a look that can't be worn; web 390 and 1000; zh and en, light and dark, 2x crops).
+
+- **A computer's card says its state in the glossary's words.** Under the role (**帮你做事**), the
+  line is the computer's state exactly as its row in Your devices says it (`listWord`): **醒着 /
+  Awake**, **在做 2 个任务 / Doing 2 tasks**, **睡着了 / Asleep**, **连不上 / Can't reach**, **在更新 /
+  Updating**, drawn as the sheet's state word with its dot (D291), awake in the done ink. The role
+  never turns into the state (no red **这会儿连不上**); the home's card adds nothing while awake and
+  idle; a phone's last seen stays a plain line. Your devices' list says **醒着 / Awake** where it
+  said **待命 / Ready**, on both clients. The web has no place cards (its Where it runs is Your
+  devices), so there the word is the change.
+- **A look is shown one way.** Look's looks are tiles (`lookTiles` / `LookTiles`): each the look's own
+  window in miniature, the name under it, the one in use ringed in accent, nothing else saying it
+  (the head names it). Pebble first, the way back in one tap (spoken **换回 Pebble / Back to
+  Pebble** while another look is worn); a look not yet agreed to opens its consent card under the
+  tiles; one that can't be worn is grey by colour with its why. Plugins' cards draw the same
+  window larger with its words; the web's two share one paper (`miniVars`). The swatch strip, the
+  trailing check and **正在用** on Look are gone. The look preview's **详情 ›** was already gone.
+
+Walked: both themes, zh and en at real lengths (**Midnight** / **午夜**, **它需要更新的 Ducter** under a
+tile), Mac 1000 and 1400, web 390 and 1000 (the tiles two to a row under 480), keyboard (the tiles
+are one radio group: Tab reaches the chosen one, arrows move, Enter or Space wears; the focus is the
+ring at half strength), reduced motion (no lift or sink; colours still change).

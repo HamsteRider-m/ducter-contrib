@@ -4198,7 +4198,7 @@ function PhoneSettings() {
     {/* D445: Look and sound's preview stage, as the Mac's: a choice here shows at once. */}
     <LookPreview />
     {/* D673: the installed themes, Pebble first, 换回 Pebble always one tap away. */}
-    <LookThemes />
+    <LookThemes onWear={cheer} />
     <section class="set">
       {/* D720 (setpolish-web): its four choices share one column, so their tracks line up. */}
       <div class="set-card choice-col">

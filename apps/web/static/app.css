@@ -28154,11 +28154,86 @@ button.fd-link,
 
 /* D673 (private research, 2026-11-28) phase 1): an installed theme's mark (five of its colours) and its
    consent card. The tile mirrors the Mac's clay tile (D622); each fact is its own line. */
-.theme-tile { display: inline-flex; gap: var(--s1); padding: var(--s1); border-radius: var(--r-sm); border: 2px solid var(--ink); flex: none; box-sizing: border-box; }
-.theme-tile i { width: 18px; height: 36px; border-radius: 6px; border: 1px solid var(--line); box-sizing: border-box; }
-@media (max-width: 480px) { .theme-tile { gap: 3px; } .theme-tile i { width: 13px; height: 30px; border-radius: 5px; } }
-.theme-row + .theme-row { border-top: 1px solid var(--line-soft); }
+/* D-PENDING: Look and sound's looks as one row of tiles (LookTiles; the Mac's lookTiles): each the
+   look's own window in miniature (Plugins' card drawing in its --mw-* paper, the words as their
+   bubbles' shapes), its name under it; the look in use ringed in accent (2 px ring, 2 px air, its
+   room always kept so choosing never moves a tile), its name in ink 700. Hover lifts 2 px on the
+   snappy curve, press sinks for 70 ms, focus shows the accent ring at half strength; reduced motion
+   keeps the colours only. A look that can't be worn is grey by colour (D374). */
+.look-tiles-row { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--set-in, var(--s4)); }
+.look-tiles { display: flex; flex-wrap: wrap; gap: var(--s4); }
+.look-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  width: 144px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast) var(--ease);
+}
+.lt-frame {
+  display: block;
+  box-sizing: border-box;
+  width: 144px;
+  height: 94px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--r-md) + 4px);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.look-tile.on .lt-frame { border-color: var(--accent); }
+@media (hover: hover) {
+  .look-tile:not(.on):hover { transform: translateY(-2px); }
+  .look-tile:not(.on):hover .lt-frame { border-color: var(--line-2); }
+}
+.look-tile:active { transform: translateY(1px); transition-duration: var(--t-press); }
+.look-tile:focus-visible { outline: none; }
+.look-tile:focus-visible .lt-frame { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.look-tile.on:focus-visible .lt-frame { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.lt-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 136px;
+  height: 86px;
+  padding: 10px var(--s3) var(--s2);
+  border-radius: var(--r-md);
+  background: var(--mw-bg);
+  box-shadow: inset 0 0 0 1px var(--mw-line), var(--drop);
+  overflow: hidden;
+}
+.lt-you { display: block; align-self: flex-end; width: 42%; height: 12px; border-radius: 6px; background: var(--mw-user); }
+.lt-them { display: flex; flex: 1; align-items: flex-end; gap: 6px; min-height: 0; }
+.lt-them .stone { width: 30px; height: 30px; flex: none; }
+.lt-talk { display: flex; flex-direction: column; gap: 5px; padding-bottom: 3px; }
+.lt-reply { display: block; width: 60px; height: 12px; border-radius: 6px; background: var(--mw-partner); box-shadow: inset 0 0 0 1px var(--mw-line); }
+.lt-noted { display: flex; align-items: center; gap: 3px; }
+.lt-noted svg path { fill: none; stroke: var(--mw-muted); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lt-noted i { display: block; width: 36px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--mw-muted) 45%, transparent); }
+.lt-name { padding: 0 var(--s1); max-width: 136px; font-size: var(--sm); font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look-tile.on .lt-name { color: var(--ink); font-weight: 700; }
+.lt-line { padding: 0 var(--s1); max-width: 136px; font-size: var(--xs); line-height: 1.4; color: var(--failed-ink); }
+.look-tile.faded .lt-mini { filter: var(--faded-art); }
+@media (prefers-reduced-motion: reduce) {
+  .look-tile, .lt-frame { transition: none; }
+  .look-tile:not(.on):hover, .look-tile:active { transform: none; }
+}
+/* A phone: two tiles to a row at 320 and 390, each sharing the row. */
+@media (max-width: 480px) {
+  .look-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--s3); }
+  .look-tile, .lt-frame { width: 100%; }
+  .lt-mini { width: 100%; }
+}
 .theme-consent { margin: 0 var(--set-in, var(--s4)) var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--surface-sunken); }
+.look-tiles-row .theme-consent { margin: 0; }
 .theme-consent p { margin: 0 0 var(--s2); }
 .theme-consent .row { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
 

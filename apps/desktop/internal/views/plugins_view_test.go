@@ -133,17 +133,18 @@ func TestThemeTilesShowTheirOwnTheme(t *testing.T) {
 			if dark {
 				m = app.S.Themes.Themes[0].Theme.Tokens.Dark
 			}
-			if got := app.tileColors("pebble"); got[0] != theme.For(dark).Bg || got[2] != theme.For(dark).Accent {
-				t.Fatalf("%s/%s: Pebble's tile shows %v", mode, active, got)
+			if got := app.lookTokensOf("pebble"); got.Bg != theme.For(dark).Bg || got.UserBubble != theme.For(dark).UserBubble {
+				t.Fatalf("%s/%s: Pebble's tile shows %v", mode, active, got.Bg)
 			}
-			if got := app.tileColors("midnight"); got[0] != ui.Hex(m.Bg) || got[2] != ui.Hex(m.Accent) {
-				t.Fatalf("%s/%s: Midnight's tile shows %v", mode, active, got)
+			if got := app.lookTokensOf("midnight"); got.Bg != ui.Hex(m.Bg) || got.UserBubble != ui.Hex(m.UserBubble) {
+				t.Fatalf("%s/%s: Midnight's tile shows %v", mode, active, got.Bg)
 			}
 		}
 	}
 }
 
-// The head names the theme in use, and Pebble's row says how to come back while another is on.
+// The head names the theme in use, and Pebble's tile is the one tap back while another is on
+// (D-PENDING: its spoken name says 换回 Pebble; the tile shows Pebble's own window and name).
 func TestLookNamesTheThemeInUse(t *testing.T) {
 	app, _ := iaApp(t, i18n.ZH)
 	app.S.Themes = midnightFrame(t, "midnight")
@@ -153,8 +154,8 @@ func TestLookNamesTheThemeInUse(t *testing.T) {
 		t.Fatalf("zh head: %q", got)
 	}
 	tt := renderLook(t, app, "dark")
-	if _, ok := tt.Find("换回 Pebble"); !ok {
-		t.Fatalf("Pebble's row does not say 换回 Pebble while Midnight is in use")
+	if !lookTileSays(tt, "换回 Pebble", false) || !lookTileSays(tt, "午夜", true) {
+		t.Fatalf("Pebble's tile is not the way back (换回 Pebble, not chosen) beside Midnight chosen")
 	}
 	app.L = i18n.New(i18n.EN)
 	app.Local.SetAppearance("light")
@@ -163,7 +164,17 @@ func TestLookNamesTheThemeInUse(t *testing.T) {
 		t.Fatalf("en head: %q", got)
 	}
 	tt = renderLook(t, app, "light")
-	if _, ok := tt.Find("Back to Pebble"); !ok {
-		t.Fatalf("Pebble's row does not say Back to Pebble while Midnight is in use")
+	if !lookTileSays(tt, "Back to Pebble", false) {
+		t.Fatalf("Pebble's tile is not the way back (Back to Pebble) while Midnight is in use")
 	}
+}
+
+// lookTileSays is whether the looks' picker has a radio tile spoken as label, chosen or not.
+func lookTileSays(tt *ui.Tester, label string, chosen bool) bool {
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleRadio && n.Name == label && (n.Selected || n.Checked) == chosen {
+			return true
+		}
+	}
+	return false
 }

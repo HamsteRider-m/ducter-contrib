@@ -52,7 +52,7 @@ func TestDevcardTrim(t *testing.T) {
 			t.Errorf("%s: 帮…做事 said as a line beside its chip", lang)
 		}
 		if !hasText(tt, L.T("list.state.ready")) {
-			t.Errorf("%s: no 待命 under the name: %q", lang, tt.Texts())
+			t.Errorf("%s: no 醒着 under the name: %q", lang, tt.Texts())
 		}
 		// haswell has no chip, so its line keeps the role.
 		app.devState().sel = "haswell"

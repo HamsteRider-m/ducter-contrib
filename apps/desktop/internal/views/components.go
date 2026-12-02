@@ -1779,6 +1779,75 @@ func (a *App) plugOn(c *ui.Context, key, label string) {
 	})
 }
 
+// lookChoice is one look in Look and sound's picker: its own paper (tokens in the window's light or
+// dark), its name, whether it is the one in use, and a line only when it can't be worn.
+type lookChoice struct {
+	id, name string
+	// spoken is what a screen reader says for the tile ("" is the name); Pebble's, while another
+	// look is in use, is 换回 Pebble, the one tap back.
+	spoken string
+	lt     *theme.Tokens
+	on     bool
+	// line is why it can't be worn now (broken, wants a newer Ducter), in the failed ink; the tile
+	// is faded by colour (D374).
+	line string
+}
+
+// lookTileW is a look's tile in the picker: the miniature (lookMini) inside the ring's room.
+const lookTileW, lookTileH = 136, 86
+
+// lookTiles (D-PENDING) is Look and sound's looks as one row of tiles, the one way a look is shown
+// in a list: each is the look's own window in miniature (lookMini, the drawing Plugins' cards use,
+// without its words), its name under it; the look in use wears the shared selected ring in accent
+// (Plugins' card ring) with its name in ink 700, the others in the soft ink. A tile lifts on
+// hover, sinks on press and shows the accent focus ring from the keyboard; reduced motion keeps
+// the colours without the movement. It returns the id clicked ("" for none, never the one in use).
+func (a *App) lookTiles(c *ui.Context, key string, looks []lookChoice) string {
+	t := a.T
+	hit := ""
+	row := ui.Row(c.Key("lookpick:" + key)).Gap(t.S4).Wrap().AlignItems(ui.Start).Role(ui.RoleRadioGroup).Label(a.L.T("settings.look.group"))
+	row.Children(func() {
+		for _, l := range looks {
+			l := l
+			label := l.name
+			if l.spoken != "" {
+				label = l.spoken
+			}
+			tile := ui.Column(c.Key("look:" + l.id)).Width(lookTileW + 8).Gap(t.S2).Shrink(0).Cursor(ui.CursorPointer).
+				Role(ui.RoleRadio).Label(label).AccessSelected(l.on).Focusable()
+			a.lift(c, tile, 2)
+			a.sink(c, tile, tile.Pressed())
+			tile.Children(func() {
+				// The ring's room is always there (2 pt ring, 2 pt air), so choosing never moves a tile.
+				frame := ui.Box(c.Key("frame")).Size(lookTileW+8, lookTileH+8).Padding(4).Radius(t.RadiusMD + 4).Shrink(0)
+				switch {
+				case l.on:
+					frame.Border(2, t.Accent)
+				case tile.FocusVisible():
+					frame.Border(2, t.Accent.Alpha(0.55))
+				case tile.Hovered():
+					frame.Border(2, t.Line2)
+				}
+				frame.Children(func() { a.lookMini(c, l.id, l.lt, lookTileW, lookTileH, l.line != "") })
+				fg, weight := t.InkSoft, 600
+				if l.on {
+					fg, weight = t.Ink, 700
+				}
+				ui.Column(c.Key("words")).Gap(2).Padding(0, 4).MinWidth(0).AccessHidden(true).Children(func() {
+					uiText(c.Key("name"), l.name).FontSize(t.SM).FontWeight(weight).TextColor(fg).SingleLine().MaxWidth(lookTileW)
+					if l.line != "" {
+						uiText(c.Key("line"), keepClauses(l.line)).FontSize(t.XS).LineHeight(a.leading(1.4)).TextColor(t.Failed.Ink).MaxWidth(lookTileW)
+					}
+				})
+			})
+			if tile.Clicked() && !l.on {
+				hit = l.id
+			}
+		}
+	})
+	return hit
+}
+
 // plugFillMS is how long the install's clay fill runs to 90% (under a second).
 const plugFillMS = 700
 

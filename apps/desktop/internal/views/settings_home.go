@@ -735,6 +735,9 @@ func (a *App) placesMap(c *ui.Context) {
 		key, art, name, role, now string
 		nowInk                    ui.Color
 		home                      bool
+		// dot: now is a state (醒着, 在做 2 个任务, 睡着了, 连不上), drawn as the device sheet's
+		// state word with its dot (D291), so it reads at a glance; a phone's last-seen is a plain line.
+		dot bool
 	}
 	var places []place
 	for pass := 0; pass < 2; pass++ {
@@ -744,19 +747,20 @@ func (a *App) placesMap(c *ui.Context) {
 				continue
 			}
 			p := place{key: "dev:" + dv.ID, art: deviceArt(dv), name: a.deviceNameIn(dv), role: a.placeRole(dv, name), nowInk: t.InkMuted, home: dv.Home}
-			switch n := a.runningOn(dv); {
-			case dv.State == protocol.DeviceUnreachable:
-				p.nowInk = t.Failed.Ink
-			case n == 1:
-				p.now, p.nowInk = a.L.T("home.now.tasks.one"), t.Working.Ink
-			case n > 1:
-				p.now, p.nowInk = a.L.T("home.now.tasks", n), t.Working.Ink
-			case dv.State == protocol.DeviceAsleep:
-				p.now = a.L.T("home.now.asleep")
-			// The same word its row in Your devices and its chip say; the card no longer ends in
-			// empty paper under its role.
-			case dv.State == protocol.DeviceAwake && !dv.Home && dv.Kind != "phone":
-				p.now = a.L.T("list.state.ready")
+			// D-PENDING: a computer's state in the very word and ink its row in Your devices says
+			// (listWord): 醒着, 在做 2 个任务, 睡着了, 连不上, 在更新; awake in the done ink, as a
+			// phone's 现在连着 beside it. The home's role already says it runs; it speaks only when
+			// it differs.
+			word, ink := a.listWord(dv)
+			switch {
+			case dv.Home && dv.State == protocol.DeviceAwake && a.runningOn(dv) == 0 && !dv.Update.Running():
+			case dv.Kind == "phone" && dv.State == protocol.DeviceAwake:
+				p.now, p.nowInk, p.dot = word, t.Done.Ink, true
+			default:
+				if dv.State == protocol.DeviceAwake && a.runningOn(dv) == 0 && !dv.Update.Running() {
+					ink = t.Done.Ink
+				}
+				p.now, p.nowInk, p.dot = word, ink, true
 			}
 			places = append(places, p)
 		}
@@ -778,7 +782,7 @@ func (a *App) placesMap(c *ui.Context) {
 			}
 			p := place{key: "cl:" + cl.ID, art: art, name: cl.Name, role: role, nowInk: t.InkMuted}
 			if cl.Connected {
-				p.now, p.nowInk = a.L.T("home.now.on"), t.Done.Ink
+				p.now, p.nowInk, p.dot = a.L.T("home.now.on"), t.Done.Ink, true
 			} else if cl.LastSeen != "" {
 				p.now = a.L.T("home.now.seen", a.ago(cl.LastSeen))
 			} else {
@@ -813,13 +817,11 @@ func (a *App) placesMap(c *ui.Context) {
 						})
 					}
 					uiText(c.Key("n"), p.name).FontSize(t.MD).FontWeight(700).SingleLine().Shrink(1).MinWidth(0).Padding(t.S2, 0, 0, 0)
-					roleInk := t.InkMuted
-					if p.nowInk == t.Failed.Ink {
-						roleInk = t.Failed.Ink
-					}
-					uiText(c.Key("r"), keepWords(p.role)).FontSize(t.SM).LineHeight(1.4).TextColor(roleInk)
-					if p.now != "" {
-						uiText(c.Key("now"), keepWords(p.now)).FontSize(t.SM).FontWeight(600).LineHeight(1.4).TextColor(p.nowInk)
+					uiText(c.Key("r"), keepWords(p.role)).FontSize(t.SM).LineHeight(1.4).TextColor(t.InkMuted)
+					if p.now != "" && p.dot {
+						ui.Row(c.Key("now")).Padding(2, 0, 0, 0).Children(func() { a.stateWord(c, p.now, p.nowInk, t.SM, 600) })
+					} else if p.now != "" {
+						uiText(c.Key("now"), keepWords(p.now)).FontSize(t.SM).LineHeight(1.4).TextColor(p.nowInk)
 					}
 					if p.home {
 						// What lives here: the conversation (the partner) and its memory.
@@ -858,9 +860,8 @@ func gridCardW(w, min, gap float32) float32 {
 
 // placeRole is what a computer is to the partner, in a few words.
 func (a *App) placeRole(dv *protocol.DeviceView, name string) string {
+	// D-PENDING: the role stays the role out of reach too; the state line under it says 连不上.
 	switch {
-	case dv.State == protocol.DeviceUnreachable:
-		return a.L.T("home.role.away")
 	case dv.Home:
 		return a.L.T("home.role.home")
 	case dv.Kind == "phone":

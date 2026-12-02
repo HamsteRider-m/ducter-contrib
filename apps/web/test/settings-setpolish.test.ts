@@ -32,13 +32,13 @@ test("Look and sound's looks are one group titled above its card, Pebble always 
   const p = src("plugins.tsx");
   // Never a heading drawn as an empty row inside the card, never a bare line on the card's edge.
   expect(p).not.toContain("<span />");
-  expect(p).not.toContain('<p class="small muted">{t("settings.look.back.note")}</p>');
   expect(p).toContain("<h3>{t(title)}</h3>");
-  expect(p).toContain("<PebbleRow on=");
-  expect(p).toContain('<GFoot note={t("plugins.none")}>');
-  expect(p).toContain('<LinkBtn kind="text" size="sm" href={PLUGINS_DOCS} label={t("plugins.how")} />');
+  // D-PENDING: the looks are the shared tiles, Pebble first; no palette swatches anywhere.
+  expect(p).toContain('{ id: "pebble", name: "Pebble"');
+  expect(p).toContain("<LookTiles ");
+  expect(p).not.toContain("theme-tile");
   // The one name: Pebble, never 卵石 beside it.
-  expect(strings("zh").t("settings.look.back.note")).not.toContain("卵石");
+  expect(strings("zh").t("settings.look.back")).not.toContain("卵石");
 });
 
 test("Import: the head is what was brought in, and Import lists its importers itself (Batch E)", async () => {

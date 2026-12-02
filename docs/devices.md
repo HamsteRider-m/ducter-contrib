@@ -30,7 +30,7 @@ back to the middle one, because everything connects through the computer Ducter 
   and when it was last seen. Nothing needs fixing on your side; it shows up again when it's back.
 
 The list on the left has one line per device: its name and the one thing worth knowing about it
-now (*Ducter runs here*, *Ready*, *2 tasks*, *Asleep*, *Can be lent*, *Online 2 h ago*). The last line, **Add a device**, adds one: it asks what the
+now (*Ducter runs here*, *Awake*, *2 tasks*, *Asleep*, *Can be lent*, *Online 2 h ago*). The last line, **Add a device**, adds one: it asks what the
 device is for. **To talk with Ducter** is a phone, a tablet or another computer you chat from;
 **For Ducter to do tasks on** is a server at home, a NAS, another Mac or a Windows PC (preview)
 ([Add a computer](add-a-computer.md); [A Windows PC](windows-worker.md) for Windows). Choose a line

@@ -1,13 +1,14 @@
 // (private research, 2026-11-28) phase 1 (D673): Settings › 外观和声音 / Look and sound lists the installed
-// themes with a live preview tile each, and 换回 Pebble / Back to Pebble is always one tap away.
-// The same rows appear in Settings › 插件 / Plugins. The consent card says the host's own literal
+// looks as tiles, each its own window in miniature (D-PENDING), and Pebble is always one tap away.
+// Settings › 插件 / Plugins shows the same window larger. The consent card says the host's own literal
 // lines, one fact each (D291). Each tile shows its own theme in the paper the window is in now.
 import { PEBBLE_TOKENS, type ThemesServerFrame, type ThemesView, type ThemeRow, type ThemeTokens } from "@ducter/protocol";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect } from "preact/hooks";
 import { A } from "./app.ts";
-import { AddRow, Btn, LinkBtn } from "./controls.tsx";
-import { GFoot, GRow, Waiting } from "./set-grid.tsx";
+import { AddRow, Btn, LookTiles, type LookTile } from "./controls.tsx";
+import { Waiting } from "./set-grid.tsx";
+import { Stone } from "./partners.tsx";
 import { applyThemeTokens, currentMode, savedPaper, saveTheme, themeCss, wornCss } from "./theme.ts";
 import { tellLook, tellPaper } from "./native.ts";
 
@@ -91,95 +92,90 @@ function lines(r: ThemeRow): string[] {
   ];
 }
 
-/** Five of a paper's colours, as a theme's mark (D622's clay tile). */
-function Swatches({ m }: { m: { bg: string; accent: string; ink: string; decide: { surface: string }; ok: { surface: string } } }) {
-  return (
-    <span class="theme-tile" aria-hidden="true">
-      <i style={{ background: m.bg }} />
-      <i style={{ background: m.decide.surface }} />
-      <i style={{ background: m.accent }} />
-      <i style={{ background: m.ok.surface }} />
-      <i style={{ background: m.ink }} />
-    </span>
-  );
-}
-
-/** A theme's mark in the current paper. */
-function ThemeTile({ r }: { r: ThemeRow }) {
-  const m = r.theme?.tokens[currentMode()];
-  if (!m) return <span class="theme-tile" aria-hidden="true" />;
-  return <Swatches m={m} />;
-}
-
-/** Pebble's mark in the current paper. */
-function PebbleTile() {
-  return <Swatches m={PEBBLE_TOKENS[currentMode()]} />;
-}
-
-/** One theme's row: its mark, its name, its state, and the one tap that applies it. */
-function ThemeRowRow({ r }: { r: ThemeRow }) {
-  const showConsent = TH.consent[r.id];
-  const apply = () => {
-    TH.busy[r.id] = true;
-    A.send({ t: "theme_set", id: r.id });
-    A.changed();
+/** A look's miniature paper as the `--mw-*` vars Plugins' card and Look's tiles both draw with
+ *  (`.plug-preview`, `.lt-mini`): its own tokens in the current paper, never the worn look's. */
+export function miniVars(tokens?: ThemeTokens | null): Record<string, string> {
+  const m = (tokens ?? PEBBLE_TOKENS)[currentMode()];
+  return {
+    "--mw-bg": m.bg,
+    "--mw-muted": m.inkMuted,
+    "--mw-line": m.line,
+    "--mw-user": m.userBubble,
+    "--mw-on-user": m.onUserBubble,
+    "--mw-partner": m.partnerBubble,
+    "--mw-on-partner": m.onPartnerBubble,
   };
-  return (
-    <section class="theme-row">
-      <GRow cls="flat" tile={<ThemeTile r={r} />} title={words(r.name, A.L.lang)} line={r.active ? t("theme.active") : r.author ? t("theme.author", r.author) : ""}>
-        {!r.active && r.consented && <Btn kind="secondary" size="sm" label={t("theme.use")} onClick={apply} />}
-        {!r.active && !r.consented && <Btn kind="secondary" size="sm" label={t("theme.install")} onClick={() => (TH.consent[r.id] = true, A.changed())} />}
-      </GRow>
-      {showConsent && (
-        <div class="theme-consent" role="group" aria-label={r.name.en}>
-          {lines(r).map((l) => (
-            <p class="small" key={l}>
-              {l}
-            </p>
-          ))}
-          <div class="row">
-            <Btn kind="secondary" size="sm" label={t("theme.install")} onClick={() => ((TH.busy[r.id] = true), A.send({ t: "theme_consent", id: r.id }), A.changed())} />
-            <Btn kind="text" size="sm" label={t("theme.notnow")} onClick={() => (delete TH.consent[r.id], A.changed())} />
-          </div>
-        </div>
-      )}
-    </section>
-  );
 }
 
-/** The docs page that says how a look is added (`ducter plugin add`), for the pane's one way forward. */
-const PLUGINS_DOCS = "https://ducter.ai/docs/plugins";
-
-/** Pebble's row: in use, or 换回 Pebble / Back to Pebble as the one tap. */
-function PebbleRow({ on }: { on: boolean }) {
+/** The consent card under the tiles, for a look not yet agreed to. */
+function ThemeConsent({ r }: { r: ThemeRow }) {
   return (
-    <GRow cls="flat" tile={<PebbleTile />} title="Pebble" line={on ? t("theme.active") : t("settings.look.back.note")}>
-      {!on && <Btn kind="secondary" size="sm" label={t("settings.look.back")} onClick={() => A.send({ t: "theme_set", id: "pebble" })} />}
-    </GRow>
+    <div class="theme-consent" role="group" aria-label={words(r.name, A.L.lang)}>
+      {lines(r).map((l) => (
+        <p class="small" key={l}>
+          {l}
+        </p>
+      ))}
+      <div class="row">
+        <Btn kind="secondary" size="sm" label={t("theme.install")} onClick={() => ((TH.busy[r.id] = true), A.send({ t: "theme_consent", id: r.id }), A.changed())} />
+        <Btn kind="text" size="sm" label={t("theme.notnow")} onClick={() => (delete TH.consent[r.id], A.changed())} />
+      </div>
+    </div>
   );
 }
 
 /** The looks as one group (D673), titled above its card as every group is (D582, the Mac's
- *  Look): Pebble first, then each installed look; with none installed, the card's foot says where
- *  one will appear and how one is added. */
-function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
+ *  Look): D-PENDING, one row of tiles (LookTiles), Pebble first, then each installed look, each its
+ *  own window in miniature with the one in use ringed; a look not yet agreed to opens its consent
+ *  card under the tiles; 更多外观 opens Plugins. */
+function ThemesGroup({ title, onWear }: { title: string; onWear: () => void }) {
   const f = TH.frame;
-  const rows = (f?.themes ?? []).filter((r) => !r.dev);
+  const rows = (f?.themes ?? []).filter((r) => !r.dev).filter((r) => !!r.theme);
+  const active = f?.active ?? "pebble";
+  const sp = A.speakerFor();
+  const looks: LookTile[] = [
+    { id: "pebble", name: "Pebble", spoken: active !== "pebble" ? t("settings.look.back") : undefined, on: active === "pebble", vars: miniVars(null) },
+    ...rows.map((r) => ({
+      id: r.id,
+      name: words(r.name, A.L.lang),
+      on: r.id === active,
+      line: r.problem === "broken" ? t("theme.broken") : r.problem === "needs_newer" ? t("theme.needsNewer") : undefined,
+      vars: miniVars(r.theme?.tokens),
+    })),
+  ];
+  const pick = (id: string) => {
+    if (id === "pebble") {
+      Object.keys(TH.consent).forEach((k) => delete TH.consent[k]);
+      A.send({ t: "theme_set", id: "pebble" });
+      onWear();
+      A.changed();
+      return;
+    }
+    const r = rows.find((x) => x.id === id);
+    if (!r || r.problem || TH.busy[id]) return;
+    if (!r.consented) {
+      const open = !TH.consent[id];
+      Object.keys(TH.consent).forEach((k) => delete TH.consent[k]);
+      if (open) TH.consent[id] = true;
+      A.changed();
+      return;
+    }
+    TH.busy[id] = true;
+    A.send({ t: "theme_set", id });
+    onWear();
+    A.changed();
+  };
+  const asking = rows.find((r) => TH.consent[r.id] && !r.consented);
   return (
     <section class="set themes-set">
       <h3>{t(title)}</h3>
       {/* Batch E: the trust line belongs to an installed look, never to the built-in Pebble. */}
       {rows.length > 0 && <p class="g-note">{t("settings.look.themes.note")}</p>}
       <div class="set-card chat-app g-group themes-card">
-        <PebbleRow on={!f || f.active === "pebble"} />
-        {rows.map((r) => (
-          <ThemeRowRow key={r.id} r={r} />
-        ))}
-        {foot && rows.length === 0 && (
-          <GFoot note={t("plugins.none")}>
-            <LinkBtn kind="text" size="sm" href={PLUGINS_DOCS} label={t("plugins.how")} />
-          </GFoot>
-        )}
+        <div class="look-tiles-row">
+          <LookTiles label={t(title)} looks={looks} stone={<Stone look={sp.wear.look ?? "sand"} figure={sp.wear.figure} size={30} />} onPick={pick} />
+          {asking && <ThemeConsent r={asking} />}
+        </div>
         <AddRow label={t("settings.look.more")} onClick={() => ((A.sheet = { kind: "settings", page: "plugins" }), A.changed())} />
       </div>
     </section>
@@ -187,11 +183,11 @@ function ThemesGroup({ foot, title }: { foot: boolean; title: string }) {
 }
 
 /** The installed themes, Pebble first (换回 Pebble always one tap away). */
-export function LookThemes() {
+export function LookThemes({ onWear }: { onWear: () => void }) {
   useEffect(() => {
     if (A.S.welcomed) A.send({ t: "themes" });
   }, [A.S.welcomed]);
-  return <ThemesGroup foot={false} title="settings.look.themes" />;
+  return <ThemesGroup title="settings.look.themes" onWear={onWear} />;
 }
 
 /** What is true on Plugins now (D475: the head is the state, never what the pane is for). */

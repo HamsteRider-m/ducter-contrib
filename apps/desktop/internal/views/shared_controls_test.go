@@ -29,6 +29,8 @@ var sharedControls = map[string]bool{
 	"othersStack": true,
 	// D565: a partner's figure: the 3 × 2 picker and the six met when one is made (figures.go)
 	"figurePick": true, "meetStage": true,
+	// D-PENDING: the looks as tiles, each its own window in miniature, the one in use ringed
+	"lookTiles": true,
 	// D185: a card's property that opens a list, and the list's rows (New task)
 	"pill": true, "menuRow": true, "menuRowEl": true, "choice": true, "foldHead": true,
 	// issue #340: the same row in a list where several may be chosen (Languages I write in)

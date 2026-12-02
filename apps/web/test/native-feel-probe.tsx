@@ -8,7 +8,7 @@ import {
   CoinButton, CountDoor, CountPebble, CrumbStep, DangerButton, EditRow, FactPill, Facts, Field, FileChip, FindField, Fold, How, IconBtn, KeyCaps,
   KeyHint, KindMark, LinkBtn, ListRow, MenuRow, MoreButton, NavBtn, NeedsDoor, Notice, NumberField, OpenRow, OptionRow, RowAct, Pill, PlaceSeg, PlacesMenu,
   PluginCard, RailTab, RenameTitle, SectionHead, Seg, SelectionBar, SelectRow, SetupStep, SocketButton, StepNumber, StepRow, Switch, TableRow, Tag, TaskLink, TextBox,
-  TextLink, TimeCol, Toggle, TrayRow, TryBar, WorkHead,
+  TextLink, TimeCol, Toggle, TrayRow, TryBar, WorkHead, LookTiles,
 } from "../src/controls.tsx";
 
 const no = () => {};
@@ -79,6 +79,7 @@ const controls = (
     {C("SelectionBar", <SelectionBar label="选了 2 个 2 picked"><Btn kind="text" label="完成 Done" onClick={no} /></SelectionBar>)}
     {C("KeyCaps", <KeyCaps items={[{ keys: "⌘K", words: "找 Find" }]} />)}
     {C("PluginCard", <PluginCard name="日历 Calendar" art={<span />} char="C" line="所有日历一天看完" foot={<Btn kind="secondary" label="打开 Open" onClick={no} />} />)}
+    {C("LookTiles", <LookTiles label="外观 Looks" looks={[{ id: "pebble", name: "Pebble", on: true, vars: {} }, { id: "midnight", name: "午夜 Midnight", on: false, line: "它需要更新的 Ducter", vars: {} }]} stone={<span />} onPick={no} />)}
     {C("TryBar", <TryBar mark={<span />} title="试一下 Try it" note="30 秒后还原" ms={30000} back="还原 Undo" keep="留着 Keep" onBack={no} onKeep={no} />)}
     {/* Content: selectable everywhere, a phone included. */}
     {C("Field", <Field value="Ducter" label="名字 Name" onInput={no} />)}

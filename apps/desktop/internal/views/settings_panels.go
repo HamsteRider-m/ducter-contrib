@@ -27,7 +27,7 @@ func (a *App) lookPanel(c *ui.Context) {
 	a.lookPreview(c)
 	a.group(c, "look", a.L.T("settings.look.group"), "", func() {
 		// D673: the installed themes, Pebble first, 换回 Pebble always one tap away.
-		a.themeList(c, true)
+		a.themeList(c)
 		// D302: light, dark, or as macOS is (the default), live.
 		modes := []string{"system", "light", "dark"}
 		msel := 0

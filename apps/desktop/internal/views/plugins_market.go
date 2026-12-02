@@ -463,6 +463,37 @@ func (a *App) lookArt(c *ui.Context, lt *theme.Tokens) func(w, h float32) {
 	}
 }
 
+// lookMini (D-PENDING) is lookArt at a tile's size, for Look and sound's picker: the same window in
+// the look's own tokens (its paper and soft line, the partner's stone, the person's bubble, the
+// reply's bubble and what it noted), the words drawn as their bubbles' shapes, since words at this
+// size can't be read. faded draws a look that can't be worn in grey by colour (D374).
+func (a *App) lookMini(c *ui.Context, key string, lt *theme.Tokens, w, h float32, faded bool) {
+	t := a.T
+	if faded {
+		// Its colours go grey in the window's own paper; the partner's stone stays itself.
+		g := *lt
+		g.Bg, g.LineSoft, g.UserBubble, g.PartnerBubble, g.InkMuted = t.SurfaceSunken, t.Line, t.Line2, t.Surface, t.InkMuted
+		lt = &g
+	}
+	win := ui.Column(c.Key("mini:"+key)).Size(w, h).Background(lt.Bg).Radius(t.RadiusMD).Border(1, lt.LineSoft).
+		Shadow(0, 3, 10, 0, ui.Hex("#000000").Alpha(0.08)).Clip().Padding(t.S2+2, t.S3, t.S2, t.S3).Gap(t.S1 + 1).AccessHidden(true)
+	win.Children(func() {
+		ui.Row(c.Key("me")).Justify(ui.End).Children(func() {
+			ui.Box(c.Key("you")).Size(w*0.42, 12).Radius(6).Background(lt.UserBubble)
+		})
+		ui.Row(c.Key("them")).Gap(t.S1 + 2).AlignItems(ui.End).Grow(1).Children(func() {
+			a.stone(c, "mini:"+key, a.shownLook(), 30)
+			ui.Column(c.Key("talk")).Gap(t.S1+1).Padding(0, 0, 3, 0).Children(func() {
+				ui.Box(c.Key("reply")).Size(w*0.44, 12).Radius(6).Background(lt.PartnerBubble).Border(1, lt.LineSoft)
+				ui.Row(c.Key("noted")).Gap(3).AlignItems(ui.Center).Children(func() {
+					a.glyph(c, 9, drawCheck(lt.InkMuted))
+					ui.Box(c.Key("noted-line")).Size(w*0.26, 4).Radius(2).Background(lt.InkMuted.Alpha(0.45))
+				})
+			})
+		})
+	})
+}
+
 // lookStage is a look's ground on its card: its own paper, a shade toward its ink.
 func lookStage(lt *theme.Tokens) ui.Color { return lt.Bg.Mix(lt.Ink, 0.06) }
 
