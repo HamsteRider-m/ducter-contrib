@@ -461,7 +461,7 @@ describe("the link over a fake nmem", () => {
       // issue 284: the Local Bridge journey is gated on mem#11743's CLI (0.10.126); older is local_needs_update.
       NMEM_FAKE_VERSION: "0.10.126",
     });
-    expect(await r.link.view()).toMatchObject({ state: "pick_space", where: "server", backend: "local", coverage: "selected_space_only", server: { host: "nmem.example", page: "https://nmem.example/app" } }); // issue 284: several places, none marked: asked, never local_mem
+    expect(await r.link.view()).toMatchObject({ state: "pick_space", where: "server", backend: "local", server: { host: "nmem.example", page: "https://nmem.example/app" } }); // issue 284: several places, none marked: asked, never local_mem
   });
 
   test("Local Bridge keeps per-Space contexts even when CLI help advertises a wide inbox", async () => {

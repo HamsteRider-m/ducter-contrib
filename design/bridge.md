@@ -13,46 +13,59 @@ Cloud-only routes and stop. nowledge-co/mem#11743 (merged 2026-11-29) routes
 it. Ducter gates the Local journey on `nmem >= 0.10.126` (`BRIDGE_LOCAL_SINCE`)
 and says so; the installed-host check is still owed (todo).
 
-**Mem's answer, never the backend's name (D-PENDING; research/private/259 item 1).**
-Bridge Local = Cloud: a difference between the backends is Mem's to state in its
-answers, and Ducter reads it there instead of branching on `backend: "local"`.
-nmem 0.10.127 (nowledge-co/mem#11928) brought Local close to Cloud; a 0.10.126 host
-still answers with the thinner set, and the same code reads both:
+**Mem's answers, read as they really are (D-PENDING; research/private/259 item 1 and §5).**
+Bridge Local = Cloud: a difference between the backends is Mem's to state in its answers, and Ducter
+reads the answers instead of branching on `backend: "local"`, trusting a claim only as far as a real
+read proves it. A live check on scratch 0.10.126 and 0.10.127 Local servers (2026-12-02) recorded the
+shapes below; the Local parity is in the CLI (a 0.10.127 CLI on a 0.10.126 server gets the same verbs).
 
-- **The reader, from `coverage`.** An inbox answer saying `authorized_spaces`
-  (0.10.127's unscoped identity inbox, Cloud and Local alike) means the home's one
-  read covers every Space the identity may read; `selected_space_only` (a 0.10.126
-  Local host) means each Space is read with its own Context. Only inbox answers
-  count (an `open` names its own scope). On Local, until Mem has said, the reader
-  stays per Space; the word is asked again with another nmem version.
-- **Wait, watch and follow, from the help and Mem's refusals.** They are offered
-  wherever the CLI's help lists them, on both backends. A wait, watch or follow that
-  Mem or the CLI refuses as unsupported (clap's exit 2, or a typed "unsupported") is
-  remembered for that nmem version and not offered again: a 0.10.126 Local host is
-  asked once, and the partner checks on its own minute beat from there. A refused
-  watch hands over to the wait at once. A moment's trouble is not a refusal.
-- **Read receipts, from `receipt_available`.** On Local an outgoing row says read or
-  unread only with Mem's own `receipt_available: true`; a 0.10.126 host lists none
-  (its `open` says `read_receipt: "unsupported"`), so nothing is said there. Cloud's
-  rows read as before; a missing count is never a zero.
-- **What stays per Space on Local, because Mem says so.** Replying in a second Space
-  needs a Local Context selected for that exact attachment, and a Local
-  outbox/inspect lists only its own Context's originals. So a send, reply, follow or
-  inspect in a Space goes with that Space's own Context, and the Local outbox is read
-  per place. Core keeps one Context per readable Space (D334): on a 0.10.127 host they
-  are the writers, no longer the readers.
+- **The reader, per Space on Local.** A 0.10.127 Local inbox says `coverage: "authorized_spaces"`,
+  yet in the live check it listed only its own Context's Space and missed mail waiting in a Space the
+  identity reads through another Context. So on Local each Space keeps its own Context and reader;
+  with a 0.10.127 CLI the Space is named (`bridge --space-id <id> inbox`), which returned that mail;
+  with 0.10.126, the plain selected-Space page. The home never says it receives in a Space the answer
+  says it didn't read. Cloud reads one identity inbox as before. One Local reader for every Space is
+  owed by Mem (mem#11928).
+- **Wait, watch and follow.** Offered from the CLI's help; a refusal is remembered per nmem version
+  (clap's exit 2, or 0.10.126's plain text: "Local Bridge inbox supports a passive selected-Space
+  page…", "This Bridge action has no Local identity-mailbox adapter…"). On Local, wait and watch only
+  while the home reads one Space: they observe the Context's unscoped inbox, which misses other
+  Spaces, and the partner rests its minute timer while every reader waits. A Local wait returns at
+  once while any entry is pending (`wait_applied: false`; opened entries stay pending): with nothing
+  new, the minute timer takes over, never a loop. A Local watch prints a whole inbox page per line
+  (one at the start, one per change); a changed page is a change. `follow` answers its replies by
+  id without bodies, so the inbox in the same check carries the reply.
+- **Read receipts, from the Local outbox.** A Local inbox lists no outgoing rows. The outbox's
+  `items[].read_receipt {state: "opened" | "unconfirmed", recipients, opened, last_read_at_us}` is
+  read on each check: "opened" is read (partly below all recipients), "unconfirmed" with none opened
+  says nothing (never unread). The outbox is whole when it says `has_more: false` and
+  `next_cursor: null`. 0.10.126 has no receipts anywhere, so nothing is said there.
+- **Answers read right.** A reply from another Space's Context (`mailbox_message_unavailable`, 404)
+  and a request id reused with other content (`mailbox_request_conflict`) are refused, never
+  unknown. A sender is named by Mem's own `sender_card` / `sender_display_name` before any contacts
+  lookup. The Context `connect` saves reads `invalidated` in `agents context show` while every verb
+  works, so its Space is read from the passive setup under it and its kind from Mem's Space roster.
+- **Writes per Space.** Replying in a second Space needs a Local Context selected for that exact
+  attachment, and a Local outbox lists only its own Context's originals: a send, reply, follow or
+  inspect in a Space goes with that Space's Context.
+- **Device connections.** A 0.10.127 Local list is the host's own inventory (`coverage:
+  "server_managed"`, `revoke_scope: "server_connection"`, each with `home_id` and `device_label`):
+  another computer's Ducter on the same identity is another home there (D324's row), and the connect
+  sends the home's device label. A 0.10.126 list is this device's Contexts and never is. Owed by Mem:
+  selective revoke does not reach `select`ed Contexts (`legacy_connections: "untracked"`).
+- **The server's mailbox off.** A fresh headless server answers the connect (not the passive setup)
+  `mailbox_transport_disabled` (501): the row is `local_unsupported` with Mem's words, and 再看一次
+  lets the person try again once the server's operator has turned the mailbox on.
 
-Still Local-only in Ducter, each with its own item in research/private/259: the
-request ID on send/reply (item 4), the device connections row (item 6), sender naming
-through contacts (item 7), and `contact-status` (not adopted on either backend), along
-with the body-free replay of an unresolved original (`resume` only confirms a
-committed receipt).
+Still Local-only in Ducter: the request ID on send/reply (research/private/259 item 4),
+`contact-status` (not adopted on either backend), and the body-free replay of an unresolved original
+(`resume` only confirms a committed receipt). Not seen live: a real `outcome_unknown` on Local.
 
 On a self-hosted Local server with an older CLI the row is `local_needs_update`
 (the computer's nmem is the blocker; the update is the one action when Ducter can
 run it, memory keeps working, and the old Cloud-403 text is never said). On
 0.10.126+ the Local backend is named truthfully (`where: "server"`, `backend:
-"local"`, `coverage: "selected_space_only"`): the person's own server with a
+"local"`): the person's own server with a
 Local Bridge, never the app on this computer and never Cloud. The configured
 endpoint (`nmem status`.api_url, the `/remote-api` transport) is behind 详情 for
 support, on the Memory pane, and only for a server of the person's own. A routing
@@ -68,12 +81,11 @@ send/reply's answer — and the status only until the first answer has said. A L
 always says `backend: "local"`; Cloud's answers stay as they were, so an answer without the
 word never changes what Cloud does. The inbox's `coverage` decides the reader, as above.
 
-Ducter keeps one approved Context per readable Space on Local (the writers on a
-0.10.127 host, and the readers too on a 0.10.126 one, whose inbox reads one exact
-Space) and never claims mail from a Space was read when Mem's answer didn't cover
-it. The Local `connections list` is this device's Context inventory — per-Space
+Ducter keeps one approved Context per readable Space on Local (its reader and its
+writer) and never claims mail from a Space was read when Mem's answer didn't cover it.
+A 0.10.126 Local `connections list` is this device's Context inventory — per-Space
 Contexts included — so it is never "another home" and never offers 只留这台 or revokes a
-reader. Local disconnect only clears this device's Context; it cannot stop another
+reader; a 0.10.127 list says `server_managed` and shows other homes, as above. Local disconnect only clears this device's Context; it cannot stop another
 device or retire the server mailbox. Cloud continues to use server-side
 revocation and its wide identity inbox.
 
@@ -112,11 +124,10 @@ Space and that disconnect stops only this computer. Cloud keeps its behavior byt
 for byte.
 
 Still open: the installed self-hosted host (a real 0.10.126 and 0.10.127 server over
-`/remote-api`), the passive Local `bridge setup` shape against D705's pick
-(INFERRED from Mem's documented shape), a live multi-Space Local check (the
-0.10.127 inbox's `coverage`, rows and receipt fields, `--watch` and `follow` on
-Local, what a 0.10.126 host answers to them), and whether a future server-side
-request-ID-free replay exists.
+`/remote-api`; the scratch check of research/private/259 §5 ran over a tailnet, not
+public HTTPS), Mem's fixes owed on mem#11928 (one reader for every Space, a wait that
+holds past opened entries, selective revoke of `select`ed Contexts, a setup that says
+the mailbox is off), and whether a future server-side request-ID-free replay exists.
 
 > Design note · 2026-11-09, updated 2026-11-30 (D656: a task's unanswered question is held as its own op and said once, and `bridge follow` reads its answer behind the CLI's own help, its JSON shape INFERRED; research/243 Brief D, nmem 0.10.125; D448: tasks Ducter carries messages for; D459: one story with Memory; D494: helpers, and the home as the one receiver; D555: nmem 0.10.123, Antigravity a Bridge tool, tasks without an automatic session, read receipts parsed; D557: the live trial passed, Bridge on by default; D559: the trial runs a task Ducter carries messages for; D560: replies to your agents said from Mem's facts, no Space picker, no mailbox task; D576: pi a Bridge tool from its plugin 0.8.20; D619: 已送达 / 已读 beside a sent message; D705 #284: several unmarked personal places are the person's pick) · Principles 1, 7, 12, 14, 17, 18 · Decided: D105–D111 (outbound,
 > the outgoing ledger, the result reply, names, copy, follow-through, the Mem asks), D162 (the live check and the

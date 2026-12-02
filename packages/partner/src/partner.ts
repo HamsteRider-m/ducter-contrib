@@ -7114,7 +7114,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     try {
       while (!closed && bridge === b) {
         const t0 = performance.now();
-        const r = await b.waitInbox!(WAIT_S, key || undefined).catch((err): BridgeResult<{ ids: string[] }> => ({ ok: false, reason: "unavailable", message: String(err) }));
+        const r = await b.waitInbox!(WAIT_S, key || undefined).catch((err): BridgeResult<{ ids: string[]; held?: false }> => ({ ok: false, reason: "unavailable", message: String(err) }));
         if (closed || bridge !== b) return;
         if (!r.ok) {
           waitFailedAt = now();
@@ -7123,6 +7123,13 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const start = await startMark();
         const known = new Set([...loggedBridge().filter((e) => e.body.direction === "in").map((e) => e.body.messageId), ...(start?.skip ?? [])]);
         const fresh = r.ids.some((id) => !known.has(id));
+        // D-PENDING (VERIFIED live, research/private/259 §5.7): Mem said it didn't hold the wait (a Local
+        // inbox returns at once while any entry is pending, and opened ones stay pending) and nothing
+        // is new: the minute timer takes this place's arrivals again, never a loop of instant waits.
+        if (r.held === false && !fresh) {
+          waitFailedAt = now();
+          return;
+        }
         const n = fresh ? await checkBridge().catch((err) => (onError(err), 0)) : 0;
         if (!n && performance.now() - t0 < 2_000) {
           await new Promise<void>((res) => {

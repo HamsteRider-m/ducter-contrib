@@ -4015,11 +4015,9 @@ export interface BridgeView {
    */
   backend?: "cloud" | "local";
   /**
-   * D730 (issue 284): on Local, a Context selects one exact Space and `coverage` is
-   * "selected_space_only": the UI says what is reachable (the chosen Space and, per Space, its
-   * own Context) and never claims mail from another Space was read. Absent on Cloud. D-PENDING:
-   * this is the Context's scope; the partner reads every Space at once where Mem's inbox says
-   * `authorized_spaces` (nmem 0.10.127).
+   * D730 (issue 284): was "selected_space_only" on Local. D-PENDING: no longer sent (Mem says its
+   * coverage on every answer, and it differs per verb: the live check of research/private/259 §5);
+   * the field stays optional for an older core. No view reads it.
    */
   coverage?: "selected_space_only";
   /**

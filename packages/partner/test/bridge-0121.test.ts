@@ -144,11 +144,11 @@ describe("D400: the identity inbox (nmem 0.10.121)", () => {
     const r = await b.check(new Set());
     expect(r.ok).toBe(true);
     expect(w.inboxReads().map((argv) => argv[2])).toEqual(["ducter", "ducter-in-team"]);
-    // D-PENDING (amends D730): the CLI's help offers them on both backends; this host refuses, once,
-    // and the refusal is remembered for this nmem (never the backend's name).
-    expect(await b.canWait?.()).toBe(true);
-    expect(await b.waitInbox!(5, "ducter")).toMatchObject({ ok: false });
+    // D-PENDING (amends D730): no wait or watch on Local while several Spaces are read (the Local
+    // wait and watch see one Context's unscoped inbox); follow is offered by the help, and this
+    // host's refusal is remembered for this nmem (never the backend's name).
     expect(await b.canWait?.()).toBe(false);
+    expect(await b.canWatch?.()).toBe(false);
     expect(await b.follow!("op-x", "personal-m-weyl")).toMatchObject({ ok: false });
     expect(await b.canFollow?.()).toBe(false);
     expect(await b.send("terminal", "A local reply", "ws-team")).toMatchObject({ ok: true });

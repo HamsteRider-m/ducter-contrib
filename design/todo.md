@@ -1330,13 +1330,12 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
       `open`'s `sender.custodian_id` read as the person's own (an own agent is mine, a teammate's
       is not), the sender named by its `contacts` card's `display_name`, a 30-minute recheck held
       while a send is outcome_unknown (no `agents context select`), and a
-      disconnect that leaves another device reading. D-PENDING (research/private/259 item 1), on a
-      0.10.127 host: the unscoped inbox's `coverage: "authorized_spaces"`, its rows (Space,
-      `open_args`, `reply_args_prefix`) and `spaces[].outgoing` receipt fields as the fake models
-      them; `inbox --watch` on Local (INFERRED); `follow --json`'s shape; a reply by message id in
-      the team Space with that Space's own Context; and on a 0.10.126 host, that `--wait`,
-      `--watch` and `follow` answer a typed unsupported or exit 2 (else the wait is retried every
-      10 minutes instead of remembered). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
+      disconnect that leaves another device reading. D-PENDING (research/private/259 §5): the scratch live check on
+      0.10.126/0.10.127 servers is done; still owed: the person's real server over public HTTPS, a real
+      `outcome_unknown` on Local, the Settings note's "disconnect stops only this computer" on a
+      0.10.127 server (its revoke is server-side now: a copy change, through the UI bar), and Mem's
+      fixes on mem#11928 (one reader for every Space, a wait past opened entries, revoke reaching
+      `select`ed Contexts, a setup that says the mailbox is off). Trigger: nmem ≥ 0.10.126 on a self-hosted Mem.
 - [ ] **A live multi-Space Local check and the card's where-line**: the identity card names only the
       Spaces the home reads; verify Mem's `agents set` on a Local backend keeps it and that an
       unread Space stays one quiet row. Trigger: the same installed host.
