@@ -114,7 +114,18 @@ if (stage === "boxes") core.bridgeLink.setMailboxes?.([{ harness: "codex", open:
 if (stage === "recall") {
   const u = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "我上次怎么修的那个 recall 测试老挂的问题？" : "How did I fix that flaky recall test last time?" } });
   const m = log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "是索引还没建好就开始查了。你让测试先等 indexReady()，再发第一个查询，之后就没再挂过。" : "It queried before the index was built. You made the test await indexReady() before its first query, and it hasn't failed since.", replyTo: u.seq } });
-  log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "t_flaky", title: zh ? "修 recall 测试的偶发失败" : "Fix flaky recall test", by: "tool", from: "Codex", thread: true, date: new Date(now - 8 * DAY).toISOString().slice(0, 10), aboutSeq: m.seq, replyTo: u.seq } });
+  // D-PENDING: the lines Mem returned for it ride the line, so its card shows which part it was
+  // (DEMO_LINES=0: an older line without them, today's card).
+  const lines = zh
+    ? [
+        { who: "user" as const, text: "那个 recall 测试又挂了，十次里挂两三次" },
+        { who: "assistant" as const, text: "它在索引建好之前就开始查了；先 await indexReady()，再发第一个查询。" },
+      ]
+    : [
+        { who: "user" as const, text: "the recall test is flaky again, two or three runs in ten" },
+        { who: "assistant" as const, text: "It queries before the index is built; await indexReady() before the first query." },
+      ];
+  log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body: { memoryId: "t_flaky", title: zh ? "修 recall 测试的偶发失败" : "Fix flaky recall test", by: "tool", from: "Codex", thread: true, date: new Date(now - 8 * DAY).toISOString().slice(0, 10), aboutSeq: m.seq, replyTo: u.seq, ...(process.env.DEMO_LINES === "0" ? {} : { lines }) } });
 }
 console.log(`[demo] up at http://127.0.0.1:${core.port}/app${stage === "recall" ? "" : "#settings=peers"} (data: ${core.dataDir})`);
 process.on("SIGINT", async () => {

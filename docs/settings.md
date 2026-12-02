@@ -429,8 +429,10 @@ shows what it said before, who wrote the original and when.
 
 When the answer came from one of your past conversations with another AI tool that Nowledge Mem
 keeps, the line says so: **Remembered your talk with Codex on Nov 12**. Tapping it shows that
-conversation's title and day, and **Open in Nowledge Mem**; the conversation stays with that tool,
-so there is nothing to forget here.
+conversation's title and day, the lines the answer leaned on with who said each (you or the tool),
+and **Open in Nowledge Mem**. The conversation stays with that tool, so there is nothing to fix or
+forget here; **Don't show this again** takes the line away, and the conversation is still in
+Nowledge Mem.
 
 ### What it noted, in the conversation
 

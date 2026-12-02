@@ -700,7 +700,16 @@ line.
   beside it. Done (D689): while the setup is not done the plugin's update is no need at the head or on Overview;
   its row waits under the sign-in in the setup group, on web and Mac (`setNeeds`, `memFirst`/`memPluginRows`),
   with the before/after in `.shots/memlist/`.
-- [ ] **A past conversation's 想起了 line has no way to dismiss it** (D433, D708): its card offers only 在 Nowledge Mem 里打开; a person who doesn't want that line has no 不再提这条 (the hidden-line machinery already exists, and no Mem write is needed). Trigger: the first person asks, or a thread recall draws a line they would rather not see; then add the quiet action and both clients' words.
+- [x] **A past conversation's 想起了 line has no way to dismiss it** (D433, D708). Done (D-PENDING): its card shows the
+  lines the answer leaned on with who said each, and **不再显示这条 / Don't show this again** hides the line through the
+  existing hidden-line path (no Mem write), on web and Mac; shots `.shots/mem-next-150/`.
+- [ ] **D-PENDING leftovers.** (a) The lines are the ones Mem's `t search` matched, not necessarily the ones the answer
+  used most; if a person says "that's not the part", carry the partner's own pick (a ref per line) instead, which
+  changes the tool's note (D175's eval). Trigger: a person says the shown lines miss the point. (b) A line over three
+  lines is cut at the card's narrowest width (320): show it whole on tap if someone wants the rest. (c) The lines in
+  a chat app's line (D709) and the CLI are not shown: the line there stays words only. (d) Live: the first real thread
+  recall on the author's Mem, read its `memory_recalled.lines` from the Log and check they are what Mem returned
+  (INFERRED from `compactThreads` over fakes). Trigger: the author's next 想起了…和 Codex 聊的.
 - [ ] **Mem hears that a recall was wrong** (D652): 改, 忘掉 and 修正这条记忆 record the intent in the Log
   (`memory_feedback`) and send it to Mem only when its nmem has a feedback verb. Trigger: **nmem gains
   `m feedback`**. Then read that verb's own `--help` and correct `createNmemClient.feedback`'s argv before

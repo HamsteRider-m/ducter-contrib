@@ -98,7 +98,7 @@ import type { HandsetAsk, HandsetClientFrame, HandsetServerFrame, HandsetView } 
 import type { PhoneAsk, PhoneClientFrame, PhoneInstallStep, PhoneServerFrame } from "./phone-use.ts";
 import type { MediaRef } from "./media.ts";
 import type { OnHandAwayFrame, TaskGroupFrame, TaskGroupView } from "./task-groups.ts";
-import type { RecallBy } from "./mem-source.ts";
+import type { RecallBy, RecallThreadLine } from "./mem-source.ts";
 import type { CalChange, CalGlance, CalToday } from "./calendar.ts";
 import type { CallBody, CallPlan, CallView, OwnPhoneAction, OwnPhoneView, PhoneView, SignInView } from "./phone.ts";
 import type { FindKind, FindRung, FindState, FindView, ProactiveAsk, ProactiveDay, ProactiveMode, ProactiveSource, ProactiveYesNo, ReadLine, SourceLook } from "./proactive.ts";
@@ -957,7 +957,7 @@ export interface Bodies {
   // D433: thread: the person's past conversation with another AI tool (from: the tool; memoryId: Mem's thread id), not a memory.
   // D708: kind: the memory's unit type, so the 想起了 card's 改 keeps the same group (a corrected
   // preference stays under 你喜欢的做法), exactly like the Settings row's kind.
-  memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; kind?: MemItem["kind"]; aboutSeq: number; replyTo?: number; thread?: true };
+  memory_recalled: { memoryId: string; title: string; by: RecallBy; from?: string; date?: string; kind?: MemItem["kind"]; aboutSeq: number; replyTo?: number; thread?: true; lines?: RecallThreadLine[] };
   // D689: the partner answered what it remembers about the person; one quiet line under that
   // answer opens Settings › 记忆 / Memory, the whole list where each one can be fixed or forgotten.
   // The partner marks it with [[memory]] (the model judges when); code hides the mark and logs this.

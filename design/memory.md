@@ -308,8 +308,9 @@ read is never shown; only the one memory that changed an answer is.
   through. The corrected words are kept
   against the line's seq (`MemView.recallFixed`, like the noted lines' `corrected`), so every client reads
   the corrected title with **你改过** after a reload, and **忘掉** afterwards names the memory that now holds
-  them, never the retired copy. A past conversation's card (D433) keeps only 在 Nowledge Mem 里打开: that
-  conversation is the tool's. The line's `kind` rides the event so a corrected preference stays under
+  them, never the retired copy. A past conversation's card (D433) has no 改 and no 忘掉: that conversation is
+  the tool's; it shows the lines the answer leaned on and can only be hidden (D-PENDING, "The past conversation
+  an answer leaned on" below). The line's `kind` rides the event so a corrected preference stays under
   你喜欢的做法. Code: `packages/core/src/settings.ts` `fixRecall`, `packages/core/src/ws.ts`, web
   `apps/web/src/recall.tsx` / `app.ts`, Mac `apps/desktop/internal/views/recall.go` / `memory_pane.go`.
   Tests: core `mem-done.test.ts`, partner `recall-source.test.ts`, web `mem-recall-fix.test.ts`, Mac
@@ -601,8 +602,31 @@ reply. Now each conversation `memory_search` returns with Mem's `thread_id` and 
 note asks for `[[c1]]` only when one changed the answer, one ref per message (a memory's or a conversation's). Code
 checks the ref against this turn's results and logs `memory_recalled {thread: true, from: <tool>, memoryId: <thread
 id>}`. The line: **想起了你 {date} 和 {tool} 聊的 / Remembered your talk with {tool} on {date}**; tapped: its title,
-**你和 {tool} 的对话**, the day, **我刚才的回答用到了这段对话。**, **在 Nowledge Mem 里打开**. No 忘掉: the conversation is the
-tool's (a forget only hides the line). Evals: `thread-recall-en`, `thread-recall-zh` now expect the line.
+**你和 {tool} 的对话**, the day, the lines it leaned on (D-PENDING, below), **在 Nowledge Mem 里打开**. No 忘掉 and
+no 改: the conversation is the tool's. Evals: `thread-recall-en`, `thread-recall-zh` now expect the line.
+
+**Which part, and a way to let it go (D-PENDING, built 2026-12-03).** *Who:* the developer whose Claude Code and
+Codex feed Mem (D490 runs a thread search with every memory search, so these lines are common), and the consumer
+who chatted with another AI tool once. *Felt before:* the card said a conversation was used and showed nothing of
+it; its one action opened Mem's site home, not the conversation, and a line they'd rather not see stayed. *After:*
+the card shows the lines the answer leaned on, each with who said it, and the line can be let go. *How it starts:*
+nothing to learn; the next tap on such a line shows them.
+- **What rides the event:** `memory_recalled.lines` (≤ 2, `{who: user | assistant, text}`): the lines Mem's
+  `t search` returned for that conversation this turn, the same words the partner read (`compactThreads`: the
+  person's and the tool's own lines only, 240 characters each), secrets taken out again (`redactSecrets`), blank
+  ones dropped (`threadLinesForCard`, `partner.ts`). Nothing is read from Mem for the card; nothing new is kept
+  beyond those two lines in the Log. An older line without them keeps the card's earlier words.
+- **The card:** under the facts, a hairline and the lines as a two-column exchange, the speaker (**你 / You**, or
+  the tool's own name) in a column as wide as the longer, the words beside it at three lines at most; then
+  **我刚才的回答用到了这几句。/ My answer just now leaned on these lines.** (without lines, the earlier
+  **…这段对话。**). Actions: **不再显示这条 / Don't show this again** (quiet, first) and **在 Nowledge Mem 里打开**.
+  The hide is the same `memory_forget` that hides a recalled line (`settings.forget`: a thread line only joins
+  `hidden`, nothing is written to Mem); the toast says **这里不再显示「{title}」；Nowledge Mem 里那条还在。** No ask:
+  nothing is lost.
+- **Code and tests:** protocol `RecallThreadLine` (TS `mem-source.ts`, Go `protocol.go`); web `threadLines`
+  (`mem-view.ts`), `recall.tsx`, `.recall-said`; Mac `threadLines` / `threadSaid` (`views/recall.go`); demo
+  `demo-mem-bridge.ts` (`DEMO_STAGE=recall`, `DEMO_LINES=0` for an older line). Partner `recall-source.test.ts`,
+  web `mem-thread-lines.test.ts`, Mac `mem_thread_lines_test.go`; shots `.shots/mem-next-150/`.
 
 ## Mem in the person's day (D444, built 2026-11-21)
 

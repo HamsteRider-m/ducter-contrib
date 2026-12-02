@@ -29,6 +29,17 @@ export const AI_TOOLS: Record<string, string> = {
 /** said: the person's own words to the partner (Ducter saved them); tool: another AI tool saved it; you: the person saved it themselves. */
 export type RecallBy = "said" | "tool" | "you";
 
+/**
+ * D-PENDING: one line of a past conversation an answer leaned on (D433), as Nowledge Mem returned it to
+ * that turn's search: who said it (the person, or the tool the conversation was with) and the words,
+ * clipped and with secrets taken out. At most two ride a thread's memory_recalled, so the card shows
+ * which part of that conversation it was.
+ */
+export interface RecallThreadLine {
+  who: "user" | "assistant";
+  text: string;
+}
+
 /** Who a memory is from, by its Mem `source`: Ducter's own, a known AI tool (with its name), else the person's. */
 export function memSource(source: string | undefined): { by: RecallBy; from?: string } {
   const s = String(source ?? "").trim().toLowerCase();

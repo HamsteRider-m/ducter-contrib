@@ -504,6 +504,22 @@ export function recallLine(r: { by: "said" | "tool" | "you"; from?: string; thre
   return { key, args };
 }
 
+/**
+ * D-PENDING: the lines of a past conversation the answer leaned on (D433), for its card: who said each
+ * ("you", or the tool's own name) and the words. Only for a thread line whose tool Mem named; at most
+ * two, never a blank one. An older line without lines gives none, and the card stays as it was.
+ */
+export function threadLines(r: { by: "said" | "tool" | "you"; from?: string; thread?: true; lines?: { who: "user" | "assistant"; text: string }[] }): { who: string; text: string }[] {
+  if (!r.thread || !r.from) return [];
+  const out: { who: string; text: string }[] = [];
+  for (const l of r.lines ?? []) {
+    const text = l.text.trim();
+    if (text) out.push({ who: l.who === "user" ? "you" : r.from, text });
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
 /** D304: 这周记下的: the noted lines of the last 7 days, newest first (as the Memory page's this week). */
 export function weekNoted<T extends { at: string }>(noted: T[], now: Date = new Date()): T[] {
   return groupNoted(noted, now).filter((g) => g.when !== "earlier").flatMap((g) => g.items);
