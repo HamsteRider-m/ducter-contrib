@@ -1151,7 +1151,9 @@ proof labels are shown against that task's own language (then the conversation's
 interface's alone. Every bubble with the person's or the partner's words carries `dir="auto"`, and
 list indents use logical properties, so Arabic and Hebrew read right to left in a left-to-right
 app. The reply-language choice lists languages by their own names (한국어, Español), never
-translated.
+translated. On the Mac, MyGo's own words (menu roles, text and Markdown menus, dialogs, the code and
+diff viewers) follow the interface language live, in MyGo's zh-Hans, with the glossary's words over
+it where they differ (拷贝 / 已拷贝 for Copy, D254; `internal/i18n/mygo/`, #377).
 
 **Choices** (talk language, interface language, the default wait) are a segmented clay control
 (D76): a sunken track (`#F3E6D3`, radius 16, 4pt inset), the chosen one a white surface on a 2pt

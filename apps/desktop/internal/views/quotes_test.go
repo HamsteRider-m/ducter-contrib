@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -214,6 +215,40 @@ func TestSelectionStaysDrawnUnderItsMenu(t *testing.T) {
 		}
 		if after := changedPixels(plain, cloneRGBA(tt.Image()), box, image.Rectangle{}); after < drawn/2 {
 			t.Errorf("%s: the selection didn't come back after the menu: %d px, %d before", lang, after, drawn)
+		}
+	}
+}
+
+// #377: MyGo's own items in a message's right-click menu speak Ducter's
+// language: 拷贝 and 全选 in Chinese (the glossary's Copy, D254, as macOS's
+// Edit menu says it), Copy and Select All in English.
+func TestMessageMenuSpeaksDuctersLanguage(t *testing.T) {
+	want := map[i18n.Lang][]string{i18n.ZH: {"拷贝", "全选"}, i18n.EN: {"Copy", "Select All"}}
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		app, tt, _ := replyApp(t, lang)
+		r, ok := tt.Find(autospace(replyRun[lang].fixed))
+		if !ok {
+			t.Fatalf("%s: no result bubble: %q", lang, texts(tt))
+		}
+		dragSelect(tt, r)
+		tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.Frame()
+		tt.Frame()
+		menu := tt.Menu()
+		if len(menu) == 0 || menu[0] != app.L.T("quote.action") {
+			t.Fatalf("%s: no Quote menu: %q", lang, menu)
+		}
+		for _, w := range want[lang] {
+			if !slices.Contains(menu, w) {
+				t.Errorf("%s: the menu has no %q: %q", lang, w, menu)
+			}
+		}
+		if lang == i18n.ZH {
+			for _, en := range []string{"Copy", "Select All", "复制"} {
+				if slices.Contains(menu, en) {
+					t.Errorf("zh: the menu still says %q: %q", en, menu)
+				}
+			}
 		}
 	}
 }

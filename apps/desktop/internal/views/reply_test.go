@@ -84,6 +84,7 @@ func replyApp(t *testing.T, lang i18n.Lang) (*App, *ui.Tester, *[]any) {
 	app.Receive(protocol.ServerFrame{T: "events", Events: evs})
 	tt := ui.NewTesterWith(app.View, 1100, 1180, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.SetTitleBar(ui.TitleBar{Height: ChromeH, Left: 78})
+	tt.SetLocale(i18n.MyGoLocale(lang)) // as main sets the window's: MyGo's own words follow Ducter's
 	tt.Frame()
 	tt.Frame()
 	return app, tt, sent

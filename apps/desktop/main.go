@@ -19,15 +19,12 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	// MyGo's own words (the Edit and Window menus, Hide, Quit, its dialogs) in Chinese.
-	_ "github.com/egoist/mygo/locales/zh-Hans"
 
 	"github.com/wey-gu/ducter/apps/desktop/internal/client"
 	"github.com/wey-gu/ducter/apps/desktop/internal/computer"
 	"github.com/wey-gu/ducter/apps/desktop/internal/hints"
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 	"github.com/wey-gu/ducter/apps/desktop/internal/imessage"
-	"github.com/wey-gu/ducter/apps/desktop/internal/lang"
 	"github.com/wey-gu/ducter/apps/desktop/internal/local"
 	"github.com/wey-gu/ducter/apps/desktop/internal/macax"
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
@@ -566,11 +563,9 @@ func main() {
 // View: the four places (⌘1–⌘4). Help: the docs and Report a problem.
 // lc adds the update line (after About) and Help's Report a problem (D72);
 // Stop Ducter only when this app runs the Ducter of this Mac.
-// mygoLocale is the language tag MyGo knows a window language by.
-// It has words for these two; any other tag reads its fallback chain.
-func mygoLocale(l i18n.Lang) string {
-	return lang.Words(map[string]string{"zh": "zh-Hans", "en": "en"}, string(l))
-}
+// mygoLocale is the language tag MyGo knows a window language by
+// (i18n.MyGoLocale, which also links MyGo's Chinese and Ducter's words for it).
+func mygoLocale(l i18n.Lang) string { return i18n.MyGoLocale(l) }
 
 func appMenu(app *views.App, l *i18n.Strings, win *mygo.Window, lc *lifecycle) *mygo.Menu {
 	// Stop Ducter only when this app really runs one now; a window onto a home elsewhere stops
