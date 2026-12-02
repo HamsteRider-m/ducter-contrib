@@ -1157,7 +1157,7 @@ A connection write is one object from staging to outcome, for every connection a
    `recutAt` is cut for that turn (with a note saying it was cut and how to read less at a time)
    instead of putting the session over the budget and re-cutting every turn; the re-cut policy is
    otherwise unchanged.
-6. **No card for an input the action's own schema rules out (D-PENDING).** A plain MCP server
+6. **No card for an input the action's own schema rules out (D794).** A plain MCP server
    lists an input schema per tool. Before the partner's `connection_call` stages a write (or runs
    it under a kept go), `connections.inputProblem` checks the input against it: a required field
    that is missing, a value that is not the plain type the schema names, a value outside a stated
@@ -1167,7 +1167,7 @@ A connection write is one object from staging to outcome, for every connection a
    was put on a card; nothing is logged and the person sees nothing. Without it the card went up,
    the person's Go was spent on a call the service refused, and the corrected retry was one more
    card with the same question: one entry, two or three cards.
-7. **A corrected retry folds the card it replaces (the second D-PENDING, #388).** What the schema
+7. **A corrected retry folds the card it replaces (D795, #388).** What the schema
    can't judge (a category whose values are only in the description) still fails only on Go. When
    the partner stages the same action on the same connection in the turn that write's failure
    woke, code (a fact, not a reading of meaning) stamps the new card `retries: <the failed card's
