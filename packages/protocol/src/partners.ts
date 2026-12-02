@@ -6,7 +6,7 @@
 export const DEFAULT_PARTNER = "default";
 
 /** At most this many partners on one home (the default and three more): a family, or work and home. */
-export const PARTNERS_MAX = 4;
+export const PARTNERS_MAX = 8;
 
 /**
  * A partner's look: the colour of its own clay (design/personas.md "Look", D497). A token name,

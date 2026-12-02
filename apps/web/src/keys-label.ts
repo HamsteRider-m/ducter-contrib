@@ -19,7 +19,7 @@ export const IS_APPLE: boolean = apple();
 
 const SPECIAL: Record<string, string> = {
   "⌃1–⌃9": "Alt+1–9",
-  "⌥⌘1–⌥⌘4": "Ctrl+Shift+1–4",
+  "⌥⌘1–⌥⌘8": "Ctrl+Shift+1–8",
   "⌃N ⌃P": "Alt+N Alt+P",
 };
 

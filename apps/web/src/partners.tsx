@@ -3,7 +3,7 @@
 // face, no switch. D497: with more, each partner is the same clay figure in its own clay (its look,
 // LOOK_CLAY), the conversation's own figure in the shown one's; the others sit beside it in the bar,
 // each its face and its name, with the number of what of its own waits on the person, and a tap
-// (or ⌥⌘1–⌥⌘4, or Find anything) shows its conversation. D513: the pills gave way to a list, as a
+// (or ⌥⌘1–⌥⌘8, or Find anything) shows its conversation. D513: the pills gave way to a list, as a
 // messaging app has (PartnerList): a column at the conversation's left when wide, the level above
 // the conversation on a phone. Settings › 伙伴 lists them, renames them, changes a look and
 // adds one (a name, what it looks after and a colour). D486: what each looks after shows under its
@@ -418,16 +418,16 @@ export function RailToggle() {
   );
 }
 
-/** D497: ⌥⌘1–⌥⌘4 show the first to fourth partner, in Settings' order (the default first). */
+/** D497, D787: ⌥⌘1–⌥⌘8 show the first to eighth partner, in Settings' order (the default first). */
 export function partnerKeyOn(e: Pick<KeyboardEvent, "ctrlKey" | "altKey" | "metaKey" | "shiftKey">, isApple = IS_APPLE): boolean {
   // D684 (#270): Ctrl+Alt+digit is AltGr on many European layouts and types a character, so
-  // off a Mac partners are Ctrl+Shift+1–4; on a Mac it stays ⌥⌘1–⌥⌘4.
+  // off a Mac partners are Ctrl+Shift+1–8; on a Mac it stays ⌥⌘1–⌥⌘8.
   return isApple ? (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey : e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
 }
 
 export function partnerKey(e: KeyboardEvent) {
   if (!A.manyPartners() || !partnerKeyOn(e)) return;
-  const n = /^Digit([1-4])$/.exec(e.code)?.[1];
+  const n = /^Digit([1-8])$/.exec(e.code)?.[1];
   const p = n ? A.partners![Number(n) - 1] : undefined;
   if (!p) return;
   e.preventDefault();

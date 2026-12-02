@@ -137,7 +137,7 @@ A family that needs privacy from each other needs separate homes.
 - **The bar speaks for the shown partner only**: its figure leads (on a phone, the others tuck
   behind it as the way to them), its name and counts line; no other partner's face stands beside
   its name.
-- **Keys and words.** ⌥⌘1–⌥⌘4 show the first to fourth partner in Settings' order (the default
+- **Keys and words.** ⌥⌘1–⌥⌘8 show the first to eighth partner in Settings' order (the default
   first), on the Mac and the web; 键盘 / Keyboard lists them (**第 1 到第 4 个伙伴 / The first to
   fourth partner**). ⌘K 找什么都行 / Find anything lists each other partner as a place to go,
   **换到{name} / Switch to {name}**, found by its name.
@@ -327,7 +327,7 @@ can do or what its states mean.
 - **Not taken** (research/230): the star (reads as a rating, and its big eyes turn every state into
   alarm), the drop (a tear or a flame, and the pebble's eyes), any animal (a species and a pet).
   Chat apps' icons (Slack's face, D531) stay the pebble in the partner's colour (todo).
-- At most four partners on a home (the default and three).
+- At most eight partners on a home (the default and seven; D787, issue #373: the cap of four came from the faces in the bar, D497, which D513 replaced with a list).
 
 ## Partners know each other, and hand over (D486)
 
@@ -371,7 +371,7 @@ On every home (`DUCTER_PARTNERS=off` turns it off; `startCore({ partners })` in 
   task, Keep or conversation carries that partner.
 - Web (wide and phone) and Mac: D497's recoloured figure; D513's list of partners (a column at the
   conversation's left, slim from 1000 to 1359; on a phone the level above the conversation with ‹),
-  each row's last line from the partners frame (`PartnerInfo.last`); ⌥⌘1–⌥⌘4 and Find anything, the
+  each row's last line from the partners frame (`PartnerInfo.last`); ⌥⌘1–⌥⌘8 and Find anything, the
   bar's line by whose, the first meeting, Settings › 伙伴's 伙伴们 (list, look, add, change, remove;
   D513: each row three lines, so a phone never squeezes the words).
   The Mac's menu bar lists the other partners with something waiting; its notice names whose.

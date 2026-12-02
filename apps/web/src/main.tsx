@@ -447,7 +447,7 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   addEventListener("keydown", openKey);
   addEventListener("keydown", walkKey);
   addEventListener("keydown", nthKey);
-  addEventListener("keydown", partnerKey); // D497: ⌥⌘1–⌥⌘4
+  addEventListener("keydown", partnerKey); // D497, D787: ⌥⌘1–⌥⌘8
   addEventListener("keydown", keysKey);
   addEventListener("keydown", composeKey); // D677: ⌘L, the message box
   addEventListener("keydown", colsKey); // D685: ⌃Tab between columns, ⌘\ opens beside
