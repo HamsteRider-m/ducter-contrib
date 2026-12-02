@@ -8,7 +8,7 @@ import type { HarnessEvent, HarnessPort, HarnessSession, SessionSpec } from "@du
 import { runCheck } from "@ducter/protocol/src/checks-run.ts";
 import type { AcpSession } from "./acp.ts";
 import { folderInfo, realGit, type GitRun } from "@ducter/protocol/src/folder-info.ts";
-import { archiveWorktree, copyFacts, branchChanges, mergeTaskBranch, openDraftPr, pushForMove, type PrOptions } from "./integrate.ts";
+import { archiveWorktree, copyFacts, branchChanges, mergeTaskBranch, openDraftPr, pushForMove, remoteBranchAt, type PrOptions } from "./integrate.ts";
 import { wbErrorOf, wbHost, type WbCall, type WbFetch } from "./workbench.ts";
 import { expandHome, planPlace, provisionPlace } from "./places.ts";
 import { branchRules } from "./branch-name.ts";
@@ -262,6 +262,8 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
     merge: (a) => mergeTaskBranch(a.place),
     // D157: a repo task leaving this computer pushes its branch first (E3).
     push: (a) => pushForMove(a.place),
+    // #371: a task moving here reads its branch on origin from here (its old computer couldn't push).
+    remoteBranch: (a) => remoteBranchAt(a.place, String(a.branch ?? "")),
     openPr: (a) => openDraftPr(a.place, { gh: o.gh, ...(a.pr && typeof a.pr === "object" ? (a.pr as PrOptions) : {}) }),
     changes: (a) => branchChanges(a.place),
     archive: (a) => archiveWorktree(a.place, o.dataDir, { unstarted: a.unstarted === true }),

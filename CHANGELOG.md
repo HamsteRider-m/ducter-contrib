@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.148 - 2026-12-02
+
+<!-- whats-new
+zh: 最多八个伙伴，还能照伙伴文件做一个自己的
+en: Up to eight partners, and make one of your own from a partner file
+-->
+
+**Partners**
+- A home can have up to eight partners instead of four. Thanks to HamsteRider-m for asking.
+- Make a partner from a partner file: its name, what it looks after, its colour, how it talks, how it works and the lines it could start with, checked by ducter partner check. ducter partner kit says what a partner file and a figure folder hold, for you or your agent to write. A figure of your own shows in its place, and a pose it has no picture for shows its resting picture with that state's mark. Your first partner keeps talking the way Settings and its memory of you say. Thanks to HamsteRider-m for the framework.
+
+**Tasks**
+- A code task on a computer that lost its agent can move to another computer: on your Go its branch is pushed and the task continues in that computer's copy of the repository. When the old computer can't push, Ducter says what would stay behind and waits for your second Go. Only a folder stays where it is.
+- Ask the partner to put a task down and it is put down at once, without waking an agent that isn't there. Thanks to HamsteRider-m for the report.
+- When an agent installed from a computer's page won't start, its row says so with the one fact that helps, such as the Node.js version it needs and the one that computer runs. Thanks to kikko-me for the report.
+
+**Looking after**
+- When a round finishes and asks you, the card says in one line what the round did, links to what it looks after, and keeps the evidence behind Details. Thanks to HamsteRider-m for the report.
+
+**On the Mac**
+- What you typed and didn't send, with its quotes and the message you were replying to, is still there after the app restarts, and each partner keeps its own. On the web, quotes and replies are kept too. Thanks to HamsteRider-m for the idea.
+- Removing a quote while its note is open, or clearing the composer then, no longer closes the app. Thanks to HamsteRider-m for the report.
+- Side by side, the columns no longer overlap the composer: each column sizes its own, the info panel stays with its task, and a narrow composer keeps Send in view. Thanks to HamsteRider-m for the fix.
+
 ## 0.1.147 - 2026-12-02
 
 <!-- whats-new

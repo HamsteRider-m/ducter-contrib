@@ -3,6 +3,7 @@ package views
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -121,19 +122,28 @@ func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
 	rail := w >= railFrom
 	a.columnsOn = true
 	defer func() { a.columnsOn = false }()
+	rw := float32(0)
+	if rail {
+		rw = railWidth(w)
+	}
+	// D685: each column's actual width drives composerNarrow() and locator(), never a stale
+	// solo width left over from taskSolo.
+	nCols := max(1, len(cols))
+	colW := (w - rw - float32(nCols-1)) / float32(nCols)
+	a.tpage.colW = colW
+	if a.infoOpen && !slices.ContainsFunc(cols, func(x *store.Task) bool { return x.ID == a.infoTask }) {
+		// The working-copy panel belongs to one column; its column gone, it closes.
+		a.infoOpen, a.infoTask = false, ""
+	}
 	still := c.Preferences().ReduceMotion
 	ui.Row(c.Key("benchrow")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		rw := float32(0)
-		if rail {
-			rw = railWidth(w)
-		}
 		a.slide(c, "rail", rw, func(cw float32) { a.onHandRail(c, cw) })
 		ui.Row(c.Key("colsrow")).Grow(1).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			for i, task := range cols {
 				focused := task.ID == a.TaskID
 				col := ui.Column(c.Key("taskcol:" + task.ID)).Grow(1).Basis(0).MinWidth(0).MinHeight(0)
 				if i > 0 {
-					col.BorderWidth(0, 1, 0, 0).BorderColor(t.ChromeLine)
+					col.BorderWidth(0, 0, 0, 1).BorderColor(t.ChromeLine)
 				}
 				// D290 Across: a new column slides in from the right; instant under reduced motion.
 				k := col.AnimateTo("in", 1, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOut, NonMotion: still})
@@ -145,11 +155,11 @@ func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
 					if focused && a.colTabs && hidden > 0 {
 						a.columnTabs(c)
 					}
-					ui.Column(c.Key("body:" + task.ID)).Grow(1).MinHeight(0).Children(func() {
+					ui.Column(c.Key("body:"+task.ID)).Grow(1).MinHeight(0).BorderWidth(1, 0, 0, 0).BorderColor(t.LineSoft).Children(func() {
 						a.taskBody(c, task)
 					})
 					if focused && a.benchShown(task) {
-						a.columnBench(c, task)
+						a.columnBench(c, task, colW)
 					}
 				})
 			}
@@ -161,7 +171,7 @@ func (a *App) taskColumnsView(c *ui.Context, cols []*store.Task, hidden int) {
 // focused column's raised clay ledge (D296's knob); the others lie flat.
 func (a *App) taskColumnHead(c *ui.Context, task *store.Task, focused bool, hidden int, solo bool) {
 	t := a.T
-	head := ui.Column(c.Key("colhead:"+task.ID)).Shrink(0).MinWidth(0).Padding(t.S2, t.S3).Gap(t.S1).Radius(t.RadiusMD)
+	head := ui.Column(c.Key("colhead:"+task.ID)).Shrink(0).MinWidth(0).Margin(t.S2).Padding(t.S2, t.S3).Gap(t.S1).Radius(t.RadiusMD)
 	if solo {
 		// The folded-to-one depth keeps the head on the page's 720 measure, as the page does.
 		head.Width(720).MaxWidthPercent(100).AlignSelf(ui.Center)
@@ -227,17 +237,8 @@ func (a *App) columnTabs(c *ui.Context) {
 
 // columnBench is the workbench as a sheet over its own column (with several columns it never
 // takes the rail's place, and never covers its neighbours).
-func (a *App) columnBench(c *ui.Context, task *store.Task) {
+func (a *App) columnBench(c *ui.Context, task *store.Task, colW float32) {
 	t := a.T
-	w := a.winW
-	if w <= 0 {
-		w = 1280
-	}
-	n := len(a.beside)
-	if n < 1 {
-		n = 1
-	}
-	colW := (w - railWidth(w) - float32(n-1)) / float32(n)
 	ui.Column(c.Key("colbench:" + task.ID)).Absolute().Fill().Background(t.BgDeep).Children(func() {
 		a.workbench(c, task, max(320, colW))
 	})
@@ -842,6 +843,9 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 		place = a.L.T("composer.task.agent", agentWord) // D677: who reads it
 	}
 	switch {
+	case a.composerNarrow() && agent != "":
+		// A narrow column keeps the short "Tell {agent}…": a text area's placeholder wraps
+		// but never sizes the box, so a long one would be cut in half.
 	case working && steers:
 		place = a.L.T("composer.steer.place")
 	case working:
@@ -856,12 +860,16 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 		}
 		return "steer"
 	}
-	ui.Row(c).Justify(ui.Center).Padding(t.S2, t.S5, t.S4, t.S5).Children(func() {
+	padX := t.S5
+	if a.columnsOn {
+		padX = t.S4
+	}
+	ui.Row(c).Justify(ui.Center).Padding(t.S2, padX, t.S4, padX).Children(func() {
 		ui.Column(c).Grow(1).MaxWidth(readMeasure).MinWidth(0).Gap(t.S1).Children(func() {
 			a.heldChips(c, task, working, steers)
 			var over bool
 			var box ui.Element
-			ui.Row(c).Children(func() {
+			ui.Row(c).MinWidth(0).Children(func() {
 				box = a.composerBox(c, composerOpts{
 					key: "taskcomposer:" + task.ID, draft: &draft, placeholder: place, label: a.L.T("composer.task"), lines: 6, focus: a.focusComposer && task.ID == a.TaskID,
 					mentions: &mentionPlace{where: task.ID, task: true, harness: task.Harness(), device: placeDevice(task.Place().Device)}, // D534, #295
@@ -893,6 +901,7 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 						}
 					},
 					tiered: true,
+					tight:  a.composerNarrow(),
 					keys: func(k ui.TextKey) bool {
 						if a.pictureKeys(tray, k) {
 							return true

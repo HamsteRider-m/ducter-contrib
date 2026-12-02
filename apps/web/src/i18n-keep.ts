@@ -23,6 +23,9 @@ export const keepWords: { zh: Record<string, string>; en: Record<string, string>
     "keep.age.day": "%d 天",
     "keep.end.none": "没有说什么时候结束",
     "keep.ask.changeEnd": "改结束条件",
+    // #379: what the round the ask is about did, one line under the question.
+    "keep.ask.round.done": "这一轮：%s",
+    "keep.ask.round.stall": "最近一轮：%s",
     "keep.beat.arrives": "随叫随到",
     "keep.beat.next": "下一轮 %s",
     "keep.beat.running": "这一轮正在做",
@@ -219,6 +222,8 @@ export const keepWords: { zh: Record<string, string>; en: Record<string, string>
     "keep.age.day": "%d d",
     "keep.end.none": "No end was given",
     "keep.ask.changeEnd": "Change the end",
+    "keep.ask.round.done": "This round: %s",
+    "keep.ask.round.stall": "The latest round: %s",
     "keep.beat.arrives": "On call",
     "keep.beat.next": "Next round %s",
     "keep.beat.running": "Working on a round",

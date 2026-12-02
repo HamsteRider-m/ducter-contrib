@@ -225,6 +225,61 @@ describe("D650: stop, the head's line, reviews and the rhythm", () => {
     expect(core.keeps.get(k.keepId)!.pausedUntil).toBeUndefined();
   });
 
+  // #379: the person decides End vs more rounds seeing what the round did, never blind.
+  test("a round that says done asks with what it did: its line read first, the report, evidence and task behind Details", async () => {
+    const t = tempDir();
+    stops.push(t.cleanup);
+    seedEnds(t.dir);
+    seedStall(t.dir, "t_done", ["看过 #11230，还在等 CI。"]);
+    const heard: string[] = [];
+    const fakeRound: KeepRoundAsk = async (w) => {
+      heard.push(w.report);
+      return { line: w.report.includes("已合并") ? "#11230 已合并，CI 全绿" : "还在等 CI" };
+    };
+    const { core } = boot(t.dir, { roundAsk: fakeRound });
+    await flush();
+    const id = keepOf(core, "loop", "t_done").keepId;
+    expect(core.keeps.get(id)!.end?.look).toBeUndefined();
+    const summary = "Ducter: #11230 已合并到 main，CI 全绿（42 项检查通过）。\n不用再看了。";
+    const evidence = [
+      { kind: "url" as const, label: "#11230", ref: "https://github.com/nowledge-co/mem/pull/11230" },
+      { kind: "ci" as const, label: "CI 42/42", ref: "https://github.com/nowledge-co/mem/actions/runs/1" },
+    ];
+    core.log.append({ stream: "channel", origin: "waiter", kind: "waiter", body: { waiterId: "w_done_1", taskId: "t_done", wakes: "task", reason: "#11230", state: "fired", at: new Date().toISOString() } as Bodies["waiter"] });
+    core.log.append({ stream: "task:t_done", origin: "task", kind: "report", body: { taskId: "t_done", state: "done", summary, questions: [], evidence } });
+    // A second done report while the line is read still asks once.
+    core.log.append({ stream: "task:t_done", origin: "task", kind: "report", body: { taskId: "t_done", state: "done", summary, questions: [], evidence } });
+    await flush();
+    const asks = decisions(core).filter((x) => x.keep?.ask === "stall" && x.keep.id === id);
+    expect(asks).toHaveLength(1);
+    const d = asks[0]!;
+    expect(d.question).toMatch(/这一轮说做完了|done this round/);
+    expect(d.taskId).toBeUndefined(); // a Keep's own ask: never a task's question (no relay, no task title)
+    expect(d.keep!.round).toMatchObject({ line: "#11230 已合并，CI 全绿", report: summary, evidence, taskId: "t_done", done: true });
+    // The line was read once and recorded: the page shows the same line and never asks again.
+    expect(heard.filter((x) => x === summary).length).toBe(1);
+    expect(core.keeps.page(id)!.rounds[0]!.did).toBe("#11230 已合并，CI 全绿");
+  });
+
+  test("with no reader the done ask says the report's first sentence; a stall ask says the latest round", async () => {
+    const t = tempDir();
+    stops.push(t.cleanup);
+    seedEnds(t.dir);
+    seedStall(t.dir, "t_done2", ["看过。"]);
+    seedStall(t.dir, "t_same", Array(6).fill("没有新变化。"));
+    const { core } = boot(t.dir);
+    await flush();
+    const stall = decisions(core).find((x) => x.keep?.ask === "stall" && x.keep.id === keepOf(core, "loop", "t_same").keepId)!;
+    expect(stall.keep!.round).toMatchObject({ line: "没有新变化。", taskId: "t_same" });
+    expect(stall.keep!.round!.done).toBeUndefined();
+    expect(stall.keep!.round!.report).toBeUndefined(); // the same as its line: never said twice
+    core.log.append({ stream: "task:t_done2", origin: "task", kind: "report", body: { taskId: "t_done2", state: "done", summary: "PR 已合并。\n细节在 CI 里。", questions: [], evidence: [] } });
+    await flush();
+    const d = decisions(core).find((x) => x.keep?.ask === "stall" && x.keep.id === keepOf(core, "loop", "t_done2").keepId)!;
+    expect(d.keep!.round).toMatchObject({ line: "PR 已合并。", report: "PR 已合并。\n细节在 CI 里。", taskId: "t_done2", done: true });
+    expect(d.keep!.round!.evidence).toBeUndefined();
+  });
+
   test("the head's line is the newest round's own or its report's first sentence, never an older one", async () => {
     const t = tempDir();
     stops.push(t.cleanup);
