@@ -183,6 +183,14 @@ interface TaskRt {
   handedFrom?: string;
   /** D282: each agent's last native session on this task, in this place: switching back resumes it. */
   past?: Record<string, string>;
+  /**
+   * D-PENDING (fencing): how many times the task moved to another agent or computer (its `switched`
+   * steps in the Log). A session's MCP token carries the number it started under; a call from an
+   * older one (a worker back with the session it had before the move) is refused, said once.
+   */
+  gen?: number;
+  /** The generations whose late calls were already said in the steps (once each). */
+  fencedSaid?: Set<number>;
   /** D282: switched back to an agent whose own session resumes: its first turn says what happened since. */
   backFrom?: string;
   /** D282: the model or effort changed mid-turn: the session reopens (resumed) before the next turn. */
@@ -444,6 +452,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const now = opts.now ?? (() => new Date());
   const newId = opts.newId ?? shortId;
   const tasks = new Map<string, TaskRt>();
+  // D-PENDING (fencing): a call from a session the task moved on from (another agent or computer
+  // took it: a worker back with the session it had, a closing process's last report) is refused,
+  // and said once in the task's steps. The task's own session is never touched by it.
+  core.mcp.setTaskFence?.((taskId, gen, tool) => {
+    const t = tasks.get(taskId);
+    if (!t || gen >= (t.gen ?? 0)) return undefined;
+    if (!(t.fencedSaid ??= new Set()).has(gen)) {
+      t.fencedSaid.add(gen);
+      logEvent(t, { role: "system", from: "runner", text: `refused ${tool} from the session this task left when it moved`, raw: { fenced: { gen, now: t.gen, tool } } });
+    }
+    return "This session no longer does this task: it was moved to another agent or computer, which carries on with it. Nothing you send here reaches the user. Stop now and don't call Ducter's tools again.";
+  });
   let disposed = false;
   const graceMs = opts.offlineGraceMs ?? Number(process.env.DUCTER_OFFLINE_GRACE_MS || 120_000);
   const freshRounds = opts.freshRounds ?? process.env.DUCTER_FRESH_ROUNDS !== "0";
@@ -567,6 +587,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   function logEvent(t: TaskRt, ev: Omit<Bodies["task_event"], "taskId">) {
+    // D-PENDING (fencing): a move to another agent or computer starts a new session generation.
+    if ((ev.raw as { switched?: unknown } | undefined)?.switched) t.gen = (t.gen ?? 0) + 1;
     return core.log.append({ persona: t.persona, stream: stream(t.id), origin: "task", kind: "task_event", body: { taskId: t.id, ...ev } });
   }
 
@@ -979,6 +1001,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // home here, a worker there: worker-host.ts). Never kept in t.spec, never in the Log.
     const refs = core.keyCopy?.refsFor(t.id) ?? [];
     if (refs.length) spec = { ...spec, keyRefs: refs };
+    // D-PENDING (fencing): after a move, the session's token names its generation, so a session
+    // from before the move can be told apart (and refused) when it calls in late.
+    if (t.gen) {
+      const plain = core.mcp.configFor({ taskId: t.id });
+      const own = core.mcp.configFor({ taskId: t.id, gen: t.gen });
+      spec = { ...spec, mcp: spec.mcp.map((m) => (m.name === plain.name && "url" in m && m.url === plain.url ? own : m)) };
+    }
     const session = await t.ops.harness.start(refs.length && !t.ops.device && core.keyCopy ? core.keyCopy.withKeys(spec) : spec);
     t.session = session;
     // issue #343: an ACP agent's permission request is a protocol event held for the person, never
@@ -2110,6 +2139,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // Moved to another agent (D89): the session ids before it are the old agent's; ignore them.
       // D282: switched back to an agent whose own session it had: that one resumes.
       if (raw?.switched) {
+        t.gen = (t.gen ?? 0) + 1; // D-PENDING (fencing): the same count as when it was logged
         if (raw.moved) t.past = undefined; // another computer: the old sessions stayed there
         const back = raw.switched.back && raw.switched.to ? t.past?.[raw.switched.to] : undefined;
         t.sessionId = back;

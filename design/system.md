@@ -849,6 +849,18 @@ the worker only holds the place (disk, checkouts, worktrees) and runs the harnes
   and what was kept flushes after the welcome. The task reads **正在重新连上 {device}… /
   Reconnecting to {device}…**, then **{device} 连回来了，接着做**; never failed or blocked. A worker
   from before D293 names none, so the old path below applies.
+- **A session the task left can't speak for it (D-PENDING, built).** A task moved to another agent
+  or computer while its old session can't be stopped (its worker is away, so the close never
+  arrives) leaves that session running there. Each move is a `switched` step in the task's Log; the
+  count is the task's **generation**, and every session's MCP token carries the generation it
+  started under (`task:<id>@<n>`, plain `task:<id>` before any move). A call over `/mcp` whose
+  token is older than the task's generation is refused on every tool (`report_to_main`,
+  `checkpoint`, a wait), and the task's steps say so once per generation (`raw.fenced`); a restart
+  counts the generation again from the Log. Its events were already dropped (the runner stops
+  listening to the old session key). A worker whose hello names a session no task listens for any
+  more is told to close it there, so it never runs on. Checked with the real core and MCP endpoint
+  (`packages/core/test/late-report-fence.test.ts`, which fails before the fix: the late report
+  landed as the task's) and the real socket (`workers.test.ts`).
 - **The worker drops mid-task** (focus-window-states invariant 1, D52) past that grace: the session ends with an
   *offline* frame; the task's residency becomes `offline` at once (silent); after the grace
   (2 min, `DUCTER_OFFLINE_GRACE_MS`) a working task becomes `blocked` with reason

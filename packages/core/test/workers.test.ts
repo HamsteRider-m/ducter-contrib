@@ -146,6 +146,38 @@ test("WorkerLink over the real socket: requests, session frames, offline end on 
   s.ws!.close();
 });
 
+test("fencing: a worker back with a session no task here listens for (the task moved on while it was away) is told to close it; the one still listened for carries on", async () => {
+  const core = boot();
+  const w = core.devices.redeem(core.devices.createCode({ kind: "worker" }).code, { name: "vps-2" }) as { token: string };
+  const connect = async (held?: string[]) => {
+    const s = await open(`ws://127.0.0.1:${core.port}/worker`, { ...REMOTE, authorization: `Bearer ${w.token}` });
+    s.ws!.onmessage = (m) => {
+      const f = JSON.parse(String(m.data));
+      s.frames.push(f);
+      if (f.t === "req" && f.op === "start") s.ws!.send(JSON.stringify({ t: "res", id: f.id, ok: true, result: {} }));
+      if (f.t === "req" && f.op === "close") s.ws!.send(JSON.stringify({ t: "res", id: f.id, ok: true, result: null }));
+    };
+    s.ws!.send(JSON.stringify({ t: "hello", name: "vps-2", harnesses: [], ...(held ? { held } : {}) }));
+    return s;
+  };
+  const link = core.workers.link("vps-2")!;
+  let s = await connect();
+  await until(() => link.online());
+  const frames: any[] = [];
+  const offOld = link.onSession("old", (f) => frames.push(f));
+  link.onSession("kept", (f) => frames.push(f));
+  // The worker drops; meanwhile the task that ran "old" moved elsewhere and let it go (runner close: off()).
+  s.ws!.close();
+  await until(() => frames.filter((f) => f.t === "away").length === 2);
+  offOld();
+  s = await connect(["old", "kept"]);
+  await until(() => s.frames.some((f) => f.t === "req" && f.op === "close"));
+  await Bun.sleep(30);
+  expect(s.frames.filter((f) => f.t === "req" && f.op === "close").map((f) => f.args.key)).toEqual(["old"]);
+  expect(frames.at(-1)).toMatchObject({ t: "back", key: "kept" });
+  s.ws!.close();
+});
+
 test("a worker's hello can't take another worker's name (and its tasks)", async () => {
   const core = boot();
   const pair = (name: string) => core.devices.redeem(core.devices.createCode({ kind: "worker" }).code, { name }) as { token: string; device: { id: string } };

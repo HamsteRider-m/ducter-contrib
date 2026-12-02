@@ -444,6 +444,11 @@ export function createWorkers(opts: {
             lost(st, held);
             if (held) for (const [key, fn] of st.sessions) fn({ t: "back", key });
           }
+          // D-PENDING (fencing): a session it still holds that no task here listens for (the task
+          // moved to another agent or computer while it was away, or the home restarted) is
+          // nobody's: it is closed there, so it never runs on or reports late.
+          if (Array.isArray(f.held))
+            for (const key of f.held) if (typeof key === "string" && !st.sessions.has(key)) send(ws, { t: "req", id: `orphan:${key}`, op: "close", args: { key } });
           send(ws, { t: "welcome", personaName: opts.personaName(), deviceId: ws.data.device.id, at: now().toISOString(), ...(opts.welcome?.() ?? {}) });
           for (const fn of st.onOnline) queueMicrotask(fn);
           changed();

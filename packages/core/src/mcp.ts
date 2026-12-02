@@ -22,6 +22,11 @@ export interface Ctx {
   taskId?: string;
   /** D312: another partner than the default (its own partner role), or the partner a task is for. */
   persona?: string;
+  /**
+   * D-PENDING (fencing): the task's session generation its token was minted for. It goes up each
+   * time the task moves to another agent or computer; a session from before (absent = 0) is refused.
+   */
+  gen?: number;
 }
 
 export interface CoreMcpHub extends McpHub {
@@ -98,6 +103,11 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
     return r;
   };
   let taskPersona: (taskId: string) => string | undefined = () => undefined;
+  // D-PENDING (fencing): the runner's word on a task-role call over HTTP: a refusal for a session
+  // the task has moved on from, else undefined.
+  let taskFence: (taskId: string, gen: number, tool: string) => string | undefined = () => undefined;
+  /** A task's token payload: `task:<id>`, or `task:<id>@<gen>` for a session after a move. */
+  const taskPayload = (role: { taskId: string; gen?: number }) => `task:${role.taskId}${role.gen ? `@${role.gen}` : ""}`;
   /** Every tool this caller may have: its partner's own over the shared ones. */
   const toolsFor = (ctx: Ctx): Map<string, Tool> => {
     const mine = ctx.persona ? own.get(ctx.persona)?.[ctx.role] : undefined;
@@ -121,7 +131,10 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
     if (want.length !== got.length || !timingSafeEqual(want, got)) return;
     if (payload === "partner") return { role: "partner" };
     if (payload.startsWith("partner:") && payload.length > 8) return { role: "partner", persona: payload.slice(8) };
-    if (payload.startsWith("task:") && payload.length > 5) return { role: "task", taskId: payload.slice(5) };
+    if (payload.startsWith("task:") && payload.length > 5) {
+      const m = /^(.+)@(\d+)$/.exec(payload.slice(5));
+      return m ? { role: "task", taskId: m[1]!, gen: Number(m[2]) } : { role: "task", taskId: payload.slice(5) };
+    }
   };
 
   const call = async (raw: Ctx, name: string, args: unknown) => {
@@ -153,6 +166,10 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
     });
     server.setRequestHandler(CallToolRequestSchema, async (req) => {
       try {
+        // A session the task moved on from (another agent or computer took it) is refused on
+        // every call: its late report or event never lands as the task's (the runner logs it once).
+        const fenced = ctx.role === "task" && ctx.taskId ? taskFence(ctx.taskId, ctx.gen ?? 0, req.params.name) : undefined;
+        if (fenced) return { content: [{ type: "text", text: `Error: ${fenced}` }], isError: true };
         const out = await call(ctx, req.params.name, req.params.arguments);
         // D217: a tool may answer with MCP content itself (text and a picture of the phone's screen).
         if (out && typeof out === "object" && Array.isArray((out as { content?: unknown }).content)) return out as { content: any[] };
@@ -173,7 +190,7 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
       registry[role].set(name, { description, inputSchema, handler, visible });
     },
     configFor(role) {
-      const payload = role === "partner" ? "partner" : `task:${role.taskId}`;
+      const payload = role === "partner" ? "partner" : taskPayload(role);
       return {
         name: "ducter",
         url: `http://127.0.0.1:${port}/mcp`,
@@ -194,6 +211,7 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
     },
     call,
     setTaskPersona: (fn) => void (taskPersona = fn),
+    setTaskFence: (fn) => void (taskFence = fn),
     forPersona(persona) {
       return {
         register(role, name, description, inputSchema, handler) {
@@ -203,7 +221,7 @@ export function createMcpHub(opts: { secret: string; port?: number; version?: st
           ownOf(persona)[role].set(name, { description, inputSchema, handler, visible });
         },
         configFor(role) {
-          const payload = role === "partner" ? `partner:${persona}` : `task:${role.taskId}`;
+          const payload = role === "partner" ? `partner:${persona}` : taskPayload(role);
           return { name: "ducter", url: `http://127.0.0.1:${port}/mcp`, headers: { Authorization: `Bearer ${tokenFor(payload)}` } };
         },
       };
