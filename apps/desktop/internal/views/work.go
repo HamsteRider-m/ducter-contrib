@@ -156,6 +156,7 @@ func (a *App) groove(c *ui.Context, w *protocol.Waiter, big bool) {
 			x := r.X + w0*f - who/2
 			fr := ui.Rect{X: max(r.X-4, x), Y: y + gh - who, W: who, H: who}
 			p.Image(face, figureIn(face, fr, wl, fitIn(face, fr)), ui.Contain)
+			a.standMark(p, fr, wl, theme.Waiting, t.Bg) // #374
 		}
 	})
 	if big {

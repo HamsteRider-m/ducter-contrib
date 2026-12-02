@@ -232,7 +232,10 @@ func (a *App) aliveFigureIn(c *ui.Context, key string, face theme.Presence, m al
 		if m == aliveStill {
 			breath = idleStill
 		}
-		draw := func() { clayArt(pt, at, bmp, breath, phase, lids) }
+		draw := func() {
+			clayArt(pt, at, bmp, breath, phase, lids)
+			a.standMark(pt, artRect(r, room), wear, face, a.T.Bg) // #374
+		}
 		if tr, ok := alivePose(m, pt.Now(), phase); ok && !pt.Preferences().ReduceMotion {
 			pt.Transform(tr, at.X+at.W/2, at.Y+at.H, draw)
 			idleFrame(pt)

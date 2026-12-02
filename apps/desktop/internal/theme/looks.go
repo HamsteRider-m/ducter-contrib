@@ -78,6 +78,9 @@ func FaceAs(look string, p Presence, px float32) *ui.Bitmap {
 		size = 256
 	}
 	fig, _ := splitWear(look)
+	if cf := customOf(fig); cf != nil {
+		return customArt(cf, look, p, size, false)
+	}
 	return loadAs(facePath(fig, p, size), look)
 }
 

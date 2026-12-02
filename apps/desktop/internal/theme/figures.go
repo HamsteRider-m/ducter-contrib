@@ -53,6 +53,9 @@ func FigureOf(wear string) string {
 }
 
 func knownFigure(f string) bool {
+	if IsCustomFigure(f) {
+		return true // #374: a figure folder whose frames the Mac has
+	}
 	for _, x := range Figures {
 		if x == f {
 			return true
@@ -84,7 +87,9 @@ func squarePath(figure string, p Presence, size int) string {
 // LidsOf is the idle face's two eyelids of a wear's figure, as fractions
 // of its cropped idle art.
 func LidsOf(wear string) []Lid {
-	if f, _ := splitWear(wear); f != "" {
+	if f, _ := splitWear(wear); IsCustomFigure(f) {
+		return nil // #374: a figure folder's eyes aren't known; its idle_closed is shown whole
+	} else if f != "" {
 		if l, ok := figureLids[f]; ok {
 			return l[:]
 		}
@@ -94,6 +99,9 @@ func LidsOf(wear string) []Lid {
 
 // SquareLidsOf is the same eyelids on the square idle art.
 func SquareLidsOf(wear string) []Lid {
+	if f, _ := splitWear(wear); IsCustomFigure(f) {
+		return nil
+	}
 	sq := IdleSquareContent
 	if f, _ := splitWear(wear); f != "" {
 		if s, ok := figureSquare[f]; ok {
@@ -114,6 +122,9 @@ func SquareLidsOf(wear string) []Lid {
 // The pebble's is 1.
 func OpticalOf(wear string) float32 {
 	if f, _ := splitWear(wear); f != "" {
+		if cf := customOf(f); cf != nil {
+			return cf.form // #374: measured from its idle (PNG) or figure.json's (WebP)
+		}
 		if o, ok := figureOptical[f]; ok {
 			return o
 		}

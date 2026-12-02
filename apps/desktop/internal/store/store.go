@@ -538,6 +538,8 @@ type Store struct {
 	// answered this window's own add or set (its ClientID, WbError).
 	Partners      []protocol.PartnerInfo
 	PartnerAnswer *protocol.ServerFrame
+	// Figures are the home's figure folders (#374), from the partners frame.
+	Figures []protocol.CustomFigureInfo
 	// Past is 做过的事 / Past tasks (D285, past.go).
 	Past PastState
 	// Mentions is the composers' @ and / lists (D534, mentions.go).
@@ -894,6 +896,7 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 		}
 	case "partners":
 		s.Partners = f.Partners
+		s.Figures = f.Figures
 		if f.ClientID != "" {
 			fc := f
 			s.PartnerAnswer = &fc

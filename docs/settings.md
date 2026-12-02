@@ -258,6 +258,13 @@ that partner's shape and colour, and an opened task says which partner gave it t
   figure too, even when it is your only one, and its quiet line says **Default** (what new
   partners get by default). **Remove** sits at the far end of the same open row, across from
   **Save**, and asks once. Its conversation is kept, and your first partner takes over its tasks.
+- **A figure of your own.** Besides the six, a partner can wear a figure you or your agent drew:
+  run `ducter partner kit` to read what a figure folder holds, then `ducter partner figures add
+  <folder>` and give a partner that figure in its partner file (`ducter partner import`). The Mac
+  app and the web show it everywhere a partner's figure appears. If the folder has no picture for a
+  moment (at work, needs you, waiting, done), its resting picture shows with that moment's small
+  mark on its shoulder. A figure that keeps its own colours has no colour to pick. While a folder
+  can't be used, the pebble stands in.
 - **Give one its own AI.** Under each partner's name a line says what it thinks with; one you
   haven't set says **Thinks with the same as** your first partner. Opening its row shows
   **Thinks with**: keep **Same as …**, or pick another signed-in AI agent, then its model and

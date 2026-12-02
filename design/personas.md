@@ -495,10 +495,43 @@ made from a file").
     Where a pack has no frame for a state, its idle stands in wearing the state's drawn mark (resting:
     faded); a broken pack falls back to the pebble with one plain reason, its slug kept. Results are
     cached per change of the pack's files.
+  - **On the Mac (D-PENDING):** the same figure from the same files. The partners frame lists the
+    home's checked folders; the Mac fetches each changed one's frames from the home's address
+    (`app/art/custom-fig/…`, as it fetches pictures), keeps them for the session and registers the
+    slug as a figure, so every place that draws a partner's face draws it at its usual size. A PNG
+    is cut to its outline and stood at the pebble's height by the home's rule, measured from the same
+    pixels; a WebP is drawn whole at its `optical`. A missing pose is its idle wearing the state's
+    mark (`standMark`) or, resting, faded; with no `idle_closed` it doesn't blink. Until the frames
+    come, or when they can't be had, the pebble stands in.
   - **CLI (`ducter partner`):** `kit [--json]` prints the partner kit with this home's real figures
     folder; `figures`, `figures check|add`; `check`, idempotent `import`, `create`. Every line in zh
     and en. An import while the home runs reaches every open app within a second. A fresh single-partner
     home sees nothing new.
+
+## A partner makes a partner (D-PENDING (6), designed, not built)
+
+*Who:* the consumer who wants a character without learning a folder layout; the builder who would
+rather say it than write JSON. *Felt:* 惊喜 that the partner can make another one, and 放心 that
+nothing lands in their home until they say so. *How it starts:* they say it, in any partner's
+conversation: 「给我做一个管研究的伙伴，样子是一只泥塑猫头鹰」 / "Make me a research partner, a
+clay owl".
+
+1. The partner answers in one line and opens one task (the person's usual agent and computer). The
+   task reads `ducter partner kit`, draws the figure (idle first, then the poses it can), writes a
+   partner file (name, what it looks after, how it talks, how it works, its starters), and loops on
+   `ducter partner figures check <dir>` and `ducter partner check <file>` in its own working folder
+   until both pass. It never writes the home's figures folder or `partners.json`.
+2. Its result is one card in the conversation: the figure in its states (a missing pose shown as it
+   will be, idle with its mark), its name and what it looks after, how it talks in a line, with
+   **加进来 / Add it** and **先不要 / Not now**. The card's question: **{name} 做好了，要加进来吗？ /
+   {name} is ready. Add it?**
+3. **Add it** is the Go: core installs the folder and imports the file (the CLI's `figures add` and
+   `import`, idempotent) and the new partner walks into its own conversation (D565). **Not now**
+   keeps the draft with the task, where the person can change it by talking and add it later.
+4. Why a Go though nothing is sent or paid: it writes the person's own home and adds a voice to their
+   conversations. The partner never adds a partner on its own, and a changed draft asks again.
+5. Owed to build it: a partner tool that proposes the card (a tool change: D175's eval), the card's
+   kind in both clients, and the install on Go in core. `todo.md` has the trigger.
 
 ## What's left
 
