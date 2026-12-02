@@ -937,6 +937,25 @@ line.
   intermediate Claude.ai credentials or session tokens". It is the person's own token on their own
   Ducter, but copied to a worker it is closer to that line. Trigger: the next key-copy change.
 
+## Who can draw, after D-PENDING (issue #390; `media.md` "Drawing")
+
+- [ ] **A harness's capabilities from the harness, not only the registry.** `HarnessInfo.draws` is a
+  release-time fact; harnesses gain tools upstream, a person adds an image MCP server or skill to
+  Claude Code, pi or OpenCode, and an ACP plugin agent (`h.acp`, #343) is always `no_draw` today.
+  Read a declared capability from OAR / ACP initialize when one is exposed (as models are found
+  live), and let a person opt an agent in or out in `settings.json` (one map, shown on the agent's
+  detail in Your devices). *Trigger:* OAR or ACP advertising image generation, or the second report
+  of an agent that draws but is greyed.
+- [ ] **Antigravity's pictures shown where they are.** Today a first `show` from
+  `~/.gemini/antigravity-cli/brain/<conversation>/` is refused and the task copies the picture into
+  its evidence folder (#309), one extra round. Allow image files in the active task's own
+  conversation folder only (its id from OAR's session), never `brain/` as a whole: it holds other
+  conversations' transcripts and uploads. *Trigger:* OAR exposing agy's conversation id for a
+  session, or the extra round seen costing a drawing in practice.
+- [ ] **Antigravity's drawing live.** One "画一张…" pinned to Antigravity on hel through Ducter: the
+  picture made by `image-generator`, copied, shown in the conversation. *Trigger:* the next live
+  Antigravity task on hel.
+
 ## The four new agents, live (D600, private research, 2026-11-26)
 
 None of these has run a live task or sign-in: the entries, facts, probes, cards and tests are

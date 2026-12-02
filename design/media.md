@@ -166,10 +166,21 @@ long (`MEDIA_KEY`).
 
 ## Drawing
 
-"画一张… / Draw…" is a task with `needs.draw`. Only an agent that makes pictures takes it (Codex,
-`image_generation` kept on for tasks; `HarnessInfo.draws`); the others are blocked with **画不了图 /
-Can't make pictures**. No such agent anywhere: the open fails and the partner says in one line that
-drawing needs Codex signed in on one of their computers. The picture comes back through `show`.
+"画一张… / Draw…" is a task with `needs.draw`. Only an agent that makes pictures takes it
+(`HarnessInfo.draws`): Codex, `image_generation` kept on for tasks; and Antigravity (D-PENDING,
+#390), whose agy 1.5 hands image requests to its built-in `image-generator` subagent. Antigravity
+stays picked, not chosen (`pickOnly`): with both signed in an unpinned drawing goes to Codex, and
+Antigravity takes it when the person or the partner names it, a rule or a default does, a Switch
+moves it there, or it is the only one. The others are blocked with **画不了图 / Can't make
+pictures**, and a refusal's line names the agents that can, from the registry (`refusal.ts`,
+`candidates.ts`), so a new drawing agent never leaves "only Codex" behind. No such agent anywhere:
+the open fails and the partner says in one line that drawing needs Codex signed in on one of their
+computers (persona.ts, unchanged; Codex is the default and a true way out). The picture comes back
+through `show`. Codex's pictures can be shown where they are (`<CODEX_HOME>/generated_images`);
+Antigravity saves its own under `~/.gemini/antigravity-cli/brain/<conversation>/`, a tree that also
+holds other conversations' transcripts and uploads, so it is not a shown root: a first `show` from
+there is refused with the one fix (copy it into the evidence folder, #309) and the task reports
+again.
 
 ## Showing
 
