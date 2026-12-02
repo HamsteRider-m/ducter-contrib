@@ -647,16 +647,20 @@ export function createWsHandler(deps: WsDeps) {
     if (subs.length) pushSettings(subs);
   });
 
-  // Idempotent send: clientId -> seq of its user_msg. Seeded from the Log's recent window (the
-  // kind index), so a resend after a restart is recognised too; bounded to SEEN_WINDOW ids.
+  // Idempotent send: <stream>|<clientId> -> seq of its user_msg. Seeded from the Log's recent
+  // window across all partner channels, so a resend after a restart is recognised per partner
+  // without a clientId on one partner ever swallowing a send on another.
   const seen = new Map<string, number>();
-  const remember = (clientId: string | undefined, seq: number) => {
-    if (!clientId || seen.has(clientId)) return;
-    seen.set(clientId, seq);
+  const seenKey = (stream: string, clientId: string) => `${stream}|${clientId}`;
+  const remember = (stream: string, clientId: string | undefined, seq: number) => {
+    if (!clientId) return;
+    const key = seenKey(stream, clientId);
+    if (seen.has(key)) return;
+    seen.set(key, seq);
     if (seen.size > SEEN_WINDOW) seen.delete(seen.keys().next().value!);
   };
-  for (const e of log.read({ stream: "channel", kinds: ["user_msg"], limit: SEEN_WINDOW }))
-    remember((e.body as Bodies["user_msg"]).clientId, e.seq);
+  for (const e of log.read({ kinds: ["user_msg"], limit: SEEN_WINDOW }))
+    remember(e.stream, (e.body as Bodies["user_msg"]).clientId, e.seq);
   // task_new results by clientId (D128): a resend opens nothing twice. In memory, recent only.
   const newTaskSeen = new Map<string, Promise<NewTaskResult>>();
   // D204: a clone in flight by clientId: a resend (the socket came back) waits for the same one.
@@ -716,7 +720,7 @@ export function createWsHandler(deps: WsDeps) {
   const offPartners = deps.partners?.onChange(partnersChanged);
 
   const unsubscribe = log.subscribe((e) => {
-    if (e.kind === "user_msg") remember((e.body as Bodies["user_msg"]).clientId, e.seq);
+    if (e.kind === "user_msg") remember(e.stream, (e.body as Bodies["user_msg"]).clientId, e.seq);
     let any = false;
     for (const ws of sockets) {
       if (!ws.data.live) continue;
@@ -972,10 +976,11 @@ export function createWsHandler(deps: WsDeps) {
         if (typeof f.version === "string") deps.updates?.()?.sawVersion(f.version);
         // The empty conversation's words (D149), for the apps only; a failure leaves the client's own.
         if (f.client !== "cli") deps.proactive?.()?.hello(typeof f.tz === "string" ? f.tz : undefined);
-        if (f.client !== "cli")
-          void firstScreenFor(f.tz, ws.data.partner)
+        if (f.client !== "cli") {
+          const helloPartner = ws.data.partner;
+          void firstScreenFor(f.tz, helloPartner)
             .then(async (first) => {
-              if (!sockets.has(ws)) return;
+              if (!sockets.has(ws) || ws.data.partner !== helloPartner) return;
               send(ws, { t: "first_screen", first });
               // D222: what is still on today, as a second frame once the calendars answered (they read
               // through oo, which takes seconds; the greeting never waits for it).
@@ -988,13 +993,25 @@ export function createWsHandler(deps: WsDeps) {
                 await cal.glance(d, d).catch(() => undefined);
                 today = cal.today();
               }
-              if (today && sockets.has(ws)) send(ws, { t: "first_screen", first: { ...first, today } });
+              if (today && sockets.has(ws) && ws.data.partner === helloPartner) send(ws, { t: "first_screen", first: { ...first, today } });
             })
             .catch(pushFailed("first screen"));
+        }
         return;
       }
       case "send": {
-        const dup = f.clientId ? seen.get(f.clientId) : undefined;
+        // Target partner: explicit persona on the frame wins over the socket's current partner
+        // so an async upload finishing after a partner switch still lands in the intended partner.
+        let targetPartner: string | undefined;
+        if (typeof f.persona === "string" && f.persona) {
+          if (f.persona === DEFAULT_PARTNER) targetPartner = undefined;
+          else if (deps.partners?.has(f.persona)) targetPartner = f.persona;
+          else throw new Error("unknown partner");
+        } else if (ws.data.partner && deps.partners?.has(ws.data.partner)) {
+          targetPartner = ws.data.partner;
+        }
+        const targetStream = channelOf(targetPartner);
+        const dup = f.clientId ? seen.get(seenKey(targetStream, f.clientId)) : undefined;
         if (dup != null) {
           // A resend (the client never saw its echo): don't append again, echo the original.
           send(ws, { t: "events", events: log.read({ fromSeq: dup, limit: 1 }).flatMap((e) => forSocket(ws, e) ?? []) });
@@ -1020,9 +1037,9 @@ export function createWsHandler(deps: WsDeps) {
         // D652: the id the person's 这条不对 tap named, for the partner's correction; shaped here.
         const corrects = typeof f.corrects === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(f.corrects) ? { corrects: f.corrects } : {};
         // D309: words to a second partner go into its own conversation; D312: a reply quotes within it.
-        if (ws.data.partner && deps.partners?.has(ws.data.partner)) {
+        if (targetPartner) {
           // D516: iMessage on a Mac showing it: the bridge marks the turn by its via and answers there.
-          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...points, ...quotes, ...corrects, stream: channelOf(ws.data.partner) });
+          logUserMessage(log, decisions, { text: f.text ?? "", clientId: f.clientId, media, ...(f.reply ? { reply: f.reply } : {}), ...(via ? { via } : {}), ...refs, ...points, ...quotes, ...corrects, stream: targetStream });
           return;
         }
         // D405: typed in an app's sheet: about that app.
@@ -3416,7 +3433,8 @@ export function createWsHandler(deps: WsDeps) {
       if (!clientId) return { ok: false, status: 400, error: "invalid" };
       const asked = typeof b.partner === "string" ? b.partner : "";
       const partner = asked && asked !== DEFAULT_PARTNER && deps.partners?.has(asked) ? asked : DEFAULT_PARTNER;
-      const dup = seen.get(clientId);
+      const stream = partner !== DEFAULT_PARTNER ? channelOf(partner) : "channel";
+      const dup = seen.get(seenKey(stream, clientId));
       if (dup != null) return { ok: true, seq: dup, partner };
       let media: MediaRef[];
       try {
@@ -3426,8 +3444,8 @@ export function createWsHandler(deps: WsDeps) {
       }
       const m = shareMessage(b as Partial<ShareRequest>, media.length);
       if (!m) return { ok: false, status: 400, error: "empty" };
-      const e = logUserMessage(log, decisions, { text: m.text, clientId, media, via: "share", shared: m.shared, ...(partner !== DEFAULT_PARTNER ? { stream: channelOf(partner) } : {}) });
-      remember(clientId, e.seq);
+      const e = logUserMessage(log, decisions, { text: m.text, clientId, media, via: "share", shared: m.shared, ...(partner !== DEFAULT_PARTNER ? { stream } : {}) });
+      remember(stream, clientId, e.seq);
       return { ok: true, seq: e.seq, partner };
     },
     /** D537: the person's partners for the share sheet's picker (id, name, look); the default first. */

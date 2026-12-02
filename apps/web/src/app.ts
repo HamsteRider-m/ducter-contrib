@@ -781,6 +781,7 @@ class AppState {
       (f) => this.receive(f),
       (s) => {
         this.status = s;
+        if (s === "offline") this.switchSameSock = false;
         // D209: the app, which opened this page from its cache, learns whether the home answers.
         // D543: a page that shows a kept screen never asks the app for its can't-reach screen: the
         // last screen stays readable and the page says the link itself. Only a page with nothing
@@ -1001,7 +1002,7 @@ class AppState {
     // D513: the sidebar is named in the same first frame as the conversation; the socket's hello
     // refreshes it, but it is never an empty column while that answer is on its way.
     if (g.partners?.length) this.partners = g.partners;
-    if (g.partnerShown) this.partnerShown = g.partnerShown;
+    if (g.partnerShown && (!g.persona || g.partnerShown === g.persona)) this.partnerShown = g.partnerShown;
     if (g.first) this.S.apply({ t: "first_screen", first: g.first });
     for (const ev of g.events) {
       this.kept.set(ev.seq, ev);
@@ -1015,7 +1016,7 @@ class AppState {
 
   /** Keeps the screen as it is now, a moment after it settles (and at once when the page hides). */
   keepGlance(now = false) {
-    if (!this.glanceDevice || !this.S.persona) return;
+    if (!this.glanceDevice || !this.S.persona || this.switchTo) return;
     clearTimeout(this.glanceTimer);
     const save = () => {
       this.glanceTimer = undefined;
@@ -1079,10 +1080,13 @@ class AppState {
     if (onAppsFrame(f)) return;
     if (f.t === "partner_peek") return void this.tookPeek(f);
     // D541: until a switch's welcome, what comes of the conversation it left is not this one's.
-    const switched = f.t === "welcome" && !!this.switchTo;
+    const switched = f.t === "welcome" && !!this.switchTo && f.persona === this.switchTo && this.switchSameSock;
     if (this.switchTo) {
-      if (f.t === "welcome") this.switchTo = undefined;
-      else if (f.t === "activity" || f.t === "first_screen" || f.t === "channel_history") return;
+      if (f.t === "welcome") {
+        if (f.persona !== this.switchTo) return;
+        this.switchTo = undefined;
+        this.switchSameSock = false;
+      } else if (f.t === "activity" || f.t === "first_screen" || f.t === "channel_history" || f.t === "pins" || f.t === "apps") return;
       else if (f.t === "events") {
         const evs = f.events.filter((e) => e.stream !== "channel");
         if (!evs.length) return;
@@ -1101,6 +1105,7 @@ class AppState {
     if (f.t === "welcome" && this.S.persona && f.persona !== this.S.persona) {
       this.startOver();
       this.pending = [];
+      this.switchTo = this.partnerShown;
       this.conn?.rehello();
       return;
     }
@@ -1335,7 +1340,14 @@ class AppState {
       // D541: a switch on a socket that stayed up: what it asked for it still hears; only this
       // partner's unsent messages go (the home drops a repeat).
       this.pins = [];
-      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics?.map((x) => x.ref!.id), ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) this.send(r);
+      const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
+      const resent = new Set<string>();
+      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, persona, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) {
+        if ("clientId" in r && r.clientId) resent.add(r.clientId);
+        this.send(r);
+      }
+      for (const p of this.pending) resent.add(p.clientId);
+      this.flushOutbox(resent);
     } else if (f.t === "welcome") {
       this.peeked.clear(); // D541: a new socket asks again
       this.memBusy = undefined; // D652: the socket that was waiting for Mem is gone; a fresh page asks again
@@ -1361,8 +1373,9 @@ class AppState {
       this.actSent.clear();
       this.acts.clear(); // D715 (tapnow): a new socket will carry no older tap's outcome
       // A message whose pictures are still going up goes when they are (afterUpload).
+      const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
       const resent = new Set<string>();
-      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) {
+      for (const r of this.S.resends(this.pending.filter((p) => !p.pics || p.pics.every((x) => x.ref)).map((p) => ({ ...p, persona, media: p.pics ? p.pics.map((x) => x.ref!.id) : p.media, ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) })))) {
         if ("clientId" in r && r.clientId) resent.add(r.clientId);
         this.send(r);
       }
@@ -2739,7 +2752,8 @@ class AppState {
       if (wasShowing && f.partners.some((p) => p.id === DEFAULT_PARTNER)) return void this.switchPartner(DEFAULT_PARTNER);
       savePartner((this.partnerShown = f.shown));
     }
-    const shown = f.partners.find((p) => p.id === f.shown);
+    const shownId = this.S.persona || this.partnerShown || f.shown;
+    const shown = f.partners.find((p) => p.id === shownId);
     if (shown && shown.name !== this.S.personaName) this.S.personaName = shown.name;
     this.peekOthers();
     this.changed();
@@ -2794,11 +2808,13 @@ class AppState {
   }
 
   /** D541: each partner's conversation this page has shown (or peeked), held aside with its draft,
-   *  its unsent messages and its reply, by partner. */
-  private convs = new Map<string, { S: Store; kept: Map<number, LogEvent>; pending: AppState["pending"]; draft: string; replying?: Replying; quotes?: QuoteDraft[] }>();
+   *  its staged attachments, its unsent messages and its reply, by partner. */
+  private convs = new Map<string, { S: Store; kept: Map<number, LogEvent>; pending: AppState["pending"]; draft: string; picks?: Pic[]; refs?: import("@ducter/protocol").Ref[]; replying?: Replying; quotes?: QuoteDraft[] }>();
   /** D541: the partner a switch's hello went for, until its welcome: frames of the conversation it
    *  left that were already on their way are dropped. */
   private switchTo?: string;
+  /** D541: the switch went out on a live socket that stayed up (cleared if the socket drops). */
+  private switchSameSock = false;
   /** D541: the partners whose newest stretch this socket asked for. */
   private peeked = new Set<string>();
 
@@ -2816,8 +2832,11 @@ class AppState {
     // D543: the partner left keeps its last screen under its own name (a cold start, or a switch
     // back after this page is gone, shows it with the link down).
     if (this.S.persona) this.keepGlance(true);
+    const sameSock = this.S.welcomed && this.status !== "offline";
     savePartner((this.partnerShown = id));
-    this.convs.set(from, { S: this.S, kept: this.kept, pending: this.pending, draft: this.draft, replying: this.replying, quotes: this.quotes });
+    const fromPicks = this.picks.get("");
+    const fromRefs = this.refsFor.get("");
+    this.convs.set(from, { S: this.S, kept: this.kept, pending: this.pending, draft: this.draft, ...(fromPicks?.length ? { picks: fromPicks } : {}), ...(fromRefs?.length ? { refs: fromRefs } : {}), replying: this.replying, quotes: this.quotes });
     const next = this.convs.get(id);
     this.convs.delete(id);
     const S = next?.S ?? new Store();
@@ -2834,11 +2853,15 @@ class AppState {
     this.kept = next?.kept ?? new Map();
     // D543: a partner this page holds nothing of reads from its kept last screen at once.
     const g = !next && this.glanceDevice ? loadGlance(this.glanceDevice, undefined, id) : undefined;
-    if (g?.events.length) {
+    if (g?.events.length && (!g.persona || g.persona === id)) {
       S.apply({ t: "events", events: g.events });
       for (const ev of g.events) this.kept.set(ev.seq, ev);
     }
     this.pending = next?.pending ?? [];
+    if (next?.picks?.length) this.picks.set("", next.picks);
+    else this.picks.delete("");
+    if (next?.refs?.length) this.refsFor.set("", next.refs);
+    else this.refsFor.delete("");
     // D543: its draft is its own, kept on this device (the setter would write this one's as "").
     this.draftNow = next?.draft ?? readDraft(id);
     this.replying = next?.replying;
@@ -2850,6 +2873,7 @@ class AppState {
     this.route = { name: "conv" };
     this.sheet = null;
     this.switchTo = id;
+    this.switchSameSock = sameSock;
     this.conn?.rehello();
     this.changed();
   }
@@ -3998,11 +4022,12 @@ class AppState {
   sendWords(text: string, corrects?: string) {
     text = text.trim();
     if (!text) return;
+    const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     const clientId = this.cid("p");
     this.pending.push({ clientId, text });
     this.thinkingSince = Date.now();
     this.markRead();
-    this.sendKept({ t: "send", text, clientId, ...(corrects ? { corrects } : {}) });
+    this.sendKept({ t: "send", persona, text, clientId, ...(corrects ? { corrects } : {}) }, undefined, persona);
     haptic("light");
     this.changed();
   }
@@ -4012,11 +4037,15 @@ class AppState {
    * survives the page, then sent if the link is up. After every welcome what the home hasn't
    * echoed or acked goes again (core dedupes by clientId); its echo takes it out of the outbox.
    */
-  sendKept(f: Extract<ClientFrame, { t: "send" } | { t: "task_send" }>, quote?: Replying) {
+  sendKept(f: Extract<ClientFrame, { t: "send" } | { t: "task_send" }>, quote?: Replying, targetPersona?: string) {
     const device = this.glanceDevice || "local";
-    if (f.t === "send")
-      this.outbox.put({ kind: "send", device, persona: this.S.persona || this.partnerShown, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.reply ? { reply: f.reply } : {}), ...(quote ? { quote: { from: quote.from, quote: quote.quote, seq: quote.seq } } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.corrects ? { corrects: f.corrects } : {}), ...(f.quotes?.length ? { quotes: f.quotes } : {}), at: Date.now() });
-    else if (f.clientId) this.outbox.put({ kind: "task_send", device, taskId: f.taskId, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.mode ? { mode: f.mode } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.points?.length ? { points: f.points } : {}), at: Date.now() });
+    if (f.t === "send") {
+      const persona = targetPersona || f.persona || this.S.persona || this.partnerShown || DEFAULT_PARTNER;
+      const frame = f.persona ? f : { ...f, persona };
+      this.outbox.put({ kind: "send", device, persona, clientId: frame.clientId, text: frame.text, ...(frame.media?.length ? { media: frame.media } : {}), ...(frame.reply ? { reply: frame.reply } : {}), ...(quote ? { quote: { from: quote.from, quote: quote.quote, seq: quote.seq } } : {}), ...(frame.refs?.length ? { refs: frame.refs } : {}), ...(frame.corrects ? { corrects: frame.corrects } : {}), ...(frame.quotes?.length ? { quotes: frame.quotes } : {}), at: Date.now() });
+      this.send(frame);
+      return;
+    } else if (f.clientId) this.outbox.put({ kind: "task_send", device, taskId: f.taskId, clientId: f.clientId, text: f.text, ...(f.media?.length ? { media: f.media } : {}), ...(f.mode ? { mode: f.mode } : {}), ...(f.refs?.length ? { refs: f.refs } : {}), ...(f.points?.length ? { points: f.points } : {}), at: Date.now() });
     this.send(f);
   }
 
@@ -4155,6 +4184,7 @@ class AppState {
       return false;
     }
     this.held = undefined;
+    const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     const clientId = this.cid("p");
     const reply = this.replying;
     this.replying = undefined;
@@ -4169,8 +4199,9 @@ class AppState {
     this.thinkingSince = Date.now();
     this.markRead();
     // D206: the pictures went up when they were picked; one still going holds the message (with its words).
+    // Pin the target partner at send time so switching partners mid-upload never misroutes it.
     const want = reply ? { reply: wantOf(reply) } : {};
-    this.afterUpload(pics, (media) => this.sendKept({ t: "send", text, clientId, ...(media.length ? { media } : {}), ...want, ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes: quotes.map(quoteWant) } : {}) }, reply), () => ((p.failed = true), this.changed()));
+    this.afterUpload(pics, (media) => this.sendKept({ t: "send", persona, text, clientId, ...(media.length ? { media } : {}), ...want, ...(refs.length ? { refs } : {}), ...(quotes.length ? { quotes: quotes.map(quoteWant) } : {}) }, reply, persona), () => ((p.failed = true), this.changed()));
     this.changed();
     return true;
   }
@@ -4291,9 +4322,10 @@ class AppState {
   retryPending(clientId: string) {
     const p = this.pending.find((x) => x.clientId === clientId);
     if (!p?.pics) return;
+    const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     p.failed = false;
     for (const x of p.pics) if (x.state === "failed") void this.lift(x);
-    this.afterUpload(p.pics, (media) => this.send({ t: "send", text: p.text, clientId, ...(media.length ? { media } : {}), ...(p.reply ? { reply: wantOf(p.reply) } : {}) }), () => ((p.failed = true), this.changed()));
+    this.afterUpload(p.pics, (media) => this.sendKept({ t: "send", persona, text: p.text, clientId, ...(media.length ? { media } : {}), ...(p.reply ? { reply: wantOf(p.reply) } : {}), ...(p.refs?.length ? { refs: p.refs } : {}), ...(p.quotes?.length ? { quotes: p.quotes.map(quoteWant) } : {}) }, p.reply, persona), () => ((p.failed = true), this.changed()));
     this.changed();
   }
 
@@ -4642,12 +4674,13 @@ class AppState {
   /** D481: the words left in a card's reply box after it was answered elsewhere: sent as a message quoting the card. */
   sendLeftDraft(d: DecisionState, text: string) {
     this.replyDraft.delete(d.decisionId);
+    const persona = this.S.persona || this.partnerShown || DEFAULT_PARTNER;
     const clientId = this.cid("p");
     const reply: Replying | undefined = d.seq ? { seq: d.seq, from: "partner", quote: (d.said || d.question).slice(0, 120) } : undefined;
     this.pending.push({ clientId, text, ...(reply ? { reply } : {}) });
     this.thinkingSince = Date.now();
     this.markRead();
-    this.sendKept({ t: "send", text, clientId, ...(reply ? { reply: wantOf(reply) } : {}) }, reply);
+    this.sendKept({ t: "send", persona, text, clientId, ...(reply ? { reply: wantOf(reply) } : {}) }, reply, persona);
     haptic("light");
     this.changed();
   }

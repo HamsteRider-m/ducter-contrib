@@ -97,6 +97,9 @@ func (a *App) switchFrame(f *protocol.ServerFrame) bool {
 	}
 	switch f.T {
 	case "welcome":
+		if f.Persona != "" && f.Persona != a.sw.to {
+			return true
+		}
 		a.sw.to = ""
 		return false
 	case "activity", "first_screen", "channel_history", "pins", "apps":

@@ -297,7 +297,7 @@ describe("the outbox survives the page (D543)", () => {
     expect(A.S.tasks.get("t_ci")?.sends.map((s) => s.clientId)).toEqual(["t1-a-2"]);
     // Another pairing's items are not this device's to send.
     expect(store.value.some((i) => i.device === "other")).toBe(false);
-    expect(frameOf(A.outbox.items[0]!)).toEqual({ t: "send", text: "地铁里打的字", clientId: "p1-a-1" });
+    expect(frameOf(A.outbox.items[0]!)).toEqual({ t: "send", text: "地铁里打的字", clientId: "p1-a-1", persona: "default" });
   });
 
   test("an answer kept longer than ANSWER_TTL_MS is not sent late: its card opens again", async () => {
