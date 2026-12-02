@@ -130,7 +130,7 @@ test("batched turn with two tasks keeps each jobId separate and still flushes fa
   expect(ch.filter((e) => e.kind === "ai_msg")).toHaveLength(0);
 });
 
-// D-PENDING (issue #365): a refusal that carries its facts is said in the person's language; the
+// D777 (issue #365): a refusal that carries its facts is said in the person's language; the
 // partner still hears core's whole English line.
 test("issue #365: a web-page task refused for the reporter's setup reads in Chinese for a Chinese conversation", async () => {
   const NONE = "no AI agent can take this task right now (Antigravity: it doesn't work on web pages in Ducter). pi and DeepSeek Harness can work on web pages: turn Use it for tasks back on for pi or DeepSeek Harness in Settings › Partner. Tell the user in one line and offer what would make one available.";

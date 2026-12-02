@@ -63,7 +63,7 @@ test("can think, can do tasks: the five cases", async () => {
   }
 });
 
-// D-PENDING (issue #365): the reporter's setup. One computer that browses, Antigravity on, pi and
+// D777 (issue #365): the reporter's setup. One computer that browses, Antigravity on, pi and
 // DeepSeek Harness signed in. Turning off the last agent that can work on web pages says so and
 // names the ones to turn back on; any other switch says the plain word.
 test("issue #365: turning off the last agent that can work on web pages says so, and which to turn back on", async () => {

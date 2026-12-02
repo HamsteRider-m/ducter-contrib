@@ -586,7 +586,7 @@ export interface BodyChooser {
   // D157: needs say what the task needs of its computer; the pick says which computer (device:
   // its name, "local" for the home), whether it waits there, and what it uses.
   // D202: effort, the user's pick, is checked against the chosen model's levels on its computer.
-  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476 */ bound?: import("./index.ts").TaskBound; /** D770: whose task it is */ persona?: string; /** D770: a routine's or a Keep's run */ unattended?: true }): Promise<BodyChoice | { none: string; /** D-PENDING (#365): the refusal's facts, for the person's line in their language. */ said?: import("./refusal.ts").Refusal } | undefined>;
+  choose(work: { title: string; brief?: string; place?: Place; harness?: string; model?: string; effort?: string; by?: "you"; needs?: TaskNeeds; workKind?: WorkKind; /** D476 */ bound?: import("./index.ts").TaskBound; /** D770: whose task it is */ persona?: string; /** D770: a routine's or a Keep's run */ unattended?: true }): Promise<BodyChoice | { none: string; /** D777 (#365): the refusal's facts, for the person's line in their language. */ said?: import("./refusal.ts").Refusal } | undefined>;
   /**
    * D538: whether that computer ("local" for the home, else a worker's id) has room for heavy work
    * now (its memory free and its heavy tasks under its share). A task waiting for room asks this.

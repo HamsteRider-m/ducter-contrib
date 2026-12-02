@@ -3003,7 +3003,7 @@ type DeviceHarness struct {
 	Models       []HarnessModel `json:"models,omitempty"`
 	CanBePartner bool           `json:"canBePartner"`
 	Billing      string         `json:"billing,omitempty"`
-	// NoWebTasks (D-PENDING, issue #365): it never takes a task that reads
+	// NoWebTasks (D777, issue #365): it never takes a task that reads
 	// web pages (D416), said beside its Use it for tasks switch.
 	NoWebTasks bool `json:"noWebTasks,omitempty"`
 	// D156: the installed version, how it was installed (npm, brew,

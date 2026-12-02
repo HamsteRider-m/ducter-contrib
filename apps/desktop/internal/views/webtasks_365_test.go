@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING (issue #365): the reporter's setup on the Mac. One MacBook that browses, with
+// D777 (issue #365): the reporter's setup on the Mac. One MacBook that browses, with
 // Antigravity, pi and DeepSeek Harness signed in; Antigravity on, DeepSeek Harness's Use it for
 // tasks off. 做事的 / Who does the tasks and the agent's detail on Devices say
 // 不在网页上做事 / Doesn't work on web pages beside Antigravity's switch (never beside pi's), and

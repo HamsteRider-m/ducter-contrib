@@ -24,7 +24,7 @@ export function readyAgents(): DeviceHarness[] {
 }
 
 /**
- * D-PENDING (issue #365): the signed-in AI agents that can work on web pages, on a computer that
+ * D777 (issue #365): the signed-in AI agents that can work on web pages, on a computer that
  * browses and can be reached; with `onlyOn`, only those whose Use it for tasks is on in `accounts`.
  * The same two gates the home's ranking holds a web-page task to (D416, D296).
  */
@@ -42,7 +42,7 @@ export function webAgents(devices: DeviceView[], accounts: Record<string, { enab
 }
 
 /**
- * D-PENDING (#365): the partner's word when Use it for tasks goes off for `harness`: the plain one,
+ * D777 (#365): the partner's word when Use it for tasks goes off for `harness`: the plain one,
  * or, when that leaves no AI agent that can work on web pages, that, and which to turn back on.
  */
 export function saidTasksOff(harness: string, accounts: Record<string, { enabled: boolean } | undefined>, devices: DeviceView[] = A.devices ?? []): string {
@@ -266,7 +266,7 @@ export function TasksSection() {
               // D770 (#361): the other partners whose tasks go to this agent by their own default.
               const takes = (A.partners ?? []).filter((p) => p.taskAgent === h.harness).map((p) => p.name);
               if (takes.length) lines.push(t("partners.tasks.acct", takes.join(t("partners.thinks.and"))));
-              // D-PENDING (#365): an agent that never takes web-page work says so beside its switch (D43).
+              // D777 (#365): an agent that never takes web-page work says so beside its switch (D43).
               if (h.noWebTasks) lines.push(t("switch.cant.webpages"));
               const on = accounts[h.harness]?.enabled !== false;
               return (

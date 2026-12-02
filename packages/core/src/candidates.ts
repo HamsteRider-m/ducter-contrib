@@ -232,11 +232,11 @@ interface Row extends Candidate {
   /** D372: the row's tier, as the table knows it. */
   tier: Tier;
   /**
-   * D-PENDING (issue #365): blocked only by its Use it for tasks switch: turned back on, it could
+   * D777 (issue #365): blocked only by its Use it for tasks switch: turned back on, it could
    * take this task (it can do the work, its computer fits, no rule rules it out).
    */
   offOnly?: true;
-  /** D-PENDING (#365): switched off, and it couldn't take this task with the switch on either: why not (said instead of "off"). */
+  /** D777 (#365): switched off, and it couldn't take this task with the switch on either: why not (said instead of "off"). */
   under?: CandidateBlock;
 }
 
@@ -280,7 +280,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         // D770: a run nobody asked for in the moment never goes to an agent that works only when asked (D594).
         (inp.unattended && directOnly(h.harness) ? ("direct_only" as const) : undefined);
       const blocked0 = work0(blockOf(h, inp.settings));
-      // D-PENDING (#365): what would stop it with its Use it for tasks switch on.
+      // D777 (#365): what would stop it with its Use it for tasks switch on.
       const switchedOn = blocked0 === "off" ? work0(blockOf(h, { ...inp.settings, taskAccounts: { ...inp.settings.taskAccounts, [h.harness]: { enabled: true } } })) : "off";
       for (const t of rows(h)) {
         const out = nevers.find((r) => rulesOut(r, t));
@@ -434,7 +434,7 @@ function blockReason(blocked?: CandidateBlock): string {
 }
 
 /**
- * D-PENDING (issue #365): the signed-in agents that only their Use it for tasks switch keeps from
+ * D777 (issue #365): the signed-in agents that only their Use it for tasks switch keeps from
  * this task, said as the one thing that brings it back (for a task that reads web pages, naming
  * that they can work on web pages). "" when there are none.
  */
@@ -454,13 +454,13 @@ export function devicePinProblem(c: Pick<Computer, "name">, rows0: { harness: st
   return devicePinRefusal(c, rows0, browses).problem;
 }
 
-/** devicePinProblem's line for the partner, and (D-PENDING, #365) its facts for the person's line (protocol refusal.ts). */
+/** devicePinProblem's line for the partner, and (D777, #365) its facts for the person's line (protocol refusal.ts). */
 export function devicePinRefusal(c: Pick<Computer, "name">, rows0: { harness: string; blocked?: CandidateBlock; offOnly?: true; under?: CandidateBlock }[], browses = false): { problem: string; said: Refusal } {
-  // D-PENDING (#365): an agent switched off that couldn't take it anyway is said by the deeper reason.
+  // D777 (#365): an agent switched off that couldn't take it anyway is said by the deeper reason.
   const rows = rows0.map((r) => (r.under ? { ...r, blocked: r.under } : r));
   const active = activeBlocked(rows);
   const signedIn = active.length > 0;
-  // D-PENDING (#365): an agent kept off only by its switch is the fix to name, said once (not also
+  // D777 (#365): an agent kept off only by its switch is the fix to name, said once (not also
   // as a reason) and before "Tell the user", so the person reads it too.
   const offs = offOnlyNames(active);
   const rest = offs.length ? active.filter((r) => !r.offOnly) : active;
@@ -483,7 +483,7 @@ export function noAgentProblem(inp: Omit<CandidateInput, "current">): string {
   return noAgentRefusal(inp).none;
 }
 
-/** noAgentProblem's line for the partner, and (D-PENDING, #365) its facts for the person's line (protocol refusal.ts). */
+/** noAgentProblem's line for the partner, and (D777, #365) its facts for the person's line (protocol refusal.ts). */
 export function noAgentRefusal(inp: Omit<CandidateInput, "current">): { none: string; said: Refusal } {
   const { rows: all, multi } = rank(inp);
   const web = browsing(inp) ? { web: true as const } : {};
@@ -493,7 +493,7 @@ export function noAgentRefusal(inp: Omit<CandidateInput, "current">): { none: st
     const k = `${r.comp.id}\0${r.harness}`;
     if (!seen.has(k)) {
       seen.add(k);
-      // D-PENDING (#365): switched off and unable to take it anyway: said by the deeper reason.
+      // D777 (#365): switched off and unable to take it anyway: said by the deeper reason.
       uniq.push(r.under ? { ...r, blocked: r.under } : r);
     }
   }
@@ -505,7 +505,7 @@ export function noAgentRefusal(inp: Omit<CandidateInput, "current">): { none: st
   if (!active.length) {
     return { none: "no AI agent can take this task right now (no AI agent is signed in yet). Tell the user in one line and offer what would make one available.", said: { ...web, empty: "signed_in", why: [], off: [] } };
   }
-  // D-PENDING (#365): the agents only their switch keeps from it, named once as the one thing to do
+  // D777 (#365): the agents only their switch keeps from it, named once as the one thing to do
   // (before "Tell the user", so the person reads it too), not also as a reason.
   const offs = offOnlyNames(active);
   const rest = offs.length ? active.filter((r) => !r.offOnly) : active;

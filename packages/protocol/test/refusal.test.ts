@@ -1,4 +1,4 @@
-// D-PENDING (issue #365): a refused task's line in the person's language, from core's facts.
+// D777 (issue #365): a refused task's line in the person's language, from core's facts.
 import { expect, test } from "bun:test";
 import { refusalLine as line0, refusalTitled as titled0 } from "../src/refusal.ts";
 

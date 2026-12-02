@@ -436,7 +436,7 @@ test("choose: multi-computer browser refusal summarizes real blockers without ra
   const r = (await loadout.choose({ title: "Check profile", place: { kind: "browser", profile: "default" }, needs: { browse: true } })) as { none: string };
   expect(r.none).toStartWith("no AI agent can take this task right now (");
   expect(r.none).toContain("Antigravity: it doesn't work on web pages in Ducter");
-  // D-PENDING (#365): pi and DeepSeek Harness, off only by their switch, are the fix, said once.
+  // D777 (#365): pi and DeepSeek Harness, off only by their switch, are the fix, said once.
   expect(r.none).toMatch(/turn Use it for tasks back on for (pi or DeepSeek Harness|DeepSeek Harness or pi) in Settings › Partner\./);
   expect(r.none).not.toContain("can't do what this task needs there");
   expect(r.none).not.toMatch(/:\s*(not_installed|signed_out|no_model|off|reserve)\b/);
@@ -444,7 +444,7 @@ test("choose: multi-computer browser refusal summarizes real blockers without ra
   expect(r.none.split("Antigravity")).toHaveLength(2);
 });
 
-// D-PENDING (issue #365): the reporter's setup, one computer that browses: Antigravity on, pi and
+// D777 (issue #365): the reporter's setup, one computer that browses: Antigravity on, pi and
 // DeepSeek Harness signed in with Use it for tasks off. The failure says Antigravity doesn't do web
 // pages in plain words and names the two switches that bring web tasks back, before "Tell the user"
 // (the part the person reads too).

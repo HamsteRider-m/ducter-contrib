@@ -344,7 +344,7 @@ export function createLoadout(o: {
         const picked = work.by === "you" || pinDevice || work.place?.kind === "folder" ? picked0 : await keepForPartner(picked0, work, comps);
         return work.effort ? withEffort(picked, work.effort) : picked;
       }
-      // D-PENDING (#365): with its facts, so the person's line is said in their language.
+      // D777 (#365): with its facts, so the person's line is said in their language.
       return noAgentRefusal({ ...unpinned, rules: said.length ? [...saved, ...said] : saved });
     },
 

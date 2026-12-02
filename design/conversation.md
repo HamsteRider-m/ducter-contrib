@@ -375,7 +375,7 @@ find of a note (D165) on its own, a living message's sentence (a task that didn'
 back), and **each task card under a message** (D653) on its own (D744, #329). A task's question is a target wherever it is
 drawn: inside a living message too, where its own row is not drawn, it names its question (the
 partner's words for it, and the files the task showed with it, D640), and an imprint of it finds
-the living message (D-PENDING, #364). A picture's tile takes the swipe and the long press like the
+the living message (D776, #364). A picture's tile takes the swipe and the long press like the
 bubble around it; a tap still opens the viewer. Not a card's buttons, not a status line.
 
 **Gestures.** Phone: swipe the bubble **left or right** (D744, #329: left as in Telegram,

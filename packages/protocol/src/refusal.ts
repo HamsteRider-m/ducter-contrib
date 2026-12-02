@@ -1,4 +1,4 @@
-// D-PENDING (issue #365): the person's words when no AI agent can take a task: what stands in
+// D777 (issue #365): the person's words when no AI agent can take a task: what stands in
 // each agent's way, and the agents only their Use it for tasks switch keeps out, named once as the
 // one thing to do. Core says the facts (`Refusal`); this table says them in the person's language
 // (D292), so a refused task's line in the conversation reads in theirs. The partner's own tool error

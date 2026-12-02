@@ -2875,7 +2875,7 @@ export interface DeviceHarness {
   /** plan: a subscription's allowance; usage: paid per token (an API key). */
   billing?: "plan" | "usage";
   /**
-   * D-PENDING (issue #365): it never takes a task that reads web pages (D416: HARNESSES[id].noWebTasks),
+   * D777 (issue #365): it never takes a task that reads web pages (D416: HARNESSES[id].noWebTasks),
    * said beside its Use it for tasks switch as 不在网页上做事 / Doesn't work on web pages.
    */
   noWebTasks?: true;

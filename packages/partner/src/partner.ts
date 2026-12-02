@@ -3313,7 +3313,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         // newtask.ts). #301: held to the turn's end, so a retry that opens takes the same line and an
         // explanation the partner writes stands instead of a red status above it.
         const reason = forPerson(msg);
-        // D-PENDING (#365): a refusal that carries its facts is said in the person's language (D292).
+        // D777 (#365): a refusal that carries its facts is said in the person's language (D292).
         const said = (err as { said?: Refusal } | undefined)?.said;
         const text = said ? refusalTitled(t?.lang ?? userLang(), args.title, said) : `${args.title}: ${reason}`;
         if (t) {

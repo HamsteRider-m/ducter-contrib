@@ -701,7 +701,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 				lines = append(lines, l) // D770 (#361)
 			}
 			if h.NoWebTasks {
-				// D-PENDING (#365): an agent that never takes web-page work says so beside its switch (D43).
+				// D777 (#365): an agent that never takes web-page work says so beside its switch (D43).
 				lines = append(lines, a.L.T("switch.cant.webpages"))
 			}
 			var control func()
@@ -736,7 +736,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 	a.saidLine(c, "tasks")
 }
 
-// webAgents (D-PENDING, issue #365) is the signed-in AI agents that can work on web pages, on a
+// webAgents (D777, issue #365) is the signed-in AI agents that can work on web pages, on a
 // computer that browses and can be reached; with onlyOn, only those whose Use it for tasks is on in
 // accounts. The same two gates the home's ranking holds a web-page task to (D416, D296).
 func webAgents(devices []protocol.DeviceView, accounts map[string]protocol.TaskAccount, onlyOn bool) []string {
@@ -769,7 +769,7 @@ func webAgents(devices []protocol.DeviceView, accounts map[string]protocol.TaskA
 	return out
 }
 
-// saidTasksOff (D-PENDING, #365) is the partner's word when Use it for tasks goes off for harness:
+// saidTasksOff (D777, #365) is the partner's word when Use it for tasks goes off for harness:
 // the plain one, or, when that leaves no AI agent that can work on web pages, that, and which to
 // turn back on. accounts is the switches as they were before the change.
 func (a *App) saidTasksOff(harness string, accounts map[string]protocol.TaskAccount) string {

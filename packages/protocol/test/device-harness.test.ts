@@ -1,4 +1,4 @@
-// D-PENDING (issue #365): a device's view of an agent carries whether it never takes a task that
+// D777 (issue #365): a device's view of an agent carries whether it never takes a task that
 // reads web pages, from the harness table (D416), so the clients can say so beside its Use it for
 // tasks switch. Absent (never false) for every agent that can.
 import { expect, test } from "bun:test";

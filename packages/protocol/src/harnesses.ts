@@ -454,7 +454,7 @@ export const HARNESS_KEYS: Readonly<Record<HarnessId, readonly string[]>> = {
 
 /**
  * A device's view of one harness, completed from the table: may it be the partner, how is it paid,
- * and (D-PENDING, issue #365) whether it never takes a task that reads web pages, so the clients
+ * and (D777, issue #365) whether it never takes a task that reads web pages, so the clients
  * can say so beside its Use it for tasks switch.
  */
 export function deviceHarness<T extends { harness: string; installed: boolean; loggedIn: boolean; billing?: "plan" | "usage"; trouble?: { kind: string } }>(h: T): T & { canBePartner: boolean; billing?: "plan" | "usage"; noWebTasks?: true } {
