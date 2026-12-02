@@ -137,7 +137,7 @@ func (a *App) acpAddPart(c *ui.Context, dv *protocol.DeviceView, rule bool) {
 	if ad != nil && ad.device != dv.ID {
 		ad = nil
 	}
-	ui.Column(c.Key("acp-part:"+dv.ID)).Gap(2).Children(func() {
+	ui.Column(c.Key("acp-part:" + dv.ID)).Gap(2).Children(func() {
 		if rule {
 			ui.Box(c.Key("rule")).Height(1).Background(t.Line).Margin(t.S3, 0, t.S3, 0)
 		}
@@ -157,7 +157,7 @@ func (a *App) acpAddPart(c *ui.Context, dv *protocol.DeviceView, rule bool) {
 		default:
 			for i, x := range found.Found {
 				fname := a.pluginName(x.Name)
-				ui.Column(c.Key("f:"+x.Key)).Gap(0).Children(func() {
+				ui.Column(c.Key("f:" + x.Key)).Gap(0).Children(func() {
 					if i > 0 {
 						ui.Box(c.Key("rule")).Height(1).Background(t.Line)
 					}
