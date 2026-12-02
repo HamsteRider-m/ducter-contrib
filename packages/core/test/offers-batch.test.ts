@@ -163,3 +163,80 @@ test("a held one that became a task meanwhile is not offered", async () => {
   await ts.look();
   expect(h.offers()).toHaveLength(1);
 });
+
+test("time-sensitive: a review request arriving while an offer is open gets its own card at the next quiet gap; an ordinary one waits; Tasks shows both at once", async () => {
+  const h = home();
+  const core = h.start();
+  const ts = core.taskSources;
+  await ts.add("github");
+  await ts.look();
+  h.issue(41, "Tidy the footer");
+  await ts.look();
+  expect(h.offers()).toHaveLength(1);
+  const first = h.offers()[0]!;
+
+  // Ten minutes on (GitHub's counts are read again then): a review request and an ordinary one.
+  h.clock.advance(10 * 60_000 + 1_000);
+  const pr: FakeIssue = { repo: "acme/web", number: 42, title: "Keep the page on login", state: "open", pr: true, review: true };
+  h.gh.issues.push(pr);
+  h.gh.touch(pr);
+  h.issue(43, "Rename the settings pane");
+  // The person just wrote: not a quiet moment, so nothing comes to the conversation yet...
+  core.log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: "Look at this one first" } });
+  await ts.look();
+  expect(h.offers()).toHaveLength(1);
+  // ...but Tasks shows both on the very look that found them.
+  const glance = (ts.view().glance ?? []).map((g) => g.ref);
+  expect(glance).toContain("acme/web#42");
+  expect(glance).toContain("acme/web#43");
+
+  // The next quiet moment: the review request comes on its own card, the first offer still open;
+  // the ordinary one keeps waiting for its slot.
+  h.clock.advance(4 * 60_000);
+  await ts.look();
+  expect(h.offers()).toHaveLength(2);
+  const urgent = h.offers()[1]!;
+  expect(urgent.src).toMatchObject({ kind: "offer", urgent: true });
+  expect(h.titles(urgent)).toEqual(["Keep the page on login"]);
+  expect(urgent.question).toBe("One new in your to-dos: “Keep the page on login”. Shall I start it?");
+  expect(core.decisions.openIds()).toContain(first.decisionId);
+
+  // The time-sensitive card doesn't use up the ordinary slot: once the first is answered and three
+  // hours have passed, the ordinary one comes (the review's card still open is an open offer, so
+  // it waits for that too).
+  core.decisions.decide(first.decisionId, "hold");
+  core.decisions.decide(urgent.decisionId, "hold");
+  h.clock.advance(OFFER_SPACING_MS);
+  await ts.look();
+  expect(h.offers()).toHaveLength(3);
+  expect(h.titles(h.offers()[2]!)).toEqual(["Rename the settings pane"]);
+  expect(h.offers()[2]!.src?.urgent).toBeUndefined();
+});
+
+test("time-sensitive: an assigned one that mentions the person, and a vault line due tomorrow, skip the slot; review requests already there are only learned", async () => {
+  const h = home();
+  const old: FakeIssue = { repo: "acme/web", number: 50, title: "Old review", state: "open", pr: true, review: true };
+  h.gh.issues.push(old);
+  const core = h.start();
+  const ts = core.taskSources;
+  await ts.add("github");
+  const ob = await ts.add("obsidian", h.vault);
+  ts.set(ob.id!, { whenNew: "tell" });
+  await ts.look();
+  h.issue(51, "Ordinary");
+  await ts.look();
+  expect(h.offers()).toHaveLength(1);
+  expect(h.titles(h.offers()[0]!)).toEqual(["Ordinary"]); // the old review request was only learned
+
+  h.clock.advance(10 * 60_000 + 1_000);
+  const m: FakeIssue = { repo: "acme/web", number: 52, title: "You were mentioned", state: "open", assigned: true, mentions: true };
+  h.gh.issues.push(m);
+  h.gh.touch(m);
+  h.line("Pay the rent 📅 2026-12-01"); // the fake day is 2026-11-30: due tomorrow
+  h.line("Someday: learn the cello");
+  await ts.look();
+  const after = h.offers().slice(1);
+  expect(after.every((o) => o.src?.urgent)).toBe(true);
+  expect(after.flatMap(h.titles).sort()).toEqual(["Pay the rent", "You were mentioned"]);
+  expect(after.flatMap(h.titles)).not.toContain("Someday: learn the cello");
+});

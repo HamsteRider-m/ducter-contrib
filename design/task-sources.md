@@ -42,13 +42,22 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
   has a live task: picking it opens that task, never a second one). The pick fills the words and binds.
 - **New ones (新的来了):** **说一声 / Say so** (GitHub's default): new ones are an offer, and an offer
   waits for a quiet moment (research/244 rules 5 and 6): while the person wrote in the last few
-  minutes or a card is open it is held, and in quiet hours it waits for morning. An offer is also
-  **one at a time** (D-PENDING, offers-batch): while any offer card is open (an earlier to-do offer, the
-  morning picks) nothing new is said; the next comes at least three hours after the last to-do offer
-  appeared, and at most three a day (`offerRoom` in `core/src/quiet-gap.ts`, read from the open cards
-  and the Log, so a restart keeps it). Whatever arrives meanwhile, from every source and across looks
-  and restarts, joins the one held batch (`held` in `task-sources.json`, the newest 20; one that became
-  a task meanwhile drops out). Then the batch
+  minutes or a card is open it is held, and in quiet hours it waits for morning. **Tasks shows a new
+  to-do at once** (D-PENDING, offers-batch): the look that finds it updates the source's status and
+  the On hand group (`glanceOf`, D357) and the fold in the same pass, before and whatever the card
+  does; what follows governs only the conversation's card, the interruption. An ordinary offer is
+  **one at a time**: while any offer card is open (an earlier to-do offer, the morning picks) nothing
+  new is said; the next comes at least three hours after the last ordinary to-do offer appeared, and at
+  most three a day (`offerRoom` in `core/src/quiet-gap.ts`, read from the open cards and the Log, so a
+  restart keeps it). Whatever arrives meanwhile, from every source and across looks and restarts,
+  joins the one held batch (`held` in `task-sources.json`, the newest 20; one that became a task
+  meanwhile drops out). **Time-sensitive ones skip all three limits** and come at the next quiet
+  moment on their own card (`urgent` in the file, `src.urgent` on the card, outside the count): a new
+  review request waiting on the person (the review list, tracked in `seenReview`; a source's first
+  sight of it only learns), an assigned one that mentions them, an Obsidian line due today or
+  tomorrow (`urgentOf`: code facts, glanceOf's notion of what matters, never the model). A review
+  request is read with GitHub's counts, so it can take up to ten minutes (`TOTAL_MS`) to be seen,
+  in Tasks and on the card alike. Then the batch
   becomes **one card**: its question says how many are new (a single one names its title), and the
   card lists each to-do by its title once: **接下 / Take them** · **现在不 / Not now**
   (the default; left alone it fades like every D453 offer and says nothing). The partner is not woken

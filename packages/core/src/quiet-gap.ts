@@ -37,7 +37,9 @@ export function quietGap(o: { log: LogStore; decisions: { openIds(): string[]; g
  * was still open, eight under 15 minutes apart), because an open offer never counted as live and
  * every poll that found something made its own card. So: one offer card at a time (any offer, the
  * morning picks too); the next waits OFFER_SPACING_MS after the last to-do offer appeared; at most
- * OFFER_DAILY in a day. Read from the decisions and the Log, so a restart keeps it.
+ * OFFER_DAILY in a day. Read from the decisions and the Log, so a restart keeps it. This governs
+ * only the conversation's card: Tasks shows a new to-do on the look that finds it. Time-sensitive
+ * ones (a review request, a mention, due by tomorrow) never ask it: the quiet gap alone.
  */
 export const OFFER_SPACING_MS = 3 * 3_600_000;
 export const OFFER_DAILY = 3;
@@ -45,10 +47,10 @@ const DAY_MS = 24 * 3_600_000;
 
 type Decisions = { openIds(): string[]; get?(id: string): { offer?: boolean } | undefined };
 
-/** A to-do offer card (a source's new to-dos), as logged. */
+/** A to-do offer card (a source's new to-dos), as logged; a time-sensitive one is outside the count. */
 export function isTodoOffer(b: unknown): boolean {
-  const x = b as { offer?: boolean; src?: { kind?: string } } | undefined;
-  return !!x?.offer && x.src?.kind === "offer";
+  const x = b as { offer?: boolean; src?: { kind?: string; urgent?: boolean } } | undefined;
+  return !!x?.offer && x.src?.kind === "offer" && !x.src.urgent;
 }
 
 /** An offer card is open (not answered, not faded). */

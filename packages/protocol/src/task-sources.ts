@@ -345,6 +345,11 @@ export interface SourceAsk {
   taskId?: string;
   /** trust: which standing go. */
   trust?: "take" | "write";
+  /**
+   * offer: D-PENDING (offers-batch): time-sensitive to-dos (a review request, a mention, due by
+   * tomorrow), offered at the next quiet moment outside the spacing and the day's cap.
+   */
+  urgent?: true;
   /** batch, picks: the to-dos (batch: with the line each one gets). */
   items?: { item: SourceItemRef; text?: string }[];
   /*
