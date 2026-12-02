@@ -101,7 +101,7 @@ import { UsageWeek } from "./usage-week.tsx";
 import { LookThemes, PluginsSettings } from "./plugins.tsx";
 import "./market.tsx"; // D678 (D677 part 4): Plugins' marketplace registers itself with plugins.tsx
 import { AddSection, brainHeld, heldAt, MoreTier, noBrain, TasksSection, ThinksSection } from "./partner-story.tsx";
-import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
+import { ComposerReply, HoverReply, Imprint, ReplyMenu, replyKey, replyOf, replyOfAsk, SelectText, SentImprint, useReplyGestures, replyLabel } from "./reply.tsx";
 import { QuoteChips, QuotePill, SentQuotes } from "./quotes.tsx";
 import { dividerSeq, NewDivider, OlderWait, useFollow, useOlder, WayBack } from "./conv-follow.tsx";
 import { gapOf, stillFollowing } from "./follow.ts";
@@ -1356,6 +1356,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || handsetAskTitle(d)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <HandsetAskBody d={d} compact />}
       </div>
@@ -1366,6 +1367,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || d.question}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <PhoneAskBody d={d} compact />}
       </div>
@@ -1377,6 +1379,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("co.title", d.checkout.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <CheckoutBody d={d} compact />}
       </div>
@@ -1387,6 +1390,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("step.title", d.signIn.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <StepBody d={d} compact />}
       </div>
@@ -1397,6 +1401,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || t("signin.title", d.signIn.site)}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && <SignInBody d={d} compact />}
       </div>
@@ -1408,6 +1413,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <div class={askLine(d)} dir="auto">
           <AskHeadMark d={d} />
           <span class="ask-words">{d.said || (d.pay ? t("pay.title", d.pay.site) : fillTitle(d.fill!))}</span>
+          <HoverReply k={rk} />
         </div>
         {(buttons || !open) && (d.pay ? <PayBody d={d} compact /> : <FillBody d={d} compact />)}
       </div>
@@ -1443,6 +1449,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
           <span class="ask-words">
             <AskText text={d.said || t("dsi.title", d.deviceSignIn.service)} />
           </span>
+          <HoverReply k={rk} />
         </div>
         {open && buttons && (
           <div class="tray dk-card">
@@ -1468,6 +1475,8 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         <span class="ask-words">
           <AskText text={q} />
         </span>
+        {/* #364: the hover pebble beside the question, as beside any of the partner's words. */}
+        <HoverReply k={rk} />
       </div>
       {/* D640 (#254): what the task showed with its question, on the card under its words. */}
       <AskFiles d={d} />
@@ -1570,10 +1579,11 @@ function Living({ e, items: given, chipOwner }: { e: Entry; items: LivingItem[];
       )}
       {answered.map(({ it, d }) => (
         // D722: the next item is another question (head), so this answer names its own.
-        <Ask key={d.decisionId} d={d} taskId={it.taskId} nameQuestion={head.length > 0} />
+        // #364: its own row is not drawn, so the question here is the reply and quote target.
+        <Ask key={d.decisionId} d={d} taskId={it.taskId} nameQuestion={head.length > 0} rk={replyKey(replyOfAsk(d))} seq={d.seq || undefined} />
       ))}
       {head.map(({ it, d }) => (
-        <Ask key={d.decisionId} d={d} taskId={it.taskId} />
+        <Ask key={d.decisionId} d={d} taskId={it.taskId} rk={replyKey(replyOfAsk(d))} seq={d.seq || undefined} />
       ))}
       {/* D586: what stays is 「n 个都按默认」, one act on all of them, under an ask that is shown
           (D587: an ask still being put into words is never in head, so one is). */}
