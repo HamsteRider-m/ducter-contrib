@@ -9,6 +9,20 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Custom partners and figures, after #376 (`personas.md` "Custom partners and clay figures")
+
+- **A WebP frame is checked to its header only**: its alpha (an uncut background, an empty frame)
+  and its figure's box (fit beside the pebble) aren't measured, so it is drawn whole and scaled by
+  `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
+  measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
+  in the tree that decodes WebP.
+- **The Mac and the phone apps' own views** draw built-in figures only; a custom figure shows there
+  as the pebble. *Trigger:* Phase 2's Settings picker for custom figures.
+- **A Settings picker for custom figures and the partner file** (today CLI and JSON only).
+  *Trigger:* Phase 2 of #374.
+- **Human raters** for a custom figure's missing-pose mark against a full pack. *Trigger:* D497's
+  rater round.
+
 ## Untrusted-sourced tasks, after D780 (`system.md` "A task that started from untrusted content")
 
 - **gh comments, issues and API writes from a marked task** (`pr comment|review`, `issue
