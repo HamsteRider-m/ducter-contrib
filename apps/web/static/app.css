@@ -1565,7 +1565,8 @@ textarea,
 .decision.flash {
   animation: flash 1.4s var(--ease);
 }
-.decision .asker {
+.decision .asker,
+.askq > .asker.keep-ask {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -1577,16 +1578,19 @@ textarea,
   text-align: left;
   min-height: 24px;
 }
-.decision .asker .chev-g {
+.decision .asker .chev-g,
+.askq > .asker.keep-ask .chev-g {
   margin-inline-start: -5px;
 }
-.decision .asker > span:not(.partner-mark) {
+.decision .asker > span:not(.partner-mark),
+.askq > .asker.keep-ask > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.decision .asker:active {
+.decision .asker:active,
+.askq > .asker.keep-ask:active {
   text-decoration: underline;
 }
 /* D170 (X1): asked for one of the user's own agents; not a link, so no underline. */
@@ -1729,6 +1733,32 @@ textarea,
   max-width: min(88%, var(--bubble-measure));
   margin-top: 2px;
   margin-bottom: 2px;
+}
+/* #379: a Keep's ask: the Keep's title above the question (its page, as in Tasks), set in like the
+   question's words; what the round it asks about did, one plain line under the question in the same
+   soft ink as the lines above (no box, no bar, no quote marks). */
+.askq > .asker.keep-ask {
+  max-width: min(88%, var(--bubble-measure));
+  margin: 0 0 2px 4px;
+  /* Quiet here: the question already names it (the strong head is Tasks'). */
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.askq > .asker.keep-ask:hover {
+  color: var(--ink);
+}
+.keep-round-line {
+  margin: 6px 0;
+  font-size: var(--sm);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.askq > .keep-round-line {
+  max-width: min(88%, var(--bubble-measure));
+  margin: 2px 0 2px 4px;
 }
 /* D451: 第一次 / The first time. One line under the thing, in the partner's words, led by its small
    clay face held still (a line, not a chat): ink-soft at 500 on the text edge of what it sits under;
@@ -16307,7 +16337,7 @@ svg .wave.w2.on {
 /* Each small link or chip keeps how it looks; an invisible box around it takes the tap, 44 tall
    where the space around it allows. The boxes position at zero specificity (:where), so a rule
    that places one of these elsewhere still wins. */
-:where(.top .who .name, .top .who button.sum, .recall-line, .inline-link, .turns .work-head, .strip .cell, .lens-tabs .lens-row, .decision .asker, .fold-line, .past-link, .btn.sm, .pchip, .ach, .set-back, .info-btn, .bench-toggle) {
+:where(.top .who .name, .top .who button.sum, .recall-line, .inline-link, .turns .work-head, .strip .cell, .lens-tabs .lens-row, .decision .asker, .askq > .asker.keep-ask, .fold-line, .past-link, .btn.sm, .pchip, .ach, .set-back, .info-btn, .bench-toggle) {
   position: relative;
 }
 .top .who .name::before,
@@ -16318,6 +16348,7 @@ svg .wave.w2.on {
 .strip .cell::before,
 .lens-tabs .lens-row::before,
 .decision .asker::before,
+.askq > .asker.keep-ask::before,
 .fold-line::before,
 .past-link::before,
 .btn.sm::before,
@@ -16348,7 +16379,8 @@ svg .wave.w2.on {
 .btn.sm::before,
 .pchip::before,
 .set-back::before { inset: -4px 0; }
-.decision .asker::before { inset: -10px 0; }
+.decision .asker::before,
+.askq > .asker.keep-ask::before { inset: -10px 0; }
 .fold-line::before { inset: -6px 0; }
 .past-link::before { inset: -3px 0; }
 .ach::before,

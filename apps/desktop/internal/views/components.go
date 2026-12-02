@@ -1297,6 +1297,9 @@ func (a *App) decisionAbout(d *store.DecisionState) string {
 	if d.Cal != nil {
 		return a.calAsk(d.Cal) // D642: a reader hears the short ask, never the title again
 	}
+	if d.Keep != nil && d.Keep.Title != "" {
+		return d.Keep.Title // #379: a Keep's own ask is about that Keep
+	}
 	q := []rune(d.Question)
 	if len(q) > 40 {
 		return string(q[:40]) + "…"
