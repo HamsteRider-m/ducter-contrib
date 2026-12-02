@@ -3,6 +3,7 @@
 // one thing to do. Core says the facts (`Refusal`); this table says them in the person's language
 // (D292), so a refused task's line in the conversation reads in theirs. The partner's own tool error
 // stays core's English text (candidates.ts), which is never shown as is.
+import { HARNESSES, HARNESS_IDS } from "./harnesses.ts";
 import { fill, words, type LangTag } from "./lang.ts";
 import type { CandidateBlock } from "./loadout.ts";
 
@@ -26,6 +27,9 @@ const ZH_SWITCH = "「用\u2060它\u2060做\u2060事」";
 const EN_PATH = "Settings\u00a0›\u00a0Partner";
 
 type Why = Record<CandidateBlock | "other", string>;
+
+const list = (names: string[], sep: string, last: string) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(sep)}${last}${names[names.length - 1]}`);
+const DRAW_AGENTS = HARNESS_IDS.filter((id) => HARNESSES[id].draws).map((id) => HARNESSES[id].name);
 
 const TABLE: { en: Words; zh: Words } = {
   zh: {
@@ -63,7 +67,7 @@ const TABLE: { en: Words; zh: Words } = {
       no_chrome: "要用你的 Chrome，它所在的电脑上没有",
       no_app: "要用 Mac 上的应用，它不在 Mac 上",
       elsewhere: "要用的文件夹在另一台电脑上",
-      no_draw: "不会画图（只有 Codex 会）",
+      no_draw: DRAW_AGENTS.length ? `不会画图（只有 ${list(DRAW_AGENTS, "、", " 和 ")} 会）` : "不会画图",
       no_web: "在 Ducter 里不做网页上的事",
       no_phone: "要用手机，还没设置好",
       other: "在那里做不了这件事要的",
@@ -104,7 +108,7 @@ const TABLE: { en: Words; zh: Words } = {
       no_chrome: "it needs your Chrome, and no computer it's on has it",
       no_app: "it needs a Mac app, and it isn't on a Mac",
       elsewhere: "the folder is on another computer",
-      no_draw: "it can't make pictures (only Codex can)",
+      no_draw: DRAW_AGENTS.length ? `it can't make pictures (only ${list(DRAW_AGENTS, ", ", " and ")} can)` : "it can't make pictures",
       no_web: "it doesn't work on web pages in Ducter",
       no_phone: "it needs a phone, and none is set up yet",
       other: "it can't do what this task needs there",
@@ -135,8 +139,6 @@ interface Words {
   aloneAny: string;
   why: Why;
 }
-
-const list = (names: string[], sep: string, last: string) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(sep)}${last}${names[names.length - 1]}`);
 
 /** The person's one line for a refused task, in their language. */
 export function refusalLine(lang: LangTag | undefined, r: Refusal, title?: string): string {

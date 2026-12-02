@@ -363,12 +363,9 @@ test("drawing tasks: Antigravity is image-capable while staying pick-only behind
   });
   expect(list.filter((x) => !x.blocked).map((x) => x.harness)).toEqual(["codex", "antigravity"]);
   expect(list.find((x) => x.harness === "claude-code")?.blocked).toBe("no_draw");
-  // Default unpinned pick still goes to Codex (pickOnly keeps Antigravity behind Codex).
   expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "codex" });
-  // Explicitly pinning Antigravity (by partner or user) succeeds instead of being rejected with no_draw.
   expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" } })).toMatchObject({ harness: "antigravity", why: { kind: "partner" } });
   expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" }, pinnedBy: "you" })).toMatchObject({ harness: "antigravity", why: { kind: "you" } });
-  // When only Antigravity is signed in, it takes the drawing task.
   expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex", { loggedIn: false })], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "antigravity" });
 });
 

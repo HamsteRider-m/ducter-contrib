@@ -350,7 +350,6 @@ test("candidates (D206): a picture to make goes only to an agent that makes pict
   expect(draw.filter((c) => c.harness === "claude-code").every((c) => c.blocked === "no_draw")).toBe(true);
   // The partner names Claude Code by mistake: it moves to Codex, never draws on an agent that can't.
   expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc(), cx(), agy], settings: settings(), rules: [], needs: { draw: true }, pinned: { harness: "claude-code" } })).toMatchObject({ harness: "codex" });
-  // Explicitly pinning Antigravity succeeds for drawing tasks, while unpinned default stays on Codex.
   expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc(), cx(), agy], settings: settings(), rules: [], needs: { draw: true }, pinned: { harness: "antigravity" } })).toMatchObject({ harness: "antigravity" });
   expect(chooseBody({ work: { title: "画一只猫" }, harnesses: [cc()], settings: settings(), rules: [], needs: { draw: true } })).toBeUndefined();
   expect(noAgentProblem({ work: { title: "画一只猫" }, harnesses: [cc()], settings: settings(), rules: [], needs: { draw: true } })).toContain("only Codex and Antigravity can");

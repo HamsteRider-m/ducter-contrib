@@ -38,3 +38,9 @@ test("the place to go never breaks across lines", () => {
   expect(l).toContain("设\u2060置\u00a0›\u00a0伙\u2060伴");
   expect(line0("en", issue)).toContain("Settings\u00a0›\u00a0Partner");
 });
+
+test("no_draw names every image-capable harness in both languages", () => {
+  const draw = { why: [{ agent: "Claude Code", block: "no_draw" as const }], off: [] };
+  expect(refusalLine("zh", draw)).toBe("现在没有 AI agent 能接这件事：Claude Code 不会画图（只有 Codex 和 Antigravity 会）。");
+  expect(refusalLine("en", draw)).toBe("No AI agent can take this task right now (Claude Code: it can't make pictures (only Codex and Antigravity can)).");
+});
