@@ -763,6 +763,14 @@ export function startCore(opts: CoreOptions = {}): Core {
     rests: (taskId) => Boolean(workRef?.waiters.views().some((w) => w.taskId === taskId && w.state === "armed" && (w.check || w.event || w.watch || w.judge || w.wakes === "task"))),
     keeps: (taskId) => Boolean(workRef?.loops.keeps(taskId)),
     dress: (d, step) => alwaysRef?.dress(d, step) ?? {},
+    // D-PENDING: a task that started from untrusted content: on the person's own Go, Ducter pushes its
+    // branch (and opens a draft PR) through its own git, never the task's gated environment.
+    takeStep: async (taskId, step) => {
+      if (!runner?.pushBranch || !runner.openPr) return "Ducter couldn't push from here right now: nothing went out. Say so in your report.";
+      const r = step === "pr_open" ? await runner.openPr(taskId, { ready: false }) : await runner.pushBranch(taskId);
+      if (r.ok && step === "pr_open" && r.ref) log.append({ stream: "channel", origin: "system", kind: "job_status", body: { jobId: `pr_${taskId}`, taskId, state: "done", text: `Ducter opened this task's draft PR on the user's Go: ${r.ref}`, act: "open_pr", ref: r.ref } });
+      return r.ok ? `Done on the user's Go: ${r.message}${r.ref && step === "pr_open" ? ` ${r.ref}` : ""} Carry on; anything else that goes out still asks the same way.` : `It didn't go out: ${r.message} Say so in your report, or fix it and ask again.`;
+    },
     onDecision: async (taskId, text, r) => {
       if (!runner) return console.warn(`[core] no runner: decision for ${taskId} not forwarded`);
       // D284: a Go relayed is Ducter's words, a reply the person's. #363: an answer: nobody hears a
@@ -3380,6 +3388,8 @@ export function startCore(opts: CoreOptions = {}): Core {
       if (!taskId) throw new Error("open_pr requires a task token");
       const card = tasks.get(taskId);
       if (!card || card.place.kind !== "repo") return { ok: false, error: "This task has no branch of its own to open a PR from." };
+      // D-PENDING: a task that started from untrusted content opens no PR under a standing go: it asks.
+      if (card.untrusted) return { ok: false, error: "This task started from content that isn't the user's own words, so its PR goes only on the user's own Go. Nothing was pushed. Ask with report_to_main: needs_input, a blocking question with step pr_open." };
       const s = prOpenGo(taskId);
       if (!s) return { ok: false, error: "The user hasn't said this may go without asking here. Nothing was pushed; offer it in your report." };
       const checks = Array.isArray(args?.checks) ? args.checks.map((x) => String(x).trim().slice(0, 200)).filter(Boolean).slice(0, 12) : [];

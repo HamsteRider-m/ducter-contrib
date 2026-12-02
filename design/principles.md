@@ -30,12 +30,11 @@ superseded→new, and the user's verbatim anchors. It does not retell. Recent tu
 verbatim. Anything older is recalled by gated automatic retrieval or by search. Digests freeze
 only after a mechanical audit and are never re-summarized. [14][15]
 
-**4. Expire-aware resume: choose resume or re-cut by expected cost.**
-Estimate whether the cache is still warm. Resume when that is cheaper; otherwise re-cut
-from a clean channel cut point, even while warm once history dwarfs the rebuild. Settings
-change only at a cut. A re-cut reads as an ongoing conversation, never "you were reset".
-[2][12] *Built: a heuristic (the harness's own cache TTL, 120K; 55 min when unknown); the cost
-model is replayed from the Log, not in the turn path (`context.md`).*
+**4. Expire-aware resume: keep a warm session; re-cut by time and size.**
+Resume while the harness's cache is warm. Re-cut from a clean channel cut point once it is cold (at
+any size), past the warm threshold, or compacted by the harness. Settings change only at a cut. A
+re-cut reads as an ongoing conversation, never "you were reset". [2][12] *Built (D733). An
+expected-cost rule, replayed over the Log, gained under a point on Codex and lost 1–2 on Claude Code (D766).*
 
 **5. The tail is a working set: shrink on the way in, fold when a sub-topic ends.**
 Cap every read before it enters. Do bulky reads in a side context that shares the cache, and
@@ -131,5 +130,8 @@ meaning; outcome-graded evals prove the fix. [206] *Proposed (D477).*
 
 ---
 
-**What is new:** prior art compacts or resets *one raw session*. Ducter rebuilds its main AI from
-cut points in an unbounded channel, treats every session as a cache, and spends attention only where needed.
+**What is new:** Ducter rebuilds its main AI from cut points in an unbounded channel, treats every
+harness session as a cache, and spends attention only where needed. Digests are audited by code,
+then frozen, never re-summarized. The person's own words cross every rebuild verbatim, carried by
+code (rules said once that the digest missed: kept 33/36 against 14/36, D762, D768). One partner
+context runs across Claude Code, Codex and pi.

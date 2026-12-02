@@ -9,6 +9,32 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## Untrusted-sourced tasks, after D-PENDING (`system.md` "A task that started from untrusted content")
+
+- **gh comments, issues and API writes from a marked task** (`pr comment|review`, `issue
+  create|comment`, `gh api` with a method or fields) are not refused: each needs a Go path where
+  Ducter posts it on the person's Go, as it pushes. *Trigger:* the next change to the gh shim, or a
+  marked task seen posting.
+- **Any network call** (curl, an MCP tool, the agent's own web tools) can still carry data out. Only
+  a sandbox with its network cut can hold that. *Trigger:* the sandbox ("sandbox" in
+  `task-credentials.ts`).
+- **ACP agents** start through their own path (`acp.ts`), not `harnessEnv`: no gate env there.
+  *Trigger:* the next change to the ACP spawn, or a marked task placed on one.
+- **Tasks opened outside the partner's turn**: a to-do source's item someone else wrote (the pile,
+  hand-over), a routine's watch observation and a Keep's round carry no mark yet. The item's author
+  against the person's login is the fact to mark the first. *Trigger:* the next change to the pile's
+  open, or a hand-over seen pushing from a stranger's issue.
+- **Earlier turns**: untrusted text read in an earlier turn and still in the partner's context
+  doesn't mark a task opened later. A per-session mark until the next re-cut is the stronger form;
+  it would mark most tasks of a reading day. *Trigger:* a measured case.
+- **Bypass seen in the transcript**: `--no-verify`, a `-c core.hooksPath=` or an unset
+  `DUCTER_UNTRUSTED` in a marked task's commands could become a needs-you line by code.
+  *Trigger:* the first one seen.
+- **A Go taken but cut off by a restart**: the step runs once, live; a restart between the Go and
+  the push leaves the task told it is under way and nothing pushed. *Trigger:* one seen.
+- **A real agent meeting the refusal** (Claude Code, Codex) on the home and on a worker, and the
+  hook under Git for Windows. *Trigger:* before release notes claim it.
+
 ## Settings' ways over, after D773 (`settings.md` "Done where it is asked")
 
 - **The landing is by the row's drawn title.** A row whose title changes with its state (a source

@@ -61,7 +61,8 @@ Tags: **[V]** measured here · **[I]** inferred.
 3. **The fold must be shallow [V threshold, I mechanism].** Claude Code puts a breakpoint only on the system blocks
    and the **last** message ([3] §2.4). A folded prefix hits only if an earlier request wrote a cache entry that ends
    at or before the fold point *and* lies within the API's automatic lookback window. The Anthropic docs describe
-   that window as about 20 content blocks [I]. With 4 later pairs (C10) it hit. With 15 pairs (C11) it fell back to
+   that window as about 20 content blocks [I; VERIFIED 2026-12-02: the prompt-caching page now states at most 20
+   positions per breakpoint, a run of `tool_use` or `tool_result` blocks counting as one]. With 4 later pairs (C10) it hit. With 15 pairs (C11) it fell back to
    system-only and **re-wrote 26.4K**. So fold in the same turn as the read, or the next one. A deep fold costs as
    much as a re-cut and should follow principle 4's cold-path rule.
 4. **Thinking blocks do not block a rewrite [V], with limits.** CC 2.1.319 sends `thinking: {type: adaptive,

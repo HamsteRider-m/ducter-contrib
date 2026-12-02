@@ -1058,6 +1058,10 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 	if d.Look != nil && d.Resolved == nil {
 		a.lookLine(c, "card:"+d.DecisionID, d.Look.Left) // D437
 	}
+	if d.Untrusted != nil && d.Resolved == nil {
+		// D-PENDING: why a task's push or PR asks: information, in the soft ink (never the needs-you ink).
+		uiText(c, a.untrustedLine(d.Untrusted.From)).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.45)
+	}
 	a.todoAskBody(c, d) // D341: the comment as it goes out, or the to-do's chip
 	if d.RoutineID != "" && d.Resolved == nil {
 		a.routineFacts(c, d.RoutineID, t.NeedsYou.Ink)
@@ -1272,4 +1276,22 @@ func (a *App) dayAfterRows(c *ui.Context, seq int64, d *protocol.DayAfter) {
 			}
 		}
 	})
+}
+
+// untrustedLine (D-PENDING): where a task's content came from, said as one
+// sentence (never facts joined by a dot, D291).
+func (a *App) untrustedLine(from []string) string {
+	xs := make([]string, 0, len(from))
+	for _, k := range from {
+		xs = append(xs, a.L.T("untrusted.from."+k))
+	}
+	list := ""
+	switch len(xs) {
+	case 0:
+	case 1:
+		list = xs[0]
+	default:
+		list = strings.Join(xs[:len(xs)-1], a.L.T("untrusted.sep")) + a.L.T("untrusted.last") + xs[len(xs)-1]
+	}
+	return a.L.T("untrusted.line", list)
 }

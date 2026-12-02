@@ -38,8 +38,13 @@
 | L3 | bounded excerpt | ephemeral, rare |
 | L4 | this turn's deltas: new events, recall, time; Working Memory and status when they change | every turn |
 
-- The spine is rendered as a few large blocks. Cache lookback counts blocks: in [13], a fold
-  15 turns deep missed the cache. The mechanism is inferred and still needs testing.
+- The spine is rendered as a few large blocks. Cache lookback counts blocks, VERIFIED: the API
+  checks at most 20 positions back from each cache breakpoint (a run of `tool_use` or of
+  `tool_result` blocks counts as one), and an entry written further back is not found
+  ([Anthropic, prompt caching, "How automatic prefix checking works"](https://platform.claude.com/docs/en/build-with-claude/prompt-caching),
+  read 2026-12-02). Claude Code puts its breakpoint only on the system blocks and the last
+  message, so in [13] a fold 4 pairs deep hit and a fold 15 pairs deep (about 30 positions)
+  missed and rewrote the prefix. Fold shallow, or treat a deep fold as a re-cut.
 - Harness-injected volatile context (cwd, date, account) is pinned where possible, using one
   fixed working directory per persona. The date rollover counts as a natural cut. Determinism
   covers the bytes Ducter controls.

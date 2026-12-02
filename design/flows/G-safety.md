@@ -48,6 +48,10 @@ record. Silence still means success.
 > The push and draft-PR rows below are superseded as gates: they run and are recorded in Sent
 > out. The gate stays for effects that reach people with no way back (messages, posts, forms,
 > payments, calls).
+>
+> **D-PENDING (2026-12-02):** except a task that started from untrusted content (a page, an
+> account read, a forwarded or shared message, others' words in a chat, another agent's message):
+> its push and PR wait for the person's own Go, and Ducter takes the step (`system.md` Safety).
 
 > **D774 (#353, 2026-12-01): a connection write climbs the ladder by its facts.** Each write
 > on a connection asks by default (D96). A write its service declares stays in the person's own

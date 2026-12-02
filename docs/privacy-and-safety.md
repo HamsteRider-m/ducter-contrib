@@ -14,7 +14,11 @@ exactly what it will and won't do. This page lists it.
 - **It never merges your code.** A finished coding task offers **Merge into main** or **Open
   draft PR**. Nothing lands in your main branch until you choose. A task may push its own
   branch or open a pull request itself when the work calls for it; when it does, the result
-  says so under **Sent out**.
+  says so under **Sent out**. A task that started from something that isn't your own words (an
+  email, a web page, a forwarded message, other people's messages in a chat, another agent's
+  message) doesn't: its card says **This one came from…, so it asks before anything goes out.**,
+  and the branch or pull request goes out only when you tap Go. Your standing "go ahead"
+  doesn't cover it.
 - **It never works in your own checkout.** Each coding task works in its own copy of the project,
   on its own branch (`ducter/…`). Your checkout changes only when you choose **Merge into main**.
 - **It never works in Ducter's own data.** The hidden folder where Ducter keeps its history and
