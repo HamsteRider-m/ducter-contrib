@@ -1,6 +1,7 @@
 package views
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -699,12 +700,20 @@ func (a *App) tasksGroup(c *ui.Context) {
 			if l := a.partnersTaskingAgent(h.Harness); l != "" {
 				lines = append(lines, l) // D770 (#361)
 			}
+			if h.NoWebTasks {
+				// D-PENDING (#365): an agent that never takes web-page work says so beside its switch (D43).
+				lines = append(lines, a.L.T("switch.cant.webpages"))
+			}
 			var control func()
 			if len(ready) > 1 {
 				on := a.taskReady(*h)
 				control = func() {
 					v := on
 					if a.switchControl(c, "tasks:"+h.Harness, a.L.T("loadout.acct.tasks")+", "+agent, &v) {
+						var before map[string]protocol.TaskAccount
+						if a.S.Settings != nil {
+							before = maps.Clone(a.S.Settings.TaskAccounts)
+						}
 						if a.S.Settings != nil {
 							if a.S.Settings.TaskAccounts == nil {
 								a.S.Settings.TaskAccounts = map[string]protocol.TaskAccount{}
@@ -715,7 +724,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 						if v {
 							a.say("tasks", a.L.T("said.tasks.on", agent))
 						} else {
-							a.say("tasks", a.L.T("said.tasks.off", agent))
+							a.say("tasks", a.saidTasksOff(h.Harness, before))
 						}
 					}
 				}
@@ -725,6 +734,65 @@ func (a *App) tasksGroup(c *ui.Context) {
 		a.footRow(c, "tasks", a.L.T("loadout.tasks.override"), nil)
 	})
 	a.saidLine(c, "tasks")
+}
+
+// webAgents (D-PENDING, issue #365) is the signed-in AI agents that can work on web pages, on a
+// computer that browses and can be reached; with onlyOn, only those whose Use it for tasks is on in
+// accounts. The same two gates the home's ranking holds a web-page task to (D416, D296).
+func webAgents(devices []protocol.DeviceView, accounts map[string]protocol.TaskAccount, onlyOn bool) []string {
+	var out []string
+	for _, d := range devices {
+		if d.Kind == "phone" || d.State == protocol.DeviceUnreachable {
+			continue
+		}
+		browses := false
+		for _, ab := range d.Abilities {
+			if ab.ID == "web" && ab.State == "on" {
+				browses = true
+			}
+		}
+		if !browses {
+			continue
+		}
+		for _, h := range d.Harnesses {
+			if !h.Installed || !h.LoggedIn || h.NoWebTasks || (h.Trouble != nil && h.Trouble.Kind == "root") {
+				continue
+			}
+			if ta, ok := accounts[h.Harness]; onlyOn && ok && !ta.Enabled {
+				continue
+			}
+			if !slices.Contains(out, h.Harness) {
+				out = append(out, h.Harness)
+			}
+		}
+	}
+	return out
+}
+
+// saidTasksOff (D-PENDING, #365) is the partner's word when Use it for tasks goes off for harness:
+// the plain one, or, when that leaves no AI agent that can work on web pages, that, and which to
+// turn back on. accounts is the switches as they were before the change.
+func (a *App) saidTasksOff(harness string, accounts map[string]protocol.TaskAccount) string {
+	agent := harnessName(harness)
+	next := maps.Clone(accounts)
+	if next == nil {
+		next = map[string]protocol.TaskAccount{}
+	}
+	next[harness] = protocol.TaskAccount{Enabled: false}
+	if len(webAgents(a.S.Devices, accounts, true)) == 0 || len(webAgents(a.S.Devices, next, true)) > 0 {
+		return a.L.T("said.tasks.off", agent)
+	}
+	var names []string
+	for _, h := range webAgents(a.S.Devices, next, false) {
+		names = append(names, harnessName(h))
+	}
+	list := agent
+	if n := len(names); n == 1 {
+		list = names[0]
+	} else if n > 1 {
+		list = strings.Join(names[:n-1], a.L.T("said.tasks.web.sep")) + a.L.T("said.tasks.web.or") + names[n-1]
+	}
+	return a.L.T("said.tasks.off.noweb", agent, list)
 }
 
 // rulesRows is 做事的's routing rules (Batch B, in 更多's 做事的规则): the person's own rules and the
