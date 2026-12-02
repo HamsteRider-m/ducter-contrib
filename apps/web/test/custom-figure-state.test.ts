@@ -87,7 +87,9 @@ describe("custom figures on web (#374)", () => {
     expect(keepsOwnColours(undefined)).toBe(false);
 
     // Needs-you count on a custom-figure partner remains intact on the partner info.
+    // A switch held over by another test file (D517's railHeld) would answer instead: clear it.
     A.needsItems = undefined;
+    A.railHeld = undefined;
     expect(A.partnerNeeds(A.partners[1]!)).toBe(2);
   });
 
