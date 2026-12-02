@@ -525,7 +525,7 @@ test("research/244 rules 5 and 6: new to-dos wait while a subject is live, then 
   expect(seen[0]).toMatchObject({ offered: true });
   // research/244 rule 5: the partner is not woken to ask again in its own words.
   expect(triggersPartner(core.log.read({ kinds: ["source_seen"] }).at(-1)!)).toBe(false);
-  // D-PENDING (offers-batch): one arriving while that card is open waits; it never makes a second
+  // D781 (offers-batch): one arriving while that card is open waits; it never makes a second
   // card on top (offers-batch.test.ts walks the spacing, the day's cap and a restart).
   gh.issues.push({ repo: "acme/web", number: 18, title: "Fix the settings card's label", state: "open", assigned: true });
   gh.touch(gh.issues.at(-1)!);

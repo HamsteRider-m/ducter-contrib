@@ -49,7 +49,7 @@ record. Silence still means success.
 > out. The gate stays for effects that reach people with no way back (messages, posts, forms,
 > payments, calls).
 >
-> **D-PENDING (2026-12-02):** except a task that started from untrusted content (a page, an
+> **D780 (2026-12-02):** except a task that started from untrusted content (a page, an
 > account read, a forwarded or shared message, others' words in a chat, another agent's message):
 > its push and PR wait for the person's own Go, and Ducter takes the step (`system.md` Safety).
 

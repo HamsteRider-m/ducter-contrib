@@ -199,7 +199,7 @@ export interface TalkCard {
 export function talkFloor(d: TalkCard): TalkFloor | undefined {
   if (d.pay || d.checkout) return "pay";
   if (d.key || d.signIn || d.fill) return "secret";
-  // D-PENDING: a task that started from untrusted content asking to push or open its PR.
+  // D780: a task that started from untrusted content asking to push or open its PR.
   if (d.asker || d.sender || d.trust || d.untrusted) return "untrusted";
   if (destructiveChoice(d.question, d.goLabel)) return "delete";
   if (d.draft || d.handset || d.phone || d.computer || d.call) return "look";

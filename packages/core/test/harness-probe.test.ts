@@ -78,7 +78,7 @@ test("pi with no provider and DeepSeek Harness too old or without a key are not 
   expect(envKey[0]!.loggedIn).toBe(true);
 });
 
-test("D-PENDING: the dsh Ducter installed is asked through its launcher (Ducter's Node); the person's own copy and OAR_DSH_BIN are left alone", async () => {
+test("D783: the dsh Ducter installed is asked through its launcher (Ducter's Node); the person's own copy and OAR_DSH_BIN are left alone", async () => {
   const own = "/d/tools/node/bin/dsh";
   const launcher = "/d/tools/launch/dsh";
   // What a computer whose own node is too old does: the entry prints nothing and exits 0; the launcher answers.

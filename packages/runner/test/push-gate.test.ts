@@ -1,4 +1,4 @@
-// D-PENDING: the push gate in a marked task's own environment, with real git (no network: a bare
+// D780: the push gate in a marked task's own environment, with real git (no network: a bare
 // repository on disk is the remote) and a fake gh. Its push is refused with the way to ask; the
 // repository's own hooks still run; without the mark git behaves as before; gh pr create/merge/ready
 // are refused and everything else reaches the real gh.

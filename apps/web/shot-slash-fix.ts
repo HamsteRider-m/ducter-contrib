@@ -1,4 +1,4 @@
-// D-PENDING: shots of / in an opened Claude Code task whose catalog read is slow (demo-slash-fix.ts):
+// D782: shots of / in an opened Claude Code task whose catalog read is slow (demo-slash-fix.ts):
 // the list at once with what is known and the quiet foot line, then filled in, the selection kept
 // on its row. Headless Chrome over CDP, light and dark, zh and en, at 1000 and 390, into
 // .shots/slash-fix/ (DUCTER_SHOTS_DIR overrides), with 2x crops of the list.

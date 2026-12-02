@@ -32,7 +32,7 @@ export function quietGap(o: { log: LogStore; decisions: { openIds(): string[]; g
 }
 
 /**
- * D-PENDING (offers-batch): room for a to-do offer card. A quiet gap is not enough: hel's
+ * D781 (offers-batch): room for a to-do offer card. A quiet gap is not enough: hel's
  * 2026-11-29..12-02 Log had 31 to-do offer cards (15 on one day, 22 of them while an earlier offer
  * was still open, eight under 15 minutes apart), because an open offer never counted as live and
  * every poll that found something made its own card. So: one offer card at a time (any offer, the

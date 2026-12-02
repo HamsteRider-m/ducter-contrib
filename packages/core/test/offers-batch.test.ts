@@ -1,4 +1,4 @@
-// D-PENDING (offers-batch): to-do offers as one card at a time. hel's Log (2026-11-29..12-02) had 31
+// D781 (offers-batch): to-do offers as one card at a time. hel's Log (2026-11-29..12-02) had 31
 // to-do offer cards, 15 in one day, 22 of them landing while an earlier offer was still open and
 // eight under 15 minutes apart: every look that found something new made its own card, because an
 // open offer never counted as live. Here hel's shape on a fake clock: two sources (GitHub and an

@@ -2579,7 +2579,7 @@ export function createWsHandler(deps: WsDeps) {
         const taskId = typeof f.taskId === "string" ? f.taskId : undefined;
         const harness = typeof f.harness === "string" ? f.harness : undefined;
         const cwd = typeof f.cwd === "string" ? f.cwd : undefined;
-        // D-PENDING: answered at once with what the home knows; while the agent's own catalog is
+        // D782: answered at once with what the home knows; while the agent's own catalog is
         // still being read the answer says pending, and the full one follows under the same id.
         const frame = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string; pending?: true }): ServerFrame => ({ t: "slash_list", id, ...(taskId ? { taskId } : {}), entries: r.entries, ...(r.harness ? { harness: r.harness } : {}), ...(r.device ? { device: r.device } : {}), ...(cwd ? { cwd } : {}), ...(r.pending ? { pending: true } : {}) });
         const later = (r: { entries: import("@ducter/protocol").SlashEntry[]; harness?: string; device?: string }) => {

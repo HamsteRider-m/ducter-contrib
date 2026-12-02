@@ -81,7 +81,7 @@ Which agent offers what is the registry's `nativeCommands` (harness-facts.ts), r
 through OAR's inventories (a worker's through its own `inventory` op, D703 #295), keyed per task,
 agent and computer: a `/switch` to another agent or computer is a new key at once.
 
-**A / never waits on a read (D-PENDING).** A cold read is slow: the author's Claude Code with 274
+**A / never waits on a read (D782).** A cold read is slow: the author's Claude Code with 274
 commands took 9 to 20 s alone and over 20 s beside other reads. So the home answers within a short
 grace with what it already knows, says `pending` while the read runs, and sends the full answer
 once under the same request id. What it knows, best first:
@@ -122,7 +122,7 @@ in one ink: the list finds things, On hand says how they stand. On a phone or un
 sheet docked over the composer with only a grabber and 收起 / Close over the first group's name (S4
 at most between them; the group names say what it holds), rows 48 tall. While the home answers and nothing is listed yet
 it breathes and says so (在找… / 在读 Claude Code 的命令…); a list that stands while the agent's
-catalog is still read carries one quiet line at its foot instead (D-PENDING); nothing found says
+catalog is still read carries one quiet line at its foot instead (D782); nothing found says
 the words typed.
 
 ## Quotes are not references (#307)

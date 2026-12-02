@@ -1,4 +1,4 @@
-// D-PENDING: the push gate of a task that started from untrusted content (protocol untrusted.ts).
+// D780: the push gate of a task that started from untrusted content (protocol untrusted.ts).
 //
 // A task runs its own shell, so Ducter can't sit between it and git. What it can set is the
 // environment the agent's processes inherit, on the computer the agent runs on (here, or a

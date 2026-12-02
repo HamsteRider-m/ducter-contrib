@@ -1,4 +1,4 @@
-// D-PENDING: a task opened from content that isn't the person's own words carries `untrusted`,
+// D780: a task opened from content that isn't the person's own words carries `untrusted`,
 // with where that content came from. Code sets it, from facts the Log and the partner's turn
 // already hold (a forwarded or shared message, someone else's words in a chat thread, another
 // agent's message, a page or an account read in that turn); never the model's judgment alone

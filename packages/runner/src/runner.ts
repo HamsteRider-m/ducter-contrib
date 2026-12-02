@@ -110,7 +110,7 @@ export interface RunnerExt extends Runner {
   undrop(taskId: string): Promise<ActionResult>;
   merge(taskId: string): Promise<ActionResult>;
   openPr(taskId: string, pr?: PrOptions): Promise<ActionResult>;
-  /** D-PENDING: push the task's own branch (never the base, never --force), as Ducter. */
+  /** D780: push the task's own branch (never the base, never --force), as Ducter. */
   pushBranch(taskId: string): Promise<ActionResult>;
   /** What the task's branch holds that its base doesn't; undefined when not a repo task or unknown. */
   branchChanges(taskId: string): Promise<BranchChanges | undefined>;
@@ -1952,7 +1952,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         // D449: on a free key whose day is shared with the partner, the task is asked to be frugal.
         ...(core.freeBudget?.frugal?.(open.harness ?? "") ? { frugal: true } : {}),
         // D499: what the user already allowed this task to do without asking (kept for it, or for its repo's owner).
-        // D-PENDING: none for a task that started from untrusted content: its pushes and PRs ask each time.
+        // D780: none for a task that started from untrusted content: its pushes and PRs ask each time.
         ...((g) => (g.length ? { goes: g.map((s) => ({ action: s.action, words: s.text, ...(s.orgs?.length ? { where: s.orgs } : {}) })) } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted) ? [] : (core.goesFor?.(id) ?? [])),
         ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted)),
       }),
@@ -2011,7 +2011,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     // D142: a folder task writes only inside its folder where the harness can hold it there (Codex's sandbox).
     if (open.place.kind === "folder") spec.confineWrites = true;
-    // D-PENDING: a task that started from untrusted content: its own git push and gh pr create /
+    // D780: a task that started from untrusted content: its own git push and gh pr create /
     // merge / ready meet the gate (push-gate.ts, set up where the harness starts, a worker too).
     const marked = untrustedOf(core.tasks.get(id)?.untrusted ?? open.untrusted);
     if (marked) spec.env = { ...(spec.env ?? {}), [UNTRUSTED_ENV]: untrustedEnvValue(marked) };
@@ -3402,7 +3402,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // yet — or the computer is away): say partial, so the home shows the fixed ones but never
       // keeps this as the catalog answer.
       if (!facts || !port?.inventory || !cwd || (local && !existsSync(cwd))) return { harness: h, partial: true };
-      // D-PENDING: the home answers a / at once from what it knows, so this read runs in the
+      // D782: the home answers a / at once from what it knows, so this read runs in the
       // background and gets a cold start's real time (INVENTORY_MS, plus a little for the spawn).
       const read = (k: "commands" | "skills") => (facts.discover.includes(k) ? Promise.race([port.inventory!(h, k, cwd), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]) : Promise.resolve(undefined));
       // A read that failed (a worker away, a harness that can't say) rejects: the home shows the
@@ -3426,7 +3426,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       return Promise.race([port.inventory(h, kind, dir), Bun.sleep(INVENTORY_MS + 5_000).then(() => undefined)]);
     },
 
-    // D-PENDING: what the task's live session announced itself when it started (Claude Code's
+    // D782: what the task's live session announced itself when it started (Claude Code's
     // system/init slash_commands): at once, no process spawned. A session on a worker says nothing
     // here (its frames are read there).
     announced(taskId) {

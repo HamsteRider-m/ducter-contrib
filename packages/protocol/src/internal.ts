@@ -941,7 +941,7 @@ export interface HarnessSession {
   /** D769 (#295's remainder): the slash commands the agent itself announced in this session
    *  (ACP `available_commands_update`), undefined until it announces any. Only ACP sessions have it. */
   commands?(): NativeEntry[] | undefined;
-  /** D-PENDING: the slash commands a session announced itself when it started (Claude Code's
+  /** D782: the slash commands a session announced itself when it started (Claude Code's
    *  system/init `slash_commands`, names only), undefined until it has. Not ACP's (that is `commands`). */
   announced?(): NativeEntry[] | undefined;
 }
@@ -1019,7 +1019,7 @@ export interface Runner {
   // adopt (D299): a session the person ran in their own agent outside Ducter, carried on as this
   // task in its own folder: its conversation (the person's words and the agent's) goes into the
   // task's history; the same agent resumes it by id, another agent starts from what it said.
-  openTask(input: { persona: string; title: string; brief: string; place?: Place; project?: string; /** D654 private research, 2026-11-27 §3.2): core's project identity, stamped at open. */ projectKey?: string; projectName?: string; projectGroup?: "computer" | "none"; harness?: string; model?: string; effort?: string; language?: LangTag; origin?: "you"; needs?: TaskNeeds; workKind?: WorkKind; media?: MediaRef[]; from?: string; fromStep?: number; fromCommit?: string; adopt?: AdoptSession; /** D476 */ bound?: import("./index.ts").TaskBound; /** D479 */ replaces?: string; /** D522: the to-do's number(s) its branch starts with (`11028`, `11028-11029`) */ todo?: string; /** D770: a run nobody asked for in the moment (a routine's, a Keep's): never on an agent that works only when asked (D594) */ unattended?: true; /** D-PENDING: its brief carries untrusted content (set by code) */ untrusted?: import("./untrusted.ts").TaskUntrusted }): Promise<TaskCard>;
+  openTask(input: { persona: string; title: string; brief: string; place?: Place; project?: string; /** D654 private research, 2026-11-27 §3.2): core's project identity, stamped at open. */ projectKey?: string; projectName?: string; projectGroup?: "computer" | "none"; harness?: string; model?: string; effort?: string; language?: LangTag; origin?: "you"; needs?: TaskNeeds; workKind?: WorkKind; media?: MediaRef[]; from?: string; fromStep?: number; fromCommit?: string; adopt?: AdoptSession; /** D476 */ bound?: import("./index.ts").TaskBound; /** D479 */ replaces?: string; /** D522: the to-do's number(s) its branch starts with (`11028`, `11028-11029`) */ todo?: string; /** D770: a run nobody asked for in the moment (a routine's, a Keep's): never on an agent that works only when asked (D594) */ unattended?: true; /** D780: its brief carries untrusted content (set by code) */ untrusted?: import("./untrusted.ts").TaskUntrusted }): Promise<TaskCard>;
   // Optional (D120, ack and go): open a task while its brief is still being written. The card,
   // the place and the session start now; the brief becomes the session's first turn when it
   // settles. If it rejects, the task is dropped before it did anything.
@@ -1054,7 +1054,7 @@ export interface Runner {
   merge?(taskId: string): Promise<{ ok: boolean; message: string; ref?: string }>;
   /** D596: pr: the title, body and ready-for-review of a PR opened under the person's standing go. */
   openPr?(taskId: string, pr?: { title?: string; body?: string; ready?: boolean }): Promise<{ ok: boolean; message: string; ref?: string }>;
-  /** D-PENDING: push the task's own branch to origin (never the base, never --force), as Ducter, in its own environment. */
+  /** D780: push the task's own branch to origin (never the base, never --force), as Ducter, in its own environment. */
   pushBranch?(taskId: string): Promise<{ ok: boolean; message: string; ref?: string }>;
   // Optional (D89): move a task to another AI agent. A running task is handed off: its session
   // closes and the new one starts from the brief, the saved progress and the task's own history
@@ -1094,7 +1094,7 @@ export interface Runner {
   // partial (#295): the read couldn't run yet (the place isn't provisioned, or the computer is
   // away): show what the registry fixes, but never keep it as the answer.
   native?(taskId: string): Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
-  // Optional (D-PENDING): the commands the task's live session announced itself when it started
+  // Optional (D782): the commands the task's live session announced itself when it started
   // (Claude Code's system/init slash_commands), at once and without a process: names only (the
   // catalog read gives the descriptions). Undefined with no session open or nothing announced.
   announced?(taskId: string): { harness: string; commands?: NativeEntry[] } | undefined;

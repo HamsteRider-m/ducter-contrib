@@ -372,7 +372,7 @@ export function createAgentSetup(o: {
     };
     const r = await sys.run([join(nodeBin, "node"), join(nodeBin, "npm"), "install", "-g", "--prefix", nodeDir, `${pin.pkg}@${pin.version}`], { env, timeoutMs: 10 * 60_000 });
     if (r.code !== 0) return fail(h, reasonOf(r.out), lastLine(r.out));
-    // D-PENDING: dsh needs a newer Node than a computer's own may be, and its entry takes the first
+    // D783: dsh needs a newer Node than a computer's own may be, and its entry takes the first
     // `node` on PATH: a launcher that runs it under the Node just used to install it.
     if (h === "deepseek-harness" && sys.platform !== "win32") {
       try {

@@ -182,7 +182,7 @@ func (a *App) TrayDecisions(max int) []TrayDecision {
 		if d.Look != nil && len(d.Look.Left) > 0 {
 			td.Look = oneLine(a.L.T("float.look", d.Look.Left[0]), 90)
 		}
-		if d.Untrusted != nil { // D-PENDING: why it asks, in the same line's place
+		if d.Untrusted != nil { // D780: why it asks, in the same line's place
 			td.Look = oneLine(a.untrustedLine(d.Untrusted.From), 90)
 		}
 		out = append(out, td)

@@ -112,20 +112,20 @@ export function plainAsk(d: Bodies["decision"]): boolean {
   if (!d.taskId) return false;
   if (d.pay || d.checkout || d.key || d.copyKey || d.signIn || d.deviceSignIn || d.signInWhere || d.fill || d.phone || d.computer || d.handset || d.where || d.relay || d.call || d.anywhere) return false;
   if (d.routineId || d.forApp || d.loop || d.memPlugin || d.src || d.saying || d.findId || d.cal || d.write || d.closing || d.offer || d.draft || d.asker || d.trust || d.sender) return false;
-  // D-PENDING: a task that started from untrusted content asking for an outward step: the floor.
+  // D780: a task that started from untrusted content asking for an outward step: the floor.
   if (d.untrusted) return false;
   if (d.look?.left.length) return false;
   return !destructiveChoice(d.question, d.goLabel);
 }
 
-/** D-PENDING: what a marked task hears on the person's Go to a step Ducter takes for it (model-visible). */
+/** D780: what a marked task hears on the person's Go to a step Ducter takes for it (model-visible). */
 export function untrustedGoText(goLabel: string, step: GatedStep): string {
   const what = step === "pr_open" ? "pushing your branch and opening its PR" : "pushing your branch";
   return `Go: ${goLabel}. The user said go. Ducter is ${what} now: this task started from content that isn't the user's own words, so it doesn't push by itself. Don't push or open a PR yourself; the next message says what came of it.`;
 }
 
 export function forwardText(d: Bodies["decision"], r: Bodies["decision_resolved"]): string {
-  // D-PENDING: Ducter takes the step itself on this Go (takeStep); the task hears that now, and what came of it next.
+  // D780: Ducter takes the step itself on this Go (takeStep); the task hears that now, and what came of it next.
   if (r.option === "go" && d.untrusted?.step) return untrustedGoText(d.goLabel, d.untrusted.step);
   // D601: Go with Always do this: the task goes, and hears that this kind goes without asking from now on.
   if (r.option === "go" && r.always && d.always) return alwaysForward(d.goLabel, d.always);
@@ -212,7 +212,7 @@ export function createDecisions(opts: {
    */
   dress?: (d: Bodies["decision"], step?: StandingAction) => { always?: AlwaysAsk; covered?: StandingView };
   /**
-   * D-PENDING: a task that started from untrusted content: whether it is marked (the registry's
+   * D780: a task that started from untrusted content: whether it is marked (the registry's
    * card), and the step Ducter takes on the person's own Go (push its branch, or push and open its
    * PR), answering with what the task hears of it.
    */
@@ -358,7 +358,7 @@ export function createDecisions(opts: {
           // D587: a direct done's own ask: nobody relays it, its card says it.
           ...(r.direct && r.state === "done" ? { direct: true as const } : {}),
         };
-        // D-PENDING: a marked task's step card: the person's own Go only (no default, no standing go, no
+        // D780: a marked task's step card: the person's own Go only (no default, no standing go, no
         // Always do this, never by voice), and its why on the card. Ducter takes a gated step itself.
         const mark = q.step ? tasks.get(r.taskId)?.untrusted : undefined;
         if (mark && q.step) {
@@ -451,7 +451,7 @@ export function createDecisions(opts: {
         .then(() => hook!(taskId, text, r))
         .catch((err) => console.error(`[decisions] forwarding ${r.decisionId} to ${taskId} failed:`, err));
     }
-    // D-PENDING: the person's own Go on a marked task's push: Ducter pushes (and opens the PR), then tells the task.
+    // D780: the person's own Go on a marked task's push: Ducter pushes (and opens the PR), then tells the task.
     const step = d.untrusted?.step;
     if (step && r.option === "go" && r.by === "user" && opts.takeStep) {
       const take = opts.takeStep;

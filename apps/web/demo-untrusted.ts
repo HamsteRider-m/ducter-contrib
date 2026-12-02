@@ -1,4 +1,4 @@
-// D-PENDING: a task opened after the partner read the person's mail asks before its branch goes out.
+// D780: a task opened after the partner read the person's mail asks before its branch goes out.
 // DEMO_STAGE=before: the same ask from a task the person's own words opened (as before: Always do this).
 // DEMO_STAGE=after: the marked task's card: one line says why, no default, no Always do this.
 // No model, no network.

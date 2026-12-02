@@ -43,7 +43,7 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
 - **New ones (新的来了):** **说一声 / Say so** (GitHub's default): new ones are an offer, and an offer
   waits for a quiet moment (research/244 rules 5 and 6): while the person wrote in the last few
   minutes or a card is open it is held, and in quiet hours it waits for morning. **Tasks shows a new
-  to-do at once** (D-PENDING, offers-batch): the look that finds it updates the source's status and
+  to-do at once** (D781, offers-batch): the look that finds it updates the source's status and
   the On hand group (`glanceOf`, D357) and the fold in the same pass, before and whatever the card
   does; what follows governs only the conversation's card, the interruption. An ordinary offer is
   **one at a time**: while any offer card is open (an earlier to-do offer, the morning picks) nothing

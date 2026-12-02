@@ -68,17 +68,17 @@ interface State {
    */
   held?: { at: string; items: SourceItemRef[] };
   /**
-   * D-PENDING (offers-batch): the time-sensitive new ones (a review request waiting on the person, an
+   * D781 (offers-batch): the time-sensitive new ones (a review request waiting on the person, an
    * assigned one that mentions them, an Obsidian line due today or tomorrow), held only for the next
    * quiet moment: they skip the spacing, the day's cap and an open offer.
    */
   urgent?: { at: string; items: SourceItemRef[] };
-  /** D-PENDING (offers-batch): the review requests each source has seen (a source absent: the next look only learns). */
+  /** D781 (offers-batch): the review requests each source has seen (a source absent: the next look only learns). */
   seenReview?: Record<string, string[]>;
 }
 
 /**
- * D-PENDING (offers-batch): which new to-dos can't wait for the next offer slot, by code facts only
+ * D781 (offers-batch): which new to-dos can't wait for the next offer slot, by code facts only
  * (glanceOf's own notion of what matters, D357): one that mentions the person, a line due by
  * tomorrow. A review request is the third; it comes from the review list, not the assigned one.
  */
@@ -195,7 +195,7 @@ export interface TaskSourcesDeps {
    */
   quietGap?: () => boolean;
   /**
-   * D-PENDING (offers-batch): room for another offer card: none open, the last one long enough
+   * D781 (offers-batch): room for another offer card: none open, the last one long enough
    * ago, under the day's cap (`offerRoom` in quiet-gap.ts). Absent: always room.
    */
   offerRoom?: () => boolean;
@@ -574,7 +574,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
       const fresh = items.filter((i) => !seen.has(i.ref) && !taskOf(i.ref));
       st.seen[s.id] = [...new Set([...(st.seen[s.id] ?? []), ...items.map((i) => i.ref)])].slice(-2000);
       if (!st.learned?.[s.id]) st.learned = { ...(st.learned ?? {}), [s.id]: new Date(now()).toISOString() };
-      // D-PENDING (offers-batch): review requests are a list of their own (not assigned): new ones are
+      // D781 (offers-batch): review requests are a list of their own (not assigned): new ones are
       // tracked apart, and a source's first sight of them only learns, like the first look.
       const reviews = (total?.reviewItems ?? []).filter((i) => i.state !== "closed");
       const seenR = st.seenReview?.[s.id];
@@ -591,7 +591,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
         } else {
           // research/244 rules 5 and 6: an offer, not a bubble question. It waits for a quiet
           // moment, as one batch, and then becomes one card.
-          // D-PENDING (offers-batch): every source's new ones join the one held batch, across looks
+          // D781 (offers-batch): every source's new ones join the one held batch, across looks
           // and restarts (it is saved), until there is room for a card; the newest 20 are kept. The
           // time-sensitive ones are held apart, only for the next quiet moment.
           const mentioned = new Set((total?.mentioned ?? []).map((i) => i.ref));
@@ -621,7 +621,7 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
    */
   function flushOffers() {
     if (stopped) return;
-    // D-PENDING (offers-batch): the time-sensitive ones first, at the next quiet moment, whatever
+    // D781 (offers-batch): the time-sensitive ones first, at the next quiet moment, whatever
     // else is open; then the rest, one offer card at a time, spaced, a few a day.
     flush("urgent");
     flush("held");

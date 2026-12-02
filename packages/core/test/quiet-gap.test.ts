@@ -52,7 +52,7 @@ test("quiet hours hold it until morning, even with nothing live", () => {
   expect(quietGap({ log: logWith(), decisions: noCards, now: at(9), quiet: night })).toBe(true);
 });
 
-test("D-PENDING (offers-batch): room for a to-do offer: none open (the morning picks too), spaced, a few a day", () => {
+test("D781 (offers-batch): room for a to-do offer: none open (the morning picks too), spaced, a few a day", () => {
   const offer = (at: number, seq: number) => ({ seq, ts: new Date(at).toISOString(), persona: "default", stream: "channel", origin: "partner", kind: "decision", body: { decisionId: `d_${seq}`, offer: true, src: { kind: "offer" } } }) as unknown as LogEvent;
   const logOf = (events: LogEvent[]) => ({ read: (o: { kinds?: string[] }) => (o.kinds?.includes("decision") ? events : []), head: () => events.length }) as unknown as LogStore;
   expect(offerRoom({ log: logOf([]), decisions: noCards, now: NOW })).toBe(true);

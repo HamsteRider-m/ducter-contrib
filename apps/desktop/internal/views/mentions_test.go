@@ -173,7 +173,7 @@ func TestSlashListKeyedAndStale(t *testing.T) {
 	}
 }
 
-// D-PENDING: a / answers at once with what the home knows and says pending; the full answer
+// D782: a / answers at once with what the home knows and says pending; the full answer
 // follows under the same id. The selection stays on its row when the list fills in under it, and
 // a pending answer whose follow-up was lost is asked again after a while.
 func TestSlashPendingFillsInUnderTheSelection(t *testing.T) {

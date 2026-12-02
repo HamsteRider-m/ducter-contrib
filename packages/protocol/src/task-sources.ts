@@ -346,7 +346,7 @@ export interface SourceAsk {
   /** trust: which standing go. */
   trust?: "take" | "write";
   /**
-   * offer: D-PENDING (offers-batch): time-sensitive to-dos (a review request, a mention, due by
+   * offer: D781 (offers-batch): time-sensitive to-dos (a review request, a mention, due by
    * tomorrow), offered at the next quiet moment outside the spacing and the day's cap.
    */
   urgent?: true;

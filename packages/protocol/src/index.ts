@@ -608,7 +608,7 @@ export interface Bodies {
     // origin words, the task's report gists since, the person's earlier answers, the partner's
     // lines). Computed by core at ask time; travels with the card to every surface.
     backstory?: import("./backstory.ts").Backstory;
-    // D-PENDING: a task that started from untrusted content asks to push or open its PR: the card
+    // D780: a task that started from untrusted content asks to push or open its PR: the card
     // says why (untrustedLine), Go is the person's own tap (no default, no standing go, no Always
     // do this, never by voice) and Ducter takes the step itself on that Go (`step`).
     untrusted?: import("./untrusted.ts").TaskUntrusted & { step?: import("./untrusted.ts").GatedStep };
@@ -685,7 +685,7 @@ export interface Bodies {
     // D651 (private research, 2026-11-28): one thread from another app, brought in read only. Absent for
     // Ducter's own tasks. Its task id is derived from app | account | threadId, so it is stable.
     imported?: ImportedTask;
-    // D-PENDING: its brief carries content that isn't the person's own words (untrusted.ts): set by
+    // D780: its brief carries content that isn't the person's own words (untrusted.ts): set by
     // code at open, kept by every later task_open of it; its own pushes and PRs ask first.
     untrusted?: import("./untrusted.ts").TaskUntrusted;
   };
@@ -1306,7 +1306,7 @@ export interface TaskCard {
   /** D654: the kind of work the partner said at open (D372), so a keyless task can be told
    *  apart: an errand belongs under 电脑上的事 / On your computers. */
   workKind?: import("./loadout.ts").WorkKind;
-  /** D-PENDING: it started from content that isn't the person's own words (untrusted.ts); its pushes and PRs ask. */
+  /** D780: it started from content that isn't the person's own words (untrusted.ts); its pushes and PRs ask. */
   untrusted?: import("./untrusted.ts").TaskUntrusted;
   place: Place;
   harness: string;
@@ -2498,7 +2498,7 @@ export type ServerFrame =
   // D320: the task's session index; fromSeq echoed: its turns from there on replace the client's.
   | { t: "task_index"; taskId: string; index: import("./session.ts").SessionIndex; fromSeq?: number }
   | { t: "mention_list"; id: string; items: import("./mentions.ts").MentionItem[] } // D534
-  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string; /** #295: the computer the entries were read on (a worker's id), for the client's cache key. */ device?: string; /** #295: the folder a New task's entries were read in (echoed, so a client's key is self-describing). */ cwd?: string; /** D-PENDING: what the home knew at once; the agent's own catalog is still being read and a second slash_list with the same id follows (without pending). */ pending?: true } // D534
+  | { t: "slash_list"; id: string; taskId?: string; entries: import("./mentions.ts").SlashEntry[]; /** the task's agent, for the section's name */ harness?: string; /** #295: the computer the entries were read on (a worker's id), for the client's cache key. */ device?: string; /** #295: the folder a New task's entries were read in (echoed, so a client's key is self-describing). */ cwd?: string; /** D782: what the home knew at once; the agent's own catalog is still being read and a second slash_list with the same id follows (without pending). */ pending?: true } // D534
   | { t: "sent"; taskId: string; delivered: Delivery; clientId?: string } // ack for task_send (D325: its clientId; "queued" = held, TaskCard.held)
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths). already says the action was a no-op because

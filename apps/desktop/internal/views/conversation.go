@@ -1059,7 +1059,7 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 		a.lookLine(c, "card:"+d.DecisionID, d.Look.Left) // D437
 	}
 	if d.Untrusted != nil && d.Resolved == nil {
-		// D-PENDING: why a task's push or PR asks: information, in the soft ink (never the needs-you ink).
+		// D780: why a task's push or PR asks: information, in the soft ink (never the needs-you ink).
 		uiText(c, a.untrustedLine(d.Untrusted.From)).FontSize(t.SM).TextColor(t.InkSoft).LineHeight(1.45)
 	}
 	a.todoAskBody(c, d) // D341: the comment as it goes out, or the to-do's chip
@@ -1278,7 +1278,7 @@ func (a *App) dayAfterRows(c *ui.Context, seq int64, d *protocol.DayAfter) {
 	})
 }
 
-// untrustedLine (D-PENDING): where a task's content came from, said as one
+// untrustedLine (D780): where a task's content came from, said as one
 // sentence (never facts joined by a dot, D291).
 func (a *App) untrustedLine(from []string) string {
 	xs := make([]string, 0, len(from))

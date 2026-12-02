@@ -1,4 +1,4 @@
-// A demo core for the D-PENDING shots (.shots/slash-fix): one Claude Code task open, and a runner
+// A demo core for the D782 shots (.shots/slash-fix): one Claude Code task open, and a runner
 // whose catalog read takes as long as a real cold start with many plugins (DEMO_SLOW_MS, default
 // 6 s; measured 9-20 s alone, over 20 s beside other reads). The / list stands at once with what
 // is known (the task's actions, /model and /effort, the person's Claude Code skills from the home's

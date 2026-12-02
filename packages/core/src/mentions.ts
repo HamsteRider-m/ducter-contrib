@@ -37,17 +37,17 @@ export interface MentionSources {
   native?: (taskId: string) => Promise<{ harness: string; commands?: NativeEntry[]; skills?: NativeEntry[]; partial?: true; live?: true } | undefined>;
   /** The person's own skills a task can run (Claude Code's on the home), for the partner's / list. */
   skills?: () => Promise<NativeEntry[] | undefined>;
-  /** D-PENDING: the same skills per agent (each agent's user skills read in the home folder), when
+  /** D782: the same skills per agent (each agent's user skills read in the home folder), when
    *  the home can say which agent lists which. Preferred over `skills` (merged here): a task's
    *  first / on that agent starts from its own group while its catalog is read. */
   skillGroups?: () => Promise<{ harness: string; entries: NativeEntry[] }[] | undefined>;
-  /** D-PENDING: the commands a task's live session announced itself when it started (Claude
+  /** D782: the commands a task's live session announced itself when it started (Claude
    *  Code's system/init slash_commands): names, at once, with no process spawned. Undefined when no
    *  session is open or it announced nothing yet. */
   announced?: (taskId: string) => { harness: string; commands?: NativeEntry[] } | undefined;
-  /** D-PENDING: where the last catalogs read are kept across restarts (stale-while-revalidate). */
+  /** D782: where the last catalogs read are kept across restarts (stale-while-revalidate). */
   store?: { load(): unknown; save(data: unknown): void };
-  /** D-PENDING: how long a / waits for a read before answering with what is known (default 250 ms);
+  /** D782: how long a / waits for a read before answering with what is known (default 250 ms);
    *  the read's answer follows as `later`. */
   graceMs?: number;
   /** #295: one agent's own commands or skills in a folder on another computer of this home (the
@@ -56,7 +56,7 @@ export interface MentionSources {
 }
 
 /** One / answer. `pending`: the agent's own catalog is still being read; the full answer follows
- *  through `later` (D-PENDING). */
+ *  through `later` (D782). */
 export interface SlashAnswer {
   entries: SlashEntry[];
   harness?: string;
@@ -66,7 +66,7 @@ export interface SlashAnswer {
 
 export interface Mentions {
   find(q: string, taskId?: string): Promise<MentionItem[]>;
-  /** D-PENDING: answers at once with what the home knows (the last catalog read, kept across
+  /** D782: answers at once with what the home knows (the last catalog read, kept across
    *  restarts; the live session's announced commands; the agent's own skill group), never waiting
    *  on a cold read past `graceMs`; when a read is still going it says `pending` and calls `later`
    *  once with the full answer. */
@@ -228,7 +228,7 @@ export function createMentions(src: MentionSources): Mentions {
   type Group = { harness: string; entries: NativeEntry[] };
   // #295: keyed by (task, agent, computer) — a /switch to another agent or computer is a new
   // entry at once; and an answer that couldn't be read (a worker away, the place not provisioned
-  // yet) is never kept, so the next / asks again. D-PENDING: an old entry is still shown at once
+  // yet) is never kept, so the next / asks again. D782: an old entry is still shown at once
   // (stale-while-revalidate) while a fresh read runs in the background; and the entries are kept
   // across restarts (src.store), so a / after a restart is as quick as the one before it.
   const nativeCache = new Map<string, { at: number; v: NativeHit }>();

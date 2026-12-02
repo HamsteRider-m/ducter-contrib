@@ -658,7 +658,7 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
       </div>
       <AskFiles d={d} inTask={inTask} />
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
-      {/* D-PENDING: a task that started from untrusted content: why this asks, one plain line. */}
+      {/* D780: a task that started from untrusted content: why this asks, one plain line. */}
       {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
       {d.routineId && <RoutineFacts routineId={d.routineId} />}
       {d.cal && <CalFacts d={d} />}
@@ -884,7 +884,7 @@ function prFailure(task: Task): string {
  * plainly where the person decides: its lead, then each thing on its own line (D291). Nothing when
  * the look was clean or the task fixed what it found.
  */
-/** D-PENDING: why a task's push or PR asks: where its content came from, said as one sentence. */
+/** D780: why a task's push or PR asks: where its content came from, said as one sentence. */
 export function UntrustedLine({ from }: { from: readonly string[] }) {
   const xs = from.map((k) => t(`untrusted.from.${k}`));
   if (!xs.length) return null;
@@ -1500,7 +1500,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
       {d.src && <SourceCardBody src={d.src} />}
       {/* D437: what another AI still found in what this Go sends. */}
       {open && <LookLine left={d.look?.left} at={`go:${d.decisionId}`} />}
-      {/* D-PENDING: a task that started from untrusted content: why this asks. */}
+      {/* D780: a task that started from untrusted content: why this asks. */}
       {open && d.untrusted && <UntrustedLine from={d.untrusted.from} />}
       {/* A routine's proposal card (D29, D114): what it would do, before one Go. */}
       {d.routineId && open && <RoutineFacts routineId={d.routineId} />}

@@ -412,7 +412,7 @@ export function harnessEnv(h: HarnessId, ctx: { env?: Record<string, string | nu
   const seen: Record<string, string | undefined> = { ...inherited };
   for (const [k, v] of Object.entries(ctx.env ?? {})) seen[k] = v ?? undefined;
   const git = taskCredentials({ kind: "home" }, seen).env;
-  // D-PENDING: a task that started from untrusted content: its own push and PR meet the gate (push-gate.ts).
+  // D780: a task that started from untrusted content: its own push and PR meet the gate (push-gate.ts).
   const gate = (explicit?.[UNTRUSTED_ENV] ?? ctx.env?.[UNTRUSTED_ENV]) ? gateEnv({ ...seen, ...explicit }, ensureGate(ctx.dataDir)) : {};
   return childEnvOverlay(h, { inherited, overlay: ctx.env, keys: readKeys(ctx.dataDir), grants, explicit: { ...git, OO_CONFIG_DIR: ooSignedOut(ctx.dataDir), ...explicit, ...gate } });
 }
@@ -778,7 +778,7 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
       const browser = !clean && spec.userConfiguration === "exclude";
       // D371: signed in only with the DeepSeek account (the desktop app's 登录): the account route.
       dshAccount = !env?.[DSH_KEY_ENV] && dshSignIn(ctx.dataDir, ctx.env ?? {}) === "account";
-      // D-PENDING: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
+      // D783: the dsh Ducter installed starts through its launcher (Ducter's own Node, whatever
       // `node` is first on PATH); the person's own OAR_DSH_BIN, or their own copy, is left as it is.
       // A null in the session's environment unsets that name: gone here too.
       const sessionEnv: Record<string, string | undefined> = Object.fromEntries(Object.entries({ ...process.env, ...ctx.env, ...env }).map(([k, v]) => [k, v ?? undefined]));
@@ -964,7 +964,7 @@ function modelFor(h: HarnessId, model: string | undefined, dshAccount = false): 
   return model || undefined;
 }
 
-/** D-PENDING: how long one catalog read may take (a cold start with many plugins). */
+/** D782: how long one catalog read may take (a cold start with many plugins). */
 export const INVENTORY_MS = 60_000;
 
 export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
@@ -1092,7 +1092,7 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
         const env = harnessEnv(h, { env: opts.env, dataDir });
         const inst = await rt?.installation?.({ env });
         if (!read || !inst || inst.kind !== "available") return undefined;
-        // D-PENDING: never waited on by a person (the / answers at once from what is known), so it
+        // D782: never waited on by a person (the / answers at once from what is known), so it
         // gets a cold start's real time: 274 commands took 9-20 s alone and over 20 s beside others.
         const r = await read(inst, { env, cwd, timeoutMs: INVENTORY_MS });
         if (r.kind !== "ok" || !r.items) return undefined;
@@ -1275,7 +1275,7 @@ function memStepsFor(spec: SessionSpec, overlay: Record<string, string | null>, 
 }
 
 /**
- * D-PENDING: the slash commands a native frame announces: Claude Code's system/init message lists
+ * D782: the slash commands a native frame announces: Claude Code's system/init message lists
  * the session's `slash_commands` (its built-ins, the person's commands and skills, a project's) by
  * name (research/08). Undefined for any other frame. Exported for the tests.
  */
@@ -1310,7 +1310,7 @@ function wrapSession(s: Session, preamble?: string, harness?: HarnessId, mem: { 
     wake?.();
   };
   // D288: the account's limits as the session says them live (frames OAR reads no events from).
-  // D-PENDING: the commands the session announced itself when it started (Claude Code's
+  // D782: the commands the session announced itself when it started (Claude Code's
   // system/init `slash_commands`, research/08), so a / in the task lists them at once.
   let announced: NativeEntry[] | undefined;
   const unRaw = s.rawEvents?.((r) => {

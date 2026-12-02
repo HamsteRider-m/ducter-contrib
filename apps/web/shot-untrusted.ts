@@ -1,4 +1,4 @@
-// D-PENDING: the Go card of a task that started from untrusted content, against the same ask from a
+// D780: the Go card of a task that started from untrusted content, against the same ask from a
 // person-sourced task (before), in headless Chrome over CDP at 390 and 1000, zh and en, light and dark,
 // into .shots/untrusted-gate.
 //

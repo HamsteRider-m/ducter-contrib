@@ -1,4 +1,4 @@
-// D-PENDING: a / never waits on a cold read. The home answers at once with what it knows (the last
+// D782: a / never waits on a cold read. The home answers at once with what it knows (the last
 // catalog read, kept across restarts; another task's of the same agent; the agent's own skill group
 // from the home's list; what the live session announced itself) and says pending while the agent's
 // own catalog is read; the full answer follows once. The reads here are fakes that take as long as

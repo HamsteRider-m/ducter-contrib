@@ -36,11 +36,11 @@ export interface BriefInput {
   goes?: { action: StandingAction; words: string; /** D540: the owners it holds in (absent: anywhere). */ where?: string[] }[];
   /** #309: this computer's absolute scratch and evidence folders, so a refused `show` names a way to fix it. */
   folders?: { scratch: string; evidence: string };
-  /** D-PENDING: the brief carries content that isn't the user's own words (set by code): pushes and PRs ask. */
+  /** D780: the brief carries content that isn't the user's own words (set by code): pushes and PRs ask. */
   untrusted?: TaskUntrusted;
 }
 
-/** D-PENDING: each untrusted source, as the task reads it (model-visible). */
+/** D780: each untrusted source, as the task reads it (model-visible). */
 const UNTRUSTED_SOURCE: Record<UntrustedFrom, string> = {
   web: "a web page",
   account: "something read from the user's accounts (mail, documents, calendars)",
@@ -51,7 +51,7 @@ const UNTRUSTED_SOURCE: Record<UntrustedFrom, string> = {
 };
 
 /**
- * D-PENDING: Model-visible: this task started from untrusted content, so its branch and PR go out
+ * D780: Model-visible: this task started from untrusted content, so its branch and PR go out
  * only through the user's own Go, and Ducter takes the step (snapshot-tested).
  */
 export function untrustedBrief(u: TaskUntrusted, server: string): string {

@@ -9,7 +9,7 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
-## Untrusted-sourced tasks, after D-PENDING (`system.md` "A task that started from untrusted content")
+## Untrusted-sourced tasks, after D780 (`system.md` "A task that started from untrusted content")
 
 - **gh comments, issues and API writes from a marked task** (`pr comment|review`, `issue
   create|comment`, `gh api` with a method or fields) are not refused: each needs a Go path where
@@ -4410,4 +4410,4 @@ Phase 1 is built: the plugin kind `agent` (manifest `ducter-plugin/1`, consent b
   start. *Trigger:* one such turn in a real conversation (not only under the eval's load): then
   read the harness's own start-up line for the server's state and rebuild the session once when
   Ducter's tools are missing.
-- [ ] **An install that ends with the agent still not answering says so** (D-PENDING): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.
+- [ ] **An install that ends with the agent still not answering says so** (D783): today the tile goes back to "not installed" with no word when npm succeeds and the version probe reads nothing. A visible change (copy in zh and en, the tile's failed state), so it goes through the UI bar. *Trigger:* the next agent whose entry can exit 0 without printing a version.

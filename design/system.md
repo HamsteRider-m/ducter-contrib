@@ -330,14 +330,14 @@ changes.
   calls, spending) are logged as intents before they run. A task's own `git push` and pull
   request are not gated (D132): a task may push its branch and open a PR itself, and what went
   out is recorded where Ducter sees it (the report, the transcript, Sent out), except a task that
-  started from untrusted content (D-PENDING, below). A user policy decides
+  started from untrusted content (D780, below). A user policy decides
   which need approval and defaults to mostly auto-approve. A resumed worker checks the world
   against its intents before repeating anything.
 - **Isolation is only as strong as the environment.** A sandbox is strong; the user's Mac is
   not, and Ducter says so. On a server, the account Ducter runs as is the boundary: an ordinary
   user by default, never root unless the person asks (D549).
 
-### A task that started from untrusted content can't push by itself (D-PENDING)
+### A task that started from untrusted content can't push by itself (D780)
 
 A task whose brief carries words that aren't the person's own can hold their private data,
 someone else's instructions and a way out at once. Prompt injection is contained, not solved:

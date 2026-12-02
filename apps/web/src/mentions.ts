@@ -23,7 +23,7 @@ export const M = {
    *  or computer is a new key at once, and a stale answer is never read. */
   slash: new Map<string, { entries: SlashEntry[]; harness?: string; device?: string; at: number; pending?: boolean }>(),
   slashAsked: new Map<string, string>(),
-  /** D-PENDING: an answer that said pending: its full answer follows under the same id. */
+  /** D782: an answer that said pending: its full answer follows under the same id. */
   slashFollows: new Map<string, string>(),
 };
 
@@ -74,7 +74,7 @@ export function onMentionFrame(f: MentionRes | SlashRes) {
     M.items = f.items;
   } else {
     // #295: store under the key it was asked with (the agent or computer may have switched since).
-    // D-PENDING: a pending answer is what the home knew at once; the full one follows, same id.
+    // D782: a pending answer is what the home knew at once; the full one follows, same id.
     const key = [...M.slashAsked.entries()].find(([, id]) => id === f.id)?.[0] ?? M.slashFollows.get(f.id);
     if (!key) return;
     M.slashAsked.delete(key);
@@ -95,7 +95,7 @@ export function closeMentions() {
   M.q = "";
 }
 
-/** D-PENDING: a row's identity, so the selection stays on it when the list fills in under it. */
+/** D782: a row's identity, so the selection stays on it when the list fills in under it. */
 export function rowKey(r: PopRow): string {
   return r.kind === "ref" ? `r\u0000${r.item.kind}\u0000${r.item.id}` : `s\u0000${r.entry.group}\u0000${r.entry.name}`;
 }

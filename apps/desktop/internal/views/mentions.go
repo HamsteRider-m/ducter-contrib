@@ -284,7 +284,7 @@ type popState struct {
 	start    int
 	q        string
 	sel      int
-	selKey   string // the row sel is on (popRowKey), so it stays there when the list fills in (D-PENDING)
+	selKey   string // the row sel is on (popRowKey), so it stays there when the list fills in (D782)
 	shut     string // the trigger Esc closed, until it changes
 	setCaret int    // where the caret goes next frame (-1: nowhere)
 	caret    int    // last frame's
@@ -366,7 +366,7 @@ func (a *App) slashList(mp *mentionPlace) *protocol.SlashList {
 	if id := m.slashAsked[key]; id != "" && have != nil && have.ID == id {
 		delete(m.slashAsked, key) // the ask it was in flight for landed
 	}
-	// D-PENDING: a pending answer's full one follows under the same id; one lost with a dropped
+	// D782: a pending answer's full one follows under the same id; one lost with a dropped
 	// link is asked again after a while.
 	lost := have != nil && have.Pending && a.Now().Sub(time.UnixMilli(a.S.Mentions.SlashAt[key])) > 90*time.Second
 	if have == nil || lost || slashStale(a.Now(), a.S.Mentions.SlashAt[key]) {
@@ -414,7 +414,7 @@ type popRow struct {
 	entry *protocol.SlashEntry
 }
 
-// popRowKey is a row's identity (D-PENDING): the selection follows it, not its position, when the
+// popRowKey is a row's identity (D782): the selection follows it, not its position, when the
 // agent's own catalog fills the list in under it.
 func popRowKey(r popRow) string {
 	if r.item != nil {
@@ -768,7 +768,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 	if p.sel >= nRows {
 		p.sel = 0
 	}
-	// D-PENDING: the list stands as it is known while the agent's own catalog is still read.
+	// D782: the list stands as it is known while the agent's own catalog is still read.
 	refreshing := false
 	if p.kind == '/' {
 		if l := a.slashList(mp); l != nil && l.Pending {
@@ -861,7 +861,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 			}
 		})
 		ui.Box(c.Key("mp-keys-rule")).Height(1).Background(t.LineSoft).Margin(4, 0, 0, 0).Shrink(0)
-		// D-PENDING: one quiet line at the foot while the agent's own catalog is still read, never a
+		// D782: one quiet line at the foot while the agent's own catalog is still read, never a
 		// spinner over rows the person can already pick.
 		if refreshing && harness != "" {
 			ui.Row(c.Key("mp-more")).Gap(t.S2).Padding(8, 10, 0, 10).AlignItems(ui.Center).Shrink(0).Children(func() {

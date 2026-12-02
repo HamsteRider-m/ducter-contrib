@@ -1,6 +1,6 @@
 package i18n
 
-// D-PENDING: a task that started from untrusted content asks before its
+// D780: a task that started from untrusted content asks before its
 // branch or PR goes out, and its card says why. The same keys and words as
 // the web client (apps/web/src/i18n.ts).
 

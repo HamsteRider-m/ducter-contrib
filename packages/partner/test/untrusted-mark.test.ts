@@ -1,4 +1,4 @@
-// D-PENDING: who sets a task's untrusted mark: code, from what the partner's turn took in (a read
+// D780: who sets a task's untrusted mark: code, from what the partner's turn took in (a read
 // from an account, a forwarded or shared message, others' words in a chat thread, another agent's
 // message), never the model's word. A task opened from the person's own words carries none. Fakes
 // only: a fake MCP server and a scripted session, no model.

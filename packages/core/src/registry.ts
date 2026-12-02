@@ -162,7 +162,7 @@ export function createRegistry(log: LogStore, clock: Clock = realClock, zone: ()
           ...(b.projectName ? { projectName: b.projectName } : prev?.projectName ? { projectName: prev.projectName } : {}),
           ...(b.projectGroup ? { projectGroup: b.projectGroup } : prev?.projectGroup ? { projectGroup: prev.projectGroup } : {}),
           ...(b.workKind ? { workKind: b.workKind } : prev?.workKind ? { workKind: prev.workKind } : {}),
-          // D-PENDING: sticky: once marked untrusted, a later task_open (a retitle, a switch) never clears it.
+          // D780: sticky: once marked untrusted, a later task_open (a retitle, a switch) never clears it.
           ...((u) => (u ? { untrusted: u } : {}))(untrustedJoin(prev?.untrusted, untrustedOf(b.untrusted))),
           place: movedPlace(b.place),
           harness: b.harness,

@@ -1,4 +1,4 @@
-// D-PENDING: a live Claude Code session announced its slash commands when it started (system/init
+// D782: a live Claude Code session announced its slash commands when it started (system/init
 // `slash_commands`, research/08). The runner hands them to the / list at once, with no process
 // spawned for a catalog read.
 import { afterEach, beforeEach, expect, test } from "bun:test";

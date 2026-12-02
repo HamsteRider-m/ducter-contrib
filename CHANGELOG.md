@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.146 - 2026-12-02
+
+<!-- whats-new
+zh: 任务里的 / 马上出来，技能一个不少
+en: / in a task opens at once, with all your skills
+-->
+
+**Tasks**
+- Typing / in a task opens the list at once, with Ducter's actions, the agent's own commands and your skills (Claude Code's as /name, Codex's as $name). Before, it could wait about 20 seconds and then show only /model and /effort. The list fills in behind what you see without moving your selection, and it is remembered across restarts.
+- A task that started from content you didn't write (an email, a web page, someone else's message, another agent's message) asks you before it pushes a branch or opens a pull request, and says why in one line. A standing go doesn't skip it. When you say Go, Ducter pushes the task's own branch itself.
+
+**To-dos**
+- New to-dos still show in Tasks right away, but the conversation gets at most one to-do card at a time, a few hours apart, three a day, instead of a card every few minutes.
+- What can't wait comes at the next quiet moment anyway: a pull request waiting for your review, an issue or pull request that mentions you, an Obsidian line due today or tomorrow. Review requests now reach the conversation at all.
+
+**Agents**
+- DeepSeek Harness installed from a computer's page now runs under Ducter's own Node, so it works on a computer whose own Node is older. Thanks to kikko-me for the fix.
+
 ## 0.1.145 - 2026-12-02
 
 <!-- whats-new

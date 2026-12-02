@@ -258,7 +258,7 @@ interface TurnState {
    * Bridge message taken in): a write after it gets its card even under a kept go.
    */
   readOutside?: boolean;
-  /** D-PENDING: what was read from outside this turn, by kind (a page, an account): a task opened after it is marked untrusted. */
+  /** D780: what was read from outside this turn, by kind (a page, an account): a task opened after it is marked untrusted. */
   outside?: Set<UntrustedFrom>;
   /** D774 (#353): writes done without asking this turn (their card words), said in one line at its end. */
   told?: { what: string; standing: string }[];
@@ -593,7 +593,7 @@ export function ownTurn(t: Pick<TurnState, "triggers" | "readOutside"> | null): 
 }
 
 /**
- * D-PENDING: where the content a task opened in this turn may carry came from, when it isn't the
+ * D780: where the content a task opened in this turn may carry came from, when it isn't the
  * person's own words: their message forwarded, shared in or written under a chat thread (others'
  * words), another agent's message (a Bridge trigger, or the agent's request the person said go to),
  * and what the turn read from outside (a page, an account). Facts the Log and the turn already
@@ -1941,7 +1941,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   // #304: never at the title — it names neither, so every call would replace one open with another.
   function openEarly(t: TurnState, head: Record<string, unknown>, callId: string | undefined) {
     if (!runner.openTaskEarly || bridgeOnly(t)) return;
-    // D-PENDING: a turn that took in untrusted content opens at its call, where the mark is set with all its facts.
+    // D780: a turn that took in untrusted content opens at its call, where the mark is set with all its facts.
     if (untrustedOfTurn(t)) return;
     const title = typeof head.title === "string" ? head.title.trim() : "";
     if (!title) return;
@@ -3300,7 +3300,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           ...(bound ? { bound } : {}),
           ...(replaces ? { replaces } : {}),
           ...(handed.length ? { media: handed } : {}),
-          // D-PENDING: by code, from what this turn took in: the task's own pushes and PRs ask.
+          // D780: by code, from what this turn took in: the task's own pushes and PRs ask.
           ...((u) => (u ? { untrusted: u } : {}))(untrustedOfTurn(t, { trustedAgent: !!trustedFor, forAgent: !!forOriginal })),
         };
         // D360: a later part in the same folder waits for the one before it: held, no task yet.
@@ -3495,7 +3495,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         flushPending();
         t.looked = true;
         t.readOutside = true; // D774 (#353): a page was read
-        (t.outside ??= new Set()).add("web"); // D-PENDING
+        (t.outside ??= new Set()).add("web"); // D780
 
         const lookId = newId("look");
         const replyTo = replyToFor(t);
@@ -4958,7 +4958,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const op = await conns.classify(connection, action);
         if (op === "read") {
           const r = await conns.read(P, connection, action, a.input ?? {}, s_(a.account) || undefined);
-          if (r.ok && turn) (turn.readOutside = true), (turn.outside ??= new Set()).add("account"); // D774 (#353): what it read may ask for a write; that write gets a card. D-PENDING: and marks a task opened after it
+          if (r.ok && turn) (turn.readOutside = true), (turn.outside ??= new Set()).add("account"); // D774 (#353): what it read may ask for a write; that write gets a card. D780: and marks a task opened after it
           return r.ok ? { ...r, result: cutForHeadroom(r.result) } : r;
         }
         // D222: a Google Calendar change is the calendar tool's own card, never a generic one,

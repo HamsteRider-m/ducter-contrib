@@ -843,7 +843,7 @@ const zh: Record<string, string> = {
   "result.unsure": "不确定成功了没有，你看一眼",
   // D437: another AI read the result (or what a Go sends) once; this is what is still so.
   "look.lead": "另一个 AI 看过",
-  // D-PENDING: a task that started from untrusted content asks before its branch or PR goes out; the card says why.
+  // D780: a task that started from untrusted content asks before its branch or PR goes out; the card says why.
   "untrusted.line": "这事是从%s来的，内容不是你写的，所以推送之前先问你一声。",
   "untrusted.from.web": "一个网页",
   "untrusted.from.account": "一封邮件或文档",
@@ -2010,7 +2010,7 @@ const en: Record<string, string> = {
   "result.acting.open_pr": "Opening a draft PR…",
   "result.unsure": "Not sure it went through — check",
   "look.lead": "Another AI looked it over",
-  // D-PENDING: a task that started from untrusted content asks before its branch or PR goes out; the card says why.
+  // D780: a task that started from untrusted content asks before its branch or PR goes out; the card says why.
   "untrusted.line": "This one came from %s, so it asks before anything goes out.",
   "untrusted.from.web": "a web page you didn't write",
   "untrusted.from.account": "an email or document you didn't write",

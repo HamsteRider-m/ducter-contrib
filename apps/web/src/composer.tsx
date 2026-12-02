@@ -324,7 +324,7 @@ function MentionPop(p: { pop: Pop; sections: PopSection[]; waiting: boolean; ref
     ref.current?.querySelector(".mp-row.on")?.scrollIntoView({ block: "nearest" });
   }, [p.sel]);
   const empty = !p.sections.length;
-  // D-PENDING: the list stands as it is known while the agent's own catalog is still read: one
+  // D782: the list stands as it is known while the agent's own catalog is still read: one
   // quiet line at the foot (in the keys' footer, which stays in view), never a spinner over rows
   // the person can already pick.
   const more = p.refreshing && !empty && p.harness && (
@@ -487,7 +487,7 @@ export function ComposerBox(p: {
   const taRef = p.textRef ?? ownTa;
   const boxRef = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<Pop | undefined>();
-  // D-PENDING: the selection is a row, not a position: when the agent's own catalog fills the list
+  // D782: the selection is a row, not a position: when the agent's own catalog fills the list
   // in under it, it stays on the row the person was on (no row has been chosen: the first).
   const [selKey, setSelKey] = useState<string | undefined>();
   const [shut, setShut] = useState("");

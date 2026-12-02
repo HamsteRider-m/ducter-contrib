@@ -367,7 +367,7 @@ type Decision struct {
 	Loop *LoopAsk `json:"loop,omitempty"`
 	// Look (D437): what another AI still found in what this Go sends.
 	Look *DecisionLook `json:"look,omitempty"`
-	// Untrusted (D-PENDING): a task that started from untrusted content asks to
+	// Untrusted (D780): a task that started from untrusted content asks to
 	// push or open its PR: the card says why; Go is the person's own tap.
 	Untrusted *DecisionUntrusted `json:"untrusted,omitempty"`
 	// Direct (D587): asked by a done made in a turn the person opened in the task; nobody relays
@@ -958,7 +958,7 @@ type FreshLook struct {
 }
 
 // DecisionLook (D437) is what another AI still found in what a Go sends.
-// DecisionUntrusted (D-PENDING): where the task's content came from (web,
+// DecisionUntrusted (D780): where the task's content came from (web,
 // account, forwarded, shared, chat, agent) and the step Ducter takes on Go.
 type DecisionUntrusted struct {
 	From []string `json:"from"`

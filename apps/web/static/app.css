@@ -1713,7 +1713,7 @@ textarea,
 .look-line .it {
   overflow-wrap: anywhere;
 }
-/* D-PENDING: why a task's push or PR asks (it came from words the person didn't write): one plain
+/* D780: why a task's push or PR asks (it came from words the person didn't write): one plain
    line of information under the question, in the soft ink of the other lines under a bubble (never
    the needs-you or error ink); no box, no bar, no icon. */
 .untrusted-line {
@@ -25720,7 +25720,7 @@ button.tray-main:focus-visible,
   color: var(--ink-muted);
 }
 .mp-k { display: inline-flex; align-items: center; gap: 4px; }
-/* D-PENDING: the agent's own catalog still being read under a list that already stands: one quiet
+/* D782: the agent's own catalog still being read under a list that already stands: one quiet
    line at the foot (the keys' footer on a wide screen, the sheet's own foot on a phone). */
 .mp-more {
   flex-basis: 100%;

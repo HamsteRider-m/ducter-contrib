@@ -1,4 +1,4 @@
-// D-PENDING: a task that started from untrusted content carries the mark, and its push asks.
+// D780: a task that started from untrusted content carries the mark, and its push asks.
 // Its step card is the person's own (no default, no Always do this, no standing go answers it, never
 // by voice), says why, and on their own Go Ducter pushes the branch itself; a task from the
 // person's own words behaves as before; the mark survives a restart and a switch of agent.

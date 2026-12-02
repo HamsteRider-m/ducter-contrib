@@ -763,7 +763,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     rests: (taskId) => Boolean(workRef?.waiters.views().some((w) => w.taskId === taskId && w.state === "armed" && (w.check || w.event || w.watch || w.judge || w.wakes === "task"))),
     keeps: (taskId) => Boolean(workRef?.loops.keeps(taskId)),
     dress: (d, step) => alwaysRef?.dress(d, step) ?? {},
-    // D-PENDING: a task that started from untrusted content: on the person's own Go, Ducter pushes its
+    // D780: a task that started from untrusted content: on the person's own Go, Ducter pushes its
     // branch (and opens a draft PR) through its own git, never the task's gated environment.
     takeStep: async (taskId, step) => {
       if (!runner?.pushBranch || !runner.openPr) return "Ducter couldn't push from here right now: nothing went out. Say so in your report.";
@@ -2505,16 +2505,16 @@ export function startCore(opts: CoreOptions = {}): Core {
     // merged by canonical name with project > user > plugin precedence and a symlink-following
     // cycle guard (mergeSkills). Closest to the old "Claude Code's, else Codex's" for a home with
     // only those two, and it finds a home that runs another agent alone.
-    // D-PENDING: kept per agent, so a task's first / on that agent starts from its own group.
+    // D782: kept per agent, so a task's first / on that agent starts from its own group.
     skillGroups: async () => {
       const home = (await devicesView?.frame().catch(() => undefined))?.devices.find((x) => x.home);
       const installed = (home?.harnesses ?? []).filter((h) => h.installed).map((h) => h.harness);
       const ask = (installed.length ? installed : SKILL_READER_HARNESSES).map(async (h) => ({ harness: h, entries: await runner?.inventory?.(h, "skills", homedir()) }));
       return (await Promise.all(ask)).filter((g): g is { harness: string; entries: NativeEntry[] } => !!g.entries?.length);
     },
-    // D-PENDING: the commands a task's live session announced when it started, at once.
+    // D782: the commands a task's live session announced when it started, at once.
     announced: (taskId) => runner?.announced?.(taskId),
-    // D-PENDING: the last catalogs read, kept across restarts (a cache: rebuilt by the next read).
+    // D782: the last catalogs read, kept across restarts (a cache: rebuilt by the next read).
     store: {
       load: () => {
         try {
@@ -3203,7 +3203,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     // research/244 rule 6: new to-dos wait for a quiet moment (no card open, the person not just
     // here, not quiet hours) and become one card then.
     quietGap: () => quietGap({ log, decisions, now: clock.now(), quiet: push.settings().quiet ?? null }),
-    // D-PENDING (offers-batch): and only when no offer card is open, the last was a while ago, and
+    // D781 (offers-batch): and only when no offer card is open, the last was a while ago, and
     // the day's few are not used up; what arrives meanwhile joins the one held batch.
     offerRoom: () => offerRoom({ log, decisions, now: clock.now() }),
     now: () => clock.now(),
@@ -3409,7 +3409,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       if (!taskId) throw new Error("open_pr requires a task token");
       const card = tasks.get(taskId);
       if (!card || card.place.kind !== "repo") return { ok: false, error: "This task has no branch of its own to open a PR from." };
-      // D-PENDING: a task that started from untrusted content opens no PR under a standing go: it asks.
+      // D780: a task that started from untrusted content opens no PR under a standing go: it asks.
       if (card.untrusted) return { ok: false, error: "This task started from content that isn't the user's own words, so its PR goes only on the user's own Go. Nothing was pushed. Ask with report_to_main: needs_input, a blocking question with step pr_open." };
       const s = prOpenGo(taskId);
       if (!s) return { ok: false, error: "The user hasn't said this may go without asking here. Nothing was pushed; offer it in your report." };
