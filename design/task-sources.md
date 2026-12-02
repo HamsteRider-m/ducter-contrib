@@ -42,7 +42,13 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
   has a live task: picking it opens that task, never a second one). The pick fills the words and binds.
 - **New ones (新的来了):** **说一声 / Say so** (GitHub's default): new ones are an offer, and an offer
   waits for a quiet moment (research/244 rules 5 and 6): while the person wrote in the last few
-  minutes or a card is open it is held, and in quiet hours it waits for morning. Then the batch
+  minutes or a card is open it is held, and in quiet hours it waits for morning. An offer is also
+  **one at a time** (D-PENDING, offers-batch): while any offer card is open (an earlier to-do offer, the
+  morning picks) nothing new is said; the next comes at least three hours after the last to-do offer
+  appeared, and at most three a day (`offerRoom` in `core/src/quiet-gap.ts`, read from the open cards
+  and the Log, so a restart keeps it). Whatever arrives meanwhile, from every source and across looks
+  and restarts, joins the one held batch (`held` in `task-sources.json`, the newest 20; one that became
+  a task meanwhile drops out). Then the batch
   becomes **one card**: its question says how many are new (a single one names its title), and the
   card lists each to-do by its title once: **接下 / Take them** · **现在不 / Not now**
   (the default; left alone it fades like every D453 offer and says nothing). The partner is not woken

@@ -83,7 +83,7 @@ import { createGate, openDeviceAuth, type DeviceAuth } from "./auth.ts";
 import { handleDoorbell } from "./doorbell.ts";
 import { createWorkers, deviceRoutes, splitSockets, type Workers, type WorkerSocketData } from "./workers.ts";
 import { createPusher, inQuiet, openPushStore, type Pusher, type PushStore } from "./push.ts";
-import { quietGap } from "./quiet-gap.ts";
+import { offerRoom, quietGap } from "./quiet-gap.ts";
 import { createApnsSender, createAppPushSender, http2Transport, loadApnsConfig, type ApnsSender, type ApnsTransport } from "./apns.ts";
 import { createActivitySender, createAmbient, openAmbientStore } from "./ambient.ts";
 import { createRelayClient, relayUrl, type RelayFetch } from "./push-relay.ts";
@@ -3178,6 +3178,10 @@ export function startCore(opts: CoreOptions = {}): Core {
     // research/244 rule 6: new to-dos wait for a quiet moment (no card open, the person not just
     // here, not quiet hours) and become one card then.
     quietGap: () => quietGap({ log, decisions, now: clock.now(), quiet: push.settings().quiet ?? null }),
+    // D-PENDING (offers-batch): and only when no offer card is open, the last was a while ago, and
+    // the day's few are not used up; what arrives meanwhile joins the one held batch.
+    offerRoom: () => offerRoom({ log, decisions, now: clock.now() }),
+    now: () => clock.now(),
     // D359: a handed-over to-do opens like 交给{name} on On hand: its repository's folder, its words as the brief.
     openTask: async (item, extra) => {
       // D395: the one resolver task_open uses: the computer with its code (or a clone first).

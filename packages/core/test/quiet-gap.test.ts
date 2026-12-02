@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import type { LogEvent } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
-import { quietGap, SUBJECT_LIVE_MS, subjectLive } from "../src/quiet-gap.ts";
+import { OFFER_DAILY, OFFER_SPACING_MS, offerRoom, quietGap, SUBJECT_LIVE_MS, subjectLive } from "../src/quiet-gap.ts";
 
 const NOW = Date.parse("2026-11-27T14:24:00Z");
 const NIGHT = { start: "23:00", end: "08:00", tz: "UTC" };
@@ -37,7 +37,7 @@ test("a card is open: no offer lands on top of it", () => {
   expect(quietGap({ log: logWith(), decisions: one, now: NOW, quiet: NIGHT })).toBe(false);
 });
 
-test("an open offer is not a live subject: another offer may come at the next gap", () => {
+test("an open offer is not a live subject (the update note may still come); another offer waits for offerRoom", () => {
   const offers = { openIds: () => ["d_offer"], get: (id: string) => (id === "d_offer" ? { offer: true } : undefined) };
   expect(subjectLive({ log: logWith(), decisions: offers, now: NOW })).toBe(false);
   const card = { openIds: () => ["d_ask"], get: () => ({ offer: false }) };
@@ -50,4 +50,22 @@ test("quiet hours hold it until morning, even with nothing live", () => {
   expect(quietGap({ log: logWith(), decisions: noCards, now: at(23), quiet: night })).toBe(false);
   expect(quietGap({ log: logWith(), decisions: noCards, now: at(3), quiet: night })).toBe(false);
   expect(quietGap({ log: logWith(), decisions: noCards, now: at(9), quiet: night })).toBe(true);
+});
+
+test("D-PENDING (offers-batch): room for a to-do offer: none open (the morning picks too), spaced, a few a day", () => {
+  const offer = (at: number, seq: number) => ({ seq, ts: new Date(at).toISOString(), persona: "default", stream: "channel", origin: "partner", kind: "decision", body: { decisionId: `d_${seq}`, offer: true, src: { kind: "offer" } } }) as unknown as LogEvent;
+  const logOf = (events: LogEvent[]) => ({ read: (o: { kinds?: string[] }) => (o.kinds?.includes("decision") ? events : []), head: () => events.length }) as unknown as LogStore;
+  expect(offerRoom({ log: logOf([]), decisions: noCards, now: NOW })).toBe(true);
+  // The morning picks (an offer of another kind) open: the to-do offer waits for it.
+  const picks = { openIds: () => ["d_picks"], get: () => ({ offer: true }) };
+  expect(offerRoom({ log: logOf([]), decisions: picks, now: NOW })).toBe(false);
+  // A plain card open is the quiet gap's business, not this one's.
+  expect(offerRoom({ log: logOf([]), decisions: { openIds: () => ["d_ask"], get: () => ({ offer: false }) }, now: NOW })).toBe(true);
+  // The last one a few minutes ago, answered already: not yet.
+  expect(offerRoom({ log: logOf([offer(NOW - 10 * 60_000, 1)]), decisions: noCards, now: NOW })).toBe(false);
+  expect(offerRoom({ log: logOf([offer(NOW - OFFER_SPACING_MS, 1)]), decisions: noCards, now: NOW })).toBe(true);
+  // The day's few used, however long ago the last.
+  const day = Array.from({ length: OFFER_DAILY }, (_, i) => offer(NOW - 20 * 3_600_000 + i * 60_000, i + 1));
+  expect(offerRoom({ log: logOf(day), decisions: noCards, now: NOW })).toBe(false);
+  expect(offerRoom({ log: logOf(day), decisions: noCards, now: NOW + 5 * 3_600_000 })).toBe(true);
 });

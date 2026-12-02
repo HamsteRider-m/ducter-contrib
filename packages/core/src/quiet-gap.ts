@@ -30,3 +30,46 @@ export function subjectLive(o: { log: LogStore; decisions: { openIds(): string[]
 export function quietGap(o: { log: LogStore; decisions: { openIds(): string[]; get?(id: string): { offer?: boolean } | undefined }; now: number; quiet: Quiet | null }): boolean {
   return !subjectLive(o) && !inQuiet(o.now, o.quiet);
 }
+
+/**
+ * D-PENDING (offers-batch): room for a to-do offer card. A quiet gap is not enough: hel's
+ * 2026-11-29..12-02 Log had 31 to-do offer cards (15 on one day, 22 of them while an earlier offer
+ * was still open, eight under 15 minutes apart), because an open offer never counted as live and
+ * every poll that found something made its own card. So: one offer card at a time (any offer, the
+ * morning picks too); the next waits OFFER_SPACING_MS after the last to-do offer appeared; at most
+ * OFFER_DAILY in a day. Read from the decisions and the Log, so a restart keeps it.
+ */
+export const OFFER_SPACING_MS = 3 * 3_600_000;
+export const OFFER_DAILY = 3;
+const DAY_MS = 24 * 3_600_000;
+
+type Decisions = { openIds(): string[]; get?(id: string): { offer?: boolean } | undefined };
+
+/** A to-do offer card (a source's new to-dos), as logged. */
+export function isTodoOffer(b: unknown): boolean {
+  const x = b as { offer?: boolean; src?: { kind?: string } } | undefined;
+  return !!x?.offer && x.src?.kind === "offer";
+}
+
+/** An offer card is open (not answered, not faded). */
+export function offerOpen(decisions: Decisions): boolean {
+  return decisions.openIds().some((id) => !!decisions.get?.(id)?.offer);
+}
+
+/** The to-do offer cards that appeared in the last day, newest last (their times). */
+export function todoOffersSince(log: LogStore, since: number): number[] {
+  return log
+    .read({ stream: "channel", kinds: ["decision"], beforeSeq: log.head() + 1, limit: 400 })
+    .filter((e) => isTodoOffer(e.body))
+    .map((e) => Date.parse(e.ts))
+    .filter((t) => Number.isFinite(t) && t >= since);
+}
+
+/** Room for one more to-do offer card now: none open, spaced from the last, under the day's cap. */
+export function offerRoom(o: { log: LogStore; decisions: Decisions; now: number }): boolean {
+  if (offerOpen(o.decisions)) return false;
+  const day = todoOffersSince(o.log, o.now - DAY_MS);
+  if (day.length >= OFFER_DAILY) return false;
+  const last = day.at(-1);
+  return last === undefined || o.now - last >= OFFER_SPACING_MS;
+}

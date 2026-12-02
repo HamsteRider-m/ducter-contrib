@@ -200,7 +200,8 @@ them again, and nothing is written back to it. After you remove it, the same sen
 - **Say so** (GitHub's default): when something new comes, your partner waits for a quiet moment
   (not while you're writing or a card is open, and not at night) and then shows one card naming each
   new to-do, with **Take them** and **Not now**. **Not now** is the default: left alone, the card
-  fades and nothing is said about it.
+  fades and nothing is said about it. There is only one such card at a time, a few hours apart and
+  at most three a day; anything new in between joins the next one.
 - **Stay quiet** (Obsidian's default): it waits until you ask.
 - **Take it on**: new ones start without asking, up to five a day. Your partner offers this once,
   after a couple you took from the same place have finished well.

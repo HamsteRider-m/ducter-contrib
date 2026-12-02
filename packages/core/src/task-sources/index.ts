@@ -175,6 +175,11 @@ export interface TaskSourcesDeps {
    * wrote in the last few minutes or a card is open; quiet hours are night. Absent: always quiet.
    */
   quietGap?: () => boolean;
+  /**
+   * D-PENDING (offers-batch): room for another offer card: none open, the last one long enough
+   * ago, under the day's cap (`offerRoom` in quiet-gap.ts). Absent: always room.
+   */
+  offerRoom?: () => boolean;
 }
 
 export interface ProposeResult {
@@ -560,9 +565,11 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
         } else {
           // research/244 rules 5 and 6: an offer, not a bubble question. It waits for a quiet
           // moment, as one batch, and then becomes one card.
+          // D-PENDING (offers-batch): every source's new ones join the one held batch, across looks
+          // and restarts (it is saved), until there is room for a card; the newest 20 are kept.
           const held = st.held?.items ?? [];
           for (const it of fresh.slice(0, 20)) if (!held.some((x) => x.ref === it.ref)) held.push(refOf(it));
-          st.held = { at: st.held?.at ?? new Date(now()).toISOString(), items: held.slice(0, 20) };
+          st.held = { at: st.held?.at ?? new Date(now()).toISOString(), items: held.slice(-20) };
         }
       }
       save();
@@ -576,8 +583,16 @@ export function createTaskSources(d: TaskSourcesDeps): TaskSources {
    */
   function flushOffers() {
     if (stopped || !st.held?.items.length) return;
+    // One held already became a task (handed over from the pile, or bound by the partner): not offered.
+    const items = st.held.items.filter((it) => !taskOf(it.ref));
+    if (!items.length) {
+      st.held = undefined;
+      save();
+      return;
+    }
     if (d.quietGap && !d.quietGap()) return;
-    const items = st.held.items;
+    // D-PENDING (offers-batch): one offer card at a time, spaced, a few a day; the rest keep waiting.
+    if (d.offerRoom && !d.offerRoom()) return;
     st.held = undefined;
     save();
     const lang = d.lang?.() ?? "en";
