@@ -9,7 +9,7 @@
 // that can start now over rows that wait, then the person's word (a computer they named, a rule),
 // then the least access that does the job, then a computer that doesn't sleep for long work, then
 // continuity, then the agent's own rank, then the home. One reason says why that computer.
-import { directOnly, HARNESSES, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
+import { directOnly, HARNESSES, HARNESS_IDS, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
@@ -379,6 +379,13 @@ function movedWhy(from: string, b: CandidateBlock, rule?: RuleView): BodyWhy {
   return b === "reserve" ? { kind: "limit", from, ...r } : { kind: "unavailable", from, blocked: b, ...r };
 }
 
+const DRAW_CAPABLE_WORDS = (() => {
+  const names = HARNESS_IDS.filter((id) => HARNESSES[id].draws).map((id) => HARNESSES[id].name);
+  if (!names.length) return "";
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return ` (only ${list} can)`;
+})();
+
 const BLOCK_WORDS: Record<CandidateBlock, string> = {
   not_installed: "it isn't installed on that device",
   signed_out: "it isn't signed in",
@@ -393,7 +400,7 @@ const BLOCK_WORDS: Record<CandidateBlock, string> = {
   no_chrome: "it needs the user's Chrome, and no computer it is on has it",
   no_app: "it needs a Mac app, and it isn't on a Mac",
   elsewhere: "the folder is on another computer",
-  no_draw: "it can't make pictures (only Codex can)",
+  no_draw: `it can't make pictures${DRAW_CAPABLE_WORDS}`,
   no_web: "it doesn't work on web pages in Ducter",
   no_phone: "it needs a phone, and none is set up yet: the user adds 用这台手机 / Use this phone on their Android phone (in the Ducter app there), or 用手机 / Use a phone on their Mac in 设备 / Devices (a one-time download of about 2.3 GB)",
 };

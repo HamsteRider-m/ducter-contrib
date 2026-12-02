@@ -168,3 +168,35 @@ describe("readShown on win32 (path.win32 injected, no Windows machine needed)", 
     ]);
   });
 });
+// #390: Antigravity draws now, but its pictures live under ~/.gemini/antigravity-cli/brain/<conversation>/,
+// a tree that also holds other conversations' transcripts and uploads. That tree is not a shown root:
+// a picture from there is refused with the one fix (copy it into the evidence folder, #309).
+describe("an Antigravity picture is shown only after it is copied into the evidence folder", () => {
+  let dir: string;
+  const home = () => join(dir, "home");
+  const data = () => join(dir, "data");
+  const brain = () => join(home(), ".gemini", "antigravity-cli", "brain", "conv-1");
+  const opts = () => ({ dataDir: data(), homedir: home, codexHome: join(home(), ".codex") });
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "ducter-shown-agy-"));
+    mkdirSync(brain(), { recursive: true });
+    mkdirSync(join(data(), "evidence", "t1"), { recursive: true });
+    writeFileSync(join(brain(), "cat.png"), "png");
+    writeFileSync(join(brain(), "transcript.md"), "another conversation");
+    writeFileSync(join(data(), "evidence", "t1", "cat.png"), "png");
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("the brain tree is not a root: its picture and its transcripts are refused, saying what to do", () => {
+    expect(shownRoots({ cwd: "", taskId: "t1" }, opts()).some((r) => r.includes("antigravity-cli"))).toBe(false);
+    refuses(() => readShown({ path: join(brain(), "cat.png"), cwd: "", taskId: "t1" }, opts()), "outside");
+    refuses(() => readShown({ path: join(brain(), "transcript.md"), cwd: "", taskId: "t1" }, opts()), "outside");
+    refuses(() => readShown({ path: "~/.gemini/antigravity-cli/brain/conv-1/cat.png", cwd: "", taskId: "t1" }, opts()), "outside");
+  });
+
+  test("the same picture copied into the task's evidence folder is shown", () => {
+    const f = readShown({ path: join(data(), "evidence", "t1", "cat.png"), cwd: "", taskId: "t1" }, opts());
+    expect(f.name).toBe("cat.png");
+    expect(text(f)).toBe("png");
+  });
+});

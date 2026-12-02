@@ -74,7 +74,7 @@ export interface HarnessInfo {
    * for the turn to end (Ducter holds them), and the composer says so.
    */
   steer: boolean;
-  /** D206: it makes pictures itself (Codex's image_generation, kept on for tasks). */
+  /** D206: it makes pictures itself (Codex's image_generation, kept on for tasks; Antigravity's built-in image-generator subagent). */
   draws?: boolean;
   isolation: IsolationMethod;
   /** replace: native system prompt; home-file: AGENTS.md in the Ducter-owned home; none: no replacement channel (Antigravity, D416). */
@@ -218,6 +218,7 @@ export const HARNESSES: Record<HarnessId, HarnessInfo> = {
     task: true,
     images: true,
     steer: true,
+    draws: true,
     isolation: "none",
     systemPrompt: "none",
     taskInstructions: "append",

@@ -13,7 +13,7 @@ import { ANTIGRAVITY, HARNESS_FACTS, agyPlatform, versionStanding } from "@ducte
 import { agyPaths, agyVersion, agentHow, probeHarnesses } from "../src/harness-probe.ts";
 import { createAgentSetup, parseLogin, type AgentSetupSys, type LoginProc } from "../src/agent-setup.ts";
 import { latestUrl, updatePlan } from "../src/agents.ts";
-import { fwCandidates } from "../src/candidates.ts";
+import { chooseBody, fwCandidates } from "../src/candidates.ts";
 import { agentSignature } from "../src/agent-path.ts";
 
 const HOME = "/home/w";
@@ -45,7 +45,7 @@ function probe(o: { onPath?: string; official?: boolean; versions?: Record<strin
 }
 
 test("the registry: a task agent that is never the partner, picked not chosen, no web pages, OAR's floor", () => {
-  expect(HARNESSES.antigravity).toMatchObject({ name: "Antigravity", command: "agy", partner: false, task: true, steer: true, images: true, mcp: "stdio-bridge", pickOnly: true, noWebTasks: true });
+  expect(HARNESSES.antigravity).toMatchObject({ name: "Antigravity", command: "agy", partner: false, task: true, steer: true, images: true, draws: true, mcp: "stdio-bridge", pickOnly: true, noWebTasks: true });
   // D771 (research/260): Google's terms now permit it from another harness; not direct-only.
   expect(HARNESSES.antigravity.directOnly).toBeUndefined();
   expect(HARNESS_FACTS.antigravity.verified.from).toBe("1.5.0");
@@ -350,6 +350,32 @@ test("picked, never chosen: after every other agent that can take it, first only
 test("never web pages: a browsing task greys it as no_web", () => {
   const c = fwCandidates({ work: { kind: "errand" } as any, harnesses: [dh("antigravity"), dh("claude-code")], needs: { browse: true }, place: { kind: "browser", device: "local", profile: "default" } as any, settings, rules: [], every: true });
   expect(c.find((x) => x.harness === "antigravity")?.blocked).toBe("no_web");
+});
+
+test("drawing tasks: Antigravity is image-capable while staying pick-only behind Codex by default", () => {
+  const list = fwCandidates({
+    work: { title: "画一个卡通头像" },
+    harnesses: [dh("antigravity"), dh("codex"), dh("claude-code")],
+    needs: { draw: true },
+    settings,
+    rules: [],
+    every: true,
+  });
+  expect(list.filter((x) => !x.blocked).map((x) => x.harness)).toEqual(["codex", "antigravity"]);
+  expect(list.find((x) => x.harness === "claude-code")?.blocked).toBe("no_draw");
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "codex" });
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" } })).toMatchObject({ harness: "antigravity", why: { kind: "partner" } });
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [], pinned: { harness: "antigravity" }, pinnedBy: "you" })).toMatchObject({ harness: "antigravity", why: { kind: "you" } });
+  expect(chooseBody({ work: { title: "画一个卡通头像" }, harnesses: [dh("antigravity"), dh("codex", { loggedIn: false })], needs: { draw: true }, settings, rules: [] })).toMatchObject({ harness: "antigravity" });
+});
+
+test("#390: the person's own word puts a drawing on Antigravity: a rule, New tasks start; a computer without it moves on with why", () => {
+  const work = { title: "画一个卡通头像" };
+  const r = { id: "r_agy_draw", text: "画图都用 Antigravity", harness: "antigravity", match: ["画"], createdAt: "2026-12-03T00:00:00Z" };
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings, rules: [r as any] })).toMatchObject({ harness: "antigravity", why: { kind: "rule", ruleId: r.id } });
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("codex")], needs: { draw: true }, settings: { ...settings, newTasks: { agent: "antigravity" } }, rules: [] })).toMatchObject({ harness: "antigravity" });
+  // A drawing never lands on an agent that can't draw, whatever the default says.
+  expect(chooseBody({ work, harnesses: [dh("antigravity"), dh("claude-code")], needs: { draw: true }, settings: { ...settings, newTasks: { agent: "claude-code" } }, rules: [] })).toMatchObject({ harness: "antigravity" });
 });
 
 test("said: its name, its command and 反重力 name it", async () => {

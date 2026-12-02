@@ -90,6 +90,7 @@ those pairs, one pick, one reason. No second picker, no second mechanism.
 | **Browse** | the partner's judgment from the words (a URL, "查一下网上") | hard: 上网 on that computer |
 | **Browse as you** (sites you're signed in to) | the partner's judgment ("我的订单", "我的 Gmail 网页版", a site with no public view); names the site when it can | hard: the user's Chrome on that computer through a native driver (D130), **or** Ducter's own browser already signed in to that site there (Signed-in sites, D151) |
 | **A Mac app** (Keynote, Xcode, Figma) | the words name it | hard: a Mac with 用电脑 on; the app's presence is asked of that Mac when needed, never listed in advance |
+| **A picture to make** (D206, `needs.draw`) | the partner's judgment from the words ("画一张…", "draw…") | hard: an agent that makes pictures (`HarnessInfo.draws`: Codex; Antigravity, D-PENDING); others grey with **画不了图 / Can't make pictures**. Antigravity is picked, not chosen: it draws when named, ruled, switched to, or the only one there |
 | **A specific agent** | a pin (yours or the partner's) or a rule | hard: installed and signed in there (as today) |
 | **Long or ongoing** (a long job, a keep-going loop, a routine, a wait) | the partner's estimate, or the task's kind (D112–D114) | soft: prefer a computer that doesn't sleep |
 | **Continuity** (a follow-up, a resumed task; a read-only look at uncommitted work) | the task's history; the place | soft: prefer where its worktree, session or the dirty checkout is |
