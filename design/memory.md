@@ -1079,7 +1079,10 @@ a report is a document to find and read, not a fact to recall. `packages/core/sr
   (`key_write_space`, e.g. hel's Everyone, ten readers), nothing is written until the person chooses
   once (`shared_space`: the line says where and who reads it, then 只给我看 / Only me, the default,
   and 放进「{Space}」/ Put it in “{Space}”; no personal Space: only the latter). The choice is kept in
-  `mem-files.json` by that Space's id. Both reads once a run. Spaces off: no Space. A target
+  `mem-files.json` by that Space's id, and (D-PENDING) seen and changed in Settings › 记忆 › **文件存到哪
+  / Where files are kept** (`place`, `choose`, the `mem_files_place` frame): the same question again,
+  for future saves only; nothing already in Mem is moved, and a newer version of a file kept before
+  the change is a new artifact in the new place. Both reads once a run. Spaces off: no Space. A target
   missing or asking for an explicit choice, and no personal Space: none is named, never a guess, and
   Mem's own refusal is said (`no_space`). `folders mk` needs a Space
   ("Pass --space (or --parent) to choose where the folder goes."), which D566's "no `--space`"

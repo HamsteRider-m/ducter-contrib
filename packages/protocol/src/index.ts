@@ -1926,6 +1926,8 @@ export type ClientFrame =
   // D575: space, the person's answer when Mem's write target is a Space others read (shared_space):
   // personal (their own, the default) or shared (Mem's target); asked once, then remembered.
   | { t: "mem_file_save"; id: string; media: string; space?: "personal" | "shared" }
+  // D-PENDING: Settings › Memory: where future files go (D575's answer, changed); no pick: read Mem's Spaces again.
+  | { t: "mem_files_place"; pick?: "personal" | "shared" }
   | { t: "read"; upToSeq: number }
   // D284: an opened task asks for its newest window first (limit ~200), then older pages with
   // beforeSeq = the oldest seq it holds; limit is at most 2,000.
@@ -3826,6 +3828,29 @@ export interface MemView {
   files?: Record<string, MemFileSaved>;
   /** D566: the last file the Settings default didn't keep, and why (said once under its row; gone after the next one is kept). */
   fileTrouble?: { name: string; why: MemFileWhy; message?: string; at: string };
+  /** D-PENDING: where files kept in Mem go from now on (Settings › Memory), once a file is in play. */
+  filesPlace?: MemFilesPlace;
+}
+
+/**
+ * D-PENDING (D575 (c)): where the files Ducter keeps in Nowledge Mem go from now on, as Mem names it.
+ * Present only once files are in play (one kept, the Settings default on, or D575's question met).
+ * reading: Mem's Spaces are being read; here: future files go to `label` (Mem's own name; absent when
+ * Mem gave none); ask: Mem's only target is a Space others read and nothing is chosen yet (the same
+ * question as under a file); default: Mem keeps no Spaces, so its own default place; none: Mem names
+ * no Space for them (a save would be refused, no_space); unread: Mem's Spaces couldn't be read (why).
+ * mine: the person's own Space (only they read it); bound: the persona's own Space (D141), not changed
+ * here; choice: D575's question when Mem's target is shared (its Space, whether a personal Space is the
+ * other way, and the person's pick once made). A change counts for future saves only.
+ */
+export interface MemFilesPlace {
+  state: "reading" | "here" | "ask" | "default" | "none" | "unread";
+  label?: string;
+  readers?: number;
+  mine?: true;
+  bound?: true;
+  choice?: MemFileShared & { pick?: "personal" | "shared" };
+  why?: MemFileWhy;
 }
 
 /**

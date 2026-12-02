@@ -712,6 +712,8 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 		})
 		// D566, D582: after how much Mem holds, as on the web.
 		a.memFilesRow(c)
+		// D-PENDING: where those files go, once a file is in play (memplace.go).
+		a.memFilesPlaceRow(c)
 		// D459: one story with 和你的其他 agent 通信: the same Mem is how the person's other
 		// agents reach the partner, said here once with the way over.
 		for _, tab := range a.visibleTabs() {

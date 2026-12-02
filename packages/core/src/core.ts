@@ -2135,7 +2135,8 @@ export function startCore(opts: CoreOptions = {}): Core {
   });
   settings.setFiles(() => {
     const trouble = memFiles.trouble();
-    return { files: memFiles.view(), ...(trouble ? { fileTrouble: trouble } : {}) };
+    const place = memFiles.place();
+    return { files: memFiles.view(), ...(trouble ? { fileTrouble: trouble } : {}), ...(place ? { filesPlace: place } : {}) };
   });
   (api as { memFiles?: MemFiles }).memFiles = memFiles;
   // D299: the sessions the person ran in their own agents here (read only when Past tasks asks).

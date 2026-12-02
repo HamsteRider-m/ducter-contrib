@@ -383,6 +383,12 @@ computer.
   screenshots don't, nor any file with what looks like a key or password in it. A newer version of
   the same file becomes its next version there, never a second copy. If one couldn't go (its
   sign-in had stopped working, say), the line under the switch says which and why.
+- **Where files are kept**, once you have kept a file (or turned the switch above on): the space in
+  your Nowledge Mem those files go to, by its name there, and who can read it. If Nowledge Mem would
+  put them where others read too, **Switch place** asks the same question as under a file (**Only
+  me** or **Put it in “{space}”**), so a wrong tap the first time is one tap to undo. A change is for
+  files you keep from then on: files already kept stay where they are, and the line after the change
+  says so. If Nowledge Mem can't be reached, the row says that, with **Try again**.
 - The same group also names any of your AI agents, on any of your computers, whose Nowledge Mem
   is worth a tap: **Claude Code on Mac mini**, "Nowledge Mem 0.7.34; 0.7.37 is out", with **Update**;
   or "Nowledge Mem is in twice: 0.1.10 and 0.1.53", with **Keep one**. Each asks first what it will

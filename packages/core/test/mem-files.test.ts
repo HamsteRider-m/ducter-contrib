@@ -394,3 +394,79 @@ test("Mem's recommended personal Space is the personal one; without it, the kind
   // A recommended Space that isn't personal is never taken as the person's own.
   expect(placeFrom(undefined, spacesFrom(setup([{ ...everyone, recommended: true }])))).toBe("none");
 });
+
+// D-PENDING (D575 (c)): where files kept in Mem go, seen and changed in Settings › Memory. Future saves
+// only: a file already kept stays where it is (never a move or a delete); Mem's own names; the real state
+// when Mem's Spaces can't be read; nothing shown while no file is in play.
+test("the place: nothing before a file is in play; then Mem's own name, and the choice once made", async () => {
+  const s = seed({ env: { NMEM_FAKE_SPACES: "hel" } });
+  expect(s.mf.place()).toBeUndefined(); // a fresh person: no row, no read of Mem
+  expect(s.calls()).toEqual([]);
+  const m = s.put("gtm-plan.md", "# GTM plan");
+  expect((await s.mf.save(m.id, "tap", "personal")).ok).toBe(true);
+  expect(await s.mf.placeRead()).toEqual({ state: "here", label: "Only me", readers: 1, mine: true, choice: { label: "Everyone", readers: 10, personal: true, pick: "personal" } });
+});
+
+test("changing the place: future saves go there, files already kept stay where they are", async () => {
+  const s = seed({ env: { NMEM_FAKE_SPACES: "hel" } });
+  const plan = s.put("gtm-plan.md", "# GTM plan");
+  expect((await s.mf.save(plan.id, "tap", "personal")).ok).toBe(true);
+  const changes = s.changes();
+  expect(await s.mf.choose("shared")).toEqual({ ok: true, place: { state: "here", label: "Everyone", readers: 10, choice: { label: "Everyone", readers: 10, personal: true, pick: "shared" } } });
+  expect(s.changes()).toBeGreaterThan(changes);
+  // The next file, by itself or asked in words, goes to Mem's target; the kept one is untouched.
+  expect((await s.mf.save(s.put("q4.md", "# Q4").id, "partner")).ok).toBe(true);
+  expect(s.mem().docs.map((d) => [d.name, d.space_id])).toEqual([["gtm-plan.md", PERSONAL], ["q4.md", "all"]]);
+  expect(s.mf.view()[plan.id]).toBeDefined();
+  // A newer version of the kept file is a new artifact in the new place; the old one stays in Mem.
+  expect((await s.mf.save(s.put("gtm-plan.md", "# GTM plan v2").id)).ok).toBe(true);
+  expect(s.mem().docs.map((d) => [d.name, d.space_id])).toEqual([["gtm-plan.md", PERSONAL], ["q4.md", "all"], ["gtm-plan.md", "all"]]);
+  expect(s.calls().some((c) => c.includes("delete") || c.includes("move") || c.includes("mv") || c.includes("rename"))).toBe(false);
+  // And back: kept, so a restart reads it.
+  expect((await s.mf.choose("personal")).place).toMatchObject({ state: "here", label: "Only me", mine: true });
+  expect(JSON.parse(readFileSync(join(s.t.dir, "mem-files.json"), "utf8")).choice).toMatchObject({ target: "all", pick: "personal" });
+});
+
+test("the place before the first answer: the same ask, and choosing it there counts", async () => {
+  const s = seed({ auto: true, env: { NMEM_FAKE_SPACES: "hel" } });
+  expect(await s.mf.placeRead()).toEqual({ state: "ask", choice: { label: "Everyone", readers: 10, personal: true } });
+  expect(s.calls().some((c) => c.includes("mk") || c.includes("add"))).toBe(false); // seeing it writes nothing
+  expect((await s.mf.choose("personal")).ok).toBe(true);
+  expect((await s.mf.save(s.put("a.md", "a").id, "auto")).ok).toBe(true);
+  expect(s.mem().docs[0]!.space_id).toBe(PERSONAL);
+});
+
+test("the place with only Mem's shared Space: said, and 'only me' can't be chosen", async () => {
+  const s = seed({ env: { NMEM_FAKE_SPACES: "commons" } });
+  expect((await s.mf.save(s.put("a.md", "a").id, "tap", "shared")).ok).toBe(true);
+  expect(await s.mf.placeRead()).toEqual({ state: "here", label: "Everyone", readers: 10, choice: { label: "Everyone", readers: 10, personal: false, pick: "shared" } });
+  expect(await s.mf.choose("personal")).toMatchObject({ ok: false });
+  expect((await s.mf.placeRead())?.choice?.pick).toBe("shared");
+});
+
+test("the place where nothing is chosen: the personal Space by Mem's own target, the persona's Space, Spaces off, none", async () => {
+  const mac = seed();
+  expect((await mac.mf.save(mac.put("a.md", "a").id)).ok).toBe(true);
+  // Mem's personal_zone target: its own name read from the passive setup; nothing to choose.
+  expect(await mac.mf.placeRead()).toEqual({ state: "here", label: "Only me", readers: 1, mine: true });
+  expect(await mac.mf.choose("shared")).toMatchObject({ ok: false });
+  expect(mac.calls().some((c) => c.includes("--enable"))).toBe(false);
+  const bound = seed({ space: "Research", auto: true });
+  expect(await bound.mf.placeRead()).toEqual({ state: "here", label: "Research", bound: true });
+  expect(bound.calls()).toEqual([]);
+  const off = seed({ auto: true, env: { NMEM_FAKE_SPACES: "off" } });
+  expect(await off.mf.placeRead()).toEqual({ state: "default" });
+  const none = seed({ auto: true, env: { NMEM_FAKE_SPACES: "none" } });
+  expect(await none.mf.placeRead()).toEqual({ state: "none" });
+});
+
+test("the place when Mem's Spaces can't be read: the real reason, then read again on asking", async () => {
+  const s = seed({ auto: true, env: { NMEM_FAKE_SPACES: "hel", NMEM_FAKE_SIGNED_OUT: "1" } });
+  expect(s.mf.place()).toEqual({ state: "reading" });
+  expect(await s.mf.placeRead()).toEqual({ state: "unread", why: "signed_out" });
+  expect(await s.mf.choose("shared")).toMatchObject({ ok: false, place: { state: "unread", why: "signed_out" } });
+  delete s.env.NMEM_FAKE_SIGNED_OUT;
+  expect((await s.mf.choose()).place).toEqual({ state: "ask", choice: { label: "Everyone", readers: 10, personal: true } });
+  const down = seed({ auto: true, env: { NMEM_FAKE_DOWN: "1" } });
+  expect(await down.mf.placeRead()).toEqual({ state: "unread", why: "unreachable" });
+});

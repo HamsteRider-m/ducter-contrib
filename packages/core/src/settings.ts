@@ -173,7 +173,7 @@ export interface SettingsStore extends SettingsApi {
   /** Mem answered "not installed or not connected" the last time it was asked (D169: then nothing about its plugin shows). */
   memMissing(): boolean;
   /** D566: the files kept in Mem and the last one that wasn't kept by itself (mem-files.ts), read on each view. */
-  setFiles(fn: () => Pick<MemView, "files" | "fileTrouble">): void;
+  setFiles(fn: () => Pick<MemView, "files" | "fileTrouble" | "filesPlace">): void;
   /** D369: Mem's code when the partner's mailbox needs sorting out on Mem's side, else undefined. */
   bridgeTrouble(): { code: string } | undefined;
   /** A reversible decision's wait, from the setting. */
@@ -221,7 +221,7 @@ export function openSettings(opts: {
   let glanceOps: GlanceOps | undefined;
   let health: (() => MemView["health"]) | undefined;
   let check: (() => MemView["check"]) | undefined;
-  let files: (() => Pick<MemView, "files" | "fileTrouble">) | undefined;
+  let files: (() => Pick<MemView, "files" | "fileTrouble" | "filesPlace">) | undefined;
   let checkAnswer: ((id: string, answer: MemCheckAnswer) => Promise<boolean>) | undefined;
   let memSeen: "connected" | "missing" | undefined;
   let bridgeTrouble: { code: string } | undefined; // D369: the partner's word, never saved
@@ -592,7 +592,7 @@ export function openSettings(opts: {
         .slice(0, HIDDEN_MAX);
       const keys = memHooks?.waiting() ?? new Set<string>();
       const waiting = keys.size ? opts.log.read({ stream: "channel", kinds: ["memory_noted"], limit: 500 }).filter((x) => keys.has(String((x.body as Bodies["memory_noted"]).waiting ?? "")) && !undone.includes(x.seq)).map((x) => x.seq) : [];
-      return { settings: s, mem: { state, noted: noted(), ...(forgotten.length ? { forgotten } : {}), ...(recallFixed.length ? { recallFixed } : {}), ...(undone.length ? { undone } : {}), ...(waiting.length ? { waiting } : {}), ...(keptUnder ? { keptUnder } : {}), ...(g ? { glance: g } : {}), ...(h ? { health: h } : {}), ...(c ? { check: c } : {}), ...(fv?.files && Object.keys(fv.files).length ? { files: fv.files } : {}), ...(fv?.fileTrouble ? { fileTrouble: fv.fileTrouble } : {}) } };
+      return { settings: s, mem: { state, noted: noted(), ...(forgotten.length ? { forgotten } : {}), ...(recallFixed.length ? { recallFixed } : {}), ...(undone.length ? { undone } : {}), ...(waiting.length ? { waiting } : {}), ...(keptUnder ? { keptUnder } : {}), ...(g ? { glance: g } : {}), ...(h ? { health: h } : {}), ...(c ? { check: c } : {}), ...(fv?.files && Object.keys(fv.files).length ? { files: fv.files } : {}), ...(fv?.fileTrouble ? { fileTrouble: fv.fileTrouble } : {}), ...(fv?.filesPlace && state === "connected" ? { filesPlace: fv.filesPlace } : {}) } };
     },
     set(patch) {
       const did: string[] = [];

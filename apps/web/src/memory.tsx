@@ -27,6 +27,7 @@ import { needsOf } from "./settings-home.tsx";
 import { landOn } from "./set-land.ts";
 import { failedWhy, MemSetup, memSetupNow } from "./mem-setup.tsx";
 import { keepWhy } from "./mem-keep.tsx";
+import { chooseFilesPlace, filesPlaceLook, filesPlaceSaid, sharedSentence } from "./mem-place.ts";
 import { openKeep } from "./keep.tsx";
 import { Avatar, Check } from "./views.tsx";
 import { title } from "./store.ts";
@@ -706,6 +707,65 @@ function MemFilesRow() {
         <Switch label={t("memfile.row")} on={on} onChange={(v) => (A.setSettings({ memFiles: v }), say("memfiles", t(v ? "said.memfiles.on" : "said.memfiles.off")))} />
       </GRow>
       <Said k="memfiles" />
+      <MemFilesPlaceRow />
+    </>
+  );
+}
+
+/**
+ * D-PENDING (D575 (c)): 文件存到哪 / Where files are kept: where files go from now on, by Mem's own name,
+ * once a file is in play. 换个地方 / Switch place opens D575's own question under the row (the same
+ * sentence and the same two answers as under a file, the current one pressed); a change counts for
+ * future saves only and the partner's one line says files already kept stay. Not read: the real state
+ * with 再试一次 (a read-only read again).
+ */
+function MemFilesPlaceRow() {
+  const [open, setOpen] = useState(false);
+  const p = A.mem?.filesPlace;
+  if (!p) return null;
+  const look = filesPlaceLook(A.L, p);
+  const ask = look.ask;
+  const shown = ask && (look.act === "ask" || open);
+  const pick = (v: "personal" | "shared") => {
+    setOpen(false);
+    if (v === ask?.pick) return;
+    chooseFilesPlace(v);
+    say("memplace", filesPlaceSaid(A.L, v, ask!));
+  };
+  const answers = ask && (
+    <div class="mk-line mem-place-ask" role="group" aria-label={t("memfile.place.row")}>
+      {ask.personal && <Btn kind="text" size="sm" class="mk-fix" pressed={ask.pick === "personal"} label={t("memfile.pick.personal")} onClick={() => pick("personal")} />}
+      <Btn kind="text" size="sm" class="mk-fix" pressed={ask.pick === "shared"} label={t("memfile.pick.shared", ask.label)} onClick={() => pick("shared")} />
+    </div>
+  );
+  // Not yet answered: the row is the question itself (its sentence as the row's line, the answers
+  // under it). Switch place: the question opens as a row of the group's own shape under it, so it
+  // keeps the rows' text edge at every width.
+  return (
+    <>
+      {look.act === "ask" ? (
+        <div class="chat-row mem-place">
+          <span class="grow">
+            <b>{t("memfile.place.row")}</b>
+            <small>{look.line}</small>
+            {answers}
+          </span>
+        </div>
+      ) : (
+      <GRow cls="mem-place" title={t("memfile.place.row")} line={look.line}>
+        {look.act === "change" && <Btn kind="text" size="sm" chev expanded={open} label={t("memfile.place.change")} onClick={() => setOpen(!open)} />}
+        {look.act === "retry" && <Btn kind="text" size="sm" label={t("memfile.retry")} about={t("memfile.place.row")} onClick={() => chooseFilesPlace()} />}
+      </GRow>
+      )}
+      {shown && look.act === "change" && (
+        <div class="chat-row mem-place-q">
+          <span class="grow">
+            <small>{sharedSentence(A.L, ask)}</small>
+            {answers}
+          </span>
+        </div>
+      )}
+      <Said k="memplace" />
     </>
   );
 }

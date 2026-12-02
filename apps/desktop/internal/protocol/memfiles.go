@@ -66,6 +66,36 @@ func decodeMemFileAnswer(data []byte, f ServerFrame) (ServerFrame, error) {
 	return f, nil
 }
 
+// MemFilesPlace (D-PENDING, D575 (c)) is where the files Ducter keeps in
+// Nowledge Mem go from now on, by Mem's own name (packages/protocol
+// MemFilesPlace), present only once files are in play. State: reading |
+// here | ask | default | none | unread. Mine: the person's own Space;
+// Bound: the persona's own Space (D141), not changed here; Choice: D575's
+// question when Mem's target is shared, with the person's Pick once made;
+// Why: why Mem's Spaces couldn't be read.
+type MemFilesPlace struct {
+	State   string          `json:"state"`
+	Label   string          `json:"label,omitempty"`
+	Readers int             `json:"readers,omitempty"`
+	Mine    bool            `json:"mine,omitempty"`
+	Bound   bool            `json:"bound,omitempty"`
+	Choice  *MemPlaceChoice `json:"choice,omitempty"`
+	Why     string          `json:"why,omitempty"`
+}
+
+// MemPlaceChoice is D575's question (MemFileShared) and the answer given.
+type MemPlaceChoice struct {
+	MemFileShared
+	Pick string `json:"pick,omitempty"` // personal | shared
+}
+
+// MemFilesPlaceReq changes where future files go (Settings › Memory), or,
+// with no Pick, has the home read Mem's Spaces again.
+type MemFilesPlaceReq struct {
+	T    string `json:"t"` // "mem_files_place"
+	Pick string `json:"pick,omitempty"`
+}
+
 // MemKeeps is a file worth keeping in Mem, by what Mem reads: documents,
 // sheets, slides, PDFs, Markdown and text, and code (protocol memKeeps).
 func MemKeeps(m MediaRef) bool {

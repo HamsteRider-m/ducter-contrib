@@ -3161,6 +3161,15 @@ export function createWsHandler(deps: WsDeps) {
         send(ws, { t: "mem_file_save", id, media: mediaId, ...r });
         return;
       }
+      case "mem_files_place": {
+        // D-PENDING: Settings › Memory changes where future files go (D575's answer again), or reads
+        // Mem's Spaces again; the settings frame (mem.filesPlace) carries what it now is.
+        const mf = deps.core.memFiles;
+        if (!mf?.choose || ws.data.client === "cli") return;
+        const pick = f.pick === "personal" || f.pick === "shared" ? f.pick : undefined;
+        await mf.choose(pick);
+        return;
+      }
       case "folder_changes": {
         // D142: the list behind a folder task's Changes (a walk of the folder, so on request).
         const r = deps.runner();
