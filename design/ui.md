@@ -1117,9 +1117,13 @@ One vocabulary on every tab:
   280 ms; none under reduced motion) with **‹ 设置** to go back. Its fourth section is **这台手机 /
   This phone** (language, Details); its Notifications page also holds this phone's own push.
   `#settings=<section>` deep-links a page.
-- **A pushed Settings page has one exit (D707).** Its way back is its own **‹ 设置**; the
-  sheet's **关闭** is not drawn at its foot on the web. The list keeps the close, where a wide sheet
-  has no back row. A second close under a pane's content read as a stray button in the paper.
+- **Settings has one exit at every width (D707, D-PENDING).** A pushed page's way back is its own
+  **‹ 设置**; the phone's list opens with **‹ 对话 / Conversation** (D644); a wide sheet's rail has
+  its own **‹ 对话**. The sheet's **关闭** is never drawn in Settings on the web: under the list's last
+  row it was a second way out. A swipe down, the scrim and Escape still close the sheet.
+- **One fact, one place (D-PENDING).** A row carries one count and at most one door (a source's
+  **558 个没做完 ›**, never a second link beside it); a fault is said once, on the row that holds its
+  fix (Accounts' **连不上了，它连着的账号先看不到** with **再试一次**), not again in the pane's head.
 - **One left edge inside a card (D707).** A card's left-aligned clay action's face sits on the
   card's text column; its drop and ledge may overhang, the face may not. A leading text button's
   words sit there, so its hover padding is pulled into the row. The update card's **更新**, the

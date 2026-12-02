@@ -367,8 +367,9 @@ computer.
   a short id): pick one, and your agents reach your partner there. A place that later disappears
   from the list asks again. On your own Nowledge Mem server with a Local
   Bridge (its command-line tool on this computer 0.10.126 or later), the partner reads the place
-  you picked there and answers in the place a message came from; disconnecting stops only this
-  computer, not your other computers or the mailbox on the server. With an older command-line
+  you picked there and answers in the place a message came from. The line under the switch says what
+  turning it off reaches: with a 0.10.127 command-line tool, Nowledge Mem stops passing messages to
+  this computer and your other computers carry on; with 0.10.126, only this computer stops. With an older command-line
   tool the line says this computer needs the update first, with **Update**; memory keeps working.
   A server that doesn't offer agent messages yet says **This Nowledge Mem server doesn't offer
   messaging yet**, and **Check again** looks once it does. Until
@@ -658,7 +659,8 @@ row for each app it can read and its switch, named by the account (**weyl@exampl
 service as its mark, so two Gmail addresses never read Gmail twice; tap a row for what it reads, or
 to stop it reading.
 Reading just happens; sending or changing anything waits for your Go. If a place your accounts come
-from can't be reached, its first row says so once, with **Try again**, and its apps' marks turn grey
+from can't be reached, its first row says so once, with what it costs and **Try again** (the page's
+first line doesn't say it again), and its apps' marks turn grey
 until it answers. For calls, **Tuwa** says **Ready to call** and today's calls only while it can
 actually call; when it can't be reached right now, its row says **Can't reach Tuwa right
 now** with **Try again**, and a lapsed sign-in says **Sign in again**. All of it is in [Accounts your partner can read](accounts.md). The AI accounts

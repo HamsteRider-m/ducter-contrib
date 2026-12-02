@@ -232,7 +232,7 @@ var zhMemory = Table{
 	"say.peers.off":           "开关关着，你的 agent 现在找不到我。",
 	"peers.last":              "%s来过",
 	"peers.switch.on":         "它们能把事交给我，也能问我；要你定的，都会出现在对话里。",
-	"peers.switch.on.local":   "用你选的「%s」；断开只停这台电脑，你别的电脑和服务器上的信箱都还在。",
+	"peers.switch.on.local":   "用的是你选的「%s」。关掉只停这台电脑；Nowledge Mem 和别的电脑照常。",
 	"say.peers.both":          "%s 和我能来回传话。",
 	"say.peers.next":          "%s 能把事交给我；你下次打开时，就收得到我的回话。",
 	"say.peers.mixed.next":    "%s 和我能来回传话；%s 等你下次打开，也就能了。",
@@ -409,6 +409,10 @@ var zhMemory = Table{
 	"memsetup.look.failed":      "没走通",
 	"memsetup.look.busy":        "正在弄",
 	"memsetup.look.later":       "之后",
+
+	// D-PENDING: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
+	"peers.switch.on.local.server": "用的是你选的「%s」。关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。",
+	"peers.switch.on.local.place":  "用的是你选的「%s」。",
 }
 
 var enMemory = Table{
@@ -637,7 +641,7 @@ var enMemory = Table{
 	"say.peers.off":           "It's switched off, so your agents can't reach me now.",
 	"peers.last":              "Last came %s",
 	"peers.switch.on":         "They can hand me work and ask me things; anything that needs your call shows up in your conversation.",
-	"peers.switch.on.local":   "Using your picked place “%s”; disconnecting stops only this computer — the mailbox and your other computers stay.",
+	"peers.switch.on.local":   "Using your picked place “%s”. Turning it off stops only this computer; Nowledge Mem and your other computers carry on.",
 	"say.peers.both":          "%s and I talk both ways.",
 	"say.peers.next":          "%s can hand me work, and hears my answers from the next session you open.",
 	"say.peers.mixed.next":    "%s and I talk both ways; %s will too, from the next session you open.",
@@ -811,6 +815,10 @@ var enMemory = Table{
 	"memsetup.look.failed":      "Didn't go through",
 	"memsetup.look.busy":        "Working on it",
 	"memsetup.look.later":       "After that",
+
+	// D-PENDING: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
+	"peers.switch.on.local.server": "Using your picked place “%s”. Turn it off and Nowledge Mem stops passing messages to this computer; your other computers carry on.",
+	"peers.switch.on.local.place":  "Using your picked place “%s”.",
 }
 
 func init() {

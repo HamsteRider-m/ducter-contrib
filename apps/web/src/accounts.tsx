@@ -163,7 +163,8 @@ const down = (c: ConnectionView) => c.state === "unreachable" || c.state === "un
 
 export function status(c: ConnectionView): { line: string; warn: boolean } {
   if (c.state === "unauthorized") return { line: t(c.source === "oo" ? "card.oo_out" : "card.key_bad"), warn: true };
-  if (c.state === "unreachable") return { line: t("card.unreachable"), warn: true };
+  // D-PENDING: the fault said once, here, with what it costs; the head no longer repeats it.
+  if (c.state === "unreachable") return { line: t("card.unreachable.src"), warn: true };
   if (c.source !== "mcp" && c.apps && !c.apps.length) return { line: t("card.empty"), warn: false };
   const l = c.look;
   if (!l?.watching) return { line: t("card.status.asked"), warn: false };

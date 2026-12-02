@@ -205,7 +205,10 @@ func (a *App) todoSourceGroup(c *ui.Context, s protocol.SourceView) {
 			if s.State != "ok" || s.CheckedAt == "" {
 				return
 			}
-			// D291: each count its own small fact.
+			// D-PENDING (D697's leftover): one count, one door. The open count is what the source
+			// holds, and it opens the source's to-dos on Tasks. PRs waiting for review are the
+			// pane head's sentence (todosSay) and Tasks' own row; what is being done is on Tasks.
+			// The card never sets two touching links with two chevrons on one line.
 			open := a.L.T("todos.open", fmt.Sprint(s.Open))
 			switch {
 			case s.AtLeast:
@@ -220,18 +223,6 @@ func (a *App) todoSourceGroup(c *ui.Context, s protocol.SourceView) {
 				}
 			} else {
 				uiText(c.Key("open"), open).FontSize(t.SM).FontWeight(600).TextColor(t.InkSoft).FontFeatures("tnum").SingleLine()
-			}
-			if s.Taken > 0 {
-				uiText(c.Key("taken"), a.L.T("todos.taken", fmt.Sprint(s.Taken))).FontSize(t.SM).FontWeight(600).TextColor(t.Working.Ink).FontFeatures("tnum").SingleLine()
-			}
-			if s.Review > 0 {
-				review := a.L.T("todos.review", fmt.Sprint(s.Review))
-				if s.Review == 1 {
-					review = a.L.T("todos.review.one")
-				}
-				if a.quietButton(c, "review:"+s.ID, review, a.L.T("todos.see"), false, 1) {
-					a.SeeTodos(s.ID, true)
-				}
 			}
 		})
 		if s.State != "ok" {

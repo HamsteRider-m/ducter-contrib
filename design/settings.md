@@ -2100,3 +2100,61 @@ Memory at the top, and the row with **更新** was at the very bottom. The perso
   `SetLanding`.
 - Shots: `.shots/mem-update-flow/mac/` (1150) and `web/` (1280, 390), zh and en, light and dark:
   the Overview before, the ask, updating, done, Memory pending, Accounts landed.
+
+## D697's leftovers, decided (D-PENDING, settings-pass-150)
+
+Four things D697 and D707 left "for a structural decision", each decided from who is in the moment.
+
+- **To-do sources: one count, one door.** *Who:* the developer opening the GitHub card to set how
+  new issues are taken, and the vault user with three open to-dos. Before, the card's row read
+  **558 个没做完 › 1 个 PR 等你 review ›** (with **2 个在做** between them when tasks were taken): two
+  links touching, two chevrons, and the review said a second time under a head that had just said
+  **GitHub 有 PR 等你 review；想先看哪条，说一声就行。** Now the row is the open count alone, a link to
+  the source's to-dos on Tasks (D357); the PRs waiting are the head's sentence, and Tasks' own source
+  row (**{n} 个 PR 等你 review** with its button) and the review chip are where they are acted on;
+  what is being done is on Tasks. No new control: the count is the one door. (Mac `todoSourceGroup`;
+  web `CountLink`, `countWord`.)
+- **Accounts: the fault said once, on its row.** *Who:* anyone whose OOMOL went quiet, usually
+  arriving from Overview's **查看**, which lands on the source's row (D773). The pane's head said
+  **OOMOL 连不上了，它连着的账号我先看不到。** and the row under it said **连不上** with **再试一次**: the
+  same fault twice, a hand's width apart. The row is the one place: the thing that failed, its fix,
+  and the landing all meet there, and every line stands alone when the landing scrolls past the
+  head. So the row says **连不上了，它连着的账号先看不到 / Can't reach it; its accounts are out of
+  sight for now** with **再试一次**, its accounts' rows stay quiet and faded (D475), and the head says
+  nothing while a source is down (never a count it can't keep, D475). Overview still lists the need
+  with its way there. (Mac `paneSpeaks` drops Accounts' needs, `sourceStatus`; web `PaneSays`,
+  `status`.)
+- **About: the two 更新 were already one.** Batch C made a computer the hero's one **更新** covers
+  say its version only (`covered`), and a computer it can't reach says **有新版本** and why, with
+  the shared installer line; a row's own **更新** shows only when no card offers the update, and a
+  failed one says **再试一次**. The shots over the real demo (Ducter 0.0.94 out, two Macs that must
+  update by hand) show one **更新** on About and none on Your devices' rows on the web.
+- **The web: one exit at every width.** D707 hid the sheet's **关闭** under a pushed pane; the
+  phone's list still had **‹ 对话** at its head and **关闭** under its last row. It is gone from
+  Settings everywhere; a swipe down, the scrim and Escape still close the sheet (`app.css`,
+  `.settings-sheet .sheet > .sheet-close`).
+- **Agent messaging on a Local Bridge: what turning it off reaches, in Mem's word.** The switch's
+  note said **断开只停这台电脑，你别的电脑和服务器上的信箱都还在。** That held for nmem 0.10.126, whose
+  revoke clears this device's Context; on 0.10.127 the connection list is the server's own inventory
+  and the revoke ends this computer's connection on the server (research/private/259 §5.8). It also
+  named a mailbox, a word the glossary keeps off this pane, and a **断开** the pane doesn't show (its
+  control is the switch). Core now passes Mem's word as the view's `revoke` (`server` from a
+  `server_connection` list, `device` from `this_device_context`, nothing before a list is read), and
+  the note follows it: **用的是你选的「{place}」。关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。 /
+  Using your picked place “{place}”. Turn it off and Nowledge Mem stops passing messages to this
+  computer; your other computers carry on.**, **用的是你选的「{place}」。关掉只停这台电脑；Nowledge Mem 和
+  别的电脑照常。 / … Turning it off stops only this computer; Nowledge Mem and your other computers carry on.**,
+  or the place alone (**用的是你选的「{place}」。**). (Mac `peersOnNote`; web `peersOnNote`.) **Nowledge
+  Mem**, not 你的服务器: the server's own name broke as 服务 / 器 at 390, and the glossary's product name
+  is the thing that passes the messages.
+- **Found on the way:** at 390 a to-do source's two choice tracks were pulled to the card's left edge
+  (the phone rule for rows with a tile column), so the chosen pill sat flush left with a 16 inset on
+  the right; a to-do source's rows have no tile column, so the track now spans the card's inset on
+  both sides (`app.css`, settings-pass-150).
+
+Shots: `.shots/settings-pass-150/{before,after}/` (web 390 and 1000, Mac 1000 and 1400, 2x, zh and
+en, light and dark, with a 2x crop of each changed row), from `apps/web/shot-settings-pass-150.ts`
+and `TestSettingsPass150Shots` over `demo-settings-real.ts DEMO_NEEDS=1` and `demo-memory.ts
+DEMO_MEM=local_on|local_on127`. Tests: Mac `settings_pass150_test.go` (3), `todos_test.go`; web
+`todos-count.test.ts`, `settings-390.test.ts`; core `bridge-link-284-local.test.ts` (the revoke's
+word). Not reviewed by the author; not in the iOS Simulator.

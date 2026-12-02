@@ -20,15 +20,23 @@ describe("to-do sources' count", () => {
     expect(countOf({ state: "signed_out" })).toBe("failed");
   });
 
-  test("the true total, at least when only a bound is known, and PRs waiting for review apart", async () => {
+  // D-PENDING: one count, one door. PRs waiting for review are the pane head's sentence, never a
+  // second link beside the count.
+  test("one count: the true total, or at least when only a bound is known", async () => {
     const { A } = await import("../src/app.ts");
     const { strings } = await import("../src/i18n.ts");
-    const { countWords } = await import("../src/todos.tsx");
+    const { countWord } = await import("../src/todos.tsx");
     A.L = strings("zh");
-    expect(countWords({ open: 557, review: 4 })).toEqual(["557 个没做完", false, "4 个 PR 等你 review"]);
-    expect(countWords({ open: 50, openAtLeast: true, taken: 1 })).toEqual(["至少 50 个没做完", "1 个在做", false]);
+    expect(countWord({ open: 557 })).toBe("557 个没做完");
+    expect(countWord({ open: 50, openAtLeast: true })).toBe("至少 50 个没做完");
+    expect(countWord({ open: 1 })).toBe("1 个没做完");
     A.L = strings("en");
-    expect(countWords({ open: 557, review: 1 })).toEqual(["557 open", false, "1 PR waiting for your review"]);
+    expect(countWord({ open: 557 })).toBe("557 open");
+    const src = readFileSync(join(import.meta.dir, "../src/todos.tsx"), "utf8");
+    const card = src.slice(src.indexOf("function CountLink("), src.indexOf("function retry("));
+    expect(card).not.toContain("todos.review");
+    expect(card).not.toContain("todos.taken");
+    expect(card.match(/<Chev \/>/g)?.length).toBe(1);
   });
 
   test("the words exist in zh and en, the same as the Mac's", () => {

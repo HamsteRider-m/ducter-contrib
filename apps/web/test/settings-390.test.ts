@@ -44,6 +44,12 @@ describe("Settings at 390px phone width", () => {
     expect(css).toMatch(/\.sheet > \.set-page\.pushed ~ \.sheet-close \{[^}]*display: none;/);
   });
 
+  test("the phone's Settings list has one exit too: ‹ 对话 at its head, no 关闭 under the last row (D-PENDING)", () => {
+    // Outside any media query, so it holds at 390 as on a wide sheet.
+    const top = css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^{}]*\}/g, "");
+    expect(top).toMatch(/\n\.settings-sheet \.sheet > \.sheet-close \{[^}]*display: none;/);
+  });
+
   test("the looks' promise is said once, by the group note, never on every card (D731)", () => {
     expect(pluginWords.zh["plugins.shelf.looks.note"]).toContain("不读");
     expect(pluginWords.en["plugins.shelf.looks.note"]).toContain("reads nothing");

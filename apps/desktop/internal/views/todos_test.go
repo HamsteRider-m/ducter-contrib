@@ -164,7 +164,7 @@ func TestTodosPane(t *testing.T) {
 		t.Fatal("opening the pane doesn't subscribe to the sources")
 	}
 	todoFrames(tt, 4)
-	for _, want := range []string{"待办来源", "GitHub", "指派给 lin-dev 的 issue 和 PR", "Life", "整个库", "3 个没做完", "1 个在做", "你接下过两次以后定的",
+	for _, want := range []string{"待办来源", "GitHub", "指派给 lin-dev 的 issue 和 PR", "Life", "整个库", "3 个没做完", "你接下过两次以后定的",
 		"新的来了", "做完以后", "勾掉", "还能加上", "Work notes", "Obsidian 库…"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
@@ -322,7 +322,11 @@ func TestTodosCountOnlyAfterALook(t *testing.T) {
 			{ID: "src_x", Kind: "github", Name: "lin-dev", State: "ok", WhenNew: "tell", WhenDone: "ask", CheckedAt: at, Open: 50, AtLeast: true},
 		}}}})
 		todoFrames(tt, 2)
-		for _, want := range []string{w("557 个没做完", "557 open"), w("4 个 PR 等你 review", "4 PRs waiting for your review"), w("至少 50 个没做完", "At least 50 open")} {
+		// D-PENDING: one count, one door; the PRs waiting are the head's sentence, never a second link.
+		if hasText(tt, w("4 个 PR 等你 review", "4 PRs waiting for your review")) {
+			t.Errorf("%s: the review count still stands beside the open count", lang)
+		}
+		for _, want := range []string{w("557 个没做完", "557 open"), w("至少 50 个没做完", "At least 50 open")} {
 			if !hasText(tt, want) {
 				t.Errorf("%s: no %q in %q", lang, want, tt.Texts())
 			}

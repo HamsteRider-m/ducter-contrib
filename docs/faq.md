@@ -373,8 +373,9 @@ What it needs, and what you can do today from that same section:
   protection, the section offers **Move it**: one tap puts in Nowledge Mem's recommended install,
   and you stay signed in.
 - On a self-hosted server with a Local Bridge, messages stay on your server: the partner reads
-  the place you picked and answers where a message came from, and disconnecting stops only that
-  computer — your other computers and the mailbox on the server stay.
+  the place you picked and answers where a message came from. Turning it off stops this computer
+  only: your other computers carry on, and with a 0.10.127 command-line tool Nowledge Mem stops
+  passing messages to it.
 - That tool signed in: in Nowledge Mem, open **Settings › Connectors › Any AI agent**, click
   **Generate connect link & copy prompt**, paste everything it copied and tap **Sign in**. The link
   works once, within 15 minutes, and isn't kept.
