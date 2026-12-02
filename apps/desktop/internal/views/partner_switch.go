@@ -32,6 +32,11 @@ type convKept struct {
 	livingAway map[int64]bool
 	readSent   int64
 	unreadAt   time.Time
+	// tray, trayNote and refs (#382): the pictures and @ picks staged in
+	// its composer, not sent yet: its own, never the next partner's.
+	tray     []*attach
+	trayNote string
+	refs     []protocol.Ref
 }
 
 // partnerSwitch is the switch's state.
@@ -46,6 +51,25 @@ type partnerSwitch struct {
 	sameSock bool
 	// peeked are the partners whose peek this socket asked for.
 	peeked map[string]bool
+	// owed (#382) is how many hellos said on this socket no welcome has
+	// answered yet. The home answers each hello with one welcome, in order,
+	// so a welcome that leaves one owed answers an earlier hello (the person
+	// switched again before it came): it, and what follows it, belong to a
+	// conversation no longer asked for. The last one is the answer, even
+	// when it names another partner (that one was removed: the default's).
+	owed int
+}
+
+// saidHello counts a hello the socket took (#382).
+func (a *App) saidHello() { a.sw.owed++ }
+
+// heardWelcome pays one hello owed and reports whether this welcome
+// answers an earlier hello than the last one said (#382).
+func (a *App) heardWelcome() (earlier bool) {
+	if a.sw.owed > 0 {
+		a.sw.owed--
+	}
+	return a.sw.owed > 0
 }
 
 // keepShown puts the shown conversation aside and brings id's in: held,
@@ -69,9 +93,23 @@ func (a *App) keepShown(from, id string) bool {
 		out.list = ui.ListState{}
 		out.fl.mark = 0
 	}
+	m, mn := a.med(), a.mn()
+	out.tray, out.trayNote, out.refs = m.trays["conv"], m.note["conv"], mn.refs[""]
 	a.sw.kept[from] = out
 	if next == nil {
 		next = &convKept{}
+	}
+	delete(m.trays, "conv")
+	delete(m.note, "conv")
+	delete(mn.refs, "")
+	if len(next.tray) > 0 {
+		m.trays["conv"] = next.tray
+	}
+	if next.trayNote != "" {
+		m.note["conv"] = next.trayNote
+	}
+	if len(next.refs) > 0 {
+		mn.refs[""] = next.refs
 	}
 	a.draft, a.pending, a.list, a.fl, a.rp = next.draft, next.pending, next.list, next.fl, next.rp
 	a.headRows, a.livingAway, a.readSent, a.unreadAt = next.headRows, next.livingAway, next.readSent, next.unreadAt
@@ -85,19 +123,20 @@ func (a *App) keepShown(from, id string) bool {
 // forgetKept drops every conversation held aside (a Log that started over,
 // another home).
 func (a *App) forgetKept() {
-	a.sw = partnerSwitch{}
+	a.sw = partnerSwitch{owed: a.sw.owed} // the socket's hellos are still owed their welcomes
 }
 
 // switchFrame reports whether a frame that came while a switch waits for
 // its welcome belongs to the conversation it left, and is dropped. Task
-// events and everything else of the person's still apply.
-func (a *App) switchFrame(f *protocol.ServerFrame) bool {
+// events and everything else of the person's still apply. earlier is a
+// welcome's: it answers a hello said before the switch's own (#382).
+func (a *App) switchFrame(f *protocol.ServerFrame, earlier bool) bool {
 	if a.sw.to == "" {
 		return false
 	}
 	switch f.T {
 	case "welcome":
-		if f.Persona != "" && f.Persona != a.sw.to {
+		if earlier {
 			return true
 		}
 		a.sw.to = ""

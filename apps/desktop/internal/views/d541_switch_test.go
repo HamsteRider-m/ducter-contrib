@@ -232,7 +232,10 @@ func TestD541StaleWelcomeIgnored(t *testing.T) {
 	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "p2", PersonaName: "小家", HeadSeq: 2000})
 	app.Receive(protocol.ServerFrame{T: "events", Events: d541Talk("家里", 2100, 2)})
 
-	// Switch to default while a stale welcome + events for p2 are still in flight.
+	// Switch to default while a stale welcome + events for p2 are still in flight
+	// (the link came back and its new socket's hello asked for p2, #382).
+	app.Linked(client.Connecting, nil)
+	app.Linked(client.Connected, nil)
 	app.SwitchPartner("default")
 	app.Receive(protocol.ServerFrame{T: "welcome", Persona: "p2", PersonaName: "小家", HeadSeq: 2200})
 	app.Receive(protocol.ServerFrame{T: "events", Events: d541Talk("串台", 2201, 1)})

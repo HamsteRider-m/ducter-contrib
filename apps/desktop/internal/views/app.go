@@ -595,6 +595,9 @@ func (a *App) send(frame any) {
 		}
 		return
 	}
+	if _, ok := frame.(protocol.Hello); ok {
+		a.saidHello() // #382: one welcome owed
+	}
 	if f, ok := frame.(protocol.TaskAction); ok && (f.Action == "merge" || f.Action == "open_pr") {
 		if a.actSent == nil {
 			a.actSent = map[string]string{}
@@ -1343,8 +1346,9 @@ func (a *App) forgetShown() {
 // that started over (its head behind our cursor) resets the store and
 // says hello again from the start.
 func (a *App) Receive(f protocol.ServerFrame) {
-	switched := f.T == "welcome" && a.sw.to != "" && a.sw.sameSock
-	if a.switchFrame(&f) {
+	earlier := f.T == "welcome" && a.heardWelcome()
+	switched := f.T == "welcome" && a.sw.to != "" && a.sw.sameSock && !earlier
+	if a.switchFrame(&f, earlier) {
 		return // D541: the conversation the switch left
 	}
 	if f.T == "partner_peek" {

@@ -34,10 +34,13 @@ var LongOutage = 30 * time.Second
 // OnStatus, and the tests' fake homes): the one place that decides whether
 // the connect card shows.
 func (a *App) Linked(st client.Status, err error) {
-	a.Status = st
 	if st != client.Connected {
 		a.sw.sameSock = false // D541: a new socket asks again for what it hears
+		a.sw.owed = 0         // #382: what the old socket said is answered by no one now
+	} else if a.Status != client.Connected {
+		a.saidHello() // the client said this socket's hello before it said connected
 	}
+	a.Status = st
 	switch st {
 	case client.Connecting:
 		a.linkTry = a.Now()

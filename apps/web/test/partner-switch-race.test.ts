@@ -44,12 +44,14 @@ async function rig() {
   A.picks.clear();
   A.refsFor.clear();
   A.outbox = new Outbox(memoryStore());
-  (A as unknown as { conn: object }).conn = { send: (f: ClientFrame) => sent.push(f), rehello: () => hellos++ };
-  A.receive({ t: "welcome", persona: "default", personaName: "Default", headSeq: 900 } as ServerFrame);
+  // The socket as Connection keeps it (#382): each hello said owes one welcome, answered in order.
+  const conn = { helloOwed: 0, send: (f: ClientFrame) => sent.push(f), rehello: () => (hellos++, conn.helloOwed++) };
+  (A as unknown as { conn: object }).conn = conn;
+  await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 900 } as ServerFrame);
   A.receive({ t: "partners", partners, shown: "default" } as unknown as ServerFrame);
   A.receive({ t: "events", events: talk("默认", 100, 3) } as ServerFrame);
   A.receive({ t: "on_hand", onHand: { tasks: [], counts: { needs_you: 0, working: 0, waiting: 0, done_today: 0 }, waiters: [], missed: [] } } as unknown as ServerFrame);
-  return { A, sent, hellos: () => hellos, priv };
+  return { A, sent, hellos: () => hellos, priv, conn };
 }
 
 afterAll(async () => {
@@ -70,6 +72,14 @@ afterAll(async () => {
   (A as unknown as { conn?: object }).conn = undefined;
 });
 
+/** A frame as Connection.take hands it on: a welcome first pays one hello owed. */
+async function hear(f: ServerFrame) {
+  const { A } = await import("../src/app.ts");
+  const conn = (A as unknown as { conn?: { helloOwed: number } }).conn;
+  if (f.t === "welcome" && conn) conn.helloOwed = Math.max(0, conn.helloOwed - 1);
+  A.receive(f);
+}
+
 function fakePic(key: string, state: Pic["state"] = "uploading"): Pic {
   return {
     key,
@@ -89,7 +99,7 @@ describe("multi-partner isolation & switch race", () => {
   test("image-only message whose upload finishes after switching partners still targets original persona", async () => {
     const { A, sent, priv } = await rig();
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
     A.receive({ t: "events", events: talk("健康", 200, 2) } as ServerFrame);
 
     // Pick a photo in p2 that is still uploading when Send is tapped.
@@ -101,7 +111,7 @@ describe("multi-partner isolation & switch race", () => {
 
     // User switches to p3 before the upload finishes.
     A.switchPartner("p3");
-    A.receive({ t: "welcome", persona: "p3", personaName: "Research", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p3", personaName: "Research", headSeq: 900 } as ServerFrame);
     expect(A.S.persona).toBe("p3");
 
     // Upload completes now while p3 is shown.
@@ -120,7 +130,7 @@ describe("multi-partner isolation & switch race", () => {
 
     // Switching back to p2 and receiving the echo clears pending and thinking().
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 901 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 901 } as ServerFrame);
     A.receive({
       t: "events",
       events: [{ seq: 901, ts: "2026-12-02T09:23:14.000Z", persona: "p2", stream: "channel", origin: "user", kind: "user_msg", body: { text: "", clientId: cid, media: [pic.ref] } }],
@@ -134,7 +144,7 @@ describe("multi-partner isolation & switch race", () => {
   test("staged composer attachments (picks) are isolated per partner across switches", async () => {
     const { A } = await rig();
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
 
     const pic = fakePic("m_staged", "done");
     A.picks.set("", [pic]);
@@ -150,20 +160,21 @@ describe("multi-partner isolation & switch race", () => {
   });
 
   test("stale welcome and trailing events from previous partner never leak into switched partner", async () => {
-    const { A } = await rig();
+    const { A, conn } = await rig();
     // Visit p2 first so both default and p2 have distinct histories.
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
     A.receive({ t: "events", events: talk("健康", 300, 2) } as ServerFrame);
 
     // Now switch back to default while a stale hello response for p2 is still in flight
     // (e.g. from mobile app resume / reconnect right before tapping Default).
+    conn.helloOwed++; // the resume's hello for p2, not answered yet
     A.switchPartner("default");
     expect(A.S.persona).toBe("default");
     expect(A.S.personaName).toBe("Default");
 
     // Stale frames from the earlier p2 hello arrive before default's welcome.
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 910 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 910 } as ServerFrame);
     A.receive({ t: "partners", partners, shown: "p2" } as unknown as ServerFrame);
     A.receive({ t: "events", events: talk("串台消息", 905, 2) } as ServerFrame);
     A.receive({ t: "activity", activity: { step: "thinking", since: 1, stepSince: 1 } } as ServerFrame);
@@ -177,7 +188,7 @@ describe("multi-partner isolation & switch race", () => {
     expect(textsBefore.some((t) => t.includes("默认"))).toBe(true);
 
     // Now default's real welcome + delta events arrive and settle normally.
-    A.receive({ t: "welcome", persona: "default", personaName: "Default", headSeq: 920 } as ServerFrame);
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 920 } as ServerFrame);
     A.receive({ t: "events", events: talk("默认新增", 915, 1) } as ServerFrame);
     const textsAfter = A.rows().rows.map((r) => r.user?.text ?? r.ai?.text ?? "");
     expect(textsAfter.some((t) => t.includes("串台消息"))).toBe(false);
@@ -187,18 +198,146 @@ describe("multi-partner isolation & switch race", () => {
   test("same-socket switch welcome preserves media ids on restored outbox pending sends", async () => {
     const { A, sent } = await rig();
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
     A.switchPartner("default");
-    A.receive({ t: "welcome", persona: "default", personaName: "Default", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 900 } as ServerFrame);
 
     // Simulate an image-only send restored from IndexedDB outbox for p2 (has media[], no pics[]).
     A.outbox.put({ kind: "send", device: "local", persona: "p2", clientId: "p_restored_img", text: "", media: ["media_only_1"], at: Date.now() });
     A.switchPartner("p2");
-    A.receive({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
 
     const resent = sent.find((f) => f.t === "send" && f.clientId === "p_restored_img") as Extract<ClientFrame, { t: "send" }> | undefined;
     expect(resent).toBeDefined();
     expect(resent!.persona).toBe("p2");
     expect(resent!.media).toEqual(["media_only_1"]);
+  });
+
+  // #382, the escort's: a welcome is matched to its hello by order, not by the partner it names.
+  test("switching default, p3, p2 before any welcome: only the last welcome is the answer; nothing held is lost", async () => {
+    const { A, sent } = await rig();
+    A.switchPartner("p2");
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    A.receive({ t: "events", events: talk("健康", 300, 2) } as ServerFrame);
+    A.sendWords("还在吗"); // not echoed yet: it waits in p2's pending
+    const cid = A.pending[0]!.clientId;
+
+    // Three quick taps over a slow link: three hellos out, none answered yet.
+    A.switchPartner("default");
+    A.switchPartner("p3");
+    A.switchPartner("p2");
+    expect(A.pending.map((p) => p.clientId)).toEqual([cid]);
+
+    // The answers come in order: default's and p3's are for conversations no longer asked for.
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 930 } as ServerFrame);
+    A.receive({ t: "events", events: talk("默认迟到", 925, 1) } as ServerFrame);
+    await hear({ t: "welcome", persona: "p3", personaName: "Research", headSeq: 930 } as ServerFrame);
+    A.receive({ t: "events", events: talk("研究迟到", 927, 1) } as ServerFrame);
+    expect(A.S.persona).toBe("p2");
+    expect(A.pending.map((p) => p.clientId)).toEqual([cid]);
+    sent.length = 0;
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 930 } as ServerFrame);
+
+    const texts = A.rows().rows.map((r) => r.user?.text ?? r.ai?.text ?? "");
+    expect(texts.some((t) => t.includes("健康"))).toBe(true);
+    expect(texts.some((t) => t.includes("迟到"))).toBe(false);
+    // p2's unsent words go again, to p2; the default's conversation is still held for a switch back.
+    expect(A.pending.map((p) => p.clientId)).toEqual([cid]);
+    const again = sent.find((f) => f.t === "send" && f.clientId === cid) as Extract<ClientFrame, { t: "send" }> | undefined;
+    expect(again?.persona).toBe("p2");
+    A.switchPartner("default");
+    expect(A.rows().rows.some((r) => (r.user?.text ?? r.ai?.text ?? "").includes("默认"))).toBe(true);
+  });
+
+  test("p2 then p3 then p2 again before any welcome: p2's first welcome is not the answer", async () => {
+    const { A } = await rig();
+    A.switchPartner("p2");
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 900 } as ServerFrame);
+    A.receive({ t: "events", events: talk("健康", 300, 2) } as ServerFrame);
+    A.sendWords("还在吗");
+    const cid = A.pending[0]!.clientId;
+    A.switchPartner("default");
+    A.switchPartner("p2");
+    A.switchPartner("default");
+    A.switchPartner("p2");
+    // The first answer names p2 too, but three more hellos are owed: it must not end the switch.
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 930 } as ServerFrame);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 930 } as ServerFrame);
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 930 } as ServerFrame);
+    A.receive({ t: "events", events: talk("默认迟到", 925, 1) } as ServerFrame);
+    expect(A.S.persona).toBe("p2");
+    expect(A.pending.map((p) => p.clientId)).toEqual([cid]);
+    await hear({ t: "welcome", persona: "p2", personaName: "Health", headSeq: 930 } as ServerFrame);
+    expect(A.pending.map((p) => p.clientId)).toEqual([cid]);
+    expect(A.rows().rows.some((r) => (r.user?.text ?? r.ai?.text ?? "").includes("迟到"))).toBe(false);
+  });
+
+  test("a partner removed before its switch is answered: the home's default welcome is the answer, never waited past", async () => {
+    const { A, conn } = await rig();
+    A.switchPartner("p2");
+    // p2 was removed on another device; the home answers this hello with the default's.
+    await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 950 } as ServerFrame);
+    A.receive({ t: "partners", partners: partners.filter((p) => p.id !== "p2"), shown: "default" } as unknown as ServerFrame);
+    A.receive({ t: "events", events: talk("默认", 100, 3) } as ServerFrame);
+    // Whatever hello the page said again to settle it is answered too.
+    for (let i = 0; i < 4 && conn.helloOwed > 0; i++) {
+      await hear({ t: "welcome", persona: "default", personaName: "Default", headSeq: 950 } as ServerFrame);
+      A.receive({ t: "events", events: talk("默认", 100, 3) } as ServerFrame);
+    }
+    expect(conn.helloOwed).toBe(0);
+    expect((A as unknown as { switchTo?: string }).switchTo).toBeUndefined();
+    expect(A.S.persona).toBe("default");
+    expect(A.partnerShown).toBe("default");
+    expect(A.rows().rows.some((r) => (r.user?.text ?? r.ai?.text ?? "").includes("默认"))).toBe(true);
+  });
+});
+
+describe("the socket counts its hellos (#382)", () => {
+  test("each hello said owes one welcome; never below none", async () => {
+    const { Connection } = await import("../src/conn.ts");
+    const made: FakeWs[] = [];
+    class FakeWs {
+      static OPEN = 1;
+      readyState = 0;
+      sent: string[] = [];
+      binaryType = "";
+      onopen?: () => void;
+      onmessage?: (m: { data: string }) => void;
+      onclose?: () => void;
+      constructor() {
+        made.push(this);
+      }
+      send(s: string) {
+        this.sent.push(s);
+      }
+      close() {}
+    }
+    const real = globalThis.WebSocket;
+    (globalThis as { WebSocket: unknown }).WebSocket = FakeWs;
+    const frames: string[] = [];
+    try {
+      const c = new Connection("ws://127.0.0.1:9/ws", () => undefined, () => ({ t: "hello" }) as ClientFrame, (f) => void frames.push(f.t), () => {});
+      c.start();
+      const ws = made[0]!;
+      ws.readyState = 1;
+      ws.onopen!();
+      expect(c.helloOwed).toBe(1);
+      c.rehello();
+      c.rehello();
+      expect(c.helloOwed).toBe(3);
+      expect(ws.sent.filter((s) => s.includes('"hello"'))).toHaveLength(3);
+      const welcome = JSON.stringify({ t: "welcome", persona: "default", personaName: "D", headSeq: 1 });
+      ws.onmessage!({ data: welcome });
+      expect(c.helloOwed).toBe(2);
+      ws.onmessage!({ data: welcome });
+      ws.onmessage!({ data: welcome });
+      expect(c.helloOwed).toBe(0);
+      ws.onmessage!({ data: welcome });
+      expect(c.helloOwed).toBe(0);
+      expect(frames.filter((t) => t === "welcome")).toHaveLength(4);
+      c.stop();
+    } finally {
+      (globalThis as { WebSocket: unknown }).WebSocket = real;
+    }
   });
 });

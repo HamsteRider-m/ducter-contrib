@@ -1085,10 +1085,15 @@ class AppState {
     if (onAppsFrame(f)) return;
     if (f.t === "partner_peek") return void this.tookPeek(f);
     // D541: until a switch's welcome, what comes of the conversation it left is not this one's.
-    const switched = f.t === "welcome" && !!this.switchTo && f.persona === this.switchTo && this.switchSameSock;
+    // #382: the home answers each hello with one welcome, in order: a welcome that leaves a hello
+    // owed answers an earlier one (the person switched again before it came), so it and what
+    // follows it belong to a conversation no longer asked for. The last one is the answer, even
+    // when it names another partner than asked (that one was removed: the home shows the default's).
+    const earlier = f.t === "welcome" && (this.conn?.helloOwed ?? 0) > 0;
+    const switched = f.t === "welcome" && !!this.switchTo && !earlier && f.persona === this.switchTo && this.switchSameSock;
     if (this.switchTo) {
       if (f.t === "welcome") {
-        if (f.persona !== this.switchTo) return;
+        if (earlier) return;
         this.switchTo = undefined;
         this.switchSameSock = false;
       } else if (f.t === "activity" || f.t === "first_screen" || f.t === "channel_history" || f.t === "pins" || f.t === "apps") return;

@@ -156,6 +156,14 @@ A family that needs privacy from each other needs separate homes.
   what is newer, and frames of the conversation left still on the way are dropped until its welcome.
   What is the person's (On hand, tasks, devices, settings) is never swapped. A partner never shown
   on a home before D541 waits for its welcome, with nothing of another's painted.
+- Nothing crosses over (D-PENDING, #382). A message names its partner when Send is tapped (`send`
+  carries `persona`), so a picture still going up when the person switches lands with the partner
+  it was sent to, and the home keeps each partner's messages apart by `clientId`. A composer's
+  picked pictures and @ picks stay with its partner, as its draft does. A welcome answers its hello
+  by order: each client counts the hellos it said on the socket, and a welcome that leaves one owed
+  (a resume's hello, quick taps over a slow link) is an earlier answer, dropped with what follows
+  it; the last one ends the switch even when it names the default (the partner asked for was
+  removed). The last screen kept on the device is not written while a switch waits.
 
 ## Meeting a partner (D497)
 
