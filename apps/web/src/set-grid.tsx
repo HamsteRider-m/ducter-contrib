@@ -9,6 +9,29 @@ import { useEffect, useState } from "preact/hooks";
 import { Btn, DangerButton } from "./controls.tsx";
 import { keepClauses, keepNames } from "./format.ts";
 
+/** A version in a line (0.7.37), with keepClauses' word joiners around its dots or not. */
+const VERSION = /\d+(?:\u2060?\.\u2060?\d+)+/g;
+
+/** Settings sweep 2: a row's line as keepClauses keeps it, each version in it one unbreakable piece.
+ *  Under keep-all WebKit breaks 0.7.37 after 0. whatever joins it; Chrome never does. */
+export function Kept({ s }: { s: string }) {
+  const k = keepClauses(s);
+  const out: ComponentChildren[] = [];
+  let at = 0;
+  for (const m of k.matchAll(VERSION)) {
+    if (m.index! > at) out.push(k.slice(at, m.index));
+    out.push(
+      <span class="nobr" key={m.index}>
+        {m[0]}
+      </span>,
+    );
+    at = m.index! + m[0].length;
+  }
+  if (!out.length) return <>{k}</>;
+  if (at < k.length) out.push(k.slice(at));
+  return <>{out}</>;
+}
+
 /** D432: a pane still being read: the shape of its first group, quietly breathing, and the word in it, so
  *  the page never jumps from a bare line to its cards. Same on the Mac (`paneWait`). */
 export function Waiting(p: { text: string }) {
@@ -56,7 +79,7 @@ export function GRow(p: { tile?: ComponentChildren; title?: string; line?: strin
       {p.tile}
       <span class="grow">
         {p.title && <b>{keepNames(p.title)}</b>}
-        {p.line && <small class={p.tone ? `tone-${p.tone}` : undefined}>{keepClauses(p.line)}</small>}
+        {p.line && <small class={p.tone ? `tone-${p.tone}` : undefined}><Kept s={p.line} /></small>}
       </span>
       {p.children}
     </div>
@@ -73,7 +96,7 @@ export function GFoot(p: { note: string; children?: ComponentChildren }) {
   return (
     <div class="chat-foot">
       {/* D583: kept as a row's line is (keepClauses): a lone 「，」 stood on a line of its own at 390. */}
-      <small class="grow">{keepClauses(p.note)}</small>
+      <small class="grow"><Kept s={p.note} /></small>
       {p.children && <span class="g-acts">{p.children}</span>}
     </div>
   );

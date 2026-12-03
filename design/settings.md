@@ -2294,4 +2294,5 @@ Left: the update hero's button above what it updates (Batch C's shape).
 - **Memory's 详情** has the text action's chevron; **the web Partner pane's title** carries the
   partner's figure as every pane's title carries its art; **the wide web pane** grows with its
   content instead of squeezing its cards to the window; **a version** (0.7.34) never breaks at its
-  dot in iOS Safari (`keepClauses`).
+  dot in iOS Safari: under keep-all WebKit breaks after **0.** whatever joins it, so a row's line
+  draws each version as one nowrap piece (`Kept`), and a version is its own word (`keepNames`).

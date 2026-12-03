@@ -20451,6 +20451,10 @@ a.pr:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
   .ask .q,
   .task-head .headline { text-wrap: wrap; }
 }
+/* Settings sweep 2: a version in a row's line is one unbreakable piece. Under keep-all WebKit breaks
+   「0.7.37」 after 「0.」 whatever joins it (a word joiner or none; Chrome never does), so on the
+   iPhone Memory's 「可更新到 0.7.37」 ended a line on 「0.」. */
+.nobr { white-space: nowrap; }
 /* D447: at a larger text size the bar's line wraps between phrases, never inside one (随 / 时说),
    and the composer's hint ends in an ellipsis instead of losing its last words below the line. */
 .top .sum { word-break: keep-all; overflow-wrap: break-word; }

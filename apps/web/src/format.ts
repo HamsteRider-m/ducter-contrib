@@ -190,7 +190,9 @@ export function keepClauses(s: string): string {
  *  so 「存进 Nowledge / Mem」 never splits the name across lines. English lines wrap as English. */
 export function keepNames(s: string): string {
   if (!/\p{Script=Han}/u.test(s)) return s;
-  return s.replace(/(?<![\w.'’-])[A-Z0-9][\w.+'’-]*(?: [A-Z0-9][\w.+'’-]*){1,2}(?![\w])/g, (name) => (name.length <= 24 ? name.replaceAll(" ", "\u00a0") : name));
+  // Settings sweep 2: a version (0.7.34) is a word of its own, never glued to the name before it:
+  // glued, "Nowledge Mem 0.7.34," was one chunk wider than a phone column and iOS Safari cut it at a dot.
+  return s.replace(/(?<![\w.'’-])[A-Z0-9][\w.+'’-]*(?: [A-Z0-9][\w.+'’-]*){1,2}(?![\w])/g, (name) => (name.length <= 24 ? name.replaceAll(" ", "\u00a0").replace(/\u00a0(?=\d+(?:\.\d+)+\b)/g, " ") : name));
 }
 
 /** D675 findings 10–14: a count and its measure word never break apart (「2 个密钥」, never 「2 / 个密钥」).
@@ -221,7 +223,7 @@ function wordStarts(run: string): number[] {
 export function keepTokens(s: string): string {
   // Settings sweep 2: a version stays whole. Safari on iOS broke 「0.7.34」 after 「0.7.」 in a row's
   // line (Chrome never did); a word joiner on each side of a dot between digits holds it.
-  s = s.replace(/(\d)\.(?=\d)/g, "$1⁠.⁠");
+  s = s.replace(/(\d)\.(?=\d)/g, "$1\u2060.\u2060");
   return s.replace(/[A-Za-z0-9][A-Za-z0-9._]*(?:-[A-Za-z0-9._]+)+/g, (tok) => (tok.length <= 24 ? tok.replaceAll("-", "\u2060-\u2060") : tok));
 }
 

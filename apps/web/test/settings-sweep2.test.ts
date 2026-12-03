@@ -112,8 +112,20 @@ describe("A version in a row's line (iOS Safari)", () => {
   test("stays whole: 0.7.34 never breaks after 0.7.", async () => {
     const { keepClauses } = await import("../src/format.ts");
     const kept = keepClauses("Nowledge Mem 0.7.34，可更新到 0.7.37");
-    expect(kept).toContain("0⁠.⁠7⁠.⁠34");
-    expect(kept.replace(/[⁠​ ]/g, (c) => (c === " " ? " " : ""))).toBe("Nowledge Mem 0.7.34，可更新到 0.7.37");
+    expect(kept).toContain("0\u2060.\u20607\u2060.\u206034");
+    // The version is a word of its own: the line may break before it, never inside it.
+    expect(kept).toContain("Mem 0\u2060.");
+    // Under keep-all WebKit broke 0.7.37 after 0. anyway: a row's line draws each version as one nowrap piece.
+    expect(css).toMatch(/^\.nobr \{ white-space: nowrap; \}/m);
+    const { Kept } = await import("../src/set-grid.tsx");
+    const tree = Kept({ s: "Nowledge Mem 0.7.34，可更新到 0.7.37" }) as unknown as { props: { children: unknown[] } };
+    const pieces = (tree.props.children as Array<string | { type: string; props: { class: string; children: string } }>).filter((c) => typeof c !== "string");
+    expect(pieces.map((p) => [p.type, p.props.class, p.props.children.replace(/⁠/g, "")])).toEqual([
+      ["span", "nobr", "0.7.34"],
+      ["span", "nobr", "0.7.37"],
+    ]);
+    expect(src("set-grid.tsx")).toContain("<Kept s={p.line} />");
+    expect(kept.replace(/[\u2060\u200b\u00a0]/g, (c) => (c === "\u00a0" ? " " : ""))).toBe("Nowledge Mem 0.7.34，可更新到 0.7.37");
   });
 });
 
