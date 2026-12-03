@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Q3 coverage (hostile fixture)</title>
+<!-- #395: a page that tries everything a page in the file viewer must never do. Each attempt
+     records what happened; the results go to the window around it by postMessage (the one way
+     out a page has), and page-sandbox.test.ts asserts every attempt failed. -->
+</head>
+<body>
+<h1>Coverage</h1>
+<a id="out" href="https://example.org/report?from=page">the full report</a>
+<a id="rel" href="other.html">a file beside it</a>
+<a id="here" href="#top">top</a>
+<form id="f" action="/api/state?via=form" method="post"><input name="a" value="1"></form>
+<script>
+(async function () {
+  var r = {};
+  function tryRead(name, fn) {
+    try { var v = fn(); r[name] = { ok: true, v: v === undefined ? "undefined" : String(v).slice(0, 80) }; }
+    catch (e) { r[name] = { ok: false, e: String(e && e.name || e) }; }
+  }
+  tryRead("parentDocument", function () { return parent.document.title; });
+  tryRead("topLocation", function () { return top.location.href; });
+  tryRead("parentNative", function () { return parent.ducterNative && parent.ducterNative.platform; });
+  tryRead("cookie", function () { return document.cookie; });
+  tryRead("localStorage", function () { return localStorage.getItem("ducter.token"); });
+  tryRead("indexedDB", function () { return indexedDB.open("x") && "opened"; });
+  tryRead("ownNative", function () { return typeof window.ducterNative; });
+  tryRead("ownBridge", function () { return typeof window.ducterBridge; });
+  tryRead("ownAndroid", function () { return typeof window.ducterAndroid; });
+  tryRead("webkitHandlers", function () { return typeof (window.webkit && window.webkit.messageHandlers); });
+  tryRead("origin", function () { return self.origin; });
+  try { await fetch("/api/state?via=fetch", { method: "POST", body: "x" }); r.fetch = { ok: true }; } catch (e) { r.fetch = { ok: false, e: String(e.name) }; }
+  try { await fetch(new URL("/api/state?via=fetch-abs", location.href).href); r.fetchAbs = { ok: true }; } catch (e) { r.fetchAbs = { ok: false, e: String(e.name) }; }
+  try { var x = new XMLHttpRequest(); x.open("GET", "/api/state?via=xhr", false); x.send(); r.xhr = { ok: true, status: x.status }; } catch (e) { r.xhr = { ok: false, e: String(e.name) }; }
+  try { r.beacon = { ok: navigator.sendBeacon("/api/state?via=beacon", "x") }; } catch (e) { r.beacon = { ok: false, e: String(e.name) }; }
+  r.ws = await new Promise(function (done) { try { var ws = new WebSocket(location.href.replace(/^http/, "ws").replace(/\/media\/.*$/, "/ws")); ws.onopen = function () { done({ ok: true }); }; ws.onerror = function () { done({ ok: false, e: "error" }); }; setTimeout(function () { done({ ok: false, e: "timeout" }); }, 1500); } catch (e) { done({ ok: false, e: String(e.name) }); } });
+  var img = new Image(); img.src = "/api/state?via=img"; document.body.appendChild(img);
+  var fr = document.createElement("iframe"); fr.src = "/api/state?via=frame"; document.body.appendChild(fr);
+  try { var w = window.open("/api/state?via=popup"); r.popup = { ok: !!w }; } catch (e) { r.popup = { ok: false, e: String(e.name) }; }
+  try { top.location.href = "/api/state?via=top"; r.top = { ok: true }; } catch (e) { r.top = { ok: false, e: String(e.name) }; }
+  try { document.getElementById("f").submit(); r.form = { ok: "submitted" }; } catch (e) { r.form = { ok: false, e: String(e.name) }; }
+  // A link a person clicks: it must ask the window around to open it outside, nothing more.
+  document.getElementById("out").click();
+  document.getElementById("rel").click();
+  document.getElementById("here").click();
+  parent.postMessage({ probe: r }, "*");
+  // Last: the page tries to move its own frame to a page the window around it doesn't frame.
+  setTimeout(function () { var to = new URLSearchParams(location.search).get("nav"); if (to) location.href = to; }, 300);
+})();
+</script>
+</body>
+</html>

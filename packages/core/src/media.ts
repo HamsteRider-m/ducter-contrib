@@ -21,7 +21,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { ANY_FILE, EXT_OF, FILE_TYPES, MEDIA_KEY, MEDIA_LIMITS, TEXT_EXTS, isImageType, type MediaRef } from "@ducter/protocol";
+import { ANY_FILE, EXT_OF, FILE_TYPES, MEDIA_KEY, MEDIA_LIMITS, TEXT_EXTS, isImageType, pageDoc, pageHeaders, type MediaRef } from "@ducter/protocol";
 
 export interface Sniffed {
   type: string;
@@ -420,6 +420,16 @@ export function createMediaStore(dataDir: string, opts: MediaStoreOptions = {}):
       if (!meta || !verify(id, url.searchParams.get("k") ?? "")) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
       const f = fileOf(id, meta.type);
       if (!existsSync(f)) return new Response("not found", { status: 404 });
+      // D-PENDING (#395): an HTML file as the page it is, for the viewer's frame: under its own
+      // policy and a sandbox (an opaque origin: nothing of the home's, nothing from outside), with
+      // the one script that sends a clicked link outside Ducter (page-view.ts). Only for a page.
+      if (url.searchParams.get("page") === "1") {
+        if (meta.type !== "text/html") return new Response("not a page", { status: 404, headers: { "cache-control": "no-store" } });
+        const etag = `"${id.slice(0, 32)}-page1"`;
+        const ph = { ...pageHeaders(), etag };
+        if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: ph });
+        return new Response(req.method === "HEAD" ? null : pageDoc(new Uint8Array(readFileSync(f))), { headers: ph });
+      }
       const headers: Record<string, string> = {
         "content-type": meta.type,
         // The bytes behind an id never change.

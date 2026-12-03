@@ -455,6 +455,14 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         case "haptic":
             Haptics.play(m["kind"] as? String ?? "light")
             return (nil, nil)
+        case "open":
+            // #395: a link clicked in a page the file viewer shows (a sandboxed frame, which never
+            // reaches this bridge itself: the page asked this page, which checked it). On the phone,
+            // never inside the app: its browser, or the app the link belongs to. Web and mail only.
+            guard let s = m["url"] as? String, s.count <= 2048, let u = URL(string: s),
+                  let scheme = u.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme), !isOurs(u) else { return (["ok": false], nil) }
+            openOutside(u)
+            return (["ok": true], nil)
         case "look":
             // #302: the home's active look's paper, kept for the next open and worn now.
             Look.keep(light: m["light"] as? String, dark: m["dark"] as? String)

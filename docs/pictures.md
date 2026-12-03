@@ -108,6 +108,13 @@ and it opens right there in Ducter:
   of file, so the next report opens the same way. On a phone a file already fills the screen.
 - **Code and text** show with their colours and line numbers.
 - **A PDF** shows its pages, one under the other; the top says how many there are.
+- **A web page** (an HTML file, such as a test coverage report) shows as the page it is, on white
+  paper, the same whether a task made it or someone sent it to you. **Show source** shows its
+  code. A link in it opens in your browser (on a phone, in the app the link belongs to), never
+  inside Ducter. The page stays on its own: it can't reach the internet, your other files,
+  Ducter or anything you're signed in to, so a page that needs something from the web (a font, a
+  chart library) says **Some parts of this page are on the web or in other files and don't load
+  here.** and shows the rest.
 - **Find** (the magnifier, or ⌘F / Ctrl+F) looks for words in a report, a table or code: every
   place they appear is marked, and the arrows (or Enter) go to the next one. On a Mac, a report
   or a table is searched in its text, and closing Find lays it out again.

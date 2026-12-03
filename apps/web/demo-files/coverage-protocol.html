@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverage: packages/protocol</title>
+<style>
+:root { --ink: #1d2430; --soft: #5b6573; --line: #e3e7ee; --hi: #2f9e6b; --mid: #d39a1c; --lo: #d0503c; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); }
+body { margin: 0; background: #fff; }
+header { padding: 28px 32px 18px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0 0 4px; font-size: 22px; }
+.sub { color: var(--soft); font-size: 13px; }
+.cards { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px 32px; }
+.card { flex: 1 1 140px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.card span { color: var(--soft); font-size: 12px; }
+main { padding: 0 32px 40px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { position: sticky; top: 0; background: #f7f8fa; font-size: 12px; color: var(--soft); cursor: pointer; user-select: none; white-space: nowrap; }
+th[aria-sort]::after { content: " ▾"; }
+th[aria-sort=ascending]::after { content: " ▴"; }
+td.n { text-align: right; width: 72px; }
+td.f { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+td.u { color: var(--soft); font-family: ui-monospace, Menlo, monospace; font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: #eef0f4; overflow: hidden; vertical-align: middle; }
+.bar i { display: block; height: 100%; }
+.bar.hi i { background: var(--hi); } .bar.mid i { background: var(--mid); } .bar.lo i { background: var(--lo); }
+footer { padding: 0 32px 32px; color: var(--soft); font-size: 13px; }
+a { color: #2f6fd0; }
+@media (max-width: 600px) { header, .cards, main, footer { padding-left: 16px; padding-right: 16px; } td.u, th.u { display: none; } .bar { width: 48px; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Coverage: packages/protocol</h1>
+<div class="sub">bun test --coverage packages/protocol/test, 115 files</div>
+</header>
+<section class="cards">
+<div class="card"><b>82.66%</b><span>lines</span></div>
+<div class="card"><b>72.84%</b><span>functions</span></div>
+<div class="card"><b>41</b><span>files at 100%</span></div>
+<div class="card"><b>26</b><span>files under 50%</span></div>
+</section>
+<main>
+<table id="t">
+<thead><tr><th data-k="file">File</th><th data-k="ln" aria-sort="descending">Lines</th><th></th><th data-k="fn">Functions</th><th class="u">Uncovered lines</th></tr></thead>
+<tbody>
+<tr><td class="f">acp.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">agents.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">alive.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">api-keys.ts</td><td class="n">94.34</td><td><span class="bar hi"><i style="width:94.34%"></i></span></td><td class="n">100.00</td><td class="u" title="214,271-274,281,283,305,313-316">214,271-274,281,283,305,313-316</td></tr>
+<tr><td class="f">app-glyphs.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">app-lift.ts</td><td class="n">4.17</td><td><span class="bar lo"><i style="width:4.17%"></i></span></td><td class="n">20.00</td><td class="u" title="12-24,27-45,47-49,51-63,65-76,79-83,85-87,90-92,94-97,99-100,104-112,114,129-145,147-152,155-159">12-24,27-45,47-49,51-63,65-76,79-83,85-87,90-92,94-97,99-100,104-112,114,129-145,147-152,155-159</td></tr>
+<tr><td class="f">app-point.ts</td><td class="n">99.23</td><td><span class="bar hi"><i style="width:99.23%"></i></span></td><td class="n">96.43</td><td class="u" title="157-158">157-158</td></tr>
+<tr><td class="f">apps.ts</td><td class="n">66.26</td><td><span class="bar mid"><i style="width:66.26%"></i></span></td><td class="n">37.50</td><td class="u" title="45-49,66-68,157-167,172-174,259-261,265-266,270-272,403-417,443-447,449-451,483,485">45-49,66-68,157-167,172-174,259-261,265-266,270-272,403-417,443-447,449-451,483,485</td></tr>
+<tr><td class="f">asks.ts</td><td class="n">20.00</td><td><span class="bar lo"><i style="width:20%"></i></span></td><td class="n">0.00</td><td class="u" title="50-52,56-66,79-84">50-52,56-66,79-84</td></tr>
+<tr><td class="f">background.ts</td><td class="n">4.55</td><td><span class="bar lo"><i style="width:4.55%"></i></span></td><td class="n">0.00</td><td class="u" title="48-53,55-56,60-65,85-89,101-111,113-118,120-125,127-136,138-140,142-145,147-148,152-153">48-53,55-56,60-65,85-89,101-111,113-118,120-125,127-136,138-140,142-145,147-148,152-153</td></tr>
+<tr><td class="f">backstory.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">brief-shown.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">calendar.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">channels.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">checks-run.ts</td><td class="n">46.15</td><td><span class="bar lo"><i style="width:46.15%"></i></span></td><td class="n">66.67</td><td class="u" title="28-43,46-50,52,80-85,87-89,91-94,99-101,119-122">28-43,46-50,52,80-85,87-89,91-94,99-101,119-122</td></tr>
+<tr><td class="f">checks.ts</td><td class="n">72.73</td><td><span class="bar mid"><i style="width:72.73%"></i></span></td><td class="n">79.07</td><td class="u" title="118-119,214,219-222,251-252,256-267,271-283,286,288,301-306,310-312,314-320,322-330,332,339">118-119,214,219-222,251-252,256-267,271-283,286,288,301-306,310-312,314-320,322-330,332,339</td></tr>
+<tr><td class="f">clone.ts</td><td class="n">50.00</td><td><span class="bar lo"><i style="width:50%"></i></span></td><td class="n">80.00</td><td class="u" title="71-78,112,120-132,134-136,139-145,147-157,159-162">71-78,112,120-132,134-136,139-145,147-157,159-162</td></tr>
+<tr><td class="f">clones.ts</td><td class="n">96.92</td><td><span class="bar hi"><i style="width:96.92%"></i></span></td><td class="n">100.00</td><td class="u" title="97-98">97-98</td></tr>
+<tr><td class="f">computer-name.ts</td><td class="n">76.92</td><td><span class="bar mid"><i style="width:76.92%"></i></span></td><td class="n">75.00</td><td class="u" title="34-36">34-36</td></tr>
+<tr><td class="f">computer-use.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">context-meter.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">day-after.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">destructive.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">device-signin.ts</td><td class="n">31.03</td><td><span class="bar lo"><i style="width:31.03%"></i></span></td><td class="n">0.00</td><td class="u" title="63-69,79-84,86-89,93-96,103-109,111,118-120,124-131">63-69,79-84,86-89,93-96,103-109,111,118-120,124-131</td></tr>
+<tr><td class="f">did-glyphs.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">did.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">doc-bar.ts</td><td class="n">10.40</td><td><span class="bar lo"><i style="width:10.4%"></i></span></td><td class="n">0.00</td><td class="u" title="70-75,82-83,85-97,100,104-109,120-145,150-175,183-184,191-193,197-223">70-75,82-83,85-97,100,104-109,120-145,150-175,183-184,191-193,197-223</td></tr>
+<tr><td class="f">done-today.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">dsh.ts</td><td class="n">81.63</td><td><span class="bar mid"><i style="width:81.63%"></i></span></td><td class="n">70.00</td><td class="u" title="79-82,87-88,92-94">79-82,87-88,92-94</td></tr>
+<tr><td class="f">ducter-folder.ts</td><td class="n">72.22</td><td><span class="bar mid"><i style="width:72.22%"></i></span></td><td class="n">78.57</td><td class="u" title="65-66,94-99,184-194,197,208-214,216,220-221">65-66,94-99,184-194,197,208-214,216,220-221</td></tr>
+<tr><td class="f">editdiff.ts</td><td class="n">98.39</td><td><span class="bar hi"><i style="width:98.39%"></i></span></td><td class="n">100.00</td><td class="u" title="63">63</td></tr>
+<tr><td class="f">first-meet.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">0.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">folder-info.ts</td><td class="n">23.73</td><td><span class="bar lo"><i style="width:23.73%"></i></span></td><td class="n">10.00</td><td class="u" title="14-19,27-37,59-60,69-73,77-78,82-85,89-91,108-115,117-120">14-19,27-37,59-60,69-73,77-78,82-85,89-91,108-115,117-120</td></tr>
+<tr><td class="f">folder-move.ts</td><td class="n">78.79</td><td><span class="bar mid"><i style="width:78.79%"></i></span></td><td class="n">89.47</td><td class="u" title="54-55,58-59,66-67,108-109,118-119,123-128,130-132,138,148-152,161,199-200">54-55,58-59,66-67,108-109,118-119,123-128,130-132,138,148-152,161,199-200</td></tr>
+<tr><td class="f">free-budget.ts</td><td class="n">20.00</td><td><span class="bar lo"><i style="width:20%"></i></span></td><td class="n">0.00</td><td class="u" title="36-38,42-43,47-48,66-67,80-88,90-94,96-100,102-104,106">36-38,42-43,47-48,66-67,80-88,90-94,96-100,102-104,106</td></tr>
+<tr><td class="f">fresh-look.ts</td><td class="n">66.67</td><td><span class="bar mid"><i style="width:66.67%"></i></span></td><td class="n">0.00</td><td class="u" title="34-36">34-36</td></tr>
+<tr><td class="f">fuzzy.ts</td><td class="n">85.29</td><td><span class="bar mid"><i style="width:85.29%"></i></span></td><td class="n">100.00</td><td class="u" title="25,27-30">25,27-30</td></tr>
+<tr><td class="f">git-login.ts</td><td class="n">81.70</td><td><span class="bar mid"><i style="width:81.7%"></i></span></td><td class="n">89.29</td><td class="u" title="39-43,45-47,49-59,61,63-64,67-70,98-99">39-43,45-47,49-59,61,63-64,67-70,98-99</td></tr>
+<tr><td class="f">hand-group.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">handoff.ts</td><td class="n">50.49</td><td><span class="bar lo"><i style="width:50.49%"></i></span></td><td class="n">0.00</td><td class="u" title="125-138,143-144,148-149,163-174,176-180,188-191,196-200,202-205,207,260-261">125-138,143-144,148-149,163-174,176-180,188-191,196-200,202-205,207,260-261</td></tr>
+<tr><td class="f">handover.ts</td><td class="n">41.67</td><td><span class="bar lo"><i style="width:41.67%"></i></span></td><td class="n">0.00</td><td class="u" title="44-52,56-60">44-52,56-60</td></tr>
+<tr><td class="f">handset.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">harness-facts.ts</td><td class="n">98.90</td><td><span class="bar hi"><i style="width:98.9%"></i></span></td><td class="n">89.13</td><td class="u" title="407-411,1216-1218,1251-1252">407-411,1216-1218,1251-1252</td></tr>
+<tr><td class="f">harnesses.ts</td><td class="n">99.27</td><td><span class="bar hi"><i style="width:99.27%"></i></span></td><td class="n">71.43</td><td class="u" title="34-35">34-35</td></tr>
+<tr><td class="f">helpers.ts</td><td class="n">15.22</td><td><span class="bar lo"><i style="width:15.22%"></i></span></td><td class="n">0.00</td><td class="u" title="36-39,47-58,140-143,147-150,154-156,160-162,166-171,173,180-181">36-39,47-58,140-143,147-150,154-156,160-162,166-171,173,180-181</td></tr>
+<tr><td class="f">imports.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">index.ts</td><td class="n">96.61</td><td><span class="bar hi"><i style="width:96.61%"></i></span></td><td class="n">50.00</td><td class="u" title="264,3122-3123,4271">264,3122-3123,4271</td></tr>
+<tr><td class="f">keeps.ts</td><td class="n">40.00</td><td><span class="bar lo"><i style="width:40%"></i></span></td><td class="n">0.00</td><td class="u" title="318-323,333-334,350-351,361-370,372-381,519-527">318-323,333-334,350-351,361-370,372-381,519-527</td></tr>
+<tr><td class="f">key-copy.ts</td><td class="n">85.71</td><td><span class="bar mid"><i style="width:85.71%"></i></span></td><td class="n">0.00</td><td class="u" title="77-80">77-80</td></tr>
+<tr><td class="f">key-routes.ts</td><td class="n">87.25</td><td><span class="bar mid"><i style="width:87.25%"></i></span></td><td class="n">0.00</td><td class="u" title="173-182,186-194">173-182,186-194</td></tr>
+<tr><td class="f">keys.ts</td><td class="n">10.59</td><td><span class="bar lo"><i style="width:10.59%"></i></span></td><td class="n">10.00</td><td class="u" title="26-27,33-41,43,47-50,55-56,63-65,68-72,82-95,97-104,106-108,111-114,118,126-131,134,141-153">26-27,33-41,43,47-50,55-56,63-65,68-72,82-95,97-104,106-108,111-114,118,126-131,134,141-153</td></tr>
+<tr><td class="f">lang.ts</td><td class="n">94.22</td><td><span class="bar hi"><i style="width:94.22%"></i></span></td><td class="n">93.10</td><td class="u" title="36-37,59-60,98,124,136-137,145-149,159-161,527-530">36-37,59-60,98,124,136-137,145-149,159-161,527-530</td></tr>
+<tr><td class="f">later.ts</td><td class="n">60.98</td><td><span class="bar mid"><i style="width:60.98%"></i></span></td><td class="n">40.00</td><td class="u" title="40-41,86-89,96-105">40-41,86-89,96-105</td></tr>
+<tr><td class="f">limit-hit.ts</td><td class="n">4.00</td><td><span class="bar lo"><i style="width:4%"></i></span></td><td class="n">0.00</td><td class="u" title="46-47,51,53-60,62-70,74-80,82,91-95,97-102,104-107,109,114-119,124-128,132-135,139-143,147-153,155">46-47,51,53-60,62-70,74-80,82,91-95,97-102,104-107,109,114-119,124-128,132-135,139-143,147-153,155</td></tr>
+<tr><td class="f">loadout.ts</td><td class="n">50.00</td><td><span class="bar lo"><i style="width:50%"></i></span></td><td class="n">0.00</td><td class="u" title="111-113">111-113</td></tr>
+<tr><td class="f">made.ts</td><td class="n">96.92</td><td><span class="bar hi"><i style="width:96.92%"></i></span></td><td class="n">0.00</td><td class="u" title="138-139">138-139</td></tr>
+<tr><td class="f">mailbox.ts</td><td class="n">7.14</td><td><span class="bar lo"><i style="width:7.14%"></i></span></td><td class="n">0.00</td><td class="u" title="48-56,58-61">48-56,58-61</td></tr>
+<tr><td class="f">media.ts</td><td class="n">83.01</td><td><span class="bar mid"><i style="width:83.01%"></i></span></td><td class="n">72.73</td><td class="u" title="102-103,139-143,147-149,163-164,412-419,422-425,429-430,469-471,479-482,489-491,532-537,539-548">102-103,139-143,147-149,163-164,412-419,422-425,429-430,469-471,479-482,489-491,532-537,539-548</td></tr>
+<tr><td class="f">mem-health.ts</td><td class="n">11.54</td><td><span class="bar lo"><i style="width:11.54%"></i></span></td><td class="n">0.00</td><td class="u" title="39-45,58-63,78-79,84-91,100-110,112-114,116-121,123-125">39-45,58-63,78-79,84-91,100-110,112-114,116-121,123-125</td></tr>
+<tr><td class="f">mem-plugins.ts</td><td class="n">66.98</td><td><span class="bar mid"><i style="width:66.98%"></i></span></td><td class="n">81.48</td><td class="u" title="49-54,91,186-195,211-217,226-236">49-54,91,186-195,211-217,226-236</td></tr>
+<tr><td class="f">mem-source.ts</td><td class="n">64.86</td><td><span class="bar mid"><i style="width:64.86%"></i></span></td><td class="n">0.00</td><td class="u" title="44-48,61-68">44-48,61-68</td></tr>
+<tr><td class="f">memory-line.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">mend.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">mentions.ts</td><td class="n">95.18</td><td><span class="bar hi"><i style="width:95.18%"></i></span></td><td class="n">93.75</td><td class="u" title="145-150,303-304">145-150,303-304</td></tr>
+<tr><td class="f">names.ts</td><td class="n">34.62</td><td><span class="bar lo"><i style="width:34.62%"></i></span></td><td class="n">50.00</td><td class="u" title="17-20,24-34,37-39,51-52,80-86,94-100">17-20,24-34,37-39,51-52,80-86,94-100</td></tr>
+<tr><td class="f">new-folder.ts</td><td class="n">90.91</td><td><span class="bar hi"><i style="width:90.91%"></i></span></td><td class="n">100.00</td><td class="u" title="43-44">43-44</td></tr>
+<tr><td class="f">open-asks.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">os-env.ts</td><td class="n">94.32</td><td><span class="bar hi"><i style="width:94.32%"></i></span></td><td class="n">94.12</td><td class="u" title="29,103-104,113-114">29,103-104,113-114</td></tr>
+<tr><td class="f">outward.ts</td><td class="n">96.65</td><td><span class="bar hi"><i style="width:96.65%"></i></span></td><td class="n">100.00</td><td class="u" title="75-76,83-84,135-136,264">75-76,83-84,135-136,264</td></tr>
+<tr><td class="f">owned.ts</td><td class="n">33.33</td><td><span class="bar lo"><i style="width:33.33%"></i></span></td><td class="n">50.00</td><td class="u" title="23-29,31-35">23-29,31-35</td></tr>
+<tr><td class="f">page-view.ts</td><td class="n">98.55</td><td><span class="bar hi"><i style="width:98.55%"></i></span></td><td class="n">100.00</td><td class="u" title="102">102</td></tr>
+<tr><td class="f">partners.ts</td><td class="n">28.45</td><td><span class="bar lo"><i style="width:28.45%"></i></span></td><td class="n">0.00</td><td class="u" title="55,66-67,71-74,149-152,155-163,167-185,188-193,209-210,214-216,272-273,280-289,296-299,303-304,308-310,314-315,321-322,328-333,341-342">55,66-67,71-74,149-152,155-163,167-185,188-193,209-210,214-216,272-273,280-289,296-299,303-304,308-310,314-315,321-322,328-333,341-342</td></tr>
+<tr><td class="f">past.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">peer-self.ts</td><td class="n">25.00</td><td><span class="bar lo"><i style="width:25%"></i></span></td><td class="n">0.00</td><td class="u" title="19,21-22,24,28-30,32,34-45,47,73-78,80-81,83-89,91-96">19,21-22,24,28-30,32,34-45,47,73-78,80-81,83-89,91-96</td></tr>
+<tr><td class="f">phone-use.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">0.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">phone.ts</td><td class="n">15.69</td><td><span class="bar lo"><i style="width:15.69%"></i></span></td><td class="n">0.00</td><td class="u" title="176-179,183-184,186-190,192-193,240-241,243-245,253-259,261-276,278-279">176-179,183-184,186-190,192-193,240-241,243-245,253-259,261-276,278-279</td></tr>
+<tr><td class="f">pins.ts</td><td class="n">13.33</td><td><span class="bar lo"><i style="width:13.33%"></i></span></td><td class="n">0.00</td><td class="u" title="35-36,40-50,55-59,63-66,73-74,78-79">35-36,40-50,55-59,63-66,73-74,78-79</td></tr>
+<tr><td class="f">plugins.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">pr-state.ts</td><td class="n">80.49</td><td><span class="bar mid"><i style="width:80.49%"></i></span></td><td class="n">83.33</td><td class="u" title="99-100,105-110">99-100,105-110</td></tr>
+<tr><td class="f">proactive.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">0.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">quote.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">reach-verify.ts</td><td class="n">34.29</td><td><span class="bar lo"><i style="width:34.29%"></i></span></td><td class="n">60.00</td><td class="u" title="22-23,28-38,43-52">22-23,28-38,43-52</td></tr>
+<tr><td class="f">reach.ts</td><td class="n">97.65</td><td><span class="bar hi"><i style="width:97.65%"></i></span></td><td class="n">81.48</td><td class="u" title="90,142">90,142</td></tr>
+<tr><td class="f">redact.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">95.65</td><td class="u" title=""></td></tr>
+<tr><td class="f">refusal.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">reply.ts</td><td class="n">65.00</td><td><span class="bar mid"><i style="width:65%"></i></span></td><td class="n">80.00</td><td class="u" title="24-30">24-30</td></tr>
+<tr><td class="f">repos.ts</td><td class="n">73.33</td><td><span class="bar mid"><i style="width:73.33%"></i></span></td><td class="n">83.87</td><td class="u" title="49-50,70-71,83-86,112,129-136,138-149,201-203,239-241,244-245,256-258">49-50,70-71,83-86,112,129-136,138-149,201-203,239-241,244-245,256-258</td></tr>
+<tr><td class="f">results.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">rich.ts</td><td class="n">96.73</td><td><span class="bar hi"><i style="width:96.73%"></i></span></td><td class="n">91.11</td><td class="u" title="49-51,391-395">49-51,391-395</td></tr>
+<tr><td class="f">saved.ts</td><td class="n">38.46</td><td><span class="bar lo"><i style="width:38.46%"></i></span></td><td class="n">0.00</td><td class="u" title="174-182,184,186,190-198,207-214,219-222">174-182,184,186,190-198,207-214,219-222</td></tr>
+<tr><td class="f">say.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">session.ts</td><td class="n">96.15</td><td><span class="bar hi"><i style="width:96.15%"></i></span></td><td class="n">93.48</td><td class="u" title="457-464,466">457-464,466</td></tr>
+<tr><td class="f">share.ts</td><td class="n">23.08</td><td><span class="bar lo"><i style="width:23.08%"></i></span></td><td class="n">0.00</td><td class="u" title="50,52-55,61-68,77-78,80-81,84-88,90-94,98-100">50,52-55,61-68,77-78,80-81,84-88,90-94,98-100</td></tr>
+<tr><td class="f">standing.ts</td><td class="n">86.36</td><td><span class="bar mid"><i style="width:86.36%"></i></span></td><td class="n">0.00</td><td class="u" title="156-158">156-158</td></tr>
+<tr><td class="f">steps.ts</td><td class="n">88.07</td><td><span class="bar mid"><i style="width:88.07%"></i></span></td><td class="n">97.50</td><td class="u" title="134-135,222,258,264,301-310,313,319-324,338-339,341-343,371-374,412-420,428-429,435-439">134-135,222,258,264,301-310,313,319-324,338-339,341-343,371-374,412-420,428-429,435-439</td></tr>
+<tr><td class="f">stepview.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">91.67</td><td class="u" title=""></td></tr>
+<tr><td class="f">subagent.ts</td><td class="n">71.43</td><td><span class="bar mid"><i style="width:71.43%"></i></span></td><td class="n">0.00</td><td class="u" title="15-16">15-16</td></tr>
+<tr><td class="f">subject.ts</td><td class="n">0.00</td><td><span class="bar lo"><i style="width:0%"></i></span></td><td class="n">0.00</td><td class="u" title="56-66,75-79,83-88">56-66,75-79,83-88</td></tr>
+<tr><td class="f">talk.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">92.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">task-groups.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">0.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">task-sources.ts</td><td class="n">88.89</td><td><span class="bar mid"><i style="width:88.89%"></i></span></td><td class="n">50.00</td><td class="u" title="463-465">463-465</td></tr>
+<tr><td class="f">terminal.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">theme.ts</td><td class="n">97.85</td><td><span class="bar hi"><i style="width:97.85%"></i></span></td><td class="n">85.71</td><td class="u" title="118-119">118-119</td></tr>
+<tr><td class="f">themes.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">tidy.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">tool-env.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">transcript.ts</td><td class="n">86.06</td><td><span class="bar mid"><i style="width:86.06%"></i></span></td><td class="n">93.33</td><td class="u" title="226-227,315,575-583,759,780-783,785-791,793-800,802-804,806-809,811-812,814-817,819-824,826,828-832,834,838-841,843-844">226-227,315,575-583,759,780-783,785-791,793-800,802-804,806-809,811-812,814-817,819-824,826,828-832,834,838-841,843-844</td></tr>
+<tr><td class="f">truth.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">turn-end.ts</td><td class="n">0.00</td><td><span class="bar lo"><i style="width:0%"></i></span></td><td class="n">0.00</td><td class="u" title="25,27-32,39-41,44-45">25,27-32,39-41,44-45</td></tr>
+<tr><td class="f">untrusted.ts</td><td class="n">69.57</td><td><span class="bar mid"><i style="width:69.57%"></i></span></td><td class="n">0.00</td><td class="u" title="41-45,49-50,54-55,98-102">41-45,49-50,54-55,98-102</td></tr>
+<tr><td class="f">usage.ts</td><td class="n">99.36</td><td><span class="bar hi"><i style="width:99.36%"></i></span></td><td class="n">100.00</td><td class="u" title="223">223</td></tr>
+<tr><td class="f">version.ts</td><td class="n">57.14</td><td><span class="bar lo"><i style="width:57.14%"></i></span></td><td class="n">60.00</td><td class="u" title="27-37,39">27-37,39</td></tr>
+<tr><td class="f">views.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">voice.ts</td><td class="n">100.00</td><td><span class="bar hi"><i style="width:100%"></i></span></td><td class="n">100.00</td><td class="u" title=""></td></tr>
+<tr><td class="f">which.ts</td><td class="n">60.87</td><td><span class="bar mid"><i style="width:60.87%"></i></span></td><td class="n">75.00</td><td class="u" title="29-31,33-34,50-53">29-31,33-34,50-53</td></tr>
+</tbody>
+</table>
+</main>
+<footer>Made for <a href="https://github.com/wey-gu/ducter/issues/395">#395</a>. Click a column to sort.</footer>
+<script>
+(function () {
+  var t = document.getElementById("t"), body = t.tBodies[0];
+  var key = { file: 0, ln: 1, fn: 3 };
+  t.tHead.addEventListener("click", function (e) {
+    var th = e.target.closest("th[data-k]"); if (!th) return;
+    var down = th.getAttribute("aria-sort") !== "descending";
+    t.tHead.querySelectorAll("th").forEach(function (h) { h.removeAttribute("aria-sort"); });
+    th.setAttribute("aria-sort", down ? "descending" : "ascending");
+    var i = key[th.dataset.k], rows = Array.prototype.slice.call(body.rows);
+    rows.sort(function (a, b) { var x = a.cells[i].textContent, y = b.cells[i].textContent; var n = i ? x - y : x.localeCompare(y); return down ? -n : n; });
+    rows.forEach(function (r) { body.appendChild(r); });
+  });
+  t.tHead.querySelector("th[data-k=ln]").click();
+})();
+</script>
+</body>
+</html>

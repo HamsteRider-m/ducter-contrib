@@ -153,6 +153,41 @@ if (process.env.DEMO_WIDE) {
   core.tasks.setState(w, "done", "warm");
 }
 
+// #395 (DEMO_PAGE=1): pages. A task's coverage report of packages/protocol (one self-contained HTML
+// file, made from a real `bun test --coverage` run: demo-files/make-coverage-html.ts), and a page the
+// person sent: this week's release notes as they'd post them, its font from the web (that part won't
+// load in Ducter, and the viewer says so).
+if (process.env.DEMO_PAGE) {
+  const files = new URL("./demo-files/", import.meta.url);
+  const cov = put(zh ? "protocol 覆盖率.html" : "protocol-coverage.html", readFileSync(new URL("coverage-protocol.html", files), "utf8"));
+  const notes = store.put(
+    enc(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ducter 0.1.161</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
+<style>body{font:16px/1.6 Inter,-apple-system,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px;margin-bottom:4px}.date{color:#777;margin-top:0}li{margin:6px 0}</style></head>
+<body><h1>Ducter 0.1.161</h1><p class="date">December 4, 2026</p><h2>Settings</h2><ul>
+<li>Task rules show one rule per line, two at most, with how many more.</li>
+<li>An opened row no longer repeats its closed line above what it opens.</li>
+<li>When your partner picks the agent for each task, the card shows your partner, not one agent.</li>
+<li>More lists its rows in the same order on the Mac and the web.</li>
+<li>On iPhone, a version number like 0.7.34 no longer breaks across lines.</li>
+</ul><p><a href="https://github.com/wey-gu/ducter/releases">All releases</a></p></body></html>
+`),
+    { name: "release-notes-0.1.161.html", sent: true },
+  );
+  const p = "t_page";
+  log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "protocol 包现在测试覆盖率多少？出个报告，低的放前面" : "What's the test coverage of packages/protocol now? Make a report, lowest first" } } as never);
+  log.append({ stream: `task:${p}`, origin: "partner", kind: "task_open", body: { taskId: p, title: zh ? "protocol 覆盖率" : "protocol coverage", project: "", place: { kind: "none" }, harness: "claude-code", brief: "" } } as never);
+  log.append({
+    stream: "channel",
+    origin: "partner",
+    kind: "ai_msg",
+    body: { text: zh ? "跑完了：行覆盖 82.66%。报告按覆盖率从低到高排，点表头可以换着排。" : "Done: 82.66% of lines covered. The report lists the lowest first; click a column to sort.", media: [{ ...cov, from: { taskId: p } }] },
+  } as never);
+  core.tasks.setState(p, "done", "warm");
+  log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "这是这周要发的更新说明，帮我看看语气" : "These are this week's release notes; how does the tone read?", media: [notes] } } as never);
+}
+
 console.log(`[demo] http://127.0.0.1:${core.port}/app`);
 process.on("SIGINT", async () => {
   await core.stop();

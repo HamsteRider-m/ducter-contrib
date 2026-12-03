@@ -550,7 +550,11 @@ class MainActivity : ComponentActivity() {
 
     private fun shim(): String {
         val info = JSONObject().put("platform", "android").put("version", Versions.bare(BuildConfig.VERSION_NAME)).put("appId", packageName).put("voice", 1)
-        return """(()=>{const b=window.ducterAndroid;if(!b||window.ducterBridge)return;const p=new Map();let n=0;
+        // #395: the main frame only. A frame inside the page (a page the file viewer shows, sandboxed
+        // with an opaque origin) matches no origin rule, so neither this nor ducterAndroid reaches it
+        // (Chromium's OriginMatcher matches an opaque origin's empty URL to nothing); should one ever
+        // match, it gets no bridge here and its messages are dropped (isMain below).
+        return """(()=>{if(window.top!==window){try{delete window.ducterAndroid}catch(e){}return;}const b=window.ducterAndroid;if(!b||window.ducterBridge)return;const p=new Map();let n=0;
 b.onmessage=(e)=>{try{const d=JSON.parse(e.data);const f=p.get(d.id);if(!f)return;p.delete(d.id);d.error?f[1](new Error(d.error)):f[0](d.r)}catch{}};
 window.ducterBridge=Object.freeze({postMessage:(m)=>new Promise((res,rej)=>{const id=++n;p.set(id,[res,rej]);b.postMessage(JSON.stringify({id,m}))})});
 window.ducterNative=Object.freeze($info);})();"""
@@ -633,6 +637,16 @@ window.ducterNative=Object.freeze($info);})();"""
                 answer(if (tok != null && id != null) JSONObject().put("token", tok).put("deviceId", id).put("name", store.deviceName ?: "").put("personaName", store.personaName) else JSONObject())
             }
             "log" -> answer(null)
+            // #395: a link clicked in a page the file viewer shows (a sandboxed frame with an opaque
+            // origin, which this bridge never reaches: the page asked this page, which checked it).
+            // On the phone, never inside the app. Web and mail only.
+            "open" -> {
+                val s = m.optString("url")
+                val u = if (s.length in 1..2048) Uri.parse(s) else null
+                val ok = u != null && u.scheme?.lowercase() in setOf("http", "https", "mailto") && !isOurs(u)
+                if (ok) openOutside(u!!)
+                answer(JSONObject().put("ok", ok))
+            }
             // D238: 用这台手机 / Use this phone. What the app can do, the guide's settings pages,
             // and one call from the home (relayed by the page), answered when it is done.
             "handset.state" -> answer(Handset.state(this))

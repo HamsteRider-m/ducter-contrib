@@ -1117,7 +1117,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     fileAt: (m) => core.media?.named?.(m.id) ?? core.media?.path(m.id),
     fileText: (m) => {
       const v = fileView(m);
-      if ((v !== "text" && v !== "markdown" && v !== "table") || m.bytes > FILE_INLINE_CHARS * 4) return undefined;
+      if ((v !== "text" && v !== "page" && v !== "markdown" && v !== "table") || m.bytes > FILE_INLINE_CHARS * 4) return undefined;
       const p = core.media?.path(m.id);
       if (!p) return undefined;
       try {

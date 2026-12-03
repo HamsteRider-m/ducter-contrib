@@ -9,8 +9,8 @@ test("each kind opens in the viewer that suits it; what can't be shown says so",
   expect(fileView({ type: "text/plain", name: "runs.tsv" })).toBe("table");
   expect(fileView({ type: "text/plain", name: "fix.ts" })).toBe("text");
   expect(fileView({ type: "application/json", name: "plan.json" })).toBe("text");
-  // A page a task made is shown as its source, never run.
-  expect(fileView({ type: "text/html", name: "report.html" })).toBe("text");
+  // #395: a page a task made is read as its page, sandboxed (page-view.test.ts).
+  expect(fileView({ type: "text/html", name: "report.html" })).toBe("page");
   expect(fileView({ type: "image/svg+xml", name: "logo.svg" })).toBe("picture");
   expect(fileView({ type: "video/mp4", name: "demo.mp4" })).toBe("video");
   // D242: a PDF is drawn page by page.

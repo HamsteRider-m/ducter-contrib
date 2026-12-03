@@ -63,7 +63,7 @@ func TestFileView(t *testing.T) {
 		{"text/plain", "runs.tsv", FileTable},
 		{"text/plain", "fix.ts", FileText},
 		{"application/json", "plan.json", FileText},
-		{"text/html", "report.html", FileText},
+		{"text/html", "report.html", FilePage}, // #395: read as its page, sandboxed
 		{"image/svg+xml", "logo.svg", FilePicture},
 		{"video/mp4", "demo.mp4", FileVideo},
 		{"application/pdf", "album.pdf", FilePDF},
