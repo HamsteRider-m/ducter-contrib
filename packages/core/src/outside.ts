@@ -33,6 +33,8 @@ export interface OutsideDeps {
   computer?: () => string;
   /** D377: the computers for tasks, whose records are read there after a yes said for that computer. */
   workers?: () => WorkerLinks | undefined;
+  /** D-PENDING: from this size a transcript is carried on from its summary, never resumed (tests set a small one). */
+  largeBytes?: number;
 }
 
 /** D377: one session found for the partner, on the computer it is on ("local": the home). */
@@ -80,7 +82,7 @@ export interface Outside {
    * written in the last two minutes goes once the person says it is closed (`closed`). `ask`: what
    * the person asks of it now, said with its first turn (from the conversation).
    */
-  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: { ask?: string; closed?: boolean; device?: string }): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true }>;
+  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: AdoptOpts): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string }>;
   /** D376: whether a session is still open where the person ran it (the reader's openNow). */
   openNow(agent: OutsideAgent, id: string): "running" | "recent" | undefined;
   /** D376: the first time the partner looks in these records for the person: true once, then false. */
@@ -93,12 +95,35 @@ export interface Outside {
 
 const DAY = 24 * 3600_000;
 
+/**
+ * D-PENDING: a transcript this big is not resumed: Claude Code reads a session's whole file as it
+ * resumes it (INFERRED: D804's 68 MB resume outlasted 30 s on a loaded Mac; the author's lead
+ * session is 1.33 GB), so a new session of the same agent carries it on from the session's own
+ * newest compaction summary, its hand-over and its last turns.
+ */
+export const LARGE_TRANSCRIPT_BYTES = 200 * 1024 * 1024;
+
+export interface AdoptOpts {
+  ask?: string;
+  closed?: boolean;
+  device?: string;
+  /** D-PENDING: handed over by the session itself (交给 Ducter): its note and standing goal; the consent for that one session. */
+  handover?: { note?: string; ongoing?: string };
+}
+
 /** What a refusal says, per language (D292). */
 const SAY = {
   en: { noRunner: "Tasks can't run right now.", away: "I can't reach {computer} right now.", notYet: "{computer} hasn't let me look at your records yet.", old: "Ducter on {computer} is too old for this: update it first.", missing: "I can't find that session any more.", gone: "Its folder {path} isn't there any more.", running: "It's still open in {agent}. Close it there first (/exit), then carry it on here.", recent: "{agent} wrote to it a moment ago. If it's closed there, try again." },
   zh: { noRunner: "现在开不了任务。", away: "现在连不上 {computer}。", notYet: "{computer} 还没让我看你的记录。", old: "{computer} 上的 Ducter 太旧了，先更新一下。", missing: "找不到这段对话了。", gone: "它的文件夹 {path} 不在了。", running: "它还在 {agent} 里开着。先在那边退出（/exit），再在这里接着做。", recent: "{agent} 刚刚还在写它。那边关掉了的话，再试一次。" },
 };
 const WEIGHT: Record<OutsideField, number> = { title: 5, branch: 4, project: 4, words: 3, agent: 2.5 };
+
+/** D-PENDING: what a carried-on session takes beside its turns: its hand-over, its own summary, and whether it is too big to resume. */
+function handed(o: AdoptOpts, summary: string | undefined, large: boolean): Pick<import("@ducter/protocol/src/internal.ts").AdoptSession, "note" | "ongoing" | "summary" | "fresh"> {
+  const note = o.handover?.note?.trim();
+  const ongoing = o.handover?.ongoing?.trim();
+  return { ...(note ? { note } : {}), ...(ongoing ? { ongoing } : {}), ...(summary ? { summary } : {}), ...(large ? { fresh: "large" as const } : {}) };
+}
 
 export function createOutside(d: OutsideDeps): Outside {
   const now = d.now ?? Date.now;
@@ -295,13 +320,14 @@ export function createOutside(d: OutsideDeps): Outside {
   };
 
   /** D377: carried on on the computer for tasks it was found on: checked and read there (local_session). */
-  async function adoptThere(runner: Runner, persona: string, device: string, agent: OutsideAgent, id: string, harness: string | undefined, model: string | undefined, o: { ask?: string; closed?: boolean }, say: (typeof SAY)["en"], lang: LangTag) {
+  async function adoptThere(runner: Runner, persona: string, device: string, agent: OutsideAgent, id: string, harness: string | undefined, model: string | undefined, o: AdoptOpts, say: (typeof SAY)["en"], lang: LangTag) {
     const link = d.workers?.()?.link(device);
     const computer = link?.name ?? device;
     if (!link || !link.online()) return { ok: false, message: fill(say.away, { computer }) };
     let r: LocalSessionAnswer;
     try {
-      r = await link.call<LocalSessionAnswer>("local_session", { agent, id }, 10_000);
+      // D-PENDING: a session handed over is read there on that hand-over alone (the person's ask in its terminal).
+      r = await link.call<LocalSessionAnswer>("local_session", { agent, id, ...(o.handover ? { handover: true } : {}) }, 10_000);
     } catch (err) {
       return { ok: false, message: fill(/unknown op/.test((err as Error).message) ? say.old : say.away, { computer }) };
     }
@@ -312,15 +338,16 @@ export function createOutside(d: OutsideDeps): Outside {
     const key = `${device}:${agent}:${id}`;
     const warned = s.open === "recent" && !o.closed && !(now() - (recentWarned.get(key) ?? -Infinity) < 10 * 60_000);
     if (warned) recentWarned.set(key, now());
-    if (s.open === "running" || warned) return { ok: false, open: s.open, message: fill(s.open === "running" ? say.running : say.recent, { agent: harnessName(agent) }) };
+    if (s.open === "running" || warned) return { ok: false, open: s.open, device: link.id, message: fill(s.open === "running" ? say.running : say.recent, { agent: harnessName(agent) }) };
     const to = harness && harness !== agent ? harness : agent;
     const it = wireItem(s, r.home);
+    const large = to === agent && (s.bytes ?? 0) >= (d.largeBytes ?? LARGE_TRANSCRIPT_BYTES);
     const title = [...it.title].length > 80 ? `${[...it.title].slice(0, 79).join("")}…` : it.title || harnessName(agent);
     try {
       const card = await runner.openTask({
         persona,
         title,
-        brief: s.firstPrompt ?? title,
+        brief: o.handover?.note?.trim() || (s.firstPrompt ?? title),
         // That computer's own folder, the very session resumed there (the worker runs its agent).
         place: { kind: "folder", device: link.id, path: s.cwd },
         project: it.project,
@@ -328,7 +355,7 @@ export function createOutside(d: OutsideDeps): Outside {
         ...(model ? { model } : to === agent && s.model ? { model: s.model } : {}),
         language: lang,
         origin: "you",
-        adopt: { agent, sessionId: id, startedAt: s.startedAt, turns: Array.isArray(r.turns) ? r.turns : [], ...(o.ask?.trim() ? { ask: o.ask.trim() } : {}) },
+        adopt: { agent, sessionId: id, startedAt: s.startedAt, turns: Array.isArray(r.turns) ? r.turns : [], ...(o.ask?.trim() ? { ask: o.ask.trim() } : {}), ...handed(o, r.compaction?.text, large) },
       });
       return { ok: true, taskId: card.taskId };
     } catch (err) {
@@ -443,13 +470,14 @@ export function createOutside(d: OutsideDeps): Outside {
       const key = `${agent}:${id}`;
       const warned = open === "recent" && !o.closed && !(now() - (recentWarned.get(key) ?? -Infinity) < 10 * 60_000);
       if (warned) recentWarned.set(key, now());
-      if (open === "running" || warned) return { ok: false, open, message: fill(open === "running" ? say.running : say.recent, { agent: harnessName(agent) }) };
+      if (open === "running" || warned) return { ok: false, open, device: "local", message: fill(open === "running" ? say.running : say.recent, { agent: harnessName(agent) }) };
       const to = harness && harness !== agent ? harness : agent;
       const it = itemOf(s);
+      const large = to === agent && s.bytes >= (d.largeBytes ?? LARGE_TRANSCRIPT_BYTES);
       const title = [...it.title].length > 80 ? `${[...it.title].slice(0, 79).join("")}…` : it.title || harnessName(agent);
       // The brief is the person's own first ask, as they typed it (what 你交给它的事 shows); where the
       // session came from goes to the agent with its first turn (the runner's).
-      const brief = s.firstPrompt ?? title;
+      const brief = o.handover?.note?.trim() || (s.firstPrompt ?? title);
       try {
         const card = await runner.openTask({
           persona,
@@ -462,7 +490,7 @@ export function createOutside(d: OutsideDeps): Outside {
           ...(model ? { model } : to === agent && s.model ? { model: s.model } : {}),
           language: lang,
           origin: "you",
-          adopt: { agent, sessionId: id, startedAt: s.startedAt, turns: d.reader.history(agent, id, { turns: 60 }), ...(o.ask?.trim() ? { ask: o.ask.trim() } : {}) },
+          adopt: { agent, sessionId: id, startedAt: s.startedAt, turns: d.reader.history(agent, id, { turns: 60 }), ...(o.ask?.trim() ? { ask: o.ask.trim() } : {}), ...handed(o, d.reader.compaction(agent, id)?.text, large) },
         });
         return { ok: true, taskId: card.taskId };
       } catch (err) {

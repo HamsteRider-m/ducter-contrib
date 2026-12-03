@@ -80,6 +80,9 @@ type pastState struct {
 	// D299: adopting is the outside session being carried on (agent:id),
 	// opened when its task is there; outMsg why one couldn't be.
 	adopting, outMsg string
+	// D-PENDING: outside sessions still open where they run (agent:id),
+	// whose card offers 等你在那边退出就接上, and the ones waited for.
+	stillOpen, waiting map[string]bool
 	// D391: computer and ended narrow the list on their own, beside
 	// filter (one computer, one ending, each a chip that toggles).
 	computer *string

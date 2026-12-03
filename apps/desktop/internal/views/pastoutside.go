@@ -95,6 +95,8 @@ func (a *App) outsideCard(c *ui.Context, it *protocol.OutsideItem, terms []strin
 	key := outsideKey(it)
 	focus := ps.focus == key
 	busy := ps.adopting == it.Agent+":"+it.ID
+	open := ps.stillOpen[it.Agent+":"+it.ID]
+	waiting := ps.waiting[it.Agent+":"+it.ID]
 	card := ui.Row(c).Gap(t.S3+2).Padding(t.S3+2, t.S4, t.S3+2, t.S3+2).Radius(t.RadiusLG - 4).AlignItems(ui.Center).
 		Background(t.Surface).Cursor(ui.CursorPointer).Role(ui.RoleLink).Label(it.Title).Focusable()
 	hover := card.Hovered() || card.FocusWithin() || focus
@@ -127,26 +129,46 @@ func (a *App) outsideCard(c *ui.Context, it *protocol.OutsideItem, terms []strin
 				if it.Gone {
 					uiText(c.Key("gone"), a.L.T("past.out.gone")).FontSize(t.XS).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(0)
 				}
+				// D-PENDING: still open where it runs, or waited for.
+				if waiting {
+					uiText(c.Key("waiting"), a.L.T("past.out.waiting")).FontSize(t.XS).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(0)
+				} else if open {
+					uiText(c.Key("open"), a.L.T("past.out.open", harnessName(it.Agent))).FontSize(t.XS).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(0)
+				}
 			})
 		})
 		// D529: its actions keep their room and fade in; the words never rewrap.
-		a.revealSlot(c, "reveal", hover || busy, func() {
+		a.revealSlot(c, "reveal", hover || busy || (open && !waiting), func() {
 			ui.Row(c.Key("acts")).Gap(t.S1).AlignItems(ui.Center).Shrink(0).Children(func() {
 				label := a.L.T("past.continue")
 				if busy {
 					label = a.L.T("past.out.opening")
 				}
-				if !it.Gone && a.buttonFor(c, label, it.Title, btnSecondary, t.ControlSM, t.Surface) && !busy {
+				if open && !waiting {
+					// D-PENDING: never a dead end: picked up when it closes there.
+					if a.buttonFor(c, a.L.T("past.out.wait"), it.Title, btnPrimary, t.ControlSM, t.Surface) && !busy {
+						a.outsideWait(it)
+					}
+				} else if !it.Gone && !waiting && a.buttonFor(c, label, it.Title, btnSecondary, t.ControlSM, t.Surface) && !busy {
 					a.outsideContinue(it, "")
 				}
 				a.outsideMore(c, it)
 			})
 		})
 	})
-	if card.Clicked() && !busy {
+	if card.Clicked() && !busy && !open && !waiting {
 		ps.focus = key
 		a.outsideContinue(it, "")
 	}
+}
+
+// outsideWait is 等你在那边退出就接上 / Pick it up when you close it there
+// (D-PENDING): the home waits for the session to close where it runs, then
+// carries it on; Tasks shows the wait meanwhile.
+func (a *App) outsideWait(it *protocol.OutsideItem) {
+	a.past.outMsg = ""
+	a.past.adopting = it.Agent + ":" + it.ID
+	a.send(protocol.OutsideContinue{T: "outside_continue", Agent: it.Agent, ID: it.ID, Wait: true})
 }
 
 // outsideMore is the card's ⋯: another agent, then stop showing this agent's sessions.
@@ -204,6 +226,25 @@ func (a *App) outsideAdopted(f *protocol.PastFrame) {
 		return
 	}
 	a.past.adopting = ""
+	key := f.Agent + ":" + f.ID
+	// D-PENDING: waiting for it to close there (Tasks shows the wait), or still open there.
+	if f.OK && f.Waiting {
+		if a.past.waiting == nil {
+			a.past.waiting = map[string]bool{}
+		}
+		a.past.waiting[key] = true
+		delete(a.past.stillOpen, key)
+		a.past.outMsg = a.L.T("past.out.waiting.said")
+		return
+	}
+	if !f.OK && f.Open == "running" {
+		if a.past.stillOpen == nil {
+			a.past.stillOpen = map[string]bool{}
+		}
+		a.past.stillOpen[key] = true
+		a.past.outMsg = ""
+		return
+	}
 	if !f.OK || f.TaskID == "" {
 		a.past.outMsg = firstNonEmpty(f.Message, a.L.T("past.out.failed"))
 		return

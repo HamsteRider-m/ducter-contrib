@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
 import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, MoveBehind, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
-import { ADOPTED, APPS_HEADING, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
+import { ADOPTED, APPS_HEADING, handedNote, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
 import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
@@ -306,6 +306,8 @@ interface TaskRt {
   movedFrom?: { from: string; to: string; repo: boolean; /** D505: Ducter moved it for the person's sign-in there. */ signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean } };
   /** D299: carried on from a session the person ran outside Ducter, by another agent: its first session starts with outsideOver. */
   outsideOver?: boolean;
+  /** D-PENDING: what a handed-over session left for any new session of it: its own compaction summary, its standing goal. */
+  outsideSeed?: { summary?: string; ongoing?: string };
 }
 
 /** The turn after a browser driver switch (D130): same task, now on Ducter's own browser. */
@@ -1156,7 +1158,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       ? movedOver(t.movedFrom.from, t.movedFrom.to, progress, t.movedFrom.repo, await carryOver(t), t.movedFrom.signIn)
       : t.handedFrom
         ? t.outsideOver
-          ? outsideOver(harnessName(t.handedFrom), await carryOver(t))
+          ? outsideOver(harnessName(t.handedFrom), await carryOver(t), t.outsideSeed?.summary)
           : handedOver(harnessName(t.handedFrom), progress.slice(-CARRY_CHECKPOINTS), await carryOver(t))
         : t.roundSeed
           ? core.keepNow?.(t.id)
@@ -2344,7 +2346,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectKey = input.projectKey ?? projectId?.key;
     const projectName = input.projectName ?? projectId?.name;
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
-    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: typeof briefIn === "string" ? briefIn : "", ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
+    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: typeof briefIn === "string" ? briefIn : "", ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt, ...(input.adopt.note !== undefined || input.adopt.fresh ? { handed: true as const } : {}), ...(input.adopt.ongoing ? { ongoing: true as const } : {}) } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
     core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
@@ -2408,12 +2410,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
    * (D282's condensed start). Ducter never writes the session's file itself.
    */
   async function adopt(t: TaskRt, a: NonNullable<Parameters<Runner["openTask"]>[0]["adopt"]>, resolved: ResolvedPlace): Promise<void> {
-    const same = a.agent === t.base.harness;
+    // D-PENDING: a transcript too big to resume is carried on by a new session of the same agent.
+    const same = a.agent === t.base.harness && !a.fresh;
     // The person worked in this folder directly by hand; their own tools (git) are its undo.
     t.direct = true;
     logEvent(t, { role: "system", from: "runner", raw: { folder: { direct: true } } });
     logEvent(t, { role: "system", from: "runner", text: `carried on from a ${harnessName(a.agent)} session started outside Ducter`, raw: { outside: { agent: a.agent, at: a.startedAt, turns: a.turns.length }, ...(same ? { sessionId: a.sessionId, harness: a.agent } : {}) } });
     for (const turn of a.turns) logEvent(t, { role: turn.role, ...(turn.role === "user" ? { from: "user" as const } : {}), text: preview(turn.text, 16 * 1024), raw: { outside: true, ...(turn.at ? { at: turn.at } : {}) } });
+    // D-PENDING: the session's own hand-over is the task's first checkpoint: every new session of it
+    // (a resume refused or too slow, D804; a compaction; a move) starts from it, never from nothing.
+    if (a.note?.trim()) core.log.append({ persona: t.persona, stream: stream(t.id), origin: "task", kind: "checkpoint", body: { taskId: t.id, text: a.note.trim().slice(0, 4000) } });
+    t.outsideSeed = { ...(a.summary ? { summary: a.summary } : {}), ...(a.ongoing ? { ongoing: a.ongoing } : {}) };
+    if (a.fresh) logEvent(t, { role: "system", from: "runner", text: `its ${harnessName(a.agent)} transcript is too large to resume; a new session carries it on from its own summary, its hand-over and its last turns`, raw: { fresh: "large" } });
     if (same) {
       t.sessionId = a.sessionId;
       (t.past ??= {})[a.agent] = a.sessionId;
@@ -2421,7 +2429,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.handedFrom = a.agent;
       t.outsideOver = true;
     } else {
-      logEvent(t, { role: "system", from: "runner", text: `switched from ${a.agent} to ${t.base.harness}`, raw: { switched: { from: a.agent, to: t.base.harness } } });
+      if (a.agent !== t.base.harness) logEvent(t, { role: "system", from: "runner", text: `switched from ${a.agent} to ${t.base.harness}`, raw: { switched: { from: a.agent, to: t.base.harness } } });
       t.handedFrom = a.agent;
       t.outsideOver = true;
     }
@@ -2431,8 +2439,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.handedFrom = undefined;
       t.outsideOver = undefined;
       if (t.dropped) return;
-      const told = `${ADOPTED} It began in ${harnessName(a.agent)} on ${a.startedAt.slice(0, 10)}, in ${t.spec.cwd}${same ? "; this is that same session, resumed, so its earlier turns are yours" : ""}.`;
-      const first = seed ? `${told}\n\n${seed}` : told;
+      const told = `${ADOPTED} It began in ${harnessName(a.agent)} on ${a.startedAt.slice(0, 10)}, in ${t.spec.cwd}${same && !seed ? "; this is that same session, resumed, so its earlier turns are yours" : ""}.`;
+      // D-PENDING: what the session said as it handed itself over, in its own words.
+      const handed = a.note?.trim() ? `\n\n${handedNote(a.note.trim(), a.ongoing)}` : a.ongoing ? `\n\n${handedNote("", a.ongoing)}` : "";
+      const first = (seed ? `${told}\n\n${seed}` : told) + handed;
       if (!a.ask) await sendTurn(t, first, "ducter");
       else {
         // D376: carried on from the conversation with what the person asks of it now: one turn says

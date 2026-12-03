@@ -99,3 +99,47 @@ export function lineOf(text: string, max = 120): string {
   const l = text.split("\n").find((x) => x.trim())?.trim().replace(/\s+/g, " ") ?? "";
   return [...l].length > max ? `${[...l].slice(0, max - 1).join("")}…` : l;
 }
+
+/**
+ * The newest record that `match` picks, reading the file backwards from its end in chunks, at most
+ * `cap` bytes back: a session that compacted keeps its summary somewhere in its last stretch, and a
+ * 1.33 GB file is never read whole. Read only. Undefined when none is found within the cap.
+ */
+export function lastRecord(path: string, size: number, match: (r: Record<string, unknown>) => boolean, cap = 256 << 20, chunk = 4 << 20): Record<string, unknown> | undefined {
+  let fd: number | undefined;
+  try {
+    fd = openSync(path, "r");
+    let end = size;
+    // The bytes after this chunk up to the first newline there: the end of a line that begins here.
+    let carry = Buffer.alloc(0);
+    const floor = Math.max(0, size - cap);
+    while (end > floor) {
+      const start = Math.max(floor, end - chunk);
+      const buf = Buffer.alloc(end - start);
+      const n = readSync(fd, buf, 0, buf.length, start);
+      const all = Buffer.concat([buf.subarray(0, n), carry]);
+      end = start;
+      // Before the first newline is the end of a line that begins in an earlier chunk (none at the
+      // file's start): kept for the next round. A chunk with no newline is all such a middle.
+      const nl = start > 0 ? all.indexOf(10) : -1;
+      if (start > 0 && nl < 0) {
+        carry = all.length > 64 << 20 ? Buffer.alloc(0) : all;
+        continue;
+      }
+      const whole = nl >= 0 ? all.subarray(nl + 1) : all;
+      carry = nl >= 0 ? Buffer.from(all.subarray(0, nl)) : Buffer.alloc(0);
+      const lines = whole.toString("utf8").split("\n");
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const r = parseLine(lines[i]!);
+        if (r && match(r)) return r;
+      }
+      // One line longer than 64 MB is never assembled.
+      if (carry.length > 64 << 20) carry = Buffer.alloc(0);
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}

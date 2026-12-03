@@ -150,9 +150,35 @@ AI agents you used there and when, and if that is likely where your conversation
 for that yes in one line. The yes stays on that computer; **别再看了 / Stop looking** on the same
 card takes it back. A conversation found there is carried on there, in its own folder.
 
-A conversation that is still open in your terminal is never carried on, since both would write to
-it at once: close it there first (`/exit`), then ask again. One your AI agent wrote to a moment ago
-gets the same reminder once; ask again once it is closed.
+A conversation that is still open in your terminal isn't carried on while it is open, since both
+would write to it at once. Instead you get **等你在那边退出就接上 / Pick it up when you close it
+there**, on its card in Past tasks or as one card in the conversation. Tap it and close the
+conversation there whenever you're ready: Ducter carries it on as soon as it closes, and Tasks
+shows it waiting meanwhile (for a day at most). One your AI agent wrote to a moment ago gets a
+reminder once; ask again once it is closed.
+
+### Hand a conversation to Ducter from inside it
+
+You can also ask the Claude Code conversation itself: "交给 Ducter" / "hand this to Ducter". It
+runs `ducter take` on the computer it is on (the one Ducter lives on, or one that does tasks for
+Ducter), with a short note of where things stand:
+
+```
+ducter take --note handover.md
+```
+
+The note says what it is doing, what it stopped or left running, and what is next. When you close
+the conversation there (`/exit`), Ducter carries it on as a task in the same folder on the same
+computer, starting from that note, and says so in one line in the conversation. Tasks shows it
+waiting until then; after a day still open, it stops waiting and says so on Tasks, with **再等等 /
+Wait again**. `ducter take --cancel` stops waiting. Asking it there is your yes for that one
+conversation; nothing else on that computer is read for it.
+
+If the conversation keeps going on its own ("every 30 minutes, check CI"), it says so with
+`--ongoing "every 30 min: check CI on the open PRs"`, and Ducter keeps that rhythm for it under
+**看守中 / Looking after**. A very long conversation (hundreds of MB) carries on from its own latest
+summary and the note rather than reloading every word; what was said earlier stays readable in the
+task.
 
 Ducter reads these only on the computer they are on, and only when you open Past tasks or ask for one: each
 conversation's name, folder and time and your first and last words, with any key you pasted hidden.

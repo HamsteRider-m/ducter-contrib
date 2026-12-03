@@ -524,6 +524,12 @@ export interface Bodies {
   // first run's cost, a revived loop, a backed-off wait). Core only: the subject folds it into its
   // living card (`SubjectCard.info`), so it never becomes a message and never wakes the partner.
   subject_info: { taskId: string; text: string };
+  // D-PENDING: 交给 Ducter / Hand it to Ducter. One conversation the person runs by hand in their own
+  // agent, handed to Ducter to carry on once it closes where it runs (core/src/handovers.ts). On
+  // stream "handover", the latest per device + agent + session wins: waiting (shown on Tasks as a
+  // task-less wait), taken (its task), expired (a day passed with it open: said once on Tasks),
+  // withdrawn (the person stopped waiting), failed (it closed but couldn't be carried on, said once).
+  handover: { device: string; computer: string; agent: string; sessionId: string; folder: string; at: string; until: string; state: "waiting" | "taken" | "expired" | "withdrawn" | "failed"; by: "terminal" | "ducter"; taskId?: string; endedAt?: string; why?: string; /** the session said it keeps going on its own */ ongoing?: true };
   decision: {
     decisionId: string;
     taskId?: string; // absent = a partner-level decision (the partner's own ask, before any task)
@@ -548,6 +554,9 @@ export interface Bodies {
     // person's own tap; core installs its figure and adds it, and it walks into its own conversation.
     // Hold (先不要 / Not now) keeps the draft with its task. No default, never on its own.
     partnerDraft?: import("./partners.ts").PartnerDraftAsk;
+    // D-PENDING: the person's own session is still open where they run it: Go (等你在那边退出就接上 /
+    // Pick it up when you close it there) waits for it to close there, then carries it on. No default.
+    handover?: { agent: string; sessionId: string; device: string; folder: string; ask?: string };
     // D650: a Keep's own ask (no task): it stalled (结束 / 再看 6 轮 / 改结束条件) or Ducter paused it
     // (a budget, a sign-in). Go is the first choice, Hold the second; the Keep's page is the third.
     // D788 (#379): a stall ask carries the round it is about (`round`): what that round did in
@@ -698,7 +707,9 @@ export interface Bodies {
     fromCommit?: string;
     // D299: a session the person ran in their own AI agent outside Ducter, carried on here: which
     // agent kept it, its id there, and when it began. The task works in that session's folder.
-    outside?: { agent: string; sessionId: string; startedAt: string };
+    // D-PENDING: handed: the session handed itself over (交给 Ducter); ongoing: it said it keeps going
+    // on its own (its standing goal and rhythm), so the task's first wait of its own makes it a task in rounds.
+    outside?: { agent: string; sessionId: string; startedAt: string; handed?: true; ongoing?: true };
     // D157: what the task needs of its computer (kept so a move or a switch keeps them).
     needs?: TaskNeeds;
     // D372: the kind of work it is (the partner's word at open, else inferred from its needs and place).
@@ -1385,8 +1396,8 @@ export interface TaskCard {
   original?: string;
   /** D285: seeded from that task (New task from this); D391 step: it redoes that task from its step n. */
   from?: { taskId: string; title: string; step?: number };
-  /** D299: carried on from a session the person ran in their own agent outside Ducter. */
-  outside?: { agent: string; sessionId: string; startedAt: string };
+  /** D299: carried on from a session the person ran in their own agent outside Ducter (D-PENDING: handed, ongoing as on task_open). */
+  outside?: { agent: string; sessionId: string; startedAt: string; handed?: true; ongoing?: true };
   /** D651 (private research, 2026-11-28): brought in from another app, read only (never Continue). */
   imported?: ImportedTask;
   /** D325: what the person held for after this turn, in order (absent: nothing held). */

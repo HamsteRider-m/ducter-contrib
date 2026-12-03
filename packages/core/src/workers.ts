@@ -228,6 +228,8 @@ export function createWorkers(opts: {
   welcome?: () => { ways?: ReachWay[]; key?: string; fp?: string };
   /** D293: how long a dropped worker's sessions are held for it (HOLD_MS plus a little). */
   holdMs?: number;
+  /** D-PENDING: what a worker sees of the conversations handed to Ducter there (its hello, then a `handovers` frame per change). */
+  onHandovers?: (deviceId: string, items: unknown) => void;
 }): Workers {
   const now = opts.now ?? (() => new Date());
   type Live = { ws: ServerWebSocket<WorkerSocketData>; hello?: WorkerHello };
@@ -454,6 +456,7 @@ export function createWorkers(opts: {
           changed();
           if (f.update?.t === "update") opts.onUpdate?.(ws.data.device.id, nameOf(st), f.update);
           opts.onHello?.(ws.data.device.id, nameOf(st), f as WorkerHello, { restarted });
+          if (Array.isArray(f.handovers)) opts.onHandovers?.(ws.data.device.id, f.handovers);
         } else if (f?.t === "ping") {
           send(ws, { t: "pong" });
           // D538: the computer's own look on its heartbeat: kept for placement on every beat, told
@@ -486,6 +489,8 @@ export function createWorkers(opts: {
           const entry = live.get(ws.data.device.id);
           if (entry?.hello && f.records && typeof f.records === "object") (entry.hello.records = f.records), changed();
         }
+        // D-PENDING: the conversations handed to Ducter there, as that computer sees them now.
+        else if (f?.t === "handovers") opts.onHandovers?.(ws.data.device.id, f.items);
         else if (f?.t === "agents") {
           const entry = live.get(ws.data.device.id);
           if (entry?.hello && Array.isArray(f.harnesses)) (entry.hello.harnesses = f.harnesses), changed();
