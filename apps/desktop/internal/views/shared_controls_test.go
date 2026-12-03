@@ -36,7 +36,7 @@ var sharedControls = map[string]bool{
 	// issue #340: the same row in a list where several may be chosen (Languages I write in)
 	"menuRowAs": true, "menuTick": true,
 	// D289: a group's add row, and a destructive action before it is confirmed
-	"addRow": true, "quietDanger": true, "openRow": true, "openRowOn": true,
+	"addRow": true, "addRowIn": true, "quietDanger": true, "openRow": true, "openRowOn": true,
 	// D296: a row that goes elsewhere with its tile
 	"tileLinkRow": true,
 	// Batch B: a row whose whole body is the act (伙伴们's rows switch to that partner)
