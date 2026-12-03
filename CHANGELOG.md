@@ -10,8 +10,12 @@ en: Ask a partner for a new one, drawn with a look of its own
 **Partners**
 - Ask any partner for a new one, for example "make me a research partner, a clay owl". One task on an agent that can draw makes its figure and its file, and checks them as the partner kit does. When it's done you get one card with the figure in all six states, its name, what it looks after and how it talks. Add it puts it in your home and opens its conversation; Not now keeps the draft with the task, so you can ask for changes there. Nothing is added without your tap, and at the most partners a home can have the card says so instead of offering Add it.
 
+**On the Mac and the web**
+- Every find field's magnifier now sits on the line of its words, one small gap from them: Find a setting, Tasks, to-dos, Memory, Past tasks, Done for you, the command palette and the hand-over note. The small close mark on a chip sits the same gap from its words.
+
 **Fixes**
 - A JSON file a task showed or you sent is kept whole; before, its details were saved over it.
+- Memory's find field draws its magnifier's handle at its angle again.
 
 ## 0.1.153 - 2026-12-03
 
