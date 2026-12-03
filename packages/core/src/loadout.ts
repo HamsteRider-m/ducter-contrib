@@ -420,7 +420,7 @@ export function createLoadout(o: {
         uses: r.uses,
         async move(m) {
           const always = r.uses === "chrome" ? m?.always : undefined;
-          const res = await runner.moveTask!(taskId, { device: to.home ? "local" : to.name, name: to.name, ...(home ? { homeName: home } : {}), signIn: always ? { site: always, uses: r.uses, always: true } : { site, uses: r.uses } }, c.harness, c.model);
+          const res = await runner.moveTask!(taskId, { device: to.home ? "local" : to.id, name: to.name, ...(home ? { homeName: home } : {}), signIn: always ? { site: always, uses: r.uses, always: true } : { site, uses: r.uses } }, c.harness, c.model);
           if (!res.ok) return res;
           // The partner only knows (to answer "why is it on the MacBook?"); the task's own line says it.
           o.log.append({
@@ -457,7 +457,7 @@ export function createLoadout(o: {
           if (c.waits) return { ok: false, message: `${to.name} is ${c.waits === "asleep" ? "asleep" : "out of reach"}; move it once it's back.` };
           if (!runner?.moveTask) return { ok: false, message: "Moving a task to another computer isn't available here." };
           const home = comps.find((x) => x.home)?.name;
-          const r = await runner.moveTask(taskId, { device: to.home ? "local" : to.name, name: to.name, ...(home ? { homeName: home } : {}), ...(move?.fromPushed ? { fromPushed: true } : {}) }, harness, model);
+          const r = await runner.moveTask(taskId, { device: to.home ? "local" : to.id, name: to.name, ...(home ? { homeName: home } : {}), ...(move?.fromPushed ? { fromPushed: true } : {}) }, harness, model);
           if (!r.ok) return r;
           o.log.append({
             stream: "channel",

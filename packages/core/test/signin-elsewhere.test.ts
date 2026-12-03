@@ -69,7 +69,7 @@ test("a sign-in asked on hel: the task moves to the MacBook's Chrome, said in it
     expect(said).toContain("End your turn");
     await Bun.sleep(5);
     // Moved there with the same agent, for the sign-in (the meta line: 在 MacBook 上 · 用你的 Chrome).
-    expect(s.moves).toEqual([["t1", { device: "MacBook", name: "MacBook", homeName: "hel", signIn: { site: "taobao.com", uses: "chrome", always: true } }, "codex", undefined]]);
+    expect(s.moves).toEqual([["t1", { device: "dev_mac", name: "MacBook", homeName: "hel", signIn: { site: "taobao.com", uses: "chrome", always: true } }, "codex", undefined]]);
     // No sign-in card on hel.
     expect(s.log.read({ stream: "task:t1", kinds: ["report"], limit: 10 })).toEqual([]);
     // The partner's hidden note: why it moved, nothing typed on hel.
@@ -168,7 +168,7 @@ test("ask once per site: first time a card; Go moves and remembers; next time si
     // 2. Go: moved to the MacBook's Chrome, and the site remembered (the move line says so).
     decisions.decide(c1!.decisionId, "go");
     await Bun.sleep(10);
-    expect(s.moves).toEqual([["t1", { device: "MacBook", name: "MacBook", homeName: "hel", signIn: { site: "taobao.com", uses: "chrome", always: true } }, "codex", undefined]]);
+    expect(s.moves).toEqual([["t1", { device: "dev_mac", name: "MacBook", homeName: "hel", signIn: { site: "taobao.com", uses: "chrome", always: true } }, "codex", undefined]]);
     expect(settings.get().chromeSites).toEqual(["taobao.com"]);
 
     // 3. Next time on that site: no card, it just moves.

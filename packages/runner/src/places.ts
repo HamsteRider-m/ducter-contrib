@@ -13,6 +13,7 @@ import type { Place } from "@ducter/protocol";
 import { gitEnv } from "@ducter/protocol/src/tool-env.ts";
 import { ducterDataRefusal, ducterFolder, isDucterData, markDucterFolder } from "@ducter/protocol/src/ducter-folder.ts";
 import { cloneRepo, cloneTarget } from "@ducter/protocol/src/clone.ts";
+import { remoteKey } from "@ducter/protocol/src/clones.ts";
 import { cutAtWordEnd } from "@ducter/protocol/src/names.ts";
 import { fallbackBranch } from "./branch-name.ts";
 import { slowOpen } from "./open-wait.ts";
@@ -202,6 +203,67 @@ export async function planPlace(place: Place | undefined, taskId: string, title:
 }
 
 /**
+ * D-PENDING: a task moved here from another computer, planned and proven before anything changes
+ * (the computer it leaves still has it). The folder must be a repository here, of the task's origin
+ * when it is known (or a clone of it planned); anything else throws, and the move doesn't happen.
+ * The task keeps its own branch: a working copy here already on it is used again, else a new one is
+ * made on that branch (provisionPlace brings it up to origin's commit). Never a new branch name.
+ */
+export async function planMove(place: Place, taskId: string, title: string, dataDir: string, o: { origin?: string } = {}): Promise<ResolvedPlace> {
+  if (place.kind !== "repo" || !place.branch) return { ...(await planPlace(place, taskId, title, dataDir)), fetch: true };
+  const p = place;
+  const branch = p.branch!;
+  const target = p.clone && !existsSync(resolve(expandHome(p.repoPath))) ? cloneTarget(p.clone, { dataDir }) : undefined;
+  const repoPath = target ?? resolve(expandHome(p.repoPath));
+  if (isDucterData(repoPath, dataDir)) throw new DucterDataError(repoPath);
+  const folder = ducterFolder({ dataDir }).path;
+  if (target && !existsSync(repoPath)) {
+    const worktree = worktreeFor(dataDir, repoPath, branch, folder);
+    return { place: { ...p, repoPath, worktree, branch }, cwd: worktree, dataDir, folder, fetch: true, clone: { address: p.clone!, dataDir } };
+  }
+  if (!existsSync(repoPath) || !(await git(repoPath, ["rev-parse", "--show-toplevel"])).ok) throw new PlaceError("no_repo", repoPath, `not a git repository: ${repoPath}`);
+  const url = await git(repoPath, ["remote", "get-url", "origin"]);
+  if (o.origin) {
+    const want = remoteKey(o.origin);
+    if (!url.ok) throw new Error(`${repoPath} has no origin, so it isn't a copy of ${want}`);
+    const got = remoteKey(url.out);
+    if (want && got !== want) throw new Error(`${repoPath} is a copy of ${got || "another repository"}, not of ${want}`);
+  }
+  // Its own working copy here, still on its branch: used again as it is.
+  const list = await git(repoPath, ["worktree", "list", "--porcelain"]);
+  const held = list.ok ? list.out.split("\n\n").map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] })).find((w) => w.branch === branch && w.path && existsSync(w.path)) : undefined;
+  const worktree = held?.path ?? worktreeFor(dataDir, repoPath, branch, folder);
+  return { place: { ...p, repoPath, worktree, branch, hasRemote: url.ok }, cwd: worktree, dataDir, ...(held ? {} : { folder }), fetch: true };
+}
+
+/**
+ * D-PENDING: a moved task's branch here brought up to origin's: fetched (a failure is fine when the
+ * branch is here already), made here from origin's when it isn't, fast-forwarded when origin is
+ * ahead (in its working copy when one holds it). A branch that went its own way here and on origin
+ * is refused; one ahead of origin stays as it is.
+ */
+async function catchUp(repoPath: string, branch: string, worktree: string | undefined): Promise<void> {
+  const remote = `refs/remotes/origin/${branch}`;
+  const got = await git(repoPath, ["fetch", "origin", `+refs/heads/${branch}:${remote}`]);
+  const local = await git(repoPath, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
+  if (!got.ok) {
+    if (local.ok) return;
+    throw new Error(`couldn't fetch ${branch} from origin: ${got.err.split("\n")[0]}`);
+  }
+  const theirs = await git(repoPath, ["rev-parse", "--verify", "--quiet", remote]);
+  if (!local.ok) {
+    const made = await git(repoPath, ["branch", "--no-track", branch, remote]);
+    if (!made.ok) throw new Error(`couldn't make ${branch} here from origin's: ${made.err.split("\n")[0]}`);
+    return;
+  }
+  if (!theirs.ok || theirs.out === local.out) return;
+  if ((await git(repoPath, ["merge-base", "--is-ancestor", remote, `refs/heads/${branch}`])).ok) return; // ahead here: kept
+  if (!(await git(repoPath, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, remote])).ok) throw new Error(`${branch} here and on origin have each moved on, so it can't simply carry on from either`);
+  const ff = worktree ? await git(worktree, ["merge", "--ff-only", "-q", remote]) : await git(repoPath, ["update-ref", `refs/heads/${branch}`, theirs.out, local.out]);
+  if (!ff.ok) throw new Error(`couldn't bring ${branch} up to origin's ${theirs.out.slice(0, 7)}: ${ff.err.split("\n")[0]}`);
+}
+
+/**
  * D415: the branch a new task gets. Free: used as is. Already there but carrying nothing (no commit
  * past its base, checked out nowhere: what a start that failed left behind): used again. Taken
  * (checked out in a worktree, or with work on it): the next free `-2`, `-3`, never someone else's.
@@ -288,7 +350,7 @@ export async function provisionPlace(r: ResolvedPlace): Promise<void> {
     return;
   }
   if (p.kind === "repo") {
-    if (existsSync(r.cwd)) return; // explicit or already-created worktree
+    if (existsSync(r.cwd) && !r.fetch) return; // explicit or already-created worktree
     // D395: no computer had it: cloned here first, into the Ducter folder, with this computer's own git.
     if (r.clone && !existsSync(p.repoPath)) {
       const c = await cloneRepo(r.clone.address, { dataDir: r.clone.dataDir });
@@ -297,13 +359,12 @@ export async function provisionPlace(r: ResolvedPlace): Promise<void> {
     }
     const top = await git(p.repoPath, ["rev-parse", "--show-toplevel"]);
     if (!top.ok) throw new PlaceError("no_repo", p.repoPath, `not a git repository: ${p.repoPath}`);
+    // D157: moved here from another computer: the pushed branch is the work (E3). D-PENDING: its
+    // own working copy here (moved back) is caught up in place.
+    if (r.fetch && p.branch) await catchUp(p.repoPath, p.branch, existsSync(r.cwd) ? r.cwd : undefined);
+    if (existsSync(r.cwd)) return;
     if (r.folder && inDucterFolder(r.cwd, r.folder)) markDucterFolder(r.folder);
     mkdirSync(join(r.cwd, ".."), { recursive: true });
-    // D157: moved here from another computer: the pushed branch is the work (E3).
-    if (r.fetch && p.branch) {
-      const got = await git(p.repoPath, ["fetch", "origin", `${p.branch}:${p.branch}`]);
-      if (!got.ok && !(await git(p.repoPath, ["rev-parse", "--verify", "--quiet", `refs/heads/${p.branch}`])).ok) throw new Error(`couldn't fetch ${p.branch} from origin: ${got.err.split("\n")[0]}`);
-    }
     // D415: a lock another git holds for a moment (an editor's status, a reader of the new
     // worktree) is waited out; one a dead git left is cleared when no git is running; only a lock
     // that stays is the card's 仓库正忙 / The repository is busy, with 清掉旧的再试.

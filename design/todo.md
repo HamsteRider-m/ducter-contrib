@@ -84,9 +84,10 @@ line.
   would stay behind and to say so in the conversation; only the partner's `task_switch from_pushed`
   carries it on. *Trigger:* a person who taps Switch and meets that toast (a Mac and web change:
   the toast's action, both languages, shots).
-- **A move into a copy that already has the branch** (moved back to where it was): the plan there
-  names a free branch (`freeBranch`'s `-2`) and the fetch of it from origin fails. *Trigger:* the
-  first move back, or the next change to `planPlace`.
+- **A move whose agent can't start there** (D-PENDING): the place is proven before anything
+  changes, but an agent that fails to open on the target after the old session closed still turns
+  the task `failed`. Opening the new session before closing the old one (or reopening the old one
+  on failure) would make that whole too. *Trigger:* the first such failure seen in a Log.
 - **The partner eval for `task_send` mode `end` and `task_switch from_pushed`** (D175): a scenario
   where the person says "放下吧" to a task that couldn't carry on, judged on mode end and one line.
   *Trigger:* the release's full eval.
