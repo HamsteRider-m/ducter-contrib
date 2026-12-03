@@ -61,11 +61,17 @@ describe("Partner: 做事的 and 更多", () => {
     const { A } = await import("../src/app.ts");
     const { strings } = await import("../src/i18n.ts");
     const { newTasksState } = await import("../src/partner-story.tsx");
-    A.L = strings("en");
-    A.settings = { name: "Ducter" } as never;
-    expect(newTasksState()).toBe(TABLES.en["newtasks.state.auto"]!);
-    A.settings = { name: "Ducter", newTasks: {} } as never;
-    expect(newTasksState()).toBe(TABLES.en["newtasks.state.auto"]!);
+    const keep = { L: A.L, settings: A.settings };
+    try {
+      A.L = strings("en");
+      A.settings = { name: "Ducter" } as never;
+      expect(newTasksState()).toBe(TABLES.en["newtasks.state.auto"]!);
+      A.settings = { name: "Ducter", newTasks: {} } as never;
+      expect(newTasksState()).toBe(TABLES.en["newtasks.state.auto"]!);
+    } finally {
+      A.L = keep.L;
+      A.settings = keep.settings;
+    }
   });
 });
 
