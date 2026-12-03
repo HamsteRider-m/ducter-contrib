@@ -233,7 +233,7 @@ test("an agent the home carries no plugin for: Ducter's own memory stands in as 
 
 test("the person's own plugin there is reused, never doubled; a task on the home needs no relay", async () => {
   core.taskMemory = { on: () => true, recall: async () => undefined };
-  core.memPluginIn = (device) => device === "vps-2";
+  core.memPluginIn = (device) => device === "w1"; // D807: a place names its computer by id (vps-2 is w1), as core's memPlugins.present keys it
   const seen = { options: [] as any[] };
   const w = fakeWorker(async () => {}, seen);
   core.workers = { link: (d) => (d === "vps-2" || d === "w1" ? w.link : undefined), list: () => [] };
