@@ -41,7 +41,7 @@ function More({ label, text }: { label: string; text: string }) {
 }
 
 /**
- * The sign-in in place: the way to Mem's own page for where Mem is (D-PENDING), then the one-time
+ * The sign-in in place: the way to Mem's own page for where Mem is (D816), then the one-time
  * link pasted and 登录. The web and the phone never read the clipboard; the Mac also offers a link
  * just copied when its window comes back (memclip.go).
  */

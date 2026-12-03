@@ -1,4 +1,4 @@
-// D-PENDING (research/258 item 4): the web/phone shots of the Nowledge Mem sign-in step (去 Nowledge Mem
+// D816 (research/258 item 4): the web/phone shots of the Nowledge Mem sign-in step (去 Nowledge Mem
 // 拿连接链接 / Get a connect link from Nowledge Mem, then the field). Drives a real demo core in headless
 // Chrome (apps/web/demo-memory.ts, DEMO_MEM=sign_in: a scripted nmem, never the real one): Settings ›
 // Memory at 390 (phone) and 1180 (desktop), zh or en, light or dark; each PNG is 2x, plus a 2x crop of

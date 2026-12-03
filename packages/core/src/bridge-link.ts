@@ -465,14 +465,14 @@ export function whereFrom(status: { mode?: unknown; api_url?: unknown; backend?:
 }
 
 /**
- * D-PENDING (research/258 item 4): Mem Cloud's Connectors page, where "Any AI agent" generates the
+ * D816 (research/258 item 4): Mem Cloud's Connectors page, where "Any AI agent" generates the
  * sign-in link. Mem's own web app accepts this path as an entry to its Connectors (integrations) page
  * (research/private/262: the path Mem itself links to for that page; an unknown path still lands on the app).
  */
 export const MEM_CONNECTORS = `${MEM_CLOUD}/app/settings/integrations`;
 
 /**
- * D-PENDING: where the person gets a sign-in link, for where their Mem is (`nmem status`, #277):
+ * D816: where the person gets a sign-in link, for where their Mem is (`nmem status`, #277):
  * the Nowledge Mem app on the home when Mem lives there and the app is installed (the home opens it);
  * a Mem server of their own (or one on the home without the app) at its own page; otherwise Mem
  * Cloud's Connectors page. Never guessed from anything else.

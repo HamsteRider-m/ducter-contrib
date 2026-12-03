@@ -10,7 +10,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (research/258 item 4): signing in to Nowledge Mem without pasting, Ducter's half.
+// D816 (research/258 item 4): signing in to Nowledge Mem without pasting, Ducter's half.
 //
 // 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem opens Mem's own page for where
 // the person's Mem is (the home's BridgeView.GetLink: Mem Cloud's Connectors page, their own

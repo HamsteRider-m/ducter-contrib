@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.160 - 2026-12-04
+
+<!-- whats-new
+zh: 登录 Nowledge Mem 少一步，设置里各页更清楚
+en: Signing in to Nowledge Mem takes one step less, and Settings reads clearer
+-->
+
+**Memory**
+- Signing in to Nowledge Mem starts with Get a connect link from Nowledge Mem, which opens the right page in Mem.
+- On the Mac, copy the link in Mem and come back: Ducter offers Sign in with the link you just copied. One tap signs in; the link is never kept.
+
+**Settings**
+- Accounts that read alike now say their app, like Slack and Slack bot.
+- Your partner's limits show one agent per line.
+- New tasks start, When a limit runs out and On my own, or ask you first say where they stand before you open them.
+- On a phone, a choice like Tuwa's daily limit stays inside its card, and View stays beside its words in Memory.
+- About on the Mac no longer repeats which Macs need an update.
+- Import says when something is not on this computer yet.
+
 ## 0.1.159 - 2026-12-04
 
 <!-- whats-new

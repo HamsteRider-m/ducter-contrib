@@ -669,7 +669,7 @@ func (a *App) memSetupAct(c *ui.Context, s setupStepView) {
 		if s.Why != nil {
 			uiText(c, keepClauses(a.memWord(*s.Why))).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Failed.Ink)
 		}
-		// D-PENDING: the way to Mem's page, the offer of a link just copied (memclip.go), the field.
+		// D816: the way to Mem's page, the offer of a link just copied (memclip.go), the field.
 		a.memSignInRow(c, b, label, home)
 		if s.Account {
 			// D554: a fresh user learns here that this needs a Nowledge Mem account.

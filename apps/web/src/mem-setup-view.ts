@@ -329,7 +329,7 @@ const laterTitle = (id: SetupStepId): MemWord => w(LATER[id]);
 export const MEM_SITE = "https://mem.nowledge.co";
 
 /**
- * D-PENDING (research/258 item 4): what 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem
+ * D816 (research/258 item 4): what 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem
  * opens, from the home's own word (BridgeView.getLink): Mem Cloud's Connectors page or the person's
  * own server's page in a new tab, or the Nowledge Mem app on the home (the home opens it). The web and
  * the phone never read the clipboard: the field keeps paste. The Mac's twin is memGetLink (memclip.go).

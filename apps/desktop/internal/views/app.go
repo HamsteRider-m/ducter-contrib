@@ -193,7 +193,7 @@ type App struct {
 	memLookedAt    time.Time
 	memLookFrom    int
 	memSetupActive bool
-	// D-PENDING: the offer of a Mem sign-in link just copied (memclip.go); never the link itself.
+	// D816: the offer of a Mem sign-in link just copied (memclip.go); never the link itself.
 	memClip      memClipState
 	memTriedStep string
 	// D705 (issue 284): the personal place whose choice row was tapped, checked until the

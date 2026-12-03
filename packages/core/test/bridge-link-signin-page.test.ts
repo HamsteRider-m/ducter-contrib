@@ -1,4 +1,4 @@
-// D-PENDING (research/258 item 4): while the home's Nowledge Mem isn't signed in, the view names the
+// D816 (research/258 item 4): while the home's Nowledge Mem isn't signed in, the view names the
 // page where the person gets a sign-in link, for where their Mem is: Mem Cloud's Connectors page, their
 // own server's page, or the Nowledge Mem app on the home. Hand-made status answers only: nothing
 // reaches Mem, and nothing is written.

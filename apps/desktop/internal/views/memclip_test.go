@@ -17,7 +17,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (research/258 item 4): signing in to Nowledge Mem without pasting, the Mac's half
+// D816 (research/258 item 4): signing in to Nowledge Mem without pasting, the Mac's half
 // (memclip.go). The sign-in step opens Mem's own page; when the window comes back to the front with
 // what Mem copies on the clipboard, the step offers it, one tap, never by itself; a non-link offers
 // nothing; a dismissed or used one is not offered again; the clipboard is read only on that return

@@ -3263,7 +3263,7 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] File B16 with the Nowledge team: a device-code sign-in for `nmem connect` on a headless box, a public word on
       when Bridge connections open per workspace, and `status`'s `update.latest` lagging the release (research/66
       §6). Trigger: the author's go, with B11–B15.
-- [ ] **Mem's half of signing in without pasting (D-PENDING, research/258 item 4; owed by Mem).** Ducter's
+- [ ] **Mem's half of signing in without pasting (D816, research/258 item 4; owed by Mem).** Ducter's
       half is built: 去 Nowledge Mem 拿连接链接 opens Mem's page, and the Mac offers a link just copied. What
       only Mem can give: a device-code or browser-return `nmem connect` (B16), so the sign-in is one tap with
       no copy at all; and a workspace-free deep link to Connectors › Any AI agent (today `?open=tool-access`

@@ -2845,7 +2845,7 @@ type BridgeView struct {
 	// D432: Cmd: on need pipx, the one command that puts it in on the home.
 	Cmd    string `json:"cmd,omitempty"`
 	SignIn string `json:"signIn,omitempty"`
-	// D-PENDING (research/258 item 4): GetLink is, while the home's Mem
+	// D816 (research/258 item 4): GetLink is, while the home's Mem
 	// isn't signed in, the page where the person gets a sign-in link: At
 	// "cloud" (Mem Cloud's Connectors page) or "server" (their own server's
 	// page) with its URL, or "app" (the Nowledge Mem app on the home, which

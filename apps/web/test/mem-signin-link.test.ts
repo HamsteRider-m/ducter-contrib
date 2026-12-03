@@ -1,4 +1,4 @@
-// D-PENDING (research/258 item 4): 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem
+// D816 (research/258 item 4): 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem
 // opens Mem's own page for where the person's Mem is, from the home's word (BridgeView.getLink). The
 // web and the phone keep paste and never read the clipboard; only the Mac offers a link just copied.
 import { describe, expect, test } from "bun:test";

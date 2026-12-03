@@ -1512,7 +1512,7 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect, or, D705 #284, the places as a choice); every step
   after it is muted and claims nothing.
-- **The sign-in step goes to Mem and comes back (D-PENDING, research/258 item 4).** Its line says where in
+- **The sign-in step goes to Mem and comes back (D816, research/258 item 4).** Its line says where in
   Mem the link is made (**在它的 Connectors 里选 Any AI agent，点「生成连接链接并复制提示」，再回到这里登录。**).
   Its first action, a secondary button, is **去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem**.
   It opens Mem's own page for where Mem is: Cloud's Connectors, the person's server's `/app`, or the app on
@@ -2254,7 +2254,7 @@ asking, what it thinks with, New tasks start and projects, and for every other r
   back; the look tapped) and `.shots/setting-by-talk/mac/` (1150, zh and en, light and dark: changed,
   taken back, the look and a chat app).
 
-## The settings sweep (D-PENDING, 2026-12-04)
+## The settings sweep (D817, 2026-12-04)
 
 Every pane on both clients, shot before and after (`.shots/settings-sweep/`), against the ducter-ui
 checklist. What it settled:
