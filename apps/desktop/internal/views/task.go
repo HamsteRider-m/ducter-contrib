@@ -873,8 +873,9 @@ func (a *App) taskComposer(c *ui.Context, task *store.Task) {
 				box = a.composerBox(c, composerOpts{
 					key: "taskcomposer:" + task.ID, draft: &draft, placeholder: place, label: a.L.T("composer.task"), lines: 6, focus: a.focusComposer && task.ID == a.TaskID,
 					mentions: &mentionPlace{where: task.ID, task: true, harness: task.Harness(), device: placeDevice(task.Place().Device)}, // D534, #295
-					tray:     tray,                                                                                                         // #68
-					box:      func(box ui.Element) { over = a.takeDrops(box, tray) },                                                       // D206
+					onDraft:  func(text string) { a.taskDrafts[task.ID] = text },
+					tray:     tray,                                                   // #68
+					box:      func(box ui.Element) { over = a.takeDrops(box, tray) }, // D206
 					before: func() {
 						if over {
 							a.dropHint(c)

@@ -67,6 +67,7 @@ type composerOpts struct {
 	box      func(box ui.Element)   // the card, before its children (drops)
 	// mentions (D534): @ and / work here, for the partner (where "") or a task.
 	mentions *mentionPlace
+	onDraft  func(text string)
 }
 
 // composerBox draws the one composer and returns its card.
@@ -127,11 +128,21 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 				Background(ui.Transparent).Border(0, ui.Transparent).Padding(t.S3, 0).Grow(1).FontSize(fs).TextColor(ink).
 				OnPaste(func(text string) bool { return a.pasteFiles(o.tray, text) }).
 				OnTextKey(func(k ui.TextKey) bool {
+					before := k.Text()
+					sync := func() {
+						if o.onDraft != nil {
+							if after := k.Text(); after != before {
+								o.onDraft(after)
+							}
+						}
+					}
 					// D534: the open @ or / list takes its keys first.
 					if o.mentions != nil && a.mentionKeys(o.key, o.mentions, k) {
+						sync()
 						return true
 					}
 					if o.keys != nil && o.keys(k) {
+						sync()
 						return true
 					}
 					if k.Key == ui.KeyEnter && (k.Mods == 0 || k.Mods == ui.Cmd) { // D573: ⌘↩ sends too, as the web
@@ -141,6 +152,7 @@ func (a *App) composerBox(c *ui.Context, o composerOpts) ui.Element {
 						if send(k.Text()) {
 							k.SetText("")
 							*o.draft = ""
+							sync()
 						}
 						return true
 					}
