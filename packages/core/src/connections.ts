@@ -1181,14 +1181,27 @@ export function openConnections(opts: {
       const why = reserved(r.id, action);
       if (why) return { ok: false, error: why };
       // D659 (#257): the same write may not sit on two open cards. An earlier one is open
-      // while it waits for Go or runs after Go (its call is still needs_go); once it is done,
-      // failed or held it no longer blocks a real retry.
+      // while it waits for Go or runs after Go; once it is done, failed or held it no longer
+      // blocks a real retry. The Log only appends: the first `needs_go` line stays for good, so
+      // "open" is read from what came after it (a later line of the same decision, or an answer
+      // that was not Go and so runs nothing), never from that line alone.
       const keyOf = writeTarget(input, account);
-      const earlier = opts.log
-        .read({ kinds: ["connection_call"], limit: 5000 })
+      const past = opts.log.read({ kinds: ["connection_call", "decision_resolved"], limit: 5000 });
+      const closed = new Set<string>();
+      for (const e of past) {
+        if (e.kind === "decision_resolved") {
+          const d = e.body as Bodies["decision_resolved"];
+          if (d.option !== "go") closed.add(d.decisionId);
+        } else {
+          const b = e.body as Bodies["connection_call"];
+          if (b.decisionId && b.state !== "needs_go") closed.add(b.decisionId);
+        }
+      }
+      const earlier = past
+        .filter((e) => e.kind === "connection_call")
         .map((e) => e.body as Bodies["connection_call"])
         .reverse()
-        .find((b) => b.staged && b.state === "needs_go" && b.connectionId === r.id && b.action === action && writeTarget((b.input as { input?: unknown; account?: string } | undefined)?.input, (b.input as { account?: string } | undefined)?.account) === keyOf);
+        .find((b) => b.staged && b.state === "needs_go" && !!b.decisionId && !closed.has(b.decisionId) && b.connectionId === r.id && b.action === action && writeTarget((b.input as { input?: unknown; account?: string } | undefined)?.input, (b.input as { account?: string } | undefined)?.account) === keyOf);
       if (earlier?.decisionId)
         return { ok: false, error: `An identical write is already on a card: ${action} on ${r.name} (decision ${earlier.decisionId}). Nothing has run; the user sees that card. End your turn and don't stage it again.` };
       const wake = o?.wake ?? "always";
