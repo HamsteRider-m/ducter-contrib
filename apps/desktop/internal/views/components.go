@@ -1427,6 +1427,35 @@ func (a *App) revealSlot(c *ui.Context, key string, on bool, build func()) ui.El
 	return slot
 }
 
+// leadMark is a drawn glyph beside a row's words (a find field's lens, a chip's ×): drawn in its
+// size box, the blank inset either side of its ink cut from the box, so the row's gap beside it
+// runs from the ink as the eye measures it. inset is the glyph's own (lensInset, lookInset,
+// 5-crossSmallReach); a row that keeps the ink where its whole box stood pads by inset more.
+func leadMark(c *ui.Context, size, inset float32, draw func(p *ui.Painter, r ui.Rect)) {
+	ui.Box(c).Size(size-2*inset, size).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
+		draw(p, ui.Rect{X: r.X - inset, Y: r.Y, W: size, H: size})
+	})
+}
+
+// inkBelowLineMiddle is how far a line of words of size fs sits its ink below the middle of its
+// line box, about an eighteenth of the size. Measured on the app's fonts at 15, 17 and 18
+// (findalign_test.go): ideographs' ink middles 1.0 to 1.5 below it (找设置, 免打扰), Latin's from
+// 0.25 above (capitals only) to 1.0 below (with descenders); the share sits each within 1 of the
+// glyph. The line box runs from the font's ascent (14.5 at 15, room above the capitals and the
+// ideographs) to its descent (3.2), and MyGo's TextInput centres that box in the height it gets
+// (layoutInput), so beside a glyph centred on the row the words read low.
+func inkBelowLineMiddle(fs float32) float32 { return fs / 18 }
+
+// glyphInput is the words of a field a drawn glyph leads (the find fields), at size fs: MyGo's
+// TextInputBase, without TextInput's own padding (10 each side, which stood between the glyph and
+// the words), background and border (the track has them); as tall as the track so a click anywhere
+// on it lands; its line lifted by inkBelowLineMiddle so the words' ink is centred on the row as the
+// glyph's is (a bottom margin of twice the lift moves the stretched box up by it).
+func glyphInput(key *ui.Context, v *string, label string, fs float32) ui.Element {
+	return ui.TextInputBase(key, v).Placeholder(label).Label(label).FontSize(fs).Grow(1).MinWidth(0).
+		AlignSelf(ui.Stretch).MarginBottom(2 * inkBelowLineMiddle(fs))
+}
+
 // stepNumber is a step's number in a short numbered sequence: a sunken disc
 // with the number (the lend sheet's three steps; D518 a sign-in's two).
 func (a *App) stepNumber(c *ui.Context, n int) {
@@ -1442,12 +1471,12 @@ func (a *App) stepNumber(c *ui.Context, n int) {
 func (a *App) findBox(c *ui.Context, key, label string, v *string, submit func()) ui.Element {
 	t := a.T
 	var in ui.Element
-	track := ui.Row(c.Key("findbox:"+key)).Height(40).Gap(t.S2).Padding(0, t.S1, 0, t.S3+2).AlignItems(ui.Center).
+	// The lens's ink t.S2 from the words' (leadMark, glyphInput), where it stood in its 16 box.
+	track := ui.Row(c.Key("findbox:"+key)).Height(40).Gap(t.S2).Padding(0, t.S1, 0, t.S3+2+lensInset(16)).AlignItems(ui.Center).
 		Radius(t.RadiusSM).Background(t.Sunken)
 	track.Children(func() {
-		a.glyph(c, 16, drawLens(t.InkMuted))
-		in = ui.TextInput(c.Key("findbox-in:"+key), v).Placeholder(label).Label(label).
-			FontSize(t.MD).Grow(1).MinWidth(0).Background(ui.Color{}).Border(0, ui.Color{})
+		leadMark(c, 16, lensInset(16), drawLens(t.InkMuted))
+		in = glyphInput(c.Key("findbox-in:"+key), v, label, t.MD)
 		if submit != nil {
 			in.OnSubmit(submit)
 		}
@@ -1956,7 +1985,8 @@ func (a *App) chipButtonClose(c *ui.Context, key, label, about string, on, close
 		// D722: the words and the × on one centred line, the pill's full height
 		ui.Row(c).Height(30).Gap(t.S2).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
 			uiText(c, label).FontSize(t.XS).FontWeight(700).TextColor(t.InkMuted).SingleLine().Shrink(1).MinWidth(0).MaxWidth(tagMaxW)
-			ui.Box(c).Size(10, 10).Shrink(0).Draw(drawCrossSmall(t.InkMuted))
+			// The ×'s ink t.S2 after the words' (leadMark): its 10 box less the blank round its ink.
+			leadMark(c, 10, 5-crossSmallReach, drawCrossSmall(t.InkMuted))
 		})
 	})
 	if b.Clicked() {

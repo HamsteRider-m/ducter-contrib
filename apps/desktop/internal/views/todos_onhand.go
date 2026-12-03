@@ -457,10 +457,10 @@ func (a *App) todoFoldBody(c *ui.Context, sources []protocol.SourceView, shown [
 	t := a.T
 	f := &a.todos.fold
 	ui.Column(c.Key("todo-fold")).Gap(t.S3).Padding(t.S1, 0, t.S2, 0).Children(func() {
-		ui.Row(c.Key("todo-find")).Height(t.ControlMD).Gap(t.S2).Padding(0, t.S3+2).AlignItems(ui.Center).Radius(t.RadiusSM).Background(t.Sunken).Children(func() {
-			a.glyph(c, 16, drawLens(t.InkMuted))
-			in := ui.TextInput(c.Key("todo-find-in"), &f.q).Placeholder(a.L.T("onhand.todos.find")).Label(a.L.T("onhand.todos.find")).
-				FontSize(t.MD).Grow(1).Background(ui.Color{}).Border(0, ui.Color{})
+		// The lens's ink t.S2 from the words' and on their middle line (leadMark, glyphInput).
+		ui.Row(c.Key("todo-find")).Height(t.ControlMD).Gap(t.S2).Padding(0, t.S3+2, 0, t.S3+2+lensInset(16)).AlignItems(ui.Center).Radius(t.RadiusSM).Background(t.Sunken).Children(func() {
+			leadMark(c, 16, lensInset(16), drawLens(t.InkMuted))
+			in := glyphInput(c.Key("todo-find-in"), &f.q, a.L.T("onhand.todos.find"), t.MD)
 			if in.Changed() {
 				f.typedAt = time.Now()
 				time.AfterFunc(420*time.Millisecond, c.Invalidate)

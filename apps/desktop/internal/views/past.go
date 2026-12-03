@@ -307,13 +307,11 @@ func (a *App) pastField(c *ui.Context, res *protocol.PastFrame) ui.Element {
 		find = "made.find"
 	}
 	ui.Column(c.Key("past-field")).Gap(t.S2).Children(func() {
-		ui.Row(c.Key("track")).Height(52).Gap(t.S3).Padding(0, t.S4).AlignItems(ui.Center).Radius(t.RadiusMD).
+		ui.Row(c.Key("track")).Height(52).Gap(t.S3).Padding(0, t.S4, 0, t.S4+lookInset).AlignItems(ui.Center).Radius(t.RadiusMD).
 			Background(t.SurfaceSunken).InsetShadow(0, 1.5, 3, 0, t.Line).Children(func() {
-			ui.Box(c).Size(20, 20).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
-				drawPastGlyph("look", t.InkMuted)(p, r)
-			})
-			in = ui.TextInput(c.Key("past-in"), &ps.q).Placeholder(a.L.T(find)).Label(a.L.T(find)).
-				FontSize(t.LG-1).Grow(1).MinWidth(0).Background(ui.Color{}).Border(0, ui.Color{})
+			// The look glyph's ink t.S3 from the words' and on their middle line (leadMark, glyphInput).
+			leadMark(c, 20, lookInset, drawPastGlyph("look", t.InkMuted))
+			in = glyphInput(c.Key("past-in"), &ps.q, a.L.T(find), t.LG-1)
 			if ps.focusField {
 				in.Focus()
 				ps.focusField = false

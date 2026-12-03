@@ -1014,11 +1014,11 @@ func (a *App) rowActs(c *ui.Context, task *store.Task, hover bool) bool {
 func (a *App) findField(c *ui.Context) ui.Element {
 	t := a.T
 	var in ui.Element
-	ui.Row(c.Key("find")).Grow(1).Shrink(1).MinWidth(200).Height(40).Gap(t.S2).Padding(0, t.S3+2).AlignItems(ui.Center).
+	// The lens's ink t.S2 from the words' and on their middle line (leadMark, glyphInput).
+	ui.Row(c.Key("find")).Grow(1).Shrink(1).MinWidth(200).Height(40).Gap(t.S2).Padding(0, t.S3+2, 0, t.S3+2+lensInset(16)).AlignItems(ui.Center).
 		Radius(t.RadiusSM).Background(t.Sunken).Children(func() {
-		a.glyph(c, 16, drawLens(t.InkMuted))
-		in = ui.TextInput(c.Key("find-in"), &a.oh.find).Placeholder(a.L.T("onhand.find.placeholder")).Label(a.L.T("onhand.find.placeholder")).
-			FontSize(t.MD).Grow(1).Background(ui.Color{}).Border(0, ui.Color{})
+		leadMark(c, 16, lensInset(16), drawLens(t.InkMuted))
+		in = glyphInput(c.Key("find-in"), &a.oh.find, a.L.T("onhand.find.placeholder"), t.MD)
 	})
 	return in
 }
