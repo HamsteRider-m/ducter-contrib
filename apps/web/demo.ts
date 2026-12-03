@@ -368,6 +368,42 @@ if (process.env.DEMO_PARTNERS === "1") {
   }
 }
 
+// D-PENDING: DEMO_PARTNER_DRAFT=<a folder holding figure/>: a partner makes a partner. The person's
+// ask, the partner's line, the drawing task (its files read from that folder, as a runner reads a
+// task's), its check and its done: the card comes the way it comes from a real task.
+// DEMO_PARTNER_DRAFT_FULL=1 fills the home to the cap while it is drawn.
+if (process.env.DEMO_PARTNER_DRAFT) {
+  const { cpSync, mkdtempSync, readFileSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const base = stubRunner(core);
+  core.setRunner({ ...base, openTask: async (i: { persona: string; title: string; brief: string }) => {
+    const taskId = "t_draw";
+    log.append({ stream: `task:${taskId}`, origin: "partner", kind: "task_open", body: { taskId, title: i.title, project: "", place: { kind: "none" }, harness: "codex", brief: i.brief } });
+    return { taskId };
+  }, fileOpen: async (p: string) => {
+    try {
+      return core.media!.put(new Uint8Array(readFileSync(p)), { name: p.split("/").at(-1)!, sent: true });
+    } catch {
+      throw Object.assign(new Error("missing"), { code: "missing" });
+    }
+  } } as never);
+  const ask = log.append({ stream: "channel", origin: "user", kind: "user_msg", body: { text: zh ? "给我做一个管研究的伙伴，样子是一只薄荷色的泥塑小团子" : "Make me a research partner that looks like a little mint clay dumpling" } });
+  log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: zh ? "好，我让人画一只薄荷色的小团子，画好了给你看。" : "On it: I'm having a little mint dumpling drawn, and you'll see it before it joins.", replyTo: ask.seq } });
+  const r = await core.partnerDrafts.start("default", { looks: zh ? "一只薄荷色的泥塑小团子" : "a little mint clay dumpling", about: zh ? "研究" : "research" });
+  // The cap reached while it was being drawn (do=design refuses to start at the cap).
+  if (process.env.DEMO_PARTNER_DRAFT_FULL === "1") for (let i = core.partners.list().length; i < 8; i++) core.partners.add({ name: zh ? ["阿青", "小满", "团团", "阿乐", "知了", "小舟", "麦穗"][i % 7]! : ["Sage", "Pip", "Tuck", "Juno", "Wren", "Moss", "Rye"][i % 7]! });
+  if (r.ok) {
+    const work = mkdtempSync(join(tmpdir(), "demo-draft-"));
+    cpSync(join(process.env.DEMO_PARTNER_DRAFT, "figure"), join(work, "partner", "figure"), { recursive: true });
+    writeFileSync(join(work, "partner", "partner.json"), JSON.stringify({ name: zh ? "糯米" : "Mochi", about: zh ? "研究资料、读论文、整理笔记" : "Research, papers and notes", look: "sage", profile: { style: zh ? "安静，条理清楚，先说结论" : "Quiet and orderly; it leads with the answer." } }));
+    const c = await core.partnerDrafts.check(r.taskId, join(work, "partner"));
+    if (!c.ok) console.error("DEMO_PARTNER_DRAFT:", c.issues.join(" "));
+    log.append({ stream: `task:${r.taskId}`, origin: "task", kind: "report", body: { taskId: r.taskId, state: "done", summary: zh ? "画好了：糯米，一只薄荷色的泥塑小团子" : "Drawn: Mochi, a little mint clay dumpling", questions: [], evidence: [] } });
+    await Bun.sleep(300);
+  } else console.error("DEMO_PARTNER_DRAFT:", r.error);
+}
+
 // After the seed, a scripted partner answers new messages the way a real one paces itself, so
 // the waiting moments can be seen and timed (D104): thinking at once, a look back at the Log at
 // 0.4 s, a task being set up at 1.5 s, the ack at 2.3 s, then the turn ends.

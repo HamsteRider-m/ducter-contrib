@@ -93,6 +93,16 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.figure": "好，我现在是%s了，还是我。",
     "partners.figure.label": "%s，%s",
     "partners.figure.yours": "你加的样子",
+    // D-PENDING (#374): a partner drawn by another, on its one card.
+    "pdraft.q": "%s 做好了，要加进来吗？",
+    "pdraft.go": "加进来",
+    "pdraft.hold": "先不要",
+    "pdraft.talk": "它怎么说话：%s",
+    "pdraft.full": "你已经有 %d 个伙伴了，一个家最多这么多。在设置 › 伙伴里移走一个，就能把它加进来。",
+    "pdraft.adding": "正在把它加进来…",
+    "pdraft.kept": "先不加。草稿留在画它的任务里，随时可以再加。",
+    "pdraft.replaced": "画了新的一版，在下面。",
+    "pdraft.stage": "%s 的样子",
   },
   en: {
     "partners.title": "Your partners",
@@ -186,5 +196,15 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.figure": "There: I'm %s now. Still me.",
     "partners.figure.label": "%s, %s",
     "partners.figure.yours": "one of your figures",
+    // D-PENDING (#374): a partner drawn by another, on its one card.
+    "pdraft.q": "%s is ready. Add it?",
+    "pdraft.go": "Add it",
+    "pdraft.hold": "Not now",
+    "pdraft.talk": "How it talks: %s",
+    "pdraft.full": "You already have %d partners, the most a home can have. Remove one in Settings › Partners to add this one.",
+    "pdraft.adding": "Adding it…",
+    "pdraft.kept": "Not now. The draft stays with the task that drew it, ready whenever you are.",
+    "pdraft.replaced": "There's a newer drawing below.",
+    "pdraft.stage": "How %s looks",
   },
 };
