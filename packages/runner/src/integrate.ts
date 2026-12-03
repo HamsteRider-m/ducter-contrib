@@ -24,7 +24,7 @@ export interface ActionResult {
    * uncommitted: its working copy has changes no commit holds.
    */
   branch?: { head?: string; uncommitted?: boolean };
-  /** D-PENDING: a push for a move: the origin the computer it leaves has, so the place it goes to is checked against it. */
+  /** D807: a push for a move: the origin the computer it leaves has, so the place it goes to is checked against it. */
   origin?: string;
 }
 

@@ -102,7 +102,7 @@ and only a folder stays, D142). The computer it leaves may be unable to push (aw
 when origin already has the branch at the commit that computer holds, it moves; when origin may be
 behind (that computer away, commits or changes not on origin), the move says exactly what would
 stay there and waits for a second Go to carry on from origin's commit, and the steps say what
-stayed. Nothing moves until the place there is proven (D-PENDING): a move that can't be made there
+stayed. Nothing moves until the place there is proven (D807): a move that can't be made there
 leaves the task where it was, in its own state, and says so in one line. When the person asks to stop or drop it instead, the partner puts it down through D633's
 one end (`task_send` mode `end`): its agent is never woken, a failed task becomes dropped, and the
 steps say the person put it down through the partner.

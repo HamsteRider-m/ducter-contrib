@@ -84,7 +84,7 @@ line.
   would stay behind and to say so in the conversation; only the partner's `task_switch from_pushed`
   carries it on. *Trigger:* a person who taps Switch and meets that toast (a Mac and web change:
   the toast's action, both languages, shots).
-- **A move whose agent can't start there** (D-PENDING): the place is proven before anything
+- **A move whose agent can't start there** (D807): the place is proven before anything
   changes, but an agent that fails to open on the target after the old session closed still turns
   the task `failed`. Opening the new session before closing the old one (or reopening the old one
   on failure) would make that whole too. *Trigger:* the first such failure seen in a Log.

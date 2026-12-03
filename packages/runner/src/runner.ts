@@ -545,7 +545,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   /** The computer a task's place is on, as #386's carry names it (undefined: the home). */
   const devOf = (ops: PlaceOps) => (ops.device ? { id: ops.device.id, name: ops.device.name } : undefined);
 
-  /** D-PENDING: a place names its computer by id; a name a caller passed becomes that computer's id. */
+  /** D807: a place names its computer by id; a name a caller passed becomes that computer's id. */
   function byId<P extends Place | undefined>(place: P): P {
     const d = deviceOf(place);
     const id = d ? idOfWorker(d) : undefined;
@@ -3148,9 +3148,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const here = t.ops.device?.name ?? "local";
       if (place.kind === "folder") return { ok: false, message: `The folder is on ${here === "local" ? "this computer" : here}; it can't move.` };
       const from = here === "local" ? (to.homeName ?? "the home") : here;
-      // D-PENDING: a refused move changes nothing: the task stays where it was, in its own state.
+      // D807: a refused move changes nothing: the task stays where it was, in its own state.
       const notMoved = (why: string) => ({ ok: false as const, message: `${sentence(why)} Nothing moved: it stays on ${from}, as it was.` });
-      // D-PENDING: a place names its computer by id, never by the name a caller passed.
+      // D807: a place names its computer by id, never by the name a caller passed.
       if (to.device !== "local") {
         if (!core.workers?.link(to.device)) return notMoved(`${to.name} isn't one of this home's computers now`);
         to = { ...to, device: idOfWorker(to.device) ?? to.device };
@@ -3158,7 +3158,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // Where it goes, as a place there. #371: a repo is that computer's copy of its repository, found
       // by its origin (core's moveTarget), or one cloned there; only when core doesn't know its origin,
       // the same path from home (~), a Windows home included, and then only as a copy of the origin the
-      // computer it leaves has (D-PENDING). Its branch comes from origin.
+      // computer it leaves has (D807). Its branch comes from origin.
       let next: Place;
       let found = false;
       if (place.kind === "repo") {
@@ -3178,10 +3178,10 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (place.kind === "repo") {
         pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: isOffline(err) ? `${from} can't be reached` : (err as Error).message }) as ActionResult);
         if (!pushed.ok && !place.branch) return { ok: false, message: pushed.message };
-        // D-PENDING: a path guessed from the one it had is used only as a copy of the task's own origin.
+        // D807: a path guessed from the one it had is used only as a copy of the task's own origin.
         if (!found && !pushed.origin) return notMoved(`Ducter can't tell which repository ${place.repoPath} is a copy of, so it can't find its copy on ${to.name}`);
       }
-      // D-PENDING: nothing moves until the place there is proven: planned there (a repository of its
+      // D807: nothing moves until the place there is proven: planned there (a repository of its
       // origin, or a clone planned; its own working copy used again, on its own branch) and made ready
       // (its branch brought up to origin's), all while the computer it leaves still has it.
       const offline = { ok: false as const, message: `${to.name} can't be reached right now; move it once it's back.` };

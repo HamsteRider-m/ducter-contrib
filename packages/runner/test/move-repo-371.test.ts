@@ -366,7 +366,7 @@ test("moved back to the computer that still holds its working copy: the same bra
   await s.runner.dispose();
 });
 
-// D-PENDING: the place a move goes to, proven there (planMove, provisionPlace): a folder that isn't a
+// D807: the place a move goes to, proven there (planMove, provisionPlace): a folder that isn't a
 // repository, or one of another origin, is refused; a copy of the same origin is used, its branch
 // kept by name; a branch that went its own way there and on origin is refused, nothing changed.
 test("planMove: proven on the computer it goes to, the task's own branch name kept", async () => {

@@ -192,7 +192,7 @@ work on a repository still starts where its copy is. Its place there is that com
 repository found by its origin (`PlacesPort.moveTarget`, repo-where's resolver; a clone there when
 none and its git can read it), never the path it had: `C:\Users\…` on a Windows worker means
 nothing on a Mac (with no origin known to core, the home folder is carried as `~`, used only as a
-repository of the origin the computer it leaves has, D-PENDING). The computer it leaves
+repository of the origin the computer it leaves has, D807). The computer it leaves
 pushes the branch; when it can't (away, its disk gone), the target reads the branch on origin: the
 same commit as that computer's moves; origin without it refuses; origin possibly behind returns
 `behind` (what would stay there, in words) and moves only with `task_switch from_pushed` after the
@@ -272,7 +272,7 @@ its pushed branch; uncommitted work never moves. What this note adds:
 6. **The session it left can't speak for it** (D778, built): a session still running on the
    computer the task left (it was away when the task moved) is refused if it reports late, and
    closed there when that computer is back (design/system.md "Workers").
-7. **Whole or not at all** (D-PENDING, built): the place there is planned and made ready (a
+7. **Whole or not at all** (D807, built): the place there is planned and made ready (a
    repository of the task's origin, its branch fetched and caught up, its working copy made) while
    the computer it leaves still has the task; only then does its session close. When it can't, one
    line says why and that it stays where it was, as it was; its state is untouched, so a move that

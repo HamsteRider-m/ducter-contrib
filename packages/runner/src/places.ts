@@ -203,7 +203,7 @@ export async function planPlace(place: Place | undefined, taskId: string, title:
 }
 
 /**
- * D-PENDING: a task moved here from another computer, planned and proven before anything changes
+ * D807: a task moved here from another computer, planned and proven before anything changes
  * (the computer it leaves still has it). The folder must be a repository here, of the task's origin
  * when it is known (or a clone of it planned); anything else throws, and the move doesn't happen.
  * The task keeps its own branch: a working copy here already on it is used again, else a new one is
@@ -237,7 +237,7 @@ export async function planMove(place: Place, taskId: string, title: string, data
 }
 
 /**
- * D-PENDING: a moved task's branch here brought up to origin's: fetched (a failure is fine when the
+ * D807: a moved task's branch here brought up to origin's: fetched (a failure is fine when the
  * branch is here already), made here from origin's when it isn't, fast-forwarded when origin is
  * ahead (in its working copy when one holds it). A branch that went its own way here and on origin
  * is refused; one ahead of origin stays as it is.
@@ -359,7 +359,7 @@ export async function provisionPlace(r: ResolvedPlace): Promise<void> {
     }
     const top = await git(p.repoPath, ["rev-parse", "--show-toplevel"]);
     if (!top.ok) throw new PlaceError("no_repo", p.repoPath, `not a git repository: ${p.repoPath}`);
-    // D157: moved here from another computer: the pushed branch is the work (E3). D-PENDING: its
+    // D157: moved here from another computer: the pushed branch is the work (E3). D807: its
     // own working copy here (moved back) is caught up in place.
     if (r.fetch && p.branch) await catchUp(p.repoPath, p.branch, existsSync(r.cwd) ? r.cwd : undefined);
     if (existsSync(r.cwd)) return;
