@@ -64,7 +64,7 @@ export const BACKOFF_MAX_MS = DAY;
 const NOT_READY_MS = 10_000;
 /** D308: how long a reported run waits for its turn's end (its usage) before it closes with what it has. */
 export const CLOSE_WAIT_MS = 2 * MIN;
-/** D-PENDING: how often an active time routine with no timer is found and armed again. */
+/** D805: how often an active time routine with no timer is found and armed again. */
 export const GUARD_MS = 10 * MIN;
 
 /**
@@ -271,7 +271,7 @@ export function createRoutines(opts: {
   const clock = opts.clock ?? realClock;
   const states = new Map<string, State>();
   const byTask = new Map<string, string>(); // run task -> routine
-  // D-PENDING: the person's zone is the one their app said, kept across a restart (opts.zone:
+  // D805: the person's zone is the one their app said, kept across a restart (opts.zone:
   // Settings, or the last zone a client said, saved). On hel (a server home in UTC) every restart
   // used to read 「跟着你的时区」 routines in UTC until a client connected again.
   let saidZone: string | undefined;
@@ -1007,7 +1007,7 @@ export function createRoutines(opts: {
     // A watch still armed from before the restart keeps watching (never a second one beside it).
     const kept = watchOf.get(s.r.routineId);
     if (kept && waiters.views().some((v) => v.waiterId === kept)) s.waiterId = kept;
-    // D-PENDING: a 「跟着你的时区」 one waits for the person's zone when core is still wiring it
+    // D805: a 「跟着你的时区」 one waits for the person's zone when core is still wiring it
     // (right after construction), so its catch-up is never read in the server's zone.
     if (s.r.trigger.kind === "time" && s.r.trigger.zone === "personal" && !zoneKnown()) {
       queueMicrotask(() => {
@@ -1021,7 +1021,7 @@ export function createRoutines(opts: {
     arm(s, { keepWatch: Boolean(s.waiterId) });
   }
 
-  // D-PENDING: a routine on the clock is never silently off it. Every GUARD_MS, an active time
+  // D805: a routine on the clock is never silently off it. Every GUARD_MS, an active time
   // routine with no timer (not frozen by a move) is armed again: a firing it missed runs late or
   // is recorded as missed, and one that comes while a run is still being opened (a runner that
   // never answers) is a said skip, so its page always says what happened.
@@ -1190,7 +1190,7 @@ export function createRoutines(opts: {
     pause: (id, by, reason) => pause(id, by, reason ?? "asked"),
     resume(id) {
       const s = states.get(id);
-      // D-PENDING: "resume it" on one that is on: its clock is armed again from now, a firing it
+      // D805: "resume it" on one that is on: its clock is armed again from now, a firing it
       // missed runs late (as after a restart), and the answer is true with its next time on its view.
       if (s && s.r.state === "active" && !held && !stopped) {
         catchUp(s);

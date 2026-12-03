@@ -61,7 +61,7 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
   becomes **one card**: its question says how many are new (a single one names its title), and the
   card lists each to-do by its title once: **接下 / Take them** · **现在不 / Not now**
   (the default; left alone it fades like every D453 offer and says nothing). The partner is not woken
-  to ask in its own words: the card is the question. **A review request** (D-PENDING) is not a to-do:
+  to ask in its own words: the card is the question. **A review request** (D806) is not a to-do:
   while a live Keep's rounds review pull requests of the same GitHub owner (read from what they
   reviewed: `review_report` refs, a `gh pr review -R owner/repo` they ran, a report's evidence linking
   a pull request review; `core/src/review-cover.ts`), a new request there is that Keep's work: no

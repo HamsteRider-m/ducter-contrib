@@ -1,4 +1,4 @@
-// D-PENDING: a new review request is not a to-do offer while a review Keep covers it; otherwise its
+// D806: a new review request is not a to-do offer while a review Keep covers it; otherwise its
 // card says the literal thing. hel, 2026-12-03 06:52: hawkingrei asked for wey-gu's review on
 // nowledge-co/mem#12223 while the Keep 「nowledge-co 自动 PR 评审」 reviewed nowledge-co's PRs every
 // round; at 06:53 the GitHub source still put up an urgent card "你的待办里有一个新的：「…」，要我开始吗？"

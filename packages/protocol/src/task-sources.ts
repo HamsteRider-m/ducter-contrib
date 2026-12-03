@@ -39,7 +39,7 @@ export interface SourceItemRef {
   closedBy?: string;
   /**
    * github: a pull request waiting for the person's review (review requested, not assigned). It
-   * stays on the ref (D-PENDING): an offer of one says so, and its task reviews it, never takes it.
+   * stays on the ref (D806): an offer of one says so, and its task reviews it, never takes it.
    */
   review?: boolean;
   /** github: who opened it (a review request's author). */

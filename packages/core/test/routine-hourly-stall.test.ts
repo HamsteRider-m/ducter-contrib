@@ -1,4 +1,4 @@
-// D-PENDING: the hourly review routine that stopped firing (hel, 2026-12-02/03). Its Keep
+// D805: the hourly review routine that stopped firing (hel, 2026-12-02/03). Its Keep
 // 「nowledge-co 自动 PR 评审」 was a routine 「从 18:51 起每 1 小时（跟着你的时区）」. Its runs on hel's
 // Log, every day: 10:51Z–15:51Z (18:51–23:51 in Shanghai), then nothing until 10:51Z the next day,
 // apart from a catch-up after a restart. Two causes, both read from the Log:

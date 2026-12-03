@@ -1,4 +1,4 @@
-// D-PENDING: which live Keep already reviews pull requests where a new review request is. On hel
+// D806: which live Keep already reviews pull requests where a new review request is. On hel
 // (2026-12-03), hawkingrei asked for wey-gu's review on nowledge-co/mem#12223 while the Keep
 // 「nowledge-co 自动 PR 评审」 reviewed nowledge-co's PRs every round; the GitHub to-do source still
 // put up an urgent offer "a new one in your to-dos, shall I start it?". Coverage is read from what

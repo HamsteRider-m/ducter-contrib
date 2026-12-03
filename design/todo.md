@@ -4522,6 +4522,6 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - [ ] **OAR takes the wait upstream.** `openReadbackMs` lives in Ducter's patch to OAR 0.141.3.
   *Trigger:* the next OAR upgrade; ask for the option there and drop the patch hunk.
 
-## A review request while the covering Keep is paused, after the D-PENDING review-offer decision (`task-sources.md`)
+## A review request while the covering Keep is paused, after the D806 review-offer decision (`task-sources.md`)
 
 - **Trigger:** a person pauses a review Keep and a request arrives there. Today it is offered as a plain review card; the card could say the Keep is paused and offer to resume it instead of a one-off review. Also: GitHub's requester (not only the PR's author) from the PR's timeline, if people read the author as the asker.

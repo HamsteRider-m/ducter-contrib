@@ -405,7 +405,7 @@ export interface NewTaskInput {
    *  issue's words are not the person's: an English issue told the task English). */
   title?: string;
   language?: LangTag;
-  /** D-PENDING: what code already knows the task needs (a review request's task reviews: D612's needs.reviews). */
+  /** D806: what code already knows the task needs (a review request's task reviews: D612's needs.reviews). */
   needs?: import("@ducter/protocol/src/loadout.ts").TaskNeeds;
 }
 

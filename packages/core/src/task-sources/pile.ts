@@ -419,7 +419,7 @@ export interface Pile {
   /** A sort is due (a day since the last, or never with a model now there). */
   due(): boolean;
   setAsk(a: Ask | undefined): void;
-  /** `known`: what the offer said of them (a review request stays one: its task reviews, D-PENDING). */
+  /** `known`: what the offer said of them (a review request stays one: its task reviews, D806). */
   hand(refs: string[], known?: SourceItemRef[]): Promise<{ queued: number; started: number; error?: string }>;
   choose(ref: string, pick: PilePick | "keep"): Promise<void>;
   close(refs: string[]): Promise<{ done: number; failed: number }>;

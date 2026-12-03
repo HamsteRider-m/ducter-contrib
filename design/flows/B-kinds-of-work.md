@@ -674,7 +674,7 @@ Branches:
 - **4f. Missed while off** (D245 with D114): one catch-up run with "{n} missed times folded into
   this one", or one skip; right after a restart it waits a few seconds for the runner rather
   than skipping.
-- **4g. Every N hours, around the clock** (D-PENDING): 「从 18:51 起每 1 小时」 fires every hour of
+- **4g. Every N hours, around the clock** (D805): 「从 18:51 起每 1 小时」 fires every hour of
   the day, 18:51 its first firing and its phase (with N that doesn't divide 24, counted from the
   routine's own start, so the gap is always N hours). A 「跟着你的时区」 routine keeps the person's
   zone across a restart (the zone their app said last, kept), never the server's. A routine on the

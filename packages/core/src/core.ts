@@ -3222,7 +3222,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     // D781 (offers-batch): and only when no offer card is open, the last was a while ago, and
     // the day's few are not used up; what arrives meanwhile joins the one held batch.
     offerRoom: () => offerRoom({ log, decisions, now: clock.now() }),
-    // D-PENDING: a review request a live review Keep covers (its rounds review that owner's PRs) is never offered.
+    // D806: a review request a live review Keep covers (its rounds review that owner's PRs) is never offered.
     reviewCover: createReviewCover({ log, keeps: () => keepsRef?.all() }),
     now: () => clock.now(),
     // D359: a handed-over to-do opens like 交给{name} on On hand: its repository's folder, its words as the brief.
@@ -3232,7 +3232,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       const place = where?.ok ? where.place : item.kind === "github" ? placeForRepo((await newTask.options().catch(() => ({ places: [] }))).places, item.where)?.place : undefined;
       // D508: the to-do's whole title, and the person's language (never the issue's).
       // D522: its number starts the branch (`ducter/11028-<slug>`).
-      // D-PENDING: a review request's task reviews (needs.reviews, D612): no branch of its own.
+      // D806: a review request's task reviews (needs.reviews, D612): no branch of its own.
       const todo = item.kind === "github" && !item.review && /^#\d+$/.test(item.label) ? item.label.slice(1) : undefined;
       const r = await newTask.open({ words: item.title, title: item.title, language: langNow(), ...(place ? { place } : {}), ...(todo ? { todo } : {}), ...(item.review ? { needs: { reviews: true } } : {}), brief: `${item.title}\n\n${briefOf(item)}${extra ? `\n${extra}` : ""}` });
       if (!r.ok) return { ok: false, error: r.message ?? r.reason };

@@ -69,7 +69,7 @@ function parseDate(s: string | undefined): { y: number; m: number; d: number } |
 /**
  * The firings strictly after `fromMs`, at most n, within a year. `tz` overrides the trigger's.
  *
- * D-PENDING (a stalled hourly review routine, hel 2026-12-03): "every N hours from HH:MM" runs
+ * D805 (a stalled hourly review routine, hel 2026-12-03): "every N hours from HH:MM" runs
  * around the clock, every N hours on the person's wall clock, HH:MM its first firing and its
  * phase. It used to start again at HH:MM each day and stop at midnight, so 「从 18:51 起每 1 小时」
  * ran six times a day (18:51–23:51) and was silent for the other eighteen hours. The chain is
