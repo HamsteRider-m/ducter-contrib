@@ -1,4 +1,4 @@
-// D-PENDING: 说一声就改 / Change a setting by saying it. The partner's one verb over the settings in
+// D815: 说一声就改 / Change a setting by saying it. The partner's one verb over the settings in
 // Find a setting's index (protocol setting-talk.ts names how each id goes). This file holds what the
 // home can set by talk: what each setting is, what it is now and what it takes, as plain facts for
 // the model (it picks by meaning, never a phrase list), and the one write: the settings store's

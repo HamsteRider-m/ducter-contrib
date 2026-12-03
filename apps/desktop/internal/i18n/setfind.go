@@ -82,7 +82,7 @@ var zhSetFind = Table{
 	"setfind.syn.lend":       "加电脑、服务器、做事的电脑",
 	"setfind.syn.docs":       "帮助、文档、说明、怎么用",
 	"setfind.syn.report":     "反馈、问题、bug、报错",
-	// D-PENDING: 说一声就改 / a setting changed by saying it, the line under the reply.
+	// D815: 说一声就改 / a setting changed by saying it, the line under the reply.
 	"setsaid.set":              "改好了「%s」",
 	"setsaid.undo":             "撤销",
 	"setsaid.undone":           "改回去了「%s」",
@@ -172,7 +172,7 @@ var enSetFind = Table{
 	"setfind.syn.lend":       "add a computer, server, worker",
 	"setfind.syn.docs":       "help, docs, guide, how to",
 	"setfind.syn.report":     "feedback, bug, issue, report a problem",
-	// D-PENDING: a setting changed by saying it, the line under the reply.
+	// D815: a setting changed by saying it, the line under the reply.
 	"setsaid.set":              "Changed “%s”",
 	"setsaid.undo":             "Undo",
 	"setsaid.undone":           "Changed “%s” back",

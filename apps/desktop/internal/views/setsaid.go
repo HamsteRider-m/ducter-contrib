@@ -7,7 +7,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/store"
 )
 
-// D-PENDING: 说一声就改 / a setting changed by saying it. The quiet line under the partner's reply
+// D815: 说一声就改 / a setting changed by saying it. The quiet line under the partner's reply
 // after a setting said in the chat (core setting-talk.ts), in the Noted line's look (notedLine:
 // SM muted words, one noteAction in a noteLineRow), shown while the person hasn't spoken since:
 //

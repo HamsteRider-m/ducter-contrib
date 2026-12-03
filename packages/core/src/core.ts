@@ -800,7 +800,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       await runner.send(taskId, text, undefined, forwardFrom(r), undefined, undefined, { answer: true });
     },
   });
-  // D-PENDING: 说一声就改: what the partner can set by talk, and the floor card's Go, through settings.set.
+  // D815: 说一声就改: what the partner can set by talk, and the floor card's Go, through settings.set.
   const settingTalk = createSettingTalk({ settings, log, decisions: () => decisions, lang: langNow });
   const living = createLiving({ log, tasks, decisions, clock, partnerHears: () => !!partner, ...(partners.on() ? { streamOf: (c: TaskCard) => channelOf(whose.ofTask(c.taskId)) } : {}) });
   const mcpSecret = loadSecret(dataDir);
@@ -2018,7 +2018,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   });
   // D510: 以后默认在 hel 上跑，用 Codex: the partner sets New tasks start from the person's words.
   registerNewTasksTool(mcp, { settings, computers: whereComputers, partners });
-  // D-PENDING: 说一声就改 / a setting changed by saying it: the partner's setting_change, through the same write.
+  // D815: 说一声就改 / a setting changed by saying it: the partner's setting_change, through the same write.
   api.settingTalk = settingTalk;
   // D476: the home in the partner's [devices] line: its name, the names the person calls it, its agents.
   api.homeDevice = () => {

@@ -1,4 +1,4 @@
-// D-PENDING: 说一声就改 / a setting changed by saying it. The quiet line under the partner's reply
+// D815: 说一声就改 / a setting changed by saying it. The quiet line under the partner's reply
 // that says what the partner did with a setting (core setting-talk.ts), in the Noted line's look
 // (D329, D444: `proof noted-line`, one `qlink` action), shown while the person hasn't spoken since:
 //   set     改好了「免打扰」 , 23:00 到 08:00, 撤销 (each its own element; Undo goes back through Settings' write)

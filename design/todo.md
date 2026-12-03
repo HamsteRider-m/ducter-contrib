@@ -25,7 +25,7 @@ line.
 - [ ] **A push in place of the poll.** The runner could tail the file and push appended events; the
   1.5 s ask is enough until a phone on a slow link says otherwise.
 
-## A setting said in the chat, after D-PENDING (`settings.md` "Change a setting by saying it")
+## A setting said in the chat, after D815 (`settings.md` "Change a setting by saying it")
 
 - **Live.** Only fakes and the haiku eval have seen it. *Trigger:* the next release on hel: say 「别半夜吵我」
   and 「把 agent 通信关了」 there, tap Undo, and write the "Seen live:" line.

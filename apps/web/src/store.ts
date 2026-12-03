@@ -340,7 +340,7 @@ export class Store {
   errors: string[] = [];
   /** 记下了 / Noted lines in the channel, shown inside the Details of the reply they belong to (D104). */
   noted: { seq: number; title: string; memoryId?: string; replyTo?: number; replaced?: string; waiting?: true }[] = [];
-  /** D-PENDING: 说一声就改: the setting lines under the partner's replies (setting_said), oldest first. */
+  /** D815: 说一声就改: the setting lines under the partner's replies (setting_said), oldest first. */
   setLines: (Bodies["setting_said"] & { seq: number })[] = [];
   /**
    * D433: each outgoing Bridge message's latest word (by its op): sending, sent, failed, unknown or

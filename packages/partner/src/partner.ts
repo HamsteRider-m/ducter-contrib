@@ -4743,7 +4743,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     },
   );
 
-  // ---------- D-PENDING: 说一声就改 / a setting changed by saying it ----------
+  // ---------- D815: 说一声就改 / a setting changed by saying it ----------
   // One verb over Find a setting's index (core setting-talk.ts). The model reads what can be set as
   // facts and picks by meaning; core applies it through Settings' own write, and the floor is a card.
   // Code checks only that the person spoke this turn: a task's report or another agent's message

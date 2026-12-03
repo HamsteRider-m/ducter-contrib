@@ -1055,7 +1055,7 @@ export function renderHistoryLine(e: LogEvent, ctx: RenderCtx): string | null {
       // So a fresh session knows it is already remembered (and doesn't save it twice).
       return `[${t} you remembered] ${clip((e.body as Bodies["memory_noted"]).title, 120)}`;
     case "setting_said": {
-      // D-PENDING: so a later turn knows a setting changed by talk, and that the person took it back.
+      // D815: so a later turn knows a setting changed by talk, and that the person took it back.
       const b = e.body as Bodies["setting_said"];
       if (b.did === "set") return `[${t} you changed the setting ${b.id} as they asked]`;
       if (b.did === "undone") return `[${t} the user tapped Undo: the setting ${b.id} is back as it was]`;

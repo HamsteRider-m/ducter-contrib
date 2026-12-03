@@ -1,4 +1,4 @@
-// D-PENDING: 说一声就改 / Change a setting by saying it. How each setting in Find a setting's index
+// D815: 说一声就改 / Change a setting by saying it. How each setting in Find a setting's index
 // (web setfind.ts SET_INDEX and Mac setfind.go setIndex: the same ids) can be changed from the
 // conversation. One table, read by core (the partner's setting_change verb) and by both clients'
 // tests, so a setting added to either index without a word here fails a test, as an unindexed

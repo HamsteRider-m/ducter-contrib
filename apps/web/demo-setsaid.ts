@@ -1,4 +1,4 @@
-// A demo core for D-PENDING's 说一声就改 lines in the conversation, made by the partner's own verb
+// A demo core for D815's 说一声就改 lines in the conversation, made by the partner's own verb
 // (core.settingTalk.change, the write setting_change makes): quiet hours changed (Undo), the look
 // (this device's own tap), a chat app (opened in Settings), and Agent messaging on as the floor's
 // card. No partner runs; the replies are written as the partner would say them.

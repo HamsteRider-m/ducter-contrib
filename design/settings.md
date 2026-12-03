@@ -47,7 +47,7 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A row that goes elsewhere, with its tile | `tileLinkRow` (`settings_rows.go`) | the list rows of the phone's Settings | AI accounts → Devices (the agents' coins); Your devices and AI accounts (a clay laptop) |
 | A switch alone at a row's right edge | `switchControl` in `tileRow` | `Switch` (`controls.tsx`, D295) | Use my voice; a service's 自己留意 |
 | The partner's one word after a change | `say` / `saidLine` (`settings_rows.go`) | `say` / `Said` (`set-grid.tsx`) | Quiet hours, the default wait, a service's watch switch, To-do sources' choices and removal, Agent messaging's trust changes, a rule's removal, a folder move |
-| A setting said in the conversation, under the reply (D-PENDING) | `setLine` (`setsaid.go`), the Noted line's look | `SetLine` (`set-said.tsx`), `proof noted-line` | 改好了 with 撤销, 改回去了, this device's look, 在设置里打开 |
+| A setting said in the conversation, under the reply (D815) | `setLine` (`setsaid.go`), the Noted line's look | `SetLine` (`set-said.tsx`), `proof noted-line` | 改好了 with 撤销, 改回去了, this device's look, 在设置里打开 |
 | A list of names of one kind | `listWords` (、 / , ) | `t("acct.sep")` | oo's accounts; your details |
 | A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `RestRow`, the rows of one 还能连上 / You can also connect group (`channels.tsx`, D720 setpolish-web); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
 | A choice of a few as a row, the choice at the right edge (D432) | `tileRow` with `choices` | `chat-row` with `Seg` | 等多久再按默认做, 每天最多, To-do sources' 新的来了 and 做完以后 |
@@ -2198,7 +2198,7 @@ tile), Mac 1000 and 1400, web 390 and 1000 (the tiles two to a row under 480), k
 are one radio group: Tab reaches the chosen one, arrows move, Enter or Space wears; the focus is the
 ring at half strength), reduced motion (no lift or sink; colours still change).
 
-## 说一声就改 / Change a setting by saying it (D-PENDING)
+## 说一声就改 / Change a setting by saying it (D815)
 
 「别半夜吵我」, 「换成深色」, 「把 agent 通信关了」, 「发现什么别主动说了」 said in the conversation. Find a setting
 (D663) already promised **跟我说想改什么，我来改。**; until now the partner could only keep rules, Without

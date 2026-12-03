@@ -839,7 +839,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 			}
 			a.recalledUnder(c, e.Event.Seq)     // D304: where a recall that changed this answer came from
 			a.memoryListedUnder(c, e.Event.Seq) // D689: the whole list, one quiet line
-			a.setSaidUnder(c, e)                // D-PENDING: a setting said in the chat
+			a.setSaidUnder(c, e)                // D815: a setting said in the chat
 			a.quiet(c, "m"+itoa(e.FirstSeq), a.replyTasks(e), "", a.notedFor(e))
 		})
 	case e.Job != nil:
@@ -934,7 +934,7 @@ func (a *App) job(c *ui.Context, e *store.Entry) {
 			tasks, detail = append(tasks, task), st.Text
 		}
 		if e.Job.Ack != nil {
-			a.setSaidUnder(c, e) // D-PENDING: a setting said in the chat
+			a.setSaidUnder(c, e) // D815: a setting said in the chat
 		}
 		a.quiet(c, "m"+itoa(e.FirstSeq), tasks, detail, a.notedFor(e))
 	})

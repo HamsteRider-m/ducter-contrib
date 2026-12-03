@@ -1,4 +1,4 @@
-// D-PENDING: 说一声就改. The line under the partner's reply after a setting said in the chat: under the
+// D815: 说一声就改. The line under the partner's reply after a setting said in the chat: under the
 // last reply to that message, only until the person speaks again; Undo sends setting_undo; a taken-back
 // line says so alone; the look is this device's own tap; a sign-in opens its row in Settings.
 import { describe, expect, test } from "bun:test";

@@ -927,7 +927,7 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   }
   core.setRunner(fr.runner);
   if (sc.brainCodex) core.settings.set({ brain: { harness: "codex" } });
-  // D-PENDING: the person's settings before the step (Agent messaging off, quiet hours none).
+  // D815: the person's settings before the step (Agent messaging off, quiet hours none).
   if (sc.settings) core.settings.set(sc.settings);
   core.setPartner({ onTrigger() {} }); // history is background, not new work
   const fb = sc.bridge ? fakeBridge(dataDir, !!sc.spaces, sc.bridgeNmem) : undefined;

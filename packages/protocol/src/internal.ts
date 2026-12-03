@@ -243,7 +243,7 @@ export interface CoreApi {
     /** D401: the rules Ducter kept by itself from this user message (seq). */
     keptFrom?(seq: number): RuleView[];
   };
-  /** D-PENDING: 说一声就改: what can be set by talk (true world state) and one change, through Settings' own write. */
+  /** D815: 说一声就改: what can be set by talk (true world state) and one change, through Settings' own write. */
   settingTalk?: {
     list(): unknown;
     change(a: { id: string; value?: string; persona?: string; replyTo?: number }): Record<string, unknown>;

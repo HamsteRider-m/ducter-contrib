@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: 说一声就改. The same rules as apps/web/test/set-said.test.tsx: a setting said in the
+// D815: 说一声就改. The same rules as apps/web/test/set-said.test.tsx: a setting said in the
 // chat leaves one quiet line under the reply while the person hasn't spoken since; 撤销 sends
 // setting_undo; a taken-back line says so alone; the look is this Mac's own tap; a chat app opens
 // its row in Settings. Pictures, zh and en, light and dark:

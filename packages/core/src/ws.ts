@@ -1713,7 +1713,7 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       case "setting_undo": {
-        // D-PENDING: 撤销 / Undo on a fresh setting line: back through Settings' own write. The
+        // D815: 撤销 / Undo on a fresh setting line: back through Settings' own write. The
         // settings frame and the line's undone event reach every subscriber; nothing to answer.
         deps.core.settingTalk?.undo(Number(f.seq));
         return;

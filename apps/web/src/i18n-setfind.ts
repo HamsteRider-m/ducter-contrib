@@ -15,7 +15,7 @@ export const setFindWords: { zh: Record<string, string>; en: Record<string, stri
     "setfind.off": "关着",
     "setfind.range": "%s 到 %s",
     "setfind.g": "设置",
-    // D-PENDING: 说一声就改: the line under the partner's reply after a setting said in the chat.
+    // D815: 说一声就改: the line under the partner's reply after a setting said in the chat.
     "setsaid.set": "改好了「%s」",
     "setsaid.undo": "撤销",
     "setsaid.undone": "改回去了「%s」",
@@ -105,7 +105,7 @@ export const setFindWords: { zh: Record<string, string>; en: Record<string, stri
     "setfind.off": "Off",
     "setfind.range": "%s to %s",
     "setfind.g": "Settings",
-    // D-PENDING: the line under the partner's reply after a setting said in the chat.
+    // D815: the line under the partner's reply after a setting said in the chat.
     "setsaid.set": "Changed “%s”",
     "setsaid.undo": "Undo",
     "setsaid.undone": "Changed “%s” back",

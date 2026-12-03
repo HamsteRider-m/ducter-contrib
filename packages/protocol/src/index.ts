@@ -555,7 +555,7 @@ export interface Bodies {
     // person's own tap; core installs its figure and adds it, and it walks into its own conversation.
     // Hold (先不要 / Not now) keeps the draft with its task. No default, never on its own.
     partnerDraft?: import("./partners.ts").PartnerDraftAsk;
-    // D-PENDING: a setting the person asked for by talk that lets something in (D61's floor: Agent
+    // D815: a setting the person asked for by talk that lets something in (D61's floor: Agent
     // messaging on): Go is the person's own tap, and core applies the patch through Settings' own
     // write. No default, never on its own.
     setting?: { id: string; patch: SettingsPatch };
@@ -962,7 +962,7 @@ export interface Bodies {
    */
   mem_file: { media: string; name: string; by: "tap" | "partner" | "auto"; op: "add" | "update" | "folder" | "space"; space?: string; target?: string; ok: boolean; uri?: string; rev?: number; why?: string; message?: string; code?: number; raw: string };
   memory_noted: { title: string; memoryId?: string; replyTo?: number; replaced?: { id?: string; title: string }; waiting?: string };
-  // D-PENDING: 说一声就改 / a setting changed by saying it (setting-talk.ts). One quiet line under the
+  // D815: 说一声就改 / a setting changed by saying it (setting-talk.ts). One quiet line under the
   // partner's reply (replyTo), shown while the person hasn't spoken since. did: "set" (changed through
   // Settings' own write; undo is the patch that puts it back, offered as 撤销 / Undo), "undone" (that
   // Undo, of: the line's seq), "device" (each device's own: the line changes the device it is tapped
@@ -2100,7 +2100,7 @@ export type ClientFrame =
   // D329: 撤销 / Undo on a fresh 记下了 / Noted line: the save is taken back at once (archived in Mem,
   // never deleted; a memory it replaced comes back), no question asked. Answered with a settings frame.
   | { t: "memory_undo"; seq: number }
-  // D-PENDING: 撤销 / Undo on a fresh setting_said line: the setting goes back through Settings' own write.
+  // D815: 撤销 / Undo on a fresh setting_said line: the setting goes back through Settings' own write.
   | { t: "setting_undo"; seq: number }
   // D304: 这周记下的 / What it learned this week, line by line: confirm one as right, or correct its
   // words (written back to Nowledge Mem through nmem when the line has the memory's id).

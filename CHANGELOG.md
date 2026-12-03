@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.159 - 2026-12-04
+
+<!-- whats-new
+zh: 想改什么设置，跟伙伴说一声就改好了
+en: Tell the partner which setting to change, and it's changed
+-->
+
+**Settings**
+- Say it in your own words, like "don't ping me between 11pm and 8am" or "stop telling me what you find", and the partner changes the setting. A line under its reply says what changed, with Undo.
+- Turning on Agent messaging lets other agents reach the partner, so it comes as a card and waits for your tap.
+- Light and dark are each device's own: the line offers to switch the device you're reading on.
+- Sign-ins, keys and pairings stay yours: the partner says so and a line opens the right row in Settings.
+- On a narrow screen, a quiet line's action stays beside its words. On the Mac, Undo is bold like on the web.
+
 ## 0.1.158 - 2026-12-03
 
 <!-- whats-new

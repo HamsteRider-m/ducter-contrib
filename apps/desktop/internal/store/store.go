@@ -766,7 +766,7 @@ type Store struct {
 	// Listed is the one whole-list line under an answer about what it remembers
 	// (D689), by the seq of the message it stands under.
 	Listed map[int64]*Listed
-	// SetLines (D-PENDING, 说一声就改) are the setting lines under the
+	// SetLines (D815, 说一声就改) are the setting lines under the
 	// partner's replies, oldest first.
 	SetLines []SetLine
 	// OutOps (D433) is each outgoing Bridge message's latest word, by its op:

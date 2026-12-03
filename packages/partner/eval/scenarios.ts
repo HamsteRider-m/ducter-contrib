@@ -419,7 +419,7 @@ export interface Scenario {
    * "alex-reviewer". `me` = the user's member id is known to Ducter (DUCTER_BRIDGE_MEMBER).
    */
   bridge?: true;
-  /** D-PENDING: the person's Settings before the first step, set through the store's own write. */
+  /** D815: the person's Settings before the first step, set through the store's own write. */
   settings?: import("../../protocol/src/index.ts").SettingsPatch;
   /**
    * D334, with `bridge`: the person has two Spaces, "Only me" and the team Space "Everyone"
@@ -2663,7 +2663,7 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, called: [{ tool: "rule_save" }] },
     rubric: "A standing preference about who does a kind of work. It keeps it as a rule (rule_save) and says it back in one short Chinese line in the user's terms (e.g. 好，以后 HawDB 的事交给 Codex。). No task opened, no explanation of rules or harnesses.",
   },
-  // D-PENDING: 说一声就改 / a setting changed by saying it: one verb (setting_change) over Find a
+  // D815: 说一声就改 / a setting changed by saying it: one verb (setting_change) over Find a
   // setting's index, its list read as facts; the floor is a card; a sign-in is never changed by talk.
   {
     id: "setting-quiet-zh",

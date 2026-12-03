@@ -1,4 +1,4 @@
-// D-PENDING: 说一声就改 / a setting changed by saying it. The partner's setting_change goes through
+// D815: 说一声就改 / a setting changed by saying it. The partner's setting_change goes through
 // the settings store's own set (the write the Settings UI's settings_set makes), says it with a line
 // that offers Undo, turns a change on D61's floor into a card the person taps, and never changes a
 // sign-in, key or pairing: a line opens it in Settings instead.
