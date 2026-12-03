@@ -2787,6 +2787,12 @@ func decodeMemFound(data []byte, f ServerFrame) (ServerFrame, error) {
 	return f, nil
 }
 
+// MemLinkPage is where a Nowledge Mem sign-in link is got (BridgeView.GetLink).
+type MemLinkPage struct {
+	At  string `json:"at"`
+	URL string `json:"url,omitempty"`
+}
+
 // BridgeView is Settings › 伙伴's row for the persona's own connection with
 // the user's other AI agents (D205). State: update_mem (Home's Mem needs
 // updating), ready, no_space, connecting, connected, disconnecting, refused
@@ -2837,9 +2843,15 @@ type BridgeView struct {
 	CanOpen bool   `json:"canOpen,omitempty"`
 	Need    string `json:"need,omitempty"`
 	// D432: Cmd: on need pipx, the one command that puts it in on the home.
-	Cmd     string `json:"cmd,omitempty"`
-	SignIn  string `json:"signIn,omitempty"`
-	Version string `json:"version,omitempty"`
+	Cmd    string `json:"cmd,omitempty"`
+	SignIn string `json:"signIn,omitempty"`
+	// D-PENDING (research/258 item 4): GetLink is, while the home's Mem
+	// isn't signed in, the page where the person gets a sign-in link: At
+	// "cloud" (Mem Cloud's Connectors page) or "server" (their own server's
+	// page) with its URL, or "app" (the Nowledge Mem app on the home, which
+	// the home opens).
+	GetLink *MemLinkPage `json:"getLink,omitempty"`
+	Version string       `json:"version,omitempty"`
 	// D295: Where Mem keeps the memories: cloud, local (the Mem app or a
 	// Vault on the home), or server (the person's own Mem server).
 	Where string `json:"where,omitempty"`

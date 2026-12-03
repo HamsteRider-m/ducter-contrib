@@ -10,7 +10,6 @@ package views
 
 import (
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -503,6 +502,7 @@ func (a *App) memSetup(c *ui.Context, key string, mailbox bool, intro func(), af
 		if shown {
 			a.memSetupSteps(c, key, v)
 		}
+		a.memClipSettle()
 		if after != nil {
 			after(shown)
 		}
@@ -669,16 +669,8 @@ func (a *App) memSetupAct(c *ui.Context, s setupStepView) {
 		if s.Why != nil {
 			uiText(c, keepClauses(a.memWord(*s.Why))).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.Failed.Ink)
 		}
-		ui.Row(c).Gap(t.S2).AlignItems(ui.End).Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				a.field(c, "bridge-link", a.L.T("bridge.mem.signin.link"), &a.bridgeLink, a.L.T("bridge.mem.signin.ph"), "")
-			})
-			if a.buttonFor(c, label, home, btnPrimary, t.ControlMD, t.Surface) && strings.TrimSpace(a.bridgeLink) != "" && b != nil {
-				b.State = "signing_in"
-				a.send(protocol.BridgeMemSignIn{T: "bridge_mem_sign_in", Link: strings.TrimSpace(a.bridgeLink)})
-				a.bridgeLink = ""
-			}
-		})
+		// D-PENDING: the way to Mem's page, the offer of a link just copied (memclip.go), the field.
+		a.memSignInRow(c, b, label, home)
 		if s.Account {
 			// D554: a fresh user learns here that this needs a Nowledge Mem account.
 			a.note(c, a.L.T("mem.step.account", home))

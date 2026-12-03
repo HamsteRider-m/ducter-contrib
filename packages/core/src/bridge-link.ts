@@ -54,12 +54,12 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
-import type { BridgeCandidate, BridgeRefusal, BridgeView } from "@ducter/protocol";
+import type { BridgeCandidate, BridgeRefusal, BridgeView, MemLinkPage } from "@ducter/protocol";
 import type { BridgeLinkApi } from "@ducter/protocol/src/internal.ts";
 import { nmemTooOld } from "@ducter/protocol";
 import { scrub } from "./worker-mem.ts";
 import { bridgePlaceFrom, personalSpaces, pickCandidates, shortSpaceId, writeTargetFrom, type PersonalPlace, type PlaceWhy } from "./mem-place.ts";
-import { connectLinkFrom, copyOf, copyPython, externallyManaged, extraBins, findNmem, installPlan, joinPath, MEM_INSTALL_MS, PY_PROBE, realSys, toolOf, updatePlan, type MemCopy, type MemFacts, type MemPlan, type MemStep, type MemSys } from "./mem-cli.ts";
+import { connectLinkFrom, MEM_CLOUD, copyOf, copyPython, externallyManaged, extraBins, findNmem, installPlan, joinPath, MEM_INSTALL_MS, PY_PROBE, realSys, toolOf, updatePlan, type MemCopy, type MemFacts, type MemPlan, type MemStep, type MemSys } from "./mem-cli.ts";
 import { nmemEnv, toolEnv } from "@ducter/protocol/src/tool-env.ts";
 
 export { personalSpaces, pickCandidates, shortSpaceId, type PersonalPlace } from "./mem-place.ts";
@@ -462,6 +462,28 @@ export function whereFrom(status: { mode?: unknown; api_url?: unknown; backend?:
     return backend === "cloud" ? "cloud" : "server";
   }
   return backend === "local" ? "local" : "server";
+}
+
+/**
+ * D-PENDING (research/258 item 4): Mem Cloud's Connectors page, where "Any AI agent" generates the
+ * sign-in link. Mem's own web app accepts this path as an entry to its Connectors (integrations) page
+ * (research/private/262: the path Mem itself links to for that page; an unknown path still lands on the app).
+ */
+export const MEM_CONNECTORS = `${MEM_CLOUD}/app/settings/integrations`;
+
+/**
+ * D-PENDING: where the person gets a sign-in link, for where their Mem is (`nmem status`, #277):
+ * the Nowledge Mem app on the home when Mem lives there and the app is installed (the home opens it);
+ * a Mem server of their own (or one on the home without the app) at its own page; otherwise Mem
+ * Cloud's Connectors page. Never guessed from anything else.
+ */
+export function memLinkPage(p: { where?: "cloud" | "local" | "server"; apiUrl?: string } | undefined, appHere: boolean): MemLinkPage {
+  if (p?.where === "local" && appHere) return { at: "app" };
+  if (p?.where === "server" || p?.where === "local") {
+    const own = serverFrom(p.apiUrl);
+    if (own) return { at: "server", url: own.page };
+  }
+  return { at: "cloud", url: MEM_CONNECTORS };
 }
 
 /** D324: a computer's name as a connection label part: lowercase letters, digits and hyphens, at most 24. */
@@ -1212,7 +1234,7 @@ export function createBridgeLink(opts: {
     // D257: on every working state, the home's Mem version and Mem's own word that a newer one is
     // out (newer: its number, "" when Mem didn't name it), so Settings › 记忆 says so even for a
     // copy Ducter can't update (the Nowledge Mem app's).
-    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : {}), ...(q.server ? { server: q.server } : {}), ...(q.apiUrl && q.where === "server" ? { transport: q.apiUrl } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}) });
+    const said = (q: Probe): Partial<BridgeView> => ({ home, ...(q.version ? { version: q.version } : {}), ...(q.where ? { where: q.where } : {}), ...(q.server ? { server: q.server } : {}), ...(q.apiUrl && q.where === "server" ? { transport: q.apiUrl } : {}), ...(q.updateAvailable ? { newer: q.latest ?? "" } : {}), ...(q.supported && !q.signedIn ? { getLink: memLinkPage(q, !!memAppHere()) } : {}) });
     const extras = async (): Promise<Partial<BridgeView>> => {
       if (!p) return {};
       if (memDone && now() - memDone.at < DONE_SHOWN_MS) return { ...said(p), done: memDone.kind };
@@ -1266,7 +1288,7 @@ export function createBridgeLink(opts: {
       const app = memAppHere();
       return { state: "mem_closed", identity: agent, home, ...(p.version ? { version: p.version } : {}), ...(app ? { canOpen: true } : {}) };
     }
-    if (!p.signedIn) return { state: "sign_in", identity: agent, home, version: p.version, ...(memDone && now() - memDone.at < DONE_SHOWN_MS ? { done: memDone.kind } : {}), ...(signIn ? { signIn } : {}), ...(signInDetail ? { detail: signInDetail } : {}) };
+    if (!p.signedIn) return { state: "sign_in", identity: agent, home, version: p.version, getLink: memLinkPage(p, !!memAppHere()), ...(memDone && now() - memDone.at < DONE_SHOWN_MS ? { done: memDone.kind } : {}), ...(signIn ? { signIn } : {}), ...(signInDetail ? { detail: signInDetail } : {}) };
     // D730 (issue 284): a self-hosted Local server whose nmem predates mem#11743's Local
     // Bridge routing (0.10.126): the row names the CLI as the blocker, offers its update when
     // Ducter can run it, and never claims the server is "memory only" or falls back to Cloud.

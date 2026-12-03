@@ -1512,6 +1512,17 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
 - **The next step carries the one action** (Install, Update, a line to copy, Open Nowledge Mem, the
   sign-in field in place, Check again, Connect, or, D705 #284, the places as a choice); every step
   after it is muted and claims nothing.
+- **The sign-in step goes to Mem and comes back (D-PENDING, research/258 item 4).** Its line says where in
+  Mem the link is made (**在它的 Connectors 里选 Any AI agent，点「生成连接链接并复制提示」，再回到这里登录。**).
+  Its first action, a secondary button, is **去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem**.
+  It opens Mem's own page for where Mem is: Cloud's Connectors, the person's server's `/app`, or the app on
+  the home (`bridge.md` "Signing in without pasting"). The field and **登录** follow. On the Mac only, when the
+  window comes back with Mem's link or prompt on the clipboard, the button's row becomes **用刚复制的链接登录 /
+  Sign in with the link you just copied** (primary) with **不用 / No thanks** (quiet), and 登录 steps down
+  to secondary, so the step keeps one primary. The offer is one tap and never redeems by itself. A dismissed
+  or used clipboard is not offered again, and typing in the field puts the offer aside. The web and the phone
+  never read the clipboard. Shots `.shots/mem-signin/{before,after}/{mac,web}` (Mac 1150 at 2x with the
+  offer row's crops; web 390 and 1180 at 2x; zh/en, light/dark).
 - **One place, Mem's own answer first (D755, amends D705 (4)).** Memory files, the 「Ducter」
   folder and the Bridge anchor use one resolver (`packages/core/src/mem-place.ts`, read-only): Mem's
   `context` write target when it is the person's own place, else the one personal candidate marked

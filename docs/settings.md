@@ -437,9 +437,15 @@ computer.
   (on which computer, which version), **Signed in** (and where it keeps things), **Kept where only you
   can see it**, and **In Nowledge Mem I'm** your partner's name. The next step not done has the one
   thing to do on it: **Install** (one tap puts it on the computer Ducter runs on), a line to copy and
-  run when a small tool is missing, or the sign-in: paste what Nowledge Mem copies when you click
-  **Generate connect link & copy prompt** under its **Settings › Connectors › Any AI agent**, and tap
-  **Sign in** (it needs a Nowledge Mem account; **Sign up for Nowledge Mem** takes you to its site).
+  run when a small tool is missing, or the sign-in. For the sign-in, **Get a sign-in link from
+  Nowledge Mem** opens the right place: the Connectors page on Nowledge Mem's site, your own Nowledge
+  Mem server's page, or the Nowledge Mem app. There, under **Any AI agent**, click **Generate connect
+  link & copy prompt**, come back, paste what it copied and tap **Sign in**. On the Mac you don't need
+  to paste: when you come back with the link copied, tap **Sign in with the link you just copied**, or
+  **No thanks** to leave it. The Mac only looks at what you copied when you come back to this step,
+  and only to see whether it is a Nowledge Mem link; it never signs in until you tap, and it keeps
+  nothing. The sign-in needs a Nowledge Mem account (**Sign up for Nowledge Mem** takes you to its
+  site).
   The steps after it stay grey until their turn. Already use the Nowledge Mem app? Open it on that
   computer and your partner finds it.
 - The steps look again by themselves when you open the page and when you come back to it, so

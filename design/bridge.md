@@ -226,7 +226,7 @@ highlighted card there); D332: 和你的其他 agent 通信 walks the same insta
 | a pip copy in the user's site under a marked Python, working (D229) | a quiet line under the row: **{home} 上的 Nowledge Mem 可以换成它官方推荐的装法…登录不变，记忆不动。**, **细节**, **换一下 / Move it** | pipx got first if needed; the old copy out (`pip uninstall`, past the mark); `pipx install --force nmem-cli` in; on failure the old copy back (**原来那份还在…**). `~/.nowledge-mem` untouched |
 | Mem says a newer `nmem` is out (`status.update`) | a quiet **更新 / Update** under the row | the copy's own source |
 | the app's copy, too old | the line: update the Nowledge Mem app | nothing |
-| not signed in | a link field, **登录 / Sign in** | `nmem connect --skip-tools <link>` (sign-in only); the link is never logged or kept |
+| not signed in | **去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem** (Mem's own page for where Mem is, D-PENDING below), then a link field, **登录 / Sign in**; on the Mac, back with Mem's link copied, **用刚复制的链接登录 / Sign in with the link you just copied** | `nmem connect --skip-tools <link>` (sign-in only); the link is never logged or kept |
 | Mem answers from the computer itself (the app, a Vault) | asked like the cloud's (D269): its one place is used; only when it offers none, one line: update Mem or sign in to a cloud workspace | passive `bridge setup` |
 | ready | D205's **连接 / Connect** | D205's connect |
 
@@ -239,6 +239,30 @@ first, the move, password-free system pipx, and a short warm line in the done co
 move (**{home} 上换好了。登录还在，什么都没丢。**); a failure keeps the installer's words behind **细节 / Details**.
 
 On hel (nmem 0.10.116 by pip, signed in): Settings › 记忆 › **更新**; the home then connects by itself (D332).
+
+### Signing in without pasting, Ducter's half (D-PENDING, research/258 item 4)
+
+The sign-in is a trip to Mem and back. Ducter shortens both legs; Mem's own one-tap sign-in (a device code
+or a browser that returns, todo B16) is Mem's to add.
+
+- **There.** The step's first action is **去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem**.
+  It opens Mem's page for where the person's Mem is, from the home's own word (`BridgeView.getLink`, core
+  `memLinkPage` from `nmem status`, #277). Mem Cloud opens its Connectors page
+  (`https://cloud.nowledge.co/app/settings/integrations`, the path Mem itself links to; research/private/262).
+  A Mem server of the person's own opens its own `/app`. The Nowledge Mem app on the home is opened by the
+  home (`bridge_mem_open`, D329). An older home that names no page opens Mem's site. The step's line says
+  where the button lands: Connectors › Any AI agent › "Generate connect link & copy prompt".
+- **Back, on the Mac only.** When the window comes back to the front while this step is drawn, the Mac reads
+  the clipboard once and checks only its shape: Mem's link (`nmem_connect=` or `nmem_api_key=`) or the prompt
+  carrying a one-time `nmem_ct_` token. These are the shapes `connectLinkFrom` takes and `hideMemSecrets`
+  hides. When it matches, the step's actions become **用刚复制的链接登录 / Sign in with the link you just
+  copied**, with **不用 / No thanks** beside it. It never redeems by itself.
+- **What is kept.** The offer holds a SHA-256 digest of what it saw, never the text. The tap reads the
+  clipboard again and sends it only if it is still the same. A digest used or dismissed is never offered
+  again, and typing in the field puts the offer aside. Nothing is logged. The home already scrubs the link
+  (D597, `worker-mem.ts` `scrub`).
+- **Web and phone** open the same page and keep paste. They never read the clipboard: a browser asks for
+  permission each time, and the phone's paste is already one long-press.
 
 ### One home answers (D324)
 

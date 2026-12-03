@@ -412,7 +412,7 @@ describe("the link over a fake nmem", () => {
     const r = rig({ NMEM_FAKE_SIGNED_OUT: "1" });
     let ready = 0;
     r.link.onMemReady(() => ready++);
-    expect(await r.link.view()).toEqual({ state: "sign_in", identity: "ducter", home: "hel", version: "0.10.118" });
+    expect(await r.link.view()).toEqual({ state: "sign_in", identity: "ducter", home: "hel", version: "0.10.118", getLink: { at: "cloud", url: "https://cloud.nowledge.co/app/settings/integrations" } });
     await r.link.signInMem("just some words");
     expect(await r.link.view()).toMatchObject({ state: "sign_in", signIn: "bad" });
     expect(r.calls().some((c) => c.includes("connect") && !c.includes("connections"))).toBe(false);

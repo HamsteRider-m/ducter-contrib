@@ -12,11 +12,10 @@ import { BrandTile } from "./brand.tsx";
 import { Btn, Field, LinkBtn, SelectRow, SetupStep } from "./controls.tsx";
 import { ago, spoken } from "./format.ts";
 import { CopyLine } from "./lend.tsx";
-import { memSetup, spaceFactWords, type MemSetupView, type SetupStep as Step } from "./mem-setup-view.ts";
+import { MEM_SITE, memGetLink, memSetup, spaceFactWords, type MemSetupView, type SetupStep as Step } from "./mem-setup-view.ts";
 import { GHead, Group } from "./set-grid.tsx";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
-const MEM_SITE = "https://mem.nowledge.co";
 const word = (w: { key: string; args: string[] }) => t(w.key, ...w.args);
 
 /** D404: the home's own words for a failed connect (bridge-link.ts), said in the person's language, never raw. */
@@ -41,7 +40,11 @@ function More({ label, text }: { label: string; text: string }) {
   );
 }
 
-/** The sign-in in place: the one-time link pasted, then 登录. */
+/**
+ * The sign-in in place: the way to Mem's own page for where Mem is (D-PENDING), then the one-time
+ * link pasted and 登录. The web and the phone never read the clipboard; the Mac also offers a link
+ * just copied when its window comes back (memclip.go).
+ */
 function SignIn({ s, b }: { s: Step; b: BridgeView | undefined }) {
   const [link, setLink] = useState("");
   const home = b?.home || A.homeName || "";
@@ -50,9 +53,11 @@ function SignIn({ s, b }: { s: Step; b: BridgeView | undefined }) {
     A.signInBridgeMem(link.trim());
     setLink("");
   };
+  const get = memGetLink(b);
   return (
     <>
       {s.why && <small class="setup-why">{word(s.why)}</small>}
+      {"url" in get ? <LinkBtn kind="secondary" size="sm" href={get.url} label={t("bridge.mem.signin.get")} /> : <Btn kind="secondary" size="sm" label={t("bridge.mem.signin.get")} about={home} onClick={() => A.openBridgeMem()} />}
       <span class="setup-field">
         <Field value={link} label={t("bridge.mem.signin.link")} placeholder={t("bridge.mem.signin.ph")} onInput={setLink} onKeyDown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), go())} />
         <Btn kind="primary" size="sm" disabled={!link.trim()} label={t(s.label ?? "bridge.mem.signin.go")} about={home} onClick={go} />

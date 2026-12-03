@@ -324,3 +324,19 @@ export function spaceFactWords(f: BridgeSpaceFact | undefined, t: (key: string, 
 /** A later step says only what it is, the same words whatever it will turn out to be. */
 const LATER: Record<SetupStepId, string> = { nmem: "mem.step.install", signin: "mem.step.signin", space: "memsetup.space", name: "memsetup.name", mailbox: "memsetup.mailbox" };
 const laterTitle = (id: SetupStepId): MemWord => w(LATER[id]);
+
+/** Mem Cloud's own site: where an older home that names no page sends the person (the Mac's memSite). */
+export const MEM_SITE = "https://mem.nowledge.co";
+
+/**
+ * D-PENDING (research/258 item 4): what 去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem
+ * opens, from the home's own word (BridgeView.getLink): Mem Cloud's Connectors page or the person's
+ * own server's page in a new tab, or the Nowledge Mem app on the home (the home opens it). The web and
+ * the phone never read the clipboard: the field keeps paste. The Mac's twin is memGetLink (memclip.go).
+ */
+export function memGetLink(b: BridgeView | undefined): { url: string } | { app: true } {
+  const g = b?.getLink;
+  if (g?.at === "app") return { app: true };
+  if (g && "url" in g && g.url) return { url: g.url };
+  return { url: MEM_SITE };
+}

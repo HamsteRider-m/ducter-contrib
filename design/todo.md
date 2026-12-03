@@ -3263,6 +3263,15 @@ Codex first, once OAR is near 1.0. See `research/17`.
 - [ ] File B16 with the Nowledge team: a device-code sign-in for `nmem connect` on a headless box, a public word on
       when Bridge connections open per workspace, and `status`'s `update.latest` lagging the release (research/66
       §6). Trigger: the author's go, with B11–B15.
+- [ ] **Mem's half of signing in without pasting (D-PENDING, research/258 item 4; owed by Mem).** Ducter's
+      half is built: 去 Nowledge Mem 拿登录链接 opens Mem's page, and the Mac offers a link just copied. What
+      only Mem can give: a device-code or browser-return `nmem connect` (B16), so the sign-in is one tap with
+      no copy at all; and a workspace-free deep link to Connectors › Any AI agent (today `?open=tool-access`
+      needs a `workspace_id`; research/private/262 F3). Ducter then opens that page, or waits on the device
+      code with the step's own spinner, and drops the clipboard offer. Also owed by Ducter: the live check that
+      `https://cloud.nowledge.co/app/settings/integrations` lands on Connectors for a signed-out person (F4,
+      INFERRED), and the same offer on a lent computer's sign-in (`workermem.go`) if people paste there often.
+      Trigger: Mem ships either, or the author's go to file it.
 - [ ] A home with no pipx, uv, password-free package manager or usable pip (a fresh Ubuntu server, a non-root
       user without `sudo -n`): the row's **怎么装** names `sudo apt install pipx` (D225, D229). If users stall there,
       offer a task that installs it with the user's OK (D169's shape). Trigger: a user stuck on that line.

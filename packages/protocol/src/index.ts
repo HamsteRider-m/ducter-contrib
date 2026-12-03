@@ -4100,6 +4100,9 @@ export interface BridgeCandidate {
  * plainly: "Target endpoint is not exposed in remote mode"). Memory works; the way through is on
  * Mem's server / Cloud, so the row offers one look again. Detail carries Mem's clipped words for 详情.
  */
+/** D-PENDING: where the person gets a Nowledge Mem sign-in link (BridgeView.getLink). */
+export type MemLinkPage = { at: "cloud" | "server"; url: string } | { at: "app" };
+
 export interface BridgeView {
   /**
    * D730 (issue 284): where the partner's mailbox actually lives in Mem's own words. On a
@@ -4160,6 +4163,12 @@ export interface BridgeView {
   /** D432: need pipx: the one command that puts it in on the home (for its own system), shown to copy. */
   cmd?: string;
   signIn?: "used" | "bad" | "failed";
+  /**
+   * D-PENDING (research/258 item 4): while the home's Nowledge Mem isn't signed in, the page where the
+   * person gets a sign-in link, for where their Mem is: Mem Cloud's Connectors page (cloud), their own
+   * server's page (server), or the Nowledge Mem app on the home (app: opened by the home, no url).
+   */
+  getLink?: MemLinkPage;
   /** The home's nmem version, when it answered (D257: on every state where it did). */
   version?: string;
   /**
