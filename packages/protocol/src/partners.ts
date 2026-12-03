@@ -103,6 +103,28 @@ export interface CustomFigureInfo {
   fit?: Partial<Record<PartnerPose, FigureFit>>;
 }
 
+/**
+ * D-PENDING (#374, D800 (6)): a partner another partner had drawn, waiting for the person's Add it.
+ * One card in the conversation (the decision's `partnerDraft`): the figure in its states, its name,
+ * what it looks after and how it talks. The draft lives with its task until the person's own Go;
+ * while it is a draft its frames are served at `app/art/custom-fig/<figure.slug>/` (a `draft-` slug
+ * that changes with every new draft, so a client never keeps an old frame), and it is never one of
+ * the person's figures (`figures` on the partners frame) until it is added.
+ */
+export interface PartnerDraftAsk {
+  /** The task that drew it; Not now keeps the draft there. */
+  taskId: string;
+  name: string;
+  about?: string;
+  /** How it talks (the partner file's `profile.style`), one line. */
+  style?: string;
+  look?: PartnerLook;
+  figure: CustomFigureInfo;
+}
+
+/** D-PENDING: a draft's frames are served under a slug of this shape, never a figure folder's. */
+export const DRAFT_FIGURE_PREFIX = "draft-";
+
 /** Bounds on optional custom persona profile fields (Principle 5: cap every read before L1). */
 export const PARTNER_STYLE_MAX = 200;
 export const PARTNER_INSTRUCTIONS_MAX = 1_200;

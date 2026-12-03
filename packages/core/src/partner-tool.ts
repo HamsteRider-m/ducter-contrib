@@ -24,6 +24,7 @@ import { DEFAULT_PARTNER, PARTNERS_MAX, PARTNER_ABOUT_MAX, PARTNER_NAME_MAX, cha
 import { TURN_MS } from "./channels/hub.ts";
 import type { CoreMcpHub } from "./mcp.ts";
 import type { Partners } from "./partners.ts";
+import type { PartnerDrafts } from "./partner-draft.ts";
 
 /** How long passed words may be (the person's words, not a summary of this conversation). */
 export const PASS_MAX = 2_000;
@@ -41,12 +42,13 @@ function chatTurn(log: LogStore, me: string, now: () => number): { kind: Channel
   return { kind: b.via as ChannelKind, text: b.text, seq: e.seq };
 }
 
-export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number; settings?: SettingsApi & { set(patch: SettingsPatch): string[] } }) {
+export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number; settings?: SettingsApi & { set(patch: SettingsPatch): string[] }; /** D-PENDING: do=design opens the one task that draws a partner. */ drafts?: Pick<PartnerDrafts, "start"> }) {
   const { partners, log } = deps;
   const now = deps.now ?? Date.now;
   const description =
     "The user's partners (the [partners] line lists the others and what each looks after). " +
     `do=make: the user asks for another partner ("再给我做一个管家里事的伙伴"): name (theirs, or a short warm one you pick when they gave none) and about (what it looks after, their words); at most ${PARTNERS_MAX} partners. ` +
+    "do=design: they want the new partner to look like something of their own (\"样子是一只泥塑猫头鹰\", \"a little clay robot\"): looks (their words for how it looks), about, and name only if they gave one. Ducter opens one task that draws it and writes it up; they see it on one card and add it with their own tap, so never do=make for it. Then one short line that it's being drawn. " +
     "do=pass: the user's words are for another partner's own conversation (they name it, or ask you to tell it), and are not a switch: to = its name, text = what they want, in their words. It lands in that partner's own conversation and it answers there; nothing else of yours goes along. When a request only falls in another partner's care, offer to pass it in one short line instead. " +
     "do=switch: in a chat app, the user asks to talk to another partner there, to bring one in, or to come back to one (they name it, ask to switch, ask whether they can talk to it, or the name stands alone): the chat-app thread is with that partner from then on, and it answers there first, under its name. Use it whenever the person wants that partner here; use pass for words meant for the partner's own conversation. " +
     "do=set: rename one (to, name) or change what it looks after (to, about), on the user's word. do=set language: whenever the user asks you to reply in or keep to a language (\"keep this in Brazilian Portuguese\", \"以后都用中文回我\"), set it here, not as a memory: its tag (pt-BR, zh, en), or auto to follow them again; Settings shows it as Replies in. After any of these say one short line at most; never claim the other partner's answer.";
@@ -57,17 +59,18 @@ export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; part
     {
       type: "object",
       properties: {
-        do: { type: "string", enum: ["make", "pass", "switch", "set"] },
+        do: { type: "string", enum: ["make", "design", "pass", "switch", "set"] },
         to: { type: "string", description: "pass, switch, set: the partner's name" },
         name: { type: "string", description: `make, set: its name (at most ${PARTNER_NAME_MAX} characters)` },
-        about: { type: "string", description: `make, set: what it looks after, the user's words (at most ${PARTNER_ABOUT_MAX})` },
+        about: { type: "string", description: `make, design, set: what it looks after, the user's words (at most ${PARTNER_ABOUT_MAX})` },
+        looks: { type: "string", description: "design: how it looks, the user's words" },
         text: { type: "string", description: "pass: the user's words for it" },
         language: { type: "string", description: "set: the language you reply in from now on, a tag or auto" },
       },
       required: ["do"],
     },
     async (args, ctx) => {
-      const a = (args ?? {}) as { do?: string; to?: string; name?: string; about?: string; text?: string; language?: string };
+      const a = (args ?? {}) as { do?: string; to?: string; name?: string; about?: string; looks?: string; text?: string; language?: string };
       const me = ctx.persona && partners.has(ctx.persona) ? ctx.persona : DEFAULT_PARTNER;
       const names = () => partners.list().map((p) => p.name).join(", ");
       // D750 (issue #340): a language said in the chat wins over detection (Replies in).
@@ -80,6 +83,12 @@ export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; part
         return { ok: true, language: tag, next: `Saved: Settings shows it as Replies in. Say it back in one short line${tag === "auto" ? ", in the language they wrote in" : ` in ${langName(tag)}`}, nothing more.` };
       }
       if (!partners.on()) return { ok: false, error: "This home has one partner only." };
+      if (a.do === "design") {
+        if (!deps.drafts) return { ok: false, error: "A partner can't be drawn on this home." };
+        const r = await deps.drafts.start(me, { looks: String(a.looks ?? ""), ...(a.name ? { name: String(a.name) } : {}), ...(a.about ? { about: String(a.about) } : {}) });
+        if (!r.ok) return { ok: false, error: `Not started: ${r.error}.` };
+        return { ok: true, drawing: { taskId: r.taskId }, next: "One task is drawing it now and writing it up; when it's done the user gets one card with it to add with their own tap. Say that in one short line; nothing is added yet." };
+      }
       if (a.do === "make") {
         const r = partners.add({ name: String(a.name ?? ""), ...(a.about !== undefined ? { about: a.about } : {}) });
         if (!r.ok) {
