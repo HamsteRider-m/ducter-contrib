@@ -253,6 +253,7 @@ func main() {
 	}
 
 	installApps(app) // D405: the apps' scheme, before any window
+	installPages()   // #395: an HTML file's page, its own scheme
 	mygo.App.WhenReady(func() {
 		// Asked once the app has launched, when macOS knows how it was.
 		if !local0.TitleSeen() && !mygo.App.WasOpenedAtLogin() && os.Getenv("DUCTER_NO_TITLE") == "" {
@@ -280,6 +281,7 @@ func main() {
 		})
 		app.Win = win
 		app.Desktop = desktop{win}
+		app.PageView = pageViewIn(win, local.OpenURL) // #395
 		// D305: hold to talk and Read aloud with the Mac's own engines; Fn
 		// is watched while a window of this app is in front.
 		app.Voice, app.Speaker = voice.NewSystem(), voice.NewSpeaker()

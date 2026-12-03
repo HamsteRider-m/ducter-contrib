@@ -44,7 +44,9 @@ func (m MediaRef) FileView() string {
 		return FileMarkdown
 	case m.Type == "text/csv" || (m.Type == "text/plain" && ext == "tsv"):
 		return FileTable
-	case m.Type == "text/plain" || m.Type == "application/json" || m.Type == "text/html":
+	case m.Type == "text/html":
+		return FilePage
+	case m.Type == "text/plain" || m.Type == "application/json":
 		return FileText
 	case m.Type == "image/svg+xml" || IsImageType(m.Type):
 		return FilePicture

@@ -4588,3 +4588,11 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 ## A review request while the covering Keep is paused, after the D806 review-offer decision (`task-sources.md`)
 
 - **Trigger:** a person pauses a review Keep and a request arrives there. Today it is offered as a plain review card; the card could say the Keep is paused and offer to resume it instead of a one-off review. Also: GitHub's requester (not only the PR's author) from the PR's timeline, if people read the author as the asker.
+
+## An HTML file's page, after D-PENDING (#395, `media.md` "An HTML file's page")
+
+- **Live on the phones.** The bridges' frame rules are pinned by source tests and Chromium's `OriginMatcher` was read, not run: open the hostile fixture (`packages/core/test/fixtures/hostile-page.html`) as a file in the Android app on a device and in the iPhone app in the Simulator; check its report shows no bridge, and that a link opens the system's browser. Trigger: the next release that ships the iPhone or Android app.
+- **The Mac's live web view.** `pagewindow.go` is built and its headers tested; the sheet's web view in the real window (made from the UI's `later`, embedded with `ui.WebView`) has not been seen live. Trigger: the next Mac build the author runs.
+- **Safari's user activation.** On the web in Safari, the open after the page's message may fall outside the click and be blocked as a popup. Trigger: a report that a link in a page does nothing in Safari; then open it from a tap on a small bar instead.
+- **Same-host navigation.** The client's `frame-src` allows the home's own origin and ports, so a page can navigate its own frame to a GET on the home (it can't read the answer; writes need the same origin). Trigger: any GET on the home that changes state; then narrow `frame-src` to `/media/` or serve pages from a separate origin.
+- **Load what's outside, per file.** A page that needs a CDN library shows without it. Trigger: people ask to see such pages whole; then a per-file **加载外部内容** behind the line, not a setting.

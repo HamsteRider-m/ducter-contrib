@@ -97,6 +97,11 @@ type App struct {
 	// OpenAppWindow (D405) opens one of the person's apps in its own window
 	// (main.go: a web view on the app's own scheme); nil records it only.
 	OpenAppWindow func(id, name string)
+	// PageView (#395) makes the web view an HTML file is read in, as the
+	// page it is (pagewindow.go: someone else's page on its own scheme,
+	// sandboxed, its links opened in the browser), and the func that lets
+	// it go; nil, or no web view made, shows its source.
+	PageView func(html []byte) (ui.NativeWebView, func())
 	// Dock (D562) is this Mac's apps kept in the Dock (main.go); docked the
 	// ids kept there, read again after a change.
 	Dock   AppDock

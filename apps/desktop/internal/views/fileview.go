@@ -88,6 +88,12 @@ type fileViewState struct {
 	scrolled int  // the match last scrolled to (-1: none yet)
 	wasSrc   bool // the source toggle before find took it
 
+	// #395: an HTML file's page, in its own web view (App.PageView), the
+	// func that lets it go, and whether parts of it load from elsewhere.
+	web    ui.NativeWebView
+	letWeb func()
+	out    bool
+
 	// D356: a file a link names, while the home fetches it (link set, ref
 	// empty), or why it couldn't (linkErr, a FileOpenError, and linkMsg).
 	link, linkTask, linkID string
@@ -121,6 +127,9 @@ func (a *App) OpenFile(ref protocol.MediaRef, from ui.Rect) {
 		fv.ref, fv.office = pages, &office
 	}
 	fv.fill = a.filled(fileKind(fv.ref))
+	if a.fileView != nil {
+		a.fileView.closeFile() // the one open before lets its page or PDF go
+	}
 	a.fileView = fv
 	a.loadFile(fv)
 }
@@ -268,7 +277,12 @@ func (a *App) loadFile(fv *fileViewState) {
 	home := a.Media.Home()
 	var data []byte
 	var err error
+	page := fileKind(fv.ref) == protocol.FilePage
 	a.later(func() {
+		if page { // #395: the page needs all of it; its source shows the first part
+			data, err = home.Fetch(context.Background(), fv.ref.Path())
+			return
+		}
 		data, err = home.FetchHead(context.Background(), fv.ref.Path(), protocol.FileViewBytes)
 	}, func() {
 		if n != fv.n {
@@ -280,7 +294,14 @@ func (a *App) loadFile(fv *fileViewState) {
 			a.keyMaybeOld(err, fv.ref.ID)
 			return
 		}
+		if page {
+			if a.PageView != nil && fv.open && fv.web == nil {
+				fv.web, fv.letWeb = a.PageView(data)
+			}
+			data = data[:min(len(data), protocol.FileViewBytes)]
+		}
 		fv.text, fv.cut = protocol.ViewText(data, fv.ref.Bytes)
+		fv.out = page && protocol.PageReachesOut(fv.text)
 		if fileKind(fv.ref) == protocol.FileTable {
 			fv.rows, fv.more = protocol.ParseTable(fv.text, protocol.TableSep(fv.ref.Name), protocol.FileViewRows)
 			fv.csvW = nil
@@ -383,8 +404,19 @@ func (a *App) loadPDF(fv *fileViewState) {
 	})
 }
 
+// pageShown: an HTML file's page is what the sheet shows (it has its web
+// view, #395, and the person hasn't asked for its source). With no web
+// view (one that couldn't be made) the sheet is its source, with no switch.
+func (fv *fileViewState) pageShown() bool {
+	return fileKind(fv.ref) == protocol.FilePage && fv.letWeb != nil && !fv.source
+}
+
 // closeFile lets the open file's PDF go.
 func (fv *fileViewState) closeFile() {
+	if fv.letWeb != nil { // #395: the page's web view goes with the sheet
+		fv.letWeb()
+		fv.web, fv.letWeb = nil, nil
+	}
 	if fv.pdf != nil {
 		fv.pdf.Close()
 		fv.pdf, fv.pages = nil, nil
@@ -579,7 +611,7 @@ func (a *App) fileHead(c *ui.Context, fv *fileViewState, kind, name string) {
 				}
 			}
 		}
-		if (kind == protocol.FileMarkdown || kind == protocol.FileTable) && fv.text != "" && !fv.finding {
+		if (kind == protocol.FileMarkdown || kind == protocol.FileTable || (kind == protocol.FilePage && fv.letWeb != nil)) && fv.text != "" && !fv.finding {
 			label := a.L.T("file.source")
 			if fv.source {
 				label = a.L.T("file.formatted")
@@ -656,7 +688,17 @@ func (a *App) fileBody(c *ui.Context, fv *fileViewState, kind string) {
 		}
 		return
 	}
-	if kind == protocol.FileText || fv.source {
+	if fv.pageShown() {
+		// #395: the page itself, on its white paper (printed matter stays
+		// white in every theme), in its own sandboxed web view.
+		ui.Column(c.Key("fv-page")).Fill().Background(t.PDFPage).Children(func() {
+			if fv.web != nil {
+				ui.WebView(c, fv.web).Grow(1).Label(fileSaveName(fv.ref))
+			}
+		})
+		return
+	}
+	if kind == protocol.FileText || kind == protocol.FilePage || fv.source {
 		if fv.st == nil {
 			// Read only: no caret, so no line is "current" (D242).
 			fv.st = &editor.State{Buffer: editor.NewBuffer(fv.text), ReadOnly: true, NoActiveLine: true}
@@ -745,6 +787,9 @@ func (a *App) fileNone(c *ui.Context, fv *fileViewState) {
 func (a *App) fileBar(c *ui.Context, fv *fileViewState, kind string) {
 	t := a.T
 	ui.Column(c.Key("fv-foot")).Background(t.Surface).BorderWidth(1, 0, 0, 0).BorderColor(t.Line).Children(func() {
+		if fv.out && fv.pageShown() { // #395: parts that load from elsewhere don't here
+			uiText(c.Key("fv-out"), a.L.T("file.page.outside")).FontSize(t.SM).TextColor(t.InkSoft).Padding(t.S2, t.S4+4, 0, t.S4+4)
+		}
 		if a.memKeepFailing(fv.ref) {
 			ui.Column(c.Key("fv-trouble")).Padding(t.S2, t.S4, 0, t.S4).Children(func() { a.memKeepTrouble(c, fv.ref) })
 		}
@@ -828,7 +873,7 @@ func drawFileKind(col ui.Color, kind string) func(p *ui.Painter, r ui.Rect) {
 		p.StrokePath(&sh, 1.7*s, col)
 		var in ui.Path
 		switch kind {
-		case protocol.FileMarkdown, protocol.FileText:
+		case protocol.FileMarkdown, protocol.FileText, protocol.FilePage:
 			in.MoveTo(pt(8.8, 11.6)).LineTo(pt(15.2, 11.6)).MoveTo(pt(8.8, 14.6)).LineTo(pt(15.2, 14.6)).MoveTo(pt(8.8, 17.6)).LineTo(pt(12.6, 17.6))
 		case protocol.FilePDF:
 			in.MoveTo(pt(8.8, 11.4)).LineTo(pt(15.2, 11.4)).LineTo(pt(15.2, 14.8)).LineTo(pt(8.8, 14.8)).Close()
@@ -909,7 +954,7 @@ func (a *App) drawPage(fv *fileViewState, i, px int) {
 // fileFindable: a text, a report or a table, read.
 func fileFindable(fv *fileViewState) bool {
 	k := fileKind(fv.ref)
-	return fv.text != "" && (k == protocol.FileText || k == protocol.FileMarkdown || k == protocol.FileTable)
+	return fv.text != "" && (k == protocol.FileText || k == protocol.FileMarkdown || k == protocol.FileTable || k == protocol.FilePage)
 }
 
 func (a *App) openFind(fv *fileViewState) {

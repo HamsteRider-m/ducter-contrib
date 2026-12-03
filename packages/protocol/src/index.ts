@@ -21,6 +21,7 @@ import type { CopyKeyAsk } from "./key-copy.ts";
 import type { FillAsk, KeyAsk, PayAsk, SavedFrame, SavedInput } from "./saved.ts";
 export * from "./phone.ts";
 export * from "./media.ts";
+export * from "./page-view.ts";
 export * from "./mailbox.ts";
 import type { MailboxLook } from "./mailbox.ts";
 export * from "./phone-use.ts";

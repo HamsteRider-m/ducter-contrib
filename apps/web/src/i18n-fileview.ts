@@ -28,6 +28,8 @@ export const fileWords: { zh: Record<string, string>; en: Record<string, string>
     // D242
     "file.pages": "%d 页",
     "file.pages.one": "1 页",
+    // #395: a page whose parts load from elsewhere (they never load here).
+    "file.page.outside": "这个页面有些部分在网上或别的文件里，这里不加载。",
     "file.page": "第 %d 页",
     "file.pdfFailed": "这个 PDF 在这里画不出来。存一份，用你自己的应用看。",
     "file.find": "查找",
@@ -82,6 +84,7 @@ export const fileWords: { zh: Record<string, string>; en: Record<string, string>
     // D242
     "file.pages": "%d pages",
     "file.pages.one": "1 page",
+    "file.page.outside": "Some parts of this page are on the web or in other files and don't load here.",
     "file.page": "Page %d",
     "file.pdfFailed": "This PDF can't be drawn here. Save a copy and open it in your own app.",
     "file.find": "Find",

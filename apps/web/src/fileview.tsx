@@ -1,14 +1,15 @@
 // D239: a file a task showed opens inside Ducter, never as a link to the home. The card's sheet
 // of paper grows out of it (a shared element; a fade under reduced motion) and is read in the
 // viewer that suits the file: a Markdown report as a document, a CSV as a table, text and source
-// with their colours and line numbers, an SVG as a picture, a video playing; anything else says
+// with their colours and line numbers, an HTML file as the page it is (sandboxed, page-frame.tsx;
+// 看原文 shows its source), an SVG as a picture, a video playing; anything else says
 // plainly that it can't be shown here and offers Save a copy. D242: a PDF's pages are drawn by
 // pdf.js (fileview-pdf.tsx); ⌘F / Ctrl+F (or the head's magnifier) finds in a text, a report or a
 // table, every match marked and the current one centred. The bytes come through this
 // client's own fetch (the same keyed path the pictures use), the first FILE_VIEW_BYTES of a text,
 // cut at a whole line; Save a copy takes the whole file to this device (the share sheet on a
 // phone, a download elsewhere), never by sending the person to the home's address.
-import { ANY_FILE, EXT_OF, FILE_VIEW_BYTES, FILE_VIEW_ROWS, fileLinkName, fileView, pagesRef, parseTable, sizeWords, tableSep, viewText, type FileOpenError, type MediaRef } from "@ducter/protocol";
+import { ANY_FILE, EXT_OF, FILE_VIEW_BYTES, FILE_VIEW_ROWS, fileLinkName, fileView, pageReachesOut, pagesRef, parseTable, sizeWords, tableSep, viewText, type FileOpenError, type MediaRef } from "@ducter/protocol";
 import { askFile, fileLinkSender } from "./filelink-ask.ts";
 import type { JSX } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -18,6 +19,7 @@ import { markdownDoc } from "./markdown-doc.ts";
 import { MarkdownHtml } from "./mermaid-view.tsx";
 import { findAll, rangeOf, textMap } from "./fileview-find.ts";
 import { PdfBody } from "./fileview-pdf.tsx";
+import { PageBody } from "./page-frame.tsx";
 import { mediaFetch, mediaUrl } from "./media-fresh.ts";
 import { title } from "./store.ts";
 import { Facts, IconBtn } from "./controls.tsx";
@@ -473,7 +475,8 @@ export function FileViewer() {
   }, []);
 
   const text0 = got.state === "ready" ? got.text : undefined;
-  const findable = text0 != null && (kind === "markdown" || kind === "table" || kind === "text");
+  // A page is found in its source: the frame is the page's own, out of this window's reach.
+  const findable = text0 != null && (kind === "markdown" || kind === "table" || kind === "text" || (kind === "page" && source));
   const openFind = () => {
     if (!findable) return;
     setFind((f) => f ?? { q: "", at: 0 });
@@ -550,7 +553,9 @@ export function FileViewer() {
 
   const text = text0;
   const lines = text != null ? text.split("\n").length : 0;
-  const canToggle = (kind === "markdown" || kind === "table") && text != null;
+  const canToggle = (kind === "markdown" || kind === "table" || kind === "page") && text != null;
+  // A page whose parts load from elsewhere (a CDN's script, a picture on the web): said once, quietly.
+  const reachesOut = kind === "page" && !source && text != null && pageReachesOut(text);
   const copy = async () => {
     try {
       const all = got.state === "ready" && got.cut ? await (await mediaFetch(m)).text() : text ?? "";
@@ -593,6 +598,8 @@ export function FileViewer() {
       <div class="fv-media">
         <img src={got.pic} alt={name} draggable={false} />
       </div>
+    ) : kind === "page" && !source ? (
+      <PageBody m={m} name={name} />
     ) : source || kind === "text" ? (
       <TextBody text={text ?? ""} name={kind === "table" ? "x.csv" : name} />
     ) : kind === "table" ? (
@@ -666,6 +673,7 @@ export function FileViewer() {
         </div>
         {/* D572: why it wasn't kept in Nowledge Mem, its own line above the bar (mem-keep.tsx). */}
         <MemKeepTrouble m={m} />
+        {reachesOut && <p class="fv-out">{t("file.page.outside")}</p>}
         <footer class="fv-bar">
           {from && (
             <button type="button" class="from" onClick={() => ((A.fileView = undefined), A.go({ name: "task", id: from }))}>

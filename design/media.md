@@ -268,14 +268,14 @@ is read where it was handed over.
   lightbox is for pictures). Wide: up to 48 rem, the text at a reading measure inside. Phone: the
   whole screen; pulling the head down closes it. Head: the file's drawn mark on a sunken tile
   (lines for a document, a grid for a table), name, **{KIND} · {size} · {n} 行**, **看原文 /
-  看排版** for Markdown and tables, ×. Foot: **来自「{task}」**, **拷贝** (the text), **存一份 / Save a
+  看排版** for Markdown, tables and pages, ×. Foot: **来自「{task}」**, **拷贝** (the text), **存一份 / Save a
   copy**. Esc, ×, or the scrim closes.
 - **By kind** (`fileView` in `@ducter/protocol`, `MediaRef.FileView` on the Mac): Markdown as a
   document (`apps/web/src/markdown-doc.ts`: every heading level, tables, quotes, task and nested
   lists, front matter shown quietly, fenced code coloured by `hl.ts`; pictures in it show their
   words, since its relative paths point at a folder the viewer doesn't have; the Mac: MyGo's
   `markdown.View`); CSV/TSV as a table (header row stays, numbers on the right; the Mac draws it
-  as a Markdown table); text, JSON, HTML source and code with line numbers and colours (the web:
+  as a Markdown table); an HTML file as its page (below); text, JSON and code with line numbers and colours (the web:
   the workbench's `.code.view` and `hl.ts`, drawn in 300-line blocks with `content-visibility`;
   the Mac: MyGo's editor, read only); the web: an SVG as a picture, a video playing. Anything
   else (Office, zip) says **这种文件在 Ducter 里还打不开** with Save a copy; the Mac adds **在 Mac
@@ -293,6 +293,37 @@ is read where it was handed over.
   never all of them; pages are drawn at twice their width in points (devicePixelRatio, at most 2,
   on the web). A PDF that can't be drawn (locked, broken) says **这个 PDF 在这里画不出来。存一份，
   用你自己的应用看。** (the Mac: **…可以用这台 Mac 上的应用看，或者存一份。** with 在 Mac 上打开).
+- **An HTML file's page (D-PENDING, #395).** `fileView` says **page** for `text/html`, whoever
+  made it (a task's report, a file the person was sent): the page itself on white paper (`--pdf-page`
+  / `PDFPage`, as a PDF's), **看原文 / 看排版** to its source and back, Find in its source. The page
+  is untrusted, always:
+  - *Served as its own document.* The home answers `/media/<id>?k=&page=1` for an HTML file only
+    (`packages/core/src/media.ts`) with `pageHeaders()` (`@ducter/protocol` `page-view.ts`): a CSP
+    of `default-src 'none'` with inline script and style, pictures and fonts only as `data:`/`blob:`,
+    `connect-src`/`form-action`/`frame-src`/`worker-src`/`base-uri` `'none'`, `frame-ancestors 'self'`
+    and `sandbox allow-scripts` (so even opened alone it has an opaque origin), plus nosniff,
+    no-referrer, CORP same-origin and a Permissions-Policy denying camera, microphone, location
+    and the like. `pageDoc` puts one small script at its top that turns a link click into a
+    message to the viewer; nothing else is changed.
+  - *The web and phone client* frame it (`page-frame.tsx`) with `sandbox="allow-scripts"`, never
+    `allow-same-origin`, `allow-popups`, `allow-forms` or `allow-top-navigation`; the client's own
+    `frame-src` keeps the frame from navigating itself off the home. A message is taken only from
+    that frame's window and only as an `http`/`https`/`mailto` address that isn't the home's
+    (`pageLink`), at most one a second; it opens outside (the apps' native `open`, else a new tab
+    with no opener).
+  - *The iPhone app:* every injected script is `forMainFrameOnly`, and the `ducter` handler answers
+    only the main frame on the home's host; its new `open` hands an outside address to the system.
+  - *The Android app:* no `addJavascriptInterface`; the bridge is a `WebMessageListener` and a
+    document-start script for the home's origin, which an opaque-origin frame never matches
+    (Chromium's `OriginMatcher`), and the shim removes itself in any subframe; `open` as on iPhone.
+  - *The Mac:* its own MyGo web view (`pagewindow.go`), `Untrusted` (no Go methods, no window, no
+    download, no other origin), on its own `ducter-page://<token>/` scheme serving the same CSP with
+    `sandbox allow-scripts allow-popups` (popups only so a `_blank` link reaches the open handler,
+    which refuses it); every navigation is refused, and a link the person clicked opens in the
+    browser. The sheet falls back to the source when no web view can be made.
+  - *What doesn't load:* scripts, styles, fonts and pictures from the web or from files beside it.
+    When the page asks for any (`pageReachesOut`), one line above the foot says **这个页面有些部分在
+    网上或别的文件里，这里不加载。** The partner reads an HTML file as text, as before.
 - **Find (D242).** ⌘F / Ctrl+F, or the head's drawn magnifier (**查找 / Find**), in a text, a
   report or a table: a field pressed into the head (**在这个文件里找 / Find in this file**), **{i} /
   {n}** (**{i} of {n}**) or **没找到 / No matches**, **上一个 / Previous** and **下一个 / Next**

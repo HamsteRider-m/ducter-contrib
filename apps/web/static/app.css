@@ -11216,6 +11216,14 @@ button.filecard:focus-visible { outline: 2px solid var(--ink); outline-offset: 3
   overflow: hidden;
 }
 .fv-page canvas { display: block; width: 100%; height: 100%; }
+/* D-PENDING (#395): an HTML file as its page, in a sandboxed frame filling the body; its paper
+   stays white in every theme, as printed matter does (--pdf-page). The frame scrolls itself. */
+.fv-k-page:not(.fv-src) .fv-body { overflow: hidden; background: var(--pdf-page); }
+.fv-pagebox { position: relative; height: 100%; }
+.fv-page-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--pdf-page); color-scheme: light; }
+/* Parts of the page that load from elsewhere don't load: one quiet line over the bar. */
+.fv-out { flex: none; margin: 0; padding: 10px 20px 0; background: var(--surface); box-shadow: 0 -1px 0 var(--line); color: var(--ink-soft); font-size: var(--sm); text-wrap: pretty; }
+.fv-out + .fv-bar { box-shadow: none; }
 .fv-page.in canvas { animation: fv-page-in 200ms var(--ease); }
 @keyframes fv-page-in { from { opacity: 0; } }
 @media (max-width: 699px), (max-height: 639px) {

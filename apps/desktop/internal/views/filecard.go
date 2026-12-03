@@ -50,7 +50,7 @@ func glimpseKindOf(ref protocol.MediaRef) string {
 			return "doc"
 		case protocol.FileTable:
 			return "table"
-		case protocol.FileText:
+		case protocol.FileText, protocol.FilePage:
 			return "code"
 		}
 	}

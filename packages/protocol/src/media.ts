@@ -256,7 +256,7 @@ export function gridLayout(sizes: { w?: number; h?: number }[]): GridLayout {
 // ---------- The file viewer (D239) ----------
 
 /** How a file a task showed opens inside Ducter. */
-export type FileView = "markdown" | "table" | "text" | "picture" | "video" | "audio" | "pdf" | "none";
+export type FileView = "markdown" | "table" | "text" | "page" | "picture" | "video" | "audio" | "pdf" | "none";
 
 /** The text the viewer reads of a file: more is cut at a line, and Save a copy has all of it. */
 export const FILE_VIEW_BYTES = 1024 * 1024;
@@ -268,12 +268,13 @@ const extOf = (name?: string) => {
   return n.includes(".") ? n.split(".").pop()! : "";
 };
 
-/** Which viewer a file opens in: rendered Markdown, a table, coloured text, a picture, a video, a PDF's pages (D242), or none (Office, zip). */
+/** Which viewer a file opens in: rendered Markdown, a table, coloured text, a page (HTML, sandboxed: page-view.ts), a picture, a video, a PDF's pages (D242), or none (Office, zip). */
 export function fileView(m: { type: string; name?: string }): FileView {
   const ext = extOf(m.name);
   if (m.type === "text/markdown" || (m.type === "text/plain" && (ext === "markdown" || ext === "mdx"))) return "markdown";
   if (m.type === "text/csv" || (m.type === "text/plain" && ext === "tsv")) return "table";
-  if (m.type === "text/plain" || m.type === "application/json" || m.type === "text/html") return "text";
+  if (m.type === "text/html") return "page";
+  if (m.type === "text/plain" || m.type === "application/json") return "text";
   if (m.type === "image/svg+xml" || isImageType(m.type)) return "picture";
   if (m.type.startsWith("video/")) return "video";
   if (m.type.startsWith("audio/")) return "audio";
@@ -421,7 +422,9 @@ export function kindWords(m: { type: string; name?: string }): string {
     case "picture":
       return m.type === "image/svg+xml" ? "SVG picture" : "picture";
     case "text":
-      return m.type === "application/json" ? "JSON" : m.type === "text/html" ? "HTML source" : ext && ext !== "txt" ? `text (.${ext})` : "text";
+      return m.type === "application/json" ? "JSON" : ext && ext !== "txt" ? `text (.${ext})` : "text";
+    case "page":
+      return "HTML page";
   }
   if (m.type === "application/zip" || ext === "zip") return "zip archive";
   return ext ? `.${ext} file` : "file";

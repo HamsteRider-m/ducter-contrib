@@ -28,6 +28,7 @@ var zhFile = Table{
 	// D242
 	"file.pages":            "%d 页",
 	"file.pages.one":        "1 页",
+	"file.page.outside":     "这个页面有些部分在网上或别的文件里，这里不加载。",
 	"file.page":             "第 %d 页",
 	"file.pdfFailed.mac":    "这个 PDF 在这里画不出来。可以用这台 Mac 上的应用看，或者存一份。",
 	"file.find":             "查找",
@@ -68,6 +69,7 @@ var enFile = Table{
 	// D242
 	"file.pages":            "%d pages",
 	"file.pages.one":        "1 page",
+	"file.page.outside":     "Some parts of this page are on the web or in other files and don't load here.",
 	"file.page":             "Page %d",
 	"file.pdfFailed.mac":    "This PDF can't be drawn here. Open it in an app on this Mac, or save a copy.",
 	"file.find":             "Find",
