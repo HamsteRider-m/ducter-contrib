@@ -254,6 +254,13 @@ export function CountPebble(p: { n: number }) {
   );
 }
 
+/** #407 (D-PENDING): something new said that needs nothing: a small quiet dot in the accent (app.css
+ *  .new-dot), beside a partner's name or on its face in the bar. Never a number and never counted
+ *  (D517); the words for a reader are the row's own label. The Mac's newDot. */
+export function NewDot(p: { on?: "face" }) {
+  return <span class={p.on === "face" ? "new-dot on-face" : "new-dot"} aria-hidden="true" />;
+}
+
 /** D273: a group's "add" row, the row anatomy of every Settings row: a plus in its icon tile, the
  *  title, one muted line. */
 export function AddRow(p: { label: string; help?: string; onClick: () => void }) {

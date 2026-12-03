@@ -33,7 +33,7 @@ const CHROME_TOUCH = ["Facts", "Notice", "SetupStep", "PluginCard"];
 /** Content: the person reads it and copies it, with a mouse and on a phone. */
 const CONTENT = ["Field", "TextBox", "FindField", "NumberField", "CodeToCopy", "AskText", "CodeChip"];
 /** Drawn marks with no words of their own. */
-const ART = ["Chev", "ChoiceMark", "KindMark"];
+const ART = ["Chev", "ChoiceMark", "KindMark", "NewDot"];
 
 describe("no accidental zoom", () => {
   test("the viewport caps the scale and keeps the safe area and the keyboard's resize", () => {

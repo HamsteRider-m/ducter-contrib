@@ -493,6 +493,8 @@ interface Item {
   who?: string;
   /** D497: a question in another partner's conversation: its tap shows that conversation first. */
   pid?: string;
+  /** #407: the conversation stream it is seen in (that conversation's own read_receipt decides). */
+  conv: string;
 }
 
 /** D497: the partner whose own conversation a question is in, when it is another than the default's. */
@@ -532,6 +534,8 @@ export function createPusher(opts: {
   decisionOf?: (id: string) => Bodies["decision"] | undefined;
   /** D276: a chat app already carried this item (d:<decisionId>): it is not pushed too. */
   claimed?: (key: string) => boolean;
+  /** #407: the conversation an event that is in none (a task's) is seen in: its owner partner's. */
+  conversationOf?: (e: LogEvent) => string | undefined;
 }): Pusher {
   const clock = opts.clock ?? realClock;
   const hold = opts.holdMs ?? PUSH_HOLD_MS;
@@ -541,7 +545,9 @@ export function createPusher(opts: {
   // D382: the questions asked, so one back from Ask me later can be pushed again.
   const asked = new Map<string, Bodies["decision"]>();
   const pushed = new Set<string>(); // one push per item, ever
-  let maxRead = 0;
+  // #407: how far the person has read, per conversation stream. Seqs are global, so one position for
+  // every conversation let reading partner A mark partner B's unseen question seen.
+  const readTo = new Map<string, number>();
   let lastVia: string | undefined; // D277: where the person's last words came from (absent: an app)
   let lastPushAt = -Infinity;
   let heldByQuiet = false;
@@ -550,7 +556,9 @@ export function createPusher(opts: {
   // flight waits for it, so an item is never delivered twice.
   let running: Promise<void> = Promise.resolve();
 
-  const seen = (it: Item) => maxRead >= it.seq;
+  const seen = (it: Item) => (readTo.get(it.conv) ?? 0) >= it.seq;
+  /** #407: the conversation an event is seen in: its own stream when it is one, else its owner's (the default's when unknown). */
+  const convOf = (e: LogEvent): string => (partnerOfStream(e.stream) !== undefined ? e.stream : (opts.conversationOf?.(e) ?? "channel"));
 
   const schedule = (ms: number) => {
     if (timer) clock.clearTimeout(timer);
@@ -644,13 +652,13 @@ export function createPusher(opts: {
           if (!enabled || pushed.has(key)) return;
           const who = opts.partnerOf?.(e);
           const pid = otherPartner(e);
-          const it: Item = { key, seq: e.seq, at: clock.now(), kind: "decision", decision: d, ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) };
+          const it: Item = { key, seq: e.seq, conv: convOf(e), at: clock.now(), kind: "decision", decision: d, ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) };
           running = running.then(() => deliver([it], false, true)).catch((err) => console.warn(`[push] call question: ${(err as Error).message}`));
           return;
         }
         const who = opts.partnerOf?.(e);
         const pid = otherPartner(e);
-        add({ key: `d:${d.decisionId}`, seq: e.seq, kind: "decision", decision: d, ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) });
+        add({ key: `d:${d.decisionId}`, seq: e.seq, conv: convOf(e), kind: "decision", decision: d, ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) });
         return;
       }
       case "user_msg":
@@ -682,11 +690,11 @@ export function createPusher(opts: {
         if (!d || d.findId) return;
         const who = opts.partnerOf?.(e);
         const pid = otherPartner(e);
-        add({ key: `d:${b.decisionId}:${e.seq}`, seq: e.seq, kind: "decision", decision: untimed(d), ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) });
+        add({ key: `d:${b.decisionId}:${e.seq}`, seq: e.seq, conv: convOf(e), kind: "decision", decision: untimed(d), ...(who ? { who } : {}), ...(who && pid ? { pid } : {}) });
         return;
       }
       case "read_receipt":
-        maxRead = Math.max(maxRead, (e.body as Bodies["read_receipt"]).upToSeq);
+        readTo.set(e.stream, Math.max(readTo.get(e.stream) ?? 0, (e.body as Bodies["read_receipt"]).upToSeq));
         for (const [k, it] of items) if (seen(it)) items.delete(k);
         return;
       case "task_state": {
@@ -709,6 +717,7 @@ export function createPusher(opts: {
           ...(who ? { who } : {}),
           key: `t:${s.taskId}`,
           seq: e.seq,
+          conv: convOf(e),
           kind: "done",
           done: { taskId: s.taskId, title: opts.taskTitle(s.taskId) ?? s.taskId, summary: opts.lastSummary?.(s.taskId), failed: s.attention === "failed" },
         });

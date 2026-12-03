@@ -123,6 +123,13 @@ A family that needs privacy from each other needs separate homes.
   On hand lists under 待你处理: its questions, and its tasks that ask, stopped, didn't work out or have
   a PR ready to merge (until opened on that device). The rows add up to the Dock badge and On
   hand's head; each item is under 待你处理 with its fix.
+- **Something new, never counted (D-PENDING, #407).** A partner whose conversation has words of its
+  own (a reply, a report, a question) newer than that conversation's own read, and than the
+  person's own last words there, carries a quiet dot in the soft ink: at the trailing edge of its name line on a wide row (the name cut before it),
+  on its face where the row has no line (slim, thin), and under its face in the bar's stack. Typing,
+  states and receipts never count; opening the conversation clears it; the conversation in view
+  never has one (a phone's list has none in view). It is never a number and never in the Dock badge
+  or any total. Core says it per partner (`unread` in the partners frame).
 - **Thin or hidden (D545).** Beside the conversation (not on a phone), the bar's first control
   narrows the list to its faces and their numbers, hides it, and brings it back; each device
   remembers it. Hidden, the other partners' faces stay in the bar with what waits in them, and a

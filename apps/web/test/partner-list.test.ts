@@ -117,6 +117,7 @@ describe("D513: the list of partners", () => {
     const back = fn("PartnersBack");
     expect(back).toContain('<Chev back cls="pb-chev" />');
     expect(back).toContain('class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look}');
+    expect(back).toContain('{partnerNewDot(p, shown) && <NewDot on="face" />}'); // #407
     expect(back).toContain("<CountPebble n={elsewhere} />");
     expect(back).not.toContain("<svg");
   });
@@ -164,7 +165,7 @@ describe("D513: the list of partners", () => {
     const tail = css.slice(css.indexOf("D513: 伙伴们 / Your partners, as a messaging app"));
     expect(tail).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(tail).not.toMatch(/border-left:\s*[2-9]px/);
-    for (const k of ["partners.here", "partners.you", "partners.empty", "partners.back", "partners.back.asks"])
+    for (const k of ["partners.here", "partners.you", "partners.empty", "partners.back", "partners.back.asks", "partners.new"])
       for (const l of ["zh", "en"] as const) {
         expect(partnersWords[l][k]).toBeTruthy();
         expect(partnersWords[l][k]).not.toContain(" · ");

@@ -23904,6 +23904,39 @@ html[data-text-size="large"] .brand-mark > svg {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Issue 407 (D-PENDING): the quiet "new" dot (NewDot): words of a partner's own not read yet. 8 round in the soft ink,
+   never a state's colour (the accent is the needs-you dot's) and never a number; no glow, no motion.
+   Wide, it sits at the row's trailing edge on the name line's middle (the name cut before it); where the list has no line for it (slim,
+   thin) and in the bar's stack, it rides the face's top-left shoulder (the count's is the top-right),
+   ringed in the ground it sits on. */
+.pl-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pl-head > .pl-name { flex: 1 1 auto; min-width: 0; }
+.pl-head > .new-dot { margin-inline-start: auto; }
+.new-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.new-dot.on-face {
+  position: absolute;
+  top: 3px;
+  left: 1px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.pl-row.on .new-dot.on-face { box-shadow: 0 0 0 2px var(--surface); }
+.pl-face > .new-dot { display: none; }
+.pane.partners.slim .pl-face > .new-dot,
+.pane.partners.thin .pl-face > .new-dot { display: block; }
+.pane.partners.slim .pl-head > .new-dot,
+.pane.partners.thin .pl-head > .new-dot { display: none; }
+.pane.partners.thin .pl-face > .new-dot { top: -4px; left: -5px; }
 /* D517: a window from 1000 to 1359 (On hand stands beside): each figure with its name under it, so
    the slim list reads by itself; the last lines wait for a wider window. */
 @media (min-width: 1000px) and (max-width: 1359px) {
@@ -23915,6 +23948,8 @@ html[data-text-size="large"] .brand-mark > svg {
   .pane.partners .pl-words { flex: none; align-items: center; max-width: 100%; }
   .pane.partners .pl-name { font-size: 0.6875rem; max-width: 76px; text-align: center; }
   .pane.partners .pl-last { display: none; }
+  .pane.partners .pl-face > .new-dot { display: block; }
+  .pane.partners .pl-head > .new-dot { display: none; }
 }
 /* D541: the same slim list from 700 to 999 (an iPad upright, a foldable open): a rail flush with the
    window's left edge as from 1000, its rule running the window's height; the conversation beside it
@@ -24004,12 +24039,15 @@ html[data-text-size="large"] .brand-mark > svg {
   border-radius: 50%;
 }
 .pb-face.shown img { width: 40px; height: 40px; }
-.pb-face + .pb-face { margin-inline-start: -7px; }
-.pb-face.shown + .pb-face { margin-inline-start: -10px; }
-.pb-face + .pb-face.shown { margin-inline-start: -10px; }
-.pb-face:nth-child(1) { z-index: 3; }
-.pb-face:nth-child(2) { z-index: 2; }
-.pb-face:nth-child(3) { z-index: 1; }
+.pb-slot { position: relative; display: inline-flex; flex: none; }
+.pb-slot + .pb-slot { margin-inline-start: -7px; }
+.pb-slot.shown + .pb-slot { margin-inline-start: -10px; }
+.pb-slot + .pb-slot.shown { margin-inline-start: -10px; }
+.pb-slot:nth-child(1) { z-index: 3; }
+.pb-slot:nth-child(2) { z-index: 2; }
+.pb-slot:nth-child(3) { z-index: 1; }
+/* Issue 407 (D-PENDING): in the stack the faces overlap, so a face's dot sits centred under it, clear of its neighbours and of the count on the stack's shoulder. */
+.pb-slot > .new-dot.on-face { top: auto; bottom: -7px; left: 50%; width: 6px; height: 6px; transform: translateX(-50%); box-shadow: none; }
 /* D565: the figure is fitted whole inside its 24-point disc, never cropped by the ring. */
 .pb-face img { width: 22px; height: 22px; object-fit: contain; object-position: 50% 100%; margin-top: 0; }
 .top .partners-back .pb-chev { width: 16px; height: 16px; margin-inline-end: 2px; }
@@ -25161,7 +25199,7 @@ html[data-text-size="large"] .brand-mark > svg {
 @media (max-width: 360px) {
   .top:has(.partners-back) .who-face { display: none; }
   /* D541: the narrowest phones keep one of the others' figures (the stack's top), with the number. */
-  .top .partners-back .pb-face:nth-child(n + 2) { display: none; }
+  .top .partners-back .pb-slot:nth-child(n + 2) { display: none; }
   .top:has(.partners-back) .who-words { min-width: 0; }
 }
 /* D521: the shared TrayRow and IconBtn (controls.tsx): one dense quiet row of a tray, a drawn glyph as a button. */
@@ -26285,7 +26323,7 @@ button.ref-chip:focus-visible { outline: 2px solid currentColor; outline-offset:
      there, its label says where it goes. */
   .top .partners-back { min-width: 44px; margin-inline-start: -6px; margin-inline-end: 0; padding: 0 4px; }
   .top .partners-back .pb-chev { display: none; }
-  .top .partners-back .pb-face:nth-child(n + 3) { display: none; }
+  .top .partners-back .pb-slot:nth-child(n + 3) { display: none; }
   .top .partners-back .pb-faces:has(> .pl-n) { margin-inline-end: 12px; }
 }
 

@@ -236,6 +236,13 @@ export interface PartnerInfo {
    */
   last?: PartnerLast;
   /**
+   * #407 (D-PENDING): its conversation has something it said (a reply, a report, a question) that the
+   * person hasn't read yet: newer than that conversation's own read_receipt and than the person's
+   * own last words there. The list's quiet dot; never a count (D517). Sent like
+   * `last`; absent: nothing new.
+   */
+  unread?: boolean;
+  /**
    * D536: what this partner thinks with, when the person gave it its own (another partner only;
    * absent: the same as the default partner's, Settings.brain, the 默认用什么想事情 card).
    */
@@ -254,6 +261,16 @@ export interface PartnerLast {
   at: string;
   /** The person said it (the list reads it as theirs). */
   you?: boolean;
+}
+
+/**
+ * #407 (D-PENDING): whether a partner's row (or its face in the bar) carries the quiet "new" dot: its
+ * conversation has words of its own the person hasn't read, and it isn't the conversation in view
+ * (`inView`: undefined when none is, as on a phone's list). A mark, never a count: it enters no
+ * needs-you number, Dock badge or total (D517). The Mac's partnerNewDot is the same rule.
+ */
+export function partnerNewDot(p: Pick<PartnerInfo, "id" | "unread">, inView: string | undefined): boolean {
+  return p.unread === true && p.id !== inView;
 }
 
 /** D513: how much of the last message the list carries (one line on a phone shows less). */
