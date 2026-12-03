@@ -133,6 +133,12 @@ The page asks; the app answers and pushes events. `ducterNative.voice = 1` says 
 | `{t:"voice.settings", which?}` | opens the app's page in the system's Settings |
 | `{t:"speak", id, text, lang}` | `{ok:true}` or `{ok:false, why:"voice"}` |
 | `{t:"speak.stop"}` | stops; `spoken` follows |
+| `{t:"talk.begin", title, who, bye, lang}` | the iPhone app holds the sound for a talk (below); `{ok}`; `ducterNative.talk = 1` says it can |
+| `{t:"talk.alive"}` | the page's pulse, once a second while a talk is on |
+| `{t:"talk.end"}` | lets go of everything the talk held |
+
+App → page, the talk's hold: `window.ducterTalk?.(e)` with `e` `{knock: 1}` (five times a second
+while away from the screen: run the talk's tick) or `{ended}` (`away`, `interrupted`, `route`, `remote`).
 
 App → page: `window.ducterVoice?.(e)` with `e` one of `{id, kind:"level", level}` (0–1, at most
 20 a second: `(dB + 50) / 40` clamped), `{id, kind:"partial", text}`, `{id, kind:"final", text}`,
@@ -241,6 +247,44 @@ heard for a minute, so it stopped.** for 2.4 s.
 **Engines**: D305's, unchanged: macOS's Speech framework and voice, the iPhone and Android apps' own
 through the bridge (`voice.start` per turn), the Web Speech API in a browser. A recognizer session that
 ends on its own is started again. No realtime model (research/190 §3).
+
+### A talk through the lock (the iPhone app, D-PENDING)
+
+Evidence: `research/263-ios-talk-locked.md`. The developer walking with the phone locked in a pocket
+asks 「我那几个任务怎么样了」 and hears two sentences in the earphones; the driver's mounted phone
+locks mid-talk; the fresh user presses the side button out of habit. Before: the talk froze on a lock
+and was found stuck later. After: it simply goes on, and the Lock Screen shows it. Nothing new to
+meet: the talk the person already started keeps going.
+
+- **Why the app must act.** The talk runs in the page, and WebKit suspends a page about 0.1 s after the
+  app leaves the screen unless the page is seen, plays its own audible media or captures its own
+  microphone; native audio doesn't count. A call from the app into the page resumes it for that call.
+- **The hold** (`apps/ios/Ducter/TalkAudio.swift`, rules in `TalkHold.swift`): from `talk.begin` (sent
+  before the first turn listens) to `talk.end`, one audio session, play and record, mode spoken audio,
+  others ducked, the speaker, Bluetooth both ways. The per-turn recognizer and the voice use it as it
+  is. Info.plist's `UIBackgroundModes` `audio` keeps the app running while it records. The screen
+  doesn't dim by itself while a talk is on in front.
+- **The page kept awake:** away from the screen, the app knocks five times a second; each knock runs
+  the talk's tick (turn gaps, replies said, the quiet minute) while the page's own timer sleeps.
+- **The Lock Screen:** Now Playing shows 放手说 / Talk hands-free, the partner's name and the clay
+  partner; its pause ends the talk at once, even with the page asleep; nothing there starts one.
+- **The app ends it, never resumes it:**
+
+  | When | Said | The line when the page is seen (4 s) |
+  |---|---|---|
+  | away and no pulse from the page for 4 s | 我先不听了。/ I'll stop listening now. (at most 6 s, then let go) | 锁屏或换到别的应用后，先停了。/ Stopped when the screen locked or another app came up. |
+  | a call, an alarm, Siri | nothing | 有电话或别的声音进来，先停了。/ A call or another sound came in, so it stopped. |
+  | earphones or the car gone | nothing (it would be said to the room) | 耳机断开了，先停了。/ Your earphones disconnected, so it stopped. |
+  | the Lock Screen's pause | nothing | none |
+
+  A check long after the last one (the app itself was asleep) doesn't end a talk the person is
+  coming back to.
+- **Trust:** the microphone is held only between the person's own start and the talk's end; iOS's
+  orange dot and the Lock Screen say it is on; the session is let go the moment the talk ends.
+- **Elsewhere:** a browser, the Android app and the Mac have no hold; their talk is unchanged.
+- **Owed:** a real iPhone locked, walking and on the speaker; the Lock Screen's Now Playing seen;
+  battery (`todo.md`). If the knocks don't keep a locked page or its socket alive, the page capturing
+  its own microphone during a talk, or the shell carrying a turn, comes next.
 
 ## Never
 

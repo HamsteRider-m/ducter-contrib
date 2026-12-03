@@ -97,3 +97,8 @@ never reads anything you didn't just ask by voice.
 ## Coming soon
 
 - Hold to talk in a task's own message box.
+- **A hands-free talk with your iPhone locked.** In the iPhone app, a talk you started is built to
+  keep going when you lock the phone or put it in your pocket: your iPhone's Lock Screen shows the
+  talk with your partner, and its pause button ends it. If your earphones disconnect or a call comes
+  in, the talk stops by itself and tells you why when you open Ducter again; it never starts again on
+  its own.

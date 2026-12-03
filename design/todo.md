@@ -837,8 +837,16 @@ line.
   Trigger: three talks where the spoken form lost the point.
 - [ ] **A realtime model on the person's own key** for a faster talk (research/190 §3), the partner still
   answering. Trigger: the author asks for it after real talks.
-- [ ] **The talk on the Lock Screen / with the screen off** (an app-level audio session on iPhone and
-  Android). Trigger: driving with the phone locked comes up.
+- [ ] **The talk with the iPhone locked, live** (D-PENDING, research/263): built (the app holds the
+  session, the `audio` mode, Now Playing with a pause that ends it, a call or earphones out end it,
+  knocks keep the page awake) and checked in the Simulator with another app in front only. Owed to the
+  author on a real iPhone: start a talk, lock it, walk with earphones in and ask 「我那几个任务怎么样了」;
+  the answer heard, a Go said aloud, the Lock Screen showing 放手说 and its pause ending it; earphones
+  pulled (stops silent), a call (stops), ten minutes locked (battery). If the page or its socket
+  doesn't survive the lock, try the page capturing its own microphone during a talk, else the shell
+  carrying a turn. Trigger: the next TestFlight build. Check: `ducter check run talk-mic` (iPhone).
+- [ ] **The talk with the screen off on Android** (a foreground service with the microphone type).
+  Trigger: driving with an Android phone locked comes up.
 - [ ] **Right Option after a card's button**: on the Mac, after clicking a button over the composer, the
   key held to talk was not seen until focus went back (seen in a view test). Trigger: someone holds the
   key right after a card.
