@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.161 - 2026-12-04
+
+<!-- whats-new
+zh: 设置里的规则一条一行，展开的行不再重复
+en: Task rules one per line, and open rows say things once
+-->
+
+**Settings**
+- Task rules show one rule per line, two at most, with how many more.
+- An opened row no longer repeats its closed line above what it opens.
+- When your partner picks the agent for each task, the card shows your partner, not one agent.
+- More lists its rows in the same order on the Mac and the web.
+- Memory's Details has its arrow, and the Partner page's title has its art like the others.
+- On iPhone, a version number like 0.7.34 no longer breaks across lines.
+- On a wide window, a long settings page scrolls instead of being cut off.
+
 ## 0.1.160 - 2026-12-04
 
 <!-- whats-new

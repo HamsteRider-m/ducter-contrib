@@ -2279,7 +2279,7 @@ checklist. What it settled:
 
 Left: the update hero's button above what it updates (Batch C's shape).
 
-### Pass 2 (D-PENDING)
+### Pass 2 (D818)
 
 - **More's one order, both clients:** 做事的规则, 新任务默认, 额度用完的时候 (which agent does a task, in
   the order a task meets them), then 你的 AI agent 留下的记录, 要不要先问, and the way to Agent
