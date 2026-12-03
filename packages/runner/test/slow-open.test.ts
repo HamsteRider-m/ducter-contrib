@@ -18,7 +18,7 @@ import type { HarnessEvent, HarnessPort, HarnessSession, SessionSpec } from "@du
 import { renderMend } from "@ducter/partner/src/render.ts";
 import { createRunner, registerTaskTools } from "../src/index.ts";
 import { adaptSpec } from "../src/oar.ts";
-import { RESUME_OPEN_MS, SLOW_OPEN_MS, remoteStartMs, slowOpen } from "../src/open-wait.ts";
+import { RESUME_OPEN_MS, remoteStartMs, slowOpen } from "../src/open-wait.ts";
 import { startProblem } from "../src/places.ts";
 import { createFakeCore, waitFor, type FakeCore } from "./fake-core.ts";
 
@@ -80,7 +80,7 @@ describe("the spec carries the wait to OAR", () => {
   });
   test("a worker's start waits for every readback at that wait", () => {
     expect(remoteStartMs(undefined)).toBe(5 * 60_000);
-    expect(remoteStartMs(SLOW_OPEN_MS)).toBeGreaterThan(3 * SLOW_OPEN_MS);
+    expect(remoteStartMs(RESUME_OPEN_MS)).toBeGreaterThan(3 * RESUME_OPEN_MS);
   });
 });
 
@@ -151,32 +151,25 @@ async function parked(port: SlowPort) {
 }
 
 describe("the ladder: a resume that takes too long", () => {
-  test("a resume waits RESUME_OPEN_MS; one that is slow anyway is tried once more at SLOW_OPEN_MS and resumes, said nowhere the person looks", async () => {
+  test("a resume waits RESUME_OPEN_MS and, when it opens in time, says nothing", async () => {
+    const port = new SlowPort();
+    const { runner, id } = await parked(port);
+    expect(await runner.send(id, "Redo it for desktop")).toEqual({ delivered: "prompted" });
+    expect(port.specs.filter((s) => s.resumeSessionId).map((s) => s.openWaitMs)).toEqual([RESUME_OPEN_MS]);
+    expect(port.sessions.at(-1)!.sent.at(-1)).toBe("Redo it for desktop");
+    expect(events(id).some((b) => (b.raw as { fresh?: string })?.fresh)).toBe(false);
+    await runner.dispose();
+  });
+
+  test("a slow resume is not waited for again: a new session of the same agent, model and effort carries on from the brief, its checkpoints and its last report, at the resume's wait, said once", async () => {
     const port = new SlowPort();
     const { runner, id } = await parked(port);
     port.slow.resume = 1;
     expect(await runner.send(id, "Redo it for desktop")).toEqual({ delivered: "prompted" });
-    const resumes = port.specs.filter((s) => s.resumeSessionId);
-    expect(resumes.map((s) => s.openWaitMs)).toEqual([RESUME_OPEN_MS, SLOW_OPEN_MS]);
-    expect(port.specs.filter((s) => !s.resumeSessionId)).toHaveLength(1); // no new session
-    expect(port.sessions.at(-1)!.sent.at(-1)).toBe("Redo it for desktop");
-    const evs = events(id);
-    const retry = evs.find((b) => (b.raw as { slowOpen?: unknown })?.slowOpen);
-    expect(retry).toBeDefined();
-    expect(noteOf(retry!.text ?? "", retry!.raw)).toBeUndefined();
-    expect(evs.some((b) => (b.raw as { fresh?: string })?.fresh)).toBe(false);
-    expect(core.tasks.get(id)).toMatchObject({ attention: "working", residency: "hot" });
-    await runner.dispose();
-  });
-
-  test("slow twice: a new session of the same agent, model and effort carries on from the brief, its checkpoints and its last report, at the longer wait, said once", async () => {
-    const port = new SlowPort();
-    const { runner, id } = await parked(port);
-    port.slow.resume = 2;
-    expect(await runner.send(id, "Redo it for desktop")).toEqual({ delivered: "prompted" });
+    expect(port.specs.filter((s) => s.resumeSessionId)).toHaveLength(1); // one resume, no retry
     const fresh = port.specs.at(-1)!;
     expect(fresh.resumeSessionId).toBeUndefined();
-    expect(fresh).toMatchObject({ harness: "claude-code", openWaitMs: SLOW_OPEN_MS });
+    expect(fresh).toMatchObject({ harness: "claude-code", openWaitMs: RESUME_OPEN_MS });
     expect([fresh.model, fresh.effort]).toEqual([port.specs[0]!.model, port.specs[0]!.effort]);
     const first = port.sessions.at(-1)!.sent[0]!;
     expect(first).toContain("- v2 prototype in docs/design/wrapped-2026\n- share card shows only what the user picks");
@@ -192,7 +185,7 @@ describe("the ladder: a resume that takes too long", () => {
   test("the new session slow too: only then the card, 没能接着做 for being slow, with no model or settings words in it", async () => {
     const port = new SlowPort();
     const { runner, id } = await parked(port);
-    port.slow = { resume: 2, fresh: 1 };
+    port.slow = { resume: 1, fresh: 1 };
     await expect(runner.send(id, "Redo it for desktop")).rejects.toThrow(/did not answer get_settings/);
     const card = core.tasks.get(id)!;
     expect(card).toMatchObject({ attention: "failed", residency: "parked" });
@@ -204,6 +197,7 @@ describe("the ladder: a resume that takes too long", () => {
     // the old session is still the one to pick up once it opens (nothing it did is lost)
     expect(runner.sessionId(id)).toBe("claude-1");
     expect(events(id).some((b) => (b.raw as { fresh?: string })?.fresh)).toBe(false);
+    expect(port.specs.slice(1).map((s) => [!!s.resumeSessionId, s.openWaitMs])).toEqual([[true, RESUME_OPEN_MS], [false, RESUME_OPEN_MS]]);
     await runner.dispose();
   });
 });

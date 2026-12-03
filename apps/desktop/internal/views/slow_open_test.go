@@ -31,16 +31,12 @@ func TestSlowOpenWords(t *testing.T) {
 		if got := app.cantLine(&k); got != c.start {
 			t.Errorf("%s start: %q", c.lang, got)
 		}
-		b, ok := noteOf("picking up the last session took too long (claude did not answer get_settings within 600000 ms); started a new one", json.RawMessage(`{"fresh":"slow_open"}`))
+		b, ok := noteOf("picking up the last session took too long (claude did not answer get_settings within 180000 ms); started a new one", json.RawMessage(`{"fresh":"slow_open"}`))
 		if !ok || b.Say != "fresh_slow" {
 			t.Fatalf("fresh after a slow open: %+v %v", b, ok)
 		}
 		if got := app.L.T("note." + b.Say); got != c.freshSlow {
 			t.Errorf("%s note: %q", c.lang, got)
 		}
-	}
-	// The retry before it says nothing to the person.
-	if b, ok := noteOf("picking up the last session took too long (…); trying once more, waiting up to 10 min", json.RawMessage(`{"slowOpen":{"waitMs":600000}}`)); ok {
-		t.Fatalf("the retry is said: %+v", b)
 	}
 }

@@ -8,7 +8,7 @@ import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
-import { RESUME_OPEN_MS, SLOW_OPEN_MS, slowOpen } from "./open-wait.ts";
+import { RESUME_OPEN_MS, slowOpen } from "./open-wait.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
 import { checkEvidence } from "./evidence.ts";
@@ -1098,31 +1098,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     let rejected: { why: string | undefined; sessionId: string; backFrom: TaskRt["backFrom"]; slow: boolean } | undefined;
     if (t.sessionId) {
       const back = t.backFrom;
-      const resumed = async (waitMs?: number) => {
-        await startSession(t, true, waitMs);
+      try {
+        // D-PENDING: a resume waits RESUME_OPEN_MS for its opening readbacks (startSession).
+        await startSession(t, true);
         t.backFrom = undefined;
         // D282: back in this agent's own earlier session: it hears what happened since.
         return back ? handedBack(harnessName(back), progressOf(t).slice(-CARRY_CHECKPOINTS), await carryOver(t)) : "";
-      };
-      try {
-        return await resumed();
       } catch (err) {
         if (isOffline(err)) throw err;
-        let why = preview(err instanceof Error ? err.message : String(err), 300);
+        const why = preview(err instanceof Error ? err.message : String(err), 300);
         // D-PENDING: the agent took too long to answer as it loaded the session. Nothing was sent
-        // yet (the readbacks come before any turn), so it is tried once more with a longer wait;
-        // said nowhere the person looks (only the builder's record).
-        const slow = slowOpen(why ?? "");
-        if (slow) {
-          logEvent(t, { role: "system", from: "runner", text: `picking up the last session took too long (${why}); trying once more, waiting up to ${SLOW_OPEN_MS / 60_000} min`, raw: { slowOpen: { waitMs: SLOW_OPEN_MS } } });
-          try {
-            return await resumed(SLOW_OPEN_MS);
-          } catch (again) {
-            if (isOffline(again)) throw again;
-            why = preview(again instanceof Error ? again.message : String(again), 300);
-          }
-        }
-        rejected = { why, sessionId: t.sessionId, backFrom: t.backFrom, slow };
+        // yet (the readbacks come before any turn); no second wait on the same session: a new one carries on.
+        rejected = { why, sessionId: t.sessionId, backFrom: t.backFrom, slow: slowOpen(why ?? "") };
         t.sessionId = undefined;
         t.backFrom = undefined;
       }
@@ -1130,9 +1117,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (rejected) {
       try {
         // D-PENDING: after an open that took too long, a new session of the same agent and model
-        // (the brief and every checkpoint) gets the same longer wait: the slowness was that
-        // computer's and that folder's (8dnq589f's new sessions timed out there too), not the session's.
-        const seed = await seedFresh(t, rejected.slow ? SLOW_OPEN_MS : undefined);
+        // (the brief, every checkpoint, the last report) gets the resume's wait too: the slowness
+        // may be that computer's (its load) or that folder's, not only the session's.
+        const seed = await seedFresh(t, rejected.slow ? RESUME_OPEN_MS : undefined);
         // #363: said only once the new session is really there; before, the line read "started a
         // new one" even when the new one failed the same way (its agent not on that computer).
         logEvent(t, rejected.slow

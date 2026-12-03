@@ -4,11 +4,11 @@
 // a session whose transcript was 68 MB. The wait is a guard against an agent that is truly stuck,
 // not a measure of how fast it should be, so an open that loads history waits longer.
 
-/** A fresh open keeps the runtime's own wait (OAR: 30 s per readback). A resume waits this long per readback. */
+/**
+ * A fresh open keeps the runtime's own wait (OAR: 30 s per readback). A resume waits this long per
+ * readback, and so does the new session that carries on after a resume that took too long.
+ */
 export const RESUME_OPEN_MS = 180_000;
-
-/** The one retry after an open that took too long, and the fresh session after it: this long per readback. */
-export const SLOW_OPEN_MS = 600_000;
 
 /**
  * The open's readback ran past its wait: OAR's own words ("claude did not answer get_settings within
