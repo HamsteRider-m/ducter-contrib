@@ -16538,6 +16538,15 @@ svg .wave.w2.on {
 /* D669 (#4): the failed word and its one action, on their own row under what was noted. */
 .noted-failed-row { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .noted-line.undone .mk { color: var(--ink-muted); }
+/* A Noted or setting line on a narrow screen: the words shrink and wrap, the one action never wraps and
+   stays beside the words' last line (it had dropped onto a line of its own at 390, orphaned from its label).
+   The words don't grow, so on a wide screen the action still sits just after them. A refused undo keeps
+   its own row (D669). */
+.noted-line { flex-wrap: nowrap; align-items: last baseline; }
+.noted-line:has(> .noted-failed-row) { flex-wrap: wrap; align-items: center; }
+.noted-line > .mk,
+.noted-line > .nq { flex: 0 1 auto; min-width: 0; }
+.noted-line > .qlink { flex-shrink: 0; white-space: nowrap; overflow-wrap: normal; }
 
 /* D329: the Nowledge Mem app closed: its sentence, then the one way to open it, under the head. */
 .mem-closed-line { color: var(--ink-muted); line-height: 1.5; }

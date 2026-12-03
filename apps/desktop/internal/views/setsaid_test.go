@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -46,7 +47,9 @@ func setSaidConversation(t *testing.T, lang i18n.Lang) (*App, *[]any) {
 	return app, sent
 }
 
-func setSaidShot(t *testing.T, tt *ui.Tester, name string, dark bool, lang i18n.Lang) {
+// setSaidShot writes the window at 2x and a tight 2x crop of the lines under the reply, from
+// anchor (the first line's words).
+func setSaidShot(t *testing.T, tt *ui.Tester, name string, dark bool, lang i18n.Lang, anchor string) {
 	t.Helper()
 	dir := os.Getenv("DUCTER_SETSAID_SHOTS")
 	if dir == "" {
@@ -55,15 +58,31 @@ func setSaidShot(t *testing.T, tt *ui.Tester, name string, dark bool, lang i18n.
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	tt.SetScale(2)
+	tt.Frame()
+	tt.Frame()
+	defer func() { tt.SetScale(1); tt.Frame() }()
 	theme := map[bool]string{false: "light", true: "dark"}[dark]
-	f, err := os.Create(filepath.Join(dir, fmt.Sprintf("mac-%s-%s-%s.png", name, theme, lang)))
-	if err != nil {
-		t.Fatal(err)
+	img := tt.Image()
+	write := func(file string, m image.Image) {
+		f, err := os.Create(filepath.Join(dir, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, m); err != nil {
+			t.Fatal(err)
+		}
 	}
-	defer f.Close()
-	if err := png.Encode(f, tt.Image()); err != nil {
-		t.Fatal(err)
+	write(fmt.Sprintf("mac-%s-%s-%s.png", name, theme, lang), img)
+	r, ok := tt.Find(anchor)
+	if !ok {
+		t.Fatalf("%s: no %q to crop at", name, anchor)
 	}
+	b := img.Bounds()
+	x0, x1 := max(0, int((r.X-24)*2)), min(b.Max.X, int((r.X+640)*2))
+	y0, y1 := max(0, int((r.Y-24)*2)), min(b.Max.Y, int((r.Y+r.H+56)*2))
+	write(fmt.Sprintf("mac-%s-%s-%s-lines-2x.png", name, theme, lang), img.SubImage(image.Rect(x0, y0, x1, y1)))
 }
 
 func TestSetSaidLines(t *testing.T) {
@@ -82,7 +101,7 @@ func TestSetSaidLines(t *testing.T) {
 					t.Fatalf("%s: no %q in %q", lang, w, tt.Texts())
 				}
 			}
-			setSaidShot(t, tt, "device-where", dark, lang)
+			setSaidShot(t, tt, "device-where", dark, lang, L.T("setsaid.device", L.T("settings.look.mode")))
 
 			// Fresh: the person's last words are the quiet-hours ask.
 			app, sent = setSaidConversation(t, lang)
@@ -94,7 +113,7 @@ func TestSetSaidLines(t *testing.T) {
 					t.Fatalf("%s: no %q in %q", lang, w, tt.Texts())
 				}
 			}
-			setSaidShot(t, tt, "set", dark, lang)
+			setSaidShot(t, tt, "set", dark, lang, L.T("setsaid.set", title))
 			if err := tt.Click(L.T("setsaid.undo")); err != nil {
 				t.Fatal(err)
 			}
@@ -106,7 +125,7 @@ func TestSetSaidLines(t *testing.T) {
 			if !hasText(tt, L.T("setsaid.undone", title)) || hasText(tt, L.T("setsaid.undo")) {
 				t.Fatalf("%s: undone: %q", lang, tt.Texts())
 			}
-			setSaidShot(t, tt, "undone", dark, lang)
+			setSaidShot(t, tt, "undone", dark, lang, L.T("setsaid.undone", title))
 		}
 	}
 }

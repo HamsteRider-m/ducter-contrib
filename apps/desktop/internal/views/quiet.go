@@ -294,10 +294,10 @@ func (a *App) notedLine(c *ui.Context, n noted) {
 	}
 	act := func() {
 		if a.S.LastUserSeq < n.seq {
-			if a.quietButton(c, "undo", a.L.T("memory.undo"), n.title, false, 0) {
+			if a.noteAction(c, "undo", a.L.T("memory.undo"), n.title) {
 				a.undoNoted(n.seq)
 			}
-		} else if a.quietButton(c, "forget", a.L.T("partner.memory.forget"), n.title, false, 0) {
+		} else if a.noteAction(c, "forget", a.L.T("partner.memory.forget"), n.title) {
 			a.forgetNoted(n.seq, n.title)
 		}
 	}
@@ -317,10 +317,23 @@ func (a *App) notedLine(c *ui.Context, n noted) {
 		})
 		return
 	}
-	ui.Row(c.Key(n.seq)).Gap(t.S3).Wrap().AlignItems(ui.Center).Children(func() {
+	a.noteLineRow(c.Key(n.seq), func() {
 		title()
 		act()
 	})
+}
+
+// noteLineRow is the row of a quiet line under a reply (a Noted line, a setting said): its words
+// shrink and wrap, its one action never wraps and stays beside the words' last line (a wrapping
+// row had dropped the action onto a line of its own, orphaned from its words). The web's twin is
+// `.noted-line` in app.css.
+func (a *App) noteLineRow(key *ui.Context, children func()) {
+	ui.Row(key).Gap(a.T.S3).AlignItems(ui.Baseline).Children(children)
+}
+
+// noteAction is a quiet line's one action, in the web's qlink emphasis: bold, in ink.
+func (a *App) noteAction(c *ui.Context, key, label, about string) bool {
+	return a.quietButton(c, key, label, about, true, 0)
 }
 
 func (a *App) notedUndone(seq int64) bool {

@@ -9,7 +9,7 @@ import (
 
 // D-PENDING: 说一声就改 / a setting changed by saying it. The quiet line under the partner's reply
 // after a setting said in the chat (core setting-talk.ts), in the Noted line's look (notedLine:
-// SM muted words, one quietButton), shown while the person hasn't spoken since:
+// SM muted words, one noteAction in a noteLineRow), shown while the person hasn't spoken since:
 //
 //	set     改好了「免打扰」, its value apart, 撤销 (back through Settings' own write)
 //	undone  改回去了「免打扰」
@@ -84,7 +84,7 @@ func (a *App) setLine(c *ui.Context, n store.SetLine) {
 	words := func(key, s string) {
 		uiText(c.Key(key), s).FontSize(t.SM).TextColor(t.InkMuted).MinWidth(0)
 	}
-	ui.Row(c.Key("set:" + itoa(n.Seq))).Gap(t.S3).Wrap().AlignItems(ui.Center).Children(func() {
+	a.noteLineRow(c.Key("set:"+itoa(n.Seq)), func() {
 		switch n.Did {
 		case "set":
 			if a.setLineUndone(n.Seq) {
@@ -97,7 +97,7 @@ func (a *App) setLine(c *ui.Context, n store.SetLine) {
 					words("value", v)
 				}
 			}
-			if a.quietButton(c, "undo", a.L.T("setsaid.undo"), title, false, 0) {
+			if a.noteAction(c, "undo", a.L.T("setsaid.undo"), title) {
 				a.send(protocol.SettingUndo{T: "setting_undo", Seq: n.Seq})
 			}
 		case "device":
@@ -108,12 +108,12 @@ func (a *App) setLine(c *ui.Context, n store.SetLine) {
 			words("device", a.L.T("setsaid.device", title))
 			if a.Local.Appearance() == to {
 				words("now", a.L.T("setsaid.device.now", a.L.T("settings.look.mode."+to)))
-			} else if a.quietButton(c, "device-go", a.L.T("setsaid.device.go."+to), title, false, 0) {
+			} else if a.noteAction(c, "device-go", a.L.T("setsaid.device.go."+to), title) {
 				a.SetAppearance(to)
 			}
 		default:
 			words("where", a.L.T("setsaid.where", title))
-			if a.quietButton(c, "where-go", a.L.T("setsaid.where.go"), title, false, 0) {
+			if a.noteAction(c, "where-go", a.L.T("setsaid.where.go"), title) {
 				a.setJump(e)
 			}
 		}
