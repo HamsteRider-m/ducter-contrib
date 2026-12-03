@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// #407 (D-PENDING): a partner's words not read yet (a plain report that
+// #407 (D810): a partner's words not read yet (a plain report that
 // needs nothing) leave a quiet dot on its row, at the trailing edge of the name line; the
 // conversation in view never has one; reading it takes it away; and the dot
 // is never a count: no needs-you number, no Dock badge, no total moves.

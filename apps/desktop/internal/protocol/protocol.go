@@ -2196,7 +2196,7 @@ type PartnerInfo struct {
 	Last *PartnerLast `json:"last,omitempty"`
 	// Unread: its conversation has words of its own (a reply, a report, a
 	// question) the person hasn't read yet, past that conversation's own
-	// read_receipt and their own last words there (#407, D-PENDING). The
+	// read_receipt and their own last words there (#407, D810). The
 	// list's quiet dot; never a count (D517).
 	Unread bool `json:"unread,omitempty"`
 	// Brain is what it thinks with when the person gave it its own
@@ -2276,7 +2276,7 @@ type FigureFit struct {
 const DefaultPartner = "default"
 
 // PartnerNewDot says whether a partner's row (or its face in the bar)
-// carries the quiet "new" dot (#407, D-PENDING): its conversation has words
+// carries the quiet "new" dot (#407, D810): its conversation has words
 // of its own not read yet, and it isn't the conversation in view (inView ""
 // when none is). A mark, never a count: it enters no needs-you number, Dock
 // badge or total (D517). The web's partnerNewDot is the same rule.

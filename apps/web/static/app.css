@@ -23904,7 +23904,7 @@ html[data-text-size="large"] .brand-mark > svg {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Issue 407 (D-PENDING): the quiet "new" dot (NewDot): words of a partner's own not read yet. 8 round in the soft ink,
+/* Issue 407 (D810): the quiet "new" dot (NewDot): words of a partner's own not read yet. 8 round in the soft ink,
    never a state's colour (the accent is the needs-you dot's) and never a number; no glow, no motion.
    Wide, it sits at the row's trailing edge on the name line's middle (the name cut before it); where the list has no line for it (slim,
    thin) and in the bar's stack, it rides the face's top-left shoulder (the count's is the top-right),
@@ -24046,7 +24046,7 @@ html[data-text-size="large"] .brand-mark > svg {
 .pb-slot:nth-child(1) { z-index: 3; }
 .pb-slot:nth-child(2) { z-index: 2; }
 .pb-slot:nth-child(3) { z-index: 1; }
-/* Issue 407 (D-PENDING): in the stack the faces overlap, so a face's dot sits centred under it, clear of its neighbours and of the count on the stack's shoulder. */
+/* Issue 407 (D810): in the stack the faces overlap, so a face's dot sits centred under it, clear of its neighbours and of the count on the stack's shoulder. */
 .pb-slot > .new-dot.on-face { top: auto; bottom: -7px; left: 50%; width: 6px; height: 6px; transform: translateX(-50%); box-shadow: none; }
 /* D565: the figure is fitted whole inside its 24-point disc, never cropped by the ring. */
 .pb-face img { width: 22px; height: 22px; object-fit: contain; object-position: 50% 100%; margin-top: 0; }

@@ -254,7 +254,7 @@ export function CountPebble(p: { n: number }) {
   );
 }
 
-/** #407 (D-PENDING): something new said that needs nothing: a small quiet dot in the accent (app.css
+/** #407 (D810): something new said that needs nothing: a small quiet dot in the accent (app.css
  *  .new-dot), beside a partner's name or on its face in the bar. Never a number and never counted
  *  (D517); the words for a reader are the row's own label. The Mac's newDot. */
 export function NewDot(p: { on?: "face" }) {

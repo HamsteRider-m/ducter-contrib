@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.156 - 2026-12-03
+
+<!-- whats-new
+zh: 别的伙伴说了新话，它那一行会留一个小点
+en: A partner with new words leaves a small dot on its row
+-->
+
+**Partners**
+- When a partner you aren't looking at says something that needs nothing from you, its row keeps a small quiet dot until you open its conversation. It is never counted: the numbers and the app badge stay for what needs you. On the phone the partners' faces in the bar carry the same dot. Thanks to kikko-me for the report.
+
+**Notifications**
+- Reading one partner's conversation no longer counts as having seen another partner's question, so that question's notification still reaches you.
+
 ## 0.1.155 - 2026-12-03
 
 <!-- whats-new

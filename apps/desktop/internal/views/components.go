@@ -243,7 +243,7 @@ func (a *App) countPebble(c *ui.Context, key string, n int, ground ui.Color) ui.
 	})
 }
 
-// newDot is something new said that needs nothing (#407, D-PENDING; ui.md
+// newDot is something new said that needs nothing (#407, D810; ui.md
 // "Shared controls"): a small round dot in the soft ink, never a state's
 // colour (the accent is the needs-you dot's), never a number, no glow and no
 // motion. Beside a name it stands in the row (ring 0); on a face it is

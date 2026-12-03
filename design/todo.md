@@ -9,7 +9,7 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
-## A partner's new words, after D-PENDING (issue #407; `personas.md` "Something new, never counted")
+## A partner's new words, after D810 (issue #407; `personas.md` "Something new, never counted")
 
 - [ ] **One read position across conversations, left in two more places.** `packages/core/src/decisions.ts`
   (`readTo`: when a question counts as seen, which starts its countdown to the default) and

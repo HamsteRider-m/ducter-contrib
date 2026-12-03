@@ -123,7 +123,7 @@ A family that needs privacy from each other needs separate homes.
   On hand lists under 待你处理: its questions, and its tasks that ask, stopped, didn't work out or have
   a PR ready to merge (until opened on that device). The rows add up to the Dock badge and On
   hand's head; each item is under 待你处理 with its fix.
-- **Something new, never counted (D-PENDING, #407).** A partner whose conversation has words of its
+- **Something new, never counted (D810, #407).** A partner whose conversation has words of its
   own (a reply, a report, a question) newer than that conversation's own read, and than the
   person's own last words there, carries a quiet dot in the soft ink: at the trailing edge of its name line on a wide row (the name cut before it),
   on its face where the row has no line (slim, thin), and under its face in the bar's stack. Typing,

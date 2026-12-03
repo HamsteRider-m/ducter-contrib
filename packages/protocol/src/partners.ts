@@ -236,7 +236,7 @@ export interface PartnerInfo {
    */
   last?: PartnerLast;
   /**
-   * #407 (D-PENDING): its conversation has something it said (a reply, a report, a question) that the
+   * #407 (D810): its conversation has something it said (a reply, a report, a question) that the
    * person hasn't read yet: newer than that conversation's own read_receipt and than the person's
    * own last words there. The list's quiet dot; never a count (D517). Sent like
    * `last`; absent: nothing new.
@@ -264,7 +264,7 @@ export interface PartnerLast {
 }
 
 /**
- * #407 (D-PENDING): whether a partner's row (or its face in the bar) carries the quiet "new" dot: its
+ * #407 (D810): whether a partner's row (or its face in the bar) carries the quiet "new" dot: its
  * conversation has words of its own the person hasn't read, and it isn't the conversation in view
  * (`inView`: undefined when none is, as on a phone's list). A mark, never a count: it enters no
  * needs-you number, Dock badge or total (D517). The Mac's partnerNewDot is the same rule.
