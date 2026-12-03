@@ -300,9 +300,9 @@ func (a *App) partnerRailRow(c *ui.Context, i int, p protocol.PartnerInfo, on, w
 			return
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).AccessHidden(true).Children(func() {
-			// #407: the dot beside the name, on its middle line.
-			ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
-				uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(nameInk).SingleLine().Shrink(1).MinWidth(0)
+			// #407: the dot at the row's trailing edge, on the name line's middle; a long name is cut before it.
+			ui.Row(c).Gap(t.S3).AlignItems(ui.Center).MinWidth(0).Children(func() {
+				uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(nameInk).SingleLine().Grow(1).Shrink(1).MinWidth(0)
 				if fresh {
 					a.newDot(c, "name-"+p.ID, 8, 0, t.Chrome)
 				}

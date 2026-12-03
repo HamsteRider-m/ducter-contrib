@@ -238,7 +238,7 @@ export interface PartnerInfo {
   /**
    * #407 (D-PENDING): its conversation has something it said (a reply, a report, a question) that the
    * person hasn't read yet: newer than that conversation's own read_receipt and than the person's
-   * own last words there. The list's quiet dot beside the name; never a count (D517). Sent like
+   * own last words there. The list's quiet dot; never a count (D517). Sent like
    * `last`; absent: nothing new.
    */
   unread?: boolean;

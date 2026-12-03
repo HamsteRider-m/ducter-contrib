@@ -471,6 +471,13 @@ describe("#407: the quiet new dot", () => {
     read.done();
   });
 
+  test("a wide row keeps the dot at its trailing edge, the name cut before it (never punctuation after the name)", async () => {
+    const css = await Bun.file(new URL("../static/app.css", import.meta.url)).text();
+    expect(css).toMatch(/\.pl-head > \.pl-name \{ flex: 1 1 auto; min-width: 0; \}/);
+    expect(css).toMatch(/\.pl-head > \.new-dot \{ margin-inline-start: auto; \}/);
+    expect(css).toMatch(/\.new-dot \{[^}]*flex: none;/); // never squeezed under the name
+  });
+
   test("the rule itself: unread and not in view", async () => {
     const { partnerNewDot } = await import("@ducter/protocol/src/partners.ts");
     expect(partnerNewDot({ id: "a", unread: true }, "b")).toBe(true);

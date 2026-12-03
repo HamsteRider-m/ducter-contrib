@@ -23904,16 +23904,17 @@ html[data-text-size="large"] .brand-mark > svg {
 }
 /* Issue 407 (D-PENDING): the quiet "new" dot (NewDot): words of a partner's own not read yet. 8 round in the soft ink,
    never a state's colour (the accent is the needs-you dot's) and never a number; no glow, no motion.
-   Wide, it sits beside the name on the name's middle line; where the list has no line for it (slim,
+   Wide, it sits at the row's trailing edge on the name line's middle (the name cut before it); where the list has no line for it (slim,
    thin) and in the bar's stack, it rides the face's top-left shoulder (the count's is the top-right),
    ringed in the ground it sits on. */
 .pl-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   min-width: 0;
 }
-.pl-head > .pl-name { min-width: 0; }
+.pl-head > .pl-name { flex: 1 1 auto; min-width: 0; }
+.pl-head > .new-dot { margin-inline-start: auto; }
 .new-dot {
   flex: none;
   width: 8px;

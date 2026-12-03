@@ -35,7 +35,7 @@ const ids: Record<string, string> = {};
 for (const [key, name, look, about] of [
   ["home", w("小家", "Home"), "sage", w("家里的事、看病、孩子", "home, the doctor, the kids")],
   ["read", w("多比", "Dobby"), "sky", w("读书、跑步和周末的安排", "reading, running and weekend plans")],
-  ["money", w("小新", "Sunny"), "plum", w("账单、报销和保险", "bills, expenses and insurance")],
+  ["money", w("小新管账单报销和保险的事", "Bills and insurance desk"), "plum", w("账单、报销和保险", "bills, expenses and insurance")],
 ] as const) {
   const p = core.partners.add({ name, look, about });
   if (p.ok) ids[key] = p.partner.id;

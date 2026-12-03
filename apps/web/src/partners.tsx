@@ -323,7 +323,7 @@ function RailFace({ p, i, size, needs, hop, fresh }: { p: PartnerInfo; i: number
 
 /** D513: one partner in the list: its face in its own clay, its name, its last line and the number
  *  of what of its own waits on the person. D517: no tooltip (the name is always there to read).
- *  #407: words of its own not read yet put the quiet dot beside its name (on its face when the list
+ *  #407: words of its own not read yet put the quiet dot at the row's trailing edge on its name line (on its face when the list
  *  is thin), never for the conversation in view (`inView`; none on a phone's list). */
 function PartnerRowItem({ p, i, shown, face, inView }: { p: PartnerInfo; i: number; shown: string; face: number; inView: string | undefined }) {
   const on = p.id === shown;

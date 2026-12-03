@@ -125,7 +125,7 @@ A family that needs privacy from each other needs separate homes.
   hand's head; each item is under 待你处理 with its fix.
 - **Something new, never counted (D-PENDING, #407).** A partner whose conversation has words of its
   own (a reply, a report, a question) newer than that conversation's own read, and than the
-  person's own last words there, carries a quiet dot in the soft ink: beside its name on a wide row,
+  person's own last words there, carries a quiet dot in the soft ink: at the trailing edge of its name line on a wide row (the name cut before it),
   on its face where the row has no line (slim, thin), and under its face in the bar's stack. Typing,
   states and receipts never count; opening the conversation clears it; the conversation in view
   never has one (a phone's list has none in view). It is never a number and never in the Dock badge

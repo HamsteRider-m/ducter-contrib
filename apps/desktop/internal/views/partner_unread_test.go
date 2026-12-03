@@ -16,7 +16,7 @@ import (
 )
 
 // #407 (D-PENDING): a partner's words not read yet (a plain report that
-// needs nothing) leave a quiet dot on its row, beside the name; the
+// needs nothing) leave a quiet dot on its row, at the trailing edge of the name line; the
 // conversation in view never has one; reading it takes it away; and the dot
 // is never a count: no needs-you number, no Dock badge, no total moves.
 
@@ -36,6 +36,7 @@ func unreadPartners(lang i18n.Lang) []protocol.PartnerInfo {
 	ps[1].Unread = true
 	ps[1].Last = &protocol.PartnerLast{Text: pick("这周的家务和药都看过了，没有要你处理的。", "This week's chores and prescriptions are checked; nothing needs you."), At: "2026-11-24T06:00:00Z"}
 	ps[3].Unread = true
+	ps[3].Name = pick("小新管账单报销和保险的事", "Bills and insurance desk") // a long name: cut before the dot, never under it
 	ps[3].Last = &protocol.PartnerLast{Text: pick("让司机重开那张打车发票吗？", "Ask for the taxi receipt to be reissued?"), At: "2026-11-24T05:00:00Z"}
 	return ps
 }
@@ -184,6 +185,9 @@ func TestPartnerUnreadShots(t *testing.T) {
 						}
 						if r, ok := tt.Find(L.T("partners.switch", ps[2].Name)); ok {
 							crop(r, 6, "row-plain")
+						}
+						if r, ok := tt.Find(L.T("partners.new", L.T("partners.switch.asks", ps[3].Name, 1))); ok {
+							crop(r, 6, "row-long")
 						}
 					}
 					tt.SetScale(1)
