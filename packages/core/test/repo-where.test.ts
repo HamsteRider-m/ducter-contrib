@@ -229,3 +229,21 @@ test("#371: moveTarget finds the target's copy by the repository's origin, never
   // Its origin unknown: undefined (the runner keeps the path, carried as ~).
   expect(await make(undefined).moveTarget!("t1", "MacBook")).toBeUndefined();
 });
+
+// 2026-12-03 (task 8dnq589f): a Mac task with no clone address, no to-do and no URL in its words
+// moved to the home and was planned at /home/w/dev/nowledge-mem (its Mac path carried as ~), which
+// isn't a repository there; the home's own copy was ~/ducter/projects/mem. Its card's projectKey is
+// the origin core read at open, so the move finds the copy by it.
+test("a move finds the target's copy by the task's project identity when nothing else names its origin", async () => {
+  const disk: Disk = { local: { clones: [{ path: "/home/w/ducter/projects/mem" }], canRead: true }, dev_mac: { clones: [{ path: "/Users/wey/dev/nowledge-mem" }] }, dev_haswell: { clones: [], canRead: false } };
+  const { where } = world(disk, [HEL, MAC, HASWELL]);
+  const task = { taskId: "t2", title: "Research the 2026 Wrapped", place: { kind: "repo", device: "dev_mac", repoPath: "/Users/wey/dev/nowledge-mem", branch: "ducter/task-t2", baseBranch: "main" }, projectKey: "github.com/nowledge-co/mem", attention: "failed" } as TaskCard;
+  const p = createPlaces({ where, computers: () => [HEL, MAC, HASWELL], tasks: { get: (id) => (id === "t2" ? task : undefined) }, opened: () => ({ title: "Research the 2026 Wrapped", brief: "Use Opus on my Mac's Nowledge Mem." }), lang: () => "en", remoteOf: () => undefined });
+  const got = await p.moveTarget!("t2", "local");
+  expect(got).toMatchObject({ ok: true, place: { kind: "repo", device: "local" } });
+  expect((got as { place: { repoPath: string } }).place.repoPath).not.toContain("/dev/nowledge-mem");
+  // A folder's key (no origin) never stands in for one.
+  const folder = { ...task, projectKey: "dev_mac:/Users/wey/dev/notes" } as TaskCard;
+  const q = createPlaces({ where, computers: () => [HEL, MAC, HASWELL], tasks: { get: () => folder }, opened: () => ({ title: "Notes", brief: "Tidy notes." }), lang: () => "en", remoteOf: () => undefined });
+  expect(await q.moveTarget!("t2", "local")).toBeUndefined();
+});

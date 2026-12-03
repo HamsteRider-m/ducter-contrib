@@ -381,6 +381,9 @@ export function createPlaces(d: PlacesDeps): PlacesPort {
   const remoteOfTask = (c: TaskCard | undefined, words: string[]): string | undefined => {
     if (c?.place.kind === "repo" && c.place.clone) return c.place.clone;
     if (c?.source?.kind === "github" && c.source.where) return c.source.where;
+    // D654: the project identity core stamped at open is the repository's normalized origin
+    // (host/owner/name) when it has one; a folder's key (computer and path) is not an origin.
+    if (c?.projectKey && /^[a-z0-9.-]+\.[a-z]{2,}\/[^/\s]+\/[^/\s]+$/i.test(c.projectKey)) return `https://${c.projectKey}`;
     for (const w of words) {
       const r = remoteIn(w);
       if (r) return r;
