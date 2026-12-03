@@ -190,6 +190,15 @@ export function accountRowTitle(w: Pick<AppWatch, "account">, title: string): st
   return w.account || title;
 }
 
+/** The settings sweep: when two of a source's rows would read the same (one address that is both a
+ *  mail and a calendar, one Slack workspace read as Slack and as Slack bot), each says its app on
+ *  its line, so the two can be told apart without reading the marks. Empty when the title is its own.
+ *  The Mac's `rowApp` (accounts.go). */
+export function rowApp(titles: readonly string[], i: number, app: string): string {
+  const mine = titles[i];
+  return titles.some((x, j) => j !== i && x === mine) && app !== mine ? app : "";
+}
+
 /** A tile's two lines: the app (日历 for any calendar) and, when the app has more than one account here, the account's short form. */
 export function tileWords(w: AppWatch, siblings: string[] = []): [string, string] {
   const title = w.service.includes("calendar") ? t("tile.calendar") : w.title;
@@ -478,6 +487,7 @@ export function SourceCard({ c }: { c: ConnectionView }) {
   const key = (w: AppWatch) => `${w.service}:${w.account ?? ""}`;
   const watching = !!c.look?.watching && !c.look.paused;
   const srcWatching = watching;
+  const rowTitles = tiles.map((w) => accountRowTitle(w, tileWords(w, accts.get(w.service))[0]));
   // D289: one raised group: the connection, a row per app and account (whether Ducter reads it, its
   // switch; its detail in place), the add row, then the last line with its quiet actions.
   return (
@@ -489,8 +499,9 @@ export function SourceCard({ c }: { c: ConnectionView }) {
         {c.state === "unreachable" && <Btn kind="secondary" size="sm" label={t("acct.retry")} about={name} onClick={() => (A.send({ t: "connections" }), say(`src:${c.id}`, t("said.retry", name)))} />}
       </GHead>
       <Said k={`src:${c.id}`} in />
-      {tiles.map((w) => {
+      {tiles.map((w, i) => {
         const [title] = tileWords(w, accts.get(w.service));
+        const app = rowApp(rowTitles, i, title);
         const k = kindOf(w.service);
         // D291: whether Ducter reads it is a state word of its own, never joined to the account.
         // D296: and only where the row differs from what the group's first row says (its switch says the rest).
@@ -506,7 +517,7 @@ export function SourceCard({ c }: { c: ConnectionView }) {
             <OpenRow
               tile={brandOf(w.service) ? <BrandTile name={brandOf(w.service)} faded={srcDown} /> : <Tile mark><AppMark service={w.service} /></Tile>}
               title={accountRowTitle(w, title)}
-              line={w.account ? "" : undefined}
+              line={app || (w.account ? "" : undefined)}
               state={state ? { text: state, tone: bad ? "bad" : watching ? "done" : undefined } : undefined}
               open={isOpen}
               onClick={() => (k === "calendar" && retireFirst(tiles.filter((x) => kindOf(x.service) === "calendar").map((x) => `${c.id}:${key(x)}`)), setOpen(isOpen ? "" : key(w)))}

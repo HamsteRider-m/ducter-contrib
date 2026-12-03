@@ -533,6 +533,22 @@ func (a *App) accountTitle(w protocol.AppWatch, title string) string {
 	return title
 }
 
+// rowApp is the settings sweep's line for a row whose title another row of the same source
+// shares (one address that is both a mail and a calendar, one Slack workspace read as Slack and
+// as Slack bot): its app, so the two are told apart without reading the marks. Empty when the
+// title is its own. The web's rowApp (accounts.tsx).
+func rowApp(titles []string, i int, app string) string {
+	if app == titles[i] {
+		return ""
+	}
+	for j, x := range titles {
+		if j != i && x == titles[i] {
+			return app
+		}
+	}
+	return ""
+}
+
 // tileWords is a tile's two lines: the app (日历 for any calendar) and,
 // when the app has more than one account here, the account's short form.
 func (a *App) tileWords(w protocol.AppWatch, siblings []string) (string, string) {
@@ -621,11 +637,18 @@ func (a *App) serviceRows(c *ui.Context, cv protocol.ConnectionView) {
 	t := a.T
 	cs := a.cards()
 	open := cs.tile[cv.ID]
-	for _, w := range tilesOf(cv) {
+	tiles := tilesOf(cv)
+	titles := make([]string, len(tiles))
+	for i, w := range tiles {
+		title, _ := a.tileWords(w, nil)
+		titles[i] = a.accountTitle(w, title)
+	}
+	for i, w := range tiles {
 		w := w
 		k := tileKey(w)
 		title, _ := a.tileWords(w, nil)
-		rowTitle := a.accountTitle(w, title)
+		rowTitle := titles[i]
+		app := rowApp(titles, i, title)
 		state, ink := a.serviceState(cv, w)
 		sw := kindOf(w.Service) != "other" && !w.Excluded && !sourceDown(cv)
 		control := func() {
@@ -655,7 +678,7 @@ func (a *App) serviceRows(c *ui.Context, cv protocol.ConnectionView) {
 				}
 			}
 		}
-		if a.openRow(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), rowTitle, "", t.InkMuted, open == k, control) {
+		if a.openRow(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), rowTitle, app, t.InkMuted, open == k, control) {
 			if open == k {
 				cs.tile[cv.ID] = ""
 			} else {

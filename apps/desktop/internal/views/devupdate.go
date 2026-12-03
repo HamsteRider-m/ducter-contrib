@@ -603,6 +603,29 @@ func (a *App) installerLines(shown []*protocol.DeviceView) []installerLine {
 	return out
 }
 
+// versionDevices are the computers About's versions group lists: those the home says a version of.
+func (a *App) versionDevices() []*protocol.DeviceView {
+	var shown []*protocol.DeviceView
+	for i := range a.S.Devices {
+		if a.S.Devices[i].Update != nil || a.S.Devices[i].Version != "" {
+			shown = append(shown, &a.S.Devices[i])
+		}
+	}
+	return shown
+}
+
+// installerNames are the computers the versions group's one line to run names (the settings
+// sweep: the hero doesn't say them a second time, as the web's notNowNotes filter).
+func (a *App) installerNames() map[string]bool {
+	out := map[string]bool{}
+	for _, g := range a.installerLines(a.versionDevices()) {
+		for _, n := range g.names {
+			out[n] = true
+		}
+	}
+	return out
+}
+
 // updateSection is Settings' list of every computer's Ducter version
 // (D148 (9)): a self-contained group, so the Settings page can place it.
 // It shows only when the server says versions. Built from shared pieces
@@ -611,12 +634,7 @@ func (a *App) installerLines(shown []*protocol.DeviceView) []installerLine {
 // that computer's row (D167); each row and the switch under a hairline, as
 // every card's rows (D374).
 func (a *App) updateSection(c *ui.Context) {
-	var shown []*protocol.DeviceView
-	for i := range a.S.Devices {
-		if a.S.Devices[i].Update != nil || a.S.Devices[i].Version != "" {
-			shown = append(shown, &a.S.Devices[i])
-		}
-	}
+	shown := a.versionDevices()
 	if len(shown) == 0 {
 		return
 	}

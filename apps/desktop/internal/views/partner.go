@@ -765,9 +765,17 @@ func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
 	if f := a.S.First; f != nil && f.Looking() && len(f.OutsideHidden) == 0 && len(f.OutsideFolders) == 0 {
 		recordsNote = a.L.T("records.past.note")
 	}
-	handoffLine := ""
+	// The settings sweep: every row of 更多 says where it stands while closed, so the person reads
+	// the tier without opening each row (the hand-off's choice, 要不要先问's line).
+	handoffLine := a.L.T("handoff.state.off")
 	if ready == 1 {
 		handoffLine = a.L.T("handoff.one")
+	} else if st.LimitHandoff {
+		handoffLine = a.L.T("handoff.row")
+	}
+	trustLine := a.L.T("partner.trust.state")
+	if n := len(a.S.Standing); n > 0 {
+		trustLine += "\n" + a.L.T("partner.trust.state.waived", n)
 	}
 	a.group(c, "more", a.L.T("partner.more"), "", func() {
 		if a.openRowOn(c, "more-rules", nil, true, a.L.T("loadout.rules.title"), strings.Join(ruleLines, a.L.T("acct.sep")), "", t.InkMuted, openOf("rules"), nil) {
@@ -798,7 +806,7 @@ func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
 		if openOf("handoff") {
 			a.handoffRows(c, st)
 		}
-		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), "", "", t.InkMuted, openOf("trust"), nil) {
+		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), trustLine, "", t.InkMuted, openOf("trust"), nil) {
 			toggle("trust")
 		}
 		if openOf("trust") {

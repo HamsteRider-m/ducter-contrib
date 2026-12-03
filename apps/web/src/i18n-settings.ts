@@ -25,6 +25,11 @@ export const settingsMore: { zh: Record<string, string>; en: Record<string, stri
     "handoff.help": "不等额度恢复，同一台电脑上的另一个接着做。",
     "said.handoff.on": "好，额度用完时我直接换别的 AI agent 接着做。",
     "said.handoff.off": "好，额度用完时我等它恢复，再接着做。",
+    // The settings sweep: each 更多 row says where it stands while closed.
+    "handoff.state.off": "等它恢复，再接着做",
+    "newtasks.state.auto": "每个任务我来挑",
+    "partner.trust.state": "发出去、改不回来、登录和付钱的先问你",
+    "partner.trust.state.waived": "你说过不用问的有 %d 个",
     "settings.look.mode": "浅色和深色",
     "settings.look.mode.system": "跟随系统",
     "settings.look.mode.light": "浅色",
@@ -60,6 +65,11 @@ export const settingsMore: { zh: Record<string, string>; en: Record<string, stri
     "handoff.help": "No waiting for the reset: another one on the same computer carries on.",
     "said.handoff.on": "Got it: when a limit runs out, I'll hand the task to another AI agent right away.",
     "said.handoff.off": "Got it: when a limit runs out, I'll wait for it to come back and carry on.",
+    // The settings sweep: each 更多 row says where it stands while closed.
+    "handoff.state.off": "I wait for it to come back, then carry on",
+    "newtasks.state.auto": "I pick for each task",
+    "partner.trust.state": "I ask before sending, signing in, paying, or anything that can't be undone",
+    "partner.trust.state.waived": "Plus %d you told me not to ask about",
     "settings.look.mode": "Light and dark",
     "settings.look.mode.system": "Follow the system",
     "settings.look.mode.light": "Light",

@@ -139,7 +139,7 @@ own behind **More** — shown only once an AI agent is signed in.
   partner you haven't given its own use it.
 - **Who does the tasks.** One card that says how your partner picks: the best fit with the most
   limit left, or the one your rule names. Each signed-in AI agent's limit is said once, on this
-  card's own line, with the agent's name. Open it to see each agent: with two or
+  card, one agent per line, with the agent's name. Open it to see each agent: with two or
   more, each has **Use it for tasks** (on unless you turn it off); one paid per use says so, and one
   that never takes work on web pages (Antigravity, for one) says **Doesn't work on web pages**. If
   turning one off leaves no AI agent that can work on web pages, your partner says so right there
@@ -147,7 +147,8 @@ own behind **More** — shown only once an AI agent is signed in.
 - **More.** The rows for a home with AI agents of its own rest behind this one card, shown only
   once an AI agent is signed in: **Task rules**, **New tasks start**, **When a limit runs out**,
   **What your AI agents keep**, **On my own, or ask you first**, and **Your own agents can hand me
-  work too**. Each opens in place.
+  work too**. Each row says where it stands before you open it (**I pick for each task**, **I ask
+  before sending, signing in, paying, or anything that can't be undone**), and opens in place.
 - **Your rules.** Say a rule in the conversation, like "backend work on Codex", and your
   partner repeats it back and keeps it. Your rules are listed under **More › Task rules**;
   **Remove** asks once, then drops one, and your partner says what will now happen: it won't go by
@@ -685,8 +686,9 @@ Your partner can read your Gmail, calendar, Slack, GitHub and other accounts whe
 you use OOMOL's `oo` and are signed in, it's one tap on **Use these accounts**; otherwise **Add
 one** takes an address and a key. Each place your accounts come from is one group, with a
 row for each app it can read and its switch, named by the account (**weyl@example.com**) with the
-service as its mark, so two Gmail addresses never read Gmail twice; tap a row for what it reads, or
-to stop it reading.
+service as its mark, so two Gmail addresses never read Gmail twice. When two rows would still read
+the same (one Slack workspace read as Slack and as Slack bot), each says its app under the name. Tap a
+row for what it reads, or to stop it reading.
 Reading just happens; sending or changing anything waits for your Go. If a place your accounts come
 from can't be reached, its first row says so once, with what it costs and **Try again** (the page's
 first line doesn't say it again), and its apps' marks turn grey

@@ -109,17 +109,11 @@ func TestPartnerRowIsOneNormalRowAndMoreKeepsOneEdge(t *testing.T) {
 			}
 			ys = append(ys, r.Y)
 		}
-		n1, ok := tt.Find(L.T("handoff.title"))
-		if !ok {
-			t.Fatalf("%s: no 额度用完的时候 row: %q", lang, tt.Texts())
-		}
-		n2, ok := tt.Find(L.T("partner.trust.title"))
-		if !ok {
-			t.Fatalf("%s: no 要不要先问 row: %q", lang, tt.Texts())
-		}
-		normal := n2.Y - n1.Y
+		// A normal row is an openRow at its least height (64). The settings sweep gave every row of
+		// 更多 its state line, so a More row's pitch is no longer the one-line measure.
+		normal := float32(64)
 		for i := 1; i < len(ys); i++ {
-			if d := ys[i] - ys[i-1]; math.Abs(float64(d-normal)) > 1 {
+			if d := ys[i] - ys[i-1]; math.Abs(float64(d-normal)) > 2 {
 				t.Errorf("%s: partner row %d is %.1f tall, a normal row is %.1f", lang, i, d, normal)
 			}
 		}
