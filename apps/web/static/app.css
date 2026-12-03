@@ -14797,7 +14797,7 @@ button.chip-file {
 .ptab-n { margin-left: 6px; min-width: 18px; height: max(18px, 1.125rem); padding: 0 5px; border-radius: var(--pill); background: var(--accent); color: var(--on-accent); font-size: 0.6875rem; font-weight: 700; display: inline-grid; place-items: center; }
 .pcard.og .pacts { opacity: 1; }
 /* D-PENDING: a conversation still open where it runs keeps its offer (等你在那边退出就接上) in sight. */
-.pcard.held .pacts { opacity: 1; }
+.pcard.stillopen .pacts { opacity: 1; }
 .pcard.og.paused .pt, .pcard.og.paused .og-peb { color: var(--ink-muted); }
 .pcard.og.paused { background: var(--surface-raised); box-shadow: 0 1px 0 var(--line); }
 .pcard.og.settle .og-peb, .pcard.og.settle .pebble { transform: translateY(2px); filter: saturate(0.4); transition: transform 200ms var(--ease), filter 200ms var(--ease); }
