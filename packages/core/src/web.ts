@@ -243,7 +243,9 @@ export function cspFor(req: Request): string {
 }
 
 const etags = new Map<string, string>();
-async function serveFile(req: Request, path: string, type: string, cache: string): Promise<Response> {
+/** A file with its ETag: a request that already holds it gets a 304 (#374: a custom figure's frames
+ *  too, so a page opening again revalidates them instead of downloading each one). */
+export async function serveFile(req: Request, path: string, type: string, cache: string): Promise<Response> {
   const f = Bun.file(path);
   // Keyed by size and mtime, so a rebuilt bundle gets a new tag without a restart.
   const key = `${path}:${f.size}:${f.lastModified}`;

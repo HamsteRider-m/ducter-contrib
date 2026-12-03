@@ -88,7 +88,7 @@ import { offerRoom, quietGap } from "./quiet-gap.ts";
 import { createApnsSender, createAppPushSender, http2Transport, loadApnsConfig, type ApnsSender, type ApnsTransport } from "./apns.ts";
 import { createActivitySender, createAmbient, openAmbientStore } from "./ambient.ts";
 import { createRelayClient, relayUrl, type RelayFetch } from "./push-relay.ts";
-import { webApi, webStatic } from "./web.ts";
+import { serveFile, webApi, webStatic } from "./web.ts";
 import { CHECK_PATH, createAnywhere, type AnywhereCtl, type TunnelSys } from "./anywhere.ts";
 import { createLend } from "./lend.ts";
 import { createCuaSetup } from "./cua-setup.ts";
@@ -3630,8 +3630,9 @@ export function startCore(opts: CoreOptions = {}): Core {
       if (customFig && (req.method === "GET" || req.method === "HEAD")) {
         const asset = customFigures.resolveAsset(customFig[1]!, customFig[2]!);
         if (!asset) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
-        const headers = { "content-type": asset.type, "cache-control": "no-cache", "x-content-type-options": "nosniff" };
-        return new Response(req.method === "HEAD" ? null : Bun.file(asset.path), { headers });
+        // no-cache with an ETag: a changed folder shows at once, an unchanged frame is a 304.
+        const res = await serveFile(req, asset.path, asset.type, "no-cache");
+        return req.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
       }
       // The phone/web client's own files are public (web.ts); everything it talks to is not.
       const page = await webStatic(req);

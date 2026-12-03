@@ -498,6 +498,16 @@ describe("Partner Creation Framework (#374)", () => {
       expect(rIdle.headers.get("content-type")).toBe("image/png");
       expect(rIdle.headers.get("x-content-type-options")).toBe("nosniff");
       expect(Buffer.from(await rIdle.arrayBuffer())).toEqual(VALID_PNG);
+      // A page opening again revalidates its frames: an unchanged one is a 304, not a download.
+      const tag = rIdle.headers.get("etag");
+      expect(tag).toBeTruthy();
+      expect(rIdle.headers.get("cache-control")).toBe("no-cache");
+      const again = await fetch(`${baseUrl}/app/art/custom-fig/owl/idle.png`, { headers: { "if-none-match": tag! } });
+      expect(again.status).toBe(304);
+      expect((await again.arrayBuffer()).byteLength).toBe(0);
+      const head = await fetch(`${baseUrl}/app/art/custom-fig/owl/idle.png`, { method: "HEAD" });
+      expect(head.status).toBe(200);
+      expect(head.headers.get("etag")).toBe(tag);
 
       const rWorking = await fetch(`${baseUrl}/app/art/custom-fig/owl/working.png`);
       expect(rWorking.status).toBe(200);
