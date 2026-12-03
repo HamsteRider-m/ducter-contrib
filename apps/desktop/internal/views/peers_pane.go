@@ -303,7 +303,7 @@ func (a *App) peersStuck(c *ui.Context, b *protocol.BridgeView) {
 	a.group(c, "peers-stuck", "", "", func() {
 		a.tileRow(c, "peers-stuck", nil, a.L.T("peers.stuck.title"), a.L.T("peers.stuck.line"), nil)
 		a.footRow(c, "peers-stuck", "", func() {
-			if a.quietButton(c, "peers-stuck-fact", a.L.T("mem.details"), "Nowledge Mem", a.peersStuckFact, 0) {
+			if a.quietButton(c, "peers-stuck-fact", a.L.T("mem.details"), "Nowledge Mem", true, map[bool]int{false: 1, true: 2}[a.peersStuckFact]) {
 				a.peersStuckFact = !a.peersStuckFact
 			}
 		})

@@ -3893,6 +3893,11 @@ textarea,
   .settings-sheet .sheet > .set-page {
     flex: 1 1 auto;
     min-width: 0;
+    /* Settings sweep 2: the pane is as tall as what it holds, at least the sheet's height. Stretched
+       to the sheet, a pane taller than the window squeezed its cards instead of scrolling (Memory at
+       1180 cut its Nowledge Mem card's 详情 foot off). */
+    align-self: flex-start;
+    min-height: 100%;
     max-width: 820px;
     margin: 0 auto;
     padding: var(--s6) var(--s6) var(--s7);

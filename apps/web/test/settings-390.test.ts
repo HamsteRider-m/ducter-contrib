@@ -27,7 +27,7 @@ describe("Settings at 390px phone width", () => {
 
   test("keepClauses glues CJK punctuation after Latin, digits and closing brackets", () => {
     expect(keepClauses("Hetzner Server，一直开着")).toContain("Server\u2060，");
-    expect(keepClauses("Nowledge Mem 0.7.34，可更新到 0.7.37")).toContain("0.7.34\u2060，");
+    expect(keepClauses("Nowledge Mem 0.7.34，可更新到 0.7.37")).toContain("34\u2060，"); // the version is held whole too (settings sweep 2)
     expect(keepClauses("叫「Ducter」，我记下的都用这个名字")).toContain("」\u2060，");
     expect(keepClauses("免打扰时段（23:00 到 08:00）里，空闲时依次更新。")).toContain("08:00\u2060）");
   });

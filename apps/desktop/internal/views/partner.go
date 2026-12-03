@@ -777,36 +777,39 @@ func (a *App) moreGroup(c *ui.Context, st *protocol.Settings) {
 	if n := len(a.S.Standing); n > 0 {
 		trustLine += "\n" + a.L.T("partner.trust.state.waived", n)
 	}
+	// Settings sweep 2: one order on both clients (moreOrder; the web's MoreTier). The three rows
+	// about which agent does the work come first, in the order a task meets them (the rules, a new
+	// task's default, a limit running out); then what the agents keep, then what is asked first.
 	a.group(c, "more", a.L.T("partner.more"), "", func() {
-		if a.openRowOn(c, "more-rules", nil, true, a.L.T("loadout.rules.title"), strings.Join(ruleLines, a.L.T("acct.sep")), "", t.InkMuted, openOf("rules"), nil) {
+		if a.openRowOn(c, "more-rules", nil, true, a.L.T("loadout.rules.title"), a.rulesFold(ruleLines), "", t.InkMuted, openOf("rules"), false, nil) {
 			toggle("rules")
 		}
 		if openOf("rules") {
 			a.rulesRows(c)
 		}
 		if a.newTasksShown() {
-			if a.openRowOn(c, "more-newtasks", nil, true, a.L.T("newtasks.title"), a.newTasksState(), "", t.InkMuted, openOf("newtasks"), nil) {
+			if a.openRowOn(c, "more-newtasks", nil, true, a.L.T("newtasks.title"), a.newTasksState(), "", t.InkMuted, openOf("newtasks"), false, nil) {
 				toggle("newtasks")
 			}
 			if openOf("newtasks") {
 				a.newTasksGroup(c)
 			}
 		}
+		if a.openRowOn(c, "more-handoff", nil, true, a.L.T("handoff.title"), handoffLine, "", t.InkMuted, openOf("handoff"), false, nil) {
+			toggle("handoff")
+		}
+		if openOf("handoff") {
+			a.handoffRows(c, st)
+		}
 		if f := a.S.First; f != nil {
-			if a.openRowOn(c, "more-records", nil, true, a.L.T("records.title"), recordsNote, "", t.InkMuted, openOf("records"), nil) {
+			if a.openRowOn(c, "more-records", nil, true, a.L.T("records.title"), recordsNote, "", t.InkMuted, openOf("records"), false, nil) {
 				toggle("records")
 			}
 			if openOf("records") {
 				a.recordsRows(c)
 			}
 		}
-		if a.openRowOn(c, "more-handoff", nil, true, a.L.T("handoff.title"), handoffLine, "", t.InkMuted, openOf("handoff"), nil) {
-			toggle("handoff")
-		}
-		if openOf("handoff") {
-			a.handoffRows(c, st)
-		}
-		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), trustLine, "", t.InkMuted, openOf("trust"), nil) {
+		if a.openRowOn(c, "more-trust", nil, true, a.L.T("partner.trust.title"), trustLine, "", t.InkMuted, openOf("trust"), false, nil) {
 			toggle("trust")
 		}
 		if openOf("trust") {

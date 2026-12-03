@@ -794,8 +794,12 @@ export function CalLeaf(p: { month: string; day: string; weekday: string; color?
 }
 
 /** D289: a row that opens more under it (a source's service, a setup's step): its tile, words and
- *  chevron are the button; a switch may stand apart at its right edge. The Mac's `openRow`. */
-export function OpenRow(p: { tile: ComponentChildren; title: string; line?: string; warn?: boolean; state?: { text: string; tone?: "done" | "bad" }; open: boolean; onClick: () => void; sw?: { label: string; on: boolean; onChange: (v: boolean) => void } }) {
+ *  chevron are the button; a switch may stand apart at its right edge. The Mac's `openRow`.
+ *  Settings sweep 2: the line is the closed row's state, so it goes while the row is open (what
+ *  opens under it says it); keep holds a line that names the row (Slack / Slack bot) or says what
+ *  nothing under it repeats (做事的's allowance), the Mac's `openRowKept`. */
+export function OpenRow(p: { tile: ComponentChildren; title: string; line?: string; keep?: boolean; warn?: boolean; state?: { text: string; tone?: "done" | "bad" }; open: boolean; onClick: () => void; sw?: { label: string; on: boolean; onChange: (v: boolean) => void } }) {
+  const line = p.open && !p.keep ? undefined : p.line;
   return (
     <div class="g-open-row">
       <button class="g-open" aria-expanded={p.open} onClick={p.onClick}>
@@ -807,8 +811,8 @@ export function OpenRow(p: { tile: ComponentChildren; title: string; line?: stri
           </b>
           {/* The settings sweep: a line of several facts (做事的's allowance per agent) is one fact
               per line, never one run-on line; the Mac's openRow. */}
-          {p.line &&
-            p.line.split("\n").map((l, i) => (
+          {line &&
+            line.split("\n").map((l, i) => (
               <small key={i} class={p.warn ? "warn" : undefined}>
                 {l}
               </small>

@@ -685,7 +685,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
       )}
       foot={
         <GFoot note={b?.version ? t("mem.app.version", b.version) : ""}>
-          <Btn kind="text" size="sm" label={t("mem.details")} about="Nowledge Mem" expanded={more} onClick={() => setMore(!more)} />
+          <Btn kind="text" size="sm" chev label={t("mem.details")} about="Nowledge Mem" expanded={more} onClick={() => setMore(!more)} />
         </GFoot>
       }
     />

@@ -11,6 +11,7 @@ import { Coin } from "./coin.tsx";
 import { AddRow, Btn, DangerButton, OpenRow, Seg, Switch, Toggle } from "./controls.tsx";
 import { Select } from "./menu.tsx";
 import { KeyCard } from "./first-words.tsx";
+import { Stone } from "./partners.tsx";
 import { harnessName, modelName, day, padEnd, stamp, when } from "./format.ts";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -93,6 +94,16 @@ export function budgetLine(b: FreeBudget): string {
 
 function brainNow() {
   return A.brainNow ?? A.settings?.brain ?? { harness: "claude-code", model: "opus" };
+}
+
+/** 做事的's head mark when the partner picks for each task: its own figure, as the pane's head shows it. */
+function PickTile() {
+  const sp = A.speakerFor();
+  return (
+    <Tile>
+      <Stone look={sp.wear.look ?? "sand"} figure={sp.wear.figure} size={40} who={sp.name} />
+    </Tile>
+  );
 }
 
 function AgentTile({ harness, off = false, enter = false }: { harness: string; off?: boolean; enter?: boolean }) {
@@ -252,7 +263,9 @@ export function TasksSection() {
     <section class="set">
       <h3>{title}</h3>
       <Group label={title}>
-        <OpenRow tile={<AgentTile harness={ready[0]!.harness} />} title={note} line={quotaLine} open={open} onClick={() => setOpen(!open)} />
+        {/* Settings sweep 2: with one agent its coin (every task goes to it); with more, I pick, so the
+            mark is the partner's own figure, never one agent's coin (it read as that agent chosen). */}
+        <OpenRow tile={ready.length === 1 ? <AgentTile harness={ready[0]!.harness} /> : <PickTile />} title={note} line={quotaLine} keep open={open} onClick={() => setOpen(!open)} />
         {open && (
           <>
             {ready.map((h) => {
@@ -450,7 +463,8 @@ export function newTasksState(): string {
     if (c) parts.push(c.name);
   }
   if (nt.agent) parts.push(harnessName(nt.agent));
-  return parts.length ? parts.join(t("acct.sep")) : t("newtasks.state.auto");
+  // Settings sweep 2 (D291): where and who are two facts, one per line, never joined with 、.
+  return parts.length ? parts.join("\n") : t("newtasks.state.auto");
 }
 
 /**
@@ -718,6 +732,13 @@ function TrustRows() {
   );
 }
 
+/** Settings sweep 2 (D291): 做事的规则's closed line, one rule per line and never joined with 、:
+ *  two at most, the second saying how many more when there are three or more. The Mac's rulesFold. */
+export function rulesFold(lines: string[]): string {
+  if (lines.length <= 2) return lines.join("\n");
+  return `${lines[0]}\n${t("loadout.rules.more", lines.length - 1)}`;
+}
+
 /** 更多 / More (Batch B): the pane's third tier, the rows that belong to a home with its own AI
  *  agents — the routing rules, 新任务默认, the limit hand-off, what your agents keep, 要不要先问 and
  *  your agents handing work over. One OpenRow each, opening in place. Hidden until an agent is
@@ -735,7 +756,7 @@ export function MoreTier(p: { peers?: boolean }) {
   const nameOf = (d: { harness: string; model?: string }) => (d.model ? t("who.name", harnessName(d.harness), modelName(d.model)) : harnessName(d.harness));
   const defaultLines = defaults.map((d) => (d.work === "errand" ? t("loadout.default.errand", nameOf(d)) : t("loadout.default.rest", nameOf(d))));
   const ruleLines = rules.map((r) => ruleWords(r.text));
-  const rulesLine = (defaultLines.length ? defaultLines : ruleLines).join(t("acct.sep"));
+  const rulesLine = rulesFold(defaultLines.length ? defaultLines : ruleLines);
   const ready = (A.agents ?? []).filter((h) => h.installed && h.loggedIn).length;
   // The settings sweep: every row of 更多 says where it stands while closed (the Mac's moreGroup).
   const trustLine = t("partner.trust.state") + (A.standing.length ? "\n" + t("partner.trust.state.waived", A.standing.length) : "");
@@ -744,36 +765,39 @@ export function MoreTier(p: { peers?: boolean }) {
   // are read together), and a tap on one never closes another.
   const isOpen = (k: string) => open.includes(k);
   const toggle = (k: string) => setOpen(isOpen(k) ? open.filter((x) => x !== k) : [...open, k]);
+  // Settings sweep 2: one order on both clients (the Mac's moreGroup): the three rows about which
+  // agent does the work, in the order a task meets them (the rules, a new task's default, a limit
+  // running out), then what the agents keep, then what is asked first.
   return (
     <section class="set more-tier">
       <h3>{t("partner.more")}</h3>
       <Group label={t("partner.more")}>
         {/* Batch B: rows with nothing to draw carry no tile (D501, D582: the words on the text edge). */}
-        <OpenRow tile={undefined} title={t("loadout.rules.title")} line={isOpen("rules") ? undefined : rulesLine} open={isOpen("rules")} onClick={() => toggle("rules")} />
+        <OpenRow tile={undefined} title={t("loadout.rules.title")} line={rulesLine} open={isOpen("rules")} onClick={() => toggle("rules")} />
         {isOpen("rules") && (
           <div class="g-block">
             <RulesRows />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("newtasks.title")} line={isOpen("newtasks") ? undefined : newTasksState()} open={isOpen("newtasks")} onClick={() => toggle("newtasks")} />
+        <OpenRow tile={undefined} title={t("newtasks.title")} line={newTasksState()} open={isOpen("newtasks")} onClick={() => toggle("newtasks")} />
         {isOpen("newtasks") && (
           <div class="g-block">
             <NewTasksSection />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("handoff.title")} line={isOpen("handoff") ? undefined : ready === 1 ? t("handoff.one") : t(s.limitHandoff ? "handoff.row" : "handoff.state.off")} open={isOpen("handoff")} onClick={() => toggle("handoff")} />
+        <OpenRow tile={undefined} title={t("handoff.title")} line={ready === 1 ? t("handoff.one") : t(s.limitHandoff ? "handoff.row" : "handoff.state.off")} open={isOpen("handoff")} onClick={() => toggle("handoff")} />
         {isOpen("handoff") && (
           <div class="g-block">
             <HandoffRows />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("records.title")} line={isOpen("records") ? undefined : recordsLine} open={isOpen("records")} onClick={() => toggle("records")} />
+        <OpenRow tile={undefined} title={t("records.title")} line={recordsLine} open={isOpen("records")} onClick={() => toggle("records")} />
         {isOpen("records") && (
           <div class="g-block">
             <RecordsRows />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("partner.trust.title")} line={isOpen("trust") ? undefined : trustLine} open={isOpen("trust")} onClick={() => toggle("trust")} />
+        <OpenRow tile={undefined} title={t("partner.trust.title")} line={trustLine} open={isOpen("trust")} onClick={() => toggle("trust")} />
         {isOpen("trust") && (
           <div class="g-block">
             <TrustRows />

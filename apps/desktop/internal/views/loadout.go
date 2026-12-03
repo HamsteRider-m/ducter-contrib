@@ -432,6 +432,26 @@ func (a *App) brainOthers(b protocol.Brain) []protocol.DeviceHarness {
 	return out
 }
 
+// tasksTile is 做事的's head mark (settings sweep 2): with one agent, every task goes to it and
+// its coin says so; with more, the partner picks for each task, so the mark is the partner's own
+// figure (the one the pane's head shows), never one agent's coin, which read as that agent chosen.
+// The web's TasksSection.
+func (a *App) tasksTile(c *ui.Context, ready []protocol.DeviceHarness) func() {
+	if len(ready) == 1 {
+		return a.agentTile(c, ready[0].Harness, false)
+	}
+	return func() { a.stoneOf(c, "tasks-pick", a.speakerFor(speakShown), 40) }
+}
+
+// rulesFold is 做事的规则's closed line (settings sweep 2, D291): one rule per line, never joined
+// with 、; two at most, the second saying how many more when there are three or more. The web's rulesFold.
+func (a *App) rulesFold(lines []string) string {
+	if len(lines) <= 2 {
+		return strings.Join(lines, "\n")
+	}
+	return lines[0] + "\n" + a.L.T("loadout.rules.more", len(lines)-1)
+}
+
 // agentTile is an AI agent's coin at the tile size; off: not there yet.
 func (a *App) agentTile(c *ui.Context, harness string, off bool) func() {
 	return a.clayTile(c, coinArt(harness, off), off && !coinKnown(harness))
@@ -674,7 +694,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 		}
 	}
 	a.group(c, "tasks", title, "", func() {
-		if a.openRow(c, "tasks", a.agentTile(c, ready[0].Harness, false), note, strings.Join(quotas, "\n"), t.InkMuted, lo.tasksOpen, nil) {
+		if a.openRowKept(c, "tasks", a.tasksTile(c, ready), note, strings.Join(quotas, "\n"), t.InkMuted, lo.tasksOpen, nil) {
 			lo.tasksOpen = !lo.tasksOpen
 		}
 		if !lo.tasksOpen {
@@ -1112,7 +1132,8 @@ func (a *App) newTasksState() string {
 	if len(parts) == 0 {
 		return a.L.T("newtasks.state.auto")
 	}
-	return strings.Join(parts, a.L.T("acct.sep"))
+	// Settings sweep 2 (D291): where and who are two facts, one per line, never joined with 、.
+	return strings.Join(parts, "\n")
 }
 
 // addGroup is 再添一个 AI agent / Add another AI agent, said once: the

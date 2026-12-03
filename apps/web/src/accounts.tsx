@@ -518,6 +518,7 @@ export function SourceCard({ c }: { c: ConnectionView }) {
               tile={brandOf(w.service) ? <BrandTile name={brandOf(w.service)} faded={srcDown} /> : <Tile mark><AppMark service={w.service} /></Tile>}
               title={accountRowTitle(w, title)}
               line={app || (w.account ? "" : undefined)}
+              keep
               state={state ? { text: state, tone: bad ? "bad" : watching ? "done" : undefined } : undefined}
               open={isOpen}
               onClick={() => (k === "calendar" && retireFirst(tiles.filter((x) => kindOf(x.service) === "calendar").map((x) => `${c.id}:${key(x)}`)), setOpen(isOpen ? "" : key(w)))}

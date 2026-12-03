@@ -4384,8 +4384,9 @@ export function SettingsSheet() {
                 {t("settings.back")}
               </button>
               <h2 class="set-title">
-                {/* D322: the partner's face lives in its header only; the title doesn't repeat it. */}
-                {page !== "partner" && <SectionArt art={sec.art} size={32} />}
+                {/* Settings sweep 2: every pane's title has its art, the partner's too (it was the one
+                    pane without, D322); the head under it is the partner at its own size. */}
+                <SectionArt art={sec.art} size={32} />
                 {t(sec.title)}
               </h2>
               {/* D459: every pane's lede under its title, in one place, as on the Mac (memory, notifications and

@@ -40,7 +40,7 @@ describe("Partner: 做事的 and 更多", () => {
     expect(story).toMatch(/const quotaLine = [^\n]*\.join\("\\n"\)/);
     // The list is read by the agents' own index: never filtered before it is.
     expect(story).not.toMatch(/const quotas = [^\n]*\.filter\(Boolean\);/);
-    expect(src("controls.tsx")).toContain('p.line.split("\\n")');
+    expect(src("controls.tsx")).toContain('line.split("\\n")');
     expect(mac("views/loadout.go")).toContain('strings.Join(quotas, "\\n")');
     expect(mac("views/settings_rows.go")).toContain('strings.Split(line, "\\n")');
   });
@@ -54,8 +54,9 @@ describe("Partner: 做事的 and 更多", () => {
     }
     const story = src("partner-story.tsx");
     expect(story).toContain('t(s.limitHandoff ? "handoff.row" : "handoff.state.off")');
-    expect(story).toContain("line={isOpen(\"trust\") ? undefined : trustLine}");
-    expect(story).toContain('return parts.length ? parts.join(t("acct.sep")) : t("newtasks.state.auto");');
+    expect(story).toContain("line={trustLine}");
+    // Settings sweep 2 (D291): where and who, one per line.
+    expect(story).toContain('return parts.length ? parts.join("\\n") : t("newtasks.state.auto");');
   });
   test("新任务默认 with nothing set says what happens then", async () => {
     const { A } = await import("../src/app.ts");

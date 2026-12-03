@@ -219,6 +219,9 @@ function wordStarts(run: string): number[] {
 /** D561, as the Mac's keepTokens: a short Latin token with a hyphen (GPT-6.2-Sol, gpt-5-codex) never breaks
  *  at its hyphen; word joiners (U+2060) around it. A long one (over 24) may still wrap there. */
 export function keepTokens(s: string): string {
+  // Settings sweep 2: a version stays whole. Safari on iOS broke 「0.7.34」 after 「0.7.」 in a row's
+  // line (Chrome never did); a word joiner on each side of a dot between digits holds it.
+  s = s.replace(/(\d)\.(?=\d)/g, "$1⁠.⁠");
   return s.replace(/[A-Za-z0-9][A-Za-z0-9._]*(?:-[A-Za-z0-9._]+)+/g, (tok) => (tok.length <= 24 ? tok.replaceAll("-", "\u2060-\u2060") : tok));
 }
 

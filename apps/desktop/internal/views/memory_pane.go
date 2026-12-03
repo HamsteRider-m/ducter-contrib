@@ -375,7 +375,7 @@ func (a *App) memRow(c *ui.Context, m protocol.MemItem, bare bool) {
 	if s := a.agoLong(m.At); s != "" {
 		age = func() { uiText(c, s).FontSize(t.SM).FontWeight(600).TextColor(t.InkMuted).SingleLine() }
 	}
-	if a.openRowOn(c, "memi:"+m.ID, tile, bare, autospace(m.Title), line, fact, t.InkMuted, open, age) {
+	if a.openRowOn(c, "memi:"+m.ID, tile, bare, autospace(m.Title), line, fact, t.InkMuted, open, true, age) {
 		if open {
 			ps.open = ""
 		} else {
@@ -735,7 +735,7 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 			note = a.L.T("mem.app.version", b.Version)
 		}
 		a.footRow(c, "mem-app", note, func() {
-			if a.quietButton(c, "mem-details", a.L.T("mem.details"), "Nowledge Mem", a.memDetails, 0) {
+			if a.quietButton(c, "mem-details", a.L.T("mem.details"), "Nowledge Mem", true, map[bool]int{false: 1, true: 2}[a.memDetails]) {
 				a.memDetails = !a.memDetails
 			}
 		})

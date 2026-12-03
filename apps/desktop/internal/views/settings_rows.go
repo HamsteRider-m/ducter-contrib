@@ -458,17 +458,30 @@ func (a *App) addRow(c *ui.Context, key, title, line string) bool {
 // openRow is a tile row that opens more under it (a service of a
 // connection, a step of a setup): its tile, words and chevron are the
 // button; a control (a switch) may stand at the right edge apart from it.
-// It reports a click on the button.
+// It reports a click on the button. Settings sweep 2: its line is the closed
+// row's state, so it goes while the row is open (what opens under it says it);
+// the web's OpenRow does the same.
 func (a *App) openRow(c *ui.Context, key string, tile func(), title, line string, lineInk ui.Color, open bool, control func()) bool {
-	return a.openRowOn(c, key, tile, false, title, line, "", lineInk, open, control)
+	return a.openRowOn(c, key, tile, false, title, line, "", lineInk, open, false, control)
+}
+
+// openRowKept is openRow whose line stays while open: a line that names the row
+// (Accounts' Slack / Slack bot) or says what nothing under it repeats (做事的's
+// allowance, said once). The web's OpenRow keep.
+func (a *App) openRowKept(c *ui.Context, key string, tile func(), title, line string, lineInk ui.Color, open bool, control func()) bool {
+	return a.openRowOn(c, key, tile, false, title, line, "", lineInk, open, true, control)
 }
 
 // openRowOn is openRow; bare (D582) draws no tile column, so a list with no
 // mark to draw (Memory's 你喜欢的做法) keeps its titles on the text edge, as
 // a headRow with no tile does (D501). fact (D710) is a quiet second line under
 // the line (a corrected memory's 改过了 · day), drawn only when it has words.
-func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title, line, fact string, lineInk ui.Color, open bool, control func()) bool {
+// keep holds the line while open (openRowKept); otherwise it goes then.
+func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title, line, fact string, lineInk ui.Color, open, keep bool, control func()) bool {
 	t := a.T
+	if open && !keep {
+		line = ""
+	}
 	a.sep(c)
 	clicked := false
 	outer := ui.Row(c.Key("orow:"+key)).Gap(t.S3).Padding(t.S2, t.S5, t.S2, t.S4).MinHeight(64).AlignItems(ui.Center)

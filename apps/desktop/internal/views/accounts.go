@@ -678,7 +678,7 @@ func (a *App) serviceRows(c *ui.Context, cv protocol.ConnectionView) {
 				}
 			}
 		}
-		if a.openRow(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), rowTitle, app, t.InkMuted, open == k, control) {
+		if a.openRowKept(c, "svc:"+cv.ID+"|"+k, a.serviceTileFaded(c, "app:"+cv.ID+"|"+k, w.Service, sourceDown(cv)), rowTitle, app, t.InkMuted, open == k, control) {
 			if open == k {
 				cs.tile[cv.ID] = ""
 			} else {

@@ -2277,5 +2277,21 @@ checklist. What it settled:
 - **Import says a fact:** an app not on this computer reads **这台电脑上还没有它 / Not on this computer
   yet**.
 
-Left: the update hero's button above what it updates (Batch C's shape); 更多's row order differs by
-one row between the clients; the Mac keeps a row's line while it is open, the web hides it.
+Left: the update hero's button above what it updates (Batch C's shape).
+
+### Pass 2 (D-PENDING)
+
+- **More's one order, both clients:** 做事的规则, 新任务默认, 额度用完的时候 (which agent does a task, in
+  the order a task meets them), then 你的 AI agent 留下的记录, 要不要先问, and the way to Agent
+  messaging. A test reads both clients' order.
+- **An open row drops its closed-state line** (`OpenRow` / `openRow`): what opens says it. A line that
+  names the row (Slack / Slack bot) or is said nowhere under it (做事的's allowance) stays (`keep`,
+  `openRowKept`).
+- **做事的规则 closed:** one rule per line, two at most; with three or more the second line says
+  **还有 {n} 条 / {n} more**. 新任务默认's computer and agent are one per line.
+- **做事的's head mark:** the partner's own figure when it picks among two or more agents; the agent's
+  coin when one agent does every task.
+- **Memory's 详情** has the text action's chevron; **the web Partner pane's title** carries the
+  partner's figure as every pane's title carries its art; **the wide web pane** grows with its
+  content instead of squeezing its cards to the window; **a version** (0.7.34) never breaks at its
+  dot in iOS Safari (`keepClauses`).
