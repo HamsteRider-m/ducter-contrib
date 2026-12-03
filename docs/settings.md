@@ -266,6 +266,13 @@ that partner's shape and colour, and an opened task says which partner gave it t
   mark on its shoulder. Under **How it looks**, your figures come first, by their own names: pick
   one of the six and yours stays there, so you can pick it back. A figure that keeps its own colours
   has no colour to pick. While a folder can't be used, the pebble stands in.
+- **Have one drawn.** Say how it should look ("make me a research partner, a little clay owl").
+  Your partner gives the drawing to one task, done by an agent that can make pictures (Codex or
+  Antigravity). When it's ready, one card in the conversation shows it in each of its moments,
+  with its name, what it looks after and how it talks, and asks whether to add it. **Add it** puts
+  it on your list and opens its conversation; **Not now** leaves the drawing with the task, so you
+  can ask for changes there and add it later. Nothing is added until you tap. With eight partners,
+  the card says so and offers no Add.
 - **Give one its own AI.** Under each partner's name a line says what it thinks with; one you
   haven't set says **Thinks with the same as** your first partner. Opening its row shows
   **Thinks with**: keep **Same as …**, or pick another signed-in AI agent, then its model and
