@@ -761,8 +761,11 @@ async function runScenario(sc: Scenario, root: string): Promise<RunResult> {
   if (ownSrv) {
     const added = await core.connections.add({ url: `${ownSrv.url}/mcp`, name: "Tasks" });
     if (!added.ok) throw new Error("fake own tasks: not added");
-    for (const a of sc.ownTasks!.go ?? [])
-      core.standing.hear(`eval:${a}`, { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: a } }, new Date().toISOString());
+    for (const a of sc.ownTasks!.go ?? []) {
+      const kept = core.standing.hear(`eval:${a}`, { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: a } }, new Date().toISOString())?.kept;
+      // #408: a go already used once (its first-use words said before this conversation).
+      if (sc.ownTasks!.used && kept) core.standing.firstUse(kept.id);
+    }
   }
   if (todoGh && !(await core.taskSources.add("github")).ok) throw new Error("fake GitHub: not added");
   // D385: the pile sorted before the conversation (subjects and groups by the fake cheapest model).

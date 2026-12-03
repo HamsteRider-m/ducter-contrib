@@ -12,7 +12,7 @@ import { openStanding } from "../../core/src/standing.ts";
 import { createWriteGoes } from "../../core/src/write-goes.ts";
 import { fakeOwnMcp } from "../../core/test/fake-mcp.ts";
 import { createPartner } from "../src/index.ts";
-import { ownTurn } from "../src/partner.ts";
+import { doneWords, ownTurn } from "../src/partner.ts";
 import { FakeClock, fakeCore, fakeMemory, fakeRunner, type FakeSession } from "./fakes.ts";
 
 let dirs: string[] = [];
@@ -22,7 +22,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-async function rig(script: (fc: ReturnType<typeof fakeCore>, s: FakeSession) => Promise<void>) {
+async function rig(script: (fc: ReturnType<typeof fakeCore>, s: FakeSession, turn: number) => Promise<void>) {
   const clock = new FakeClock();
   const dir = mkdtempSync(join(tmpdir(), "ducter-wg-"));
   dirs.push(dir);
@@ -38,8 +38,8 @@ async function rig(script: (fc: ReturnType<typeof fakeCore>, s: FakeSession) => 
   if (!added.ok) throw new Error("couldn't add the fake server");
   standing.hear("k1", { kind: "grant", action: "connection_write", quote: "往清单里加待办不用问我", conn: { connectionId: added.id, connection: "Tasks", action: "add_task" } }, new Date().toISOString());
   standing.hear("k2", { kind: "grant", action: "connection_write", quote: "分享也不用问", conn: { connectionId: added.id, connection: "Tasks", action: "share_task" } }, new Date().toISOString());
-  const fr = fakeRunner(async (_i: string, s: FakeSession) => {
-    await script(fc, s);
+  const fr = fakeRunner(async (_i: string, s: FakeSession, turn: number) => {
+    await script(fc, s, turn);
     s.end();
   });
   const partner = createPartner(fc.core, fr.runner, { now: clock.now, prewarm: false, persistState: false, onError: () => {}, memory: fakeMemory([]).memory, spine: false });
@@ -62,8 +62,35 @@ test("covered own-data writes run with no card, and one line at the end of the t
   const lines = said(fc).filter((x) => x.includes("没问就做了"));
   expect(lines).toEqual(["按你说的，没问就做了这 2 个：加上「买牛奶」、加上「交电费」。以后这类都直接做，做完告诉你一声；都在「替你做过的」里，想收回说一声。"]);
   await say("再加上取快递");
-  expect(said(fc).filter((x) => x.includes("没问就做了")).at(-1)).toBe("按你说的，没问就做了这 2 个：加上「买牛奶」、加上「交电费」。"); // the first-use words only once
+  expect(said(fc).filter((x) => x.includes("没问就做了")).at(-1)).toBe("按你说的，没问就做了这 2 个：加上「买牛奶」、加上「交电费」。"); // the first-use words only once; nothing said, so the line stays
   await partner.close();
+});
+
+test("#408: after the first use, a turn the partner answered says no separate line; the first one and a silent one still do", async () => {
+  let note = "";
+  const { fc, srv, partner, say } = await rig(async (fc, s, turn) => {
+    const r = (await fc.callTool("connection_call", { connection: "Tasks", action: "add_task", input: JSON.stringify({ title: `t${turn}` }), question: `加上「t${turn}」吗？`, goLabel: "加上" })) as { ok: boolean; ran?: boolean; note?: string };
+    expect(r).toMatchObject({ ok: true, ran: true });
+    note = r.note ?? "";
+    if (turn !== 2) s.say(`加好了 t${turn}`);
+  });
+  await say("加上 t0");
+  expect(note).toContain("Answer them from this result");
+  expect(note).not.toContain("don't say it again");
+  expect(said(fc).filter((x) => x.includes("没问就做了"))).toEqual(["按你说的，没问就做了：加上「t0」。以后这类都直接做，做完告诉你一声；都在「替你做过的」里，想收回说一声。"]); // the first time, in the card's question words
+  await say("加上 t1");
+  expect(said(fc).filter((x) => x.includes("没问就做了"))).toHaveLength(1); // answered: no separate line
+  expect(said(fc)).toContain("加好了 t1");
+  await say("加上 t2");
+  expect(said(fc).filter((x) => x.includes("没问就做了")).at(-1)).toBe("按你说的，没问就做了：加上「t2」。"); // said nothing: the line is the fallback
+  expect(srv.executed.map((x) => x.name)).toEqual(["add_task", "add_task", "add_task"]);
+  await partner.close();
+});
+
+test("doneWords: the card's question without its question mark", () => {
+  expect(doneWords("加上「买牛奶」？")).toBe("加上「买牛奶」");
+  expect(doneWords("记一笔午饭吗？")).toBe("记一笔午饭");
+  expect(doneWords("Add “milk”?")).toBe("Add “milk”");
 });
 
 test("a write after something was read in the same turn gets its card, even with a go", async () => {

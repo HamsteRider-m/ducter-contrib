@@ -80,7 +80,8 @@ The key is kept only in Ducter's own data folder, and is never shown again.
 - **A change that stays in your own data can go without asking**, if the service says it stays
   there and doesn't mark it as destructive. Tap **Always do this** on its card, or say so ("adding
   to-dos to my list, don't ask me"). It holds for that one action in that one account. From then on
-  it is done and one line tells you; several in one go are one line. It still asks when something
+  it is done and your partner tells you what came of it; the first time, one more line says it
+  went without asking. Every one is in Done for you. It still asks when something
   it read (a mail, a page, another agent) asked for it, after a failure (it never tries again on
   its own), and after an unusual run of them. Mail, messages and posts always ask. With more than
   one partner, what you allowed holds whichever partner does it, and you can say it to any of them.

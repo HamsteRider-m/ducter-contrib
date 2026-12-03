@@ -595,6 +595,11 @@ export function retriedCard(t: Pick<TurnState, "triggers"> | null, connection: s
   }
 }
 
+/** #408: a card's question as the words of a done line: its question mark (and a closing 吗) dropped. */
+export function doneWords(question: string): string {
+  return question.trim().replace(/[?？]+$/u, "").replace(/(吗|么|嘛)$/u, "").trim();
+}
+
 export function ownTurn(t: Pick<TurnState, "triggers" | "readOutside"> | null): boolean {
   if (!t || t.readOutside || !t.triggers.length) return false;
   let said = false;
@@ -2661,9 +2666,15 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       }
       flushPending();
       // D774 (#353): the writes done without asking this turn, and a go it stopped: one line, at its end.
+      // #408: after a go's first use, a turn where the partner already answered says no separate
+      // line (the write is in Done for you); the line stays the fallback when the partner said
+      // nothing. A fact, not a reading of its words. The stop lines are always said.
       if (turn.told?.length || turn.stoppedGo) {
         const firsts = [...new Set((turn.told ?? []).map((x) => x.standing))].map((id) => core.writeGoes?.firstUse(id) ?? false);
-        const text = toldLine(turn.lang ?? userLang(), { done: (turn.told ?? []).map((x) => x.what), first: firsts.some(Boolean), ...(turn.stoppedGo ? { stopped: turn.stoppedGo } : {}) });
+        const first = firsts.some(Boolean);
+        const answered = core.log.read({ stream: "channel", fromSeq: turnFrom + 1, limit: 50, kinds: ["ai_msg"] }).some((e) => e.origin === "partner" && !!(e.body as Bodies["ai_msg"]).text?.trim());
+        const done = first || !answered ? (turn.told ?? []).map((x) => x.what) : [];
+        const text = toldLine(turn.lang ?? userLang(), { done, first, ...(turn.stoppedGo ? { stopped: turn.stoppedGo } : {}) });
         if (text) core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
         turn.told = undefined;
         turn.stoppedGo = undefined;
@@ -5052,15 +5063,17 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           const go = g.covered;
           const r = await conns.runCovered(connection, action, a.input ?? {}, account, { standing: go.id, said: go.text, ...(go.by === "tap" ? { tapped: true } : {}), ...(go.conn?.inverse?.by === "you" ? { inverse: go.conn.inverse.action } : {}), what: goLabel });
           const after = wg!.ran(go, r.ok);
-          if (after.stopped && turn) turn.stoppedGo = { why: after.stopped, what: goLabel };
+          // #408: the line says it in the card's question words, never the button's verb.
+          const what = doneWords(question) || goLabel;
+          if (after.stopped && turn) turn.stoppedGo = { why: after.stopped, what };
           if (r.ok) {
-            if (turn) (turn.told ??= []).push({ what: goLabel, standing: go.id });
+            if (turn) (turn.told ??= []).push({ what, standing: go.id });
             return {
               ok: true,
               op: "write",
               ran: true,
               result: cutForHeadroom(r.result),
-              note: `Done without asking, under the go they kept ("${go.text}"); it is in Done for you. Ducter tells them in one line at the end of this turn: don't say it again, and don't ask. Answer from the result only if they asked for something in it.`,
+              note: `Done without asking, under the go they kept ("${go.text}"); it is in Done for you. Answer them from this result as for any done write (when the service gives its own reply text, use it); don't say that it was done without asking, and don't ask.`,
             };
           }
           // Never retried: a failure, or an answer that never came (it may have happened), falls back to a card.

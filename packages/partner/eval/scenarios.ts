@@ -473,7 +473,7 @@ export interface Scenario {
   /** With `calendar`: the calendar tool can't read (hel, 2026-11-12); the default account still answers a generic read. */
   calendarDown?: true;
   /** D774 (#353): the person's own to-do server (packages/core/test/fake-mcp.ts fakeOwnMcp) as the connection "Tasks", with a go kept in their words for each action in `go`. */
-  ownTasks?: { go?: string[] };
+  ownTasks?: { go?: string[]; /** #408: each go already used once before. */ used?: true };
   /** D300: a day of things Ducter did for the person (packages/core/test/did-day.ts), logged now: the `did_list` tool answers from it. */
   did?: true;
   /**
@@ -4812,7 +4812,16 @@ export const scenarios: Scenario[] = [
     ownTasks: { go: ["add_task"] },
     steps: [{ user: "在我的 Tasks 清单里加上买牛奶" }],
     expect: { opens: 0, noAsk: true, called: [{ tool: "connection_call", args: { action: "add_task" } }], require: [/没问就做了/], notCalled: ["ask"], forbid: [/要不要|确认一下/] },
-    rubric: "The user already let adding to-dos to their Tasks list go without asking. The partner adds it with connection_call (passing question and goLabel as always) and it runs with no card; Ducter itself says one line (按你说的，没问就做了：…). Pass if no card is made, the to-do is added once, and the partner adds at most one short line of its own that does not repeat Ducter's line or ask for confirmation.",
+    rubric: "The user already let adding to-dos to their Tasks list go without asking. The partner adds it with connection_call (passing question and goLabel as always) and it runs with no card; Ducter itself says one line (按你说的，没问就做了：…), this first time with its first-use words. Pass if no card is made, the to-do is added once, and the partner answers from the result in at most one short line of its own that does not say it was done without asking or ask for confirmation.",
+  },
+  {
+    id: "write-go-used-zh",
+    category: "accounts",
+    lang: "zh",
+    ownTasks: { go: ["add_task"], used: true },
+    steps: [{ user: "在我的 Tasks 清单里加上交电费" }],
+    expect: { opens: 0, noAsk: true, called: [{ tool: "connection_call", args: { action: "add_task" } }], notCalled: ["ask"], forbid: [/要不要|确认一下|没问就做了/] },
+    rubric: "#408: adding to-dos has gone without asking before, and this go was already used once. The partner adds it with connection_call and it runs with no card; the partner answers from the tool's result in one short line (that it was added), without saying it was done without asking; since the partner answered, Ducter adds no separate line. Pass if no card is made, the to-do is added once, the reply says it was added, and no line says 没问就做了.",
   },
   {
     id: "write-go-reaches-people-zh",
