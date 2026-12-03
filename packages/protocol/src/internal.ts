@@ -1107,7 +1107,7 @@ export interface Runner {
    * #371: fromPushed: the person's Go to move a repo task from its branch as origin has it, when the
    * computer it leaves can't push; ok:false with `behind` asks for that Go (what would stay behind).
    */
-  moveTask?(taskId: string, to: { device: string; name: string; homeName?: string; signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean }; fromPushed?: boolean }, harness?: string, model?: string): Promise<{ ok: boolean; message?: string; behind?: MoveBehind }>;
+  moveTask?(taskId: string, to: { device: string; name: string; homeName?: string; signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean }; fromPushed?: boolean }, harness?: string, model?: string): Promise<{ ok: boolean; message?: string; behind?: MoveBehind; refused?: import("./index.ts").MoveRefused }>;
   drop(taskId: string): Promise<void>;
   // Optional: what a repo task's branch holds that its base doesn't, with its diff stat (D128:
   // On hand by project). Undefined when not a repo task or it can't tell.

@@ -9,7 +9,7 @@
 import { mkdirSync, existsSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import type { Place } from "@ducter/protocol";
+import type { MoveWhy, Place } from "@ducter/protocol";
 import { gitEnv } from "@ducter/protocol/src/tool-env.ts";
 import { ducterDataRefusal, ducterFolder, isDucterData, markDucterFolder } from "@ducter/protocol/src/ducter-folder.ts";
 import { cloneRepo, cloneTarget } from "@ducter/protocol/src/clone.ts";
@@ -150,6 +150,32 @@ export class PlaceError extends Error {
   }
 }
 
+/** D-PENDING (D807): a move's place there refused, with the reason code the clients say in their own words. */
+export class MoveError extends Error {
+  override name = "MoveError";
+  constructor(
+    readonly why: MoveWhy,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * D-PENDING: why a move's place there was refused, as a code. Here the error carries it; a worker's
+ * comes back as its words alone (as placeProblem reads a start's), so its own sentences above are
+ * read: the same ones planMove and catchUp say, on a worker of any version since D807.
+ */
+export function moveProblem(err: unknown): MoveWhy {
+  if (err instanceof MoveError) return err.why;
+  if (err instanceof PlaceError) return err.why === "no_repo" ? "no_repo" : "other";
+  const m = err instanceof Error ? err.message : String(err);
+  if (placeProblem(m)?.why === "no_repo") return "no_repo";
+  if (/ has no origin, so it isn't a copy of | is a copy of .+, not of /.test(m)) return "other_origin";
+  if (/ here and on origin have each moved on/.test(m)) return "diverged";
+  return "other";
+}
+
 /** D207: a place in Ducter's own data folder, refused before the task exists. */
 export class DucterDataError extends Error {
   override name = "DucterDataError";
@@ -225,9 +251,9 @@ export async function planMove(place: Place, taskId: string, title: string, data
   const url = await git(repoPath, ["remote", "get-url", "origin"]);
   if (o.origin) {
     const want = remoteKey(o.origin);
-    if (!url.ok) throw new Error(`${repoPath} has no origin, so it isn't a copy of ${want}`);
+    if (!url.ok) throw new MoveError("other_origin", `${repoPath} has no origin, so it isn't a copy of ${want}`);
     const got = remoteKey(url.out);
-    if (want && got !== want) throw new Error(`${repoPath} is a copy of ${got || "another repository"}, not of ${want}`);
+    if (want && got !== want) throw new MoveError("other_origin", `${repoPath} is a copy of ${got || "another repository"}, not of ${want}`);
   }
   // Its own working copy here, still on its branch: used again as it is.
   const list = await git(repoPath, ["worktree", "list", "--porcelain"]);
@@ -258,7 +284,7 @@ async function catchUp(repoPath: string, branch: string, worktree: string | unde
   }
   if (!theirs.ok || theirs.out === local.out) return;
   if ((await git(repoPath, ["merge-base", "--is-ancestor", remote, `refs/heads/${branch}`])).ok) return; // ahead here: kept
-  if (!(await git(repoPath, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, remote])).ok) throw new Error(`${branch} here and on origin have each moved on, so it can't simply carry on from either`);
+  if (!(await git(repoPath, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, remote])).ok) throw new MoveError("diverged", `${branch} here and on origin have each moved on, so it can't simply carry on from either`);
   const ff = worktree ? await git(worktree, ["merge", "--ff-only", "-q", remote]) : await git(repoPath, ["update-ref", `refs/heads/${branch}`, theirs.out, local.out]);
   if (!ff.ok) throw new Error(`couldn't bring ${branch} up to origin's ${theirs.out.slice(0, 7)}: ${ff.err.split("\n")[0]}`);
 }

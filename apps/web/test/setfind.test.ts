@@ -14,7 +14,7 @@ const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf
 /** The files that draw each pane (views.tsx's SettingsSheet renders these). */
 const PANE_FILES: Record<string, string[]> = {
   partner: ["views.tsx", "partner-story.tsx", "partners.tsx", "settings-more.tsx", "memory.tsx"],
-  memory: ["memory.tsx", "mem-plugin.tsx", "mem-keep.tsx"],
+  memory: ["memory.tsx", "mem-plugin.tsx", "mem-keep.tsx", "mem-setup.tsx"],
   peers: ["memory.tsx"],
   notify: ["views.tsx", "accounts.tsx", "settings-delight.tsx"],
   accounts: ["views.tsx", "accounts.tsx", "own-phone.tsx", "phone.tsx"],
@@ -50,7 +50,6 @@ const NOT_SETTINGS: Record<string, string> = {
   "mem.app.name.title": "a fact about Mem",
   "mem.app.learn": "a link out",
   "memfile.row": "a Mem plugin's option, shown only with the plugin",
-  "memfile.place.row": "where Mem keeps the files Ducter saves (D803), shown only once a file is in play, beside the Mem plugin's option",
   "peers.rules.own.title": "a row of Who may ask me what, found by it",
   "peers.rules.team.title": "a row of Who may ask me what, found by it",
   "peers.unread.title": "the mailbox health's one-fix row (D757), not a setting",

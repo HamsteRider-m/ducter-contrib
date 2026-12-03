@@ -182,7 +182,7 @@ var enPlugins = Table{
 	"settings.tab.plugins":               "Plugins",
 	"settings.list.plugins":              "Looks and pages other people made, installed here",
 	"plugins.theme.group":                "Looks",
-	"settings.look.themes":               "Looks",
+	"settings.look.themes":               "Look",
 	"settings.look.themes.note":          "A look is only colours, corners and feel; it reads nothing of yours.",
 	"settings.look.back":                 "Back to Pebble",
 	"settings.look.more":                 "More looks",

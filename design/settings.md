@@ -1069,7 +1069,9 @@ Mem's target is shared and the person has their own Space, **换个地方 / Swit
 question under the row (the current answer pressed in), before the first answer the row is that
 question, open. A change is for future saves only, and the partner's word says files already kept stay
 where they are. Mem not read: the real reason with **再试一次 / Try again** (a read-only read again).
-Mac `memplace.go`, web `mem-place.ts`; `memory.md` "Files in Nowledge Mem".
+Mac `memplace.go`, web `mem-place.ts`; `memory.md` "Files in Nowledge Mem". 找设置 / Find a setting
+finds it by its words (D-PENDING; `memplace` in both indexes); before a file is in play the row
+isn't drawn, so the find lands on the group's heading **Nowledge Mem**, always drawn while Mem is on.
 
 ## Memory: the update that can be found, Mem's asks as one quiet row, the newest preferences (D569)
 

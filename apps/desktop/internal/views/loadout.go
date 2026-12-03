@@ -1488,9 +1488,24 @@ func (a *App) drainSwitch() {
 			lo.switchMsg = a.L.T("who.done", to)
 			lo.switchFor = ""
 		} else {
-			lo.switchMsg = a.L.T("who.failed", r.Message)
+			why := r.Message
+			if r.MoveRefused != nil {
+				why = a.moveRefusedWords(*r.MoveRefused)
+			}
+			lo.switchMsg = a.L.T("who.failed", why)
 		}
 	}
+}
+
+// moveRefusedWords (D-PENDING, D807) is a refused move's reason in the
+// screens' language, from its code: why, then where it stays, as it was. The
+// runner's English stays in the task's steps; the web's twin is move-refused.ts.
+func (a *App) moveRefusedWords(r protocol.MoveRefused) string {
+	why := a.L.T("move.no."+r.Why, wholeName(r.To))
+	if strings.HasPrefix(why, "move.no.") { // a code from a newer home
+		why = a.L.T("move.no.other", wholeName(r.To))
+	}
+	return a.L.T("move.refused", why, wholeName(r.From)) // each name kept whole: it never wraps inside itself
 }
 
 // switchSheet is 换谁来做 / Switch who does it: who does it now, the top
@@ -1511,7 +1526,7 @@ func (a *App) switchSheet(c *ui.Context, task *store.Task) {
 				a.glyph(c, 22, drawCheck(t.Done.Ink))
 			}
 		}, func() {
-			uiText(c, lo.switchMsg).FontSize(t.SM).FontWeight(700).MaxLines(2)
+			uiText(c, keepClauses(lo.switchMsg)).FontSize(t.SM).FontWeight(700).MaxLines(3)
 		}, nil)
 	}
 	if lo.switchFor != task.ID {

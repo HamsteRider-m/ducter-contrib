@@ -414,6 +414,8 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "memsetup.head.one": "还差一步",
     "memsetup.head.left": "还差 %s 步",
     "memsetup.steps": "每一步",
+    // D-PENDING: the Mem group's heading, a name the same in every language (Find a setting lands on it).
+    "mem.group": "Nowledge Mem",
     "memsetup.look.done": "做好了",
     "memsetup.look.now": "下一步",
     "memsetup.look.failed": "没走通",
@@ -825,6 +827,7 @@ export const memoryWords: { zh: Record<string, string>; en: Record<string, strin
     "memsetup.head.one": "One step to go",
     "memsetup.head.left": "%s steps to go",
     "memsetup.steps": "Steps",
+    "mem.group": "Nowledge Mem",
     "memsetup.look.done": "Done",
     "memsetup.look.now": "Next",
     "memsetup.look.failed": "Didn't go through",

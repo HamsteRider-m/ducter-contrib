@@ -75,6 +75,8 @@ var setIndex = []setEntry{
 	{id: "memory", tab: TabMemory, key: "partner.memory.switch", value: sfSet(func(a *App) string { return sfOnOff(a, a.S.Settings.Memory) })},
 	{id: "about", tab: TabMemory, key: "mem.about.title"},
 	{id: "rules", tab: TabMemory, key: "mem.rules.title"},
+	// D803's row, drawn once a file is in play; until then a find lands on the Mem group's heading.
+	{id: "memplace", tab: TabMemory, key: "memfile.place.row", near: "mem.group"},
 	// Agent 通信 / Agent messaging
 	{id: "peers", tab: TabPeers, key: "peers.switch.title"},
 	{id: "peerrules", tab: TabPeers, key: "peers.rules.title"},

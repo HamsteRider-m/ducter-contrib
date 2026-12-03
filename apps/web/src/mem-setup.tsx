@@ -170,7 +170,7 @@ export function MemSetup(p: { mailbox?: boolean; intro?: ComponentChildren; afte
   const shown = !v.done || open;
   return (
     <Group class="mem-g mem-setup" label="Nowledge Mem">
-      <GHead tile={<BrandTile name="nowledge_mem" faded={!v.done} />} name="Nowledge Mem" line={word(v.head)} tone={v.tone === "muted" ? undefined : v.tone}>
+      <GHead tile={<BrandTile name="nowledge_mem" faded={!v.done} />} name={t("mem.group")} line={word(v.head)} tone={v.tone === "muted" ? undefined : v.tone}>
         {v.done && <Btn kind="text" size="sm" chev expanded={open} label={t("memsetup.steps")} about="Nowledge Mem" onClick={() => setOpen(!open)} />}
       </GHead>
       {p.intro}
