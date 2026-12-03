@@ -2312,5 +2312,7 @@ one sign-in; the task carries on on the other account and says so once.
   keeps D817's one account per line, each named.
 - **Your devices › the home › the agent's detail:** another account is a row of its own (the agent's
   name, its email on its own line, **可以用了**) with **移除 / Remove**, then the same offer.
-- **Left:** the add row's plus sits on the detail box's own inset, a little right of the coin column
-  above it (the shared add row's tile column); workers have no other accounts yet.
+- **One column under the agent:** on the agent's detail the offer stands on the agent row's geometry
+  (`agentAddRow`, `AddRow flush`): its ＋ centres on the account row's coin and its title starts on
+  that row's name, held within 1px by `TestSecondAccountOfferGeometry` and
+  `second-account-geometry.test.ts`. **Left:** workers have no other accounts yet.

@@ -264,9 +264,12 @@ export function NewDot(p: { on?: "face" }) {
 
 /** D273: a group's "add" row, the row anatomy of every Settings row: a plus in its icon tile, the
  *  title, one muted line. */
-export function AddRow(p: { label: string; help?: string; onClick: () => void }) {
+/** `flush` (D-PENDING, another account): under an agent's own rows, on the agent row's geometry:
+ *  no side inset and the ＋ in a column as wide as its coin, so the ＋ centres on the coin above
+ *  and the title starts on the agent's name. */
+export function AddRow(p: { label: string; help?: string; flush?: boolean; onClick: () => void }) {
   return (
-    <button class="set-row set-add" onClick={p.onClick}>
+    <button class={`set-row set-add${p.flush ? " flush" : ""}`} onClick={p.onClick}>
       <span class="set-tile" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 14 14">
           <path d="M7 2.5v9M2.5 7h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />

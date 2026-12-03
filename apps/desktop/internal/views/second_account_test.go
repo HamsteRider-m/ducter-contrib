@@ -143,7 +143,7 @@ func TestSecondAccountRows(t *testing.T) {
 				if shots {
 					d302Write(t, tt, name("devices-claude"))
 					if r, ok := tt.Find("wey.gu@work.example"); ok {
-						d539Crop(t, tt, w, image.Rect(railW+8, int(r.Y)-40, w-8, int(r.Y)+130), name("crop-devices-row"))
+						d539Crop(t, tt, w, image.Rect(int(r.X)-72, int(r.Y)-44, int(r.X)+420, int(r.Y)+150), name("crop-devices-row"))
 					}
 				}
 				*sent = nil
@@ -181,4 +181,90 @@ func TestSecondAccountNote(t *testing.T) {
 			t.Fatalf("%s: no words for note.account_other", lang)
 		}
 	}
+}
+
+// The offer under an agent's rows stands on the agent row's geometry: its ＋ centres on the coin of
+// the account row above it and its title starts on that row's title, both within 1px, at every
+// width, measured on the drawn pixels.
+func TestSecondAccountOfferGeometry(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		for _, w := range []int{1000, 1150, 1400} {
+			for _, dark := range []bool{false, true} {
+				app, tt, _ := secondAccountApp(t, lang, w, 1800, dark)
+				app.OpenDevices()
+				app.devState().sel = "local"
+				app.devState().card.sheet.coin = coinKey("local", "claude-code")
+				for i := 0; i < 4; i++ {
+					tt.Frame()
+					tt.Advance(300 * time.Millisecond)
+				}
+				offer := app.L.T("loadout.acct.another", "Claude Code")
+				ro, ok1 := tt.Find(offer)                 // the add row's box (its label)
+				re, ok2 := tt.Find("wey.gu@work.example") // the account row's line, on its title's x
+				if !ok1 || !ok2 {
+					t.Fatalf("%s %d: offer or account row not drawn: %q", lang, w, tt.Texts())
+				}
+				img := tt.Image()
+				sc := float64(img.Bounds().Dx()) / float64(w)
+				// The card's ground, read just left of the account row's line.
+				br, bgc, bb, _ := img.At(int(float64(re.X-2)*sc), int(float64(re.Y+re.H/2)*sc)).RGBA()
+				ink := func(x, y0, y1 int) bool {
+					for y := y0; y < y1; y++ {
+						r, g, b, _ := img.At(x, y).RGBA()
+						if absDiff(r, br)+absDiff(g, bgc)+absDiff(b, bb) > 3*0x3000 {
+							return true
+						}
+					}
+					return false
+				}
+				px := func(v float32) int { return int(float64(v) * sc) }
+				// The span of what is drawn in [x0, x1) within a band, in device pixels.
+				span := func(x0, x1, y0, y1 int) (int, int) {
+					lo, hi := -1, -1
+					for x := x0; x < x1; x++ {
+						if ink(x, y0, y1) {
+							if lo < 0 {
+								lo = x
+							}
+							hi = x
+						}
+					}
+					return lo, hi
+				}
+				left := px(re.X - 60)
+				clo, chi := span(left, px(re.X-4), px(re.Y-26), px(re.Y+14))
+				mid := ro.Y + ro.H/2
+				plo, phi := span(left, px(re.X-4), px(mid-9), px(mid+9))
+				if clo < 0 || plo < 0 {
+					t.Fatalf("%s %d dark=%v: coin or ＋ not found", lang, w, dark)
+				}
+				coin, plus := float64(clo+chi+1)/2/sc, float64(plo+phi+1)/2/sc
+				if d := plus - coin; d > 1 || d < -1 {
+					t.Errorf("%s %d dark=%v: the ＋ centres at %.1f, the coin at %.1f", lang, w, dark, plus, coin)
+				}
+				// The titles' first ink: the offer's right of its ＋ on its first line, the account
+				// row's line right of its coin.
+				first := func(x0, y0, y1 int) float64 {
+					for x := x0; x < px(re.X+200); x++ {
+						if ink(x, y0, y1) {
+							return float64(x) / sc
+						}
+					}
+					return -1
+				}
+				ot := first(phi+3, px(ro.Y+14), px(ro.Y+34))
+				at := first(chi+3, px(re.Y), px(re.Y+re.H))
+				if d := ot - at; ot < 0 || at < 0 || d > 1 || d < -1 {
+					t.Errorf("%s %d dark=%v: the offer's title starts at %.1f, the account row's at %.1f", lang, w, dark, ot, at)
+				}
+			}
+		}
+	}
+}
+
+func absDiff(a, b uint32) uint32 {
+	if a > b {
+		return a - b
+	}
+	return b - a
 }

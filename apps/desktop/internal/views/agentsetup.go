@@ -247,7 +247,7 @@ func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 			if look == "installing" {
 				motion = coinWorking
 			}
-			a.coinBox(c, "ag:"+dv.ID, h.Harness, 36, look != "ready" && look != "installing", motion)
+			a.coinBox(c, "ag:"+dv.ID, h.Harness, agentCoin, look != "ready" && look != "installing", motion)
 			ui.Column(c).Gap(1).Grow(1).MinWidth(0).Children(func() {
 				uiText(c, harnessName(h.Harness)).FontSize(t.MD).FontWeight(800)
 				if h.Slot > 0 {

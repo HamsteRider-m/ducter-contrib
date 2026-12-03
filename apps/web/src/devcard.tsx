@@ -533,7 +533,7 @@ function OtherAccounts({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
       {mine.map((x) => (
         <AgentRow key={x.slot} dv={dv} h={x} />
       ))}
-      {dv.state === "awake" && <AddRow label={t("loadout.acct.another", harnessName(h.harness))} help={t("loadout.acct.another.line")} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, slot: "new" })} />}
+      {dv.state === "awake" && <AddRow flush label={t("loadout.acct.another", harnessName(h.harness))} help={t("loadout.acct.another.line")} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, slot: "new" })} />}
     </>
   );
 }

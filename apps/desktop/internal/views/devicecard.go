@@ -1802,7 +1802,7 @@ func (a *App) otherAccounts(c *ui.Context, dv *protocol.DeviceView, h protocol.D
 			a.agentRow(c, dv, x, nil)
 		}
 	}
-	if dv.State == protocol.DeviceAwake && a.addRow(c, "more-acct:"+dv.ID+":"+h.Harness, a.L.T("loadout.acct.another", harnessName(h.Harness)), a.L.T("loadout.acct.another.line")) {
+	if dv.State == protocol.DeviceAwake && a.agentAddRow(c, "more-acct:"+dv.ID+":"+h.Harness, a.L.T("loadout.acct.another", harnessName(h.Harness)), a.L.T("loadout.acct.another.line")) {
 		a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: "new"})
 	}
 }

@@ -13076,6 +13076,15 @@ button.chip-file {
   font-size: var(--md);
   font-weight: 700;
 }
+/* D-PENDING: an add row under an agent's own rows stands on the agent row's geometry (.ag-head):
+   no side inset, the ＋ centred in a column as wide as the coin, the title on the agent's name. */
+.set-row.set-add.flush {
+  width: 100%;
+  padding-inline: 0;
+}
+.set-add.flush .set-tile {
+  width: 36px;
+}
 .set-page.pushed .set-card > .agent {
   min-height: 64px;
   padding: var(--s2) var(--set-in);
