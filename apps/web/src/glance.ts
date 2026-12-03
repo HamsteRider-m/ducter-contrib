@@ -9,6 +9,7 @@
 // this device is. A revoked device, or a home whose Log started over, forgets it. D543: one per
 // partner, so a switch with the link down shows that partner's own last screen.
 import type { FirstScreen, LogEvent, OnHand, PartnerInfo } from "@ducter/protocol";
+import type { CustomFigureInfo } from "@ducter/protocol/src/partners.ts";
 import type { Me } from "./conn.ts";
 
 export const GLANCE_KEY = "ducter.glance.v1";
@@ -29,6 +30,9 @@ export interface Glance {
   /** D513: the list of partners and the one shown, so a cold start or a process reload paints the
    *  sidebar named before the socket's hello (the author's iPad came back to an empty sidebar). */
   partners?: PartnerInfo[];
+  /** #374: the home's figure folders, kept with the partners who wear them, so a partner's own
+   *  figure stands in the first frame instead of the pebble until the socket's partners frame. */
+  figures?: CustomFigureInfo[];
   partnerShown?: string;
   first?: FirstScreen;
   me?: Me;

@@ -1029,6 +1029,9 @@ class AppState {
     // D513: the sidebar is named in the same first frame as the conversation; the socket's hello
     // refreshes it, but it is never an empty column while that answer is on its way.
     if (g.partners?.length) this.partners = g.partners;
+    // #374: with the figure folders they wear, so a partner's own figure is in the first frame too
+    // (else figArt can't place its slug and the pebble stands in until the partners frame).
+    if (g.figures?.length && !this.customFigures.size) this.setCustomFigures(g.figures);
     if (g.partnerShown && (!g.persona || g.partnerShown === g.persona)) this.partnerShown = g.partnerShown;
     if (g.first) this.S.apply({ t: "first_screen", first: g.first });
     for (const ev of g.events) {
@@ -1059,6 +1062,7 @@ class AppState {
         events,
         ...(this.S.onHand ? { onHand: this.S.onHand } : {}),
         ...(this.partners?.length ? { partners: this.partners } : {}),
+        ...(this.customFigures.size ? { figures: [...this.customFigures.values()] } : {}),
         ...(this.partnerShown ? { partnerShown: this.partnerShown } : {}),
         ...(this.S.first ? { first: this.S.first } : {}),
         ...(this.me ? { me: this.me } : {}),
@@ -2773,27 +2777,32 @@ class AppState {
   /** D513: #partners came before the home said who its partners are. */
   partnersAsked = false;
 
+  /** #374: the home's figure folders by slug, and the stylesheet that stands each frame on its feet
+   *  (from the partners frame, or the kept last screen before it). */
+  private setCustomFigures(figs: readonly CustomFigureInfo[]) {
+    this.customFigures = new Map(figs.map((fig) => [fig.slug, fig]));
+    if (typeof document === "undefined") return;
+    const rules = customFigureRules([...this.customFigures.values()]);
+    let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
+    if (rules) {
+      if (!st) {
+        st = document.createElement("style");
+        st.dataset.customFigures = "";
+        document.head.append(st);
+      }
+      st.textContent = rules;
+    } else if (st) {
+      st.remove();
+    }
+  }
+
   private applyPartners(f: Extract<ServerFrame, { t: "partners" }>) {
     const before = new Set((this.partners ?? []).map((p) => p.id));
     // D513: a home always has at least its default partner. An empty snapshot (a socket answer
     // mid-restart, a page resuming) never blanks a sidebar that already had names: keep the last.
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
-    this.customFigures = new Map((f.figures ?? []).map((fig) => [fig.slug, fig]));
-    if (typeof document !== "undefined") {
-      const rules = customFigureRules([...this.customFigures.values()]);
-      let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
-      if (rules) {
-        if (!st) {
-          st = document.createElement("style");
-          st.dataset.customFigures = "";
-          document.head.append(st);
-        }
-        st.textContent = rules;
-      } else if (st) {
-        st.remove();
-      }
-    }
+    this.setCustomFigures(f.figures ?? []);
     if (this.partnersAsked) (this.partnersAsked = false), (this.partnersOpen = this.manyPartners() && !wideNow());
     // D513: back to one partner (another removed): no list stands in for the conversation.
     if (!this.manyPartners()) this.partnersOpen = false;
