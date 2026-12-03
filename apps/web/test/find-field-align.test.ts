@@ -106,6 +106,7 @@ test("the find field's lens and words share a middle line and the gap, at 390 an
   const port = 9800 + Math.floor(Math.random() * 150);
   const proc = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--disable-crash-reporter", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--user-data-dir=${join(dir, "profile")}`, "about:blank"], { stdio: "ignore" });
   const bad: string[] = [];
+  const noCjk: string[] = [];
   try {
     const ws = new WebSocket(await cdp(port));
     await new Promise<void>((ok, no) => ((ws.onopen = () => ok()), (ws.onerror = () => no(new Error("ws")))));
@@ -152,6 +153,12 @@ test("the find field's lens and words share a middle line and the gap, at 390 an
               const crop = await send("Page.captureScreenshot", { format: "png", clip: { x: f.x - 8, y: f.y - 8, width: f.w + 16, height: f.h + 16, scale: 1 } });
               writeFileSync(join(shots, `${name}-field-2x.png`), Buffer.from(crop.data, "base64"));
             }
+            // A machine with no CJK font (the Linux CI runner) draws no ink for 找设置: only the lens is
+            // found. That says nothing about alignment, so zh is skipped there and said; en still holds.
+            if (lang === "zh" && k.runs.length === 1) {
+              if (!noCjk.includes(what)) noCjk.push(what);
+              continue;
+            }
             if (!k.glyph || !k.words) {
               bad.push(`${what}: no lens and words: ${JSON.stringify(k.runs)}`);
               continue;
@@ -169,6 +176,7 @@ test("the find field's lens and words share a middle line and the gap, at 390 an
     proc.kill("SIGKILL");
     rmSync(dir, { recursive: true, force: true });
   }
+  if (noCjk.length) console.warn(`find-field-align: no CJK font on this machine; zh not measured (${noCjk.length} cases)`);
   expect(bad).toEqual([]);
 }, 120000);
 

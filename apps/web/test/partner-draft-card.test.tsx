@@ -204,9 +204,16 @@ g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: stri
 
 // Everything setUp changes on the shared app, put back as it was so files after this one start clean.
 let kept: Record<string, unknown> | undefined;
+// Every tree this file drew: unmounted before the globals go back, so no timer of a card left mounted
+// renders later against a document that is gone (a render that throws inside preact's queue stops
+// every later file's state updates from drawing).
+const drawn: unknown[] = [];
 const KEEP = ["L", "base", "partners", "send", "sheet", "meet", "drawnAdd", "partnersOpen", "customFigures", "draftFigures"] as const;
 
 afterAll(async () => {
+  const { render } = await import("preact");
+  for (const root of drawn.splice(0)) render(null, root as never);
+  await new Promise((r) => setTimeout(r, 20));
   const { A } = await import("../src/app.ts");
   const { Store } = await import("../src/store.ts");
   if (kept) for (const k of KEEP) (A as unknown as Record<string, unknown>)[k] = kept[k];
@@ -254,6 +261,7 @@ const draw = async (d: unknown) => {
   const { render, h } = await import("preact");
   const conv = new El("div");
   render(h(Ask, { d: d as never }), conv as never);
+  drawn.push(conv);
   await new Promise((r) => setTimeout(r, 10));
   return conv;
 };
