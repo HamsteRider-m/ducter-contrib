@@ -202,9 +202,14 @@ const mem = new Map<string, string>();
 g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, String(v)), removeItem: (k: string) => void mem.delete(k), key: (i: number) => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
 
 
+// Everything setUp changes on the shared app, put back as it was so files after this one start clean.
+let kept: Record<string, unknown> | undefined;
+const KEEP = ["L", "base", "partners", "send", "sheet", "meet", "drawnAdd", "partnersOpen", "customFigures", "draftFigures"] as const;
+
 afterAll(async () => {
   const { A } = await import("../src/app.ts");
   const { Store } = await import("../src/store.ts");
+  if (kept) for (const k of KEEP) (A as unknown as Record<string, unknown>)[k] = kept[k];
   A.S = new Store();
   A.conn = undefined;
   A.onRepaint = undefined;
@@ -232,6 +237,8 @@ async function setUp(lang: "zh" | "en" = "zh", partners = 2) {
   const { A } = await import("../src/app.ts");
   const { Store } = await import("../src/store.ts");
   const { strings } = await import("../src/i18n.ts");
+  const a = A as unknown as Record<string, unknown>;
+  kept ??= Object.fromEntries(KEEP.map((k) => [k, a[k] instanceof Map ? new Map(a[k] as Map<unknown, unknown>) : a[k]]));
   A.S = new Store();
   A.L = strings(lang);
   A.base = "http://127.0.0.1/";
