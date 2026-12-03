@@ -27922,6 +27922,9 @@ button.fd-link,
 }
 .find-field > svg {
   flex: none;
+  /* The gap runs from the lens's ink, not its 16 box: the handle's round end reaches 14.35
+     (13.5 and half the 1.7 stroke), so the box's last 1.65 is blank. */
+  margin-right: -1.65px;
 }
 .find-field input {
   flex: 1;

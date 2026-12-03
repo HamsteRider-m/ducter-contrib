@@ -208,13 +208,11 @@ func (a *App) didField(c *ui.Context) ui.Element {
 	t := a.T
 	ds := &a.did
 	var in ui.Element
-	ui.Row(c.Key("did-field")).Height(52).Gap(t.S3).Padding(0, t.S4).AlignItems(ui.Center).Radius(t.RadiusMD).
+	ui.Row(c.Key("did-field")).Height(52).Gap(t.S3).Padding(0, t.S4, 0, t.S4+lookInset).AlignItems(ui.Center).Radius(t.RadiusMD).
 		Background(t.SurfaceSunken).InsetShadow(0, 1.5, 3, 0, t.Line).Children(func() {
-		ui.Box(c).Size(20, 20).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
-			drawPastGlyph("look", t.InkMuted)(p, r)
-		})
-		in = ui.TextInput(c.Key("did-in"), &ds.q).Placeholder(a.L.T("did.find")).Label(a.L.T("did.find")).
-			FontSize(t.LG-1).Grow(1).MinWidth(0).Background(ui.Color{}).Border(0, ui.Color{})
+		// The look glyph's ink t.S3 from the words' and on their middle line (leadMark, glyphInput).
+		leadMark(c, 20, lookInset, drawPastGlyph("look", t.InkMuted))
+		in = glyphInput(c.Key("did-in"), &ds.q, a.L.T("did.find"), t.LG-1)
 		if ds.focusField {
 			in.Focus()
 			ds.focusField = false

@@ -435,26 +435,18 @@ func (a *App) memSearch(c *ui.Context) {
 			a.memFind(q)
 		}
 	}
-	ui.Row(c.Key("mem-find")).Gap(t.S2).Padding(0, t.S2, 0, t.S3).MinHeight(44).AlignItems(ui.Center).
+	// The find fields' lens (D663), its ink t.S2 from the words' and on their middle line
+	// (leadMark, glyphInput), where its 16 box at t.S3 put it.
+	ui.Row(c.Key("mem-find")).Gap(t.S2).Padding(0, t.S2, 0, t.S3+lensInset(16)).MinHeight(44).AlignItems(ui.Center).
 		Radius(t.RadiusMD).Background(t.Surface).Border(1, t.LineSoft).Shadow(0, 2, 0, 0, t.Line).Children(func() {
-		a.glyph(c, 16, drawMagnifier(t.InkMuted))
-		ui.TextInput(c.Key("mem-find-in"), &ps.query).Placeholder(a.L.T("mem.find.placeholder")).Label(a.L.T("mem.find.label")).
-			Background(ui.Transparent).Border(0, ui.Transparent).Padding(t.S2, 0).FontSize(t.MD).Grow(1).MinWidth(0).OnSubmit(func() { a.memFind(ps.query) })
+		leadMark(c, 16, lensInset(16), drawLens(t.InkMuted))
+		glyphInput(c.Key("mem-find-in"), &ps.query, a.L.T("mem.find.placeholder"), t.MD).Label(a.L.T("mem.find.label")).
+			OnSubmit(func() { a.memFind(ps.query) })
 		if ps.query != "" && a.quietButton(c, "mem-find-clear", a.L.T("mem.find.clear"), "", false, 0) {
 			ps.query, ps.last = "", ""
 			a.memFind("")
 		}
 	})
-}
-
-// drawMagnifier is a drawn magnifier (never a font's glyph).
-func drawMagnifier(col ui.Color) func(p *ui.Painter, r ui.Rect) {
-	return func(p *ui.Painter, r ui.Rect) {
-		s := r.W / 16
-		cx, cy := r.X+7*s, r.Y+7*s
-		p.Stroke(ui.Rect{X: cx - 4.6*s, Y: cy - 4.6*s, W: 9.2 * s, H: 9.2 * s}, col, 4.6*s, 1.8*s)
-		p.Line(r.X+10.6*s, r.Y+10.6*s, r.X+13.8*s, r.Y+13.8*s, 1.8*s, col)
-	}
 }
 
 // memAbout is what it knows about the person (D321), by Mem's own kinds,

@@ -24,6 +24,11 @@ func arcTo(m *ui.Path, cx, cy, r, from, to float64, move bool) {
 	}
 }
 
+// lookInset is the blank either side of the look glyph's ink (a magnifier) in its 20 box: half
+// the box less the ring's far side (its centre 1.6 off the middle, radius 5.2) and half the stroke
+// (measured: 2.25 to 17.5 of 20).
+const lookInset = 10 - (1.6 + 5.2) - 1.7/2
+
 // drawPastGlyph draws a kind of work: fix build look review write ship
 // data talk errand idea (an unknown one is a dot).
 func drawPastGlyph(kind string, col ui.Color) func(p *ui.Painter, r ui.Rect) {

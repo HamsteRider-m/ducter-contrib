@@ -400,10 +400,10 @@ func (a *App) palette(c *ui.Context) {
 		}
 		panel.Width(min(w-2*t.S6, pw)).MaxHeight(sheetBack(c, back, h)).Radius(t.RadiusXL).Background(t.Surface).Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).
 			Label(a.L.T("pal.label"))
-		ui.Row(c.Key("pal-field")).Gap(t.S3).Padding(0, t.S5).Height(60).AlignItems(ui.Center).Children(func() {
-			ui.Box(c).Size(20, 20).Shrink(0).AccessHidden(true).Draw(drawPastGlyph("look", t.InkMuted))
-			in := ui.TextInput(c.Key("pal-in"), &a.oh.swQuery).Placeholder(a.L.T("pal.placeholder")).Label(a.L.T("pal.placeholder")).
-				FontSize(t.LG).Grow(1).MinWidth(0).Background(ui.Color{}).Border(0, ui.Color{}).
+		// The look glyph's ink t.S3 from the words' and on their middle line (leadMark, glyphInput).
+		ui.Row(c.Key("pal-field")).Gap(t.S3).Padding(0, t.S5, 0, t.S5+lookInset).Height(60).AlignItems(ui.Center).Children(func() {
+			leadMark(c, 20, lookInset, drawPastGlyph("look", t.InkMuted))
+			in := glyphInput(c.Key("pal-in"), &a.oh.swQuery, a.L.T("pal.placeholder"), t.LG).
 				OnTextKey(func(k ui.TextKey) bool {
 					// ⌃N / ⌃P walk the rows, as in every palette, not the field's lines.
 					if k.Mods == ui.Ctrl && (k.Key == ui.KeyN || k.Key == ui.KeyP) {

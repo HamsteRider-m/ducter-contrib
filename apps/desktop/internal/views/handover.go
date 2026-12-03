@@ -540,11 +540,12 @@ func (a *App) handWhat(c *ui.Context, wide bool) {
 		a.handMakeName(c)
 	}
 	uiText(c.Key("ask"), a.L.T("hand.ask", name)).Font(t.Display).FontSize(t.LG).FontWeight(800).TextColor(t.Ink).Padding(t.S1, t.S1, t.S1, t.S1).Role(ui.RoleText)
-	field := ui.Row(c.Key("find")).Gap(t.S2).AlignItems(ui.Center).MinHeight(56).Padding(0, t.S2, 0, t.S4).Radius(t.RadiusLG).Background(t.Surface).Border(2, t.Line2).Shadow(0, 3, 0, 0, t.Line2)
+	field := ui.Row(c.Key("find")).Gap(t.S2).AlignItems(ui.Center).MinHeight(56).Padding(0, t.S2, 0, t.S4+lensInset(18)).Radius(t.RadiusLG).Background(t.Surface).Border(2, t.Line2).Shadow(0, 3, 0, 0, t.Line2)
 	field.Children(func() {
-		a.glyph(c, 18, drawMagnifier(t.InkSoft))
+		// The find fields' lens (D663) at 18 for the large words, its ink t.S2 from theirs.
+		leadMark(c, 18, lensInset(18), drawLensAt(t.InkSoft, 18.0/16))
 		in := ui.TextArea(c.Key("find-in"), &h.query).Lines(1, 4).MinHeight(0).Placeholder(a.L.T("hand.ask.ph")).Label(a.L.T("hand.ask", name)).FontSize(t.LG).LineHeight(a.leading(1.45)).Grow(1).MinWidth(0).
-			Background(ui.Transparent).Border(0, ui.Transparent).Padding(t.S3, 0)
+			Background(ui.Transparent).Border(0, ui.Transparent).Padding(t.S3-inkBelowLineMiddle(t.LG), 0, t.S3+inkBelowLineMiddle(t.LG), 0) // its words' ink on the lens's middle line, as glyphInput
 		if in.Changed() {
 			h.query = strings.ReplaceAll(h.query, "\n", " ")
 			h.queryAt = a.Now()

@@ -47,17 +47,29 @@ func drawPencil(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 	}
 }
 
-// drawLens is a magnifier: it searched.
-func drawLens(col ui.Color) func(p *ui.Painter, r ui.Rect) {
+// drawLens is a magnifier: it searched. Its ink is centred on its box, lensReach from the middle on
+// every side.
+func drawLens(col ui.Color) func(p *ui.Painter, r ui.Rect) { return drawLensAt(col, 1) }
+
+// drawLensAt is drawLens drawn s times as large (a field of large words, 18 for 16).
+func drawLensAt(col ui.Color, s float32) func(p *ui.Painter, r ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
-		cx, cy := r.X+r.W/2-1, r.Y+r.H/2-1
+		cx, cy := r.X+r.W/2-s, r.Y+r.H/2-s
 		var m ui.Path
-		m.Circle(cx, cy, 4.2)
-		m.MoveTo(cx+3.1, cy+3.1)
-		m.LineTo(cx+6, cy+6)
-		p.StrokePath(&m, glyphStroke, col)
+		m.Circle(cx, cy, 4.2*s)
+		m.MoveTo(cx+3.1*s, cy+3.1*s)
+		m.LineTo(cx+6*s, cy+6*s)
+		p.StrokePath(&m, glyphStroke*s, col)
 	}
 }
+
+// lensReach is how far drawLens's ink reaches from its box's middle: up and left the ring's far
+// side (its centre 1 off the middle, radius 4.2) and half the stroke; down and right the handle's
+// end (5 off) and its stroke's corner, which come to the same 6 (measured: 2 to 13.75 of 16).
+const lensReach = 1 + 4.2 + glyphStroke/2
+
+// lensInset is the blank either side of the lens's ink in a box of size (drawn at size/16).
+func lensInset(size float32) float32 { return size/2 - lensReach*size/16 }
 
 // drawGlobe is a globe: it browsed the web.
 func drawGlobe(col ui.Color) func(p *ui.Painter, r ui.Rect) {

@@ -851,6 +851,10 @@ func drawDown(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 	}
 }
 
+// crossSmallReach is how far drawCrossSmall's ink reaches from its box's middle: the strokes' ends
+// (3 off) and the corner of the 1.8 stroke across them (0.9 at 45°, 0.64) (measured: 3.6).
+const crossSmallReach = 3 + 0.9*0.7071
+
 // drawCrossSmall is a small ×: a step that failed, quieter than a notice's.
 func drawCrossSmall(col ui.Color) func(p *ui.Painter, r ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
