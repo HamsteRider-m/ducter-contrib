@@ -205,7 +205,7 @@ func (a *App) trayHarness(id string) *protocol.DeviceHarness {
 	return nil
 }
 
-// moreAccounts (D-PENDING, where.md §21): the agent keeps one account per config folder Ducter can
+// moreAccounts (D820, where.md §21): the agent keeps one account per config folder Ducter can
 // name (Claude Code, Codex), and is on a plan, so another account is another allowance.
 func moreAccounts(h protocol.DeviceHarness) bool {
 	return (h.Harness == "claude-code" || h.Harness == "codex") && h.Billing != "usage"
@@ -224,7 +224,7 @@ func (a *App) taskReady(h protocol.DeviceHarness) bool {
 	return true
 }
 
-// homeAccounts (D-PENDING, where.md §21) is the agents' other accounts on the home, each a row of
+// homeAccounts (D820, where.md §21) is the agents' other accounts on the home, each a row of
 // its own.
 func (a *App) homeAccounts() []protocol.DeviceHarness {
 	if hd := a.homeDevice(); hd != nil {
@@ -735,7 +735,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 	if len(agents) == 0 {
 		return // 想事情用 already says nothing can; adding one is the next group
 	}
-	// D-PENDING (where.md §21): each other account of an agent is a row of its own, right after the
+	// D820 (where.md §21): each other account of an agent is a row of its own, right after the
 	// agent's own, with its own limit and its own Use it for tasks; one being signed in shows in place.
 	extra := a.homeAccounts()
 	ready := withAccounts(agents, extra)
@@ -767,7 +767,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 			agent := harnessName(h.Harness)
 			key := accountKey(*h)
 			var lines []string
-			// D-PENDING: with two accounts of one agent, each row says whose it is.
+			// D820: with two accounts of one agent, each row says whose it is.
 			two := twoOf(*h, ready)
 			if two {
 				switch {
@@ -834,13 +834,13 @@ func (a *App) tasksGroup(c *ui.Context) {
 			a.tileRow(c, "agent:"+key, a.agentTile(c, h.Harness, false), agent, strings.Join(lines, "\n"), control)
 		}
 		if home != nil {
-			// D-PENDING: another account being signed in, in place, on the agent's own sign-in card.
+			// D820: another account being signed in, in place, on the agent's own sign-in card.
 			for _, x := range extra {
 				if !x.LoggedIn {
 					a.agentRow(c, home, x, nil)
 				}
 			}
-			// D-PENDING: where an account already shows, one more: 另一个 {agent} 账号.
+			// D820: where an account already shows, one more: 另一个 {agent} 账号.
 			if home.State == protocol.DeviceAwake {
 				// The why is said once, on the first offer; a second would only repeat it.
 				said := false

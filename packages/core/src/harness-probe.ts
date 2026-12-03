@@ -44,7 +44,7 @@ export interface HarnessProbeEnv {
   read?: (path: string) => string | undefined;
   /** Probe only these (the rest are left out of the answer). */
   only?: readonly string[];
-  /** D-PENDING: also say who is signed in (`who`, an email) — the home's own rows only, never a worker's hello. */
+  /** D820: also say who is signed in (`who`, an email) — the home's own rows only, never a worker's hello. */
   who?: boolean;
   /** D156: a binary's real path (default: the file system's), and whether a file exists. */
   realpath?: (p: string) => string;
@@ -376,7 +376,7 @@ export function accountPrint(harness: string, parts: unknown[]): string | undefi
 }
 
 /**
- * D-PENDING: the email Codex's sign-in names (its id token's `email` claim, research/219 §1), read
+ * D820: the email Codex's sign-in names (its id token's `email` claim, research/219 §1), read
  * from its auth file's parsed JSON; never a token kept or passed on. Undefined on a key or when absent.
  */
 export function codexWho(auth: any): string | undefined {

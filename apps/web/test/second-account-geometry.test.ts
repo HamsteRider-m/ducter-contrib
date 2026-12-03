@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21): on Your devices, the agent's detail shows another account as an agent
+// D820 (where.md §21): on Your devices, the agent's detail shows another account as an agent
 // row (AgentRow) and then the offer 另一个 {agent} 账号 (the shared AddRow, `flush`). Under the same
 // agent the offer stands on the agent row's geometry: its ＋ centres on the coin's column and its
 // title starts on the account row's title, both within 1px. Laid out in headless Chrome under the

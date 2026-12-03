@@ -248,7 +248,7 @@ heard for a minute, so it stopped.** for 2.4 s.
 through the bridge (`voice.start` per turn), the Web Speech API in a browser. A recognizer session that
 ends on its own is started again. No realtime model (research/190 §3).
 
-### A talk through the lock (the iPhone app, D-PENDING)
+### A talk through the lock (the iPhone app, D819)
 
 Evidence: `research/263-ios-talk-locked.md`. The developer walking with the phone locked in a pocket
 asks 「我那几个任务怎么样了」 and hears two sentences in the earphones; the driver's mounted phone

@@ -206,7 +206,7 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   // D282: the same agent with another model or effort: its model (the clients word it) and effort.
   const rt = o("retuned");
   if (rt) return { say: "retuned", ...(str(rt.model) ? { name: str(rt.model) } : {}), ...(str(rt.effort) ? { effort: str(rt.effort) } : {}) };
-  // D-PENDING (where.md §21): the same agent on another of its accounts here: who, when it is known.
+  // D820 (where.md §21): the same agent on another of its accounts here: who, when it is known.
   const am = o("accountMoved");
   if (am) return str(am.who) ? { say: "account", name: str(am.who) } : { say: "account_other", ...(str(am.harness) ? { name: harnessName(String(am.harness)) } : {}) };
   const sw = o("switched");

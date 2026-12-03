@@ -66,7 +66,7 @@ export function createAccountUsage(o: { read: (harness: string) => Promise<Usage
 }
 
 /**
- * D-PENDING (where.md §21): an account's limit as a device row carries it (`allowance`), from the
+ * D820 (where.md §21): an account's limit as a device row carries it (`allowance`), from the
  * last read or what a session said: room left against its fullest window, and when that window
  * resets. Never estimated: nothing read, nothing said.
  */

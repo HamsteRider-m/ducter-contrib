@@ -667,7 +667,7 @@ function sandboxedMcp(servers: McpServer[]): McpServer[] {
 /** Spec -> OAR options for one harness (exported for tests; no process is started). */
 export function adaptSpec(spec: SessionSpec, ctx0: { env?: Record<string, string | null>; dataDir: string; refused?: Readonly<Record<string, string>>; inherited?: Record<string, string | undefined>; liveWindow?: number }): Adapted {
   const h = spec.harness;
-  // D-PENDING (where.md §21): an extra account's own config folder, named to the agent by its one
+  // D820 (where.md §21): an extra account's own config folder, named to the agent by its one
   // variable (ACCOUNT_HOME_ENV); everything below that reads the agent's folder (Codex's
   // config.toml for the clean setup) reads that account's.
   const acct = accountEnv(ctx0.dataDir, h, spec.account);
@@ -935,7 +935,7 @@ export function adaptSpec(spec: SessionSpec, ctx0: { env?: Record<string, string
     // D202: the effort picked on the New task card (checked against the model's own levels by
     // core), on open and on every resume; only where the agent takes one (harness-facts effort).
     effort: modelAllowed && spec.effort && !refused.effort && HARNESS_FACTS[h]?.effort ? spec.effort : undefined,
-    // D-PENDING: an extra account runs on its own sign-in: no key of the agent's rides along (a key
+    // D820: an extra account runs on its own sign-in: no key of the agent's rides along (a key
     // would sign the session in instead of the folder's account; research/219 §3).
     env: harnessEnv(h, ctx, Object.keys(acct).length ? { ...env, ...Object.fromEntries(HARNESS_KEYS[h].map((k) => [k, null])) } : env),
     // claude: --setting-sources project,local --strict-mcp-config + claudeMdExcludes. Cursor's SDK
@@ -1180,7 +1180,7 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
     // account/rateLimits/read; Antigravity's `agy -p /usage`, D771). Agents without a reader
     // (pi, DeepSeek Harness) don't say.
     async accountUsage(key) {
-      // D-PENDING: an account key (`claude-code@2`) reads that account's own folder the same way.
+      // D820: an account key (`claude-code@2`) reads that account's own folder the same way.
       const { harness, slot } = accountOfKey(key);
       if (!(HARNESS_IDS as readonly string[]).includes(harness)) return { why: "unsupported" };
       // D594/D600: an agent that works only when asked (Kimi Code, OpenCode) is never read.

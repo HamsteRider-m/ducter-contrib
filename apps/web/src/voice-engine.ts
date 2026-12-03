@@ -106,7 +106,7 @@ export class AppSpeaker implements Speaker {
   }
 }
 
-// ---------- a talk through the lock (the iPhone app, D-PENDING) ----------
+// ---------- a talk through the lock (the iPhone app, D819) ----------
 
 /** Why the app ended a talk by itself; the page shows `talk.ended.<why>` (design/voice.md). */
 export type HoldEnd = "away" | "interrupted" | "route" | "remote";

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.162 - 2026-12-04
+
+<!-- whats-new
+zh: 同一台电脑上可以加第二个 Claude Code 或 Codex 账号
+en: Add a second Claude Code or Codex account on the same computer
+-->
+
+**Your agents**
+- Add another Claude Code or Codex account on the same computer from Your partner or Your devices: sign in once, and each account shows as its own row with its own room.
+- When one account hits its limit, a task moves to the other account on the same computer and carries on where it was. The task says which account it moved to.
+
+**Talking hands-free**
+- On iPhone, a talk you started keeps going when you switch apps, and the Lock Screen shows it with pause and stop. A call, an alarm or unplugged earphones end it, and the conversation says why.
+
 ## 0.1.161 - 2026-12-04
 
 <!-- whats-new

@@ -523,7 +523,7 @@ function CoinTray({ dv }: { dv: DeviceView }) {
   );
 }
 
-/** D-PENDING (where.md §21): an agent's other accounts on the home, under its own: who each is, its
+/** D820 (where.md §21): an agent's other accounts on the home, under its own: who each is, its
  *  limit, 移除; one being signed in shows its sign-in in place; then 另一个 {agent} 账号. */
 function OtherAccounts({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
   if (!moreAccounts(h.harness) || h.billing === "usage") return null;
@@ -615,7 +615,7 @@ function CoinDetail({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
       )}
       {/* D777 (#365): an agent that never takes web-page work says so under its switch (D43). */}
       {A.settings && <Toggle label={t("loadout.acct.tasks")} help={h.noWebTasks ? t("switch.cant.webpages") : undefined} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
-      {/* D-PENDING (where.md §21): its other accounts here, each a row of its own, and one more. */}
+      {/* D820 (where.md §21): its other accounts here, each a row of its own, and one more. */}
       {dv.home && <OtherAccounts dv={dv} h={h} />}
       {/* D416: an agent Ducter can sign out with its own sign-out (Antigravity). */}
       {canSignOut(h.harness) ? (

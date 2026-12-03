@@ -153,7 +153,7 @@ export function createLoadout(o: {
     if (!f) return undefined;
     const d = !device || device === "local" ? f.devices.find((x) => x.home) : f.devices.find((x) => x.id === device || x.name === device);
     // A worker that doesn't say what it has: nothing to choose by, so no opinion (the runner decides).
-    // D-PENDING: the agents' other accounts there rank as rows of their own.
+    // D820: the agents' other accounts there rank as rows of their own.
     return d?.harnesses.length ? (d.accounts?.length ? [...d.harnesses, ...d.accounts] : d.harnesses) : undefined;
   };
 
@@ -208,7 +208,7 @@ export function createLoadout(o: {
    * agent and model signed in to another account elsewhere when there is one; else it stays.
    */
   const keepForPartner = async <P extends BodyChoice>(pick: P, work: Parameters<Loadout["choose"]>[0], comps: Computer[] | undefined): Promise<P> => {
-    // D-PENDING: an extra account is never the partner's (it thinks on the person's own sign-in).
+    // D820: an extra account is never the partner's (it thinks on the person's own sign-in).
     if (pick.account) return pick;
     const rs = o.reserve?.();
     const r = (Array.isArray(rs) ? rs : rs ? [rs] : []).find((x) => x.harness === pick.harness);

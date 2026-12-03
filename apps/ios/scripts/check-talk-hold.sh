@@ -1,5 +1,5 @@
 #!/bin/sh
-# D-PENDING: the iPhone app's rules for a talk through the lock (apps/ios/Ducter/TalkHold.swift),
+# D819: the iPhone app's rules for a talk through the lock (apps/ios/Ducter/TalkHold.swift),
 # compiled with a tiny checker. macOS only; needs no device, simulator or network.
 set -eu
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"

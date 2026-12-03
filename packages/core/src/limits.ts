@@ -25,7 +25,7 @@ import type { Waiters } from "./waiters.ts";
 /** What the runner logs when a turn failed on a usage limit (runner/src/limit-hit.ts LimitHit). */
 export interface LimitSeen {
   harness: string;
-  /** D-PENDING: the agent's extra account the session ran on (2, 3…); absent: the person's own. */
+  /** D820: the agent's extra account the session ran on (2, 3…); absent: the person's own. */
   account?: number;
   failure: "quota" | "rate_limited";
   resetsAt?: string;
@@ -62,7 +62,7 @@ export interface LimitDeps {
   /** D503: every agent's limit per computer, as last known (agent-limits.ts), for the same model another way. */
   limitsNow?: () => AgentLimit[];
   /**
-   * D-PENDING (where.md §21): the home's agents as last probed, each extra account its own row
+   * D820 (where.md §21): the home's agents as last probed, each extra account its own row
    * (`slot`, `who`), for the same agent on another account on the same computer.
    */
   homeAgents?: () => { harness: string; slot?: number; who?: string; installed?: boolean; loggedIn: boolean; billing?: "plan" | "usage" }[] | undefined;
@@ -121,7 +121,7 @@ export function createLimitWaits(o: LimitDeps): LimitWaits {
   }
 
   /**
-   * D-PENDING (where.md §21): another account of the same agent on the home, signed in, not paid
+   * D820 (where.md §21): another account of the same agent on the home, signed in, not paid
    * per use, Use it for tasks on, and not out of room as last read: the most room left first (an
    * account never read counts as half full). The session moves to it in place, no computer changes.
    */
@@ -156,7 +156,7 @@ export function createLimitWaits(o: LimitDeps): LimitWaits {
     const now = clock.now();
     const prev = lastEnded.get(hit.taskId);
     const tries = prev && prev.harness === hit.harness && now - prev.at < AGAIN_MS ? prev.tries + 1 : 1;
-    // D-PENDING (where.md §21): the same agent on another of its accounts on the home takes it in
+    // D820 (where.md §21): the same agent on another of its accounts on the home takes it in
     // place first: the session file goes into that account's folder and resumes there, same model,
     // same computer, any place (a folder or a repo stays where it is). The task's lines say it once:
     // its limit, then 换到 {account} 接着做. A throttle passes by itself.

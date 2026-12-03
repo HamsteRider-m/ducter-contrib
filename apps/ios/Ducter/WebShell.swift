@@ -23,7 +23,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         }
         return v
     }()
-    /// D-PENDING: a talk holds the sound through the lock (TalkAudio.swift); its end by the app
+    /// D819: a talk holds the sound through the lock (TalkAudio.swift); its end by the app
     /// goes to window.ducterTalk.
     private lazy var talkAudio: TalkAudio = {
         let a = TalkAudio(voice: voice)

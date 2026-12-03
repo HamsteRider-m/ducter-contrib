@@ -66,10 +66,10 @@ export interface DevicesOptions {
   env?: Record<string, string | undefined>;
   probes?: Partial<DeviceProbes>;
   exec?: Exec;
-  /** D-PENDING: a command run in an extra account's own environment (tests: a fake). */
+  /** D820: a command run in an extra account's own environment (tests: a fake). */
   envExec?: EnvExec;
   /**
-   * D-PENDING (where.md §21): each home account's limit as last read or heard (core's usage book,
+   * D820 (where.md §21): each home account's limit as last read or heard (core's usage book,
    * by account key), on its row as `allowance`, so the ranking counts each account as its own room.
    */
   allowance?: (key: string) => import("@ducter/protocol").Allowance | undefined;
@@ -328,7 +328,7 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
     harnesses:
       o.probes?.harnesses ??
       (async () => {
-        // D-PENDING: who is signed in (the home's own rows), and each agent's extra accounts after it.
+        // D820: who is signed in (the home's own rows), and each agent's extra accounts after it.
         const rows = (await probeHarnesses({ exec, which, env, dataDir: o.dataDir, who: true, ...(o.piBundled ? { piBundled: o.piBundled } : {}), dimRuntime: dimRuntimeAvailable })).filter((h) => (h.harness === "pi" ? h.loggedIn : true));
         return withAccounts(rows, await probeAccounts({ dataDir: o.dataDir, rows, exec: o.envExec ?? realEnvExec, env }).catch(() => []));
       }),
@@ -419,7 +419,7 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
     return o.mem?.()?.view(id, withVersions) ?? withVersions; // D169
   };
 
-  /** D-PENDING: the row's limit as the home last read or heard it (never estimated; absent: none read). */
+  /** D820: the row's limit as the home last read or heard it (never estimated; absent: none read). */
   const withAllowance = <T extends { harness: string; slot?: number; allowance?: import("@ducter/protocol").Allowance }>(h: T): T => {
     if (h.allowance || !o.allowance) return h;
     const a = o.allowance(accountKey(h.harness, h.slot));
@@ -440,7 +440,7 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
       state: "awake", // this answer comes from it
       alwaysOn: alwaysOnKind(me.kind),
       harnesses: agentsView("local", (o.agentSetup?.()?.decorate(me.harnesses.filter((h) => !h.slot)) ?? me.harnesses.filter((h) => !h.slot)).map((h) => deviceHarness(withAllowance(h)))),
-      // D-PENDING: the agents' other accounts here, beside the one row per agent.
+      // D820: the agents' other accounts here, beside the one row per agent.
       ...((xs) => (xs.length ? { accounts: (o.agentSetup?.()?.decorate(xs) ?? xs).map((h) => deviceHarness(withAllowance(h))) } : {}))(me.harnesses.filter((h) => h.slot)),
       abilities: [webAbility(me.cua, me.native), (await o.computer?.ability().catch(() => undefined)) ?? later("computer"), { id: "remote", state: remoteOn ? "on" : "off" }, o.ownPhone?.ability() ?? later("phone"), o.call?.() ?? { id: "call", state: "off" }],
       ...(o.self ? { version: o.self.version, platform: o.self.platform } : {}),

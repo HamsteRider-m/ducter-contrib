@@ -205,7 +205,7 @@ func (a *App) failedDetail(dv *protocol.DeviceView, h protocol.DeviceHarness) st
 }
 
 // agentRow is one agent's row. pick: the lend sheet's switch instead of 安装.
-// slotOf (D-PENDING, where.md §21) names an agent's other account in every ask; nil for its own.
+// slotOf (D820, where.md §21) names an agent's other account in every ask; nil for its own.
 func slotOf(h protocol.DeviceHarness) any {
 	if h.Slot > 0 {
 		return h.Slot
@@ -251,7 +251,7 @@ func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 			ui.Column(c).Gap(1).Grow(1).MinWidth(0).Children(func() {
 				uiText(c, harnessName(h.Harness)).FontSize(t.MD).FontWeight(800)
 				if h.Slot > 0 {
-					// D-PENDING: whose account this row is, on a line of its own (an email never breaks mid-word in the title).
+					// D820: whose account this row is, on a line of its own (an email never breaks mid-word in the title).
 					uiText(c, name).FontSize(t.XS).TextColor(t.InkSoft)
 				}
 				ink := t.InkMuted
@@ -297,7 +297,7 @@ func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 					a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}
 			case look == "ready" && h.Slot > 0:
-				// D-PENDING: another account goes as it came: its folder, with its sign-in, is forgotten.
+				// D820: another account goes as it came: its folder, with its sign-in, is forgotten.
 				if awake && a.buttonFor(c, a.L.T("ag.account.remove"), name, btnText, t.ControlSM, t.Surface) {
 					a.agentSetupReq(dv, "logout", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}

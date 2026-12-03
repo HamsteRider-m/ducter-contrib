@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21): a second subscription on the same computer. A session on an extra
+// D820 (where.md §21): a second subscription on the same computer. A session on an extra
 // account is started with that account's own config folder (CLAUDE_CONFIG_DIR / CODEX_HOME, from
 // the one registry, harnesses.ts ACCOUNT_HOME_ENV) and none of the agent's keys; the account's
 // limits are read in that folder; and a move to another account carries the session file into its

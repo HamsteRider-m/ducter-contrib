@@ -40,7 +40,7 @@ import { ANTIGRAVITY, HARNESS_FACTS, agyPlatform } from "@ducter/protocol/src/ha
 import { DSH_KEY_ENV, HARNESSES, HARNESS_KEYS, accountKey, accountOfKey, isHarnessId, moreAccounts, type HarnessId } from "@ducter/protocol/src/harnesses.ts";
 import { accountEnv } from "@ducter/protocol/src/accounts.ts";
 
-/** D-PENDING: the agent an account key names (`codex@2` is Codex's). */
+/** D820: the agent an account key names (`codex@2` is Codex's). */
 const agentOf = (key: string) => accountOfKey(key).harness;
 import { readKeys, writeKey } from "@ducter/protocol/src/keys.ts";
 import { CURSOR_MIN_NODE_VERSION, CURSOR_SDK_PACKAGE, CURSOR_SDK_VERSION } from "@ducter/protocol/src/cursor.ts";
@@ -740,7 +740,7 @@ export function createAgentSetup(o: {
     login(h) {
       const prev = logins.get(h);
       if (prev && (prev.view.state === "starting" || prev.view.state === "waiting" || prev.view.state === "checking")) return;
-      // D-PENDING (where.md §21): another account of Claude Code or Codex (its key `<agent>@<n>`):
+      // D820 (where.md §21): another account of Claude Code or Codex (its key `<agent>@<n>`):
       // the agent's own sign-in, the same card, with that account's folder named to it and no key
       // of the agent's in its environment (a key would sign it in instead).
       const acct = accountOfKey(h);
@@ -842,7 +842,7 @@ export function createAgentSetup(o: {
     },
     decorate(rows) {
       return rows.map((r) => {
-        // D-PENDING: an extra account's row carries its own sign-in (keyed `<agent>@<n>`).
+        // D820: an extra account's row carries its own sign-in (keyed `<agent>@<n>`).
         const h = accountKey(r.harness ?? r.id ?? "", (r as { slot?: number }).slot);
         const s = api.state(h);
         // A sign-in that finished shows no more once the probe says signed in; a setup once it's there.

@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21): a second subscription on the same computer. Each extra account of Claude
+// D820 (where.md §21): a second subscription on the same computer. Each extra account of Claude
 // Code or Codex is a config folder Ducter keeps; it is signed in through the agent's own login with
 // that folder named, read in that folder (signed in, who, its limits), counted as its own room when
 // a task is placed, and at a limit hit the task moves to the account with room and resumes in

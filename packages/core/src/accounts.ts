@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21, research/219): the extra accounts of an agent on the home, each a config
+// D820 (where.md §21, research/219): the extra accounts of an agent on the home, each a config
 // folder Ducter keeps (protocol accounts.ts), read the way the agent's own sign-in is read
 // (harness-probe.ts) but pointed at that folder:
 //   Claude Code: `claude auth status` with CLAUDE_CONFIG_DIR set to the folder (research/219 §1:

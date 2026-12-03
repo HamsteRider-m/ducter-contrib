@@ -2,7 +2,7 @@ import AVFoundation
 import MediaPlayer
 import UIKit
 
-/// D-PENDING (design/voice.md "A talk through the lock"): the app holds the phone's sound for the
+/// D819 (design/voice.md "A talk through the lock"): the app holds the phone's sound for the
 /// length of one talk the person started (talk.begin … talk.end from the page), so a talk goes on
 /// with the screen locked or the phone in a pocket:
 ///   - one audio session, play and record, from the talk's start to its end; the recognizer's turns

@@ -256,7 +256,7 @@ describe("the mic: a tap talks, a hold still holds", () => {
     await settle();
   });
 
-  // D-PENDING: the iPhone app holds the sound for the whole talk, so it goes on with the screen
+  // D819: the iPhone app holds the sound for the whole talk, so it goes on with the screen
   // locked; when the page stops running there, the app ends it and the page says why later.
   describe("a talk through the lock (the app's hold)", () => {
     test("the hold begins before the first turn listens, pulses once a second, and ends with the talk", async () => {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// D-PENDING (design/voice.md "A talk through the lock"): what the app decides while a talk holds
+/// D819 (design/voice.md "A talk through the lock"): what the app decides while a talk holds
 /// the phone's sound. The page runs the talk (talk.tsx); the app holds one audio session from the
 /// talk's start to its end, so the recognizer and the voice keep going with the screen locked. The
 /// page itself can stop running once the screen locks (WebKit suspends a web view that is neither

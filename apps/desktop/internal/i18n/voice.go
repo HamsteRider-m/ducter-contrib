@@ -70,7 +70,7 @@ var zhVoice = Table{
 	"talk.floor":         "这个要你在屏幕上点一下。",
 	"talk.floor.show":    "查看",
 	"talk.ended.quiet":   "一分钟没听到声音，先停了。",
-	// D-PENDING: the iPhone app ended a talk itself; mirrored for the web (the Mac never holds it).
+	// D819: the iPhone app ended a talk itself; mirrored for the web (the Mac never holds it).
 	"talk.ended.away":        "锁屏或换到别的应用后，先停了。",
 	"talk.ended.interrupted": "有电话或别的声音进来，先停了。",
 	"talk.ended.route":       "耳机断开了，先停了。",

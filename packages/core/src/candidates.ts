@@ -89,7 +89,7 @@ export function computersOf(devices: DeviceView[], sites?: (deviceId: string) =>
         state: d.state,
         alwaysOn: d.alwaysOn ?? (d.kind === "server" || d.kind === "mini"),
         mac,
-        // D-PENDING: each other account of an agent is its own row to rank (its own room).
+        // D820: each other account of an agent is its own row to rank (its own room).
         harnesses: d.accounts?.length ? [...d.harnesses, ...d.accounts] : d.harnesses,
         ...(web ? { web: { on: web.state === "on", ...(web.where ? { where: web.where } : {}) } } : {}),
         ...(sites ? { sites: sites(d.id) } : {}),
@@ -145,7 +145,7 @@ export function blockOf(h: DeviceHarness | undefined, s: CandidateInput["setting
   if (h.trouble?.kind === "root") return "refuses_root";
   if (!h.loggedIn) return h.harness === "pi" ? "no_model" : "signed_out";
   if (isHarnessId(h.harness) && s.taskAccounts?.[h.harness]?.enabled === false) return "off";
-  // D-PENDING: an extra account has its own Use it for tasks (keyed by its account key).
+  // D820: an extra account has its own Use it for tasks (keyed by its account key).
   if (h.slot && (s.taskAccounts as Record<string, { enabled: boolean } | undefined> | undefined)?.[accountKey(h.harness, h.slot)]?.enabled === false) return "off";
   // Tasks never eat the part of the partner's own account kept for its answers (an extra account
   // isn't the partner's: it thinks on the person's own sign-in).
@@ -325,7 +325,7 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         all.push({
           harness: t.harness,
           ...(t.model ? { model: t.model } : {}),
-          // D-PENDING (where.md §21): one of the agent's extra accounts here, its own room.
+          // D820 (where.md §21): one of the agent's extra accounts here, its own room.
           ...(h.slot ? { account: h.slot } : {}),
           ...(h.who && c.harnesses.some((x) => x !== h && x.harness === h.harness) ? { who: h.who } : {}),
           reason,
@@ -655,7 +655,7 @@ export function signInRoute(o: { computers: Computer[]; here: string | undefined
 export interface BodyPick {
   harness: string;
   model?: string;
-  /** D-PENDING: one of the agent's extra accounts on that computer (2, 3…). */
+  /** D820: one of the agent's extra accounts on that computer (2, 3…). */
   account?: number;
   why: BodyWhy;
   /** D157: the computer (name; "local" for the home with one computer) and what it uses there. */

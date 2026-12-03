@@ -264,7 +264,7 @@ export function NewDot(p: { on?: "face" }) {
 
 /** D273: a group's "add" row, the row anatomy of every Settings row: a plus in its icon tile, the
  *  title, one muted line. */
-/** `flush` (D-PENDING, another account): under an agent's own rows, on the agent row's geometry:
+/** `flush` (D820, another account): under an agent's own rows, on the agent row's geometry:
  *  no side inset and the ＋ in a column as wide as its coin, so the ＋ centres on the coin above
  *  and the title starts on the agent's name. */
 export function AddRow(p: { label: string; help?: string; flush?: boolean; onClick: () => void }) {

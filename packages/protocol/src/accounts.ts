@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21, research/219): the folders Ducter keeps for a second (third…) account of
+// D820 (where.md §21, research/219): the folders Ducter keeps for a second (third…) account of
 // an agent on the same computer. Claude Code reads its account from CLAUDE_CONFIG_DIR and Codex
 // from CODEX_HOME (harnesses.ts ACCOUNT_HOME_ENV); each extra account is one such folder,
 // `<dataDir>/accounts/<agent>/<n>` with n from 2 (the person's own sign-in, in the agent's usual

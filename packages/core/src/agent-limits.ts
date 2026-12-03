@@ -47,7 +47,7 @@ export function createAgentLimits(o: {
   const unsubscribe = o.log.subscribe((e: LogEvent) => {
     const hit = limitOf(e);
     if (!hit) return;
-    // D-PENDING: an extra account's limit is that account's (core's usage book keeps it by its
+    // D820: an extra account's limit is that account's (core's usage book keeps it by its
     // key); this list is each computer's own sign-in, the one its fingerprint names (D503).
     if (hit.account) {
       if (o.usage) for (const h of o.home() ?? []) if (h.loggedIn) void o.usage.get(accountKey(h.harness, (h as { slot?: number }).slot)).catch(() => undefined);

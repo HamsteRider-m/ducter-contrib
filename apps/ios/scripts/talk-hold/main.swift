@@ -1,4 +1,4 @@
-// Checks TalkHold (apps/ios/Ducter/TalkHold.swift, D-PENDING "A talk through the lock"): when the
+// Checks TalkHold (apps/ios/Ducter/TalkHold.swift, D819 "A talk through the lock"): when the
 // app ends a talk by itself, and when it never does. Run by apps/ios/scripts/check-talk-hold.sh.
 import Foundation
 

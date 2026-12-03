@@ -22,7 +22,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private var lastLevel: TimeInterval = 0
     private let synth = AVSpeechSynthesizer()
     private var speakId: String?
-    /// D-PENDING: a talk holds the audio session (TalkAudio): each turn's start and end, and the
+    /// D819: a talk holds the audio session (TalkAudio): each turn's start and end, and the
     /// voice, use it as it is and never switch or let it go; TalkAudio lets it go when the talk ends.
     var held = false
     private var saidDone: (() -> Void)?

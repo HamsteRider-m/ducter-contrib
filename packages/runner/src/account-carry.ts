@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21): a task moving to another account of the same agent on the same computer
+// D820 (where.md §21): a task moving to another account of the same agent on the same computer
 // carries its session file into that account's folder, so the session resumes in place, by id.
 // Where each agent keeps a session (research/103 §2, VERIFIED on a scratch home):
 //   Claude Code: <config folder>/projects/<cwd with every non-alphanumeric as ->/<session id>.jsonl,

@@ -90,7 +90,7 @@ export class TalkCtl {
     public rec: Recognizer,
     public spk: Speaker,
     private host: TalkHost,
-    /** The iPhone app's hold on the sound through the lock (D-PENDING); absent elsewhere. */
+    /** The iPhone app's hold on the sound through the lock (D819); absent elsewhere. */
     private hold?: TalkHold,
   ) {
     if (hold) {

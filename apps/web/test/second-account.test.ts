@@ -1,4 +1,4 @@
-// D-PENDING (where.md §21): a second subscription on the same computer, on the web. Two accounts of
+// D820 (where.md §21): a second subscription on the same computer, on the web. Two accounts of
 // one agent are two rows in Partner › 做事的, each line saying whose it is; the allowance is one
 // account per line; 另一个 {agent} 账号 / Another {agent} account signs one more in on the agent's own
 // sign-in; the conversation says a task moved accounts. The Mac says the same words.

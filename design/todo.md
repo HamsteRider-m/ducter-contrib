@@ -494,10 +494,10 @@ line.
 
 ## The same model another way, after D503 (`where.md` §21, research/219)
 
-- [x] **A second account on the same computer** (D-PENDING, built with fakes): a Ducter-owned folder per
+- [x] **A second account on the same computer** (D820, built with fakes): a Ducter-owned folder per
   extra account, signed in on the agent's own sign-in from **另一个 {agent} 账号**, read and ranked per
   account, and a limit hit carries the session file into it so it resumes in place.
-- [ ] **The live check of another account** (owed to D-PENDING): sign a real second Claude Code account
+- [ ] **The live check of another account** (owed to D820): sign a real second Claude Code account
   and a second Codex account in on one Mac; check that the row says its email, that its limit is read in
   its own folder, and that a task run to its limit on one resumes the same session on the other (the
   INFERRED facts in the decision: a copied session resumes by id; Codex without its state database; a key
@@ -845,7 +845,7 @@ line.
   Trigger: three talks where the spoken form lost the point.
 - [ ] **A realtime model on the person's own key** for a faster talk (research/190 §3), the partner still
   answering. Trigger: the author asks for it after real talks.
-- [ ] **The talk with the iPhone locked, live** (D-PENDING, research/263): built (the app holds the
+- [ ] **The talk with the iPhone locked, live** (D819, research/263): built (the app holds the
   session, the `audio` mode, Now Playing with a pause that ends it, a call or earphones out end it,
   knocks keep the page awake) and checked in the Simulator with another app in front only. Owed to the
   author on a real iPhone: start a talk, lock it, walk with earphones in and ask 「我那几个任务怎么样了」;

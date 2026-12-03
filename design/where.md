@@ -796,7 +796,7 @@ once. Research: research/219.
   on the home's account the partner thinks with, while that account (as last read) has only D89's
   reserve left, goes to a route instead when there is one; the person's own pick, a computer they
   named and a folder task stay where they are.
-- **Another account on the same computer** (D-PENDING, built with fakes): an extra Claude Code or
+- **Another account on the same computer** (D820, built with fakes): an extra Claude Code or
   Codex account is a folder Ducter keeps (`<dataDir>/accounts/<agent>/<n>`, named by
   `CLAUDE_CONFIG_DIR` / `CODEX_HOME`, `protocol/src/harnesses.ts`), signed in on the agent's own
   sign-in from **另一个 {agent} 账号 / Another {agent} account** where an account already shows. Each

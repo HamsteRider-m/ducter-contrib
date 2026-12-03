@@ -465,12 +465,12 @@ export function deviceHarness<T extends { harness: string; installed: boolean; l
   const info = isHarnessId(h.harness) ? HARNESSES[h.harness] : undefined;
   const billing = h.billing ?? (h.loggedIn ? info?.billing : undefined);
   // D549: an agent that refuses to run as root here can't carry the partner here either.
-  // D-PENDING: an extra account does tasks only; the partner thinks on the person's own sign-in.
+  // D820: an extra account does tasks only; the partner thinks on the person's own sign-in.
   return { ...h, canBePartner: !!info?.partner && h.installed && h.loggedIn && h.trouble?.kind !== "root" && !h.slot, ...(billing ? { billing } : {}), ...(info?.noWebTasks ? { noWebTasks: true as const } : {}) };
 }
 
 /**
- * D-PENDING (where.md §21, research/219): a second subscription on the same computer. Claude Code
+ * D820 (where.md §21, research/219): a second subscription on the same computer. Claude Code
  * and Codex keep one account per config folder (VERIFIED, research/219), so another account is
  * another folder: Ducter keeps one per extra account (`<dataDir>/accounts/<agent>/<n>`,
  * protocol/src/accounts.ts) and names it to the agent by this variable, the one place the runner,

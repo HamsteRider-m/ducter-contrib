@@ -60,9 +60,9 @@ export interface RunnerOptions {
   freshRounds?: boolean;
   /** D538: how often a task waiting for room looks again (tests). */
   roomLookMs?: number;
-  /** D-PENDING: where the person's own sign-in of an agent keeps its sessions (tests: a scratch folder; default the agent's usual folder). */
+  /** D820: where the person's own sign-in of an agent keeps its sessions (tests: a scratch folder; default the agent's usual folder). */
   accountHome?: (harness: string, slot: number | undefined) => string | undefined;
-  /** D-PENDING, tests: how a session file is carried between account folders (default account-carry.ts). */
+  /** D820, tests: how a session file is carried between account folders (default account-carry.ts). */
   carry?: typeof carrySession;
   defaultHarness?: HarnessId;
   defaultModel?: string; // default env DUCTER_TASK_MODEL; else the harness default
@@ -1734,7 +1734,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // task that already said it is done).
     const hit = limitHit(t.spec.harness, ev.raw as FailedOutcome, t.limitsSeen, Date.now());
     if (hit) {
-      // D-PENDING: whose limit: the agent's extra account the session ran on, when it was one.
+      // D820: whose limit: the agent's extra account the session ran on, when it was one.
       logEvent(t, { role: "system", from: "runner", text: `usage limit: ${t.spec.harness}${hit.resetsAt ? ` resets ${hit.resetsAt}` : ""}`, raw: { limit: t.spec.account ? { ...hit, account: t.spec.account } : hit } });
       t.limitsSeen = undefined;
       t.nudged = false;
@@ -2051,7 +2051,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (open.model) spec.model = open.model;
     // D202: the effort the user picked, on open and on every resume (Claude Code keeps none).
     if (open.effort) spec.effort = open.effort;
-    // D-PENDING: the agent's extra account it runs on (its own folder; where.md §21).
+    // D820: the agent's extra account it runs on (its own folder; where.md §21).
     if (open.account && open.account > 1 && moreAccounts(open.harness)) spec.account = open.account;
     // D141 (system.md): the user's own nmem (a skill, a hook) runs as the persona's identity.
     // Only these, set explicitly; every other NMEM_* the host has stays out (child-env.ts). The
@@ -2216,14 +2216,14 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // After a switch (D89) the card holds who does it now, not who it opened with.
     const now = { ...(card.body ? { ...open, harness: card.body.harness, model: card.body.model, effort: card.body.effort } : open), place };
     if (!now.effort) delete now.effort;
-    // D-PENDING: an account is the opening agent's; a later move says its own (accountMoved below).
+    // D820: an account is the opening agent's; a later move says its own (accountMoved below).
     if (now.harness !== open.harness) delete now.account;
     const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops, ops.device ? dataDirFromCwd(cwd, open.taskId) : core.dataDir);
     if (open.language) t.lang = open.language;
     let asked = false; // D142: it asked before changing a folder it couldn't copy
     for (const ev of core.log.read({ stream: stream(open.taskId), kinds: ["task_event"], limit: 50_000 })) {
       const raw = (ev.body as Bodies["task_event"]).raw as { sessionId?: string; harness?: string; cwd?: string; kind?: string; compactions?: number; switched?: { from: string; to?: string; back?: boolean }; moved?: unknown; folder?: { ask?: string; direct?: boolean }; accountMoved?: { to?: number } } | undefined;
-      // D-PENDING: moved to another account of the same agent: it resumes there (the same session id).
+      // D820: moved to another account of the same agent: it resumes there (the same session id).
       if (raw?.accountMoved) {
         const to = raw.accountMoved.to;
         for (const x of [t.base, t.spec]) to && to > 1 ? (x.account = to) : delete x.account;
@@ -2332,7 +2332,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const keep = pick.model ?? (pick.harness === input.harness ? asked : undefined);
       input = { ...rest, harness: pick.harness, ...(keep ? { model: keep } : {}) };
     }
-    // D-PENDING (where.md §21): the ranking put it on one of the agent's extra accounts on this computer.
+    // D820 (where.md §21): the ranking put it on one of the agent's extra accounts on this computer.
     // Only on the home: a worker's extra accounts are not offered yet (design/todo.md).
     const account = pick?.account && pick.account > 1 && moreAccounts(pick.harness) && (!pick.device || pick.home) ? pick.account : undefined;
     // A model from the tier table alone (no rule, no pin) gives way to DUCTER_TASK_MODEL below.
@@ -3347,7 +3347,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.backFrom = back ? from : undefined;
       await old?.close().catch(() => {});
       // The next session start rebuilds the spec (and a browser place's browser) for it.
-      // D-PENDING: another agent runs on its own sign-in (an extra account is one agent's).
+      // D820: another agent runs on its own sign-in (an extra account is one agent's).
       t.base = { ...t.base, harness: harness as HarnessId };
       delete t.base.account;
       if (model) t.base.model = model;
@@ -3385,7 +3385,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       return { ok: true };
     },
 
-    // D-PENDING (where.md §21): the same agent and model on another of its accounts here. The
+    // D820 (where.md §21): the same agent and model on another of its accounts here. The
     // session file goes into that account's folder first, so the next turn resumes it in place.
     async switchAccount(taskId, slot, who) {
       const t = get(taskId);

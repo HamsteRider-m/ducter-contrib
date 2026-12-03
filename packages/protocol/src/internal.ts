@@ -624,7 +624,7 @@ export interface BodyChooser {
 export interface BodyChoice {
   harness: string;
   model?: string;
-  /** D-PENDING: the agent's extra account on that computer the ranking chose (its own room); absent: the person's own. */
+  /** D820: the agent's extra account on that computer the ranking chose (its own room); absent: the person's own. */
   account?: number;
   why: BodyWhy;
   device?: string;
@@ -852,7 +852,7 @@ export interface StdioMcpConfig {
 export interface SessionSpec {
   harness: HarnessId;
   /**
-   * D-PENDING (where.md §21): the agent's extra account this session runs on (2, 3…): its config
+   * D820 (where.md §21): the agent's extra account this session runs on (2, 3…): its config
    * folder in Ducter's data folder is named to it (harnesses.ts ACCOUNT_HOME_ENV, accounts.ts).
    * Absent: the person's own sign-in.
    */
@@ -995,7 +995,7 @@ export interface HarnessPort {
    *  undefined when it can't say (not installed, signed out, no listing). Never throws. */
   models?(harness: string): Promise<ListedModel[] | undefined>;
   /** D288: the account's usage limits as the agent reports them (OAR accountUsage, no model
-   *  call), or why not. Never throws. D-PENDING: `harness` may be an account key (`codex@2`,
+   *  call), or why not. Never throws. D820: `harness` may be an account key (`codex@2`,
    *  harnesses.ts accountKey): that account's folder is read the same way. */
   accountUsage?(harness: string): Promise<{ usage?: AccountUsage; why?: "unsupported" | "signed_out" | "unavailable" }>;
   /** D416: the agent's own sign-out (OAR runtime logout: Antigravity's ACP logout), confirmed by its own status. Never throws. */
@@ -1117,7 +1117,7 @@ export interface Runner {
   // next turn. ok:false with a user-facing message when it can't.
   switchBody?(taskId: string, harness: string, model?: string, effort?: string): Promise<{ ok: boolean; message?: string }>;
   /**
-   * Optional (D-PENDING, where.md §21): the same agent and model on another of its accounts on the
+   * Optional (D820, where.md §21): the same agent and model on another of its accounts on the
    * same computer (slot 2, 3…; undefined: the person's own). The session file is carried into that
    * account's folder first (account-carry.ts), so the session resumes in place, by id. `who` names
    * the account in the task's line when known. A task that was working carries on at once.

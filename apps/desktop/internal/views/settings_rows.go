@@ -438,7 +438,7 @@ func (a *App) addRow(c *ui.Context, key, title, line string) bool {
 	return a.addRowIn(c, key, title, line, a.T.S5, 40)
 }
 
-// agentAddRow is the add row under an agent's own rows (D-PENDING, another account): no side
+// agentAddRow is the add row under an agent's own rows (D820, another account): no side
 // inset and the ＋ in a column as wide as the agent row's coin, so the ＋ centres on the coin
 // above it and the title starts on the agent's name.
 func (a *App) agentAddRow(c *ui.Context, key, title, line string) bool {

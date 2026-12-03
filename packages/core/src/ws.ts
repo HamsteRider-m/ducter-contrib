@@ -178,7 +178,7 @@ export interface WsDeps {
   /** D156: updating the AI agents on each device (agents.ts); absent in tests that don't need it. */
   agents?: () => import("./agents.ts").AgentUpdates | undefined;
   /** D363: putting an agent on a device, signing it in there, looking again (core.ts routes it). */
-  agentSetup?: (device: string, f: { action: import("@ducter/protocol").AgentSetupAction; harnesses?: string[]; harness?: string; code?: string; /** D-PENDING */ slot?: number | "new" }) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }>;
+  agentSetup?: (device: string, f: { action: import("@ducter/protocol").AgentSetupAction; harnesses?: string[]; harness?: string; code?: string; /** D820 */ slot?: number | "new" }) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }>;
   /** D366: Nowledge Mem on a computer for tasks: put its command line there, or sign it in (core.ts routes it). */
   memSetup?: (device: string, action: import("@ducter/protocol").DeviceMemAction, link?: string) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }>;
   /** D377: 读它们留下的记录 / 别再看了 on a computer for tasks, saved on that computer (its records_allow op). */

@@ -2297,7 +2297,7 @@ Left: the update hero's button above what it updates (Batch C's shape).
   dot in iOS Safari: under keep-all WebKit breaks after **0.** whatever joins it, so a row's line
   draws each version as one nowrap piece (`Kept`), and a version is its own word (`keepNames`).
 
-## Another account (D-PENDING)
+## Another account (D820)
 
 **Who:** H with two Claude subscriptions on one Mac; a consumer with two Codex plans. **Felt before:**
 the task waits for a reset while the other subscription sits idle. **After:** nothing to set up beyond

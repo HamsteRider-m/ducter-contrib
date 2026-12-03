@@ -64,7 +64,7 @@
 	<string>To save a picture from the conversation to your Photos.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To reach your Ducter when it runs on a computer at home.</string>
-	<!-- D-PENDING: a hands-free talk the person started goes on with the screen locked (TalkAudio.swift):
+	<!-- D819: a hands-free talk the person started goes on with the screen locked (TalkAudio.swift):
 	     the app records and speaks only between its start and its end. Info.plist only: no entitlement,
 	     no App ID capability, so signing and TestFlight are unchanged. -->
 	<key>UIBackgroundModes</key>

@@ -218,7 +218,7 @@ function failedDetail(dv: DeviceView, h: DeviceHarness): string | undefined {
 }
 
 /** One agent's row. `pick`: the lend sheet's checkbox instead of 安装 (before anything was asked). */
-/** D-PENDING (where.md §21): an agent's other account here is named by its slot in every ask. */
+/** D820 (where.md §21): an agent's other account here is named by its slot in every ask. */
 export const slotOf = (h: Pick<DeviceHarness, "slot">): { slot?: number } => (h.slot ? { slot: h.slot } : {});
 
 /** An account's own name on its row: who it is when the agent says, else 另一个 {agent} 账号. */
@@ -252,7 +252,7 @@ export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pi
         </span>
         <span class="ag-t">
           <b>{harnessName(h.harness)}</b>
-          {/* D-PENDING: whose account this row is, on a line of its own. */}
+          {/* D820: whose account this row is, on a line of its own. */}
           {!!h.slot && <small>{name}</small>}
           <small class={look === "failed" ? "warn" : look === "ready" ? "ok" : ""}>{word}</small>
         </span>
@@ -274,7 +274,7 @@ export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pi
         ) : look === "signin" ? (
           <Btn kind="primary" size="sm" label={t("ag.signin")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, ...slotOf(h) })} />
         ) : h.slot && look === "ready" ? (
-          // D-PENDING: another account goes as it came: its folder, with its sign-in, is forgotten.
+          // D820: another account goes as it came: its folder, with its sign-in, is forgotten.
           <Btn kind="text" size="sm" label={t("ag.account.remove")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness, ...slotOf(h) })} />
         ) : look === "ready" && canSignOut(h.harness) ? (
           <Btn kind="text" size="sm" label={t("ag.signout")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness, ...slotOf(h) })} />

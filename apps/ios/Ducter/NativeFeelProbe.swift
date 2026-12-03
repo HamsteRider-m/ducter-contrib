@@ -18,7 +18,7 @@ import WebKit
 ///   interface style and the status bar must follow the paper the page draws, not the phone's
 ///   light/dark (D758 (2)). Four runs: the phone light/dark x the paper light/dark.
 /// - `top`: `window.ducterTop` (D578) must move the conversation, Tasks and Settings to their top.
-/// - `talk` (D-PENDING, a talk through the lock; the page opened with `-open 'app/?voice-fake'`
+/// - `talk` (D819, a talk through the lock; the page opened with `-open 'app/?voice-fake'`
 ///   against apps/web/demo-talk.ts): starts a talk through the page's fake recognizer, so the app's
 ///   real hold runs; the session must be play-and-record, Now Playing must show 放手说 and the
 ///   screen must not dim. Then send the app to the background (`simctl launch <device>
@@ -175,7 +175,7 @@ enum NativeFeelProbe {
 }
 
 extension NativeFeelProbe {
-    // MARK: a talk through the lock (D-PENDING)
+    // MARK: a talk through the lock (D819)
 
     private static var talkBack: NSObjectProtocol?
     private static var talkLeftAt: Date?

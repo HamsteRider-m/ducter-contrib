@@ -2870,7 +2870,7 @@ export function startCore(opts: CoreOptions = {}): Core {
             : {
                 signedIn: async (h: string) => {
                   widenAgentPath({ dataDir });
-                  // D-PENDING: an extra account is read in its own folder.
+                  // D820: an extra account is read in its own folder.
                   const acct = accountOfKey(h);
                   if (acct.slot) return (await probeAccount({ harness: acct.harness, slot: acct.slot, dataDir, exec: realEnvExec })).loggedIn;
                   return signedInNow(h, agentProbe);
@@ -2900,7 +2900,7 @@ export function startCore(opts: CoreOptions = {}): Core {
         return { ok: true };
       }
       if (!homeSetup) return { ok: false, reason: "failed" };
-      // D-PENDING (where.md §21): another account of the agent here. "new" with login makes its
+      // D820 (where.md §21): another account of the agent here. "new" with login makes its
       // folder and signs it in on the same card; a number names one already kept. Its sign-out
       // forgets it (the folder, with its sign-in, goes).
       let key = f.harness ?? "";

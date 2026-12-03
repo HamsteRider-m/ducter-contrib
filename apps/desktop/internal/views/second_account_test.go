@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING (where.md §21): a second subscription on the same computer. The home has Claude Code
+// D820 (where.md §21): a second subscription on the same computer. The home has Claude Code
 // signed in twice (the person's own sign-in and a second account in a folder Ducter keeps) and
 // Codex once. Partner › 做事的 shows the two Claude Code accounts as two rows, each line saying whose
 // it is, the allowance one per line under the collapsed row; 另一个 Claude Code 账号 / Another Claude

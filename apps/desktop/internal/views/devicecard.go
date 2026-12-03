@@ -756,7 +756,7 @@ func (a *App) coinDetail(c *ui.Context, dv *protocol.DeviceView, h protocol.Devi
 				a.SetSettings(protocol.SettingsPatch{TaskAccounts: map[string]protocol.TaskAccount{h.Harness: {Enabled: v}}})
 			}
 		}
-		// D-PENDING (where.md §21): its other accounts here, each a row of its own, and one more.
+		// D820 (where.md §21): its other accounts here, each a row of its own, and one more.
 		if dv.Home {
 			a.otherAccounts(c, dv, h)
 		}
@@ -1791,7 +1791,7 @@ func (a *App) sheetFoot(c *ui.Context, id, name, confirmName, means string) {
 	})
 }
 
-// otherAccounts (D-PENDING, where.md §21) is an agent's other accounts on the home, under its own:
+// otherAccounts (D820, where.md §21) is an agent's other accounts on the home, under its own:
 // who each is, 移除; one being signed in shows its sign-in in place; then 另一个 {agent} 账号.
 func (a *App) otherAccounts(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness) {
 	if !moreAccounts(h) {

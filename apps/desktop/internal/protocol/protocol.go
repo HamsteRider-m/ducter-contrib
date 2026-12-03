@@ -3173,7 +3173,7 @@ type DeviceHarness struct {
 	Login       *AgentLoginState `json:"login,omitempty"`
 	// D416: why it can't run although something of it is there.
 	Trouble *AgentTrouble `json:"trouble,omitempty"`
-	// Slot (D-PENDING, where.md §21): another account of this agent on
+	// Slot (D820, where.md §21): another account of this agent on
 	// this computer, the n-th (2, 3…), in a folder Ducter keeps; 0: the
 	// person's own sign-in. Who: the signed-in email or name, as the agent
 	// says it (the home's own rows only).
@@ -3249,7 +3249,7 @@ type AgentSetupReq struct {
 	Harnesses []string `json:"harnesses,omitempty"`
 	Harness   string   `json:"harness,omitempty"`
 	Code      string   `json:"code,omitempty"`
-	// Slot (D-PENDING, where.md §21): one of the agent's other accounts
+	// Slot (D820, where.md §21): one of the agent's other accounts
 	// there (2, 3…), or "new" with login to sign another one in.
 	Slot any `json:"slot,omitempty"`
 }
@@ -3364,7 +3364,7 @@ type DeviceView struct {
 	LastSeen  string          `json:"lastSeen,omitempty"`
 	Version   string          `json:"version,omitempty"`
 	Harnesses []DeviceHarness `json:"harnesses"`
-	// Accounts (D-PENDING, where.md §21): the agents' other accounts here,
+	// Accounts (D820, where.md §21): the agents' other accounts here,
 	// each a row of its own, kept beside Harnesses (one row per agent).
 	Accounts  []DeviceHarness `json:"accounts,omitempty"`
 	Abilities []DeviceAbility `json:"abilities"`

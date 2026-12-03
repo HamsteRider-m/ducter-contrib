@@ -25,7 +25,7 @@ export function readyAgents(): DeviceHarness[] {
   return (A.agents ?? []).filter((h) => h.installed && h.loggedIn);
 }
 
-/** D-PENDING (where.md §21): the agents' other accounts on the home, each a row of its own. */
+/** D820 (where.md §21): the agents' other accounts on the home, each a row of its own. */
 export function homeAccounts(): DeviceHarness[] {
   return (A.devices ?? []).find((d) => d.home)?.accounts ?? [];
 }
@@ -259,7 +259,7 @@ export function TasksSection() {
   if (!s) return null;
   const agents = readyAgents();
   if (!agents.length) return null; // 想事情用 already says nothing can; adding one is next
-  // D-PENDING (where.md §21): each other account of an agent is a row of its own, right after the
+  // D820 (where.md §21): each other account of an agent is a row of its own, right after the
   // agent's own, with its own limit and its own Use it for tasks; one being signed in shows in place.
   const home = (A.devices ?? []).find((d) => d.home);
   const extra = homeAccounts();
@@ -291,7 +291,7 @@ export function TasksSection() {
               const agent = harnessName(h.harness);
               const key = accountKey(h.harness, h.slot);
               const lines: string[] = [];
-              // D-PENDING: with two accounts of one agent, each row says whose it is.
+              // D820: with two accounts of one agent, each row says whose it is.
               const two = ready.some((x) => x !== h && x.harness === h.harness);
               if (two) lines.push(h.slot ? accountName(h) : h.who || t("loadout.acct.yours"));
               // The billing stands on the row; the allowance was said once above.
@@ -319,9 +319,9 @@ export function TasksSection() {
                 </GRow>
               );
             })}
-            {/* D-PENDING: another account being signed in, in place, on the agent's own sign-in card. */}
+            {/* D820: another account being signed in, in place, on the agent's own sign-in card. */}
             {home && pending.map((x) => <AgentRow key={accountKey(x.harness, x.slot)} dv={home} h={x} />)}
-            {/* D-PENDING: where an account already shows, one more: 另一个 {agent} 账号. */}
+            {/* D820: where an account already shows, one more: 另一个 {agent} 账号. */}
             {home &&
               offers.map((h, i) => (
                 <AddRow key={`more-${h.harness}`} label={t("loadout.acct.another", harnessName(h.harness))} help={i === 0 ? t("loadout.acct.another.line") : undefined} onClick={() => A.agentSetup(home.id, "login", { harness: h.harness, slot: "new" })} />
