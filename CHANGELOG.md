@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.153 - 2026-12-03
+
+<!-- whats-new
+zh: 搬任务到另一台电脑，先确认那边接得住才动
+en: A task moves to another computer only once that computer can take it
+-->
+
+**Tasks**
+- Moving a task to another computer first checks that computer has the same repository (or can clone it), brings its branch up to date and makes its working copy, and only then stops the task where it was. If anything fails, nothing moves: the task stays where it was and you hear why in one line. Before, a move could guess a folder that wasn't there and leave the task failed on neither computer.
+- Moving a task back to a computer that still has its working copy carries on there on the same branch.
+
+**Looking after**
+- Every N hours now runs around the clock, starting at the time you set. Before, an hourly routine started at 18:51 ran only until midnight each day.
+- Routines that follow your time zone keep it across a restart of your Ducter.
+- Asking to resume a routine that is on but quiet sets its clock again.
+
+**To-do sources**
+- A new review request isn't offered as a to-do while one of your routines already reviews that organization's pull requests. Otherwise its card says whose pull request is waiting for your review, and Review it starts a review that posts nothing by itself.
+
+**On the phone and web**
+- A partner wearing a figure of your own shows it from the first frame, not the pebble first, and its pictures aren't downloaded again each time. Thanks to kikko-me for the fix.
+
 ## 0.1.152 - 2026-12-03
 
 <!-- whats-new
