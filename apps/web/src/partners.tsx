@@ -10,13 +10,13 @@
 // name and is changed with it; another partner is removed in two taps (its conversation stays).
 // A partner can also be made, renamed or handed the person's words from the conversation.
 import { useState } from "preact/hooks";
-import { DEFAULT_PARTNER, FIGURE_LOOK, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, clayFilterCss, isFigure, lookForFigure, nextFigure, type PartnerFigure, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
+import { DEFAULT_PARTNER, FIGURE_LOOK, partnerNewDot, PARTNER_ABOUT_MAX, PARTNER_FIGURES, PARTNER_LOOKS, PARTNER_NAME_MAX, clayFilterCss, isFigure, lookForFigure, nextFigure, type PartnerFigure, type PartnerFigureId, type PartnerInfo, type PartnerLook, type PartnerTint } from "@ducter/protocol/src/partners.ts";
 import { directOnly, type Brain, type HarnessId, type PartnerAsk } from "@ducter/protocol";
 import { A, type Wear } from "./app.ts";
 import { FIGURE_OPTICAL } from "@ducter/protocol/src/figures-gen.ts";
 import { say, Said } from "./set-grid.tsx";
 import { Coin } from "./coin.tsx";
-import { AddRow, Btn, Chev, CountPebble, DangerButton, Facts, Field, IconBtn, RowAct, Tag } from "./controls.tsx";
+import { AddRow, Btn, Chev, CountPebble, DangerButton, NewDot, Facts, Field, IconBtn, RowAct, Tag } from "./controls.tsx";
 import { phoneNow } from "./wide.ts";
 import { currentSplit } from "./fold.ts";
 import { harnessName, modelName, spoken } from "./format.ts";
@@ -304,7 +304,7 @@ function hopOf(p: PartnerInfo, needs: number, shown: string): number {
 /** D517: a partner's figure in the list, in its own clay: it breathes and blinks out of step with the
  *  others (app.css .pl-breathe, .shut), hops when something new comes, and carries its number as a
  *  clay pebble. Still under Reduce Motion. */
-function RailFace({ p, i, size, needs, hop }: { p: PartnerInfo; i: number; size: number; needs: number; hop: number }) {
+function RailFace({ p, i, size, needs, hop, fresh }: { p: PartnerInfo; i: number; size: number; needs: number; hop: number; fresh?: boolean }) {
   const cs = clayStyle(p.look, p.figure);
   return (
     <span class="pl-face" data-look={p.look} style={{ "--d": `${-(i * 1.7 + 0.4)}s`, ...(cs ?? {}) } as Record<string, string>}>
@@ -315,16 +315,22 @@ function RailFace({ p, i, size, needs, hop }: { p: PartnerInfo; i: number; size:
         </span>
       </span>
       {needs > 0 && <CountPebble n={needs} />}
+      {/* #407: the thin list has no names: the dot rides the face (app.css shows it only there). */}
+      {fresh && <NewDot on="face" />}
     </span>
   );
 }
 
 /** D513: one partner in the list: its face in its own clay, its name, its last line and the number
- *  of what of its own waits on the person. D517: no tooltip (the name is always there to read). */
-function PartnerRowItem({ p, i, shown, face }: { p: PartnerInfo; i: number; shown: string; face: number }) {
+ *  of what of its own waits on the person. D517: no tooltip (the name is always there to read).
+ *  #407: words of its own not read yet put the quiet dot beside its name (on its face when the list
+ *  is thin), never for the conversation in view (`inView`; none on a phone's list). */
+function PartnerRowItem({ p, i, shown, face, inView }: { p: PartnerInfo; i: number; shown: string; face: number; inView: string | undefined }) {
   const on = p.id === shown;
   const needs = A.partnerNeeds(p);
-  const label = on && needs ? t("door.pebble", p.name, needs) : on ? t("partners.here", p.name) : needs ? t("partners.switch.asks", p.name, needs) : t("partners.switch", p.name);
+  const fresh = partnerNewDot(p, inView);
+  const said = on && needs ? t("door.pebble", p.name, needs) : on ? t("partners.here", p.name) : needs ? t("partners.switch.asks", p.name, needs) : t("partners.switch", p.name);
+  const label = fresh ? t("partners.new", said) : said;
   return (
     <li>
       <button
@@ -340,9 +346,12 @@ function PartnerRowItem({ p, i, shown, face }: { p: PartnerInfo; i: number; show
           A.openPartner(p.id);
         }}
       >
-        <RailFace p={p} i={i} size={face} needs={needs} hop={hopOf(p, needs, shown)} />
+        <RailFace p={p} i={i} size={face} needs={needs} hop={hopOf(p, needs, shown)} fresh={fresh} />
         <span class="pl-words" aria-hidden="true">
-          <span class="pl-name">{p.name}</span>
+          <span class="pl-head">
+            <span class="pl-name">{p.name}</span>
+            {fresh && <NewDot />}
+          </span>
           <span class="pl-last">{lastWords(p)}</span>
         </span>
       </button>
@@ -363,7 +372,7 @@ export function PartnerList({ at, places, slim, thin }: { at: "side" | "home"; p
       {/* D517: the chosen pebble glides to the row picked, on a spring; the rows never move. */}
       <li class="pl-knob" aria-hidden="true" />
       {A.partners!.map((p, i) => (
-        <PartnerRowItem key={p.id} p={p} i={i} shown={shown} face={at === "home" ? 52 : thin ? 30 : 40} />
+        <PartnerRowItem key={p.id} p={p} i={i} shown={shown} face={at === "home" ? 52 : thin ? 30 : 40} inView={at === "home" ? undefined : shown} />
       ))}
     </ul>
   );
@@ -405,14 +414,20 @@ export function PartnersBack({ withShown = false }: { /** D548: on a phone or a 
   const others = A.partners!.filter((p) => p.id !== shown);
   const faces = withShown && shownP ? [shownP, ...others] : others;
   const elsewhere = others.reduce((n, p) => n + A.partnerNeeds(p), 0);
-  const label = elsewhere ? t("partners.back.asks", elsewhere) : t("partners.back");
+  // #407: the faces of partners with words not read yet carry the quiet dot (the shown one never).
+  const fresh = others.some((p) => partnerNewDot(p, shown));
+  const back = elsewhere ? t("partners.back.asks", elsewhere) : t("partners.back");
+  const label = fresh ? t("partners.new", back) : back;
   return (
     <button class="partners-back" aria-label={label} onClick={() => (A.railMode === "hidden" && !phoneNow() && !currentSplit() ? A.setRail("") : A.showPartners())}>
       <Chev back cls="pb-chev" />
       <span class="pb-faces" aria-hidden="true">
         {faces.slice(0, 3).map((p) => (
-          <span key={p.id} class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} style={clayStyle(p.look, p.figure)}>
-            <img src={figArt("idle", p)} alt="" draggable={false} />
+          <span key={p.id} class={`pb-slot${withShown && p.id === shown ? " shown" : ""}`}>
+            <span class={`pb-face stone${withShown && p.id === shown ? " shown" : ""}`} data-look={p.look} data-figure={p.figure ?? "pebble"} data-who={p.name} style={clayStyle(p.look, p.figure)}>
+              <img src={figArt("idle", p)} alt="" draggable={false} />
+            </span>
+            {partnerNewDot(p, shown) && <NewDot on="face" />}
           </span>
         ))}
         {elsewhere > 0 && <CountPebble n={elsewhere} />}

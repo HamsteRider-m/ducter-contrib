@@ -9,6 +9,15 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## A partner's new words, after D-PENDING (issue #407; `personas.md` "Something new, never counted")
+
+- [ ] **One read position across conversations, left in two more places.** `packages/core/src/decisions.ts`
+  (`readTo`: when a question counts as seen, which starts its countdown to the default) and
+  `routines.ts` (`lastRead`) still take the highest `read_receipt` of any conversation, as push did:
+  reading partner A can start partner B's unseen question's countdown. Trigger: the next change to
+  either, or a report of a default that went through on a question the person never saw. Fix as
+  push.ts does (per conversation stream), failing test first.
+
 ## Custom partners and figures, after #376 (`personas.md` "Custom partners and clay figures")
 
 - **A WebP frame is checked to its header only**: its alpha (an uncut background, an empty frame)

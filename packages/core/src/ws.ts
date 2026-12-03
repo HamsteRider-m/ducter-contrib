@@ -699,7 +699,9 @@ export function createWsHandler(deps: WsDeps) {
     if (ps.length < 2 || !deps.partners?.last) return ps;
     return ps.map((p) => {
       const last = deps.partners!.last(p.id);
-      return last ? { ...p, last } : p;
+      // #407: the quiet dot's fact, kept per conversation (never a count).
+      const unread = deps.partners!.unread?.(p.id) === true;
+      return last || unread ? { ...p, ...(last ? { last } : {}), ...(unread ? { unread } : {}) } : p;
     });
   };
   const partnersFrame = (ws: ServerWebSocket<WsData>): ServerFrame & { t: "partners" } => {
@@ -745,7 +747,7 @@ export function createWsHandler(deps: WsDeps) {
     if (any && !flushTimer) flushTimer = setTimeout(flush, batchMs);
     // D309: a question opened or answered in any conversation changes the partners' counts.
     // D513: with more than one, words said in any conversation change its last line in the list.
-    if (deps.partners?.on() && partnerOfStream(e.stream) && (e.kind === "decision" || e.kind === "decision_resolved" || ((e.kind === "user_msg" || e.kind === "ai_msg" || e.kind === "ack") && deps.partners.list().length > 1))) partnersChanged();
+    if (deps.partners?.on() && partnerOfStream(e.stream) && (e.kind === "decision" || e.kind === "decision_resolved" || ((e.kind === "user_msg" || e.kind === "ai_msg" || e.kind === "ack" || e.kind === "read_receipt") && deps.partners.list().length > 1))) partnersChanged(); // #407: a read clears the dot
   });
 
   // What the partner is doing while the user waits (D104). Presence, not history: never logged.

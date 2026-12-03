@@ -265,6 +265,12 @@ func (a *App) partnerRailRow(c *ui.Context, i int, p protocol.PartnerInfo, on, w
 	case needs > 0:
 		label = a.L.T("partners.switch.asks", p.Name, needs)
 	}
+	// #407: words of its own not read yet: the quiet dot, said in the label
+	// too; never on the conversation in view (it is beside the list).
+	fresh := protocol.PartnerNewDot(p, a.shownPartnerID())
+	if fresh {
+		label = a.L.T("partners.new", label)
+	}
 	var row ui.Element
 	if wide {
 		row = ui.Row(c.Key("prow:"+p.ID)).Gap(t.S3).AlignItems(ui.Center).Padding(0, t.S3)
@@ -284,7 +290,8 @@ func (a *App) partnerRailRow(c *ui.Context, i int, p protocol.PartnerInfo, on, w
 	}
 	door := false
 	row.Children(func() {
-		door = a.railFace(c, p, on, needs)
+		// #407: where the row has no line for the dot (slim, thin), it rides the face.
+		door = a.railFace(c, p, on, needs, fresh && !wide)
 		if a.railThin() {
 			return // D545: the faces alone; the row's label says whose
 		}
@@ -293,7 +300,13 @@ func (a *App) partnerRailRow(c *ui.Context, i int, p protocol.PartnerInfo, on, w
 			return
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).AccessHidden(true).Children(func() {
-			uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(nameInk).SingleLine()
+			// #407: the dot beside the name, on its middle line.
+			ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
+				uiText(c, p.Name).FontSize(t.MD).FontWeight(700).TextColor(nameInk).SingleLine().Shrink(1).MinWidth(0)
+				if fresh {
+					a.newDot(c, "name-"+p.ID, 8, 0, t.Chrome)
+				}
+			})
 			uiText(c, a.partnerLastWords(p)).FontSize(t.SM).TextColor(t.InkMuted).SingleLine()
 		})
 	})
@@ -313,7 +326,7 @@ func (a *App) partnerRailRow(c *ui.Context, i int, p protocol.PartnerInfo, on, w
 // (out of step with the others), stands a little taller while chosen, and
 // hops once when something new comes from it. Its number sits on its
 // shoulder as a clay pebble.
-func (a *App) railFace(c *ui.Context, p protocol.PartnerInfo, on bool, needs int) (door bool) {
+func (a *App) railFace(c *ui.Context, p protocol.PartnerInfo, on bool, needs int, fresh bool) (door bool) {
 	t := a.T
 	look := a.wearOf(&p)
 	fs := float32(railFace)
@@ -361,12 +374,17 @@ func (a *App) railFace(c *ui.Context, p protocol.PartnerInfo, on bool, needs int
 		clayArt(pt, at, bmp, idleBreathe, phase, lids)
 	})
 	box.Children(func() {
-		if needs <= 0 {
-			return
-		}
 		ring := t.Chrome
 		if on {
 			ring = t.Surface
+		}
+		// #407: the quiet dot on the face's top-left shoulder (the count's is
+		// the top-right), ringed in the ground it sits on.
+		if fresh {
+			a.newDot(c, "face-"+p.ID, 8, 2, ring).Absolute().Left(2).Top(-1)
+		}
+		if needs <= 0 {
+			return
 		}
 		// The number: the shared clay pebble on its shoulder, a door (D535):
 		// a tap goes to that partner's next item that waits.

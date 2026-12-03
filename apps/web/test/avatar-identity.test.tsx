@@ -422,3 +422,60 @@ describe("D568: a second partner's own face on every surface", () => {
     done();
   });
 });
+
+// #407: a partner's words not read yet put a quiet dot on its row (beside the name) and on its face in
+// the bar; the conversation in view never has one, and the dot never enters any count (D517).
+describe("#407: the quiet new dot", () => {
+  const withUnread = (unread: string[]) => partners.map((p) => (unread.includes(p.id) ? { ...p, unread: true } : p));
+  const dotted = (e: El) => e.all().some((x) => has(x, "new-dot"));
+
+  test("the list: beside the other's name, never on the conversation in view; on a phone's list, on every partner with new words", async () => {
+    const A = await rig(1400);
+    const before = { all: A.needsCount(), p2: A.needsCount("p2"), def: A.needsCount("default") };
+    A.receive({ t: "partners", partners: withUnread(["default", "p2"]), shown: "p2" } as unknown as ServerFrame);
+    // Never a count: every number stays what it was.
+    expect({ all: A.needsCount(), p2: A.needsCount("p2"), def: A.needsCount("default") }).toEqual(before);
+    const { PartnerList } = await import("../src/partners.tsx");
+    const side = await draw(() => PartnerList({ at: "side" }));
+    const rows = side.root.all().filter((e) => has(e, "pl-row"));
+    expect(rows.length).toBe(2);
+    const [def, p2] = rows as [El, El];
+    const head = def.all().find((e) => has(e, "pl-head"));
+    expect(head && dotted(head)).toBe(true); // beside the name
+    expect(def.attrs["aria-label"]).toContain("有新消息");
+    expect(dotted(p2)).toBe(false); // the one in view
+    expect(p2.attrs["aria-label"]).not.toContain("有新消息");
+    // The dot never carries a number.
+    for (const d of def.all().filter((e) => has(e, "new-dot"))) expect(d.childNodes.length).toBe(0);
+    side.done();
+    const home = await draw(() => PartnerList({ at: "home" }));
+    const homeRows = home.root.all().filter((e) => has(e, "pl-row"));
+    expect(homeRows.map(dotted)).toEqual([true, true]); // no conversation in view on the phone's list
+    home.done();
+  });
+
+  test("the bar: the other's face carries the dot, the shown one's never; read, it goes", async () => {
+    const A = await rig(390);
+    A.receive({ t: "partners", partners: withUnread(["default", "p2"]), shown: "p2" } as unknown as ServerFrame);
+    const { PartnersBack } = await import("../src/partners.tsx");
+    const both = await draw(() => PartnersBack({ withShown: true }));
+    const slots = both.root.all().filter((e) => has(e, "pb-slot"));
+    expect(slots.length).toBe(2);
+    expect(dotted(slots[0]!)).toBe(false); // the shown partner's own face
+    expect(dotted(slots[1]!)).toBe(true);
+    expect(both.root.all().find((e) => has(e, "partners-back"))!.attrs["aria-label"]).toContain("有新消息");
+    both.done();
+    A.receive({ t: "partners", partners: withUnread([]), shown: "p2" } as unknown as ServerFrame);
+    const read = await draw(() => PartnersBack({ withShown: true }));
+    expect(read.root.all().some((e) => has(e, "new-dot"))).toBe(false);
+    read.done();
+  });
+
+  test("the rule itself: unread and not in view", async () => {
+    const { partnerNewDot } = await import("@ducter/protocol/src/partners.ts");
+    expect(partnerNewDot({ id: "a", unread: true }, "b")).toBe(true);
+    expect(partnerNewDot({ id: "a", unread: true }, "a")).toBe(false);
+    expect(partnerNewDot({ id: "a", unread: true }, undefined)).toBe(true);
+    expect(partnerNewDot({ id: "a" }, undefined)).toBe(false);
+  });
+});

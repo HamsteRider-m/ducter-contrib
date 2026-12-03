@@ -46,6 +46,7 @@ var zhPartners = Table{
 	"partners.switch":            "换到%s",
 	"partners.switch.asks":       "换到%s，有 %d 个待你处理",
 	"partners.here":              "%s，正在聊",
+	"partners.new":               "%s，有新消息", // #407: the quiet dot, read aloud
 	"partners.you":               "你：%s",
 	"partners.empty":             "还没聊过",
 	"partners.back":              "所有伙伴",
@@ -149,6 +150,7 @@ var enPartners = Table{
 	"partners.switch":            "Switch to %s",
 	"partners.switch.asks":       "Switch to %s, %d need you",
 	"partners.here":              "%s, talking now",
+	"partners.new":               "%s, new message",
 	"partners.you":               "You: %s",
 	"partners.empty":             "Nothing said yet",
 	"partners.back":              "All your partners",

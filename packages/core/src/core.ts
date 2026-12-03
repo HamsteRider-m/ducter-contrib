@@ -3210,6 +3210,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     alive: (s) => s.deviceId === "local" || devices.isLive(s.deviceId),
     channelUp: (via) => ws.channelUp(via), // D277
     claimed: (k) => channels.claimed(k),
+    // #407: a task's item is seen in its owner partner's conversation (each keeps its own read position).
+    conversationOf: (e) => (e.stream.startsWith("task:") ? channelOf(whose.ofTask(e.stream.slice(5))) : undefined),
   });
   // D306: the iPhone's Live Activities follow the Log, through the same key or relay as alerts.
   const ambient = createAmbient({

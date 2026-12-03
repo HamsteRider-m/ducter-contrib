@@ -90,6 +90,8 @@ export interface Partners {
   questions(): PartnerAsk[];
   /** D513: the last thing said in a partner's conversation, for the person's list of partners. */
   last(id: string): PartnerLast | undefined;
+  /** #407: its conversation has words of its own the person hasn't read (the list's dot). */
+  unread(id: string): boolean;
   /** Called after every change (ws sends every socket a fresh partners frame). */
   onChange(fn: () => void): () => void;
 }
@@ -385,6 +387,18 @@ export function openPartners(opts: {
       const b = e.body as { text?: unknown; question?: unknown };
       const text = lastLine(e.kind === "decision" ? b.question : b.text);
       return text ? { text, at: e.ts, ...(e.kind === "user_msg" ? { you: true } : {}) } : undefined;
+    },
+    unread(id) {
+      // #407: the partner's own newest words (a reply, an ack, a report, a question) against how far
+      // the person has read that conversation: its own read_receipt, or their own words after it
+      // (written from a chat app, they had read it there). Typing, states and receipts never count.
+      const stream = channelOf(id);
+      const [said] = opts.log.read({ stream, kinds: ["ai_msg", "ack", "decision"], limit: 1 });
+      if (!said) return false;
+      const [read] = opts.log.read({ stream, kinds: ["read_receipt"], limit: 1 });
+      const [own] = opts.log.read({ stream, kinds: ["user_msg"], limit: 1 });
+      const upTo = Math.max(read ? (read.body as { upToSeq: number }).upToSeq : 0, own?.seq ?? 0);
+      return said.seq > upTo;
     },
     questions: () => {
       sync(true);
