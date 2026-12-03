@@ -112,7 +112,7 @@ export function escUp(e: KeyboardEvent) {
  *  viewer, the file viewer, or an open menu (the clay menu, a message's long-press menu). One Esc
  *  closes it alone; the place under it never moves on the same key. */
 export function layerUp(): boolean {
-  if (A.sheet || A.live || A.viewer || A.fileView || A.fileLink) return true;
+  if (A.sheet || A.live || A.viewer || A.fileView || A.fileLink || A.agentView) return true;
   // Reads menu.tsx's open menu (it builds none).
   return typeof document !== "undefined" && !!document.querySelector?.("[role=menu]");
 }

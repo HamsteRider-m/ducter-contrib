@@ -367,6 +367,22 @@ export const cases = [
       [18, "report", "task", { taskId: "wat1", state: "progress", summary: "nowledge-co 没有新的待审 PR。", questions: [], evidence: [] }],
     ]),
   },
+  {
+    // D-PENDING: a subagent's own conversation, as the runner says its record (packages/runner/src/subagent.ts):
+    // what the task's agent asked it opens the turn (never the person's bubble), then its steps and its result.
+    name: "a subagent's own conversation",
+    harness: "claude-code",
+    working: false,
+    events: stream("a3f9c2e17b04d58e1", [
+      [0, "task_event", "task", { role: "user", from: "agent", text: "Re-judge the 1,986 LoCoMo answers in out/r-1124 with the strict rubric and diff by category against out/r-1120." }],
+      [3, "task_event", "task", say("I'll read the judge first, then run the strict pass.")],
+      [6, "task_event", "task", { role: "tool", tool: { name: "Read", input: { file_path: "/Users/weyl/dev/mem/eval/judge.py" }, output: "     1\timport yaml", ok: true } }],
+      [420, "task_event", "task", { role: "tool", tool: { name: "Bash", input: { command: "uv run python -m eval.judge --run r-1124 --rubric strict", description: "Re-judge r-1124 with the strict rubric" }, output: "[judge] 1,986/1,986 judged (strict)", ok: true } }],
+      [430, "task_event", "task", { role: "tool", tool: { name: "Bash", input: { command: "uv run python -m eval.report --flips out/r-1120 out/r-1124-strict -n 5" }, output: "KeyError: 'category'", ok: false } }],
+      [440, "task_event", "task", { role: "user", from: "agent", text: "Also list the five that flipped most." }],
+      [452, "task_event", "task", say("single_hop +2.1 and open_domain +1.2 moved by more than a point.")],
+    ]),
+  },
 ];
 
 if (import.meta.main) {

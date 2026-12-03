@@ -398,6 +398,13 @@ watch on a log. Ducter shows these in the open task, just above where you type:
 - What ended folds under **22 done**. Open it to see each one's result: **Exit 2** when a
   command failed, **Stopped**, or **Result unknown** when Ducter restarted before it heard the
   end. Open a row to read the last lines of its output.
+- A subagent's row, running or done, opens **its own conversation** in the task's place (for
+  Claude Code and Codex tasks): what the task's agent asked it, every step it took, folded the
+  way the task's own steps are, its words and its result. While it runs, new steps come in as it
+  takes them. It is for reading: to change what it does, say so in the task. **Back to
+  "{the task}"** (on a Mac, the task's name in the bar), Esc or your phone's Back returns to the
+  task. Ducter reads it from the record the agent keeps on that computer; if the agent kept
+  none, the page says so.
 - Click the heading to fold the list away; on a computer it stays the way you left it. On a
   phone the list starts folded.
 

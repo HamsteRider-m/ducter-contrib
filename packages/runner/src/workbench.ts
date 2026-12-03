@@ -28,6 +28,7 @@ import { forkPoint } from "./fork-point.ts";
 import { git } from "./places.ts";
 import { createSims, holdsApp, type Sims } from "./sim.ts";
 import { killTree } from "@ducter/protocol/src/which.ts";
+import { agentRoots, readAgent, type AgentRoots, type AgentSession } from "./subagent.ts";
 
 let sims: Sims | undefined;
 /** This computer's simulators (one per process: their list is cached for a moment). */
@@ -592,6 +593,8 @@ export interface WbCall {
   said?: number[];
   exclude?: number[];
   simSaid?: boolean;
+  /** D-PENDING: the sessions the task's agent ran in, newest first (an `agent` op reads its subagent's record under one). */
+  sessions?: AgentSession[];
 }
 
 /** A request for a task's page, carried to the computer it runs on (a worker's preview). */
@@ -620,7 +623,7 @@ type FolderLike = {
 };
 
 /** The workbench as this computer serves it: its ops, and the pages of its tasks for a preview. */
-export function wbHost(o: { dataDir: string; folders: FolderLike }) {
+export function wbHost(o: { dataDir: string; folders: FolderLike; agentRoots?: AgentRoots }) {
   /** Ports found to be a task's pages, so a page request goes only to those. */
   const pages = new Map<string, Set<number>>();
   const ctxOf = (a: WbCall): WbCtx => {
@@ -629,6 +632,14 @@ export function wbHost(o: { dataDir: string; folders: FolderLike }) {
   };
   return {
     async op(a: WbCall): Promise<WbAnswer> {
+      // D-PENDING: a subagent's own conversation, from its harness's record on this computer.
+      if (a.req?.op === "agent") {
+        try {
+          return readAgent(o.agentRoots ?? agentRoots(), a.sessions ?? [], String(a.req.job ?? ""), { ...(typeof a.req.size === "number" ? { size: a.req.size } : {}), ...(typeof a.req.running === "boolean" ? { running: a.req.running } : {}) });
+        } catch (e) {
+          throw (e as { code?: string }).code === "missing" ? new WbFail("missing") : e;
+        }
+      }
       const r = await wbOp(ctxOf(a), a.req, { folder: () => o.folders.changes(a.taskId, { files: true }), undo: (path) => o.folders.undo(a.taskId, { path }) });
       if (r.op === "ports") pages.set(a.taskId, new Set(r.ports.map((p) => p.port)));
       return r;

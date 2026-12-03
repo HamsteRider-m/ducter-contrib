@@ -7,6 +7,8 @@
 // shared TrayRow and IconBtn (controls.tsx). The list is core's (TaskCard.background, folded from
 // the Log), the same the Mac draws (views/bgtray.go).
 import type { BgJob, BgKind, TaskBackground } from "@ducter/protocol";
+import { agentOpenable } from "@ducter/protocol/src/subagent.ts";
+import { spoken } from "./format.ts";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { IconBtn, TrayRow } from "./controls.tsx";
@@ -61,7 +63,11 @@ function useTick(jobs: BgJob[]): number {
 
 const Mark = ({ k }: { k: string }) => <StepMark k={k} />;
 
-export function BgTray({ taskId, bg }: { taskId: string; bg: TaskBackground | undefined }) {
+/** D-PENDING: a subagent's row opens its own conversation in the task's place (the open one marked; a tap on it goes back). */
+const opener = (taskId: string, harness: string | undefined, j: BgJob, openJob: string | undefined) =>
+  agentOpenable(harness, j) ? { here: openJob === j.id, open: () => (openJob === j.id ? A.closeAgent() : A.openAgent(taskId, j.id)) } : undefined;
+
+export function BgTray({ taskId, bg, harness, openJob }: { taskId: string; bg: TaskBackground | undefined; harness?: string; openJob?: string }) {
   const phone = usePhone();
   const [pref, setPref] = useState(saved);
   const [doneOpen, setDoneOpen] = useState(false);
@@ -91,9 +97,11 @@ export function BgTray({ taskId, bg }: { taskId: string; bg: TaskBackground | un
             {running.map((j) => {
               const stopping = A.bgStopping.has(`${taskId}|${j.id}`);
               const title = titleOf(j);
+              const go = opener(taskId, harness, j, openJob);
               return (
                 <TrayRow
                   key={j.id}
+                  {...(go ? { goes: true, onClick: go.open, about: spoken(A.L, t("agent.open"), title), ...(go.here ? { tone: "here" } : {}) } : {})}
                   mark={<Mark k={MARK[j.kind]} />}
                   markAbout={t(`bg.kind.${j.kind}`)}
                   words={title}
@@ -112,10 +120,12 @@ export function BgTray({ taskId, bg }: { taskId: string; bg: TaskBackground | un
             {doneOpen &&
               done.map((j) => {
                 const ran = j.endedAt ? Date.parse(j.endedAt) - Date.parse(j.at) : NaN;
+                const go = opener(taskId, harness, j, openJob);
                 return (
                   <TrayRow
                     key={j.id}
-                    tone={`ended st-${j.state}`}
+                    tone={`ended st-${j.state}${go?.here ? " here" : ""}`}
+                    {...(go ? { goes: true, about: spoken(A.L, t("agent.open"), titleOf(j)) } : {})}
                     mark={<Mark k={MARK[j.kind]} />}
                     markAbout={t(`bg.kind.${j.kind}`)}
                     words={titleOf(j)}
@@ -125,8 +135,7 @@ export function BgTray({ taskId, bg }: { taskId: string; bg: TaskBackground | un
                         {Number.isFinite(ran) && <span class="tray-time">{bgSpan(ran)}</span>}
                       </>
                     }
-                    open={tail === j.id}
-                    onClick={() => setTail(tail === j.id ? undefined : j.id)}
+                    {...(go ? { onClick: go.open } : { open: tail === j.id, onClick: () => setTail(tail === j.id ? undefined : j.id) })}
                     act={null}
                   >
                     <div class="bg-tail">

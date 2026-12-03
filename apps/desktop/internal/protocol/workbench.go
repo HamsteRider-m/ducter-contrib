@@ -17,6 +17,12 @@ type WbRequest struct {
 	Edge  int    `json:"edge,omitempty"`
 	Act   string `json:"act,omitempty"`
 	Value string `json:"value,omitempty"`
+	// D-PENDING: agent, a subagent's own conversation: its job id, the
+	// record's size already held (an unchanged one answers with nothing)
+	// and whether it still runs (a call under way waits for its result).
+	Job     string `json:"job,omitempty"`
+	Size    *int64 `json:"size,omitempty"`
+	Running *bool  `json:"running,omitempty"`
 }
 
 // WbSim is a booted iOS Simulator on the task's computer (D220).
@@ -96,4 +102,11 @@ type WbAnswer struct {
 	H    int     `json:"h,omitempty"`
 	Act  string  `json:"act,omitempty"`
 	Sim  *WbSim  `json:"sim,omitempty"`
+	// agent (D-PENDING): the job, its conversation as task_event-shaped
+	// events (Size above is the record's), Same when it had not changed,
+	// Cut the bytes left out of a very long one.
+	Job    string     `json:"job,omitempty"`
+	Same   bool       `json:"same,omitempty"`
+	Events []LogEvent `json:"events,omitempty"`
+	Cut    int64      `json:"cut,omitempty"`
 }

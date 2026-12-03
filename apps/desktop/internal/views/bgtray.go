@@ -193,6 +193,11 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 				title := a.bgTitle(j)
 				stopping := a.bgStopping[task.ID+"|"+j.ID]
 				r := trayLine{key: "r:" + j.ID, words: title, mark: bgMark(j.Kind), markAbout: a.L.T("bg.kind." + j.Kind), reserve: true}
+				// D-PENDING: a subagent's row goes to its own conversation.
+				open := agentOpenable(task.Harness(), j)
+				if open {
+					r.goes, r.here = spoken(a.L, a.L.T("agent.open"), title), a.agentOpen[task.ID] == j.ID
+				}
 				if stopping {
 					r.state = a.L.T("bg.stopping")
 				} else {
@@ -205,7 +210,9 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 						}
 					}
 				}
-				a.trayRow(c, r)
+				if a.trayRow(c, r) && open {
+					a.toggleAgent(task.ID, j.ID)
+				}
 			}
 			if len(running) > 0 && bg.Done > 0 {
 				if a.trayRow(c, trayLine{key: "fold", words: a.L.T("bg.done", bg.Done), mark: drawCheck, markInk: t.Done.Ink, open: &doneOpen, reserve: true}) {
@@ -223,6 +230,11 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 				tailKey := "bgtail:" + task.ID + ":" + j.ID
 				tailOpen := a.open[tailKey]
 				r := trayLine{key: "d:" + j.ID, words: a.bgTitle(j), mark: bgMark(j.Kind), markAbout: a.L.T("bg.kind." + j.Kind), open: &tailOpen, reserve: true}
+				// D-PENDING: a finished subagent's row goes to its whole conversation (its result is in it).
+				goes := agentOpenable(task.Harness(), j)
+				if goes {
+					r.open, r.goes, r.here = nil, spoken(a.L, a.L.T("agent.open"), a.bgTitle(j)), a.agentOpen[task.ID] == j.ID
+				}
 				// A word only where it did not simply end well (a failure, a
 				// stop, unknown): 22 rows of 做完了 would say nothing.
 				if j.State != "done" {
@@ -235,12 +247,16 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 					r.time = a.bgSpan(end.Sub(store.ParseTime(j.At)))
 				}
 				if a.trayRow(c, r) {
+					if goes {
+						a.toggleAgent(task.ID, j.ID)
+						continue
+					}
 					if a.open == nil {
 						a.open = map[string]bool{}
 					}
 					a.open[tailKey] = !tailOpen
 				}
-				if tailOpen {
+				if tailOpen && !goes {
 					a.bgTail(c, j)
 				}
 			}

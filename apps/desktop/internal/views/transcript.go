@@ -865,6 +865,11 @@ func promptOf(ev *protocol.LogEvent, briefed bool) (Block, bool) {
 		if text == "" && len(b.Media) == 0 {
 			return Block{}, false
 		}
+		// D-PENDING: in a subagent's own conversation, what the task's agent asked it opens each turn.
+		if b.From == "agent" {
+			t, full := clipWords(text)
+			return Block{K: "brief", Seq: ev.Seq, Text: t, Full: full, By: "agent"}, true
+		}
 		if b.From == "runner" || b.From == "" && (strings.HasPrefix(text, `Start the task "`) || strings.HasPrefix(text, "<brief>")) {
 			return Block{}, false // the runner's kickoff, not something anyone said
 		}

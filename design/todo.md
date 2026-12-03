@@ -9,6 +9,22 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## A subagent's own conversation, after D-PENDING (`workbench.md` "A subagent's own conversation")
+
+- [ ] **Seen live on a real Claude Code task.** Open a background subagent's row on hel while it runs and
+  after it ends; check its record is found under the task's session (D809's handed-over sessions too)
+  and that steps arrive within the 1.5 s poll. Trigger: the next heavy-dev task that spawns one.
+- [ ] **Codex's child thread rollout.** That a Codex subagent's child thread writes its own
+  `rollout-*-<thread id>.jsonl` is INFERRED from OAR's codex tasks (child = its own session); verify
+  on a real `multi_agent` Codex task and its record shapes (exec_command output headers).
+- [ ] **A foreground subagent from its step.** The transcript's 交给子 agent step opens the same
+  record (its agent id is in the call's result, `agentId: a…`). Trigger: a person asks for it, or the
+  first one whose tray row was never shown (foreground only).
+- [ ] **A subagent's own subagents.** Claude Code nests a workflow's agents under a subdir (found), but
+  an agent's own Agent calls are not yet offered as rows inside its conversation.
+- [ ] **A push in place of the poll.** The runner could tail the file and push appended events; the
+  1.5 s ask is enough until a phone on a slow link says otherwise.
+
 ## Custom partners and figures, after #376 (`personas.md` "Custom partners and clay figures")
 
 - **A WebP frame is checked to its header only**: its alpha (an uncut background, an empty frame)
