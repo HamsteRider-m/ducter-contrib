@@ -3355,7 +3355,7 @@ class AppState {
   peerSpoken = new Set<number>();
   peerOrigin = new Map<number, NonNullable<Entry["peer"]>>();
   /** D363: put agents on a device, sign one in there, a pasted code, cancel, or look again. */
-  agentSetup(device: string, action: "install" | "login" | "code" | "cancel" | "look" | "logout", o: { harnesses?: string[]; harness?: string; code?: string } = {}) {
+  agentSetup(device: string, action: "install" | "login" | "code" | "cancel" | "look" | "logout", o: { harnesses?: string[]; harness?: string; code?: string; slot?: number | "new" } = {}) {
     if (action !== "look") this.setupAnswer = undefined;
     this.send({ t: "agent_setup", device, action, ...o });
     if (action !== "look") this.changed();

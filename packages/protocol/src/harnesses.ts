@@ -461,9 +461,43 @@ export const HARNESS_KEYS: Readonly<Record<HarnessId, readonly string[]>> = {
  * and (D777, issue #365) whether it never takes a task that reads web pages, so the clients
  * can say so beside its Use it for tasks switch.
  */
-export function deviceHarness<T extends { harness: string; installed: boolean; loggedIn: boolean; billing?: "plan" | "usage"; trouble?: { kind: string } }>(h: T): T & { canBePartner: boolean; billing?: "plan" | "usage"; noWebTasks?: true } {
+export function deviceHarness<T extends { harness: string; installed: boolean; loggedIn: boolean; billing?: "plan" | "usage"; trouble?: { kind: string }; slot?: number }>(h: T): T & { canBePartner: boolean; billing?: "plan" | "usage"; noWebTasks?: true } {
   const info = isHarnessId(h.harness) ? HARNESSES[h.harness] : undefined;
   const billing = h.billing ?? (h.loggedIn ? info?.billing : undefined);
   // D549: an agent that refuses to run as root here can't carry the partner here either.
-  return { ...h, canBePartner: !!info?.partner && h.installed && h.loggedIn && h.trouble?.kind !== "root", ...(billing ? { billing } : {}), ...(info?.noWebTasks ? { noWebTasks: true as const } : {}) };
+  // D-PENDING: an extra account does tasks only; the partner thinks on the person's own sign-in.
+  return { ...h, canBePartner: !!info?.partner && h.installed && h.loggedIn && h.trouble?.kind !== "root" && !h.slot, ...(billing ? { billing } : {}), ...(info?.noWebTasks ? { noWebTasks: true as const } : {}) };
+}
+
+/**
+ * D-PENDING (where.md §21, research/219): a second subscription on the same computer. Claude Code
+ * and Codex keep one account per config folder (VERIFIED, research/219), so another account is
+ * another folder: Ducter keeps one per extra account (`<dataDir>/accounts/<agent>/<n>`,
+ * protocol/src/accounts.ts) and names it to the agent by this variable, the one place the runner,
+ * the sign-in and the account reads take it from. harness-facts `account.value.homeEnv` says the
+ * same (protocol/test/accounts.test.ts holds the two together). No other agent keeps an account
+ * per folder Ducter can name, so no other is offered 另一个账号 / Another account.
+ */
+export const ACCOUNT_HOME_ENV: Readonly<Partial<Record<HarnessId, string>>> = {
+  "claude-code": "CLAUDE_CONFIG_DIR",
+  codex: "CODEX_HOME",
+};
+
+/** Whether another account of this agent can be signed in on the same computer (ACCOUNT_HOME_ENV). */
+export const moreAccounts = (h: string): boolean => isHarnessId(h) && !!ACCOUNT_HOME_ENV[h];
+
+/**
+ * One account of an agent as one key: the agent's id for the person's own sign-in, `<id>@<n>` for
+ * the n-th account Ducter keeps (n ≥ 2). The usage book, the sign-in card and Use it for tasks are
+ * keyed by it, so each account is its own room.
+ */
+export function accountKey(harness: string, slot?: number): string {
+  return slot && slot > 1 ? `${harness}@${slot}` : harness;
+}
+
+/** The agent and the account's number a key names (accountKey's inverse); no number: the person's own. */
+export function accountOfKey(key: string): { harness: string; slot?: number } {
+  const m = /^(.+)@(\d+)$/.exec(key);
+  const n = m ? Number(m[2]) : NaN;
+  return m && n > 1 ? { harness: m[1]!, slot: n } : { harness: key };
 }

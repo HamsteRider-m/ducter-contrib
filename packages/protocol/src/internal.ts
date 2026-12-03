@@ -624,6 +624,8 @@ export interface BodyChooser {
 export interface BodyChoice {
   harness: string;
   model?: string;
+  /** D-PENDING: the agent's extra account on that computer the ranking chose (its own room); absent: the person's own. */
+  account?: number;
   why: BodyWhy;
   device?: string;
   deviceId?: string;
@@ -849,6 +851,12 @@ export interface StdioMcpConfig {
 
 export interface SessionSpec {
   harness: HarnessId;
+  /**
+   * D-PENDING (where.md §21): the agent's extra account this session runs on (2, 3…): its config
+   * folder in Ducter's data folder is named to it (harnesses.ts ACCOUNT_HOME_ENV, accounts.ts).
+   * Absent: the person's own sign-in.
+   */
+  account?: number;
   model?: string;
   // D202: the reasoning effort (one of the model's own levels, checked before it gets here); a
   // resume passes it again (Claude Code keeps no effort per session).
@@ -987,7 +995,8 @@ export interface HarnessPort {
    *  undefined when it can't say (not installed, signed out, no listing). Never throws. */
   models?(harness: string): Promise<ListedModel[] | undefined>;
   /** D288: the account's usage limits as the agent reports them (OAR accountUsage, no model
-   *  call), or why not. Never throws. */
+   *  call), or why not. Never throws. D-PENDING: `harness` may be an account key (`codex@2`,
+   *  harnesses.ts accountKey): that account's folder is read the same way. */
   accountUsage?(harness: string): Promise<{ usage?: AccountUsage; why?: "unsupported" | "signed_out" | "unavailable" }>;
   /** D416: the agent's own sign-out (OAR runtime logout: Antigravity's ACP logout), confirmed by its own status. Never throws. */
   logout?(harness: string): Promise<{ ok: boolean; detail?: string }>;
@@ -1107,6 +1116,13 @@ export interface Runner {
   // with another model or effort (D282) keeps its native session: it reopens with them for the
   // next turn. ok:false with a user-facing message when it can't.
   switchBody?(taskId: string, harness: string, model?: string, effort?: string): Promise<{ ok: boolean; message?: string }>;
+  /**
+   * Optional (D-PENDING, where.md §21): the same agent and model on another of its accounts on the
+   * same computer (slot 2, 3…; undefined: the person's own). The session file is carried into that
+   * account's folder first (account-carry.ts), so the session resumes in place, by id. `who` names
+   * the account in the task's line when known. A task that was working carries on at once.
+   */
+  switchAccount?(taskId: string, slot: number | undefined, who?: string): Promise<{ ok: boolean; message?: string }>;
   // Optional (D157, E3): move a task to another computer (to.device: its name, "local" for the
   // home), with who does it there. A repo task's branch is pushed first; a folder never moves.
   /** signIn (D505): Ducter moved it there for a sign-in the person already has there (site, and what it browses with); always (D505 rev.): the site is on their straight-to-Chrome list. */

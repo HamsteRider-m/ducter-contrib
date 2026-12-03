@@ -756,6 +756,10 @@ func (a *App) coinDetail(c *ui.Context, dv *protocol.DeviceView, h protocol.Devi
 				a.SetSettings(protocol.SettingsPatch{TaskAccounts: map[string]protocol.TaskAccount{h.Harness: {Enabled: v}}})
 			}
 		}
+		// D-PENDING (where.md §21): its other accounts here, each a row of its own, and one more.
+		if dv.Home {
+			a.otherAccounts(c, dv, h)
+		}
 		if manage {
 			ui.Row(c).Justify(ui.End).Children(func() {
 				if a.buttonFor(c, a.L.T("token.signout"), name, btnText, t.ControlSM, t.Surface) {
@@ -1785,4 +1789,20 @@ func (a *App) sheetFoot(c *ui.Context, id, name, confirmName, means string) {
 			d.card.cutting, d.card.cutFailed = id, ""
 		}
 	})
+}
+
+// otherAccounts (D-PENDING, where.md §21) is an agent's other accounts on the home, under its own:
+// who each is, 移除; one being signed in shows its sign-in in place; then 另一个 {agent} 账号.
+func (a *App) otherAccounts(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness) {
+	if !moreAccounts(h) {
+		return
+	}
+	for _, x := range dv.Accounts {
+		if x.Harness == h.Harness {
+			a.agentRow(c, dv, x, nil)
+		}
+	}
+	if dv.State == protocol.DeviceAwake && a.agentAddRow(c, "more-acct:"+dv.ID+":"+h.Harness, a.L.T("loadout.acct.another", harnessName(h.Harness)), a.L.T("loadout.acct.another.line")) {
+		a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: "new"})
+	}
 }

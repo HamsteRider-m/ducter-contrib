@@ -205,23 +205,55 @@ func (a *App) failedDetail(dv *protocol.DeviceView, h protocol.DeviceHarness) st
 }
 
 // agentRow is one agent's row. pick: the lend sheet's switch instead of 安装.
+// slotOf (D-PENDING, where.md §21) names an agent's other account in every ask; nil for its own.
+func slotOf(h protocol.DeviceHarness) any {
+	if h.Slot > 0 {
+		return h.Slot
+	}
+	return nil
+}
+
+// accountName is an account's own name on its row: who it is when the agent says, else
+// 另一个 {agent} 账号; the agent's own sign-in is the agent's name.
+func (a *App) accountName(h protocol.DeviceHarness) string {
+	if h.Slot == 0 {
+		return harnessName(h.Harness)
+	}
+	if h.Who != "" {
+		return h.Who
+	}
+	return a.L.T("ag.account.other", harnessName(h.Harness))
+}
+
+// accountKey is the account's key: the agent, or agent@n for its n-th other account.
+func accountKey(h protocol.DeviceHarness) string {
+	if h.Slot > 1 {
+		return h.Harness + "@" + strconv.Itoa(h.Slot)
+	}
+	return h.Harness
+}
+
 func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.DeviceHarness, pick *bool) {
 	t := a.T
 	look := agentRowLook(h)
-	name := harnessName(h.Harness)
+	name := a.accountName(h)
 	awake := dv.State == protocol.DeviceAwake
 	if look == "installing" || look == "queued" || (h.Login != nil && (h.Login.State == "starting" || h.Login.State == "checking")) {
 		c.After(500e6)
 	}
-	ui.Column(c.Key("ag-row:"+dv.ID+":"+h.Harness)).Gap(t.S2).Padding(t.S2, 0).Children(func() {
+	ui.Column(c.Key("ag-row:"+dv.ID+":"+accountKey(h))).Gap(t.S2).Padding(t.S2, 0).Children(func() {
 		ui.Row(c).Gap(t.S3).AlignItems(ui.Center).MinHeight(t.ControlMD).Children(func() {
 			motion := coinStill
 			if look == "installing" {
 				motion = coinWorking
 			}
-			a.coinBox(c, "ag:"+dv.ID, h.Harness, 36, look != "ready" && look != "installing", motion)
+			a.coinBox(c, "ag:"+dv.ID, h.Harness, agentCoin, look != "ready" && look != "installing", motion)
 			ui.Column(c).Gap(1).Grow(1).MinWidth(0).Children(func() {
-				uiText(c, name).FontSize(t.MD).FontWeight(800)
+				uiText(c, harnessName(h.Harness)).FontSize(t.MD).FontWeight(800)
+				if h.Slot > 0 {
+					// D-PENDING: whose account this row is, on a line of its own (an email never breaks mid-word in the title).
+					uiText(c, name).FontSize(t.XS).TextColor(t.InkSoft)
+				}
 				ink := t.InkMuted
 				switch {
 				case look == "failed":
@@ -262,12 +294,17 @@ func (a *App) agentRow(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 				}
 			case look == "signin":
 				if awake && a.buttonFor(c, a.L.T("ag.signin"), name, btnPrimary, t.ControlSM, t.Surface) {
-					a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness})
+					a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
+				}
+			case look == "ready" && h.Slot > 0:
+				// D-PENDING: another account goes as it came: its folder, with its sign-in, is forgotten.
+				if awake && a.buttonFor(c, a.L.T("ag.account.remove"), name, btnText, t.ControlSM, t.Surface) {
+					a.agentSetupReq(dv, "logout", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}
 			case look == "ready" && agentCanSignOut(h.Harness):
 				// D416/D600: its own sign-out (HarnessInfo.signOut: Antigravity, Cursor, Kimi).
 				if awake && a.buttonFor(c, a.L.T("ag.signout"), name, btnText, t.ControlSM, t.Surface) {
-					a.agentSetupReq(dv, "logout", protocol.AgentSetupReq{Harness: h.Harness})
+					a.agentSetupReq(dv, "logout", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}
 			}
 		})
@@ -331,7 +368,7 @@ func (a *App) agentLoginPanel(c *ui.Context, dv *protocol.DeviceView, h protocol
 		again := func() {
 			ui.Row(c).Children(func() {
 				if a.buttonFor(c, a.L.T("ag.retry"), name, btnSecondary, t.ControlSM, t.Bg) {
-					a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness})
+					a.agentSetupReq(dv, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}
 			})
 		}
@@ -353,7 +390,7 @@ func (a *App) agentLoginPanel(c *ui.Context, dv *protocol.DeviceView, h protocol
 			line(a.L.T("ag.signout.failed"), t.Failed.Ink)
 			ui.Row(c).Children(func() {
 				if a.buttonFor(c, a.L.T("ag.signout.ok"), name, btnText, t.ControlSM, t.Bg) {
-					a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness})
+					a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 				}
 			})
 			return
@@ -407,7 +444,7 @@ func (a *App) agentLoginPanel(c *ui.Context, dv *protocol.DeviceView, h protocol
 						ui.TextInput(c.Key("ag-code:"+key), &v).Placeholder(a.L.T("ag.login.paste")).Label(a.L.T("ag.login.paste")).
 							FontSize(t.MD).Padding(t.S2, t.S3).Radius(t.RadiusSM).Background(t.SurfaceSunken).Border(1, t.LineSoft).Grow(1).MinWidth(0)
 						if a.buttonFor(c, a.L.T("ag.login.send"), name, btnPrimary, t.ControlSM, t.Bg) && strings.TrimSpace(v) != "" && !checking {
-							a.agentSetupReq(dv, "code", protocol.AgentSetupReq{Harness: h.Harness, Code: v})
+							a.agentSetupReq(dv, "code", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h), Code: v})
 						}
 					})
 					a.ag.code[key] = v
@@ -430,7 +467,7 @@ func (a *App) agentLoginPanel(c *ui.Context, dv *protocol.DeviceView, h protocol
 		}
 		ui.Row(c).Gap(t.S2).Wrap().Children(func() {
 			if a.buttonFor(c, a.L.T("ag.login.cancel"), name, btnText, t.ControlSM, t.Bg) {
-				a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness})
+				a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 			}
 		})
 	})
@@ -594,7 +631,7 @@ func (a *App) keyLogin(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 			label = a.L.T("ag.login.checking")
 		}
 		if a.buttonFor(c, label, name, btnPrimary, t.ControlSM, t.Bg) && v != "" && !checking {
-			a.agentSetupReq(dv, "code", protocol.AgentSetupReq{Harness: h.Harness, Code: v})
+			a.agentSetupReq(dv, "code", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h), Code: v})
 			v = ""
 		}
 	})
@@ -614,7 +651,7 @@ func (a *App) keyLogin(c *ui.Context, dv *protocol.DeviceView, h protocol.Device
 			c.OpenURL(l.URL)
 		}
 		if a.buttonFor(c, a.L.T("ag.login.cancel"), name, btnText, t.ControlSM, t.Bg) {
-			a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness})
+			a.agentSetupReq(dv, "cancel", protocol.AgentSetupReq{Harness: h.Harness, Slot: slotOf(h)})
 		}
 	})
 }

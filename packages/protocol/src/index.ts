@@ -695,6 +695,8 @@ export interface Bodies {
     model?: string;
     // D202: the reasoning effort the user picked (one of the model's own levels), kept so a resume keeps it.
     effort?: string;
+    /** D-PENDING: the agent's extra account it opened on (2, 3…; absent: the person's own sign-in). A later move is a task_event `accountMoved`. */
+    account?: number;
     brief: string;
     bodyReason?: string; // why this harness/model
     // D292: the language the user reads its reports in, a BCP 47 tag ("ko", "zh-Hant"; the old
@@ -1655,6 +1657,8 @@ export const LIMIT_RESET_GRACE_MS = 60_000;
 
 export interface LimitWait {
   harness: string;
+  /** D-PENDING: the agent's extra account whose limit it is (2, 3…); absent: the person's own sign-in. */
+  account?: number;
   resetKnown: boolean;
   handTo?: { harness: string; model?: string };
   tell?: boolean;
@@ -2025,7 +2029,9 @@ export type ClientFrame =
   // agent's own sign-in there (Codex's device code, Claude's link); code: the code Claude's page
   // gave; cancel: stop a sign-in; look: probe that device's agents now (its card opened). Answered
   // with agent_setup_result; progress arrives as fresh devices frames.
-  | { t: "agent_setup"; device: string; action: AgentSetupAction; harnesses?: string[]; harness?: string; code?: string }
+  // D-PENDING: slot names one of the agent's extra accounts on that computer (its row's slot);
+  // "new" with login signs another one in (另一个账号 / Another account: a folder of its own first).
+  | { t: "agent_setup"; device: string; action: AgentSetupAction; harnesses?: string[]; harness?: string; code?: string; slot?: number | "new" }
   // D366: Nowledge Mem on a computer for tasks (core worker-mem.ts): install: Mem's command line
   // into Ducter's own tools folder there; connect: sign it in with the one-time connect link the
   // person pasted (never logged or kept) and connect that computer's Codex and Claude Code to it.
@@ -2145,7 +2151,8 @@ export type ClientFrame =
   // a rule (a partner-level decision).
   | { t: "candidates"; taskId: string }
   // D288: an agent's account usage limits, for a task's context card (answered by account_usage;
-  // read at most every few minutes; fresh: true reads again now).
+  // read at most every few minutes; fresh: true reads again now). D-PENDING: harness may be an
+  // account key (`claude-code@2`, harnesses.ts accountKey) for an extra account on the home.
   | { t: "account_usage"; harness: string; fresh?: boolean }
   | { t: "task_switch"; taskId: string; harness: string; model?: string; effort?: string; device?: string } // device (D157): continue on another computer; effort (D282): the same agent keeps its session
   // D157: 合上之前搬走 / Move before closing, from a computer's card: one decision (close_result answers;
@@ -2948,6 +2955,18 @@ export interface DeviceHarness {
   noWebTasks?: true;
   /** D503: a fingerprint of the signed-in account (never the email): the same one on two computers is one limit. */
   account?: string;
+  /**
+   * D-PENDING (where.md §21): another account of this agent on this computer, the n-th (2, 3…), in
+   * a config folder Ducter keeps (protocol accounts.ts); absent: the person's own sign-in. Its row
+   * is a row of its own wherever accounts are listed, and its own room when a task is placed.
+   */
+  slot?: number;
+  /**
+   * D-PENDING: who is signed in, as the agent says it (Claude Code's email, Codex's sign-in email),
+   * so two accounts of one agent read apart. On the home's own rows only: a worker's hello never
+   * carries it (D503: only a fingerprint leaves a computer).
+   */
+  who?: string;
   /** D156: the installed version, as the agent's own --version says it. */
   version?: string;
   /** D156: how this copy was installed, which decides how it updates (research/42). */
@@ -3199,6 +3218,12 @@ export interface DeviceView {
   lastSeen?: string; // ISO; for a device that isn't awake
   version?: string; // the Ducter version it runs (the home's own; a worker's from its hello)
   harnesses: DeviceHarness[];
+  /**
+   * D-PENDING (where.md §21): the agents' other accounts here, each a row of its own (`slot`, `who`),
+   * kept beside `harnesses` (one row per agent) so a client that doesn't know them reads as before.
+   * The home's only, for now.
+   */
+  accounts?: DeviceHarness[];
   abilities: DeviceAbility[];
   /** D148: where its Ducter stands against the latest release, and an update under way. */
   update?: DeviceUpdate;

@@ -126,6 +126,12 @@ const harnessesHome = [
   { harness: "codex", installed: true, loggedIn: true, version: "0.169.1", how: "npm", canBePartner: true, billing: "plan", allowance: { left: 0.64, resetsAt: new Date(Date.now() + 3 * 86400_000).toISOString() } },
   { harness: "claude-code", installed: true, loggedIn: true, version: "2.1.400", how: "installer", canBePartner: true, billing: "plan", allowance: { left: 0.31, resetsAt: new Date(Date.now() + 9 * 3600_000).toISOString() } },
 ];
+// D-PENDING (where.md §21), DEMO_ACCOUNTS=1: Claude Code signed in twice on the home, the person's own
+// sign-in and a second account in a folder Ducter keeps, each with its own limit.
+if (process.env.DEMO_ACCOUNTS) {
+  Object.assign(harnessesHome[1]!, { who: "wey@nowledge.co", allowance: { left: 0.08, resetsAt: new Date(Date.now() + 3 * 3600_000).toISOString() } });
+  harnessesHome.push({ harness: "claude-code", slot: 2, who: "wey.gu@work.example", installed: true, loggedIn: true, canBePartner: false, billing: "plan", allowance: { left: 0.71, resetsAt: new Date(Date.now() + 4 * 86400_000).toISOString() } } as never);
+}
 const none = async () => new Response("", { status: 404 });
 // DEMO_NEEDS: a scripted nmem (never the real one): connected, healthy, and Mem's own asks.
 const ok = (j: unknown) => ({ code: 0, out: JSON.stringify(j), err: "" });

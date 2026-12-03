@@ -16,7 +16,7 @@ import { homedir, tmpdir } from "node:os";
 import { thisComputer } from "./this-computer.ts";
 import { basename, join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
-import { APP_SANDBOX, appCsp, appTasks, HARNESSES, HARNESS_IDS, TASK_STEP_ACTIONS, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL,MEM_CONNECT_TOOLS, agentBack, fill, harnessName, normalizeTag, sameComputer, pickTag, words, type Bodies, type HarnessId, type LangTag, type HelperWork, type LogEvent, type OnHand, type PartnerAsk, type Place, type TaskCard, type TaskNeeds, type MoveControl, type MoveState } from "@ducter/protocol";
+import { APP_SANDBOX, accountKey, accountOfKey, moreAccounts, appCsp, appTasks, HARNESSES, HARNESS_IDS, TASK_STEP_ACTIONS, MEM_AUTO_SESSION, MEM_BRIDGE_SKILL,MEM_CONNECT_TOOLS, agentBack, fill, harnessName, normalizeTag, sameComputer, pickTag, words, type Bodies, type HarnessId, type LangTag, type HelperWork, type LogEvent, type OnHand, type PartnerAsk, type Place, type TaskCard, type TaskNeeds, type MoveControl, type MoveState } from "@ducter/protocol";
 import { intlLocale, talkLang } from "./lang.ts";
 import type { CoreApi, ListedModel, MemIdentity, MemLookPort, NativeEntry, Partner, Runner, TaskMemoryPort } from "@ducter/protocol/src/internal.ts";
 import { jsonArg } from "@ducter/protocol/src/tool-schema.ts";
@@ -180,7 +180,9 @@ import { createHandsets } from "./handset/index.ts";
 import { createComputerUse, type ComputerUse, type ComputerUseOptions } from "./computer/index.ts";
 import { readSites } from "./browser/sites.ts";
 import { createClosing, registerClosingTool } from "./closing.ts";
-import { createAccountUsage } from "./account-usage.ts";
+import { allowanceOf, createAccountUsage } from "./account-usage.ts";
+import { probeAccount, realEnvExec } from "./accounts.ts";
+import { accountSlots, dropAccount, newAccountSlot } from "@ducter/protocol/src/accounts.ts";
 import { createAgentLimits } from "./agent-limits.ts";
 import { retireOnOpen } from "./replaces.ts";
 import { createLimitWaits } from "./limits.ts";
@@ -1788,7 +1790,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   const accountUsage = createAccountUsage({ read: async (h) => (await runner?.harness.accountUsage?.(h)) ?? { why: "unsupported" } });
   // D297: a task whose agent hits its usage limit waits for the reset (or is handed on) and carries on.
   // D503: first the same agent and model another way (another account on another computer), from every agent's limits as last known.
-  const limitWaits = createLimitWaits({ log, tasks, waiters: work.waiters, loadout, settings, usage: accountUsage, runner: () => runner, clock, limitsNow: () => agentLimits.now() });
+  const limitWaits = createLimitWaits({ log, tasks, waiters: work.waiters, loadout, settings, usage: accountUsage, runner: () => runner, clock, limitsNow: () => agentLimits.now(), homeAgents: () => devicesView?.harnessesNow() as ReturnType<NonNullable<Parameters<typeof createLimitWaits>[0]["homeAgents"]>> });
   limitsDecorate = (o) => ({ ...o, waiters: o.waiters.map((w) => limitWaits.decorate(w)) });
   // D478: each agent's limit per computer, a fact in the partner's world line (agent-limits.ts).
   const agentLimits = createAgentLimits({ log, tasks, waiters: () => work.waiters.views(), usage: accountUsage, home: () => devicesView?.harnessesNow(), clock });
@@ -2665,7 +2667,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   let agentsRef: AgentUpdates | undefined;
   let keyPrepare: (h: HarnessId) => Promise<boolean> = async () => false;
   let acpAgentsOp: NonNullable<import("./ws.ts").WsDeps["acpAgents"]> = async () => ({ agents: [], cant: "away" });
-  let agentSetupOp: (device: string, f: { action: import("@ducter/protocol").AgentSetupAction; harnesses?: string[]; harness?: string; code?: string }) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }> = async () => ({ ok: false, reason: "failed" });
+  let agentSetupOp: (device: string, f: { action: import("@ducter/protocol").AgentSetupAction; harnesses?: string[]; harness?: string; code?: string; slot?: number | "new" }) => Promise<{ ok: boolean; reason?: "away" | "unknown" | "failed" }> = async () => ({ ok: false, reason: "failed" });
   let updateAllRef: UpdateAll | undefined;
   let memPluginsRef: MemPlugins | undefined;
   // D366: memory on and the home's Mem connected (D169's gate), set once memPlugins is made.
@@ -2868,6 +2870,9 @@ export function startCore(opts: CoreOptions = {}): Core {
             : {
                 signedIn: async (h: string) => {
                   widenAgentPath({ dataDir });
+                  // D-PENDING: an extra account is read in its own folder.
+                  const acct = accountOfKey(h);
+                  if (acct.slot) return (await probeAccount({ harness: acct.harness, slot: acct.slot, dataDir, exec: realEnvExec })).loggedIn;
                   return signedInNow(h, agentProbe);
                 },
               }),
@@ -2895,11 +2900,35 @@ export function startCore(opts: CoreOptions = {}): Core {
         return { ok: true };
       }
       if (!homeSetup) return { ok: false, reason: "failed" };
+      // D-PENDING (where.md §21): another account of the agent here. "new" with login makes its
+      // folder and signs it in on the same card; a number names one already kept. Its sign-out
+      // forgets it (the folder, with its sign-in, goes).
+      let key = f.harness ?? "";
+      if (f.slot !== undefined) {
+        if (!moreAccounts(key)) return { ok: false, reason: "unknown" };
+        if (f.slot === "new") {
+          if (f.action !== "login") return { ok: false, reason: "unknown" };
+          key = accountKey(key, newAccountSlot(dataDir, key));
+          devicesView?.refresh();
+        } else {
+          if (!accountSlots(dataDir, key).includes(f.slot)) return { ok: false, reason: "unknown" };
+          // A sign-in given up on an account never signed in forgets it too: nothing half-made stays.
+          if (f.action === "cancel" && !(await probeAccount({ harness: key, slot: f.slot, dataDir, exec: realEnvExec })).loggedIn) f.action = "logout";
+          if (f.action === "logout") {
+            homeSetup.cancel(accountKey(key, f.slot));
+            dropAccount(dataDir, key, f.slot);
+            devicesView?.refresh();
+            devicesView?.changed();
+            return { ok: true };
+          }
+          key = accountKey(key, f.slot);
+        }
+      }
       if (f.action === "install") homeSetup.install(f.harnesses ?? []);
-      else if (f.action === "login") homeSetup.login(f.harness ?? "");
-      else if (f.action === "code") homeSetup.code(f.harness ?? "", f.code ?? "");
-      else if (f.action === "cancel") homeSetup.cancel(f.harness ?? "");
-      else if (f.action === "logout") homeSetup.logout(f.harness ?? "");
+      else if (f.action === "login") homeSetup.login(key);
+      else if (f.action === "code") homeSetup.code(key, f.code ?? "");
+      else if (f.action === "cancel") homeSetup.cancel(key);
+      else if (f.action === "logout") homeSetup.logout(key);
       return { ok: true };
     }
     const id = devices.list().find((x) => x.kind === "worker" && (x.id === device || x.name === device))?.id;
@@ -3054,7 +3083,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   void lookHome();
   const homeLookTimer = homeProbe ? setInterval(lookHome, 15_000) : undefined;
   (homeLookTimer as { unref?: () => void } | undefined)?.unref?.();
-  devicesView = createDevicesView({ resources: () => homeLook, tidied: (id) => tidiedCount.of(id), anywhere, dataDir, auth: devices, workers, connected: () => ws.connected(), viaOf: (id) => ws.vias().get(id), ways: () => reachRef?.ways() ?? [], homeKey: identity, probes: opts.deviceProbes, ...(u.homeName ? { hostname: u.homeName } : {}), updates: () => updates, agents: () => agents, agentSetup: () => homeSetup, memOn: () => memOnRef?.() ?? false, memCarried: () => !!memRelayRef && (memOnRef?.() ?? false) && !!memCarriedRef?.(), recordsOn: () => settings.localAgents(), updateAll: () => updateAll, cuaSetup, mem: () => memPluginsRef, ...(agentTesting ? {} : { piBundled: bundledPiVersion }), self: { version, how: selfHow, platform: `${process.platform}-${process.arch}` }, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), handsets, ...(opts.platform ? { platform: opts.platform } : {}), folderOf: (id) => { if (id === "local") { const f = homeFolderNow(); return { path: f.path, why: f.why }; } const p = settings.get().folderPaths?.[id]; return p ? { path: p, why: "chosen" as const } : undefined; }, call: () => callAbility(phone.available(), connections.view()), onDisconnect: (id) => {
+  devicesView = createDevicesView({ allowance: (key) => allowanceOf(accountUsage.peek(key)?.usage), resources: () => homeLook, tidied: (id) => tidiedCount.of(id), anywhere, dataDir, auth: devices, workers, connected: () => ws.connected(), viaOf: (id) => ws.vias().get(id), ways: () => reachRef?.ways() ?? [], homeKey: identity, probes: opts.deviceProbes, ...(u.homeName ? { hostname: u.homeName } : {}), updates: () => updates, agents: () => agents, agentSetup: () => homeSetup, memOn: () => memOnRef?.() ?? false, memCarried: () => !!memRelayRef && (memOnRef?.() ?? false) && !!memCarriedRef?.(), recordsOn: () => settings.localAgents(), updateAll: () => updateAll, cuaSetup, mem: () => memPluginsRef, ...(agentTesting ? {} : { piBundled: bundledPiVersion }), self: { version, how: selfHow, platform: `${process.platform}-${process.arch}` }, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), handsets, ...(opts.platform ? { platform: opts.platform } : {}), folderOf: (id) => { if (id === "local") { const f = homeFolderNow(); return { path: f.path, why: f.why }; } const p = settings.get().folderPaths?.[id]; return p ? { path: p, why: "chosen" as const } : undefined; }, call: () => callAbility(phone.available(), connections.view()), onDisconnect: (id) => {
     for (const s of push.forget(id)) void apns.revoke?.(s);
   } });
   updates.onChange(() => devicesView?.changed());

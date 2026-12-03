@@ -144,6 +144,14 @@ own behind **More** — shown only once an AI agent is signed in.
   that never takes work on web pages (Antigravity, for one) says **Doesn't work on web pages**. If
   turning one off leaves no AI agent that can work on web pages, your partner says so right there
   and names the ones to turn back on. With only one, the line says every task goes to it.
+- **Another account.** If you have a second Claude Code or Codex subscription, open **Who does
+  the tasks** (or the agent on **Your devices**) and tap **Another Claude Code account** (or
+  **Another Codex account**). The agent's own sign-in opens right there; sign in with the other
+  account. It then has a row of its own, with its email, its own limit and its own **Use it for
+  tasks**, and your partner counts it as one more place to put a task. When one account's limit
+  runs out, the task carries on on the other one, in the same conversation, and the task says so.
+  **Remove** on its row forgets it. For now this is for the computer Ducter lives on; other
+  computers are coming soon.
 - **More.** The rows for a home with AI agents of its own rest behind this one card, shown only
   once an AI agent is signed in: **Task rules**, **New tasks start**, **When a limit runs out**,
   **What your AI agents keep**, **On my own, or ask you first**, and **Your own agents can hand me

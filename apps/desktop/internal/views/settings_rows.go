@@ -435,16 +435,31 @@ func (a *App) glyphTile(c *ui.Context, size float32, draw func(p *ui.Painter, r 
 // addRow is a group's add row (D273): a drawn ＋ in the tile column with
 // no tile under it, the title, one line; the whole row is the button.
 func (a *App) addRow(c *ui.Context, key, title, line string) bool {
+	return a.addRowIn(c, key, title, line, a.T.S5, 40)
+}
+
+// agentAddRow is the add row under an agent's own rows (D-PENDING, another account): no side
+// inset and the ＋ in a column as wide as the agent row's coin, so the ＋ centres on the coin
+// above it and the title starts on the agent's name.
+func (a *App) agentAddRow(c *ui.Context, key, title, line string) bool {
+	return a.addRowIn(c, key, title, line, 0, agentCoin)
+}
+
+// agentCoin is an agent row's coin (agentRow) and its add row's ＋ column.
+const agentCoin = 36
+
+// addRowIn is the add row on a given side inset, its ＋ centred in a column col wide.
+func (a *App) addRowIn(c *ui.Context, key, title, line string, padX, col float32) bool {
 	t := a.T
 	a.sep(c)
-	b := ui.Row(c.Key("add:"+key)).Gap(t.S3).Padding(t.S4, t.S5).MinHeight(60).AlignItems(ui.Center).
+	b := ui.Row(c.Key("add:"+key)).Gap(t.S3).Padding(t.S4, padX).MinHeight(60).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(title).Focusable()
 	a.rowHover(c, b, groundNeutral(), false) // D529
 	if a.sfMark(c, b, title) {               // D663
 		b.Focus()
 	}
 	b.Children(func() {
-		a.tileCol(c, func() { a.glyph(c, 18, drawPlus(t.InkSoft)) })
+		ui.Row(c).Width(col).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() { a.glyph(c, 18, drawPlus(t.InkSoft)) })
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).AccessHidden(true).Children(func() {
 			uiText(c, keepClauses(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4))
 			if line != "" {

@@ -6,7 +6,7 @@
 // A hit on the home asks the home's other signed-in agents for their accounts once (each read
 // cached by the book), so the partner can see who has room. Nothing here picks an agent or moves a
 // task: the partner judges from these facts (principle 21).
-import type { Bodies, LogEvent } from "@ducter/protocol";
+import { accountKey, type Bodies, type LogEvent } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import type { AccountUsageBook, UsageAnswer } from "./account-usage.ts";
 import { realClock, type Clock } from "./clock.ts";
@@ -47,10 +47,16 @@ export function createAgentLimits(o: {
   const unsubscribe = o.log.subscribe((e: LogEvent) => {
     const hit = limitOf(e);
     if (!hit) return;
+    // D-PENDING: an extra account's limit is that account's (core's usage book keeps it by its
+    // key); this list is each computer's own sign-in, the one its fingerprint names (D503).
+    if (hit.account) {
+      if (o.usage) for (const h of o.home() ?? []) if (h.loggedIn) void o.usage.get(accountKey(h.harness, (h as { slot?: number }).slot)).catch(() => undefined);
+      return;
+    }
     const device = deviceOf(hit.taskId);
     hits.set(`${device}\u0000${hit.harness}`, { device, harness: hit.harness, taskId: hit.taskId, ...(hit.resetsAt ? { until: hit.resetsAt } : {}) });
     // Who else on the home has room: read once (the book caches each read for minutes).
-    if (device === "local" && o.usage) for (const h of o.home() ?? []) if (h.loggedIn && h.harness !== hit.harness) void o.usage.get(h.harness).catch(() => undefined);
+    if (device === "local" && o.usage) for (const h of o.home() ?? []) if (h.loggedIn && (h.harness !== hit.harness || (h as { slot?: number }).slot)) void o.usage.get(accountKey(h.harness, (h as { slot?: number }).slot)).catch(() => undefined);
   });
   return {
     now() {
@@ -59,7 +65,7 @@ export function createAgentLimits(o: {
       const key = (d: string, h: string) => `${d}\u0000${h}`;
       // Armed waits: a task rests until this agent's reset (known or not).
       for (const w of o.waiters()) {
-        if (w.state !== "armed" || !w.limit || !w.taskId) continue;
+        if (w.state !== "armed" || !w.limit || !w.taskId || w.limit.account) continue;
         const device = deviceOf(w.taskId);
         const k = key(device, w.limit.harness);
         const had = out.get(k);

@@ -155,7 +155,7 @@ export function relayNewsOf(b: Bodies["owned_news"]): RelayNews | undefined {
 export type ToldSay = "adopted" | "lent" | "returned" | "stopped" | "declined" | "reopened" | "taken_back" | "given_back" | "loan_lost" | "looked" | "other";
 
 /** What a note says (D207). Every other system line (session started, memory recalled, a retry, an archive) says nothing. */
-export type NoteSay = "earlier" | "limit" | "compacted" | "compact_failed" | "interrupted" | "retry" | "stalled" | "offline" | "reconnecting" | "back" | "waiting_device" | "fresh" | "fresh_slow" | "fresh_large" | "moved" | "switched" | "retuned" | "effort_dropped" | "model_refused" | "guard" | "to_own_browser" | "error" | "error_delivery" | "error_start" | "error_resume" | "mend_reopen" | "mend_clone_here" | "mend_start_at" | "mend_clear_lock" | "mend_rethink" | "mend_stall";
+export type NoteSay = "earlier" | "limit" | "compacted" | "compact_failed" | "interrupted" | "retry" | "stalled" | "offline" | "reconnecting" | "back" | "waiting_device" | "fresh" | "fresh_slow" | "fresh_large" | "moved" | "switched" | "retuned" | "account" | "account_other" | "effort_dropped" | "model_refused" | "guard" | "to_own_browser" | "error" | "error_delivery" | "error_start" | "error_resume" | "mend_reopen" | "mend_clone_here" | "mend_start_at" | "mend_clear_lock" | "mend_rethink" | "mend_stall";
 
 const KICKOFF = /^(<brief>|Start the task ")/;
 
@@ -206,6 +206,9 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   // D282: the same agent with another model or effort: its model (the clients word it) and effort.
   const rt = o("retuned");
   if (rt) return { say: "retuned", ...(str(rt.model) ? { name: str(rt.model) } : {}), ...(str(rt.effort) ? { effort: str(rt.effort) } : {}) };
+  // D-PENDING (where.md §21): the same agent on another of its accounts here: who, when it is known.
+  const am = o("accountMoved");
+  if (am) return str(am.who) ? { say: "account", name: str(am.who) } : { say: "account_other", ...(str(am.harness) ? { name: harnessName(String(am.harness)) } : {}) };
   const sw = o("switched");
   const mv = o("moved");
   // D157: another computer ("换到 hel 接着做"); D282: another agent ("换成 Codex 接着做"), both with their time.

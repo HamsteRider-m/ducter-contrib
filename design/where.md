@@ -796,8 +796,16 @@ once. Research: research/219.
   on the home's account the partner thinks with, while that account (as last read) has only D89's
   reserve left, goes to a route instead when there is one; the person's own pick, a computer they
   named and a folder task stay where they are.
-- **Not yet:** a second account on the same computer (a Ducter-owned config folder), a key as a
-  route the person agrees to, the partner's own turns on another account (`design/todo.md`).
+- **Another account on the same computer** (D-PENDING, built with fakes): an extra Claude Code or
+  Codex account is a folder Ducter keeps (`<dataDir>/accounts/<agent>/<n>`, named by
+  `CLAUDE_CONFIG_DIR` / `CODEX_HOME`, `protocol/src/harnesses.ts`), signed in on the agent's own
+  sign-in from **另一个 {agent} 账号 / Another {agent} account** where an account already shows. Each
+  account is read in its own folder, is a row of its own in the ranking (its own room), and at a
+  limit hit comes first: the session file is copied into the other folder and the same session
+  resumes there (`runner/src/account-carry.ts`), with **换到 {who} 接着做 / Continued on {who}**.
+  The home only; that a copied session resumes in the other folder is INFERRED until the live check.
+- **Not yet:** other accounts on workers, a key as a route the person agrees to, the partner's own
+  turns on another account (`design/todo.md`).
 
 ## 22. A server home signs in through your Mac's browser (D505 and its rev.)
 

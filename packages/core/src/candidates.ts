@@ -9,7 +9,7 @@
 // that can start now over rows that wait, then the person's word (a computer they named, a rule),
 // then the least access that does the job, then a computer that doesn't sleep for long work, then
 // continuity, then the agent's own rank, then the home. One reason says why that computer.
-import { directOnly, HARNESSES, HARNESS_IDS, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
+import { accountKey, directOnly, HARNESSES, HARNESS_IDS, harnessName, isHarnessId, isWorkKind, PARTNER_RESERVE, type BodyWhy, type Candidate, type CandidateBlock, type DeviceHarness, type DeviceView, type HarnessId, type KindDefault, type Place, type RuleView, type Settings, type TaskNeeds, type WhereBlock, type WhereWhy, type WorkKind } from "@ducter/protocol";
 import { HARNESS_FACTS } from "@ducter/protocol/src/harness-facts.ts";
 import { neverFor, placeRulesFor, ruleFor, rulesOut, type RuleWork } from "./rules.ts";
 import { roomFor } from "@ducter/protocol/src/resources.ts";
@@ -89,7 +89,8 @@ export function computersOf(devices: DeviceView[], sites?: (deviceId: string) =>
         state: d.state,
         alwaysOn: d.alwaysOn ?? (d.kind === "server" || d.kind === "mini"),
         mac,
-        harnesses: d.harnesses,
+        // D-PENDING: each other account of an agent is its own row to rank (its own room).
+        harnesses: d.accounts?.length ? [...d.harnesses, ...d.accounts] : d.harnesses,
         ...(web ? { web: { on: web.state === "on", ...(web.where ? { where: web.where } : {}) } } : {}),
         ...(sites ? { sites: sites(d.id) } : {}),
         ...(phone?.state === "on" && !phone.setup ? { phone: true } : {}),
@@ -144,8 +145,11 @@ export function blockOf(h: DeviceHarness | undefined, s: CandidateInput["setting
   if (h.trouble?.kind === "root") return "refuses_root";
   if (!h.loggedIn) return h.harness === "pi" ? "no_model" : "signed_out";
   if (isHarnessId(h.harness) && s.taskAccounts?.[h.harness]?.enabled === false) return "off";
-  // Tasks never eat the part of the partner's own account kept for its answers.
-  if (h.harness === s.brain.harness && h.allowance && h.allowance.left <= PARTNER_RESERVE) return "reserve";
+  // D-PENDING: an extra account has its own Use it for tasks (keyed by its account key).
+  if (h.slot && (s.taskAccounts as Record<string, { enabled: boolean } | undefined> | undefined)?.[accountKey(h.harness, h.slot)]?.enabled === false) return "off";
+  // Tasks never eat the part of the partner's own account kept for its answers (an extra account
+  // isn't the partner's: it thinks on the person's own sign-in).
+  if (h.harness === s.brain.harness && !h.slot && h.allowance && h.allowance.left <= PARTNER_RESERVE) return "reserve";
   return undefined;
 }
 
@@ -321,6 +325,9 @@ function rank(inp: CandidateInput): { rows: Row[]; multi: boolean } {
         all.push({
           harness: t.harness,
           ...(t.model ? { model: t.model } : {}),
+          // D-PENDING (where.md §21): one of the agent's extra accounts here, its own room.
+          ...(h.slot ? { account: h.slot } : {}),
+          ...(h.who && c.harnesses.some((x) => x !== h && x.harness === h.harness) ? { who: h.who } : {}),
           reason,
           ...(left != null ? { left } : {}),
           ...(h.allowance?.resetsAt ? { resetsAt: h.allowance.resetsAt } : {}),
@@ -648,6 +655,8 @@ export function signInRoute(o: { computers: Computer[]; here: string | undefined
 export interface BodyPick {
   harness: string;
   model?: string;
+  /** D-PENDING: one of the agent's extra accounts on that computer (2, 3…). */
+  account?: number;
   why: BodyWhy;
   /** D157: the computer (name; "local" for the home with one computer) and what it uses there. */
   device?: string;
@@ -684,6 +693,7 @@ export function chooseBody(inp: Omit<CandidateInput, "current"> & { pinned?: { h
     return {
       harness: c.harness,
       ...(c.model ? { model: c.model } : {}),
+      ...(c.account ? { account: c.account } : {}),
       why: where ? { ...why, where } : why,
       ...(multi ? { device: c.comp.home ? "local" : c.comp.name, deviceId: c.comp.id, home: c.comp.home } : {}),
       ...(c.waits ? { waits: c.waits } : {}),

@@ -44,6 +44,8 @@ export interface HarnessProbeEnv {
   read?: (path: string) => string | undefined;
   /** Probe only these (the rest are left out of the answer). */
   only?: readonly string[];
+  /** D-PENDING: also say who is signed in (`who`, an email) — the home's own rows only, never a worker's hello. */
+  who?: boolean;
   /** D156: a binary's real path (default: the file system's), and whether a file exists. */
   realpath?: (p: string) => string;
   exists?: (p: string) => boolean;
@@ -373,6 +375,23 @@ export function accountPrint(harness: string, parts: unknown[]): string | undefi
   return createHash("sha256").update([harness, ...said].join("\u0000")).digest("hex").slice(0, 12);
 }
 
+/**
+ * D-PENDING: the email Codex's sign-in names (its id token's `email` claim, research/219 §1), read
+ * from its auth file's parsed JSON; never a token kept or passed on. Undefined on a key or when absent.
+ */
+export function codexWho(auth: any): string | undefined {
+  const jwt = auth?.tokens?.id_token;
+  if (typeof jwt !== "string") return undefined;
+  const part = jwt.split(".")[1];
+  if (!part) return undefined;
+  try {
+    const claims = JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    return typeof claims?.email === "string" && claims.email.trim() ? claims.email.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function probeHarnesses(o: HarnessProbeEnv): Promise<DeviceHarness[]> {
   const env = o.env ?? process.env;
   const home = o.home ?? homedir();
@@ -392,15 +411,18 @@ export async function probeHarnesses(o: HarnessProbeEnv): Promise<DeviceHarness[
     // person's plan; an API key or a gateway token is paid by use, so the device says so.
     const key = HARNESS_KEYS["claude-code"].find(has);
     const byUse = !status && !!key && key !== CLAUDE_TOKEN_ENV;
-    return { harness: "claude-code", installed: true, loggedIn: status || !!key, ...(byUse ? { billing: "usage" as const } : {}), ...(account ? { account } : {}) };
+    const who = o.who && status && typeof json.email === "string" && json.email.trim() ? (json.email as string).trim() : undefined;
+    return { harness: "claude-code", installed: true, loggedIn: status || !!key, ...(byUse ? { billing: "usage" as const } : {}), ...(account ? { account } : {}), ...(who ? { who } : {}) };
   };
   const codex = async (): Promise<RawHarness> => {
     if (!o.which("codex")) return { harness: "codex", installed: false, loggedIn: false };
     const r = await o.exec(["codex", "login", "status"], 15_000);
     const loggedIn = r.code === 0 && /logged in/i.test(r.out) && !/not logged in/i.test(r.out);
     // D503: `codex login status` names no account; its auth file's account id does (no token is read out).
-    const account = loggedIn ? accountPrint("codex", [parseJson(read(join(env[HARNESS_FACTS.codex.account?.value.homeEnv ?? "CODEX_HOME"] || join(home, ".codex"), "auth.json")))?.tokens?.account_id]) : undefined;
-    return { harness: "codex", installed: true, loggedIn, ...(account ? { account } : {}) };
+    const auth = loggedIn ? parseJson(read(join(env[HARNESS_FACTS.codex.account?.value.homeEnv ?? "CODEX_HOME"] || join(home, ".codex"), "auth.json"))) : undefined;
+    const account = loggedIn ? accountPrint("codex", [auth?.tokens?.account_id]) : undefined;
+    const who = o.who ? codexWho(auth) : undefined;
+    return { harness: "codex", installed: true, loggedIn, ...(account ? { account } : {}), ...(who ? { who } : {}) };
   };
   const pi = async (): Promise<RawHarness> => {
     const agentDir = env.PI_CODING_AGENT_DIR || join(home, ".pi", "agent");

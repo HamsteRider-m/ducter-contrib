@@ -205,17 +205,74 @@ func (a *App) trayHarness(id string) *protocol.DeviceHarness {
 	return nil
 }
 
+// moreAccounts (D-PENDING, where.md §21): the agent keeps one account per config folder Ducter can
+// name (Claude Code, Codex), and is on a plan, so another account is another allowance.
+func moreAccounts(h protocol.DeviceHarness) bool {
+	return (h.Harness == "claude-code" || h.Harness == "codex") && h.Billing != "usage"
+}
+
 // taskReady: signed in and switched on for tasks.
 func (a *App) taskReady(h protocol.DeviceHarness) bool {
 	if !h.Installed || !h.LoggedIn {
 		return false
 	}
 	if st := a.S.Settings; st != nil {
-		if ta, ok := st.TaskAccounts[h.Harness]; ok && !ta.Enabled {
+		if ta, ok := st.TaskAccounts[accountKey(h)]; ok && !ta.Enabled {
 			return false
 		}
 	}
 	return true
+}
+
+// homeAccounts (D-PENDING, where.md §21) is the agents' other accounts on the home, each a row of
+// its own.
+func (a *App) homeAccounts() []protocol.DeviceHarness {
+	if hd := a.homeDevice(); hd != nil {
+		return hd.Accounts
+	}
+	return nil
+}
+
+// withAccounts is the ready agents with each one's signed-in other accounts right after it.
+func withAccounts(agents, extra []protocol.DeviceHarness) []protocol.DeviceHarness {
+	if len(extra) == 0 {
+		return agents
+	}
+	var out []protocol.DeviceHarness
+	for _, h := range agents {
+		out = append(out, h)
+		for _, x := range extra {
+			if x.Harness == h.Harness && x.Installed && x.LoggedIn {
+				out = append(out, x)
+			}
+		}
+	}
+	return out
+}
+
+// twoOf: another row of the same agent is in rows (its rows then say whose account each is).
+func twoOf(h protocol.DeviceHarness, rows []protocol.DeviceHarness) bool {
+	for _, x := range rows {
+		if x.Harness == h.Harness && x.Slot != h.Slot {
+			return true
+		}
+	}
+	return false
+}
+
+// rowName is a row's name in a line that names it: the agent, or with two of one agent, whose
+// account.
+func (a *App) rowName(h protocol.DeviceHarness, rows []protocol.DeviceHarness) string {
+	if !twoOf(h, rows) {
+		return harnessName(h.Harness)
+	}
+	if h.Slot > 0 {
+		return a.accountName(h)
+	}
+	if h.Who != "" {
+		return h.Who
+	}
+	return a.L.T("loadout.acct.yours.of", harnessName(h.Harness))
 }
 
 type modelChoice struct {
@@ -673,11 +730,16 @@ func (a *App) setBrain(b protocol.Brain) {
 // the tasks, and the quota said once here — the thinks card says only the model); the routing rules
 // live in 更多's 做事的规则 row.
 func (a *App) tasksGroup(c *ui.Context) {
-	ready := a.readyAgents()
+	agents := a.readyAgents()
 	title := a.L.T("loadout.tasks.title")
-	if len(ready) == 0 {
+	if len(agents) == 0 {
 		return // 想事情用 already says nothing can; adding one is the next group
 	}
+	// D-PENDING (where.md §21): each other account of an agent is a row of its own, right after the
+	// agent's own, with its own limit and its own Use it for tasks; one being signed in shows in place.
+	extra := a.homeAccounts()
+	ready := withAccounts(agents, extra)
+	home := a.homeDevice()
 	lo := &a.lo
 	t := a.T
 	b := a.brain()
@@ -690,7 +752,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 	for i := range ready {
 		h := &ready[i]
 		if l := a.limitWords(h, h.Harness == b.Harness); l != "" {
-			quotas = append(quotas, a.L.T("loadout.quota", harnessName(h.Harness), l))
+			quotas = append(quotas, a.L.T("loadout.quota", a.rowName(*h, ready), l))
 		}
 	}
 	a.group(c, "tasks", title, "", func() {
@@ -703,7 +765,24 @@ func (a *App) tasksGroup(c *ui.Context) {
 		for i := range ready {
 			h := &ready[i]
 			agent := harnessName(h.Harness)
+			key := accountKey(*h)
 			var lines []string
+			// D-PENDING: with two accounts of one agent, each row says whose it is.
+			two := twoOf(*h, ready)
+			if two {
+				switch {
+				case h.Slot > 0:
+					lines = append(lines, a.accountName(*h))
+				case h.Who != "":
+					lines = append(lines, h.Who)
+				default:
+					lines = append(lines, a.L.T("loadout.acct.yours"))
+				}
+			}
+			named := agent
+			if two {
+				named = a.rowName(*h, ready)
+			}
 			// The billing stands on the row; the allowance was said once above.
 			if bn := a.S.BrainNow; h.Harness == "pi" && bn != nil && bn.Budget != nil {
 				// D449: pi on the free key: its day is shared with the partner.
@@ -711,13 +790,13 @@ func (a *App) tasksGroup(c *ui.Context) {
 			} else if h.Billing == "usage" {
 				lines = append(lines, a.L.T("loadout.acct.paid.short"))
 			}
-			if h.Harness == b.Harness && h.CanBePartner {
+			if h.Harness == b.Harness && h.CanBePartner && h.Slot == 0 {
 				lines = append(lines, a.L.T("loadout.acct.thinks"))
 			}
-			if l := a.partnersOnAgent(h.Harness); l != "" {
+			if l := a.partnersOnAgent(h.Harness); l != "" && h.Slot == 0 {
 				lines = append(lines, l) // D536
 			}
-			if l := a.partnersTaskingAgent(h.Harness); l != "" {
+			if l := a.partnersTaskingAgent(h.Harness); l != "" && h.Slot == 0 {
 				lines = append(lines, l) // D770 (#361)
 			}
 			if h.NoWebTasks {
@@ -729,7 +808,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 				on := a.taskReady(*h)
 				control = func() {
 					v := on
-					if a.switchControl(c, "tasks:"+h.Harness, a.L.T("loadout.acct.tasks")+", "+agent, &v) {
+					if a.switchControl(c, "tasks:"+key, a.L.T("loadout.acct.tasks")+", "+named, &v) {
 						var before map[string]protocol.TaskAccount
 						if a.S.Settings != nil {
 							before = maps.Clone(a.S.Settings.TaskAccounts)
@@ -738,18 +817,46 @@ func (a *App) tasksGroup(c *ui.Context) {
 							if a.S.Settings.TaskAccounts == nil {
 								a.S.Settings.TaskAccounts = map[string]protocol.TaskAccount{}
 							}
-							a.S.Settings.TaskAccounts[h.Harness] = protocol.TaskAccount{Enabled: v}
+							a.S.Settings.TaskAccounts[key] = protocol.TaskAccount{Enabled: v}
 						}
-						a.SetSettings(protocol.SettingsPatch{TaskAccounts: map[string]protocol.TaskAccount{h.Harness: {Enabled: v}}})
-						if v {
-							a.say("tasks", a.L.T("said.tasks.on", agent))
-						} else {
+						a.SetSettings(protocol.SettingsPatch{TaskAccounts: map[string]protocol.TaskAccount{key: {Enabled: v}}})
+						switch {
+						case v:
+							a.say("tasks", a.L.T("said.tasks.on", named))
+						case h.Slot > 0:
+							a.say("tasks", a.L.T("said.tasks.off", named))
+						default:
 							a.say("tasks", a.saidTasksOff(h.Harness, before))
 						}
 					}
 				}
 			}
-			a.tileRow(c, "agent:"+h.Harness, a.agentTile(c, h.Harness, false), agent, strings.Join(lines, "\n"), control)
+			a.tileRow(c, "agent:"+key, a.agentTile(c, h.Harness, false), agent, strings.Join(lines, "\n"), control)
+		}
+		if home != nil {
+			// D-PENDING: another account being signed in, in place, on the agent's own sign-in card.
+			for _, x := range extra {
+				if !x.LoggedIn {
+					a.agentRow(c, home, x, nil)
+				}
+			}
+			// D-PENDING: where an account already shows, one more: 另一个 {agent} 账号.
+			if home.State == protocol.DeviceAwake {
+				// The why is said once, on the first offer; a second would only repeat it.
+				said := false
+				for _, h := range agents {
+					if !moreAccounts(h) {
+						continue
+					}
+					why := ""
+					if !said {
+						why, said = a.L.T("loadout.acct.another.line"), true
+					}
+					if a.addRow(c, "more-acct:"+h.Harness, a.L.T("loadout.acct.another", harnessName(h.Harness)), why) {
+						a.agentSetupReq(home, "login", protocol.AgentSetupReq{Harness: h.Harness, Slot: "new"})
+					}
+				}
+			}
 		}
 		a.footRow(c, "tasks", a.L.T("loadout.tasks.override"), nil)
 	})
