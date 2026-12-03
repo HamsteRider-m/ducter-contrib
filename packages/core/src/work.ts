@@ -387,7 +387,7 @@ export function createWork(o: WorkOptions): Work {
   let keepRules: ((of: { taskId: string } | { routineId: string }) => string | undefined) | undefined;
   let appNote: ((taskId: string) => string | undefined) | undefined;
   let settledNote: ((taskId: string, lang: import("@ducter/protocol").LangTag) => string | undefined) | undefined;
-  const routines = createRoutines({ log, tasks, waiters, runner: o.runner, clock: o.clock, persona: o.persona, defaultZone: o.defaultZone, rules: (routineId) => keepRules?.({ routineId }) });
+  const routines = createRoutines({ log, tasks, waiters, runner: o.runner, clock: o.clock, persona: o.persona, defaultZone: o.defaultZone, ...(o.zone ? { zone: o.zone } : {}), rules: (routineId) => keepRules?.({ routineId }) });
   const owned = createOwned({ log, tasks, runner: o.runner, check, clock: o.clock, ...(o.ownedEveryMs ? { everyMs: o.ownedEveryMs } : {}) });
   // D528: a time as the person reads it, in their zone ("15:13"; another day: "2026-11-25 15:13", with the zone named).
   const localTime = (ms: number, from?: number): string => {

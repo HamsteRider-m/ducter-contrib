@@ -66,8 +66,17 @@ function parseDate(s: string | undefined): { y: number; m: number; d: number } |
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? { y, m: mo, d } : undefined;
 }
 
-/** The firings strictly after `fromMs`, at most n, within a year. `tz` overrides the trigger's. */
-export function nextFirings(t: TimeTrigger, fromMs: number, n: number, tz = t.tz): number[] {
+/**
+ * The firings strictly after `fromMs`, at most n, within a year. `tz` overrides the trigger's.
+ *
+ * D-PENDING (a stalled hourly review routine, hel 2026-12-03): "every N hours from HH:MM" runs
+ * around the clock, every N hours on the person's wall clock, HH:MM its first firing and its
+ * phase. It used to start again at HH:MM each day and stop at midnight, so 「从 18:51 起每 1 小时」
+ * ran six times a day (18:51–23:51) and was silent for the other eighteen hours. The chain is
+ * counted from `anchorMs` (the routine's own start: nothing before HH:MM on that day); without
+ * one, from 1970-01-01, which is the same chain whenever N divides 24.
+ */
+export function nextFirings(t: TimeTrigger, fromMs: number, n: number, tz = t.tz, anchorMs?: number): number[] {
   const { hh, mm } = parseTime(t.time);
   if (t.every === "once") {
     const day = parseDate(t.date);
@@ -77,6 +86,8 @@ export function nextFirings(t: TimeTrigger, fromMs: number, n: number, tz = t.tz
   const out: number[] = [];
   const start = wall(fromMs, tz);
   let day = Date.UTC(start.y, start.m - 1, start.d);
+  const a = anchorMs !== undefined ? wall(anchorMs, tz) : undefined;
+  const anchorDay = a ? Date.UTC(a.y, a.m - 1, a.d) : 0;
   for (let i = 0; i < 400 && out.length < n; i++, day += DAY) {
     const dt = new Date(day);
     const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate(), wd = dt.getUTCDay();
@@ -87,13 +98,24 @@ export function nextFirings(t: TimeTrigger, fromMs: number, n: number, tz = t.tz
       : t.every === "week" ? Boolean(t.days?.includes(wd))
       : d === Math.min(t.dayOfMonth ?? 1, last);
     if (!ok) continue;
-    const times = t.every === "hours" ? Array.from({ length: Math.ceil((24 * 60 - (hh * 60 + mm)) / ((t.hours ?? 1) * 60)) }, (_, k) => hh * 60 + mm + k * (t.hours ?? 1) * 60) : [hh * 60 + mm];
+    const times = t.every === "hours" ? hourly(hh * 60 + mm, (t.hours ?? 1) * 60, Math.round((day - anchorDay) / DAY), a !== undefined) : [hh * 60 + mm];
     for (const min of times) {
       const at = zoned(y, m, d, Math.floor(min / 60), min % 60, tz);
       if (at > fromMs) out.push(at);
       if (out.length >= n) break;
     }
   }
+  return out;
+}
+
+/**
+ * One day's wall-clock minutes on an every-`step` chain through `base`, `dayIndex` days after the
+ * anchor's day. With an anchor, nothing before it: no firing on earlier days, none before `base` on its day.
+ */
+function hourly(base: number, step: number, dayIndex: number, anchored: boolean): number[] {
+  if (anchored && dayIndex < 0) return [];
+  const out: number[] = [];
+  for (let min = (((base - dayIndex * 24 * 60) % step) + step) % step; min < 24 * 60; min += step) if (!anchored || dayIndex > 0 || min >= base) out.push(min);
   return out;
 }
 
