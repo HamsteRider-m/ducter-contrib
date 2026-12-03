@@ -1,9 +1,9 @@
 {
-  "file": "2026-12-03-haiku-pmp.md",
+  "file": "2026-12-03-haiku-pmp2.md",
   "date": "2026-12-03",
   "harness": "claude-code",
   "model": "haiku",
-  "pass": "220/363",
+  "pass": "297/363",
   "against": "2026-12-03-haiku-rc148.md",
   "persona": "b3d86453d00d356a",
   "tools": "d07bbb38bb6bfe88"
