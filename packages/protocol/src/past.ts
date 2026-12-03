@@ -322,7 +322,8 @@ export type PastClientFrame =
   // D299: carry on a session the person ran outside Ducter: the same agent resumes it in a new
   // task (harness absent or the same), or another agent starts from what it said. Answered with
   // outside_adopted (and the new task's events like any task's).
-  | { t: "outside_continue"; agent: OutsideAgent; id: string; harness?: string; model?: string }
+  // D-PENDING: wait: still open where the person runs it: pick it up when it closes there (等你在那边退出就接上).
+  | { t: "outside_continue"; agent: OutsideAgent; id: string; harness?: string; model?: string; wait?: true }
   // D299: stop (or start again) showing one agent's own sessions; every window is told.
   | { t: "outside_hide"; agent: OutsideAgent; hidden: boolean }
   // 一直在跑的 / Ongoing: answered with ongoing_result; every window gets a fresh one after an action.
@@ -350,7 +351,8 @@ export type PastServerFrame =
   | { t: "past_steps_result"; id?: string; taskId: string; steps: PastStep[]; report?: string; repo?: boolean; elsewhere?: boolean }
   // D391: the new task (taskId) redoing step `step` of `from`, or why it couldn't open.
   | { t: "past_forked"; from: string; step: number; ok: boolean; taskId?: string; message?: string }
-  | { t: "outside_adopted"; agent: OutsideAgent; id: string; ok: boolean; taskId?: string; message?: string }
+  // D-PENDING: open: refused because it is still open there (running: its process; recent: written a moment ago); waiting: it is picked up when it closes there.
+  | { t: "outside_adopted"; agent: OutsideAgent; id: string; ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; waiting?: true }
   | { t: "outside_hidden"; agent: OutsideAgent; hidden: boolean }
   | { t: "past_marked"; taskId: string; mark: PastMark | null }
   | { t: "ongoing_result"; id?: string; items: OngoingItem[] }

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import type { DeviceRecordsView, OutsideAgent } from "@ducter/protocol";
-import { LOCAL_AGENTS, type LocalAgent, type LocalAgents, type SessionSummary, type SessionTurn } from "./local-agents/index.ts";
+import { type Compaction, LOCAL_AGENTS, type LocalAgent, type LocalAgents, type SessionSummary, type SessionTurn } from "./local-agents/index.ts";
 
 /** One session as a worker sends it up: what D327 (4) says is read, nothing more. */
 export interface WireSession {
@@ -32,6 +32,8 @@ export interface WireSession {
   open?: "running" | "recent";
   /** Its folder isn't there any more. */
   gone?: true;
+  /** D-PENDING: the transcript's size (a very large one is carried on from its summary, never resumed). */
+  bytes?: number;
 }
 
 /** The local_sessions op's answer. allowed false: only the agents and their file times. */
@@ -42,7 +44,7 @@ export type LocalSessionsAnswer =
 /** The local_session op's answer: one session to carry on, with the end of its conversation. */
 export type LocalSessionAnswer =
   | { allowed: false }
-  | { allowed: true; home: string; session?: WireSession; turns: SessionTurn[] };
+  | { allowed: true; home: string; session?: WireSession; turns: SessionTurn[]; /** D-PENDING: its own newest compaction summary */ compaction?: Compaction };
 
 export interface WorkerRecords {
   view(): DeviceRecordsView;
@@ -64,6 +66,8 @@ export function createWorkerRecords(o: {
   ducterFolder?: () => string;
   /** Said when the view changed (the yes given or taken back): sent up as a `records` frame. */
   changed?: () => void;
+  /** D-PENDING: a session the person handed to Ducter in its own terminal here (a hand-over file): read for that one session without the yes. */
+  handed?: (agent: string, id: string) => boolean;
 }): WorkerRecords {
   const home = o.home ?? homedir();
   const file = join(o.dataDir, "records.json");
@@ -130,6 +134,7 @@ export function createWorkerRecords(o: {
       updatedAt: s.updatedAt,
       ...(open ? { open } : {}),
       ...(existsSync(s.cwd) ? {} : { gone: true as const }),
+      bytes: s.bytes,
     };
   };
 
@@ -155,13 +160,16 @@ export function createWorkerRecords(o: {
         const sessions = all.map((s, i) => wire(s, i < 20 ? o.reader.openNow(s.agent, s.id) : undefined));
         return { allowed: true, home, agents: agents(), sessions };
       },
-      async local_session(a: { agent?: unknown; id?: unknown }): Promise<LocalSessionAnswer> {
-        if (state !== "on") return { allowed: false };
+      async local_session(a: { agent?: unknown; id?: unknown; handover?: unknown }): Promise<LocalSessionAnswer> {
+        // D-PENDING: the person's ask in that session's own terminal is the consent for that one session.
+        const handed = a.handover === true && isAgent(a.agent) && typeof a.id === "string" && !!o.handed?.(a.agent, a.id);
+        if (state !== "on" && !handed) return { allowed: false };
         if (!isAgent(a.agent) || typeof a.id !== "string" || !a.id) return { allowed: true, home, turns: [] };
         const s = o.reader.summary(a.agent, a.id);
         if (!s || ours(s)) return { allowed: true, home, turns: [] };
         // D376: checked here, on the computer it runs on, the moment it is carried on.
-        return { allowed: true, home, session: wire(s, o.reader.openNow(a.agent, a.id)), turns: o.reader.history(a.agent, a.id, { turns: 60 }) };
+        const compaction = o.reader.compaction(a.agent, a.id);
+        return { allowed: true, home, session: wire(s, o.reader.openNow(a.agent, a.id)), turns: o.reader.history(a.agent, a.id, { turns: 60 }), ...(compaction ? { compaction } : {}) };
       },
       async records_allow(a: { on?: unknown }) {
         return set(a.on === true);

@@ -372,6 +372,9 @@ type Decision struct {
 	// Loop (D427): the keeper's one word about a late or failing task in
 	// rounds; Move (D429): Go runs it on that awake computer instead.
 	Loop *LoopAsk `json:"loop,omitempty"`
+	// Handover (D-PENDING): the person's own conversation is still open
+	// where it runs; Go (等你在那边退出就接上) waits for it to close there.
+	Handover *HandoverAsk `json:"handover,omitempty"`
 	// Look (D437): what another AI still found in what this Go sends.
 	Look *DecisionLook `json:"look,omitempty"`
 	// Untrusted (D780): a task that started from untrusted content asks to
@@ -386,6 +389,15 @@ type Decision struct {
 type LoopAsk struct {
 	TaskID string `json:"taskId"`
 	Move   string `json:"move,omitempty"`
+}
+
+// HandoverAsk is the conversation a hand-over card waits for (D-PENDING).
+type HandoverAsk struct {
+	Agent     string `json:"agent"`
+	SessionID string `json:"sessionId"`
+	Device    string `json:"device"`
+	Folder    string `json:"folder"`
+	Ask       string `json:"ask,omitempty"`
 }
 
 // TrustAsk names the agent a standing-go offer is about.

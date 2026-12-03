@@ -35,6 +35,8 @@ import { cmdMove } from "./move.ts";
 import { cmdImport } from "./import.ts";
 import { cmdPlugin } from "./plugin-cmd.ts";
 import { cmdPartner } from "./partner-kit-cmd.ts";
+import { cmdTake, ducterHereBy } from "./take-cmd.ts";
+import { createLocalAgents } from "@ducter/core/src/local-agents/index.ts";
 import { osText, versionsText, writeReport } from "./report.ts";
 import { parentPid, watchParent } from "./parent.ts";
 import { scriptedRunnerModule } from "./scripted.ts";
@@ -85,6 +87,7 @@ export function helpText(t: T): string {
     cmd("repairs", t("help.repairs")),
     cmd("usage", t("help.usageCmd")),
     cmd("worktrees", t("help.worktrees")),
+    cmd("take", t("help.take")),
     cmd("service", t("help.service")),
     cmd("anywhere", t("help.anywhere")),
     cmd("tailscale", t("help.tailscale")),
@@ -782,6 +785,28 @@ export async function run(argv: string[]): Promise<number | "running"> {
   if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [], ...(args.stream ? { stream: args.stream } : {}), port, ...(args.stop ? { stop: true } : {}) });
   // #374: `ducter partner` prints the Partner Creation Kit, validates blueprints/figures, and registers custom partners.
   if (args.command === "partner") return cmdPartner({ t, dataDir, json: args.json, rest: args.rest ?? [] });
+  // D-PENDING: 交给 Ducter / Hand it to Ducter, run inside the conversation itself; kept on this computer.
+  if (args.command === "take")
+    return cmdTake({
+      t,
+      dataDir,
+      json: args.json,
+      env: process.env,
+      reader: createLocalAgents(process.env.DUCTER_OUTSIDE_HOME ? { home: process.env.DUCTER_OUTSIDE_HOME, env: {} } : {}),
+      ducterHere: ducterHereBy({ dataDir, homeAnswers: async () => (await host.port(port)) === "ducter" }),
+      parentOf: (pid) => {
+        const r = Bun.spawnSync(["ps", "-o", "ppid=", "-p", String(pid)]);
+        const n = Number(r.stdout.toString().trim());
+        return Number.isInteger(n) && n > 0 ? n : undefined;
+      },
+      pid: process.pid,
+      cwd: process.cwd(),
+      ...(args.note ? { note: args.note } : {}),
+      ...(args.ongoing ? { ongoing: args.ongoing } : {}),
+      ...(args.session ? { session: args.session } : {}),
+      ...(args.agent ? { agent: args.agent } : {}),
+      ...(args.cancel ? { cancel: true } : {}),
+    });
   host.writable(dataDir); // creates it; doctor reports if it can't
   host.pairedDevices = () => {
     try {

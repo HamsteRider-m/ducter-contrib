@@ -507,8 +507,22 @@ export const ADOPTED =
  * D299: another agent takes over a session the person ran outside Ducter: what that session's
  * own conversation ended with (the person's last words to it and its last words), read from it.
  */
-export function outsideOver(from: string, carry?: CarryOver): string {
-  return `This work began in ${from}, which the user ran by hand outside Ducter, in this same folder; the user moved it to you to carry on. Check where things stand (the files, git status, git log), then continue from there. Don't start over.${carryLines(carry)}`;
+export function outsideOver(from: string, carry?: CarryOver, summary?: string): string {
+  // D-PENDING: the session's own newest compaction summary, as it wrote it: what it knew, compacted.
+  const own = summary?.trim() ? `\n\nThe session's own summary of its earlier conversation (written by ${from} when it last compacted; the turns after it follow below):\n<summary>\n${summary.trim()}\n</summary>` : "";
+  return `This work began in ${from}, which the user ran by hand outside Ducter, in this same folder; the user moved it to you to carry on. Check where things stand (the files, git status, git log), then continue from there. Don't start over.${own}${carryLines(carry)}`;
+}
+
+/**
+ * D-PENDING: 交给 Ducter / Hand it to Ducter. What the session wrote as it handed itself over (what it
+ * was doing, the background work it stopped or left, what is next), and, when it keeps going on its
+ * own, that Ducter's own clock now keeps its rhythm (its own loops and wake-ups ended with it).
+ */
+export function handedNote(note: string, ongoing?: string): string {
+  const out: string[] = [];
+  if (note) out.push(`What you wrote as you handed this conversation to Ducter (your own hand-over; check it against the files before acting on it):\n<handover>\n${note}\n</handover>`);
+  if (ongoing) out.push(`You said this keeps going on its own: ${ongoing}\nYour own loops, wake-ups and background shells ended when the conversation closed. Ducter keeps the rhythm now: after each round, rest with wait_for (or wait_until) until the next, and report only what needs the user.`);
+  return out.join("\n\n");
 }
 
 /**

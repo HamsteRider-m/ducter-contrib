@@ -9,9 +9,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { filesOf, LOCAL_AGENTS, type LocalAgent, rootsOf, type SessionSummary, type SessionTurn, summarize, turnsOf } from "./agents.ts";
+import { type Compaction, compactionOf, filesOf, LOCAL_AGENTS, type LocalAgent, rootsOf, type SessionSummary, type SessionTurn, summarize, turnsOf } from "./agents.ts";
 
-export { LOCAL_AGENTS, type LocalAgent, type SessionSummary, type SessionTurn } from "./agents.ts";
+export { type Compaction, LOCAL_AGENTS, type LocalAgent, type SessionSummary, type SessionTurn } from "./agents.ts";
 
 /** A folder the person worked in with their agents, newest first. */
 export interface LocalProject {
@@ -50,6 +50,16 @@ export interface LocalAgents {
    * on one conversation.
    */
   openNow(agent: LocalAgent, id: string): "running" | "recent" | undefined;
+  /** D-PENDING: the session's own newest compaction summary (Claude Code), read backwards from its end. */
+  compaction(agent: LocalAgent, id: string): Compaction | undefined;
+  /**
+   * D-PENDING: the running process that has this session open (Claude Code's `sessions/<pid>.json`),
+   * and which session a process has open now (a /clear or /resume in it moves it to another).
+   */
+  pidOf(agent: LocalAgent, id: string): number | undefined;
+  sessionOfPid(agent: LocalAgent, pid: number): string | undefined;
+  /** D-PENDING: whether a process runs. */
+  alive(pid: number): boolean;
 }
 
 /** D376: a session written this recently may still be open in a terminal. */
@@ -116,6 +126,28 @@ export function createLocalAgents(opts: { home?: string; env?: Record<string, st
     };
   };
   const find = (agent: LocalAgent, id: string) => filesOf(agent, roots[agent]).find((f) => f.id === id);
+  // <config>/sessions/<pid>.json: { pid, sessionId, cwd, status, … } while that process runs.
+  const pidFiles = (): { pid: number; sessionId: string }[] => {
+    const dir = join(dirname(roots["claude-code"]), "sessions");
+    let names: string[] = [];
+    try {
+      names = readdirSync(dir).filter((n) => /^\d+\.json$/.test(n));
+    } catch {
+      /* none running, or an agent before the file */
+    }
+    const out: { pid: number; sessionId: string }[] = [];
+    for (const n of names) {
+      const path = join(dir, n);
+      if (!statOf(path)) continue;
+      try {
+        const j = JSON.parse(readFileSync(path, "utf8")) as { pid?: unknown; sessionId?: unknown };
+        if (typeof j.pid === "number" && typeof j.sessionId === "string") out.push({ pid: j.pid, sessionId: j.sessionId });
+      } catch {
+        /* a file being written */
+      }
+    }
+    return out;
+  };
   return {
     roots: () => ({ ...roots }),
     sessions,
@@ -152,31 +184,25 @@ export function createLocalAgents(opts: { home?: string; env?: Record<string, st
       return out;
     },
     openNow(agent, id) {
-      if (agent === "claude-code") {
-        // <config>/sessions/<pid>.json: { pid, sessionId, cwd, status, … } while that process runs.
-        const dir = join(dirname(roots["claude-code"]), "sessions");
-        let names: string[] = [];
-        try {
-          names = readdirSync(dir).filter((n) => /^\d+\.json$/.test(n));
-        } catch {
-          /* none running, or an agent before the file */
-        }
-        for (const n of names) {
-          const path = join(dir, n);
-          if (!statOf(path)) continue;
-          try {
-            const j = JSON.parse(readFileSync(path, "utf8")) as { pid?: unknown; sessionId?: unknown };
-            if (j.sessionId !== id || typeof j.pid !== "number") continue;
-            if (alive(j.pid)) return "running";
-          } catch {
-            /* a file being written */
-          }
-        }
-      }
+      if (agent === "claude-code") for (const p of pidFiles()) if (p.sessionId === id && alive(p.pid)) return "running";
       const f = find(agent, id);
       const st = f && statOf(f.path);
       return st && now() - st.mtime < OPEN_RECENT_MS ? "recent" : undefined;
     },
+    compaction(agent, id) {
+      const f = find(agent, id);
+      const st = f && statOf(f.path);
+      return f && st ? compactionOf(agent, f.path, st.size) : undefined;
+    },
+    pidOf(agent, id) {
+      if (agent !== "claude-code") return undefined;
+      return pidFiles().find((p) => p.sessionId === id && alive(p.pid))?.pid;
+    },
+    sessionOfPid(agent, pid) {
+      if (agent !== "claude-code") return undefined;
+      return pidFiles().find((p) => p.pid === pid)?.sessionId;
+    },
+    alive,
     history(agent, id, o = {}) {
       const f = find(agent, id);
       const st = f && statOf(f.path);

@@ -216,6 +216,13 @@ export function createLoops(o: {
     const e = log.read({ stream: `task:${taskId}`, kinds: ["task_open"], limit: 1 })[0];
     return String((e?.body as Bodies["task_open"] | undefined)?.brief ?? "");
   };
+  // D-PENDING: a conversation handed to Ducter that said, as it handed itself over, that it keeps
+  // going on its own (its standing goal and rhythm, the session's own judgment): its first wait of
+  // its own makes it a task in rounds, as a brief that says it repeats does. Never read from words here.
+  const keepsGoing = (taskId: string): boolean => {
+    const e = log.read({ stream: `task:${taskId}`, kinds: ["task_open"], limit: 1 })[0];
+    return (e?.body as Bodies["task_open"] | undefined)?.outside?.ongoing === true;
+  };
   const titleOf = (taskId: string) => tasks.get(taskId)?.title ?? taskId;
   const lang = (): LangTag => o.lang?.() ?? "en";
   const hm = (ms: number) => new Date(ms).toLocaleTimeString(intlLocale(lang()), { hour: "2-digit", minute: "2-digit", hour12: false, ...(o.zone?.() ? { timeZone: o.zone() } : {}) });
@@ -339,7 +346,7 @@ export function createLoops(o: {
         // Ended: it starts again only when someone asked the task to go on since (接着跑).
         if (s?.b.state === "ended" && !(s.endedAt !== undefined && askedSince(taskId, s.endedAt))) return;
         // A task that rests on its own wait again after one woke it, or whose brief says it repeats.
-        if (!s && !firedSeen.has(taskId) && !repeatsIn(briefOf(taskId))) return;
+        if (!s && !firedSeen.has(taskId) && !repeatsIn(briefOf(taskId)) && !keepsGoing(taskId)) return;
         s = start(taskId, w, at, s ? s.b.by : firedSeen.has(taskId) ? "rounds" : "brief");
       } else if (s.b.state === "on") {
         const spec = specOf(w, at);
