@@ -77,14 +77,63 @@ describe("a refused move, in the screens' language", () => {
     const { strings } = await import("../src/i18n.ts");
     const { moveRefusedWords } = await import("../src/move-refused.ts");
     const zh = strings("zh");
+    const plain = (s: string) => s.replace(/ /g, " ").replace(/⁠/g, "");
     const said = zh.t("who.failed", moveRefusedWords(zh, { why: "no_repo", to: "MacBook Pro M3", from: "hel" }));
-    expect(said).toBe("没能更换：MacBook Pro M3 上没有它的代码。它还在 hel 上，原样没动。");
-    expect(said).not.toMatch(/[A-Za-z]{4,} [a-z]{3,}/); // no English sentence, names apart
+    expect(plain(said)).toBe("没能更换：MacBook Pro M3 上没有它的代码。它还在 hel 上，原样没动。");
+    expect(plain(said)).not.toMatch(/[A-Za-z]{4,} [a-z]{3,}/); // no English sentence, names apart
     const en = strings("en");
-    expect(en.t("who.failed", moveRefusedWords(en, { why: "unreachable", to: "haswell", from: "MacBook Pro M3" }))).toBe("Didn't switch: haswell can't be reached right now. It stays on MacBook Pro M3, as it was.");
+    expect(plain(en.t("who.failed", moveRefusedWords(en, { why: "unreachable", to: "haswell", from: "MacBook Pro M3" })))).toBe("Didn't switch: haswell can't be reached right now. It stays on MacBook Pro M3, as it was.");
     // A code from a newer home: the steps say why.
     expect(moveRefusedWords(zh, { why: "later_one" as never, to: "hel", from: "haswell" })).toBe("hel 没能接手，原因写在任务的步骤里。它还在 haswell 上，原样没动。");
   });
+
+  test("a computer's name filled into the line never breaks inside itself, in either language", async () => {
+    const { strings } = await import("../src/i18n.ts");
+    const { moveRefusedWords } = await import("../src/move-refused.ts");
+    const names = ["MacBook Pro M3", "Wey's Mac mini", "dev-box/2", "hel.local"];
+    for (const lang of ["zh", "en"] as const) {
+      const L = strings(lang);
+      for (const why of WHYS) {
+        for (const n of names) {
+          const s = moveRefusedWords(L, { why, to: n, from: n });
+          // The name as drawn: no ordinary space, and a joiner on each side of a hyphen, slash or dot.
+          const whole = n.replace(/ /g, " ").replace(/[-/.]/g, (x) => `⁠${x}⁠`);
+          expect(s.split(whole).length - 1, `${lang} ${why} ${n}`).toBeGreaterThanOrEqual(2); // {to} and {from}
+          expect(s.includes(n) && n.includes(" "), `${lang} ${why} ${n}: a breakable space inside the name`).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("rendered narrow in Chrome, the name stays on one line (zh and en)", async () => {
+    const { existsSync, mkdtempSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"].find((p) => existsSync(p));
+    if (!CHROME) return;
+    const { launchChrome } = await import("../../../packages/core/src/browser/chrome.ts");
+    const { connectCdp } = await import("../../../packages/core/src/browser/cdp.ts");
+    const { strings } = await import("../src/i18n.ts");
+    const { moveRefusedWords } = await import("../src/move-refused.ts");
+    const chrome = await launchChrome({ chrome: CHROME, profileDir: mkdtempSync(join(tmpdir(), "move-name-")), extra: ["--no-sandbox", "--disable-gpu"] });
+    const conn = (await connectCdp(chrome.wsUrl))!;
+    try {
+      const { targetId } = await conn.send("Target.createTarget", { url: "about:blank" });
+      const { sessionId } = await conn.send("Target.attachToTarget", { targetId, flatten: true });
+      for (const lang of ["zh", "en"] as const) {
+        const L = strings(lang);
+        const text = L.t("who.failed", moveRefusedWords(L, { why: "no_origin", to: "haswell", from: "MacBook Pro M3" }));
+        // Every width from 160 to 520: the name's words share one line box.
+        const split = await conn.send("Runtime.evaluate", {
+          returnByValue: true,
+          expression: `(() => { const out = []; for (let w = 160; w <= 520; w += 4) { const p = document.createElement('p'); p.style.cssText = 'width:' + w + 'px;font:700 13px system-ui;margin:0'; p.textContent = ${JSON.stringify(text)}; document.body.replaceChildren(p); const t = p.firstChild; const at = t.data.indexOf('MacBook'); const r = document.createRange(); r.setStart(t, at); r.setEnd(t, at + 'MacBook Pro M3'.length); if (r.getClientRects().length > 1 && new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(w); } return out; })()`,
+        }, sessionId);
+        expect(split.result.value, `${lang}: widths where the name splits`).toEqual([]);
+      }
+    } finally {
+      conn.close();
+      chrome.proc.kill();
+    }
+  }, 60000);
 
   test("the app says a refusal by its code, and keeps the message only without one", () => {
     const src = readFileSync(join(import.meta.dir, "../src/app.ts"), "utf8");

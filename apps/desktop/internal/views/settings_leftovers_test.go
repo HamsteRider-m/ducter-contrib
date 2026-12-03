@@ -137,6 +137,44 @@ func TestMoveRefusedSaidFromItsCode(t *testing.T) {
 	}
 }
 
+// A computer's name filled into the refused move's line never breaks inside itself: as drawn, its
+// spaces are no-break, at the narrow widths where "MacBook Pro / M3" once split (zh at 1000).
+func TestMoveRefusedKeepsEachNameWhole(t *testing.T) {
+	names := []string{"MacBook Pro M3", "Wey's Mac mini"}
+	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
+		for _, w := range []int{760, 1000, 1400} {
+			app, _, _ := newTaskApp(t, lang)
+			tt := ui.NewTesterWith(app.View, w, 900, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+			app.Now = tt.Now
+			app.OpenTask("t_asc")
+			app.openSwitch("t_asc")
+			tt.Frame()
+			app.Receive(protocol.ServerFrame{T: "action_result", TaskID: "t_asc", Action: "switch",
+				MoveRefused: &protocol.MoveRefused{Why: "no_origin", To: names[1], From: names[0]}})
+			// The text as drawn (a text's accessible name has its no-break spaces said as spaces).
+			drawn := ""
+			onDrawn = func(s string) {
+				if strings.Contains(asSaid(s), names[0]) {
+					drawn = s
+				}
+			}
+			tt.Frame()
+			onDrawn = nil
+			if drawn == "" {
+				t.Fatalf("%s %d: the line is not drawn: %q", lang, w, tt.Texts())
+			}
+			for _, n := range names {
+				if strings.Contains(drawn, n) {
+					t.Fatalf("%s %d: %q can break inside itself in %q", lang, w, n, drawn)
+				}
+				if !strings.Contains(drawn, strings.ReplaceAll(n, " ", " ")) {
+					t.Fatalf("%s %d: %q is not kept whole in %q", lang, w, n, drawn)
+				}
+			}
+		}
+	}
+}
+
 func TestSetFindWhereFilesAreKept(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {
 		app, _ := homeApp(t, lang, false)
@@ -232,7 +270,7 @@ func TestSettingsLeftoversShots(t *testing.T) {
 				name = fmt.Sprintf("mac-%d-%s-%s-move-refused", w, lang, paper)
 				save(tt2, name)
 				said := ta.L.T("who.failed", ta.moveRefusedWords(protocol.MoveRefused{Why: "no_origin", To: "haswell", From: "MacBook Pro M3"}))
-				if r, ok := tt2.Find(said); ok {
+				if r, ok := tt2.Find(asSaid(said)); ok {
 					d539Crop(t, tt2, w, image.Rect(int(r.X)-60, int(r.Y)-40, min(w, int(r.X+r.W)+60), int(r.Y+r.H)+40), name+"-crop@2x")
 				}
 

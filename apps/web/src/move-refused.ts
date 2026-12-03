@@ -5,9 +5,18 @@ import type { MoveRefused } from "@ducter/protocol";
 
 type Words = { t(key: string, ...args: unknown[]): string };
 
-/** The Switch sheet's reason for a refused move: why, then where it stays, as it was. */
+const NBSP = String.fromCharCode(0xa0);
+const JOIN = String.fromCharCode(0x2060);
+
+/** A name filled into a line, kept whole: no-break spaces, and a word joiner around a hyphen, slash or dot. */
+export function wholeName(s: string): string {
+  return s.replace(/ /g, NBSP).replace(/[-/.]/g, (x) => JOIN + x + JOIN);
+}
+
+/** The Switch sheet's reason for a refused move: why, then where it stays, as it was. Each computer's name stays whole. */
 export function moveRefusedWords(L: Words, r: MoveRefused): string {
-  const why = L.t(`move.no.${r.why}`, r.to);
+  const to = wholeName(r.to);
+  const why = L.t(`move.no.${r.why}`, to);
   // A code from a newer home than this client: said as the steps saying why.
-  return L.t("move.refused", why.startsWith("move.no.") ? L.t("move.no.other", r.to) : why, r.from);
+  return L.t("move.refused", why.startsWith("move.no.") ? L.t("move.no.other", to) : why, wholeName(r.from));
 }

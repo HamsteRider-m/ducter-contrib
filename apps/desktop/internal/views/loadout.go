@@ -1501,11 +1501,11 @@ func (a *App) drainSwitch() {
 // screens' language, from its code: why, then where it stays, as it was. The
 // runner's English stays in the task's steps; the web's twin is move-refused.ts.
 func (a *App) moveRefusedWords(r protocol.MoveRefused) string {
-	why := a.L.T("move.no."+r.Why, r.To)
+	why := a.L.T("move.no."+r.Why, wholeName(r.To))
 	if strings.HasPrefix(why, "move.no.") { // a code from a newer home
-		why = a.L.T("move.no.other", r.To)
+		why = a.L.T("move.no.other", wholeName(r.To))
 	}
-	return a.L.T("move.refused", why, r.From)
+	return a.L.T("move.refused", why, wholeName(r.From)) // each name kept whole: it never wraps inside itself
 }
 
 // switchSheet is 换谁来做 / Switch who does it: who does it now, the top
