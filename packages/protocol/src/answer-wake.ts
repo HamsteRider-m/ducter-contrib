@@ -23,6 +23,9 @@ import type { Bodies } from "./index.ts";
 export function answerWakesPartner(d: Bodies["decision"] | undefined): boolean {
   // Unknown (an older Log, a decision this home didn't project): keep today's rule.
   if (!d) return true;
+  // D-PENDING: a drawn partner's Add it / Not now: Ducter carries it out by code (the new partner
+  // walks into its own conversation); nobody is woken to say it again.
+  if (d.partnerDraft) return false;
   // The partner's own ask: the answer is for the partner to act on.
   if (!d.taskId) return true;
   // Answers Ducter carries out itself, by code, in the partner: they must still reach it.

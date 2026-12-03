@@ -70,6 +70,17 @@ test("the same bytes are stored once; a second upload adds what the first lacked
   expect(m.refs([a.id, a.id]).map((r) => r.id)).toEqual([a.id]);
 });
 
+test("a JSON file keeps its own bytes beside its meta (the meta once overwrote them)", () => {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const m = createMediaStore(t.dir);
+  const text = JSON.stringify({ name: "小鸮", about: "研究" });
+  const r = m.put(new TextEncoder().encode(text), { name: "partner.json", sent: true });
+  expect(r.type).toBe("application/json");
+  expect(readFileSync(m.path(r.id)!, "utf8")).toBe(text);
+  expect(m.get(r.id)?.name).toBe("partner.json");
+});
+
 test("upload: a picture is stored and answered with its ref; too big and not signed in are refused", async () => {
   const core = boot();
   const r = await upload(core, png(1290, 2796), { thumb: new Blob([png(332, 720, 2)]), preview: "data:image/jpeg;base64,/9j/4AAQ" });

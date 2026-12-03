@@ -9,6 +9,7 @@ import { join, resolve, sep } from "node:path";
 import type { Brain } from "@ducter/protocol";
 import {
   CUSTOM_FIGURE_RE,
+  DEFAULT_PARTNER,
   PARTNER_ABOUT_MAX,
   PARTNER_FIGURES,
   PARTNER_INSTRUCTIONS_MAX,
@@ -26,12 +27,13 @@ import {
   type CustomFigureInfo,
   type FigureFit,
   type PartnerFigureId,
+  type PartnerInfo,
   type PartnerLook,
   type PartnerPose,
   type PartnerProfile,
   type PartnerTint,
 } from "@ducter/protocol/src/partners.ts";
-import { cleanBrain } from "./partners.ts";
+import { cleanBrain, type PartnerError, type Partners } from "./partners.ts";
 import { isApng, measurePngAlpha, webpHasAnimation, type AlphaBox } from "./figure-image.ts";
 
 export const PARTNER_KIT_VERSION = 1;
@@ -215,6 +217,42 @@ export function validatePartnerBlueprint(
     },
     warnings,
   };
+}
+
+export type BlueprintImport =
+  | { ok: true; action: "created" | "updated" | "unchanged"; partner: PartnerInfo }
+  | { ok: false; error: PartnerError | "default_profile"; partner?: PartnerInfo };
+
+/**
+ * #374: a checked partner file into this home: `ducter partner import` (and `create`), and the
+ * person's 加进来 / Add it on a drawn partner's card (D-PENDING), through this one function. import
+ * updates the partner with its name (safe to re-run: the same file again changes nothing); create
+ * only adds. D791 (f): the first partner's character is Settings' and its Mem identity's, never a file's.
+ */
+export function importBlueprint(partners: Pick<Partners, "byName" | "set" | "add">, bp: PartnerBlueprint, mode: "import" | "create"): BlueprintImport {
+  const existing = mode === "import" ? partners.byName(bp.name) : undefined;
+  if (existing?.id === DEFAULT_PARTNER && bp.profile) return { ok: false, error: "default_profile", partner: existing };
+  if (existing) {
+    const patch: Parameters<Partners["set"]>[1] = {
+      ...(bp.about !== undefined ? { about: bp.about } : {}),
+      ...(bp.look !== undefined ? { look: bp.look } : {}),
+      ...(bp.figure !== undefined ? { figure: bp.figure } : {}),
+      ...(bp.profile !== undefined ? { profile: bp.profile } : {}),
+      ...(existing.id !== DEFAULT_PARTNER && bp.brain !== undefined ? { brain: bp.brain } : {}),
+    };
+    if (!Object.keys(patch).length) return { ok: true, action: "unchanged", partner: existing };
+    const updated = partners.set(existing.id, patch);
+    return updated.ok ? { ok: true, action: "updated", partner: updated.partner } : { ok: false, error: updated.error };
+  }
+  const added = partners.add({
+    name: bp.name,
+    ...(bp.about ? { about: bp.about } : {}),
+    ...(bp.look ? { look: bp.look } : {}),
+    ...(bp.figure ? { figure: bp.figure } : {}),
+    ...(bp.profile ? { profile: bp.profile } : {}),
+    ...(bp.brain ? { brain: bp.brain } : {}),
+  });
+  return added.ok ? { ok: true, action: "created", partner: added.partner } : { ok: false, error: added.error };
 }
 
 /** Structured kit object returned by `ducter partner kit --json`; `figuresDir` is this home's real folder. */

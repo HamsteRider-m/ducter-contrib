@@ -78,6 +78,7 @@ import { MCP_CALL_WAIT } from "@ducter/protocol/src/harness-facts.ts";
 import { openPartners, type Partners, type PartnerError } from "./partners.ts";
 import { openCustomFigures, type CustomFigures } from "./partner-kit.ts";
 import { registerPartnerTool } from "./partner-tool.ts";
+import { createPartnerDrafts, type DraftRunner, type PartnerDrafts } from "./partner-draft.ts";
 import { DEFAULT_PARTNER, channelOf, isOtherChannel } from "@ducter/protocol/src/partners.ts";
 import { asSeenBy, createWhose, partnerView } from "./partner-view.ts";
 import { createGate, openDeviceAuth, type DeviceAuth } from "./auth.ts";
@@ -542,6 +543,8 @@ export interface Core extends CoreApi {
   stop(): Promise<void>;
   /** D309: 伙伴们 / Partners. */
   partners: Partners;
+  /** D-PENDING (#374): a partner makes a partner: the drawing tasks, their cards and the Add it. */
+  partnerDrafts: PartnerDrafts;
   /** #374: validated custom clay figure packs under <dataDir>/figures/. */
   customFigures: CustomFigures;
   /**
@@ -789,7 +792,33 @@ export function startCore(opts: CoreOptions = {}): Core {
   const mcp = createMcpHub({ secret: mcpSecret });
   registerCoreTools(mcp, log, tasks, partners.on() ? whose : undefined);
   // D486: make, pass to and rename partners from the conversation; D649: switch in a chat app.
-  if (partners.on()) registerPartnerTool(mcp, { log, partners, now: () => clock.now(), settings });
+  // D-PENDING (#374): a partner makes a partner: one task draws it, one card offers it, the person's Go adds it.
+  const partnerDrafts = createPartnerDrafts({
+    dataDir,
+    log,
+    partners,
+    figures: customFigures,
+    runner: () => runner as unknown as DraftRunner | undefined,
+    mediaPath: (id) => media.path(id),
+    decisions: () => decisions,
+    lang: langNow,
+    now: () => clock.now(),
+  });
+  if (partners.on()) registerPartnerTool(mcp, { log, partners, now: () => clock.now(), settings, drafts: partnerDrafts });
+  mcp.registerWhen(
+    "task",
+    "partner_draft_check",
+    "Check your partner draft (your partner folder: partner.json and figure/) with the partner kit's own checks, read from where you work. folder: the full path of that folder. It says what to fix, or that it checks out; once it does, report done.",
+    { type: "object", properties: { folder: { type: "string", description: "The full path of your partner folder" } }, required: ["folder"] },
+    async (args, ctx) => {
+      if (!ctx.taskId) throw new Error("partner_draft_check requires a task token");
+      const r = await partnerDrafts.check(ctx.taskId, String((args as { folder?: unknown })?.folder ?? ""));
+      if (!r.ok) return `Not yet. Fix these, then call partner_draft_check again:\n${r.issues.map((i) => `- ${i}`).join("\n")}`;
+      const poses = [...r.figure.poses, ...(r.figure.hasClosed ? ["idle_closed"] : [])].join(", ");
+      return `It checks out: ${r.blueprint.name}, a ${r.figure.format.toUpperCase()} figure with ${poses}.${r.notes.length ? ` Noted: ${r.notes.join(" ")}` : ""} A pose you didn't draw shows as its idle with that state's mark. Report done now in one short line; Ducter shows the user the card.`;
+    },
+    (ctx) => partnerDrafts.isDraftTask(ctx.taskId),
+  );
   // D312: a task's tool calls carry the partner it is for (its memory_search is that partner's).
   mcp.setTaskPersona((taskId) => {
     const p = whose.ofTask(taskId);
@@ -3632,7 +3661,8 @@ export function startCore(opts: CoreOptions = {}): Core {
       // #374: validated local custom clay figures under <dataDir>/figures/<slug>/ (checked before webStatic's /app/ 404).
       const customFig = /^\/app\/art\/custom-fig\/([a-z][a-z0-9-]{1,31})\/([a-z_]{1,20})\.(webp|png)$/.exec(url.pathname);
       if (customFig && (req.method === "GET" || req.method === "HEAD")) {
-        const asset = customFigures.resolveAsset(customFig[1]!, customFig[2]!);
+        // D-PENDING: a drawn partner's frames while it is a draft (its card shows them), under a draft- slug.
+        const asset = partnerDrafts.resolveAsset(customFig[1]!, customFig[2]!) ?? customFigures.resolveAsset(customFig[1]!, customFig[2]!);
         if (!asset) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
         // no-cache with an ETag: a changed folder shows at once, an unchanged frame is a 304.
         const res = await serveFile(req, asset.path, asset.type, "no-cache");
@@ -3746,6 +3776,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     pusher,
     partners,
     customFigures,
+    partnerDrafts,
     channels,
     settings,
     bridgeLink,
@@ -3882,6 +3913,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       handsets.stopAll();
       computer?.close();
       autofill.stop();
+      partnerDrafts.stop();
       keys.stop();
       keyCopy.stop();
       deviceSignIn.stop();

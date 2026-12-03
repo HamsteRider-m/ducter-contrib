@@ -296,7 +296,9 @@ export function createMediaStore(dataDir: string, opts: MediaStoreOptions = {}):
       return undefined;
     }
   };
-  const fileOf = (id: string, type: string) => join(dir, `${id}.${EXT_OF[type] ?? "bin"}`);
+  // A JSON file's bytes never share their name with the meta beside them (`<id>.json`): before this, the
+  // meta overwrote a JSON file a task showed or a person sent, and its bytes were lost.
+  const fileOf = (id: string, type: string) => join(dir, `${id}.${EXT_OF[type] === "json" ? "data.json" : (EXT_OF[type] ?? "bin")}`);
   const refOf = (id: string, m: Meta): MediaRef => ({
     id,
     type: m.type,

@@ -329,6 +329,10 @@ type Decision struct {
 	// MemPlugin (D169): put Nowledge Mem into this agent on that computer
 	// (Go); 先不装 / Not now (Hold) is the default.
 	MemPlugin *MemPluginAsk `json:"memPlugin,omitempty"`
+	// PartnerDraft (D-PENDING, #374): a partner another partner had drawn:
+	// Go (加进来 / Add it) is the person's own tap; Hold (先不要 / Not now)
+	// keeps the draft with its task. No default.
+	PartnerDraft *PartnerDraftAsk `json:"partnerDraft,omitempty"`
 	// FindID (D165): a find's one next step; shown inside its note, never
 	// as a card of its own in the conversation.
 	FindID string `json:"findId,omitempty"`
@@ -2206,6 +2210,22 @@ var PartnerFigures = []string{"pebble", "bun", "sprout", "cloud", "cube", "bean"
 
 // FigureLook is each figure's suggested clay (FIGURE_LOOK on the web).
 var FigureLook = map[string]string{"pebble": "sand", "bun": "butter", "sprout": "apricot", "cloud": "sky", "cube": "plum", "bean": "sage"}
+
+// PartnersMax is how many partners a home has at most (PARTNERS_MAX, D787).
+const PartnersMax = 8
+
+// PartnerDraftAsk is a partner another partner had drawn, on its one card
+// (D-PENDING, #374, D800 (6)): its figure as the home checked it (served
+// under a draft- slug while it is a draft, never among the person's own
+// figures), its name, what it looks after and how it talks.
+type PartnerDraftAsk struct {
+	TaskID string           `json:"taskId"`
+	Name   string           `json:"name"`
+	About  string           `json:"about,omitempty"`
+	Style  string           `json:"style,omitempty"`
+	Look   string           `json:"look,omitempty"`
+	Figure CustomFigureInfo `json:"figure"`
+}
 
 // CustomFigureInfo is a figure folder the home checked (#374, D790, D791;
 // CustomFigureInfo in packages/protocol/src/partners.ts): its frames are

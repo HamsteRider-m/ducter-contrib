@@ -2724,7 +2724,7 @@ class AppState {
 
   /** #374, D791 (e): "none" when the partner's figure is a custom one painted in its own colours (no look tints it). */
   tintOf(p?: { figure?: PartnerFigureId }): PartnerTint | undefined {
-    return p?.figure ? this.customFigures.get(p.figure)?.tint : undefined;
+    return this.customFig(p?.figure)?.tint;
   }
 
   /** D565: the owner's figure and clay for an object's art (an opened task's mark, a row's face, a
@@ -2768,21 +2768,34 @@ class AppState {
   /** D565: a partner made here a moment ago, walking into its conversation (its id and when). */
   meet?: { id: string; at: number };
 
-  /** D546: the owner's name for an object's words (「小玛交给它的事」); with one partner the one
-   *  partner's own name, whatever it was given. */
-  nameOf(persona?: string): string {
-    return this.ownerOf(persona)?.name ?? (this.S.personaName || this.defaultName());
+  /** D-PENDING: drawn partners' figures while they are drafts (their cards), by draft slug: drawn
+   *  like the person's own figures, never offered among them. */
+  draftFigures = new Map<string, CustomFigureInfo>();
+  /** D-PENDING: a drawn partner's Add it tapped here: it walks into its conversation when it arrives. */
+  drawnAdd?: { name: string; at: number };
+
+  /** #374, D-PENDING: a figure folder the home lists, or a drawn partner's draft. */
+  customFig(slug: string | undefined): CustomFigureInfo | undefined {
+    return slug ? (this.customFigures.get(slug) ?? this.draftFigures.get(slug)) : undefined;
   }
 
-  /** D513: #partners came before the home said who its partners are. */
-  partnersAsked = false;
+  /** D-PENDING: a draft's figure, as its card shows it (its frames' stand rules with the others'). */
+  noteDraftFigure(fig: CustomFigureInfo) {
+    if (this.draftFigures.has(fig.slug)) return;
+    this.draftFigures.set(fig.slug, fig);
+    this.applyFigureRules();
+  }
 
-  /** #374: the home's figure folders by slug, and the stylesheet that stands each frame on its feet
-   *  (from the partners frame, or the kept last screen before it). */
-  private setCustomFigures(figs: readonly CustomFigureInfo[]) {
-    this.customFigures = new Map(figs.map((fig) => [fig.slug, fig]));
+  /** D-PENDING: Add it on a drawn partner's card: the person's own Go, and the walk when it comes. */
+  addDrawn(decisionId: string, name: string) {
+    this.drawnAdd = { name, at: Date.now() };
+    this.decide(decisionId, "go");
+  }
+
+  /** #374: each custom figure frame (a folder's, a draft's) stands where a built-in one does. */
+  private applyFigureRules() {
     if (typeof document === "undefined") return;
-    const rules = customFigureRules([...this.customFigures.values()]);
+    const rules = customFigureRules([...this.customFigures.values(), ...this.draftFigures.values()]);
     let st = document.querySelector<HTMLStyleElement>("style[data-custom-figures]");
     if (rules) {
       if (!st) {
@@ -2796,6 +2809,22 @@ class AppState {
     }
   }
 
+  /** D546: the owner's name for an object's words (「小玛交给它的事」); with one partner the one
+   *  partner's own name, whatever it was given. */
+  nameOf(persona?: string): string {
+    return this.ownerOf(persona)?.name ?? (this.S.personaName || this.defaultName());
+  }
+
+  /** D513: #partners came before the home said who its partners are. */
+  partnersAsked = false;
+
+  /** #374: the home's figure folders by slug, and the stylesheet that stands each frame on its feet
+   *  (from the partners frame, or the kept last screen before it). */
+  private setCustomFigures(figs: readonly CustomFigureInfo[]) {
+    this.customFigures = new Map(figs.map((fig) => [fig.slug, fig]));
+    this.applyFigureRules();
+  }
+
   private applyPartners(f: Extract<ServerFrame, { t: "partners" }>) {
     const before = new Set((this.partners ?? []).map((p) => p.id));
     // D513: a home always has at least its default partner. An empty snapshot (a socket answer
@@ -2803,6 +2832,17 @@ class AppState {
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
     this.setCustomFigures(f.figures ?? []);
+    // D-PENDING: the partner drawn and added from its card here walks into its own conversation (D565).
+    const drawn = this.drawnAdd && Date.now() - this.drawnAdd.at < 60_000 ? f.partners.find((p) => p.name === this.drawnAdd!.name) : undefined;
+    if (drawn) {
+      this.drawnAdd = undefined;
+      this.meet = { id: drawn.id, at: Date.now() };
+      this.partnersOpen = false;
+      this.sheet = null;
+      this.route = { name: "conv" };
+      this.partners = f.partners;
+      this.switchPartner(drawn.id);
+    }
     if (this.partnersAsked) (this.partnersAsked = false), (this.partnersOpen = this.manyPartners() && !wideNow());
     // D513: back to one partner (another removed): no list stands in for the conversation.
     if (!this.manyPartners()) this.partnersOpen = false;

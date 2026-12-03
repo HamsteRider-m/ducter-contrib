@@ -150,12 +150,12 @@ function TasksPick({ p }: { p: PartnerInfo }) {
 
 /** #374: `--clay: none` for a custom figure painted in its own colours (figure.json tint "none"); else none needed. */
 export function clayStyle(look: PartnerLook | undefined, figure?: PartnerFigureId, tint?: PartnerTint): Record<string, string> | undefined {
-  const own = tint ?? (figure ? A.customFigures.get(figure)?.tint : undefined);
+  const own = tint ?? A.customFig(figure)?.tint;
   return own !== undefined ? { "--clay": clayFilterCss(look, own) } : undefined;
 }
 
 /** #374, D791 (e): a partner whose custom figure keeps its own colours has no colour to pick. */
-export const keepsOwnColours = (figure?: PartnerFigureId) => !!figure && A.customFigures.get(figure)?.tint === "none";
+export const keepsOwnColours = (figure?: PartnerFigureId) => A.customFig(figure)?.tint === "none";
 
 /** D497: a partner's face: the idle clay figure in its own clay (app.css .stone, --clay). The name
  *  "stone" stays for the code (D309's disc); nothing on screen says it. */
@@ -179,7 +179,7 @@ export function figArt(pose: string, w?: Wear): string {
     if (f === "sprout" && w?.look && w.look !== "sand") return `app/art/fig/sprout-${w.look}_${pose}.webp`;
     return `app/art/fig/${f}_${pose}.webp`;
   }
-  const custom = A.customFigures.get(f);
+  const custom = A.customFig(f);
   // A pose the pack has no frame for asks for its idle (Avatar then draws the state's mark, D791 (b)).
   const has = pose === "idle_closed" ? custom?.hasClosed : (custom?.poses as readonly string[] | undefined)?.includes(pose);
   if (custom) return `app/art/custom-fig/${f}/${has ? pose : "idle"}.${custom.format}`;

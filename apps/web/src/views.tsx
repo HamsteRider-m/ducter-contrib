@@ -3,6 +3,7 @@
 // desktop client (apps/desktop/internal/views); copy comes only from i18n.ts.
 import { openPhone, PhoneAskBody } from "./phone-use.tsx";
 import { seeDraft } from "./finds.tsx";
+import { PartnerDraftBody } from "./partner-draft.tsx";
 import { AppUpdateRow } from "./app-update.tsx";
 import { ComputerLine } from "./computer-use.tsx";
 import { AutoText, ComposerBox, ComposerHints, WordsWithRefs } from "./composer.tsx";
@@ -202,7 +203,7 @@ function useBlink(ref: { current: HTMLElement | null }, on: boolean) {
 
 /** #374, D791 (b): the state a custom figure has no frame for (its idle stands in, wearing the state's mark), else undefined. */
 export function standsIn(face: Face, w: Wear): Face | undefined {
-  const custom = w.figure && !isFigure(w.figure) ? A.customFigures.get(w.figure) : undefined;
+  const custom = w.figure && !isFigure(w.figure) ? A.customFig(w.figure) : undefined;
   return custom && face !== "idle" && !custom.poses.includes(face) ? face : undefined;
 }
 
@@ -625,6 +626,8 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
     const task = d.taskId ? A.S.tasks.get(d.taskId) : undefined;
     return task && title(task) ? title(task) : d.cal ? calAsk(d.cal) : d.question.slice(0, 40);
   })();
+  // D-PENDING: a partner drawn by another: the figure in its states, Add it and Not now.
+  if (d.partnerDraft) return <PartnerDraftBody d={d} />;
   // D436: the errand's stop, and a step on a page that's the person's: both open the task's tab live.
   if (d.checkout) return <CheckoutBody d={d} />;
   if (d.signIn?.step) return <StepBody d={d} />;
@@ -1376,6 +1379,15 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
       <div ref={ref} class={`partner askq record${flash ? " flash" : ""}`} id={`d-${d.decisionId}`} data-reply={rk} data-seq={seq}>
         <div class="ask-words">
           <AskText text={d.record} />
+        </div>
+      </div>
+    );
+  // D-PENDING: a partner drawn by another: its whole card (the figure in its states), in the conversation too.
+  if (d.partnerDraft)
+    return (
+      <div ref={ref} class={`partner askq pdraft${flash ? " flash" : ""}`} id={`d-${d.decisionId}`} data-reply={rk} data-seq={seq}>
+        <div class="decision">
+          <PartnerDraftBody d={d} />
         </div>
       </div>
     );

@@ -16,11 +16,13 @@ line.
   `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
   measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
   in the tree that decodes WebP.
-- **A partner makes a partner** (D800 (6), `personas.md` "A partner makes a partner"): one
-  task draws and checks a folder and a file in its own working folder; one card with **Add it**,
-  the person's Go, installs them. Owed: the proposing partner tool (D175's eval), the card in both
-  clients, core's install on Go. *Trigger:* after the Mac's phase 2 is released and a person asks
-  for it, or the next partner-tool change that runs the eval anyway.
+- **A partner makes a partner, live** (D-PENDING, `personas.md` "A partner makes a partner"): built
+  and checked with fakes and a demo core; never run with a real drawing agent (Codex or
+  Antigravity) making real frames, nor on a worker. Also owed: the person's word "add it" in the
+  conversation (the partner can't Go for them; it can only ask the task to report again), drafts
+  of a task that was dropped kept in `<dataDir>/partner-drafts/` until the home is tidied, and the
+  draft frames' route being public like the art (an unguessable slug, no key). *Trigger:* the first
+  person who asks for one on a real home, or #374's reporter trying it.
 - **The Mac's custom figure frames are fetched again each launch** and a frame changed on disk under
   an identical listing keeps its old pixels until the next launch. *Trigger:* a remote home on a
   slow link where the pebble shows for long, or a report of a stale frame.

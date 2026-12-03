@@ -15,6 +15,7 @@ import { basename, join } from "node:path";
 import { openLog } from "@ducter/core/src/log.ts";
 import { openPartners, type PartnerError } from "@ducter/core/src/partners.ts";
 import {
+  importBlueprint,
   openCustomFigures,
   partnerKitSpec,
   renderPartnerKitPrompt,
@@ -135,46 +136,20 @@ export function cmdPartner(c: PartnerCmdCtx): number {
     const log = openLog({ path: join(c.dataDir, "ducter.db"), persona: "default" });
     try {
       const partners = openPartners({ dataDir: c.dataDir, log, persona: { id: DEFAULT_PARTNER, name: defaultName }, customFigures: figures });
-      const bp = checked.blueprint;
-      const existing = sub === "import" ? partners.byName(bp.name) : undefined;
-      // D791 (f): the first partner's character is Settings' and its Mem identity's; a file never sets it.
-      if (existing?.id === DEFAULT_PARTNER && bp.profile) {
-        emit({ ok: false, error: "default_profile", partner: existing }, t("partner.default.profile", { name: existing.name }));
-        return 1;
-      }
-      if (existing) {
-        const patch: Parameters<typeof partners.set>[1] = {
-          ...(bp.about !== undefined ? { about: bp.about } : {}),
-          ...(bp.look !== undefined ? { look: bp.look } : {}),
-          ...(bp.figure !== undefined ? { figure: bp.figure } : {}),
-          ...(bp.profile !== undefined ? { profile: bp.profile } : {}),
-          ...(existing.id !== DEFAULT_PARTNER && bp.brain !== undefined ? { brain: bp.brain } : {}),
-        };
-        if (!Object.keys(patch).length) {
-          emit({ ok: true, action: "unchanged", partner: existing, warnings: checked.warnings }, t("partner.unchanged", { name: existing.name }) + "\n" + facts(existing) + changed);
-          return 0;
-        }
-        const updated = partners.set(existing.id, patch);
-        if (!updated.ok) {
-          emit({ ok: false, error: updated.error }, t("partner.notUpdated", { name: bp.name, why: why(updated.error) }));
+      const r = importBlueprint(partners, checked.blueprint, sub === "import" ? "import" : "create");
+      if (!r.ok) {
+        // D791 (f): the first partner's character is Settings' and its Mem identity's; a file never sets it.
+        if (r.error === "default_profile") {
+          emit({ ok: false, error: "default_profile", partner: r.partner }, t("partner.default.profile", { name: r.partner!.name }));
           return 1;
         }
-        emit({ ok: true, action: "updated", partner: updated.partner, warnings: checked.warnings }, t("partner.updated", { name: updated.partner.name }) + "\n" + facts(updated.partner) + changed);
-        return 0;
-      }
-      const added = partners.add({
-        name: bp.name,
-        ...(bp.about ? { about: bp.about } : {}),
-        ...(bp.look ? { look: bp.look } : {}),
-        ...(bp.figure ? { figure: bp.figure } : {}),
-        ...(bp.profile ? { profile: bp.profile } : {}),
-        ...(bp.brain ? { brain: bp.brain } : {}),
-      });
-      if (!added.ok) {
-        emit({ ok: false, error: added.error }, t("partner.notCreated", { name: bp.name, why: why(added.error) }));
+        const updating = sub === "import" && !!partners.byName(checked.blueprint.name);
+        emit({ ok: false, error: r.error }, t(updating ? "partner.notUpdated" : "partner.notCreated", { name: checked.blueprint.name, why: why(r.error) }));
         return 1;
       }
-      emit({ ok: true, ...(sub === "import" ? { action: "created" } : {}), partner: added.partner, warnings: checked.warnings }, t("partner.created", { name: added.partner.name }) + "\n" + facts(added.partner) + changed);
+      const key = ({ created: "partner.created", updated: "partner.updated", unchanged: "partner.unchanged" } as const)[r.action];
+      const action = sub === "import" || r.action !== "created" ? { action: r.action } : {};
+      emit({ ok: true, ...action, partner: r.partner, warnings: checked.warnings }, t(key, { name: r.partner.name }) + "\n" + facts(r.partner) + changed);
       return 0;
     } finally {
       log.close();
