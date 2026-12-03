@@ -280,14 +280,15 @@ func splitRefs(sent string) (string, []protocol.Ref) {
 // ---------- the state ----------
 
 type popState struct {
-	kind     rune // '@' or '/'; 0: closed
-	start    int
-	q        string
-	sel      int
-	selKey   string // the row sel is on (popRowKey), so it stays there when the list fills in (D782)
-	shut     string // the trigger Esc closed, until it changes
-	setCaret int    // where the caret goes next frame (-1: nowhere)
-	caret    int    // last frame's
+	kind          rune // '@' or '/'; 0: closed
+	start         int
+	q             string
+	sel           int
+	selKey        string // the row sel is on (popRowKey), so it stays there when the list fills in (D782)
+	shut          string // the trigger Esc closed, until it changes
+	setCaret      int    // where the caret goes next frame (-1: nowhere)
+	caret         int    // last frame's
+	revealSelOnce bool
 }
 
 type mentionsState struct {
@@ -606,7 +607,7 @@ func (a *App) mentionsDetect(key string, mp *mentionPlace, ta ui.Element, text s
 		return p
 	}
 	if p.kind != kind || p.q != q || p.start != start {
-		p.sel, p.selKey = 0, ""
+		p.sel, p.selKey, p.revealSelOnce = 0, "", true
 	}
 	p.kind, p.start, p.q = kind, start, q
 	if kind == '@' {
@@ -649,6 +650,7 @@ func (a *App) mentionKeys(key string, mp *mentionPlace, k ui.TextKey) bool {
 		}
 		p.followSel(rows)
 		p.selectRow(rows, (p.sel+d+len(rows))%len(rows))
+		p.revealSelOnce = true
 		return true
 	case (k.Key == ui.KeyEnter && k.Mods == 0) || k.Key == ui.KeyTab:
 		if len(rows) == 0 {
@@ -766,7 +768,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 	nRows := len(all)
 	p.followSel(all)
 	if p.sel >= nRows {
-		p.sel = 0
+		p.sel, p.revealSelOnce = 0, true
 	}
 	// D782: the list stands as it is known while the agent's own catalog is still read.
 	refreshing := false
@@ -812,7 +814,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 		panel = panel.AttachTo(box, ui.AnchorTopStart, ui.AnchorBottomStart).AttachEdgeMargin(12).Margin(0, 0, t.S2, 0)
 	}
 	panel = panel.Width(w).MaxHeight(maxH).Padding(6).Radius(t.RadiusMD).Background(t.Surface).Border(1, t.Line).
-		Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).ZIndex(50).Role(ui.RoleListBox).Label(label)
+		Shadow(0, t.Floating.Y, t.Floating.Blur, 0, t.Floating.Color).ZIndex(50).KeepFocus().Role(ui.RoleListBox).Label(label)
 	panel.Children(func() {
 		if nRows == 0 {
 			ui.Row(c.Key("mp-state")).Gap(10).Padding(t.S3, 10).AlignItems(ui.Center).Children(func() {
@@ -841,6 +843,8 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 			return
 		}
 		n := -1
+		revealSel := p.revealSelOnce
+		p.revealSelOnce = false
 		ui.Scroll(c.Key("mp-list")).Grow(1).Shrink(1).MinHeight(0).Children(func() {
 			for si, s := range secs {
 				ui.Column(c.Key("mp-sec:" + s.key)).Children(func() {
@@ -851,7 +855,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 					for _, r := range s.rows {
 						n++
 						i := n
-						if a.popRowView(c, fmt.Sprintf("mp-row:%d", i), r, i == p.sel, func() { p.selectRow(all, i) }) {
+						if a.popRowView(c, fmt.Sprintf("mp-row:%d", i), r, i == p.sel, i == p.sel && revealSel, func() { p.selectRow(all, i) }) {
 							if out, ok := a.pickRow(p, mp, r, *draft); ok {
 								*draft = out
 							}
@@ -892,7 +896,7 @@ func (a *App) mentionPop(c *ui.Context, key string, mp *mentionPlace, box ui.Ele
 
 // popRowView is one row of the list: its drawn glyph, its name, its quiet
 // line. It reports a click; hovering moves the keys' row to it.
-func (a *App) popRowView(c *ui.Context, key string, r popRow, on bool, hover func()) bool {
+func (a *App) popRowView(c *ui.Context, key string, r popRow, on, scrollIntoView bool, hover func()) bool {
 	t := a.T
 	glyph, name, sub, ink, code := "", "", "", t.InkSoft, false
 	if r.item != nil {
@@ -929,7 +933,7 @@ func (a *App) popRowView(c *ui.Context, key string, r popRow, on bool, hover fun
 	case on:
 		row.Background(t.Sunken)
 	}
-	if on {
+	if scrollIntoView {
 		row.ScrollIntoView()
 	}
 	row.Children(func() {
