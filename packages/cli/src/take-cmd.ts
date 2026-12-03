@@ -11,6 +11,8 @@ import { join } from "node:path";
 import type { LocalAgent, LocalAgents } from "@ducter/core/src/local-agents/index.ts";
 import { cleanHandover, readHandovers, removeHandover, writeHandover } from "@ducter/core/src/handovers.ts";
 import type { T } from "./i18n.ts";
+import { CLAUDE_SESSION_ENV } from "@ducter/protocol/src/harnesses.ts";
+import { intlLocale } from "@ducter/core/src/lang.ts";
 
 export interface TakeDeps {
   t: T;
@@ -39,8 +41,8 @@ export interface TakeDeps {
 export function findSession(d: Pick<TakeDeps, "env" | "reader" | "parentOf" | "pid" | "session" | "agent">): { agent: LocalAgent; id: string; pid?: number } | undefined {
   const agent = (d.agent === "codex" || d.agent === "pi" ? d.agent : "claude-code") as LocalAgent;
   if (d.session) return { agent, id: d.session, ...((p) => (p ? { pid: p } : {}))(d.reader.pidOf(agent, d.session)) };
-  const id = d.env.CLAUDE_CODE_SESSION_ID?.trim();
-  const pid = Number(d.env.CLAUDE_PID);
+  const id = d.env[CLAUDE_SESSION_ENV.id]?.trim();
+  const pid = Number(d.env[CLAUDE_SESSION_ENV.pid]);
   if (id) {
     // Its own process, when the record says that process has it (or keeps no record).
     const ok = Number.isInteger(pid) && pid > 1 && (d.reader.sessionOfPid("claude-code", pid) ?? id) === id;
@@ -82,7 +84,7 @@ export async function cmdTake(d: TakeDeps): Promise<number> {
   const h = cleanHandover({ agent: s.agent, sessionId: s.id, cwd, ...(s.pid ? { pid: s.pid } : {}), ...(note ? { note } : {}), ...(d.ongoing ? { ongoing: d.ongoing } : {}), by: "terminal" }, now());
   if (typeof h === "string") return say({ ok: false, error: h }, d.t("take.bad", { reason: h })), 1;
   writeHandover(d.dataDir, h);
-  const until = new Date(h.until).toLocaleString(d.t.lang === "zh" ? "zh-CN" : "en-US", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const until = new Date(h.until).toLocaleString(intlLocale(d.t.lang), { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const home = d.env.HOME ?? "";
   const folder = home && (cwd === home || cwd.startsWith(`${home}/`)) ? `~${cwd.slice(home.length)}` : cwd;
   return say({ ok: true, agent: s.agent, session: s.id, folder: cwd, until: h.until, note: !!h.note, ongoing: !!h.ongoing, ...(s.pid ? { pid: s.pid } : {}) }, had ? d.t("take.again", { until }) : d.t("take.waiting", { folder, until, note: h.note ? d.t("take.withNote") : "" })), 0;

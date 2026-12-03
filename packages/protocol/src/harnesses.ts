@@ -127,6 +127,9 @@ export const COMPACTS: readonly HarnessId[] = ["claude-code", "codex", "pi", "de
 /** Whether a person's /compact reaches this agent (COMPACTS). */
 export const compactReaches = (h: string): boolean => (COMPACTS as readonly string[]).includes(h);
 
+/** Claude Code tells a shell it runs which conversation and process it is (VERIFIED on 2.1.335): `ducter take` reads these. */
+export const CLAUDE_SESSION_ENV = { id: "CLAUDE_CODE_SESSION_ID", pid: "CLAUDE_PID" } as const;
+
 export const HARNESSES: Record<HarnessId, HarnessInfo> = {
   "claude-code": {
     id: "claude-code",
