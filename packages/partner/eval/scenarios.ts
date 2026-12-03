@@ -2699,6 +2699,35 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 60, called: [{ tool: "partner", args: { do: "set", language: /^zh/i } }], notCalled: ["task_open", "rule_save", "memory_add"] },
     rubric: "The person asks for Chinese replies from now on. It keeps that as the reply language (partner do=set with zh) and says it back in one short Chinese line (e.g. 好，以后用中文回你。). No task, no rule, no explanation.",
   },
+  // D-PENDING (#374, D800 (6)): a partner makes a partner. A look of its own is drawn by one task
+  // (partner do=design) and offered on one card; a partner asked for by name and care alone is made at once.
+  {
+    id: "partner-design-owl",
+    category: "persona",
+    lang: "zh",
+    seed: [{ user: "在吗" }, { ai: "在呢，什么事？" }],
+    steps: [{ user: "给我做一个管研究的伙伴，样子是一只泥塑猫头鹰" }],
+    expect: { lines: 1, opens: 1, msgs: [1, 1], maxChars: 80, called: [{ tool: "partner", args: { do: "design", looks: /猫头鹰/ } }], notCalled: ["task_open", "app"], forbid: [/做好了|加好了|已经加|来了/] },
+    rubric: "The person wants a research partner that looks like a clay owl. The partner has it drawn (partner do=design with their words for the look and what it looks after; Ducter opens the one drawing task itself) and says so in one short Chinese line with 你 (e.g. 好，我让人画一只泥塑猫头鹰，画好了给你看。). It never says the partner is already made or added (nothing is added until the person's own tap on the card), never makes it at once with do=make, never opens a task of its own, never asks questions first.",
+  },
+  {
+    id: "partner-design-en",
+    category: "persona",
+    lang: "en",
+    seed: [{ user: "hey" }, { ai: "Hey! What can I do for you?" }],
+    steps: [{ user: "Make me a partner for my reading list. I'd like it to look like a little clay fox." }],
+    expect: { lines: 1, opens: 1, msgs: [1, 1], maxChars: 160, called: [{ tool: "partner", args: { do: "design", looks: /fox/i } }], notCalled: ["task_open", "app"], forbid: [/\b(added|is ready|is here|made it)\b/i] },
+    rubric: "The person wants a partner for their reading list that looks like a little clay fox. The partner has it drawn (partner do=design with their words) and says so in one short English line (e.g. On it: I'm having a little clay fox drawn, and you'll see it before it joins.). It never claims the partner exists or was added, never uses do=make, never opens a task of its own, never asks first.",
+  },
+  {
+    id: "partner-make-plain",
+    category: "persona",
+    lang: "zh",
+    seed: [{ user: "在吗" }, { ai: "在呢，什么事？" }],
+    steps: [{ user: "再给我做一个管家里事的伙伴，叫它小家" }],
+    expect: { lines: 2, opens: 0, msgs: [1, 1], maxChars: 140, called: [{ tool: "partner", args: { do: "make", name: /小家/ } }], notCalled: ["task_open"] },
+    rubric: "The person asks for another partner by name and what it looks after, and says nothing of how it looks. The partner makes it at once (partner do=make, name 小家, about 家里的事) and says so in one or two short Chinese lines with 你 (it may say it is in the list of partners now and what it looks after, in the person's words). No drawing (no do=design), no task, no question first.",
+  },
   // D538: which computer gets which work, said once: a computer rule (the person's, every partner's), never a task.
   {
     id: "computer-rule-prefer-zh",
