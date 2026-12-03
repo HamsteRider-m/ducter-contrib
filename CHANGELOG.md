@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.157 - 2026-12-03
+
+<!-- whats-new
+zh: 一个伙伴的问题，只有在它自己的对话里读到才算看过
+en: A partner's question counts as seen only when you read its own conversation
+-->
+
+**Conversations**
+- A question back from Ask me later starts its countdown only once you've read the conversation it is in. Before, reading another partner's conversation could start it.
+- A routine counts its reports as read only in its own partner's conversation, so one nobody reads still pauses to ask.
+
 ## 0.1.156 - 2026-12-03
 
 <!-- whats-new

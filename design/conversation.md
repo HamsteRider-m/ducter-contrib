@@ -127,7 +127,7 @@ later** on the default's own line opens the times as chips (今晚 20:00 · 明�
 countdown stops; at its time it is back once (**你说晚点再问，现在来问你。**) and pushed by the usual rules (in
 quiet hours with the morning's one notice). No default runs on it until it is seen: its countdown
 starts, with its first length, at the first read past its return on any client, in the conversation
-it is in (another partner's conversation read to the end is not this one seen, D-PENDING).
+it is in (another partner's conversation read to the end is not this one seen, D811).
 No partner turn. Not on a card whose moment is the point (`laterable`).
 
 **In a chat app (D276, `channels.md`).** Telegram and Slack are more windows on this one

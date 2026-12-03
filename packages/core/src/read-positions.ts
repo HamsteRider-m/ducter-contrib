@@ -1,4 +1,4 @@
-// #407 / D-PENDING: how far the person has read, per conversation. Seqs are global across the one
+// #407 / D811: how far the person has read, per conversation. Seqs are global across the one
 // Log, so a single "read up to" for every conversation let reading partner A's conversation mark
 // partner B's unseen item seen. Each conversation stream keeps its own position; an item is seen
 // only by a read in the conversation it belongs to. One helper for every reader of read receipts
