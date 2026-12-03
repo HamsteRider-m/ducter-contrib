@@ -293,7 +293,7 @@ is read where it was handed over.
   never all of them; pages are drawn at twice their width in points (devicePixelRatio, at most 2,
   on the web). A PDF that can't be drawn (locked, broken) says **这个 PDF 在这里画不出来。存一份，
   用你自己的应用看。** (the Mac: **…可以用这台 Mac 上的应用看，或者存一份。** with 在 Mac 上打开).
-- **An HTML file's page (D-PENDING, #395).** `fileView` says **page** for `text/html`, whoever
+- **An HTML file's page (D821, #395).** `fileView` says **page** for `text/html`, whoever
   made it (a task's report, a file the person was sent): the page itself on white paper (`--pdf-page`
   / `PDFPage`, as a PDF's), **看原文 / 看排版** to its source and back, Find in its source. The page
   is untrusted, always:

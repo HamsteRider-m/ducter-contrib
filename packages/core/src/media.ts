@@ -420,7 +420,7 @@ export function createMediaStore(dataDir: string, opts: MediaStoreOptions = {}):
       if (!meta || !verify(id, url.searchParams.get("k") ?? "")) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
       const f = fileOf(id, meta.type);
       if (!existsSync(f)) return new Response("not found", { status: 404 });
-      // D-PENDING (#395): an HTML file as the page it is, for the viewer's frame: under its own
+      // D821 (#395): an HTML file as the page it is, for the viewer's frame: under its own
       // policy and a sandbox (an opaque origin: nothing of the home's, nothing from outside), with
       // the one script that sends a clicked link outside Ducter (page-view.ts). Only for a page.
       if (url.searchParams.get("page") === "1") {

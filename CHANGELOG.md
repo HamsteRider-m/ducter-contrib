@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.163 - 2026-12-04
+
+<!-- whats-new
+zh: 点开 HTML 文件，直接看排好版的页面
+en: Open an HTML file to read it as a page
+-->
+
+**Files**
+- An HTML file sent in a conversation or made by a task now opens as its page, on the Mac, the web, iPhone and Android. Source shows the HTML itself.
+- The page runs on its own, away from Ducter: it can't reach your conversations, your sign-ins or your files. A link in it opens in your browser.
+- A page that tries to load things from the internet says so under it.
+
 ## 0.1.162 - 2026-12-04
 
 <!-- whats-new

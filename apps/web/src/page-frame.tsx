@@ -1,4 +1,4 @@
-// D-PENDING (#395): an HTML file read as the page it is, in the file viewer. The page is someone
+// D821 (#395): an HTML file read as the page it is, in the file viewer. The page is someone
 // else's (a task made it, or the person was sent it): it runs in a frame with an opaque origin
 // (PAGE_SANDBOX: scripts, never the home's origin, popups, forms or top navigation), served by the
 // home under its own policy (`/media/<id>?k=&page=1`, page-view.ts): nothing from outside, nothing

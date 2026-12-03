@@ -1,4 +1,4 @@
-// D-PENDING (#395): an HTML file read as the page it is, inside Ducter, on every client: a page a
+// D821 (#395): an HTML file read as the page it is, inside Ducter, on every client: a page a
 // task made (a coverage report, a chart) or one the person sent. Both are someone else's page:
 // it runs in a sandbox with an opaque origin (no cookies, no storage, nothing of the window around
 // it, no way to the home), loads nothing from outside the file, sends nothing anywhere, opens no
