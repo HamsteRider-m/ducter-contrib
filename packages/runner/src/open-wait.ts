@@ -1,4 +1,4 @@
-// D-PENDING: how long a session's opening readbacks may take. An agent that is loading a long
+// D804: how long a session's opening readbacks may take. An agent that is loading a long
 // session (resuming it) answers its first control requests late: 2026-12-02, task 8dnq589f's
 // Claude Code on a worker Mac didn't answer get_settings within OAR's fixed 30 s, seven times, on
 // a session whose transcript was 68 MB. The wait is a guard against an agent that is truly stuck,

@@ -17,7 +17,7 @@ const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 /** The line, each why with the words it takes. */
 export function cantLine(c: CantStart): string {
   // #363: it had run and couldn't carry on (没能接着做), with the same cause in the same words.
-  // D-PENDING: too slow to pick up the last session has its own words, not "too slow to start".
+  // D804: too slow to pick up the last session has its own words, not "too slow to start".
   if (c.resume && c.why === "slow") return t("cant.slow_resume", c.computer, c.what || harnessName(c.harness ?? ""));
   if (c.resume) return t("cant.resume", clauseOf(cantLine({ ...c, resume: false })));
   if (c.why === "away") return t("cant.away", c.computer);

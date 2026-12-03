@@ -296,7 +296,7 @@ const LINES = {
     refuses_root: "没能开始：{what} 不肯在 {computer} 上以 root 身份运行",
     old: "没能开始：{computer} 上的 Ducter 版本太旧，还用不了 {what}",
     away: "没能开始：{computer} 连不上了",
-    // D-PENDING: it took too long to open (on a resume: to pick up the last session), never "its settings".
+    // D804: it took too long to open (on a resume: to pick up the last session), never "its settings".
     slow: "没能开始：{what} 在 {computer} 上启动太慢",
     slow_resume: "没能接着做：{what} 在 {computer} 上接上次的会话太慢",
     other: "没能开始：{what} 在 {computer} 上一开始就出了错",

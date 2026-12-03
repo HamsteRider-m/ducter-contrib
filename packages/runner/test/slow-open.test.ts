@@ -1,4 +1,4 @@
-// D-PENDING: an agent slow to open a session it resumes. 2026-12-02/03, task 8dnq589f on a worker
+// D804: an agent slow to open a session it resumes. 2026-12-02/03, task 8dnq589f on a worker
 // Mac: Claude Code didn't answer get_settings within OAR's fixed 30 s, seven times, every time on
 // a resume of a session whose transcript was 68 MB; the card said 一开始就出了错 and the partner
 // asked the person whether "Opus's settings" timing out meant switching to another agent.

@@ -1021,13 +1021,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.spec = withBrowser(t.base, t.sidecar, partnerNameOf(t.persona));
   }
 
-  /** `waitMs`: how long each of the open's readbacks may take (D-PENDING); a resume waits RESUME_OPEN_MS unless told. */
+  /** `waitMs`: how long each of the open's readbacks may take (D804); a resume waits RESUME_OPEN_MS unless told. */
   async function startSession(t: TaskRt, resume: boolean, waitMs?: number) {
     await prepareSpec(t);
     // D156: its agent is being updated on this machine: start once the updater is done (at most 15 min).
     for (const end = Date.now() + 15 * 60_000; harnessHold.has(t.spec.harness) && !t.ops.device && Date.now() < end; ) await Bun.sleep(1000);
     let spec: SessionSpec = resume && t.sessionId ? { ...t.spec, resumeSessionId: t.sessionId } : t.spec;
-    // D-PENDING: an agent loading a long session answers its opening readbacks late; a fresh open keeps the runtime's wait.
+    // D804: an agent loading a long session answers its opening readbacks late; a fresh open keeps the runtime's wait.
     const wait = waitMs ?? (spec.resumeSessionId ? RESUME_OPEN_MS : undefined);
     if (wait) spec = { ...spec, openWaitMs: wait };
     // D539: the keys copied for this task, by name; the computer it runs on reads their values (the
@@ -1099,7 +1099,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (t.sessionId) {
       const back = t.backFrom;
       try {
-        // D-PENDING: a resume waits RESUME_OPEN_MS for its opening readbacks (startSession).
+        // D804: a resume waits RESUME_OPEN_MS for its opening readbacks (startSession).
         await startSession(t, true);
         t.backFrom = undefined;
         // D282: back in this agent's own earlier session: it hears what happened since.
@@ -1107,7 +1107,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       } catch (err) {
         if (isOffline(err)) throw err;
         const why = preview(err instanceof Error ? err.message : String(err), 300);
-        // D-PENDING: the agent took too long to answer as it loaded the session. Nothing was sent
+        // D804: the agent took too long to answer as it loaded the session. Nothing was sent
         // yet (the readbacks come before any turn); no second wait on the same session: a new one carries on.
         rejected = { why, sessionId: t.sessionId, backFrom: t.backFrom, slow: slowOpen(why ?? "") };
         t.sessionId = undefined;
@@ -1116,7 +1116,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     }
     if (rejected) {
       try {
-        // D-PENDING: after an open that took too long, a new session of the same agent and model
+        // D804: after an open that took too long, a new session of the same agent and model
         // (the brief, every checkpoint, the last report) gets the resume's wait too: the slowness
         // may be that computer's (its load) or that folder's, not only the session's.
         const seed = await seedFresh(t, rejected.slow ? RESUME_OPEN_MS : undefined);

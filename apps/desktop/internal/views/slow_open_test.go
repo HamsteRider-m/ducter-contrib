@@ -8,7 +8,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING (task 8dnq589f, 2026-12-02): Claude Code was too slow to pick
+// D804 (task 8dnq589f, 2026-12-02): Claude Code was too slow to pick
 // up a long session, and the card said it hit an error as it started. Now
 // the card says the literal thing, and a new session that carries on is
 // said once in its own words.

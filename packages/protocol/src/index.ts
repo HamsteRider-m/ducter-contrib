@@ -1452,7 +1452,7 @@ export interface CantStart {
    * D472: the common agent failures have their own word and fix: not_installed: its agent isn't on
    * that computer (装上); signed_out: it isn't signed in there (登录); old: that computer's Ducter
    * is too old for it (更新). "other" is only what is truly unknown, said with what is known.
-   * D-PENDING: slow: its agent took too long to open its session (on a resume, to pick up the
+   * D804: slow: its agent took too long to open its session (on a resume, to pick up the
    * last one), even after Ducter waited longer and, on a resume, tried a new session of it.
    */
   why: "no_repo" | "no_folder" | "clone_failed" | "busy" | "agent" | "not_installed" | "signed_out" | "old" | "refuses_root" | "away" | "slow" | "other";

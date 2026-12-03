@@ -1,4 +1,4 @@
-// D-PENDING (task 8dnq589f, 2026-12-02): Claude Code was too slow to pick up a long session, and the
+// D804 (task 8dnq589f, 2026-12-02): Claude Code was too slow to pick up a long session, and the
 // card said it hit an error as it started (and the partner said "Opus's settings" timed out). The
 // card says the literal thing; a new session that carries on is said once in its own words. The
 // Mac's slow_open_test.go checks the same words.

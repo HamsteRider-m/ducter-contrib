@@ -124,7 +124,7 @@ export function startProblem(message: string): { why: StartWhy; path: string } {
   // nothing a retry, another place or a sign-in changes on that computer.
   if (/cannot be used with root\/sudo privileges|refuses to run as root/i.test(message)) return { why: "refuses_root", path: "" };
   if (/can't be reached|is offline|not connected|went away|disconnected/i.test(message)) return { why: "away", path: "" };
-  // D-PENDING: the agent didn't answer its opening readbacks in time (OAR: "claude did not answer
+  // D804: the agent didn't answer its opening readbacks in time (OAR: "claude did not answer
   // get_settings within 30000 ms, so effort high cannot be confirmed"): it was slow to open, not
   // its model or its settings at fault.
   if (slowOpen(message)) return { why: "slow", path: "" };

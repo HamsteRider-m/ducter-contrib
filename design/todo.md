@@ -4509,7 +4509,7 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
   authoring time. *Trigger:* the first carried skill seen failing on another OS for a host-bound
   step, or Mem's `skills create/refine` growing a lint Ducter can point at.
 
-## A session slow to open, after D-PENDING (task 8dnq589f)
+## A session slow to open, after D804 (task 8dnq589f)
 
 - [ ] **Measure it on a real Claude Code.** How long a resume of a long session (tens of MB) takes
   to answer `initialize` and `get_settings` on the worker Mac, idle and under load, and whether a

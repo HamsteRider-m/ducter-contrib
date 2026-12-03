@@ -82,7 +82,7 @@ with the person's own fix (install or sign in, then Try again). A restart's re-s
 that meets the same cause tells nobody again. A computer that is away is not this: the answer waits
 through D293's grace and goes when it is back.
 
-**A session slow to open (D-PENDING).** An agent can answer its opening readbacks late (task
+**A session slow to open (D804).** An agent can answer its opening readbacks late (task
 8dnq589f: Claude Code past OAR's fixed 30 s on a resume of a 68 MB transcript, on a Mac at load
 60–100; which of the two caused it is inferred). Nothing has reached the agent before those
 readbacks, so this rung is safe inside the runner, before anything above: a resume waits 3 min per

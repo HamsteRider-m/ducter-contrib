@@ -934,7 +934,7 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
     // takes the same "exclude" (settingSources []); the other runtimes refuse it. A browser sidecar
     // may ask for it too (spec.userConfiguration, claude only).
     userConfiguration: h === "claude-code" ? (clean ? "exclude" : spec.userConfiguration) : h === "cursor" ? (clean ? "exclude" : spec.userConfiguration) : undefined,
-    // D-PENDING: how long the open's readbacks may take (a resume loads its whole session first);
+    // D804: how long the open's readbacks may take (a resume loads its whole session first);
     // Claude Code only, through Ducter's patch to OAR (patches/@botiverse%2Foar@0.141.3.patch).
     openReadbackMs: h === "claude-code" && spec.openWaitMs ? spec.openWaitMs : undefined,
   };

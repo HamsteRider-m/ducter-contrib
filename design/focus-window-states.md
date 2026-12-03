@@ -151,7 +151,7 @@ there yet), start a new session in the same task: the brief stays in its system 
 checkpoint and then the waking message are its first turn, and a system line says so
 (`raw.fresh: "resume_rejected"`), only once that new session has really started (#363); when it
 can't start either, the old session id is kept to resume once the cause is gone. A resume waits
-longer for the agent's opening readbacks than a fresh open (D-PENDING: 3 min, not 30 s); one
+longer for the agent's opening readbacks than a fresh open (D804: 3 min, not 30 s); one
 that runs past even that is not waited for again: the new session above opens with the same
 3 min wait and says so as **接上次的会话太慢 / Picking up the last session took too long**
 (`raw.fresh: "slow_open"`). The archive horizon is a sweep at start and hourly: a

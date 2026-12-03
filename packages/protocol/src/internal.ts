@@ -859,7 +859,7 @@ export interface SessionSpec {
   keyRefs?: string[];
   resumeSessionId?: string;
   /**
-   * D-PENDING: how long each of the open's readbacks may take, in ms (Claude Code: initialize,
+   * D804: how long each of the open's readbacks may take, in ms (Claude Code: initialize,
    * get_settings, get_status, get_usage). Absent: the runtime's own (30 s). A resume waits longer,
    * and the retry after an open that took too long longer still (runner/src/open-wait.ts).
    */

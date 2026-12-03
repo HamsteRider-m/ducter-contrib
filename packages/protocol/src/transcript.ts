@@ -189,7 +189,7 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   if (r.stall) return { say: "stalled" };
   // D528: only a resume the agent refused is said. A round's fresh session (D394's designed path:
   // a long rest or a compaction, seeded from the checkpoints) is silent: it was said every round.
-  // D-PENDING: picking up the last session took too long, so a new one carries on: said as that.
+  // D804: picking up the last session took too long, so a new one carries on: said as that.
   if (r.fresh === "slow_open") return { say: "fresh_slow" };
   if (r.fresh && r.fresh !== "round") return { say: "fresh" };
   if (r.effortDropped) return { say: "effort_dropped", ...(str(r.effortDropped) ? { name: str(r.effortDropped) } : {}) };

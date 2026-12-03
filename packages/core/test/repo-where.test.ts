@@ -202,7 +202,7 @@ test("D472: a task that couldn't start in a missing folder offers to clone the r
   const ni = await named.cantStart("t1", { why: "not_installed", path: "", device: "dev_mac" });
   expect(ni).toMatchObject({ why: "not_installed", line: "没能开始：MacBook 上还没装 Antigravity" });
   expect(ni.elsewhere).toBeUndefined();
-  // D-PENDING: too slow to open (8dnq589f: OAR's readback timed out on a long session): the literal
+  // D804: too slow to open (8dnq589f: OAR's readback timed out on a long session): the literal
   // thing, never its model or its settings; on a resume, picking up the last session.
   const claude = places(disk, { place: { kind: "none" }, harness: "claude-code" }, undefined, { title: "x", brief: "x" });
   expect(await claude.cantStart("t1", { why: "slow", path: "", device: "dev_mac" })).toMatchObject({ why: "slow", what: "Claude Code", line: "没能开始：Claude Code 在 MacBook 上启动太慢" });

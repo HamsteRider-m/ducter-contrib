@@ -22,7 +22,7 @@ import (
 // cantLine (D415, D472) is the line, each why with the words it takes.
 func (a *App) cantLine(k *protocol.CantStart) string {
 	// #363: it had run and couldn't carry on (没能接着做), the same cause in the same words.
-	// D-PENDING: too slow to pick up the last session has its own words.
+	// D804: too slow to pick up the last session has its own words.
 	if k.Resume && k.Why == "slow" {
 		what := k.What
 		if what == "" {
