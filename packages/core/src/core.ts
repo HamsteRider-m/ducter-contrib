@@ -757,6 +757,8 @@ export function startCore(opts: CoreOptions = {}): Core {
   /** D631 (#243): the plain name a refusal says for a Keep's owner. */
   const keepOwnerName = (p: string | undefined) => (isOther(p) ? partners.nameOf(p!) : persona.name);
   const whose = createWhose({ log, tasks, isOther });
+  /** #407: the conversation a task's words are read in: its partner's (each keeps its own read position). */
+  const conversationOfTask = (taskId: string) => channelOf(whose.ofTask(taskId));
   if (partners.on()) {
     const append = log.append.bind(log);
     log.append = ((input: Parameters<typeof append>[0]) => append(whose.route(input))) as typeof log.append;
@@ -895,6 +897,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     judgeMinMs: opts.work?.judgeMinMs,
     restartLookMs: opts.work?.restartLookMs,
     defaultZone: opts.work?.defaultZone,
+    conversationOf: conversationOfTask, // #407: a routine's reports are read in its partner's conversation
     // D528: the person's zone (theirs from Settings or their device), not the server's clock.
     zone: () => zone(),
     lang: () => langNow(),
@@ -3226,7 +3229,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     channelUp: (via) => ws.channelUp(via), // D277
     claimed: (k) => channels.claimed(k),
     // #407: a task's item is seen in its owner partner's conversation (each keeps its own read position).
-    conversationOf: (e) => (e.stream.startsWith("task:") ? channelOf(whose.ofTask(e.stream.slice(5))) : undefined),
+    conversationOf: (e) => (e.stream.startsWith("task:") ? conversationOfTask(e.stream.slice(5)) : undefined),
   });
   // D306: the iPhone's Live Activities follow the Log, through the same key or relay as alerts.
   const ambient = createAmbient({

@@ -8,6 +8,7 @@ import { FakeClock } from "../src/clock.ts";
 import { createDecisions } from "../src/decisions.ts";
 import { createLiving } from "../src/living.ts";
 import { openLog } from "../src/log.ts";
+import { createWhose } from "../src/partner-view.ts";
 import { createRegistry } from "../src/registry.ts";
 import { openTask, report, tempDir, tick } from "./helpers.ts";
 
@@ -177,6 +178,47 @@ test("a read past its return that came while the countdown was never logged star
   expect(Date.parse((seen[0]!.body as Bodies["decision_seen"]).defaultAt) - s.clock.now()).toBe(30 * MIN);
   s.clock.advance(30 * MIN);
   expect(kinds(s.log, "decision_resolved").at(-1)!.body).toMatchObject({ decisionId: d.decisionId, by: "default" });
+});
+
+test("#407: back at its time in partner B's conversation, a read of partner A's never starts its countdown", async () => {
+  const s = setup();
+  // Two partners, routed as core does (D312): partner B's task asks in B's own conversation.
+  const whose = createWhose({ log: s.log, tasks: s.tasks, isOther: (id) => id === "b" });
+  const append = s.log.append.bind(s.log);
+  s.log.append = ((input: Parameters<typeof append>[0]) => append(whose.route(input))) as typeof s.log.append;
+  s.log.subscribe(whose.learn);
+  s.log.append({ persona: "b", stream: "task:t2", origin: "partner", kind: "task_open", body: { taskId: "t2", title: "Weekly report", project: "foo", place: { kind: "none" }, harness: "claude-code", brief: "Send it." } });
+  const d = await ask(s, "t2");
+  expect(kinds(s.log, "decision").at(-1)!.stream).toBe("channel:b");
+  s.decisions.later(d.decisionId, s.clock.now() + HOUR);
+  await tick();
+  s.clock.advance(HOUR);
+  await tick();
+  const [b] = kinds(s.log, "decision_back");
+  expect(b!.stream).toBe("channel:b");
+  // The person reads partner A's (the default's) conversation to the end: B's question is unseen.
+  read(s);
+  await tick();
+  expect(kinds(s.log, "decision_seen")).toHaveLength(0);
+  s.clock.advance(5 * HOUR);
+  await tick();
+  expect(kinds(s.log, "decision_resolved")).toHaveLength(0);
+  // A restart reads the same: A's read is not B's.
+  s.decisions.stop();
+  s.living.stop();
+  const tasks2 = createRegistry(s.log, s.clock);
+  const d2 = createDecisions({ log: s.log, tasks: tasks2, clock: s.clock });
+  await tick();
+  expect(kinds(s.log, "decision_seen")).toHaveLength(0);
+  s.clock.advance(5 * HOUR);
+  expect(kinds(s.log, "decision_resolved")).toHaveLength(0);
+  // Read in B's own conversation: its countdown runs its first length from now.
+  s.log.append({ stream: "channel:b", origin: "user", kind: "read_receipt", body: { upToSeq: s.log.read({}).at(-1)!.seq } });
+  await tick();
+  const seen = kinds(s.log, "decision_seen");
+  expect(seen).toHaveLength(1);
+  expect(Date.parse((seen[0]!.body as Bodies["decision_seen"]).defaultAt) - s.clock.now()).toBe(30 * MIN);
+  d2.stop();
 });
 
 test("the offered times: tonight before 19:00, the next morning, Monday unless that is tomorrow", () => {

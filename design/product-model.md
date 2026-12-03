@@ -535,7 +535,8 @@ Two primitives plus one property cover every case.
     what it sees differs; the run hears what is new, updated or gone, as untrusted data. A look
     it can't trust (all of it gone at once) asks before it runs.
   - **Lifespan:** each routine has a review date, 30 days by default. It auto-pauses after 3
-    consecutive failures or 3 unread reports, then asks "还要吗？ / Keep this?". A retried
+    consecutive failures or 3 unread reports (read in its own partner's conversation, D-PENDING),
+    then asks "还要吗？ / Keep this?". A retried
     failure and an account error before the spacing reaches 24 h don't count (D245).
   - **Visibility:** the condition is always shown in plain words; the compiled code is
     visible once the task is opened.
