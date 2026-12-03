@@ -50,6 +50,7 @@ const NOT_SETTINGS: Record<string, string> = {
   "mem.app.name.title": "a fact about Mem",
   "mem.app.learn": "a link out",
   "memfile.row": "a Mem plugin's option, shown only with the plugin",
+  "memfile.place.row": "where Mem keeps the files Ducter saves (D803), shown only once a file is in play, beside the Mem plugin's option",
   "peers.rules.own.title": "a row of Who may ask me what, found by it",
   "peers.rules.team.title": "a row of Who may ask me what, found by it",
   "peers.unread.title": "the mailbox health's one-fix row (D757), not a setting",
