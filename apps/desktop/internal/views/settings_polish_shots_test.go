@@ -43,6 +43,9 @@ func TestSettingsPolishShots(t *testing.T) {
 		h.tt.SetDark(true)
 		paper = "dark"
 	}
+	if v, err := strconv.Atoi(os.Getenv("DUCTER_SHOTS_SCALE")); err == nil && v > 1 {
+		h.tt.SetScale(float32(v)) // the settings sweep: 2x for the lead's review
+	}
 	settle := func() {
 		for i := 0; i < 10; i++ {
 			h.tt.Frame()

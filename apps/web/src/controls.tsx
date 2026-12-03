@@ -805,7 +805,14 @@ export function OpenRow(p: { tile: ComponentChildren; title: string; line?: stri
             {p.title}
             <Chev open={p.open} />
           </b>
-          {p.line && <small class={p.warn ? "warn" : undefined}>{p.line}</small>}
+          {/* The settings sweep: a line of several facts (做事的's allowance per agent) is one fact
+              per line, never one run-on line; the Mac's openRow. */}
+          {p.line &&
+            p.line.split("\n").map((l, i) => (
+              <small key={i} class={p.warn ? "warn" : undefined}>
+                {l}
+              </small>
+            ))}
         </span>
       </button>
       {p.state && <span class={`g-state${p.state.tone ? ` tone-${p.state.tone}` : ""}`}>{p.state.text}</span>}

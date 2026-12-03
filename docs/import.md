@@ -21,7 +21,7 @@ Open **Settings › 导入 / Import** (the same rows are on **插件 / Plugins**
 shelf). Each importer shows its app's own icon, its name, one line of what it reads, and where it
 comes from (**官方 / Official** for the official repository). Apps whose store is on this computer
 say **这台电脑上有它 / It's on this computer** and offer **安装 / Install**; an app that isn't here
-says **在哪台电脑上有？ / Which computer has it?** and offers no install.
+says **这台电脑上还没有它 / Not on this computer yet** and offers no install.
 
 The official repository carries **Lody** and other readers. Lody's reader runs your own signed-in
 `lody` command and goes online through it. The other readers say exactly what they read; some open

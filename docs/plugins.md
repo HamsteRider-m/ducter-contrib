@@ -28,7 +28,7 @@ ring in the look's accent, once), and **更新 / Update** when its repository ha
 Each importer is a row: the app's icon, its name, one fact (whether the app is on this computer, or
 how many conversations it brought in), and **安装 / Install**, **更新 / Update** or **已装 /
 Installed**. What it brings in shows in Past tasks, read only. The same rows are in **导入 /
-Import**; an app that isn't on this computer says **在哪台电脑上有？ / Which computer has it?** and
+Import**; an app that isn't on this computer says **这台电脑上还没有它 / Not on this computer yet** and
 offers no install.
 
 A plugin from outside Ducter's official repository says where it comes from: **Ducter 查过 /

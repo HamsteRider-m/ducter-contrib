@@ -58,9 +58,12 @@ func TestPartnerPage(t *testing.T) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	// The trust lists rest behind 要不要先问 (Batch B).
-	if hasText(tt, "先问你") || hasText(tt, "付钱") {
-		t.Errorf("the trust lists show before 要不要先问 opens")
+	// The trust lists rest behind 要不要先问 (Batch B); closed, the row says only its one state
+	// line (the settings sweep), never the lists' own heading.
+	for _, s := range tt.Texts() {
+		if s == "先问你" || s == "自己就做" {
+			t.Errorf("the trust lists show before 要不要先问 opens")
+		}
 	}
 	if err := tt.Click("要不要先问"); err != nil {
 		t.Fatalf("open 要不要先问: %v in %q", err, tt.Texts())

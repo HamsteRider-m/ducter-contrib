@@ -475,7 +475,7 @@ func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title
 	landed := a.sfMark(c, outer, title) // D663
 	outer.Children(func() {
 		b := ui.Row(c.Key("orow-b:"+key)).Grow(1).Basis(0).MinWidth(0).Gap(t.S3).Padding(t.S2, t.S2).Radius(t.RadiusMD).AlignItems(ui.Center).
-			Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(title + ", " + line).Expanded(open).Focusable()
+			Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(title + ", " + strings.ReplaceAll(line, "\n", ", ")).Expanded(open).Focusable()
 		a.rowHover(c, b, groundNeutral(), false) // D529
 		if landed {
 			b.Focus()
@@ -489,8 +489,12 @@ func (a *App) openRowOn(c *ui.Context, key string, tile func(), bare bool, title
 					uiText(c, keepClauses(title)).FontSize(t.MD).FontWeight(700).LineHeight(a.leading(1.4)).SingleLine().Shrink(1).MinWidth(0)
 					a.glyph(c, 12, drawChevron(t.InkMuted, open))
 				})
-				if line != "" {
-					uiText(c, line).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(lineInk).SingleLine()
+				// The settings sweep: a line of several facts (做事的's allowance per agent) is
+				// one fact per line, each kept whole, never one run-on line cut at the edge.
+				for _, l := range strings.Split(line, "\n") {
+					if l != "" {
+						uiText(c, l).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(lineInk).SingleLine()
+					}
 				}
 				if fact != "" {
 					uiText(c, fact).FontSize(t.SM).LineHeight(a.leading(1.5)).TextColor(t.InkMuted).SingleLine()

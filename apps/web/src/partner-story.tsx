@@ -242,10 +242,12 @@ export function TasksSection() {
   // D372: the built-in default per kind of work passed to 做事的规则 in More.
   const accounts = (s.taskAccounts ?? {}) as Record<string, { enabled: boolean }>;
   // Batch B: the quota, said once here: each ready agent's allowance in its own words, its name on
-  // the line (the collapsed card has no per-agent row to say whose).
-  const quotas = ready.map((h) => (h.harness === "pi" && A.brainNow?.budget ? "" : h.billing === "usage" ? "" : limitWords(h, h.harness === b.harness))).filter(Boolean);
+  // the line (the collapsed card has no per-agent row to say whose). The settings sweep: one agent per
+  // line, and each agent's words stay with its own name (the filtered list was read by the unfiltered
+  // index, so an agent with no allowance to say lent its name to the next one's).
+  const quotas = ready.map((h) => (h.harness === "pi" && A.brainNow?.budget ? "" : h.billing === "usage" ? "" : limitWords(h, h.harness === b.harness)));
   const note = ready.length === 1 ? t("loadout.tasks.only", harnessName(ready[0]!.harness)) : t("loadout.tasks.how");
-  const quotaLine = ready.map((h, i) => (quotas[i] ? t("loadout.quota", harnessName(h.harness), quotas[i]) : "")).filter(Boolean).join(t("acct.sep"));
+  const quotaLine = ready.map((h, i) => (quotas[i] ? t("loadout.quota", harnessName(h.harness), quotas[i]) : "")).filter(Boolean).join("\n");
   return (
     <section class="set">
       <h3>{title}</h3>
@@ -438,15 +440,17 @@ export function NewTasksSection() {
 
 /** Batch B: 新任务默认's one line on the More row, when something was set. */
 export function newTasksState(): string {
-  const nt = A.settings?.newTasks;
-  if (!nt) return "";
+  if (!A.settings) return "";
+  const nt = A.settings.newTasks;
+  // The settings sweep: nothing set reads as what happens then, never a blank row.
+  if (!nt) return t("newtasks.state.auto");
   const parts = [];
   if (nt.where) {
     const c = taskComputers().find((d) => (d.home ? "local" : d.id) === nt.where);
     if (c) parts.push(c.name);
   }
   if (nt.agent) parts.push(harnessName(nt.agent));
-  return parts.join(t("acct.sep"));
+  return parts.length ? parts.join(t("acct.sep")) : t("newtasks.state.auto");
 }
 
 /**
@@ -733,6 +737,8 @@ export function MoreTier(p: { peers?: boolean }) {
   const ruleLines = rules.map((r) => ruleWords(r.text));
   const rulesLine = (defaultLines.length ? defaultLines : ruleLines).join(t("acct.sep"));
   const ready = (A.agents ?? []).filter((h) => h.installed && h.loggedIn).length;
+  // The settings sweep: every row of 更多 says where it stands while closed (the Mac's moreGroup).
+  const trustLine = t("partner.trust.state") + (A.standing.length ? "\n" + t("partner.trust.state.waived", A.standing.length) : "");
   const recordsLine = f && f.looks !== false && !(f.outsideHidden ?? []).length && !(f.outsideFolders ?? []).length ? t("records.past.note") : "";
   // Like the Mac's `a.open` map: more than one row can be open (the rules and the trust lists
   // are read together), and a tap on one never closes another.
@@ -755,7 +761,7 @@ export function MoreTier(p: { peers?: boolean }) {
             <NewTasksSection />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("handoff.title")} line={isOpen("handoff") ? undefined : ready === 1 ? t("handoff.one") : undefined} open={isOpen("handoff")} onClick={() => toggle("handoff")} />
+        <OpenRow tile={undefined} title={t("handoff.title")} line={isOpen("handoff") ? undefined : ready === 1 ? t("handoff.one") : t(s.limitHandoff ? "handoff.row" : "handoff.state.off")} open={isOpen("handoff")} onClick={() => toggle("handoff")} />
         {isOpen("handoff") && (
           <div class="g-block">
             <HandoffRows />
@@ -767,7 +773,7 @@ export function MoreTier(p: { peers?: boolean }) {
             <RecordsRows />
           </div>
         )}
-        <OpenRow tile={undefined} title={t("partner.trust.title")} open={isOpen("trust")} onClick={() => toggle("trust")} />
+        <OpenRow tile={undefined} title={t("partner.trust.title")} line={isOpen("trust") ? undefined : trustLine} open={isOpen("trust")} onClick={() => toggle("trust")} />
         {isOpen("trust") && (
           <div class="g-block">
             <TrustRows />

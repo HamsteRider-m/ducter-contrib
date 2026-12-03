@@ -665,7 +665,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 	if len(ready) == 1 {
 		note = a.L.T("loadout.tasks.only", harnessName(ready[0].Harness))
 	}
-	// Batch B: the quota, said once, on the collapsed row (each agent's own words, its name on the line).
+	// Batch B: the quota, said once, on the collapsed row (each agent's own words, its name on the line; the settings sweep: one agent per line).
 	var quotas []string
 	for i := range ready {
 		h := &ready[i]
@@ -674,7 +674,7 @@ func (a *App) tasksGroup(c *ui.Context) {
 		}
 	}
 	a.group(c, "tasks", title, "", func() {
-		if a.openRow(c, "tasks", a.agentTile(c, ready[0].Harness, false), note, strings.Join(quotas, a.L.T("acct.sep")), t.InkMuted, lo.tasksOpen, nil) {
+		if a.openRow(c, "tasks", a.agentTile(c, ready[0].Harness, false), note, strings.Join(quotas, "\n"), t.InkMuted, lo.tasksOpen, nil) {
 			lo.tasksOpen = !lo.tasksOpen
 		}
 		if !lo.tasksOpen {
@@ -1088,11 +1088,15 @@ func (a *App) newTasksChoice() struct {
 	return out
 }
 
-// newTasksState is 新任务默认's one line on the More row, when something was set.
+// newTasksState is 新任务默认's one line on the More row: what was set, or (the settings sweep)
+// that nothing was, so the row never reads blank.
 func (a *App) newTasksState() string {
 	st := a.S.Settings
-	if st == nil || st.NewTasks == nil {
+	if st == nil {
 		return ""
+	}
+	if st.NewTasks == nil {
+		return a.L.T("newtasks.state.auto")
 	}
 	var parts []string
 	if st.NewTasks.Where != "" {
@@ -1104,6 +1108,9 @@ func (a *App) newTasksState() string {
 	}
 	if st.NewTasks.Agent != "" {
 		parts = append(parts, harnessName(st.NewTasks.Agent))
+	}
+	if len(parts) == 0 {
+		return a.L.T("newtasks.state.auto")
 	}
 	return strings.Join(parts, a.L.T("acct.sep"))
 }

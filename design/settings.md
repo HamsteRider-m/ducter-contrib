@@ -2068,7 +2068,7 @@ The review's ranks 6, 9 and 10, built on both clients. Shots: `.shots/settings-c
 - **Import lists its importers itself.** The same rows Plugins shows (the app's mark, name, the
   fact, the trust tag) are on Import, each with **安装 / Install**, opening the same shared consent
   sheet (`ImportSheet` in `imports.tsx`, rendered by both panes). An app not on this computer is a
-  quiet row saying **在哪台电脑上有？ / Which computer has it?** and offers no install; the head's
+  quiet row saying **这台电脑上还没有它 / Not on this computer yet** and offers no install; the head's
   count of installable importers counts only those that would bring something.
 - **Chat apps rest short.** A never-set-up app's row says where to find the partner
   (**在 Telegram 里找我 / Find me in Telegram**, **在钉钉里找我 / Find me in DingTalk**); its privacy
@@ -2253,3 +2253,29 @@ asking, what it thinks with, New tasks start and projects, and for every other r
 - Shots: `.shots/setting-by-talk/web/` (1180, 390 and 320, zh and en, light and dark; the line taken
   back; the look tapped) and `.shots/setting-by-talk/mac/` (1150, zh and en, light and dark: changed,
   taken back, the look and a chat app).
+
+## The settings sweep (D-PENDING, 2026-12-04)
+
+Every pane on both clients, shot before and after (`.shots/settings-sweep/`), against the ducter-ui
+checklist. What it settled:
+
+- **A row's line may hold several facts, one per line.** `OpenRow` (web) and `openRowOn` (Mac) split
+  the line on a newline; each fact is its own line, never joined (D291). 做事的's allowance uses it:
+  one agent per line, each under its own name.
+- **Two rows that read alike say their app** (`rowApp`): Accounts' rows are titled by the account, so
+  when two of a source's rows share a title (one Slack workspace as Slack and as Slack bot; one
+  address as mail and as calendar) each says its app as its line. A row whose title is its own says
+  nothing more.
+- **更多's rows say where they stand while closed:** 额度用完的时候 says **直接换别的 AI agent 接着做**
+  or **等它恢复，再接着做**; 新任务默认 with nothing set says **每个任务我来挑**; 要不要先问 says
+  **发出去、改不回来、登录和付钱的先问你**, and **你说过不用问的有 {n} 个** under it when there are some.
+- **On a phone (≤480) a choice under an untiled row spans the words' column** inside the card (the
+  general form of D801's to-do source fix), and the card's last line stands on the rows' edge. A
+  state row's short quiet action stays beside its words at ≤520 (D443 drops only long buttons).
+- **About on the Mac says a Mac once:** the hero leaves out a Mac the versions group's line to run
+  names, as the web does.
+- **Import says a fact:** an app not on this computer reads **这台电脑上还没有它 / Not on this computer
+  yet**.
+
+Left: the update hero's button above what it updates (Batch C's shape); 更多's row order differs by
+one row between the clients; the Mac keeps a row's line while it is open, the web hides it.

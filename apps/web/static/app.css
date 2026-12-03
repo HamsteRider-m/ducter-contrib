@@ -29722,6 +29722,31 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
     max-width: 100%;
   }
 }
+/* The settings sweep: the same for every card on a phone. From 480 down a row with no tile already
+   stands on the card's inset (Batch E), so the pull back over the tile column put the track past the
+   card's left edge: Tuwa's 每天最多 cut its $5 in half. The track spans the words' column, inset
+   alike on both sides. */
+@media (max-width: 480px) {
+  .chat-row:not(.tiled) > .seg,
+  .set-page.pushed .set-card > div.chat-row:not(.tiled) > .seg {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+  }
+  /* One left edge: in a card whose rows lost the tile column, its last line (the quiet note and its
+     actions) stands on that same edge instead of alone on the old one. A card whose rows all keep
+     their tiles keeps its note under their words. */
+  .set-card:has(> .chat-row:not(.tiled)) > .chat-foot {
+    padding-left: var(--set-in, var(--s4));
+  }
+}
+/* The settings sweep: a state row's quiet text action (查看 ›, 每一步 ›) is short; it stays beside its
+   words on a phone instead of dropping to a line of its own under them (D443 drops only the long
+   buttons, 改由这台收 and its like). */
+@media (max-width: 520px) {
+  .mem-g .chat-row.act-under:has(> .btn.text:last-child) { flex-wrap: nowrap; }
+  .mem-g .chat-row.act-under:has(> .btn.text:last-child) .grow { flex-basis: 0; min-width: 0; }
+}
 
 /* D808 (issue 374): a partner drawn by another, on its one card: the figure in its six states on a
    paper tray inside the card (six in a row; three by two where the card is narrow, never one alone),
