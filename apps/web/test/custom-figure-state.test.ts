@@ -7,12 +7,14 @@
 // 3. D791 (e): the only colour override is a pack's `tint: "none"`; a partner wearing such a pack
 //    has no colour to pick; every other partner keeps its look's exact LOOK_CLAY filter.
 // 4. D791 (c): each measured frame stands on its feet at the square's bottom centre.
+// 5. A cold start paints a partner's own figure from the kept last screen, not the pebble first.
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CustomFigureInfo } from "@ducter/protocol/src/partners.ts";
 import { A } from "../src/app.ts";
 import { customFigureRules } from "../src/custom-figures.ts";
+import { GLANCE_KEY, loadGlance, type Glance } from "../src/glance.ts";
 import { clayFilter, clayStyle, figArt, keepsOwnColours } from "../src/partners.tsx";
 import { standsIn } from "../src/views.tsx";
 
@@ -99,5 +101,42 @@ describe("custom figures on web (#374)", () => {
     expect(css).toContain('img[src*="art/custom-fig/owl/working."] { transform-origin: 48% 97%; scale: 1.2; translate: 2% 3%; }');
     expect(css).toContain('img[src*="art/custom-fig/fox/"] { scale: 0.96; transform-origin: 50% 100%; }');
     expect(customFigureRules([])).toBe("");
+  });
+
+  test("a cold start wears the partner's own figure in the first frame: the last screen keeps the figure folders", () => {
+    const g = globalThis as { localStorage?: unknown };
+    const had = { ls: g.localStorage, device: A.glanceDevice, persona: A.S.persona, shown: A.partnerShown };
+    const m = new Map<string, string>();
+    g.localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    try {
+      // Kept: the partners and the figure folders they wear, together.
+      A.glanceDevice = "dev1";
+      A.S.persona = "default";
+      A.partners = [{ id: "default", name: "小鸭", look: "plum", figure: "owl", asks: 0 }];
+      A.customFigures = new Map([["owl", OWL]]);
+      A.keepGlance(true);
+      const kept = loadGlance("dev1", g.localStorage as never)!;
+      expect(m.has(GLANCE_KEY)).toBe(true);
+      expect(kept.figures).toEqual([OWL]);
+
+      // The next open: nothing from the home yet, the kept screen painted first.
+      A.partners = undefined;
+      A.customFigures = new Map();
+      A.partnerShown = "default";
+      A.restore(kept);
+      const wear = A.speakerFor().wear;
+      expect(wear).toEqual({ figure: "owl", look: "plum", tint: "none" });
+      expect(figArt("idle", wear)).toBe("app/art/custom-fig/owl/idle.png"); // not app/art/idle.webp (the pebble)
+
+      // A last screen kept before this change (no figures) still opens: the pebble stands in, as before.
+      A.customFigures = new Map();
+      A.restore({ ...kept, figures: undefined } as Glance);
+      expect(figArt("idle", A.speakerFor().wear)).toBe("app/art/idle.webp");
+    } finally {
+      g.localStorage = had.ls;
+      A.glanceDevice = had.device;
+      A.S.persona = had.persona;
+      A.partnerShown = had.shown;
+    }
   });
 });
