@@ -552,9 +552,10 @@ export function handedBack(from: string, progress: string[], carry?: CarryOver):
  * rejected the resume, or it was archived and its session is gone): focus-window-states
  * parked -> hot, "start a new session in the same window from brief + checkpoint".
  */
-export function startedAfresh(progress: string[]): string {
+export function startedAfresh(progress: string[], report?: CarryOver["report"]): string {
   const where = progress.length ? `\n\nWhere it stood (saved progress, oldest first):\n${progress.map((p) => `- ${p}`).join("\n")}` : "";
-  return `Your earlier session on this task couldn't be resumed, so this is a new session on the same task and place. Check where the work stands (git status, git log, the files), then continue with the brief from there. Don't start over.${where}\n\nReport via report_to_main when done, blocked, or needing a decision.`;
+  // D-PENDING: its last report too (what it last told the person it had done), as a hand-over carries.
+  return `Your earlier session on this task couldn't be resumed, so this is a new session on the same task and place. Check where the work stands (git status, git log, the files), then continue with the brief from there. Don't start over.${where}${report ? `\n\nYour last report (${report.state}): ${report.summary}${report.questions.map((q) => `\n- You asked: ${q}`).join("")}` : ""}\n\nReport via report_to_main when done, blocked, or needing a decision.`;
 }
 
 /** D394: a repeating task's round in a fresh session: its last session had compacted (research/158). */

@@ -296,6 +296,9 @@ const LINES = {
     refuses_root: "没能开始：{what} 不肯在 {computer} 上以 root 身份运行",
     old: "没能开始：{computer} 上的 Ducter 版本太旧，还用不了 {what}",
     away: "没能开始：{computer} 连不上了",
+    // D-PENDING: it took too long to open (on a resume: to pick up the last session), never "its settings".
+    slow: "没能开始：{what} 在 {computer} 上启动太慢",
+    slow_resume: "没能接着做：{what} 在 {computer} 上接上次的会话太慢",
     other: "没能开始：{what} 在 {computer} 上一开始就出了错",
     other_bare: "没能开始：开始的时候出了问题",
     cloning: "{what} 的代码还没在哪台电脑上，我先在 {computer} 上拉一份。",
@@ -312,6 +315,8 @@ const LINES = {
     refuses_root: "Couldn't start: {what} won't run as root on {computer}",
     old: "Couldn't start: Ducter on {computer} is too old for {what}",
     away: "Couldn't start: {computer} can't be reached",
+    slow: "Couldn't start: {what} took too long to start on {computer}",
+    slow_resume: "Couldn't carry on: {what} took too long to pick up the last session on {computer}",
     other: "Couldn't start: {what} hit an error as it started on {computer}",
     other_bare: "Couldn't start: something went wrong as it started",
     cloning: "{what}'s code isn't on any of your computers yet, so I'm cloning it on {computer} first.",
@@ -492,7 +497,7 @@ export function createPlaces(d: PlacesDeps): PlacesPort {
       // D415: the agent's own name when it is the agent that didn't start; a repository's name for a
       // lock (the lock's own path is never the card's word); else the repository or the folder.
       const repoOf = c?.place.kind === "repo" ? basename(c.place.repoPath) : "";
-      const agentWhy = p.why === "agent" || p.why === "not_installed" || p.why === "signed_out" || p.why === "old" || p.why === "refuses_root" || p.why === "other";
+      const agentWhy = p.why === "agent" || p.why === "not_installed" || p.why === "signed_out" || p.why === "old" || p.why === "refuses_root" || p.why === "slow" || p.why === "other";
       // D472: a folder that isn't there may still be a repository Ducter knows by its name (a project's origin).
       // D476: from every project and task place Ducter knows, and the task's own words ("Nowledge Mem").
       const folderName = basename(p.path) || "";
@@ -525,7 +530,7 @@ export function createPlaces(d: PlacesDeps): PlacesPort {
       if (p.resume) {
         for (const k of ["elsewhere", "cloneHere", "pickHere", "clearLock"] as const) delete cant[k];
         cant.resume = true;
-        const said = line(lang, lk, { computer, what });
+        const said = line(lang, p.why === "slow" ? "slow_resume" : lk, { computer, what });
         return { ...cant, line: said.startsWith(LEAD[lang].start) ? LEAD[lang].resume + said.slice(LEAD[lang].start.length) : said };
       }
       return { ...cant, line: line(lang, lk, { computer, what }) };

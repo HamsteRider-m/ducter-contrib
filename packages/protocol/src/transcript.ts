@@ -154,7 +154,7 @@ export function relayNewsOf(b: Bodies["owned_news"]): RelayNews | undefined {
 export type ToldSay = "adopted" | "lent" | "returned" | "stopped" | "declined" | "reopened" | "taken_back" | "given_back" | "loan_lost" | "looked" | "other";
 
 /** What a note says (D207). Every other system line (session started, memory recalled, a retry, an archive) says nothing. */
-export type NoteSay = "earlier" | "limit" | "compacted" | "compact_failed" | "interrupted" | "retry" | "stalled" | "offline" | "reconnecting" | "back" | "waiting_device" | "fresh" | "moved" | "switched" | "retuned" | "effort_dropped" | "model_refused" | "guard" | "to_own_browser" | "error" | "error_delivery" | "error_start" | "error_resume" | "mend_reopen" | "mend_clone_here" | "mend_start_at" | "mend_clear_lock" | "mend_rethink" | "mend_stall";
+export type NoteSay = "earlier" | "limit" | "compacted" | "compact_failed" | "interrupted" | "retry" | "stalled" | "offline" | "reconnecting" | "back" | "waiting_device" | "fresh" | "fresh_slow" | "moved" | "switched" | "retuned" | "effort_dropped" | "model_refused" | "guard" | "to_own_browser" | "error" | "error_delivery" | "error_start" | "error_resume" | "mend_reopen" | "mend_clone_here" | "mend_start_at" | "mend_clear_lock" | "mend_rethink" | "mend_stall";
 
 const KICKOFF = /^(<brief>|Start the task ")/;
 
@@ -189,6 +189,8 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   if (r.stall) return { say: "stalled" };
   // D528: only a resume the agent refused is said. A round's fresh session (D394's designed path:
   // a long rest or a compaction, seeded from the checkpoints) is silent: it was said every round.
+  // D-PENDING: picking up the last session took too long, so a new one carries on: said as that.
+  if (r.fresh === "slow_open") return { say: "fresh_slow" };
   if (r.fresh && r.fresh !== "round") return { say: "fresh" };
   if (r.effortDropped) return { say: "effort_dropped", ...(str(r.effortDropped) ? { name: str(r.effortDropped) } : {}) };
   // D698 (#289): OAR refused a session that asked for one model and would have run another

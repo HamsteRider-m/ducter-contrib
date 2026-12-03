@@ -4507,3 +4507,15 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
   shell lines; dependencies and an install hint up front; prose apart from scripts) and a lint at
   authoring time. *Trigger:* the first carried skill seen failing on another OS for a host-bound
   step, or Mem's `skills create/refine` growing a lint Ducter can point at.
+
+## A session slow to open, after D-PENDING (task 8dnq589f)
+
+- [ ] **Measure it on a real Claude Code.** How long a resume of a long session (tens of MB) takes
+  to answer `initialize` and `get_settings` on the worker Mac, and whether a new session in the same
+  folder is slow too (the Log says it was; the cause is inferred). *Trigger:* the next `slowOpen`
+  line in a Log, or a spare hour on a worker with a long session; then set the waits from it.
+- [ ] **A first open that times out.** It reads as `slow` and climbs D473's start ladder at the
+  runtime's 30 s again. *Trigger:* a `slow` start (not a resume) in `ducter repairs`; then its retry
+  waits `SLOW_OPEN_MS` too.
+- [ ] **OAR takes the wait upstream.** `openReadbackMs` lives in Ducter's patch to OAR 0.141.3.
+  *Trigger:* the next OAR upgrade; ask for the option there and drop the patch hunk.

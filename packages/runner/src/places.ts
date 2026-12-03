@@ -15,6 +15,7 @@ import { ducterDataRefusal, ducterFolder, isDucterData, markDucterFolder } from 
 import { cloneRepo, cloneTarget } from "@ducter/protocol/src/clone.ts";
 import { cutAtWordEnd } from "@ducter/protocol/src/names.ts";
 import { fallbackBranch } from "./branch-name.ts";
+import { slowOpen } from "./open-wait.ts";
 import { expandTilde, isInside } from "@ducter/protocol/src/os-env.ts";
 
 export function expandHome(p: string): string {
@@ -109,7 +110,7 @@ export function placeProblem(message: string): { why: PlaceWhy; path: string } |
 }
 
 export type PlaceWhy = "no_repo" | "no_folder" | "clone_failed" | "busy";
-export type StartWhy = PlaceWhy | "agent" | "not_installed" | "signed_out" | "old" | "refuses_root" | "away" | "other";
+export type StartWhy = PlaceWhy | "agent" | "not_installed" | "signed_out" | "old" | "refuses_root" | "away" | "slow" | "other";
 
 /**
  * D415: every start failure, read into a word the card can say: its place (above), the agent that
@@ -123,6 +124,10 @@ export function startProblem(message: string): { why: StartWhy; path: string } {
   // nothing a retry, another place or a sign-in changes on that computer.
   if (/cannot be used with root\/sudo privileges|refuses to run as root/i.test(message)) return { why: "refuses_root", path: "" };
   if (/can't be reached|is offline|not connected|went away|disconnected/i.test(message)) return { why: "away", path: "" };
+  // D-PENDING: the agent didn't answer its opening readbacks in time (OAR: "claude did not answer
+  // get_settings within 30000 ms, so effort high cannot be confirmed"): it was slow to open, not
+  // its model or its settings at fault.
+  if (slowOpen(message)) return { why: "slow", path: "" };
   // D472: the common agent failures have their own word and their own fix (install it there, sign
   // in there, update that computer's Ducter), so "other" is what is truly unknown.
   if (/\bis not installed\b|command not found|spawn \S+ ENOENT|not found on PATH|needs node or the \S+ command on PATH/i.test(message)) return { why: "not_installed", path: "" };

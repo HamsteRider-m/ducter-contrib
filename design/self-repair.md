@@ -82,6 +82,20 @@ with the person's own fix (install or sign in, then Try again). A restart's re-s
 that meets the same cause tells nobody again. A computer that is away is not this: the answer waits
 through D293's grace and goes when it is back.
 
+**A session slow to open (D-PENDING).** An agent loading a long session answers its opening
+readbacks late (task 8dnq589f: Claude Code, a 68 MB transcript, OAR's fixed 30 s). Nothing has
+reached the agent before those readbacks, so this rung is safe inside the runner, before anything
+above: a resume waits 3 min per readback (a fresh open keeps the runtime's 30 s); one that still
+runs past it is tried once more at 10 min (the builder's record only); then a new session of the
+same agent, model and effort carries on from the brief, every checkpoint and the last report, at
+10 min too, with one line: **接上次的会话太慢，换了个新会话，从保存的进度接着做 / Picking up the
+last session took too long; carrying on in a new session from its saved progress**. Never another
+agent or model by code. Only when that fails too is the task failed with `cant.why: "slow"`
+(**没能接着做：{agent} 在 {computer} 上接上次的会话太慢 / Couldn't carry on: {agent} took too long
+to pick up the last session on {computer}**) and handed to the partner as above, told what was
+tried and that nothing points at its model or settings. The wait rides `SessionSpec.openWaitMs`
+to a patch of OAR's (`openReadbackMs`) until OAR has it.
+
 **Moving it or putting it down (#371, D785).** A code task moves to another computer like
 any other (its branch pushed behind the person's Go; the Switch sheet offers the other computers,
 and only a folder stays, D142). The computer it leaves may be unable to push (away, its disk gone):

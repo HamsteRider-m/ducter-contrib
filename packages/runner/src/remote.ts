@@ -14,6 +14,7 @@ import type { ActionResult, PrOptions } from "./integrate.ts";
 import { WbFail, type WbCall, type WbFetch, type WbFetched } from "./workbench.ts";
 import type { WbAnswer, WbError } from "@ducter/protocol/src/workbench.ts";
 import type { ResolvedPlace } from "./places.ts";
+import { remoteStartMs } from "./open-wait.ts";
 import { sidecarFromWire, type BrowserSidecar, type SidecarInput, type SidecarWire } from "./browser.ts";
 import type { DucterBrowserPort } from "@ducter/protocol/src/internal.ts";
 
@@ -229,7 +230,7 @@ export function remoteOps(link: WorkerLink, o: { ducter?: DucterBrowserPort } = 
         const key = randomBytes(8).toString("hex");
         // The worker answers start before it sends the session's first frame, on one ordered
         // socket; the answer resolves in a microtask, so the listener is in place in time.
-        const r = await guard(link.call<{ sessionId?: string; canSteer: boolean; canStop?: boolean; asks?: boolean }>("start", { key, spec }, 5 * 60_000));
+        const r = await guard(link.call<{ sessionId?: string; canSteer: boolean; canStop?: boolean; asks?: boolean }>("start", { key, spec }, remoteStartMs(spec.openWaitMs)));
         return remoteSession(link, key, r);
       },
       // #295: a worker's own agent catalogs, read there: a task's / and the New task card's
