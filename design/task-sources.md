@@ -61,7 +61,16 @@ conventions, and gives two owners for one field, so conflicts need rules. One ow
   becomes **one card**: its question says how many are new (a single one names its title), and the
   card lists each to-do by its title once: **接下 / Take them** · **现在不 / Not now**
   (the default; left alone it fades like every D453 offer and says nothing). The partner is not woken
-  to ask in its own words: the card is the question. **不用说 / Stay quiet** (Obsidian's default: a
+  to ask in its own words: the card is the question. **A review request** (D-PENDING) is not a to-do:
+  while a live Keep's rounds review pull requests of the same GitHub owner (read from what they
+  reviewed: `review_report` refs, a `gh pr review -R owner/repo` they ran, a report's evidence linking
+  a pull request review; `core/src/review-cover.ts`), a new request there is that Keep's work: no
+  card, a `source_seen` with `coveredBy` that does not wake the partner. Otherwise its card says the
+  literal thing, **{author} 的 PR {label}「{title}」在等你 review。/ {author}'s pull request {label}
+  “{title}” is waiting for your review.** (several: **有 {n} 个 PR 在等你 review。/ {n} pull requests
+  are waiting for your review.**), Go **去 review / Review it · Review them**, and Go opens a review
+  task (`needs.reviews`, its brief a review's: never pushes, never posts itself). The item keeps
+  `review` and `author` on its ref, so the partner reads it as a review request. **不用说 / Stay quiet** (Obsidian's default: a
   personal list churns; it waits to be asked). **直接接下 / Take it on**: the standing go, at most 5 a
   day per source; the sixth is offered.
 - **The standing go is learned, X2's way:** after two to-dos the person took from one source in 14 days

@@ -812,6 +812,8 @@ export interface Bodies {
     /** research/244 rule 5: new ones held for a quiet moment and offered as one card: the partner is
      *  not woken (the card is the offer), and render says nothing over it. */
     offered?: boolean;
+    /** D-PENDING: new: a review request a live review Keep covers (its work, never offered; the partner is not woken). */
+    coveredBy?: { keepId: string; title: string };
   };
   // D341: one write to the to-do's app on the person's behalf (comment, close, tick, untick), with
   // the Go or standing go that allowed it. Done for you reads it (sent: comment; changed: the rest).

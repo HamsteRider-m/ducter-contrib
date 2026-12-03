@@ -85,6 +85,7 @@ import { handleDoorbell } from "./doorbell.ts";
 import { createWorkers, deviceRoutes, splitSockets, type Workers, type WorkerSocketData } from "./workers.ts";
 import { createPusher, inQuiet, openPushStore, type Pusher, type PushStore } from "./push.ts";
 import { offerRoom, quietGap } from "./quiet-gap.ts";
+import { createReviewCover } from "./review-cover.ts";
 import { createApnsSender, createAppPushSender, http2Transport, loadApnsConfig, type ApnsSender, type ApnsTransport } from "./apns.ts";
 import { createActivitySender, createAmbient, openAmbientStore } from "./ambient.ts";
 import { createRelayClient, relayUrl, type RelayFetch } from "./push-relay.ts";
@@ -610,7 +611,7 @@ export function triggersPartner(e: LogEvent, decisionFor?: (id: string) => Bodie
     const b = e.body as Bodies["source_seen"];
     // research/244 rule 5: an offer is a card of code's own (Go takes them); the partner is not
     // woken to say a bubble question over it.
-    if (b.change === "new" && b.offered) return false;
+    if (b.change === "new" && (b.offered || b.coveredBy)) return false;
     return b.change === "new" || b.change === "closed";
   }
   if (e.kind === "source_write") {
@@ -3221,6 +3222,8 @@ export function startCore(opts: CoreOptions = {}): Core {
     // D781 (offers-batch): and only when no offer card is open, the last was a while ago, and
     // the day's few are not used up; what arrives meanwhile joins the one held batch.
     offerRoom: () => offerRoom({ log, decisions, now: clock.now() }),
+    // D-PENDING: a review request a live review Keep covers (its rounds review that owner's PRs) is never offered.
+    reviewCover: createReviewCover({ log, keeps: () => keepsRef?.all() }),
     now: () => clock.now(),
     // D359: a handed-over to-do opens like 交给{name} on On hand: its repository's folder, its words as the brief.
     openTask: async (item, extra) => {
@@ -3229,8 +3232,9 @@ export function startCore(opts: CoreOptions = {}): Core {
       const place = where?.ok ? where.place : item.kind === "github" ? placeForRepo((await newTask.options().catch(() => ({ places: [] }))).places, item.where)?.place : undefined;
       // D508: the to-do's whole title, and the person's language (never the issue's).
       // D522: its number starts the branch (`ducter/11028-<slug>`).
-      const todo = item.kind === "github" && /^#\d+$/.test(item.label) ? item.label.slice(1) : undefined;
-      const r = await newTask.open({ words: item.title, title: item.title, language: langNow(), ...(place ? { place } : {}), ...(todo ? { todo } : {}), brief: `${item.title}\n\n${briefOf(item)}${extra ? `\n${extra}` : ""}` });
+      // D-PENDING: a review request's task reviews (needs.reviews, D612): no branch of its own.
+      const todo = item.kind === "github" && !item.review && /^#\d+$/.test(item.label) ? item.label.slice(1) : undefined;
+      const r = await newTask.open({ words: item.title, title: item.title, language: langNow(), ...(place ? { place } : {}), ...(todo ? { todo } : {}), ...(item.review ? { needs: { reviews: true } } : {}), brief: `${item.title}\n\n${briefOf(item)}${extra ? `\n${extra}` : ""}` });
       if (!r.ok) return { ok: false, error: r.message ?? r.reason };
       return "card" in r ? { ok: true, taskId: r.card.taskId } : { ok: false, error: "it became a routine" };
     },

@@ -419,7 +419,8 @@ export interface Pile {
   /** A sort is due (a day since the last, or never with a model now there). */
   due(): boolean;
   setAsk(a: Ask | undefined): void;
-  hand(refs: string[]): Promise<{ queued: number; started: number; error?: string }>;
+  /** `known`: what the offer said of them (a review request stays one: its task reviews, D-PENDING). */
+  hand(refs: string[], known?: SourceItemRef[]): Promise<{ queued: number; started: number; error?: string }>;
   choose(ref: string, pick: PilePick | "keep"): Promise<void>;
   close(refs: string[]): Promise<{ done: number; failed: number }>;
   preRead(ref: string): Promise<PreRead | undefined>;
@@ -776,7 +777,9 @@ export function createPile(d: PileDeps): Pile {
 
   async function startNext(rec: QueueRec): Promise<boolean> {
     if (!d.openTask) return false;
-    const full = (await d.item(rec.item.ref, rec.item.source).catch(() => undefined)) ?? rec.item;
+    const read = (await d.item(rec.item.ref, rec.item.source).catch(() => undefined)) ?? rec.item;
+    // A review request stays one when read again (the app's read of one PR doesn't say it).
+    const full = rec.item.review ? { ...read, review: true, ...(rec.item.author && !read.author ? { author: rec.item.author } : {}) } : read;
     if (full.state === "closed") return true; // closed meanwhile: nothing to do
     const brief = full.kind === "github" && !full.pr ? `When it's done, open a pull request whose description says "Fixes ${full.where}${full.label}".` : "";
     const r = await d.openTask(full, brief).catch((err): { ok: boolean; taskId?: string; error?: string } => ({ ok: false, error: (err as Error).message }));
@@ -982,11 +985,13 @@ export function createPile(d: PileDeps): Pile {
     setAsk(a) {
       ask = a;
     },
-    async hand(refs) {
+    async hand(refs, known) {
       let queuedN = 0;
       for (const ref of [...new Set(refs)].slice(0, 100)) {
         if (live(ref) || queued(ref)) continue;
-        const i = st.items.find((x) => x.ref === ref) ?? (await d.item(ref).catch(() => undefined));
+        const got = st.items.find((x) => x.ref === ref) ?? (await d.item(ref).catch(() => undefined));
+        const k = known?.find((x) => x.ref === ref);
+        const i = got && k?.review ? { ...got, review: true, ...(k.author ? { author: k.author } : {}) } : got;
         if (!i || i.state === "closed") continue;
         delete st.handed[ref];
         st.chosen[ref] = "hand";
