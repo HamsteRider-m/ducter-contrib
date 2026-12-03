@@ -404,11 +404,13 @@ var zhMemory = Table{
 	"memsetup.head.one":         "还差一步",
 	"memsetup.head.left":        "还差 %s 步",
 	"memsetup.steps":            "每一步",
-	"memsetup.look.done":        "做好了",
-	"memsetup.look.now":         "下一步",
-	"memsetup.look.failed":      "没走通",
-	"memsetup.look.busy":        "正在弄",
-	"memsetup.look.later":       "之后",
+	// D-PENDING: the Mem group's heading, a name the same in every language (Find a setting lands on it).
+	"mem.group":            "Nowledge Mem",
+	"memsetup.look.done":   "做好了",
+	"memsetup.look.now":    "下一步",
+	"memsetup.look.failed": "没走通",
+	"memsetup.look.busy":   "正在弄",
+	"memsetup.look.later":  "之后",
 
 	// D801: what turning Agent messaging off reaches on a Local Bridge, in Mem's word (the view's Revoke).
 	"peers.switch.on.local.server": "用的是你选的「%s」。关掉后，Nowledge Mem 不再给这台电脑传话；别的电脑照常。",
@@ -810,6 +812,7 @@ var enMemory = Table{
 	"memsetup.head.one":         "One step to go",
 	"memsetup.head.left":        "%s steps to go",
 	"memsetup.steps":            "Steps",
+	"mem.group":                 "Nowledge Mem",
 	"memsetup.look.done":        "Done",
 	"memsetup.look.now":         "Next",
 	"memsetup.look.failed":      "Didn't go through",

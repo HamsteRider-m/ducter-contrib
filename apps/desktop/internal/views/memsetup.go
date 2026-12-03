@@ -496,7 +496,7 @@ func (a *App) memSetup(c *ui.Context, key string, mailbox bool, intro func(), af
 				}
 			}
 		}
-		a.headRow(c, key, a.memTile(c, !v.Done), "Nowledge Mem", a.memWord(v.Head), tone, ctl)
+		a.headRow(c, key, a.memTile(c, !v.Done), a.L.T("mem.group"), a.memWord(v.Head), tone, ctl)
 		if intro != nil {
 			intro()
 		}

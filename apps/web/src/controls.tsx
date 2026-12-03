@@ -12,6 +12,7 @@ import { askTokens } from "@ducter/protocol/src/ask-text.ts";
 import { copyAndSay } from "./conv-copy.ts";
 import { COPY_GLYPH } from "./markdown.ts";
 import { CHECK_GLYPH } from "./copy-button.tsx";
+import { lookRowStep } from "./look-step.ts";
 import { ASK_KIND_GLYPHS, ASK_KIND_STROKE } from "@ducter/protocol/src/ask-kind.ts";
 
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
@@ -1590,11 +1591,13 @@ export type LookTile = { id: string; name: string; spoken?: string; on: boolean;
 export function LookTiles(p: { label: string; looks: LookTile[]; stone: ComponentChildren; onPick: (id: string) => void }) {
   const at = p.looks.findIndex((l) => l.on);
   const key = (e: KeyboardEvent, i: number) => {
-    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!d) return;
+    const across = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const down = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!across && !down) return;
     e.preventDefault();
-    const n = (i + d + p.looks.length) % p.looks.length;
-    ((e.currentTarget as HTMLElement).parentElement?.children[n] as HTMLElement | undefined)?.focus();
+    const tiles = [...((e.currentTarget as HTMLElement).parentElement?.children ?? [])] as HTMLElement[];
+    const n = across ? (i + across + tiles.length) % tiles.length : lookRowStep(tiles.map((t) => t.getBoundingClientRect()), i, down);
+    if (n >= 0) tiles[n]?.focus();
   };
   return (
     <div class="look-tiles" role="radiogroup" aria-label={p.label}>

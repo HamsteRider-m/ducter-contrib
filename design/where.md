@@ -278,7 +278,11 @@ its pushed branch; uncommitted work never moves. What this note adds:
    line says why and that it stays where it was, as it was; its state is untouched, so a move that
    didn't happen never reads as work that didn't. A computer that still holds the task's working
    copy takes it back on its own branch, never a new branch name. A place names its computer by
-   id, never by its name.
+   id, never by its name. The why travels as a code (`MoveRefused`: `no_repo`, `other_origin`,
+   `no_origin`, `diverged`, `unreachable`, `older`, `not_here`, `other`, with the computer it was
+   going to and the one it stays on) on the switch's `action_result`; each client says it in its
+   own language (`move.refused`, `move.no.<why>`, D-PENDING). The runner's English, with git's or
+   the worker's own words, is a step of the task's and the partner's tool result, never the sheet's.
 
 ## 8. Copy (zh + en, from the glossary; D78 spacing: a space where Han meets Latin or a digit)
 
@@ -304,6 +308,15 @@ its pushed branch; uncommitted work never moves. What this note adds:
 | `where.waits.only` | 得用 {device} 上的 {thing}，它醒了我就开始。 | This needs {thing} on {device}. I'll start when it wakes. |
 | `where.pin_blocked` | {agent} 只在 {device} 上，它现在连不上。等它，还是换个来做？ | {agent} is only on {device}, and it can't be reached. Wait, or have someone else do it? |
 | `where.first_line` | 以后每个任务都会写明在哪台电脑上做。 | From now on, every task says which computer it's on. |
+| `move.refused` (in `who.failed`, D-PENDING) | {why}。它还在 {from} 上，原样没动。 | {why}. It stays on {from}, as it was. |
+| `move.no.no_repo` | {to} 上没有它的代码 | {to} has no copy of its code |
+| `move.no.other_origin` | {to} 上那份是别的仓库的代码 | the copy on {to} is of another repository |
+| `move.no.no_origin` | 看不出它的代码是哪个仓库的，在 {to} 上找不到对应的那份 | Ducter can't tell which repository its code is from, so it can't find the copy on {to} |
+| `move.no.diverged` | 它的分支在 {to} 上和 origin 上各自改过了，没法直接接着做 | its branch moved on both on {to} and on origin, so it can't simply carry on |
+| `move.no.unreachable` | 这会儿连不上 {to} | {to} can't be reached right now |
+| `move.no.older` | {to} 上的 Ducter 太旧，先在那边更新 | {to} runs an older Ducter; update it there first |
+| `move.no.not_here` | {to} 已经不在你的电脑里了 | {to} isn't one of your computers now |
+| `move.no.other` | {to} 没能接手，原因写在任务的步骤里 | {to} couldn't take it; the task's steps say why |
 | `newtask.computer` | 在哪台电脑上做 | On which computer |
 | `newtask.computer.always_on` | 一直醒着 | Always awake |
 | `newtask.computer.chrome_apps` | 有你的 Chrome 和 Mac 应用 | Has your Chrome and Mac apps |

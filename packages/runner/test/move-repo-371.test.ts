@@ -408,4 +408,55 @@ test("planMove: proven on the computer it goes to, the task's own branch name ke
   sh(r.worker, "push", "-q", "origin", branch);
   await expect(provisionPlace(again)).rejects.toThrow(/each moved on/);
   expect(sh(got.cwd, "rev-parse", "HEAD")).toBe(mine);
+  // D-PENDING: each refusal says its reason as a code.
+  await expect(provisionPlace(again)).rejects.toMatchObject({ why: "diverged" });
+});
+
+// D-PENDING: a refused move carries its reason as a stable code (with the computer it was going to
+// and the one it stays on), so each client says it in its own language; the runner's English, with
+// git's own words, stays in the task's steps.
+test("a refused move carries its reason code to the clients; the English is in the task's steps", async () => {
+  let other = "";
+  const s = await setup({
+    target: (device, r) => {
+      if (device === "w1") return { kind: "repo", device: "w1", repoPath: r.worker };
+      if (device !== "local") return undefined;
+      const p = join(dir, "home-disk", "dev", "not-a-repo");
+      mkdirSync(p, { recursive: true });
+      return { kind: "repo", device: "local", repoPath: other || p };
+    },
+  });
+  const id = s.card.taskId;
+  const steps = () => core.events.filter((e) => e.kind === "task_event" && (e.body as Bodies["task_event"]).taskId === id).map((e) => (e.body as Bodies["task_event"]).text ?? "");
+  const r = await s.loadout.switchTask(id, "pi", undefined, s.runner, "Laptop");
+  expect(r).toMatchObject({ ok: false, refused: { why: "no_repo", to: "Laptop", from: "Worker PC" } });
+  expect(steps().some((x) => x.includes("not a git repository") && x.includes("Nothing moved"))).toBe(true);
+  // Another origin there.
+  const elsewhere = join(dir, "elsewhere.git");
+  mkdirSync(elsewhere, { recursive: true });
+  sh(elsewhere, "init", "--bare", "-q");
+  other = join(dir, "home-disk", "dev", "other");
+  sh(dir, "clone", "-q", s.r.origin, other);
+  sh(other, "remote", "set-url", "origin", elsewhere);
+  expect(await s.loadout.switchTask(id, "pi", undefined, s.runner, "Laptop")).toMatchObject({ ok: false, refused: { why: "other_origin", to: "Laptop", from: "Worker PC" } });
+  // Moved to the Laptop's own copy, then the Worker PC goes away: a move back can't reach it.
+  other = s.r.home;
+  expect(await s.loadout.switchTask(id, "pi", undefined, s.runner, "Laptop")).toMatchObject({ ok: true });
+  s.w.away();
+  const back = await s.runner.moveTask!(id, { device: "w1", name: "Worker PC", homeName: "Laptop" }, "pi");
+  expect(back).toMatchObject({ ok: false, refused: { why: "unreachable", to: "Worker PC", from: "Laptop" } });
+  expect(steps().some((x) => x.startsWith("didn't move to Worker PC"))).toBe(true);
+  await s.runner.dispose();
+});
+
+test("moveProblem: a worker's own words read as the same codes as an error here", async () => {
+  const { MoveError, PlaceError, moveProblem } = await import("../src/places.ts");
+  expect(moveProblem(new MoveError("older", "x"))).toBe("older");
+  expect(moveProblem(new PlaceError("no_repo", "/a", "not a git repository: /a"))).toBe("no_repo");
+  // Over a worker link the error is its words alone.
+  expect(moveProblem(new Error("not a git repository: /home/w/dev/app"))).toBe("no_repo");
+  expect(moveProblem(new Error("/home/w/dev/app is a copy of github.com/a/b, not of github.com/c/d"))).toBe("other_origin");
+  expect(moveProblem(new Error("/home/w/dev/app has no origin, so it isn't a copy of github.com/c/d"))).toBe("other_origin");
+  expect(moveProblem(new Error("ducter/fix here and on origin have each moved on, so it can't simply carry on from either"))).toBe("diverged");
+  expect(moveProblem(new Error("couldn't fetch ducter/fix from origin: fatal"))).toBe("other");
 });

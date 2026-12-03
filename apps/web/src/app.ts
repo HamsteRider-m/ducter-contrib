@@ -23,6 +23,7 @@ import { ANSWER_TTL_MS, frameOf, Outbox, type OutItem } from "./outbox.ts";
 import { taskWindows } from "./taskwin.ts";
 import { destructiveChoice } from "@ducter/protocol/src/destructive.ts";
 import { detectLang, langOfText, strings, TABLE_LANGS, type Handheld, type Lang, type Strings, type TableLang } from "./i18n.ts";
+import { moveRefusedWords } from "./move-refused.ts";
 import { languageOfTexts, normalizeTag, yourLanguagesFor } from "@ducter/protocol/src/lang.ts";
 import { pushState, type PushState } from "./push-client.ts";
 import { isLayerEntry } from "./layer-history.ts";
@@ -3670,7 +3671,7 @@ class AppState {
         // D354: an in-place model or effort (nothing named as switching) is said by its own quiet line, not a toast.
         if (f.ok) {
           if (this.switching) (this.switchFor = ""), this.toast(this.L.t("who.done", this.switching));
-        } else this.toast(this.L.t("who.failed", f.message ?? ""));
+        } else this.toast(this.L.t("who.failed", f.moveRefused ? moveRefusedWords(this.L, f.moveRefused) : (f.message ?? "")));
         this.switching = "";
         // A draft PR that didn't open says why on the task itself (it stays), not in a toast.
       } else if (!f.ok && f.action !== "open_pr") this.toast(this.L.t("result.action.failed", f.message ?? ""));

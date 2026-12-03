@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
+import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type MoveRefused, type MoveWhy, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
 import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, MoveBehind, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import { ADOPTED, APPS_HEADING, handedNote, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
@@ -7,7 +7,7 @@ import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@duct
 import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
-import { cwdOf, expandHome, planMove, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
+import { cwdOf, expandHome, moveProblem, planMove, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
 import { RESUME_OPEN_MS, slowOpen } from "./open-wait.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
@@ -3159,10 +3159,17 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (place.kind === "folder") return { ok: false, message: `The folder is on ${here === "local" ? "this computer" : here}; it can't move.` };
       const from = here === "local" ? (to.homeName ?? "the home") : here;
       // D807: a refused move changes nothing: the task stays where it was, in its own state.
-      const notMoved = (why: string) => ({ ok: false as const, message: `${sentence(why)} Nothing moved: it stays on ${from}, as it was.` });
+      // D-PENDING: it carries its reason as a code the clients say in their own words; the English
+      // (with git's or the worker's own words) is the task's steps' and the partner's.
+      const refuse = (message: string, code: MoveWhy) => {
+        logEvent(t, { role: "system", from: "runner", text: `didn't move to ${to.name}: ${message}`, raw: { moveRefused: code } });
+        return { ok: false as const, message, refused: { why: code, to: to.name, from } satisfies MoveRefused };
+      };
+      const notMoved = (why: string, code: MoveWhy) => refuse(`${sentence(why)} Nothing moved: it stays on ${from}, as it was.`, code);
+      const away = () => refuse(`${to.name} can't be reached right now; move it once it's back.`, "unreachable");
       // D807: a place names its computer by id, never by the name a caller passed.
       if (to.device !== "local") {
-        if (!core.workers?.link(to.device)) return notMoved(`${to.name} isn't one of this home's computers now`);
+        if (!core.workers?.link(to.device)) return notMoved(`${to.name} isn't one of this home's computers now`, "not_here");
         to = { ...to, device: idOfWorker(to.device) ?? to.device };
       }
       // Where it goes, as a place there. #371: a repo is that computer's copy of its repository, found
@@ -3173,13 +3180,13 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       let found = false;
       if (place.kind === "repo") {
         const there = await core.places?.moveTarget?.(taskId, to.device).catch((err: Error) => ({ ok: false as const, message: err.message }));
-        if (there && !there.ok) return notMoved(`${to.name} couldn't take it: ${there.message}`);
+        if (there && !there.ok) return notMoved(`${to.name} couldn't take it: ${there.message}`, moveProblem(there.message));
         const at = there?.ok && there.place.kind === "repo" ? there.place : undefined;
         found = !!at;
         next = { kind: "repo", device: to.device, repoPath: at?.repoPath ?? portablePath(place.repoPath), ...(at?.clone ? { clone: at.clone } : {}), ...(place.branch ? { branch: place.branch } : {}), ...(place.baseBranch ? { baseBranch: place.baseBranch } : {}) };
       } else next = place.kind === "browser" ? { kind: "browser", device: to.device, profile: place.profile } : { kind: "none", device: to.device };
       const ops = opsFor(next);
-      if (ops.device && !ops.device.online()) return { ok: false, message: `${ops.device.name} can't be reached right now; move it once it's back.` };
+      if (ops.device && !ops.device.online()) return away();
       // E3: only committed work moves, through the pushed branch. #371: a computer that can't push
       // (away, its disk gone) doesn't hold the move when origin already has all of it; when origin
       // may be behind, what would stay there is said and the move waits for the person's Go.
@@ -3189,19 +3196,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: isOffline(err) ? `${from} can't be reached` : (err as Error).message }) as ActionResult);
         if (!pushed.ok && !place.branch) return { ok: false, message: pushed.message };
         // D807: a path guessed from the one it had is used only as a copy of the task's own origin.
-        if (!found && !pushed.origin) return notMoved(`Ducter can't tell which repository ${place.repoPath} is a copy of, so it can't find its copy on ${to.name}`);
+        if (!found && !pushed.origin) return notMoved(`Ducter can't tell which repository ${place.repoPath} is a copy of, so it can't find its copy on ${to.name}`, "no_origin");
       }
       // D807: nothing moves until the place there is proven: planned there (a repository of its
       // origin, or a clone planned; its own working copy used again, on its own branch) and made ready
       // (its branch brought up to origin's), all while the computer it leaves still has it.
-      const offline = { ok: false as const, message: `${to.name} can't be reached right now; move it once it's back.` };
       let resolved: ResolvedPlace;
       try {
         resolved = await ops.plan(next, taskId, t.card.title, place.kind === "repo" ? (pushed?.origin ? { origin: pushed.origin } : {}) : undefined);
       } catch (err) {
-        return isOffline(err) ? offline : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`);
+        return isOffline(err) ? away() : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`, moveProblem(err));
       }
-      if (place.kind === "repo" && !resolved.fetch) return notMoved(`${to.name} runs an older Ducter that can't take a moved task safely; update it there, then move it`);
+      if (place.kind === "repo" && !resolved.fetch) return notMoved(`${to.name} runs an older Ducter that can't take a moved task safely; update it there, then move it`, "older");
       if (place.kind === "repo" && pushed && !pushed.ok) {
         const branch = place.branch!;
         const onOrigin = await ops.remoteBranch?.(resolved.place, branch).catch(() => undefined);
@@ -3217,7 +3223,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       try {
         await ops.provision(resolved);
       } catch (err) {
-        return isOffline(err) ? offline : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`);
+        return isOffline(err) ? away() : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`, moveProblem(err));
       }
       const wasRunning = !!t.session && isBusy(t);
       const att = currentAttention(t);

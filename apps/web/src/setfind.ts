@@ -67,6 +67,8 @@ export const SET_INDEX: SetEntry[] = [
   { id: "memory", page: "memory", key: "partner.memory.switch", value: () => (S() ? onOff(!!S()!.memory) : "") },
   { id: "about", page: "memory", key: "mem.about.title" },
   { id: "rules", page: "memory", key: "mem.rules.title" },
+  // D803's row, drawn once a file is in play; until then a find lands on the Mem group's heading.
+  { id: "memplace", page: "memory", key: "memfile.place.row", near: "mem.group" },
   // Agent 通信 / Agent messaging
   { id: "peers", page: "peers", key: "peers.switch.title", args: name },
   { id: "peerrules", page: "peers", key: "peers.rules.title" },

@@ -1853,15 +1853,25 @@ func (a *App) lookTiles(c *ui.Context, key string, looks []lookChoice) string {
 	t := a.T
 	hit := ""
 	row := ui.Row(c.Key("lookpick:" + key)).Gap(t.S4).Wrap().AlignItems(ui.Start).Role(ui.RoleRadioGroup).Label(a.L.T("settings.look.group"))
+	// D-PENDING (the web's LookTiles): one tab stop, the look in use (else the first); the arrows
+	// move the focus within the group (moveLookFocus), Space or Enter wears the focused one.
+	stop := 0
+	for i, l := range looks {
+		if l.on {
+			stop = i
+		}
+	}
+	tiles := make([]ui.Element, 0, len(looks))
 	row.Children(func() {
-		for _, l := range looks {
+		for i, l := range looks {
 			l := l
 			label := l.name
 			if l.spoken != "" {
 				label = l.spoken
 			}
 			tile := ui.Column(c.Key("look:" + l.id)).Width(lookTileW + 8).Gap(t.S2).Shrink(0).Cursor(ui.CursorPointer).
-				Role(ui.RoleRadio).Label(label).AccessSelected(l.on).Focusable()
+				Role(ui.RoleRadio).Label(label).AccessSelected(l.on).TabStop(i == stop)
+			tiles = append(tiles, tile)
 			a.lift(c, tile, 2)
 			a.sink(c, tile, tile.Pressed())
 			tile.Children(func() {
@@ -1892,7 +1902,74 @@ func (a *App) lookTiles(c *ui.Context, key string, looks []lookChoice) string {
 			}
 		}
 	})
+	moveLookFocus(row, tiles)
 	return hit
+}
+
+// moveLookFocus is the look tiles' arrows (the web's LookTiles keys): Left and Right move the
+// focus one tile, wrapping at the ends; Up and Down move it a row, to the tile nearest above or
+// below, and one tile while the group is one row (a radio group's own Up and Down). The rows are
+// read from the tiles' places in the last frame.
+func moveLookFocus(row ui.Element, tiles []ui.Element) {
+	at := -1
+	for i, tl := range tiles {
+		if tl.Focused() {
+			at = i
+		}
+	}
+	if at < 0 || len(tiles) < 2 {
+		return
+	}
+	n := len(tiles)
+	boxes := func() []ui.Rect {
+		out := make([]ui.Rect, n)
+		for i, tl := range tiles {
+			out[i] = tl.Bounds()
+		}
+		return out
+	}
+	to := -1
+	switch {
+	case row.Shortcut(0, ui.KeyRight):
+		to = (at + 1) % n
+	case row.Shortcut(0, ui.KeyLeft):
+		to = (at - 1 + n) % n
+	case row.Shortcut(0, ui.KeyDown):
+		to = lookRowStep(boxes(), at, 1)
+	case row.Shortcut(0, ui.KeyUp):
+		to = lookRowStep(boxes(), at, -1)
+	}
+	if to >= 0 && to != at {
+		tiles[to].Focus()
+	}
+}
+
+// lookRowStep is the tile a row below (dir 1) or above (dir -1) the one at i, the nearest across;
+// on one row the next or previous tile, wrapping (a radio group's own Up and Down); past the last
+// row down or the first up, -1 (it stays). The web's twin is controls.tsx lookRowStep.
+func lookRowStep(boxes []ui.Rect, i, dir int) int {
+	here := boxes[i]
+	best, bestDy, bestDx := -1, float32(0), float32(0)
+	for j, b := range boxes {
+		dy := (b.Y - here.Y) * float32(dir)
+		if dy < 1 {
+			continue
+		}
+		dx := b.X - here.X
+		if dx < 0 {
+			dx = -dx
+		}
+		if best < 0 || dy < bestDy-1 || (dy <= bestDy+1 && dx < bestDx) {
+			best, bestDy, bestDx = j, dy, dx
+		}
+	}
+	if best >= 0 {
+		return best
+	}
+	if boxes[0].Y != boxes[len(boxes)-1].Y {
+		return -1 // the last row down, or the first up: it stays
+	}
+	return (i + dir + len(boxes)) % len(boxes)
 }
 
 // plugFillMS is how long the install's clay fill runs to 90% (under a second).
