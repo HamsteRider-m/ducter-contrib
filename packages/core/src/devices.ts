@@ -8,13 +8,14 @@ import { thisComputer, thisHost } from "./this-computer.ts";
 import { join } from "node:path";
 import QRCode from "qrcode";
 import type { AnywhereCtl } from "./anywhere.ts";
-import { deviceHarness, sameComputer, type AbilityId, type ClientShape, type AgentHow, type AbilityReason, type DeviceAbility, type DeviceHarness, type DeviceKind, type DeviceView, type Reach, type ServerFrame } from "@ducter/protocol";
+import { accountKey, deviceHarness, sameComputer, type AbilityId, type ClientShape, type AgentHow, type AbilityReason, type DeviceAbility, type DeviceHarness, type DeviceKind, type DeviceView, type Reach, type ServerFrame } from "@ducter/protocol";
 import { readAbilitySettings, writeAbilitySettings } from "@ducter/protocol/src/abilities.ts";
 import { claudeInChromeConnected, codexNative } from "@ducter/protocol/src/native-browser.ts";
 import { deviceForm, type DeviceAuth } from "./auth.ts";
 import type { Workers } from "./workers.ts";
 import { pairFragment, type DeviceVia, type HomeKey, type ReachWay } from "@ducter/protocol/src/reach.ts";
 import { dimRuntimeAvailable, probeHarnesses } from "./harness-probe.ts";
+import { probeAccounts, realEnvExec, withAccounts, type EnvExec } from "./accounts.ts";
 import type { BrowserSetup } from "./browser/index.ts";
 import { spawnNow, whichNow } from "@ducter/protocol/src/which.ts";
 import type { CuaSetup } from "./cua-setup.ts";
@@ -65,6 +66,13 @@ export interface DevicesOptions {
   env?: Record<string, string | undefined>;
   probes?: Partial<DeviceProbes>;
   exec?: Exec;
+  /** D-PENDING: a command run in an extra account's own environment (tests: a fake). */
+  envExec?: EnvExec;
+  /**
+   * D-PENDING (where.md §21): each home account's limit as last read or heard (core's usage book,
+   * by account key), on its row as `allowance`, so the ranking counts each account as its own room.
+   */
+  allowance?: (key: string) => import("@ducter/protocol").Allowance | undefined;
   which?: (cmd: string) => string | null;
   hostname?: string;
   /** Client device ids with a live socket right now (ws.ts). */
@@ -319,7 +327,11 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
     // one not there waits in the socket); pi only once signed in, so a Mac without it reads as before.
     harnesses:
       o.probes?.harnesses ??
-      (async () => (await probeHarnesses({ exec, which, env, dataDir: o.dataDir, ...(o.piBundled ? { piBundled: o.piBundled } : {}), dimRuntime: dimRuntimeAvailable })).filter((h) => (h.harness === "pi" ? h.loggedIn : true))),
+      (async () => {
+        // D-PENDING: who is signed in (the home's own rows), and each agent's extra accounts after it.
+        const rows = (await probeHarnesses({ exec, which, env, dataDir: o.dataDir, who: true, ...(o.piBundled ? { piBundled: o.piBundled } : {}), dimRuntime: dimRuntimeAvailable })).filter((h) => (h.harness === "pi" ? h.loggedIn : true));
+        return withAccounts(rows, await probeAccounts({ dataDir: o.dataDir, rows, exec: o.envExec ?? realEnvExec, env }).catch(() => []));
+      }),
     kind: o.probes?.kind ?? (() => localDeviceKind(exec)),
   };
 
@@ -407,6 +419,13 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
     return o.mem?.()?.view(id, withVersions) ?? withVersions; // D169
   };
 
+  /** D-PENDING: the row's limit as the home last read or heard it (never estimated; absent: none read). */
+  const withAllowance = <T extends { harness: string; slot?: number; allowance?: import("@ducter/protocol").Allowance }>(h: T): T => {
+    if (h.allowance || !o.allowance) return h;
+    const a = o.allowance(accountKey(h.harness, h.slot));
+    return a ? { ...h, allowance: a } : h;
+  };
+
   async function frame(): Promise<DevicesFrame> {
     const me = await local();
     // D228: on = an address from outside (set up some other way, or the person's own tunnel, also
@@ -420,7 +439,9 @@ export function createDevicesView(o: DevicesOptions): DevicesView {
       home: true,
       state: "awake", // this answer comes from it
       alwaysOn: alwaysOnKind(me.kind),
-      harnesses: agentsView("local", (o.agentSetup?.()?.decorate(me.harnesses) ?? me.harnesses).map((h) => deviceHarness(h))),
+      harnesses: agentsView("local", (o.agentSetup?.()?.decorate(me.harnesses.filter((h) => !h.slot)) ?? me.harnesses.filter((h) => !h.slot)).map((h) => deviceHarness(withAllowance(h)))),
+      // D-PENDING: the agents' other accounts here, beside the one row per agent.
+      ...((xs) => (xs.length ? { accounts: (o.agentSetup?.()?.decorate(xs) ?? xs).map((h) => deviceHarness(withAllowance(h))) } : {}))(me.harnesses.filter((h) => h.slot)),
       abilities: [webAbility(me.cua, me.native), (await o.computer?.ability().catch(() => undefined)) ?? later("computer"), { id: "remote", state: remoteOn ? "on" : "off" }, o.ownPhone?.ability() ?? later("phone"), o.call?.() ?? { id: "call", state: "off" }],
       ...(o.self ? { version: o.self.version, platform: o.self.platform } : {}),
       ...((t) => (t?.count ? { tidied: t } : {}))(o.tidied?.("local")),

@@ -2,7 +2,7 @@
 // the agent itself (OAR accountUsage, no model call: Claude Code starts once in --safe-mode for
 // get_usage, Codex asks its app-server account/rateLimits/read), at most every few minutes, and
 // kept current by what running sessions say (a limit hit, Codex's rate-limit updates).
-import type { AccountUsage } from "@ducter/protocol";
+import type { AccountUsage, Allowance } from "@ducter/protocol";
 import type { HarnessEvent } from "@ducter/protocol/src/internal.ts";
 
 export type UsageAnswer = { usage?: AccountUsage; why?: "unsupported" | "signed_out" | "unavailable" };
@@ -63,4 +63,17 @@ export function createAccountUsage(o: { read: (harness: string) => Promise<Usage
       book.set(harness, { answer: { usage }, at: book.get(harness)?.at ?? 0 });
     },
   };
+}
+
+/**
+ * D-PENDING (where.md §21): an account's limit as a device row carries it (`allowance`), from the
+ * last read or what a session said: room left against its fullest window, and when that window
+ * resets. Never estimated: nothing read, nothing said.
+ */
+export function allowanceOf(u: AccountUsage | undefined): Allowance | undefined {
+  if (!u) return undefined;
+  if (!u.windows.length) return u.limited ? { left: 0 } : undefined;
+  const full = u.windows.reduce((a, b) => (b.used > a.used ? b : a));
+  const left = u.limited ? 0 : Math.max(0, Math.min(1, 1 - full.used));
+  return { left, ...(full.resetsAt ? { resetsAt: full.resetsAt } : {}) };
 }

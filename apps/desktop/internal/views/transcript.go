@@ -405,6 +405,17 @@ func noteOf(text string, raw json.RawMessage) (Block, bool) {
 	case obj("retuned") != nil:
 		rt := obj("retuned")
 		return Block{Say: "retuned", Name: str(rt["model"]), Effort: str(rt["effort"])}, true
+	// D-PENDING (where.md §21): the same agent on another of its accounts here.
+	case obj("accountMoved") != nil:
+		am := obj("accountMoved")
+		if w := str(am["who"]); w != "" {
+			return Block{Say: "account", Name: w}, true
+		}
+		agent := ""
+		if h := str(am["harness"]); h != "" {
+			agent = harnessName(h)
+		}
+		return Block{Say: "account_other", Name: agent}, true
 	// D157: another computer; D282: another agent.
 	case obj("moved") != nil:
 		return Block{Say: "moved", Name: str(obj("moved")["to"])}, true

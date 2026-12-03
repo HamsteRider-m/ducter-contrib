@@ -217,6 +217,10 @@ export interface Candidate {
   /** issue #343: an ACP agent plugin's own name; absent for a built-in harness. */
   name?: string;
   model?: string;
+  /** D-PENDING: the agent's n-th account on that computer (2, 3…; absent: the person's own sign-in), each its own room. */
+  account?: number;
+  /** D-PENDING: who that account is (an email or a name, as the agent says it), when there are two to tell apart. */
+  who?: string;
   /** Doing the task now. */
   current?: boolean;
   /** fit: the shipped tier table says it suits this kind of work; fast: quick and light on the limit. */

@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type MoveRefused, type MoveWhy, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
+import { docAsk, pathUnder, tailLines, lookStepOf, HARNESS_IDS, HARNESSES as HARNESS_INFO, accountKey, moreAccounts, harnessName, isImage, kindWords, sizeWords, type MediaRef, type FileOpenError, type Attention, type Bodies, type BranchChanges, type CantStart, type Delivery, type EvidenceRef, type FolderChanges, type FolderSummary, type HeldMsg, type UndoConfirm, type LogEvent, type MoveRefused, type MoveWhy, type Place, type Question, type Residency, type TaskCard, type TaskNeeds, type WhereAsk } from "@ducter/protocol";
 import { UNTRUSTED_ENV, untrustedEnvValue, untrustedOf } from "@ducter/protocol/src/untrusted.ts";
 import type { CoreApi, HarnessEvent, HarnessPort, HarnessSession, MoveBehind, Runner, SendFile, SendImage, SessionSpec } from "@ducter/protocol/src/internal.ts";
-import { ADOPTED, APPS_HEADING, handedNote, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
+import { ADOPTED, APPS_HEADING, handedNote, outsideOver, NUDGE, backgroundEnded, type BackgroundEnd, PRECOMPACT_NOTE, REOPENED, RESUME_AFTER_RESTART, ON_ANOTHER_ACCOUNT, SAVE_BEFORE_COMPACT, afterCompaction, briefTurn, knownTurn, recalledFacts, othersTurn, OTHERS_MAX, handedBack, handedOver, kickoff, movedOver, noCopyAnswer, seedThen, startedAfresh, freshRound, freshRoundAfter, taskBrief, type CarryOver } from "./brief.ts";
 import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@ducter/protocol/src/harness-facts.ts";
 import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
@@ -22,6 +22,8 @@ import { homedir } from "node:os";
 import { existsSync } from "node:fs";
 import { readShown, shownCode } from "./shown.ts";
 import { limitHit, mergeLimits, type FailedOutcome } from "./limit-hit.ts";
+import { carrySession } from "./account-carry.ts";
+import { accountHome } from "@ducter/protocol/src/accounts.ts";
 import { wbHost, WbFail } from "./workbench.ts";
 import { userEditsNote } from "./brief.ts";
 import { MEM_PLUGIN_IDS } from "@ducter/protocol/src/mem-plugins.ts";
@@ -58,6 +60,10 @@ export interface RunnerOptions {
   freshRounds?: boolean;
   /** D538: how often a task waiting for room looks again (tests). */
   roomLookMs?: number;
+  /** D-PENDING: where the person's own sign-in of an agent keeps its sessions (tests: a scratch folder; default the agent's usual folder). */
+  accountHome?: (harness: string, slot: number | undefined) => string | undefined;
+  /** D-PENDING, tests: how a session file is carried between account folders (default account-carry.ts). */
+  carry?: typeof carrySession;
   defaultHarness?: HarnessId;
   defaultModel?: string; // default env DUCTER_TASK_MODEL; else the harness default
   gh?: string; // GitHub CLI binary (tests)
@@ -1527,7 +1533,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (ev.limits) {
       // D297: what the session said last, for the reset of a limit that refuses the next turn.
       t.limitsSeen = mergeLimits(t.limitsSeen, ev.limits);
-      return void core.limits?.seen(t.base.harness, ev.limits);
+      return void core.limits?.seen(accountKey(t.base.harness, t.base.account), ev.limits);
     }
     // D135: save before the harness compacts; the brief and progress again after it.
     const compactAt = t.spec.harnessCompactAt ?? taskWindows().compactAt;
@@ -1728,7 +1734,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // task that already said it is done).
     const hit = limitHit(t.spec.harness, ev.raw as FailedOutcome, t.limitsSeen, Date.now());
     if (hit) {
-      logEvent(t, { role: "system", from: "runner", text: `usage limit: ${t.spec.harness}${hit.resetsAt ? ` resets ${hit.resetsAt}` : ""}`, raw: { limit: hit } });
+      // D-PENDING: whose limit: the agent's extra account the session ran on, when it was one.
+      logEvent(t, { role: "system", from: "runner", text: `usage limit: ${t.spec.harness}${hit.resetsAt ? ` resets ${hit.resetsAt}` : ""}`, raw: { limit: t.spec.account ? { ...hit, account: t.spec.account } : hit } });
       t.limitsSeen = undefined;
       t.nudged = false;
       t.stallNoted = false;
@@ -2044,6 +2051,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (open.model) spec.model = open.model;
     // D202: the effort the user picked, on open and on every resume (Claude Code keeps none).
     if (open.effort) spec.effort = open.effort;
+    // D-PENDING: the agent's extra account it runs on (its own folder; where.md §21).
+    if (open.account && open.account > 1 && moreAccounts(open.harness)) spec.account = open.account;
     // D141 (system.md): the user's own nmem (a skill, a hook) runs as the persona's identity.
     // Only these, set explicitly; every other NMEM_* the host has stays out (child-env.ts). The
     // identity's own lane is left to Mem's plugin (it reads the profile's default Space itself);
@@ -2207,11 +2216,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     // After a switch (D89) the card holds who does it now, not who it opened with.
     const now = { ...(card.body ? { ...open, harness: card.body.harness, model: card.body.model, effort: card.body.effort } : open), place };
     if (!now.effort) delete now.effort;
+    // D-PENDING: an account is the opening agent's; a later move says its own (accountMoved below).
+    if (now.harness !== open.harness) delete now.account;
     const t = newRt(open.taskId, e.persona, card, specFor(open.taskId, now, cwd), ops, ops.device ? dataDirFromCwd(cwd, open.taskId) : core.dataDir);
     if (open.language) t.lang = open.language;
     let asked = false; // D142: it asked before changing a folder it couldn't copy
     for (const ev of core.log.read({ stream: stream(open.taskId), kinds: ["task_event"], limit: 50_000 })) {
-      const raw = (ev.body as Bodies["task_event"]).raw as { sessionId?: string; harness?: string; cwd?: string; kind?: string; compactions?: number; switched?: { from: string; to?: string; back?: boolean }; moved?: unknown; folder?: { ask?: string; direct?: boolean } } | undefined;
+      const raw = (ev.body as Bodies["task_event"]).raw as { sessionId?: string; harness?: string; cwd?: string; kind?: string; compactions?: number; switched?: { from: string; to?: string; back?: boolean }; moved?: unknown; folder?: { ask?: string; direct?: boolean }; accountMoved?: { to?: number } } | undefined;
+      // D-PENDING: moved to another account of the same agent: it resumes there (the same session id).
+      if (raw?.accountMoved) {
+        const to = raw.accountMoved.to;
+        for (const x of [t.base, t.spec]) to && to > 1 ? (x.account = to) : delete x.account;
+      }
       if (raw?.sessionId) {
         t.sessionId = t.loggedSessionId = raw.sessionId;
         t.handedFrom = t.backFrom = undefined;
@@ -2223,6 +2239,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // D282: switched back to an agent whose own session it had: that one resumes.
       if (raw?.switched) {
         t.gen = (t.gen ?? 0) + 1; // D778 (fencing): the same count as when it was logged
+        delete t.base.account; // another agent runs on its own sign-in
+        delete t.spec.account;
         if (raw.moved) t.past = undefined; // another computer: the old sessions stayed there
         const back = raw.switched.back && raw.switched.to ? t.past?.[raw.switched.to] : undefined;
         t.sessionId = back;
@@ -2314,6 +2332,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const keep = pick.model ?? (pick.harness === input.harness ? asked : undefined);
       input = { ...rest, harness: pick.harness, ...(keep ? { model: keep } : {}) };
     }
+    // D-PENDING (where.md §21): the ranking put it on one of the agent's extra accounts on this computer.
+    // Only on the home: a worker's extra accounts are not offered yet (design/todo.md).
+    const account = pick?.account && pick.account > 1 && moreAccounts(pick.harness) && (!pick.device || pick.home) ? pick.account : undefined;
     // A model from the tier table alone (no rule, no pin) gives way to DUCTER_TASK_MODEL below.
     const ranked = !!pick && ["default", "limit", "unavailable", "kind"].includes(pick.why.kind);
     // D85: the partner's choice; else the first account the user lets tasks use (Settings
@@ -2367,7 +2388,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const projectKey = input.projectKey ?? projectId?.key;
     const projectName = input.projectName ?? projectId?.name;
     const projectGroup = input.projectGroup ?? (projectKey ? undefined : workKind === "errand" ? "computer" : undefined);
-    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: typeof briefIn === "string" ? briefIn : "", ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt, ...(input.adopt.note !== undefined || input.adopt.fresh ? { handed: true as const } : {}), ...(input.adopt.ongoing ? { ongoing: true as const } : {}) } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
+    const body: Bodies["task_open"] = { taskId: id, title, project, place: resolved.place, harness: h, model, ...(effort ? { effort } : {}), ...(account && h === pick?.harness ? { account } : {}), ...(projectKey ? { projectKey, ...(projectName ? { projectName } : {}) } : {}), ...(projectGroup ? { projectGroup } : {}), brief: typeof briefIn === "string" ? briefIn : "", ...(!later && input.media?.length ? { media: input.media } : {}), ...(input.language ? { language: input.language } : {}), ...(you ? { origin: "you" as const } : {}), ...(input.from ? { from: input.from } : {}), ...(input.from && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}), ...(input.needs && Object.keys(input.needs).length ? { needs: input.needs } : {}), ...(workKind ? { workKind } : {}), ...(input.bound ? { bound: input.bound } : {}), ...(input.replaces ? { replaces: input.replaces } : {}), ...(input.adopt ? { outside: { agent: input.adopt.agent, sessionId: input.adopt.sessionId, startedAt: input.adopt.startedAt, ...(input.adopt.note !== undefined || input.adopt.fresh ? { handed: true as const } : {}), ...(input.adopt.ongoing ? { ongoing: true as const } : {}) } } : {}), ...((u) => (u ? { untrusted: u } : {}))(untrustedOf(input.untrusted)) };
     const opened = core.log.append({ persona, stream: stream(id), origin: "system", kind: "task_open", body });
     core.log.append({ persona, stream: stream(id), origin: "system", kind: "body_selected", body: { taskId: id, harness: h, ...(agentNameOf(h) ? { name: agentNameOf(h) } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), why: pick?.why ?? { kind: input.harness ? (you ? "you" : "partner") : "default" } } });
     const card: TaskCard = {
@@ -3326,7 +3347,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.backFrom = back ? from : undefined;
       await old?.close().catch(() => {});
       // The next session start rebuilds the spec (and a browser place's browser) for it.
+      // D-PENDING: another agent runs on its own sign-in (an extra account is one agent's).
       t.base = { ...t.base, harness: harness as HarnessId };
+      delete t.base.account;
       if (model) t.base.model = model;
       else delete t.base.model;
       // D202: another agent runs at its own default effort, unless one was picked with it (D282).
@@ -3351,6 +3374,59 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
         const seed = await resumeOrSeed(t);
         setState(t, "working", "hot");
         await sendTurn(t, seed, "runner");
+      })();
+      try {
+        await t.started;
+      } catch (err) {
+        const reason = preview(err instanceof Error ? err.message : String(err), 500);
+        setState(t, "failed", "parked", reason);
+        return { ok: false, message: reason };
+      }
+      return { ok: true };
+    },
+
+    // D-PENDING (where.md §21): the same agent and model on another of its accounts here. The
+    // session file goes into that account's folder first, so the next turn resumes it in place.
+    async switchAccount(taskId, slot, who) {
+      const t = get(taskId);
+      if (t.dropped) return { ok: false, message: "That task was dropped. Undo the drop first." };
+      const h = t.base.harness;
+      if (!moreAccounts(h)) return { ok: false, message: `${harnessName(h)} has one account per computer here.` };
+      if (t.ops.device) return { ok: false, message: "Another account works only on the computer Ducter runs on, for now." };
+      await t.started.catch(() => {});
+      const to = slot && slot > 1 ? slot : undefined;
+      const from = t.base.account && t.base.account > 1 ? t.base.account : undefined;
+      if (to === from) return { ok: true };
+      const home = (n: number | undefined) => opts.accountHome?.(h, n) ?? (core.dataDir ? accountHome(core.dataDir, h, n) : undefined);
+      const wasRunning = !!t.session && isBusy(t);
+      const att = currentAttention(t);
+      const old = t.session;
+      t.session = undefined;
+      t.running = false;
+      t.retune = false;
+      await old?.close().catch(() => {});
+      // The session's own file, carried; none found: the next start carries on from the brief and
+      // the saved progress, as any move does (resumeOrSeed).
+      let carried = 0;
+      const a = home(from), b = home(to);
+      if (t.sessionId && a && b) {
+        try {
+          carried = (opts.carry ?? carrySession)({ harness: h, sessionId: t.sessionId, from: a, to: b }).carried.length;
+        } catch (err) {
+          console.warn(`[runner] ${taskId}: could not carry the session to another account: ${(err as Error).message}`);
+        }
+      }
+      if (!carried) t.sessionId = undefined;
+      for (const x of [t.base, t.spec]) to ? (x.account = to) : delete x.account;
+      logEvent(t, { role: "system", from: "runner", text: `moved to another ${harnessName(h)} account${who ? ` (${who})` : ""}`, raw: { accountMoved: { harness: h, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(who ? { who } : {}), carried: carried > 0 } } });
+      if (!wasRunning && att !== "working" && att !== "queued" && att !== "needs_you") {
+        setState(t, att, "parked");
+        return { ok: true };
+      }
+      t.started = (async () => {
+        const seed = await resumeOrSeed(t);
+        setState(t, "working", "hot");
+        await sendTurn(t, seed || ON_ANOTHER_ACCOUNT, "runner");
       })();
       try {
         await t.started;

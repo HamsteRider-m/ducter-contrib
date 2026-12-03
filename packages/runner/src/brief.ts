@@ -412,6 +412,10 @@ export function kickoff(title: string): string {
 export const RESUME_AFTER_RESTART =
   "Your previous turn was cut off (the host restarted). Check where the work stands, then continue the task. Report via report_to_main when done, blocked, or needing a decision.";
 
+/** D-PENDING (where.md §21): the first turn after the session moved to another account of the same agent at a limit. */
+export const ON_ANOTHER_ACCOUNT =
+  "The usage limit of the account you were running on ran out, so Ducter moved this same session to another account of the same agent. Carry on from where you stopped. Report via report_to_main when done, blocked, or needing a decision.";
+
 /** Turn sent when the user reopens a finished or dropped task. */
 export const REOPENED =
   "The user reopened this task. Check where the work stands, then carry on with the brief. Report via report_to_main when done, blocked, or needing a decision.";

@@ -37,7 +37,11 @@ import type { AgentLoginState, AgentSetupReason, AgentSetupState } from "@ducter
 import { cleanKey } from "@ducter/protocol/src/api-keys.ts";
 import { DSH_APP, DSH_KEY_PAGE, DSH_LAUNCHER_TEXT, dshAppPaths, dshCredentialsFile, dshLauncher, dshSignIns } from "@ducter/protocol/src/dsh.ts";
 import { ANTIGRAVITY, HARNESS_FACTS, agyPlatform } from "@ducter/protocol/src/harness-facts.ts";
-import { DSH_KEY_ENV, HARNESSES, isHarnessId, type HarnessId } from "@ducter/protocol/src/harnesses.ts";
+import { DSH_KEY_ENV, HARNESSES, HARNESS_KEYS, accountKey, accountOfKey, isHarnessId, moreAccounts, type HarnessId } from "@ducter/protocol/src/harnesses.ts";
+import { accountEnv } from "@ducter/protocol/src/accounts.ts";
+
+/** D-PENDING: the agent an account key names (`codex@2` is Codex's). */
+const agentOf = (key: string) => accountOfKey(key).harness;
 import { readKeys, writeKey } from "@ducter/protocol/src/keys.ts";
 import { CURSOR_MIN_NODE_VERSION, CURSOR_SDK_PACKAGE, CURSOR_SDK_VERSION } from "@ducter/protocol/src/cursor.ts";
 import { toolEnv } from "@ducter/protocol/src/tool-env.ts";
@@ -629,7 +633,7 @@ export function createAgentSetup(o: {
     proc.onOutput((text) => {
       if (logins.get(h) !== entry) return;
       entry.out = (entry.out + text).slice(-20_000);
-      const got = parseLogin(h, entry.out);
+      const got = parseLogin(agentOf(h), entry.out);
       // Claude answers a wrong paste and keeps waiting for another (2.1.322: "Invalid code.").
       if (entry.view.state === "checking" && entry.mark !== undefined && entry.mark >= 0 && /invalid|expired|error/i.test(entry.out.slice(entry.mark).replace(ANSI, ""))) {
         if (entry.check) clearTimer(entry.check);
@@ -637,9 +641,9 @@ export function createAgentSetup(o: {
         entry.view = { ...entry.view, state: "waiting", reason: "wrong_code" };
         return o.changed();
       }
-      if (got.url && entry.view.state === "starting" && ((h !== "codex" && h !== "kimi") || got.code)) {
+      if (got.url && entry.view.state === "starting" && ((agentOf(h) !== "codex" && agentOf(h) !== "kimi") || got.code)) {
         note(h, "its link is out; waiting for the person");
-        entry.view = { state: "waiting", url: got.url, ...(got.code ? { code: got.code } : {}), ...(h === "claude-code" || h === "antigravity" ? { paste: true } : {}), until };
+        entry.view = { state: "waiting", url: got.url, ...(got.code ? { code: got.code } : {}), ...(agentOf(h) === "claude-code" || agentOf(h) === "antigravity" ? { paste: true } : {}), until };
         o.changed();
       }
     });
@@ -736,6 +740,22 @@ export function createAgentSetup(o: {
     login(h) {
       const prev = logins.get(h);
       if (prev && (prev.view.state === "starting" || prev.view.state === "waiting" || prev.view.state === "checking")) return;
+      // D-PENDING (where.md §21): another account of Claude Code or Codex (its key `<agent>@<n>`):
+      // the agent's own sign-in, the same card, with that account's folder named to it and no key
+      // of the agent's in its environment (a key would sign it in instead).
+      const acct = accountOfKey(h);
+      if (acct.slot) {
+        const argv = acct.harness === "codex" ? ["codex", "login", "--device-auth"] : acct.harness === "claude-code" ? ["claude", "auth", "login"] : undefined;
+        const bin = argv ? sys.which(argv[0]!) : null;
+        if (!argv || !bin || !moreAccounts(acct.harness)) {
+          note(h, `can't start: ${argv ? `${argv[0]} not found on PATH` : "no other account Ducter can keep"}`);
+          logins.set(h, { view: { state: "failed", reason: "failed" }, out: "" });
+          return o.changed();
+        }
+        const env: Record<string, string> = { ...sys.env(argv[0]!), ...accountEnv(o.dataDir, acct.harness, acct.slot) };
+        for (const k of HARNESS_KEYS[acct.harness as HarnessId]) delete env[k];
+        return runLogin(h, [bin, ...argv.slice(1)], env);
+      }
       if (h === "pi") {
         logins.set(h, { view: { state: "terminal", command: "pi" }, out: "" });
         return o.changed();
@@ -822,7 +842,8 @@ export function createAgentSetup(o: {
     },
     decorate(rows) {
       return rows.map((r) => {
-        const h = r.harness ?? r.id ?? "";
+        // D-PENDING: an extra account's row carries its own sign-in (keyed `<agent>@<n>`).
+        const h = accountKey(r.harness ?? r.id ?? "", (r as { slot?: number }).slot);
         const s = api.state(h);
         // A sign-in that finished shows no more once the probe says signed in; a setup once it's there.
         // D786 (#368): an install that read as not answering is over once the probe finds it

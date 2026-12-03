@@ -17,10 +17,11 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DSH_KEY_ENV, HARNESS_IDS, directOnly, harnessName, type AccountUsage, type HarnessId } from "@ducter/protocol";
+import { DSH_KEY_ENV, HARNESS_IDS, HARNESS_KEYS, accountOfKey, directOnly, harnessName, type AccountUsage, type HarnessId } from "@ducter/protocol";
 import { readAgyUsage, type AgyExec } from "./agy-usage.ts";
 import { CURSOR_SDK_VERSION } from "@ducter/protocol/src/cursor.ts";
 import { readEnvFile, readKeys } from "@ducter/protocol/src/keys.ts";
+import { accountEnv } from "@ducter/protocol/src/accounts.ts";
 import { CLAUDE_SWITCHES, DSH_PROFILE, HARNESS_FACTS, PI_READ_ONLY_TOOLS, liveModels, modelForWindow, parseCodexCatalog, windowKnobs } from "@ducter/protocol/src/harness-facts.ts";
 import type { HarnessEvent, HarnessPort, HarnessSession, ListedModel, NativeEntry, SessionSpec } from "@ducter/protocol/src/internal.ts";
 import type { Runtime, Session, SessionOptions, McpServer } from "@botiverse/oar/browser";
@@ -664,8 +665,13 @@ function sandboxedMcp(servers: McpServer[]): McpServer[] {
 }
 
 /** Spec -> OAR options for one harness (exported for tests; no process is started). */
-export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string | null>; dataDir: string; refused?: Readonly<Record<string, string>>; inherited?: Record<string, string | undefined>; liveWindow?: number }): Adapted {
+export function adaptSpec(spec: SessionSpec, ctx0: { env?: Record<string, string | null>; dataDir: string; refused?: Readonly<Record<string, string>>; inherited?: Record<string, string | undefined>; liveWindow?: number }): Adapted {
   const h = spec.harness;
+  // D-PENDING (where.md §21): an extra account's own config folder, named to the agent by its one
+  // variable (ACCOUNT_HOME_ENV); everything below that reads the agent's folder (Codex's
+  // config.toml for the clean setup) reads that account's.
+  const acct = accountEnv(ctx0.dataDir, h, spec.account);
+  const ctx = Object.keys(acct).length ? { ...ctx0, env: { ...ctx0.env, ...acct } } : ctx0;
   const refused = ctx.refused ?? {};
   const clean = !!spec.isolateUserConfig;
   // What Ducter itself sets for this session; the rest of the child's env is the allowlist (D102).
@@ -929,7 +935,9 @@ export function adaptSpec(spec: SessionSpec, ctx: { env?: Record<string, string 
     // D202: the effort picked on the New task card (checked against the model's own levels by
     // core), on open and on every resume; only where the agent takes one (harness-facts effort).
     effort: modelAllowed && spec.effort && !refused.effort && HARNESS_FACTS[h]?.effort ? spec.effort : undefined,
-    env: harnessEnv(h, ctx, env),
+    // D-PENDING: an extra account runs on its own sign-in: no key of the agent's rides along (a key
+    // would sign the session in instead of the folder's account; research/219 §3).
+    env: harnessEnv(h, ctx, Object.keys(acct).length ? { ...env, ...Object.fromEntries(HARNESS_KEYS[h].map((k) => [k, null])) } : env),
     // claude: --setting-sources project,local --strict-mcp-config + claudeMdExcludes. Cursor's SDK
     // takes the same "exclude" (settingSources []); the other runtimes refuse it. A browser sidecar
     // may ask for it too (spec.userConfiguration, claude only).
@@ -1171,14 +1179,17 @@ export function createOarHarnessPort(opts: OarPortOptions = {}): HarnessPort {
     // accountUsage: Claude Code's get_usage control query in --safe-mode, Codex's
     // account/rateLimits/read; Antigravity's `agy -p /usage`, D771). Agents without a reader
     // (pi, DeepSeek Harness) don't say.
-    async accountUsage(harness) {
+    async accountUsage(key) {
+      // D-PENDING: an account key (`claude-code@2`) reads that account's own folder the same way.
+      const { harness, slot } = accountOfKey(key);
       if (!(HARNESS_IDS as readonly string[]).includes(harness)) return { why: "unsupported" };
       // D594/D600: an agent that works only when asked (Kimi Code, OpenCode) is never read.
       if (directOnly(harness)) return { why: "unsupported" };
       try {
         const h = harness as HarnessId;
         const rt = await load(h);
-        const env = harnessEnv(h, { env: opts.env, dataDir });
+        const acct = accountEnv(dataDir, h, slot);
+        const env = harnessEnv(h, { env: Object.keys(acct).length ? { ...opts.env, ...acct } : opts.env, dataDir }, Object.keys(acct).length ? Object.fromEntries(HARNESS_KEYS[h].map((k) => [k, null])) : undefined);
         if (h === "antigravity") {
           // D771 (research/260): agy's own documented answer, through Ducter's reader: OAR's
           // reads the account's email out of agy's token file, which Ducter never reads (D594 (3)).
