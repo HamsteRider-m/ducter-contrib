@@ -8,7 +8,7 @@ package protocol
 // answers; tasks can't use it (fixed in v1).
 const PartnerReserve = 0.1
 
-// MoveRefused (D-PENDING, D807) is a task's move to another computer that
+// MoveRefused (D812, D807) is a task's move to another computer that
 // didn't happen: Why is a stable code (no_repo, other_origin, no_origin,
 // diverged, unreachable, older, not_here, other) said as move.no.<why>; To is
 // the computer it was going to and From the one it stays on (display names).

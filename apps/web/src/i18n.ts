@@ -1188,7 +1188,7 @@ const zh: Record<string, string> = {
   "tune.next.effort": "下一轮起思考：%s",
   "who.done": "换到 %s 接着做了",
   "who.failed": "没能更换：%s",
-  // D-PENDING: a move refused, by its reason code (the runner's English stays in the task's steps).
+  // D812: a move refused, by its reason code (the runner's English stays in the task's steps).
   "move.refused": "%s。它还在 %s 上，原样没动。",
   "move.no.no_repo": "%s 上没有它的代码",
   "move.no.other_origin": "%s 上那份是别的仓库的代码",

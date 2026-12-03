@@ -96,7 +96,7 @@ var zhLoadout = Table{
 	"switch.tune.note":                 "换模型或思考深度，%s 还是接着这个任务做，从下一轮开始。",
 	"who.done":                         "换到 %s 接着做了",
 	"who.failed":                       "没能更换：%s",
-	// D-PENDING: a move refused, by its reason code (the runner's English stays in the task's steps).
+	// D812: a move refused, by its reason code (the runner's English stays in the task's steps).
 	"move.refused":                "%s。它还在 %s 上，原样没动。",
 	"move.no.no_repo":             "%s 上没有它的代码",
 	"move.no.other_origin":        "%s 上那份是别的仓库的代码",

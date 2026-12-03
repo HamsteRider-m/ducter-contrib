@@ -3768,7 +3768,7 @@ type ServerFrame struct {
 	// action_result: the action was a no-op because the task had already ended
 	// (`put_down`; issue #293).
 	Already string `json:"already,omitempty"`
-	// action_result of a switch (D-PENDING): a move to another computer
+	// action_result of a switch (D812): a move to another computer
 	// refused, by its reason code; the Switch sheet says it in its own words.
 	MoveRefused *MoveRefused `json:"moveRefused,omitempty"`
 	// action_result of an undo (D142): the folder changed after the task

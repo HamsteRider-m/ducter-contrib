@@ -1,4 +1,4 @@
-// Settings leftovers (D-PENDING): the look section's one title on both clients (the glossary's
+// Settings leftovers (D812): the look section's one title on both clients (the glossary's
 // 外观 / Look); the look tiles' arrows, Up and Down by row; a refused move said in the screens'
 // language from its reason code (the runner's English only in the task's steps); 文件存到哪 / Where
 // files are kept found by Find a setting, landing on the Mem group's heading when its row isn't shown.

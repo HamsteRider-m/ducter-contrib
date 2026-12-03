@@ -1497,7 +1497,7 @@ func (a *App) drainSwitch() {
 	}
 }
 
-// moveRefusedWords (D-PENDING, D807) is a refused move's reason in the
+// moveRefusedWords (D812, D807) is a refused move's reason in the
 // screens' language, from its code: why, then where it stays, as it was. The
 // runner's English stays in the task's steps; the web's twin is move-refused.ts.
 func (a *App) moveRefusedWords(r protocol.MoveRefused) string {

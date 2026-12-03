@@ -404,7 +404,7 @@ var zhMemory = Table{
 	"memsetup.head.one":         "还差一步",
 	"memsetup.head.left":        "还差 %s 步",
 	"memsetup.steps":            "每一步",
-	// D-PENDING: the Mem group's heading, a name the same in every language (Find a setting lands on it).
+	// D812: the Mem group's heading, a name the same in every language (Find a setting lands on it).
 	"mem.group":            "Nowledge Mem",
 	"memsetup.look.done":   "做好了",
 	"memsetup.look.now":    "下一步",

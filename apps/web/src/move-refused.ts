@@ -1,4 +1,4 @@
-// D-PENDING (D807): a task's move to another computer refused, said in the screens' language from its
+// D812 (D807): a task's move to another computer refused, said in the screens' language from its
 // reason code. The runner's English (with git's or the worker's own words) stays in the task's steps;
 // the Mac's twin is moveRefusedWords in views/loadout.go.
 import type { MoveRefused } from "@ducter/protocol";

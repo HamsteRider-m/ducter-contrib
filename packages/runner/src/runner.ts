@@ -3159,7 +3159,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (place.kind === "folder") return { ok: false, message: `The folder is on ${here === "local" ? "this computer" : here}; it can't move.` };
       const from = here === "local" ? (to.homeName ?? "the home") : here;
       // D807: a refused move changes nothing: the task stays where it was, in its own state.
-      // D-PENDING: it carries its reason as a code the clients say in their own words; the English
+      // D812: it carries its reason as a code the clients say in their own words; the English
       // (with git's or the worker's own words) is the task's steps' and the partner's.
       const refuse = (message: string, code: MoveWhy) => {
         logEvent(t, { role: "system", from: "runner", text: `didn't move to ${to.name}: ${message}`, raw: { moveRefused: code } });

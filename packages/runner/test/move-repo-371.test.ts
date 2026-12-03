@@ -408,11 +408,11 @@ test("planMove: proven on the computer it goes to, the task's own branch name ke
   sh(r.worker, "push", "-q", "origin", branch);
   await expect(provisionPlace(again)).rejects.toThrow(/each moved on/);
   expect(sh(got.cwd, "rev-parse", "HEAD")).toBe(mine);
-  // D-PENDING: each refusal says its reason as a code.
+  // D812: each refusal says its reason as a code.
   await expect(provisionPlace(again)).rejects.toMatchObject({ why: "diverged" });
 });
 
-// D-PENDING: a refused move carries its reason as a stable code (with the computer it was going to
+// D812: a refused move carries its reason as a stable code (with the computer it was going to
 // and the one it stays on), so each client says it in its own language; the runner's English, with
 // git's own words, stays in the task's steps.
 test("a refused move carries its reason code to the clients; the English is in the task's steps", async () => {

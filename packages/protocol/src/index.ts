@@ -2546,7 +2546,7 @@ export type ServerFrame =
   // ref: merge commit or PR URL. confirm (D142 undo): the folder changed after the task finished;
   // these would be lost (count, the first few paths). already says the action was a no-op because
   // the task had already ended (issue #293: Put down on a task already put down answers so).
-  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down"; /** D-PENDING: a move to another computer refused, by its reason code: the clients say it in their own words (message stays the runner's English). */ moveRefused?: MoveRefused; /** D715 (tapnow): the tap's own id, echoed from the request, so the pressed control is released when its outcome arrives. */ clientId?: string }
+  | { t: "action_result"; taskId: string; action: string; ok: boolean; message?: string; ref?: string; confirm?: UndoConfirm; already?: "put_down"; /** D812: a move to another computer refused, by its reason code: the clients say it in their own words (message stays the runner's English). */ moveRefused?: MoveRefused; /** D715 (tapnow): the tap's own id, echoed from the request, so the pressed control is released when its outcome arrives. */ clientId?: string }
   // D662 (private research, 2026-11-27 §3.5): the person's views as they stand at the home, after a save or a
   // removal (the same list OnHand.views carries).
   | { t: "view_saved"; views: import("./views.ts").BoardView[] }
@@ -3267,7 +3267,7 @@ export type DeviceMemAction = "install" | "connect" | "look"; // look: D375, rea
  * (401/403, D370); failed: anything else (detail).
  */
 /**
- * D-PENDING (D807): why a task's move to another computer didn't happen, as a stable code the
+ * D812 (D807): why a task's move to another computer didn't happen, as a stable code the
  * clients say in their own words (`move.no.<why>`); the runner's English stays in the task's steps.
  * no_repo: the folder there isn't a repository; other_origin: it is a copy of another repository;
  * no_origin: which repository it is a copy of can't be told; diverged: its branch moved on both
@@ -3275,7 +3275,7 @@ export type DeviceMemAction = "install" | "connect" | "look"; // look: D375, rea
  * not_here: it isn't one of this home's computers now; other: anything else ("the steps say why").
  */
 export type MoveWhy = "no_repo" | "other_origin" | "no_origin" | "diverged" | "unreachable" | "older" | "not_here" | "other";
-/** D-PENDING: a refused move: why, the computer it was going to and the one it stays on (display names). */
+/** D812: a refused move: why, the computer it was going to and the one it stays on (display names). */
 export interface MoveRefused {
   why: MoveWhy;
   to: string;

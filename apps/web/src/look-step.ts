@@ -1,4 +1,4 @@
-// D-PENDING: the look tiles' Up and Down (controls.tsx LookTiles; the Mac's lookRowStep in
+// D812: the look tiles' Up and Down (controls.tsx LookTiles; the Mac's lookRowStep in
 // views/components.go). Kept apart from controls.tsx, the registry of controls.
 
 /**

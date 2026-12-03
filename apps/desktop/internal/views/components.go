@@ -1853,7 +1853,7 @@ func (a *App) lookTiles(c *ui.Context, key string, looks []lookChoice) string {
 	t := a.T
 	hit := ""
 	row := ui.Row(c.Key("lookpick:" + key)).Gap(t.S4).Wrap().AlignItems(ui.Start).Role(ui.RoleRadioGroup).Label(a.L.T("settings.look.group"))
-	// D-PENDING (the web's LookTiles): one tab stop, the look in use (else the first); the arrows
+	// D812 (the web's LookTiles): one tab stop, the look in use (else the first); the arrows
 	// move the focus within the group (moveLookFocus), Space or Enter wears the focused one.
 	stop := 0
 	for i, l := range looks {

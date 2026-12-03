@@ -16,7 +16,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// Settings leftovers (D-PENDING): the look tiles' arrows as the web's; a refused move said from its
+// Settings leftovers (D812): the look tiles' arrows as the web's; a refused move said from its
 // reason code, never the runner's English; 文件存到哪 / Where files are kept found by Find a setting,
 // landing on the Mem group's heading while its row isn't drawn. (The look section's one title is
 // held from the web's side, apps/web/test/settings-leftovers.test.ts, over both tables.)

@@ -150,7 +150,7 @@ export class PlaceError extends Error {
   }
 }
 
-/** D-PENDING (D807): a move's place there refused, with the reason code the clients say in their own words. */
+/** D812 (D807): a move's place there refused, with the reason code the clients say in their own words. */
 export class MoveError extends Error {
   override name = "MoveError";
   constructor(
@@ -162,7 +162,7 @@ export class MoveError extends Error {
 }
 
 /**
- * D-PENDING: why a move's place there was refused, as a code. Here the error carries it; a worker's
+ * D812: why a move's place there was refused, as a code. Here the error carries it; a worker's
  * comes back as its words alone (as placeProblem reads a start's), so its own sentences above are
  * read: the same ones planMove and catchUp say, on a worker of any version since D807.
  */
