@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.152 - 2026-12-03
+
+<!-- whats-new
+zh: 任务开得慢时会多等一会儿，再换个新会话接着做
+en: A slow agent gets more time to start, then carries on in a new session
+-->
+
+**Tasks**
+- When an agent is slow to pick up a task's last session, Ducter waits up to three minutes. If it still hasn't started, Ducter carries on in a new session of the same agent and model, with the task's brief, its saved progress and its last report, and says so once. It never switches agent or model by itself. The card says what happened: the agent took too long to pick up the last session on that computer.
+- After you answer a card for a write (Go, Hold or Reply), the partner can ask for the same write again. Before, it was refused for good as already on a card. Thanks to kikko-me for the fix.
+
+**Memory**
+- Settings › Memory shows which Nowledge Mem space keeps the files Ducter saves. You can change it for files saved from now on; files already kept stay where they are.
+
+**Settings**
+- Where it runs uses the same words as Your devices: awake, asleep, can't reach.
+- Looks are one set of tiles: the one in use is marked, a tap wears another, and one that can't be worn says why.
+
+**On the Mac**
+- In the / and @ lists, a click picks the row, and Tab or Enter keeps what you picked in an opened task. A long list scrolls freely. Thanks to HamsteRider-m for the fix.
+
 ## 0.1.151 - 2026-12-03
 
 <!-- whats-new
