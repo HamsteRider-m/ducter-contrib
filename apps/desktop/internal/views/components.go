@@ -243,6 +243,21 @@ func (a *App) countPebble(c *ui.Context, key string, n int, ground ui.Color) ui.
 	})
 }
 
+// newDot is something new said that needs nothing (#407, D810; ui.md
+// "Shared controls"): a small round dot in the soft ink, never a state's
+// colour (the accent is the needs-you dot's), never a number, no glow and no
+// motion. Beside a name it stands in the row (ring 0); on a face it is
+// ringed in the ground it sits on. The caller places it; the row's label
+// says it in words.
+func (a *App) newDot(c *ui.Context, key string, size, ring float32, ground ui.Color) ui.Element {
+	d := size + 2*ring
+	e := ui.Box(c.Key("newdot:"+key)).Size(d, d).Radius(d / 2).Background(a.T.InkSoft).Shrink(0).AccessHidden(true)
+	if ring > 0 {
+		e.Border(ring, ground)
+	}
+	return e
+}
+
 // needsDoor is a needs-you count as a door (D535, ui.md "Shared controls"):
 // its words in the needs-you ink on a small clay pill of the needs-you
 // surface, the drawn chevron after them; it sinks into its ledge as it is
@@ -1227,6 +1242,9 @@ func (a *App) goLabel(d *store.DecisionState) string {
 	}
 	if d.Loop != nil && d.Loop.Move != "" && d.GoLabel != "" {
 		return d.GoLabel // D429: 换到醒着的电脑上跑 / Run it on an awake computer, whole
+	}
+	if d.Handover != nil && d.GoLabel != "" {
+		return d.GoLabel // D809: 等你在那边退出就接上 / Pick it up when you close it there, whole
 	}
 	if d.Computer != nil && d.Computer.Kind == "user" {
 		return a.L.T("computeruse.user.done") // D235: their own turn in an app: 好了 / Done

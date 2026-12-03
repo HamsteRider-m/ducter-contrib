@@ -123,6 +123,8 @@ test("a round's fresh session is silent; a refused resume is said", () => {
   expect(noteOf("could not resume the session (gone)", { fresh: "resume_rejected" })).toEqual({ say: "fresh" });
   // D804: a new session after picking up the last one took too long says that.
   expect(noteOf("picking up the last session took too long (…); started a new one from the brief and saved progress", { fresh: "slow_open" })).toEqual({ say: "fresh_slow" });
+  // D809: a handed-over conversation too large to resume says that.
+  expect(noteOf("its Claude Code transcript is too large to resume; a new session carries it on", { fresh: "large" })).toEqual({ say: "fresh_large" });
 });
 
 // D698 (#289): OAR refused a session that asked for one model and would have run another

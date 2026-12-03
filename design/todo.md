@@ -1601,6 +1601,14 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 - [ ] **D377: the yes as a card in the conversation** (today the line points to the computer's card). Trigger: the author or a rater finds the trip to Your devices a detour.
 - [ ] **D377: the file-times view refreshes at hello and reconnect only**; the find asks each computer afresh, so only the card's agents can be stale. Trigger: a card shows an agent the person removed.
 
+## 交给 Ducter / Hand it to Ducter (D809, `hand-to-ducter.md`)
+
+- [ ] **Live on the author's MacBook**: his lead conversation (1.33 GB) runs `ducter take --note`, `/exit`, carried on there from its own summary. Trigger: merged and released; the MacBook's worker updated.
+- [ ] **The 200 MB line, measured**: time a real Claude Code `--resume` of a 50, 200 and 800 MB synthetic transcript on a scratch home (no sign-in needed to time the open readbacks) and move the line to what it shows. Trigger: before the next release that touches it, or a hand-over that resumes slowly.
+- [ ] **Codex and pi in `ducter take`**: their own session id from their shell (none verified yet) and their compaction summaries' shapes. Trigger: a person asks to hand over a Codex or pi conversation.
+- [ ] **A skill or slash command** in Claude Code that writes the note and runs `ducter take` (today the person asks in words and the agent reads `ducter take`'s help). Trigger: the author or a rater finds the words don't reach it.
+- [ ] **Claude Code's `CLAUDE_CODE_SESSION_ID` / `CLAUDE_PID`** are read from its shell's env (VERIFIED 2.1.335, undocumented); the parent-process walk covers an older one. Trigger: a Claude Code release without them.
+
 ## Continue on another computer, and from the person's own terminal (D376, research/147)
 
 - [x] **D376: the author's own case: terminal sessions on a worker** (built by D377) (hel is the home, his terminal Claude Code runs on the MacBook): D327's yes asked on that computer, a `localSessions` op over the worker link answering the same reader there, and `own_session_continue` adopting on that worker (place `folder` with its device). Trigger: the author asks for one from the conversation, as he will (his terminal is on the Mac).

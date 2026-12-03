@@ -161,3 +161,65 @@ describe("carrying on an outside session", () => {
     expect(again.specs[0]).toMatchObject({ resumeSessionId: "942ecde2-b387-45c2-bbc6-75da83748a7f", cwd: folder });
   });
 });
+
+// D809: 交给 Ducter / Hand it to Ducter. The session handed itself over with a note (and maybe
+// a standing goal); a transcript too large to resume is carried on by a new session of the same agent.
+describe("a conversation handed to Ducter", () => {
+  const NOTE = "Doing: the hand-over feature.\nStopped: two background agents (tests, shots).\nNext: the worker watch.";
+  const SUMMARY = "This session is being continued from a previous conversation. Summary: D809 designed; core built.";
+  async function handed(extra: Partial<NonNullable<Parameters<ReturnType<typeof createRunner>["openTask"]>[0]["adopt"]>>, fake = new FakePort()) {
+    const runner = createRunner(core, { harness: fake, newId: () => "tsk00001" });
+    const card = await runner.openTask({
+      persona: "p1",
+      title: "Ducter lead",
+      brief: NOTE,
+      place: { kind: "folder", device: "local", path: folder },
+      harness: "claude-code",
+      origin: "you",
+      adopt: { agent: "claude-code", sessionId: "942ecde2-b387-45c2-bbc6-75da83748a7f", startedAt: "2026-11-12T09:00:00.000Z", turns: TURNS, note: NOTE, summary: SUMMARY, ...extra },
+    });
+    await runner.whenStarted(card.taskId);
+    return fake;
+  }
+  const checkpoints = () => core.log.read({ stream: "task:tsk00001", kinds: ["checkpoint"] }).map((e) => (e.body as Bodies["checkpoint"]).text);
+
+  test("resumed as itself; its note is the first checkpoint and goes with its first turn", async () => {
+    const fake = await handed({ ongoing: "Every 30 min: CI on the open PRs" });
+    expect(fake.specs[0]).toMatchObject({ resumeSessionId: "942ecde2-b387-45c2-bbc6-75da83748a7f" });
+    await waitFor(() => fake.sessions[0]!.sent.length === 1);
+    const first = fake.sessions[0]!.sent[0]!;
+    expect(first).toContain("this is that same session, resumed");
+    expect(first).toContain(`<handover>\n${NOTE}\n</handover>`);
+    expect(first).toContain("You said this keeps going on its own: Every 30 min: CI on the open PRs");
+    expect(first).toContain("wait_for");
+    expect(checkpoints()).toEqual([NOTE]);
+    const open = core.log.read({ kinds: ["task_open"] }).at(-1)!.body as Bodies["task_open"];
+    expect(open.outside).toMatchObject({ handed: true, ongoing: true });
+  });
+
+  test("a resume refused: the new session starts from its own summary and the note, never from nothing", async () => {
+    const fake = new FakePort();
+    fake.missing.add("942ecde2-b387-45c2-bbc6-75da83748a7f");
+    await handed({}, fake);
+    await waitFor(() => fake.sessions[0]!.sent.length === 1);
+    const first = fake.sessions[0]!.sent[0]!;
+    expect(first).toContain(`<summary>\n${SUMMARY}\n</summary>`);
+    expect(first).toContain(NOTE);
+  });
+
+  test("too large to resume: a new session of the same agent, never --resume; said once in its steps", async () => {
+    const fake = await handed({ fresh: "large" });
+    expect(fake.specs).toHaveLength(1);
+    expect(fake.specs[0]!.harness).toBe("claude-code");
+    expect(fake.specs[0]!.resumeSessionId).toBeUndefined();
+    await waitFor(() => fake.sessions[0]!.sent.length === 1);
+    const first = fake.sessions[0]!.sent[0]!;
+    expect(first).not.toContain("this is that same session, resumed");
+    expect(first).toContain(`<summary>\n${SUMMARY}\n</summary>`);
+    expect(first).toContain("The last thing it said: Added the fence");
+    expect(first).toContain(NOTE);
+    expect(events().some((b) => (b.raw as { switched?: unknown })?.switched)).toBe(false);
+    const blocks = blocksOf("claude-code", core.log.read({ stream: "task:tsk00001", kinds: ["task_event"] }) as never, false);
+    expect(blocks.filter((b) => b.k === "note" && b.say === "fresh_large")).toHaveLength(1);
+  });
+});

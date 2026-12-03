@@ -45,6 +45,10 @@ export const P = {
   settling: "",
   /** D299: the outside session being carried on (agent:id), opened when its task is there. */
   adopting: "",
+  /** D809: outside sessions still open where they run (agent:id): the card offers 等你在那边退出就接上. */
+  stillOpen: new Set<string>(),
+  /** D809: ones picked up when they close there (agent:id). */
+  waiting: new Set<string>(),
   /** D391: the computer and the ending narrowing the list (each beside the filter above). */
   computer: undefined as string | undefined,
   ended: undefined as PastQuery["ended"],
@@ -108,8 +112,13 @@ export function onPastFrame(f: Extract<ServerFrame, { t: "past_result" } | { t: 
   if (f.t === "ongoing_result") return void ((P.og = f.items), A.changed());
   // D299: a session from outside Ducter became a task: it opens (or why it couldn't).
   if (f.t === "outside_adopted") {
-    const mine = P.adopting === `${f.agent}:${f.id}`;
+    const key = `${f.agent}:${f.id}`;
+    const mine = P.adopting === key;
     P.adopting = mine ? "" : P.adopting;
+    // D809: waiting for it to close there: Tasks shows the wait; the card says so.
+    if (f.ok && f.waiting) return void (P.stillOpen.delete(key), P.waiting.add(key), A.toast(t("past.out.waiting.said")), A.changed());
+    // D809: still open where it runs: the card offers to pick it up when it closes, never a dead end.
+    if (!f.ok && f.open === "running") return void (P.stillOpen.add(key), A.changed());
     if (!f.ok || !f.taskId) return void (mine && A.toast(f.message || t("past.out.failed")), A.changed());
     if (mine) {
       close();
@@ -768,7 +777,14 @@ function carryOut(it: OutsideItem, harness?: string) {
   if (it.gone) return void A.toast(t("past.out.gone.why", it.cwd));
   P.adopting = `${it.agent}:${it.id}`;
   A.send({ t: "outside_continue", agent: it.agent, id: it.id, ...(harness && harness !== it.agent ? { harness } : {}) });
-  A.toast(t("past.out.continued", it.title));
+  // D809: no toast before the home answers: a session still open gets its card's offer, not "carrying on".
+  A.changed();
+}
+
+/** D809: 等你在那边退出就接上 / Pick it up when you close it there. */
+function waitOut(it: OutsideItem) {
+  P.adopting = `${it.agent}:${it.id}`;
+  A.send({ t: "outside_continue", agent: it.agent, id: it.id, wait: true });
   A.changed();
 }
 
@@ -799,10 +815,12 @@ function OutsideCard({ it }: { it: OutsideItem }) {
   const on = P.focus === key;
   const more = P.moreFor === key;
   const busy = P.adopting === `${it.agent}:${it.id}`;
+  const open = P.stillOpen.has(`${it.agent}:${it.id}`);
+  const waiting = P.waiting.has(`${it.agent}:${it.id}`);
   const hitLabel = it.hit ? t(`past.hit.${it.hit.field}`) : "";
   const others = ["claude-code", "codex", "pi", "deepseek-harness", "antigravity", "cursor", "devin", "kimi", "opencode", "dim"].filter((h) => h !== it.agent);
   return (
-    <div class={`pcard out${on ? " on" : ""}${more ? " open" : ""}${it.gone ? " gone" : ""}`} data-id={key} onMouseEnter={() => P.focus !== key && ((P.focus = key), A.changed())}>
+    <div class={`pcard out${on ? " on" : ""}${more ? " open" : ""}${it.gone ? " gone" : ""}${open || waiting ? " stillopen" : ""}`} data-id={key} onMouseEnter={() => P.focus !== key && ((P.focus = key), A.changed())}>
       <button class="pmain" onClick={() => carryOut(it)} aria-label={it.title} disabled={busy}>
         <Pebble it={{ kind: it.kind }} />
         <span class="pbody">
@@ -825,11 +843,17 @@ function OutsideCard({ it }: { it: OutsideItem }) {
             {it.branch && <span class="pbr">{it.branch}</span>}
             <span>{dateOf(it.updatedAt)}</span>
             {it.gone && <span class="pend">{t("past.out.gone")}</span>}
+            {open && !waiting && <span class="pend">{t("past.out.open", harnessName(it.agent))}</span>}
+            {waiting && <span class="pend">{t("past.out.waiting")}</span>}
           </span>
         </span>
       </button>
       <span class="pacts">
-        <Btn kind="secondary" size="sm" label={t(busy ? "past.out.opening" : "past.continue")} disabled={busy || !!it.gone} onClick={() => carryOut(it)} />
+        {open && !waiting ? (
+          <Btn kind="primary" size="sm" label={t("past.out.wait")} disabled={busy} onClick={() => waitOut(it)} />
+        ) : (
+          <Btn kind="secondary" size="sm" label={t(busy ? "past.out.opening" : "past.continue")} disabled={busy || !!it.gone || waiting} onClick={() => carryOut(it)} />
+        )}
         <button class={`more-btn${more ? " open" : ""}`} aria-label={t("past.out.more")} aria-expanded={more} onClick={() => ((P.moreFor = more ? "" : key), A.changed())}>
           ⋯
         </button>

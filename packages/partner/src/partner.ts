@@ -369,11 +369,16 @@ export interface OwnSessionsPort {
   list(q: { q?: string; harness?: string }, limit?: number): { items: { agent: string; id: string; title: string; ask?: string; cwd: string; branch?: string; updatedAt: string; gone?: true }[] };
   openNow(agent: string, id: string): "running" | "recent" | undefined;
   firstLook(): boolean;
-  adopt(runner: Runner | undefined, persona: string, agent: string, id: string, harness?: string, model?: string, o?: { ask?: string; closed?: boolean }): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true }>;
+  adopt(runner: Runner | undefined, persona: string, agent: string, id: string, harness?: string, model?: string, o?: { ask?: string; closed?: boolean }): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string }>;
   /** D377: every awake computer's sessions (the home's, and each computer for tasks that said yes there). */
   find?(q: { q?: string; harness?: string }, limit?: number): Promise<OwnFoundPort>;
   /** D377: of these computers, the ones looked at for the first time. */
   firstLookAt?(devices: string[]): string[];
+}
+
+/** D809: core's hand-overs as the partner offers one (core/src/handovers.ts): a card whose Go waits for the session to close there. */
+export interface HandoverOfferPort {
+  offer(o: { agent: "claude-code" | "codex" | "pi"; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string; lang?: string }): string;
 }
 
 /** D383: 给你做的 / Made for you, as core's index offers it (core/src/made.ts). */
@@ -4111,6 +4116,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
 
   function registerOwnSessionTools(own: OwnSessionsPort) {
     const asked = () => !!turn && !bridgeOnly(turn) && !turn.quiet && turn.userTexts.length > 0;
+    // D809: what own_session_find last showed of each session (its folder, its computer), for the
+    // offer when own_session_continue finds it still open there.
+    const shownOf = new Map<string, { folder: string; computer: string; device: string }>();
+    const handoversOf = () => (core as { handovers?: HandoverOfferPort }).handovers;
     tools.register(
       "partner",
       "own_session_find",
@@ -4136,6 +4145,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const loose = !found.items.length && !!q;
         if (loose) found = await findAll({ ...(agent ? { harness: agent } : {}) });
         const items = found.items.filter((s) => !s.gone);
+        for (const s of items) shownOf.set(`${s.agent}:${s.id}`, { folder: s.cwd, computer: s.computer, device: s.device });
         const t = now();
         const ago = (iso: string) => {
           const m = Math.max(0, Math.round((t - Date.parse(iso)) / 60_000));
@@ -4218,6 +4228,21 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const r = await own.adopt(runner, core.persona.id, agent, id, undefined, undefined, { ...(ask ? { ask } : {}), ...(a.closed === true ? { closed: true } : {}) });
         if (!r.ok || !r.taskId) {
           (t.pending = null), (t.pendingList = undefined); // a line written before it ("我接着做…") would say what didn't happen
+          // D809: open in its terminal: never a dead end. One card offers 等你在那边退出就接上 /
+          // Pick it up when you close it there; its Go waits for it to close there, then carries it on.
+          const handovers = handoversOf();
+          if (r.open === "running" && handovers && (agent === "claude-code" || agent === "codex" || agent === "pi")) {
+            const shown = shownOf.get(`${agent}:${id}`);
+            const device = r.device ?? shown?.device ?? "local";
+            const computer = device === "local" ? (own.computer() ?? "this computer") : (core.workers?.link(device)?.name ?? shown?.computer ?? device);
+            handovers.offer({ agent, id, device, computer, folder: shown?.folder ?? "", ...(ask ? { ask } : {}), persona: core.persona.id, ...((l) => (l ? { lang: l } : {}))(userLang()) });
+            return {
+              ok: false,
+              open: r.open,
+              offered: true,
+              error: `Not carried on yet: it is open in ${harnessName(agent)} on ${computer} now. Ducter showed the user one card saying so, whose Go picks it up when they close it there${ask ? " with their words" : ""}. Say nothing more, or at most one short line; never tell them to close it or how (the card does).${bridge ? " If they only wanted to ask or tell it something, that is bridge_contacts then bridge_send now, not this." : ""}`,
+            };
+          }
           // D409: open in its terminal and the user wants something asked or told: Bridge reaches it as it is.
           if (r.open === "running" && bridge)
             return { ok: false, open: r.open, error: `Not carried on: it is open in its terminal now. If the user wants to ask or tell it something, call bridge_contacts then bridge_send now (one card; it can answer while open), and don't tell them to close it. Only if they asked to carry its work on here: "${r.message ?? ""}" in one line.` };

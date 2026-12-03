@@ -3,10 +3,36 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { redact } from "@ducter/protocol/src/redact.ts";
-import { eachHead, lineOf, machineWords, tailRecords, textOf } from "./read.ts";
+import { eachHead, lastRecord, lineOf, machineWords, tailRecords, textOf } from "./read.ts";
 
 export type LocalAgent = "claude-code" | "codex" | "pi";
 export const LOCAL_AGENTS: readonly LocalAgent[] = ["claude-code", "codex", "pi"];
+
+/** D809: the newest compaction summary a session holds, as the agent itself wrote it. */
+export interface Compaction {
+  text: string;
+  at?: string;
+}
+
+/** The longest summary carried (Claude Code's run to about 10–20K characters). */
+const COMPACTION_MAX = 40_000;
+
+/**
+ * D809: a session's own newest compaction summary. Claude Code writes, after each compaction,
+ * a `system` record `compact_boundary` and then a `user` record with `isCompactSummary: true` whose
+ * text begins "This session is being continued from a previous conversation…" (research/11 §1.3,
+ * VERIFIED on 2.1.319). Read backwards from the file's end, never the whole file. Codex and pi
+ * keep theirs in shapes not verified yet: none.
+ */
+export function compactionOf(agent: LocalAgent, path: string, size: number): Compaction | undefined {
+  if (agent !== "claude-code") return undefined;
+  const r = lastRecord(path, size, (x) => x.type === "user" && x.isCompactSummary === true);
+  if (!r) return undefined;
+  const text = textOf((r.message as { content?: unknown } | undefined)?.content, ["text"]).trim();
+  if (!text) return undefined;
+  const clipped = [...text].length > COMPACTION_MAX ? `${[...text].slice(0, COMPACTION_MAX - 1).join("")}…` : text;
+  return { text: redact(clipped), ...(typeof r.timestamp === "string" ? { at: r.timestamp } : {}) };
+}
 
 /** What one session is, read from its file's head and tail. */
 export interface SessionSummary {
@@ -93,7 +119,7 @@ export function summarize(agent: LocalAgent, f: { path: string; id: string }, si
       if (!sum.startedAt && s(r.timestamp)) sum.startedAt = r.timestamp as string;
       if (!sum.cwd && s(r.cwd)) sum.cwd = r.cwd as string;
       if (!sum.version && s(r.version)) sum.version = r.version as string;
-      if (r.type === "user" && !r.isMeta && !r.isSidechain) {
+      if (r.type === "user" && !r.isMeta && !r.isSidechain && !r.isCompactSummary) {
         const text = textOf(o(r.message)?.content, ["text"]);
         if (!machineWords(text) && !sum.firstPrompt) {
           sum.firstPrompt = lineOf(text);
@@ -112,7 +138,7 @@ export function summarize(agent: LocalAgent, f: { path: string; id: string }, si
       else if (r.type === "ai-title" && s(r.aiTitle)) ai = r.aiTitle as string;
       else if (r.type === "summary" && s(r.summary)) older = r.summary as string;
       else if (r.type === "last-prompt" && s(r.lastPrompt) && !machineWords(r.lastPrompt as string)) sum.lastPrompt = lineOf(r.lastPrompt as string);
-      else if (r.type === "user" && !r.isMeta && !r.isSidechain) {
+      else if (r.type === "user" && !r.isMeta && !r.isSidechain && !r.isCompactSummary) {
         const text = textOf(o(r.message)?.content, ["text"]);
         if (!machineWords(text)) sum.lastPrompt = lineOf(text);
       }
@@ -195,7 +221,7 @@ export function turnsOf(agent: LocalAgent, path: string, size: number, max = 60,
     if (agent === "claude-code") {
       if (r.isSidechain) continue;
       const m = o(r.message);
-      if (r.type === "user" && !r.isMeta) {
+      if (r.type === "user" && !r.isMeta && !r.isCompactSummary) {
         const text = textOf(m?.content, ["text"]);
         if (!machineWords(text)) push("user", text, at);
       } else if (r.type === "assistant") push("assistant", textOf(m?.content, ["text"]), at);

@@ -232,7 +232,7 @@ export interface WsDeps {
   customFigures?: import("./partner-kit.ts").CustomFigures;
   /** D486: removes another partner (core's: its session ends too); absent: partners.remove alone. */
   removePartner?: (id: string) => { ok: true } | { ok: false; error: import("./partners.ts").PartnerError };
-  past?: import("./past.ts").Past & { marks: import("./past.ts").Marks; persona: () => string; ongoing?: import("./ongoing.ts").Ongoing; /** D511 */ keeps?: import("./keeps.ts").Keeps; outside?: import("./outside.ts").Outside; made?: import("./made.ts").Made; redo?: import("./redo.ts").Redo };
+  past?: import("./past.ts").Past & { marks: import("./past.ts").Marks; persona: () => string; ongoing?: import("./ongoing.ts").Ongoing; /** D511 */ keeps?: import("./keeps.ts").Keeps; outside?: import("./outside.ts").Outside; /** D809 */ handovers?: import("./handovers.ts").Handovers; made?: import("./made.ts").Made; redo?: import("./redo.ts").Redo };
   /** D534: @ and / in the composers (mentions.ts); absent in tests that don't need them. */
   mentions?: import("./mentions.ts").Mentions;
   /** D300: 替你做过的 / Done for you (did.ts); absent in tests that don't need it. */
@@ -699,7 +699,9 @@ export function createWsHandler(deps: WsDeps) {
     if (ps.length < 2 || !deps.partners?.last) return ps;
     return ps.map((p) => {
       const last = deps.partners!.last(p.id);
-      return last ? { ...p, last } : p;
+      // #407: the quiet dot's fact, kept per conversation (never a count).
+      const unread = deps.partners!.unread?.(p.id) === true;
+      return last || unread ? { ...p, ...(last ? { last } : {}), ...(unread ? { unread } : {}) } : p;
     });
   };
   const partnersFrame = (ws: ServerWebSocket<WsData>): ServerFrame & { t: "partners" } => {
@@ -745,7 +747,7 @@ export function createWsHandler(deps: WsDeps) {
     if (any && !flushTimer) flushTimer = setTimeout(flush, batchMs);
     // D309: a question opened or answered in any conversation changes the partners' counts.
     // D513: with more than one, words said in any conversation change its last line in the list.
-    if (deps.partners?.on() && partnerOfStream(e.stream) && (e.kind === "decision" || e.kind === "decision_resolved" || ((e.kind === "user_msg" || e.kind === "ai_msg" || e.kind === "ack") && deps.partners.list().length > 1))) partnersChanged();
+    if (deps.partners?.on() && partnerOfStream(e.stream) && (e.kind === "decision" || e.kind === "decision_resolved" || ((e.kind === "user_msg" || e.kind === "ai_msg" || e.kind === "ack" || e.kind === "read_receipt") && deps.partners.list().length > 1))) partnersChanged(); // #407: a read clears the dot
   });
 
   // What the partner is doing while the user waits (D104). Presence, not history: never logged.
@@ -2987,8 +2989,15 @@ export function createWsHandler(deps: WsDeps) {
       case "outside_continue": {
         // D299: a session from outside Ducter carried on as a task (the same agent resumes it).
         const o = deps.past?.outside;
-        const done = (r: { ok: boolean; taskId?: string; message?: string }) => send(ws, { t: "outside_adopted", agent: f.agent, id: f.id, ...r });
+        const done = (r: { ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; waiting?: true }) => send(ws, { t: "outside_adopted", agent: f.agent, id: f.id, ok: r.ok, ...(r.taskId ? { taskId: r.taskId } : {}), ...(r.message ? { message: r.message } : {}), ...(r.open ? { open: r.open } : {}), ...(r.waiting ? { waiting: true as const } : {}) });
         if (!o) return done({ ok: false, message: "Past tasks are not available." });
+        // D809: 等你在那边退出就接上 / Pick it up when you close it there: it is carried on once it closes there.
+        if (f.wait) {
+          const h = deps.past?.handovers;
+          if (!h) return done({ ok: false, message: "Past tasks are not available." });
+          const w = await h.wait({ agent: f.agent, id: String(f.id ?? ""), device: "local" });
+          return done(w.ok ? { ok: true, waiting: true } : { ok: false, ...(w.message ? { message: w.message } : {}) });
+        }
         const harness = typeof f.harness === "string" && f.harness ? f.harness : undefined;
         const model = typeof f.model === "string" && f.model ? f.model : undefined;
         const r = await o.adopt(deps.runner(), deps.past!.persona(), f.agent, String(f.id ?? ""), harness, model);

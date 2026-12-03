@@ -1034,6 +1034,17 @@ export interface AdoptSession {
   turns: { role: "user" | "assistant"; text: string; at?: string }[];
   /** D376: what the person asks of it now (carried on from the conversation), sent with its first turn. */
   ask?: string;
+  /** D809: the session's own hand-over (交给 Ducter): the task's first checkpoint, and its first turn's. */
+  note?: string;
+  /** D809: its standing goal and rhythm, when it said it keeps going on its own. */
+  ongoing?: string;
+  /** D809: the session's own newest compaction summary (Claude Code's), for a new session that carries it on. */
+  summary?: string;
+  /**
+   * D809: "large": its transcript is too big to resume (LARGE_TRANSCRIPT_BYTES): a new session of
+   * the same agent carries it on from its summary, the hand-over and its last turns, never `--resume`.
+   */
+  fresh?: "large";
 }
 
 export interface Runner {

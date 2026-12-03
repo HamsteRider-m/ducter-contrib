@@ -668,6 +668,14 @@ func (a *App) othersStack(c *ui.Context) {
 	if n > 0 {
 		label = a.L.T("partners.back.asks", n)
 	}
+	// #407: a face of a partner with words not read yet carries the quiet dot.
+	fresh := false
+	for _, p := range others {
+		fresh = fresh || protocol.PartnerNewDot(p, shown)
+	}
+	if fresh {
+		label = a.L.T("partners.new", label)
+	}
 	b := ui.Row(c.Key("others-stack")).Height(t.ControlSM).AlignItems(ui.Center).Padding(0, t.S1).Radius(t.RadiusSM).Shrink(0).
 		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(label).Focusable()
 	if b.Hovered() || b.Pressed() || b.FocusVisible() {
@@ -685,7 +693,13 @@ func (a *App) othersStack(c *ui.Context) {
 						disc.Margin(0, 0, 0, -7)
 					}
 					disc.ZIndex(3 - i)
-					disc.Children(func() { a.stone(c, "stack-"+p.ID, p.Look, 20) })
+					disc.Children(func() {
+						a.stone(c, "stack-"+p.ID, p.Look, 20)
+						// #407: the faces overlap, so the dot sits centred under its face.
+						if protocol.PartnerNewDot(p, shown) {
+							a.newDot(c, "stack-"+p.ID, 6, 0, t.Chrome).Absolute().Left(7).Bottom(-9)
+						}
+					})
 				}
 			})
 			if n > 0 {

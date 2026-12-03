@@ -372,6 +372,9 @@ type Decision struct {
 	// Loop (D427): the keeper's one word about a late or failing task in
 	// rounds; Move (D429): Go runs it on that awake computer instead.
 	Loop *LoopAsk `json:"loop,omitempty"`
+	// Handover (D809): the person's own conversation is still open
+	// where it runs; Go (等你在那边退出就接上) waits for it to close there.
+	Handover *HandoverAsk `json:"handover,omitempty"`
 	// Look (D437): what another AI still found in what this Go sends.
 	Look *DecisionLook `json:"look,omitempty"`
 	// Untrusted (D780): a task that started from untrusted content asks to
@@ -386,6 +389,15 @@ type Decision struct {
 type LoopAsk struct {
 	TaskID string `json:"taskId"`
 	Move   string `json:"move,omitempty"`
+}
+
+// HandoverAsk is the conversation a hand-over card waits for (D809).
+type HandoverAsk struct {
+	Agent     string `json:"agent"`
+	SessionID string `json:"sessionId"`
+	Device    string `json:"device"`
+	Folder    string `json:"folder"`
+	Ask       string `json:"ask,omitempty"`
 }
 
 // TrustAsk names the agent a standing-go offer is about.
@@ -2182,6 +2194,11 @@ type PartnerInfo struct {
 	// Last is the last thing said in its conversation, for the list of
 	// partners (D513); nil with one partner or nothing said yet.
 	Last *PartnerLast `json:"last,omitempty"`
+	// Unread: its conversation has words of its own (a reply, a report, a
+	// question) the person hasn't read yet, past that conversation's own
+	// read_receipt and their own last words there (#407, D810). The
+	// list's quiet dot; never a count (D517).
+	Unread bool `json:"unread,omitempty"`
 	// Brain is what it thinks with when the person gave it its own
 	// (D536); nil: the same as the default partner's (Settings.Brain).
 	Brain *Brain `json:"brain,omitempty"`
@@ -2257,6 +2274,15 @@ type FigureFit struct {
 
 // DefaultPartner is the partner every home starts with.
 const DefaultPartner = "default"
+
+// PartnerNewDot says whether a partner's row (or its face in the bar)
+// carries the quiet "new" dot (#407, D810): its conversation has words
+// of its own not read yet, and it isn't the conversation in view (inView ""
+// when none is). A mark, never a count: it enters no needs-you number, Dock
+// badge or total (D517). The web's partnerNewDot is the same rule.
+func PartnerNewDot(p PartnerInfo, inView string) bool {
+	return p.Unread && p.ID != inView
+}
 
 // PartnersAsk asks for the partners frame (D309).
 type PartnersAsk struct {

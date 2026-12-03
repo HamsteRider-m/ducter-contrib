@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.1.157 - 2026-12-03
+
+<!-- whats-new
+zh: 一个伙伴的问题，只有在它自己的对话里读到才算看过
+en: A partner's question counts as seen only when you read its own conversation
+-->
+
+**Conversations**
+- A question back from Ask me later starts its countdown only once you've read the conversation it is in. Before, reading another partner's conversation could start it.
+- A routine counts its reports as read only in its own partner's conversation, so one nobody reads still pauses to ask.
+
+## 0.1.156 - 2026-12-03
+
+<!-- whats-new
+zh: 别的伙伴说了新话，它那一行会留一个小点
+en: A partner with new words leaves a small dot on its row
+-->
+
+**Partners**
+- When a partner you aren't looking at says something that needs nothing from you, its row keeps a small quiet dot until you open its conversation. It is never counted: the numbers and the app badge stay for what needs you. On the phone the partners' faces in the bar carry the same dot. Thanks to kikko-me for the report.
+
+**Notifications**
+- Reading one partner's conversation no longer counts as having seen another partner's question, so that question's notification still reaches you.
+
+## 0.1.155 - 2026-12-03
+
+<!-- whats-new
+zh: 把终端里正在用的 Claude Code 对话交给 Ducter 接着做
+en: Hand the Claude Code conversation in your terminal to Ducter
+-->
+
+**Tasks**
+- Hand it to Ducter: in a Claude Code conversation running in your terminal, say so and it runs ducter take, writing a short hand-over note (what it is doing, what it stopped, what comes next). When you close that conversation, Ducter carries it on as a task on the same computer, with the note as its brief, and says so in one line. If it is still open after a day, the wait ends quietly.
+- Asking Ducter to carry on one of your conversations that is still open no longer tells you to close it first: one card offers Pick it up when you close it there. Past tasks offers the same.
+- A very long conversation (200 MB and up) is carried on from its own latest summary, the hand-over note and its last turns, instead of reloading all of it.
+- A hand-over meant to keep going, like a lead conversation that watches other work, lands in Looking after.
+
 ## 0.1.154 - 2026-12-03
 
 <!-- whats-new

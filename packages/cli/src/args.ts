@@ -1,6 +1,6 @@
 // Argument parsing for `ducter`. Pure: no env, no I/O, so it is easy to test.
 
-export type Command = "up" | "open" | "doctor" | "status" | "version" | "help" | "pair" | "devices" | "service" | "domain" | "tailscale" | "worker" | "uninstall" | "report" | "merge" | "undo" | "task" | "say" | "tail" | "answer" | "connect" | "disconnect" | "update" | "ability" | "browser" | "anywhere" | "git" | "reach" | "key" | "proactive" | "repairs" | "usage" | "move" | "worktrees" | "import" | "plugin" | "partner";
+export type Command = "up" | "open" | "doctor" | "status" | "version" | "help" | "pair" | "devices" | "service" | "domain" | "tailscale" | "worker" | "uninstall" | "report" | "merge" | "undo" | "task" | "say" | "tail" | "answer" | "connect" | "disconnect" | "update" | "ability" | "browser" | "anywhere" | "git" | "reach" | "key" | "proactive" | "repairs" | "usage" | "move" | "worktrees" | "import" | "plugin" | "partner" | "take";
 
 export interface Args {
   command: Command;
@@ -52,6 +52,10 @@ export interface Args {
   unfreeze?: boolean; // move --unfreeze: lift a frozen home (D627)
   stream?: string | true; // plugin check <dir> --stream [<folder>]: run the reader against its fixture or a folder
   passphraseStdin?: boolean; // move --bundle/--receive: read the passphrase from stdin, never an argument
+  note?: string; // take --note <file> (D809): the conversation's own hand-over
+  ongoing?: string; // take --ongoing <words>: what keeps it going on its own (its standing goal and rhythm)
+  session?: string; // take --session <id>: the conversation, when not run inside it
+  cancel?: boolean; // take --cancel: stop waiting
   /** Hidden: who supervises a Windows worker (task | run), so a refused worker exits 0 instead of looping. */
   supervisor?: string;
   /** Hidden: append stdout and stderr here (a Scheduled Task has no terminal). */
@@ -62,7 +66,7 @@ export interface Args {
 
 export type ParseResult = { ok: true; args: Args } | { ok: false; error: { key: "err.unknownCommand" | "err.unknownFlag" | "err.missingValue" | "err.badPort" | "err.badTimeout" | "err.badCount"; vars: Record<string, string> } };
 
-const COMMANDS = new Set<Command>(["up", "open", "doctor", "status", "version", "help", "pair", "devices", "service", "domain", "tailscale", "worker", "uninstall", "report", "merge", "undo", "task", "say", "tail", "answer", "connect", "disconnect", "update", "ability", "browser", "anywhere", "git", "reach", "key", "proactive", "repairs", "usage", "move", "worktrees", "import", "plugin", "partner"]);
+const COMMANDS = new Set<Command>(["up", "open", "doctor", "status", "version", "help", "pair", "devices", "service", "domain", "tailscale", "worker", "uninstall", "report", "merge", "undo", "task", "say", "tail", "answer", "connect", "disconnect", "update", "ability", "browser", "anywhere", "git", "reach", "key", "proactive", "repairs", "usage", "move", "worktrees", "import", "plugin", "partner", "take"]);
 /** Commands that take words after them (`ducter devices revoke a1b2`, `ducter service install`). */
 const WITH_REST = new Set<Command>(["devices", "service", "domain", "merge", "undo", "open", "task", "say", "tail", "answer", "connect", "ability", "browser", "anywhere", "git", "reach", "key", "proactive", "worktrees", "import", "plugin", "partner"]);
 const ALIASES: Record<string, Command> = {
@@ -192,6 +196,17 @@ export function parseArgs(argv: string[]): ParseResult {
         args[a.slice(2) as "repo" | "agent" | "base" | "effort"] = a === "--effort" ? v.trim().toLowerCase() : v.trim();
         continue;
       }
+      case "--note":
+      case "--ongoing":
+      case "--session": {
+        const v = value();
+        if (v === undefined || !v.trim()) return { ok: false, error: { key: "err.missingValue", vars: { flag: a } } };
+        args[a.slice(2) as "note" | "ongoing" | "session"] = v.trim();
+        continue;
+      }
+      case "--cancel":
+        args.cancel = true;
+        continue;
       case "--timeout": {
         const v = value();
         if (v === undefined) return { ok: false, error: { key: "err.missingValue", vars: { flag: a } } };

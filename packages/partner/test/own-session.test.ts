@@ -123,6 +123,29 @@ test("still open in its terminal: listed as open, not carried on, no line put up
   expect(fc.events.some((e) => e.kind === "ai_msg")).toBe(true);
 });
 
+// D809: still open in its terminal is never a dead end: one card offers 等你在那边退出就接上 /
+// Pick it up when you close it there, and the partner is told not to send the person to /exit it.
+test("still open in its terminal, with hand-overs: one card offers to pick it up when it closes there", async () => {
+  let went: (R & { offered?: boolean }) | undefined;
+  const offers: unknown[] = [];
+  const { fc, partner, user, adopted } = setup(
+    async (_i, s) => {
+      await call(fc, "own_session_find", { agent: "claude-code" });
+      went = await call(fc, "own_session_continue", { agent: "claude-code", id: "fake-cc-0001", ask: "然后发版" });
+      s.end();
+    },
+    { open: "running" },
+  );
+  (fc.core as unknown as { handovers: { offer(o: unknown): string } }).handovers = { offer: (o) => (offers.push(o), "d_fake") };
+  user("接着我终端里那个 Claude 在做的，然后发版");
+  await partner.idle();
+  expect(went).toMatchObject({ ok: false, open: "running", offered: true });
+  expect(went!.error).toContain("never tell them to close it");
+  expect(offers).toEqual([{ agent: "claude-code", id: "fake-cc-0001", device: "local", computer: "fake-home", folder: "~/dev/fakedb", ask: "然后发版", persona: expect.any(String), lang: "zh" }]);
+  expect(adopted).toEqual([]);
+  await partner.close();
+});
+
 // D409 (the live trial, 2026-11-20): with Bridge on, a session open now is asked through Bridge; neither
 // tool's answer sends the person to /exit it first.
 test("still open, Bridge on: the find and the refusal both point to bridge_contacts and bridge_send", async () => {

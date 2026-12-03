@@ -210,7 +210,7 @@ describe("quiet hours", () => {
 });
 
 describe("the pusher", () => {
-  async function setup(o: { start?: string; channelUp?: (via: string) => boolean } = {}) {
+  async function setup(o: { start?: string; channelUp?: (via: string) => boolean; conversationOf?: (e: import("@ducter/protocol").LogEvent) => string | undefined } = {}) {
     const t = tempDir();
     const clock = new FakeClock(Date.parse(o.start ?? "2026-11-09T04:00:00Z")); // 12:00 Shanghai
     const log = openLog({ path: `${t.dir}/d.db`, persona: "default", clock });
@@ -229,6 +229,7 @@ describe("the pusher", () => {
         coalesceMs: 15 * 60_000,
         fetcher: async (url, init) => (sent.push({ url, body: init.body as Uint8Array }), new Response(null, { status: 201 })),
         ...(o.channelUp ? { channelUp: o.channelUp } : {}),
+        ...(o.conversationOf ? { conversationOf: o.conversationOf } : {}),
       });
     const pusher = make();
     const restart = () => {
@@ -284,6 +285,36 @@ describe("the pusher", () => {
     decision(s.log, "d3");
     s.log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: "d3", option: "go", by: "user" } });
     s.clock.advance(60 * 60_000);
+    await s.pusher.idle();
+    expect(s.sent.length).toBe(1);
+  });
+
+  test("#407: reading one partner's conversation never marks another's unseen question seen", async () => {
+    const s = await setup();
+    s.store.subscribe(s.sub);
+    // Partner b asks in its own conversation; the person reads further in the default's.
+    const b = s.log.append({ stream: "channel:b", origin: "system", kind: "decision", body: { decisionId: "db", taskId: "t1", question: "要 rebase 吗？", goLabel: "rebase", defaultOption: "go", reversible: true } });
+    const later = s.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "好的" } });
+    s.log.append({ stream: "channel", origin: "user", kind: "read_receipt", body: { upToSeq: later.seq } });
+    expect(later.seq).toBeGreaterThan(b.seq);
+    s.clock.advance(31_000);
+    await s.pusher.idle();
+    expect(s.sent.length).toBe(1); // b's question was never seen: it is pushed
+    // A read in b's own conversation is what cancels b's next one.
+    const b2 = s.log.append({ stream: "channel:b", origin: "system", kind: "decision", body: { decisionId: "db2", taskId: "t1", question: "要合并吗？", goLabel: "合并", defaultOption: "go", reversible: true } });
+    s.log.append({ stream: "channel:b", origin: "user", kind: "read_receipt", body: { upToSeq: b2.seq } });
+    s.clock.advance(20 * 60_000);
+    await s.pusher.idle();
+    expect(s.sent.length).toBe(1);
+  });
+
+  test("#407: a task's done is seen by reading its own partner's conversation, not another's", async () => {
+    const s = await setup({ conversationOf: (e) => (e.stream === "task:t1" ? "channel:b" : undefined) });
+    s.store.subscribe(s.sub);
+    s.store.setSettings({ done: true });
+    const done = s.log.append({ stream: "task:t1", origin: "system", kind: "task_state", body: { taskId: "t1", attention: "done", residency: "warm" } });
+    s.log.append({ stream: "channel", origin: "user", kind: "read_receipt", body: { upToSeq: done.seq + 1 } });
+    s.clock.advance(31_000);
     await s.pusher.idle();
     expect(s.sent.length).toBe(1);
   });

@@ -218,7 +218,8 @@ on it. The palette is not a place either: it is a way to any place and any task.
 | "WAL 那个从第 3 步换 Codex 再试" | redoes step 3 with Codex as a new task; one line says so | (`task_find`), `task_fork` |
 | "从加 io_uring 那一步重来" | reads the steps first, picks the step whose words fit | `task_find {taskId}`, `task_fork` |
 | "pick the bloom filter one back up" (two fit) | asks which, naming each by what it was about | `task_find`, no send |
-| "接着我终端里那个 Claude" | unchanged (D376) | `own_session_find/continue` |
+| "接着我终端里那个 Claude" | unchanged (D376); still open there: one card, 等你在那边退出就接上 (D809) | `own_session_find/continue` |
+| "交给 Ducter" said to the terminal's own Claude Code | carried on when it closes there (D809, `hand-to-ducter.md`) | `ducter take` |
 
 - **task_find** {words, computer?, agent?, ended?} returns at most five, best first, each with
   where it stopped (ended, result, last words, asking, branch, PR, changes, steps, where it
