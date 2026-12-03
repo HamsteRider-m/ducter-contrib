@@ -19,6 +19,7 @@ import { isOtherChannel, partnerOfStream } from "@ducter/protocol/src/partners.t
 import { redactDeep } from "@ducter/protocol/src/redact.ts";
 import { realClock, type Clock } from "./clock.ts";
 import { APNS_PREFIX, type ApnsSender } from "./apns.ts";
+import { conversationOf, createReadPositions } from "./read-positions.ts";
 
 // ---------- base64url ----------
 
@@ -547,7 +548,7 @@ export function createPusher(opts: {
   const pushed = new Set<string>(); // one push per item, ever
   // #407: how far the person has read, per conversation stream. Seqs are global, so one position for
   // every conversation let reading partner A mark partner B's unseen question seen.
-  const readTo = new Map<string, number>();
+  const reads = createReadPositions();
   let lastVia: string | undefined; // D277: where the person's last words came from (absent: an app)
   let lastPushAt = -Infinity;
   let heldByQuiet = false;
@@ -556,9 +557,9 @@ export function createPusher(opts: {
   // flight waits for it, so an item is never delivered twice.
   let running: Promise<void> = Promise.resolve();
 
-  const seen = (it: Item) => (readTo.get(it.conv) ?? 0) >= it.seq;
+  const seen = (it: Item) => reads.seen(it.conv, it.seq);
   /** #407: the conversation an event is seen in: its own stream when it is one, else its owner's (the default's when unknown). */
-  const convOf = (e: LogEvent): string => (partnerOfStream(e.stream) !== undefined ? e.stream : (opts.conversationOf?.(e) ?? "channel"));
+  const convOf = (e: LogEvent): string => conversationOf(e.stream, opts.conversationOf?.(e));
 
   const schedule = (ms: number) => {
     if (timer) clock.clearTimeout(timer);
@@ -694,7 +695,7 @@ export function createPusher(opts: {
         return;
       }
       case "read_receipt":
-        readTo.set(e.stream, Math.max(readTo.get(e.stream) ?? 0, (e.body as Bodies["read_receipt"]).upToSeq));
+        reads.note(e);
         for (const [k, it] of items) if (seen(it)) items.delete(k);
         return;
       case "task_state": {

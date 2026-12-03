@@ -35,6 +35,7 @@ import { describeTrigger, nextFirings, periodMs, validateTimeTrigger } from "./s
 import { kindOf, type ArmInput, type Waiters } from "./waiters.ts";
 import { BODY_NOTE_PREFIX } from "./loadout.ts";
 import { actingPersona } from "./acting.ts";
+import { createReadPositions } from "./read-positions.ts";
 
 /** D312: a routine made while another partner acts (its tool call, its New task) is that partner's. */
 const personaNow = (): { persona?: string } => {
@@ -197,6 +198,7 @@ interface State {
   fails: number;
   unread: number;
   lastDoneSeq?: number; // the last done run's report seq (for "unread")
+  lastDoneConv?: string; // #407: the conversation that report is read in (its run's partner's)
   monthTokens: number;
   month: string;
   waiterId?: string;
@@ -266,6 +268,8 @@ export function createRoutines(opts: {
   rules?: (routineId: string) => string | undefined;
   /** D654 (private research, 2026-11-27 §3.2): a routine's project identity, from its folder, read once in core. */
   projectOf?: (place: Place) => Promise<{ key: string; name: string } | undefined>;
+  /** #407: the conversation a run's report is read in: its task's partner's (absent: the default's). */
+  conversationOf?: (taskId: string) => string;
 }): Routines {
   const { log, tasks, waiters } = opts;
   const clock = opts.clock ?? realClock;
@@ -293,7 +297,7 @@ export function createRoutines(opts: {
   };
   const personalZone = () => saidZone ?? keptZone() ?? opts.defaultZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   let projectOf = opts.projectOf;
-  let lastRead = 0;
+  const reads = createReadPositions(); // #407: per conversation; another partner's read never counts
   let stopped = false;
   let held = false;
 
@@ -395,7 +399,7 @@ export function createRoutines(opts: {
         return void pause(r.routineId, "system", "budget");
       }
       // Unread reports in a row: the user stopped reading; ask before carrying on (D29).
-      if (s.lastDoneSeq !== undefined && lastRead < s.lastDoneSeq) s.unread++;
+      if (s.lastDoneSeq !== undefined && !reads.seen(s.lastDoneConv ?? "channel", s.lastDoneSeq)) s.unread++;
       else if (s.lastDoneSeq !== undefined) s.unread = 0;
       if (s.unread >= UNREAD_TO_PAUSE) {
         run({ routineId: r.routineId, runId, scheduledFor: at, state: "skipped", reason: "unread" });
@@ -578,6 +582,7 @@ export function createRoutines(opts: {
     run({ routineId: s.r.routineId, runId: cur.runId, scheduledFor: cur.scheduledFor, state, taskId: cur.taskId, tokens: cur.tokens, ...(cur.attempt ? { attempt: cur.attempt } : {}) });
     s.fails = 0;
     s.lastDoneSeq = reportSeq;
+    s.lastDoneConv = opts.conversationOf?.(cur.taskId) ?? "channel";
     const patch: Partial<RoutineBody> = {};
     // It works again: the spacing is over; said only if the person was told it was stuck.
     if (s.r.backoff) Object.assign(patch, { backoff: undefined }, s.r.backoff.failures >= 2 ? { news: "works_again" as const } : {});
@@ -926,9 +931,7 @@ export function createRoutines(opts: {
         void opts.runner()?.interrupt(taskId).catch(() => {});
         finishRun(s, "failed", e.seq, "budget", { noRetry: true });
       }
-    } else if (e.kind === "read_receipt") {
-      lastRead = Math.max(lastRead, (e.body as Bodies["read_receipt"]).upToSeq);
-    }
+    } else if (e.kind === "read_receipt") reads.note(e);
   };
 
   // Rebuild.
@@ -956,7 +959,7 @@ export function createRoutines(opts: {
         else if (!b.retryAt && (!b.trouble || b.spent)) s.fails++;
         if (b.tokens && monthOf(Date.parse(e.ts)) === s.month) s.monthTokens += b.tokens;
       }
-    } else if (e.kind === "read_receipt") lastRead = Math.max(lastRead, (e.body as Bodies["read_receipt"]).upToSeq);
+    } else if (reads.note(e)) continue;
     else if (e.kind === "decision") {
       noteDecision(e.body as Bodies["decision"], e.origin);
       const d = e.body as Bodies["decision"];

@@ -10,6 +10,7 @@ import { keyReadyText, keyRefusedText } from "./saved/key-words.ts";
 import { destructiveChoice } from "@ducter/protocol/src/destructive.ts";
 import { laterable, laterRefusal } from "@ducter/protocol/src/later.ts";
 import { settlesByDefault } from "@ducter/protocol/src/open-asks.ts";
+import { conversationOf, createReadPositions } from "./read-positions.ts";
 import { detect, words, type LangTag } from "@ducter/protocol/src/lang.ts";
 import { alwaysForward } from "./always.ts";
 import { codeExpired, deviceNewCodeText, deviceSaidInText, deviceSignedInText } from "@ducter/protocol/src/device-signin.ts";
@@ -236,8 +237,10 @@ export function createDecisions(opts: {
   const personaOf = new Map<string, string>();
   // D382: back at its time and not yet seen: the seq of its return. Its countdown waits for the
   // first read past that seq (the conversation seen on any client), then runs its first length.
+  // #407: a read of the conversation the question is in; another partner's read never counts.
   const unseen = new Map<string, number>();
-  let readTo = 0;
+  const reads = createReadPositions();
+  const convOf = new Map<string, string>(); // decisionId -> the conversation it was asked in
   // D481: each question's own events (its decision, later/back/seen, its resolution) by seq, and its resolution.
   const seqs = new Map<string, number[]>();
   const answers = new Map<string, Bodies["decision_resolved"]>();
@@ -503,7 +506,7 @@ export function createDecisions(opts: {
   };
   const seen = () => {
     for (const [id, seq] of [...unseen]) {
-      if (readTo < seq) continue;
+      if (!reads.seen(convOf.get(id) ?? "channel", seq)) continue;
       unseen.delete(id);
       if (resolved.has(id) || laterAt.has(id)) continue;
       const defaultAt = restartAt(id);
@@ -538,10 +541,7 @@ export function createDecisions(opts: {
   const askedAt = new Map<string, number>(); // decisionId -> seq of the decision event
   const lastAnswer = new Map<string, LogEvent<"decision_resolved">>(); // taskId -> its latest resolution
   for (const e of log.read({ fromSeq: 0, limit: Number.MAX_SAFE_INTEGER, kinds: ["decision", "decision_resolved", "decision_later", "decision_back", "decision_seen", "read_receipt"] })) {
-    if (e.kind === "read_receipt") {
-      readTo = Math.max(readTo, (e.body as Bodies["read_receipt"]).upToSeq);
-      continue;
-    }
+    if (reads.note(e)) continue;
     note((e.body as { decisionId: string }).decisionId, e.seq);
     if (e.kind === "decision_resolved") answers.set((e.body as Bodies["decision_resolved"]).decisionId, e.body as Bodies["decision_resolved"]);
     if (e.kind === "decision_seen") {
@@ -556,6 +556,7 @@ export function createDecisions(opts: {
       askedAt.set(d.decisionId, e.seq);
       askedTs.set(d.decisionId, Date.parse(e.ts));
       personaOf.set(d.decisionId, e.persona);
+      convOf.set(d.decisionId, conversationOf(e.stream));
     } else if (e.kind === "decision_later") {
       const b = e.body as Bodies["decision_later"];
       laterAt.set(b.decisionId, Date.parse(b.until));
@@ -618,6 +619,7 @@ export function createDecisions(opts: {
       all.set(d.decisionId, d);
       askedTs.set(d.decisionId, Date.parse(e.ts));
       personaOf.set(d.decisionId, e.persona);
+      convOf.set(d.decisionId, conversationOf(e.stream));
       // D608: a newer picks offer replaces yesterday's in the same conversation: one left
       // unanswered is natural, never a card for the person (D453), and two open offers would make
       // one count for a note nobody can answer any more.
@@ -635,8 +637,7 @@ export function createDecisions(opts: {
       restarted.set(b.decisionId, b.defaultAt);
       const d = all.get(b.decisionId);
       if (d && !resolved.has(b.decisionId)) schedule(d);
-    } else if (e.kind === "read_receipt") {
-      readTo = Math.max(readTo, (e.body as Bodies["read_receipt"]).upToSeq);
+    } else if (reads.note(e)) {
       if (unseen.size) seen();
     } else if (e.kind === "decision_resolved") onResolved(e.body as Bodies["decision_resolved"]);
     else if (e.kind === "task_event") {
