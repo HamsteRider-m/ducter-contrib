@@ -3447,6 +3447,9 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       ) : (
         <Top
           back={t("nav.back")}
+          // D-PENDING: one screen, one back: with a subagent's conversation open, the bar's back
+          // returns to its task first (as the gesture, Esc and the page's own back row do).
+          up={agentJob ? { label: cutAtWord(shortTitle(safe(title(task))), 28) || t("task.unknown"), go: () => A.closeAgent() } : undefined}
           own={phone}
           extra={
             compact ? (

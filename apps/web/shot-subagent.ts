@@ -127,7 +127,20 @@ async function shoot(demo: { port: number }, w: number, lang: "zh" | "en", dark:
     await js(`(() => { const s=document.querySelector("main.scroll"); s && s.scrollTo({top:s.scrollHeight}); })()`);
     await sleep(300);
     await snap("live-a");
-    // Back to the task (Esc), the tray's row unmarked.
+    // One screen, one back: on a phone the top bar's own back first (it names the task), then Esc
+    // from the other one; each returns to the task, never past it.
+    if (w < 500) {
+      const bar = await js(`(() => { const b=document.querySelector("header.top button.back"); return b ? b.textContent : null; })()`);
+      if (!bar || !bar.includes(lang === "zh" ? "跑一遍" : "Run the LoCoMo")) throw new Error(`${tag}: the bar's back says ${bar}`);
+      await snap("back-bar-before", { x: 0, y: 0, width: w, height: 120 });
+      await js(`document.querySelector("header.top button.back").click()`);
+      await sleep(700);
+      const atTask = await js(`location.hash.includes("task=t_locomo") && !document.querySelector(".agent-page") && !!document.querySelector(".task-head")`);
+      if (!atTask) throw new Error(`${tag}: the bar's back did not return to the task: ${await js("location.hash")}`);
+      await snap("back-bar");
+      await js(`(() => { const b=[...document.querySelectorAll(".bg-tray button.tray-main")].find(x=>(x.textContent||"").includes(${JSON.stringify(title(lang, "live"))})); b && b.click(); })()`);
+      await sleep(900);
+    }
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await sleep(700);

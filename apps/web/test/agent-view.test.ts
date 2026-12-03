@@ -44,6 +44,15 @@ describe("a subagent's own conversation (D-PENDING)", () => {
     expect(f).toContain('t("agent.open")');
     expect(src("controls.tsx")).toContain('aria-current={p.tone?.split(" ").includes("here") ? "true" : undefined}');
   });
+  test("one screen, one back: the top bar's back (a phone's, and beside the conversation) returns to its task", () => {
+    const v = src("views.tsx");
+    // The task's bar is the shared Top with an `up` while a subagent is open: its back goes up in
+    // place (closeAgent), named by the task, never to the conversation or Tasks.
+    expect(v).toContain('up={agentJob ? { label: cutAtWord(shortTitle(safe(title(task))), 28) || t("task.unknown"), go: () => A.closeAgent() } : undefined}');
+    const top = v.slice(v.indexOf("export function Top("));
+    expect(top).toContain('onClick={() => (up ? up.go() : A.go({ name: wide ? "onhand" : "conv" }))}');
+    expect(top).toContain("{up ? up.label : wide ?");
+  });
   test("what the task's agent asked it is labelled with the agent's name", () => {
     expect(src("transcript.tsx")).toContain('p.by === "agent" ? t("agent.asked", harnessName(harnessOf(task)))');
   });
