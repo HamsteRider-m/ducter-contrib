@@ -1,4 +1,4 @@
-// D-PENDING: 交给 Ducter / Hand it to Ducter. A conversation the person runs by hand in their own
+// D809: 交给 Ducter / Hand it to Ducter. A conversation the person runs by hand in their own
 // Claude Code hands itself to Ducter (`ducter take`, or a Go on 等你在那边退出就接上); the computer
 // it runs on sees its process end; the home carries it on there once, with its own hand-over as
 // the task's brief and first checkpoint, says one line in the conversation, and shows the wait on
@@ -32,7 +32,7 @@ const NOW = Date.now();
 function lead(home: string, folder: string) {
   const file = writeSession(home, { agent: "claude-code", id: ID, cwd: folder, branch: "main", model: "claude-opus-5", title: "Ducter lead", turns: [["Lead the hand-over feature", "On it."]], startedAt: new Date(NOW - 3 * 86_400_000), updatedAt: new Date(NOW - 60_000) });
   const base = { cwd: folder, sessionId: ID, version: "2.1.335", gitBranch: "main", isSidechain: false };
-  const summary = (n: number) => ({ parentUuid: `b${n}`, ...base, type: "user", isCompactSummary: true, isVisibleInTranscriptOnly: true, message: { role: "user", content: `This session is being continued from a previous conversation that ran out of context. The conversation is summarized below:\nSummary ${n}: the D-PENDING hand-over is designed; next, the worker watch.` }, uuid: `s${n}`, timestamp: new Date(NOW - (3 - n) * 3600_000).toISOString() });
+  const summary = (n: number) => ({ parentUuid: `b${n}`, ...base, type: "user", isCompactSummary: true, isVisibleInTranscriptOnly: true, message: { role: "user", content: `This session is being continued from a previous conversation that ran out of context. The conversation is summarized below:\nSummary ${n}: the D809 hand-over is designed; next, the worker watch.` }, uuid: `s${n}`, timestamp: new Date(NOW - (3 - n) * 3600_000).toISOString() });
   for (const n of [1, 2]) {
     appendFileSync(file, `${JSON.stringify({ parentUuid: null, logicalParentUuid: `x${n}`, ...base, type: "system", subtype: "compact_boundary", compactMetadata: { trigger: "auto", preTokens: 190_000 }, uuid: `b${n}`, timestamp: new Date(NOW - (3 - n) * 3600_000).toISOString() })}\n`);
     appendFileSync(file, `${JSON.stringify(summary(n))}\n`);

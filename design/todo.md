@@ -1601,7 +1601,7 @@ pairing and Web Push (`apps/web`) · Ducter.app + DMG · the partner memory slic
 - [ ] **D377: the yes as a card in the conversation** (today the line points to the computer's card). Trigger: the author or a rater finds the trip to Your devices a detour.
 - [ ] **D377: the file-times view refreshes at hello and reconnect only**; the find asks each computer afresh, so only the card's agents can be stale. Trigger: a card shows an agent the person removed.
 
-## 交给 Ducter / Hand it to Ducter (D-PENDING, `hand-to-ducter.md`)
+## 交给 Ducter / Hand it to Ducter (D809, `hand-to-ducter.md`)
 
 - [ ] **Live on the author's MacBook**: his lead conversation (1.33 GB) runs `ducter take --note`, `/exit`, carried on there from its own summary. Trigger: merged and released; the MacBook's worker updated.
 - [ ] **The 200 MB line, measured**: time a real Claude Code `--resume` of a 50, 200 and 800 MB synthetic transcript on a scratch home (no sign-in needed to time the open readbacks) and move the line to what it shows. Trigger: before the next release that touches it, or a hand-over that resumes slowly.

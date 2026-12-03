@@ -129,7 +129,7 @@ func (a *App) outsideCard(c *ui.Context, it *protocol.OutsideItem, terms []strin
 				if it.Gone {
 					uiText(c.Key("gone"), a.L.T("past.out.gone")).FontSize(t.XS).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(0)
 				}
-				// D-PENDING: still open where it runs, or waited for.
+				// D809: still open where it runs, or waited for.
 				if waiting {
 					uiText(c.Key("waiting"), a.L.T("past.out.waiting")).FontSize(t.XS).FontWeight(600).TextColor(t.InkSoft).SingleLine().Shrink(0)
 				} else if open {
@@ -145,7 +145,7 @@ func (a *App) outsideCard(c *ui.Context, it *protocol.OutsideItem, terms []strin
 					label = a.L.T("past.out.opening")
 				}
 				if open && !waiting {
-					// D-PENDING: never a dead end: picked up when it closes there.
+					// D809: never a dead end: picked up when it closes there.
 					if a.buttonFor(c, a.L.T("past.out.wait"), it.Title, btnPrimary, t.ControlSM, t.Surface) && !busy {
 						a.outsideWait(it)
 					}
@@ -163,7 +163,7 @@ func (a *App) outsideCard(c *ui.Context, it *protocol.OutsideItem, terms []strin
 }
 
 // outsideWait is 等你在那边退出就接上 / Pick it up when you close it there
-// (D-PENDING): the home waits for the session to close where it runs, then
+// (D809): the home waits for the session to close where it runs, then
 // carries it on; Tasks shows the wait meanwhile.
 func (a *App) outsideWait(it *protocol.OutsideItem) {
 	a.past.outMsg = ""
@@ -227,7 +227,7 @@ func (a *App) outsideAdopted(f *protocol.PastFrame) {
 	}
 	a.past.adopting = ""
 	key := f.Agent + ":" + f.ID
-	// D-PENDING: waiting for it to close there (Tasks shows the wait), or still open there.
+	// D809: waiting for it to close there (Tasks shows the wait), or still open there.
 	if f.OK && f.Waiting {
 		if a.past.waiting == nil {
 			a.past.waiting = map[string]bool{}

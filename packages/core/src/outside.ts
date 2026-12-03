@@ -33,7 +33,7 @@ export interface OutsideDeps {
   computer?: () => string;
   /** D377: the computers for tasks, whose records are read there after a yes said for that computer. */
   workers?: () => WorkerLinks | undefined;
-  /** D-PENDING: from this size a transcript is carried on from its summary, never resumed (tests set a small one). */
+  /** D809: from this size a transcript is carried on from its summary, never resumed (tests set a small one). */
   largeBytes?: number;
 }
 
@@ -82,7 +82,7 @@ export interface Outside {
    * written in the last two minutes goes once the person says it is closed (`closed`). `ask`: what
    * the person asks of it now, said with its first turn (from the conversation).
    */
-  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: AdoptOpts): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string; /** D-PENDING: its computer can't be reached now (tried again at the next look) */ away?: true; /** D-PENDING: message is the runner's own error text, for the record only */ raw?: true }>;
+  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: AdoptOpts): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string; /** D809: its computer can't be reached now (tried again at the next look) */ away?: true; /** D809: message is the runner's own error text, for the record only */ raw?: true }>;
   /** D376: whether a session is still open where the person ran it (the reader's openNow). */
   openNow(agent: OutsideAgent, id: string): "running" | "recent" | undefined;
   /** D376: the first time the partner looks in these records for the person: true once, then false. */
@@ -96,7 +96,7 @@ export interface Outside {
 const DAY = 24 * 3600_000;
 
 /**
- * D-PENDING: a transcript this big is not resumed: Claude Code reads a session's whole file as it
+ * D809: a transcript this big is not resumed: Claude Code reads a session's whole file as it
  * resumes it (INFERRED: D804's 68 MB resume outlasted 30 s on a loaded Mac; the author's lead
  * session is 1.33 GB), so a new session of the same agent carries it on from the session's own
  * newest compaction summary, its hand-over and its last turns.
@@ -107,7 +107,7 @@ export interface AdoptOpts {
   ask?: string;
   closed?: boolean;
   device?: string;
-  /** D-PENDING: handed over by the session itself (交给 Ducter): its note and standing goal; the consent for that one session. */
+  /** D809: handed over by the session itself (交给 Ducter): its note and standing goal; the consent for that one session. */
   handover?: { note?: string; ongoing?: string };
 }
 
@@ -118,7 +118,7 @@ const SAY = {
 };
 const WEIGHT: Record<OutsideField, number> = { title: 5, branch: 4, project: 4, words: 3, agent: 2.5 };
 
-/** D-PENDING: what a carried-on session takes beside its turns: its hand-over, its own summary, and whether it is too big to resume. */
+/** D809: what a carried-on session takes beside its turns: its hand-over, its own summary, and whether it is too big to resume. */
 function handed(o: AdoptOpts, summary: string | undefined, large: boolean): Pick<import("@ducter/protocol/src/internal.ts").AdoptSession, "note" | "ongoing" | "summary" | "fresh"> {
   const note = o.handover?.note?.trim();
   const ongoing = o.handover?.ongoing?.trim();
@@ -326,7 +326,7 @@ export function createOutside(d: OutsideDeps): Outside {
     if (!link || !link.online()) return { ok: false, away: true as const, message: fill(say.away, { computer }) };
     let r: LocalSessionAnswer;
     try {
-      // D-PENDING: a session handed over is read there on that hand-over alone (the person's ask in its terminal).
+      // D809: a session handed over is read there on that hand-over alone (the person's ask in its terminal).
       r = await link.call<LocalSessionAnswer>("local_session", { agent, id, ...(o.handover ? { handover: true } : {}) }, 10_000);
     } catch (err) {
       const old = /unknown op/.test((err as Error).message);
@@ -360,7 +360,7 @@ export function createOutside(d: OutsideDeps): Outside {
       });
       return { ok: true, taskId: card.taskId };
     } catch (err) {
-      // D-PENDING: the runner's own words, never for a person's line (`raw`).
+      // D809: the runner's own words, never for a person's line (`raw`).
       return { ok: false, raw: true as const, message: (err as Error).message };
     }
   }

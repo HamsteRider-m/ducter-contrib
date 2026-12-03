@@ -1229,7 +1229,7 @@ func (a *App) goLabel(d *store.DecisionState) string {
 		return d.GoLabel // D429: 换到醒着的电脑上跑 / Run it on an awake computer, whole
 	}
 	if d.Handover != nil && d.GoLabel != "" {
-		return d.GoLabel // D-PENDING: 等你在那边退出就接上 / Pick it up when you close it there, whole
+		return d.GoLabel // D809: 等你在那边退出就接上 / Pick it up when you close it there, whole
 	}
 	if d.Computer != nil && d.Computer.Kind == "user" {
 		return a.L.T("computeruse.user.done") // D235: their own turn in an app: 好了 / Done

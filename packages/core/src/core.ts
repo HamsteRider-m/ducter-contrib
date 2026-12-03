@@ -277,9 +277,9 @@ export interface CoreOptions {
    *  this computer's, at DUCTER_OUTSIDE_HOME or the home folder; none under `bun test` or with
    *  DUCTER_OUTSIDE=0 (tests never read a real person's sessions). */
   localAgents?: LocalAgents;
-  /** D-PENDING test seam: the transcript size from which a handed-over session is carried on from its summary (LARGE_TRANSCRIPT_BYTES). */
+  /** D809 test seam: the transcript size from which a handed-over session is carried on from its summary (LARGE_TRANSCRIPT_BYTES). */
   outsideLargeBytes?: number;
-  /** D-PENDING demo seam: the home folder the outside sessions' folders are said from (~/…). */
+  /** D809 demo seam: the home folder the outside sessions' folders are said from (~/…). */
   outsideHome?: string;
   dataDir?: string;
   port?: number; // 0 = random (tests)
@@ -499,7 +499,7 @@ export interface Core extends CoreApi {
   asks: Asks;
   /** D299: the sessions the person ran in their own agents here; D376: found and carried on from the conversation. */
   outside: import("./outside.ts").Outside;
-  /** D-PENDING: 交给 Ducter / Hand it to Ducter: conversations handed over, waiting for them to close where they run. */
+  /** D809: 交给 Ducter / Hand it to Ducter: conversations handed over, waiting for them to close where they run. */
   handovers: import("./handovers.ts").Handovers;
   /** D383: 给你做的 / Made for you: what Ducter made, found again by words, kind and time (read from the Log). */
   made: Made;
@@ -763,7 +763,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     log.subscribe(whose.learn);
   }
   let limitsDecorate = (o: OnHand) => o; // D297: set once the limit waits are made (below)
-  // D-PENDING: conversations handed to Ducter, shown on Tasks as task-less waits (set once made, below).
+  // D809: conversations handed to Ducter, shown on Tasks as task-less waits (set once made, below).
   let handoversRef: import("./handovers.ts").Handovers | undefined;
   /** D292: the conversation's language now (the setting, else what the person writes in, else English). */
   const langNow = (): LangTag => talkLang(settings, log) ?? "en";
@@ -2183,7 +2183,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D298: the first words read the same records (D299's reader), or a scratch home's in tests.
   const firstReader = opts.firstWords?.home ? createLocalAgents({ home: opts.firstWords.home, env: opts.firstWords.env ?? {} }) : outsideReader;
   const outside = createOutside({ reader: outsideReader, dataDir, log, tasks, ducterFolder: homeFolder, language: () => languageOf("", settings), looks: () => settings.localAgents(), computer: () => computers.homeName(), workers: () => workersRef, ...(opts.outsideLargeBytes ? { largeBytes: opts.outsideLargeBytes } : {}), ...(opts.outsideHome ? { home: opts.outsideHome } : {}) });
-  // D-PENDING: 交给 Ducter / Hand it to Ducter: conversations handed over here (`ducter take` on the
+  // D809: 交给 Ducter / Hand it to Ducter: conversations handed over here (`ducter take` on the
   // home) and on each computer for tasks, carried on once each closes where it runs.
   const handovers = (handoversRef = createHandovers({ dataDir, log, reader: outsideReader, outside: () => outside, runner: () => runner, persona: () => persona.id, workers: () => workersRef, homeName: () => computers.homeName(), language: () => langNow(), now: () => clock.now(), onChange: () => onHandChanged() }));
   if (process.env.NODE_ENV !== "test") handovers.start();
@@ -2703,7 +2703,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     welcome: () => ({ ways: reachRef?.ways() ?? [], key: identity.key, fp: identity.fp }),
     onUpdate: (id, name, f) => updatesRef?.fromWorker(id, name, f),
     onAgentUpdate: (id, name, f) => agentsRef?.fromWorker(id, name, f),
-    // D-PENDING: the conversations handed to Ducter on that computer, as it sees them.
+    // D809: the conversations handed to Ducter on that computer, as it sees them.
     onHandovers: (id, items) => void handovers.fromWorker(id, items).catch(() => undefined),
     // D227: a worker back after its Ducter restarted: an agent update it no longer runs died with it.
     onHello: (id, name, hello, o) => (lendRef?.hello(id), agentsRef?.reconnected(id, name, { restarted: o.restarted, running: Array.isArray(hello.agentUpdates) ? hello.agentUpdates : [], harnesses: (hello.harnesses ?? []).map((h) => ({ id: h.id, ...(h.version ? { version: h.version } : {}) })) })),
@@ -3916,7 +3916,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       outsideReader.forget();
     },
     async stop() {
-      handovers.stop(); // D-PENDING: the look at handed-over conversations here
+      handovers.stop(); // D809: the look at handed-over conversations here
       keepsRef?.stop(); // D519: its rounds' reading stops with the home
       pluginDev.close(); // D741: its folder watch ends with the home
       clearInterval(homeLookTimer);

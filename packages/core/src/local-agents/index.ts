@@ -50,15 +50,15 @@ export interface LocalAgents {
    * on one conversation.
    */
   openNow(agent: LocalAgent, id: string): "running" | "recent" | undefined;
-  /** D-PENDING: the session's own newest compaction summary (Claude Code), read backwards from its end. */
+  /** D809: the session's own newest compaction summary (Claude Code), read backwards from its end. */
   compaction(agent: LocalAgent, id: string): Compaction | undefined;
   /**
-   * D-PENDING: the running process that has this session open (Claude Code's `sessions/<pid>.json`),
+   * D809: the running process that has this session open (Claude Code's `sessions/<pid>.json`),
    * and which session a process has open now (a /clear or /resume in it moves it to another).
    */
   pidOf(agent: LocalAgent, id: string): number | undefined;
   sessionOfPid(agent: LocalAgent, pid: number): string | undefined;
-  /** D-PENDING: whether a process runs. */
+  /** D809: whether a process runs. */
   alive(pid: number): boolean;
 }
 

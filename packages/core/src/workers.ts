@@ -228,7 +228,7 @@ export function createWorkers(opts: {
   welcome?: () => { ways?: ReachWay[]; key?: string; fp?: string };
   /** D293: how long a dropped worker's sessions are held for it (HOLD_MS plus a little). */
   holdMs?: number;
-  /** D-PENDING: what a worker sees of the conversations handed to Ducter there (its hello, then a `handovers` frame per change). */
+  /** D809: what a worker sees of the conversations handed to Ducter there (its hello, then a `handovers` frame per change). */
   onHandovers?: (deviceId: string, items: unknown) => void;
 }): Workers {
   const now = opts.now ?? (() => new Date());
@@ -489,7 +489,7 @@ export function createWorkers(opts: {
           const entry = live.get(ws.data.device.id);
           if (entry?.hello && f.records && typeof f.records === "object") (entry.hello.records = f.records), changed();
         }
-        // D-PENDING: the conversations handed to Ducter there, as that computer sees them now.
+        // D809: the conversations handed to Ducter there, as that computer sees them now.
         else if (f?.t === "handovers") opts.onHandovers?.(ws.data.device.id, f.items);
         else if (f?.t === "agents") {
           const entry = live.get(ws.data.device.id);

@@ -1,4 +1,4 @@
-// D-PENDING: `ducter take`, run by a Claude Code conversation on itself. Which conversation and which
+// D809: `ducter take`, run by a Claude Code conversation on itself. Which conversation and which
 // process come from where it runs (CLAUDE_CODE_SESSION_ID and CLAUDE_PID, else up the parent
 // processes to Claude Code's own sessions/<pid>.json); the hand-over is kept on this computer only
 // while a Ducter here takes tasks. Synthetic sessions in a scratch home; no real Claude Code.

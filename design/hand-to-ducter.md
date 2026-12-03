@@ -1,6 +1,6 @@
 # 交给 Ducter / Hand it to Ducter
 
-> D-PENDING (2026-12-03): built on the branch, checked with tests on synthetic sessions and fake
+> D809 (2026-12-03): built on the branch, checked with tests on synthetic sessions and fake
 > processes; not yet against a real Claude Code or on the author's MacBook. The decision, with
 > what was measured and what is inferred, is in `decisions.md`.
 

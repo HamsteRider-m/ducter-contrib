@@ -13,7 +13,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: 交给 Ducter / Hand it to Ducter on the Mac, against the demo core
+// D809: 交给 Ducter / Hand it to Ducter on the Mac, against the demo core
 // (apps/web/demo-hand-to-ducter.ts): the partner's card for a conversation still open (ask), the
 // wait on Tasks after Go (card), the one line once it goes on (taken), and Past tasks' card
 // offering 等你在那边退出就接上 then saying it waits (past). Light and dark, 1280 and 1000:

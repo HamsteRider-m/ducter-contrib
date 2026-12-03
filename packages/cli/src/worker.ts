@@ -269,7 +269,7 @@ export async function cmdWorker(o: {
   // D377: the person's own agents' records here (Claude Code, Codex, pi), for the partner at the
   // home: read only after the person's yes for this computer, kept here (records.json).
   const outsideReader = process.env.DUCTER_OUTSIDE === "0" ? createLocalAgents({ home: join(o.dataDir, "no-outside"), env: {} }) : createLocalAgents(process.env.DUCTER_OUTSIDE_HOME ? { home: process.env.DUCTER_OUTSIDE_HOME, env: {} } : {});
-  // D-PENDING: 交给 Ducter / Hand it to Ducter. Conversations the person handed to Ducter in their own
+  // D809: 交给 Ducter / Hand it to Ducter. Conversations the person handed to Ducter in their own
   // terminal here (`ducter take`): only this computer can tell when one closes, so it looks every few
   // seconds and says what it sees to the home, which carries each on once it closed.
   const handoverHome = process.env.DUCTER_OUTSIDE_HOME || homedir();
@@ -311,7 +311,7 @@ export async function cmdWorker(o: {
       (hello as { records?: unknown }).records = v;
       sendUp({ t: "records", records: v });
     },
-    // D-PENDING: a session handed over here is read for that one session, its terminal's ask the consent.
+    // D809: a session handed over here is read for that one session, its terminal's ask the consent.
     handed: (agent, id) => readHandovers(o.dataDir).some((h) => h.agent === agent && h.sessionId === id),
   });
   const hello = {
@@ -444,7 +444,7 @@ export async function cmdWorker(o: {
     void mem.look();
     // D377: and which of the person's agents wrote here since (file times alone).
     sendUp({ t: "records", records: ((hello as { records?: unknown }).records = records.view()) });
-    // D-PENDING: and the conversations handed to Ducter here (one may have closed while it was away).
+    // D809: and the conversations handed to Ducter here (one may have closed while it was away).
     handovers.look(true);
     handovers.start();
     // The AI agents too: the hello was probed when this worker started, and an agent updated

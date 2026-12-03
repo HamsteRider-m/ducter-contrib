@@ -32,7 +32,7 @@ export interface WireSession {
   open?: "running" | "recent";
   /** Its folder isn't there any more. */
   gone?: true;
-  /** D-PENDING: the transcript's size (a very large one is carried on from its summary, never resumed). */
+  /** D809: the transcript's size (a very large one is carried on from its summary, never resumed). */
   bytes?: number;
 }
 
@@ -44,7 +44,7 @@ export type LocalSessionsAnswer =
 /** The local_session op's answer: one session to carry on, with the end of its conversation. */
 export type LocalSessionAnswer =
   | { allowed: false }
-  | { allowed: true; home: string; session?: WireSession; turns: SessionTurn[]; /** D-PENDING: its own newest compaction summary */ compaction?: Compaction };
+  | { allowed: true; home: string; session?: WireSession; turns: SessionTurn[]; /** D809: its own newest compaction summary */ compaction?: Compaction };
 
 export interface WorkerRecords {
   view(): DeviceRecordsView;
@@ -66,7 +66,7 @@ export function createWorkerRecords(o: {
   ducterFolder?: () => string;
   /** Said when the view changed (the yes given or taken back): sent up as a `records` frame. */
   changed?: () => void;
-  /** D-PENDING: a session the person handed to Ducter in its own terminal here (a hand-over file): read for that one session without the yes. */
+  /** D809: a session the person handed to Ducter in its own terminal here (a hand-over file): read for that one session without the yes. */
   handed?: (agent: string, id: string) => boolean;
 }): WorkerRecords {
   const home = o.home ?? homedir();
@@ -161,7 +161,7 @@ export function createWorkerRecords(o: {
         return { allowed: true, home, agents: agents(), sessions };
       },
       async local_session(a: { agent?: unknown; id?: unknown; handover?: unknown }): Promise<LocalSessionAnswer> {
-        // D-PENDING: the person's ask in that session's own terminal is the consent for that one session.
+        // D809: the person's ask in that session's own terminal is the consent for that one session.
         const handed = a.handover === true && isAgent(a.agent) && typeof a.id === "string" && !!o.handed?.(a.agent, a.id);
         if (state !== "on" && !handed) return { allowed: false };
         if (!isAgent(a.agent) || typeof a.id !== "string" || !a.id) return { allowed: true, home, turns: [] };

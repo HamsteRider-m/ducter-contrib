@@ -1,4 +1,4 @@
-// D-PENDING: `ducter take`, 交给 Ducter / Hand it to Ducter from inside the conversation itself. A
+// D809: `ducter take`, 交给 Ducter / Hand it to Ducter from inside the conversation itself. A
 // Claude Code session runs it on itself (its Bash tool): which session and which process are read
 // from where it runs (Claude Code gives its shell CLAUDE_CODE_SESSION_ID and CLAUDE_PID, VERIFIED on
 // 2.1.335; else the parent processes are matched against Claude Code's own sessions/<pid>.json), its

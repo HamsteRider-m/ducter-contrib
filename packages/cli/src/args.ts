@@ -52,7 +52,7 @@ export interface Args {
   unfreeze?: boolean; // move --unfreeze: lift a frozen home (D627)
   stream?: string | true; // plugin check <dir> --stream [<folder>]: run the reader against its fixture or a folder
   passphraseStdin?: boolean; // move --bundle/--receive: read the passphrase from stdin, never an argument
-  note?: string; // take --note <file> (D-PENDING): the conversation's own hand-over
+  note?: string; // take --note <file> (D809): the conversation's own hand-over
   ongoing?: string; // take --ongoing <words>: what keeps it going on its own (its standing goal and rhythm)
   session?: string; // take --session <id>: the conversation, when not run inside it
   cancel?: boolean; // take --cancel: stop waiting

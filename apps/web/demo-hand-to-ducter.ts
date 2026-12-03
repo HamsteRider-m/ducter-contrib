@@ -1,4 +1,4 @@
-// A demo core for D-PENDING, 交给 Ducter / Hand it to Ducter (synthetic, obviously fake content):
+// A demo core for D809, 交给 Ducter / Hand it to Ducter (synthetic, obviously fake content):
 //   DEMO_STAGE=ask: the card, not yet answered.
 //   DEMO_STAGE=card: the person asks to carry on the Claude Code conversation still open in their
 //     terminal; Ducter's one card offers 等你在那边退出就接上, and once tapped Tasks shows the wait.

@@ -123,7 +123,7 @@ test("still open in its terminal: listed as open, not carried on, no line put up
   expect(fc.events.some((e) => e.kind === "ai_msg")).toBe(true);
 });
 
-// D-PENDING: still open in its terminal is never a dead end: one card offers 等你在那边退出就接上 /
+// D809: still open in its terminal is never a dead end: one card offers 等你在那边退出就接上 /
 // Pick it up when you close it there, and the partner is told not to send the person to /exit it.
 test("still open in its terminal, with hand-overs: one card offers to pick it up when it closes there", async () => {
   let went: (R & { offered?: boolean }) | undefined;

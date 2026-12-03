@@ -1,4 +1,4 @@
-// D-PENDING: 交给 Ducter / Hand it to Ducter on the web. The partner's card for a conversation still
+// D809: 交给 Ducter / Hand it to Ducter on the web. The partner's card for a conversation still
 // open in its terminal (ask), the wait on Tasks after Go (card), the one line once it closed and
 // goes on (taken), and Past tasks' card offering 等你在那边退出就接上 then saying it waits (past,
 // past-wait). Drives the real client against demo-hand-to-ducter.ts in headless Chrome over CDP, at

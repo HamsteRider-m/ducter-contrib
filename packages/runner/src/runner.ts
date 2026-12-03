@@ -306,7 +306,7 @@ interface TaskRt {
   movedFrom?: { from: string; to: string; repo: boolean; /** D505: Ducter moved it for the person's sign-in there. */ signIn?: { site: string; uses: "chrome" | "ducter"; always?: boolean } };
   /** D299: carried on from a session the person ran outside Ducter, by another agent: its first session starts with outsideOver. */
   outsideOver?: boolean;
-  /** D-PENDING: what a handed-over session left for any new session of it: its own compaction summary, its standing goal. */
+  /** D809: what a handed-over session left for any new session of it: its own compaction summary, its standing goal. */
   outsideSeed?: { summary?: string; ongoing?: string };
 }
 
@@ -2410,14 +2410,14 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
    * (D282's condensed start). Ducter never writes the session's file itself.
    */
   async function adopt(t: TaskRt, a: NonNullable<Parameters<Runner["openTask"]>[0]["adopt"]>, resolved: ResolvedPlace): Promise<void> {
-    // D-PENDING: a transcript too big to resume is carried on by a new session of the same agent.
+    // D809: a transcript too big to resume is carried on by a new session of the same agent.
     const same = a.agent === t.base.harness && !a.fresh;
     // The person worked in this folder directly by hand; their own tools (git) are its undo.
     t.direct = true;
     logEvent(t, { role: "system", from: "runner", raw: { folder: { direct: true } } });
     logEvent(t, { role: "system", from: "runner", text: `carried on from a ${harnessName(a.agent)} session started outside Ducter`, raw: { outside: { agent: a.agent, at: a.startedAt, turns: a.turns.length }, ...(same ? { sessionId: a.sessionId, harness: a.agent } : {}) } });
     for (const turn of a.turns) logEvent(t, { role: turn.role, ...(turn.role === "user" ? { from: "user" as const } : {}), text: preview(turn.text, 16 * 1024), raw: { outside: true, ...(turn.at ? { at: turn.at } : {}) } });
-    // D-PENDING: the session's own hand-over is the task's first checkpoint: every new session of it
+    // D809: the session's own hand-over is the task's first checkpoint: every new session of it
     // (a resume refused or too slow, D804; a compaction; a move) starts from it, never from nothing.
     if (a.note?.trim()) core.log.append({ persona: t.persona, stream: stream(t.id), origin: "task", kind: "checkpoint", body: { taskId: t.id, text: a.note.trim().slice(0, 4000) } });
     t.outsideSeed = { ...(a.summary ? { summary: a.summary } : {}), ...(a.ongoing ? { ongoing: a.ongoing } : {}) };
@@ -2440,7 +2440,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.outsideOver = undefined;
       if (t.dropped) return;
       const told = `${ADOPTED} It began in ${harnessName(a.agent)} on ${a.startedAt.slice(0, 10)}, in ${t.spec.cwd}${same && !seed ? "; this is that same session, resumed, so its earlier turns are yours" : ""}.`;
-      // D-PENDING: what the session said as it handed itself over, in its own words.
+      // D809: what the session said as it handed itself over, in its own words.
       const handed = a.note?.trim() ? `\n\n${handedNote(a.note.trim(), a.ongoing)}` : a.ongoing ? `\n\n${handedNote("", a.ongoing)}` : "";
       const first = (seed ? `${told}\n\n${seed}` : told) + handed;
       if (!a.ask) await sendTurn(t, first, "ducter");

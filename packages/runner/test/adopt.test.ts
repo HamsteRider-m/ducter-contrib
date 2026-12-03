@@ -162,11 +162,11 @@ describe("carrying on an outside session", () => {
   });
 });
 
-// D-PENDING: 交给 Ducter / Hand it to Ducter. The session handed itself over with a note (and maybe
+// D809: 交给 Ducter / Hand it to Ducter. The session handed itself over with a note (and maybe
 // a standing goal); a transcript too large to resume is carried on by a new session of the same agent.
 describe("a conversation handed to Ducter", () => {
   const NOTE = "Doing: the hand-over feature.\nStopped: two background agents (tests, shots).\nNext: the worker watch.";
-  const SUMMARY = "This session is being continued from a previous conversation. Summary: D-PENDING designed; core built.";
+  const SUMMARY = "This session is being continued from a previous conversation. Summary: D809 designed; core built.";
   async function handed(extra: Partial<NonNullable<Parameters<ReturnType<typeof createRunner>["openTask"]>[0]["adopt"]>>, fake = new FakePort()) {
     const runner = createRunner(core, { harness: fake, newId: () => "tsk00001" });
     const card = await runner.openTask({

@@ -216,7 +216,7 @@ export function createLoops(o: {
     const e = log.read({ stream: `task:${taskId}`, kinds: ["task_open"], limit: 1 })[0];
     return String((e?.body as Bodies["task_open"] | undefined)?.brief ?? "");
   };
-  // D-PENDING: a conversation handed to Ducter that said, as it handed itself over, that it keeps
+  // D809: a conversation handed to Ducter that said, as it handed itself over, that it keeps
   // going on its own (its standing goal and rhythm, the session's own judgment): its first wait of
   // its own makes it a task in rounds, as a brief that says it repeats does. Never read from words here.
   const keepsGoing = (taskId: string): boolean => {

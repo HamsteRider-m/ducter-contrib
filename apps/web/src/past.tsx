@@ -45,9 +45,9 @@ export const P = {
   settling: "",
   /** D299: the outside session being carried on (agent:id), opened when its task is there. */
   adopting: "",
-  /** D-PENDING: outside sessions still open where they run (agent:id): the card offers 等你在那边退出就接上. */
+  /** D809: outside sessions still open where they run (agent:id): the card offers 等你在那边退出就接上. */
   stillOpen: new Set<string>(),
-  /** D-PENDING: ones picked up when they close there (agent:id). */
+  /** D809: ones picked up when they close there (agent:id). */
   waiting: new Set<string>(),
   /** D391: the computer and the ending narrowing the list (each beside the filter above). */
   computer: undefined as string | undefined,
@@ -115,9 +115,9 @@ export function onPastFrame(f: Extract<ServerFrame, { t: "past_result" } | { t: 
     const key = `${f.agent}:${f.id}`;
     const mine = P.adopting === key;
     P.adopting = mine ? "" : P.adopting;
-    // D-PENDING: waiting for it to close there: Tasks shows the wait; the card says so.
+    // D809: waiting for it to close there: Tasks shows the wait; the card says so.
     if (f.ok && f.waiting) return void (P.stillOpen.delete(key), P.waiting.add(key), A.toast(t("past.out.waiting.said")), A.changed());
-    // D-PENDING: still open where it runs: the card offers to pick it up when it closes, never a dead end.
+    // D809: still open where it runs: the card offers to pick it up when it closes, never a dead end.
     if (!f.ok && f.open === "running") return void (P.stillOpen.add(key), A.changed());
     if (!f.ok || !f.taskId) return void (mine && A.toast(f.message || t("past.out.failed")), A.changed());
     if (mine) {
@@ -777,11 +777,11 @@ function carryOut(it: OutsideItem, harness?: string) {
   if (it.gone) return void A.toast(t("past.out.gone.why", it.cwd));
   P.adopting = `${it.agent}:${it.id}`;
   A.send({ t: "outside_continue", agent: it.agent, id: it.id, ...(harness && harness !== it.agent ? { harness } : {}) });
-  // D-PENDING: no toast before the home answers: a session still open gets its card's offer, not "carrying on".
+  // D809: no toast before the home answers: a session still open gets its card's offer, not "carrying on".
   A.changed();
 }
 
-/** D-PENDING: 等你在那边退出就接上 / Pick it up when you close it there. */
+/** D809: 等你在那边退出就接上 / Pick it up when you close it there. */
 function waitOut(it: OutsideItem) {
   P.adopting = `${it.agent}:${it.id}`;
   A.send({ t: "outside_continue", agent: it.agent, id: it.id, wait: true });

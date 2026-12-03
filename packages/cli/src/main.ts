@@ -785,7 +785,7 @@ export async function run(argv: string[]): Promise<number | "running"> {
   if (args.command === "plugin") return cmdPlugin({ t, dataDir, json: args.json, rest: args.rest ?? [], ...(args.stream ? { stream: args.stream } : {}), port, ...(args.stop ? { stop: true } : {}) });
   // #374: `ducter partner` prints the Partner Creation Kit, validates blueprints/figures, and registers custom partners.
   if (args.command === "partner") return cmdPartner({ t, dataDir, json: args.json, rest: args.rest ?? [] });
-  // D-PENDING: 交给 Ducter / Hand it to Ducter, run inside the conversation itself; kept on this computer.
+  // D809: 交给 Ducter / Hand it to Ducter, run inside the conversation itself; kept on this computer.
   if (args.command === "take")
     return cmdTake({
       t,

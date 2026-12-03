@@ -8,7 +8,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: 交给 Ducter / Hand it to Ducter on the Mac. A handed-over conversation too large to
+// D809: 交给 Ducter / Hand it to Ducter on the Mac. A handed-over conversation too large to
 // resume says so in its steps; Past tasks' card for a session still open offers 等你在那边退出就接上
 // instead of a dead end, and says it waits once the home took it.
 func TestHandoverWords(t *testing.T) {

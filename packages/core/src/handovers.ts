@@ -1,4 +1,4 @@
-// D-PENDING: 交给 Ducter / Hand it to Ducter. A conversation the person runs by hand in their own
+// D809: 交给 Ducter / Hand it to Ducter. A conversation the person runs by hand in their own
 // Claude Code (a terminal on the home, or on a computer for tasks) asks Ducter to carry it on as a
 // task once it closes there. Two writers on one conversation would garble it for both (D376 (5)), so
 // the hand-over waits for the person's own /exit, then the home adopts it on that computer (D377's

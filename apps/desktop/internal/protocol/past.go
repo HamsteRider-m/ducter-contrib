@@ -189,7 +189,7 @@ type OutsideContinue struct {
 	ID      string `json:"id"`
 	Harness string `json:"harness,omitempty"`
 	Model   string `json:"model,omitempty"`
-	// Wait (D-PENDING): still open where it runs: pick it up when it closes there.
+	// Wait (D809): still open where it runs: pick it up when it closes there.
 	Wait bool `json:"wait,omitempty"`
 }
 
@@ -268,7 +268,7 @@ type PastFrame struct {
 	OK      bool            `json:"ok,omitempty"`
 	Message string          `json:"message,omitempty"`
 	Hidden  bool            `json:"hidden,omitempty"`
-	// D-PENDING: outside_adopted refused as still open where it runs
+	// D809: outside_adopted refused as still open where it runs
 	// ("running": its process), or waiting for it to close there.
 	Open    string `json:"open,omitempty"`
 	Waiting bool   `json:"waiting,omitempty"`

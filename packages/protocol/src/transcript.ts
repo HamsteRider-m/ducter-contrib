@@ -191,7 +191,7 @@ export function noteOf(text: string, raw: unknown): { say: NoteSay; name?: strin
   // a long rest or a compaction, seeded from the checkpoints) is silent: it was said every round.
   // D804: picking up the last session took too long, so a new one carries on: said as that.
   if (r.fresh === "slow_open") return { say: "fresh_slow" };
-  // D-PENDING: a handed-over conversation too large to resume: a new session from its own summary.
+  // D809: a handed-over conversation too large to resume: a new session from its own summary.
   if (r.fresh === "large") return { say: "fresh_large" };
   if (r.fresh && r.fresh !== "round") return { say: "fresh" };
   if (r.effortDropped) return { say: "effort_dropped", ...(str(r.effortDropped) ? { name: str(r.effortDropped) } : {}) };

@@ -508,13 +508,13 @@ export const ADOPTED =
  * own conversation ended with (the person's last words to it and its last words), read from it.
  */
 export function outsideOver(from: string, carry?: CarryOver, summary?: string): string {
-  // D-PENDING: the session's own newest compaction summary, as it wrote it: what it knew, compacted.
+  // D809: the session's own newest compaction summary, as it wrote it: what it knew, compacted.
   const own = summary?.trim() ? `\n\nThe session's own summary of its earlier conversation (written by ${from} when it last compacted; the turns after it follow below):\n<summary>\n${summary.trim()}\n</summary>` : "";
   return `This work began in ${from}, which the user ran by hand outside Ducter, in this same folder; the user moved it to you to carry on. Check where things stand (the files, git status, git log), then continue from there. Don't start over.${own}${carryLines(carry)}`;
 }
 
 /**
- * D-PENDING: 交给 Ducter / Hand it to Ducter. What the session wrote as it handed itself over (what it
+ * D809: 交给 Ducter / Hand it to Ducter. What the session wrote as it handed itself over (what it
  * was doing, the background work it stopped or left, what is next), and, when it keeps going on its
  * own, that Ducter's own clock now keeps its rhythm (its own loops and wake-ups ended with it).
  */

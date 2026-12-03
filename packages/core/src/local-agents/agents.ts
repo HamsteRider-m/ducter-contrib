@@ -8,7 +8,7 @@ import { eachHead, lastRecord, lineOf, machineWords, tailRecords, textOf } from 
 export type LocalAgent = "claude-code" | "codex" | "pi";
 export const LOCAL_AGENTS: readonly LocalAgent[] = ["claude-code", "codex", "pi"];
 
-/** D-PENDING: the newest compaction summary a session holds, as the agent itself wrote it. */
+/** D809: the newest compaction summary a session holds, as the agent itself wrote it. */
 export interface Compaction {
   text: string;
   at?: string;
@@ -18,7 +18,7 @@ export interface Compaction {
 const COMPACTION_MAX = 40_000;
 
 /**
- * D-PENDING: a session's own newest compaction summary. Claude Code writes, after each compaction,
+ * D809: a session's own newest compaction summary. Claude Code writes, after each compaction,
  * a `system` record `compact_boundary` and then a `user` record with `isCompactSummary: true` whose
  * text begins "This session is being continued from a previous conversation…" (research/11 §1.3,
  * VERIFIED on 2.1.319). Read backwards from the file's end, never the whole file. Codex and pi

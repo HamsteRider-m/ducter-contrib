@@ -376,7 +376,7 @@ export interface OwnSessionsPort {
   firstLookAt?(devices: string[]): string[];
 }
 
-/** D-PENDING: core's hand-overs as the partner offers one (core/src/handovers.ts): a card whose Go waits for the session to close there. */
+/** D809: core's hand-overs as the partner offers one (core/src/handovers.ts): a card whose Go waits for the session to close there. */
 export interface HandoverOfferPort {
   offer(o: { agent: "claude-code" | "codex" | "pi"; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string; lang?: string }): string;
 }
@@ -4105,7 +4105,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
 
   function registerOwnSessionTools(own: OwnSessionsPort) {
     const asked = () => !!turn && !bridgeOnly(turn) && !turn.quiet && turn.userTexts.length > 0;
-    // D-PENDING: what own_session_find last showed of each session (its folder, its computer), for the
+    // D809: what own_session_find last showed of each session (its folder, its computer), for the
     // offer when own_session_continue finds it still open there.
     const shownOf = new Map<string, { folder: string; computer: string; device: string }>();
     const handoversOf = () => (core as { handovers?: HandoverOfferPort }).handovers;
@@ -4217,7 +4217,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const r = await own.adopt(runner, core.persona.id, agent, id, undefined, undefined, { ...(ask ? { ask } : {}), ...(a.closed === true ? { closed: true } : {}) });
         if (!r.ok || !r.taskId) {
           (t.pending = null), (t.pendingList = undefined); // a line written before it ("我接着做…") would say what didn't happen
-          // D-PENDING: open in its terminal: never a dead end. One card offers 等你在那边退出就接上 /
+          // D809: open in its terminal: never a dead end. One card offers 等你在那边退出就接上 /
           // Pick it up when you close it there; its Go waits for it to close there, then carries it on.
           const handovers = handoversOf();
           if (r.open === "running" && handovers && (agent === "claude-code" || agent === "codex" || agent === "pi")) {

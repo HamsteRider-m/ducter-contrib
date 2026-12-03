@@ -384,7 +384,7 @@ func noteOf(text string, raw json.RawMessage) (Block, bool) {
 	// D804: picking up the last session took too long, so a new one carries on.
 	case r["fresh"] == "slow_open":
 		return Block{Say: "fresh_slow"}, true
-	// D-PENDING: a handed-over conversation too large to resume: a new session from its own summary.
+	// D809: a handed-over conversation too large to resume: a new session from its own summary.
 	case r["fresh"] == "large":
 		return Block{Say: "fresh_large"}, true
 	// D528: a round's designed fresh session is silent; only a refused resume is said.
