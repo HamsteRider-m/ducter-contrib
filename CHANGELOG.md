@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.158 - 2026-12-03
+
+<!-- whats-new
+zh: 点开子 agent，看它自己的整段对话
+en: Open a subagent to read its whole conversation
+-->
+
+**Tasks**
+- Tap a subagent in a task's background list to read its own conversation: what the task's agent asked it, every step with its result, and what it found. It is read only, updates while it runs, and every back returns to the task.
+
+**Without asking**
+- After the first time, a write you let go without asking is no longer said again in a separate line when the partner already answered; it answers from what the service returned, and the write is still in Done for you. Thanks to kikko-me for the fix.
+
+**Settings**
+- The looks section has one title on every client: Look.
+- On the Mac, arrow keys move between look tiles and Space or Return wears one.
+- A task that couldn't move to another computer now says why in your language, and that it stays where it was. A computer's name never breaks across lines.
+- Find a setting finds Where files are kept.
+
 ## 0.1.157 - 2026-12-03
 
 <!-- whats-new
