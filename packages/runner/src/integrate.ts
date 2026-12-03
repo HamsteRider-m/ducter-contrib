@@ -24,6 +24,8 @@ export interface ActionResult {
    * uncommitted: its working copy has changes no commit holds.
    */
   branch?: { head?: string; uncommitted?: boolean };
+  /** D-PENDING: a push for a move: the origin the computer it leaves has, so the place it goes to is checked against it. */
+  origin?: string;
 }
 
 type RepoPlace = Extract<Place, { kind: "repo" }>;
@@ -142,12 +144,13 @@ export async function pushForMove(place: Place): Promise<ActionResult> {
   if (!remote.ok) return { ok: false, message: "This repo has no origin remote, so its branch can't move to another computer." };
   const head = await git(p.repoPath, ["rev-parse", "--verify", "--quiet", `refs/heads/${p.branch}`]);
   const at = head.ok && head.out ? { head: head.out } : {};
+  const origin = remote.out;
   const pending = await git(p.worktree!, ["status", "--porcelain", "--untracked-files=no"]);
-  if (pending.out) return { ok: false, message: `The task has uncommitted changes on ${p.branch}. Ask it to commit first, then move it.`, branch: { ...at, uncommitted: true } };
+  if (pending.out) return { ok: false, message: `The task has uncommitted changes on ${p.branch}. Ask it to commit first, then move it.`, branch: { ...at, uncommitted: true }, origin };
   const pushed = await git(p.worktree!, ["push", "-u", "origin", p.branch!]);
-  if (!pushed.ok) return { ok: false, message: `Pushing ${p.branch} failed: ${pushed.err.split("\n")[0]}`, branch: at };
+  if (!pushed.ok) return { ok: false, message: `Pushing ${p.branch} failed: ${pushed.err.split("\n")[0]}`, branch: at, origin };
   const host = /github\.com/i.test(remote.out) ? "GitHub" : /gitlab/i.test(remote.out) ? "GitLab" : "origin";
-  return { ok: true, message: `Pushed ${p.branch} to ${host}.`, ref: p.branch };
+  return { ok: true, message: `Pushed ${p.branch} to ${host}.`, ref: p.branch, origin };
 }
 
 /**

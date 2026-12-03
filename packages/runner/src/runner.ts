@@ -7,7 +7,7 @@ import { HARNESS_FACTS, resolveModel, resolveWindows, saveBeforeAt } from "@duct
 import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
-import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
+import { cwdOf, expandHome, planMove, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
 import { RESUME_OPEN_MS, slowOpen } from "./open-wait.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
@@ -522,7 +522,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   const folderTimer = setInterval(sweepFolders, 60 * 60_000);
   (folderTimer as { unref?: () => void }).unref?.();
   const localOps: PlaceOps = {
-    plan: (place, id, title) => planPlace(place, id, title, core.dataDir),
+    plan: (place, id, title, move) => (move ? planMove(place!, id, title, core.dataDir, move) : planPlace(place, id, title, core.dataDir)),
     provision: (r) => provisionPlace(r),
     harness,
     merge: (place) => mergeTaskBranch(place),
@@ -544,6 +544,18 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   /** A paired worker's ops when the place names one; any other name (e.g. "mac") is this machine. */
   /** The computer a task's place is on, as #386's carry names it (undefined: the home). */
   const devOf = (ops: PlaceOps) => (ops.device ? { id: ops.device.id, name: ops.device.name } : undefined);
+
+  /** D-PENDING: a place names its computer by id; a name a caller passed becomes that computer's id. */
+  function byId<P extends Place | undefined>(place: P): P {
+    const d = deviceOf(place);
+    const id = d ? idOfWorker(d) : undefined;
+    return id && id !== d ? ({ ...place, device: id } as P) : place;
+  }
+  /** The id of the worker a device word names, when that id reaches the same worker. */
+  function idOfWorker(device: string): string | undefined {
+    const id = core.workers?.link(device)?.id;
+    return id && core.workers?.link(id)?.id === id ? id : undefined;
+  }
 
   function opsFor(place: Place | undefined): PlaceOps {
     const device = deviceOf(place);
@@ -2290,7 +2302,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     if (input.harness && !enabled(h)) throw new Error(`the user switched ${harnessName(h)} off for tasks; leave harness out or ask them`);
     const title = input.title.trim() || "Untitled task";
     const named = await naming;
-    input = { ...input, place: withBranch(input.place, named?.branch) };
+    input = { ...input, place: byId(withBranch(input.place, named?.branch)) };
     // Where it runs: this machine, or a worker. D157: a worker that is asleep or can't be reached
     // right now doesn't refuse the task: it waits for it there and starts when it's back.
     const ops = opsFor(input.place);
@@ -3135,14 +3147,25 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const place = core.tasks.get(taskId)?.place ?? t.card.place;
       const here = t.ops.device?.name ?? "local";
       if (place.kind === "folder") return { ok: false, message: `The folder is on ${here === "local" ? "this computer" : here}; it can't move.` };
+      const from = here === "local" ? (to.homeName ?? "the home") : here;
+      // D-PENDING: a refused move changes nothing: the task stays where it was, in its own state.
+      const notMoved = (why: string) => ({ ok: false as const, message: `${sentence(why)} Nothing moved: it stays on ${from}, as it was.` });
+      // D-PENDING: a place names its computer by id, never by the name a caller passed.
+      if (to.device !== "local") {
+        if (!core.workers?.link(to.device)) return notMoved(`${to.name} isn't one of this home's computers now`);
+        to = { ...to, device: idOfWorker(to.device) ?? to.device };
+      }
       // Where it goes, as a place there. #371: a repo is that computer's copy of its repository, found
-      // by its origin (core's moveTarget), or one cloned there; only when its origin isn't known, the
-      // same path from home (~), a Windows home included. Its branch comes from origin.
+      // by its origin (core's moveTarget), or one cloned there; only when core doesn't know its origin,
+      // the same path from home (~), a Windows home included, and then only as a copy of the origin the
+      // computer it leaves has (D-PENDING). Its branch comes from origin.
       let next: Place;
+      let found = false;
       if (place.kind === "repo") {
         const there = await core.places?.moveTarget?.(taskId, to.device).catch((err: Error) => ({ ok: false as const, message: err.message }));
-        if (there && !there.ok) return { ok: false, message: `${to.name} couldn't take it: ${there.message}` };
+        if (there && !there.ok) return notMoved(`${to.name} couldn't take it: ${there.message}`);
         const at = there?.ok && there.place.kind === "repo" ? there.place : undefined;
+        found = !!at;
         next = { kind: "repo", device: to.device, repoPath: at?.repoPath ?? portablePath(place.repoPath), ...(at?.clone ? { clone: at.clone } : {}), ...(place.branch ? { branch: place.branch } : {}), ...(place.baseBranch ? { baseBranch: place.baseBranch } : {}) };
       } else next = place.kind === "browser" ? { kind: "browser", device: to.device, profile: place.profile } : { kind: "none", device: to.device };
       const ops = opsFor(next);
@@ -3151,21 +3174,40 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       // (away, its disk gone) doesn't hold the move when origin already has all of it; when origin
       // may be behind, what would stay there is said and the move waits for the person's Go.
       let left: string | undefined;
+      let pushed: ActionResult | undefined;
       if (place.kind === "repo") {
-        const from = here === "local" ? (to.homeName ?? "the home") : here;
-        const pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: isOffline(err) ? `${from} can't be reached` : (err as Error).message }) as ActionResult);
-        if (!pushed.ok) {
-          if (!place.branch) return { ok: false, message: pushed.message };
-          const onOrigin = await ops.remoteBranch?.(next, place.branch).catch(() => undefined);
-          if (!onOrigin || onOrigin.error) return { ok: false, message: `${sentence(pushed.message)} ${to.name} couldn't read ${place.branch} on origin either${onOrigin?.error ? ` (${onOrigin.error})` : ""}, so nothing moved.` };
-          if (!onOrigin.sha) return { ok: false, message: `${sentence(pushed.message)} Origin has no ${place.branch}, so its work can't reach ${to.name}; nothing moved.` };
-          const head = pushed.branch?.head;
-          if (head !== onOrigin.sha || pushed.branch?.uncommitted) {
-            const behind: MoveBehind = { branch: place.branch, sha: onOrigin.sha, from, why: pushed.message, ...(head ? (head !== onOrigin.sha ? { ahead: true as const } : {}) : { unknown: true as const }), ...(pushed.branch?.uncommitted ? { uncommitted: true as const } : {}) };
-            if (!to.fromPushed) return { ok: false, message: `${behindLine(behind)} Nothing moved; to carry on from ${behind.sha.slice(0, 7)} anyway, say so in the conversation.`, behind };
-            left = behindLine(behind);
-          }
+        pushed = await t.ops.push(place).catch((err) => ({ ok: false, message: isOffline(err) ? `${from} can't be reached` : (err as Error).message }) as ActionResult);
+        if (!pushed.ok && !place.branch) return { ok: false, message: pushed.message };
+        // D-PENDING: a path guessed from the one it had is used only as a copy of the task's own origin.
+        if (!found && !pushed.origin) return notMoved(`Ducter can't tell which repository ${place.repoPath} is a copy of, so it can't find its copy on ${to.name}`);
+      }
+      // D-PENDING: nothing moves until the place there is proven: planned there (a repository of its
+      // origin, or a clone planned; its own working copy used again, on its own branch) and made ready
+      // (its branch brought up to origin's), all while the computer it leaves still has it.
+      const offline = { ok: false as const, message: `${to.name} can't be reached right now; move it once it's back.` };
+      let resolved: ResolvedPlace;
+      try {
+        resolved = await ops.plan(next, taskId, t.card.title, place.kind === "repo" ? (pushed?.origin ? { origin: pushed.origin } : {}) : undefined);
+      } catch (err) {
+        return isOffline(err) ? offline : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`);
+      }
+      if (place.kind === "repo" && !resolved.fetch) return notMoved(`${to.name} runs an older Ducter that can't take a moved task safely; update it there, then move it`);
+      if (place.kind === "repo" && pushed && !pushed.ok) {
+        const branch = place.branch!;
+        const onOrigin = await ops.remoteBranch?.(resolved.place, branch).catch(() => undefined);
+        if (!onOrigin || onOrigin.error) return { ok: false, message: `${sentence(pushed.message)} ${to.name} couldn't read ${branch} on origin either${onOrigin?.error ? ` (${onOrigin.error})` : ""}, so nothing moved.` };
+        if (!onOrigin.sha) return { ok: false, message: `${sentence(pushed.message)} Origin has no ${branch}, so its work can't reach ${to.name}; nothing moved.` };
+        const head = pushed.branch?.head;
+        if (head !== onOrigin.sha || pushed.branch?.uncommitted) {
+          const behind: MoveBehind = { branch, sha: onOrigin.sha, from, why: pushed.message, ...(head ? (head !== onOrigin.sha ? { ahead: true as const } : {}) : { unknown: true as const }), ...(pushed.branch?.uncommitted ? { uncommitted: true as const } : {}) };
+          if (!to.fromPushed) return { ok: false, message: `${behindLine(behind)} Nothing moved; to carry on from ${behind.sha.slice(0, 7)} anyway, say so in the conversation.`, behind };
+          left = behindLine(behind);
         }
+      }
+      try {
+        await ops.provision(resolved);
+      } catch (err) {
+        return isOffline(err) ? offline : notMoved(`${to.name} couldn't take it: ${(err as Error).message}`);
       }
       const wasRunning = !!t.session && isBusy(t);
       const att = currentAttention(t);
@@ -3179,12 +3221,6 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       t.sidecarInput = undefined;
       const fromHarness = t.base.harness;
       const h = (harness ?? fromHarness) as HarnessId;
-      let resolved: ResolvedPlace;
-      try {
-        resolved = { ...(await ops.plan(next, taskId, t.card.title)), ...(place.kind === "repo" ? { fetch: true } : {}) };
-      } catch (err) {
-        return { ok: false, message: `${to.name} couldn't take it: ${(err as Error).message}` };
-      }
       t.ops = ops;
       t.dataDir = resolved.dataDir ?? core.dataDir;
       const open = core.log.read({ stream: stream(taskId), kinds: ["task_open"], limit: 1000 }).at(-1)?.body as Bodies["task_open"] | undefined;
@@ -3201,8 +3237,8 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       if (fromHarness !== h) t.handedFrom = fromHarness;
       // #371: moved from origin's copy of its branch on the person's Go: the steps say what stayed behind.
       logEvent(t, { role: "system", from: "runner", text: `moved from ${t.movedFrom.from} to ${to.name}${left ? `, from its branch as origin has it, on the user's Go. ${left}` : ""}`, raw: { switched: { from: fromHarness, to: h }, moved: { from: t.movedFrom.from, to: to.name, ...(to.signIn ? { signIn: to.signIn.site } : {}), ...(left ? { fromPushed: true } : {}) } } });
+      // Its place there was made ready above, before the session it had closed.
       t.started = (async () => {
-        await ops.provision(resolved);
         if (resolved.place.kind === "browser") {
           const input: SidecarInput = { place: resolved.place, persona: t.persona, taskId, dataDir: core.dataDir, partnerName: partnerNameOf(t.persona), harness: h };
           const sc = await sidecarFor(ops, input);

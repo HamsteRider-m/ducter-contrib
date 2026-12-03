@@ -10,7 +10,7 @@ import type { AcpSession } from "./acp.ts";
 import { folderInfo, realGit, type GitRun } from "@ducter/protocol/src/folder-info.ts";
 import { archiveWorktree, copyFacts, branchChanges, mergeTaskBranch, openDraftPr, pushForMove, remoteBranchAt, type PrOptions } from "./integrate.ts";
 import { wbErrorOf, wbHost, type WbCall, type WbFetch } from "./workbench.ts";
-import { expandHome, planPlace, provisionPlace } from "./places.ts";
+import { expandHome, planMove, planPlace, provisionPlace } from "./places.ts";
 import { branchRules } from "./branch-name.ts";
 import { createFolderStore } from "./folder.ts";
 import { browserSidecar, sidecarWire, type BrowserOptions, type BrowserSidecar, type SidecarInput } from "./browser.ts";
@@ -209,7 +209,7 @@ export function createWorkerHost(o: WorkerHostOptions): WorkerHost {
   // D272: this computer's GitHub sign-in (one in flight at a time; the home asks start, then wait).
   const gitLogin = createGitLogin(o.ghRun ? { run: o.ghRun } : {});
   const ops: Record<string, (a: any) => Promise<unknown>> = {
-    plan: (a) => planPlace(a.place, a.taskId, a.title, o.dataDir),
+    plan: (a) => (a.move ? planMove(a.place, a.taskId, a.title, o.dataDir, a.move) : planPlace(a.place, a.taskId, a.title, o.dataDir)),
     provision: (a) => provisionPlace(a.resolved),
     async start(a) {
       // D539: the keys this task holds here go into its environment here; the home never sent a value.

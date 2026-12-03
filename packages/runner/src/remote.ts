@@ -21,7 +21,8 @@ import type { DucterBrowserPort } from "@ducter/protocol/src/internal.ts";
 export interface PlaceOps {
   /** Set for a worker; undefined for this machine. */
   device?: { id: string; name: string; online(): boolean; onOnline(fn: () => void): () => void };
-  plan(place: Place | undefined, taskId: string, title: string): Promise<ResolvedPlace>;
+  /** D-PENDING: `move`: a task moved here, planned and proven as places.ts planMove (a worker that answers without `fetch` is older and can't). */
+  plan(place: Place | undefined, taskId: string, title: string, move?: { origin?: string }): Promise<ResolvedPlace>;
   provision(r: ResolvedPlace): Promise<void>;
   harness: HarnessPort;
   merge(place: Place): Promise<ActionResult>;
@@ -223,7 +224,7 @@ export function remoteOps(link: WorkerLink, o: { ducter?: DucterBrowserPort } = 
   return {
     device: link,
     browser: (input) => remoteBrowser(link, input, o.ducter, guard),
-    plan: (place, taskId, title) => guard(link.call<ResolvedPlace>("plan", { place, taskId, title })),
+    plan: (place, taskId, title, move) => guard(link.call<ResolvedPlace>("plan", { place, taskId, title, ...(move ? { move } : {}) })),
     provision: (r) => guard(link.call<void>("provision", { resolved: r }, 10 * 60_000)),
     harness: {
       async start(spec: SessionSpec) {

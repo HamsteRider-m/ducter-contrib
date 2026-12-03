@@ -4,7 +4,7 @@
 // git (a bare origin, a copy on each computer). Before the fix the ranking blocked every other
 // computer as "elsewhere" (a repo treated as a folder) and switchTask refused, even after Go.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Bodies, DeviceHarness, Place } from "@ducter/protocol";
@@ -13,6 +13,7 @@ import { createLoadout, registerSwitchTool } from "../../core/src/loadout.ts";
 import { fwCandidates, type Computer } from "../../core/src/candidates.ts";
 import { createRunner, createWorkerHost, registerTaskTools } from "../src/index.ts";
 import { behindLine, portablePath } from "../src/runner.ts";
+import { planMove, provisionPlace } from "../src/places.ts";
 import { createFakeCore, waitFor, type FakeCore } from "./fake-core.ts";
 
 let dir: string;
@@ -140,14 +141,21 @@ const h = (harness: string, installed = true): DeviceHarness => ({ harness, inst
 const dv = (id: string, name: string, home: boolean, platform: string, harnesses: DeviceHarness[]) => ({ id, name, kind: "laptop", home, state: "awake", platform, harnesses, abilities: [] });
 
 /** The reporter's home: a Laptop (the home, pi signed in) and a Worker PC whose pi is gone. */
-async function setup(o: { places?: boolean } = {}) {
+async function setup(o: { places?: boolean; target?: (device: string, r: ReturnType<typeof repos>) => Place | undefined } = {}) {
   const r = repos();
   const workerPi = new Pi();
   const homePi = new Pi();
   const w = workerPc(workerPi);
   core.workers = { link: (d) => (d === "Worker PC" || d === "w1" ? w.link : undefined), list: () => [] };
   // Core's moveTarget: the Laptop's copy of the repository, found by its origin (repo-where).
-  if (o.places !== false) core.places = { moveTarget: async (_id: string, device: string) => (device === "local" ? { ok: true as const, place: { kind: "repo" as const, device: "local", repoPath: r.home } } : undefined) } as never;
+  // A test's own target stands in for it (a place there that isn't the repository's copy; the way back).
+  if (o.places !== false)
+    core.places = {
+      moveTarget: async (_id: string, device: string) => {
+        const p = o.target ? o.target(device, r) : device === "local" ? ({ kind: "repo", device: "local", repoPath: r.home } as Place) : undefined;
+        return p ? { ok: true as const, place: p } : undefined;
+      },
+    } as never;
   const runner = createRunner(core, { harness: homePi, newId: () => "tsk371aa", parkIdleMs: 0 });
   const frame = { t: "devices", devices: [dv("local", "Laptop", true, "darwin", [h("pi")]), dv("w1", "Worker PC", false, "win32", [h("pi", false)])], reach: { clients: [] } };
   const loadout = createLoadout({ log: core.log, tasks: core.tasks as never, settings: { get: () => ({ brain: { harness: "pi" } }) } as never, rules: { list: () => [] } as never, devices: () => ({ frame: async () => frame }) as never });
@@ -163,7 +171,7 @@ async function setup(o: { places?: boolean } = {}) {
   core.tasks.setState(card.taskId, "needs_you", "parked");
   workerPi.missing = true;
   const switchTool = (args: object) => core.tools.get("task_switch")!.handler(args, { role: "partner" } as never) as Promise<{ ok: boolean; error?: string; moved?: string }>;
-  return { r, w, workerPi, homePi, runner, loadout, card, placed, switchTool };
+  return { r, w, workerPi, homePi, runner, loadout, card, placed, switchTool, frame };
 }
 
 test("#371: a repo task whose computer lost its agent moves to the Laptop: task_switch → switchTask → candidates → moveTask", async () => {
@@ -224,7 +232,7 @@ test("#371: the Worker PC is away and origin may be behind: what stays there is 
   expect(tapped.message).toEndWith(`to carry on from ${pushed.slice(0, 7)} anyway, say so in the conversation.`);
   expect(tapped.behind).toMatchObject({ branch: s.placed.branch, from: "Worker PC", unknown: true });
   // Nothing moved.
-  expect(core.tasks.get(id)!.place).toMatchObject({ device: "Worker PC" });
+  expect(core.tasks.get(id)!.place).toMatchObject({ device: "w1" });
   // The user's Go: it moves from origin's commit, and the steps say what may have stayed.
   const r = await s.switchTool({ taskId: id, device: "Laptop", confirmed: true, from_pushed: true });
   expect(r).toMatchObject({ ok: true, moved: "Laptop" });
@@ -244,7 +252,7 @@ test("#371: uncommitted changes on the Worker PC: asked first, said to stay ther
   const asked = await s.switchTool({ taskId: id, device: "Laptop", confirmed: true });
   expect(asked.ok).toBe(false);
   expect(asked.error).toContain("uncommitted changes stay on Worker PC");
-  expect(core.tasks.get(id)!.place).toMatchObject({ device: "Worker PC" });
+  expect(core.tasks.get(id)!.place).toMatchObject({ device: "w1" });
   await s.runner.dispose();
 });
 
@@ -254,7 +262,7 @@ test("#371: a branch that never reached origin, its computer away: refused plain
   const r = await t.switchTool({ taskId: t.card.taskId, device: "Laptop", confirmed: true, from_pushed: true });
   expect(r.ok).toBe(false);
   expect(r.error).toContain(`Origin has no ${t.placed.branch}`);
-  expect(core.tasks.get(t.card.taskId)!.place).toMatchObject({ device: "Worker PC" });
+  expect(core.tasks.get(t.card.taskId)!.place).toMatchObject({ device: "w1" });
   await t.runner.dispose();
 });
 
@@ -281,4 +289,123 @@ test("#371: with no origin known, a Windows path is carried as the home folder (
   expect(behindLine({ branch: "ducter/x", sha: "0123456789", from: "Worker PC", why: "Worker PC can't be reached", unknown: true })).toBe(
     "Worker PC can't be reached. Origin has ducter/x at 0123456. Worker PC can't be reached, so whether it holds newer commits isn't known; anything newer stays on Worker PC.",
   );
+});
+
+// 2026-12-03 (task 8dnq589f): moved from the Mac to the home, it was planned at a path that wasn't a
+// repository there; its Mac session was closed first and the task turned failed, though its work
+// was done. Nothing moves until the place there is proven: a path that isn't a copy of the task's
+// repository refuses the move, the session it has stays, and the task keeps its state.
+test("a move to a place that isn't a copy of its repository is refused before anything changes; the task stays where it was, in its own state", async () => {
+  let other = "";
+  const s = await setup({
+    target: (device) => {
+      if (device !== "local") return undefined;
+      // The home's path for it is a folder, not a repository.
+      const p = join(dir, "home-disk", "dev", "not-a-repo");
+      mkdirSync(p, { recursive: true });
+      return { kind: "repo", device: "local", repoPath: other || p };
+    },
+  });
+  const id = s.card.taskId;
+  const before = core.tasks.get(id)!;
+  const r = await s.switchTool({ taskId: id, device: "Laptop", confirmed: true });
+  expect(r.ok).toBe(false);
+  expect(r.error).toContain("not-a-repo");
+  expect(r.error).toContain("Nothing moved");
+  expect(r.error).toContain("stays on Worker PC");
+  const after = core.tasks.get(id)!;
+  expect(after.place).toEqual(before.place);
+  expect(after.attention).toBe("needs_you");
+  // Nothing started on the Laptop; no task_open names it.
+  expect(s.homePi.starts.length).toBe(0);
+  const opens = () => core.events.filter((e) => e.kind === "task_open").map((e) => (e.body as Bodies["task_open"]).place);
+  expect(opens().every((p) => p?.kind !== "repo" || p.device !== "local")).toBe(true);
+  // A repository there of another origin is refused the same way.
+  const elsewhere = join(dir, "elsewhere.git");
+  mkdirSync(elsewhere, { recursive: true });
+  sh(elsewhere, "init", "--bare", "-q");
+  other = join(dir, "home-disk", "dev", "other");
+  sh(dir, "clone", "-q", s.r.origin, other);
+  sh(other, "remote", "set-url", "origin", elsewhere);
+  const r2 = await s.switchTool({ taskId: id, device: "Laptop", confirmed: true });
+  expect(r2.ok).toBe(false);
+  expect(r2.error).toContain("Nothing moved");
+  expect(core.tasks.get(id)!.place).toEqual(before.place);
+  expect(core.tasks.get(id)!.attention).toBe("needs_you");
+  expect(opens().every((p) => p?.kind !== "repo" || p.device !== "local")).toBe(true);
+  await s.runner.dispose();
+});
+
+// 2026-12-03 (task 8dnq589f): asked to carry on back on the Mac, the move named a new branch
+// (ducter/task-8dnq589f-2), fetched it from origin and failed; and its place named the Mac by its
+// name. A computer that still holds the task's own working copy takes it back on the same branch,
+// brought up to origin's commit; a place names a computer by its id.
+test("moved back to the computer that still holds its working copy: the same branch and working copy, caught up with origin; the place names the computer by id", async () => {
+  const s = await setup({ target: (device, r) => (device === "local" ? { kind: "repo", device: "local", repoPath: r.home } : device === "w1" ? { kind: "repo", device: "w1", repoPath: r.worker } : undefined) });
+  const id = s.card.taskId;
+  const there = await s.switchTool({ taskId: id, device: "Laptop", confirmed: true });
+  expect(there).toMatchObject({ ok: true });
+  const onLaptop = core.tasks.get(id)!.place as Extract<Place, { kind: "repo" }>;
+  // More work on the Laptop, committed; then back to the Worker PC, its agent there again.
+  writeFileSync(join(onLaptop.worktree!, "more.ts"), "export const more = 2;\n");
+  sh(onLaptop.worktree!, "add", ".");
+  sh(onLaptop.worktree!, "commit", "-qm", "more");
+  const head = sh(onLaptop.worktree!, "rev-parse", "HEAD");
+  s.workerPi.missing = false;
+  s.frame.devices[1]!.harnesses = [h("pi")];
+  const back = await s.switchTool({ taskId: id, device: "Worker PC", confirmed: true });
+  expect(back).toMatchObject({ ok: true });
+  const card = core.tasks.get(id)!.place as Extract<Place, { kind: "repo" }>;
+  expect(card).toMatchObject({ kind: "repo", device: "w1", branch: s.placed.branch });
+  expect(realpathSync(card.worktree!)).toBe(realpathSync(s.placed.worktree!));
+  expect(sh(s.placed.worktree!, "rev-parse", "HEAD")).toBe(head);
+  // Every place it was opened at names a computer by id, never its name.
+  const devices = core.events.filter((e) => e.kind === "task_open").map((e) => (e.body as Bodies["task_open"]).place).map((p) => (p && "device" in p ? p.device : undefined));
+  expect(devices).not.toContain("Worker PC");
+  expect(devices).not.toContain("Laptop");
+  await s.runner.dispose();
+});
+
+// D-PENDING: the place a move goes to, proven there (planMove, provisionPlace): a folder that isn't a
+// repository, or one of another origin, is refused; a copy of the same origin is used, its branch
+// kept by name; a branch that went its own way there and on origin is refused, nothing changed.
+test("planMove: proven on the computer it goes to, the task's own branch name kept", async () => {
+  const r = repos();
+  const data = join(dir, "data");
+  const branch = "ducter/fix-export";
+  sh(r.worker, "checkout", "-q", "-b", branch);
+  writeFileSync(join(r.worker, "a.ts"), "1\n");
+  sh(r.worker, "add", ".");
+  sh(r.worker, "commit", "-qm", "a");
+  sh(r.worker, "push", "-q", "origin", branch);
+  const place = (repoPath: string): Place => ({ kind: "repo", device: "local", repoPath, branch, baseBranch: "main" });
+  const empty = join(dir, "home-disk", "dev", "empty");
+  mkdirSync(empty, { recursive: true });
+  await expect(planMove(place(empty), "t1", "x", data, { origin: r.origin })).rejects.toThrow(/not a git repository/);
+  const other = join(dir, "other.git");
+  mkdirSync(other, { recursive: true });
+  sh(other, "init", "--bare", "-q");
+  sh(r.home, "remote", "set-url", "origin", other);
+  await expect(planMove(place(r.home), "t1", "x", data, { origin: r.origin })).rejects.toThrow(/not of/);
+  sh(r.home, "remote", "set-url", "origin", r.origin);
+  // The same origin: used, on the task's own branch (never a -2), made from origin's.
+  const got = await planMove(place(r.home), "t1", "x", data, { origin: r.origin });
+  expect(got.fetch).toBe(true);
+  expect(got.place).toMatchObject({ branch });
+  await provisionPlace(got);
+  expect(sh(got.cwd, "rev-parse", "HEAD")).toBe(sh(r.worker, "rev-parse", branch));
+  // Planned again there: its working copy is used again, as it is.
+  const again = await planMove(place(r.home), "t1", "x", data, { origin: r.origin });
+  expect(realpathSync(again.cwd)).toBe(realpathSync(got.cwd));
+  // Each side moved on: refused, the copy there untouched.
+  writeFileSync(join(got.cwd, "b.ts"), "2\n");
+  sh(got.cwd, "add", ".");
+  sh(got.cwd, "commit", "-qm", "b");
+  const mine = sh(got.cwd, "rev-parse", "HEAD");
+  writeFileSync(join(r.worker, "c.ts"), "3\n");
+  sh(r.worker, "add", ".");
+  sh(r.worker, "commit", "-qm", "c");
+  sh(r.worker, "push", "-q", "origin", branch);
+  await expect(provisionPlace(again)).rejects.toThrow(/each moved on/);
+  expect(sh(got.cwd, "rev-parse", "HEAD")).toBe(mine);
 });
