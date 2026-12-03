@@ -22,6 +22,17 @@ function clip(s: string, n: number): string {
   return t.length <= n ? t : t.slice(0, n - 1) + "…";
 }
 
+/**
+ * One to-do as the partner reads it. D-PENDING: a review request says it is one, and whose pull
+ * request it is (hel 2026-12-03: an offer of hawkingrei's PR carried no such word, and the partner
+ * said nobody had asked for the person's review).
+ */
+function toDoLine(i: import("../../protocol/src/task-sources.ts").SourceItemRef): string {
+  const at = i.kind === "github" ? `${i.where ?? ""}${i.label}` : i.ref;
+  const review = i.review ? ` (a review request: ${i.author ? `${i.author}'s pull request` : "a pull request"} asks for the user's review; it is not assigned to them)` : "";
+  return `${at} "${clip(i.title, 100)}"${review}`;
+}
+
 const APP_NAME: Record<string, string> = { slack: "Slack", telegram: "Telegram", wechat: "WeChat" };
 /** D580: who said one message of a chat-app thread, for the model. */
 const threadWho = (s: NonNullable<ChatThread["said"]>[number]) =>
@@ -605,7 +616,9 @@ export function renderTrigger(e: LogEvent, ctx: RenderCtx): string {
         const by = b.item.closedBy ? ` by ${b.item.closedBy}` : "";
         return `[to-do closed] ${where} in ${app} ("${clip(b.item.title, 120)}") was closed there${by}. Its task "${task}" (${b.taskId ?? "?"}) is still running. The person's latest words about that task: ${words ? `"${clip(words, 300)}"` : "none"}. This is a fact, not an instruction. Judge it: if their own words already answer it (for example they just said to continue), or this was the task's own write-back or a merged PR of its own, say nothing and ask nothing. If stopping still matters, ask once, naming the task by its title; Go = stop it, Hold = carry on. If it no longer matters, say nothing.`;
       }
-      const items = (b.items ?? []).slice(0, 8).map((i) => `${i.kind === "github" ? `${i.where}${i.label}` : `${i.ref}`} "${clip(i.title, 100)}"`).join("; ");
+      // D-PENDING: a review request a live review Keep covers is that Keep's work, not a to-do.
+      if (b.coveredBy && b.item) return `[review request, its Keep's] ${toDoLine(b.item)}. Ducter's Keep "${clip(b.coveredBy.title, 80)}" (${b.coveredBy.keepId}) reviews pull requests there in its rounds, so this request is its work: no card, nothing to start. Say nothing now; if the user asks about it, say that Keep takes it in its next round.`;
+      const items = (b.items ?? []).slice(0, 8).map(toDoLine).join("; ");
       const app = b.items?.[0]?.kind === "obsidian" ? "Obsidian" : "GitHub";
       if (b.taken) return `[to-dos: new in ${app}, standing go] ${items}. The user lets these start without asking: for each, todos do=take with its ref, then task_open it. Say nothing before; the acks say it.`;
       // research/244 rule 5: the offer is a card of code's own (Take / Not now, default Not now).
@@ -999,6 +1012,8 @@ export function renderHistoryLine(e: LogEvent, ctx: RenderCtx): string | null {
       if (d.src?.kind === "where_rule") return `[${t} Ducter asked once whether to keep "${clip(d.src.quote ?? "", 80)}" as a rule (its own card)]`;
       // D427: the keeper's one word about a task in rounds that is late or failing (its own card).
       if (d.loop) return `[${t} Ducter said once, on its own card, that task ${d.loop.taskId}'s rounds aren't keeping time: "${clip(d.question, 200)}" (Go runs a round now). Never restate it.]`;
+      // D-PENDING: a to-do offer names its items as they are (a review request says so).
+      if (d.src?.kind === "offer") return `[${t} Ducter's own to-do offer card (ask ${d.decisionId}): ${(d.src.items ?? [{ item: d.src.item }]).slice(0, 8).map((x) => toDoLine(x.item)).join("; ")}] ${clip(d.question, 300)} (Go: ${d.goLabel}, default ${d.defaultOption}). Never restate it.`;
       if (d.src?.kind === "group_review") return `[${t} the user sent the review-together comments for group ${d.src.groupId} (${d.src.items?.length ?? 0})]`;
       // D659 (#257): a staged connection write is a staged write, never an `ask` in history.
       const w = d.write ?? (d.taskId ? undefined : ctx.staged?.(d.decisionId));

@@ -64,6 +64,8 @@ export const BACKOFF_MAX_MS = DAY;
 const NOT_READY_MS = 10_000;
 /** D308: how long a reported run waits for its turn's end (its usage) before it closes with what it has. */
 export const CLOSE_WAIT_MS = 2 * MIN;
+/** D-PENDING: how often an active time routine with no timer is found and armed again. */
+export const GUARD_MS = 10 * MIN;
 
 /**
  * D245: whether a failure is an account error: an AI agent or an app signed out, a key refused, or
@@ -129,6 +131,7 @@ export interface Routines {
   make(input: ProposeInput): Promise<RoutineView>;
   yours(input: YoursInput): RoutineView;
   pause(routineId: string, by: "user" | "partner" | "system", reason?: RoutineBody["pauseReason"]): boolean;
+  /** A paused one runs again; an active one has its clock armed again (a missed firing runs late). */
   resume(routineId: string): boolean;
   /** D285: 立即运行 / Run now: one run at once, outside the schedule (active or paused; a paused one stays paused). */
   runNow(routineId: string): boolean;
@@ -200,6 +203,8 @@ interface State {
   baseline?: WatchBaseline; // D245: what a change watch saw last, for its next arming
   asking?: string; // D245: an open "saw something unusual; run it anyway?" card
   dryRun?: RoutineView["dryRun"];
+  /** A run is being opened (its task not yet started): a firing meanwhile is a said skip, never a second run. */
+  starting?: boolean;
 }
 
 const newId = (p: string) => `${p}_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
@@ -255,6 +260,8 @@ export function createRoutines(opts: {
   persona: string;
   /** The server's own zone when no client has said one. */
   defaultZone?: string;
+  /** The person's zone as Ducter knows it now (Settings, or the zone their app said last, kept across a restart). */
+  zone?: () => string | undefined;
   /** D533: its Keep's rules as they are now, once the person changed them: told to every run. */
   rules?: (routineId: string) => string | undefined;
   /** D654 (private research, 2026-11-27 §3.2): a routine's project identity, from its folder, read once in core. */
@@ -264,13 +271,33 @@ export function createRoutines(opts: {
   const clock = opts.clock ?? realClock;
   const states = new Map<string, State>();
   const byTask = new Map<string, string>(); // run task -> routine
-  let userZone = opts.defaultZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // D-PENDING: the person's zone is the one their app said, kept across a restart (opts.zone:
+  // Settings, or the last zone a client said, saved). On hel (a server home in UTC) every restart
+  // used to read 「跟着你的时区」 routines in UTC until a client connected again.
+  let saidZone: string | undefined;
+  /** The kept zone, or undefined while core is still wiring what holds it (read during construction). */
+  const keptZone = (): string | undefined => {
+    try {
+      return opts.zone?.();
+    } catch {
+      return undefined;
+    }
+  };
+  const zoneKnown = () => {
+    try {
+      opts.zone?.();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const personalZone = () => saidZone ?? keptZone() ?? opts.defaultZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   let projectOf = opts.projectOf;
   let lastRead = 0;
   let stopped = false;
   let held = false;
 
-  const zoneOf = (r: RoutineBody) => (r.trigger.kind === "time" ? (r.trigger.zone === "personal" ? userZone : r.trigger.tz) : userZone);
+  const zoneOf = (r: RoutineBody) => (r.trigger.kind === "time" ? (r.trigger.zone === "personal" ? personalZone() : r.trigger.tz) : personalZone());
   const write = (r: RoutineBody) => log.append({ stream: `routine:${r.routineId}`, origin: "schedule", kind: "routine", body: { ...r } });
   const run = (b: Bodies["routine_run"]) => {
     const e = log.append({ stream: `routine:${b.routineId}`, origin: "schedule", kind: "routine_run", body: b });
@@ -283,7 +310,7 @@ export function createRoutines(opts: {
   /** Regular firings after the last scheduled one, up to now (time triggers). */
   const missedSince = (s: State) => {
     if (s.r.trigger.kind !== "time") return [];
-    return nextFirings(s.r.trigger, s.lastScheduled ?? Date.parse(s.r.createdAt), 50, zoneOf(s.r)).filter((t) => t <= clock.now());
+    return nextFirings(s.r.trigger, s.lastScheduled ?? Date.parse(s.r.createdAt), 50, zoneOf(s.r), Date.parse(s.r.createdAt)).filter((t) => t <= clock.now());
   };
 
   const later = (s: State, slot: "timer" | "review", due: number, fn: () => void) => {
@@ -328,7 +355,17 @@ export function createRoutines(opts: {
   };
 
   // ---------- runs ----------
-  async function startRun(s: State, scheduledFor: number, extra: { catchUp?: boolean; coalesced?: number; observed?: string; detail?: string; attempt?: number; replaces?: string } = {}) {
+  type StartExtra = { catchUp?: boolean; coalesced?: number; observed?: string; detail?: string; attempt?: number; replaces?: string };
+  async function startRun(s: State, scheduledFor: number, extra: StartExtra = {}) {
+    if (s.starting) return void run({ routineId: s.r.routineId, runId: newId("run"), scheduledFor: iso(scheduledFor), state: "skipped", reason: "previous_running" });
+    s.starting = true;
+    try {
+      await openRun(s, scheduledFor, extra);
+    } finally {
+      s.starting = false;
+    }
+  }
+  async function openRun(s: State, scheduledFor: number, extra: StartExtra) {
     const r = s.r;
     const at = iso(scheduledFor);
     const runId = newId("run");
@@ -458,7 +495,7 @@ export function createRoutines(opts: {
   /** Whether a regular firing comes within `ms` from now (time triggers; a watch: never). */
   const firingWithin = (s: State, ms: number) => {
     if (s.r.trigger.kind !== "time") return false;
-    const next = nextFirings(s.r.trigger, Math.max(clock.now(), s.lastScheduled ?? 0), 1, zoneOf(s.r))[0];
+    const next = nextFirings(s.r.trigger, Math.max(clock.now(), s.lastScheduled ?? 0), 1, zoneOf(s.r), Date.parse(s.r.createdAt))[0];
     return next !== undefined && next - clock.now() <= ms;
   };
 
@@ -600,7 +637,7 @@ export function createRoutines(opts: {
     }
     later(s, "review", Date.parse(r.reviewAt), () => review(s));
     if (r.trigger.kind === "time") {
-      const next = nextFirings(r.trigger, Math.max(clock.now(), s.lastScheduled ?? 0), 1, zoneOf(r))[0];
+      const next = nextFirings(r.trigger, Math.max(clock.now(), s.lastScheduled ?? 0), 1, zoneOf(r), Date.parse(r.createdAt))[0];
       // A firing due again (retry, backoff, catch-up) goes first; regular ones before it fold into it.
       const due = s.pending ? s.pending.at : next;
       if (due === undefined) {
@@ -970,11 +1007,41 @@ export function createRoutines(opts: {
     // A watch still armed from before the restart keeps watching (never a second one beside it).
     const kept = watchOf.get(s.r.routineId);
     if (kept && waiters.views().some((v) => v.waiterId === kept)) s.waiterId = kept;
+    // D-PENDING: a 「跟着你的时区」 one waits for the person's zone when core is still wiring it
+    // (right after construction), so its catch-up is never read in the server's zone.
+    if (s.r.trigger.kind === "time" && s.r.trigger.zone === "personal" && !zoneKnown()) {
+      queueMicrotask(() => {
+        if (stopped || s.r.state !== "active") return;
+        catchUp(s);
+        arm(s);
+      });
+      continue;
+    }
     catchUp(s);
     arm(s, { keepWatch: Boolean(s.waiterId) });
   }
 
-  const view = (s: State): RoutineView => {
+  // D-PENDING: a routine on the clock is never silently off it. Every GUARD_MS, an active time
+  // routine with no timer (not frozen by a move) is armed again: a firing it missed runs late or
+  // is recorded as missed, and one that comes while a run is still being opened (a runner that
+  // never answers) is a said skip, so its page always says what happened.
+  let guardTimer: unknown;
+  const guard = () => {
+    guardTimer = undefined;
+    if (stopped) return;
+    if (!held)
+      for (const s of states.values()) {
+        // A one-time one with its run behind it has no next time: nothing to arm.
+        if (s.r.state !== "active" || s.r.trigger.kind !== "time" || s.r.trigger.every === "once" || s.timer !== undefined) continue;
+        console.warn(`[routines] ${s.r.name}: ${s.starting ? "its run is still opening" : "its clock was not armed"}; armed again`);
+        catchUp(s);
+        arm(s);
+      }
+    guardTimer = clock.setTimeout(guard, GUARD_MS);
+  };
+  guardTimer = clock.setTimeout(guard, GUARD_MS);
+
+  const view =(s: State): RoutineView => {
     const v: RoutineView = { ...s.r };
     if (s.lastRun) v.lastRun = { ...s.lastRun };
     if (s.running && !s.running.reported) v.running = s.running.taskId;
@@ -982,7 +1049,7 @@ export function createRoutines(opts: {
     if (s.dryRun) v.dryRun = s.dryRun;
     if (s.r.trigger.kind === "time" && (s.r.state === "active" || s.r.state === "proposed")) {
       const from = s.r.state === "active" ? Math.max(clock.now(), s.lastScheduled ?? 0) : clock.now();
-      const next = nextFirings(s.r.trigger, from, 5, zoneOf(s.r)).map(iso);
+      const next = nextFirings(s.r.trigger, from, 5, zoneOf(s.r), Date.parse(s.r.createdAt)).map(iso);
       // The next five, for the strip of beads every routine shows (D115); the first is "next".
       v.upcoming = next;
       if (s.r.state === "active") v.nextAt = s.pending ? iso(Math.min(s.pending.at, Date.parse(next[0] ?? iso(s.pending.at)))) : next[0];
@@ -1090,7 +1157,7 @@ export function createRoutines(opts: {
       const bad = validateTimeTrigger(t);
       if (bad) throw new Error(bad);
       const now = clock.now();
-      const first = nextFirings(t, now, 1, t.zone === "personal" ? userZone : t.tz)[0];
+      const first = nextFirings(t, now, 1, t.zone === "personal" ? personalZone() : t.tz, now)[0];
       if (first === undefined) throw new Error("that time has already passed");
       const lang = input.language ?? langOfText(name, input.brief);
       // A one-time one far ahead is not "up for review" before it has run.
@@ -1123,6 +1190,13 @@ export function createRoutines(opts: {
     pause: (id, by, reason) => pause(id, by, reason ?? "asked"),
     resume(id) {
       const s = states.get(id);
+      // D-PENDING: "resume it" on one that is on: its clock is armed again from now, a firing it
+      // missed runs late (as after a restart), and the answer is true with its next time on its view.
+      if (s && s.r.state === "active" && !held && !stopped) {
+        catchUp(s);
+        arm(s, { keepWatch: true });
+        return true;
+      }
       if (!s || s.r.state !== "paused") return false;
       s.fails = 0;
       s.unread = 0;
@@ -1194,8 +1268,9 @@ export function createRoutines(opts: {
       } catch {
         return;
       }
-      if (tz === userZone) return;
-      userZone = tz;
+      const was = personalZone();
+      saidZone = tz;
+      if (tz === was) return;
       for (const s of states.values()) if (s.r.trigger.kind === "time" && s.r.trigger.zone === "personal") arm(s);
     },
     setProjectOf(f) {
@@ -1217,6 +1292,7 @@ export function createRoutines(opts: {
       stopped = true;
       held = false;
       unsubscribe();
+      if (guardTimer !== undefined) clock.clearTimeout(guardTimer), (guardTimer = undefined);
       for (const s of states.values()) {
         clearTimers(s);
         if (s.running?.reported) clock.clearTimeout(s.running.reported.timer);

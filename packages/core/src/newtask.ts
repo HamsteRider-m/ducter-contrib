@@ -405,6 +405,8 @@ export interface NewTaskInput {
    *  issue's words are not the person's: an English issue told the task English). */
   title?: string;
   language?: LangTag;
+  /** D-PENDING: what code already knows the task needs (a review request's task reviews: D612's needs.reviews). */
+  needs?: import("@ducter/protocol/src/loadout.ts").TaskNeeds;
 }
 
 export type NewTaskResult = { ok: true; card: TaskCard } | { ok: true; routine: RoutineView } | { ok: false; reason: NewTaskReason; message: string };
@@ -603,6 +605,7 @@ export async function openYourTask(d: NewTaskDeps, input: NewTaskInput): Promise
       ...(input.from && input.brief ? { from: input.from } : {}),
       ...(input.from && input.brief && input.fromStep ? { fromStep: input.fromStep, ...(input.fromCommit ? { fromCommit: input.fromCommit } : {}) } : {}),
       ...(input.todo ? { todo: input.todo } : {}),
+      ...(input.needs ? { needs: input.needs } : {}),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

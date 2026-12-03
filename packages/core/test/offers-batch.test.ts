@@ -198,7 +198,9 @@ test("time-sensitive: a review request arriving while an offer is open gets its 
   const urgent = h.offers()[1]!;
   expect(urgent.src).toMatchObject({ kind: "offer", urgent: true });
   expect(h.titles(urgent)).toEqual(["Keep the page on login"]);
-  expect(urgent.question).toBe("One new in your to-dos: “Keep the page on login”. Shall I start it?");
+  // D-PENDING: a review request is said as one, never as a to-do to start.
+  expect(urgent.question).toBe("Pull request #42 “Keep the page on login” is waiting for your review.");
+  expect(urgent.goLabel).toBe("Review it");
   expect(core.decisions.openIds()).toContain(first.decisionId);
 
   // The time-sensitive card doesn't use up the ordinary slot: once the first is answered and three
