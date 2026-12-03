@@ -626,7 +626,7 @@ export function DecisionBody({ d, taskId, inTask }: { d: DecisionState; taskId?:
     const task = d.taskId ? A.S.tasks.get(d.taskId) : undefined;
     return task && title(task) ? title(task) : d.cal ? calAsk(d.cal) : d.question.slice(0, 40);
   })();
-  // D-PENDING: a partner drawn by another: the figure in its states, Add it and Not now.
+  // D808: a partner drawn by another: the figure in its states, Add it and Not now.
   if (d.partnerDraft) return <PartnerDraftBody d={d} />;
   // D436: the errand's stop, and a step on a page that's the person's: both open the task's tab live.
   if (d.checkout) return <CheckoutBody d={d} />;
@@ -1382,7 +1382,7 @@ export function Ask({ d, taskId, buttons = true, rk, seq, prevSeq, nameQuestion 
         </div>
       </div>
     );
-  // D-PENDING: a partner drawn by another: its whole card (the figure in its states), in the conversation too.
+  // D808: a partner drawn by another: its whole card (the figure in its states), in the conversation too.
   if (d.partnerDraft)
     return (
       <div ref={ref} class={`partner askq pdraft${flash ? " flash" : ""}`} id={`d-${d.decisionId}`} data-reply={rk} data-seq={seq}>

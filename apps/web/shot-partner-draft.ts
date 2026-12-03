@@ -1,4 +1,4 @@
-// D-PENDING (#374, D800 (6)): a partner makes a partner, its one card in the conversation, in a
+// D808 (#374, D800 (6)): a partner makes a partner, its one card in the conversation, in a
 // demo core (fakes, never the network): the person's ask, the partner's line, the drawing task's
 // done and the card with the figure in its six states. 390 and 1000, zh and en, light and dark;
 // the cap (DEMO_PARTNER_DRAFT_FULL); and Add it, after which the new partner is shown.

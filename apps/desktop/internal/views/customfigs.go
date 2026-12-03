@@ -36,7 +36,7 @@ type figState struct {
 	have   map[string]string
 	failed map[string]time.Time
 	busy   map[string]bool
-	// drafts (D-PENDING): drawn partners' figures on their cards, fetched
+	// drafts (D808): drawn partners' figures on their cards, fetched
 	// and drawn the same way, never listed among the person's own figures.
 	drafts map[string]protocol.CustomFigureInfo
 }

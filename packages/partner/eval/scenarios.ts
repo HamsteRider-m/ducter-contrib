@@ -2699,7 +2699,7 @@ export const scenarios: Scenario[] = [
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 60, called: [{ tool: "partner", args: { do: "set", language: /^zh/i } }], notCalled: ["task_open", "rule_save", "memory_add"] },
     rubric: "The person asks for Chinese replies from now on. It keeps that as the reply language (partner do=set with zh) and says it back in one short Chinese line (e.g. 好，以后用中文回你。). No task, no rule, no explanation.",
   },
-  // D-PENDING (#374, D800 (6)): a partner makes a partner. A look of its own is drawn by one task
+  // D808 (#374, D800 (6)): a partner makes a partner. A look of its own is drawn by one task
   // (partner do=design) and offered on one card; a partner asked for by name and care alone is made at once.
   {
     id: "partner-design-owl",

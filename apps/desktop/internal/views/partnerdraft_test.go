@@ -17,7 +17,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// D-PENDING (#374, D800 (6)): a partner drawn by another, on its one card
+// D808 (#374, D800 (6)): a partner drawn by another, on its one card
 // in the conversation. The figure is a fixture made from the repo's clay
 // masters (the bun's idle, working and done, recoloured to a pastel mint the
 // draft keeps as its own; no other pose), served the way a home serves a

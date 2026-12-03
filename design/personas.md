@@ -512,7 +512,7 @@ made from a file").
     and en. An import while the home runs reaches every open app within a second. A fresh single-partner
     home sees nothing new.
 
-## A partner makes a partner (D800 (6), built: D-PENDING)
+## A partner makes a partner (D800 (6), built: D808)
 
 *Who:* the consumer who wants a character without learning a folder layout; the builder who would
 rather say it than write JSON. *Felt:* 惊喜 that the partner can make another one, and 放心 that

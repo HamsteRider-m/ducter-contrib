@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING (#374, D800 (6)): a partner drawn by another, on its one card
+// D808 (#374, D800 (6)): a partner drawn by another, on its one card
 // (design/personas.md "A partner makes a partner"; the web's
 // partner-draft.tsx). The question, the figure in its six states on a paper
 // tray (a pose the draft has no frame for stands as it will: its idle

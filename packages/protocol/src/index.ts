@@ -544,7 +544,7 @@ export interface Bodies {
     forApp?: AppAnswer; // D405: the card answers an app's ask (something outward it asked for waits for this Go)
     unsure?: boolean; // D245: with routineId: its watch saw something it isn't sure of; Go runs it once
     loop?: { taskId: string; move?: string }; // D427: the keeper's one word about a late or failing loop: Go runs a round now; D429: with move (a device id), Go runs it on that awake computer instead
-    // D-PENDING (#374, D800 (6)): a partner another partner had drawn: Go (加进来 / Add it) is the
+    // D808 (#374, D800 (6)): a partner another partner had drawn: Go (加进来 / Add it) is the
     // person's own tap; core installs its figure and adds it, and it walks into its own conversation.
     // Hold (先不要 / Not now) keeps the draft with its task. No default, never on its own.
     partnerDraft?: import("./partners.ts").PartnerDraftAsk;

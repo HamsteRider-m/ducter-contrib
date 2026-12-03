@@ -1,4 +1,4 @@
-// D-PENDING (#374, D800 (6)): a partner makes a partner. The partner's do=design opens one drawing
+// D808 (#374, D800 (6)): a partner makes a partner. The partner's do=design opens one drawing
 // task with a brief written by code; partner_draft_check reads the task's own folder where it works
 // and runs the kit's checks; its done report puts one card in the partner's conversation, and only
 // the person's Go (加进来 / Add it) installs the figure and adds the partner, idempotently, within

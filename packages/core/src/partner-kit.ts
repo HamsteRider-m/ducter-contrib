@@ -225,7 +225,7 @@ export type BlueprintImport =
 
 /**
  * #374: a checked partner file into this home: `ducter partner import` (and `create`), and the
- * person's 加进来 / Add it on a drawn partner's card (D-PENDING), through this one function. import
+ * person's 加进来 / Add it on a drawn partner's card (D808), through this one function. import
  * updates the partner with its name (safe to re-run: the same file again changes nothing); create
  * only adds. D791 (f): the first partner's character is Settings' and its Mem identity's, never a file's.
  */

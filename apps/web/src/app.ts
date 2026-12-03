@@ -2768,25 +2768,25 @@ class AppState {
   /** D565: a partner made here a moment ago, walking into its conversation (its id and when). */
   meet?: { id: string; at: number };
 
-  /** D-PENDING: drawn partners' figures while they are drafts (their cards), by draft slug: drawn
+  /** D808: drawn partners' figures while they are drafts (their cards), by draft slug: drawn
    *  like the person's own figures, never offered among them. */
   draftFigures = new Map<string, CustomFigureInfo>();
-  /** D-PENDING: a drawn partner's Add it tapped here: it walks into its conversation when it arrives. */
+  /** D808: a drawn partner's Add it tapped here: it walks into its conversation when it arrives. */
   drawnAdd?: { name: string; at: number };
 
-  /** #374, D-PENDING: a figure folder the home lists, or a drawn partner's draft. */
+  /** #374, D808: a figure folder the home lists, or a drawn partner's draft. */
   customFig(slug: string | undefined): CustomFigureInfo | undefined {
     return slug ? (this.customFigures.get(slug) ?? this.draftFigures.get(slug)) : undefined;
   }
 
-  /** D-PENDING: a draft's figure, as its card shows it (its frames' stand rules with the others'). */
+  /** D808: a draft's figure, as its card shows it (its frames' stand rules with the others'). */
   noteDraftFigure(fig: CustomFigureInfo) {
     if (this.draftFigures.has(fig.slug)) return;
     this.draftFigures.set(fig.slug, fig);
     this.applyFigureRules();
   }
 
-  /** D-PENDING: Add it on a drawn partner's card: the person's own Go, and the walk when it comes. */
+  /** D808: Add it on a drawn partner's card: the person's own Go, and the walk when it comes. */
   addDrawn(decisionId: string, name: string) {
     this.drawnAdd = { name, at: Date.now() };
     this.decide(decisionId, "go");
@@ -2832,7 +2832,7 @@ class AppState {
     if (!f.partners.length && this.partners?.length) return;
     this.partners = f.partners;
     this.setCustomFigures(f.figures ?? []);
-    // D-PENDING: the partner drawn and added from its card here walks into its own conversation (D565).
+    // D808: the partner drawn and added from its card here walks into its own conversation (D565).
     const drawn = this.drawnAdd && Date.now() - this.drawnAdd.at < 60_000 ? f.partners.find((p) => p.name === this.drawnAdd!.name) : undefined;
     if (drawn) {
       this.drawnAdd = undefined;

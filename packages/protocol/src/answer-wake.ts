@@ -23,7 +23,7 @@ import type { Bodies } from "./index.ts";
 export function answerWakesPartner(d: Bodies["decision"] | undefined): boolean {
   // Unknown (an older Log, a decision this home didn't project): keep today's rule.
   if (!d) return true;
-  // D-PENDING: a drawn partner's Add it / Not now: Ducter carries it out by code (the new partner
+  // D808: a drawn partner's Add it / Not now: Ducter carries it out by code (the new partner
   // walks into its own conversation); nobody is woken to say it again.
   if (d.partnerDraft) return false;
   // The partner's own ask: the answer is for the partner to act on.

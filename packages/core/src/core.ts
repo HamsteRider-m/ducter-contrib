@@ -543,7 +543,7 @@ export interface Core extends CoreApi {
   stop(): Promise<void>;
   /** D309: 伙伴们 / Partners. */
   partners: Partners;
-  /** D-PENDING (#374): a partner makes a partner: the drawing tasks, their cards and the Add it. */
+  /** D808 (#374): a partner makes a partner: the drawing tasks, their cards and the Add it. */
   partnerDrafts: PartnerDrafts;
   /** #374: validated custom clay figure packs under <dataDir>/figures/. */
   customFigures: CustomFigures;
@@ -792,7 +792,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   const mcp = createMcpHub({ secret: mcpSecret });
   registerCoreTools(mcp, log, tasks, partners.on() ? whose : undefined);
   // D486: make, pass to and rename partners from the conversation; D649: switch in a chat app.
-  // D-PENDING (#374): a partner makes a partner: one task draws it, one card offers it, the person's Go adds it.
+  // D808 (#374): a partner makes a partner: one task draws it, one card offers it, the person's Go adds it.
   const partnerDrafts = createPartnerDrafts({
     dataDir,
     log,
@@ -3661,7 +3661,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       // #374: validated local custom clay figures under <dataDir>/figures/<slug>/ (checked before webStatic's /app/ 404).
       const customFig = /^\/app\/art\/custom-fig\/([a-z][a-z0-9-]{1,31})\/([a-z_]{1,20})\.(webp|png)$/.exec(url.pathname);
       if (customFig && (req.method === "GET" || req.method === "HEAD")) {
-        // D-PENDING: a drawn partner's frames while it is a draft (its card shows them), under a draft- slug.
+        // D808: a drawn partner's frames while it is a draft (its card shows them), under a draft- slug.
         const asset = partnerDrafts.resolveAsset(customFig[1]!, customFig[2]!) ?? customFigures.resolveAsset(customFig[1]!, customFig[2]!);
         if (!asset) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
         // no-cache with an ETag: a changed folder shows at once, an unchanged frame is a 304.

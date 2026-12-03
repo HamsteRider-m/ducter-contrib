@@ -42,7 +42,7 @@ function chatTurn(log: LogStore, me: string, now: () => number): { kind: Channel
   return { kind: b.via as ChannelKind, text: b.text, seq: e.seq };
 }
 
-export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number; settings?: SettingsApi & { set(patch: SettingsPatch): string[] }; /** D-PENDING: do=design opens the one task that draws a partner. */ drafts?: Pick<PartnerDrafts, "start"> }) {
+export function registerPartnerTool(mcp: CoreMcpHub, deps: { log: LogStore; partners: Partners; now?: () => number; settings?: SettingsApi & { set(patch: SettingsPatch): string[] }; /** D808: do=design opens the one task that draws a partner. */ drafts?: Pick<PartnerDrafts, "start"> }) {
   const { partners, log } = deps;
   const now = deps.now ?? Date.now;
   const description =

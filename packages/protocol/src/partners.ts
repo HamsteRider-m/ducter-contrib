@@ -104,7 +104,7 @@ export interface CustomFigureInfo {
 }
 
 /**
- * D-PENDING (#374, D800 (6)): a partner another partner had drawn, waiting for the person's Add it.
+ * D808 (#374, D800 (6)): a partner another partner had drawn, waiting for the person's Add it.
  * One card in the conversation (the decision's `partnerDraft`): the figure in its states, its name,
  * what it looks after and how it talks. The draft lives with its task until the person's own Go;
  * while it is a draft its frames are served at `app/art/custom-fig/<figure.slug>/` (a `draft-` slug
@@ -122,7 +122,7 @@ export interface PartnerDraftAsk {
   figure: CustomFigureInfo;
 }
 
-/** D-PENDING: a draft's frames are served under a slug of this shape, never a figure folder's. */
+/** D808: a draft's frames are served under a slug of this shape, never a figure folder's. */
 export const DRAFT_FIGURE_PREFIX = "draft-";
 
 /** Bounds on optional custom persona profile fields (Principle 5: cap every read before L1). */

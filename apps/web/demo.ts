@@ -368,7 +368,7 @@ if (process.env.DEMO_PARTNERS === "1") {
   }
 }
 
-// D-PENDING: DEMO_PARTNER_DRAFT=<a folder holding figure/>: a partner makes a partner. The person's
+// D808: DEMO_PARTNER_DRAFT=<a folder holding figure/>: a partner makes a partner. The person's
 // ask, the partner's line, the drawing task (its files read from that folder, as a runner reads a
 // task's), its check and its done: the card comes the way it comes from a real task.
 // DEMO_PARTNER_DRAFT_FULL=1 fills the home to the cap while it is drawn.

@@ -1043,7 +1043,7 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 		return
 	}
 	if d.PartnerDraft != nil {
-		a.partnerDraftBody(c, d) // D-PENDING: a partner drawn by another
+		a.partnerDraftBody(c, d) // D808: a partner drawn by another
 		return
 	}
 	question := a.questionOf(d)

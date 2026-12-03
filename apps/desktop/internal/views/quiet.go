@@ -453,7 +453,7 @@ func (a *App) ask(c *ui.Context, d *store.DecisionState, taskID string) {
 		a.handPlanCard(c, d, false)
 		return
 	}
-	// D-PENDING: a partner drawn by another: its whole card, the figure in its states.
+	// D808: a partner drawn by another: its whole card, the figure in its states.
 	if d.PartnerDraft != nil {
 		a.partnerDraftCard(c, d)
 		return

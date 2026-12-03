@@ -93,7 +93,7 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.figure": "好，我现在是%s了，还是我。",
     "partners.figure.label": "%s，%s",
     "partners.figure.yours": "你加的样子",
-    // D-PENDING (#374): a partner drawn by another, on its one card.
+    // D808 (#374): a partner drawn by another, on its one card.
     "pdraft.q": "%s 做好了，要加进来吗？",
     "pdraft.go": "加进来",
     "pdraft.hold": "先不要",
@@ -196,7 +196,7 @@ export const partnersWords: { zh: Record<string, string>; en: Record<string, str
     "said.figure": "There: I'm %s now. Still me.",
     "partners.figure.label": "%s, %s",
     "partners.figure.yours": "one of your figures",
-    // D-PENDING (#374): a partner drawn by another, on its one card.
+    // D808 (#374): a partner drawn by another, on its one card.
     "pdraft.q": "%s is ready. Add it?",
     "pdraft.go": "Add it",
     "pdraft.hold": "Not now",

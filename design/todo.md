@@ -16,7 +16,7 @@ line.
   `figure.json`'s `optical`. A VP8L and VP8+ALPH decoder, or a vetted dependency, would let it be
   measured as a PNG is. *Trigger:* the first WebP pack seen standing wrong, or a dependency already
   in the tree that decodes WebP.
-- **A partner makes a partner, live** (D-PENDING, `personas.md` "A partner makes a partner"): built
+- **A partner makes a partner, live** (D808, `personas.md` "A partner makes a partner"): built
   and checked with fakes and a demo core; never run with a real drawing agent (Codex or
   Antigravity) making real frames, nor on a worker. Also owed: the person's word "add it" in the
   conversation (the partner can't Go for them; it can only ask the task to report again), drafts

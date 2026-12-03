@@ -1,4 +1,4 @@
-// D-PENDING (#374, D800 (6)): a partner drawn by another, on its one card in the conversation:
+// D808 (#374, D800 (6)): a partner drawn by another, on its one card in the conversation:
 // the question, the figure in its six states (a pose it has no frame for is its idle wearing that
 // state's mark), what it looks after and how it talks, then 加进来 / Add it and 先不要 / Not now.
 // At PARTNERS_MAX it says so and offers no Add. Drawn by the real view (Preact into a small DOM,

@@ -1,4 +1,4 @@
-// D-PENDING (#374, D800 (6)): a partner makes a partner (design/personas.md "A partner makes a
+// D808 (#374, D800 (6)): a partner makes a partner (design/personas.md "A partner makes a
 // partner").
 //
 // The person says it in any partner's conversation (「给我做一个管研究的伙伴，样子是一只泥塑猫头鹰」).

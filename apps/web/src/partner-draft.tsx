@@ -1,4 +1,4 @@
-// D-PENDING (#374, D800 (6)): a partner drawn by another, on its one card in the conversation
+// D808 (#374, D800 (6)): a partner drawn by another, on its one card in the conversation
 // (design/personas.md "A partner makes a partner"). The question, the figure in its six states
 // (a pose the draft has no frame for stands as it will: its idle with that state's mark, or faded
 // resting), its name and what it looks after, how it talks in a line, then 加进来 / Add it (the

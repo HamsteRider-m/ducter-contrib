@@ -329,7 +329,7 @@ type Decision struct {
 	// MemPlugin (D169): put Nowledge Mem into this agent on that computer
 	// (Go); 先不装 / Not now (Hold) is the default.
 	MemPlugin *MemPluginAsk `json:"memPlugin,omitempty"`
-	// PartnerDraft (D-PENDING, #374): a partner another partner had drawn:
+	// PartnerDraft (D808, #374): a partner another partner had drawn:
 	// Go (加进来 / Add it) is the person's own tap; Hold (先不要 / Not now)
 	// keeps the draft with its task. No default.
 	PartnerDraft *PartnerDraftAsk `json:"partnerDraft,omitempty"`
@@ -2215,7 +2215,7 @@ var FigureLook = map[string]string{"pebble": "sand", "bun": "butter", "sprout": 
 const PartnersMax = 8
 
 // PartnerDraftAsk is a partner another partner had drawn, on its one card
-// (D-PENDING, #374, D800 (6)): its figure as the home checked it (served
+// (D808, #374, D800 (6)): its figure as the home checked it (served
 // under a draft- slug while it is a draft, never among the person's own
 // figures), its name, what it looks after and how it talks.
 type PartnerDraftAsk struct {

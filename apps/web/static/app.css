@@ -29671,7 +29671,7 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
   }
 }
 
-/* D-PENDING (issue 374): a partner drawn by another, on its one card: the figure in its six states on a
+/* D808 (issue 374): a partner drawn by another, on its one card: the figure in its six states on a
    paper tray inside the card (six in a row; three by two where the card is narrow, never one alone),
    then its facts and the two choices. Every state stands as it will (a missing pose is its idle with
    the state's mark, .pose-mark; resting faded). Settled, the stage goes quiet. */
