@@ -48,6 +48,7 @@ export const SETTING_TALK: Record<string, TalkEntry> = {
   memory: { how: "set" },
   about: { how: "verb", verb: "memory_search" },
   rules: { how: "verb", verb: "rule_save" },
+  memplace: { how: "settings", why: "device" },
   // Agent 通信 / Agent messaging
   peers: { how: "set" },
   peerrules: { how: "verb", verb: "peer_rule" },
