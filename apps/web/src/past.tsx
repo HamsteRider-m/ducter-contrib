@@ -118,7 +118,7 @@ export function onPastFrame(f: Extract<ServerFrame, { t: "past_result" } | { t: 
     // D-PENDING: waiting for it to close there: Tasks shows the wait; the card says so.
     if (f.ok && f.waiting) return void (P.stillOpen.delete(key), P.waiting.add(key), A.toast(t("past.out.waiting.said")), A.changed());
     // D-PENDING: still open where it runs: the card offers to pick it up when it closes, never a dead end.
-    if (!f.ok && f.open === "running") return void (P.stillOpen.add(key), A.changed());
+    if (!f.ok && f.open === "running") return void (P.stillOpen.add(key), mine && A.toast(t("past.out.open.said")), A.changed());
     if (!f.ok || !f.taskId) return void (mine && A.toast(f.message || t("past.out.failed")), A.changed());
     if (mine) {
       close();
@@ -820,7 +820,7 @@ function OutsideCard({ it }: { it: OutsideItem }) {
   const hitLabel = it.hit ? t(`past.hit.${it.hit.field}`) : "";
   const others = ["claude-code", "codex", "pi", "deepseek-harness", "antigravity", "cursor", "devin", "kimi", "opencode", "dim"].filter((h) => h !== it.agent);
   return (
-    <div class={`pcard out${on ? " on" : ""}${more ? " open" : ""}${it.gone ? " gone" : ""}`} data-id={key} onMouseEnter={() => P.focus !== key && ((P.focus = key), A.changed())}>
+    <div class={`pcard out${on ? " on" : ""}${more ? " open" : ""}${it.gone ? " gone" : ""}${open || waiting ? " held" : ""}`} data-id={key} onMouseEnter={() => P.focus !== key && ((P.focus = key), A.changed())}>
       <button class="pmain" onClick={() => carryOut(it)} aria-label={it.title} disabled={busy}>
         <Pebble it={{ kind: it.kind }} />
         <span class="pbody">

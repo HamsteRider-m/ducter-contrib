@@ -227,7 +227,7 @@ export interface Handovers {
   /** A tap on Tasks: 再等等 / Wait again on one that ran out; undefined when the id isn't a hand-over. */
   act(waiterId: string, action: string): Promise<boolean> | undefined;
   /** The card offered in the conversation for a session still open there (the decision's Go waits for it). */
-  offer(o: { agent: LocalAgent; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string }): string;
+  offer(o: { agent: LocalAgent; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string; lang?: LangTag }): string;
 }
 
 export function createHandovers(d: {
@@ -404,7 +404,8 @@ export function createHandovers(d: {
       return Promise.resolve(false);
     },
     offer(o) {
-      const w = say();
+      // In the language of the turn it answers (the partner's), else the conversation's.
+      const w = o.lang ? words(SAY, o.lang) : say();
       const decisionId = `d_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
       const device = o.device ?? "local";
       offers.set(decisionId, { agent: o.agent, id: o.id, device, ...(o.ask ? { ask: o.ask } : {}), ...(o.persona ? { persona: o.persona } : {}) });

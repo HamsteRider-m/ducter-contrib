@@ -141,7 +141,7 @@ test("still open in its terminal, with hand-overs: one card offers to pick it up
   await partner.idle();
   expect(went).toMatchObject({ ok: false, open: "running", offered: true });
   expect(went!.error).toContain("never tell them to close it");
-  expect(offers).toEqual([{ agent: "claude-code", id: "fake-cc-0001", device: "local", computer: "fake-home", folder: "~/dev/fakedb", ask: "然后发版", persona: expect.any(String) }]);
+  expect(offers).toEqual([{ agent: "claude-code", id: "fake-cc-0001", device: "local", computer: "fake-home", folder: "~/dev/fakedb", ask: "然后发版", persona: expect.any(String), lang: "zh" }]);
   expect(adopted).toEqual([]);
   await partner.close();
 });

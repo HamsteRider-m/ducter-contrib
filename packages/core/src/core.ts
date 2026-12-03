@@ -279,6 +279,8 @@ export interface CoreOptions {
   localAgents?: LocalAgents;
   /** D-PENDING test seam: the transcript size from which a handed-over session is carried on from its summary (LARGE_TRANSCRIPT_BYTES). */
   outsideLargeBytes?: number;
+  /** D-PENDING demo seam: the home folder the outside sessions' folders are said from (~/…). */
+  outsideHome?: string;
   dataDir?: string;
   port?: number; // 0 = random (tests)
   hostname?: string; // default env DUCTER_HOST or 127.0.0.1; anything else is an explicit choice
@@ -2180,10 +2182,10 @@ export function startCore(opts: CoreOptions = {}): Core {
   const outsideReader = opts.localAgents ?? (process.env.NODE_ENV === "test" || process.env.DUCTER_OUTSIDE === "0" ? createLocalAgents({ home: join(dataDir, "no-outside"), env: {} }) : createLocalAgents(process.env.DUCTER_OUTSIDE_HOME ? { home: process.env.DUCTER_OUTSIDE_HOME, env: {} } : {}));
   // D298: the first words read the same records (D299's reader), or a scratch home's in tests.
   const firstReader = opts.firstWords?.home ? createLocalAgents({ home: opts.firstWords.home, env: opts.firstWords.env ?? {} }) : outsideReader;
-  const outside = createOutside({ reader: outsideReader, dataDir, log, tasks, ducterFolder: homeFolder, language: () => languageOf("", settings), looks: () => settings.localAgents(), computer: () => computers.homeName(), workers: () => workersRef, ...(opts.outsideLargeBytes ? { largeBytes: opts.outsideLargeBytes } : {}) });
+  const outside = createOutside({ reader: outsideReader, dataDir, log, tasks, ducterFolder: homeFolder, language: () => languageOf("", settings), looks: () => settings.localAgents(), computer: () => computers.homeName(), workers: () => workersRef, ...(opts.outsideLargeBytes ? { largeBytes: opts.outsideLargeBytes } : {}), ...(opts.outsideHome ? { home: opts.outsideHome } : {}) });
   // D-PENDING: 交给 Ducter / Hand it to Ducter: conversations handed over here (`ducter take` on the
   // home) and on each computer for tasks, carried on once each closes where it runs.
-  const handovers = (handoversRef = createHandovers({ dataDir, log, reader: outsideReader, outside: () => outside, runner: () => runner, persona: () => persona.id, workers: () => workersRef, homeName: () => computers.homeName(), language: () => languageOf("", settings), now: () => clock.now(), onChange: () => onHandChanged() }));
+  const handovers = (handoversRef = createHandovers({ dataDir, log, reader: outsideReader, outside: () => outside, runner: () => runner, persona: () => persona.id, workers: () => workersRef, homeName: () => computers.homeName(), language: () => langNow(), now: () => clock.now(), onChange: () => onHandChanged() }));
   if (process.env.NODE_ENV !== "test") handovers.start();
   // D327: what the first words may say about the records: whether there are any (file times alone),
   // what they offer once the person asks, the home's name, and forgetting what was read.

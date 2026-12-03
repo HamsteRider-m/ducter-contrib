@@ -378,7 +378,7 @@ export interface OwnSessionsPort {
 
 /** D-PENDING: core's hand-overs as the partner offers one (core/src/handovers.ts): a card whose Go waits for the session to close there. */
 export interface HandoverOfferPort {
-  offer(o: { agent: "claude-code" | "codex" | "pi"; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string }): string;
+  offer(o: { agent: "claude-code" | "codex" | "pi"; id: string; device?: string; computer: string; folder: string; ask?: string; persona?: string; lang?: string }): string;
 }
 
 /** D383: 给你做的 / Made for you, as core's index offers it (core/src/made.ts). */
@@ -4224,7 +4224,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
             const shown = shownOf.get(`${agent}:${id}`);
             const device = r.device ?? shown?.device ?? "local";
             const computer = device === "local" ? (own.computer() ?? "this computer") : (core.workers?.link(device)?.name ?? shown?.computer ?? device);
-            handovers.offer({ agent, id, device, computer, folder: shown?.folder ?? "", ...(ask ? { ask } : {}), persona: core.persona.id });
+            handovers.offer({ agent, id, device, computer, folder: shown?.folder ?? "", ...(ask ? { ask } : {}), persona: core.persona.id, ...((l) => (l ? { lang: l } : {}))(userLang()) });
             return {
               ok: false,
               open: r.open,
