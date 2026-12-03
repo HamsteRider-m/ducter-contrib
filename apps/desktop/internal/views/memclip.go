@@ -12,7 +12,7 @@ import (
 
 // D-PENDING (research/258 item 4): signing in to Nowledge Mem without pasting, Ducter's half.
 //
-// 去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem opens Mem's own page for where
+// 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem opens Mem's own page for where
 // the person's Mem is (the home's BridgeView.GetLink: Mem Cloud's Connectors page, their own
 // server's page, or the Nowledge Mem app on the home). When the window comes back to the front
 // while the sign-in step is showing, and the clipboard holds what Mem copies (its sign-in link or

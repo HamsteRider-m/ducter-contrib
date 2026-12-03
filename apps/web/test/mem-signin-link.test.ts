@@ -1,4 +1,4 @@
-// D-PENDING (research/258 item 4): 去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem
+// D-PENDING (research/258 item 4): 去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem
 // opens Mem's own page for where the person's Mem is, from the home's word (BridgeView.getLink). The
 // web and the phone keep paste and never read the clipboard; only the Mac offers a link just copied.
 import { describe, expect, test } from "bun:test";
@@ -35,7 +35,7 @@ describe("the web keeps paste and never reads the clipboard", () => {
     const tsx = src("mem-setup.tsx");
     expect(tsx).toContain('<LinkBtn kind="secondary" size="sm" href={get.url} label={t("bridge.mem.signin.get")} />');
     expect(tsx).toContain("A.openBridgeMem()");
-    expect(TABLES.zh["bridge.mem.signin.get"]).toBe("去 Nowledge Mem 拿登录链接");
-    expect(TABLES.en["bridge.mem.signin.get"]).toBe("Get a sign-in link from Nowledge Mem");
+    expect(TABLES.zh["bridge.mem.signin.get"]).toBe("去 Nowledge Mem 拿连接链接");
+    expect(TABLES.en["bridge.mem.signin.get"]).toBe("Get a connect link from Nowledge Mem");
   });
 });

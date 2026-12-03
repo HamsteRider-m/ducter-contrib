@@ -1514,7 +1514,7 @@ group (web `MemSetup` in `mem-setup.tsx`, Mac `memSetup` in `views/memsetup.go`)
   after it is muted and claims nothing.
 - **The sign-in step goes to Mem and comes back (D-PENDING, research/258 item 4).** Its line says where in
   Mem the link is made (**在它的 Connectors 里选 Any AI agent，点「生成连接链接并复制提示」，再回到这里登录。**).
-  Its first action, a secondary button, is **去 Nowledge Mem 拿登录链接 / Get a sign-in link from Nowledge Mem**.
+  Its first action, a secondary button, is **去 Nowledge Mem 拿连接链接 / Get a connect link from Nowledge Mem**.
   It opens Mem's own page for where Mem is: Cloud's Connectors, the person's server's `/app`, or the app on
   the home (`bridge.md` "Signing in without pasting"). The field and **登录** follow. On the Mac only, when the
   window comes back with Mem's link or prompt on the clipboard, the button's row becomes **用刚复制的链接登录 /
