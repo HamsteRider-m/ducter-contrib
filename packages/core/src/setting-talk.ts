@@ -181,10 +181,13 @@ export function createSettingTalk(o: {
       canSet: Object.entries(SETTABLE).map(([id, x]) => ({ id, what: x.what, now: x.now(s), values: x.values, ...(x.held?.(s) ? { held: x.held(s) } : {}) })),
       eachDevice: Object.entries(DEVICE_VALUES).map(([id, v]) => ({ id, what: id === "theme" ? "light or dark look" : id, values: v.join(" | ") })),
       otherVerb: Object.fromEntries(Object.entries(SETTING_TALK).filter(([, t]) => t.how === "verb").map(([id, t]) => [id, t.verb])),
-      onlyInSettings: Object.entries(SETTING_TALK)
-        .filter(([, t]) => t.how === "settings")
-        .map(([id]) => id)
-        .join(", "),
+      onlyInSettings: {
+        ids: Object.entries(SETTING_TALK)
+          .filter(([, t]) => t.how === "settings")
+          .map(([id]) => id)
+          .join(", "),
+        how: "Not changed by talk (a sign-in, key, pairing or a list to look at). Still call setting_change with its id: a line under your reply opens it on its row. Then one short line, no steps.",
+      },
     };
   };
 
@@ -204,7 +207,7 @@ export function createSettingTalk(o: {
         const vs = DEVICE_VALUES[id] ?? [];
         if (!vs.includes(value)) return { ok: false, error: `${id} takes ${vs.join(" | ")}. Nothing changed.` };
         said(a.persona, { id, did: "device", to: value, ...(a.replyTo !== undefined ? { replyTo: a.replyTo } : {}) });
-        return { ok: true, device: true, note: "Each device keeps its own look: a line under your reply switches the device they tap it on. Say so in one short line; don't say it's done." };
+        return { ok: true, changed: false, device: true, note: `Nothing changed: no screen is ${value} yet. Each device keeps its own look; the line under your reply makes the one they tap it on ${value}. Say that in one short sentence, as something they can tap; never "is set", "is ${value}" or "switched".` };
       }
       const x = SETTABLE[id]!;
       const s = o.settings.get();
@@ -236,7 +239,7 @@ export function createSettingTalk(o: {
             setting: { id, patch: p },
           },
         });
-        return { ok: true, card: true, note: "This one lets others in, so it isn't changed from words: a card is on screen and their own tap turns it on. Say so in one short line; don't say it's on." };
+        return { ok: true, changed: false, card: true, note: "Nothing changed: it stays as it is. It lets others in, so a card is on screen and only their own tap changes it. Say that in one short sentence, as unchanged until they tap; never \"is on\", \"set to on\" or \"turned on\"." };
       }
       const undo = x.undo(s);
       o.settings.set(p);

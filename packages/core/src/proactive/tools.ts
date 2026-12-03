@@ -16,6 +16,7 @@ export function registerProactiveTools(mcp: CoreMcpHub, rules: RulesStore, proac
       "wake: true only when they ask to be woken at night for a kind (\"航班改了，夜里也叫我\" → kind plan_changed); never suggest it.",
       "mute: a kind they don't want to hear about, from one sender when they name one (\"Cloudflare 的续费提醒不用告诉我\" → kind deadline, sender Cloudflare).",
       `Kinds: ${FIND_KINDS.join(", ")}. text: the rule in their words, one line. Say it back in one line after saving.`,
+      "All of them, or how often (\"发现什么别主动说了\"): setting_change proactive, not a rule.",
     ].join(" "),
     {
       type: "object",

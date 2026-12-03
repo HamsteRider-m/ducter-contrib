@@ -1,10 +1,10 @@
 {
-  "file": "2026-12-03-haiku-pr410.md",
-  "date": "2026-12-03",
+  "file": "2026-12-04-haiku-settalk.md",
+  "date": "2026-12-04",
   "harness": "claude-code",
   "model": "haiku",
-  "pass": "308/364",
+  "pass": "321/375",
   "against": "2026-12-03-haiku-pmp2.md",
   "persona": "b3d86453d00d356a",
-  "tools": "d07bbb38bb6bfe88"
+  "tools": "950a09a9dbc9a48c"
 }

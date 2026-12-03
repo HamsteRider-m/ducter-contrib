@@ -27,13 +27,13 @@ const cards = () => core.log.read({ kinds: ["decision"], limit: 100 }).map((e) =
 
 describe("what can be set, as facts", () => {
   test("the list names each setting with what it is, its value now and its values", () => {
-    const l = core.settingTalk.list() as { canSet: { id: string; now: string; values: string; what: string }[]; otherVerb: Record<string, string>; onlyInSettings: string };
+    const l = core.settingTalk.list() as { canSet: { id: string; now: string; values: string; what: string }[]; otherVerb: Record<string, string>; onlyInSettings: { ids: string; how: string } };
     const quiet = l.canSet.find((x) => x.id === "quiet")!;
     expect(quiet.now).toBe(core.settings.get().quiet ? `${core.settings.get().quiet!.start}-${core.settings.get().quiet!.end}` : "off");
     expect(quiet.values).toContain("HH:MM-HH:MM");
     expect(l.canSet.map((x) => x.id).sort()).toEqual(Object.keys(SETTABLE).sort());
     expect(l.otherVerb.thinks).toBe("brain_switch");
-    expect(l.onlyInSettings).toContain("telegram");
+    expect(l.onlyInSettings.ids).toContain("telegram");
   });
 
   test("a range is two clock times, said loosely", () => {
