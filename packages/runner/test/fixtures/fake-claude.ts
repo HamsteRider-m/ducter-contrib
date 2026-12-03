@@ -1,0 +1,46 @@
+#!/usr/bin/env bun
+// A fake `claude` for the open's readbacks (stream-json control requests on stdin). On a
+// resume it holds every answer for FAKE_CLAUDE_RESUME_DELAY_MS first, as a real claude does
+// while it loads a long session (2026-12-02: 68 MB, past OAR's 30 s readback). A fresh open
+// holds them for FAKE_CLAUDE_FRESH_DELAY_MS (default none). Never a model: a turn gets one line.
+const args = process.argv.slice(2);
+const flag = (name: string) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1);
+const resume = flag("--resume");
+const sessionId = flag("--session-id") ?? resume ?? "";
+const ei = args.indexOf("--effort");
+const effort = ei >= 0 ? args[ei + 1] : undefined;
+const delay = Number((resume ? process.env.FAKE_CLAUDE_RESUME_DELAY_MS : process.env.FAKE_CLAUDE_FRESH_DELAY_MS) ?? 0);
+const opened = Date.now();
+
+const out = (o: unknown) => process.stdout.write(`${JSON.stringify(o)}\n`);
+const answer = async (id: string, subtype: string) => {
+  const wait = opened + delay - Date.now();
+  if (wait > 0) await Bun.sleep(wait);
+  const response: Record<string, unknown> =
+    subtype === "get_settings"
+      ? { applied: { effort: effort ?? null, model: "claude-test" } }
+      : subtype === "get_status"
+        ? { sections: [{ rows: [{ label: "Session ID", value: sessionId }] }] }
+        : subtype === "get_usage"
+          ? { session: { model_usage: {} } }
+          : { account: {}, commands: [], models: [] };
+  out({ type: "control_response", response: { subtype: "success", request_id: id, response } });
+};
+
+let buf = "";
+for await (const chunk of Bun.stdin.stream()) {
+  buf += new TextDecoder().decode(chunk);
+  let nl: number;
+  while ((nl = buf.indexOf("\n")) >= 0) {
+    const line = buf.slice(0, nl).trim();
+    buf = buf.slice(nl + 1);
+    if (!line) continue;
+    const m = JSON.parse(line) as { type?: string; request_id?: string; request?: { subtype?: string } };
+    if (m.type === "control_request" && m.request_id) void answer(m.request_id, m.request?.subtype ?? "");
+    else if (m.type === "user") {
+      out({ type: "system", subtype: "init", session_id: sessionId, model: "claude-test", tools: [], mcp_servers: [] });
+      out({ type: "assistant", session_id: sessionId, message: { id: "m1", role: "assistant", model: "claude-test", content: [{ type: "text", text: "ok" }], usage: { input_tokens: 1, output_tokens: 1 } } });
+      out({ type: "result", subtype: "success", session_id: sessionId, is_error: false, result: "ok", usage: { input_tokens: 1, output_tokens: 1 } });
+    }
+  }
+}

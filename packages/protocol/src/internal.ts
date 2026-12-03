@@ -858,6 +858,12 @@ export interface SessionSpec {
   /** D539: keys Ducter keeps on the computer this runs on, by variable: that computer puts their values in env at start (never carried in the spec). */
   keyRefs?: string[];
   resumeSessionId?: string;
+  /**
+   * D-PENDING: how long each of the open's readbacks may take, in ms (Claude Code: initialize,
+   * get_settings, get_status, get_usage). Absent: the runtime's own (30 s). A resume waits longer,
+   * and the retry after an open that took too long longer still (runner/src/open-wait.ts).
+   */
+  openWaitMs?: number;
   // Per-task narrowing (e.g. a browser place): extra denied tools, and for claude-code only,
   // extra launch flags and whether to leave out the user's own Claude config.
   disallowedTools?: string[];

@@ -121,6 +121,8 @@ test("D268: a retry says itself only while it is the latest thing", () => {
 test("a round's fresh session is silent; a refused resume is said", () => {
   expect(noteOf("a fresh session for this round", { fresh: "round" })).toBeUndefined();
   expect(noteOf("could not resume the session (gone)", { fresh: "resume_rejected" })).toEqual({ say: "fresh" });
+  // D-PENDING: a new session after picking up the last one took too long says that.
+  expect(noteOf("picking up the last session took too long (…); started a new one from the brief and saved progress", { fresh: "slow_open" })).toEqual({ say: "fresh_slow" });
 });
 
 // D698 (#289): OAR refused a session that asked for one model and would have run another

@@ -381,6 +381,9 @@ func noteOf(text string, raw json.RawMessage) (Block, bool) {
 		return Block{Say: "mend_" + str(obj("mend")["how"]), Name: str(obj("mend")["name"])}, true
 	case truthy(r["stall"]):
 		return Block{Say: "stalled"}, true
+	// D-PENDING: picking up the last session took too long, so a new one carries on.
+	case r["fresh"] == "slow_open":
+		return Block{Say: "fresh_slow"}, true
 	// D528: a round's designed fresh session is silent; only a refused resume is said.
 	case truthy(r["fresh"]) && r["fresh"] != "round":
 		return Block{Say: "fresh"}, true

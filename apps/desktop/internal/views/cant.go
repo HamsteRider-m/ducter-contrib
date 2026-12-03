@@ -22,6 +22,14 @@ import (
 // cantLine (D415, D472) is the line, each why with the words it takes.
 func (a *App) cantLine(k *protocol.CantStart) string {
 	// #363: it had run and couldn't carry on (没能接着做), the same cause in the same words.
+	// D-PENDING: too slow to pick up the last session has its own words.
+	if k.Resume && k.Why == "slow" {
+		what := k.What
+		if what == "" {
+			what = harnessName(k.Harness)
+		}
+		return a.L.T("cant.slow_resume", k.Computer, what)
+	}
 	if k.Resume {
 		base := *k
 		base.Resume = false
@@ -35,7 +43,7 @@ func (a *App) cantLine(k *protocol.CantStart) string {
 			return a.L.T("cant.other_bare")
 		}
 		return a.L.T("cant.other", k.Computer, k.What)
-	case "agent", "not_installed", "signed_out", "old", "refuses_root":
+	case "agent", "not_installed", "signed_out", "old", "refuses_root", "slow":
 		what := k.What
 		if what == "" {
 			what = harnessName(k.Harness)

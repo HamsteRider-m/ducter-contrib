@@ -750,6 +750,8 @@ const MEND_WHY: Record<string, string> = {
   // D549: Claude Code's own check (research/225).
   refuses_root: "its agent refuses to run as root, and Ducter runs as root on that computer",
   away: "that computer couldn't be reached",
+  // D-PENDING: the agent didn't answer as it opened (loading a long session); its model and settings are not the cause.
+  slow: "its agent took too long to open its session there (nothing points at its model or its settings)",
   other: "something went wrong as it started",
 };
 const MEND_HOW: Record<string, string> = { reopen: "started it again, fresh", clone_here: "cloned its repository there", start_at: "started it on the computer that has the code", clear_lock: "cleared the lock git left and started again" };
@@ -827,7 +829,9 @@ export function renderMend(m: Bodies["mend"], title: string | undefined, cant?: 
 function renderCarryOn(m: Bodies["mend"], name: string, cant: CantStart, where: string, facts?: MendFacts): string {
   const agent = cant.harness ? harnessName(cant.harness) : "its agent";
   const itSaid = cant.detail ? ` Its agent said: "${clip(cant.detail, 160)}".` : "";
-  const head = `[task ${m.taskId} ${name} had been working and couldn't carry on${where}: ${MEND_WHY[m.why ?? "other"] ?? MEND_WHY.other}.${itSaid} What it was last sent (the user's answer to its question, or words) hasn't reached it; the task holds it, and it goes first with the next words that reach the task.]${factsLine(facts)}`;
+  // D-PENDING: the runner already waited longer and tried a new session of the same agent and model.
+  const slow = m.why === "slow" ? ` Ducter already waited longer for it, then tried a new session of the same agent and model from its brief and saved progress; neither opened.` : "";
+  const head = `[task ${m.taskId} ${name} had been working and couldn't carry on${where}: ${MEND_WHY[m.why ?? "other"] ?? MEND_WHY.other}.${itSaid}${slow} What it was last sent (the user's answer to its question, or words) hasn't reached it; the task holds it, and it goes first with the next words that reach the task.]${factsLine(facts)}`;
   if (m.again) return `${head} It came back to you a second time. Tell the user once now, in one short line in their language, what happened and the one real fix (install or sign in ${agent}${where}, or another agent or computer). No error text.`;
   const how = m.same
     ? `This cause doesn't change by trying again: ${agent}${where} will fail the same way. If another agent there, or another computer the user allows, can carry it on (the facts and [devices]), task_switch this same task there (never task_open: its progress and the held answer live in it), then task_send it one line to carry on.`

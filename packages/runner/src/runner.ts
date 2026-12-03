@@ -8,6 +8,7 @@ import { createOarHarnessPort, INVENTORY_MS } from "./oar.ts";
 import { compositeHarnessPort, type AcpAgentsPort } from "./acp-harness.ts";
 import type { AcpPermission } from "@ducter/protocol/src/acp.ts";
 import { cwdOf, expandHome, planPlace, provisionPlace, startProblem, type ResolvedPlace } from "./places.ts";
+import { RESUME_OPEN_MS, slowOpen } from "./open-wait.ts";
 import { TIDY_DROPPED_MS, TIDY_FINISHED_MS, copyVerdict, taskVerdict, type CopyFacts, type TaskTidyFacts, type TidyPlan, type TidyRow, type TidyVerdict, type TidyWhy, type TidyWindows } from "@ducter/protocol/src/tidy.ts";
 import { browserSidecar, codexComputerBrief, computerUseGuard, type BrowserGuardHit, type BrowserOptions, type BrowserSidecar, type BrowserTool, type SidecarInput } from "./browser.ts";
 import { checkEvidence } from "./evidence.ts";
@@ -1020,11 +1021,15 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     t.spec = withBrowser(t.base, t.sidecar, partnerNameOf(t.persona));
   }
 
-  async function startSession(t: TaskRt, resume: boolean) {
+  /** `waitMs`: how long each of the open's readbacks may take (D-PENDING); a resume waits RESUME_OPEN_MS unless told. */
+  async function startSession(t: TaskRt, resume: boolean, waitMs?: number) {
     await prepareSpec(t);
     // D156: its agent is being updated on this machine: start once the updater is done (at most 15 min).
     for (const end = Date.now() + 15 * 60_000; harnessHold.has(t.spec.harness) && !t.ops.device && Date.now() < end; ) await Bun.sleep(1000);
     let spec: SessionSpec = resume && t.sessionId ? { ...t.spec, resumeSessionId: t.sessionId } : t.spec;
+    // D-PENDING: an agent loading a long session answers its opening readbacks late; a fresh open keeps the runtime's wait.
+    const wait = waitMs ?? (spec.resumeSessionId ? RESUME_OPEN_MS : undefined);
+    if (wait) spec = { ...spec, openWaitMs: wait };
     // D539: the keys copied for this task, by name; the computer it runs on reads their values (the
     // home here, a worker there: worker-host.ts). Never kept in t.spec, never in the Log.
     const refs = core.keyCopy?.refsFor(t.id) ?? [];
@@ -1090,27 +1095,36 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
    * go before the next turn's text, or "" when the old session resumed.
    */
   async function resumeOrSeed(t: TaskRt): Promise<string> {
-    let rejected: { why: string | undefined; sessionId: string; backFrom: TaskRt["backFrom"] } | undefined;
+    let rejected: { why: string | undefined; sessionId: string; backFrom: TaskRt["backFrom"]; slow: boolean } | undefined;
     if (t.sessionId) {
       const back = t.backFrom;
       try {
+        // D-PENDING: a resume waits RESUME_OPEN_MS for its opening readbacks (startSession).
         await startSession(t, true);
         t.backFrom = undefined;
         // D282: back in this agent's own earlier session: it hears what happened since.
         return back ? handedBack(harnessName(back), progressOf(t).slice(-CARRY_CHECKPOINTS), await carryOver(t)) : "";
       } catch (err) {
         if (isOffline(err)) throw err;
-        rejected = { why: preview(err instanceof Error ? err.message : String(err), 300), sessionId: t.sessionId, backFrom: t.backFrom };
+        const why = preview(err instanceof Error ? err.message : String(err), 300);
+        // D-PENDING: the agent took too long to answer as it loaded the session. Nothing was sent
+        // yet (the readbacks come before any turn); no second wait on the same session: a new one carries on.
+        rejected = { why, sessionId: t.sessionId, backFrom: t.backFrom, slow: slowOpen(why ?? "") };
         t.sessionId = undefined;
         t.backFrom = undefined;
       }
     }
     if (rejected) {
       try {
-        const seed = await seedFresh(t);
+        // D-PENDING: after an open that took too long, a new session of the same agent and model
+        // (the brief, every checkpoint, the last report) gets the resume's wait too: the slowness
+        // may be that computer's (its load) or that folder's, not only the session's.
+        const seed = await seedFresh(t, rejected.slow ? RESUME_OPEN_MS : undefined);
         // #363: said only once the new session is really there; before, the line read "started a
         // new one" even when the new one failed the same way (its agent not on that computer).
-        logEvent(t, { role: "system", from: "runner", text: `could not resume the session (${rejected.why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
+        logEvent(t, rejected.slow
+          ? { role: "system", from: "runner", text: `picking up the last session took too long (${rejected.why}); started a new one from the brief and saved progress`, raw: { fresh: "slow_open" } }
+          : { role: "system", from: "runner", text: `could not resume the session (${rejected.why}); started a new one from the brief and saved progress`, raw: { fresh: "resume_rejected" } });
         return seed;
       } catch (err) {
         // Neither came back: the old session is still the one to resume once the cause is gone
@@ -1124,7 +1138,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   }
 
   /** A new session in the same task, seeded from the brief (in the system prompt) and its saved progress. */
-  async function seedFresh(t: TaskRt): Promise<string> {
+  async function seedFresh(t: TaskRt, waitMs?: number): Promise<string> {
     const progress = progressOf(t);
     const seed = t.movedFrom
       ? movedOver(t.movedFrom.from, t.movedFrom.to, progress, t.movedFrom.repo, await carryOver(t), t.movedFrom.signIn)
@@ -1136,14 +1150,14 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
           ? core.keepNow?.(t.id)
             ? ((t.seedAfter = true), freshRoundAfter(progress.slice(-CARRY_CHECKPOINTS)))
             : freshRound(progress.slice(-CARRY_CHECKPOINTS))
-          : startedAfresh(progress);
+          : startedAfresh(progress, (await carryOver(t)).report);
     // #363: what the seed says is kept until a session takes it (a start that failed is tried again with it).
     const kept = { roundSeed: t.roundSeed, movedFrom: t.movedFrom, outsideOver: t.outsideOver };
     t.roundSeed = undefined;
     t.movedFrom = undefined;
     t.outsideOver = undefined;
     try {
-      await startSession(t, false);
+      await startSession(t, false, waitMs);
     } catch (err) {
       Object.assign(t, kept);
       throw err;
@@ -2481,7 +2495,7 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
     const problem = startProblem(reason);
     const device = t.ops.device?.id ?? "local";
     const got = await core.places?.cantStart(t.id, { ...problem, device, resume: true }).catch(() => undefined);
-    const { line, ...cant }: CantStart & { line: string } = got ?? { why: problem.why, computer: t.ops.device?.name ?? "", what: ["agent", "not_installed", "signed_out", "old", "refuses_root", "other"].includes(problem.why) ? harnessName(t.base.harness) : "", line: reason };
+    const { line, ...cant }: CantStart & { line: string } = got ?? { why: problem.why, computer: t.ops.device?.name ?? "", what: ["agent", "not_installed", "signed_out", "old", "refuses_root", "slow", "other"].includes(problem.why) ? harnessName(t.base.harness) : "", line: reason };
     cant.resume = true;
     withAgentWords(t, cant, reason, device);
     logEvent(t, { role: "system", from: "runner", text: `delivery failed: could not start the session: ${preview(String(err), 400)}`, raw: { cant, ...(undelivered !== undefined ? { undelivered } : {}) } });
