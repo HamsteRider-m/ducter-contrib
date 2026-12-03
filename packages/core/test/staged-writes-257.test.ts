@@ -121,3 +121,45 @@ test("Hold and Reply wake with nothing sent; an identical open staging is refuse
   expect(got.find((e) => e.kind === "connection_call" && (e.body as Bodies["connection_call"]).decisionId === "d_reply")!.body).toMatchObject({ state: "held", answer: "reply" });
   expect(oo.runs.filter((x) => x.action === "send_email")).toHaveLength(0);
 });
+
+// The rule's other half: a card that was answered no longer blocks. The Log keeps the first
+// `needs_go` line for good, so "is one open" has to look at what came after it, not at that line.
+test("an answered card (Reply, Hold, Go) no longer blocks staging the same write again", async () => {
+  const { oo, got, conn } = await boot();
+  const c = core!;
+  const input = (body: string) => ({ to: "lina@example.com", thread_id: "t9", body });
+  const answered = (id: string) => wait(() => got.some((e) => e.kind === "connection_call" && (e.body as Bodies["connection_call"]).decisionId === id));
+  const ask = (id: string, option: "go" | "hold" | "reply") => {
+    const s = c.connections.stage(conn, "gmail.send_email", input(`draft for ${id}`), id);
+    expect(s).toMatchObject({ ok: true });
+    if (!s.ok) throw new Error(s.error);
+    c.log.append({ stream: "channel", origin: "partner", kind: "decision", body: card(id, s.write) });
+    c.log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: id, option, by: "user", write: s.write, ...(option === "reply" ? { text: "can it go from another address?" } : {}) } });
+    return answered(id);
+  };
+  // Reply: nothing sent, the card is gone, and the same reply on the same thread can be asked again.
+  await ask("d_r1", "reply");
+  // Hold: the same.
+  await ask("d_r2", "hold");
+  // Go: it ran; a later reply on the same thread is a new write, not a duplicate.
+  await ask("d_r3", "go");
+  expect(oo.runs.filter((x) => x.action === "send_email")).toHaveLength(1);
+  // An open one still blocks, and the refusal names the open card, not an answered one.
+  const open = c.connections.stage(conn, "gmail.send_email", input("fourth"), "d_r4");
+  expect(open.ok).toBe(true);
+  const dup = c.connections.stage(conn, "gmail.send_email", input("fifth"), "d_r5");
+  expect(dup.ok).toBe(false);
+  if (!dup.ok) expect(dup.error).toContain("d_r4");
+});
+
+test("a card closed with no run (it expired, or was ended) no longer blocks either", async () => {
+  const { conn } = await boot();
+  const c = core!;
+  const s = c.connections.stage(conn, "gmail.send_email", { to: "lina@example.com", thread_id: "t10", body: "Hi" }, "d_e1");
+  expect(s.ok).toBe(true);
+  if (!s.ok) return;
+  c.log.append({ stream: "channel", origin: "partner", kind: "decision", body: card("d_e1", s.write) });
+  // Closed by Ducter, not the person: no `write` rides on it, so nothing records a held call.
+  c.log.append({ stream: "channel", origin: "system", kind: "decision_resolved", body: { decisionId: "d_e1", option: "hold", by: "default" } });
+  expect(c.connections.stage(conn, "gmail.send_email", { to: "lina@example.com", thread_id: "t10", body: "Hi again" }, "d_e2").ok).toBe(true);
+});
