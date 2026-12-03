@@ -124,7 +124,12 @@ func (a *App) partnerDraftBody(c *ui.Context, d *store.DecisionState) {
 		uiText(c.Key("full"), autospace(a.L.T("pdraft.full", protocol.PartnersMax))).FontSize(t.SM).TextColor(t.NeedsYou.Ink).LineHeight(a.leading(1.45))
 	}
 	// D482: the one action first, declining as quiet text after it.
-	ui.Row(c.Key("acts")).Gap(t.S2).AlignItems(ui.Center).Padding(t.S1, 0, 0, 0).Children(func() {
+	acts := ui.Row(c.Key("acts")).Gap(t.S2).AlignItems(ui.Center).Padding(t.S1, 0, 0, 0)
+	if full {
+		// Not now leads alone: its words keep the card's one left edge (its own padding given back).
+		acts.Margin(0, 0, 0, -a.textPad(t.ControlMD))
+	}
+	acts.Children(func() {
 		if !full && a.buttonFor(c, a.L.T("pdraft.go"), pd.Name, btnPrimary, t.ControlMD, t.NeedsYou.Surface) {
 			a.addDrawn(d)
 		}
