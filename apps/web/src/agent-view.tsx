@@ -1,4 +1,4 @@
-// D-PENDING: 打开子 agent 的对话 / a subagent's own conversation, standing in its task's place when
+// D813: 打开子 agent 的对话 / a subagent's own conversation, standing in its task's place when
 // its tray row is opened: what the task's agent asked it, its steps folded as the task's own are, its
 // words and its result. Read only; read from the record its harness keeps on the task's computer (a
 // `wb` op `agent`, never the Log), asked again every 1.5 s while it runs. Built from the transcript the

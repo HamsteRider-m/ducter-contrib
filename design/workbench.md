@@ -181,7 +181,7 @@ above the composer. Code: `packages/protocol/src/background.ts` (the fold, the t
 - **On hand:** a running task's row carries one quiet fact, **后台 {n} 个在跑 / {n} running in the
   background**, among its facts (D291).
 
-### A subagent's own conversation (D-PENDING)
+### A subagent's own conversation (D813)
 
 Code: `packages/protocol/src/subagent.ts` (the op, its answer, who opens), `packages/runner/src/subagent.ts`
 (finding and reading the record), `apps/web/src/agent-view.tsx`, `apps/desktop/internal/views/agentview.go`.

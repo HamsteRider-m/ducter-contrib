@@ -593,7 +593,7 @@ export interface WbCall {
   said?: number[];
   exclude?: number[];
   simSaid?: boolean;
-  /** D-PENDING: the sessions the task's agent ran in, newest first (an `agent` op reads its subagent's record under one). */
+  /** D813: the sessions the task's agent ran in, newest first (an `agent` op reads its subagent's record under one). */
   sessions?: AgentSession[];
 }
 
@@ -632,7 +632,7 @@ export function wbHost(o: { dataDir: string; folders: FolderLike; agentRoots?: A
   };
   return {
     async op(a: WbCall): Promise<WbAnswer> {
-      // D-PENDING: a subagent's own conversation, from its harness's record on this computer.
+      // D813: a subagent's own conversation, from its harness's record on this computer.
       if (a.req?.op === "agent") {
         try {
           return readAgent(o.agentRoots ?? agentRoots(), a.sessions ?? [], String(a.req.job ?? ""), { ...(typeof a.req.size === "number" ? { size: a.req.size } : {}), ...(typeof a.req.running === "boolean" ? { running: a.req.running } : {}) });

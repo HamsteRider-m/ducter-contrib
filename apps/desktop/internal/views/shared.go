@@ -530,7 +530,7 @@ type trayLine struct {
 	open                  *bool
 	act                   func()
 	reserve               bool
-	// here (D-PENDING): the row whose conversation is open now: the warmed
+	// here (D813): the row whose conversation is open now: the warmed
 	// surface and its words in ink, said to a screen reader as selected.
 	here bool
 }

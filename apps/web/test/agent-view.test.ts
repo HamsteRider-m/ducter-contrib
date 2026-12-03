@@ -1,4 +1,4 @@
-// D-PENDING: a subagent's own conversation, opened from the tray. Drawn by the task's own transcript
+// D813: a subagent's own conversation, opened from the tray. Drawn by the task's own transcript
 // (no new look), only from shared controls, read only (no composer while open), a layer Esc and Back
 // close, its words in both languages and the same as the Mac's; the tray's subagent rows go there.
 // The live walk (open, steps, live growth, Esc back) is apps/web/shot-subagent.ts over the real client.
@@ -9,7 +9,7 @@ import { bgWords } from "../src/i18n-bg.ts";
 const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const goWords = readFileSync(new URL("../../desktop/internal/i18n/bg.go", import.meta.url), "utf8");
 
-describe("a subagent's own conversation (D-PENDING)", () => {
+describe("a subagent's own conversation (D813)", () => {
   test("drawn by the task's own transcript, from shared controls only", () => {
     const f = src("agent-view.tsx");
     expect(f).toContain("<WhatItDid task={sub} blocks={blocks} />");
@@ -20,7 +20,7 @@ describe("a subagent's own conversation (D-PENDING)", () => {
   });
   test("read only: while open, its foot stands where the composer does, and the task's own page is not drawn", () => {
     const v = src("views.tsx");
-    const at = v.indexOf("{agentJob ? (\n        // D-PENDING: read only");
+    const at = v.indexOf("{agentJob ? (\n        // D813: read only");
     expect(at).toBeGreaterThan(0);
     expect(v.indexOf("<AgentFoot />")).toBeLessThan(v.indexOf("<Composer taskId={id} />"));
     expect(v).toContain("<AgentPage key={agentJob.id} task={task} job={agentJob} />");

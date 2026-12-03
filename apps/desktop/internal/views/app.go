@@ -275,7 +275,7 @@ type App struct {
 	// D521: background jobs asked to stop ("task|job"), and a stop its agent refused, by task.
 	bgStopping map[string]bool
 	bgRefused  map[string]time.Time
-	// D-PENDING: the subagent whose own conversation is open, by task; what was read of each.
+	// D813: the subagent whose own conversation is open, by task; what was read of each.
 	agentOpen  map[string]string
 	agentConvs map[string]*agentConv
 	heldFocus  bool
@@ -876,7 +876,7 @@ func (a *App) shortcuts(c *ui.Context) {
 			break // D325: the locator's card closes first
 		}
 		if _, ok := a.agentOpen[a.TaskID]; ok && a.Route == RouteTask {
-			a.CloseAgent(a.TaskID) // D-PENDING: a subagent's conversation goes back to its task
+			a.CloseAgent(a.TaskID) // D813: a subagent's conversation goes back to its task
 			break
 		}
 		if a.Route == RouteOnHand && a.keepEsc() {

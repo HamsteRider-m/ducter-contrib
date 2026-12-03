@@ -63,7 +63,7 @@ function useTick(jobs: BgJob[]): number {
 
 const Mark = ({ k }: { k: string }) => <StepMark k={k} />;
 
-/** D-PENDING: a subagent's row opens its own conversation in the task's place (the open one marked; a tap on it goes back). */
+/** D813: a subagent's row opens its own conversation in the task's place (the open one marked; a tap on it goes back). */
 const opener = (taskId: string, harness: string | undefined, j: BgJob, openJob: string | undefined) =>
   agentOpenable(harness, j) ? { here: openJob === j.id, open: () => (openJob === j.id ? A.closeAgent() : A.openAgent(taskId, j.id)) } : undefined;
 

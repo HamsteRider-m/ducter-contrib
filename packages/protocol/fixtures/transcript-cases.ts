@@ -368,7 +368,7 @@ export const cases = [
     ]),
   },
   {
-    // D-PENDING: a subagent's own conversation, as the runner says its record (packages/runner/src/subagent.ts):
+    // D813: a subagent's own conversation, as the runner says its record (packages/runner/src/subagent.ts):
     // what the task's agent asked it opens the turn (never the person's bubble), then its steps and its result.
     name: "a subagent's own conversation",
     harness: "claude-code",

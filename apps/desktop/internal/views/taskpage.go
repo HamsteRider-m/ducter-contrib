@@ -216,7 +216,7 @@ func (a *App) taskList(id string) *ui.ListState {
 // taskBody is the task's page under its header: its rows in one list,
 // the locator and Jump to latest over it, its foot and its composer.
 func (a *App) taskBody(c *ui.Context, task *store.Task) {
-	// D-PENDING: a subagent's own conversation opened from the tray stands in its place.
+	// D813: a subagent's own conversation opened from the tray stands in its place.
 	if j, ok := a.agentJobFor(task); ok {
 		a.agentBody(c, task, j)
 		return

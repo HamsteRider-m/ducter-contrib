@@ -63,7 +63,7 @@ export type WbRequest =
   // D534: files in the working copy whose path matches q (the @ list in a task's composer): a
   // repo's tracked and untracked ones (git ls-files), else a folder's, walked to a bound.
   | { op: "find"; q: string }
-  // D-PENDING: a subagent's own conversation (subagent.ts), from its harness's record; `size`: the
+  // D813: a subagent's own conversation (subagent.ts), from its harness's record; `size`: the
   // record's size the client already holds (an unchanged one answers with nothing).
   | { op: "agent"; job: string; size?: number; /** It still runs: a call under way waits for its result. */ running?: boolean };
 

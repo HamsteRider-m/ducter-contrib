@@ -270,7 +270,7 @@ func (a *App) taskTitle(c *ui.Context, task *store.Task) {
 	if title == "" {
 		title, full = a.L.T("task.unknown"), a.L.T("task.unknown")
 	}
-	// D-PENDING: a subagent's conversation open: the task is a crumb back to it, the subagent the title.
+	// D813: a subagent's conversation open: the task is a crumb back to it, the subagent the title.
 	if j, ok := a.agentJobFor(task); ok {
 		a.crumbDo(c, title, func() { a.CloseAgent(task.ID) })
 		name := shortTitle(j.Title)

@@ -3886,7 +3886,7 @@ class AppState {
     // D535: the drill-ins are true to the place shown: once On hand is left, a Keep's page open
     // there closes, so On hand opens on its overview next time (a deep link opens the page straight).
     if (r.name !== "onhand") this.leftOnHand?.();
-    // D-PENDING: a subagent's conversation belongs to its task: another place closes it.
+    // D813: a subagent's conversation belongs to its task: another place closes it.
     if (this.agentView && (r.name !== "task" || r.id !== this.agentView.taskId)) this.agentView = undefined;
     // D548: every way into the conversation (对话, ‹ 对话, ⌘1, back from a task or On hand) is the
     // conversation of the partner shown last; the list of partners opens only from its own control
@@ -4913,7 +4913,7 @@ class AppState {
     this.taskActionKey(`task:${id}:sb:${job}`, id, "stop_background", { job }); // D715 (tapnow)
   }
 
-  /** D-PENDING: the subagent whose own conversation stands in its task's place (Esc, Back or its back row close it). */
+  /** D813: the subagent whose own conversation stands in its task's place (Esc, Back or its back row close it). */
   agentView: { taskId: string; job: string } | undefined;
   openAgent(taskId: string, job: string) {
     if (this.agentView?.taskId === taskId && this.agentView.job === job) return;

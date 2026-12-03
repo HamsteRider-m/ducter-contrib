@@ -3431,7 +3431,7 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   // D484: its pull request, one tap from the head while it is not finished (a finished one's
   // result has its own buttons).
   const pr = !finished(task) ? taskPr(task) : undefined;
-  // D-PENDING: a subagent's own conversation opened from the tray stands in the transcript's place.
+  // D813: a subagent's own conversation opened from the tray stands in the transcript's place.
   const av = A.agentView?.taskId === id ? A.agentView : undefined;
   const agentJob: BgJob | undefined = av ? (task.card?.background?.jobs.find((j) => j.id === av.job) ?? { id: av.job, kind: "agent", title: "", at: task.openedAt ?? "", state: "unknown" }) : undefined;
   return (
@@ -3447,7 +3447,7 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       ) : (
         <Top
           back={t("nav.back")}
-          // D-PENDING: one screen, one back: with a subagent's conversation open, the bar's back
+          // D813: one screen, one back: with a subagent's conversation open, the bar's back
           // returns to its task first (as the gesture, Esc and the page's own back row do).
           up={agentJob ? { label: cutAtWord(shortTitle(safe(title(task))), 28) || t("task.unknown"), go: () => A.closeAgent() } : undefined}
           own={phone}
@@ -3589,7 +3589,7 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       {/* D521: its agent's background work, over the composer. */}
       <BgTray taskId={id} bg={task.card?.background} harness={harnessOf(task)} openJob={agentJob?.id} />
       {agentJob ? (
-        // D-PENDING: read only: where the composer stands, what this is and where to speak.
+        // D813: read only: where the composer stands, what this is and where to speak.
         <AgentFoot />
       ) : (
         <>

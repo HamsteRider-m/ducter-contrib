@@ -9,7 +9,7 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
-## A subagent's own conversation, after D-PENDING (`workbench.md` "A subagent's own conversation")
+## A subagent's own conversation, after D813 (`workbench.md` "A subagent's own conversation")
 
 - [ ] **Seen live on a real Claude Code task.** Open a background subagent's row on hel while it runs and
   after it ends; check its record is found under the task's session (D809's handed-over sessions too)

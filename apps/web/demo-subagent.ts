@@ -1,4 +1,4 @@
-// D-PENDING: a subagent's own conversation, as a demo core both clients read: the author's LoCoMo
+// D813: a subagent's own conversation, as a demo core both clients read: the author's LoCoMo
 // eval task (D521's demo) whose Claude Code agent runs two subagents; their records are the runner's
 // fixtures (Claude Code's sidechain shape, fake content), read by the runner's own reader. With
 // DEMO_LIVE=1 the running one's record grows a line every 2 s, as a live subagent's does.

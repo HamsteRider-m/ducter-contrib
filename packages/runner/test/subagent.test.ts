@@ -1,4 +1,4 @@
-// D-PENDING: a subagent's own conversation, read from the record its harness keeps. The fixtures are
+// D813: a subagent's own conversation, read from the record its harness keeps. The fixtures are
 // fakes written in the records' real shapes (Claude Code 2.1.335's sidechain beside its session, a
 // Codex child thread's rollout); never anyone's real ~/.claude or ~/.codex.
 import { afterEach, beforeEach, expect, test } from "bun:test";

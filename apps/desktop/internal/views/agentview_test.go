@@ -18,7 +18,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: a subagent's own conversation, opened from the tray (no core):
+// D813: a subagent's own conversation, opened from the tray (no core):
 // the author's LoCoMo eval task with its agent's two subagents, the frames
 // a home sends (the card's background list, the `wb` op `agent`'s answer in
 // the runner's event shape, packages/runner/src/subagent.ts).
@@ -282,7 +282,7 @@ func TestAgentOpenable(t *testing.T) {
 	}
 }
 
-// D-PENDING shots: the tray before (its subagent rows go somewhere now) and
+// D813 shots: the tray before (its subagent rows go somewhere now) and
 // the opened conversation (head, steps open, end), finished and live, at
 // 1400 and 1000, zh and en, light and dark, with 2x crops of the bar and
 // the head:

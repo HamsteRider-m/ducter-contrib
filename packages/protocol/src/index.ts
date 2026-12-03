@@ -746,7 +746,7 @@ export interface Bodies {
   task_event: {
     taskId: string;
     role: "assistant" | "user" | "tool" | "system";
-    from?: "user" | "partner" | "runner" | "ducter" | "agent"; // "agent" (D-PENDING): the task's own agent to its subagent; D271: "ducter" = Ducter's own note to the task (a phone lent, a Stop), not anyone's words
+    from?: "user" | "partner" | "runner" | "ducter" | "agent"; // "agent" (D813): the task's own agent to its subagent; D271: "ducter" = Ducter's own note to the task (a phone lent, a Stop), not anyone's words
     /** The partner said these words to the task in the conversation (task_send), not as an
      *  automated wake or watcher news. Only this kind of partner message may answer the person's
      *  open decision (`answeredByMessage`); every other partner-origin input is a fact for the task. */

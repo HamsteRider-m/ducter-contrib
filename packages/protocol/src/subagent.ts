@@ -1,4 +1,4 @@
-// D-PENDING: 打开子 agent 的对话 / a subagent's own conversation, opened from the task's tray. Its
+// D813: 打开子 agent 的对话 / a subagent's own conversation, opened from the task's tray. Its
 // prompt, its steps, its words and its result, read only, from the record its harness keeps on the
 // task's computer (never copied into the Log): Claude Code's sidechain file beside the session,
 // Codex's child thread's own rollout. The runner reads it on demand (the `wb` op `agent`) and says it

@@ -286,7 +286,7 @@ const OUTPUT_LINES = 12;
  * held event and opened as plain text in the browser's own viewer, never laid out in the page.
  */
 function fullText(seq: number): string {
-  // D-PENDING: a subagent's conversation open in its place reads its own events.
+  // D813: a subagent's conversation open in its place reads its own events.
   const task = openAgentTask() ?? (A.route.name === "task" ? A.S.tasks.get(A.route.id) : undefined);
   const ev = task?.events[lowerBound(task.events, seq)];
   if (!ev || ev.seq !== seq) return "";

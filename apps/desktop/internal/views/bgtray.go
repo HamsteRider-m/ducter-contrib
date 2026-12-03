@@ -193,7 +193,7 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 				title := a.bgTitle(j)
 				stopping := a.bgStopping[task.ID+"|"+j.ID]
 				r := trayLine{key: "r:" + j.ID, words: title, mark: bgMark(j.Kind), markAbout: a.L.T("bg.kind." + j.Kind), reserve: true}
-				// D-PENDING: a subagent's row goes to its own conversation.
+				// D813: a subagent's row goes to its own conversation.
 				open := agentOpenable(task.Harness(), j)
 				if open {
 					r.goes, r.here = spoken(a.L, a.L.T("agent.open"), title), a.agentOpen[task.ID] == j.ID
@@ -230,7 +230,7 @@ func (a *App) bgTray(c *ui.Context, task *store.Task) {
 				tailKey := "bgtail:" + task.ID + ":" + j.ID
 				tailOpen := a.open[tailKey]
 				r := trayLine{key: "d:" + j.ID, words: a.bgTitle(j), mark: bgMark(j.Kind), markAbout: a.L.T("bg.kind." + j.Kind), open: &tailOpen, reserve: true}
-				// D-PENDING: a finished subagent's row goes to its whole conversation (its result is in it).
+				// D813: a finished subagent's row goes to its whole conversation (its result is in it).
 				goes := agentOpenable(task.Harness(), j)
 				if goes {
 					r.open, r.goes, r.here = nil, spoken(a.L, a.L.T("agent.open"), a.bgTitle(j)), a.agentOpen[task.ID] == j.ID

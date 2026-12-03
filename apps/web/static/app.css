@@ -29732,7 +29732,7 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
 @media (prefers-reduced-motion: reduce) { .pd-stage.settled { transition: none; } }
 /* The drawn partner's card is set in to the text like everything under a bubble (an app's card too), at the bubble's measure. */
 .askq.pdraft > .decision { box-sizing: border-box; width: min(100% - 14px, var(--bubble-measure)); gap: var(--s3); }
-/* D-PENDING: a subagent's own conversation in its task's place (agent-view.tsx): its back row and a
+/* D813: a subagent's own conversation in its task's place (agent-view.tsx): its back row and a
    head on the task head's own edges (D542: the hand-off mark at the title's size where the partner's
    face stands), the task's own transcript under it, and where the composer stands one quiet line. */
 .agent-page {

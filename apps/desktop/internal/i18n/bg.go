@@ -35,7 +35,7 @@ var zhBg = Table{
 	"bg.h":              "%d 小时 %d 分",
 	"bg.h0":             "%d 小时",
 	"bg.onhand":         "后台 %d 个在跑",
-	// D-PENDING: a subagent's own conversation, opened from the tray.
+	// D813: a subagent's own conversation, opened from the tray.
 	"agent.open":     "打开它的对话",
 	"agent.back":     "回到「%s」",
 	"agent.asked":    "%s 交给它的事",

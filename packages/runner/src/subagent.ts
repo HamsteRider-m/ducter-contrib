@@ -1,4 +1,4 @@
-// D-PENDING: a subagent's own conversation, read on the computer its task runs on from the record
+// D813: a subagent's own conversation, read on the computer its task runs on from the record
 // its harness keeps there, and said as task_event-shaped events (packages/protocol/src/subagent.ts),
 // so the clients build and draw it with the transcript they already have. Read only: nothing here
 // writes, renames or locks; a record is never copied into the Log.

@@ -1,4 +1,4 @@
-// D-PENDING shots, from the real web client over demo-subagent.ts: the tray with its subagent rows,
+// D813 shots, from the real web client over demo-subagent.ts: the tray with its subagent rows,
 // a finished subagent's conversation opened (its prompt, its folded steps opened, its result) and the
 // running one live, at 390, 1000 and 1400, zh and en, light and dark, at 2x, with crops of the head
 // and the foot; into .shots/subagent-open/web/. Headless Chrome only (never a window in front).

@@ -77,7 +77,7 @@ export interface Turn {
 export type Block =
   // media (D206): the pictures that came with it (a brief, your words, the partner's) or that a report showed.
   // full (D320): the whole text's length when it was cut at TEXT_MAX (brief, voice, you, partner, report).
-  // by "agent" (D-PENDING): in a subagent's own conversation, what the task's own agent asked it.
+  // by "agent" (D813): in a subagent's own conversation, what the task's own agent asked it.
   | { k: "brief"; seq: number; text: string; full?: number; by: "you" | "partner" | "agent"; media?: MediaRef[] }
   /** The agent's own words, said once; `saved` when its checkpoint said the same words. */
   | { k: "voice"; seq: number; text: string; full?: number; saved?: boolean }
@@ -526,7 +526,7 @@ export function promptOf(ev: LogEvent, briefed: boolean): Block | undefined {
   const text = (b.text ?? "").trim();
   if (!text && !b.media?.length) return undefined;
   const media = b.media?.length ? { media: b.media } : {};
-  // D-PENDING: in a subagent's own conversation, what the task's agent asked it opens each turn.
+  // D813: in a subagent's own conversation, what the task's agent asked it opens each turn.
   if (b.from === "agent") return { k: "brief", seq: ev.seq, ...words(text), by: "agent" };
   // The runner's kickoff (the brief again in tags) is not what anyone said.
   if (b.from === "runner" || (!b.from && KICKOFF.test(text))) return undefined;
