@@ -36,6 +36,19 @@ type figState struct {
 	have   map[string]string
 	failed map[string]time.Time
 	busy   map[string]bool
+	// drafts (D-PENDING): drawn partners' figures on their cards, fetched
+	// and drawn the same way, never listed among the person's own figures.
+	drafts map[string]protocol.CustomFigureInfo
+}
+
+// figuresToHave is every figure whose frames the Mac keeps: the home's
+// folders, then the drafts on cards.
+func (a *App) figuresToHave() []protocol.CustomFigureInfo {
+	out := append([]protocol.CustomFigureInfo(nil), a.S.Figures...)
+	for _, f := range a.figFolders.drafts {
+		out = append(out, f)
+	}
+	return out
 }
 
 // figHome is where a figure's frames come from: the media hands' home (its
@@ -63,7 +76,7 @@ func (a *App) syncFigures() {
 		fs.have, fs.failed, fs.busy = map[string]string{}, map[string]time.Time{}, map[string]bool{}
 	}
 	keep := map[string]bool{}
-	for _, f := range a.S.Figures {
+	for _, f := range a.figuresToHave() {
 		keep[f.Slug] = true
 	}
 	for s := range fs.have {
@@ -76,7 +89,7 @@ func (a *App) syncFigures() {
 	if !ok {
 		return
 	}
-	for _, f := range a.S.Figures {
+	for _, f := range a.figuresToHave() {
 		sig, _ := json.Marshal(f)
 		if fs.have[f.Slug] == string(sig) || fs.busy[f.Slug] {
 			continue

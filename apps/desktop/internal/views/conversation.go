@@ -1042,6 +1042,10 @@ func (a *App) decisionBody(c *ui.Context, d *store.DecisionState, taskID string)
 		a.handPlanCard(c, d, true) // D385
 		return
 	}
+	if d.PartnerDraft != nil {
+		a.partnerDraftBody(c, d) // D-PENDING: a partner drawn by another
+		return
+	}
 	question := a.questionOf(d)
 	a.askWords(c, d, question, 0)
 	// D640 (#254): what came with the question, on the card. In an opened task the

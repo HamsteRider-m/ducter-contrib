@@ -1414,7 +1414,8 @@ func (a *App) Receive(f protocol.ServerFrame) {
 		a.peekOthers()
 	case "partners":
 		a.peekOthers()
-		a.syncFigures() // #374: a partner's own figure's frames
+		a.syncFigures()  // #374: a partner's own figure's frames
+		a.drawnArrived() // D-PENDING: a partner added from its card here walks in
 	case "settings":
 		// D296: a trust change's word waits for the home's own settings frame.
 		a.flushSaidAfter()

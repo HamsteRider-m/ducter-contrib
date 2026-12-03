@@ -40,6 +40,9 @@ type partnersUI struct {
 	hopAt   time.Time
 	meetID  string
 	meetAt  time.Time
+	// D-PENDING: a drawn partner's Add it tapped here, waiting for the home to list it.
+	drawnName string
+	drawnAt   time.Time
 	// D486: the row being changed (its name and line), or asked about removing.
 	editing   string
 	editName  string
