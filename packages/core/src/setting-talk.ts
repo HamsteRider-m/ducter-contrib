@@ -35,6 +35,10 @@ const bool = (v: string): boolean | undefined => (ON.includes(v) ? true : OFF.in
 const onOff = (b: boolean | undefined) => (b ? "on" : "off");
 
 /** "23:00-08:00", "23:00 to 8:00", "23-8": two clock times; undefined when it isn't. */
+/** A floor card's words when the setting names none, and its hold label (D292: a table, not a branch). */
+const CARD_WORDS = { zh: ["改这个设置？", "改"], en: ["Change this setting?", "Change it"] } as const;
+const HOLD_LABEL = { zh: "先不要", en: "Not now" } as const;
+
 export function parseRange(v: string): { start: string; end: string } | undefined {
   const m = v.match(/^\s*(\d{1,2})(?::(\d{2}))?\s*(?:-|–|—|~|to)\s*(\d{1,2})(?::(\d{2}))?\s*$/i);
   if (!m) return undefined;
@@ -221,8 +225,8 @@ export function createSettingTalk(o: {
       const would = x.now({ ...s, ...(p as Partial<Settings>) } as Settings);
       if (would === before) return { ok: true, already: true, now: before, note: "Already so. Say it in one short line." };
       if (x.floor?.(p, s)) {
-        const zh = o.lang().startsWith("zh");
-        const words = x.card ? (zh ? x.card.zh : x.card.en) : zh ? ["改这个设置？", "改"] : ["Change this setting?", "Change it"];
+        const lang = o.lang().startsWith("zh") ? "zh" : "en";
+        const words = x.card?.[lang] ?? CARD_WORDS[lang];
         const decisionId = "d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 10);
         o.log.append({
           stream: streamOf(a.persona),
@@ -233,7 +237,7 @@ export function createSettingTalk(o: {
             decisionId,
             question: words[0],
             goLabel: words[1],
-            holdLabel: zh ? "先不要" : "Not now",
+            holdLabel: HOLD_LABEL[lang],
             defaultOption: "hold",
             reversible: false,
             setting: { id, patch: p },
