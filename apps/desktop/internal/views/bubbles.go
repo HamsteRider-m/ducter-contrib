@@ -94,10 +94,10 @@ func (a *App) bare(r row) bool {
 	case e.User != nil:
 		return true
 	case e.AI != nil:
-		return e.AI.Cal == nil && len(a.replyTasks(e)) == 0 && len(a.notedFor(e)) == 0 && a.S.RecalledFor(e.Event.Seq) == nil
+		return e.AI.Cal == nil && len(a.replyTasks(e)) == 0 && len(a.notedFor(e)) == 0 && len(a.setLinesFor(e)) == 0 && a.S.RecalledFor(e.Event.Seq) == nil
 	case e.Job != nil:
 		st := e.Job.Status
-		if len(a.notedFor(e)) > 0 || e.Job.Ack == nil {
+		if len(a.notedFor(e)) > 0 || len(a.setLinesFor(e)) > 0 || e.Job.Ack == nil {
 			return false
 		}
 		if st == nil {

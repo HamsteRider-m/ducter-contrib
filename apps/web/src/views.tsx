@@ -35,6 +35,7 @@ import { keyHint } from "./keys-label.ts";
 import { closingWords, computerApart, computerOf, computers, computerState, manyComputers, whereAsk, watchesBrowser, whereCandReason } from "./where.ts";
 import { ago, behind, cjkPad, clock, colTime, deviceLabel, duration, harnessName, inPlaceTune, keepClauses, modelName, padEnd, phaseLine as phaseWords, receiptWords, sameWords, splitOutcome, spoken, when } from "./format.ts";
 import { markdown } from "./markdown.ts";
+import { SetLines, setLinesFor } from "./set-said.tsx";
 import { mermaidRef } from "./mermaid-view.tsx";
 import { Coin } from "./coin.tsx";
 import { EyeShut, liveSize } from "./live.tsx";
@@ -350,6 +351,7 @@ export function goLabel(d: DecisionState): string {
   if (d.src) return d.goLabel; // D341: 留言 / Comment, 停下 / Stop, as the card's code said it
   if (d.loop?.move) return d.goLabel; // D429: 换到醒着的电脑上跑 / Run it on an awake computer, whole
   if (d.handover) return d.goLabel; // D809: 等你在那边退出就接上 / Pick it up when you close it there, whole
+  if (d.setting) return d.goLabel; // D-PENDING: 打开 Agent 通信 / Turn on Agent messaging, whole
   if (d.computer?.kind === "user") return t("computeruse.user.done"); // D235: their own turn in an app
   return shortGo(d.goLabel);
 }
@@ -1197,6 +1199,7 @@ function JobRow({ e, chipOwner, noted, join, rk, ans }: { e: Entry; chipOwner: M
       ))}
       {j.ack && <RecallLine seq={e.firstSeq} />}
       {j.ack && <MemoryListLine seq={e.firstSeq} />}
+      {j.ack && <SetLines e={e} />}
       {st && !(task && title(task)) && <div class={`status-line${st.state === "failed" ? " failed" : ""}`}>{st.text}</div>}
       <Quiet k={`m${e.firstSeq}`} tasks={own ? [task!] : []} detail={st?.text} noted={noted} />
     </div>
@@ -1717,10 +1720,10 @@ function replyTasks(e: Entry, chipOwner: Map<string, number>): Task[] {
  *  it (D129). */
 function bare(e: Entry, chipOwner: Map<string, number>): boolean {
   if (e.user) return true;
-  if (e.ai) return !replyTasks(e, chipOwner).length && !A.notedFor(e).length && !A.recalledUnder(e.firstSeq);
+  if (e.ai) return !replyTasks(e, chipOwner).length && !A.notedFor(e).length && !setLinesFor(e).length && !A.recalledUnder(e.firstSeq);
   if (e.job) {
     const st = e.job.status;
-    if (!e.job.ack || A.notedFor(e).length || A.recalledUnder(e.firstSeq)) return false;
+    if (!e.job.ack || A.notedFor(e).length || setLinesFor(e).length || A.recalledUnder(e.firstSeq)) return false;
     if (!st) return true;
     const task = st.taskId ? A.S.tasks.get(st.taskId) : undefined;
     return !!task && !!title(task) && chipOwner.get(task.id) !== e.firstSeq;
@@ -1934,6 +1937,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
         <RecallLine seq={e.firstSeq} />
         <MemoryListLine seq={e.firstSeq} />
         <ReadingLine seq={e.firstSeq} />
+        <SetLines e={e} />
         <Quiet k={`m${e.firstSeq}`} tasks={replyTasks(e, chipOwner)} noted={A.notedFor(e)} />
       </div>
     );

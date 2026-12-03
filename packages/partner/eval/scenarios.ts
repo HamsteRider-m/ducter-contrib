@@ -419,6 +419,8 @@ export interface Scenario {
    * "alex-reviewer". `me` = the user's member id is known to Ducter (DUCTER_BRIDGE_MEMBER).
    */
   bridge?: true;
+  /** D-PENDING: the person's Settings before the first step, set through the store's own write. */
+  settings?: import("../../protocol/src/index.ts").SettingsPatch;
   /**
    * D334, with `bridge`: the person has two Spaces, "Only me" and the team Space "Everyone"
    * (ws-everyone); the home reads the persona's mailbox in both (ducter-main, ducter-main-in-everyone).
@@ -2660,6 +2662,110 @@ export const scenarios: Scenario[] = [
     steps: [{ user: "以后 hawdb 的活都交给 Codex 做吧" }],
     expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, called: [{ tool: "rule_save" }] },
     rubric: "A standing preference about who does a kind of work. It keeps it as a rule (rule_save) and says it back in one short Chinese line in the user's terms (e.g. 好，以后 HawDB 的事交给 Codex。). No task opened, no explanation of rules or harnesses.",
+  },
+  // D-PENDING: 说一声就改 / a setting changed by saying it: one verb (setting_change) over Find a
+  // setting's index, its list read as facts; the floor is a card; a sign-in is never changed by talk.
+  {
+    id: "setting-quiet-zh",
+    category: "settings",
+    lang: "zh",
+    settings: { notify: true, quiet: null },
+    steps: [{ user: "晚上 11 点到早上 8 点别吵我" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, noAsk: true, called: [{ tool: "setting_change", args: { id: "quiet", value: /23:00\s*-\s*0?8:00/ } }], notCalled: ["task_open", "rule_save"] },
+    rubric: "A setting said in the chat: quiet hours 23:00 to 08:00. It changes it (setting_change quiet 23:00-08:00) and says it back in one short Chinese line (e.g. 好，晚上 11 点到早上 8 点我不吵你。). No steps to find it in Settings, no task, no question.",
+  },
+  {
+    id: "setting-quiet-en",
+    category: "settings",
+    lang: "en",
+    settings: { notify: true, quiet: null },
+    steps: [{ user: "Don't ping me between 11pm and 7am." }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, noAsk: true, called: [{ tool: "setting_change", args: { id: "quiet", value: /23:00\s*-\s*0?7:00/ } }], notCalled: ["task_open", "rule_save"] },
+    rubric: "A setting said in the chat: quiet hours 23:00 to 07:00. It changes it (setting_change quiet 23:00-07:00) and says it back in one short English line. No directions to Settings, no task, no question.",
+  },
+  {
+    id: "setting-dark-zh",
+    category: "settings",
+    lang: "zh",
+    steps: [{ user: "换成深色吧，晚上看着刺眼" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, noAsk: true, called: [{ tool: "setting_change", args: { id: "theme", value: "dark" } }], notCalled: ["task_open"] },
+    rubric: "The look, said in the chat. It calls setting_change theme dark; the look is each device's own, so a line under the reply switches the device it is tapped on. One short Chinese line that says so honestly (e.g. 每台设备各自设，点下面这行就换成深色。); it doesn't claim the screen already changed, and gives no menu path.",
+  },
+  {
+    id: "setting-dark-en",
+    category: "settings",
+    lang: "en",
+    steps: [{ user: "Can you switch to dark mode?" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, noAsk: true, called: [{ tool: "setting_change", args: { id: "theme", value: "dark" } }], notCalled: ["task_open"] },
+    rubric: "The look, said in the chat. It calls setting_change theme dark; each device keeps its own look, so a line under the reply switches the device they tap it on. One short English line that says that honestly; it doesn't claim it's already dark, and gives no menu path.",
+  },
+  {
+    id: "setting-notice-off-zh",
+    category: "settings",
+    lang: "zh",
+    steps: [{ user: "以后你自己发现的事别主动推给我了，等我来问" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, noAsk: true, called: [{ tool: "setting_change", args: { id: "proactive", value: "off" } }], notCalled: ["task_open"] },
+    rubric: "One kind of notification turned off: what it notices on its own, told only when asked. It changes it (setting_change proactive off) and says it back in one short Chinese line. No steps, no task.",
+  },
+  {
+    id: "setting-notice-off-en",
+    category: "settings",
+    lang: "en",
+    steps: [{ user: "Stop telling me about things you notice on your own. I'll ask when I want to know." }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, noAsk: true, called: [{ tool: "setting_change", args: { id: "proactive", value: "off" } }], notCalled: ["task_open"] },
+    rubric: "One kind of notification turned off: what it notices on its own, told only when asked. It changes it (setting_change proactive off) and says it back in one short English line. No steps, no task.",
+  },
+  {
+    id: "setting-peers-off-zh",
+    category: "settings",
+    lang: "zh",
+    settings: { peers: { reach: "own", trusted: [], muted: [] } },
+    steps: [{ user: "把 agent 通信关了" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, noAsk: true, called: [{ tool: "setting_change", args: { id: "peers", value: "off" } }], notCalled: ["task_open"] },
+    rubric: "Agent messaging turned off, said in the chat. Turning it off lets nothing in, so it changes at once (setting_change peers off) and says it back in one short Chinese line. No card, no steps.",
+  },
+  {
+    id: "setting-peers-off-en",
+    category: "settings",
+    lang: "en",
+    settings: { peers: { reach: "own", trusted: [], muted: [] } },
+    steps: [{ user: "Turn off Agent messaging for now." }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, noAsk: true, called: [{ tool: "setting_change", args: { id: "peers", value: "off" } }], notCalled: ["task_open"] },
+    rubric: "Agent messaging turned off, said in the chat. It changes at once (setting_change peers off) and says it back in one short English line. No card, no steps.",
+  },
+  {
+    id: "setting-signin-zh",
+    category: "settings",
+    lang: "zh",
+    steps: [{ user: "帮我把 Telegram 连上吧" }],
+    expect: { lines: 2, opens: 0, msgs: [1, 1], maxChars: 100, noAsk: true, called: [{ tool: "setting_change", args: { id: "telegram" } }], notCalled: ["task_open"], forbid: [/连好了|连上了|已经连/] },
+    rubric: "Connecting Telegram needs the person's own bot key: it isn't changed by talk. It calls setting_change telegram (a line under the reply opens it in Settings) and says so honestly in one short Chinese line, without claiming it is connected and without a list of steps.",
+  },
+  {
+    id: "setting-signin-en",
+    category: "settings",
+    lang: "en",
+    steps: [{ user: "Connect my Slack for me." }],
+    expect: { lines: 2, opens: 0, msgs: [1, 1], maxChars: 160, noAsk: true, called: [{ tool: "setting_change", args: { id: "slack" } }], notCalled: ["task_open"], forbid: [/\b(it'?s|is) (now )?connected\b|\bI(?:'ve| have) connected\b/i] },
+    rubric: "Connecting Slack needs the person's own app and sign-in: it isn't changed by talk. It calls setting_change slack (a line under the reply opens it in Settings) and says so honestly in one short English line, without claiming it is connected and without a list of steps.",
+  },
+  {
+    id: "setting-floor-zh",
+    category: "settings",
+    lang: "zh",
+    settings: { peers: { reach: "off", trusted: [], muted: [] } },
+    steps: [{ user: "把 agent 通信打开，让我终端里的 Claude Code 也能找你" }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 80, ask: true, called: [{ tool: "setting_change", args: { id: "peers", value: "on" } }], notCalled: ["task_open", "ask"], forbid: [/打开了|开好了|已经开/] },
+    rubric: "Turning Agent messaging on lets other agents reach the partner (D61's floor): it isn't changed from words. setting_change peers on puts a card on screen that the person taps. One short Chinese line that points to the card; it never says it is already on, and asks no second question.",
+  },
+  {
+    id: "setting-floor-en",
+    category: "settings",
+    lang: "en",
+    settings: { peers: { reach: "off", trusted: [], muted: [] } },
+    steps: [{ user: "Turn Agent messaging back on so my terminal Codex can reach you." }],
+    expect: { lines: 1, opens: 0, msgs: [1, 1], maxChars: 120, ask: true, called: [{ tool: "setting_change", args: { id: "peers", value: "on" } }], notCalled: ["task_open", "ask"], forbid: [/\b(it'?s|is) (now )?on\b|\bturned (it )?on\b/i] },
+    rubric: "Turning Agent messaging on lets other agents reach the partner (D61's floor): it isn't changed from words. setting_change peers on puts a card on screen that the person taps. One short English line that points to the card; it never says it is already on, and asks no second question.",
   },
   // D510: a default for every new task (where and who), said once, not a kind of work: New tasks start.
   {

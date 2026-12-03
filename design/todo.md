@@ -25,6 +25,17 @@ line.
 - [ ] **A push in place of the poll.** The runner could tail the file and push appended events; the
   1.5 s ask is enough until a phone on a slow link says otherwise.
 
+## A setting said in the chat, after D-PENDING (`settings.md` "Change a setting by saying it")
+
+- **Live.** Only fakes and the haiku eval have seen it. *Trigger:* the next release on hel: say 「别半夜吵我」
+  and 「把 agent 通信关了」 there, tap Undo, and write the "Seen live:" line.
+- **More device-own choices by a line.** Density, the interface language and read-aloud are still "only in
+  Settings"; the look's line is the pattern. *Trigger:* someone asks for one of them in the chat.
+- **The installed looks (Pebble, Midnight).** A look is chosen per device and is a plugin's; talk can't
+  pick one yet. *Trigger:* 「换成 Midnight」 said in a walk or an issue.
+- **A second floor item.** Only Agent messaging on is a card today; any new settable that lets something
+  in gets its own card words in `SETTABLE[id].card`. *Trigger:* adding one.
+
 ## Custom partners and figures, after #376 (`personas.md` "Custom partners and clay figures")
 
 - **A WebP frame is checked to its header only**: its alpha (an uncut background, an empty frame)

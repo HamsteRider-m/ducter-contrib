@@ -340,6 +340,8 @@ export class Store {
   errors: string[] = [];
   /** 记下了 / Noted lines in the channel, shown inside the Details of the reply they belong to (D104). */
   noted: { seq: number; title: string; memoryId?: string; replyTo?: number; replaced?: string; waiting?: true }[] = [];
+  /** D-PENDING: 说一声就改: the setting lines under the partner's replies (setting_said), oldest first. */
+  setLines: (Bodies["setting_said"] & { seq: number })[] = [];
   /**
    * D433: each outgoing Bridge message's latest word (by its op): sending, sent, failed, unknown or
    * unconfirmed, so 最近 / Recently can say one that hasn't gone, not only the ones that did.
@@ -814,6 +816,9 @@ export class Store {
         this.noted.push({ seq: ev.seq, title: b.title, ...(b.memoryId ? { memoryId: b.memoryId } : {}), ...(b.replyTo != null ? { replyTo: b.replyTo } : {}), ...(b.replaced?.title ? { replaced: b.replaced.title } : {}), ...(b.waiting ? { waiting: true as const } : {}) });
         return void this.bySeq.set(ev.seq, null);
       }
+      case "setting_said":
+        this.setLines.push({ ...(ev.body as Bodies["setting_said"]), seq: ev.seq });
+        return void this.bySeq.set(ev.seq, null);
       case "memory_recalled": {
         // D304: one line under the message it names, never an entry of its own.
         const b = ev.body as Bodies["memory_recalled"];
@@ -1008,6 +1013,8 @@ export class Store {
     for (const k of sc.sentReplies) this.sentReplies.add(k);
     const notedHas = new Set(this.noted.map((n) => n.seq));
     this.noted = sc.noted.filter((n) => !notedHas.has(n.seq)).concat(this.noted);
+    const setHas = new Set(this.setLines.map((n) => n.seq));
+    this.setLines = sc.setLines.filter((n) => !setHas.has(n.seq)).concat(this.setLines);
     this.taskPeers = sc.taskPeers.concat(this.taskPeers);
     this.readUpTo = Math.max(this.readUpTo, sc.readUpTo);
     this.lastUserSeq = Math.max(this.lastUserSeq, sc.lastUserSeq);

@@ -47,6 +47,7 @@ with the author's accounts laid over it (`.shots/d296/before`, `.shots/d296/afte
 | A row that goes elsewhere, with its tile | `tileLinkRow` (`settings_rows.go`) | the list rows of the phone's Settings | AI accounts → Devices (the agents' coins); Your devices and AI accounts (a clay laptop) |
 | A switch alone at a row's right edge | `switchControl` in `tileRow` | `Switch` (`controls.tsx`, D295) | Use my voice; a service's 自己留意 |
 | The partner's one word after a change | `say` / `saidLine` (`settings_rows.go`) | `say` / `Said` (`set-grid.tsx`) | Quiet hours, the default wait, a service's watch switch, To-do sources' choices and removal, Agent messaging's trust changes, a rule's removal, a folder move |
+| A setting said in the conversation, under the reply (D-PENDING) | `setLine` (`setsaid.go`), the Noted line's look | `SetLine` (`set-said.tsx`), `proof noted-line` | 改好了 with 撤销, 改回去了, this device's look, 在设置里打开 |
 | A list of names of one kind | `listWords` (、 / , ) | `t("acct.sep")` | oo's accounts; your details |
 | A thing never set up, resting until chosen (D337, D365) | `chatHeadWith` + `chatSetUp` (`chats.go`); the own number's group | `RestRow`, the rows of one 还能连上 / You can also connect group (`channels.tsx`, D720 setpolish-web); `own-phone.tsx` | Chat apps (Telegram, Slack, Feishu / Lark, WeChat); calls from your own number |
 | A choice of a few as a row, the choice at the right edge (D432) | `tileRow` with `choices` | `chat-row` with `Seg` | 等多久再按默认做, 每天最多, To-do sources' 新的来了 and 做完以后 |
@@ -2196,3 +2197,48 @@ Walked: both themes, zh and en at real lengths (**Midnight** / **午夜**, **它
 tile), Mac 1000 and 1400, web 390 and 1000 (the tiles two to a row under 480), keyboard (the tiles
 are one radio group: Tab reaches the chosen one, arrows move, Enter or Space wears; the focus is the
 ring at half strength), reduced motion (no lift or sink; colours still change).
+
+## 说一声就改 / Change a setting by saying it (D-PENDING)
+
+「别半夜吵我」, 「换成深色」, 「把 agent 通信关了」, 「发现什么别主动说了」 said in the conversation. Find a setting
+(D663) already promised **跟我说想改什么，我来改。**; until now the partner could only keep rules, Without
+asking, what it thinks with, New tasks start and projects, and for every other row it gave directions.
+
+- **Who and what they feel.** F most: they should never learn where a setting lives. C ("will it bother
+  me at night?") says it the way they'd say it to a person. H says it mid-flow instead of opening a pane.
+  Before: a menu path in the partner's words, then three panes. After: it is changed, said back in one
+  line, and one tap takes it back.
+- **One verb, one index, one write.** The partner's `setting_change` reads Find a setting's index: the ids
+  both clients' indexes share (web `setfind.ts`, Mac `setfind.go`), each said once in protocol
+  `setting-talk.ts` as how talk changes it. A call with no id returns, as facts, each setting the home
+  can set by talk (id, what it is, its value now, its values), the settings each device keeps, the
+  settings another verb keeps (brain_switch, new_tasks, the partner tool, without_asking, rule_save,
+  peer_rule) and the ids only Settings changes. The model picks by meaning; no code reads the person's
+  words. A change goes through the settings store's own `set`, the write the panes' `settings_set` makes.
+  Tests fail when either index gains an id the table doesn't say (core `setting-talk.test.ts`).
+- **What changes at once:** notifications, quiet hours, 发现了就说 / When I notice something, its month
+  budget, how long a question waits, memory, the hand-off when a limit runs out, updates at night, and
+  Agent messaging off. A value outside the setting's own choices changes nothing.
+- **The line under the reply** (the Noted line's look, D329/D444: `notedLine` / `proof noted-line`, SM in
+  the muted ink, one quiet action), shown only until the person speaks again, then gone (Settings holds
+  the rest): **改好了「免打扰」** with the value now apart and **撤销**; Undo puts the value back through the
+  same write (`setting_undo`), no question asked (it is the undo), and the line reads **改回去了「免打扰」**.
+  The partner's own words say what will now happen, in one line (D296's partner word); the line names
+  the setting, so the words never carry a menu path.
+- **D61's floor is a card.** A change that lets something in (Agent messaging on: other agents reach the
+  partner) is never applied from words: the verb puts a card in the conversation, **让你的其他 agent 通过
+  Nowledge Bridge 找到我？** with **打开 Agent 通信** and **先不要**, no default, and core applies it on the
+  person's own Go. Without asking stays its own verb's (D495), which checks the person's words.
+- **Each device's own.** Light and dark are kept by each device (D302). The home can't reach in, so the
+  line offers **这台换成深色** on whatever device it is read on, and reads **这台：深色** once it is.
+- **Never by talk.** Sign-ins, keys, cards, pairings, chat apps, connecting accounts and to-do sources,
+  plugins and the device's own choices: the partner says so in one line and the line under it, **「Telegram」
+  要你自己在设置里弄** with **在设置里打开**, opens the pane landed on that row (D663's jump, `jumpTo` /
+  `setJump`).
+- **Only the person's words.** The verb changes nothing in a turn the person didn't start with their own
+  message: a task's report or another agent's message never changes their settings.
+- Shared pieces: the Noted line's look on both clients (`set-said.tsx` `SetLine`, Mac `setsaid.go`
+  `setLine`), `jumpTo` / `setJump`, `setPaper` / `SetAppearance`.
+- Shots: `.shots/setting-by-talk/web/` (1180, 390 and 320, zh and en, light and dark; the line taken
+  back; the look tapped) and `.shots/setting-by-talk/mac/` (1150, zh and en, light and dark: changed,
+  taken back, the look and a chat app).

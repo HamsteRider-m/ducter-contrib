@@ -60,6 +60,22 @@ If nothing matches, your partner says so and offers **Tell Ducter in the convers
 ask it to change something just by saying it. **⌘K** finds the settings you name too, under
 **Settings**.
 
+## Change a setting by saying it
+
+You can also just say it in the conversation: "don't ping me between 11pm and 8am", "stop telling
+me what you notice, I'll ask", "turn off Agent messaging". Your partner changes it and says so in
+one line, and a quiet line under its reply names the setting with **Undo**, there until you say
+something next.
+
+A few things work differently:
+
+- **Light and dark** belong to each device, so the line under the reply offers **Make this one
+  dark** on whichever screen you tap it.
+- **Turning Agent messaging on** lets your other agents reach your partner, so it is never changed
+  from words alone: a card asks, and only your tap turns it on.
+- **Sign-ins, keys, cards, chat apps and plugins** are yours to set up. Your partner says so, and
+  **Open in Settings** under its reply takes you right to the row.
+
 ## Overview
 
 Settings opens with what needs you first. Your partner says so in one line (with a little flag

@@ -82,6 +82,17 @@ var zhSetFind = Table{
 	"setfind.syn.lend":       "加电脑、服务器、做事的电脑",
 	"setfind.syn.docs":       "帮助、文档、说明、怎么用",
 	"setfind.syn.report":     "反馈、问题、bug、报错",
+	// D-PENDING: 说一声就改 / a setting changed by saying it, the line under the reply.
+	"setsaid.set":              "改好了「%s」",
+	"setsaid.undo":             "撤销",
+	"setsaid.undone":           "改回去了「%s」",
+	"setsaid.device":           "「%s」每台设备各自设",
+	"setsaid.device.go.dark":   "这台换成深色",
+	"setsaid.device.go.light":  "这台换成浅色",
+	"setsaid.device.go.system": "这台跟随系统",
+	"setsaid.device.now":       "这台：%s",
+	"setsaid.where":            "「%s」要你自己在设置里弄",
+	"setsaid.where.go":         "在设置里打开",
 }
 
 var enSetFind = Table{
@@ -161,6 +172,17 @@ var enSetFind = Table{
 	"setfind.syn.lend":       "add a computer, server, worker",
 	"setfind.syn.docs":       "help, docs, guide, how to",
 	"setfind.syn.report":     "feedback, bug, issue, report a problem",
+	// D-PENDING: a setting changed by saying it, the line under the reply.
+	"setsaid.set":              "Changed “%s”",
+	"setsaid.undo":             "Undo",
+	"setsaid.undone":           "Changed “%s” back",
+	"setsaid.device":           "“%s” is per device",
+	"setsaid.device.go.dark":   "Make this one dark",
+	"setsaid.device.go.light":  "Make this one light",
+	"setsaid.device.go.system": "Have this one follow the system",
+	"setsaid.device.now":       "This one: %s",
+	"setsaid.where":            "“%s” is yours to set up",
+	"setsaid.where.go":         "Open in Settings",
 }
 
 func init() {

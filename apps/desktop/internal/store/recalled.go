@@ -37,3 +37,9 @@ func (s *Store) RecalledFor(seq int64) *Recalled {
 	}
 	return r
 }
+
+// SetLine is one setting line (D-PENDING, 说一声就改) with its own seq.
+type SetLine struct {
+	Seq int64
+	protocol.SettingSaid
+}

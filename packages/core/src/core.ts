@@ -80,6 +80,7 @@ import { openPartners, type Partners, type PartnerError } from "./partners.ts";
 import { openCustomFigures, type CustomFigures } from "./partner-kit.ts";
 import { registerPartnerTool } from "./partner-tool.ts";
 import { createPartnerDrafts, type DraftRunner, type PartnerDrafts } from "./partner-draft.ts";
+import { createSettingTalk, type SettingTalk } from "./setting-talk.ts";
 import { DEFAULT_PARTNER, channelOf, isOtherChannel } from "@ducter/protocol/src/partners.ts";
 import { asSeenBy, createWhose, partnerView } from "./partner-view.ts";
 import { createGate, openDeviceAuth, type DeviceAuth } from "./auth.ts";
@@ -552,6 +553,7 @@ export interface Core extends CoreApi {
   partners: Partners;
   /** D808 (#374): a partner makes a partner: the drawing tasks, their cards and the Add it. */
   partnerDrafts: PartnerDrafts;
+  settingTalk: SettingTalk;
   /** #374: validated custom clay figure packs under <dataDir>/figures/. */
   customFigures: CustomFigures;
   /**
@@ -798,6 +800,8 @@ export function startCore(opts: CoreOptions = {}): Core {
       await runner.send(taskId, text, undefined, forwardFrom(r), undefined, undefined, { answer: true });
     },
   });
+  // D-PENDING: 说一声就改: what the partner can set by talk, and the floor card's Go, through settings.set.
+  const settingTalk = createSettingTalk({ settings, log, decisions: () => decisions, lang: langNow });
   const living = createLiving({ log, tasks, decisions, clock, partnerHears: () => !!partner, ...(partners.on() ? { streamOf: (c: TaskCard) => channelOf(whose.ofTask(c.taskId)) } : {}) });
   const mcpSecret = loadSecret(dataDir);
   const mcp = createMcpHub({ secret: mcpSecret });
@@ -2014,6 +2018,8 @@ export function startCore(opts: CoreOptions = {}): Core {
   });
   // D510: 以后默认在 hel 上跑，用 Codex: the partner sets New tasks start from the person's words.
   registerNewTasksTool(mcp, { settings, computers: whereComputers, partners });
+  // D-PENDING: 说一声就改 / a setting changed by saying it: the partner's setting_change, through the same write.
+  api.settingTalk = settingTalk;
   // D476: the home in the partner's [devices] line: its name, the names the person calls it, its agents.
   api.homeDevice = () => {
     const home = whereComputers()[0]!;
@@ -3797,6 +3803,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     partners,
     customFigures,
     partnerDrafts,
+    settingTalk,
     channels,
     settings,
     bridgeLink,
@@ -3936,6 +3943,7 @@ export function startCore(opts: CoreOptions = {}): Core {
       computer?.close();
       autofill.stop();
       partnerDrafts.stop();
+      settingTalk.stop();
       keys.stop();
       keyCopy.stop();
       deviceSignIn.stop();

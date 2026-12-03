@@ -243,6 +243,13 @@ export interface CoreApi {
     /** D401: the rules Ducter kept by itself from this user message (seq). */
     keptFrom?(seq: number): RuleView[];
   };
+  /** D-PENDING: 说一声就改: what can be set by talk (true world state) and one change, through Settings' own write. */
+  settingTalk?: {
+    list(): unknown;
+    change(a: { id: string; value?: string; persona?: string; replyTo?: number }): Record<string, unknown>;
+    /** 撤销 / Undo on a fresh line: true when the setting went back. */
+    undo(seq: number): boolean;
+  };
   /** D413: what the person said may go without asking. D495: recorded by the partner's without_asking tool. */
   standing?: {
     list(): import("./standing.ts").StandingView[];

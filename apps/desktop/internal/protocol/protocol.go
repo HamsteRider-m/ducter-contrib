@@ -122,6 +122,7 @@ const (
 	KindMemoryNoted      = "memory_noted"
 	KindMemoryRecalled   = "memory_recalled"
 	KindMemoryListed     = "memory_listed"
+	KindSettingSaid      = "setting_said"
 	KindBridgeMsg        = "bridge_msg"
 	KindBridgeRead       = "bridge_read"
 )
@@ -375,6 +376,9 @@ type Decision struct {
 	// Handover (D809): the person's own conversation is still open
 	// where it runs; Go (等你在那边退出就接上) waits for it to close there.
 	Handover *HandoverAsk `json:"handover,omitempty"`
+	// Setting (D-PENDING): a setting asked for by talk that lets something
+	// in (Agent messaging on); Go, the person's own tap, applies it.
+	Setting *SettingAsk `json:"setting,omitempty"`
 	// Look (D437): what another AI still found in what this Go sends.
 	Look *DecisionLook `json:"look,omitempty"`
 	// Untrusted (D780): a task that started from untrusted content asks to
@@ -882,6 +886,30 @@ type NotedReplaced struct {
 	Title string `json:"title"`
 }
 
+// SettingSaid (D-PENDING, 说一声就改) is the quiet line under the partner's reply
+// after a setting said in the chat: Did is "set" (changed, with Undo),
+// "undone" (that Undo; Of is the line's seq), "device" (each device's own:
+// the line changes this one to To) or "where" (not by talk: the line opens
+// it in Settings). ID is Find a setting's id.
+type SettingSaid struct {
+	ID      string `json:"id"`
+	Did     string `json:"did"`
+	ReplyTo int64  `json:"replyTo,omitempty"`
+	To      string `json:"to,omitempty"`
+	Of      int64  `json:"of,omitempty"`
+}
+
+// SettingAsk names the setting a floor card changes (D-PENDING).
+type SettingAsk struct {
+	ID string `json:"id"`
+}
+
+// SettingUndo is 撤销 / Undo on a fresh setting line (D-PENDING), by its seq.
+type SettingUndo struct {
+	T   string `json:"t"` // "setting_undo"
+	Seq int64  `json:"seq"`
+}
+
 // MemoryUndo is 撤销 / Undo on a fresh Noted line (D329), by its seq.
 type MemoryUndo struct {
 	T   string `json:"t"` // "memory_undo"
@@ -1136,6 +1164,8 @@ func (e LogEvent) Typed() (any, error) {
 		v = &MemoryRecalled{}
 	case KindMemoryListed:
 		v = &MemoryListed{}
+	case KindSettingSaid:
+		v = &SettingSaid{}
 	case KindWaiter:
 		v = &Waiter{}
 	case KindBridgeMsg:

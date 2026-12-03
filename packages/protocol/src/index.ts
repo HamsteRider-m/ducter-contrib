@@ -555,6 +555,10 @@ export interface Bodies {
     // person's own tap; core installs its figure and adds it, and it walks into its own conversation.
     // Hold (先不要 / Not now) keeps the draft with its task. No default, never on its own.
     partnerDraft?: import("./partners.ts").PartnerDraftAsk;
+    // D-PENDING: a setting the person asked for by talk that lets something in (D61's floor: Agent
+    // messaging on): Go is the person's own tap, and core applies the patch through Settings' own
+    // write. No default, never on its own.
+    setting?: { id: string; patch: SettingsPatch };
     // D809: the person's own session is still open where they run it: Go (等你在那边退出就接上 /
     // Pick it up when you close it there) waits for it to close there, then carries it on. No default.
     handover?: { agent: string; sessionId: string; device: string; folder: string; ask?: string };
@@ -958,6 +962,12 @@ export interface Bodies {
    */
   mem_file: { media: string; name: string; by: "tap" | "partner" | "auto"; op: "add" | "update" | "folder" | "space"; space?: string; target?: string; ok: boolean; uri?: string; rev?: number; why?: string; message?: string; code?: number; raw: string };
   memory_noted: { title: string; memoryId?: string; replyTo?: number; replaced?: { id?: string; title: string }; waiting?: string };
+  // D-PENDING: 说一声就改 / a setting changed by saying it (setting-talk.ts). One quiet line under the
+  // partner's reply (replyTo), shown while the person hasn't spoken since. did: "set" (changed through
+  // Settings' own write; undo is the patch that puts it back, offered as 撤销 / Undo), "undone" (that
+  // Undo, of: the line's seq), "device" (each device's own: the line changes the device it is tapped
+  // on to `to`), "where" (not by talk: the line opens the setting in Settings, landed on its row).
+  setting_said: { id: string; did: "set" | "undone" | "device" | "where"; replyTo?: number; undo?: SettingsPatch; to?: string; of?: number };
   // D652: the person said a memory is wrong, and what Ducter did with that. Mem's feedback verb
   // (memory_feedback, MCP only today) is where it goes; until nmem has one this is the record of the
   // intent (sent false), replayed when the CLI grows the verb (design/todo.md's trigger). Never a
@@ -2090,6 +2100,8 @@ export type ClientFrame =
   // D329: 撤销 / Undo on a fresh 记下了 / Noted line: the save is taken back at once (archived in Mem,
   // never deleted; a memory it replaced comes back), no question asked. Answered with a settings frame.
   | { t: "memory_undo"; seq: number }
+  // D-PENDING: 撤销 / Undo on a fresh setting_said line: the setting goes back through Settings' own write.
+  | { t: "setting_undo"; seq: number }
   // D304: 这周记下的 / What it learned this week, line by line: confirm one as right, or correct its
   // words (written back to Nowledge Mem through nmem when the line has the memory's id).
   | { t: "memory_confirm"; seq: number }

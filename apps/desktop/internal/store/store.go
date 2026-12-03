@@ -766,6 +766,9 @@ type Store struct {
 	// Listed is the one whole-list line under an answer about what it remembers
 	// (D689), by the seq of the message it stands under.
 	Listed map[int64]*Listed
+	// SetLines (D-PENDING, 说一声就改) are the setting lines under the
+	// partner's replies, oldest first.
+	SetLines []SetLine
 	// OutOps (D433) is each outgoing Bridge message's latest word, by its op:
 	// sending, sent, failed, unknown or unconfirmed, so 最近 / Recently can
 	// say one that hasn't gone, not only the ones that did.
@@ -1796,6 +1799,9 @@ func (s *Store) ApplyEvent(ev protocol.LogEvent) {
 		if _, had := s.Listed[b.AboutSeq]; !had {
 			s.Listed[b.AboutSeq] = &Listed{Seq: ev.Seq, MemoryListed: *b}
 		}
+		s.bySeq[ev.Seq] = nil
+	case *protocol.SettingSaid:
+		s.SetLines = append(s.SetLines, SetLine{Seq: ev.Seq, SettingSaid: *b})
 		s.bySeq[ev.Seq] = nil
 	case *protocol.MemoryNoted:
 		if strings.TrimSpace(b.Title) == "" {
