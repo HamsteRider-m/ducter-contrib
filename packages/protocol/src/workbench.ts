@@ -62,7 +62,10 @@ export type WbRequest =
   | { op: "sim_act"; udid: string; act: SimAct; value?: string }
   // D534: files in the working copy whose path matches q (the @ list in a task's composer): a
   // repo's tracked and untracked ones (git ls-files), else a folder's, walked to a bound.
-  | { op: "find"; q: string };
+  | { op: "find"; q: string }
+  // D-PENDING: a subagent's own conversation (subagent.ts), from its harness's record; `size`: the
+  // record's size the client already holds (an unchanged one answers with nothing).
+  | { op: "agent"; job: string; size?: number; /** It still runs: a call under way waits for its result. */ running?: boolean };
 
 export type WbAnswer =
   | { op: "files"; path: string; entries: WbEntry[]; more: number }
@@ -92,7 +95,8 @@ export type WbAnswer =
   | { op: "sim_frame"; udid: string; /** data: URL (JPEG) */ image: string; w: number; h: number }
   // shot: the full screenshot (a PNG data: URL); otherwise the simulator's settings after the act.
   | { op: "sim_act"; udid: string; act: SimAct; sim?: WbSim; image?: string }
-  | { op: "find"; q: string; paths: string[] };
+  | { op: "find"; q: string; paths: string[] }
+  | import("./subagent.ts").AgentRead;
 
 /** D220: a booted iOS Simulator on the task's computer. */
 export interface WbSim {

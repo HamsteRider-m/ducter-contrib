@@ -530,6 +530,9 @@ type trayLine struct {
 	open                  *bool
 	act                   func()
 	reserve               bool
+	// here (D-PENDING): the row whose conversation is open now: the warmed
+	// surface and its words in ink, said to a screen reader as selected.
+	here bool
 }
 
 // trayRow draws one trayLine; it says whether the row was pressed (only a
@@ -553,9 +556,12 @@ func (a *App) trayRow(c *ui.Context, r trayLine) bool {
 			}
 			main.Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(name).Focusable()
 			hover = main.Hovered()
+			if r.here {
+				main.Selected(true)
+			}
 			if main.Pressed() {
 				main.Background(t.LineSoft)
-			} else if hover {
+			} else if hover || r.here {
 				main.Background(t.Surface)
 			}
 			clicked = main.Clicked()
@@ -578,7 +584,7 @@ func (a *App) trayRow(c *ui.Context, r trayLine) bool {
 			if r.fold {
 				ink = t.InkMuted
 			}
-			if hover {
+			if hover || r.here {
 				ink = t.Ink
 			}
 			uiText(c, r.words).FontSize(t.SM).FontWeight(w).TextColor(ink).SingleLine().MinWidth(0).Shrink(1).Grow(1).Tooltip(r.words)

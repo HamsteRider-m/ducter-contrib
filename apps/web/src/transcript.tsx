@@ -37,6 +37,7 @@ import { cantClause, cantLine } from "./cant.tsx";
 import { MediaBlock } from "./media.tsx";
 import { DocLine } from "./doc-line.tsx";
 import { attention, effortOf, endable, finished, harnessOf, modelOf, placeOf, title, type Task } from "./store.ts";
+import { openAgentTask } from "./agent-view.tsx";
 import { manyComputers, taskWhere } from "./where.ts";
 import { rangeOf, topsOf } from "./vlist.ts";
 import { Menu, MenuItem, MenuSep } from "./menu.tsx";
@@ -285,7 +286,8 @@ const OUTPUT_LINES = 12;
  * held event and opened as plain text in the browser's own viewer, never laid out in the page.
  */
 function fullText(seq: number): string {
-  const task = A.route.name === "task" ? A.S.tasks.get(A.route.id) : undefined;
+  // D-PENDING: a subagent's conversation open in its place reads its own events.
+  const task = openAgentTask() ?? (A.route.name === "task" ? A.S.tasks.get(A.route.id) : undefined);
   const ev = task?.events[lowerBound(task.events, seq)];
   if (!ev || ev.seq !== seq) return "";
   const b = ev.body as { text?: string; summary?: string; brief?: string; tool?: { output?: string } };
@@ -1180,7 +1182,7 @@ class TurnView extends Component<{ task: Task; turn: Turn; queued: boolean; live
         {ag?.first && <AgainLine id={ag.id} n={ag.n} at={clockOf(ag.at)} />}
         {/* D677: what Ducter told it, one line in the person's words; what it read opens under it. */}
         {(p?.k === "wake" || p?.k === "told") && <RelayLine line={promptLine(p, A.nameOf(task.card?.persona))} at={seqClock(task, p.seq)} raw={p.text || undefined} persona={task.card?.persona} figure={p.k === "told"} />}
-        {p?.k === "brief" && <PromptCard task={task} b={p} label={p.by === "you" ? t("task.asked.you") : t("task.asked", A.nameOf(task.card?.persona))} />}
+        {p?.k === "brief" && <PromptCard task={task} b={p} label={p.by === "you" ? t("task.asked.you") : p.by === "agent" ? t("agent.asked", harnessName(harnessOf(task))) : t("task.asked", A.nameOf(task.card?.persona))} />}
         {p?.k === "brief" && <RecalledLine task={task} />}
         {p?.k === "partner" && <PartnerRelay task={task} b={p} at={seqClock(task, p.seq)} />}
         {p?.k === "you" && <YouBubble task={task} b={p} />}

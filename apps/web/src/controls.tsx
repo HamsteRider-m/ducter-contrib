@@ -1137,7 +1137,7 @@ export function IconBtn(p: { label: string; about?: string; tip?: string; presse
  * words). goes (D591): the row goes elsewhere (a task), its chevron pointing on, never expanded. The
  * Mac's `trayRow`.
  */
-export function TrayRow(p: { mark?: ComponentChildren; markAbout?: string; words: string; head?: boolean; tone?: string; side?: ComponentChildren; open?: boolean; goes?: boolean; onClick?: () => void; act?: ComponentChildren; children?: ComponentChildren }) {
+export function TrayRow(p: { mark?: ComponentChildren; markAbout?: string; words: string; /** D-PENDING: what a tap does, spoken (a row that goes: 打开它的对话，{words}). */ about?: string; head?: boolean; tone?: string; side?: ComponentChildren; open?: boolean; goes?: boolean; onClick?: () => void; act?: ComponentChildren; children?: ComponentChildren }) {
   const inner = (
     <>
       {p.mark && (
@@ -1156,7 +1156,7 @@ export function TrayRow(p: { mark?: ComponentChildren; markAbout?: string; words
     <div class={`tray-row${p.head ? " head" : ""}${p.tone ? ` ${p.tone}` : ""}${p.act !== undefined ? " has-act" : ""}`}>
       <div class="tray-line">
         {p.onClick ? (
-          <button type="button" class="tray-main" aria-expanded={p.open} onClick={p.onClick}>
+          <button type="button" class="tray-main" aria-expanded={p.open} aria-label={p.about} aria-current={p.tone?.split(" ").includes("here") ? "true" : undefined} onClick={p.onClick}>
             {inner}
           </button>
         ) : (

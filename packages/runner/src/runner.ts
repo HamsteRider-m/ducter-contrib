@@ -46,7 +46,8 @@ export const roomReason = (device: string) => `device:room:${device}`;
 export const ROOM_LOOK_MS = 15_000;
 
 type HarnessId = SessionSpec["harness"];
-type From = NonNullable<Bodies["task_event"]["from"]>;
+// Who said words to a task the runner sends (never "agent": that is a subagent's own record, D-PENDING).
+type From = Exclude<NonNullable<Bodies["task_event"]["from"]>, "agent">;
 const HARNESSES: readonly HarnessId[] = HARNESS_IDS;
 
 export interface RunnerOptions {
@@ -513,6 +514,26 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
   // D214: the workbench for the tasks on this machine; what the user changed in each task's files
   // since its last turn, said to it with the next one.
   const bench = wbHost({ dataDir: core.dataDir, folders: { changes: (id, o) => folders.changes(id, o), undo: (id, o) => folders.undo(id, o) } });
+  // D-PENDING: the sessions a task's agent ran in (its live one, the ones before a switch), newest
+  // first; for a task the runner holds no state of, from its Log's "session started" lines.
+  const agentSessions = (taskId: string, t: TaskRt | undefined): { harness: string; id: string }[] => {
+    const out: { harness: string; id: string }[] = [];
+    const add = (harness: string | undefined, id: string | undefined) => {
+      if (harness && id && !out.some((x) => x.harness === harness && x.id === id)) out.push({ harness, id });
+    };
+    if (t) {
+      add(t.base.harness, t.sessionId ?? t.loggedSessionId);
+      for (const [h, id] of Object.entries(t.past ?? {})) add(h, id);
+    }
+    if (!out.length) {
+      const evs = core.log.read({ stream: stream(taskId), kinds: ["task_event"], limit: 50_000 });
+      for (let i = evs.length - 1; i >= 0; i--) {
+        const raw = (evs[i]!.body as Bodies["task_event"]).raw as { sessionId?: unknown; harness?: unknown } | undefined;
+        if (typeof raw?.sessionId === "string") add(typeof raw.harness === "string" ? raw.harness : core.tasks.get(taskId)?.harness, raw.sessionId);
+      }
+    }
+    return out;
+  };
   const userEdits = new Map<string, Map<string, "edited" | "reverted">>();
   // #295: what the user changed goes after a /command they typed, so the command stays first.
   const takeEdits = (taskId: string, text: string): string => {
@@ -3480,7 +3501,9 @@ export function createRunner(core: CoreApi, opts: RunnerOptions = {}): RunnerExt
       const ops = t?.ops ?? opsFor(place);
       const cwd = t?.spec.cwd ?? (ops.device ? remoteCwd(place) : cwdOf(place, taskId, core.dataDir));
       if (ops.device && !ops.device.online()) throw new WbFail("offline");
-      const answer = await ops.wb({ taskId, cwd, place, req, ...(o.said ? { said: o.said } : {}), ...(o.exclude ? { exclude: o.exclude } : {}), ...(o.simSaid ? { simSaid: true } : {}) });
+      // D-PENDING: a subagent's record lives under the session its agent ran in: every one this task had, newest first.
+      const sessions = req?.op === "agent" ? agentSessions(taskId, t) : undefined;
+      const answer = await ops.wb({ taskId, cwd, place, req, ...(o.said ? { said: o.said } : {}), ...(o.exclude ? { exclude: o.exclude } : {}), ...(o.simSaid ? { simSaid: true } : {}), ...(sessions ? { sessions } : {}) });
       if (answer.op === "write" || answer.op === "revert") {
         // The user's own change to the task's files: the task hears of it with its next turn,
         // and the Log keeps it (never drawn in the transcript: it has no note, D207).

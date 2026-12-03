@@ -470,7 +470,7 @@ function run(me: Me, had: string | undefined, device: string, glance?: Glance) {
   A.onChange(() => void (shown = location.hash));
   // D578: a sheet, the live view or a viewer is a history entry of its own, so Back closes it and
   // stays in Ducter even from the tab's first page; a menu (no entry) is still closed by Back below.
-  const layers = layerHistory(history, () => location.href, () => !!(A.sheet || A.live || A.viewer || A.fileView || A.fileLink));
+  const layers = layerHistory(history, () => location.href, () => !!(A.sheet || A.live || A.viewer || A.fileView || A.fileLink || A.agentView));
   A.onChange(() => layers.sync());
   layers.sync();
   addEventListener("popstate", (e) => {

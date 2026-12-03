@@ -8,9 +8,10 @@ import { AppUpdateRow } from "./app-update.tsx";
 import { ComputerLine } from "./computer-use.tsx";
 import { AutoText, ComposerBox, ComposerHints, WordsWithRefs } from "./composer.tsx";
 import { BgTray } from "./bg-tray.tsx";
+import { AgentFoot, AgentPage } from "./agent-view.tsx";
 import { scaledRow } from "./text-scale.ts";
 import { HandsetAskBody, HandsetLine, handsetAskTitle } from "./handset.tsx";
-import type { AgentUpdate, Attention, Bodies, Candidate, CantStart, DeviceHarness, DeviceUpdate, DeviceView, EvidenceRef, FolderChange, FolderSummary, LivingItem, OoDetect, Reach } from "@ducter/protocol";
+import type { AgentUpdate, Attention, BgJob, Bodies, Candidate, CantStart, DeviceHarness, DeviceUpdate, DeviceView, EvidenceRef, FolderChange, FolderSummary, LivingItem, OoDetect, Reach } from "@ducter/protocol";
 import { Fragment, type ComponentChildren } from "preact";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
 import { DUCTER_VERSION } from "@ducter/protocol/src/version.ts";
@@ -3430,6 +3431,9 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
   // D484: its pull request, one tap from the head while it is not finished (a finished one's
   // result has its own buttons).
   const pr = !finished(task) ? taskPr(task) : undefined;
+  // D-PENDING: a subagent's own conversation opened from the tray stands in the transcript's place.
+  const av = A.agentView?.taskId === id ? A.agentView : undefined;
+  const agentJob: BgJob | undefined = av ? (task.card?.background?.jobs.find((j) => j.id === av.job) ?? { id: av.job, kind: "agent", title: "", at: task.openedAt ?? "", state: "unknown" }) : undefined;
   return (
     <>
       {column ? null : full ? (
@@ -3443,6 +3447,9 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
       ) : (
         <Top
           back={t("nav.back")}
+          // D-PENDING: one screen, one back: with a subagent's conversation open, the bar's back
+          // returns to its task first (as the gesture, Esc and the page's own back row do).
+          up={agentJob ? { label: cutAtWord(shortTitle(safe(title(task))), 28) || t("task.unknown"), go: () => A.closeAgent() } : undefined}
           own={phone}
           extra={
             compact ? (
@@ -3480,8 +3487,12 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
         }
         const far = !scroll.current.following && gapOf(el) > TASK_JUMP_GAP;
         if (far !== away) setAway(far);
-        if (el.scrollTop < 400) A.moreAtHead(id);
+        if (el.scrollTop < 400 && !agentJob) A.moreAtHead(id);
       }}>
+        {agentJob ? (
+          <AgentPage key={agentJob.id} task={task} job={agentJob} />
+        ) : (
+        <>
         <div class="task-head" data-hero={id}>
           {/* D542: the partner's mark at the title's size, inline before it, never a poster beside the
               page (what it waits for is the wait line's words). */}
@@ -3562,9 +3573,11 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
         {/* D609: the record's one line, under the last report; no card. */}
         {task.card?.handoff && <HandoffNote h={task.card.handoff} />}
         <OutsideActs task={task} />
+        </>
+        )}
       </main>
-      {full && !column && <Locator task={task} scroller={scroller} onJump={() => { scroll.current.detach(); scheduleSave(); }} />}
-      {away && (
+      {full && !column && !agentJob && <Locator task={task} scroller={scroller} onJump={() => { scroll.current.detach(); scheduleSave(); }} />}
+      {away && !agentJob && (
         <div class="jump-dock">
           <button class="jump" aria-label={t("jump.latest")} title={t("jump.latest")} onClick={() => jumpToEnd(true)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -3574,15 +3587,22 @@ export function TaskView({ id, full, column }: { id: string; full?: boolean; /**
         </div>
       )}
       {/* D521: its agent's background work, over the composer. */}
-      <BgTray taskId={id} bg={task.card?.background} />
-      <TaskFoot task={task} blocks={blocks} />
-      {/* A pending ask sits over the composer, where the answer is typed (D152). */}
-      {d && !d.resolved && (
-        <div class="ask-dock">
-          <DecisionCard d={d} taskId={id} inTask />
-        </div>
+      <BgTray taskId={id} bg={task.card?.background} harness={harnessOf(task)} openJob={agentJob?.id} />
+      {agentJob ? (
+        // D-PENDING: read only: where the composer stands, what this is and where to speak.
+        <AgentFoot />
+      ) : (
+        <>
+          <TaskFoot task={task} blocks={blocks} />
+          {/* A pending ask sits over the composer, where the answer is typed (D152). */}
+          {d && !d.resolved && (
+            <div class="ask-dock">
+              <DecisionCard d={d} taskId={id} inTask />
+            </div>
+          )}
+          <Composer taskId={id} />
+        </>
       )}
-      <Composer taskId={id} />
     </>
   );
 }

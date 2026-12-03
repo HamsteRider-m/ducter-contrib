@@ -151,6 +151,9 @@ func (a *App) turn(c *ui.Context, task *store.Task, tu *Turn, queued, live bool)
 			if p.By == "you" {
 				label = a.L.T("task.asked.you")
 			}
+			if p.By == "agent" { // D-PENDING: a subagent's own conversation
+				label = a.L.T("agent.asked", harnessName(task.Harness()))
+			}
 			a.promptCard(c, task, p, label)
 			a.recalledLine(c, task)
 		case "partner":
