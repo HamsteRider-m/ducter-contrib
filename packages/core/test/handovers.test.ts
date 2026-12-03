@@ -247,3 +247,55 @@ test("a hand-over is checked and cleaned before it is kept", () => {
   expect(h.note).not.toContain("FAKEtestTOKENnotreal0000");
   expect([...h.note].length).toBeLessThanOrEqual(12_000 + 20);
 });
+
+function failing(answer: () => Record<string, unknown>, lang: "en" | "zh") {
+  const t = tempDir();
+  stops.push(t.cleanup);
+  const log = openLog({ path: join(t.dir, "log.db"), persona: "p" });
+  const calls: { op: string; args: unknown }[] = [];
+  const link = { id: "mac1", name: "Macbook Pro M3", online: () => true, call: async (op: string, args: unknown) => (calls.push({ op, args }), {}) };
+  const hv = createHandovers({
+    dataDir: join(t.dir, "data"),
+    log,
+    reader: createLocalAgents({ home: join(t.dir, "none"), env: {} }),
+    outside: () => ({ adopt: async () => answer(), tilde: (p: string) => p }) as never,
+    runner: () => ({}) as never,
+    persona: () => "p",
+    workers: () => ({ link: () => link, list: () => [] }) as unknown as WorkerLinks,
+    homeName: () => "hel",
+    language: () => lang,
+  });
+  const item = { version: 1, agent: "claude-code", sessionId: ID, pid: PID, cwd: "/Users/weyl/dev/ducter", at: new Date().toISOString(), until: new Date(Date.now() + HANDOVER_WAIT_MS).toISOString(), by: "terminal", home: "/Users/weyl", state: "closed" };
+  return { log, calls, hv, item };
+}
+
+test("closed but couldn't be carried on: the runner's own words never reach the person; one card with Try again, zh and en", async () => {
+  const RAW = "runner is not available (packages/runner failed to load)";
+  for (const lang of ["en", "zh"] as const) {
+    const { log, calls, hv, item } = failing(() => ({ ok: false, raw: true, message: RAW }), lang);
+    await hv.fromWorker("mac1", [item]);
+    const said = JSON.stringify(log.read({ stream: "channel", limit: 100 }).map((e) => e.body));
+    expect(said).not.toContain("runner is not available");
+    expect(said).not.toContain("packages/runner");
+    const card = log.read({ stream: "channel", kinds: ["decision"] }).map((e) => e.body as Bodies["decision"]);
+    expect(card).toHaveLength(1);
+    expect(card[0]).toMatchObject(lang === "zh" ? { question: "没能接着做：Claude Code 在 Macbook Pro M3 上一开始就出了错", goLabel: "再试一次" } : { question: "Couldn't carry on: Claude Code hit an error as it started on Macbook Pro M3", goLabel: "Try again" });
+    // The raw text stays in the record only (for whoever reads the Log).
+    expect(hv.list()[0]).toMatchObject({ state: "failed", why: RAW });
+    // 再试一次: written again there, so its next look carries it on.
+    log.append({ stream: "channel", origin: "user", kind: "decision_resolved", body: { decisionId: card[0]!.decisionId, option: "go", by: "user" } });
+    for (let i = 0; i < 50 && !calls.some((c) => c.op === "handover_wait"); i++) await Bun.sleep(10);
+    expect(calls.some((c) => c.op === "handover_wait")).toBe(true);
+  }
+});
+
+test("closed with a plain reason (its folder gone): said in words with Try again; its computer away: nothing said, tried at the next look", async () => {
+  let answer: Record<string, unknown> = { ok: false, away: true, message: "I can't reach Macbook Pro M3 right now." };
+  const { log, hv, item } = failing(() => answer, "en");
+  await hv.fromWorker("mac1", [item]);
+  expect(log.read({ stream: "channel", limit: 100 })).toEqual([]);
+  answer = { ok: false, message: "Its folder ~/dev/ducter isn't there any more." };
+  await hv.fromWorker("mac1", [item]);
+  const card = log.read({ stream: "channel", kinds: ["decision"] }).map((e) => e.body as Bodies["decision"]);
+  expect(card.map((c) => [c.question, c.goLabel])).toEqual([["Couldn't carry on your Claude Code conversation in ~/dev/ducter on Macbook Pro M3: Its folder ~/dev/ducter isn't there any more", "Try again"]]);
+});

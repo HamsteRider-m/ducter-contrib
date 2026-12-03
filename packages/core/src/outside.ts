@@ -82,7 +82,7 @@ export interface Outside {
    * written in the last two minutes goes once the person says it is closed (`closed`). `ask`: what
    * the person asks of it now, said with its first turn (from the conversation).
    */
-  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: AdoptOpts): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string }>;
+  adopt(runner: Runner | undefined, persona: string, agent: OutsideAgent, id: string, harness?: string, model?: string, o?: AdoptOpts): Promise<{ ok: boolean; taskId?: string; message?: string; open?: "running" | "recent"; reused?: true; device?: string; /** D-PENDING: its computer can't be reached now (tried again at the next look) */ away?: true; /** D-PENDING: message is the runner's own error text, for the record only */ raw?: true }>;
   /** D376: whether a session is still open where the person ran it (the reader's openNow). */
   openNow(agent: OutsideAgent, id: string): "running" | "recent" | undefined;
   /** D376: the first time the partner looks in these records for the person: true once, then false. */
@@ -323,13 +323,14 @@ export function createOutside(d: OutsideDeps): Outside {
   async function adoptThere(runner: Runner, persona: string, device: string, agent: OutsideAgent, id: string, harness: string | undefined, model: string | undefined, o: AdoptOpts, say: (typeof SAY)["en"], lang: LangTag) {
     const link = d.workers?.()?.link(device);
     const computer = link?.name ?? device;
-    if (!link || !link.online()) return { ok: false, message: fill(say.away, { computer }) };
+    if (!link || !link.online()) return { ok: false, away: true as const, message: fill(say.away, { computer }) };
     let r: LocalSessionAnswer;
     try {
       // D-PENDING: a session handed over is read there on that hand-over alone (the person's ask in its terminal).
       r = await link.call<LocalSessionAnswer>("local_session", { agent, id, ...(o.handover ? { handover: true } : {}) }, 10_000);
     } catch (err) {
-      return { ok: false, message: fill(/unknown op/.test((err as Error).message) ? say.old : say.away, { computer }) };
+      const old = /unknown op/.test((err as Error).message);
+      return { ok: false, ...(old ? {} : { away: true as const }), message: fill(old ? say.old : say.away, { computer }) };
     }
     if (!r?.allowed) return { ok: false, message: fill(say.notYet, { computer }) };
     const s = r.session;
@@ -359,7 +360,8 @@ export function createOutside(d: OutsideDeps): Outside {
       });
       return { ok: true, taskId: card.taskId };
     } catch (err) {
-      return { ok: false, message: (err as Error).message };
+      // D-PENDING: the runner's own words, never for a person's line (`raw`).
+      return { ok: false, raw: true as const, message: (err as Error).message };
     }
   }
 
@@ -494,7 +496,7 @@ export function createOutside(d: OutsideDeps): Outside {
         });
         return { ok: true, taskId: card.taskId };
       } catch (err) {
-        return { ok: false, message: (err as Error).message };
+        return { ok: false, raw: true as const, message: (err as Error).message };
       }
     },
   };

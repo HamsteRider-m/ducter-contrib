@@ -190,6 +190,8 @@ const SAY = {
     away: "I can't reach {computer} right now.",
     old: "Ducter on {computer} is too old for this: update it first.",
     failed: "Couldn't carry on your {agent} conversation in {folder} on {computer}: {why}",
+    failedStart: "Couldn't carry on: {agent} hit an error as it started on {computer}",
+    retry: "Try again",
   },
   zh: {
     waiting: "等你在 {computer} 上退出 {agent}，就接着做 {folder} 里那段对话",
@@ -200,6 +202,8 @@ const SAY = {
     away: "现在连不上 {computer}。",
     old: "{computer} 上的 Ducter 太旧了，先更新它。",
     failed: "没能接着做你 {computer} 上 {folder} 里那个 {agent} 对话：{why}",
+    failedStart: "没能接着做：{agent} 在 {computer} 上一开始就出了错",
+    retry: "再试一次",
   },
 };
 export const HANDOVER_WORDS = SAY;
@@ -300,7 +304,7 @@ export function createHandovers(d: {
       const out = d.outside();
       const r = out
         ? await out.adopt(d.runner(), d.persona(), h.agent, h.sessionId, undefined, undefined, { closed: true, device, handover: { ...(h.note ? { note: h.note } : {}), ...(h.ongoing ? { ongoing: h.ongoing } : {}) }, ...(h.ask ? { ask: h.ask } : {}) })
-        : { ok: false, message: "Past tasks are not available." };
+        : { ok: false, raw: true as const, message: "Past tasks are not available." };
       const w = say();
       const vars = { agent: harnessName(h.agent), folder, computer };
       if (r.ok && r.taskId) {
@@ -313,11 +317,13 @@ export function createHandovers(d: {
           d.log.append({ stream: "channel", origin: "partner", kind: "job_status", body: { jobId, taskId: r.taskId, state: "running", text: `the user handed their ${harnessName(h.agent)} conversation in ${folder} on ${computer} to Ducter; it closed there, and its task carries it on` } });
         }
       } else {
-        // It closed but couldn't be carried on (its folder gone, the computer away): said once, and the file stays for the next look only when the computer was away.
-        const away = /reach|连不上/.test(r.message ?? "");
-        if (!away) {
+        // It closed but couldn't be carried on: its computer away is tried again at the next look (the
+        // file stays). Else said once, on one card with 再试一次 / Try again, in a person's words (D415's
+        // shape when the reason is the runner's own error); the raw text stays in the record only.
+        if (!("away" in r && r.away)) {
           record({ device, computer, agent: h.agent, sessionId: h.sessionId, folder, at: h.at, until: h.until, state: "failed", endedAt: new Date(now()).toISOString(), by: h.by, ...(r.message ? { why: r.message } : {}) });
-          d.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: fill(w.failed, { ...vars, why: (r.message ?? "").replace(/[。.]$/, "") }) } });
+          const plain = ("raw" in r && r.raw) || !r.message ? fill(w.failedStart, vars) : fill(w.failed, { ...vars, why: r.message.replace(/[。.]$/, "") });
+          card({ agent: h.agent, id: h.sessionId, device, folder, ...(h.ask ? { ask: h.ask } : {}) }, plain, w.retry);
           await done(device, h.agent, h.sessionId);
         }
       }
@@ -325,6 +331,20 @@ export function createHandovers(d: {
       taking.delete(key);
     }
   }
+
+  /** One card in the conversation whose Go writes the hand-over again where it runs (the offer, 再试一次). */
+  const card = (o: { agent: LocalAgent; id: string; device: string; folder: string; ask?: string; persona?: string }, question: string, go: string): string => {
+    const decisionId = `d_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
+    offers.set(decisionId, { agent: o.agent, id: o.id, device: o.device, ...(o.ask ? { ask: o.ask } : {}), ...(o.persona ? { persona: o.persona } : {}) });
+    d.log.append({
+      ...(o.persona ? { persona: o.persona } : {}),
+      stream: "channel",
+      origin: "system",
+      kind: "decision",
+      body: { decisionId, question, goLabel: go, defaultOption: "hold", reversible: false, handover: { agent: o.agent, sessionId: o.id, device: o.device, folder: o.folder, ...(o.ask ? { ask: o.ask } : {}) } },
+    } as never);
+    return decisionId;
+  };
 
   const watch = createHandoverWatch({
     dataDir: d.dataDir,
@@ -406,17 +426,7 @@ export function createHandovers(d: {
     offer(o) {
       // In the language of the turn it answers (the partner's), else the conversation's.
       const w = o.lang ? words(SAY, o.lang) : say();
-      const decisionId = `d_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
-      const device = o.device ?? "local";
-      offers.set(decisionId, { agent: o.agent, id: o.id, device, ...(o.ask ? { ask: o.ask } : {}), ...(o.persona ? { persona: o.persona } : {}) });
-      d.log.append({
-        ...(o.persona ? { persona: o.persona } : {}),
-        stream: "channel",
-        origin: "system",
-        kind: "decision",
-        body: { decisionId, question: fill(w.offer, { agent: harnessName(o.agent), computer: o.computer }), goLabel: w.go, defaultOption: "hold", reversible: false, handover: { agent: o.agent, sessionId: o.id, device, folder: o.folder, ...(o.ask ? { ask: o.ask } : {}) } },
-      } as never);
-      return decisionId;
+      return card({ agent: o.agent, id: o.id, device: o.device ?? "local", folder: o.folder, ...(o.ask ? { ask: o.ask } : {}), ...(o.persona ? { persona: o.persona } : {}) }, fill(w.offer, { agent: harnessName(o.agent), computer: o.computer }), w.go);
     },
   };
 
