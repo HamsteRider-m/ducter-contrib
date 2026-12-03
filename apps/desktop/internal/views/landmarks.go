@@ -31,7 +31,7 @@ type Landmark struct {
 	S  string `json:"s,omitempty"`
 }
 
-var landmarkMarks = map[string]bool{"report": true, "compacted": true, "switched": true, "moved": true, "interrupted": true}
+var landmarkMarks = map[string]bool{"report": true, "compacted": true, "switched": true, "moved": true, "account": true, "account_other": true, "interrupted": true}
 
 func saidIndexTurn(t *protocol.IndexTurn) bool {
 	return t.P != nil && (t.P.K == "brief" || t.P.K == "you" || t.P.K == "partner")

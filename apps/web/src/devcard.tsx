@@ -11,13 +11,13 @@ import { updatingWords } from "./agent-progress.ts";
 import type { DeviceHarness, DeviceUpdate, DeviceVia, DeviceView, ReachWay } from "@ducter/protocol";
 import { inApp } from "./native.ts";
 import { AppUpdateRow, androidAppVersion } from "./app-update.tsx";
-import { clientShape, computerKey, computerName, TRY_LIVE } from "@ducter/protocol";
+import { clientShape, computerKey, computerName, moreAccounts, TRY_LIVE } from "@ducter/protocol";
 import { changelogUrl } from "@ducter/protocol/src/version.ts";
 import { tidySize } from "@ducter/protocol/src/tidy.ts";
 import { Fragment, type ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { A } from "./app.ts";
-import { BackRow, Btn, Chip, LinkBtn, CoinButton, DangerButton, Facts, Fold, ListRow, MoreButton, RenameTitle, SocketButton, Toggle } from "./controls.tsx";
+import { AddRow, BackRow, Btn, Chip, LinkBtn, CoinButton, DangerButton, Facts, Fold, ListRow, MoreButton, RenameTitle, SocketButton, Toggle } from "./controls.tsx";
 import { Coin } from "./coin.tsx";
 import { AboutComputer } from "./about-computer.tsx";
 import { ago, behind, harnessName, memWords, phaseLine as phaseWords, spoken } from "./format.ts";
@@ -523,6 +523,21 @@ function CoinTray({ dv }: { dv: DeviceView }) {
   );
 }
 
+/** D-PENDING (where.md §21): an agent's other accounts on the home, under its own: who each is, its
+ *  limit, 移除; one being signed in shows its sign-in in place; then 另一个 {agent} 账号. */
+function OtherAccounts({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
+  if (!moreAccounts(h.harness) || h.billing === "usage") return null;
+  const mine = (dv.accounts ?? []).filter((x) => x.harness === h.harness);
+  return (
+    <>
+      {mine.map((x) => (
+        <AgentRow key={x.slot} dv={dv} h={x} />
+      ))}
+      {dv.state === "awake" && <AddRow label={t("loadout.acct.another", harnessName(h.harness))} help={t("loadout.acct.another.line")} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, slot: "new" })} />}
+    </>
+  );
+}
+
 /** The slot for more per-agent lines in a coin's detail (D169: its Nowledge Mem line, below). */
 export const coinLines: ((dv: DeviceView, h: DeviceHarness) => string)[] = [];
 /** What a coinLines line offers to do, right under the lines, with shared controls only (D169: 装上 Nowledge Mem). */
@@ -600,6 +615,8 @@ function CoinDetail({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
       )}
       {/* D777 (#365): an agent that never takes web-page work says so under its switch (D43). */}
       {A.settings && <Toggle label={t("loadout.acct.tasks")} help={h.noWebTasks ? t("switch.cant.webpages") : undefined} checked={ready} onChange={(v) => A.setSettings({ taskAccounts: { ...(A.settings?.taskAccounts ?? {}), [h.harness]: { enabled: v } } })} />}
+      {/* D-PENDING (where.md §21): its other accounts here, each a row of its own, and one more. */}
+      {dv.home && <OtherAccounts dv={dv} h={h} />}
       {/* D416: an agent Ducter can sign out with its own sign-out (Antigravity). */}
       {canSignOut(h.harness) ? (
         dv.state === "awake" && <Btn kind="text" size="sm" label={t("ag.signout")} about={name} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness })} />

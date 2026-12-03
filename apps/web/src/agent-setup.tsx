@@ -31,7 +31,7 @@ export function LoginPanel({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
   const l = h.login;
   const [code, setCode] = useState("");
   if (!l) return null;
-  const again = <Btn kind="secondary" size="sm" label={t("ag.retry")} about={harnessName(h.harness)} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness })} />;
+  const again = <Btn kind="secondary" size="sm" label={t("ag.retry")} about={harnessName(h.harness)} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, ...slotOf(h) })} />;
   if (l.state === "terminal") return <div class="ag-login"><p>{t(terminalKey(h.harness), dv.name)}</p></div>;
   if (l.state === "starting") return <div class="ag-login"><LiveLine harness={h.harness} text={t("ag.login.starting")} checking /></div>;
   if (l.state === "done") return <div class="ag-login"><p class="ok">{t("ag.login.done")}</p></div>;
@@ -41,7 +41,7 @@ export function LoginPanel({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
     return (
       <div class="ag-login">
         <p class="warn">{t("ag.signout.failed")}</p>
-        <Btn kind="text" size="sm" label={t("ag.signout.ok")} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness })} />
+        <Btn kind="text" size="sm" label={t("ag.signout.ok")} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness, ...slotOf(h) })} />
       </div>
     );
   if (l.state === "failed" || l.state === "expired")
@@ -58,7 +58,7 @@ export function LoginPanel({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
   const checking = l.state === "checking";
   const send = () => {
     if (!code.trim() || checking) return;
-    A.agentSetup(dv.id, "code", { harness: h.harness, code });
+    A.agentSetup(dv.id, "code", { harness: h.harness, code, ...slotOf(h) });
   };
   return (
     <div class="ag-login">
@@ -109,7 +109,7 @@ export function LoginPanel({ dv, h }: { dv: DeviceView; h: DeviceHarness }) {
       </ol>
       <LiveLine harness={h.harness} text={checking ? t("ag.login.confirming", harnessName(h.harness)) : t(l.paste ? "ag.login.wait.paste" : h.harness === "cursor" ? "ag.login.wait.cursor" : "ag.login.wait.self")} checking={checking} left={checking ? undefined : l.until} />
       <div class="ag-acts">
-        <Btn kind="text" size="sm" label={t("ag.login.cancel")} about={harnessName(h.harness)} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness })} />
+        <Btn kind="text" size="sm" label={t("ag.login.cancel")} about={harnessName(h.harness)} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness, ...slotOf(h) })} />
       </div>
     </div>
   );
@@ -184,7 +184,7 @@ function KeyLogin({ dv, h, code, setCode }: { dv: DeviceView; h: DeviceHarness; 
   const checking = l.state === "checking";
   const send = () => {
     if (!code.trim() || checking) return;
-    A.agentSetup(dv.id, "code", { harness: h.harness, code });
+    A.agentSetup(dv.id, "code", { harness: h.harness, code, ...slotOf(h) });
     setCode("");
   };
   const why = l.reason === "wrong_key" ? t("ag.login.wrong_key") : l.reason === "no_balance" ? t("ag.login.no_balance") : l.reason === "offline" ? t("ag.login.offline", dv.name) : l.reason === "failed" ? t("ag.login.failed") : "";
@@ -205,7 +205,7 @@ function KeyLogin({ dv, h, code, setCode }: { dv: DeviceView; h: DeviceHarness; 
       {why && !checking && <p class="warn" role="alert">{why}</p>}
       <div class="ag-acts">
         {l.url && <Btn kind="secondary" size="sm" label={t("ag.dsh.get")} onClick={() => window.open(l.url, "_blank", "noopener")} />}
-        <Btn kind="text" size="sm" label={t("ag.login.cancel")} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness })} />
+        <Btn kind="text" size="sm" label={t("ag.login.cancel")} onClick={() => A.agentSetup(dv.id, "cancel", { harness: h.harness, ...slotOf(h) })} />
       </div>
     </div>
   );
@@ -218,9 +218,15 @@ function failedDetail(dv: DeviceView, h: DeviceHarness): string | undefined {
 }
 
 /** One agent's row. `pick`: the lend sheet's checkbox instead of 安装 (before anything was asked). */
+/** D-PENDING (where.md §21): an agent's other account here is named by its slot in every ask. */
+export const slotOf = (h: Pick<DeviceHarness, "slot">): { slot?: number } => (h.slot ? { slot: h.slot } : {});
+
+/** An account's own name on its row: who it is when the agent says, else 另一个 {agent} 账号. */
+export const accountName = (h: Pick<DeviceHarness, "harness" | "slot" | "who">): string => (h.slot ? h.who || t("ag.account.other", harnessName(h.harness)) : harnessName(h.harness));
+
 export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pick?: { checked: boolean; onChange: (v: boolean) => void } }) {
   const look = agentRowLook(h);
-  const name = harnessName(h.harness);
+  const name = accountName(h);
   const awake = dv.state === "awake";
   // D416: partly there (too old, broken, only the app): said as what it is, its button as what it does.
   const tr = look === "install" || look === "missing" ? troubleWords(h) : undefined;
@@ -245,7 +251,9 @@ export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pi
           {turning && <i class="cring" aria-hidden="true" />}
         </span>
         <span class="ag-t">
-          <b>{name}</b>
+          <b>{harnessName(h.harness)}</b>
+          {/* D-PENDING: whose account this row is, on a line of its own. */}
+          {!!h.slot && <small>{name}</small>}
           <small class={look === "failed" ? "warn" : look === "ready" ? "ok" : ""}>{word}</small>
         </span>
         {pick && look === "install" ? (
@@ -264,9 +272,12 @@ export function AgentRow({ dv, h, pick }: { dv: DeviceView; h: DeviceHarness; pi
             onClick={() => A.agentSetup(dv.id, "install", { harnesses: [h.harness] })}
           />
         ) : look === "signin" ? (
-          <Btn kind="primary" size="sm" label={t("ag.signin")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness })} />
+          <Btn kind="primary" size="sm" label={t("ag.signin")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "login", { harness: h.harness, ...slotOf(h) })} />
+        ) : h.slot && look === "ready" ? (
+          // D-PENDING: another account goes as it came: its folder, with its sign-in, is forgotten.
+          <Btn kind="text" size="sm" label={t("ag.account.remove")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness, ...slotOf(h) })} />
         ) : look === "ready" && canSignOut(h.harness) ? (
-          <Btn kind="text" size="sm" label={t("ag.signout")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness })} />
+          <Btn kind="text" size="sm" label={t("ag.signout")} about={name} disabled={!awake} onClick={() => A.agentSetup(dv.id, "logout", { harness: h.harness, ...slotOf(h) })} />
         ) : null}
       </div>
       {look === "failed" && failedDetail(dv, h) && <div class="ag-detail">{failedDetail(dv, h)}</div>}

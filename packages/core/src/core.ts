@@ -2912,6 +2912,8 @@ export function startCore(opts: CoreOptions = {}): Core {
           devicesView?.refresh();
         } else {
           if (!accountSlots(dataDir, key).includes(f.slot)) return { ok: false, reason: "unknown" };
+          // A sign-in given up on an account never signed in forgets it too: nothing half-made stays.
+          if (f.action === "cancel" && !(await probeAccount({ harness: key, slot: f.slot, dataDir, exec: realEnvExec })).loggedIn) f.action = "logout";
           if (f.action === "logout") {
             homeSetup.cancel(accountKey(key, f.slot));
             dropAccount(dataDir, key, f.slot);

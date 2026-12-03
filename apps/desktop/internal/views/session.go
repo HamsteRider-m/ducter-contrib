@@ -86,7 +86,7 @@ func promptBlock(p *protocol.IndexPrompt) *Block {
 	return &Block{K: p.K, Seq: p.Seq, Text: p.Text, By: p.By, Label: p.Label, Say: p.Say, Name: p.Name, Timer: p.Timer, Limit: p.Limit}
 }
 
-var indexMarks = map[string]bool{"compacted": true, "switched": true, "moved": true, "retuned": true, "interrupted": true}
+var indexMarks = map[string]bool{"compacted": true, "switched": true, "moved": true, "retuned": true, "account": true, "account_other": true, "interrupted": true}
 
 // indexAdd adds an event of the task's stream to its index; false when the
 // index has it already.

@@ -3,7 +3,7 @@
 // only where there is a choice, the reassurance only then), who does the tasks (one row per signed-in
 // AI agent, how Ducter picks, the override in a task), and one place to add another AI (an agent to
 // sign in, or a pasted key) with what it would give. Coins at the tile size; the tray is on Devices.
-import { FREE_TIERS, HARNESSES, isHarnessId, type DeviceHarness, type DeviceView, type FreeBudget, type OutsideAgent, type StandingView } from "@ducter/protocol";
+import { accountKey, FREE_TIERS, HARNESSES, isHarnessId, moreAccounts, type DeviceHarness, type DeviceView, type FreeBudget, type OutsideAgent, type StandingView } from "@ducter/protocol";
 import { PARTNER_RESERVE } from "@ducter/protocol/src/loadout.ts";
 import { useState } from "preact/hooks";
 import { A } from "./app.ts";
@@ -13,6 +13,7 @@ import { Select } from "./menu.tsx";
 import { KeyCard } from "./first-words.tsx";
 import { Stone } from "./partners.tsx";
 import { harnessName, modelName, day, padEnd, stamp, when } from "./format.ts";
+import { accountName, AgentRow } from "./agent-setup.tsx";
 import { GBlock, GConfirm, GFoot, GHead, GRow, Group, Said, say, Tile } from "./set-grid.tsx";
 const t = (key: string, ...args: unknown[]) => A.L.t(key, ...args);
 /** D500: a rule as the partner wrote it ("后端的事 → Codex") with its arrow said in words: 后端的事：Codex. */
@@ -22,6 +23,11 @@ const pct = (f: number) => Math.round(f * 100);
 /** The home's AI agents that can do tasks now: installed and signed in. */
 export function readyAgents(): DeviceHarness[] {
   return (A.agents ?? []).filter((h) => h.installed && h.loggedIn);
+}
+
+/** D-PENDING (where.md §21): the agents' other accounts on the home, each a row of its own. */
+export function homeAccounts(): DeviceHarness[] {
+  return (A.devices ?? []).find((d) => d.home)?.accounts ?? [];
 }
 
 /**
@@ -124,6 +130,12 @@ const KeyMark = () => (
 );
 
 /** An agent's limit as one phrase, or "" when it says none. */
+/** A row's name in a line that names it: the agent, or with two of one agent, whose account. */
+export function rowName(h: DeviceHarness, rows: DeviceHarness[]): string {
+  if (!rows.some((x) => x !== h && x.harness === h.harness)) return harnessName(h.harness);
+  return h.slot ? accountName(h) : h.who || t("loadout.acct.yours.of", harnessName(h.harness));
+}
+
 function limitWords(h: DeviceHarness | undefined, brain: boolean): string {
   const al = h?.allowance;
   if (!al) return "";
@@ -245,8 +257,15 @@ export function TasksSection() {
   const s = A.settings;
   const [open, setOpen] = useState(false);
   if (!s) return null;
-  const ready = readyAgents();
-  if (!ready.length) return null; // 想事情用 already says nothing can; adding one is next
+  const agents = readyAgents();
+  if (!agents.length) return null; // 想事情用 already says nothing can; adding one is next
+  // D-PENDING (where.md §21): each other account of an agent is a row of its own, right after the
+  // agent's own, with its own limit and its own Use it for tasks; one being signed in shows in place.
+  const home = (A.devices ?? []).find((d) => d.home);
+  const extra = homeAccounts();
+  const ready = agents.flatMap((h) => [h, ...extra.filter((x) => x.harness === h.harness && x.installed && x.loggedIn)]);
+  const pending = extra.filter((x) => !x.loggedIn);
+  const offers = home && home.state === "awake" ? agents.filter((h) => moreAccounts(h.harness) && h.billing !== "usage") : [];
   const title = t("loadout.tasks.title");
   const b = brainNow();
   // D289/D296: a rule's removal asks in place, and its word waits for the home's rules frame.
@@ -258,7 +277,7 @@ export function TasksSection() {
   // index, so an agent with no allowance to say lent its name to the next one's).
   const quotas = ready.map((h) => (h.harness === "pi" && A.brainNow?.budget ? "" : h.billing === "usage" ? "" : limitWords(h, h.harness === b.harness)));
   const note = ready.length === 1 ? t("loadout.tasks.only", harnessName(ready[0]!.harness)) : t("loadout.tasks.how");
-  const quotaLine = ready.map((h, i) => (quotas[i] ? t("loadout.quota", harnessName(h.harness), quotas[i]) : "")).filter(Boolean).join("\n");
+  const quotaLine = ready.map((h, i) => (quotas[i] ? t("loadout.quota", rowName(h, ready), quotas[i]) : "")).filter(Boolean).join("\n");
   return (
     <section class="set">
       <h3>{title}</h3>
@@ -270,32 +289,43 @@ export function TasksSection() {
           <>
             {ready.map((h) => {
               const agent = harnessName(h.harness);
+              const key = accountKey(h.harness, h.slot);
               const lines: string[] = [];
+              // D-PENDING: with two accounts of one agent, each row says whose it is.
+              const two = ready.some((x) => x !== h && x.harness === h.harness);
+              if (two) lines.push(h.slot ? accountName(h) : h.who || t("loadout.acct.yours"));
               // The billing stands on the row; the allowance was said once above.
               if (h.harness === "pi" && A.brainNow?.budget) lines.push(t("loadout.acct.free.short"));
               else if (h.billing === "usage") lines.push(t("loadout.acct.paid.short"));
-              if (h.harness === b.harness && h.canBePartner) lines.push(t("loadout.acct.thinks"));
+              if (h.harness === b.harness && h.canBePartner && !h.slot) lines.push(t("loadout.acct.thinks"));
               // D536: the other partners that think with this agent of their own.
-              const own = (A.partners ?? []).filter((p) => p.brain?.harness === h.harness).map((p) => p.name);
+              const own = h.slot ? [] : (A.partners ?? []).filter((p) => p.brain?.harness === h.harness).map((p) => p.name);
               if (own.length) lines.push(t("partners.thinks.acct", own.join(t("partners.thinks.and"))));
               // D770 (#361): the other partners whose tasks go to this agent by their own default.
-              const takes = (A.partners ?? []).filter((p) => p.taskAgent === h.harness).map((p) => p.name);
+              const takes = h.slot ? [] : (A.partners ?? []).filter((p) => p.taskAgent === h.harness).map((p) => p.name);
               if (takes.length) lines.push(t("partners.tasks.acct", takes.join(t("partners.thinks.and"))));
               // D777 (#365): an agent that never takes web-page work says so beside its switch (D43).
               if (h.noWebTasks) lines.push(t("switch.cant.webpages"));
-              const on = accounts[h.harness]?.enabled !== false;
+              const on = accounts[key]?.enabled !== false;
               return (
-                <GRow key={h.harness} tile={<AgentTile harness={h.harness} />} title={agent} line={lines.join("\n") || undefined}>
+                <GRow key={key} tile={<AgentTile harness={h.harness} />} title={agent} line={lines.join("\n") || undefined}>
                   {ready.length > 1 && (
                     <Switch
-                      label={`${t("loadout.acct.tasks")}, ${agent}`}
+                      label={`${t("loadout.acct.tasks")}, ${two ? rowName(h, ready) : agent}`}
                       on={on}
-                      onChange={(v) => (A.setSettings({ taskAccounts: { ...accounts, [h.harness]: { enabled: v } } }), say("tasks", v ? t("said.tasks.on", agent) : saidTasksOff(h.harness, accounts)))}
+                      onChange={(v) => (A.setSettings({ taskAccounts: { ...accounts, [key]: { enabled: v } } }), say("tasks", v ? t("said.tasks.on", two ? rowName(h, ready) : agent) : h.slot ? t("said.tasks.off", rowName(h, ready)) : saidTasksOff(h.harness, accounts)))}
                     />
                   )}
                 </GRow>
               );
             })}
+            {/* D-PENDING: another account being signed in, in place, on the agent's own sign-in card. */}
+            {home && pending.map((x) => <AgentRow key={accountKey(x.harness, x.slot)} dv={home} h={x} />)}
+            {/* D-PENDING: where an account already shows, one more: 另一个 {agent} 账号. */}
+            {home &&
+              offers.map((h, i) => (
+                <AddRow key={`more-${h.harness}`} label={t("loadout.acct.another", harnessName(h.harness))} help={i === 0 ? t("loadout.acct.another.line") : undefined} onClick={() => A.agentSetup(home.id, "login", { harness: h.harness, slot: "new" })} />
+              ))}
             <GFoot note={t("loadout.tasks.override")} />
           </>
         )}

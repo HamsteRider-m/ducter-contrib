@@ -851,7 +851,7 @@ function BlockView({ task, b, live, took, times, last }: { task: Task; b: Block;
           </div>
         );
       // D282: who does it changed inside the task: one hairline, its time apart (D291).
-      if (b.say === "switched" || b.say === "retuned" || b.say === "moved")
+      if (b.say === "switched" || b.say === "retuned" || b.say === "moved" || b.say === "account" || b.say === "account_other")
         return (
           <div class="tx-divider wake" role="separator">
             <span>{switchLine(b)}</span>

@@ -2296,3 +2296,21 @@ Left: the update hero's button above what it updates (Batch C's shape).
   content instead of squeezing its cards to the window; **a version** (0.7.34) never breaks at its
   dot in iOS Safari: under keep-all WebKit breaks after **0.** whatever joins it, so a row's line
   draws each version as one nowrap piece (`Kept`), and a version is its own word (`keepNames`).
+
+## Another account (D-PENDING)
+
+**Who:** H with two Claude subscriptions on one Mac; a consumer with two Codex plans. **Felt before:**
+the task waits for a reset while the other subscription sits idle. **After:** nothing to set up beyond
+one sign-in; the task carries on on the other account and says so once.
+
+- **Partner › 做事的, opened:** after the agents' rows, one add row per agent that can keep another
+  account here (Claude Code, Codex; on a plan): **另一个 {agent} 账号 / Another {agent} account**, the
+  why said once, on the first (**一个账号的额度用完了，就换另一个接着做。**). A tap runs the agent's own
+  sign-in in place (the shared sign-in card, `AgentRow`/`agentRow`); once signed in it is a row of its
+  own after the agent's, each of the two rows' lines saying whose it is (its email; the person's own
+  without one: **你自己登录的那个**), each with its own **用它做事** (keyed `agent@n`). The closed line
+  keeps D817's one account per line, each named.
+- **Your devices › the home › the agent's detail:** another account is a row of its own (the agent's
+  name, its email on its own line, **可以用了**) with **移除 / Remove**, then the same offer.
+- **Left:** the add row's plus sits on the detail box's own inset, a little right of the coin column
+  above it (the shared add row's tile column); workers have no other accounts yet.

@@ -353,7 +353,7 @@ func (a *App) block(c *ui.Context, task *store.Task, b *Block) {
 		case "compacted", "interrupted":
 			a.divider(c, a.noteLine(b))
 			return
-		case "switched", "retuned", "moved":
+		case "switched", "retuned", "moved", "account", "account_other":
 			// D282: who does it changed inside the task: one hairline, its time apart (D291).
 			a.dividerTip(c, a.switchLine(task, b), clock(a.tsOf(task, b.Seq)), "")
 			return

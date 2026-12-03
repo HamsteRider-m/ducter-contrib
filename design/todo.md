@@ -494,11 +494,19 @@ line.
 
 ## The same model another way, after D503 (`where.md` §21, research/219)
 
-- [ ] **A second account on the same computer.** A Ducter-owned config folder per extra account
-  (`<dataDir>/accounts/<agent>/<n>` as `CLAUDE_CONFIG_DIR` / `CODEX_HOME`), signed in once through the
-  agent's own login with that folder, offered where an account is shown (never a group to configure);
-  the runner starts a session with that folder, and a limit hit carries the session file into it so it
-  resumes in place. *Trigger:* the author signs a second Claude or Codex account in on one Mac.
+- [x] **A second account on the same computer** (D-PENDING, built with fakes): a Ducter-owned folder per
+  extra account, signed in on the agent's own sign-in from **另一个 {agent} 账号**, read and ranked per
+  account, and a limit hit carries the session file into it so it resumes in place.
+- [ ] **The live check of another account** (owed to D-PENDING): sign a real second Claude Code account
+  and a second Codex account in on one Mac; check that the row says its email, that its limit is read in
+  its own folder, and that a task run to its limit on one resumes the same session on the other (the
+  INFERRED facts in the decision: a copied session resumes by id; Codex without its state database; a key
+  in the environment overriding the folder; Codex's limits per `account_id`). *Trigger:* the author's
+  second account.
+- [ ] **Other accounts on workers.** A worker's own extra accounts (its folders, its sign-in card, its
+  reads), so a route there ranks each account too. *Trigger:* a second account on a worker Mac.
+- [ ] **Codex's generated images carried with a session** (`generated_images/<thread>`), when a moved
+  task refers to a picture it made before. *Trigger:* a moved Codex task that can't find its picture.
 - [ ] **A key as a route the person agrees to once.** Today a pasted Anthropic or OpenAI key replaces
   the plan for that agent (`HARNESS_KEYS`); a key beside a plan, offered at a hit with what it costs,
   then remembered as their go. *Trigger:* the second-account folder above (the key rides the same seam).
