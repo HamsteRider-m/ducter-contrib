@@ -68,6 +68,10 @@ export const voiceWords: { zh: Record<string, string>; en: Record<string, string
     "talk.floor": "这个要你在屏幕上点一下。",
     "talk.floor.show": "查看",
     "talk.ended.quiet": "一分钟没听到声音，先停了。",
+    // D-PENDING: the iPhone app ended a talk itself (design/voice.md "A talk through the lock").
+    "talk.ended.away": "锁屏或换到别的应用后，先停了。",
+    "talk.ended.interrupted": "有电话或别的声音进来，先停了。",
+    "talk.ended.route": "耳机断开了，先停了。",
     // D450: a tap on the microphone while nothing can think (D440): why, and the way to a key.
     "talk.cant.title": "还没法放手说",
     "talk.cant.why": "它还没有能用来想事情的 AI，听了也答不上。贴一个 API 密钥，或者登录 Claude Code、Codex，就能开始。现在按住麦克风说的话，它会先记下，有了就先回你。",
@@ -146,6 +150,9 @@ export const voiceWords: { zh: Record<string, string>; en: Record<string, string
     "talk.floor": "This one needs a tap on the screen.",
     "talk.floor.show": "View",
     "talk.ended.quiet": "Nothing heard for a minute, so it stopped.",
+    "talk.ended.away": "Stopped when the screen locked or another app came up.",
+    "talk.ended.interrupted": "A call or another sound came in, so it stopped.",
+    "talk.ended.route": "Your earphones disconnected, so it stopped.",
     "talk.cant.title": "Can't talk hands-free yet",
     "talk.cant.why": "It has no AI to think with yet, so it couldn't answer. Paste an API key, or sign in to Claude Code or Codex, and you can start. Hold the microphone to say something now: it's kept and answered first.",
     "talk.cant.ok": "Got it",

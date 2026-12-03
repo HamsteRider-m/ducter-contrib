@@ -1,4 +1,6 @@
 #if DEBUG
+import AVFoundation
+import MediaPlayer
 import UIKit
 import WebKit
 
@@ -16,6 +18,11 @@ import WebKit
 ///   interface style and the status bar must follow the paper the page draws, not the phone's
 ///   light/dark (D758 (2)). Four runs: the phone light/dark x the paper light/dark.
 /// - `top`: `window.ducterTop` (D578) must move the conversation, Tasks and Settings to their top.
+/// - `talk` (D-PENDING, a talk through the lock; the page opened with `-open 'app/?voice-fake'`
+///   against apps/web/demo-talk.ts): starts a talk through the page's fake recognizer, so the app's
+///   real hold runs; the session must be play-and-record, Now Playing must show 放手说 and the
+///   screen must not dim. Then send the app to the background (`simctl launch <device>
+///   com.apple.Preferences`) and bring it back: the probe reports what the talk and the hold are then.
 @MainActor
 enum NativeFeelProbe {
     static func run(shell: Shell) {
@@ -23,6 +30,7 @@ enum NativeFeelProbe {
         case "keyboard": keyboard(shell)
         case "paper": paper(shell)
         case "top": top(shell)
+        case "talk": talk(shell)
         case let other?: report("scenario", false, "unknown \(other)")
         case nil: break
         }
@@ -163,6 +171,66 @@ enum NativeFeelProbe {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         c.getRed(&r, green: &g, blue: &b, alpha: &a)
         return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+}
+
+extension NativeFeelProbe {
+    // MARK: a talk through the lock (D-PENDING)
+
+    private static var talkBack: NSObjectProtocol?
+    private static var talkLeftAt: Date?
+
+    static func talk(_ shell: Shell) {
+        let web = shell.web
+        let start = "(()=>{try{localStorage.setItem('ducter.talk.asked','1')}catch{};const f=globalThis.ducterVoiceFake;if(!f)return 'no fake';f.talk.start().then(()=>f.rec.hear('我那几个任务怎么样了'));return 'started'})()"
+        // The page may still be loading: try once a second for up to 30 s.
+        func attempt(_ n: Int) {
+            web.evaluateJavaScript(start) { r, _ in
+                if (r as? String) == "started" || n >= 30 {
+                    report("talk.start", (r as? String) == "started", String(describing: r))
+                    checks()
+                } else {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { attempt(n + 1) }
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { attempt(0) }
+        func checks() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                let s = AVAudioSession.sharedInstance()
+                report("talk.session", s.category == .playAndRecord, "\(s.category.rawValue) \(s.mode.rawValue)")
+                let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
+                report("talk.now-playing", (info?[MPMediaItemPropertyTitle] as? String)?.isEmpty == false, "\(info?[MPMediaItemPropertyTitle] ?? "none") / \(info?[MPMediaItemPropertyArtist] ?? "none")")
+                report("talk.awake", UIApplication.shared.isIdleTimerDisabled, "idle timer disabled")
+                web.evaluateJavaScript("globalThis.ducterVoiceFake.talk.ui") { r, _ in report("talk.page-on", (r as? String) == "on", String(describing: r)) }
+            }
+        }
+        let nc = NotificationCenter.default
+        _ = nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            talkLeftAt = Date()
+            NSLog("%@", "DUCTER_PROBE talk.left at \(Date())")
+            // Away, the person says something (the fake voice ends first, so the talk listens):
+            // the turn must still end, go to the home and its answer be said, the page asleep.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                web.evaluateJavaScript("(()=>{const f=globalThis.ducterVoiceFake;f.spk.finish();f.rec.hear('明天杭州下雨吗');return f.talk.st.phase})()") { r, _ in
+                    report("talk.away-said", true, String(describing: r))
+                }
+            }
+        }
+        talkBack = nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            guard let left = talkLeftAt else { return }
+            let away = Date().timeIntervalSince(left)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                web.evaluateJavaScript("(()=>{const t=globalThis.ducterVoiceFake.talk;return t.ui+' '+(t.note||'-')+' endedBy='+t.st.endedBy+' phase='+t.st.phase})()") { r, _ in
+                    report("talk.after-away", true, "away \(Int(away)) s: page \(String(describing: r))")
+                }
+                web.evaluateJavaScript("(()=>{const f=globalThis.ducterVoiceFake;return JSON.stringify(f.spk.said.map(x=>x.text))+' sent-away='+document.body.innerText.includes('明天杭州下雨吗')})()") { r, _ in
+                    report("talk.away-turn", (r as? String)?.hasSuffix("sent-away=true") == true, String(describing: r))
+                }
+                let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
+                report("talk.after-away.hold", true, "now playing \(info == nil ? "cleared" : "shown"), idle timer \(UIApplication.shared.isIdleTimerDisabled ? "off" : "on")")
+            }
+        }
     }
 }
 

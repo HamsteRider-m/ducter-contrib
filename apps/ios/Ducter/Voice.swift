@@ -22,6 +22,10 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private var lastLevel: TimeInterval = 0
     private let synth = AVSpeechSynthesizer()
     private var speakId: String?
+    /// D-PENDING: a talk holds the audio session (TalkAudio): each turn's start and end, and the
+    /// voice, use it as it is and never switch or let it go; TalkAudio lets it go when the talk ends.
+    var held = false
+    private var saidDone: (() -> Void)?
 
     override init() {
         super.init()
@@ -103,12 +107,14 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         if Self.speechState() == "denied" { return ["ok": false, "why": "speech"] }
         guard r.isAvailable else { return ["ok": false, "why": "network"] }
 
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .allowBluetoothHFP])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-        } catch {
-            return ["ok": false, "why": "busy"]
+        if !held {
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .allowBluetoothHFP])
+                try session.setActive(true, options: .notifyOthersOnDeactivation)
+            } catch {
+                return ["ok": false, "why": "busy"]
+            }
         }
 
         let req = SFSpeechAudioBufferRecognitionRequest()
@@ -234,7 +240,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func deactivate() {
-        guard !synth.isSpeaking else { return }
+        guard !held, !synth.isSpeaking else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -245,7 +251,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
             return ["ok": false, "why": "voice"]
         }
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
-        if self.id == nil {
+        if self.id == nil && !held {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try? AVAudioSession.sharedInstance().setActive(true)
         }
@@ -265,9 +271,39 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func spoken() {
-        guard let sid = speakId, !synth.isSpeaking else { return }
+        guard !synth.isSpeaking else { return }
+        if let done = saidDone {
+            saidDone = nil
+            done()
+            return
+        }
+        guard let sid = speakId else { return }
         speakId = nil
         emit(["id": sid, "kind": "spoken"])
+        if id == nil { deactivate() }
+    }
+
+    // MARK: for the talk's hold (TalkAudio)
+
+    /// Stops listening and speaking at once; the page's own events still follow.
+    func hush() {
+        if let cur = id { stop(id: cur, cancel: true) }
+        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+    }
+
+    /// Says one line of the app's own (the talk's goodbye) on the held session; `done` when it ends,
+    /// at once when there is no voice for the language.
+    func say(_ text: String, lang: String, done: @escaping () -> Void) {
+        guard let v = AVSpeechSynthesisVoice(language: lang) ?? AVSpeechSynthesisVoice(language: String(lang.prefix(while: { $0 != "-" }))) else { return done() }
+        speakId = nil
+        saidDone = done
+        let u = AVSpeechUtterance(string: text)
+        u.voice = v
+        synth.speak(u)
+    }
+
+    /// The talk let go: the session goes too, unless something is still being said or heard.
+    func letGo() {
         if id == nil { deactivate() }
     }
 }

@@ -106,6 +106,78 @@ export class AppSpeaker implements Speaker {
   }
 }
 
+// ---------- a talk through the lock (the iPhone app, D-PENDING) ----------
+
+/** Why the app ended a talk by itself; the page shows `talk.ended.<why>` (design/voice.md). */
+export type HoldEnd = "away" | "interrupted" | "route" | "remote";
+
+/** The app's hold on the phone's sound for one talk (design/voice.md "A talk through the lock"):
+ *  one audio session from the talk's start to its end, the Lock Screen's Now Playing with a pause
+ *  that ends it, and the app ending it itself (and letting go of the microphone) when the page stops
+ *  running with the screen locked. Absent in a browser and in apps without it. */
+export interface TalkHold {
+  begin(o: { title: string; who: string; bye: string; lang: string }): Promise<void> | void;
+  /** The page's pulse, about once a second while it runs. */
+  alive(): void;
+  end(): void;
+  /** The app ended the talk: called once per end, with why. */
+  onEnded?: (why: HoldEnd) => void;
+  /** The app knocks five times a second while it is away from the screen: WebKit suspends this
+   *  page there, and each knock wakes it long enough to run the talk's tick. */
+  onKnock?: () => void;
+}
+
+const tg = globalThis as unknown as { ducterTalk?: (e: { ended?: HoldEnd; knock?: number }) => void };
+
+/** Whether this app shell holds a talk's sound (`ducterNative.talk`). */
+export const appHasTalk = () => !!(nativeInfo() as { talk?: number } | undefined)?.talk;
+
+export class AppTalkHold implements TalkHold {
+  onEnded?: (why: HoldEnd) => void;
+  onKnock?: () => void;
+  constructor() {
+    tg.ducterTalk = (e) => {
+      if (e?.ended) this.onEnded?.(e.ended);
+      else if (e?.knock) this.onKnock?.();
+    };
+  }
+  async begin(o: { title: string; who: string; bye: string; lang: string }) {
+    await nativeCall({ t: "talk.begin", ...o });
+  }
+  alive() {
+    void nativeCall({ t: "talk.alive" });
+  }
+  end() {
+    void nativeCall({ t: "talk.end" });
+  }
+}
+
+/** Tests: records what the page asked, and ends the talk as the app would. */
+export class FakeTalkHold implements TalkHold {
+  onEnded?: (why: HoldEnd) => void;
+  onKnock?: () => void;
+  calls: string[] = [];
+  begun?: { title: string; who: string; bye: string; lang: string };
+  begin(o: { title: string; who: string; bye: string; lang: string }) {
+    this.begun = o;
+    this.calls.push("begin");
+  }
+  alive() {
+    this.calls.push("alive");
+  }
+  end() {
+    this.calls.push("end");
+  }
+  /** The app knocks (away from the screen, the page's own timers asleep). */
+  knock() {
+    this.onKnock?.();
+  }
+  /** The app ends it (locked and the page went quiet, a call, earphones out, the Lock Screen's pause). */
+  ends(why: HoldEnd) {
+    this.onEnded?.(why);
+  }
+}
+
 // ---------- a browser (Web Speech API) ----------
 
 type SR = {

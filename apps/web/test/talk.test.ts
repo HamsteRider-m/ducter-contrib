@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { voiceWords } from "../src/i18n-voice.ts";
 import { TalkCtl } from "../src/talk.tsx";
 import type { DecisionState } from "../src/store.ts";
-import { FakeRecognizer, FakeSpeaker } from "../src/voice-engine.ts";
+import { FakeRecognizer, FakeSpeaker, FakeTalkHold } from "../src/voice-engine.ts";
 import { VoiceCtl } from "../src/voice.tsx";
 
 const mem = new Map<string, string>();
@@ -13,7 +13,7 @@ const mem = new Map<string, string>();
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-function setup(opts: { asked?: boolean; lang?: "zh" | "en" } = {}) {
+function setup(opts: { asked?: boolean; lang?: "zh" | "en"; hold?: FakeTalkHold } = {}) {
   mem.clear();
   if (opts.asked !== false) mem.set("ducter.talk.asked", "1");
   const lang = opts.lang ?? "zh";
@@ -33,7 +33,8 @@ function setup(opts: { asked?: boolean; lang?: "zh" | "en" } = {}) {
     lastSeq: () => 5,
     openIds: () => ["old"],
     cant: () => cant.now,
-  });
+    who: () => "Momo",
+  }, opts.hold);
   /** Time passes, with the page's ticks five times a second. */
   const wait = (ms: number) => {
     for (let n = 0; n < ms; n += 200) (now += 200), ctl.tick();
@@ -44,7 +45,11 @@ function setup(opts: { asked?: boolean; lang?: "zh" | "en" } = {}) {
     wait(200);
     rec.hear(words);
   };
-  return { ctl, rec, spk, h, wait, say, cant };
+  /** Time passes with the page's own timer asleep: only `each` runs, five times a second. */
+  const asleep = (ms: number, each: () => void) => {
+    for (let n = 0; n < ms; n += 200) (now += 200), each();
+  };
+  return { ctl, rec, spk, h, wait, say, cant, asleep };
 }
 
 const card = (id: string, question: string, more: Partial<DecisionState> = {}) => ({ decisionId: id, question, goLabel: "好", defaultOption: "hold", reversible: true, seq: 9, ...more }) as DecisionState;
@@ -249,5 +254,88 @@ describe("the mic: a tap talks, a hold still holds", () => {
     expect(taps).toBe(2); // while talking, the mark ends the talk and never holds
     expect(rec.started.length).toBe(starts);
     await settle();
+  });
+
+  // D-PENDING: the iPhone app holds the sound for the whole talk, so it goes on with the screen
+  // locked; when the page stops running there, the app ends it and the page says why later.
+  describe("a talk through the lock (the app's hold)", () => {
+    test("the hold begins before the first turn listens, pulses once a second, and ends with the talk", async () => {
+      const hold = new FakeTalkHold();
+      const s = setup({ hold });
+      await s.ctl.start();
+      expect(hold.calls).toEqual(["begin"]);
+      expect(hold.begun).toEqual({ title: "放手说", who: "Momo", bye: "我先不听了。", lang: "zh-CN" });
+      s.wait(2000); // ten ticks
+      expect(hold.calls.filter((c) => c === "alive").length).toBe(2);
+      s.ctl.end();
+      expect(hold.calls.at(-1)).toBe("end");
+      expect(s.ctl.ui).toBe("idle");
+    });
+
+    test("away, the app's knocks run the talk: a turn ends and goes, with the page's own timer asleep", async () => {
+      const hold = new FakeTalkHold();
+      const s = setup({ hold });
+      await s.ctl.start();
+      s.rec.hear("明天杭州下雨吗");
+      s.asleep(1000, () => {});
+      expect(s.h.sent).toEqual([]); // nothing runs without a knock
+      s.asleep(1400, () => hold.knock());
+      expect(s.h.sent).toEqual(["明天杭州下雨吗"]);
+      const before = hold.calls.filter((c) => c === "alive").length;
+      for (let i = 0; i < 10; i++) hold.knock();
+      expect(hold.calls.filter((c) => c === "alive").length).toBe(before + 2); // still the pulse once a second
+    });
+
+    test("no hold (a browser, Android): the talk is as before", async () => {
+      const s = setup();
+      await s.ctl.start();
+      s.say("明天呢");
+      s.wait(1400);
+      expect(s.h.sent).toEqual(["明天呢"]);
+      s.ctl.end();
+      expect(s.ctl.ui).toBe("idle");
+    });
+
+    test("ended by the app while locked: stopped at once, nothing more said or sent, the line says why", async () => {
+      const hold = new FakeTalkHold();
+      const s = setup({ hold });
+      await s.ctl.start();
+      s.rec.hear("我那几个任务");
+      hold.ends("away");
+      expect(s.ctl.on).toBe(false);
+      expect(s.ctl.ui).toBe("idle");
+      expect(s.ctl.note).toBe("talk.ended.away");
+      expect(hold.calls.filter((c) => c === "end").length).toBe(0); // the app already let go
+      s.wait(3000);
+      expect(s.h.sent).toEqual([]);
+      expect(s.spk.said).toEqual([]);
+      s.ctl.reply(9, "两个在跑，一个等你。");
+      expect(s.spk.said).toEqual([]); // nothing is said after it ended
+    });
+
+    test("a call, earphones out: a line each; the person's own pause on the Lock Screen: none", async () => {
+      for (const [why, note] of [["interrupted", "talk.ended.interrupted"], ["route", "talk.ended.route"], ["remote", undefined]] as const) {
+        const hold = new FakeTalkHold();
+        const s = setup({ hold });
+        await s.ctl.start();
+        hold.ends(why);
+        expect(s.ctl.on).toBe(false);
+        expect(s.ctl.note).toBe(note);
+      }
+    });
+
+    test("an end from the app after the talk already ended changes nothing", async () => {
+      const hold = new FakeTalkHold();
+      const s = setup({ hold });
+      await s.ctl.start();
+      s.ctl.end();
+      hold.ends("away");
+      expect(s.ctl.note).toBeUndefined();
+      expect(s.ctl.ui).toBe("idle");
+    });
+
+    test("each reason has its words in both languages", () => {
+      for (const lang of ["zh", "en"] as const) for (const why of ["away", "interrupted", "route"]) expect(voiceWords[lang][`talk.ended.${why}`]).toBeTruthy();
+    });
   });
 });

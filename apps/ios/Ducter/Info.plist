@@ -49,9 +49,9 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<!-- D305: hold to talk (the composer's microphone) and turning the words into text. -->
+	<!-- D305: hold to talk (the composer's microphone) and turning the words into text; D442: talk hands-free. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>To hear you while you hold the microphone button. Nothing is recorded.</string>
+	<string>To hear you while you hold the microphone button, or during a hands-free talk you start. Nothing is recorded.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>To turn what you say into text in your message, on this iPhone whenever it can.</string>
 	<key>NSCameraUsageDescription</key>
@@ -64,6 +64,13 @@
 	<string>To save a picture from the conversation to your Photos.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To reach your Ducter when it runs on a computer at home.</string>
+	<!-- D-PENDING: a hands-free talk the person started goes on with the screen locked (TalkAudio.swift):
+	     the app records and speaks only between its start and its end. Info.plist only: no entitlement,
+	     no App ID capability, so signing and TestFlight are unchanged. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>BricolageGrotesque.ttf</string>

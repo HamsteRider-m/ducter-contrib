@@ -20,11 +20,13 @@
 		30FC2EF738C26CA47C534022 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCFF81082AA3BFF2B7A7EF8 /* Voice.swift */; };
 		3BF33CE99B1B378892ED9FCA /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66220192402AFDA88FDBEEC /* Glance.swift */; };
 		3C7CA7C0C771493667A2DC7B /* Glance.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2D381E652CD49B804B2D626D /* Glance.strings */; };
+		3E6FBF715D1030581E6B5DCF /* TalkHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1292AA98FB58258B202C55DA /* TalkHold.swift */; };
 		438BE27FF7DD4B9BEC164E11 /* ShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC80225F828611830C4212AC /* ShareInput.swift */; };
 		45C67028072AECABD8CFE461 /* BricolageGrotesque.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5C1AA35A18761F27CAB058C4 /* BricolageGrotesque.ttf */; };
 		5A6F9F9430CAE599F18708FE /* NativeFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29320448866B311D26BF362B /* NativeFeel.swift */; };
 		5BB00299EF14494B05764666 /* DucterNotify.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F13E0FF5AD5B5FA5A4F165D /* DucterNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		615A6280BAAD69EFFE59F8C2 /* Paired.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98E20FD5074DDBE29520C61A /* Paired.swift */; };
+		67481D4E1BFDBF78770EDD94 /* TalkAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5368AB957612849532C2E6E1 /* TalkAudio.swift */; };
 		6993B16A49C4EC814B3A793A /* GlanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7065DF49A8E17322541000 /* GlanceWidget.swift */; };
 		71627E4184D1E53396F4ACC5 /* HomeVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBBE7F91E3393AE65BB6ABF7 /* HomeVersion.swift */; };
 		7286072B612D2F68EB820B63 /* Share.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C5BB769E3A6C6BB2B008152 /* Share.xcassets */; };
@@ -102,6 +104,7 @@
 		08C5B880B5BEE0A2A05E3B60 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		0AE641496AEA35F447968897 /* DucterNoShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DucterNoShare.entitlements; sourceTree = "<group>"; };
 		0C6A33AE56013B455E109DCB /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		1292AA98FB58258B202C55DA /* TalkHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkHold.swift; sourceTree = "<group>"; };
 		137F965C33EB45EE835A222B /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 		1A7065DF49A8E17322541000 /* GlanceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceWidget.swift; sourceTree = "<group>"; };
 		1BA484EDBACF41372CE47F1E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -113,6 +116,7 @@
 		3C5BB769E3A6C6BB2B008152 /* Share.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Share.xcassets; sourceTree = "<group>"; };
 		46439BF3A0328223D2A49B23 /* PushCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCrypto.swift; sourceTree = "<group>"; };
 		4BF9F36AA3F9F0F649BD85B2 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		5368AB957612849532C2E6E1 /* TalkAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkAudio.swift; sourceTree = "<group>"; };
 		555FFBF5B2E7FB2F09720CE3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		55B12901E540FA984F872F21 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5C1AA35A18761F27CAB058C4 /* BricolageGrotesque.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = BricolageGrotesque.ttf; sourceTree = "<group>"; };
@@ -197,6 +201,8 @@
 				64CF23FF15CE0F8E25B6FDB1 /* NativeFeelProbe.swift */,
 				DF24A8D192017C97A5783A0B /* Push.swift */,
 				08C5B880B5BEE0A2A05E3B60 /* Store.swift */,
+				5368AB957612849532C2E6E1 /* TalkAudio.swift */,
+				1292AA98FB58258B202C55DA /* TalkHold.swift */,
 				CE70874634C0BE491CD57671 /* Theme.swift */,
 				8FCFF81082AA3BFF2B7A7EF8 /* Voice.swift */,
 				7E75A9097C852D0731F100D3 /* WebShell.swift */,
@@ -502,6 +508,8 @@
 				F1659445F6069DC17FC9A581 /* ShareSheet.swift in Sources */,
 				CA46DA5E0605318ED45592A6 /* ShareSpecimen.swift in Sources */,
 				24AAD08DDA66090595E2BA8A /* Store.swift in Sources */,
+				67481D4E1BFDBF78770EDD94 /* TalkAudio.swift in Sources */,
+				3E6FBF715D1030581E6B5DCF /* TalkHold.swift in Sources */,
 				AD4ED5462FD2005D72767E67 /* Theme.swift in Sources */,
 				30FC2EF738C26CA47C534022 /* Voice.swift in Sources */,
 				F45B4A8E95DFC82D8EB3A735 /* WebShell.swift in Sources */,
