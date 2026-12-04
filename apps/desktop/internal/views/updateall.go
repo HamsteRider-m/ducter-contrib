@@ -124,7 +124,7 @@ func (a *App) updateOfferCount() int {
 	return n
 }
 
-// updateOfferDetails is what the one 更新 will do, under the hero's line and button: the first
+// updateOfferDetails is the hero: its line, what the one 更新 will do, then the button: the first
 // steps, the order, and the computers that can't take part (D224, D707). It is a detail list now,
 // never a second card with its own title and button.
 func (a *App) updateOfferDetails(c *ui.Context) {
@@ -146,11 +146,6 @@ func (a *App) updateOfferDetails(c *ui.Context) {
 		if n == 1 {
 			label = a.L.T("upall.button.one")
 		}
-		a.actionRow(c).Children(func() {
-			if a.button(c, label, btnPrimary, t.ControlMD, t.Surface) {
-				a.startUpdateAll()
-			}
-		})
 		shown := updAllOfferShown(ua.Offer, updAllShown)
 		for _, i := range shown {
 			it := &ua.Offer[i]
@@ -163,6 +158,13 @@ func (a *App) updateOfferDetails(c *ui.Context) {
 			a.ownAppRow(c, own)
 		}
 		a.note(c, a.updAllOrder())
+		// Settings pass 3: the one 更新 after what it updates and in which order (it stood above
+		// them, a button before its object), and before what it can't reach. As the web's offer.
+		a.actionRow(c).Children(func() {
+			if a.button(c, label, btnPrimary, t.ControlMD, t.Surface) {
+				a.startUpdateAll()
+			}
+		})
 		for _, line := range a.updAllNotNowLines() {
 			a.note(c, line)
 		}

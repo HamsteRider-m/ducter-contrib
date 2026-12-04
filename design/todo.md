@@ -4603,7 +4603,11 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - **A live check against a real Mem.** With a scratch identity and Space, never the author's: `t import` with the flags as built, then `t search` from Claude Code finds it; read the real answer's shape (the thread id field is a guess: `thread_id`, `id`, else ours) and whether `--idempotency-key` makes a second import a no-op. Trigger: before the switch is offered to anyone.
 - **Mem's own thread distillation.** Mem may distill the imported thread into memories, which the partner would then recall as its own words from another tool; `compactThreads` skips source `ducter`, memories with `source_app = ducter` may need the same. Trigger: the live check.
 - **也把之前的放进去 / Add the earlier ones too.** No backfill now; an action under the switch that sends the digests closed before it was on. Trigger: the first person who asks.
-- **找设置 / Find a setting.** The switch is not in either client's find index yet (`memtalk.row` is in the web test's NOT_SETTINGS); a find lands on the group's heading **Nowledge Mem**. Trigger: the author's principle call keeps the switch.
+
+## Settings pass 3's leftovers (D-PENDING)
+
+- **A Chinese line breaks inside a word where the segmenter splits it.** `keepClauses` (D583) puts its break chances at `Intl.Segmenter` word starts, and that segmenter splits common words character by character (Bun's gives 时/段, 密/钥, 改/动); under keep-all the browser then breaks there: Notifications' lede at 390 (**免打扰的时 / 段里不吵你**) and its preview (**先试改 / 动小的那个**). A general fix (keep a run of up to eight whole when the segmenter gives only single characters, or a small word list for Settings' own words), checked across every pane at 320 and 390. Trigger: the next Settings pass, or a person's report.
+- **找设置 ranks two title matches by order, not closeness.** **别的 AI** shows the hand-off before D822's switch, whose title starts with it. Trigger: a second such pair.
 
 ## The first hour on a bare Mac, after D823 (research/264)
 

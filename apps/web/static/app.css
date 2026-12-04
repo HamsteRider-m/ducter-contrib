@@ -10245,6 +10245,10 @@ a.cal-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .ua-install { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s1); }
 .ua-act { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .ua-act:empty { display: none; }
+/* Settings pass 3: the offer's 更新 after its list and order note, a step apart from them. */
+.ua > .ua-act.go { margin-top: var(--s2); }
+/* What it can't reach is the person's own step: a group of its own under the button, never its caption. */
+.ua > .ua-act.go + .ua-install, .ua > .ua-act.go + .ua-note { margin-top: var(--s3); }
 /* D314: the finished card's one decision (完成, or 再试一次 with 完成 quiet before it) stands at the right edge. */
 .ua-act > .btn.secondary:last-child { margin-left: auto; }
 .set-row small.update { color: var(--highlight-ink); font-weight: 700; }

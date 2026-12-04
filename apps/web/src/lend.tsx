@@ -6,6 +6,7 @@
 // waited for, awake and swelling once as it joins; then its name, its OS and the AI agents
 // signed in on it, and a new name. A failure is one sentence and one next step. The same words
 // and steps as the Mac's (apps/desktop/internal/views/lend.go). The partner says nothing about it.
+import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { A } from "./app.ts";
 import { BackRow, Btn, ListRow } from "./controls.tsx";
@@ -57,7 +58,16 @@ export function CopyLine({ text, kind }: { text: string; kind: "line" | "ask" | 
             $
           </span>
         )}
-        <code>{text}</code>
+        {/* Settings pass 3: a line too long for a phone breaks after a path's slash, never inside a
+            name (「install.s / h」 at 390); <wbr> adds no character, so what is copied is the line. */}
+        <code>
+          {text.split(/(?<=\/)(?!\/)/).map((p, i) => (
+            <Fragment key={i}>
+              {i > 0 && <wbr />}
+              {p}
+            </Fragment>
+          ))}
+        </code>
       </span>
       <Btn kind="secondary" size="sm" label={t(copied ? "lend.copied" : "lend.copy")} onClick={doCopy} />
     </div>

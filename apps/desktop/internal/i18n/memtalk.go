@@ -6,7 +6,7 @@ package i18n
 
 var zhMemTalk = Table{
 	"memtalk.row":        "让你别的 AI 也能找到我们聊过的",
-	"memtalk.row.line":   "每聊完一段，把这段的摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、或者像有密钥的那段，留在这儿。",
+	"memtalk.row.line":   "每聊完一段，就把摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、像有密钥的那段，整段留在这儿。",
 	"said.memtalk.on":    "好，从现在起每聊完一段，我把摘要存进你的 Nowledge Mem，你别的 AI 搜得到。之前聊的不放进去。",
 	"said.memtalk.off":   "好，不再存了。已经存进去的还在 Nowledge Mem 里；要删，就在 Nowledge Mem 里删掉来自 Ducter 的那些对话。",
 	"memtalk.offer":      "反过来也行：让你别的 AI 也能找到我们聊过的。只存摘要，不存聊天记录。",
@@ -17,7 +17,7 @@ var zhMemTalk = Table{
 
 var enMemTalk = Table{
 	"memtalk.row":        "Let your other AI tools find what we talk about",
-	"memtalk.row.line":   "After each part of our conversation, its summary goes to your Nowledge Mem; the chat itself never does. A part with someone else's words, or anything like a key, stays here.",
+	"memtalk.row.line":   "After each part of our conversation, its summary goes to your Nowledge Mem; the chat itself never does. Parts with someone else's words, or anything like a key, stay here.",
 	"said.memtalk.on":    "Got it: from now on, after each part of our talk I'll put its summary in your Nowledge Mem, where your other AI tools can find it. What we said before stays here.",
 	"said.memtalk.off":   "Got it: nothing more goes. What's already there stays in Nowledge Mem; to remove it, delete the conversations from Ducter there.",
 	"memtalk.offer":      "It works the other way too: let your other AI tools find what we talk about. Only summaries go, never the chat itself.",

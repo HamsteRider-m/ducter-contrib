@@ -21,7 +21,7 @@ import { AddRow, BackRow, Btn, Chip, LinkBtn, CoinButton, DangerButton, Facts, F
 import { Coin } from "./coin.tsx";
 import { noBrain } from "./partner-story.tsx";
 import { AboutComputer } from "./about-computer.tsx";
-import { ago, behind, harnessName, memWords, phaseLine as phaseWords, spoken } from "./format.ts";
+import { ago, behind, harnessName, keepNames, memWords, phaseLine as phaseWords, spoken } from "./format.ts";
 import { agentBehind, agentRunning, androidApp, chipsFor, type ChipLook, type Client, lendWord, listWord, statusLine, versionFacts, viaText } from "./sheet.ts";
 import { attention, placeOf } from "./store.ts";
 import { disablePush } from "./push-client.ts";
@@ -198,7 +198,8 @@ export function DevicesSection({ open, setOpen }: { open: string | null; setOpen
         {A.settings && (
           <Toggle
             label={t("settings.versions.night")}
-            help={nightHelp(list, A.settings)}
+            // Settings pass 3: each computer's name stays whole (「MacBook / Air」 broke at 1180).
+            help={keepNames(nightHelp(list, A.settings))}
             how={t("settings.versions.night.how")}
             checked={!!A.settings.autoUpdate}
             onChange={(v) => A.setSettings({ autoUpdate: v })}
