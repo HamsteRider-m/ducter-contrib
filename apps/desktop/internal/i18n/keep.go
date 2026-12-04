@@ -67,7 +67,7 @@ var zhKeep = Table{
 	"keep.rule.address":       "别的 agent 怎么找到它",
 	"keep.rule.bell":          "门铃",
 	"keep.rule.file":          "规则写在",
-	"keep.file.at":            "在 %s",
+	"keep.file.at":            "版本 %s",
 	"keep.file.how":           "要改规则，就改这个文件",
 	"keep.file.waits.go":      "文件有新的一版，等你点头",
 	"keep.file.waits.broken":  "文件新的一版读不了，还在按这一版做",
