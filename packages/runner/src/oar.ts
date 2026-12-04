@@ -13,9 +13,9 @@
 //     which refuses an entry carrying env or headers);
 //   - tool denials only where the harness can honor them.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DSH_KEY_ENV, HARNESS_IDS, HARNESS_KEYS, accountOfKey, directOnly, harnessName, type AccountUsage, type HarnessId } from "@ducter/protocol";
 import { readAgyUsage, type AgyExec } from "./agy-usage.ts";
@@ -36,6 +36,7 @@ import { ensureGate, gateEnv } from "./push-gate.ts";
 import { UNTRUSTED_ENV } from "@ducter/protocol/src/untrusted.ts";
 import { CODEX_NATIVE_MCP, CODEX_NATIVE_PLUGINS } from "@ducter/protocol/src/native-browser.ts";
 import { whichNow } from "@ducter/protocol/src/which.ts";
+import { envGet } from "@ducter/protocol/src/os-env.ts";
 import { dshCredentialKey as ownDshKey, dshCredentialsFile, dshModel, dshOwnBin, dshOwnSignIns } from "@ducter/protocol/src/dsh.ts";
 import { killTree } from "@ducter/protocol/src/which.ts";
 
@@ -452,6 +453,97 @@ export function dshCredentialKey(env: Record<string, string | null | undefined>)
   return ownDshKey(dshEnv(env));
 }
 
+function forwardedCmdTarget(cmdPath: string): string | undefined {
+  let text: string;
+  try {
+    text = readFileSync(cmdPath, "utf8");
+  } catch {
+    return undefined;
+  }
+  const rel = /^@"%~dp0[\\/]([^"\r\n\0%!*?^<>|:]+\.(?:cmd|bat))"[\t ]*%\*$/iu.exec(text.trim())?.[1];
+  if (!rel || rel.startsWith("/") || rel.startsWith("\\") || /^[a-zA-Z]:/.test(rel)) return undefined;
+  return resolve(dirname(cmdPath), rel.replace(/\\/g, "/"));
+}
+
+/**
+ * Unwrap a managed Pi install (`pi.dev`, `@earendil-works/pi-coding-agent` 1.7+) straight to
+ * `node` + its release `cli.js`. Stock `pi-launcher.js` spawns `cli.js` via
+ * `spawnSync(..., { stdio: "inherit" })`, which drops fd 3 (OAR's `extraPipe` -> `Unsupported fd
+ * type: UNKNOWN`), and OAR's `.cmd` shim parser checks only for a sibling `node.exe` rather than
+ * `%LOCALAPPDATA%\pi-node\current\node.exe`.
+ */
+export function unwrapManagedPi(
+  piPath: string,
+  opts: {
+    platform?: string;
+    env?: Record<string, string | undefined>;
+    which?: (cmd: string) => string | null;
+  } = {},
+): { command: string; args: string[] } {
+  const platform = opts.platform ?? process.platform;
+  const env = opts.env ?? process.env;
+  const which = opts.which ?? ((cmd: string) => whichNow(cmd, env));
+  const fallback = { command: piPath, args: [] };
+
+  let current = piPath;
+  if (platform === "win32") {
+    const visited = new Set([current.toLowerCase()]);
+    for (let hop = 0; hop < 4 && /\.(?:cmd|bat)$/iu.test(current); hop++) {
+      const next = forwardedCmdTarget(current);
+      if (!next || visited.has(next.toLowerCase()) || !existsSync(next)) break;
+      visited.add(next.toLowerCase());
+      current = next;
+    }
+  }
+  try {
+    current = realpathSync(current);
+  } catch {
+    /* keep current path when realpath is unavailable */
+  }
+
+  const binDir = dirname(current);
+  if (!existsSync(join(binDir, "pi-launcher.js"))) return fallback;
+
+  const installRoot = join(dirname(binDir), "install");
+  let version: string;
+  try {
+    version = readFileSync(join(installRoot, "current-version"), "utf8").trim();
+  } catch {
+    return fallback;
+  }
+  if (!version || version === "." || version === ".." || !/^[0-9A-Za-z._+-]+$/.test(version)) return fallback;
+
+  const pkgDir = join(installRoot, "releases", version, "node_modules", "@earendil-works", "pi-coding-agent");
+  let binPath: unknown;
+  try {
+    const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as { bin?: string | Record<string, string> };
+    binPath = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.pi;
+  } catch {
+    return fallback;
+  }
+  if (typeof binPath !== "string" || !binPath.trim()) return fallback;
+
+  const cliPath = resolve(pkgDir, binPath);
+  const rel = relative(pkgDir, cliPath);
+  try {
+    if (!rel || rel === ".." || rel.startsWith("../") || rel.startsWith("..\\") || isAbsolute(rel) || !statSync(cliPath).isFile()) {
+      return fallback;
+    }
+  } catch {
+    return fallback;
+  }
+
+  const localAppData = platform === "win32" ? envGet(env, "LOCALAPPDATA", platform) : undefined;
+  const piNode = localAppData ? join(localAppData, "pi-node", "current", "node.exe") : undefined;
+  const siblingNode = join(binDir, platform === "win32" ? "node.exe" : "node");
+  const node =
+    (piNode && existsSync(piNode) ? piNode : undefined) ??
+    (existsSync(siblingNode) ? siblingNode : undefined) ??
+    which("node") ??
+    undefined;
+  return node ? { command: node, args: [cliPath] } : fallback;
+}
+
 /** pi's RPC process: OAR's bundled pi under node, else the user's `pi`. Bun cannot host it (research/34). */
 function piCommand(): { command: string; args: string[] } | undefined {
   try {
@@ -462,7 +554,7 @@ function piCommand(): { command: string; args: string[] } | undefined {
     /* a single binary: no node_modules on disk */
   }
   const pi = whichNow("pi");
-  return pi ? { command: pi, args: [] } : undefined;
+  return pi ? unwrapManagedPi(pi) : undefined;
 }
 
 export type RuntimeLoader = (harness: HarnessId, variant?: PiVariant) => Promise<Runtime | undefined>;
