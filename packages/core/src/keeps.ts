@@ -170,6 +170,8 @@ export type Keeps = KeepsApi & {
   bind(id: string, b: KeepSpecBinding | undefined): KeepBody | undefined;
   /** D829: one line among its rounds about its file (bound to it; deleted, so it stopped). */
   fileLine(id: string, file: NonNullable<KeepEditLine["file"]>): void;
+  /** Single-Keep sheet lookup without rebuilding every Keep's sheet. */
+  sheet(id: string): KeepSheet | undefined;
 };
 
 // ---------- D620: a doorbell (a secret URL off this home) ----------
@@ -2221,6 +2223,10 @@ export function createKeeps(o: {
   return {
     all: () => [...byId.values()],
     get: (id) => byId.get(id),
+    sheet(id) {
+      const k = byId.get(id);
+      return k ? sheetOf(k, k.persona ?? o.persona()) : undefined;
+    },
     ofTask: (taskId) => ofTaskIndex().get(taskId),
     isRound: (taskId) => runTasks.has(taskId),
     sheets(persona) {

@@ -2535,7 +2535,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     const k = keepsRef?.get(keepId);
     if (!k) return { keep: keepId, title: keepId, state: "ended", of: { kind: "keep", id: keepId } };
     if (k.life === "done" || k.life === "stopped") return { keep: keepId, title: k.title, state: "ended", ...(k.endedAt ? { last: k.endedAt } : {}), of: { kind: "keep", id: keepId } };
-    const s = keepsRef?.sheets(persona.id).find((x) => x.id === keepId);
+    const s = keepsRef?.sheet(keepId);
     const state = s?.running ? "running" : k.life === "paused" ? "paused" : "resting";
     return { keep: keepId, title: k.title, state, ...(s?.line?.at ? { last: s.line.at } : {}), ...(s?.nextAt && state === "resting" ? { next: s.nextAt } : {}), of: { kind: "keep", id: keepId } };
   });
@@ -3458,7 +3458,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     const legacy =
       !opens.some((e) => (e.body as Bodies["task_open"]).needs !== undefined) &&
       log.read({ stream: `task:${taskId}`, kinds: ["task_loop"], limit: 1 }).length > 0 &&
-      apps.list(persona.id).some((a) => a.kind === "reviews" && appTasks(a).some((t) => t.id === taskId));
+      apps.byTask(taskId).some((a) => a.persona === persona.id && a.kind === "reviews");
     const yes = opens.some((e) => (e.body as Bodies["task_open"]).needs?.reviews === true) || legacy;
     reviewTasks.set(taskId, yes);
     return yes;
