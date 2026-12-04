@@ -937,7 +937,7 @@ export async function run(argv: string[]): Promise<number | "running"> {
       // D588: what tasks used, counted from the home's Log.
       return cmdUsage({ t, target: ctx.target, json: args.json, ...(args.days ? { days: args.days } : {}) });
     case "keep":
-      // D-PENDING (research/266): a Keep as a file for a repository (export), or following one (adopt, after one Go).
+      // D829 (research/266): a Keep as a file for a repository (export), or following one (adopt, after one Go).
       return cmdKeep({ t, target: ctx.target, json: args.json, rest: args.rest ?? [] });
     case "worktrees":
       // D514: the working copies, what is tidied when and what stays; --plan is the same list (nothing changes either way).

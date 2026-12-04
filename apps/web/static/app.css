@@ -24815,7 +24815,7 @@ html[data-text-size="large"] .brand-mark > svg {
   cursor: pointer;
   transition: background-color var(--t-hover) ease-out;
 }
-/* D-PENDING: the same row as a link to a page elsewhere (a Keep's file on GitHub): never underlined. */
+/* D829: the same row as a link to a page elsewhere (a Keep's file on GitHub): never underlined. */
 a.edit-row.er-btn {
   text-decoration: none;
 }

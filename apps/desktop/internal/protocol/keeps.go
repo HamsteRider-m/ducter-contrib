@@ -85,12 +85,12 @@ type KeepEditLine struct {
 	By    string     `json:"by"`
 	Edits []KeepEdit `json:"edits"`
 	Undo  bool       `json:"undo,omitempty"`
-	// D-PENDING: By "file": the commit that changed it, or it was bound to a
+	// D829: By "file": the commit that changed it, or it was bound to a
 	// file (Bound), or its file was deleted and it stopped (Gone).
 	File *KeepEditFile `json:"file,omitempty"`
 }
 
-// KeepEditFile is what a line from a Keep's file says (D-PENDING, research/266).
+// KeepEditFile is what a line from a Keep's file says (D829, research/266).
 type KeepEditFile struct {
 	Commit string         `json:"commit,omitempty"`
 	Bound  *KeepSpecWhere `json:"bound,omitempty"`
@@ -202,7 +202,7 @@ type KeepPage struct {
 	Agent    string          `json:"agent,omitempty"`
 	// D609: every hand-off this helper has held, its states included (手上的事 grouped by state).
 	Handoffs []HandoffLine `json:"handoffs"`
-	// D-PENDING: where its rules live (a file in a repository) and at which commit.
+	// D829: where its rules live (a file in a repository) and at which commit.
 	Spec *KeepSpecFact `json:"spec,omitempty"`
 }
 

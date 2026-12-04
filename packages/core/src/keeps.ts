@@ -164,11 +164,11 @@ export type Keeps = KeepsApi & {
    * under way took (`now`). Absent when the task isn't a Keep's or the Keep isn't on.
    */
   standingFor(taskId: string, lang?: LangTag): string | undefined;
-  /** D-PENDING (research/266): its rules and words as a keep/1 file, from the Keep and its mechanism's record. */
+  /** D829 (research/266): its rules and words as a keep/1 file, from the Keep and its mechanism's record. */
   specOf(id: string): { ok: true; spec: KeepSpec } | { ok: false; error: string };
-  /** D-PENDING: bind it to a file (undefined: unbind). */
+  /** D829: bind it to a file (undefined: unbind). */
   bind(id: string, b: KeepSpecBinding | undefined): KeepBody | undefined;
-  /** D-PENDING: one line among its rounds about its file (bound to it; deleted, so it stopped). */
+  /** D829: one line among its rounds about its file (bound to it; deleted, so it stopped). */
   fileLine(id: string, file: NonNullable<KeepEditLine["file"]>): void;
 };
 
@@ -971,7 +971,7 @@ export function createKeeps(o: {
       if (!a) return;
       asksOpen.delete(b.decisionId);
       if (!a.keepId) return;
-      // D-PENDING: a file's ask (a widening's Go, a broken file) is answered where the file is read.
+      // D829: a file's ask (a widening's Go, a broken file) is answered where the file is read.
       if (a.ask === "file" || a.ask === "fileBroken") return void o.onChange?.();
       const k = byId.get(a.keepId);
       if (!k || k.life !== "on") return;
@@ -1763,7 +1763,7 @@ export function createKeeps(o: {
     const k = byId.get(id);
     if (!k) return { ok: false, error: "No Keep with that id; see keep_list." };
     const f = k.from;
-    // D-PENDING (research/266): a Keep bound to a file takes its rules from the file only. A gesture
+    // D829 (research/266): a Keep bound to a file takes its rules from the file only. A gesture
     // (pause, resume, look now, stop), this round's ask, a hand-off and its doorbell stay instant (D540).
     if (k.spec && opt.by !== "file" && (Object.keys(c0) as (keyof KeepChange)[]).some((key) => c0[key] !== undefined && !STATE_KEYS.has(key)))
       return { ok: false, error: `This rule lives in its file, ${k.spec.repo}/${k.spec.path}: it changes there, by a pull request.`, file: k.spec };
@@ -1887,7 +1887,7 @@ export function createKeeps(o: {
     return { ok: true, keep: byId.get(id)!, edits: shown, ...(shown.length && opt.by !== "file" ? { undo: undoOf(before, shown) } : {}), ...(bellUrl ? { bell: bellUrl } : {}) };
   }
 
-  // ---------- D-PENDING (research/266): a Keep declared in a file ----------
+  // ---------- D829 (research/266): a Keep declared in a file ----------
 
   /** Its rules and words as a keep/1 file declares them, from the Keep and its mechanism's record. */
   function specOf(id: string): { ok: true; spec: KeepSpec } | { ok: false; error: string } {
@@ -2015,7 +2015,7 @@ export function createKeeps(o: {
     const rows: Row[] = [];
     for (const r of standing) {
       const last = rows.at(-1);
-      // D-PENDING: a file's line names its commit: never folded into another.
+      // D829: a file's line names its commit: never folded into another.
       if (last && r.by !== "file" && last.by === r.by && Date.parse(r.at) - Date.parse(last.at) <= COALESCE_MS) {
         for (const x of r.edits) {
           const was = last.edits.find((y) => y.field === x.field);
@@ -2106,7 +2106,7 @@ export function createKeeps(o: {
       return {
         ...s,
         said: k.said,
-        // D-PENDING: a Keep bound to a file changes there; its page shows the rules and where they live.
+        // D829: a Keep bound to a file changes there; its page shows the rules and where they live.
         editable: k.spec ? [] : editableOf(k),
         ...(k.spec ? { spec: { repo: k.spec.repo, path: k.spec.path, ...(k.spec.commit ? { commit: shortSha(k.spec.commit) } : {}), url: specUrl(k.spec), ...(k.spec.wait ? { waits: "go" as const } : k.spec.broken ? { waits: "broken" as const } : {}) } } : {}),
         ...(n.at ? { at: n.at } : {}),
@@ -2247,7 +2247,7 @@ export function registerKeepTools(
           ...(k.until ? { until: k.until } : {}),
           ...(k.next ? { nextRound: k.next.text } : {}),
           ...(k.speaks ? { speaks: k.speaks } : {}),
-          // D-PENDING: its rules live in a file: a rule changes there, by a pull request.
+          // D829: its rules live in a file: a rule changes there, by a pull request.
           ...(k.spec ? { ruleLivesIn: `${k.spec.repo}/${k.spec.path}` } : {}),
           ...(s.health ? { health: s.health.state, ...(s.health.fix ? { fix: s.health.fix } : {}) } : { health: "on time" }),
         };
@@ -2312,7 +2312,7 @@ export function registerKeepTools(
         ...(typeof a.address === "string" ? { address: a.address } : {}),
         ...(bell ? { bell } : {}),
       }, { by: "partner" });
-      // D-PENDING (research/266): a rule of a Keep bound to a file changes in the file, reviewed, never here.
+      // D829 (research/266): a rule of a Keep bound to a file changes in the file, reviewed, never here.
       if (!r.ok && r.file)
         return {
           ok: false,

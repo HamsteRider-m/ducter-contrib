@@ -1,4 +1,4 @@
-// D-PENDING (research/266): a Keep declared in a file in a repository, on a home with hel's older
+// D829 (research/266): a Keep declared in a file in a repository, on a home with hel's older
 // records (the PR babysitter helper, the review loop, the weekly routine) and a fake `gh` in place of
 // GitHub. Export prints a file that reads back as the same Keep; adopt binds it after one Go; then the
 // file is read one way: the same blob does nothing, a narrowing applies with a line naming the

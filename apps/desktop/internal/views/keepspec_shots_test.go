@@ -15,7 +15,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 )
 
-// D-PENDING (research/266): a Keep whose rules live in a file: its page's one
+// D829 (research/266): a Keep whose rules live in a file: its page's one
 // file fact (规则写在 / Rules live in, the repository, the path, the commit)
 // first among its rules, and the file's lines among the rounds. A live run only,
 // against apps/web/demo-keep-spec.ts:

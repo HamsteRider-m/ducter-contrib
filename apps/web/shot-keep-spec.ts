@@ -1,4 +1,4 @@
-// D-PENDING (research/266): the Keep page's one file fact (规则写在 / Rules live in: the repository,
+// D829 (research/266): the Keep page's one file fact (规则写在 / Rules live in: the repository,
 // the path, the commit) and the file's line among the rounds, from the real web client against
 // demo-keep-spec.ts, in headless Chrome at 390 and 1180, zh and en, light and dark, 2x; each page
 // whole and its rules card cropped. Into .shots/keep-spec/web.

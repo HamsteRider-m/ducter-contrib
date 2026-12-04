@@ -1050,7 +1050,7 @@ export function EditRow(p: {
   children?: ComponentChildren;
   /** A foot of the row's own (the doorbell's quiet actions and one primary Done): replaces 保存/取消. */
   foot?: ComponentChildren;
-  /** D-PENDING: a row that opens a page elsewhere (a Keep's file on GitHub): the same row, a link, its chevron. */
+  /** D829: a row that opens a page elsewhere (a Keep's file on GitHub): the same row, a link, its chevron. */
   href?: string;
 }) {
   if (p.href && !p.editable)

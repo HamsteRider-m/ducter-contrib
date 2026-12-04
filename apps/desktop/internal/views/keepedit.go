@@ -185,7 +185,7 @@ func (a *App) keepEditSentence(by string, e protocol.KeepEdit, file ...*protocol
 	who := a.L.T("keep.edit.you")
 	switch {
 	case by == "file" && len(file) > 0 && file[0] != nil && file[0].Commit != "":
-		// D-PENDING: a change the Keep's file made names its commit.
+		// D829: a change the Keep's file made names its commit.
 		who = a.L.T("keep.edit.file", file[0].Commit)
 	case by == "file":
 		who = a.L.T("keep.edit.fileNoCommit")
@@ -210,7 +210,7 @@ func (a *App) keepEditSentence(by string, e protocol.KeepEdit, file ...*protocol
 // keepEditLines is a change among the rounds, one sentence per field (core
 // already took undone ones away and folded close ones together).
 func (a *App) keepEditLines(ed *protocol.KeepEditLine) []string {
-	// D-PENDING: bound to a file, or its file deleted (it stopped): one line each.
+	// D829: bound to a file, or its file deleted (it stopped): one line each.
 	if f := ed.File; f != nil && f.Bound != nil {
 		return []string{a.L.T("keep.file.bound", f.Bound.Repo, f.Bound.Path)}
 	}
@@ -352,7 +352,7 @@ func (a *App) keepRules(c *ui.Context, k *protocol.KeepPage) {
 			}
 			cancel := func() { e.open, e.err, e.errAt = "", "", "" }
 			var rules []rule
-			// D-PENDING (research/266): where its rules live and at which commit; the row opens the file.
+			// D829 (research/266): where its rules live and at which commit; the row opens the file.
 			if s := k.Spec; s != nil {
 				vals := []string{s.Repo, s.Path}
 				if s.Commit != "" {

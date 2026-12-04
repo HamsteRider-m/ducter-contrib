@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.169 - 2026-12-04
+
+<!-- whats-new
+zh: 看守的规则可以写进仓库里的一个文件，团队一起审
+en: A Keep's rules can live in a file in your repo, reviewed like code
+-->
+
+**Rules in a file your team reviews**
+- `ducter keep export <keep>` prints a Keep as a short Markdown file: its rules on top, your own words below. Put it in your repo and merge it.
+- `ducter keep adopt <repo> <path>` ties the Keep to that file after one Go. Ducter reads it from the default branch every few minutes; a merge is the change.
+- A change that only narrows what it may do applies by itself, with one line naming the commit. One that widens it waits for your Go: merge rights never skip it.
+- A file that doesn't read keeps the last good version running and says so once; a deleted file stops the Keep.
+- On a Keep tied to a file, "from now on" changes are offered as a drafted PR. Pause, resume, run now and this-round-only stay instant.
+- The Keep's page says where its rules live, at which commit.
+
 ## 0.1.168 - 2026-12-04
 
 <!-- whats-new

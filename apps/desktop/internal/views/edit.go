@@ -38,7 +38,7 @@ type editRowOpts struct {
 	// actions and one primary Done).
 	foot func()
 	// href, when set on a row that can't change, makes the whole row open that page elsewhere (a
-	// Keep's file on GitHub, D-PENDING): the same row, hover and chevron.
+	// Keep's file on GitHub, D829): the same row, hover and chevron.
 	href string
 }
 

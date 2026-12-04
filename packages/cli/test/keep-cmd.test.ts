@@ -1,4 +1,4 @@
-// D-PENDING (research/266): `ducter keep export` and `ducter keep adopt` against a running core with
+// D829 (research/266): `ducter keep export` and `ducter keep adopt` against a running core with
 // hel's older records (the PR babysitter helper) and a fake GitHub behind the home's gh: export prints
 // the file and nothing else; adopt shows the file and what following it changes, asks once, and binds
 // only on yes.

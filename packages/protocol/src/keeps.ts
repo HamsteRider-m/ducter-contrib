@@ -116,7 +116,7 @@ export interface KeepBody {
   /** D676 (research/247 §5.5): the one pull request or issue it looks after (`owner/repo#n`),
    *  when it is about one: a second keep_make on it returns this Keep instead of a second. */
   pr?: string;
-  /** D-PENDING (research/266): the file in a repository its rules are declared in, once the person
+  /** D829 (research/266): the file in a repository its rules are declared in, once the person
    *  adopted it: which blob this home applied, and what waits (a widening's Go, a broken file). The
    *  file is the truth of what is wanted; the Log stays the truth of what happened. */
   spec?: import("./keep-spec.ts").KeepSpecBinding;
@@ -187,7 +187,7 @@ export interface KeepEdit {
 }
 
 /** D533: one change: who made it and what changed; undo: it put back the change before it.
- *  D-PENDING: `by: "file"`, the file it is bound to changed (`file.commit` names the commit), or
+ *  D829: `by: "file"`, the file it is bound to changed (`file.commit` names the commit), or
  *  it was bound to one (`file.bound`), or the file was deleted and the Keep stopped (`file.gone`). */
 export interface KeepEditLine {
   by: "you" | "partner" | "file";
@@ -299,11 +299,11 @@ export interface KeepPage extends KeepSheet {
   handoffs?: import("./handoff.ts").HandoffLine[];
   /** D620: its doorbell; `url` only in the one page that reveals it (never in a sheet). */
   bell?: KeepBell & { url?: string };
-  /** D-PENDING: where its rules live (a file in a repository) and at which commit; `url` opens it there. */
+  /** D829: where its rules live (a file in a repository) and at which commit; `url` opens it there. */
   spec?: KeepSpecFact;
 }
 
-/** D-PENDING: the one fact a bound Keep's page shows: the file and the commit it runs on. */
+/** D829: the one fact a bound Keep's page shows: the file and the commit it runs on. */
 export interface KeepSpecFact {
   repo: string;
   path: string;
@@ -466,7 +466,7 @@ export interface KeepBellUrl {
 }
 
 /** D533: what a change did: each field from and to, and the change that puts it back (Undo). */
-export type KeepChanged = { ok: true; keep: KeepBody; edits: KeepEdit[]; undo?: KeepChange; bell?: KeepBellUrl } | { ok: false; error: string; /** D-PENDING: refused because this rule lives in the Keep's file. */ file?: import("./keep-spec.ts").KeepSpecBinding };
+export type KeepChanged = { ok: true; keep: KeepBody; edits: KeepEdit[]; undo?: KeepChange; bell?: KeepBellUrl } | { ok: false; error: string; /** D829: refused because this rule lives in the Keep's file. */ file?: import("./keep-spec.ts").KeepSpecBinding };
 
 /** D533: the rules the cheap model read from the person's edited words, shown as a diff before one Go. */
 export type KeepProposal = { ok: true; said: string; change: KeepChange; edits: KeepEdit[] } | { ok: false; said: string; error: string };

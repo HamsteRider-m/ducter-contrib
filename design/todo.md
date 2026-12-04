@@ -9,7 +9,7 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
-## A Keep's rules in a file, after D-PENDING (`standing-work.md`, research/266 §5)
+## A Keep's rules in a file, after D829 (`standing-work.md`, research/266 §5)
 
 - [ ] **Live:** the author's PR babysitter exported, merged to `nowledge-co/mem`, adopted on hel; one
   narrowing and one widening commit seen through. Trigger: the author's merge of the first file.

@@ -1,4 +1,4 @@
-// D-PENDING (research/266): something Ducter looks after, as a file in a repository.
+// D829 (research/266): something Ducter looks after, as a file in a repository.
 //
 //   ducter keep export <name or id>
 //     prints the Keep as its keep/1 file (its rules, then the person's words), to commit through a

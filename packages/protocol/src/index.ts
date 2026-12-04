@@ -2203,9 +2203,9 @@ export type ClientFrame =
   | { t: "move_unfreeze" }
   // D514: `ducter worktrees [--plan]`: every working copy Ducter made, what goes when and what stays and why; changes nothing. Answered with worktrees_plan_result.
   | { t: "worktrees_plan" }
-  // D-PENDING (research/266): `ducter keep export <keep>`: the Keep as its keep/1 file (a Keep's id, its mechanism's id, or its title). Answered with keep_export_result.
+  // D829 (research/266): `ducter keep export <keep>`: the Keep as its keep/1 file (a Keep's id, its mechanism's id, or its title). Answered with keep_export_result.
   | { t: "keep_export"; keep: string }
-  // D-PENDING: `ducter keep adopt <repo> <path>`: without go, what binding would do (read-only); with go and the sha it showed, the person's Go: bind the Keep to that file. Answered with keep_adopt_result.
+  // D829: `ducter keep adopt <repo> <path>`: without go, what binding would do (read-only); with go and the sha it showed, the person's Go: bind the Keep to that file. Answered with keep_adopt_result.
   | { t: "keep_adopt"; repo: string; path: string; keep?: string; go?: boolean; sha?: string }
   // D242: fresh keys for media this client holds refs to (its keys ran out); answered with media_keys.
   | { t: "media_keys"; ids: string[] }

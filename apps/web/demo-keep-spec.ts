@@ -1,4 +1,4 @@
-// D-PENDING (research/266): a Keep whose rules live in a file in a repository. hel's older records
+// D829 (research/266): a Keep whose rules live in a file in a repository. hel's older records
 // (the PR babysitter helper, the review loop, the weekly routine: packages/core/test/fixtures), the
 // babysitter exported as `ducter keep export` prints it, committed to nowledge-co/mem, adopted after
 // one Go, then a later commit that narrows its cap a day (applied, with its line among the rounds).

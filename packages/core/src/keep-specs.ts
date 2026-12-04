@@ -1,4 +1,4 @@
-// D-PENDING (research/266): a Keep declared in a file in a repository, read one way. The person adopts
+// D829 (research/266): a Keep declared in a file in a repository, read one way. The person adopts
 // a file once (`ducter keep adopt`, one Go); from then on the home reads the file's blob on the
 // default branch at each of the Keep's wakes and every 10 minutes, through its own `gh` sign-in, and
 // the file wins:

@@ -1,4 +1,4 @@
-// D-PENDING (research/266): a Keep declared in a file in the person's or the team's repository,
+// D829 (research/266): a Keep declared in a file in the person's or the team's repository,
 // `.ducter/keeps/<name>.md`. The front matter holds its rules, the prose below it the person's
 // words (`said`, which every round reads first). The file is the spec, the Log keeps the state:
 // what happened, rounds, asks, hand-offs, and which blob of the file this home applied
@@ -248,7 +248,7 @@ const chars = (s: string) => [...s].length;
 const oneLine = (s: string) => !/[\p{Cc}\p{Cf}]/u.test(s.replace(/‍/g, ""));
 
 /**
- * D-PENDING: a keep/1 file read and checked whole. Unknown fields, a field this kind of Keep doesn't
+ * D829: a keep/1 file read and checked whole. Unknown fields, a field this kind of Keep doesn't
  * have, a value out of the ranges `keeps.change` checks, and anything shaped like a secret are refused
  * with their line; nothing in a refused file applies.
  */
@@ -423,7 +423,7 @@ function show(s: string): string {
 const rhythm = (min: number) => (min % 1440 === 0 ? `${min / 1440}d` : min % 60 === 0 ? `${min / 60}h` : `${min}m`);
 
 /**
- * D-PENDING: a Keep's spec as its file: the rules first, then the person's words. The first line
+ * D829: a Keep's spec as its file: the rules first, then the person's words. The first line
  * after `---` says what the file is, for whoever opens it on GitHub. `parseKeepSpec` reads it back
  * equal (the round trip `ducter keep export` promises).
  */
@@ -468,7 +468,7 @@ const sameList = (a: unknown[] | undefined, b: unknown[] | undefined) => JSON.st
 const sameAt = (a?: KeepSpecAt, b?: KeepSpecAt) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * D-PENDING: what a new file changes on a Keep whose spec is `now`, and whether each change widens what
+ * D829: what a new file changes on a Keep whose spec is `now`, and whether each change widens what
  * it may do. Widening (the keeper's Go first, D61): a higher cap or a faster rhythm (it does more), a new
  * address or another agent or computer (it acts as or runs on something new), a new need, and any change
  * to words its rounds read (said, until, speaks, limits): code can't tell whether new words grant more,
@@ -540,7 +540,7 @@ export function specUrl(b: Pick<KeepSpecBinding, "repo" | "path" | "commit">): s
 /** A commit as a line says it: its first seven characters. */
 export const shortSha = (sha: string | undefined) => (sha ?? "").slice(0, 7);
 
-/** D-PENDING: what `ducter keep adopt` shows before the Go: the Keep it binds, the file's rules and
+/** D829: what `ducter keep adopt` shows before the Go: the Keep it binds, the file's rules and
  *  what binding changes on it now (the Go covers all of it, widenings included: the person saw them). */
 export interface KeepAdoptPlan {
   keepId: string;
