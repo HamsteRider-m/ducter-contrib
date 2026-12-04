@@ -4596,3 +4596,13 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - **Safari's user activation.** On the web in Safari, the open after the page's message may fall outside the click and be blocked as a popup. Trigger: a report that a link in a page does nothing in Safari; then open it from a tap on a small bar instead.
 - **Same-host navigation.** The client's `frame-src` allows the home's own origin and ports, so a page can navigate its own frame to a GET on the home (it can't read the answer; writes need the same origin). Trigger: any GET on the home that changes state; then narrow `frame-src` to `/media/` or serve pages from a separate origin.
 - **Load what's outside, per file.** A page that needs a CDN library shows without it. Trigger: people ask to see such pages whole; then a per-file **加载外部内容** behind the line, not a setting.
+
+## The first hour on a bare Mac, after D-PENDING (research/264)
+
+- **The real bare-Mac walk.** The walk ran on the author's Mac with an empty `HOME` and a fake `claude`; the Codex and Nowledge Mem apps installed there leaked into the probes. Owed on a clean Mac (or a fresh macOS user): `install.sh` and the DMG as published, Add an AI agent's Claude Code and Codex rows installing and signing in for real, a real API key on the card, Memory's Mem install, a real phone pairing. Trigger: the next release candidate, or a clean macOS VM.
+- **The greeting after an agent arrives.** The hello keeps saying "I have nothing to think with yet" after Claude Code signs in, and nothing marks the moment the partner can think. Trigger: the real walk above; then one line from the partner when the home first becomes able to think (the kept message's answer may be enough).
+- **The doctor's words.** "Claude Code, Codex, pi or DeepSeek Harness", Claude required while Codex is optional though either works, zh "未安装 （可选）" with a doubled space, "(...) (optional)" with doubled brackets. Trigger: any change to `doctor.ts`'s report.
+- **Pairing's From outside step.** A fresh home asks for From outside before a phone can pair, a concept before a step. Trigger: the real phone pairing above; then the pairing sheet turns it on with the person's Go in place.
+- **Your devices with nothing to think.** "I run here" says nothing about having no agent yet. Trigger: the next Your devices change.
+- **The Mac first run's words and key row.** "Ducter works through the AI plan you already have" presumes a plan; the key row's button doesn't line up with the Install buttons above it. Trigger: the next first-run change.
+- **Text buttons wrapped under their line.** On the key card at 390 Or use OpenRouter starts one padding in from the card's edge. Trigger: the next shared `Btn` text-kind change.

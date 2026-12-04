@@ -60,6 +60,7 @@ import { ShadowSheet } from "./shadow-review.tsx";
 import { MicButton, ReadingLine, useReadback, voice, VoiceSettings, VoiceStrip } from "./voice.tsx";
 import { TalkPanel, talkIfAny, useTalkFeed } from "./talk.tsx";
 import { FirstAfter, firstOpening, KeyCard, keyJustAdded } from "./first-words.tsx";
+import { FIRST_RESULT_MS } from "./first-result.ts";
 import { CalFacts, calAsk, calHold, CalSettle, DayCard, TodayRow } from "./calendar.tsx";
 import { AddPictures, DropHint, MediaBlock, Tray, useDropPaste, Viewer } from "./media.tsx";
 import { DocLine } from "./doc-line.tsx";
@@ -2501,6 +2502,33 @@ export async function turnOnPush() {
   }
 }
 
+/**
+ * The first hour (research/264): 第一个任务做完了 / Your first task is done, over the composer the
+ * moment the first task comes back done, with the done character; a tap on the words opens the
+ * task, 知道了 / Got it puts it away, and it leaves by itself (the Mac's firstResultLine).
+ */
+function FirstResultLine() {
+  const [, redraw] = useState(0);
+  const f = A.firstDone;
+  if (!f) return null;
+  const left = f.at + FIRST_RESULT_MS - Date.now();
+  if (left <= 0) return null;
+  setTimeout(() => redraw((n) => n + 1), left + 50);
+  const away = () => {
+    A.firstDone = undefined;
+    A.changed();
+  };
+  return (
+    <div class="first-result" role="status">
+      <Avatar size={40} state="done" still />
+      <button type="button" class="first-result-words" onClick={() => A.openTaskPage(f.taskId)}>
+        {t("firstresult.line")}
+      </button>
+      <Btn kind="text" size="sm" label={t("firstresult.ok")} onClick={away} />
+    </div>
+  );
+}
+
 const ASKED = "ducter.notify.asked";
 const asked = () => {
   try {
@@ -2713,6 +2741,7 @@ function ConvBody() {
         {/* D298: nothing can think and the first words aren't the opening: the key card here. */}
         {(A.S.first?.noBrain || keyJustAdded()) && !rows.some((r) => r.ai?.first) && <KeyCard />}
         <NotifyAsk />
+        <FirstResultLine />
       </main>
       <WayBack f={follow} />
       <ReplyMenu menu={menu} />

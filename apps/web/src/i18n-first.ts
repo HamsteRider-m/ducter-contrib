@@ -26,6 +26,10 @@ export const firstWords: { zh: Record<string, string>; en: Record<string, string
     "key.route.none": "还没有密钥？",
     "key.route.go": "去 %s 拿一个",
     "key.route.other": "或者用 %s",
+    "key.agent.line": "或者装上 Claude Code 或 Codex，用你自己的订阅。",
+    "key.agent.go": "添一个 AI agent",
+    "firstresult.line": "第一个任务做完了。以后做完的事都会这样告诉你，也会说我是怎么确认的。",
+    "firstresult.ok": "知道了",
   },
   en: {
     "first.from": "I read only each conversation's name, folder and time, and your first and last words in it: no code, no files, and keys stay hidden. Read only on %s; no one but you and the AI you use sees it.",
@@ -51,5 +55,9 @@ export const firstWords: { zh: Record<string, string>; en: Record<string, string
     "key.route.none": "No key yet?",
     "key.route.go": "Get one on %s",
     "key.route.other": "Or use %s",
+    "key.agent.line": "Or install Claude Code or Codex, on your own plan.",
+    "key.agent.go": "Add an AI agent",
+    "firstresult.line": "Your first task is done. Everything I finish comes back to you like this, with how I checked it.",
+    "firstresult.ok": "Got it",
   },
 };

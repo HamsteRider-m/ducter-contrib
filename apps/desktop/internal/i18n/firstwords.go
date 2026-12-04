@@ -37,6 +37,8 @@ var zhFirstWords = Table{
 	"key.route.none":           "还没有密钥？",
 	"key.route.go":             "去 %s 拿一个",
 	"key.route.other":          "或者用 %s",
+	"key.agent.line":           "或者装上 Claude Code 或 Codex，用你自己的订阅。",
+	"key.agent.go":             "添一个 AI agent",
 }
 
 var enFirstWords = Table{
@@ -70,6 +72,8 @@ var enFirstWords = Table{
 	"key.route.none":           "No key yet?",
 	"key.route.go":             "Get one on %s",
 	"key.route.other":          "Or use %s",
+	"key.agent.line":           "Or install Claude Code or Codex, on your own plan.",
+	"key.agent.go":             "Add an AI agent",
 }
 
 func init() {

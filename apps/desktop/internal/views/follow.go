@@ -68,6 +68,7 @@ type follow struct {
 	opened  bool
 	divider int64 // the row New messages stands before; 0 for none
 	land    bool  // the opening landing is still to do
+	top     bool  // the conversation opened with nothing said by the person: land on the hello
 	mark    int64
 	mine    int
 	fresh   int
@@ -102,6 +103,10 @@ func (a *App) followBefore(rows []row) {
 		f.opened = true
 		f.divider = dividerAt(fr, a.S.ReadUpTo)
 		f.land = f.divider != 0
+		// The first hour (research/264): before the person has said anything, the conversation
+		// opens on the partner's hello, never on what follows it (the starts, the key card).
+		f.top = mine == 0
+		f.land = f.land || f.top
 		f.mine = mine
 	}
 	if f.opened && mine > f.mine {
@@ -141,6 +146,10 @@ func (a *App) landOpening(rows []row) {
 		return
 	}
 	f.land = false
+	if f.top && f.divider == 0 {
+		a.list.ScrollTo(0, ui.Start)
+		return
+	}
 	if i := rowOf(rows, f.divider); i >= 0 {
 		a.list.ScrollTo(i, ui.Start)
 	}

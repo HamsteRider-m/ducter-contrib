@@ -52,7 +52,8 @@ async function turn(t: ScriptedTurn) {
   if (role.startsWith("task:")) {
     const brief = String(t.options.appendSystemPrompt ?? "").match(/<brief>([\s\S]*?)<\/brief>/)?.[1] ?? "";
     if (/#soak task /.test(brief)) return soakTaskTurn(t, mcp, callTool, brief, role.slice(5));
-    const cn = zh(t.input) || zh(String(t.options.appendSystemPrompt ?? "")); // the brief keeps the user's language
+    // The brief keeps the person's language; the rest of the system prompt may be in either.
+    const cn = brief ? zh(brief) : zh(t.input);
     const resumed = /lost its connection|cut off/.test(t.input);
     t.say(resumed ? (cn ? "接着做。" : "Carrying on.") : cn ? "开始做。" : "Starting.");
     // "慢 / slow" in the brief: a long task, so a demo can pull the plug on its machine mid-way.

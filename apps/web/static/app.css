@@ -15536,6 +15536,49 @@ button.chip-file {
   gap: 8px 12px;
   align-items: center;
 }
+/* The first hour (research/264): the other way to think, the door to Settings › Partner. */
+.key-agent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--sm);
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+/* The first hour (research/264): the first result's line, the done character and one sentence. */
+.first-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--r-lg);
+  background: var(--done-surface);
+  color: var(--done-ink);
+  animation: settle 220ms ease-out both;
+}
+.first-result .avatar,
+.first-result > .btn {
+  flex: 0 0 auto;
+}
+.first-result-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--sm);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
 /* ---------- D300: 替你做过的 / Done for you (did.tsx, design/did.md) ---------- */
 /* Day sections like a diary: the day, its counts as separate facts, then one card per action. */
 .did-dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 20px 4px 10px; }
