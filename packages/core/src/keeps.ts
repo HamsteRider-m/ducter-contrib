@@ -241,9 +241,82 @@ export type KeepRoundAsk = (w: { title: string; said: string; report: string; la
 /** The prompt and the parse of a round's line, on any one-shot ask (judge.ts createHarnessAsk). */
 /** The language a round's line is asked in (D292: a table, never an inline branch). */
 const ROUND_LANG = {
-  zh: { in: "Simplified Chinese (at most 40 characters)", nothing: "例如：没有新变化" },
-  en: { in: "English (at most 90 characters)", nothing: "e.g. Nothing new" },
+  zh: { in: "Simplified Chinese (at most 40 characters)", nothing: "例如：没有新变化", done: "这一轮做完了。" },
+  en: { in: "English (at most 90 characters)", nothing: "e.g. Nothing new", done: "This round is done." },
 };
+
+/** D519: every complete `{...}` in an answer, outermost only, in the order they appear. */
+function jsonObjects(text: string): string[] {
+  const out: string[] = [];
+  let start = -1;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"' && depth) inString = true;
+    else if (c === "{") {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (c === "}" && depth) {
+      depth--;
+      if (depth === 0 && start >= 0) out.push(text.slice(start, i + 1));
+    }
+  }
+  return out;
+}
+
+/** A model sometimes puts a raw newline or tab inside its JSON string; make just those legal. */
+function legalJsonStrings(text: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const c of text) {
+    if (inString) {
+      if (escaped) {
+        out += c;
+        escaped = false;
+      } else if (c === "\\") {
+        out += c;
+        escaped = true;
+      } else if (c === '"') {
+        out += c;
+        inString = false;
+      } else if (c === "\n") out += "\\n";
+      else if (c === "\r") out += "\\r";
+      else if (c === "\t") out += "\\t";
+      else out += c;
+    } else {
+      out += c;
+      if (c === '"') inString = true;
+    }
+  }
+  return out;
+}
+
+/** The line a one-shot answered: the last JSON object that carries one, fences and prose around it
+ *  included. A line a model cannot answer with is no line, never a guess. */
+export function roundLineOf(text: string): string {
+  const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 140) : "");
+  for (const raw of jsonObjects(text).reverse()) {
+    for (const candidate of [raw, legalJsonStrings(raw)]) {
+      try {
+        const j = JSON.parse(candidate) as { line?: unknown };
+        const l = clean(j.line);
+        if (l) return l;
+      } catch {
+        // try the relaxed form, then an earlier object
+      }
+    }
+  }
+  return "";
+}
 
 export function keepRoundAsk(ask: (prompt: string) => Promise<{ text: string }>): KeepRoundAsk {
   return async (w) => {
@@ -262,8 +335,7 @@ export function keepRoundAsk(ask: (prompt: string) => Promise<{ text: string }>)
       `<report>${w.report.slice(0, 2400)}</report>`,
     ].join("\n");
     const { text } = await ask(prompt);
-    const j = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? "") as { line?: unknown };
-    const l = typeof j.line === "string" ? j.line.replace(/\s+/g, " ").trim().slice(0, 140) : "";
+    const l = roundLineOf(text);
     if (!l) throw new Error("no answer");
     return { line: l };
   };
@@ -472,7 +544,9 @@ export function createKeeps(o: {
     if (!b?.keepId || !b.round) return;
     const m = lineOf.get(b.keepId) ?? new Map<string, { line?: string; failed?: true; fails?: number; at?: string }>();
     const prev = m.get(b.round);
-    m.set(b.round, b.line ? { line: b.line } : { failed: true, fails: (prev?.fails ?? 0) + 1, ...(at ? { at } : prev?.at ? { at: prev.at } : {}) });
+    // One round writes one result: a line wins; old logs may hold several failed rows for one
+    // round (one per retry), and they are that round's one failure, not a new one each.
+    m.set(b.round, b.line ? { line: b.line } : { failed: true, fails: b.fails ?? prev?.fails ?? 1, ...(at ? { at } : prev?.at ? { at: prev.at } : {}) });
     lineOf.set(b.keepId, m);
   };
   for (const e of log.read({ fromSeq: 0, limit: Number.MAX_SAFE_INTEGER, kinds: ["keep_round"] })) keepLine(e.body as Bodies["keep_round"], e.ts);
@@ -1188,7 +1262,7 @@ export function createKeeps(o: {
     return Number.isFinite(at) && clock.now() - at <= BELL_JOIN_MS;
   }
 
-  /** Its rounds as they happened, newest first, each with its key when it has a report to read. */
+  /** Its rounds as they happened, newest first, each with its key when it has a result to read. */
   function roundsRaw(k: KeepBody): Round[] {
     const f = k.from;
     let out: Round[] = [];
@@ -1213,7 +1287,8 @@ export function createKeeps(o: {
           ? { ...(c?.pendingDecision?.decisionId ? { decisionId: c.pendingDecision.decisionId } : {}), question: (c?.pendingDecision?.question ?? c?.reason ?? "").trim().slice(0, 300) || undefined }
           : undefined;
         const prev = byRun.get(b.runId);
-        byRun.set(b.runId, { at: prev?.at ?? e.ts, woke: cond ? "change" : "time", ...(cond && r ? { wokeWhat: r.triggerWords, wokeMet: true as const } : {}), ...(did ? { did } : {}), ...(report ? { report: report.slice(0, REPORT_MAX), ...(state !== "running" ? { key: `run:${b.runId}` } : {}) } : {}), ...(waiting ? { waiting } : {}), spoke: asked ? "asked" : told ? "told" : "silent", state, ...(b.taskId ? { taskId: b.taskId } : {}) });
+        const key = b.state !== "skipped" && state !== "running" ? { key: `run:${b.runId}` } : {};
+        byRun.set(b.runId, { at: prev?.at ?? e.ts, woke: cond ? "change" : "time", ...(cond && r ? { wokeWhat: r.triggerWords, wokeMet: true as const } : {}), ...(did ? { did } : {}), ...(report ? { report: report.slice(0, REPORT_MAX) } : {}), ...key, ...(waiting ? { waiting } : {}), spoke: asked ? "asked" : told ? "told" : "silent", state, ...(b.taskId ? { taskId: b.taskId } : {}) });
       }
       out = [...byRun.values()];
     } else {
@@ -1271,30 +1346,63 @@ export function createKeeps(o: {
   // and the report stays behind 看细节. No phrase matching.
   let roundAsk: KeepRoundAsk | undefined;
   const roundAsking = new Set<string>();
-  let roundQueue: { keepId: string; key: string; report: string }[] = [];
+  let roundQueue: { keepId: string; key: string; report: string; failed?: true; fallback?: true }[] = [];
   let roundBusy = false;
   let stopped = false;
   let held = false;
   /** D650 (B9): a failed line is tried again, at most 3 times, with a gap that grows. */
   const ROUND_RETRY_MS = [30_000, 2 * 60_000, 10 * 60_000];
+  const ROUND_TRIES = 3;
+  /** The reader's tries per round, in memory: a failed reading is not a new Log row each time. */
+  const roundTries = new Map<string, { fails: number; at: number }>();
+  const doneLine = (lang: LangTag) => words(ROUND_LANG, lang).done;
   function askRounds(k: KeepBody, rounds: Round[], most = ROUNDS_ASKED) {
     if (!roundAsk) return;
     const said = lineOf.get(k.keepId);
     let n = 0;
     for (const r of rounds) {
       if (n >= most) break;
-      if (!r.key || !r.report) continue;
+      if (!r.key) continue;
+      const tag = `${k.keepId}|${r.key}`;
       const had = said?.get(r.key);
       if (had?.line) continue;
-      if (had?.failed) {
-        const fails = had.fails ?? 1;
-        if (fails >= 3) continue;
-        const gap = ROUND_RETRY_MS[Math.min(fails, ROUND_RETRY_MS.length) - 1]!;
-        if (had.at && clock.now() - Date.parse(had.at) < gap) continue;
+      // A round that really failed writes one failed row and no line: its work is the failure.
+      if (r.state === "failed") {
+        if (had?.failed || roundAsking.has(tag)) continue;
+        n++;
+        roundAsking.add(tag);
+        roundQueue.push({ keepId: k.keepId, key: r.key, report: "", failed: true });
+        continue;
+      }
+      // A done round with no words of its own still happened: one plain line, once.
+      if (!r.report) {
+        if (r.state === "done" && !roundAsking.has(tag)) {
+          n++;
+          roundAsking.add(tag);
+          roundQueue.push({ keepId: k.keepId, key: r.key, report: "", fallback: true });
+        }
+        continue;
+      }
+      // A failed reading is retried in memory; the round's own state is never touched. When the
+      // reader gives no line in 3 tries, the round still happened: one line from its report, so a
+      // done round always ends with exactly one result and never a failed round.
+      const old = had?.failed ? { fails: had.fails ?? 1, at: had.at ? Date.parse(had.at) : 0 } : undefined;
+      const tries = roundTries.get(tag) ?? old;
+      if (tries) {
+        if (tries.fails >= ROUND_TRIES) {
+          if (roundAsking.has(tag)) continue;
+          n++;
+          roundAsking.add(tag);
+          roundTries.delete(tag);
+          roundQueue.push({ keepId: k.keepId, key: r.key, report: r.report, fallback: true });
+          continue;
+        }
+        const gap = ROUND_RETRY_MS[Math.min(tries.fails, ROUND_RETRY_MS.length) - 1]!;
+        if (tries.at && clock.now() - tries.at < gap) continue;
       }
       n++;
-      if (roundAsking.has(`${k.keepId}|${r.key}`)) continue;
-      roundAsking.add(`${k.keepId}|${r.key}`);
+      if (roundAsking.has(tag)) continue;
+      roundAsking.add(tag);
       roundQueue.push({ keepId: k.keepId, key: r.key, report: r.report });
     }
     void drainRounds();
@@ -1306,25 +1414,62 @@ export function createKeeps(o: {
     try {
       while (roundQueue.length && roundAsk) {
         const q = roundQueue.shift()!;
+        const tag = `${q.keepId}|${q.key}`;
         const k = byId.get(q.keepId);
         if (!k) {
-          roundAsking.delete(`${q.keepId}|${q.key}`);
+          roundAsking.delete(tag);
           continue;
         }
-        const r0 = await roundAsk({ title: k.title, said: k.said, report: q.report, lang: lang() }).then(
-          (a) => (a.line ? { line: a.line } : { failed: true as const }),
-          (err: Error) => (err?.message === NOT_READY ? undefined : { failed: true as const }),
-        );
-        roundAsking.delete(`${q.keepId}|${q.key}`);
-        if (stopped) return;
-        if (!r0) {
-          // No agent to ask yet: everything waits for the next look.
-          for (const x of roundQueue) roundAsking.delete(`${x.keepId}|${x.key}`);
-          roundQueue = [];
-          break;
+        try {
+          // A round whose work failed: exactly one failed result, never a model line.
+          if (q.failed) {
+            putLine({ keepId: q.keepId, round: q.key, failed: true, fails: 1 });
+            roundTries.delete(tag);
+            wrote++;
+            continue;
+          }
+          // The reader has used its three tries: the round's own report is its one line.
+          if (q.fallback) {
+            putLine({ keepId: q.keepId, round: q.key, line: firstLine(q.report) ?? doneLine(lang()) });
+            wrote++;
+            continue;
+          }
+          let why = "";
+          const r0 = await roundAsk({ title: k.title, said: k.said, report: q.report, lang: lang() }).then(
+            (a) => (a.line ? { line: a.line } : { failed: true as const }),
+            (err: Error) => {
+              why = err?.message ?? "no answer";
+              return err?.message === NOT_READY ? undefined : { failed: true as const };
+            },
+          );
+          if (stopped) return;
+          if (!r0) {
+            // No agent to ask yet: everything waits for the next look.
+            for (const x of roundQueue) roundAsking.delete(`${x.keepId}|${x.key}`);
+            roundQueue = [];
+            break;
+          }
+          if ("line" in r0 && r0.line) {
+            putLine({ keepId: q.keepId, round: q.key, line: r0.line });
+            roundTries.delete(tag);
+            wrote++;
+          } else {
+            // Not the round's failure: the reader could not say it. Keep it in memory, never a
+            // second failed row; after the last try, the report's first line is the one result.
+            const fails = (roundTries.get(tag)?.fails ?? 0) + 1;
+            roundTries.set(tag, { fails, at: clock.now() });
+            // Said once per try on the home's console: the Log holds one result, not the reader's error.
+            console.warn(`[keeps] ${k.title}: a round's line wasn't read (${why || "no answer"}); try ${fails}/${ROUND_TRIES}`);
+            if (fails >= ROUND_TRIES) {
+              putLine({ keepId: q.keepId, round: q.key, line: firstLine(q.report) ?? doneLine(lang()) });
+              roundTries.delete(tag);
+              wrote++;
+            }
+          }
+        } finally {
+          // Kept until after the write: a page redraw triggered by the append must never ask again.
+          roundAsking.delete(tag);
         }
-        putLine({ keepId: q.keepId, round: q.key, ...r0 });
-        wrote++;
         if (wrote % 4 === 0) o.onChange?.();
       }
     } finally {

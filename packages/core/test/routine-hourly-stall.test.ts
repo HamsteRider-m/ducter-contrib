@@ -132,6 +132,37 @@ test("a 「跟着你的时区」 routine keeps the person's zone across a restar
   expect(b.work.routines.get(v.routineId)!.nextAt).toBe("2026-12-03T01:00:00.000Z");
 });
 
+test("a daily personal trigger waits for the person's zone: one slot a day, never 09:00Z", async () => {
+  const t = tempDir();
+  cleanups.push(t.cleanup);
+  const clock = new FakeClock(Date.parse("2026-12-02T00:10:00Z")); // 08:10 in Shanghai
+  let known = false;
+  const s = setup({ start: 0, dir: t.dir, clock, zone: () => (known ? "Asia/Shanghai" : undefined) });
+  const daily: RoutineTrigger = { kind: "time", every: "day", time: "09:00", zone: "personal", tz: "UTC" };
+  const v = await s.work.routines.make({ name: "晨报", trigger: daily, brief: "The morning notes.", reports: "every", effect: "read_only" });
+  await flush();
+  // No client has said its zone: the clock waits, and the page shows no invented upcoming time.
+  expect(s.work.routines.get(v.routineId)!.nextAt).toBeUndefined();
+  expect(s.work.routines.get(v.routineId)!.upcoming).toBeUndefined();
+  // 09:00 on the UTC server home passes; the routine must not run then.
+  clock.advance(9 * HOUR); // 09:10Z
+  await flush();
+  expect(s.runs().filter((r) => r.state === "started")).toHaveLength(0);
+  expect(s.runs().some((r) => r.scheduledFor === "2026-12-02T09:00:00.000Z")).toBe(false);
+  // The person's app says its zone: the missed 09:00 personal (01:00Z) runs late, and the next is one day on.
+  known = true;
+  s.work.routines.setUserZone("Asia/Shanghai");
+  await flush();
+  expect(s.runs().filter((r) => r.state === "started").map((r) => r.scheduledFor)).toEqual(["2026-12-02T01:00:00.000Z"]);
+  const running = s.work.routines.get(v.routineId)!.running!;
+  s.done(running);
+  await flush();
+  expect(s.work.routines.get(v.routineId)!.nextAt).toBe("2026-12-03T01:00:00.000Z");
+  clock.advance(16 * HOUR); // 12-03 01:10Z
+  await flush();
+  expect(s.runs().filter((r) => r.state === "started").map((r) => r.scheduledFor)).toEqual(["2026-12-02T01:00:00.000Z", "2026-12-03T01:00:00.000Z"]);
+});
+
 test("“resume it” on an active routine arms its clock again and answers yes", async () => {
   const s = setup({ start: Date.parse("2026-12-02T09:51:16Z") });
   const v = await s.work.routines.make({ name: "nowledge-co 自动 PR 评审", trigger: HOURLY, brief: "Review the PRs.", reports: "on_change", effect: "read_only" });
