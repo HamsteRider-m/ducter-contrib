@@ -5,6 +5,9 @@
 > work (the PR Babysitter, the review loop) on his Ducter, and a Keep whose whole definition lives
 > inside one home's Log feels unengineered: hard to review, hard to scale, opaque to teammates. How
 > should Ducter support standing work as code, lightly, without the consumer learning anything?
+> Later the same day the author ruled out Terraform as too heavy: the provider is prior art for its
+> ideas only (resources, desired state, plan, drift), and the design must be plain files Ducter reads
+> itself, with no extra tool and no state file of its own (§3.9).
 >
 > Labels: **VERIFIED** (read in source or a live page this session), **DOCUMENTED** (a vendor page
 > or a design note says so), **INFERRED** (judgment). Web pages were read as data. The provider was
@@ -359,24 +362,46 @@ Writing a status or editing the dashboard issue is an outward act on a shared re
 The first time, the keeper's Go covers "this Keep writes its status on the PRs it holds", as a
 standing go (D413), named once.
 
-### 3.9 Whether to ship a real Terraform provider
+### 3.9 No extra tool and no state file; `plan` earns a place, `apply` doesn't
 
-**Not now.** The case against:
+**The author's call (2026-12-04): no Terraform, it is too heavy.** The provider is prior art for four
+ideas only: resources, desired state, plan and drift. What this design keeps of each, natively:
 
-- **Terraform reaches the home from CI.** Its API would have to be reachable from CI with a
-  credential. A Ducter home is a personal computer or a small server behind a tunnel (D228), and
-  opening its control plane to CI pipelines widens its attack surface for a small team.
-- **State twice.** Terraform keeps its own state (F4: in plain text, including prompts). Ducter's
-  Log is already the state, and a second copy would drift.
-- **The core of a Keep is prose.** It is the person's words, which HCL handles badly. Anthropic
-  itself offers Markdown files next to the provider (F3).
-- **Nobody in the room uses it.** The consumer and the fresh user never will. The author's team
-  (a Ducter on hel) gains nothing over a reviewed file that the home reads by itself.
+| Idea | In Terraform / `ant apply` | In Ducter |
+|---|---|---|
+| Resource | a block or a file per object | one spec file per Keep, `.ducter/keeps/<name>.md` |
+| Desired state | the configuration | the file on the default branch |
+| State | `terraform.tfstate` / a committed `claude-lock.json` (F4, F8) | **none of its own.** The binding (`spec: {repo, path, sha}`) is a field on the Keep's snapshot in the Log the home already keeps; nothing is written to the repo or to a new file |
+| Plan | `terraform plan`, `ant apply --dry-run` | the home reads the proposed file and says what would change (below) |
+| Apply | `terraform apply`, `ant apply --yes` in CI | **the merge.** The keeper home reads the default branch at its next wake |
+| Drift | re-plan to the config (F6) / refuse until `--force` (F9) | the file wins at the next read; talk drafts a PR (§3.5) |
 
-The case for, later: a team running **several Ducter servers** (server mode) wants them in the same
-Terraform as the rest of its infrastructure. Then a thin provider over the **same file schema**
-(`ducter_keep` with `spec = file("…/pr-babysitter.md")`) is cheap, because the schema already
-exists. Build the schema first and the provider can follow. The reverse order doesn't work.
+**No extra tool.** Ducter reads the file itself, through the `gh` sign-in the home already has
+(D272). Nothing runs in CI, and nothing needs to reach the home from outside.
+
+**`ducter apply` doesn't earn its place.** It would only duplicate the merge, and it would open a
+second way to change a Keep that skips review. Leaving it out is the point.
+
+**A plan does earn its place**, because a reviewer must see what a merge will do before it does it.
+That is the one thing a bare file can't show: which fields change, whether anything widens (and
+will ask the keeper's Go), whether the file is valid. Two forms, no new tool:
+
+1. **On the spec PR itself.** The keeper home already watches the file. When an open PR touches a
+   `.ducter/keeps/` file it keeps, the home reads the PR's version and posts the plan as **one
+   comment, edited in place** on later pushes. The comment lists:
+   - each change, as the page would say it (**每天最多 10 个 → 15 个**);
+   - **合并后要你点一下 / will ask the keeper's Go** on a widening;
+   - **文件有错：第 7 行** on a broken file.
+
+   This is `ant apply --dry-run` on PRs (F10) without a CI job. Writing the comment is an outward
+   act on a shared repo, covered by the same standing go as §3.8's status.
+2. **`ducter plan <file>`** (or the partner, "这份文件合进去会怎样？") for whoever writes the file.
+   It reads a local file and prints the same plan, read-only. It is the same code as (1); the
+   command is only worth adding once people write these files by hand, so it is phase 2, not
+   phase 1.
+
+**Rejected:** a real Terraform provider for Ducter, by the author's call (too heavy). It would also
+need the home's API reachable from CI and keep a second copy of state (F4) next to the Log.
 
 ### 3.10 Where Managed Agents fits
 
@@ -428,7 +453,9 @@ the PR).
 matter for the rules, prose for the person's words. Merged to the default branch is the apply; the
 keeper home named in the file reconciles it at every wake through the existing `keeps.change` path;
 runtime state stays in the Log; a talked rule change becomes a drafted PR; widening needs the
-keeper's Go.**
+keeper's Go. No extra tool and no state file of its own (Ducter reads the file through the home's
+`gh`; the binding is a field in the Log); no `ducter apply` (the merge is the apply); the plan comes
+as one comment the keeper home keeps on the spec PR, and later as a read-only `ducter plan <file>`.**
 
 - **Main tradeoff:** a rule change by talking now waits for a merge on a bound Keep. Immediacy is
   traded for reviewability. Gestures and this-round asks stay instant, and unbound Keeps (every
@@ -437,6 +464,8 @@ keeper's Go.**
   catch the file up. It is smoother in the moment. But the home and the file diverge until the
   merge, and a rejected PR leaves the home running rules nobody approved. That is the exact opacity
   the author wants removed, so it is not recommended.
+- **Rejected:** Terraform (a provider for Ducter, or Terraform as the runner), by the author's call:
+  too heavy. Its ideas (resources, desired state, plan, drift) are kept natively (§3.9).
 
 ## 5. Phased plan
 
@@ -468,8 +497,11 @@ Tests use a fake `gh` (blob sha and contents), the fake clock, and the D533 chan
 
 ### Later phases
 
-2. **Status written back:** a commit status per held PR (context `ducter/<name>`), behind a
-   standing go named once. Optionally, the dashboard issue.
+2. **The plan and the status on GitHub**, behind one standing go named once:
+   - the plan as one comment, edited in place, on any PR that touches a kept file (§3.9);
+   - a commit status per held PR (context `ducter/<name>`);
+   - `ducter plan <file>`, read-only, the same code;
+   - optionally, the dashboard issue.
 3. **Keeper and read-only views:** the `keeper:` field enforced. Another home that knows the repo
    shows the Keep as **由 {keeper} 看守** with its status, and failover is a PR. The partner drafts
    spec PRs for page edits too (D533 rows).
@@ -479,16 +511,17 @@ Tests use a fake `gh` (blob sha and contents), the fake clock, and the D533 chan
 5. **Other Keep shapes:** routines (`run: fresh`, `wakes: at`) and loops (`run: same`) exported and
    adopted the same way. Ring on push through the doorbell for instant applies.
 6. **If a team asks:** a lease through the Bridge connection for address Keeps; `runtime:
-   managed-agents` for clock-driven Keeps; a thin Terraform provider over the same schema.
+   managed-agents` for clock-driven Keeps. (A Terraform provider is out, by the author's call.)
 
 ## Implications for Ducter
 
 - The **spec/state split already exists in the code**. `keeps.change` is the one checked path, D540's
   scopes sort talk into spec and state, and the Log already holds all runtime state. A file is one
   more caller of `keeps.change` (`by: "file"`), not a new engine.
-- **`ant apply`, not the Terraform provider, is the pattern to copy:** Markdown with front matter,
-  prose as the main text, files in the repo, strict drift. Ducter drops the committed lockfile,
-  because its state is the Log.
+- **No Terraform, by the author's call.** Its ideas carry over natively: a file per Keep (resource),
+  the default branch (desired state), a comment on the spec PR (plan), the merge (apply), the file
+  winning at the next read (drift). The shape to copy is `ant apply`'s Markdown with front matter,
+  without its committed lockfile, because Ducter's state is the Log. No new tool and no state file.
 - **Principle 1 needs one sentence** if this is decided: the file is the truth of what is wanted for
   a bound Keep.
 - **D61 needs one explicit rule** if this is decided: merged file changes can narrow freely and
@@ -518,6 +551,9 @@ The recommendation is an optional `.ducter/keeps/<name>.md`:
 - a talked rule change becomes a drafted PR, and widening needs a Go;
 - status goes back to the PRs as commit statuses.
 
-Phase 1 is export, adopt, one-way reconcile and talk→PR for the author's PR Babysitter. A Terraform
-provider, leases and a Managed Agents runtime are argued against for now and left as later options
-over the same schema.
+There is no extra tool, no state file and no `apply` command: the merge applies the file, and the
+plan is a comment on the spec PR. Terraform is rejected by the author's call (too heavy) and serves
+only as prior art.
+
+Phase 1 is export, adopt, one-way reconcile and talk→PR for the author's PR Babysitter. Leases and
+a Managed Agents runtime stay later options over the same schema.
