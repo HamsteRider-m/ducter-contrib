@@ -2186,7 +2186,7 @@ export function createWsHandler(deps: WsDeps) {
         const path = String(f.path ?? "").slice(0, 400);
         const keep = typeof f.keep === "string" && f.keep.trim() ? f.keep.slice(0, 200) : undefined;
         const r = f.go === true && typeof f.sha === "string" ? await s.adopt(repo, path, keep, f.sha) : await s.plan(repo, path, keep);
-        send(ws, r.ok ? { t: "keep_adopt_result", plan: r.plan, ...(f.go === true ? { bound: true } : {}) } : { t: "keep_adopt_result", error: r.error });
+        send(ws, r.ok ? { t: "keep_adopt_result", plan: r.plan, ...(f.go === true ? { bound: true } : {}), ...("waitsForGo" in r && r.waitsForGo ? { waitsForGo: true } : {}) } : { t: "keep_adopt_result", error: r.error });
         return;
       }
       case "worktrees_plan": {

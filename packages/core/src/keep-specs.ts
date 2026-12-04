@@ -1,5 +1,6 @@
 // D829 (research/266): a Keep declared in a file in a repository, read one way. The person adopts
-// a file once (`ducter keep adopt`, one Go); from then on the home reads the file's blob on the
+// a file once (`ducter keep adopt`, one Go): binding applies what narrows, and any widening waits
+// for the same ask the reconcile files; from then on the home reads the file's blob on the
 // default branch at each of the Keep's wakes and every 10 minutes, through its own `gh` sign-in, and
 // the file wins:
 //
@@ -14,7 +15,7 @@
 // Nothing is ever written to the repository; the binding (which blob was applied) is a field on the
 // Keep in the Log. Talk can't change a bound Keep's rules (keeps.change refuses, keep_change says the
 // rule lives in the file and offers to draft the pull request).
-import type { Bodies, KeepAdoptPlan, KeepBody, KeepSpec, KeepSpecBinding, LangTag } from "@ducter/protocol";
+import type { Bodies, KeepAdoptPlan, KeepBody, KeepSpec, KeepSpecBinding, KeepSpecDiff, LangTag } from "@ducter/protocol";
 import { KEEP_SPEC_EVERY_MS, KEEP_SPEC_FIELD_WORDS, diffKeepSpec, fill, parseKeepSpec, renderKeepSpec, shortSha, specPath, specRepo, words } from "@ducter/protocol";
 import type { LogStore } from "@ducter/protocol/src/internal.ts";
 import { realClock, type Clock } from "./clock.ts";
@@ -37,8 +38,9 @@ export interface KeepSpecs {
   exportText(ref: string): { ok: true; id: string; text: string } | { ok: false; error: string };
   /** `ducter keep adopt` without the Go: what binding would do (reads, changes nothing). */
   plan(repo: string, path: string, keep?: string): Promise<{ ok: true; plan: KeepAdoptPlan } | { ok: false; error: string }>;
-  /** The Go: bind the Keep to the file at the blob the plan showed, and apply it. */
-  adopt(repo: string, path: string, keep: string | undefined, sha: string): Promise<{ ok: true; plan: KeepAdoptPlan } | { ok: false; error: string }>;
+  /** The Go: bind the Keep to the file at the blob the plan showed, apply what narrows, and file
+   *  one widening ask for the rest. */
+  adopt(repo: string, path: string, keep: string | undefined, sha: string): Promise<{ ok: true; plan: KeepAdoptPlan; waitsForGo?: true } | { ok: false; error: string }>;
   /** One look at one bound Keep's file. */
   reconcile(id: string): Promise<Reconciled>;
   /** Every bound Keep (the 10-minute look). */
@@ -121,7 +123,7 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
     return { error: hits.length ? "More than one Keep has that name: say which with --keep <id>." : `No Keep on this home is called “${spec.title}”: say which with --keep <id>.` };
   }
 
-  async function planOf(repo0: string, path0: string, keep?: string): Promise<{ ok: true; plan: KeepAdoptPlan; spec: KeepSpec; k: KeepBody; commit?: string } | { ok: false; error: string }> {
+  async function planOf(repo0: string, path0: string, keep?: string): Promise<{ ok: true; plan: KeepAdoptPlan; spec: KeepSpec; k: KeepBody; commit?: string; author?: string } | { ok: false; error: string }> {
     const repo = specRepo(repo0);
     const path = specPath(path0);
     if (!repo) return { ok: false, error: "The repository is owner/repo (or its GitHub address)." };
@@ -144,8 +146,40 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
       spec: p.spec,
       k,
       ...(f.commit ? { commit: f.commit } : {}),
+      ...(f.author ? { author: f.author } : {}),
       plan: { keepId: k.keepId, title: k.title, repo, path, sha: f.sha, ...(f.commit ? { commit: f.commit } : {}), text: f.text, fields: d.fields, ...(already ? { already: true as const } : {}) },
     };
+  }
+
+  /** A file's fields that may apply now: the ones that narrow, never one that widens. */
+  function onlyNarrowing(now: KeepSpec, want: KeepSpec, fields: KeepSpecDiff["fields"]): KeepSpec {
+    const s: KeepSpec = { ...now };
+    for (const { field, move } of fields) {
+      if (move !== "narrows") continue;
+      switch (field) {
+        case "title":
+          s.title = want.title;
+          break;
+        case "every":
+          if (want.every !== undefined) s.every = want.every;
+          break;
+        case "at":
+          if (want.at) s.at = want.at;
+          break;
+        case "a-day":
+          if (want.aDay !== undefined) s.aDay = want.aDay;
+          break;
+        case "keeper":
+          if (want.keeper) s.keeper = want.keeper;
+          else delete s.keeper;
+          break;
+        case "needs":
+          if (want.needs) s.needs = [...want.needs];
+          else delete s.needs;
+          break;
+      }
+    }
+    return s;
   }
 
   /** Apply a file's spec to its Keep through the one change path, and write what was applied. */
@@ -172,14 +206,23 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
     if (!p.ok) return p;
     // The Go covers the file the person saw, never a newer one.
     if (p.plan.sha !== sha) return { ok: false as const, error: "The file changed since it was shown: run adopt again to see it." };
-    if (p.plan.already) return { ok: true as const, plan: p.plan };
+    if (p.plan.already) return { ok: true as const, plan: p.plan, ...(p.k.spec?.wait ? { waitsForGo: true as const } : {}) };
     closeAsks(p.k);
     const bound = !p.k.spec || p.k.spec.repo !== p.plan.repo || p.k.spec.path !== p.plan.path;
     if (bound) keeps.fileLine(p.k.keepId, { ...(p.commit ? { commit: shortSha(p.commit) } : {}), bound: { repo: p.plan.repo, path: p.plan.path } });
-    const r = await apply(p.k, p.spec, { repo: p.plan.repo, path: p.plan.path, sha: p.plan.sha, ...(p.commit ? { commit: p.commit } : {}), at: iso(clock.now()) });
+    const now = keeps.specOf(p.k.keepId);
+    if (!now.ok) return now;
+    const d = diffKeepSpec(now.spec, p.spec);
+    const waitsForGo = d.fields.some((x) => x.move === "widens");
+    const r = await apply(p.k, waitsForGo ? onlyNarrowing(now.spec, p.spec, d.fields) : p.spec, { repo: p.plan.repo, path: p.plan.path, sha: p.plan.sha, ...(p.commit ? { commit: p.commit } : {}), at: iso(clock.now()) });
     if (!r.ok) return r;
+    if (waitsForGo) {
+      // D61: binding is the adopter's Go; a widening in the same file still waits for the person's
+      // own tap on the same ask the reconcile files. Never applied from the adopt frame.
+      askWidening(keeps.get(p.k.keepId)!, { sha: p.plan.sha, ...(p.commit ? { commit: p.commit } : {}), ...(p.author ? { author: p.author } : {}) }, p.spec, d.fields);
+    }
     o.onChange?.();
-    return { ok: true as const, plan: p.plan };
+    return { ok: true as const, plan: p.plan, ...(waitsForGo ? { waitsForGo: true as const } : {}) };
   }
 
   // ---------- the asks ----------
@@ -204,6 +247,25 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
     const vars = { title: k.title, commit: shortSha(commit) || shortSha(sha), applied: shortSha(b.commit) || shortSha(b.sha), error, line: String(line ?? "") };
     const decisionId = ask(k, "fileBroken", fill(line ? w.broken : w.brokenNoLine, vars), w.brokenGo, w.brokenHold);
     keeps.bind(k.keepId, { ...b, wait: undefined, readAt: iso(clock.now()), broken: { sha, ...(commit ? { commit } : {}), ...(line ? { line } : {}), error, decisionId } });
+  }
+
+  /** The one ask a widening leaves: the same words and the same "Not now" default whether reconcile
+   *  or an adopt found it. The file waits; only the person's own tap applies it (D61). */
+  function askWidening(k: KeepBody, f: { sha: string; commit?: string; author?: string }, spec: KeepSpec, fields: KeepSpecDiff["fields"]) {
+    const widens = fields.filter((x) => x.move === "widens");
+    if (!widens.length || !k.spec) return;
+    closeAsks(k);
+    const w = words(W, lang());
+    const names = [...new Set(widens.map((x) => w.field[x.field]))].join(w.sep);
+    const vars = { title: k.title, commit: shortSha(f.commit) || shortSha(f.sha), fields: names, author: f.author ?? "" };
+    const decisionId = ask(k, "file", fill(f.author ? w.widenBy : w.widen, vars), w.widenGo, w.widenHold);
+    keeps.bind(k.keepId, {
+      ...k.spec,
+      broken: undefined,
+      declined: undefined,
+      readAt: iso(clock.now()),
+      wait: { sha: f.sha, ...(f.commit ? { commit: f.commit } : {}), ...(f.author ? { author: f.author } : {}), decisionId, spec },
+    });
   }
 
   // The keeper's answer: Go on a widening applies the file it named; Go on a broken file reads it again.
@@ -241,7 +303,7 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
       if (stopped) return "same";
       if (blob.state === "error") return "unread";
       if (blob.state === "ok") {
-        if (blob.sha === b.sha) return "same";
+        if (blob.sha === b.sha) return b.wait?.sha === blob.sha ? "waiting" : "same";
         if (blob.sha === b.wait?.sha) return "waiting";
         if (blob.sha === b.declined) return "same";
         if (blob.sha === b.broken?.sha && !again) return "broken";
@@ -277,12 +339,7 @@ export function createKeepSpecs(o: { keeps: Keeps; log: LogStore; read: SpecRead
       }
       const widens = d.fields.filter((x) => x.move === "widens");
       if (widens.length) {
-        closeAsks(k);
-        const w = words(W, lang());
-        const fields = [...new Set(widens.map((x) => w.field[x.field]))].join(w.sep);
-        const vars = { title: k.title, commit: shortSha(f.commit) || shortSha(f.sha), fields, author: f.author ?? "" };
-        const decisionId = ask(k, "file", fill(f.author ? w.widenBy : w.widen, vars), w.widenGo, w.widenHold);
-        keeps.bind(id, { ...k.spec, broken: undefined, declined: undefined, readAt: iso(clock.now()), wait: { sha: f.sha, ...(f.commit ? { commit: f.commit } : {}), ...(f.author ? { author: f.author } : {}), decisionId, spec: p.spec } });
+        askWidening(k, { sha: f.sha, ...(f.commit ? { commit: f.commit } : {}), ...(f.author ? { author: f.author } : {}) }, p.spec, d.fields);
         return "asked";
       }
       closeAsks(k);

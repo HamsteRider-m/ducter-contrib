@@ -22,6 +22,8 @@ interface Opts {
   print?: (line: string) => void;
   /** The person's answer to the one question (a test answers for them). */
   ask?: (q: string) => Promise<boolean>;
+  /** Test seam: whether this run has a real terminal (default: stdin and stdout are TTYs). */
+  tty?: boolean;
 }
 
 const yes = async (q: string) => /^(y|yes|好|是)$/i.test((prompt(q) ?? "").trim());
@@ -34,6 +36,13 @@ export async function cmdKeep(o: Opts): Promise<number> {
   if (!exporting && !adopting) {
     print(o.t("keep.usage"));
     return 2;
+  }
+  // The one Go is the person's tap at their own terminal. A pipe, an agent's shell or --json in a
+  // script never binds; the core never takes a widening from a frame either.
+  const tty = o.tty ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  if (adopting && !tty) {
+    print(o.json ? JSON.stringify({ ok: false, error: o.t("keep.adopt.noTerminal") }) : o.t("keep.adopt.noTerminal"));
+    return 1;
   }
   const c = o.conn ?? (await connect(o.target));
   if (!c) {
@@ -93,7 +102,10 @@ export async function cmdKeep(o: Opts): Promise<number> {
       print(o.json ? JSON.stringify({ ok: false, error: done?.error ?? "timeout" }) : o.t("keep.failed", { reason: done?.error ?? "no answer" }));
       return 1;
     }
-    print(o.json ? JSON.stringify({ ok: true, bound: true, plan: done.plan }) : o.t("keep.adopt.done", where));
+    if (done.waitsForGo) {
+      const n = done.plan?.fields.filter((x) => x.move === "widens").length ?? 0;
+      print(o.json ? JSON.stringify({ ok: true, bound: true, waitsForGo: true, plan: done.plan }) : o.t("keep.adopt.bound", { n }));
+    } else print(o.json ? JSON.stringify({ ok: true, bound: true, plan: done.plan }) : o.t("keep.adopt.done", where));
     return 0;
   } finally {
     if (!o.conn) c.close();

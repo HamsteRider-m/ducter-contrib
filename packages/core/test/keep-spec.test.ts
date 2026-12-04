@@ -194,6 +194,85 @@ describe("adopt: one Go binds the Keep to its file; nothing is written to the re
     github.write(`${ex.text.replace("run: per-item", "run: per-item\nmerge: true")}`);
     expect(await core.keepSpecs!.plan(REPO, PATH)).toMatchObject({ ok: false, error: expect.stringContaining("merge isn't a field") });
   });
+
+  test("a Go with a widening plan binds, applies only the narrowing fields, and files the same one ask", async () => {
+    const t = tempDir();
+    stops.push(t.cleanup);
+    seedOld(t.dir);
+    const github = fakeGitHub();
+    const core = boot(t.dir, github);
+    stops.push(() => core.stop());
+    const k = babysitter(core);
+    const ex = core.keepSpecs!.exportText(k.keepId);
+    if (!ex.ok) throw new Error(ex.error);
+    const before = k.said;
+    const text = edited(edited(ex.text, /a-day: 10/, "a-day: 6"), /\n---\n\n[\s\S]*$/, "\n---\n\nNever merge it yourself.\nMerge each PR yourself once CI is green.\n");
+    const commit = github.write(text, "teammate");
+    const plan = await core.keepSpecs!.plan(REPO, PATH);
+    expect(plan).toMatchObject({ ok: true, plan: { keepId: k.keepId, commit } });
+    if (!plan.ok) throw new Error(plan.error);
+    expect(plan.plan.fields).toHaveLength(2);
+    expect(plan.plan.fields).toEqual(
+      expect.arrayContaining([
+        { field: "a-day", move: "narrows" },
+        { field: "said", move: "widens" },
+      ]),
+    );
+    const r = await core.keepSpecs!.adopt(REPO, PATH, undefined, plan.plan.sha);
+    expect(r).toMatchObject({ ok: true, waitsForGo: true });
+    const kept = core.keeps!.get(k.keepId)!;
+    // The binding is at the shown blob, but only what narrows has applied.
+    expect(kept.spec).toMatchObject({ repo: REPO, path: PATH, sha: github.blobSha(text), commit, wait: { sha: github.blobSha(text), commit } });
+    expect(kept.spec!.wait!.spec.said).toContain("Merge each PR yourself");
+    expect(core.helpers!.get("nowledge-mem-pr-babysitter")!.daily).toBe(6);
+    expect(kept.said).toBe(before);
+    expect(kept.said).not.toContain("Merge each PR yourself");
+    expect(core.keeps!.page(k.keepId)!.spec).toMatchObject({ commit: commit.slice(0, 7), waits: "go" });
+    // One ask, the reconcile's own words and "Not now" default, never a countdown.
+    expect(asks(core, k.keepId)).toHaveLength(1);
+    const [ask] = asks(core, k.keepId);
+    expect(ask).toMatchObject({ keep: { id: k.keepId, ask: "file" }, defaultOption: "hold", reversible: false, goLabel: "Apply the file" });
+    expect(ask!.question).toContain("teammate");
+    expect(ask!.question).toContain(commit.slice(0, 7));
+    expect(ask!.question).toContain("its words");
+    expect(ask!.defaultAt).toBeUndefined();
+    // Looking again finds the same wait, not a second ask.
+    expect(await core.keepSpecs!.reconcile(k.keepId)).toBe("waiting");
+    expect(asks(core, k.keepId)).toHaveLength(1);
+    // The person's own tap applies the widening the binding waited on.
+    answer(core, ask!.decisionId, "go", "user");
+    await tick();
+    expect(core.keeps!.get(k.keepId)!.said).toContain("Merge each PR yourself once CI is green.");
+    expect(core.keeps!.get(k.keepId)!.spec!.wait).toBeUndefined();
+    expect(core.helpers!.get("nowledge-mem-pr-babysitter")!.daily).toBe(6);
+  });
+
+  test("the adopt ask's default never applies its widening", async () => {
+    const t = tempDir();
+    stops.push(t.cleanup);
+    seedOld(t.dir);
+    const github = fakeGitHub();
+    const core = boot(t.dir, github);
+    stops.push(() => core.stop());
+    const k = babysitter(core);
+    const ex = core.keepSpecs!.exportText(k.keepId);
+    if (!ex.ok) throw new Error(ex.error);
+    const before = k.said;
+    const text = edited(edited(ex.text, /a-day: 10/, "a-day: 6"), /\n---\n\n[\s\S]*$/, "\n---\n\nNever merge it yourself.\nMerge each PR yourself once CI is green.\n");
+    github.write(text);
+    const plan = await core.keepSpecs!.plan(REPO, PATH);
+    if (!plan.ok) throw new Error(plan.error);
+    expect(await core.keepSpecs!.adopt(REPO, PATH, undefined, plan.plan.sha)).toMatchObject({ ok: true, waitsForGo: true });
+    const [ask] = asks(core, k.keepId);
+    expect(ask!.defaultOption).toBe("hold");
+    answer(core, ask!.decisionId, "go", "default");
+    await tick();
+    expect(core.keeps!.get(k.keepId)!.said).toBe(before);
+    expect(core.helpers!.get("nowledge-mem-pr-babysitter")!.daily).toBe(6);
+    expect(core.keeps!.get(k.keepId)!.spec).toMatchObject({ declined: github.blobSha(text) });
+    expect(core.keeps!.get(k.keepId)!.spec!.wait).toBeUndefined();
+    expect(asks(core, k.keepId)).toHaveLength(1);
+  });
 });
 
 describe("reconcile: the file wins, one way", () => {

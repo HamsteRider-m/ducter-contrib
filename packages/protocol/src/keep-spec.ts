@@ -541,7 +541,8 @@ export function specUrl(b: Pick<KeepSpecBinding, "repo" | "path" | "commit">): s
 export const shortSha = (sha: string | undefined) => (sha ?? "").slice(0, 7);
 
 /** D829: what `ducter keep adopt` shows before the Go: the Keep it binds, the file's rules and
- *  what binding changes on it now (the Go covers all of it, widenings included: the person saw them). */
+ *  what binding changes on it now. Fields that narrow apply on the Go; widening fields wait for
+ *  the same ask the reconcile files. */
 export interface KeepAdoptPlan {
   keepId: string;
   title: string;
