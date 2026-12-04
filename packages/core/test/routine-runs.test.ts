@@ -15,7 +15,7 @@ import { triggersPartner } from "../src/core.ts";
 import { openLog } from "../src/log.ts";
 import { createMcpHub } from "../src/mcp.ts";
 import { createRegistry } from "../src/registry.ts";
-import { actedBy, CLOSE_WAIT_MS, troubleOf } from "../src/routines.ts";
+import { actedBy, CLOSE_WAIT_MS, SITES_BRIEF, troubleOf } from "../src/routines.ts";
 import { createWork } from "../src/work.ts";
 import { openTask, report, tempDir, tick } from "./helpers.ts";
 
@@ -205,6 +205,25 @@ test("a late run of the user's own routine says so after their words", async () 
   expect(back.briefs[0]!.startsWith("看一眼 nightly。\n")).toBe(true);
   expect(back.briefs[0]).toContain("60 min late");
   expect(back.started().at(-1)!.lateMin).toBe(60);
+});
+
+// D-PENDING (#422): every run, the partner's and the user's own, is told how to read X, Reddit and
+// HN the official ways: Reddit through web search only (never reddit.com), HN through Algolia's
+// search_by_date with stories and comments, X only through a connection; it never posts.
+test("a run is told how to look at X, Reddit and Hacker News", async () => {
+  const s = setup();
+  await active(s, { name: "找讨论", trigger: daily9, brief: "找值得我参与的 AI 记忆讨论。" });
+  s.work.routines.yours({ name: "看帖子", trigger: { kind: "time", every: "day", time: "09:00", zone: "world", tz: "Asia/Shanghai" }, brief: "看看有没有关于 agent memory 的帖子。" });
+  s.clock.advance(23 * 60 * MIN);
+  await flush();
+  expect(s.briefs.length).toBe(2);
+  for (const b of s.briefs) expect(b).toContain(SITES_BRIEF);
+  expect(SITES_BRIEF).toContain("site:reddit.com");
+  expect(SITES_BRIEF).toContain("Never open or fetch reddit.com pages yourself");
+  expect(SITES_BRIEF).toContain("search_by_date?query=<words>&tags=(story,comment)&numericFilters=created_at_i>");
+  expect(SITES_BRIEF).toContain("never post, reply, vote or message");
+  expect(SITES_BRIEF).toContain("twitter.recent_search");
+  expect(SITES_BRIEF).toContain("public_metrics");
 });
 
 // ---------- one safe retry ----------

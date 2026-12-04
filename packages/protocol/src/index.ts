@@ -3664,6 +3664,10 @@ export interface ConnectionView {
   signIn?: boolean;
   /** D193: a calling connection (Tuwa): the phone card instead of the mailbox card. */
   phone?: PhoneView;
+  /** D-PENDING (#422): the server said at its last answer that this connection only reads: its tools without a write hint run without a card. */
+  readOnly?: boolean;
+  /** D-PENDING (#422): a service that bills the person per item read, from a small known table (the detail words it): "x" = X's pay-per-use API. */
+  cost?: "x";
 }
 
 /** What the user's oo CLI is set up with, as far as Ducter can tell without reading a secret. */

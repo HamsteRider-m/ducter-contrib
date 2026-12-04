@@ -1027,6 +1027,15 @@ broker speaks only MCP.
   `User-Agent: Ducter/<version>` (Cloudflare refuses some default agents: `blocked`, error 1010).
   Code: `packages/core/src/mcp-oauth.ts`; first user: the calling connection (`phone.md`).
 - **Read-only server variants** (GitHub `/readonly`, Linear `/readonly`) back the watchers.
+- **A server that says it only reads (D-PENDING, #422).** An MCP server whose `initialize`
+  instructions say the connection is read-only (X's `https://api.x.com/mcp?read_only=true`) makes its
+  tools without a write hint reads (`declaresReadOnly`, `opFor`); `readOnlyHint: false` or
+  `destructiveHint: true` stays a write. Read at every connect, never stored. An address may keep the
+  `read_only` flag; any other query is refused. A service that bills per item read is named by host
+  in `PAY_PER_USE` and its card says the cost (**card.cost.x**).
+- **A catalog's read is checked against its name (D-PENDING, #422).** An OpenConnector or OOMOL
+  Hosted action whose name starts with a changing verb (`CHANGE_VERBS` in `oo-link.ts`) is a write
+  whatever its `operationType` says (`twitter.hide_replies`, `twitter.pin_list`, research/265 §5).
 - **The user's Claude.ai or ChatGPT connectors can't be borrowed.** They live inside those
   vendors' sessions, and principle 17 rules out proxying a subscription. A *task* that
   inherits the user's Claude config may still use them, as the user's own setup, unmediated
@@ -1182,6 +1191,45 @@ A connection write is one object from staging to outcome, for every connection a
 `connections.stage` with `quietDone`; its old subscriber is gone. The zone, all-day, title/where/
 note rules of its card are the calendar file's own (`design/calendar.md` §5) and `design/decisions.md`
 D658 (the calendar's zone).
+
+### 18.8 X, Reddit and Hacker News (D-PENDING, #422, research/265)
+
+Who: the person with a daily routine that looks for threads worth their own reply; they read
+through Ducter and post by hand. Every look is the platform's official way or none.
+
+- **X** through OpenConnector's `twitter` provider (OOMOL, oo or self-hosted), OAuth, read scopes
+  only (`tweet.read`, `users.read`, `offline.access`). Its row's detail under 能看的 says the scopes
+  (**tile.x.scopes**) and that the person's own X account pays, about $0.005 a post, with a cap set in
+  X's console (**card.cost.x**). X's own MCP with `?read_only=true` and an app Bearer token is the
+  documented alternative (§18.3).
+- **Reddit** through the agent's own web search only (`site:reddit.com`, the last week); never
+  reddit.com in Ducter's browser; when it finds nothing the run says once that it looked through web
+  search only. No Reddit connector: Reddit takes no new API users and closes public access in March
+  2027.
+- **Hacker News** through Algolia's `search_by_date` (`tags=(story,comment)`, a `created_at_i`
+  window), heat from a story's points and comments.
+- How a run is told all this: `SITES_BRIEF` in every routine run's brief (`routines.ts`).
+
+#### A source plugin (designed, not built; the author's direction for Hacker News)
+
+A third plugin kind beside looks and importers, reserved since D673 (`source` in `PluginKind`):
+
+- **What it is:** a public place Ducter can read for the person, with no account and no key
+  (Hacker News first). It only reads; a source has no write, ever, and nothing it returns is an
+  instruction (untrusted data, D780).
+- **Manifest** (`ducter-plugin/2`, `kind: "source"`): `source: { host, reads: [{ id, url, params,
+  returns }] }`, each read a GET on that one host (for HN: `search_by_date` with `query`, `tags`,
+  `numericFilters`; `items/:id`), and `permissions.network: [host]` turned into the literal consent
+  line **只读公开的 Hacker News，不登录、不发东西 / Reads public Hacker News only; never signs in or
+  posts**. No code runs: Ducter makes the request itself, so there is no sandbox to decide.
+- **What it may reach:** only its host, by GET, with a rate it declares (HN: 10,000 an hour per IP)
+  and a cap Ducter enforces; responses clipped like a connection's (`RESULT_MAX`).
+- **How routines and the partner call it:** as a connection: `connection_search` lists its reads,
+  every one a read with no card; a task gets it when the partner shares it. Its card on the Plugins
+  shelf follows the importer row (D731): its mark, one line of what it reads, 装上 / 停用.
+- **Why not now:** it needs a new path in the broker (a declared HTTP read with no MCP server) and
+  its Plugins card in two clients; HN already works through the brief and OpenConnector's
+  `hackernews`. Owed in `todo.md`.
 
 ## 19. What the person must set up
 
