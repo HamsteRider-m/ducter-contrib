@@ -1,4 +1,4 @@
-// D-PENDING: picks, the places worth the person's own visit that a task found (a thread to answer,
+// D830: picks, the places worth the person's own visit that a task found (a thread to answer,
 // a paper to read, a mention of their project). A task gives them in report_to_main `picks`; code
 // keeps the shape: each pick a link, what is asked or said there in one line, why it fits the person
 // in one line, its heat (points or likes, replies) and age, and optionally a short draft the person

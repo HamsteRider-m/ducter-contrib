@@ -1210,9 +1210,9 @@ through Ducter and post by hand. Every look is the platform's official way or no
   window), heat from a story's points and comments.
 - How a run is told all this: `SITES_BRIEF` in every routine run's brief (`routines.ts`).
 - **The X row's name:** an OpenConnector `twitter` row is titled **X** (`oo-link.ts`'s `TITLES`),
-  never the account handle alone (D-PENDING).
+  never the account handle alone (D830).
 
-#### A source plugin (D-PENDING, built; Hacker News first)
+#### A source plugin (D830, built; Hacker News first)
 
 A third plugin kind beside looks and importers (`source` in `ACTIVE_KINDS`; `ui` and `connector`
 stay reserved):
@@ -1250,7 +1250,7 @@ stay reserved):
 - **Frames:** `source_plugins` (rows), `source_plugin_install` / `source_plugin_remove`, and
   `source_plugin_answer`.
 
-#### Picks: the places worth the person's own visit (D-PENDING)
+#### Picks: the places worth the person's own visit (D830)
 
 A run whose brief asks it to find places for the person to show up in puts them in
 `report_to_main`'s `picks` (each: the link, what is asked there, why it fits, fit 3 to 1, points,

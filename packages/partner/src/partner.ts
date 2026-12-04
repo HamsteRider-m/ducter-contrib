@@ -275,7 +275,7 @@ interface TurnState {
   cal?: CalGlance; // D222: the day card calendar do=agenda show put under this turn's next message
   madeMedia?: MediaRef[]; // D383: files and pictures made_find show put under this turn's next message
   madeUi?: RichUi[]; // D383: a table, chart or list made_find show draws again under the next message
-  picks?: PicksView; // D-PENDING: a task's picks, under the partner's first words about its report (once)
+  picks?: PicksView; // D830: a task's picks, under the partner's first words about its report (once)
   appCard?: AppCard; // D405: the app this turn made or changed: its card goes under the next message
   keepCard?: KeepCard; // D511: the Keep this turn made: its receipt card goes under the next message
   appShelf?: true; // D410: the person asked where their apps are: the shelf's card goes under the next message
@@ -1459,7 +1459,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       turn.cal = undefined;
     }
     if (!decisionId && turn?.picks) {
-      // D-PENDING: a task's picks ride the first words about its report, their plain form last in the text.
+      // D830: a task's picks ride the first words about its report, their plain form last in the text.
       body.picks = turn.picks;
       body.text = [body.text, turn.picks.plain].filter(Boolean).join("\n\n");
       turn.picks = undefined;
@@ -2628,7 +2628,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     turn = { triggers: batch, subject: subjectOf(batch), userTexts, checked: new Set(), replyTo, pending: null, unboundAck: null, opensSeen: 0, opensHandled: 0, lang, quiet, internal, results, recalls: 0, noted: [], early: [] };
     const day = [...batch].reverse().find((e) => e.kind === "day_after");
     if (day) turn.dayAfter = { items: (day.body as Bodies["day_after"]).items };
-    // D-PENDING: the newest report in the turn that picked places for the person: its picks go under
+    // D830: the newest report in the turn that picked places for the person: its picks go under
     // the partner's words about it (the partner says how many and about what, never the list).
     const picked = [...batch].reverse().find((e) => e.kind === "report" && !!(e.body as Bodies["report"]).picks?.length);
     if (picked) {
@@ -2728,7 +2728,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: ui.map((b) => b.plain).join("\n\n"), ...(turn.madeMedia?.length ? { media: turn.madeMedia } : {}), ...(ui.length ? { ui } : {}), ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
         turn.madeMedia = turn.madeUi = undefined;
       }
-      // D-PENDING: picks with no words after them still show, on their own.
+      // D830: picks with no words after them still show, on their own.
       if (turn.picks) {
         core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: turn.picks.plain, picks: turn.picks, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
         turn.picks = undefined;

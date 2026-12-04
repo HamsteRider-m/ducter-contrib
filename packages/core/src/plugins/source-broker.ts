@@ -1,4 +1,4 @@
-// D-PENDING (design/connectors.md §18.8): installed source plugins reach the partner and tasks through
+// D830 (design/connectors.md §18.8): installed source plugins reach the partner and tasks through
 // the same connection tools as any account, as connections of their own kind (`public`):
 //
 //   - connections_list / connection_search list them with their reads, every one a read;

@@ -1,4 +1,4 @@
-// D-PENDING: picks, places worth the person's own visit. A task gives them in report_to_main; Ducter
+// D830: picks, places worth the person's own visit. A task gives them in report_to_main; Ducter
 // keeps them ranked, deduped across the routine's days and cut to five; the partner's words say how
 // many, and the list stands under them. A draft is only ever copied: no tool takes one anywhere.
 import { afterAll, beforeAll, expect, test } from "bun:test";

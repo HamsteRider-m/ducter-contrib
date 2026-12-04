@@ -255,7 +255,7 @@ func (a *App) openTab(tab string) {
 	if tab == TabPlugins {
 		a.imports.repoNotice = ""
 		a.send(protocol.ImportsReq{T: "imports"})
-		// D-PENDING: and the public sites Ducter can read.
+		// D830: and the public sites Ducter can read.
 		a.send(protocol.SourcePluginsReq{T: "source_plugins"})
 	}
 }

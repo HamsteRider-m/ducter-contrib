@@ -215,7 +215,7 @@ function renderReport(r: Bodies["report"], title?: string, told?: string[], undo
     lines.push(
       `  it shows the user: ${mediaWords(r.media)}. ${reportMakesCard(r) ? "They are on the question's card, shown with the question: say what they are in a few words; never describe the path or the file name." : "They appear under your message about this report: say what they are in a few words; never describe the path or the file name."}`,
     );
-  // D-PENDING: its picks (places worth the user's own visit) are drawn under the partner's words; the
+  // D830: its picks (places worth the user's own visit) are drawn under the partner's words; the
   // partner names them only, never lists them, repeats a draft, or offers to post one.
   if (r.picks?.length)
     lines.push(

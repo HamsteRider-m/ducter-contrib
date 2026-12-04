@@ -326,7 +326,7 @@ export interface CoreOptions {
   reachCheck?: (url: string) => Promise<boolean>;
   anywhereStartMs?: number;
   anywhereStepWaitMs?: number;
-  /** D-PENDING test seam: how a source plugin reaches its host (none in tests: no network). */
+  /** D830 test seam: how a source plugin reaches its host (none in tests: no network). */
   sourceFetch?: import("./plugins/source.ts").SourceFetch;
   /** Test seams for connections: the MCP link, and the oo CLI's config. */
   connectionLinker?: Linker;
@@ -491,7 +491,7 @@ export interface Core extends CoreApi {
   /** D413: 不用问我的 / Without asking: what the person said may go without asking. */
   standing: StandingStore;
   loadout: Loadout;
-  /** D-PENDING: source plugins, public places Ducter reads (Hacker News). */
+  /** D830: source plugins, public places Ducter reads (Hacker News). */
   sources: SourcesStore;
   /** The user's connections (D96). */
   connections: ConnectionsStore;
@@ -877,7 +877,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   } catch (err) {
     console.warn("[said] couldn't keep earlier sayings:", (err as Error).message);
   }
-  // D-PENDING: installed source plugins reach the partner and tasks through the same connection tools.
+  // D830: installed source plugins reach the partner and tasks through the same connection tools.
   const sources = openSources({ dataDir, ...(opts.sourceFetch ? { fetch: opts.sourceFetch } : {}) });
   const connections = withSources(openConnections({ dataDir, log, linker: opts.connectionLinker, oo: opts.ooSource, fetcher: opts.work?.connectionFetch, oauthFetch: opts.oauthFetch, signInMsPerSec: opts.signInMsPerSec, clientName: "Ducter", knownName: (ts) => providerOf(ts)?.name }), sources, log);
   // D659 (#257): a staged connection write is Ducter's to run, for every connection and every

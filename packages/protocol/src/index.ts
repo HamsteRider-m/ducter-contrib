@@ -492,7 +492,7 @@ export interface Bodies {
   // shelf (D410): the person asked where their apps are: a card that opens 小应用 / Apps under these words.
   // D418 `pings`: the own agent's contact tests (message ids) this line tells about; clients show
   // this line in place of their folded quiet line, so it is said once.
-  ai_msg: { text: string; replyTo?: number; decisionId?: string; media?: MediaRef[]; cal?: CalGlance; /** D-PENDING: a task's picks under the words about its report; `text` ends with their plain form. */ picks?: import("./picks.ts").PicksView; first?: FirstWords; ui?: RichUi[]; uiDropped?: number; app?: AppCard; appAnswer?: AppAnswer; shelf?: true; pings?: string[]; /** D511: the Keep this turn made: its receipt card under these words. */ keep?: import("./keeps.ts").KeepCard; /** D598: the hand-off (its message id) no task of the helper took in time: said once. */ stalled?: string; /** D623: the day after the first run: the true facts, each a link, under these words. */ dayAfter?: DayAfter; /** D628: a wait that re-armed with nothing new: this line is said once per task and reason. */ waitSlow?: { taskId: string; reason: string }; /** D824 (research/264 finding 5): the partner's line the first time the home can think: said once, ever. */ canThink?: true; /** D825 (the hello in the viewer's language): words the home's code wrote, rendered in every language with a table; a client shows its interface's (`shownIn`), else `text`. */ inLang?: Record<string, import("./said-in.ts").SaidIn>; /** D633: the one quiet summary of outside things that just ended (counts, for tests and clients that want the facts). */ settled?: { prs: number; issues: number; refs: string[]; /** research/244 rule 4: each one named in words, by its title when Ducter holds one. */ names?: { ref: string; title?: string }[] } };
+  ai_msg: { text: string; replyTo?: number; decisionId?: string; media?: MediaRef[]; cal?: CalGlance; /** D830: a task's picks under the words about its report; `text` ends with their plain form. */ picks?: import("./picks.ts").PicksView; first?: FirstWords; ui?: RichUi[]; uiDropped?: number; app?: AppCard; appAnswer?: AppAnswer; shelf?: true; pings?: string[]; /** D511: the Keep this turn made: its receipt card under these words. */ keep?: import("./keeps.ts").KeepCard; /** D598: the hand-off (its message id) no task of the helper took in time: said once. */ stalled?: string; /** D623: the day after the first run: the true facts, each a link, under these words. */ dayAfter?: DayAfter; /** D628: a wait that re-armed with nothing new: this line is said once per task and reason. */ waitSlow?: { taskId: string; reason: string }; /** D824 (research/264 finding 5): the partner's line the first time the home can think: said once, ever. */ canThink?: true; /** D825 (the hello in the viewer's language): words the home's code wrote, rendered in every language with a table; a client shows its interface's (`shownIn`), else `text`. */ inLang?: Record<string, import("./said-in.ts").SaidIn>; /** D633: the one quiet summary of outside things that just ended (counts, for tests and clients that want the facts). */ settled?: { prs: number; issues: number; refs: string[]; /** research/244 rule 4: each one named in words, by its title when Ducter holds one. */ names?: { ref: string; title?: string }[] } };
   // D623: the day after the first run. Code logs the true facts it found; the partner is
   // woken by it and says one short recap in its own words, carrying the same items as links. A
   // separate `finds` note then asks the one offer (two chips, no card). Logged once in a home's life.
@@ -806,7 +806,7 @@ export interface Bodies {
     direct?: true;
     /** D602: the PRs it let go in this report (each one it owns): not where its work goes on. */
     letGo?: { pr: string; why: "duplicate" | "unneeded" }[];
-    /** D-PENDING: places worth the person's own visit, as Ducter kept them (checked, one per thread, none an earlier run of the same routine picked, ranked, cut to what was asked). */
+    /** D830: places worth the person's own visit, as Ducter kept them (checked, one per thread, none an earlier run of the same routine picked, ranked, cut to what was asked). */
     picks?: import("./picks.ts").Pick[];
   };
   /** D483: owns: what the task declared it owns outside ("owner/repo#123"), so news about it wakes it (core/src/owned.ts). */
@@ -2350,7 +2350,7 @@ export type ClientFrame =
   | ThemesClientFrame
   // issue #343: a person's own local ACP agents (plugin kind `agent`).
   | AgentsClientFrame
-  // D-PENDING: Settings › Plugins › Sites, public places Ducter reads (source plugins).
+  // D830: Settings › Plugins › Sites, public places Ducter reads (source plugins).
   | import("./source-plugins.ts").SourcePluginsClientFrame
   // D360: a group of tasks that are one piece of work (task-groups.ts).
   | TaskGroupFrame
@@ -2738,7 +2738,7 @@ export type ServerFrame =
   | ThemesServerFrame
   // issue #343: a person's own local ACP agents (plugin kind `agent`).
   | AgentsServerFrame
-  // D-PENDING: Settings › Plugins › Sites, public places Ducter reads (source plugins).
+  // D830: Settings › Plugins › Sites, public places Ducter reads (source plugins).
   | import("./source-plugins.ts").SourcePluginsServerFrame
   | { t: "error"; message: string };
 

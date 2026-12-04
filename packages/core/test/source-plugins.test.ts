@@ -1,4 +1,4 @@
-// D-PENDING (design/connectors.md §18.8): source plugins. The manifest names one public host and the
+// D830 (design/connectors.md §18.8): source plugins. The manifest names one public host and the
 // reads on it; Ducter makes each GET itself, only to that host, only with the declared parameters,
 // never following a redirect, an answer cut at SOURCE_BYTES_MAX. Installed, it reads for the partner
 // and every task through the connection tools, and it never writes. No network: fetch is faked.

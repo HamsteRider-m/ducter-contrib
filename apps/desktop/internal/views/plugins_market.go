@@ -242,7 +242,7 @@ func (a *App) canInstall() (looks, importers int) {
 	return looks, importers
 }
 
-// canWords is 还有 1 套外观、2 个导入能装。 from the counts, each its own phrase (D-PENDING:
+// canWords is 还有 1 套外观、2 个导入能装。 from the counts, each its own phrase (D830:
 // and the sites not installed yet), in the shelves' order.
 func (a *App) canWords(looks, importers, sites int) string {
 	n := func(key string, k int) string {

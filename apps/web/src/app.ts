@@ -721,7 +721,7 @@ class AppState {
   /** D655: Settings › 导入 / Import and Past tasks' offer (imports.tsx keeps its own state). */
   onImportsFrame?: (f: import("@ducter/protocol").ImportsServerFrame) => void;
   onThemesFrame?: (f: import("@ducter/protocol").ThemesServerFrame) => void;
-  /** D-PENDING: Settings › Plugins › Sites (market.tsx keeps its own state). */
+  /** D830: Settings › Plugins › Sites (market.tsx keeps its own state). */
   onSourcePluginsFrame?: (f: import("@ducter/protocol").SourcePluginsServerFrame) => void;
   /** issue #343: a person's own local ACP agents (market.tsx keeps its own state). */
   onAgentsFrame?: (f: import("@ducter/protocol").AgentsServerFrame) => void;

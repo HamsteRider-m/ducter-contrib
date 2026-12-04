@@ -1,4 +1,4 @@
-// D-PENDING (design/connectors.md §18.8): source plugins. A source is a public place Ducter reads for
+// D830 (design/connectors.md §18.8): source plugins. A source is a public place Ducter reads for
 // the person with no account and no key (Hacker News first). Its manifest (`ducter-plugin/2`, kind
 // `source`) names one host and the reads on it; no code of the plugin runs: Ducter makes each request
 // itself, so the whole path is small enough to hold in one head:

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// D-PENDING: picks, the places worth the person's own visit a task found
+// D830: picks, the places worth the person's own visit a task found
 // (packages/protocol/src/picks.ts). Under the partner's words about the
 // report; the message's Text ends with their plain form for chat apps.
 type PicksView struct {
@@ -52,7 +52,7 @@ func WithoutPicksPlain(text string, p *PicksView) string {
 	return strings.TrimRight(text[:at]+text[at+len(p.Plain):], " \t\r\n")
 }
 
-// D-PENDING: Settings › Plugins › Sites, public places Ducter reads.
+// D830: Settings › Plugins › Sites, public places Ducter reads.
 
 // SourcePluginRow is one public site on the Sites shelf.
 type SourcePluginRow struct {

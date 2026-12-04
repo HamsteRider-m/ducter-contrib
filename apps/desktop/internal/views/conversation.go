@@ -805,7 +805,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 				a.richWords(c, e, a.rp.next) // D303: its words with the blocks it drew
 			} else if ai := a.shownAI(e.AI); strings.TrimSpace(ai.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil && len(e.AI.Media) == 0 && e.AI.Picks == nil) {
 				// D825: ai is the home's own words in this interface's language (and,
-				// D-PENDING, without the plain form of picks drawn below).
+				// D830, without the plain form of picks drawn below).
 				rt := a.rp.next // D254: Reply and Copy on a right click, as the user's bubbles have
 				words := ai.Text
 				if ai.First != nil {
@@ -838,7 +838,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 			if e.AI.Shelf {
 				a.shelfCard(c, itoa(e.FirstSeq))
 			}
-			// D-PENDING: the places a task picked for the person's own visit.
+			// D830: the places a task picked for the person's own visit.
 			a.picksRows(c, e.FirstSeq, e.AI.Picks)
 			// D623: the day after the first run: what was set up yesterday, each a link.
 			a.dayAfterRows(c, e.FirstSeq, e.AI.DayAfter)

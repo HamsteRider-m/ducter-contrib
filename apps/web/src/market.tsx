@@ -435,7 +435,7 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
   );
 }
 
-/** D-PENDING: the Sites shelf's own state: the rows as the home last said, and an install or a
+/** D830: the Sites shelf's own state: the rows as the home last said, and an install or a
  *  removal in flight (per id) until the next rows show it. */
 export const SP: { rows?: SourcePluginRow[]; busy: Record<string, boolean>; err: Record<string, string> } = { busy: {}, err: {} };
 
@@ -457,7 +457,7 @@ function onSourcePluginsFrame(f: SourcePluginsServerFrame) {
 }
 A.onSourcePluginsFrame = onSourcePluginsFrame;
 
-/** D-PENDING: a public site's mark: its own colour and letter, drawn (a table by id; any other
+/** D830: a public site's mark: its own colour and letter, drawn (a table by id; any other
  *  site its first letter on the raised surface). */
 const SITE_MARKS: Record<string, { bg: string; ink: string; letter: string }> = { hackernews: { bg: "#FF6600", ink: "#FFFFFF", letter: "Y" } };
 export function SiteMark({ id, name }: { id: string; name: string }) {
@@ -472,7 +472,7 @@ export function SiteMark({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** D-PENDING: one public site on the Sites shelf: its mark, its name, the one line of what it may do,
+/** D830: one public site on the Sites shelf: its mark, its name, the one line of what it may do,
  *  and 安装 (no sheet: the line is the whole consent), or 已装 with 删掉 behind its ⋯. */
 function SiteRow({ r }: { r: SourcePluginRow }) {
   const name = r.name.en;
@@ -564,7 +564,7 @@ export function marketSay(): string {
   const imps = (im.available ?? []).filter((a) => !a.problem && a.detected).length;
   const sites = (SP.rows ?? []).filter((r) => !r.installed).length;
   const n = (key: string, k: number) => (k === 1 ? t(`${key}.one`) : t(key, k));
-  // Each kind that still has something to install, in the shelves' order (D-PENDING: and sites).
+  // Each kind that still has something to install, in the shelves' order (D830: and sites).
   const parts = [looks && n("plugins.n.looks", looks), imps && n("plugins.n.importers", imps), sites && n("plugins.n.sites", sites)].filter((x): x is string => !!x);
   const can = parts.length === 3 ? t("say.plugins.can.three", ...parts) : parts.length === 2 ? t("say.plugins.can.two", ...parts) : parts.length === 1 ? t("say.plugins.can.one", parts[0]) : t("say.plugins.can.none");
   return t("say.plugins.two", wearing, can);

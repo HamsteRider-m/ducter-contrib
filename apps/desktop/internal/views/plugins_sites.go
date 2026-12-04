@@ -8,7 +8,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: Settings › Plugins › 网站 / Sites, the public places Ducter itself reads for the
+// D830: Settings › Plugins › 网站 / Sites, the public places Ducter itself reads for the
 // partner and routines (connectors.md §18.8; the web's SiteRow in market.tsx). One row each: its
 // mark, its name, the one line of what it may do (read public pages, never sign in or post), and
 // 安装 (no sheet: that line is the whole consent), or 已装 with 删掉 behind its ⋯.

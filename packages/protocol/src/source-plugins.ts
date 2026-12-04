@@ -1,4 +1,4 @@
-// D-PENDING: source plugins, public places Ducter reads for the person with no account and no key
+// D830: source plugins, public places Ducter reads for the person with no account and no key
 // (Hacker News first). On Settings › 插件 / Plugins they are rows on the 网站 / Sites shelf: the
 // place's mark, the one line of what it may do (only reads, never signs in or posts), and 装上 /
 // Install or, once installed, 已装 / Installed with 移除 / Remove behind its ⋯. Installed, the

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.170 - 2026-12-04
+
+<!-- whats-new
+zh: 每天挑几处值得你亲自去回的讨论；Hacker News 插件
+en: A few places worth your own reply each day; a Hacker News plugin
+-->
+
+**Places worth your reply**
+- A routine that looks at Hacker News, X and Reddit now brings back at most five picks a day, closest fit first: the question as a link, why it fits, and where, how hot and how old each one is. Picks it already showed you aren't shown again.
+- A pick can carry a short draft reply to copy and edit. Ducter never posts it.
+- Settings › Plugins has a new Sites group with Hacker News: it reads public Hacker News only, never signs in or posts.
+- The X account row is titled X.
+
+**Fixes**
+- A routine's finished round no longer shows as failed when its one-line summary couldn't be read; it writes one line, always.
+- A routine set to your own time zone no longer runs a second time at the server's clock after a restart.
+
 ## 0.1.169 - 2026-12-04
 
 <!-- whats-new

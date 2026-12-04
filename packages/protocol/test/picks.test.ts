@@ -1,4 +1,4 @@
-// D-PENDING: picks, the places worth the person's own visit: checked, one per thread, none an earlier
+// D830: picks, the places worth the person's own visit: checked, one per thread, none an earlier
 // run picked, ranked by fit then freshness then heat, five unless another number was asked for.
 import { expect, test } from "bun:test";
 import { normalizePicks, pickKey, picksPlain, picksView, placeOf, rankPicks, withoutPicksPlain, type Pick } from "../src/picks.ts";

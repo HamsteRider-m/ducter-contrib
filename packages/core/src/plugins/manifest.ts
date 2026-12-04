@@ -1,6 +1,6 @@
 // (private research, 2026-11-28) phase 1 (D673): the `ducter-plugin/2` loader. v1 (`ducter-plugin/1`,
 // D668/D670's importer) is read forever and mapped in memory to `kind: importer`; a v2 manifest
-// has one `kind` and only that kind's object. It reads `importer`, `theme` and (D-PENDING)
+// has one `kind` and only that kind's object. It reads `importer`, `theme` and (D830)
 // `source`; `ui` and `connector` are reserved and refused with a clear message.
 //
 // An importer has one manifest (D740, research/257 #2): `ducter-plugin/1`, which the sandbox,
@@ -115,7 +115,7 @@ const READ_ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const PARAM_RE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 
 /**
- * D-PENDING: a source's object. One public host, named also in `permissions.network` (so the
+ * D830: a source's object. One public host, named also in `permissions.network` (so the
  * consent line and the request can't disagree); each read a path on that host, never a URL of its
  * own, with only the query parameters it names. No files, no programs: a source runs no code.
  */

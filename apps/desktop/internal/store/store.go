@@ -694,7 +694,7 @@ type Store struct {
 	// Themes (D673): Settings › 外观和声音 / Look and sound's installed themes.
 	Themes       *protocol.ThemesFrame
 	ThemeAnswers []protocol.ThemesFrame
-	// SourcePlugins (D-PENDING): Settings › Plugins › Sites; SourcePluginAnswers: install and
+	// SourcePlugins (D830): Settings › Plugins › Sites; SourcePluginAnswers: install and
 	// removal answers (the view reads and drops them).
 	SourcePlugins       *protocol.SourcePluginsFrame
 	SourcePluginAnswers []protocol.SourcePluginsFrame

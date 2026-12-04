@@ -1927,7 +1927,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             <HoverReply k={rk} />
           </div>
         ))}
-        {/* D-PENDING: the places a task picked for the person's own visit, under the words about them. */}
+        {/* D830: the places a task picked for the person's own visit, under the words about them. */}
         {e.ai.picks && <PicksBlock v={e.ai.picks} />}
         {/* D623: the day after the first run: what was set up yesterday, each a link. */}
         {e.ai.dayAfter && <DayAfterBlock d={e.ai.dayAfter} />}

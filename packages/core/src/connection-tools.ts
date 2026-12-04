@@ -11,7 +11,7 @@ const who = (ctx: Ctx): ConnectionCaller => (ctx.role === "task" && ctx.taskId ?
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export function registerConnectionTools(mcp: CoreMcpHub, c: ConnectionsStore) {
-  // D-PENDING: an installed source plugin (a public place) counts: every task may read it.
+  // D830: an installed source plugin (a public place) counts: every task may read it.
   const any = () => c.list({ role: "partner" }).length > 0;
   mcp.registerWhen(
     "task",

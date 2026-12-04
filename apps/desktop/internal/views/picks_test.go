@@ -60,7 +60,7 @@ func picksApp(t *testing.T, lang i18n.Lang) *App {
 	return app
 }
 
-// D-PENDING: the picks stand under the partner's words: each question, why it fits, its facts;
+// D830: the picks stand under the partner's words: each question, why it fits, its facts;
 // the plain form kept for chat apps is not shown twice; a draft is behind 看草稿 and Copy is its
 // only act (nothing posts).
 func TestPicksUnderWords(t *testing.T) {
@@ -112,7 +112,7 @@ func sitesFrame(installed bool) protocol.ServerFrame {
 	}}}
 }
 
-// D-PENDING: Plugins › Sites: Hacker News's row says it only reads, and Install sends the
+// D830: Plugins › Sites: Hacker News's row says it only reads, and Install sends the
 // install frame; installed, it says so.
 func TestSitesShelf(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.ZH, i18n.EN} {

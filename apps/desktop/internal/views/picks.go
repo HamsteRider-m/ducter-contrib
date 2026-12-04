@@ -9,7 +9,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: the places worth the person's own visit a task picked, under
+// D830: the places worth the person's own visit a task picked, under
 // the partner's words about its report, on the rich blocks' clay card (the
 // web's PicksBlock, apps/web/src/picks.tsx). Each pick: its number, what
 // is asked there as the link (opened in the browser), why it fits in one

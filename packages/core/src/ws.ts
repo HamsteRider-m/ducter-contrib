@@ -127,7 +127,7 @@ export interface WsDeps {
   importSources?: () => import("./imports/sources.ts").ImportSources | undefined;
   /** D673 (private research, 2026-11-28) phase 1): Settings › 外观和声音 / Look and sound's installed themes. */
   themes?: () => import("./plugins/theme.ts").ThemeRuntime | undefined;
-  /** D-PENDING: Settings › Plugins › Sites, public places Ducter reads (source plugins). */
+  /** D830: Settings › Plugins › Sites, public places Ducter reads (source plugins). */
   sources?: import("./plugins/source.ts").SourcesStore;
   /** issue #343: the person's own local ACP agents (plugin kind `agent`). */
   agentPlugins?: () => import("./plugins/agent.ts").AgentPluginRuntime | undefined;
@@ -491,7 +491,7 @@ export function createWsHandler(deps: WsDeps) {
   // D381: the pinned blocks go to every socket on the default conversation, after the welcome and on
   // each change (a tap on any device, the partner changing one, a tick).
   const pinsFrame = (refused?: "full" | "gone" | "kind"): ServerFrame => ({ t: "pins", pins: deps.pins!.list(), ...(refused ? { refused } : {}) });
-  // D-PENDING: the Sites shelf hears every install and removal (a rare change: every live socket).
+  // D830: the Sites shelf hears every install and removal (a rare change: every live socket).
   const offSourcePlugins = deps.sources?.onChange(() => {
     const f: ServerFrame = { t: "source_plugins", rows: deps.sources!.rows() };
     for (const ws of sockets) if (ws.data.live) send(ws, f);
@@ -2803,7 +2803,7 @@ export function createWsHandler(deps: WsDeps) {
         return;
       }
       // D673 (private research, 2026-11-28 phase 1): Settings › 外观和声音 / Look and sound's themes.
-      // D-PENDING: Settings › Plugins › Sites: the shelf, 装上 / Install and 移除 / Remove. The row
+      // D830: Settings › Plugins › Sites: the shelf, 装上 / Install and 移除 / Remove. The row
       // said what it may do before the tap (only reads that one public site), so there is no sheet.
       case "source_plugins":
       case "source_plugin_install":

@@ -29964,7 +29964,7 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
   }
 }
 
-/* ---------- D-PENDING: picks, the places a task found worth the person's own visit ----------
+/* ---------- D830: picks, the places a task found worth the person's own visit ----------
    Under the partner's words, one card like a rich block: a numbered list, each pick its question
    as the link, why it fits in one line, its facts each their own element, and a draft behind a
    quiet link with one act, Copy. Never wider than a bubble's column. */
@@ -30029,6 +30029,6 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
   .picks { animation: none; }
 }
 
-/* D-PENDING: a public site's drawn mark in the Sites shelf's rows (the importer rows' tile column). */
+/* D830: a public site's drawn mark in the Sites shelf's rows (the importer rows' tile column). */
 .site-mark { display: block; flex: none; }
 .site-mark text { font-family: var(--head); }

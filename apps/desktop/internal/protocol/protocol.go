@@ -184,7 +184,7 @@ type AIMsg struct {
 	Shelf bool `json:"shelf,omitempty"`
 	// DayAfter (D623): what was set up the day before, each a link under these words.
 	DayAfter *DayAfter `json:"dayAfter,omitempty"`
-	// Picks (D-PENDING): the places a task picked for the person's own visit, under these words.
+	// Picks (D830): the places a task picked for the person's own visit, under these words.
 	Picks *PicksView `json:"picks,omitempty"`
 	// Settled (D633): the one quiet summary of outside things that just ended.
 	Settled *SettledNote `json:"settled,omitempty"`
@@ -4125,7 +4125,7 @@ type ServerFrame struct {
 	Imports *ImportsFrame `json:"-"`
 	// Themes (D673): themes and theme_answer, decoded on their own.
 	Themes *ThemesFrame `json:"-"`
-	// D-PENDING: Settings › Plugins › Sites (source_plugins, source_plugin_answer).
+	// D830: Settings › Plugins › Sites (source_plugins, source_plugin_answer).
 	SourcePlugins *SourcePluginsFrame `json:"-"`
 	// Agents (issue #343): a person's own local ACP agents, decoded on its own.
 	Agents *AcpAgentsFrame `json:"-"`

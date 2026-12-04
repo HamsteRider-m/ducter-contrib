@@ -1,4 +1,4 @@
-// D-PENDING: the places worth the person's own visit a task picked, under the partner's words about
+// D830: the places worth the person's own visit a task picked, under the partner's words about
 // it. Each pick: what is asked there (the link, opened in their browser), why it fits them, and its
 // facts each their own element (where, heat, replies, age; never joined by a dot, D291). A draft
 // waits behind 草稿 / Draft and has one act, Copy: nothing here can send it, and the block says so once.

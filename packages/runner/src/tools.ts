@@ -169,7 +169,7 @@ export function unleakReport(args: any): any {
 }
 
 /**
- * D-PENDING: the threads already picked for this task's routine (every earlier run's report) and by
+ * D830: the threads already picked for this task's routine (every earlier run's report) and by
  * this task itself, by pickKey: a routine never shows the same thread on two days.
  */
 export function seenPicks(core: Pick<CoreApi, "log" | "tasks">, taskId: string): Set<string> {
@@ -233,7 +233,7 @@ export function normalizeReport(taskId: string, raw: any, o: { seenPicks?: Reado
   const asks: AskReport[] = Array.isArray(args?.asks)
     ? args.asks.slice(0, ASKS_MAX).map((a: any) => ({ state: (STATES as readonly string[]).includes(a?.state) ? a.state : state, ...(a?.note ? { note: cut(String(a.note), ASK_NOTE_MAX) } : {}) }))
     : [];
-  // D-PENDING: picks kept as Ducter keeps them: checked, one per thread, none picked before, ranked, cut.
+  // D830: picks kept as Ducter keeps them: checked, one per thread, none picked before, ranked, cut.
   const picks = normalizePicks(args?.picks, { seen: o.seenPicks, asked: args?.picks_asked });
   return { taskId, state, summary, questions, evidence, ...(remember.length ? { remember } : {}), ...(asks.length ? { asks } : {}), ...(letGo.length ? { letGo } : {}), ...(picks.length ? { picks } : {}) };
 }
