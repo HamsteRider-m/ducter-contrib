@@ -471,6 +471,34 @@ under ¥1,800"), or use **Pause** (an hour, until tomorrow morning, a week, or u
 
 To give a helper one more piece of work, say so: "hand mem#11393 to the PR Babysitter: review it, /lgtm if it's fine". Your tasks can hand it work too, once their pull request is ready. When a task handed it over, that task keeps one quiet line under its last report: 交给 {helper}，等它接手, then {helper} 接手了, then what came of it. The helper's page groups what it holds in one card: 等接手 first, then 在做, then 退回了 or 没接. A 等接手 row has 让它现在接 and 不用跟了; after 不用跟了, the sending task's line says 不用 {helper} 跟了. It shows up there as soon as one of its tasks takes it, and only then does your partner say the helper is on it; until then it says the work is handed over and waiting to be taken. If nothing takes it within ten minutes, your partner says so once and offers to do it directly. Handing the same item over again adds what is new to that one piece of work; it never becomes two. If the helper can't take it, the reason goes back to whoever handed it over, where it came from. Something you add from now on ("the Babysitter owns each PR to the end") reaches the work the helper already holds, at once.
 
+### Its rules in a file your team reviews
+
+A helper or a routine your team relies on can keep its rules in a file in one of your repositories, so
+teammates read them and change them by pull request. From a terminal on the computer Ducter runs on:
+
+```sh
+ducter keep export "Nowledge Mem PR Babysitter" > .ducter/keeps/pr-babysitter.md
+# commit it and merge it, then:
+ducter keep adopt your-org/your-repo .ducter/keeps/pr-babysitter.md
+```
+
+`adopt` shows the file and what following it changes, and asks once. Ducter only reads the file
+(through `gh`, signed in on that computer); it never writes to your repository. From then on, its page
+says **Rules live in**, with the repository, the file and the commit, and opens the file when you tap it.
+
+When a change to the file is merged, Ducter reads it within ten minutes:
+
+- a change that only does less (fewer a day, a longer wait between rounds) applies, with one line among
+  the rounds naming the commit;
+- a change that lets it do more (new words, a higher limit, a new end) waits under **Needs you** until
+  you tap **Apply the file**; nothing else applies it;
+- a file that doesn't read keeps it running on the last good version, and asks you once;
+- a deleted file ends it.
+
+While its rules live in the file, saying a new rule to your partner gets you a reply that the rule lives
+in the file, and an offer to draft the pull request. **Pause**, **Run now**, a one-round ask and handing
+it work still happen at once.
+
 ## Groups
 
 When you ask for one piece of work in several parts ("redo the sign-in page: first the form, then

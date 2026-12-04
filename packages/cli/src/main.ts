@@ -22,6 +22,7 @@ import { cmdProactive } from "./proactive-cmd.ts";
 import { cmdRepairs } from "./repairs-cmd.ts";
 import { cmdUsage } from "./usage-cmd.ts";
 import { cmdWorktrees } from "./worktrees-cmd.ts";
+import { cmdKeep } from "./keep-cmd.ts";
 import { cmdDevices, cmdPair, cmdService, ducterCommand, fetchPublicIp, isLoopback, publicUrl, selfCommand } from "./remote.ts";
 import { cmdAnywhere } from "./anywhere-cmd.ts";
 import { stopSavedTunnel } from "@ducter/core/src/anywhere.ts";
@@ -87,6 +88,7 @@ export function helpText(t: T): string {
     cmd("repairs", t("help.repairs")),
     cmd("usage", t("help.usageCmd")),
     cmd("worktrees", t("help.worktrees")),
+    cmd("keep", t("help.keep")),
     cmd("take", t("help.take")),
     cmd("service", t("help.service")),
     cmd("anywhere", t("help.anywhere")),
@@ -934,6 +936,9 @@ export async function run(argv: string[]): Promise<number | "running"> {
     case "usage":
       // D588: what tasks used, counted from the home's Log.
       return cmdUsage({ t, target: ctx.target, json: args.json, ...(args.days ? { days: args.days } : {}) });
+    case "keep":
+      // D-PENDING (research/266): a Keep as a file for a repository (export), or following one (adopt, after one Go).
+      return cmdKeep({ t, target: ctx.target, json: args.json, rest: args.rest ?? [] });
     case "worktrees":
       // D514: the working copies, what is tidied when and what stays; --plan is the same list (nothing changes either way).
       return cmdWorktrees({ t, target: ctx.target, json: args.json, lang: detectLocale(), rest: args.rest ?? [] });

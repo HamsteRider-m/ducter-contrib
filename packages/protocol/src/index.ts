@@ -42,6 +42,7 @@ export * from "./partners.ts";
 export * from "./helpers.ts";
 export * from "./handoff.ts";
 export * from "./keeps.ts";
+export * from "./keep-spec.ts";
 export * from "./computer-use.ts";
 import type { ComputerAsk, ComputerClientFrame, ComputerPerms, ComputerServerFrame } from "./computer-use.ts";
 export * from "./reply.ts";
@@ -568,7 +569,7 @@ export interface Bodies {
     // (a budget, a sign-in). Go is the first choice, Hold the second; the Keep's page is the third.
     // D788 (#379): a stall ask carries the round it is about (`round`): what that round did in
     // one line, its report and evidence behind Details, and its task, so End is never chosen blind.
-    keep?: { id: string; title: string; ask: "stall" | "paused"; round?: KeepAskRound };
+    keep?: { id: string; title: string; ask: "stall" | "paused" | "file" | "fileBroken"; round?: KeepAskRound };
     // D650 (B11): a routine paused by Ducter because the month's budget is used: Go raises the cap,
     // Hold leaves it paused. `monthTokens` is the cap the question asks about.
     budget?: { monthTokens: number };
@@ -2202,6 +2203,10 @@ export type ClientFrame =
   | { t: "move_unfreeze" }
   // D514: `ducter worktrees [--plan]`: every working copy Ducter made, what goes when and what stays and why; changes nothing. Answered with worktrees_plan_result.
   | { t: "worktrees_plan" }
+  // D-PENDING (research/266): `ducter keep export <keep>`: the Keep as its keep/1 file (a Keep's id, its mechanism's id, or its title). Answered with keep_export_result.
+  | { t: "keep_export"; keep: string }
+  // D-PENDING: `ducter keep adopt <repo> <path>`: without go, what binding would do (read-only); with go and the sha it showed, the person's Go: bind the Keep to that file. Answered with keep_adopt_result.
+  | { t: "keep_adopt"; repo: string; path: string; keep?: string; go?: boolean; sha?: string }
   // D242: fresh keys for media this client holds refs to (its keys ran out); answered with media_keys.
   | { t: "media_keys"; ids: string[] }
   // D193: the device sign-in (RFC 8628) a connection_add started: stop waiting for it; or sign in
@@ -2653,6 +2658,8 @@ export type ServerFrame =
   | { t: "move_status_result"; move?: MoveState; error?: string }
   | { t: "move_unfreeze_result"; move?: MoveState; error?: string }
   | { t: "worktrees_plan_result"; plan?: import("./tidy.ts").TidyPlan; error?: string }
+  | { t: "keep_export_result"; id?: string; text?: string; error?: string }
+  | { t: "keep_adopt_result"; plan?: import("./keep-spec.ts").KeepAdoptPlan; bound?: boolean; error?: string }
   // D242: a fresh key per id the home holds (ids it doesn't hold are left out). Not "keys": the saved frame's.
   | { t: "media_keys"; mediaKeys: Record<string, string> }
   // readable (D158): what the added connection can read now; [] = connected, but no account there yet.

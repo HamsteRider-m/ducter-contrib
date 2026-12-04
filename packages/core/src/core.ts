@@ -105,6 +105,7 @@ import { createCloseLoopRepair } from "./close-loop-repair.ts";
 import { isHelperWork } from "@ducter/protocol/src/helpers.ts";
 import { helperQuestions } from "@ducter/protocol/src/handoff.ts";
 import { createKeeps, keepEndAsk, keepRoundAsk, keepRulesAsk, nextRoundLine, registerKeepTools, type Keeps } from "./keeps.ts";
+import { createKeepSpecs, ghSpecReader } from "./keep-specs.ts";
 import { createBridgeLink, lastArrivalIn, nmemCall, type NmemCall } from "./bridge-link.ts";
 import { connectLinkFrom } from "./mem-cli.ts";
 import { createMemGlance } from "./mem-glance.ts";
@@ -420,7 +421,7 @@ export interface CoreOptions {
   platform?: string;
   /** Work over time test seams (D112-D114): fake commands, a lower look floor, the judge. */
   /** D511: the cheap model's reading of a Keep's end (tests and demos pass a fake; else the partner's agent's). */
-  keeps?: { endAsk?: import("./keeps.ts").KeepEndAsk; roundAsk?: import("./keeps.ts").KeepRoundAsk; rulesAsk?: import("./keeps.ts").KeepRulesAsk; /** D650: the read a testable end runs (a fake in tests). */ endLook?: (ref: string, kind: "pr" | "issue") => Promise<"open" | "merged" | "closed" | undefined> };
+  keeps?: { endAsk?: import("./keeps.ts").KeepEndAsk; roundAsk?: import("./keeps.ts").KeepRoundAsk; rulesAsk?: import("./keeps.ts").KeepRulesAsk; /** D650: the read a testable end runs (a fake in tests). */ endLook?: (ref: string, kind: "pr" | "issue") => Promise<"open" | "merged" | "closed" | undefined>; /** D-PENDING (research/266): how a Keep's file is read (a fake in tests; the home's gh otherwise). */ specRead?: import("./keep-specs.ts").SpecReader; specEveryMs?: number };
   /** D661 (private research, 2026-11-27 §3.3 rule 4): the cheap model's one line per report (tests and demos pass a fake). */
   gists?: { ask?: import("./gists.ts").TaskGistAsk };
   /** D661 demo/test seam: false leaves the old board (no derived truth, no gists), for a before shot. */
@@ -455,6 +456,8 @@ export interface Core extends CoreApi {
   waiters: Waiters;
   /** Waiters, until loops and routines (D112-D114). */
   work: Work;
+  /** D-PENDING (research/266): Keeps declared in a file (export, adopt, the one-way read). */
+  keepSpecs?: import("./keep-specs.ts").KeepSpecs;
   /** D633: open hand-offs' PRs and issues read from GitHub (start, hourly; tests call sweep). */
   holdings: Holdings;
   /** D627: freeze this home for a move, ask how it stands, lift the freeze. */
@@ -885,6 +888,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // Declared before the work, because the loop keeper asks it which tasks are a Keep's own rounds
   // (D711: one owner of the cadence; a routine's run task is never a loop of its own).
   let keepsRef: Keeps | undefined;
+  let keepSpecsRef: import("./keep-specs.ts").KeepSpecs | undefined;
   // D234, D235: an ability as a worker last said it (its hello, then its abilities frames).
   const workerAbility = (id: string, ability: "phone" | "computer") => workersRef?.online().find((w) => w.deviceId === id)?.hello?.abilities?.find((a) => a.id === ability);
   const work = createWork({
@@ -2332,6 +2336,32 @@ export function startCore(opts: CoreOptions = {}): Core {
   log.subscribe((e) => void ((e.kind === "task_loop" || e.kind === "routine") && syncKeeps()));
   helpers.onChange(syncKeeps);
   api.keeps = keeps;
+  // D-PENDING (research/266): a Keep bound to a file in a repository reads it at each wake and every
+  // 10 minutes, through the home's own gh (read-only; nothing is written to the repository).
+  const keepSpecs = (keepSpecsRef = createKeepSpecs({
+    keeps,
+    log,
+    clock,
+    lang: () => langNow(),
+    onChange: () => (onHandChanged(), wsUp && ws.ongoingChanged()),
+    ...(opts.keeps?.specEveryMs ? { everyMs: opts.keeps.specEveryMs } : {}),
+    read:
+      opts.keeps?.specRead ??
+      ghSpecReader(async (args, outputMax) => {
+        const r = await work.look({ argv: ["gh", ...args], succeedWhen: { exitCode: 0 } }, "", outputMax);
+        return { ok: r.ok, ...(r.exitCode !== undefined ? { exitCode: r.exitCode } : {}), output: r.output ?? r.error ?? "" };
+      }),
+  }));
+  log.subscribe((e) => {
+    // A Keep's wake (a round's timer or look fired, a routine's run, work at a helper's address, a ring): its file is looked at.
+    const b = e.body as { taskId?: string; state?: string; routineId?: string; direction?: string; helper?: string; keepId?: string };
+    let id: string | undefined;
+    if (e.kind === "waiter" && b.state === "fired" && b.taskId) id = keeps.ofTask(b.taskId)?.id;
+    else if (e.kind === "routine_run" && b.state === "started" && b.routineId) id = keeps.all().find((k) => k.from.kind === "routine" && k.from.routineId === b.routineId)?.keepId;
+    else if (e.kind === "bridge_msg" && b.direction === "in" && b.helper) id = keeps.all().find((k) => k.from.kind === "helper" && k.from.helperId === b.helper)?.keepId;
+    else if (e.kind === "keep_ring" && b.keepId) id = b.keepId;
+    if (id) keepSpecs.wake(id);
+  });
   // D662 (private research, 2026-11-27 §3.5): the list's many-at-once. Every op goes through the task's own
   // door; the batch is logged once, and its undo lives ten seconds.
   const bulk = createBulk({
@@ -2636,7 +2666,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     partners,
     customFigures,
     removePartner: (id: string) => removeOther(id),
-    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, agentPlugins: () => pluginAgents, acpAgents: (device, f) => acpAgentsOp(device, f), ...(opts.agentWhich ? { agentWhich: opts.agentWhich } : {}), past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, handovers, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
+    core: api, move, workbench, bridgeLink, helpers: { views: () => helpers.views(helperCount), stop: (id: string) => helpers.stop(id), resume: (id: string) => helpers.resume(id) }, decisions, runner: () => runner, devices: () => devicesView, lend: () => lendRef, settings, connections, phone, rules, standing, pins, apps, loadout, models: modelCatalog, accountUsage, closing, work: workFrames, newTask, updates: () => updatesRef, sayUpdate: (o) => sayUpdateNow(o), agents: () => agentsRef, agentSetup: (device, f) => agentSetupOp(device, f), memSetup: (device, action, link) => memSetupOp(device, action, link), recordsAllow: (device, on) => recordsAllowOp(device, on), updateAll: () => updateAllRef, memPlugins: () => memPluginsRef, memHealth, anywhere: () => anywhereRef, channels, proactive: () => proactiveRef, replay: (o) => replayRef?.(o) ?? Promise.reject(new Error("not ready yet")), week: (n) => weekRef(n), keepSpecs: () => keepSpecsRef, repairs: (n) => { const weeks = Math.min(REPAIR_WEEKS_MAX, Math.max(1, Math.floor(n ?? REPAIR_WEEKS_DEFAULT))); const now = clock.now(); return repairReport(readRepairEvents(log, repairSince(now, weeks)), { now, weeks }); }, usage: (o) => usageDays(log, { ...o, now: clock.now() }), calendar: () => calendarRef, taskSources: () => taskSourcesRef, taskGroups: () => taskGroups, onHandAway, batchMs: opts.batchMs, autofill, keyCopy, ...(browser ? { browser } : {}), ...(ownPhone ? { ownPhone } : {}), ...(computer ? { computer } : {}), ownNumber, handsets, imports: (data) => importInto({ log, tasks, persona: persona.id, now: () => clock.now() }, data), importSources: () => importSources, themes: () => themeRuntime, pluginDev: () => pluginDev, agentPlugins: () => pluginAgents, acpAgents: (device, f) => acpAgentsOp(device, f), ...(opts.agentWhich ? { agentWhich: opts.agentWhich } : {}), past: { ...past, marks, persona: () => persona.id, ongoing, keeps, outside, handovers, made, redo }, keys: { dataDir, ...(opts.keyFetch ? { fetch: opts.keyFetch } : {}), ...(opts.keyCanRun ? { canRun: opts.keyCanRun } : {}), prepare: (h) => keyPrepare(h), ...(opts.keyTz ? { tz: opts.keyTz } : {}) }, ...(firstWordsDeps ? { firstWords: firstWordsDeps } : {}), did, ownAgents, mentions });
   handsets.onChange(() => (devicesView?.changed(), ws.onHandChanged()));
   onHandChanged = ws.onHandChanged;
   wsUp = true;
@@ -3812,6 +3842,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     move,
     newTask,
     holdings,
+    keepSpecs,
     handoffs,
     channelUp: (via: string) => ws.channelUp(via),
     log,
@@ -3959,6 +3990,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     async stop() {
       handovers.stop(); // D809: the look at handed-over conversations here
       keepsRef?.stop(); // D519: its rounds' reading stops with the home
+      keepSpecsRef?.stop();
       pluginDev.close(); // D741: its folder watch ends with the home
       clearInterval(homeLookTimer);
       clearInterval(hintsTimer);

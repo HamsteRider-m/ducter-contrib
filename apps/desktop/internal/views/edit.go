@@ -37,6 +37,9 @@ type editRowOpts struct {
 	// foot, when set, draws the row's own action foot in place of 保存/取消 (the doorbell's quiet
 	// actions and one primary Done).
 	foot func()
+	// href, when set on a row that can't change, makes the whole row open that page elsewhere (a
+	// Keep's file on GitHub, D-PENDING): the same row, hover and chevron.
+	href string
 }
 
 // editRow is a rule's row: XS 700 muted label at the text edge, its value
@@ -78,6 +81,24 @@ func (a *App) editRow(c *ui.Context, o editRowOpts) {
 		}
 	}
 	row.Children(func() {
+		if !o.open && !o.can && o.href != "" {
+			b := ui.Column(c.Key("erl:"+o.key)).Gap(2).Padding(12, 10).Margin(-12, -10).Radius(t.RadiusSM).Cursor(ui.CursorPointer).
+				Role(ui.RoleLink).Label(spoken(a.L, o.label, strings.Join(o.values, " "), o.muted)).Focusable()
+			ink := t.Faint
+			if a.rowHover(c, b, groundNeutral(), false) {
+				ink = t.InkMuted
+			}
+			b.Children(func() {
+				ui.Column(c.Key("bd")).Gap(2).AccessHidden(true).Children(func() {
+					head(true, ink)
+					values()
+				})
+			})
+			if b.Clicked() {
+				c.OpenURL(o.href)
+			}
+			return
+		}
 		if !o.open && !o.can {
 			head(false, t.Faint)
 			values()

@@ -1050,7 +1050,28 @@ export function EditRow(p: {
   children?: ComponentChildren;
   /** A foot of the row's own (the doorbell's quiet actions and one primary Done): replaces 保存/取消. */
   foot?: ComponentChildren;
+  /** D-PENDING: a row that opens a page elsewhere (a Keep's file on GitHub): the same row, a link, its chevron. */
+  href?: string;
 }) {
+  if (p.href && !p.editable)
+    return (
+      <a class="edit-row er-btn" href={p.href} target="_blank" rel="noopener noreferrer" aria-label={spoken(A.L, p.label, ...p.values, p.muted)}>
+        <span class="er-head" aria-hidden="true">
+          <span class="k">{p.label}</span>
+          <Chev />
+        </span>
+        {p.values.map((v) => (
+          <span key={v} class={`v${p.mono ? " mono" : ""}`} aria-hidden="true">
+            {v}
+          </span>
+        ))}
+        {p.muted && (
+          <span class="v m" aria-hidden="true">
+            {p.muted}
+          </span>
+        )}
+      </a>
+    );
   // D592: at rest, a row that may change is one button (iOS Settings' way, never a lone 改): its name
   // with the drawn chevron at the right, its values; the one row hover (D529); 修改「…」 for a reader.
   if (p.editable && !p.open)

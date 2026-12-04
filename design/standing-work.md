@@ -183,6 +183,25 @@
   Its owner is the partner whose conversation made it (D631, #243): its receipt card, `[keeps]`
   line and `keep_list` are that partner's, and `keep_change` refuses another's in words. A start
   repairs an old Keep whose routine carries another partner, once, as `keep_owner_repaired`.
+- **D-PENDING (research/266 phase 1), its rules in a file in a repository.** A team's Keep (the PR
+  babysitter) can follow a reviewed Markdown file, `keep/1` (`protocol/src/keep-spec.ts`): front matter for
+  the rules (`title`, `run`, `keeper`, `until`, `speaks`, `limits`, `needs`; per-item `address`, `a-day`;
+  same `every` or `watches`, `agent`, `where`; fresh `at` or `watches`, `agent`, `where`), the prose for the
+  words every round hears first. Ducter reads it with its own strict reader: unknown fields, tabs,
+  duplicates, anchors and out-of-range values are refused with their line, a secret is named in `needs`
+  and never written. `ducter keep export <keep>` prints a Keep as its file (a helper's address, cap and
+  brief included) and the file reads back equal; `ducter keep adopt <repo> <path> [<keep>]` shows the file
+  and what following it changes and binds on one yes (`KeepBody.spec`, in the Log; nothing is written to
+  the repository). Then the file is read one way (`core/src/keep-specs.ts`), at each wake and every 10
+  minutes, through the home's `gh api`: the same blob does nothing; a change that only narrows applies
+  through `keeps.change(by: "file")` with one line naming the commit; one that widens is one ask for the
+  keeper's Go that only the person's own tap answers (D61); a file that doesn't read keeps the last good
+  version running with one ask; a deleted file stops the Keep with one line; a read that fails changes
+  nothing. On a bound Keep a rule said in talk or edited on the page is refused with where the rule lives,
+  and the partner offers to draft the pull request; pause, resume, look now, this round only, a hand-off
+  and the doorbell stay instant (D540). The page's first rule is the one fact **规则写在 / Rules live in**:
+  the repository, the path and the commit, opening the file. Phase 2 (the plan as a comment on the spec PR,
+  a commit status per held PR) and later are in `todo.md`.
 
 ## 1. The ask, and what is wrong today
 

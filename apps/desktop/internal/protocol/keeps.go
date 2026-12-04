@@ -85,6 +85,33 @@ type KeepEditLine struct {
 	By    string     `json:"by"`
 	Edits []KeepEdit `json:"edits"`
 	Undo  bool       `json:"undo,omitempty"`
+	// D-PENDING: By "file": the commit that changed it, or it was bound to a
+	// file (Bound), or its file was deleted and it stopped (Gone).
+	File *KeepEditFile `json:"file,omitempty"`
+}
+
+// KeepEditFile is what a line from a Keep's file says (D-PENDING, research/266).
+type KeepEditFile struct {
+	Commit string         `json:"commit,omitempty"`
+	Bound  *KeepSpecWhere `json:"bound,omitempty"`
+	Gone   bool           `json:"gone,omitempty"`
+}
+
+// KeepSpecWhere is a file in a repository.
+type KeepSpecWhere struct {
+	Repo string `json:"repo"`
+	Path string `json:"path"`
+}
+
+// KeepSpecFact is the one fact a bound Keep's page shows: where its rules
+// live and at which commit; Waits: a newer version waits ("go": for the
+// keeper's Go, "broken": it doesn't read).
+type KeepSpecFact struct {
+	Repo   string `json:"repo"`
+	Path   string `json:"path"`
+	Commit string `json:"commit,omitempty"`
+	URL    string `json:"url"`
+	Waits  string `json:"waits,omitempty"`
 }
 
 // KeepLine is a Keep's last change in one sentence.
@@ -175,6 +202,8 @@ type KeepPage struct {
 	Agent    string          `json:"agent,omitempty"`
 	// D609: every hand-off this helper has held, its states included (手上的事 grouped by state).
 	Handoffs []HandoffLine `json:"handoffs"`
+	// D-PENDING: where its rules live (a file in a repository) and at which commit.
+	Spec *KeepSpecFact `json:"spec,omitempty"`
 }
 
 // CanEdit is whether the page lets the person change field in place.

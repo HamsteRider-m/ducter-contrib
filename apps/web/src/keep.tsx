@@ -5,7 +5,7 @@
 // Keep's own page in the board's place (never Settings, never Bridge): its life, 你说的, 在等你,
 // 手上的, 每一轮 (silent rounds folded), a talk box, and 怎么做 with 暂停 and 停下. The receipt
 // card under the partner's words when one is made is here too.
-import { cutAtWord, foldRounds, noOrphan, keepBeat, type HandoffLine, type KeepCard, type KeepChange, type KeepEdit, type KeepField, type KeepItem, type KeepPage, type KeepProposal, type KeepRound, type KeepSheet, type ServerFrame } from "@ducter/protocol";
+import { cutAtWord, foldRounds, noOrphan, keepBeat, type HandoffLine, type KeepCard, type KeepChange, type KeepEdit, type KeepEditLine, type KeepField, type KeepItem, type KeepPage, type KeepProposal, type KeepRound, type KeepSheet, type ServerFrame } from "@ducter/protocol";
 import { Fragment, type ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
@@ -169,8 +169,9 @@ function inSentence(field: KeepField, v?: string): string {
 }
 
 /** One change said in words, never an arrow (D533): 你把每 45 分钟一轮改成了每小时一轮 / You changed every 45 minutes to every hour. */
-export function editSentence(by: "you" | "partner", e: KeepEdit, persona?: string): string {
-  const who = by === "you" ? t("keep.edit.you") : A.nameOf(persona);
+export function editSentence(by: KeepEditLine["by"], e: KeepEdit, persona?: string, file?: KeepEditLine["file"]): string {
+  // D-PENDING: a change the Keep's file made names its commit (按 abc1234 的文件 / The file at abc1234).
+  const who = by === "you" ? t("keep.edit.you") : by === "file" ? (file?.commit ? t("keep.edit.file", file.commit) : t("keep.edit.fileNoCommit")) : A.nameOf(persona);
   // D593: words added from now on are said as what was added; any other change to the words as a change.
   if (e.field === "said") return e.to ? t("keep.edit.added", who, e.to) : t("keep.edit.said", who);
   const shown = ["speaks", "until", "limits", "where", "agent"].includes(e.field);
@@ -181,7 +182,11 @@ export function editSentence(by: "you" | "partner", e: KeepEdit, persona?: strin
 /** A change as lines among its rounds (core already took undone ones away and folded close ones together). */
 export function editLines(r: KeepRound, persona?: string): string[] {
   const ed = r.edit;
-  return ed ? ed.edits.map((e) => editSentence(ed.by, e, persona)) : [];
+  if (!ed) return [];
+  // D-PENDING: bound to a file, or its file deleted (it stopped): one line each.
+  if (ed.file?.bound) return [t("keep.file.bound", ed.file.bound.repo, ed.file.bound.path)];
+  if (ed.file?.gone) return [ed.file.commit ? t("keep.file.gone", ed.file.commit) : t("keep.file.goneNoCommit")];
+  return ed.edits.map((e) => editSentence(ed.by, e, persona, ed.file));
 }
 
 /** The rule a field stands under on the page. */
@@ -784,6 +789,23 @@ function HowItRuns({ k }: { k: KeepPage }) {
   const wakeField: KeepField | undefined = ed.has("every") ? "every" : ed.has("at") ? "at" : undefined;
   const helper = k.run === "perItem";
   const rows = [
+    // D-PENDING (research/266): where its rules live and at which commit; the row opens the file there.
+    ...(k.spec
+      ? [
+          <EditRow
+            key="keep.rule.file"
+            label={t("keep.rule.file")}
+            values={[k.spec.repo, k.spec.path, ...(k.spec.commit ? [t("keep.file.at", k.spec.commit)] : [])]}
+            muted={t(k.spec.waits === "go" ? "keep.file.waits.go" : k.spec.waits === "broken" ? "keep.file.waits.broken" : "keep.file.how")}
+            editable={false}
+            open={false}
+            href={k.spec.url}
+            onOpen={() => {}}
+            onSave={() => {}}
+            onCancel={() => {}}
+          />,
+        ]
+      : []),
     row({
       field: wakeField,
       label: "keep.rule.wakes",

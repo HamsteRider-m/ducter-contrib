@@ -9,6 +9,23 @@ line `ducter check report` prints for it, naming the result file: "Seen live:
 computer that ran them (`~/.ducter/checks/`), never in git (D75); a passed item is ticked with its
 line.
 
+## A Keep's rules in a file, after D-PENDING (`standing-work.md`, research/266 §5)
+
+- [ ] **Live:** the author's PR babysitter exported, merged to `nowledge-co/mem`, adopted on hel; one
+  narrowing and one widening commit seen through. Trigger: the author's merge of the first file.
+- [ ] **Phase 2, the plan and status on GitHub** behind one standing go named once: the plan (what
+  following the file would change, narrows / widens per field, the same code as `adopt`) as one comment,
+  edited in place, on any PR that touches a kept file; a commit status per held PR (`ducter/<name>`);
+  `ducter plan <file>`, read-only. First step: the comment, from the same `diffKeepSpec`.
+- [ ] **Phase 3, the keeper:** `keeper:` enforced (only that person's Go applies a widening; another home
+  that knows the repo shows 由 {keeper} 看守, read-only); the partner drafts the spec PR for a page edit too.
+- [ ] **Phase 4, discovery:** a home offers to adopt `.ducter/keeps/` files naming it as keeper, in the
+  projects it knows; an offer, never an interruption. Making a new Keep from a file (adopt binds only one
+  that exists today).
+- [ ] The doorbell rung on push, for an apply within seconds instead of ten minutes.
+- [ ] A team's ask only: a lease through Bridge for address Keeps; `runtime: managed-agents` for clock
+  Keeps. No Terraform provider (the author's call).
+
 ## A subagent's own conversation, after D813 (`workbench.md` "A subagent's own conversation")
 
 - [ ] **Seen live on a real Claude Code task.** Open a background subagent's row on hel while it runs and

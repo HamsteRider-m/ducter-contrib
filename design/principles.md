@@ -17,7 +17,9 @@ the model's maximum.
 **1. The Log is the truth; harness sessions are caches.**
 Each persona owns an append-only, unbounded Log: one channel plus threads. Threads are
 mirrored as normalized events, with large outputs kept as deduplicated blobs, so they stay
-readable while their machine sleeps. Any session can be lost or rebuilt without loss.
+readable while their machine sleeps. Any session can be lost or rebuilt without loss. A Keep's
+rules may live in a reviewed file in a repository, read one way, as 14 allows a rules file; the
+binding, every change and every round stay in the Log.
 
 **2. Every call is a deterministic projection, layered by rate of change.**
 L0 harness + tools · L1 identity · L2 spine · L3 rare excerpt · L4 this turn's deltas.

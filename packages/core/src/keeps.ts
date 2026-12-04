@@ -11,6 +11,8 @@
 //   - Code guards facts and invariants: what woke a round, what it reported, whether it asked, what
 //     the person did (pause, resume, stop). Whether a goal holds or a round is news is the model's
 //     to judge (principle 21); nothing here reads meaning from words.
+import type { KeepEditLine, KeepSpec, KeepSpecBinding } from "@ducter/protocol";
+import { shortSha, specUrl } from "@ducter/protocol/src/keep-spec.ts";
 import type { Bodies, HelperItem, KeepAction, KeepsApi, KeepMakeInput, KeepChange, KeepChanged, KeepBody, KeepCard, KeepEdit, KeepEnd, KeepAskRound, KeepEndLook, KeepField, KeepFrom, KeepItem, KeepPage, KeepProposal, KeepRound, KeepSheet, KeepWake, LangTag, LogEvent, OngoingItem, Place, RoutineTrigger, RoutineView, TaskCard, TaskLoopBody } from "@ducter/protocol";
 import { actingPersona } from "./acting.ts";
 import { BELL_ABOUT_MAX, BELL_COALESCE_MS, BELL_JOIN_MS, BELL_RATE_MAX, BELL_RATE_WINDOW_MS, fill, prWakeOf, words, KEEP_CAP_MAX, KEEP_CAP_MIN, KEEP_RULE_MAX, KEEP_SAID_MAX, KEEP_TITLE_MAX, type KeepBellUrl, type PrWake } from "@ducter/protocol";
@@ -162,6 +164,12 @@ export type Keeps = KeepsApi & {
    * under way took (`now`). Absent when the task isn't a Keep's or the Keep isn't on.
    */
   standingFor(taskId: string, lang?: LangTag): string | undefined;
+  /** D-PENDING (research/266): its rules and words as a keep/1 file, from the Keep and its mechanism's record. */
+  specOf(id: string): { ok: true; spec: KeepSpec } | { ok: false; error: string };
+  /** D-PENDING: bind it to a file (undefined: unbind). */
+  bind(id: string, b: KeepSpecBinding | undefined): KeepBody | undefined;
+  /** D-PENDING: one line among its rounds about its file (bound to it; deleted, so it stopped). */
+  fileLine(id: string, file: NonNullable<KeepEditLine["file"]>): void;
 };
 
 // ---------- D620: a doorbell (a secret URL off this home) ----------
@@ -787,6 +795,8 @@ export function createKeeps(o: {
     keepId?: string;
     routineId?: string;
     question: string;
+    /** Which of a Keep's asks (a file's are answered by keep-specs.ts, never here). */
+    ask?: string;
     open: boolean;
   }
   const asksOpen = new Map<string, OpenAsk>();
@@ -799,7 +809,7 @@ export function createKeeps(o: {
       if (e.kind === "decision") {
         const d = b as Bodies["decision"];
         if (!d.keep && !d.routineId) continue;
-        m.set(d.decisionId, { decisionId: d.decisionId, ...(d.keep?.id ? { keepId: d.keep.id } : {}), ...(d.routineId ? { routineId: d.routineId } : {}), question: d.question, open: true });
+        m.set(d.decisionId, { decisionId: d.decisionId, ...(d.keep?.id ? { keepId: d.keep.id } : {}), ...(d.routineId ? { routineId: d.routineId } : {}), question: d.question, ...(d.keep?.ask ? { ask: d.keep.ask } : {}), open: true });
       } else {
         const a = m.get((b as Bodies["decision_resolved"]).decisionId);
         if (a) a.open = false;
@@ -949,7 +959,7 @@ export function createKeeps(o: {
     if (e.kind === "decision") {
       const d = e.body as Bodies["decision"];
       if (d.keep || d.routineId) {
-        if (d.keep?.id) asksOpen.set(d.decisionId, { decisionId: d.decisionId, keepId: d.keep.id, ...(d.routineId ? { routineId: d.routineId } : {}), question: d.question, open: true });
+        if (d.keep?.id) asksOpen.set(d.decisionId, { decisionId: d.decisionId, keepId: d.keep.id, ...(d.routineId ? { routineId: d.routineId } : {}), question: d.question, ...(d.keep?.ask ? { ask: d.keep.ask } : {}), open: true });
         else if (d.routineId) rebuildAsks();
         o.onChange?.();
       }
@@ -961,6 +971,8 @@ export function createKeeps(o: {
       if (!a) return;
       asksOpen.delete(b.decisionId);
       if (!a.keepId) return;
+      // D-PENDING: a file's ask (a widening's Go, a broken file) is answered where the file is read.
+      if (a.ask === "file" || a.ask === "fileBroken") return void o.onChange?.();
       const k = byId.get(a.keepId);
       if (!k || k.life !== "on") return;
       // End, or six more rounds. A change of the end is the page's own control (the card links there).
@@ -1649,6 +1661,8 @@ export function createKeeps(o: {
   }
 
   const FIELD_OF: Record<Exclude<keyof KeepChange, "act" | "next" | "hand" | "bell">, KeepField> = { also: "said", title: "title", until: "until", speaks: "speaks", limits: "limits", everyMinutes: "every", at: "at", said: "said", cap: "cap", where: "where", agent: "agent", address: "address" };
+  /** D540: what is state, not a rule: a gesture, this round's ask, a hand-off, its doorbell. A Keep's file never holds them. */
+  const STATE_KEYS = new Set<keyof KeepChange>(["act", "next", "hand", "bell"]);
   const HARNESS = /^[a-z][a-z0-9-]{1,39}$/;
   const NOT_HERE: Record<KeepField, string> = {
     every: "It wakes on a clock or on arrivals, not on a rhythm.",
@@ -1745,10 +1759,14 @@ export function createKeeps(o: {
     return u;
   }
 
-  async function change(id: string, c0: KeepChange, opt: { by?: "you" | "partner"; undo?: boolean } = {}): Promise<KeepChanged> {
+  async function change(id: string, c0: KeepChange, opt: { by?: "you" | "partner" | "file"; undo?: boolean; commit?: string } = {}): Promise<KeepChanged> {
     const k = byId.get(id);
     if (!k) return { ok: false, error: "No Keep with that id; see keep_list." };
     const f = k.from;
+    // D-PENDING (research/266): a Keep bound to a file takes its rules from the file only. A gesture
+    // (pause, resume, look now, stop), this round's ask, a hand-off and its doorbell stay instant (D540).
+    if (k.spec && opt.by !== "file" && (Object.keys(c0) as (keyof KeepChange)[]).some((key) => c0[key] !== undefined && !STATE_KEYS.has(key)))
+      return { ok: false, error: `This rule lives in its file, ${k.spec.repo}/${k.spec.path}: it changes there, by a pull request.`, file: k.spec };
     // D598: a piece of work handed to it: mail at its address on this home, never an edit of its rules.
     if (c0.hand !== undefined) {
       if (f.kind !== "helper") return { ok: false, error: f.kind === "loop" ? "It works in rounds on one task: a piece of work for its next round is next_round (look_now starts it now)." : "Each of its runs starts from its brief; open a task for this piece of work instead." };
@@ -1859,13 +1877,79 @@ export function createKeeps(o: {
     const after = nowOf(byId.get(id)!);
     const shown = edits.map((e) => (e.field === "at" && after.atWords ? { ...e, to: after.atWords } : e));
     // D593: a long text's change is recorded as what changed in it, never both full texts.
-    if (shown.length) log.append({ stream: `keep:${id}`, origin: opt.by === "you" ? "user" : "system", kind: "keep_edit", body: { keepId: id, by: opt.by ?? "partner", edits: shown.map(cutEdit), ...(opt.undo ? { undo: true } : {}) }, ...(k.persona ? { persona: k.persona } : {}) } as never);
+    if (shown.length) log.append({ stream: `keep:${id}`, origin: opt.by === "you" ? "user" : "system", kind: "keep_edit", body: { keepId: id, by: opt.by ?? "partner", edits: shown.map(cutEdit), ...(opt.undo ? { undo: true } : {}), ...(opt.by === "file" ? { file: { ...(opt.commit ? { commit: opt.commit } : {}) } } : {}) }, ...(k.persona ? { persona: k.persona } : {}) } as never);
     if (c.act) {
       const r = await act(id, c.act);
       if (!r.ok) return { ok: false, error: r.message ?? "That didn't take." };
     }
     o.onChange?.();
-    return { ok: true, keep: byId.get(id)!, edits: shown, ...(shown.length ? { undo: undoOf(before, shown) } : {}), ...(bellUrl ? { bell: bellUrl } : {}) };
+    // A file's change is undone by the file (a revert), never by a tap here.
+    return { ok: true, keep: byId.get(id)!, edits: shown, ...(shown.length && opt.by !== "file" ? { undo: undoOf(before, shown) } : {}), ...(bellUrl ? { bell: bellUrl } : {}) };
+  }
+
+  // ---------- D-PENDING (research/266): a Keep declared in a file ----------
+
+  /** Its rules and words as a keep/1 file declares them, from the Keep and its mechanism's record. */
+  function specOf(id: string): { ok: true; spec: KeepSpec } | { ok: false; error: string } {
+    const k = byId.get(id);
+    if (!k) return { ok: false, error: "No Keep with that id." };
+    const n = nowOf(k);
+    const f = k.from;
+    const r = f.kind === "routine" ? o.routines.get(f.routineId) : undefined;
+    const watches = (k.wakes.find((w) => w.kind === "changes") as { words?: string } | undefined)?.words;
+    // The words: the person's, and what each round or piece of work is told when that is more (a
+    // helper's or a routine's own brief: "Never merge it yourself" lives there), so a reader of the
+    // file sees all of it. A brief Ducter wrote from the words (with its end and when it speaks) adds nothing.
+    const brief = f.kind === "helper" ? o.helpers?.()?.get(f.helperId)?.brief : r?.brief;
+    let own = (brief ?? "").trim();
+    for (const l of ["zh", "en"] as const) {
+      const w = words(W, l);
+      for (const tail of [k.speaks ? fill(w.speaksLine, { speaks: k.speaks }) : "", k.until ? fill(w.untilLine, { until: k.until }) : ""]) if (tail && own.endsWith(tail)) own = own.slice(0, -tail.length).trim();
+    }
+    const said = own && !k.said.includes(own) ? `${k.said.trim()}\n\n${own}` : k.said.trim();
+    const s: KeepSpec = { title: k.title, run: k.run, said: [...said].slice(0, KEEP_SAID_MAX).join("") };
+    if (k.spec?.keeper) s.keeper = k.spec.keeper;
+    if (f.kind === "loop") {
+      if (n.every && !o.loops.get(f.taskId)?.look) s.every = n.every;
+      else if (watches) s.watches = [...watches].slice(0, KEEP_RULE_MAX).join("");
+    } else if (f.kind === "routine") {
+      const t = r?.trigger;
+      if (t?.kind === "time") {
+        if (t.every === "once") return { ok: false, error: "It runs once: a one-time run isn't kept in a file." };
+        s.at = { every: t.every, ...(t.days ? { days: [...t.days] } : {}), ...(t.every === "month" && t.dayOfMonth ? { dayOfMonth: t.dayOfMonth } : {}), ...(t.every === "hours" && t.hours ? { hours: t.hours } : {}), time: t.time, zone: t.zone, ...(t.zone === "world" ? { tz: t.tz } : {}) };
+      } else if (watches || t?.kind === "condition") s.watches = [...(watches || (t as { condition: string }).condition)].slice(0, KEEP_RULE_MAX).join("");
+    } else {
+      s.address = n.address ?? k.title;
+      s.aDay = n.cap ?? HELPER_DAILY;
+    }
+    if (n.until) s.until = n.until;
+    if (k.speaks) s.speaks = k.speaks;
+    if (k.limits && f.kind !== "helper") s.limits = k.limits;
+    if (f.kind !== "helper") {
+      if (n.agent) s.agent = n.agent;
+      if (n.device) s.where = n.device;
+    }
+    // A helper's held pull requests are read through the keeper home's GitHub sign-in (D483).
+    const needs = k.spec?.needs ?? (f.kind === "helper" ? ["github"] : undefined);
+    if (needs?.length) s.needs = [...needs];
+    return { ok: true, spec: s };
+  }
+
+  /** The binding to a file written on the Keep (undefined: unbound). */
+  function bind(id: string, b: KeepSpecBinding | undefined): KeepBody | undefined {
+    const k = byId.get(id);
+    if (!k) return undefined;
+    put({ ...k, spec: b });
+    o.onChange?.();
+    return byId.get(id);
+  }
+
+  /** One line among its rounds about its file: bound to it, or the file was deleted. */
+  function fileLine(id: string, file: NonNullable<KeepEditLine["file"]>) {
+    const k = byId.get(id);
+    if (!k) return;
+    log.append({ stream: `keep:${id}`, origin: "system", kind: "keep_edit", body: { keepId: id, by: "file", edits: [], file }, ...(k.persona ? { persona: k.persona } : {}) } as never);
+    o.onChange?.();
   }
 
   /** Its rules now, as the cheap model is shown them. */
@@ -1918,30 +2002,33 @@ export function createKeeps(o: {
    * change of each field (a field changed and changed back drops out; a line with nothing left drops out).
    */
   function editRounds(id: string): KeepRound[] {
-    type Row = { at: string; by: "you" | "partner"; edits: KeepEdit[] };
-    // The changes still standing: an undo takes back the newest one.
+    type Row = { at: string; by: KeepEditLine["by"]; edits: KeepEdit[]; file?: KeepEditLine["file"] };
+    // The changes still standing: an undo takes back the newest one (a file's lines are undone by the file).
     const standing: Row[] = [];
     for (const e of log.read({ stream: `keep:${id}`, kinds: ["keep_edit"], limit: 400 })) {
       const b = e.body as Bodies["keep_edit"];
-      if (b.undo) standing.pop();
-      else standing.push({ at: e.ts, by: b.by, edits: b.edits });
+      if (b.undo) {
+        const i = standing.findLastIndex((r) => r.by !== "file");
+        if (i >= 0) standing.splice(i, 1);
+      } else standing.push({ at: e.ts, by: b.by, edits: b.edits, ...(b.file ? { file: b.file } : {}) });
     }
     const rows: Row[] = [];
     for (const r of standing) {
       const last = rows.at(-1);
-      if (last && last.by === r.by && Date.parse(r.at) - Date.parse(last.at) <= COALESCE_MS) {
+      // D-PENDING: a file's line names its commit: never folded into another.
+      if (last && r.by !== "file" && last.by === r.by && Date.parse(r.at) - Date.parse(last.at) <= COALESCE_MS) {
         for (const x of r.edits) {
           const was = last.edits.find((y) => y.field === x.field);
           if (!was || x.cut || was.cut || (x.field === "said" && (x.to || was.to))) last.edits.push({ ...x });
           else if (x.field !== "said") x.to ? (was.to = x.to) : delete was.to;
         }
         last.at = r.at;
-      } else rows.push({ at: r.at, by: r.by, edits: r.edits.map((x) => ({ ...x })) });
+      } else rows.push({ at: r.at, by: r.by, edits: r.edits.map((x) => ({ ...x })), ...(r.file ? { file: r.file } : {}) });
     }
     return rows
       .map((r) => ({ ...r, edits: r.edits.filter((x) => x.field === "said" || (x.from ?? "") !== (x.to ?? "")).map(cutEdit) }))
-      .filter((r) => r.edits.length)
-      .map((r) => ({ at: r.at, woke: "edit" as const, spoke: "silent" as const, state: "done" as const, edit: { by: r.by, edits: r.edits } }))
+      .filter((r) => r.edits.length || r.file?.bound || r.file?.gone)
+      .map((r) => ({ at: r.at, woke: "edit" as const, spoke: "silent" as const, state: "done" as const, edit: { by: r.by, edits: r.edits, ...(r.file ? { file: r.file } : {}) } }))
       .reverse();
   }
 
@@ -2019,7 +2106,9 @@ export function createKeeps(o: {
       return {
         ...s,
         said: k.said,
-        editable: editableOf(k),
+        // D-PENDING: a Keep bound to a file changes there; its page shows the rules and where they live.
+        editable: k.spec ? [] : editableOf(k),
+        ...(k.spec ? { spec: { repo: k.spec.repo, path: k.spec.path, ...(k.spec.commit ? { commit: shortSha(k.spec.commit) } : {}), url: specUrl(k.spec), ...(k.spec.wait ? { waits: "go" as const } : k.spec.broken ? { waits: "broken" as const } : {}) } } : {}),
         ...(n.at ? { at: n.at } : {}),
         ...(n.cap !== undefined ? { cap: n.cap } : {}),
         ...(n.device ? { device: n.device } : {}),
@@ -2037,6 +2126,9 @@ export function createKeeps(o: {
     act,
     make,
     change,
+    specOf,
+    bind,
+    fileLine,
     ring,
     takeBell,
     propose,
@@ -2155,6 +2247,8 @@ export function registerKeepTools(
           ...(k.until ? { until: k.until } : {}),
           ...(k.next ? { nextRound: k.next.text } : {}),
           ...(k.speaks ? { speaks: k.speaks } : {}),
+          // D-PENDING: its rules live in a file: a rule changes there, by a pull request.
+          ...(k.spec ? { ruleLivesIn: `${k.spec.repo}/${k.spec.path}` } : {}),
           ...(s.health ? { health: s.health.state, ...(s.health.fix ? { fix: s.health.fix } : {}) } : { health: "on time" }),
         };
       });
@@ -2218,6 +2312,15 @@ export function registerKeepTools(
         ...(typeof a.address === "string" ? { address: a.address } : {}),
         ...(bell ? { bell } : {}),
       }, { by: "partner" });
+      // D-PENDING (research/266): a rule of a Keep bound to a file changes in the file, reviewed, never here.
+      if (!r.ok && r.file)
+        return {
+          ok: false,
+          ruleLivesIn: `${r.file.repo}/${r.file.path}`,
+          ...(r.file.commit ? { at: shortSha(r.file.commit) } : {}),
+          applied: false,
+          tell: "Say in one line that this rule lives in its file in that repository, so it changes there, by a pull request; nothing changed now. Offer to draft that pull request (the file's edit, one line quoting their words). Open a task for it only after they say yes: it takes effect once the pull request merges. Pause, resume, run now and an ask for this round only still work at once.",
+        };
       if (!r.ok) return { ok: false, error: r.error };
       if (bell) return { ok: true, doorbell: r.keep.bell ? "on" : "off", tell: r.keep.bell ? "Say in one line that its doorbell is on. The URL is on its page, under How it runs; never put it in chat yourself, and never guess it." : "Say in one line that its doorbell is off, and the old URL stopped working at once." };
       const s = keeps.sheets(me).find((x) => x.id === k.keepId);

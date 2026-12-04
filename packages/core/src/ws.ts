@@ -213,6 +213,8 @@ export interface WsDeps {
   replay?: (o: { days?: number; web?: boolean }) => Promise<import("@ducter/protocol").ReplayReport>;
   /** D464: `ducter proactive week`: the offers of the last weeks, counted from the Log. */
   week?: (weeks?: number) => import("@ducter/protocol").WeekReport;
+  /** D-PENDING (research/266): a Keep declared in a file: export, and adopt behind the person's Go. */
+  keepSpecs?: () => import("./keep-specs.ts").KeepSpecs | undefined;
   /** D473: `ducter repairs`: failures and self-repairs counted from the Log. */
   repairs?: (weeks?: number) => import("@ducter/protocol").RepairReport;
   /** D588: `ducter usage`: what the tasks used over the last days, counted from the Log. */
@@ -2158,6 +2160,26 @@ export function createWsHandler(deps: WsDeps) {
         }
         const r = p.shadowLabel(f.findingId, verdict);
         send(ws, "review" in r ? { t: "shadow_review_result", review: r.review } : { t: "shadow_review_result", error: r.error });
+        return;
+      }
+      case "keep_export": {
+        // D-PENDING (research/266): read-only; answered on this socket only.
+        const s = deps.keepSpecs?.();
+        if (!s) return send(ws, { t: "keep_export_result", error: "not available" });
+        const r = s.exportText(String(f.keep ?? "").slice(0, 200));
+        send(ws, r.ok ? { t: "keep_export_result", id: r.id, text: r.text } : { t: "keep_export_result", error: r.error });
+        return;
+      }
+      case "keep_adopt": {
+        // D-PENDING: without go, the plan (reads the file, changes nothing); with go and the sha the
+        // plan showed, the person's Go from their own terminal: the Keep is bound to that file.
+        const s = deps.keepSpecs?.();
+        if (!s) return send(ws, { t: "keep_adopt_result", error: "not available" });
+        const repo = String(f.repo ?? "").slice(0, 200);
+        const path = String(f.path ?? "").slice(0, 400);
+        const keep = typeof f.keep === "string" && f.keep.trim() ? f.keep.slice(0, 200) : undefined;
+        const r = f.go === true && typeof f.sha === "string" ? await s.adopt(repo, path, keep, f.sha) : await s.plan(repo, path, keep);
+        send(ws, r.ok ? { t: "keep_adopt_result", plan: r.plan, ...(f.go === true ? { bound: true } : {}) } : { t: "keep_adopt_result", error: r.error });
         return;
       }
       case "worktrees_plan": {

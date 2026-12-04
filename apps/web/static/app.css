@@ -24815,6 +24815,10 @@ html[data-text-size="large"] .brand-mark > svg {
   cursor: pointer;
   transition: background-color var(--t-hover) ease-out;
 }
+/* D-PENDING: the same row as a link to a page elsewhere (a Keep's file on GitHub): never underlined. */
+a.edit-row.er-btn {
+  text-decoration: none;
+}
 /* Its hairline runs on the card's text edges, straight, under the rounded fill. */
 .edit-row.er-btn::after {
   content: "";

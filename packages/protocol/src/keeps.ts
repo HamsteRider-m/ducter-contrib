@@ -116,6 +116,10 @@ export interface KeepBody {
   /** D676 (research/247 §5.5): the one pull request or issue it looks after (`owner/repo#n`),
    *  when it is about one: a second keep_make on it returns this Keep instead of a second. */
   pr?: string;
+  /** D-PENDING (research/266): the file in a repository its rules are declared in, once the person
+   *  adopted it: which blob this home applied, and what waits (a widening's Go, a broken file). The
+   *  file is the truth of what is wanted; the Log stays the truth of what happened. */
+  spec?: import("./keep-spec.ts").KeepSpecBinding;
 }
 
 /** One thing a Keep holds now: a task at work on it, with the PR it owns and where that PR stands. */
@@ -182,11 +186,14 @@ export interface KeepEdit {
   cut?: true;
 }
 
-/** D533: one change: who made it and what changed; undo: it put back the change before it. */
+/** D533: one change: who made it and what changed; undo: it put back the change before it.
+ *  D-PENDING: `by: "file"`, the file it is bound to changed (`file.commit` names the commit), or
+ *  it was bound to one (`file.bound`), or the file was deleted and the Keep stopped (`file.gone`). */
 export interface KeepEditLine {
-  by: "you" | "partner";
+  by: "you" | "partner" | "file";
   edits: KeepEdit[];
   undo?: true;
+  file?: { commit?: string; bound?: { repo: string; path: string }; gone?: true };
 }
 
 /** D533: the cap a person may set on a Keep with an address: pieces of work a day before it asks. */
@@ -292,6 +299,19 @@ export interface KeepPage extends KeepSheet {
   handoffs?: import("./handoff.ts").HandoffLine[];
   /** D620: its doorbell; `url` only in the one page that reveals it (never in a sheet). */
   bell?: KeepBell & { url?: string };
+  /** D-PENDING: where its rules live (a file in a repository) and at which commit; `url` opens it there. */
+  spec?: KeepSpecFact;
+}
+
+/** D-PENDING: the one fact a bound Keep's page shows: the file and the commit it runs on. */
+export interface KeepSpecFact {
+  repo: string;
+  path: string;
+  /** The short commit it runs on (absent when the read didn't name one). */
+  commit?: string;
+  url: string;
+  /** A newer version of the file waits: for the keeper's Go (it widens), or to be fixed (it doesn't read). */
+  waits?: "go" | "broken";
 }
 
 /** What 暂停 / Pause, 恢复 / Resume, 立即运行 / Run now and 结束看守 / End (D592) do to a Keep. */
@@ -446,7 +466,7 @@ export interface KeepBellUrl {
 }
 
 /** D533: what a change did: each field from and to, and the change that puts it back (Undo). */
-export type KeepChanged = { ok: true; keep: KeepBody; edits: KeepEdit[]; undo?: KeepChange; bell?: KeepBellUrl } | { ok: false; error: string };
+export type KeepChanged = { ok: true; keep: KeepBody; edits: KeepEdit[]; undo?: KeepChange; bell?: KeepBellUrl } | { ok: false; error: string; /** D-PENDING: refused because this rule lives in the Keep's file. */ file?: import("./keep-spec.ts").KeepSpecBinding };
 
 /** D533: the rules the cheap model read from the person's edited words, shown as a diff before one Go. */
 export type KeepProposal = { ok: true; said: string; change: KeepChange; edits: KeepEdit[] } | { ok: false; said: string; error: string };
@@ -468,7 +488,7 @@ export interface KeepsApi {
   /** `already`: a Keep stood on the same `pr` and is returned (extended), not a second (D676). */
   make(input: KeepMakeInput): Promise<{ ok: true; keep: KeepBody; card: KeepCard; already?: true } | { ok: false; error: string }>;
   /** One path for the partner's keep_change and the person's edit on the page (D533): checked in code, recorded as a line among its rounds. */
-  change(id: string, c: KeepChange, o?: { by?: "you" | "partner"; undo?: boolean }): Promise<KeepChanged>;
+  change(id: string, c: KeepChange, o?: { by?: "you" | "partner" | "file"; undo?: boolean; /** by file: the commit it came from. */ commit?: string }): Promise<KeepChanged>;
   /**
    * D620: a ring from outside, by its secret token (a hash in the home's 0600 doorbells
    * file). It never reads a body: at most `label`, the caller's declared "about", is kept on the

@@ -181,9 +181,15 @@ func (a *App) keepEditInline(field, v string) string {
 
 // keepEditSentence is one change said in words, never an arrow (D533):
 // 你把每 45 分钟一轮改成了每小时一轮 / You changed every 45 minutes to every hour.
-func (a *App) keepEditSentence(by string, e protocol.KeepEdit) string {
+func (a *App) keepEditSentence(by string, e protocol.KeepEdit, file ...*protocol.KeepEditFile) string {
 	who := a.L.T("keep.edit.you")
-	if by != "you" {
+	switch {
+	case by == "file" && len(file) > 0 && file[0] != nil && file[0].Commit != "":
+		// D-PENDING: a change the Keep's file made names its commit.
+		who = a.L.T("keep.edit.file", file[0].Commit)
+	case by == "file":
+		who = a.L.T("keep.edit.fileNoCommit")
+	case by != "you":
 		who = a.S.PersonaName
 	}
 	shown := e.Field == "speaks" || e.Field == "until" || e.Field == "limits" || e.Field == "where" || e.Field == "agent"
@@ -204,9 +210,19 @@ func (a *App) keepEditSentence(by string, e protocol.KeepEdit) string {
 // keepEditLines is a change among the rounds, one sentence per field (core
 // already took undone ones away and folded close ones together).
 func (a *App) keepEditLines(ed *protocol.KeepEditLine) []string {
+	// D-PENDING: bound to a file, or its file deleted (it stopped): one line each.
+	if f := ed.File; f != nil && f.Bound != nil {
+		return []string{a.L.T("keep.file.bound", f.Bound.Repo, f.Bound.Path)}
+	}
+	if f := ed.File; f != nil && f.Gone {
+		if f.Commit != "" {
+			return []string{a.L.T("keep.file.gone", f.Commit)}
+		}
+		return []string{a.L.T("keep.file.goneNoCommit")}
+	}
 	var out []string
 	for _, e := range ed.Edits {
-		out = append(out, a.keepEditSentence(ed.By, e))
+		out = append(out, a.keepEditSentence(ed.By, e, ed.File))
 	}
 	return out
 }
@@ -336,6 +352,18 @@ func (a *App) keepRules(c *ui.Context, k *protocol.KeepPage) {
 			}
 			cancel := func() { e.open, e.err, e.errAt = "", "", "" }
 			var rules []rule
+			// D-PENDING (research/266): where its rules live and at which commit; the row opens the file.
+			if s := k.Spec; s != nil {
+				vals := []string{s.Repo, s.Path}
+				if s.Commit != "" {
+					vals = append(vals, a.L.T("keep.file.at", s.Commit))
+				}
+				muted := a.L.T("keep.file.how")
+				if s.Waits != "" {
+					muted = a.L.T("keep.file.waits." + s.Waits)
+				}
+				a.editRow(c, editRowOpts{key: "file", label: a.L.T("keep.rule.file"), values: vals, muted: muted, about: a.L.T("keep.rule.file"), href: s.URL})
+			}
 
 			// 什么时候醒: a rhythm in minutes, or a clock (every day or weekday at a time).
 			wk := rule{key: "wakes", label: a.L.T("keep.rule.wakes"), values: wakes}
