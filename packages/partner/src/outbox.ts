@@ -149,7 +149,7 @@ export function withOutbox(inner: MemoryClient, o: { file: string; now?: () => n
       return { ok: true, waiting: key };
     },
     ...(inner.about ? { about: () => inner.about!() } : {}),
-    // D-PENDING: a part the sweep sends is retried by the sweep itself (never queued here).
+    // D822: a part the sweep sends is retried by the sweep itself (never queued here).
     ...(inner.saveThread ? { saveThread: (t: MemThread) => inner.saveThread!(t) } : {}),
     ...(inner.threads ? { threads: (q: string, n: number, to?: ThreadOpts) => inner.threads!(q, n, to) } : {}),
     ...(inner.forget ? { forget: (id: string) => inner.forget!(id) } : {}),

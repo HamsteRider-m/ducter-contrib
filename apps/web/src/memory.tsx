@@ -714,7 +714,7 @@ function MemFilesRow() {
 }
 
 /**
- * D-PENDING: 让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about (off by
+ * D822: 让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about (off by
  * default): each closed part's summary goes to the person's Mem, from now on. Its line says what goes
  * and what stays; the partner's word after a change says what happens to what is already there.
  */

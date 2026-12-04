@@ -116,7 +116,7 @@ export interface MemoryAdd {
 }
 
 /**
- * D-PENDING: a closed part of the conversation as a Mem thread. `id` is stable for the part (the
+ * D822: a closed part of the conversation as a Mem thread. `id` is stable for the part (the
  * persona, the digest's id and range), so a save Mem took twice is one thread. `messages` are what
  * the thread holds: the summary only, never the chat's lines.
  */
@@ -199,7 +199,7 @@ export interface MemoryClient {
    */
   about?(): Promise<MemoryResult<{ hits: MemoryHit[] }>>;
   /**
-   * D-PENDING: one closed part of the conversation, as its summary, saved as a thread under the
+   * D822: one closed part of the conversation, as its summary, saved as a thread under the
    * persona (`nmem t import`, source "ducter", the persona's identity and Space, the thread id as the
    * idempotency key), so the person's other AI tools find it with Mem's thread search.
    */
@@ -476,7 +476,7 @@ export function createNmemClient(opts: NmemOptions = {}): MemoryClient {
     },
     async saveThread(th) {
       if (!SAFE_ID.test(th.id)) return { ok: false, reason: "rejected", message: "Not a thread id Ducter writes." };
-      // D-PENDING: nmem 0.10.128's `t import` (help, VERIFIED): --messages JSON, --id, -s, --agent-id,
+      // D822: nmem 0.10.128's `t import` (help, VERIFIED): --messages JSON, --id, -s, --agent-id,
       // --space, --idempotency-key. Who: the persona's identity; through what: source "ducter"; from
       // where: the thread id (persona, part and its Log range). Never `t save`, which reads a session file.
       const who = opts.identity?.();

@@ -37,11 +37,11 @@ export function RecallLine({ seq }: { seq: number }) {
   );
 }
 
-/** D-PENDING: the 想起了 line the offer was just answered with 打开 under (this device only, until reload). */
+/** D822: the 想起了 line the offer was just answered with 打开 under (this device only, until reload). */
 let memTalkJustOn: number | undefined;
 
 /**
- * D-PENDING: memTalk's one offer, a quiet line under the first 想起了 from another AI tool: what it
+ * D822: memTalk's one offer, a quiet line under the first 想起了 from another AI tool: what it
  * would do, 打开 / Turn on and 不用了 / No thanks. Never a dialog; after a no it never comes back
  * (the home keeps the answer). After 打开 it says where to turn it off, once, here.
  */

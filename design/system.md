@@ -290,7 +290,7 @@ changes.
   Ducter made that the person keeps there (D566: Artifacts in a 「Ducter」 folder, by a tap, their
   word or the Settings default; `memory.md` "Files in Nowledge Mem"), and,
   if the user opts in, finished window transcripts. It never mirrors the channel (no transcript of
-  the conversation, ever) and never creates Spaces without opt-in. Amended by D-PENDING: when the
+  the conversation, ever) and never creates Spaces without opt-in. Amended by D822: when the
   person turns on **让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about**
   (Settings › 记忆, off by default), each closed part's frozen digest (D123) goes as one thread under
   the persona, from then on: a summary they chose, not a mirror. A part with someone else's words in

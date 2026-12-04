@@ -3740,13 +3740,13 @@ export interface Settings {
   /** D566: 做好的文件也存进 Nowledge Mem / Also keep files I make in Nowledge Mem: a finished task's reports and documents go to Mem by themselves. Off by default. */
   memFiles?: boolean;
   /**
-   * D-PENDING: 让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about. Each
+   * D822: 让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about. Each
    * closed part of the conversation goes to the person's Nowledge Mem as its summary (the D123 digest,
    * never the chat itself), from the moment it was turned on. Off by default.
    */
   memTalk?: boolean;
   /**
-   * D-PENDING: the 想起了 line (its memory_recalled seq) the one offer of memTalk sits under: the first
+   * D822: the 想起了 line (its memory_recalled seq) the one offer of memTalk sits under: the first
    * time an answer leaned on something another AI tool kept. Present only while it waits for an answer
    * (memTalk off, never declined, never settled in Settings). Clients never set it.
    */
@@ -3882,7 +3882,7 @@ export interface BrainHeld {
 export type SettingsPatch = Omit<Partial<Settings>, "languages" | "memTalkOffer"> & {
   /** D750: the person's languages as they chose them; [] goes back to inferring them. */
   languages?: LangTag[];
-  /** D-PENDING: 不用了 / No thanks on memTalk's one offer: it is never offered again. */
+  /** D822: 不用了 / No thanks on memTalk's one offer: it is never offered again. */
   memTalkDecline?: true;
 };
 

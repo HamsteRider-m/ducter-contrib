@@ -15968,7 +15968,7 @@ img[src$="art/done.webp"], img[src$="art/napping.webp"], img[src$="art/waiting.w
 .recall-line .recall-words { min-width: 0; overflow-wrap: anywhere; }
 .recall-line .chev { flex: none; opacity: 0.7; }
 .recall-line:hover, .recall-line:focus-visible { color: var(--ink-soft); background: var(--sunken); }
-/* D-PENDING: memTalk's one offer under the first 想起了 from another AI tool: its words on the
+/* D822: memTalk's one offer under the first 想起了 from another AI tool: its words on the
    recall line's text edge (4 + the notebook's 16 + 6 inside the same side margin), its two text
    actions after them. */
 .memtalk-offer {

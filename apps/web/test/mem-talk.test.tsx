@@ -1,4 +1,4 @@
-// D-PENDING: the conversation's summaries in the person's Nowledge Mem, opt-in. Settings › 记忆's
+// D822: the conversation's summaries in the person's Nowledge Mem, opt-in. Settings › 记忆's
 // switch (off by default) with its line, the partner's word after a change, and the one offer under
 // the first 想起了 from another AI tool: 打开 / Turn on and 不用了 / No thanks, never a dialog.
 // The Mac draws the same (views/memtalk_test.go).

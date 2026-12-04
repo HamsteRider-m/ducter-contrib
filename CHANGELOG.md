@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.164 - 2026-12-04
+
+<!-- whats-new
+zh: 第一次打开就能开始，聊过的也能让别的 AI 找到
+en: A smoother first hour; your other AI tools can find our talks
+-->
+
+**Your first hour**
+- `ducter up` starts on a new computer with no AI agent yet, and says how to add one in the window.
+- The conversation opens on the hello, not below it.
+- Under the key card, Add an AI agent installs Claude Code or Codex on your own plan.
+- When your first task finishes, the web and phone say what comes back and how it was checked, once.
+
+**Memory**
+- New in Settings › Memory, off until you turn it on: Let your other AI tools find what we talk about. Each part of our conversation goes to your Nowledge Mem as a short summary, never the chat itself; a part with someone else's words, or anything like a key, stays here.
+- The first time something another AI tool kept comes back, one quiet line offers it. After No thanks it doesn't ask again.
+
 ## 0.1.163 - 2026-12-04
 
 <!-- whats-new

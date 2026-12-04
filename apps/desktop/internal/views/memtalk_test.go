@@ -11,7 +11,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/protocol"
 )
 
-// D-PENDING: the conversation's summaries in the person's Nowledge Mem,
+// D822: the conversation's summaries in the person's Nowledge Mem,
 // opt-in. The web's twin: apps/web/test/mem-talk.test.tsx.
 
 func memTalkPatches(sent *[]any) []protocol.SettingsPatch {

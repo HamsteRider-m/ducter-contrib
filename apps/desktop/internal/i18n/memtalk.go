@@ -1,6 +1,6 @@
 package i18n
 
-// D-PENDING: the conversation's summaries in the person's Nowledge Mem,
+// D822: the conversation's summaries in the person's Nowledge Mem,
 // opt-in (glossary: design/product-model.md). The same keys and words as
 // the web (apps/web/src/i18n-memtalk.ts).
 

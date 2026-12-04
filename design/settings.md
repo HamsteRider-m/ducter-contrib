@@ -1074,7 +1074,7 @@ Mac `memplace.go`, web `mem-place.ts`; `memory.md` "Files in Nowledge Mem". 找�
 finds it by its words (D812; `memplace` in both indexes); before a file is in play the row
 isn't drawn, so the find lands on the group's heading **Nowledge Mem**, always drawn while Mem is on.
 
-## 记忆 › Nowledge Mem: the conversation (D-PENDING)
+## 记忆 › Nowledge Mem: the conversation (D822)
 
 One more row in the Nowledge Mem group, after the files' rows: **让你别的 AI 也能找到我们聊过的 / Let
 your other AI tools find what we talk about**, a switch, **off by default** (pending the author's

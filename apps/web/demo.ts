@@ -281,7 +281,7 @@ if (process.env.DEMO_RICH === "1") {
 }
 // D304: DEMO_RECALL=1 adds the week's what-it-learned note and two replies with their 想起了 line.
 if (process.env.DEMO_RECALL === "1" && memOn) (await import("./demo-mem.ts")).seedRecall(core as never, zh, (ms) => (skew = ms));
-// D-PENDING: DEMO_MEMTALK=offer: the one offer waits under the 想起了 from Claude Code (with DEMO_RECALL=1);
+// D822: DEMO_MEMTALK=offer: the one offer waits under the 想起了 from Claude Code (with DEMO_RECALL=1);
 // on: Settings › 记忆's 让你别的 AI 也能找到我们聊过的 is on.
 if (process.env.DEMO_MEMTALK && memOn) {
   const ev = log.read({ stream: "channel", kinds: ["memory_recalled"], limit: 50 }).find((e) => (e.body as { by?: string }).by === "tool");

@@ -1,6 +1,6 @@
 # 264: The first hour on a bare computer, walked as a fresh user
 
-Date: 2026-12-04. Source item: research/private/261 item 5. Built as D-PENDING (below, "Implications").
+Date: 2026-12-04. Source item: research/private/261 item 5. Built as D823 (below, "Implications").
 
 **Who.** Someone who has never heard of a subagent installs Ducter on a new Mac with no Claude Code,
 no Codex and no Nowledge Mem. **What they want.** A partner that answers, then takes something off

@@ -48,7 +48,7 @@ interface Row {
 }
 
 /**
- * D-PENDING: which closed parts went to the person's Nowledge Mem (or stayed here, and why), one row
+ * D822: which closed parts went to the person's Nowledge Mem (or stayed here, and why), one row
  * per digest id. Its own table, made on every open (it came after the Log's schema version 1); a
  * row is never changed, so a part goes at most once.
  */

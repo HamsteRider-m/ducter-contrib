@@ -183,7 +183,7 @@ export interface PartnerHandle extends Partner {
   readonly stats: { turns: number; freshStarts: number; resumes: number; recuts?: number; contextTokens?: number; harnessCompactions?: number; sessionId?: string; bridgeOwedByCode?: number; bridgeRecovered?: number; bridgeFollowed?: number };
   /** The long-conversation memory, when on (tests and diagnostics). */
   readonly spine: Spine | null;
-  /** D-PENDING: the closed parts going to the person's Mem when they turned it on (tests and diagnostics). */
+  /** D822: the closed parts going to the person's Mem when they turned it on (tests and diagnostics). */
   readonly toMem: ToMem | null;
   /**
    * One bounded Bridge check: recover outgoing operations with an unknown outcome, read the
@@ -920,7 +920,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     ...(memoryOn.about ? { about: () => (core.settings && !core.settings.get().memory ? Promise.resolve({ ok: false as const, reason: "not_configured" as const, message: "Memory is off for this partner." }) : memoryOn.about!()) } : {}),
     // D652: the person said a recall was wrong; Mem hears it when its nmem has the verb.
     ...(memoryOn.feedback ? { feedback: (id: string, note?: string) => (core.settings && !core.settings.get().memory ? Promise.resolve(false) : memoryOn.feedback!(id, note)) } : {}),
-    // D-PENDING: the conversation's summaries, only while memory is on (the sweep also checks its own switch).
+    // D822: the conversation's summaries, only while memory is on (the sweep also checks its own switch).
     ...(memoryOn.saveThread ? { saveThread: (th: MemThread) => (core.settings && !core.settings.get().memory ? Promise.resolve({ ok: false as const, reason: "not_configured" as const, message: "Memory is off for this partner.", why: "off" as const }) : memoryOn.saveThread!(th)) } : {}),
   };
   // D487: what their memory holds about them, read in the background and given to each fresh session.
@@ -1309,7 +1309,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           onError,
         })
       : null;
-  // D-PENDING: after each spine run, the closed parts go to the person's Mem when they turned it on
+  // D822: after each spine run, the closed parts go to the person's Mem when they turned it on
   // (memory on and the switch on, parts that closed after it). Off: nothing is read or written.
   const toMem: ToMem | null =
     spine && spineStore
@@ -1486,7 +1486,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       const lines = threadLinesForCard(th);
       const body: Bodies["memory_recalled"] = { memoryId: th.id, title: th.title, by: "tool", from: tool, thread: true, aboutSeq, ...(th.date ? { date: th.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}), ...(lines.length ? { lines } : {}) };
       const re = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
-      // D-PENDING: the first answer that leaned on another AI tool carries memTalk's one offer under its line.
+      // D822: the first answer that leaned on another AI tool carries memTalk's one offer under its line.
       core.settings?.offerMemTalk?.(re.seq);
       return;
     }

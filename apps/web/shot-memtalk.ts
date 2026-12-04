@@ -1,4 +1,4 @@
-// D-PENDING: the conversation's summaries in Nowledge Mem, opt-in, on the web and phone client from
+// D822: the conversation's summaries in Nowledge Mem, opt-in, on the web and phone client from
 // the real page: Settings › 记忆's switch off and on (with the partner's word), and the one offer
 // under the 想起了 from Claude Code, then after 打开. Headless Chrome over CDP against demo.ts with
 // DEMO_RECALL=1 DEMO_MEM=cloud and DEMO_MEMTALK=offer|on, at 390 and 1180, zh and en, light and

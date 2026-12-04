@@ -1,4 +1,4 @@
-// D-PENDING: the conversation's summaries in the person's Nowledge Mem, opt-in (glossary:
+// D822: the conversation's summaries in the person's Nowledge Mem, opt-in (glossary:
 // design/product-model.md). The same keys and words as the Mac (apps/desktop/internal/i18n/memtalk.go).
 export const memTalkWords: { zh: Record<string, string>; en: Record<string, string> } = {
   zh: {

@@ -1,4 +1,4 @@
-// D-PENDING: the partner's conversation, findable from the person's other AI tools, opt-in. Each
+// D822: the partner's conversation, findable from the person's other AI tools, opt-in. Each
 // closed part's frozen digest goes to Mem as one thread under the persona, only with the switch on,
 // only parts that closed after it, never a part with someone else's words, never anything key-shaped,
 // once per part. Real SQLite Log and spine store; fake Mem (and a fake nmem binary for the round trip).

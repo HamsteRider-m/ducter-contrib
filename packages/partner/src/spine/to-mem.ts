@@ -1,4 +1,4 @@
-// D-PENDING (design/memory.md "The conversation in Nowledge Mem"): the partner's conversation,
+// D822 (design/memory.md "The conversation in Nowledge Mem"): the partner's conversation,
 // findable from the person's other AI tools, only when they turned it on.
 //
 // What goes: each closed part's frozen digest (D123), rendered as one summary, saved as a Mem

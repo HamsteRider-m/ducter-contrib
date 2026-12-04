@@ -66,9 +66,9 @@ interface SettingsFile {
   limitHandoff?: boolean;
   /** D566: a finished task's reports and documents kept in Nowledge Mem by themselves (off by default). */
   memFiles?: boolean;
-  /** D-PENDING: the conversation's summaries go to Nowledge Mem for parts that close after this Log seq (the head when it was turned on); absent: off (the default). */
+  /** D822: the conversation's summaries go to Nowledge Mem for parts that close after this Log seq (the head when it was turned on); absent: off (the default). */
   memTalk?: { at: number };
-  /** D-PENDING: memTalk's one offer: the 想起了 line it sits under (seq), "no" after 不用了, "done" once settled in Settings. */
+  /** D822: memTalk's one offer: the 想起了 line it sits under (seq), "no" after 不用了, "done" once settled in Settings. */
   memTalkOffer?: number | "no" | "done";
   /** D298: false after 别再看了 / Stop looking: the first words never read the person's own agents' records. */
   localAgents?: boolean;
@@ -272,7 +272,7 @@ export function openSettings(opts: {
       ...(data.limitHandoff ? { limitHandoff: true } : {}),
       ...(data.memFiles ? { memFiles: true } : {}),
       ...(data.memTalk ? { memTalk: true } : {}),
-      // D-PENDING: the offer only while it waits: switch off, memory on, never answered.
+      // D822: the offer only while it waits: switch off, memory on, never answered.
       ...(typeof data.memTalkOffer === "number" && !data.memTalk && !opts.memoryPinnedOff && data.memory !== false ? { memTalkOffer: data.memTalkOffer } : {}),
       ...((nt) => (nt.where || nt.agent ? { newTasks: nt } : {}))(cleanNewTasks(data.newTasks)),
       // D451: always sent (a client reads its absence as a home too old to keep it).
@@ -547,9 +547,9 @@ export function openSettings(opts: {
       save();
       changed();
     },
-    // D-PENDING: memTalk is read only while memory itself is on (memory off sends nothing).
+    // D822: memTalk is read only while memory itself is on (memory off sends nothing).
     memTalkFrom: () => (data.memTalk && !opts.memoryPinnedOff && data.memory !== false ? data.memTalk.at : undefined),
-    // D-PENDING: the one offer goes under the first 想起了 line from another AI tool, and only while it
+    // D822: the one offer goes under the first 想起了 line from another AI tool, and only while it
     // could matter (memory on, the switch off); once placed, answered or settled it never moves.
     offerMemTalk(seq) {
       if (data.memTalkOffer !== undefined || data.memTalk || opts.memoryPinnedOff || data.memory === false) return;
@@ -645,7 +645,7 @@ export function openSettings(opts: {
       if (typeof patch.autoUpdate === "boolean" && (data.autoUpdate === true) !== patch.autoUpdate) (data.autoUpdate = patch.autoUpdate), did.push("autoUpdate");
       if (typeof patch.limitHandoff === "boolean" && (data.limitHandoff === true) !== patch.limitHandoff) (data.limitHandoff = patch.limitHandoff), did.push("limitHandoff");
       if (typeof patch.memFiles === "boolean" && (data.memFiles === true) !== patch.memFiles) (data.memFiles = patch.memFiles), did.push("memFiles");
-      // D-PENDING: the switch keeps since when it is on (only parts frozen after that go: no backfill);
+      // D822: the switch keeps since when it is on (only parts frozen after that go: no backfill);
       // either answer settles the one offer, so it never comes back.
       if (typeof patch.memTalk === "boolean" && !!data.memTalk !== patch.memTalk) {
         if (patch.memTalk) data.memTalk = { at: opts.log.head() };

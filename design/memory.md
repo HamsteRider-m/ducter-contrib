@@ -1104,7 +1104,7 @@ a report is a document to find and read, not a fact to recall. `packages/core/sr
 - **Provenance.** Mem's artifacts carry no AI Identity or source app: the `ducter` label and the
   comment naming the task say where it came from (research/231 §1).
 
-## The conversation in Nowledge Mem (D-PENDING, built 2026-12-04; off by default)
+## The conversation in Nowledge Mem (D822, built 2026-12-04; off by default)
 
 The partner is the one AI whose words never reached the person's one memory: in a terminal Claude
 Code, "the release plan I talked through with Ducter" found nothing. With the person's switch on,

@@ -1,6 +1,6 @@
 package views
 
-// D-PENDING: the conversation's summaries in the person's Nowledge Mem,
+// D822: the conversation's summaries in the person's Nowledge Mem,
 // opt-in. Settings › 记忆 has the switch (让你别的 AI 也能找到我们聊过的 / Let
 // your other AI tools find what we talk about), off by default, its line
 // saying what goes and what stays; the partner's word after a change says

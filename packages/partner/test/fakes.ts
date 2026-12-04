@@ -269,7 +269,7 @@ export function fakeMemory(seed: { id?: string; title: string; content: string; 
       archived.push(id);
       return true;
     },
-    // D-PENDING: a closed part's summary saved as a thread.
+    // D822: a closed part's summary saved as a thread.
     async saveThread(t) {
       if (opts.down) return downResult(opts.down);
       savedThreads.push(t); // every call kept, so a test sees a second write of the same part

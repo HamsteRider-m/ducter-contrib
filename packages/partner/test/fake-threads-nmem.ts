@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// A FAKE `nmem` for D-PENDING (the conversation's summaries in Nowledge Mem): threads in one JSON
+// A FAKE `nmem` for D822 (the conversation's summaries in Nowledge Mem): threads in one JSON
 // file, so tests never write to the person's Mem. It implements only what the partner runs:
 //   t import --title= --id= -s <source> --idempotency-key= --messages=<json> [--agent-id <id>] [--space <s>]
 //   t search -n <n> [--space <s>] -- <query>

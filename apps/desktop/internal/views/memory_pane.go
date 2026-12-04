@@ -706,7 +706,7 @@ func (a *App) memLink(c *ui.Context, b *protocol.BridgeView) {
 		a.memFilesRow(c)
 		// D803: where those files go, once a file is in play (memplace.go).
 		a.memFilesPlaceRow(c)
-		// D-PENDING: the conversation's summaries in Mem, opt-in (memtalk.go).
+		// D822: the conversation's summaries in Mem, opt-in (memtalk.go).
 		a.memTalkRow(c)
 		// D459: one story with 和你的其他 agent 通信: the same Mem is how the person's other
 		// agents reach the partner, said here once with the way over.
