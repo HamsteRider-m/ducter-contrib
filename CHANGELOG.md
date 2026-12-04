@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.171 - 2026-12-04
+
+<!-- whats-new
+zh: 把看守绑定到文件时，放宽的改动要你亲手按 Go
+en: Tying a Keep to a file: anything that widens it waits for your own Go
+-->
+
+**Fixes**
+- `ducter keep adopt` now applies only the changes that narrow what a Keep may do. Anything in the file that widens it waits for your Go in Ducter, the same as a merged change does.
+- `ducter keep adopt` asks only in your own terminal; run from a script or with no terminal, it changes nothing.
+
 ## 0.1.170 - 2026-12-04
 
 <!-- whats-new
