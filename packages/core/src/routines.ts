@@ -81,6 +81,18 @@ export function troubleOf(text: string | undefined): RoutineTrouble | undefined 
   return undefined;
 }
 
+/**
+ * D-PENDING (#422, research/265): how a run looks at X, Reddit and Hacker News, the official ways
+ * only. Model-visible, in every routine run's brief (a daily look for threads is a routine's work);
+ * the run reads, the person posts and replies by hand.
+ */
+export const SITES_BRIEF = [
+  "If this run looks at X, Reddit or Hacker News, read them only these ways, and never post, reply, vote or message there (the user does that themselves):",
+  "- Reddit: only through your own web search, `site:reddit.com <words>` limited to a recent window (the last week unless the brief says otherwise). Give each thread's link, title, snippet and age; the user opens it. Never open or fetch reddit.com pages yourself, in a browser or otherwise. When Reddit gives nothing, say once in your report, in the user's language, that Reddit was looked at through web search only.",
+  "- Hacker News: its free search, no key: `https://hn.algolia.com/api/v1/search_by_date?query=<words>&tags=(story,comment)&numericFilters=created_at_i><unix time>`. A story's heat is `points` and `num_comments`; a comment has neither, so judge it by its story (`story_id`; `https://hn.algolia.com/api/v1/items/<id>` is the whole thread). Add `points>N` or `num_comments>N` only with `tags=story`: they drop every comment.",
+  "- X: only through the user's X account in their connections (`connection_search` for `twitter.recent_search`, the last 7 days), never x.com pages. Ask for `tweetFields: [\"public_metrics\", \"created_at\"]`: heat is `publicMetrics` (likes, replies, reposts, quotes) and age. The user's own X account pays about $0.005 a post, so keep `maxResults` small and fetch no more than 100 posts in a run unless the brief says otherwise. With no X account connected, say once that X needs one.",
+].join("\n");
+
 /** Harness and Ducter tools that only read: calling them is not "acting" (D245). */
 const READ_TOOLS = new Set([
   "read", "glob", "grep", "ls", "find", "webfetch", "websearch", "web_search", "web_fetch", "todowrite", "toolsearch", "notebookread",
@@ -435,7 +447,7 @@ export function createRoutines(opts: {
       // D185: the user's own words, as they wrote them, then one line on when this is; the user
       // picked the agent and the place. A one-time one is just their task, opened at its time.
       const note = [`This is one run of something the user set to repeat: ${r.triggerWords}. Scheduled for ${at}.${folded}`, lateLine, retryLine, s.lastRun?.taskId ? `The previous run was task ${s.lastRun.taskId}; read it with log_read if you need what it found.` : ""].filter(Boolean).join(" ");
-      const yourBrief = once ? [r.brief, ...(lateLine ? ["", `(${lateLine})`] : [])].join("\n") : [r.brief, "", `(${note})`].join("\n");
+      const yourBrief = once ? [r.brief, ...(lateLine ? ["", `(${lateLine})`] : [])].join("\n") : [r.brief, "", `(${note})`, "", SITES_BRIEF].join("\n");
       try {
         const card = await runner.openTask({
           persona: r.persona ?? opts.persona,
@@ -477,6 +489,7 @@ export function createRoutines(opts: {
       ...(retryLine ? [retryLine] : []),
       `What it may touch: ${r.effect === "read_only" ? "read only; send nothing out, change nothing" : r.effect === "drafts" ? "it may write drafts; send nothing out" : "it may change local files in its place; send nothing out"}. Anything beyond that: ask with a question in your report.`,
       "If you are unsure whether a step is wanted or safe, don't do it: ask in your report instead.",
+      SITES_BRIEF,
       r.reports === "on_change" ? 'Report done with a summary starting "No change" when nothing changed since the last run.' : r.reports === "needs_you" ? "Report only what needs the user; otherwise a one-line done." : "Report the result every time.",
       ...(s.lastRun?.taskId ? [`The previous run was task ${s.lastRun.taskId}; read it with log_read if you need what it found.`] : []),
       ...((x) => (x ? ["", x] : []))(opts.rules?.(r.routineId)),

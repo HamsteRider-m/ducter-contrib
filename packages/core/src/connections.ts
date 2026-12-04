@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Bodies, ConnectionReason, ConnectionSource, ConnectionView, OoApp, OoDetect } from "@ducter/protocol";
-import { appsOf, findOo, ooCli, ooEnv, ooExec, ooLinker, ooOp, knownService, serviceTitle, type OoCli, type OoService } from "./oo-link.ts";
+import { appsOf, changesByName, findOo, ooCli, ooEnv, ooExec, ooLinker, ooOp, knownService, serviceTitle, type OoCli, type OoService } from "./oo-link.ts";
 import type { ConnectionCaller, ConnectionInfo, ConnectionOutcome, ConnectionsApi, LogStore, WriteFacts } from "@ducter/protocol/src/internal.ts";
 import type { ConnNever, WriteKindWord } from "@ducter/protocol";
 import { writeKind } from "./did.ts";
@@ -55,6 +55,11 @@ export interface Link {
   search?(query: string, service?: string): Promise<LinkTool[]>;
   /** One tool by name, for a link whose tools() is not the whole catalog (the oo CLI). */
   describe?(name: string): Promise<LinkTool | undefined>;
+  /**
+   * D-PENDING (#422): the server said at `initialize` that this connection only reads (X's
+   * `?read_only=true` says so in its instructions). Every tool without a write hint is then a read.
+   */
+  readOnly?: boolean;
 }
 export type Linker = (url: string, token?: string) => Promise<Link>;
 
@@ -89,6 +94,38 @@ function linkErrorOf(err: unknown): LinkError {
   return new LinkError("not_mcp", m);
 }
 
+/**
+ * D-PENDING (#422): whether a server's `initialize` instructions declare the whole connection
+ * read-only ("This connection is read-only", X's hosted MCP with `?read_only=true`, docs.x.com/tools/mcp).
+ * MCP has no structured field for it, so this reads the server's own sentence about itself, narrowly:
+ * the connection, server or session said to be read-only, or a read-only mode said to be on, never
+ * negated or conditional; read-only tools named among others are not enough. It can only
+ * make tools reads; a tool that carries a write hint stays a write (`opFor`), and the D61 floor holds.
+ */
+export function declaresReadOnly(instructions: string | undefined): boolean {
+  if (!instructions) return false;
+  const text = instructions.slice(0, 4000);
+  for (const m of text.matchAll(/[^.!?\n]*\bread[- ]?only\b[^.!?\n]*/gi)) {
+    const sentence = m[0];
+    if (/\b(not|isn't|never|no longer|without|unless|if|when|with)\s+(\S+\s+){0,2}read[- ]?only\b/i.test(sentence)) continue;
+    if (/\b(connection|server|session|endpoint)\b[^.]{0,40}\b(is|runs|operates|works|stays)\b[^.]{0,20}\bread[- ]?only\b/i.test(sentence)) return true;
+    if (/\bread[- ]?only (mode|connection|session|access)\b/i.test(sentence) && !/\bread[- ]?only (mode|connection|session|access) (is )?(off|disabled)\b/i.test(sentence)) return true;
+  }
+  return false;
+}
+
+/**
+ * Read or write for one tool (D-PENDING, #422): `readOnlyHint: true` is a read; on a connection
+ * whose server declared itself read-only, a tool with no write hint is a read too. A tool that says
+ * `readOnlyHint: false` or `destructiveHint: true` is a write whatever the server says of itself.
+ */
+export function opFor(t: LinkTool | undefined, readOnlyServer = false): "read" | "write" {
+  const a = t?.annotations;
+  if (a?.readOnlyHint === true) return "read";
+  if (!t || !readOnlyServer) return "write";
+  return a?.readOnlyHint === false || a?.destructiveHint === true ? "write" : "read";
+}
+
 /** The real link: one MCP client over Streamable HTTP, Bearer token in a header only. */
 export const httpLinker: Linker = async (url, token) => {
   const headers: Record<string, string> = { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
@@ -101,6 +138,7 @@ export const httpLinker: Linker = async (url, token) => {
     throw linkErrorOf(err);
   }
   return {
+    readOnly: declaresReadOnly(client.getInstructions()),
     async tools() {
       try {
         const r = await client.listTools();
@@ -137,6 +175,23 @@ export const httpLinker: Linker = async (url, token) => {
 
 const PRIVATE_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|[a-z0-9-]+\.local|host\.docker\.internal)$/i;
 
+/** Query flags an address may keep: they switch a mode and never carry a secret (X's hosted MCP, research/265). */
+const SAFE_QUERY = new Set(["read_only"]);
+
+/**
+ * D-PENDING (#422): services that bill the person per item read, by their MCP address's host: the
+ * connection's detail says what it costs (research/265). A key the clients word; never a price
+ * computed or tracked by Ducter.
+ */
+export const PAY_PER_USE: Record<string, NonNullable<ConnectionView["cost"]>> = { "api.x.com": "x" };
+export const costOf = (url: string): ConnectionView["cost"] | undefined => {
+  try {
+    return PAY_PER_USE[new URL(url).hostname.toLowerCase()];
+  } catch {
+    return undefined;
+  }
+};
+
 /** OOMOL Hosted's MCP endpoint (research/44): Streamable HTTP, `Authorization: Bearer <API key>`. */
 export const OOMOL_HOSTED_MCP = "https://connector.oomol.com/v1/mcp";
 
@@ -154,7 +209,10 @@ export function normalizeUrl(raw: string): string | undefined {
     return;
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return;
-  if (u.username || u.password || u.search || u.hash) return;
+  if (u.username || u.password || u.hash) return;
+  // D-PENDING (#422): a query only of flags known to hold no secret (X's `read_only`); any other is refused.
+  if ([...u.searchParams.keys()].some((k) => !SAFE_QUERY.has(k.toLowerCase()))) return;
+  if (!u.searchParams.size) u.search = "";
   if (u.protocol === "http:" && !PRIVATE_HOST.test(u.hostname)) return;
   const path = u.pathname.replace(/\/+$/, "");
   if (u.protocol === "https:" && u.hostname === "connector.oomol.com" && !u.port && ["", "/mcp", "/v1", "/v1/mcp"].includes(path)) return OOMOL_HOSTED_MCP;
@@ -724,7 +782,7 @@ export function openConnections(opts: {
     return refreshing.get(id);
   }
   const health = new Map<string, { state: ConnectionView["state"]; at: number }>();
-  const toolCache = new Map<string, { tools: LinkTool[]; at: number }>();
+  const toolCache = new Map<string, { tools: LinkTool[]; at: number; readOnly?: boolean }>();
   const opCache = new Map<string, "read" | "write">(); // `${id} ${action}`
   const factsCache = new Map<string, { f: WriteFacts; at: number }>(); // D774 (#353): `${id} ${action}`
   const grants = new Map<string, Set<string>>(); // taskId -> connection ids
@@ -796,10 +854,12 @@ export function openConnections(opts: {
   async function tools(r: Record_): Promise<LinkTool[]> {
     const c = toolCache.get(r.id);
     if (c && now() - c.at < RECHECK_MS) return c.tools;
-    const t = await withLink(r, (l) => l.tools());
-    toolCache.set(r.id, { tools: t, at: now() });
-    return t;
+    const got = await withLink(r, async (l) => ({ tools: await l.tools(), readOnly: l.readOnly === true }));
+    toolCache.set(r.id, { ...got, at: now() });
+    return got.tools;
   }
+  /** D-PENDING (#422): whether the server declared this connection read-only when it was last asked. */
+  const readOnlyServer = (r: Record_) => r.source === "mcp" && toolCache.get(r.id)?.readOnly === true;
 
   const isOC = (r: Record_) => r.source === "oomol" || r.source === "self";
   /**
@@ -841,7 +901,7 @@ export function openConnections(opts: {
       return;
     }
   }
-  const opOf = (t?: LinkTool) => (t?.annotations?.readOnlyHint === true ? "read" : "write");
+  const opOf = (t?: LinkTool) => opFor(t);
 
   async function classify(key: string, action: string): Promise<"read" | "write"> {
     const c = await lookUp(key, action);
@@ -868,10 +928,11 @@ export function openConnections(opts: {
         const d = await dialect(r);
         const g = await withLink(r, (l) => l.call(d.guide, { actionId: action }));
         if (failed(g)) return { missing: errorText(g) };
-        op = ocOperation(g.data) === "read" ? "read" : "write";
+        // D-PENDING (#422): a catalog's "read" whose name starts with a changing verb is a write (twitter.hide_replies).
+        op = ocOperation(g.data) === "read" && !changesByName(action) ? "read" : "write";
       } else {
         const t = (await tools(r)).find((x) => x.name === action);
-        op = t?.annotations?.readOnlyHint === true ? "read" : "write";
+        op = opFor(t, readOnlyServer(r));
       }
     } catch {
       return { op: "write" }; // can't tell: treat as a write, and don't remember it
@@ -908,7 +969,7 @@ export function openConnections(opts: {
   }
 
   /** Saves a connection that answered its tool list (a pasted key, none, or a finished sign-in). */
-  async function saveNew(url: string, ts: LinkTool[], token: string | OAuthToken | undefined, input: { name?: string; via?: "manual" | "oo" }): Promise<{ ok: true; id: string; apps?: OoApp[] }> {
+  async function saveNew(url: string, ts: LinkTool[], token: string | OAuthToken | undefined, input: { name?: string; via?: "manual" | "oo" }, readOnly?: boolean): Promise<{ ok: true; id: string; apps?: OoApp[] }> {
     const oc = isOpenConnector(ts);
     // OOMOL Hosted is OOMOL's by its address, whatever its tool list looks like (research/44).
     const source: ConnectionSource = url === OOMOL_HOSTED_MCP || (oc && isOomol(url)) ? "oomol" : oc ? "self" : "mcp";
@@ -921,7 +982,7 @@ export function openConnections(opts: {
     if (token) tokens = { ...tokens, [id]: token };
     save();
     health.set(id, { state: "ok", at: now() });
-    toolCache.set(id, { tools: ts, at: now() });
+    toolCache.set(id, { tools: ts, at: now(), ...(readOnly ? { readOnly: true } : {}) });
     if (apps) appsCache.set(id, apps);
     changed();
     return { ok: true, id, ...(apps ? { apps } : {}) };
@@ -979,10 +1040,11 @@ export function openConnections(opts: {
       try {
         link = await linker(url, r.token.access);
         const ts = await link.tools();
+        const ro = link.readOnly === true;
         await link.close();
         link = undefined;
         if (records.some((x) => x.url === url)) return emitSignIn({ ...cur.view, state: "failed" });
-        const saved = await saveNew(url, ts, r.token, { name: input.name, via: input.via });
+        const saved = await saveNew(url, ts, r.token, { name: input.name, via: input.via }, ro);
         emitSignIn({ ...cur.view, state: "done", id: saved.id });
       } catch {
         await link?.close();
@@ -1071,7 +1133,7 @@ export function openConnections(opts: {
           } else {
             const words = query.toLowerCase().split(/\s+/).filter(Boolean);
             const ts = (await tools(r)).filter((t) => !words.length || words.some((w) => `${t.name} ${t.description ?? ""}`.toLowerCase().includes(w)));
-            out.push({ connection: r.name, kind: "mcp", tools: ts.slice(0, 12).map((t) => ({ id: t.name, description: clip(t.description ?? "", 300), op: t.annotations?.readOnlyHint === true ? "read" : "write" })) });
+            out.push({ connection: r.name, kind: "mcp", tools: ts.slice(0, 12).map((t) => ({ id: t.name, description: clip(t.description ?? "", 300), op: opFor(t, readOnlyServer(r)) })) });
           }
         } catch (e) {
           out.push({ connection: r.name, error: `can't reach it right now (${(e as LinkError).reason})` });
@@ -1442,6 +1504,8 @@ export function openConnections(opts: {
           ...(h ? { checkedAt: new Date(h.at).toISOString() } : {}),
           ...(apps ? { apps } : {}),
           ...(typeof tokens[r.id] === "object" ? { signIn: true } : {}),
+          ...(readOnlyServer(r) ? { readOnly: true } : {}),
+          ...((c) => (c && r.source === "mcp" ? { cost: c } : {}))(costOf(r.url)),
         };
       });
     },
@@ -1465,7 +1529,7 @@ export function openConnections(opts: {
         try {
           l = await linker(url, tok.access);
           const ts = await l.tools();
-          return await saveNew(url, ts, tok, input);
+          return await saveNew(url, ts, tok, input, l.readOnly === true);
         } catch (e) {
           return { ok: false, reason: linkErrorOf(e).reason };
         } finally {
@@ -1479,9 +1543,11 @@ export function openConnections(opts: {
       if (!token && url === OOMOL_HOSTED_MCP) return { ok: false, reason: "no_key" };
       let ts: LinkTool[];
       let link: Link | undefined;
+      let ro = false;
       try {
         link = await linker(url, token);
         ts = await link.tools();
+        ro = link.readOnly === true;
       } catch (e) {
         const reason = linkErrorOf(e).reason;
         // D193: no key, and the server signs in on its own page (OAuth device code): start that.
@@ -1493,7 +1559,7 @@ export function openConnections(opts: {
       } finally {
         await link?.close();
       }
-      return saveNew(url, ts, token, input);
+      return saveNew(url, ts, token, input, ro);
     },
 
     remove(id) {

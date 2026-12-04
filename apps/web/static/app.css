@@ -7056,9 +7056,9 @@ button.dev-name {
 .tile-detail .td-name > div { min-width: 0; }
 .tile-detail .td-name b { font-size: var(--md); font-weight: 800; color: var(--ink); }
 .tile-detail .td-name .small { line-height: 1.4; overflow-wrap: anywhere; }
-.tile-detail .td-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: var(--sm); line-height: 1.5; }
-.tile-detail .td-facts dt { font-weight: 700; color: var(--ink-muted); }
-.tile-detail .td-facts dd { margin: 0; color: var(--ink); }
+.tile-detail .td-facts, .g-block .td-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: var(--sm); line-height: 1.5; }
+.tile-detail .td-facts dt, .g-block .td-facts dt { font-weight: 700; color: var(--ink-muted); }
+.tile-detail .td-facts dd, .g-block .td-facts dd { margin: 0; color: var(--ink); }
 .tile-detail .td-watch { padding-top: 4px; border-top: 1px solid var(--line-soft); }
 .tile-detail .switch { margin: 0; padding: 0; min-height: 44px; background: none; box-shadow: none; font-size: var(--md); font-weight: 700; }
 .tile-detail .switch small { white-space: pre-line; }
@@ -15211,6 +15211,7 @@ button.chip-file {
 }
 .g-block { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--set-in, var(--s4)) var(--s4) calc(var(--set-in, var(--s4)) + var(--chat-col)); }
 .g-block.first { padding: var(--s4) var(--set-in, var(--s4)); }
+.g-block .td-facts { padding-top: 0; border-top: 0; }
 /* Batch B: 更多 has one left edge. Its opened blocks start on the row title's edge (the inset),
    and their rows and notes keep that edge — a row with art keeps its art column, a row without
    one has no empty gutter. */

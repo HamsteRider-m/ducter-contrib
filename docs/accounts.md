@@ -71,6 +71,31 @@ the steps for the choice you picked.
 
 The key is kept only in Ducter's own data folder, and is never shown again.
 
+## Reading X, Reddit and Hacker News
+
+Your partner can look at all three for you, for example every morning for threads worth your
+reply. It only reads them. You post and reply yourself; it never does.
+
+- **X: through OOMOL, oo or your own OpenConnector.** Connect X there like any other account.
+  X asks you to bring your own X developer app: create it in the
+  [X Developer Console](https://developer.x.com), and when you connect it tick only
+  **tweet.read**, **users.read** and **offline.access**, not **tweet.write**. Your own X account
+  pays for what it reads: X charges per use, about $0.005 for each post it returns, and the same
+  post once a day. Set a monthly spending cap in the X Developer Console and X stops there. X's row
+  under **Can read** says both.
+- **X another way.** If you'd rather not use OOMOL, X runs its own read-only service: under
+  **Connect another account service**, choose another MCP service, paste
+  `https://api.x.com/mcp?read_only=true` and your X app's Bearer token as the key. Its card says it
+  only reads and what it costs. The same X charges apply.
+- **Hacker News: nothing to set up, no cost.** Your partner searches Hacker News's public search
+  for the newest stories and comments, and judges how lively a thread is by its points, comments
+  and age. A Hacker News plugin you can add from **Plugins** is coming soon.
+- **Reddit: through web search only.** Reddit no longer lets new apps read it, so your partner
+  finds Reddit threads with a web search of reddit.com from the last week and gives you each link
+  with its title, a snippet and its age; you open the ones you want. It never opens Reddit pages
+  itself. When that finds nothing, it says so once ("looked through web search only"), so a quiet
+  morning never hides a look that couldn't happen.
+
 ## What it does with them
 
 - **Reading just happens.** Your partner looks for itself when you ask, and quotes little.

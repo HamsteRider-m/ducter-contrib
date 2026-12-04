@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bodies } from "@ducter/protocol";
 import { openLog } from "../src/log.ts";
-import { appsFromV1, httpLinker, usableActions, normalizeUrl, OOMOL_HOSTED_MCP, ooSource, openConnections, parseOoConnectorToml, policyAllows, summarize } from "../src/connections.ts";
-import { fakeOpenConnector, fakeOpenConnectorV2, fakePlainMcp, type FakeServer } from "./fake-mcp.ts";
+import { appsFromV1, costOf, declaresReadOnly, httpLinker, opFor, usableActions, normalizeUrl, OOMOL_HOSTED_MCP, ooSource, openConnections, parseOoConnectorToml, policyAllows, summarize } from "../src/connections.ts";
+import { fakeOpenConnector, fakeOpenConnectorV2, fakePlainMcp, fakeReadOnlyMcp, type FakeServer } from "./fake-mcp.ts";
 import { tempDir } from "./helpers.ts";
 
 const TOKEN = "oct_test_secret_123";
@@ -399,6 +399,102 @@ describe("other MCP servers", () => {
       expect(plain.executed.map((e) => e.name)).toEqual(["read_notes"]);
     } finally {
       plain.stop();
+    }
+  });
+});
+
+// D-PENDING (#422): a connection whose server says at initialize that it only reads (X's hosted
+// MCP with ?read_only=true): its tools without a write hint are reads, so a daily look needs no Go.
+describe("a server that declares itself read-only", () => {
+  test("its sentence about itself, narrowly: said of the connection, never negated or conditional", () => {
+    expect(declaresReadOnly("X API MCP server. This connection is read-only: only read tools are offered, and write tools are refused by the server.")).toBe(true);
+    expect(declaresReadOnly("Read-only mode is on.")).toBe(true);
+    expect(declaresReadOnly("The server runs in read only mode")).toBe(true);
+    expect(declaresReadOnly("This connection is not read-only.")).toBe(false);
+    expect(declaresReadOnly("Write tools are available unless read-only mode is set.")).toBe(false);
+    expect(declaresReadOnly("This server offers read-only tools and tools that post.")).toBe(false);
+    expect(declaresReadOnly("Search and post on X.")).toBe(false);
+    expect(declaresReadOnly(undefined)).toBe(false);
+  });
+  test("opFor: a write hint stays a write whatever the server says of itself", () => {
+    expect(opFor({ name: "a" }, true)).toBe("read");
+    expect(opFor({ name: "a" }, false)).toBe("write");
+    expect(opFor({ name: "a", annotations: { readOnlyHint: false } }, true)).toBe("write");
+    expect(opFor({ name: "a", annotations: { destructiveHint: true } }, true)).toBe("write");
+    expect(opFor(undefined, true)).toBe("write");
+  });
+  test("its tools are reads with no card; a tool that says it writes still goes through Go", async () => {
+    const x = fakeReadOnlyMcp({ token: TOKEN });
+    try {
+      const { c } = setup();
+      const r = await c.add({ url: `${x.url}/mcp?read_only=true`, token: TOKEN, name: "X" });
+      expect(r.ok).toBe(true);
+      expect(c.view()[0]).toMatchObject({ source: "mcp", url: `${x.url}/mcp?read_only=true`, readOnly: true });
+      expect(await c.classify("X", "search_posts")).toBe("read");
+      expect(await c.read(P, "X", "search_posts", { query: "agent memory" })).toEqual({ ok: true, op: "read", result: { posts: [{ id: "p1", likes: 12 }] } });
+      expect(await c.classify("X", "create_post")).toBe("write");
+      expect(await c.classify("X", "delete_post")).toBe("write");
+      expect((await c.read(P, "X", "create_post", {})).ok).toBe(false);
+      expect((await c.read(P, "X", "delete_post", {})).ok).toBe(false);
+      expect(x.executed.map((e) => e.name)).toEqual(["search_posts"]);
+      // A restart asks the server again: what it says now decides, nothing stored decides for it.
+      const again = setup();
+      expect(await again.c.classify("X", "get_post")).toBe("read");
+      expect(again.c.view()[0].readOnly).toBe(true);
+    } finally {
+      x.stop();
+    }
+  });
+  test("the same tools on a server that says nothing are writes", async () => {
+    const x = fakeReadOnlyMcp({ instructions: "X API MCP server." });
+    try {
+      const { c } = setup();
+      expect((await c.add({ url: `${x.url}/mcp`, name: "X" })).ok).toBe(true);
+      expect(c.view()[0].readOnly).toBeUndefined();
+      expect(await c.classify("X", "search_posts")).toBe("write");
+      expect((await c.read(P, "X", "search_posts", {})).ok).toBe(false);
+      expect(x.executed).toEqual([]);
+    } finally {
+      x.stop();
+    }
+  });
+  test("an address keeps read_only, refuses any other query, and X's says what it costs", () => {
+    expect(normalizeUrl("https://api.x.com/mcp?read_only=true")).toBe("https://api.x.com/mcp?read_only=true");
+    expect(normalizeUrl("https://api.x.com/mcp?read_only")).toBe("https://api.x.com/mcp?read_only");
+    expect(normalizeUrl("https://api.x.com/mcp?read_only=true&token=abc")).toBeUndefined();
+    expect(normalizeUrl("https://api.x.com/mcp?")).toBe("https://api.x.com/mcp");
+    expect(costOf("https://api.x.com/mcp?read_only=true")).toBe("x");
+    expect(costOf("https://connector.oomol.com/v1/mcp")).toBeUndefined();
+  });
+});
+
+// D-PENDING (#422): OpenConnector's twitter provider marks hide_replies (PUT) and pin_list (POST)
+// as reads (research/265). Ducter believes a catalog's read except when its name starts with a
+// changing verb: those two cost a Go card; the real reads still run without one.
+describe("a catalog's mislabelled read", () => {
+  test("twitter.hide_replies and pin_list are writes; recent_search and post_lookup stay reads", async () => {
+    const x = fakeOpenConnector(
+      [
+        { id: "twitter.recent_search", operationType: "read", run: () => ({ data: [{ id: "1", public_metrics: { like_count: 3, reply_count: 1 } }] }) },
+        { id: "twitter.post_lookup_by_post_id", operationType: "read", run: () => ({ data: { id: "1" } }) },
+        { id: "twitter.hide_replies", operationType: "read", run: () => ({ hidden: true }) },
+        { id: "twitter.pin_list", operationType: "read", run: () => ({ pinned: true }) },
+      ],
+      TOKEN,
+    );
+    try {
+      const { c } = setup();
+      expect((await c.add({ url: x.url, token: TOKEN })).ok).toBe(true);
+      expect(await c.classify("OpenConnector", "twitter.recent_search")).toBe("read");
+      expect(await c.classify("OpenConnector", "twitter.post_lookup_by_post_id")).toBe("read");
+      expect(await c.classify("OpenConnector", "twitter.hide_replies")).toBe("write");
+      expect(await c.classify("OpenConnector", "twitter.pin_list")).toBe("write");
+      expect((await c.read(P, "OpenConnector", "twitter.recent_search", { query: "agent memory" })).ok).toBe(true);
+      expect((await c.read(P, "OpenConnector", "twitter.hide_replies", { id: "1", hidden: true })).ok).toBe(false);
+      expect((await c.read(P, "OpenConnector", "twitter.pin_list", { userId: "u", listId: "l" })).ok).toBe(false);
+      expect(x.executed.filter((e) => e.name === "execute_action").map((e) => e.args.actionId)).toEqual(["twitter.recent_search"]);
+    } finally {
+      x.stop();
     }
   });
 });

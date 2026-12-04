@@ -447,6 +447,10 @@ func (a *App) connLine(cv protocol.ConnectionView) string {
 	switch cv.Source {
 	case "oo", "oomol":
 		return a.L.T("card.conn."+cv.Source, a.flows(cv))
+	case "mcp":
+		if cv.ReadOnly {
+			return a.L.T("card.conn.mcp.ro")
+		}
 	}
 	return a.L.T("card.conn." + cv.Source)
 }
@@ -773,6 +777,15 @@ func (a *App) tileDetail(c *ui.Context, cv protocol.ConnectionView, w protocol.A
 		if k == "chat" && w.Trouble == "" {
 			notes = append(notes, a.L.T("tile.mentions"))
 		}
+		// D-PENDING (#422): X through OOMOL, oo or the person's own
+		// OpenConnector: read scopes only, and their own X account pays per post.
+		if (w.Service == "twitter" || w.Service == "x") && cv.Source != "mcp" {
+			where := via
+			if cv.Source == "self" {
+				where = cv.Name
+			}
+			notes = append(notes, a.L.T("tile.x.scopes", where), a.L.T("card.cost.x"))
+		}
 		// A stopped app's why is said above; the held line and the budget would contradict it.
 		if st := a.S.Settings; w.Trouble == "" && st != nil && (st.Proactive == "" || st.Proactive == "off") && w.Watch {
 			// The switch keeps the person's choice; this says why it isn't looking now.
@@ -883,6 +896,10 @@ func (a *App) connActions(c *ui.Context, cv protocol.ConnectionView, name string
 			a.say("acct-stop", a.L.T("said.acct.stop", name)) // D404
 		}
 		return
+	}
+	// D-PENDING (#422): a service that bills per item read says what it costs, once, above the last line.
+	if cv.Cost != "" {
+		a.footRow(c, "cost:"+cv.ID, a.L.T("card.cost."+cv.Cost), nil)
 	}
 	a.footRow(c, "conn:"+cv.ID, a.connLine(cv), func() {
 		open := cs.reads == cv.ID

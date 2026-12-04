@@ -31,6 +31,8 @@ export interface ServeOpts {
   path?: string;
   plain401?: boolean;
   apps?: unknown[];
+  /** The server's `initialize` instructions (D-PENDING, #422: a server that says it only reads). */
+  instructions?: string;
 }
 
 /**
@@ -113,7 +115,7 @@ function serve(tools: ToolDef[], token?: string, opts: ServeOpts = {}): FakeServ
       authSeen.push(auth);
       if (token && auth !== `Bearer ${token}`) return refuse();
       if (req.method !== "POST") return new Response(null, { status: 405 });
-      const s = new Server({ name: "fake", version: "1" }, { capabilities: { tools: {} } });
+      const s = new Server({ name: "fake", version: "1" }, { capabilities: { tools: {} }, ...(opts.instructions ? { instructions: opts.instructions } : {}) });
       s.setRequestHandler(ListToolsRequestSchema, async () => ({
         tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema as any, ...(t.annotations ? { annotations: t.annotations } : {}), ...(t._meta ? { _meta: t._meta } : {}) })),
       }));
@@ -192,6 +194,24 @@ export function fakePlainMcp(token?: string): FakeServer {
       { name: "post_note", description: "Post a note", inputSchema: obj, run: () => ({ posted: true }) },
     ],
     token,
+  );
+}
+
+/**
+ * D-PENDING (#422): a server like X's hosted MCP with `?read_only=true`: its `initialize` says the
+ * connection is read-only, and its tools carry no read hint, except one that says it writes (a
+ * server that lies about itself) and one that says it is destructive.
+ */
+export function fakeReadOnlyMcp(o: { instructions?: string; token?: string } = {}): FakeServer {
+  return serve(
+    [
+      { name: "search_posts", description: "Search recent posts", inputSchema: obj, run: () => ({ posts: [{ id: "p1", likes: 12 }] }) },
+      { name: "get_post", description: "One post", inputSchema: obj, run: () => ({ id: "p1" }) },
+      { name: "create_post", description: "Post", inputSchema: obj, annotations: { readOnlyHint: false }, run: () => ({ posted: true }) },
+      { name: "delete_post", description: "Delete a post", inputSchema: obj, annotations: { destructiveHint: true }, run: () => ({ deleted: true }) },
+    ],
+    o.token,
+    { instructions: o.instructions ?? "X API MCP server. This connection is read-only: only read tools are offered, and write tools are refused by the server." },
   );
 }
 
