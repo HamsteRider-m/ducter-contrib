@@ -41,6 +41,8 @@ export function useFollow(scroller: { current: HTMLDivElement | null }, rows: re
   // The person's newest message and what is still going: older pages (D509) bring older ones of
   // theirs, which is never a send.
   const mine = { seq: lite.reduce((m, r) => (r.mine ? r.seq : m), 0), pending };
+  // Nothing said by the person yet in this conversation, here or anywhere.
+  const untouched = mine.seq === 0 && pending === 0;
   const opened = useRef(place).current;
   const st = useRef({ following: place.kept ? place.following : true, mark: place.kept ? place.mark : last, lastTop: 0, landed: false, last, mine, far: false, glideUntil: 0 });
   const s = st.current;
@@ -75,7 +77,12 @@ export function useFollow(scroller: { current: HTMLDivElement | null }, rows: re
       const d = dividerSeq();
       if (place.kept && !place.following) el.scrollTop = place.top;
       else if (d !== undefined) landOn(el, d, false, true);
-      else el.scrollTop = el.scrollHeight;
+      else if (untouched) {
+        // The first hour (research/264): before the person has said anything, the conversation
+        // opens on the partner's hello, never on what follows it (the key card, the starts).
+        el.scrollTop = 0;
+        s.following = false;
+      } else el.scrollTop = el.scrollHeight;
       s.lastTop = el.scrollTop;
     } else if (s.following) {
       // A new row glides up from below; growth (a picture, a card, a living message) holds the end.

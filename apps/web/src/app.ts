@@ -51,6 +51,7 @@ export type Speaker = { id?: string; name: string; wear: Wear; brand?: true };
 export const SPEAK_BRAND = "brand";
 import { spokenPeers } from "./mem-view.ts";
 import { bulkSaid } from "./bulk-said.ts";
+import { firstResultSeen, markFirstResultSeen } from "./first-result.ts";
 
 /** D543: a Map whose every change is kept a moment later (the task drafts, kept on this device). */
 class KeptMap extends Map<string, string> {
@@ -1477,6 +1478,7 @@ class AppState {
     if (f.t === "events") for (const ev of f.events) if (ev.stream === "channel") this.kept.set(ev.seq, ev);
     if (f.t === "on_hand") (this.fromGlance = false), void this.checkBuild();
     if (f.t === "events" || f.t === "on_hand" || f.t === "first_screen" || f.t === "welcome" || f.t === "task_history") this.keepGlance();
+    if (f.t === "events") this.noteFirstResult(f.events);
     if (f.t === "events") for (const ev of f.events) if (!this.livingAway.has(ev.seq) && ev.kind === "living_msg") this.livingAway.set(ev.seq, (ev.seq <= this.S.headSeq && ev.seq > this.S.readUpTo) || (typeof document === "object" && document.hidden));
     this.followUserLanguage();
     this.drainActionResults();
@@ -1511,6 +1513,24 @@ class AppState {
   }
 
   /** Opens this phone's Settings sheet, asking for the partner's settings. */
+  /** The first hour (research/264): the first task this person sees finish, as it happens (never a
+   *  replay, never when the Log already held a finished one): one line over the composer, once ever
+   *  on this device, as the Mac's (views/welcome.go noteFirstResult). */
+  firstDone?: { taskId: string; at: number };
+  noteFirstResult(evs: readonly LogEvent[]) {
+    if (this.firstDone || firstResultSeen()) return;
+    for (const ev of evs) {
+      if (ev.kind !== "task_state" || ev.seq <= this.S.headSeq) continue;
+      const id = (ev.body as { taskId?: string }).taskId;
+      const task = id ? this.S.tasks.get(id) : undefined;
+      if (!id || !task || attention(task) !== "done") continue;
+      markFirstResultSeen();
+      if ([...this.S.tasks.values()].some((x) => x !== task && attention(x) === "done")) return;
+      this.firstDone = { taskId: id, at: Date.now() };
+      return;
+    }
+  }
+
   openSettings(page: SettingsPage = "") {
     this.lend = undefined;
     this.sheet = { kind: "settings", page };

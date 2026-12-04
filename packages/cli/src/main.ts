@@ -514,6 +514,12 @@ async function cmdUp(ctx: Ctx): Promise<number | "running"> {
       // A server keeps running with nothing signed in: the user pairs a device and signs in later.
       console.log(formatReport(report, t, style, { closing: false }) + "\n");
       console.log(t("headless.notReady") + "\n");
+    } else if (state !== "busy" && onlyNoAgent(report)) {
+      // The first hour (research/264): a bare computer has no AI agent yet, and that is the one
+      // thing missing. The window installs one or takes a key (D440), so Ducter starts and says so;
+      // it never stops at a curl line the person may not know what to do with.
+      console.log(formatBlocked(report, t, style) + "\n");
+      console.log("  " + t("up.noAgent") + "\n");
     } else {
       // Only what blocks, each with its one fix.
       console.log(formatBlocked(report, t, style) + "\n");
@@ -592,6 +598,12 @@ async function cmdUp(ctx: Ctx): Promise<number | "running"> {
     if (!stopping) console.log(style.dim(t("up.desktop.closed", { name })));
   });
   return "running"; // core's own signal handlers stop the process
+}
+
+/** Nothing blocks but having no AI agent to think with (the window offers both ways to one). */
+export function onlyNoAgent(r: DoctorReport): boolean {
+  const blocking = r.checks.filter((k) => k.required && k.status !== "ok");
+  return !r.harnessReady && blocking.length > 0 && blocking.every((k) => k.id === "claude" || k.id === "codex");
 }
 
 /**

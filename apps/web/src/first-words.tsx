@@ -217,12 +217,29 @@ export function KeyCard({ inSettings = false }: { inSettings?: boolean } = {}) {
         </p>
       )}
       {!waiting && !r && <KeyRoutes />}
+      {!inSettings && !waiting && !r && <AgentInstead />}
       {mine && r && !waiting && (
         <p class={`key-say${r.ok ? " ok" : " bad"}`} role={r.ok ? "status" : "alert"}>
           {say(r)}
         </p>
       )}
       {mine && r?.ok && r.needs === "pi" && r.install && <code class="key-install">{r.install}</code>}
+    </div>
+  );
+}
+
+/**
+ * The first hour (research/264): the partner's words name two ways to think (an agent or a key);
+ * the conversation's card holds the key, and this line is the door to the other: Settings ›
+ * Partner's 添一个 AI agent / Add an AI agent, where Claude Code and Codex install and sign in.
+ * Only while nothing on the home can think.
+ */
+function AgentInstead() {
+  if (!A.S.first?.noBrain) return null;
+  return (
+    <div class="key-agent">
+      <span>{t("key.agent.line")}</span>
+      <Btn kind="text" size="sm" flush label={t("key.agent.go")} onClick={() => A.openSettings("partner")} />
     </div>
   );
 }

@@ -372,6 +372,9 @@ func (a *App) keyCardIn(c *ui.Context, submit func(key string), from string) {
 		if r == nil || waiting {
 			if !waiting && r == nil {
 				a.keyRoutesBlock(c, bg)
+				if from == "" {
+					a.keyAgentRow(c, bg)
+				}
 			}
 			return
 		}
@@ -455,6 +458,25 @@ func (a *App) setupKeyRow(c *ui.Context) {
 	if a.button(c, a.L.T("key.paste.back"), btnText, t.ControlSM, t.Surface) {
 		k.open = false
 	}
+}
+
+// keyAgentRow is the conversation card's door to the other way to think (research/264): the
+// partner's words name an agent or a key, the card holds the key, and this quiet line opens
+// Settings › Partner's 添一个 AI agent / Add an AI agent, where Claude Code and Codex install and
+// sign in. Only in the conversation while nothing on the home can think (the first run has the
+// agents' rows above the key already).
+func (a *App) keyAgentRow(c *ui.Context, bg ui.Color) {
+	if a.setupActive() || a.S.First == nil || !a.S.First.NoBrain {
+		return
+	}
+	t := a.T
+	ui.Box(c).Height(1).Background(t.LineSoft).Margin(t.S1, 0)
+	ui.Row(c.Key("key-agent")).Gap(t.S3).AlignItems(ui.Center).Children(func() {
+		uiText(c, a.L.T("key.agent.line")).FontSize(t.SM).LineHeight(1.5).TextColor(t.InkSoft).Grow(1).MinWidth(0)
+		if a.button(c, a.L.T("key.agent.go"), btnText, t.ControlSM, bg) {
+			a.OpenPartner()
+		}
+	})
 }
 
 // keyRoutes are the ways to a key the home (or, before Ducter runs, this

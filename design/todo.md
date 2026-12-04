@@ -4597,6 +4597,7 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - **Same-host navigation.** The client's `frame-src` allows the home's own origin and ports, so a page can navigate its own frame to a GET on the home (it can't read the answer; writes need the same origin). Trigger: any GET on the home that changes state; then narrow `frame-src` to `/media/` or serve pages from a separate origin.
 - **Load what's outside, per file.** A page that needs a CDN library shows without it. Trigger: people ask to see such pages whole; then a per-file **加载外部内容** behind the line, not a setting.
 
+<<<<<<< HEAD
 ## The conversation in Nowledge Mem (D-PENDING)
 
 - **The author's principle call.** Built off by default pending research/258 item 5: whether it stays opt-in, becomes on by default for people with Mem, or goes. Trigger: the author's review.
@@ -4604,3 +4605,14 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - **Mem's own thread distillation.** Mem may distill the imported thread into memories, which the partner would then recall as its own words from another tool; `compactThreads` skips source `ducter`, memories with `source_app = ducter` may need the same. Trigger: the live check.
 - **也把之前的放进去 / Add the earlier ones too.** No backfill now; an action under the switch that sends the digests closed before it was on. Trigger: the first person who asks.
 - **找设置 / Find a setting.** The switch is not in either client's find index yet (`memtalk.row` is in the web test's NOT_SETTINGS); a find lands on the group's heading **Nowledge Mem**. Trigger: the author's principle call keeps the switch.
+=======
+## The first hour on a bare Mac, after D-PENDING (research/264)
+
+- **The real bare-Mac walk.** The walk ran on the author's Mac with an empty `HOME` and a fake `claude`; the Codex and Nowledge Mem apps installed there leaked into the probes. Owed on a clean Mac (or a fresh macOS user): `install.sh` and the DMG as published, Add an AI agent's Claude Code and Codex rows installing and signing in for real, a real API key on the card, Memory's Mem install, a real phone pairing. Trigger: the next release candidate, or a clean macOS VM.
+- **The greeting after an agent arrives.** The hello keeps saying "I have nothing to think with yet" after Claude Code signs in, and nothing marks the moment the partner can think. Trigger: the real walk above; then one line from the partner when the home first becomes able to think (the kept message's answer may be enough).
+- **The doctor's words.** "Claude Code, Codex, pi or DeepSeek Harness", Claude required while Codex is optional though either works, zh "未安装 （可选）" with a doubled space, "(...) (optional)" with doubled brackets. Trigger: any change to `doctor.ts`'s report.
+- **Pairing's From outside step.** A fresh home asks for From outside before a phone can pair, a concept before a step. Trigger: the real phone pairing above; then the pairing sheet turns it on with the person's Go in place.
+- **Your devices with nothing to think.** "I run here" says nothing about having no agent yet. Trigger: the next Your devices change.
+- **The Mac first run's words and key row.** "Ducter works through the AI plan you already have" presumes a plan; the key row's button doesn't line up with the Install buttons above it. Trigger: the next first-run change.
+- **Text buttons wrapped under their line.** On the key card at 390 Or use OpenRouter starts one padding in from the card's edge. Trigger: the next shared `Btn` text-kind change.
+>>>>>>> worktree-agent-af45853921bb2b3d5
