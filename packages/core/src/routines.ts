@@ -300,10 +300,14 @@ export function createRoutines(opts: {
       return undefined;
     }
   };
+  // D805: a 「跟着你的时区」 routine is never read in the server's zone. `zone` is the person's own
+  // zone when core knows it; undefined means no client or Settings has said one yet. A caller with
+  // no zone source at all (tests, a home with only its own clock) keeps using defaultZone.
   const zoneKnown = () => {
+    if (saidZone) return true;
+    if (!opts.zone) return true;
     try {
-      opts.zone?.();
-      return true;
+      return typeof opts.zone() === "string";
     } catch {
       return false;
     }
@@ -656,6 +660,9 @@ export function createRoutines(opts: {
     }
     later(s, "review", Date.parse(r.reviewAt), () => review(s));
     if (r.trigger.kind === "time") {
+      // A personal trigger waits for the person's zone: never arm 09:00 personal at 09:00 on a
+      // server home in UTC. setUserZone (a client's zone) or the guard arms it once it is known.
+      if (r.trigger.zone === "personal" && !zoneKnown()) return;
       const next = nextFirings(r.trigger, Math.max(clock.now(), s.lastScheduled ?? 0), 1, zoneOf(r), Date.parse(r.createdAt))[0];
       // A firing due again (retry, backoff, catch-up) goes first; regular ones before it fold into it.
       const due = s.pending ? s.pending.at : next;
@@ -692,6 +699,7 @@ export function createRoutines(opts: {
   function catchUp(s: State) {
     const r = s.r;
     if (r.trigger.kind !== "time" || r.state !== "active") return;
+    if (r.trigger.zone === "personal" && !zoneKnown()) return;
     const missed = missedSince(s);
     if (!missed.length) return;
     const latest = missed.at(-1)!;
@@ -1050,6 +1058,8 @@ export function createRoutines(opts: {
       for (const s of states.values()) {
         // A one-time one with its run behind it has no next time: nothing to arm.
         if (s.r.state !== "active" || s.r.trigger.kind !== "time" || s.r.trigger.every === "once" || s.timer !== undefined) continue;
+        // Waiting for the person's zone is not a clock that went missing.
+        if (s.r.trigger.zone === "personal" && !zoneKnown()) continue;
         console.warn(`[routines] ${s.r.name}: ${s.starting ? "its run is still opening" : "its clock was not armed"}; armed again`);
         catchUp(s);
         arm(s);
@@ -1064,7 +1074,7 @@ export function createRoutines(opts: {
     if (s.running && !s.running.reported) v.running = s.running.taskId;
     if (s.monthTokens) v.monthTokens = s.monthTokens;
     if (s.dryRun) v.dryRun = s.dryRun;
-    if (s.r.trigger.kind === "time" && (s.r.state === "active" || s.r.state === "proposed")) {
+    if (s.r.trigger.kind === "time" && (s.r.state === "active" || s.r.state === "proposed") && (s.r.trigger.zone !== "personal" || zoneKnown())) {
       const from = s.r.state === "active" ? Math.max(clock.now(), s.lastScheduled ?? 0) : clock.now();
       const next = nextFirings(s.r.trigger, from, 5, zoneOf(s.r), Date.parse(s.r.createdAt)).map(iso);
       // The next five, for the strip of beads every routine shows (D115); the first is "next".
@@ -1285,10 +1295,16 @@ export function createRoutines(opts: {
       } catch {
         return;
       }
-      const was = personalZone();
       saidZone = tz;
-      if (tz === was) return;
-      for (const s of states.values()) if (s.r.trigger.kind === "time" && s.r.trigger.zone === "personal") arm(s);
+      // The person's zone is known now: arm every personal routine from it, catching up a firing
+      // that came due while it waited (a restart before any client said its zone).
+      for (const s of states.values()) {
+        if (s.r.trigger.kind !== "time" || s.r.trigger.zone !== "personal" || s.r.state !== "active") continue;
+        // A retry already waiting keeps its slot; folding it again on every hello would inflate
+        // the count for a firing that is not new.
+        if (!s.pending) catchUp(s);
+        arm(s);
+      }
     },
     setProjectOf(f) {
       projectOf = f;

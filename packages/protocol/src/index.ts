@@ -935,8 +935,9 @@ export interface Bodies {
   // handoffId wins, and a second hand-off of the same item merges into the open one.
   handoff: import("./handoff.ts").HandoffBody;
   // D519: one round of a Keep in one line to the person, the cheap model's reading of its report,
-  // recorded once on stream keep:<keepId> (principle 21); failed: never asked again, nothing said.
-  keep_round: { keepId: string; round: string; line?: string; failed?: true };
+  // recorded once on stream keep:<keepId> (principle 21); failed: the round's work failed, and a
+  // reader that cannot answer never writes it. fails: how many tries the one failure took.
+  keep_round: { keepId: string; round: string; line?: string; failed?: true; fails?: number };
   // D533: a change to a Keep, by the person on its page or by the partner (keep_change), on stream
   // keep:<keepId>: each field from and to, shown as a line among its rounds.
   keep_edit: { keepId: string } & import("./keeps.ts").KeepEditLine;

@@ -899,6 +899,17 @@ export function startCore(opts: CoreOptions = {}): Core {
   let keepSpecsRef: import("./keep-specs.ts").KeepSpecs | undefined;
   // D234, D235: an ability as a worker last said it (its hello, then its abilities frames).
   const workerAbility = (id: string, ability: "phone" | "computer") => workersRef?.online().find((w) => w.deviceId === id)?.hello?.abilities?.find((a) => a.id === ability);
+  // D805: the person's own zone, undefined until a client, Settings, or the home's configured
+  // default says one. The routine clock waits for it: a server home in UTC must never read
+  // 「跟着你的时区」 as UTC. `proactiveRef` is declared later, so reading it during construction
+  // throws TDZ and is read as "not known yet".
+  const personalZoneNow = (): string | undefined => {
+    try {
+      return opts.proactive?.zone ?? proactiveRef?.clientZone() ?? settings.get().quiet?.tz ?? opts.work?.defaultZone;
+    } catch {
+      return opts.proactive?.zone ?? settings.get().quiet?.tz ?? opts.work?.defaultZone;
+    }
+  };
   const work = createWork({
     log,
     tasks,
@@ -917,7 +928,7 @@ export function startCore(opts: CoreOptions = {}): Core {
     defaultZone: opts.work?.defaultZone,
     conversationOf: conversationOfTask, // #407: a routine's reports are read in its partner's conversation
     // D528: the person's zone (theirs from Settings or their device), not the server's clock.
-    zone: () => zone(),
+    zone: personalZoneNow,
     lang: () => langNow(),
     // D711: one owner of the cadence. A task that is one round of a Keep's own clock (a
     // routine's run) is never a loop of its own: the loop keeper must not arm a second round.
@@ -3315,7 +3326,7 @@ export function startCore(opts: CoreOptions = {}): Core {
   // D165/D243/D658: the person's zone. Where they are now is what their newest app said in
   // its hello; the quiet-hours zone is where the night was set (often the home's install zone, and
   // stale after travel), so it is only the fallback; then the home's default, then the server's.
-  const zone = () => opts.proactive?.zone ?? proactiveRef?.clientZone() ?? settings.get().quiet?.tz ?? opts.work?.defaultZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  const zone = () => personalZoneNow() ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   // D222: every calendar account's calendars, merged (Accounts, the partner's calendar tool, the watcher).
   const calendar = createCalendar({ dataDir, connections, zone, log });
   calendarRef = calendar;
@@ -3675,6 +3686,10 @@ export function startCore(opts: CoreOptions = {}): Core {
     ...(opts.proactive?.cross ? { cross: opts.proactive.cross } : {}),
   });
   proactiveRef = proactive;
+  // D805: a zone kept across the restart (the person's last app, from disk) arms a personal
+  // routine that waited at start; without this it would wait for a client that may not connect.
+  const keptZone = proactive.clientZone();
+  if (keptZone) work.routines.setUserZone(keptZone);
   // D623: the day after's one offer of a cadence. It appears only once the partner's recap is
   // in the Log (so it stands under those words, never before them), and it is a quiet `finds` note
   // with two chips: no decision, no needs count, no default, no timer. Taken turns the morning note
