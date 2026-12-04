@@ -1,4 +1,4 @@
-// D-PENDING: a Chinese line breaks between words, never inside one. Real zh lines (fixtures/zh-words.json,
+// D827: a Chinese line breaks between words, never inside one. Real zh lines (fixtures/zh-words.json,
 // most from the i18n tables) laid out greedily at the three widths Ducter is checked at, from the break
 // chances keepClauses and the page's own pass (phraseBreaks) give them; the words each line names
 // never break, no line starts with a clause's punctuation, the last line is never one character alone,
@@ -65,7 +65,7 @@ function brokenWords(lines: string[], keep: string[]): string[] {
   return out;
 }
 
-describe("zh lines break between words (D-PENDING)", () => {
+describe("zh lines break between words (D827)", () => {
   test("the fixture's lines are the tables' own", () => {
     expect(LINES.length).toBeGreaterThanOrEqual(24);
     for (const l of LINES) if (l.key) expect(`${l.key}: ${TABLES.zh[l.key]}`).toBe(`${l.key}: ${l.text}`);

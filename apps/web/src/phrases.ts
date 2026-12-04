@@ -1,4 +1,4 @@
-// Where a Chinese line may break (D-PENDING, "Chinese lines break between phrases"): between
+// Where a Chinese line may break (D827, "Chinese lines break between phrases"): between
 // words that a phrase model and the platform's own word segmenter both see, never inside a word.
 //
 // The platform's segmenter alone (Intl.Segmenter, ICU's dictionary) splits common words into single

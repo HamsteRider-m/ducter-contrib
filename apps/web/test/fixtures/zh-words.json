@@ -1,5 +1,5 @@
 {
-  "note": "Chinese lines break between words (D-PENDING): real zh lines, each with the words in it that must never break. A line with a key is the web's i18n table's own (zh-breaks.test.ts checks it still is); one without is a reply or a task title. The Mac's views test reads this file too.",
+  "note": "Chinese lines break between words (D827): real zh lines, each with the words in it that must never break. A line with a key is the web's i18n table's own (zh-breaks.test.ts checks it still is); one without is a reply or a task title. The Mac's views test reads this file too.",
   "lines": [
     { "key": "say.notify.quiet", "text": "有事要你定，我就发通知；免打扰的时段里不吵你。", "keep": ["免打扰", "时段", "通知"] },
     { "key": "notify.pv.ask", "text": "CI 有两种修法，先试改动小的那个？", "keep": ["改动", "修法", "那个"] },

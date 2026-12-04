@@ -273,14 +273,14 @@ func leadingFor(text string, latin float32) float32 {
 // Chinese word (a run of up to four characters) is joined with word joiners
 // so it stays whole, Latin words already do, and a line then breaks at a
 // space, the autospace gap or punctuation. A longer Chinese run breaks only
-// between its words (D-PENDING, zhbreak: never \u300c\u65f6 / \u6bb5\u300d), so a long title
+// between its words (D827, zhbreak: never \u300c\u65f6 / \u6bb5\u300d), so a long title
 // still wraps.
 func keepWords(s string) string {
 	return joinRuns(s, 4)
 }
 
 // joinRuns joins every run of Chinese characters in s with word joiners: a run up to whole long
-// entirely, a longer one everywhere but between its words (zhbreak.Breaks, D-PENDING), which then
+// entirely, a longer one everywhere but between its words (zhbreak.Breaks, D827), which then
 // are the only places Core Text may break it.
 func joinRuns(s string, whole int) string {
 	rs := []rune(s)
@@ -343,7 +343,7 @@ const keepAllRun = 10
 // word-break: keep-all (MyGo's text keeps words whole only in Korean). A run of Chinese characters
 // up to keepAllRun long (a clause or a phrase: what lies between punctuation, a space, Latin or a
 // quote) is joined whole with word joiners, so a line breaks only there (「急的随时说」, 「后天到期，」);
-// a longer run breaks only between its words (D-PENDING, zhbreak.Breaks: the web's rule, never
+// a longer run breaks only between its words (D827, zhbreak.Breaks: the web's rule, never
 // 「时 / 段」) and keeps its last four before a clause's punctuation (or the end) together, as
 // keepTail's four (D493): never 「…才用得」 with 「上。」. A short Latin token keeps its hyphens and
 // slashes (keepTokens: GPT-6.2-Sol), and a Latin sentence its last two words (never "running."

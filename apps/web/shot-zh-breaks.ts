@@ -1,4 +1,4 @@
-// Chinese lines break between words (D-PENDING): the web and phone client in zh over fakes (never the
+// Chinese lines break between words (D827): the web and phone client in zh over fakes (never the
 // network, never the person's home), at 390 and 1180, light and dark, 2x: Settings' Overview, Memory
 // and Notifications (demo-settings-real.ts, DEMO_NEEDS=1), a conversation reply (demo-reply.ts) and On
 // hand (demo-onhand.ts); 2x crops of the lines that broke inside a word before. Every page is also

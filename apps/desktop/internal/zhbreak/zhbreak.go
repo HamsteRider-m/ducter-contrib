@@ -1,4 +1,4 @@
-// Package zhbreak finds where a Chinese line may break (D-PENDING, "Chinese lines break between
+// Package zhbreak finds where a Chinese line may break (D827, "Chinese lines break between
 // words"): between words that a phrase model and the platform's own word segmenter both see, never
 // inside a word. It is the Mac's copy of the web's phrases.ts, rule for rule.
 //

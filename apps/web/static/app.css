@@ -422,7 +422,7 @@ textarea {
   text-spacing-trim: normal;
   text-autospace: normal;
 }
-/* D-PENDING: a Chinese line breaks between words, never inside one. The page keeps every run of
+/* D827: a Chinese line breaks between words, never inside one. The page keeps every run of
    Chinese whole (keep-all, inherited from the root so a component's own word-break still wins),
    and phrases.ts puts a zero-width space between the words of a run longer than six; a run with
    no break that is wider than its line still wraps (break-word). Fields and code break as typed. */

@@ -46,7 +46,7 @@ func TestModelIsTheWebs(t *testing.T) {
 	}
 }
 
-// D-PENDING: no break inside a word each line names, none at a run's edge, none in a clause's last four.
+// D827: no break inside a word each line names, none at a run's edge, none in a clause's last four.
 func TestBreaksNeverInsideAWord(t *testing.T) {
 	for _, l := range readFixture(t).Lines {
 		rs := []rune(l.Text)

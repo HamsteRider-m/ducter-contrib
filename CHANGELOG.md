@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.167 - 2026-12-04
+
+<!-- whats-new
+zh: 中文换行不再把一个词拆开
+en: Chinese lines no longer break inside a word
+-->
+
+**Reading**
+- Chinese lines now break between words, never inside one: in settings, on your tasks and in the conversation on the web and phone, and in the Mac app's settings and task lists.
+- Copying text no longer carries invisible break marks.
+
 ## 0.1.166 - 2026-12-04
 
 <!-- whats-new

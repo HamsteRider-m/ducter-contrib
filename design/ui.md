@@ -418,7 +418,7 @@ of it stops; the equip cross-fades; colors and words are unchanged.
   (`text-autospace` where supported, else an inserted U+2005); copied text is unchanged.
 - Kinsoku: 。，、？！）」』 never start a line, （「『 never end one (`line-break: strict`);
   adjacent punctuation is compressed (`text-spacing-trim`).
-- A Chinese line breaks between words, never inside one (D-PENDING): between clauses first (a
+- A Chinese line breaks between words, never inside one (D827): between clauses first (a
   run of up to six characters, ten in a Mac row, is whole), then between the words of a longer
   run; never one character alone at either end of a run, and a clause's last four stay together.
   The words are where BudouX's phrase model and the platform's word segmenter (ICU on the web,

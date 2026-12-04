@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// D-PENDING: on the Mac a Chinese line breaks between words, never inside one. Core Text breaks
+// D827: on the Mac a Chinese line breaks between words, never inside one. Core Text breaks
 // between any two Chinese characters, so keepClauses and keepWords hold every word whole with word
 // joiners: each word the web's real zh lines name (apps/web/test/fixtures/zh-words.json) is joined,
 // and what is copied or read is the line as written.

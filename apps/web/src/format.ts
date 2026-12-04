@@ -144,7 +144,7 @@ export function deviceLabel(L: Strings, d: string | undefined): string {
 
 /**
  * D556, as the Mac's keepClauses: a sentence's Chinese words kept whole where a break reads worst.
- * D-PENDING: a run of Chinese breaks only between its phrases (phrases.ts: BudouX's model, never
+ * D827: a run of Chinese breaks only between its phrases (phrases.ts: BudouX's model, never
  * the platform's word segmenter, which split 时段 and 密钥), and only when it is longer than six
  * characters: a short clause stays whole. Neither end of a run is ever one character alone, and
  * before a clause's punctuation (or the end) its last four stay together: never 「…后天到」 with

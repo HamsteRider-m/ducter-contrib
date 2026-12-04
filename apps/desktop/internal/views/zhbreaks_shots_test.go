@@ -13,7 +13,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/i18n"
 )
 
-// Chinese lines break between words (D-PENDING) on the Mac: at 1150, 2x, zh, light and dark, against
+// Chinese lines break between words (D827) on the Mac: at 1150, 2x, zh, light and dark, against
 // a demo core (fakes, never the network):
 //
 //	DUCTER_PORT=7995 DUCTER_DATA_DIR=<scratch> DEMO_LANG=zh DEMO_NEEDS=1 bun apps/web/demo-settings-real.ts
