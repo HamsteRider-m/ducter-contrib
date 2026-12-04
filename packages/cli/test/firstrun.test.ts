@@ -68,13 +68,13 @@ describe("first-run screens", () => {
     expect(text).not.toContain("Bun"); // built in: nothing to say
   });
 
-  test("a fresh Mac shows only what blocks, with its one fix", async () => {
+  test("a fresh Mac: no agent is not a blocker (D824); any one is enough, and the optional rest waits", async () => {
     const r = await runDoctor(machine(["git"]), zh, opts);
     const text = formatBlocked(r, zh);
-    expect(text).toContain("✗ Claude Code");
-    expect(text).toContain("修复：curl -fsSL https://claude.ai/install.sh | bash");
+    expect(text).not.toContain("✗ Claude Code"); // neither agent is required
+    expect(text).toContain("有一个就够");
     expect(text).not.toContain("brew install codex"); // optional fixes wait for `ducter doctor`
-    expect(text).toContain("另外 3 项可选");
+    expect(text).toContain("另外 2 项可选");
   });
 });
 
