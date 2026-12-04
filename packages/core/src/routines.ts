@@ -82,7 +82,7 @@ export function troubleOf(text: string | undefined): RoutineTrouble | undefined 
 }
 
 /**
- * D-PENDING (#422, research/265): how a run looks at X, Reddit and Hacker News, the official ways
+ * D828 (#422, research/265): how a run looks at X, Reddit and Hacker News, the official ways
  * only. Model-visible, in every routine run's brief (a daily look for threads is a routine's work);
  * the run reads, the person posts and replies by hand.
  */

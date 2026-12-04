@@ -56,7 +56,7 @@ export interface Link {
   /** One tool by name, for a link whose tools() is not the whole catalog (the oo CLI). */
   describe?(name: string): Promise<LinkTool | undefined>;
   /**
-   * D-PENDING (#422): the server said at `initialize` that this connection only reads (X's
+   * D828 (#422): the server said at `initialize` that this connection only reads (X's
    * `?read_only=true` says so in its instructions). Every tool without a write hint is then a read.
    */
   readOnly?: boolean;
@@ -95,7 +95,7 @@ function linkErrorOf(err: unknown): LinkError {
 }
 
 /**
- * D-PENDING (#422): whether a server's `initialize` instructions declare the whole connection
+ * D828 (#422): whether a server's `initialize` instructions declare the whole connection
  * read-only ("This connection is read-only", X's hosted MCP with `?read_only=true`, docs.x.com/tools/mcp).
  * MCP has no structured field for it, so this reads the server's own sentence about itself, narrowly:
  * the connection, server or session said to be read-only, or a read-only mode said to be on, never
@@ -115,7 +115,7 @@ export function declaresReadOnly(instructions: string | undefined): boolean {
 }
 
 /**
- * Read or write for one tool (D-PENDING, #422): `readOnlyHint: true` is a read; on a connection
+ * Read or write for one tool (D828, #422): `readOnlyHint: true` is a read; on a connection
  * whose server declared itself read-only, a tool with no write hint is a read too. A tool that says
  * `readOnlyHint: false` or `destructiveHint: true` is a write whatever the server says of itself.
  */
@@ -179,7 +179,7 @@ const PRIVATE_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|10(\.\d{1,3}){3}|192
 const SAFE_QUERY = new Set(["read_only"]);
 
 /**
- * D-PENDING (#422): services that bill the person per item read, by their MCP address's host: the
+ * D828 (#422): services that bill the person per item read, by their MCP address's host: the
  * connection's detail says what it costs (research/265). A key the clients word; never a price
  * computed or tracked by Ducter.
  */
@@ -210,7 +210,7 @@ export function normalizeUrl(raw: string): string | undefined {
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return;
   if (u.username || u.password || u.hash) return;
-  // D-PENDING (#422): a query only of flags known to hold no secret (X's `read_only`); any other is refused.
+  // D828 (#422): a query only of flags known to hold no secret (X's `read_only`); any other is refused.
   if ([...u.searchParams.keys()].some((k) => !SAFE_QUERY.has(k.toLowerCase()))) return;
   if (!u.searchParams.size) u.search = "";
   if (u.protocol === "http:" && !PRIVATE_HOST.test(u.hostname)) return;
@@ -858,7 +858,7 @@ export function openConnections(opts: {
     toolCache.set(r.id, { ...got, at: now() });
     return got.tools;
   }
-  /** D-PENDING (#422): whether the server declared this connection read-only when it was last asked. */
+  /** D828 (#422): whether the server declared this connection read-only when it was last asked. */
   const readOnlyServer = (r: Record_) => r.source === "mcp" && toolCache.get(r.id)?.readOnly === true;
 
   const isOC = (r: Record_) => r.source === "oomol" || r.source === "self";
@@ -928,7 +928,7 @@ export function openConnections(opts: {
         const d = await dialect(r);
         const g = await withLink(r, (l) => l.call(d.guide, { actionId: action }));
         if (failed(g)) return { missing: errorText(g) };
-        // D-PENDING (#422): a catalog's "read" whose name starts with a changing verb is a write (twitter.hide_replies).
+        // D828 (#422): a catalog's "read" whose name starts with a changing verb is a write (twitter.hide_replies).
         op = ocOperation(g.data) === "read" && !changesByName(action) ? "read" : "write";
       } else {
         const t = (await tools(r)).find((x) => x.name === action);

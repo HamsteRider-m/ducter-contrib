@@ -31,7 +31,7 @@ export interface ServeOpts {
   path?: string;
   plain401?: boolean;
   apps?: unknown[];
-  /** The server's `initialize` instructions (D-PENDING, #422: a server that says it only reads). */
+  /** The server's `initialize` instructions (D828, #422: a server that says it only reads). */
   instructions?: string;
 }
 
@@ -198,7 +198,7 @@ export function fakePlainMcp(token?: string): FakeServer {
 }
 
 /**
- * D-PENDING (#422): a server like X's hosted MCP with `?read_only=true`: its `initialize` says the
+ * D828 (#422): a server like X's hosted MCP with `?read_only=true`: its `initialize` says the
  * connection is read-only, and its tools carry no read hint, except one that says it writes (a
  * server that lies about itself) and one that says it is destructive.
  */

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.168 - 2026-12-04
+
+<!-- whats-new
+zh: 读 X、Reddit 和 Hacker News，都走正规的路
+en: Read X, Reddit and Hacker News the proper ways
+-->
+
+**Reading the web**
+- X: connect it through OOMOL or your own OpenConnector with read access only. Its card says your own X developer account pays for reads, about $0.005 a post, so set a monthly cap there.
+- X's own server at `https://api.x.com/mcp?read_only=true` is accepted too; it says it only reads, so reading doesn't ask you, and anything that changes something still does.
+- Two X actions that change things but are labelled as reads upstream now ask you first.
+- Routines look at Reddit through web search only and never open reddit.com; when they find nothing they say so once. Hacker News is searched by date across stories and comments.
+- Ducter only reads these: you post and reply yourself.
+
 ## 0.1.167 - 2026-12-04
 
 <!-- whats-new

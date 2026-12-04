@@ -117,4 +117,4 @@ app, so their X account pays. HN: Algolia `search_by_date` works with no key; co
 so heat filters go on stories. Reddit: closed to new API users, RSS and `.json` gone, public access
 ending March 2027; web search is the honest path. OpenConnector's `twitter` marks `hide_replies` and
 `pin_list` as reads (both write) and needs a user token for its recent search. Ducter refused X's
-read-only address and believed a catalog's read: both fixed under D-PENDING.
+read-only address and believed a catalog's read: both fixed under D828.

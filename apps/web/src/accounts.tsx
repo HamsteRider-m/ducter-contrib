@@ -177,7 +177,7 @@ export function tilesOf(c: ConnectionView): AppWatch[] {
   return (c.apps ?? []).flatMap((a) => (a.accounts.length ? a.accounts.map((acc) => ({ service: a.service, title: a.title, account: acc, watch: true, excluded: false })) : [{ service: a.service, title: a.title, watch: true, excluded: false }]));
 }
 
-/** D-PENDING (#422): X's service name in OpenConnector (`twitter`) or a catalog that says `x`. */
+/** D828 (#422): X's service name in OpenConnector (`twitter`) or a catalog that says `x`. */
 export const isX = (service: string) => service === "twitter" || service === "x";
 
 export function kindOf(service: string): "mail" | "calendar" | "github" | "chat" | "other" {
@@ -325,7 +325,7 @@ function TileDetail({ c, w }: { c: ConnectionView; w: AppWatch }) {
   // D402: an app it stopped looking at by itself says why, first, in words.
   const via = c.source === "oo" ? "oo" : "OOMOL";
   const trouble = w.trouble === "unsupported" ? t(`tile.trouble.unsupported.${k === "chat" ? "chat" : "other"}`) : w.trouble === "reconnect" ? t("tile.trouble.reconnect.note", via) : "";
-  // D-PENDING (#422): X through OOMOL, oo or the person's own OpenConnector: read scopes only, and their own X account pays per post.
+  // D828 (#422): X through OOMOL, oo or the person's own OpenConnector: read scopes only, and their own X account pays per post.
   const x = isX(w.service) && c.source !== "mcp" ? [t("tile.x.scopes", c.source === "self" ? c.name : via), t("card.cost.x")] : [];
   const notes = [trouble, k === "chat" && !w.trouble ? t("tile.mentions") : "", ...x, w.trouble ? "" : held, w.trouble ? "" : budget, last].filter(Boolean); // D291: each its own line
   return (
@@ -538,7 +538,7 @@ export function SourceCard({ c }: { c: ConnectionView }) {
       })}
       <CalLines c={c} tiles={tiles} />
       {(c.source === "oo" || c.source === "oomol") && <AddRow label={t(`tile.more.${c.source}`)} help={t("acct.more.line")} onClick={() => window.open(OOMOL_ACCOUNTS, "_blank", "noopener")} />}
-      {/* D-PENDING (#422): a service that bills per item read says what it costs, once, above the last line. */}
+      {/* D828 (#422): a service that bills per item read says what it costs, once, above the last line. */}
       {c.cost && <GFoot note={t(`card.cost.${c.cost}`)} />}
       {reads && (
         <GBlock>

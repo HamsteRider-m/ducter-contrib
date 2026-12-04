@@ -207,7 +207,7 @@ test("a late run of the user's own routine says so after their words", async () 
   expect(back.started().at(-1)!.lateMin).toBe(60);
 });
 
-// D-PENDING (#422): every run, the partner's and the user's own, is told how to read X, Reddit and
+// D828 (#422): every run, the partner's and the user's own, is told how to read X, Reddit and
 // HN the official ways: Reddit through web search only (never reddit.com), HN through Algolia's
 // search_by_date with stories and comments, X only through a connection; it never posts.
 test("a run is told how to look at X, Reddit and Hacker News", async () => {

@@ -777,7 +777,7 @@ func (a *App) tileDetail(c *ui.Context, cv protocol.ConnectionView, w protocol.A
 		if k == "chat" && w.Trouble == "" {
 			notes = append(notes, a.L.T("tile.mentions"))
 		}
-		// D-PENDING (#422): X through OOMOL, oo or the person's own
+		// D828 (#422): X through OOMOL, oo or the person's own
 		// OpenConnector: read scopes only, and their own X account pays per post.
 		if (w.Service == "twitter" || w.Service == "x") && cv.Source != "mcp" {
 			where := via
@@ -897,7 +897,7 @@ func (a *App) connActions(c *ui.Context, cv protocol.ConnectionView, name string
 		}
 		return
 	}
-	// D-PENDING (#422): a service that bills per item read says what it costs, once, above the last line.
+	// D828 (#422): a service that bills per item read says what it costs, once, above the last line.
 	if cv.Cost != "" {
 		a.footRow(c, "cost:"+cv.ID, a.L.T("card.cost."+cv.Cost), nil)
 	}

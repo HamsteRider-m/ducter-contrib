@@ -1027,13 +1027,13 @@ broker speaks only MCP.
   `User-Agent: Ducter/<version>` (Cloudflare refuses some default agents: `blocked`, error 1010).
   Code: `packages/core/src/mcp-oauth.ts`; first user: the calling connection (`phone.md`).
 - **Read-only server variants** (GitHub `/readonly`, Linear `/readonly`) back the watchers.
-- **A server that says it only reads (D-PENDING, #422).** An MCP server whose `initialize`
+- **A server that says it only reads (D828, #422).** An MCP server whose `initialize`
   instructions say the connection is read-only (X's `https://api.x.com/mcp?read_only=true`) makes its
   tools without a write hint reads (`declaresReadOnly`, `opFor`); `readOnlyHint: false` or
   `destructiveHint: true` stays a write. Read at every connect, never stored. An address may keep the
   `read_only` flag; any other query is refused. A service that bills per item read is named by host
   in `PAY_PER_USE` and its card says the cost (**card.cost.x**).
-- **A catalog's read is checked against its name (D-PENDING, #422).** An OpenConnector or OOMOL
+- **A catalog's read is checked against its name (D828, #422).** An OpenConnector or OOMOL
   Hosted action whose name starts with a changing verb (`CHANGE_VERBS` in `oo-link.ts`) is a write
   whatever its `operationType` says (`twitter.hide_replies`, `twitter.pin_list`, research/265 §5).
 - **The user's Claude.ai or ChatGPT connectors can't be borrowed.** They live inside those
@@ -1192,7 +1192,7 @@ A connection write is one object from staging to outcome, for every connection a
 note rules of its card are the calendar file's own (`design/calendar.md` §5) and `design/decisions.md`
 D658 (the calendar's zone).
 
-### 18.8 X, Reddit and Hacker News (D-PENDING, #422, research/265)
+### 18.8 X, Reddit and Hacker News (D828, #422, research/265)
 
 Who: the person with a daily routine that looks for threads worth their own reply; they read
 through Ducter and post by hand. Every look is the platform's official way or none.

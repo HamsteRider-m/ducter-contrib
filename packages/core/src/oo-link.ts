@@ -38,7 +38,7 @@ export const WRITE_WORDS = new Set([
 export const KNOWN_READS = new Set(["googlecalendar.free_busy_query"]);
 
 /**
- * D-PENDING (#422): the first word of an action that changes something, whatever its catalog says.
+ * D828 (#422): the first word of an action that changes something, whatever its catalog says.
  * An OpenConnector catalog's own `operationType: "read"` is believed except for these: its `twitter`
  * provider marks `hide_replies` (a PUT) and `pin_list` (a POST) as reads (research/265), and Ducter
  * runs a read without a card. A small guard for that class of mislabel, not a reading of meaning.
@@ -50,7 +50,7 @@ export const CHANGE_VERBS = new Set([
   "repost", "bookmark", "unbookmark", "send", "reply", "create", "delete", "remove", "update", "edit", "set", "add", "mark",
   "archive", "trash", "move", "share", "invite", "approve", "cancel", "publish", "submit", "pay", "transfer", "join", "leave", "vote",
 ]);
-/** D-PENDING (#422): whether an action's name starts with a verb that changes something. */
+/** D828 (#422): whether an action's name starts with a verb that changes something. */
 export function changesByName(action: string): boolean {
   const name = action.includes(".") ? action.slice(action.indexOf(".") + 1) : action;
   const first = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0];

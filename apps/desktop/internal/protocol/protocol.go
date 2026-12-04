@@ -2186,10 +2186,10 @@ type ConnectionView struct {
 	SignIn bool `json:"signIn,omitempty"`
 	// Phone (D193): a calling connection: the phone card, not the mailbox.
 	Phone *PhoneView `json:"phone,omitempty"`
-	// ReadOnly (D-PENDING, #422): the server said it only reads; its
+	// ReadOnly (D828, #422): the server said it only reads; its
 	// tools without a write hint run without a card.
 	ReadOnly bool `json:"readOnly,omitempty"`
-	// Cost (D-PENDING, #422): a service that bills per item read ("x").
+	// Cost (D828, #422): a service that bills per item read ("x").
 	Cost string `json:"cost,omitempty"`
 }
 

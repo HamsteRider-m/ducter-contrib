@@ -403,7 +403,7 @@ describe("other MCP servers", () => {
   });
 });
 
-// D-PENDING (#422): a connection whose server says at initialize that it only reads (X's hosted
+// D828 (#422): a connection whose server says at initialize that it only reads (X's hosted
 // MCP with ?read_only=true): its tools without a write hint are reads, so a daily look needs no Go.
 describe("a server that declares itself read-only", () => {
   test("its sentence about itself, narrowly: said of the connection, never negated or conditional", () => {
@@ -468,7 +468,7 @@ describe("a server that declares itself read-only", () => {
   });
 });
 
-// D-PENDING (#422): OpenConnector's twitter provider marks hide_replies (PUT) and pin_list (POST)
+// D828 (#422): OpenConnector's twitter provider marks hide_replies (PUT) and pin_list (POST)
 // as reads (research/265). Ducter believes a catalog's read except when its name starts with a
 // changing verb: those two cost a Go card; the real reads still run without one.
 describe("a catalog's mislabelled read", () => {

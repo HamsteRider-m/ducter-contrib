@@ -18,7 +18,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// D-PENDING (#422): reading X. Through OOMOL (the author's default) the X
+// D828 (#422): reading X. Through OOMOL (the author's default) the X
 // row's detail says to tick only the read scopes and that the person's own
 // X account pays per post; through X's own MCP address with read_only the
 // card says it only reads and what it costs.
