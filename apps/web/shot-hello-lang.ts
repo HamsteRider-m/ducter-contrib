@@ -1,4 +1,4 @@
-// The hello in the viewer's language (D-PENDING), walked on the web client and the Mac app against
+// The hello in the viewer's language (D825), walked on the web client and the Mac app against
 // the REAL home (`ducter up --headless` from this checkout) on a bare scratch computer: no agents,
 // the scripted model, never the person's own sign-ins. An English page opens the home first (so
 // the hello is said in English), then a zh and an en client each read it; then a fake signed-in

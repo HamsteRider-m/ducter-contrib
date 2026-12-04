@@ -1,4 +1,4 @@
-// D-PENDING (the hello in the viewer's language): words the home's own code writes into the Log
+// D825 (the hello in the viewer's language): words the home's own code writes into the Log
 // (the partner's first words, the answer to a look, the line the first time the home can think)
 // are written once, in every language that has a table, beside the text as said. Each client
 // shows the one for its own interface language, so a zh client and an en client on one home each

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.166 - 2026-12-04
+
+<!-- whats-new
+zh: 第一句问候就用你的语言；设置又顺了一轮
+en: The first hello in your language; another settings pass
+-->
+
+**Your first hour**
+- Your partner's first hello, and its "I can think now", show in your app's language on every device, even if another device opened Ducter first. Switch language and they follow.
+
+**Settings**
+- Find a setting now finds Let your other AI tools find what we talk about, with whether it is on.
+- Updates list what will update before the Update button.
+- Saved sign-ins and cards say what they are for only while the list is empty.
+- An install command on a phone breaks only after a slash, and a computer's name stays whole.
+
 ## 0.1.165 - 2026-12-04
 
 <!-- whats-new

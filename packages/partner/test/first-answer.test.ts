@@ -105,7 +105,7 @@ test("an agent signs in after a blind hello: one canThink line, in the hello's l
   w.hold.seen();
   await settle(w.partner);
   expect(canThinks(w).map((e) => (e.body as Bodies["ai_msg"]).text)).toEqual([said("en", "canThink")]);
-  // D-PENDING: by code, so in every table too: a zh client reads it in zh, an en one in en.
+  // D825: by code, so in every table too: a zh client reads it in zh, an en one in en.
   const line = canThinks(w)[0]!.body as Bodies["ai_msg"];
   expect(shownIn(line, "zh").text).toBe(said("zh", "canThink"));
   expect(shownIn(line, "en-GB").text).toBe(said("en", "canThink"));
@@ -131,7 +131,7 @@ test("with a kept message, the canThink line says its answer comes first, then t
   const at = out.indexOf(said("zh", "canThinkKept"));
   expect(at).toBeGreaterThan(0);
   expect(out[at + 1]).toContain("周末带爸妈去哪儿吃饭好？");
-  // D-PENDING: an en client on the same home reads the line in en.
+  // D825: an en client on the same home reads the line in en.
   expect(shownIn(canThinks(w)[0]!.body as Bodies["ai_msg"], "en").text).toBe(said("en", "canThinkKept"));
 });
 

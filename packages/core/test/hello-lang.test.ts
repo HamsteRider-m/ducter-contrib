@@ -1,4 +1,4 @@
-// D-PENDING (the hello in the viewer's language): the hello is said before the person's language is
+// D825 (the hello in the viewer's language): the hello is said before the person's language is
 // known, and two apps on one home may speak two languages. The home writes it once, with a
 // rendering in every language that has a table; each client shows its own (shownIn). Fakes only:
 // a scratch home, fake agent records, a real socket.

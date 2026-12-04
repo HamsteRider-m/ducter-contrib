@@ -2,7 +2,7 @@ package protocol
 
 import "github.com/wey-gu/ducter/apps/desktop/internal/lang"
 
-// D-PENDING (the hello in the viewer's language; packages/protocol
+// D825 (the hello in the viewer's language; packages/protocol
 // src/said-in.ts): words the home's own code writes into the Log (the
 // partner's first words, the answer to a look, the line the first time the
 // home can think) carry a rendering in every language with a table. Each

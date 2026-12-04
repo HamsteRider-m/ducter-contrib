@@ -1892,7 +1892,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
     );
   }
   if (e.ai) {
-    const ai = shownAi(e.ai); // D-PENDING: the home's own words in this interface's language
+    const ai = shownAi(e.ai); // D825: the home's own words in this interface's language
     const ans = answerOf(e, prevUser);
     const from = A.peerOrigin.get(e.ev.seq);
     return (

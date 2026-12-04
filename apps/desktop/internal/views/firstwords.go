@@ -62,7 +62,7 @@ func (a *App) firstWordsHead(c *ui.Context) {
 	})
 }
 
-// shownAI is a message as this app reads it (D-PENDING, the hello in the
+// shownAI is a message as this app reads it (D825, the hello in the
 // viewer's language): words the home's code wrote carry a rendering per
 // language, and the interface's own is shown; the model's words come back
 // unchanged.

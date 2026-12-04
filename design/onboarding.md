@@ -121,7 +121,7 @@ not interviewed. *How it starts:* by itself, within a second of the first window
    never had a word in it, the home appends the partner's own `ai_msg` (`core/src/first-words.ts`)
    before the hello's events go out: so it is there with the window, it is in the Log (the partner
    knows it said it; its context lists what was offered), and it is said once. No model runs. The
-   greeting is by the person's hour. **Each viewer reads it in its own language (D-PENDING):** the
+   greeting is by the person's hour. **Each viewer reads it in its own language (D825):** the
    message's `text` is in the language of the app that opened the home first (what the partner
    reads back), and beside it `inLang` holds the same words, starts and blind sentence rendered
    in every language with a table (`protocol/src/said-in.ts`); each client shows its interface's

@@ -2858,7 +2858,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     const lang = userLang() ?? languageOfTexts([(hello.body as Bodies["ai_msg"]).text]) ?? NO_WORDS_YET;
     const key = deferred.some((e) => e.kind === "user_msg") ? "canThinkKept" : "canThink";
     const text = said(lang, key);
-    // D-PENDING: by code, so in every table too: each client shows its own, as with the hello.
+    // D825: by code, so in every table too: each client shows its own, as with the hello.
     core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, canThink: true, inLang: inTables((l) => ({ text: said(l, key) })) } });
     codeSaid.push(text);
   };

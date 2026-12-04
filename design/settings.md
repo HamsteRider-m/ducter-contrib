@@ -2316,7 +2316,7 @@ Left: the update hero's button above what it updates (Batch C's shape).
   dot in iOS Safari: under keep-all WebKit breaks after **0.** whatever joins it, so a row's line
   draws each version as one nowrap piece (`Kept`), and a version is its own word (`keepNames`).
 
-### Pass 3 (D-PENDING)
+### Pass 3 (D826)
 
 Shots `.shots/settings-3/{before,after}/{web,mac}` (`apps/web/shot-settings-3.ts`, Mac
 `TestSettings3Shots`).

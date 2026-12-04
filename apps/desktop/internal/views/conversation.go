@@ -805,7 +805,7 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 				a.richWords(c, e, a.rp.next) // D303: its words with the blocks it drew
 			} else if strings.TrimSpace(e.AI.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil && len(e.AI.Media) == 0) {
 				rt := a.rp.next       // D254: Reply and Copy on a right click, as the user's bubbles have
-				ai := a.shownAI(e.AI) // D-PENDING: the home's own words in this interface's language
+				ai := a.shownAI(e.AI) // D825: the home's own words in this interface's language
 				words := ai.Text
 				if ai.First != nil {
 					words = a.helloText(words, ai.First) // research/264 finding 5

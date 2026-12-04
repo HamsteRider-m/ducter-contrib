@@ -1,4 +1,4 @@
-// D-PENDING (the hello in the viewer's language): a message as this client reads it. Words the
+// D825 (the hello in the viewer's language): a message as this client reads it. Words the
 // home's code wrote (the hello, the answer to a look, the canThink line) carry a rendering per
 // language; this interface's is shown, so the hello is in the person's language whatever language
 // the first client to open the home had, and it follows when the interface's language changes.

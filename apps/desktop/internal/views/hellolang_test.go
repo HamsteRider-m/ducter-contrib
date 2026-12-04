@@ -18,7 +18,7 @@ import (
 	"github.com/wey-gu/ducter/apps/desktop/internal/theme"
 )
 
-// D-PENDING (the hello in the viewer's language): the home writes its own words once, with a
+// D825 (the hello in the viewer's language): the home writes its own words once, with a
 // rendering per language; the Mac shows its interface's, whatever language the app that opened
 // the home first had, and the D824 moment strips that language's blind sentence.
 func TestShownAIByInterface(t *testing.T) {

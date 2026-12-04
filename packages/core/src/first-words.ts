@@ -250,7 +250,7 @@ export interface FirstWordsOut {
   text: string;
   first: FirstWords;
   /**
-   * D-PENDING: the same words in every language with a table, so each client shows its own (the
+   * D825: the same words in every language with a table, so each client shows its own (the
    * hello is said before anyone has written, and two clients on one home may differ). `text` is
    * the words in the hello's language, as said.
    */
@@ -259,7 +259,7 @@ export interface FirstWordsOut {
 
 const said = (o: FirstWordsOut): SaidIn => ({ text: o.text, starts: o.first.starts, ...(o.first.blindLine ? { blindLine: o.first.blindLine } : {}) });
 
-/** D298: the first words, in the hello's language and (D-PENDING) in every table's. */
+/** D298: the first words, in the hello's language and (D825) in every table's. */
 export function firstWords(i: FirstWordsInput): FirstWordsOut {
   return { ...firstWordsIn(i), inLang: inTables((lang) => said(firstWordsIn({ ...i, lang }))) };
 }
@@ -329,7 +329,7 @@ export function forgetFirstWords(body: { text: string; first?: FirstWords }, o: 
 }
 
 /**
- * D327 with D-PENDING: forgetFirstWords on a whole message, its rendering in each language included,
+ * D327 with D825: forgetFirstWords on a whole message, its rendering in each language included,
  * so no language keeps what the person asked to forget.
  */
 export function forgetFirstWordsIn(body: { text: string; first?: FirstWords; inLang?: Record<LangTag, SaidIn> }, o: { folder?: string; home?: string } = {}): { text: string; first: FirstWords; inLang?: Record<LangTag, SaidIn> } | undefined {

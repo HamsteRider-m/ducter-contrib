@@ -1,4 +1,4 @@
-// D-PENDING (the hello in the viewer's language): the web and phone client (the iPhone and Android
+// D825 (the hello in the viewer's language): the web and phone client (the iPhone and Android
 // shells load it too) show the home's own words in this interface's language, and follow a switch.
 import { expect, test } from "bun:test";
 import type { Bodies } from "@ducter/protocol";
