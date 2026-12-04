@@ -7,7 +7,8 @@ import { describe, expect, test } from "bun:test";
 import { strings } from "../src/i18n.ts";
 
 const now = Date.now();
-const at = new Date(now - 60_000).toISOString();
+// A minute ago, but never before today's local midnight: run just after 00:00 it would be yesterday's.
+const at = new Date(Math.max(now - 60_000, new Date(new Date(now).toDateString()).getTime())).toISOString();
 const repo = { kind: "repo", repoPath: "/r/mem", branch: "ducter/fix-graph", baseBranch: "main" };
 const card = (id: string, prs?: unknown[], extra: Record<string, unknown> = {}) => ({
   taskId: id,

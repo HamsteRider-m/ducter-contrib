@@ -251,7 +251,7 @@ describe("On hand said once (D467 round 3)", () => {
   });
 
   test("all quiet: done says today's all", async () => {
-    const { A, o } = await board([card("a", "done", iso(-60_000))]);
+    const { A, o } = await board([card("a", "done", new Date(Math.max(now - 60_000, startOfDay)).toISOString())]); // today even just after midnight
     expect(o.headLine("")).toBe("今天就这些，都做完了。");
     expect(strings("en").t("onhand.line.done")).toBe("That's all for today. Everything's done.");
     A.S.tasks.clear();
