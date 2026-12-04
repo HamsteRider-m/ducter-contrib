@@ -236,10 +236,6 @@ export function UpdateAllCard() {
         <div class="ua-head">
           <b>{offerLine(n)}</b>
         </div>
-        {/* The one 更新 sits under its line, as the Mac's About hero does; the detail follows. */}
-        <div class="ua-act">
-          <Btn kind="primary" grow label={t(n === 1 ? "upall.button.one" : "upall.button")} onClick={() => A.startUpdateAll()} />
-        </div>
         <div class="ua-list" role="list">
           {shownOffer(items).map((i) => (
             <Row key={i.key} i={i} marker={marker} />
@@ -247,6 +243,12 @@ export function UpdateAllCard() {
           {n > shownOffer(items).length && <div class="ua-more">{t("upall.more", n - shownOffer(items).length)}</div>}
         </div>
         <div class="ua-note">{orderWords(items, home, computers)}</div>
+        {/* Settings pass 3: the one 更新 comes after what it updates and in which order (it stood
+            above them: a button before its object), and before what it can't reach, which is the
+            person's own step. As the Mac's About hero. */}
+        <div class="ua-act go">
+          <Btn kind="primary" grow label={t(n === 1 ? "upall.button.one" : "upall.button")} onClick={() => A.startUpdateAll()} />
+        </div>
         {/* A Mac the block below names isn't said twice: its line to run says it (said once). */}
         {notNowNotes(v.notNow.filter((x) => !(x.why === "app_old" && installers.some((g) => g.names.includes(x.deviceName))))).map((line) => (
           <div class="ua-note quiet" key={line}>

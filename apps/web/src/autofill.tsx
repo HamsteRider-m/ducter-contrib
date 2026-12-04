@@ -314,7 +314,8 @@ export function AutofillSettings() {
               </span>
               <span class="grow">
                 <b>{t("af.card.add")}</b>
-                <small>{t("af.card.why")}</small>
+                {/* Settings pass 3: the why only while there is none yet, as sign-ins' (and the Mac). */}
+                {!cards.length && <small>{t("af.card.why")}</small>}
               </span>
             </button>
           )}

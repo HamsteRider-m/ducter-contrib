@@ -1079,9 +1079,9 @@ isn't drawn, so the find lands on the group's heading **Nowledge Mem**, always d
 One more row in the Nowledge Mem group, after the files' rows: **让你别的 AI 也能找到我们聊过的 / Let
 your other AI tools find what we talk about**, a switch, **off by default** (pending the author's
 principle call, research/258 item 5). Its line says what goes and where, and what never does:
-**每聊完一段，把这段的摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、或者像有密钥的那段，留在这儿。
+**每聊完一段，就把摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、像有密钥的那段，整段留在这儿。
 / After each part of our conversation, its summary goes to your Nowledge Mem; the chat itself never
-does. A part with someone else's words, or anything like a key, stays here.** The partner's word
+does. Parts with someone else's words, or anything like a key, stay here.** The partner's word
 after a change (D296): on, **好，从现在起每聊完一段，我把摘要存进你的 Nowledge Mem，你别的 AI 搜得到。之前聊的不放进去。
 / Got it: from now on, after each part of our conversation, its summary goes to your Nowledge Mem,
 where your other AI tools can find it. Earlier ones don't go.**; off, **好，不再存了。已经存进去的还在
@@ -1091,7 +1091,7 @@ there.** Who: the developer who asks a terminal Claude Code about a plan they ta
 the partner; the consumer for whom one memory across their AI tools is the point; the fresh user
 without Mem never sees the group. How it starts: the one offer under the first 想起了 from another
 AI tool (`memory.md` "The conversation in Nowledge Mem"), or here. Mac `memtalk.go`, web
-`memory.tsx` `MemTalkRow`. Not yet in 找设置 / Find a setting's index (`todo.md`).
+`memory.tsx` `MemTalkRow`. In 找设置 / Find a setting as `memtalk` (settings pass 3), landing on the Mem group's heading when the row isn't drawn.
 
 ## Memory: the update that can be found, Mem's asks as one quiet row, the newest preferences (D569)
 
@@ -2315,6 +2315,24 @@ Left: the update hero's button above what it updates (Batch C's shape).
   content instead of squeezing its cards to the window; **a version** (0.7.34) never breaks at its
   dot in iOS Safari: under keep-all WebKit breaks after **0.** whatever joins it, so a row's line
   draws each version as one nowrap piece (`Kept`), and a version is its own word (`keepNames`).
+
+### Pass 3 (D-PENDING)
+
+Shots `.shots/settings-3/{before,after}/{web,mac}` (`apps/web/shot-settings-3.ts`, Mac
+`TestSettings3Shots`).
+
+- **The one 更新 after what it updates.** About's hero (Mac) and Your devices' offer (web): the hero
+  line, the steps with from → to, the order note, then 更新; then what it can't reach (the computers
+  updated by hand, their line to run). Still one line and one button (Batch C).
+- **D822's switch is findable** (`memtalk` in both indexes), and its zh line is short clauses so it
+  never breaks inside a word: **每聊完一段，就把摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、像有密钥的那段，整段留在这儿。**
+- **An add row's why only while its list is empty** (Passwords & cards' sign-ins and cards, both
+  clients, `afWhy`); the lede says the trust once.
+- **A computer's name stays whole** in the night's updates line on the web (`keepNames`); Where it
+  runs' two way rows both end with a stop; a line to copy (`CopyLine`) breaks only after a path's slash.
+
+Left: a Chinese line can still break inside a word where the platform's segmenter splits it
+(Notifications' lede at 390, `todo.md`).
 
 ## Another account (D820)
 

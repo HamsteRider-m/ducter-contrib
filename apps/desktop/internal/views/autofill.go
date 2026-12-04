@@ -136,7 +136,9 @@ func (a *App) autofillPanel(c *ui.Context) {
 		if s.editing == "signin:new" {
 			a.afForm(c, "signin", nil)
 		} else {
-			if a.addRow(c, "signin", a.L.T("af.signin.add"), a.L.T("af.signin.why")) { // D289: D273's add row
+			// Settings pass 3, as the web: an add row says what the thing is for only while its list
+			// is empty; with sign-ins above it, the row is its title (the lede says the trust once).
+			if a.addRow(c, "signin", a.L.T("af.signin.add"), afWhy(len(signins), a.L.T("af.signin.why"))) { // D289: D273's add row
 				a.afEdit("signin", nil)
 			}
 		}
@@ -152,7 +154,7 @@ func (a *App) autofillPanel(c *ui.Context) {
 		if s.editing == "card:new" {
 			a.afForm(c, "card", nil)
 		} else {
-			if a.addRow(c, "card", a.L.T("af.card.add"), a.L.T("af.card.why")) {
+			if a.addRow(c, "card", a.L.T("af.card.add"), afWhy(len(cards), a.L.T("af.card.why"))) {
 				a.afEdit("card", nil)
 			}
 		}
@@ -697,4 +699,13 @@ func (a *App) fillButtons(c *ui.Context, d *store.DecisionState, st decisionStyl
 			a.Decide(d.DecisionID, "hold", "")
 		}
 	})
+}
+
+// afWhy is an add row's line: what the thing is for, said only while there is none yet (Settings
+// pass 3, as the web's autofill.tsx).
+func afWhy(n int, why string) string {
+	if n > 0 {
+		return ""
+	}
+	return why
 }

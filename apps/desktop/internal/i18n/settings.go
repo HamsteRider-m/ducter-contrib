@@ -127,7 +127,7 @@ var zhSettings = Table{
 	"settings.data.open":               "打开",
 	"settings.data.run":                "检查",
 	"settings.devices.link":            "你的设备和 AI 账号",
-	"settings.devices.link.help":       "在「你的设备」里连上手机和别的电脑，登录 AI 账号",
+	"settings.devices.link.help":       "在「你的设备」里连上手机和别的电脑，登录 AI 账号。",
 
 	"settings.help.group":       "帮助",
 	"settings.credits":          "素材和致谢",
@@ -257,7 +257,7 @@ var enSettings = Table{
 	"settings.data.open":               "Open",
 	"settings.data.run":                "Check",
 	"settings.devices.link":            "Your devices and AI accounts",
-	"settings.devices.link.help":       "Connect a phone or another computer and sign in to AI accounts on Your devices",
+	"settings.devices.link.help":       "Connect a phone or another computer and sign in to AI accounts on Your devices.",
 
 	"settings.help.group":       "Help",
 	"settings.credits":          "Credits",
